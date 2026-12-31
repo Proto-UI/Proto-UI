@@ -375,7 +375,7 @@ class ShadcnTabsList extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role", "aria-label", "aria-orientation"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role", "aria-label", "aria-orientation"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -781,7 +781,7 @@ class ShadcnTabsList extends HTMLElement {
             }, $sample => {
                 observeNativeAction(onAxis($sample));
             }, { activation: "directional", contactBasis: "cancel-on-extent-change", travel: () => {
-                    return $part_fam_0.domain ? $part_fam_0.domain.surfacesOf("indicator") : [];
+                    return $part_fam_0.domain ? $part_fam_0.domain.surfacesOf("trigger") : [];
                 } });
             $focusRoving.attach(_root_2, $signal, () => ({
                 orientation: orientation as RovingOrientation,
@@ -853,7 +853,7 @@ class ShadcnTabsList extends HTMLElement {
                 $merged.set($groups[$i]!, $tokens[$i]!);
             const $rendered: readonly unknown[] = [orientation, direction, !drags($renderInputs.draggable, dragsByDefault, hasMark), false, epoch];
             $geometry.land();
-            this.#hostRoot.classes([...$merged.values()].join(" "));
+            this.#hostRoot.attribute("data-pui-style", [...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel
@@ -861,6 +861,7 @@ class ShadcnTabsList extends HTMLElement {
             this.#hostRoot.attribute("role", "tablist");
             this.#hostRoot.attribute("aria-label", a11yLabel || undefined);
             this.#hostRoot.attribute("aria-orientation", orientation || undefined);
+            this.#hostRoot.classes("");
             $geometry.commitRender($rendered, $publishView);
         };
         return this.#view = {

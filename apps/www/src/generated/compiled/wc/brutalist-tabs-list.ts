@@ -327,7 +327,7 @@ class BrutalistTabsList extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role", "aria-label", "aria-orientation"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role", "aria-label", "aria-orientation"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -724,7 +724,7 @@ class BrutalistTabsList extends HTMLElement {
             }, $sample => {
                 observeNativeAction(onAxis($sample));
             }, { activation: "directional", contactBasis: "cancel-on-extent-change", travel: () => {
-                    return $part_fam_0.domain ? $part_fam_0.domain.surfacesOf("indicator") : [];
+                    return $part_fam_0.domain ? $part_fam_0.domain.surfacesOf("trigger") : [];
                 } });
             $focusRoving.attach(_root_2, $signal, () => ({
                 orientation: orientation as RovingOrientation,
@@ -751,7 +751,7 @@ class BrutalistTabsList extends HTMLElement {
             const $renderInputs = $owner.read();
             const $rendered: readonly unknown[] = [orientation, direction, !drags($renderInputs.draggable, dragsByDefault, hasMark), false, epoch];
             $geometry.land();
-            this.#hostRoot.classes($renderInputs.appearance === "default" ? $renderInputs.variant === "default" ? ["inline-flex max-w-full overflow-x-auto rounded-base border-2 border-black bg-background p-1 text-foreground", orientation === "horizontal" ? "h-12 items-center" : orientation === "vertical" ? "h-fit shrink-0 flex-col items-stretch gap-1" : ""].filter(Boolean).join(" ") : $renderInputs.variant === "line" ? orientation === "horizontal" ? "flex w-full min-w-0 h-auto flex-nowrap items-center justify-start gap-6 overflow-x-auto border-0 border-b-2 border-black rounded-none bg-transparent p-0 text-muted-foreground shadow-none" : orientation === "vertical" ? "flex min-w-0 shrink-0 h-auto flex-col items-stretch justify-start gap-2 border-0 border-l-2 border-black rounded-none bg-transparent p-0 text-muted-foreground shadow-none" : "" : "" : $renderInputs.appearance === "underline" ? orientation === "horizontal" ? "flex w-full min-w-0 h-auto flex-nowrap items-center justify-start gap-6 overflow-x-auto border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none" : orientation === "vertical" ? "flex min-w-0 shrink-0 h-auto flex-col items-stretch justify-start gap-2 border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none" : "" : "");
+            this.#hostRoot.attribute("data-pui-style", $renderInputs.appearance === "default" ? $renderInputs.variant === "default" ? ["inline-flex max-w-full overflow-x-auto rounded-base border-2 border-black bg-background p-1 text-foreground", orientation === "horizontal" ? "h-12 items-center" : orientation === "vertical" ? "h-fit shrink-0 flex-col items-stretch gap-1" : ""].filter(Boolean).join(" ") : $renderInputs.variant === "line" ? orientation === "horizontal" ? "flex w-full min-w-0 h-auto flex-nowrap items-center justify-start gap-6 overflow-x-auto border-0 border-b-2 border-black rounded-none bg-transparent p-0 text-muted-foreground shadow-none" : orientation === "vertical" ? "flex min-w-0 shrink-0 h-auto flex-col items-stretch justify-start gap-2 border-0 border-l-2 border-black rounded-none bg-transparent p-0 text-muted-foreground shadow-none" : "" : "" : $renderInputs.appearance === "underline" ? orientation === "horizontal" ? "flex w-full min-w-0 h-auto flex-nowrap items-center justify-start gap-6 overflow-x-auto border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none" : orientation === "vertical" ? "flex min-w-0 shrink-0 h-auto flex-col items-stretch justify-start gap-2 border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none" : "" : "");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel
@@ -759,6 +759,7 @@ class BrutalistTabsList extends HTMLElement {
             this.#hostRoot.attribute("role", "tablist");
             this.#hostRoot.attribute("aria-label", a11yLabel || undefined);
             this.#hostRoot.attribute("aria-orientation", orientation || undefined);
+            this.#hostRoot.classes("");
             $geometry.commitRender($rendered, $publishView);
         };
         return this.#view = {

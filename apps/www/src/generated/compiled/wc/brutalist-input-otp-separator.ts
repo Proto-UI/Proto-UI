@@ -31,7 +31,7 @@ class BrutalistInputOtpSeparator extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "aria-hidden"];
+    static observedAttributes = ["class", "data-pui-style", "aria-hidden"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -46,8 +46,9 @@ class BrutalistInputOtpSeparator extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const $render = () => {
-            this.#hostRoot.classes("inline-flex shrink-0 items-center justify-center px-1 font-sans font-bold text-foreground select-none");
+            this.#hostRoot.attribute("data-pui-style", "inline-flex shrink-0 items-center justify-center px-1 font-sans font-bold text-foreground select-none");
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

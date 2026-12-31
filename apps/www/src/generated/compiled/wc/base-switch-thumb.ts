@@ -196,11 +196,14 @@ class BaseSwitchThumb extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             this.#hostRoot.classes("");
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseSwitchThumb.styleProjection")?.(Object.freeze({
-                checked: checked,
-                percentage: percentage,
-                dragging: dragging
-            })));
+            this.#hostRoot.styles({
+                ...readCallback(this.#in_styleProjection, "BaseSwitchThumb.styleProjection")?.(Object.freeze({
+                    checked: checked,
+                    percentage: percentage,
+                    dragging: dragging
+                })),
+                "--pui-percentage": String(percentage)
+            });
         };
         return this.#view = {
             root: this,

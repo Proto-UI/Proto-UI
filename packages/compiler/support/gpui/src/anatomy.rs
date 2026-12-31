@@ -16,7 +16,7 @@ use gpui::{accesskit as ak, *};
 use std::{
     cell::{Cell, OnceCell, RefCell},
     collections::{HashMap, HashSet},
-    mem,
+    fmt, mem,
     panic::Location,
     rc::Rc,
 };
@@ -218,14 +218,15 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         self.list.get_or_init(|| list().collect()).clone()
     }
 
-    /// The one part below this root that has a drawn place in `window`, with its bounds.
-    pub fn only_surface(&self, window: WindowId) -> Option<(EntityId, Bounds<Pixels>)> {
+    /// The first and the last part below this root with a drawn place in `window`, with their
+    /// bounds. Both are the same where there is one.
+    pub fn end_surfaces(&self, window: WindowId) -> Option<[(EntityId, Bounds<Pixels>); 2]> {
         let shown = self.windows.iter().find(|shown| shown.window == window)?;
-        if shown.members.len() != 1 {
-            return None;
-        }
-        let (&owner, member) = shown.members.iter().next()?;
-        Some((owner, member.bounds))
+        let place = |part: &(&EntityId, &Member)| self.places.get(part.0).copied();
+        let end = |part: (&EntityId, &Member)| (*part.0, part.1.bounds);
+        let first = shown.members.iter().min_by_key(place)?;
+        let last = shown.members.iter().max_by_key(place)?;
+        Some([end(first), end(last)])
     }
 
     pub fn index_of(&self, owner: EntityId) -> f64 {
@@ -239,6 +240,11 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         } else {
             String::new()
         }
+    }
+
+    /// Whether the part has a drawn place under this root.
+    pub fn holds(&self, owner: EntityId) -> bool {
+        self.states.contains_key(&owner)
     }
 
     /// Whether the last frame of `window` gave every part its place there.
@@ -446,6 +452,86 @@ pub fn matching<P: Clone>(parts: &[P], keep: impl Fn(&P) -> bool) -> Rc<[P]> {
 /// One state of every part, in their order.
 pub fn values<P, T>(parts: &[P], value: impl Fn(&P) -> T) -> Vec<T> {
     parts.iter().map(value).collect()
+}
+
+type Receive<C> = Rc<dyn Fn(C, &mut App)>;
+
+/// Where one part takes the commands of other parts. It never keeps the part alive.
+pub struct Target<C> {
+    part: EntityId,
+    receive: Receive<C>,
+}
+
+impl<C: 'static> Target<C> {
+    pub fn new<V: 'static>(cx: &Context<V>, receive: fn(&mut V, C, &mut Context<V>)) -> Self {
+        let view = cx.weak_entity();
+        Self {
+            part: cx.entity_id(),
+            receive: Rc::new(move |command, app| {
+                let _ = view.update(app, |view, cx| receive(view, command, cx));
+            }),
+        }
+    }
+}
+
+impl<C> Clone for Target<C> {
+    fn clone(&self) -> Self {
+        Self {
+            part: self.part,
+            receive: self.receive.clone(),
+        }
+    }
+}
+
+impl<C> PartialEq for Target<C> {
+    fn eq(&self, other: &Self) -> bool {
+        self.part == other.part
+    }
+}
+
+impl<C> fmt::Debug for Target<C> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("Target").field(&self.part).finish()
+    }
+}
+
+/// Delivers a command after the effects that the same commit placed before it. GPUI keeps both
+/// in one queue. No view is being updated then, so the target can also be the view that asks.
+/// A view that retired since then asks for nothing more; what it asks while it retires stands.
+pub fn call<V: 'static, C: 'static>(
+    view: &V,
+    cx: &mut Context<V>,
+    target: &Target<C>,
+    command: C,
+    live: fn(&V) -> bool,
+) {
+    let from = live(view).then(|| cx.weak_entity());
+    let receive = target.receive.clone();
+    cx.defer(move |app| {
+        let stands =
+            from.is_none_or(|from| from.read_with(app, |view, _| live(view)).unwrap_or(false));
+        if stands {
+            receive(command, app);
+        }
+    });
+}
+
+/// Focuses a part in the window that shows it.
+pub fn focus<P: Clone + PartialEq + 'static>(
+    parts: &Entity<Parts<P>>,
+    part: EntityId,
+    handle: &FocusHandle,
+    app: &mut App,
+) {
+    let mut windows = parts.read(app).windows.iter();
+    let shown = windows.find(|shown| shown.members.contains_key(&part));
+    let Some(shown) = shown.map(|shown| shown.window) else {
+        return;
+    };
+    let mut windows = app.windows().into_iter();
+    if let Some(window) = windows.find(|window| window.window_id() == shown) {
+        let _ = window.update(app, |_, window, app| window.focus(handle, app));
+    }
 }
 
 /// Keeps a part joined while GPUI keeps its rendered element.

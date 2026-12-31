@@ -1,0 +1,431 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, anatomy as an, context as pc, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct ProbeData2 {}
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct __PuiPart0_0 {
+        pub __pui_target: an::Target<__PuiPartCall0_0>,
+    }
+
+    pub enum __PuiPartCall0_0 {
+        FocusSelf,
+    }
+
+    pub use pc::MissingContext;
+
+    #[derive(Clone, Default, PartialEq)]
+    pub struct ContextSlots {}
+
+    pub type ContextScope = pc::Scope<ContextSlots>;
+
+    impl pc::ClearSlots for ContextSlots {
+        fn clear_slots(&mut self) {}
+    }
+
+    impl pc::BindShared for ContextSlots {
+        fn bind_shared(&mut self, shared: &pc::Shared) {}
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ProbeProps {}
+
+    impl ProbeProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for ProbeProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ProbeProjection {}
+
+    impl ProbeProjection {}
+    impl g::EventEmitter<p::SegmentFailure> for Probe {}
+
+    pub struct Probe {
+        props: ProbeProps,
+        style_projection: Option<Box<dyn Fn(&ProbeProjection, &mut Sty)>>,
+        field_0: bool,
+        field_1: bool,
+        publication: p::PublicationQueue<ProbeCommand>,
+        focus_handle: g::FocusHandle,
+        focus_events: p::FocusEvents,
+        scope: ContextScope,
+        retired: bool,
+        tree: an::Tree,
+        parts_0_0: g::Entity<an::Parts<__PuiPart0_0>>,
+        target_0_0: an::Target<__PuiPartCall0_0>,
+    }
+
+    pub struct ProbeActions<'a, 'app> {
+        owner: &'a mut Probe,
+        cx: &'a mut Cx<'app, Probe>,
+    }
+
+    impl ProbeActions<'_, '_> {
+        pub fn exercise(&mut self) -> p::ValueOutcome<f64> {
+            if self.owner.retired {
+                return p::ValueOutcome::Disposed;
+            }
+            if !self.owner.publication.publishing && !p::is_delivering(self.cx) {
+                return self.owner.__pui_value_1(self.cx).into();
+            }
+            p::queue_value(
+                !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |owner, cx, reply| owner.__pui_submit_value_1(cx, reply),
+            )
+        }
+
+        pub fn focusSelf(&mut self, window: &mut g::Window) {
+            let view = &*self.owner;
+            let cx = &mut *self.cx;
+            window.focus(&view.focus_handle, cx);
+        }
+    }
+
+    enum ProbeCommand {
+        Sync(Option<ContextScope>, Option<ProbeProps>),
+        Value1(p::ValueReply<f64>),
+        Action4(bool, bool),
+    }
+
+    impl Probe {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.publication.retire(app);
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+        }
+
+        pub fn mount(
+            props: ProbeProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: ProbeProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let field_0 = false;
+                let field_1 = false;
+                let tree = an::Tree::default();
+                let parts_0_0 = cx.new(|_| an::Parts::new(&tree));
+                let target_0_0 = an::Target::new(cx, Self::__pui_receive_0_0);
+                let owner = Self {
+                    props,
+                    style_projection: None,
+                    field_0,
+                    field_1,
+                    publication: p::PublicationQueue::new(),
+                    focus_handle: cx.focus_handle().tab_stop(true),
+                    focus_events: p::FocusEvents::default(),
+                    scope: scope.clone(),
+                    retired: false,
+                    tree,
+                    parts_0_0,
+                    target_0_0,
+                };
+                owner
+            })
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&ProbeProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            if self.style_projection.is_none() {
+                Self::__pui_observe_release(cx);
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            let mut s = self.scope.clone();
+            s.shared = self.scope.shared.with(&self.parts_0_0);
+            s
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_submit(ProbeCommand::Sync(Some(scope.clone()), None), cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<ProbeProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+        }
+
+        pub fn projection(&self) -> ProbeProjection {
+            ProbeProjection {}
+        }
+
+        pub fn set_props(&mut self, props: ProbeProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(ProbeCommand::Sync(None, Some(props)), cx)
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> ProbeActions<'a, 'app> {
+            ProbeActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: ProbeCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                if let ActionOutcome::Failed(f) = self.__pui_run(cmd, cx) {
+                    cx.emit(f);
+                    self.publication.mark(cx, false, Self::__pui_resume);
+                }
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: ProbeCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                ProbeCommand::Sync(s, p) => {
+                    self.__pui_sync(s.as_ref(), p, cx);
+                    ActionOutcome::Committed
+                }
+                ProbeCommand::Value1(reply) => {
+                    reply.complete(self.__pui_value_1(cx));
+                    ActionOutcome::Committed
+                }
+                ProbeCommand::Action4(arg_0, arg_1) => self.__pui_action_4(cx, arg_0, arg_1),
+            }
+        }
+
+        fn __pui_value_1(&mut self, cx: &mut Cx<Self>) -> p::ValueCompletion<f64> {
+            if self.retired {
+                return p::ValueCompletion::Disposed;
+            }
+            let local_1: an::Snapshot<__PuiPart0_0> = Self::__pui_fn_0(
+                &match an::at(&self.parts_0_0.read(cx).all(), 0.0) {
+                    Some(part) => part.clone(),
+                    None => {
+                        return p::ValueCompletion::Failed(p::SegmentFailure {
+                            reason: "missing-anatomy-part",
+                            file: "packages/compiler/test/fixtures/evaluation-provenance/main.ts",
+                            start: 694,
+                            end: 741,
+                        });
+                    }
+                },
+                &ProbeData2 {},
+            );
+            let local_2: f64 = ::std::time::SystemTime::now()
+                .duration_since(::std::time::UNIX_EPOCH)
+                .map_or(0.0, |d| d.as_secs_f64() * 1000.0);
+            p::begin_delivery(cx);
+            an::call(
+                self,
+                cx,
+                &local_1.state.__pui_target,
+                __PuiPartCall0_0::FocusSelf,
+                Self::__pui_live,
+            );
+            self.publication.mark(cx, true, Self::__pui_resume);
+            p::ValueCompletion::Committed(local_2)
+        }
+
+        fn __pui_submit_value_1(&mut self, cx: &mut Cx<Self>, reply: p::ValueReply<f64>) {
+            if self.retired {
+                reply.complete(p::ValueCompletion::Disposed);
+                return;
+            }
+            if self.publication.publishing {
+                self.publication.q.push_back(ProbeCommand::Value1(reply));
+                return;
+            }
+            reply.complete(self.__pui_value_1(cx));
+        }
+
+        fn __pui_action_4(&mut self, cx: &mut Cx<Self>, arg_0: bool, arg_1: bool) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            self.field_0 = arg_0;
+            self.field_1 = arg_1;
+            ActionOutcome::Committed
+        }
+
+        fn __pui_receive_0_0(&mut self, command: __PuiPartCall0_0, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            let part = cx.entity_id();
+            let parts = self.parts_0_0.clone();
+            if !parts.read(cx).holds(part) {
+                return;
+            }
+            match command {
+                __PuiPartCall0_0::FocusSelf => {
+                    an::focus(&parts, part, &self.focus_handle, cx);
+                }
+            }
+        }
+
+        fn __pui_live(&self) -> bool {
+            !self.retired
+        }
+
+        fn __pui_focus_changed(&mut self, focused: bool, visible: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            p::dispatch_action(
+                !self.retired,
+                self,
+                cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(ProbeCommand::Action4(focused, visible), __pui_c)
+                },
+                |_, _| {},
+            );
+        }
+
+        fn __pui_fn_0(
+            arg_0: &an::Snapshot<__PuiPart0_0>,
+            arg_1: &ProbeData2,
+        ) -> an::Snapshot<__PuiPart0_0> {
+            arg_0.clone()
+        }
+    }
+
+    impl g::Render for Probe {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            self.focus_events
+                .watch(&self.focus_handle, window, cx, Self::__pui_focus_changed);
+            let mut node = g::div().id(("Probe", cx.entity_id())).role(g::Role::Button);
+            node = node.track_focus(&self.focus_handle);
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            if self.retired {
+                node.into_any_element()
+            } else {
+                an::root(
+                    an::part(
+                        node,
+                        Some(self.parts_0_0.clone()),
+                        cx.entity_id(),
+                        __PuiPart0_0 {
+                            __pui_target: self.target_0_0.clone(),
+                        },
+                    ),
+                    &self.tree,
+                )
+                .into_any_element()
+            }
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

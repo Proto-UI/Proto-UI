@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { createRuntimeSession } from '@proto.ui/runtime';
-import type { Prototype } from '@proto.ui/core';
+import { definePrototype, type Prototype } from '@proto.ui/core';
+import { definePrototype as defineAuthoringPrototype } from '@proto.ui/core/authoring';
+import { setupInteractiveCommand } from '../src/behaviors/command-substrate';
+import { asSelectTrigger } from '../src/select';
 import {
   ANATOMY_GET_PROTO_CAP,
   ANATOMY_INSTANCE_TOKEN_CAP,
@@ -352,6 +355,47 @@ describe('Base toast and overlay command interactions', () => {
     expect(root.exposes.paused.get()).toBe(true);
     await root.session.unmount();
     expect(root.exposes.paused.get()).toBe(false);
+    await h.dispose();
+  });
+
+  it('0.4 命令和旧 Trigger 捕获都能读取当前交互并在视图撤回时清空', async () => {
+    const h = createRuntimeHarness();
+    const direct = defineAuthoringPrototype({
+      name: 'test-authoring-command',
+      setup(def) {
+        setupInteractiveCommand(def);
+        return (r) => r.slot();
+      },
+    });
+    let captured: ReturnType<typeof asSelectTrigger> | undefined;
+    const wrapped = definePrototype({
+      name: 'test-captured-command',
+      setup() {
+        captured = asSelectTrigger();
+      },
+    });
+    const root = await h.mount(selectRoot);
+    const trigger = await h.mount(wrapped, root.identity);
+    const command = await h.mount(direct);
+    for (const part of [trigger, command]) {
+      part.emit('pointer.enter');
+      part.emit('pointer.down');
+      expect(part.exposes.pressed.get()).toBe(true);
+      expect(part.exposes.hovered.get()).toBe(true);
+      if (part === trigger) {
+        expect(captured?.getState?.('focused')).toBeDefined();
+        expect(captured?.getState?.('focusVisible')).toBeDefined();
+        expect(captured?.getState?.('pressed')?.get()).toBe(true);
+        expect(captured?.getState?.('hovered')?.get()).toBe(true);
+      }
+      part.emit('press.commit');
+      expect(part.exposes.pressed.get()).toBe(false);
+      part.emit('pointer.down');
+      await part.session.unmount();
+      expect(part.exposes.pressed.get()).toBe(false);
+      expect(part.exposes.hovered.get()).toBe(false);
+    }
+    expect(captured?.getState?.('hovered')?.get()).toBe(false);
     await h.dispose();
   });
 

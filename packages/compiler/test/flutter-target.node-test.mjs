@@ -1033,7 +1033,7 @@ void main() {
             mode: 'horizontal',
             activation: ProtoAxisActivation.directional,
             contactBasis: ProtoAxisContactBasis.cancelOnExtentChange,
-            travel: () => thumbKey.currentContext,
+            travel: () => [thumbKey.currentContext!],
             onSample: (sample) => samples.add(
               '\${sample.phase}:\${sample.totalX.toStringAsFixed(2)}:\${sample.reason}',
             ),
@@ -1061,6 +1061,53 @@ void main() {
     await gesture.up();
     await tester.pump();
     expect(samples, hasLength(3));
+  });
+
+  testWidgets('ProtoAxis travel goes between the outer parts of a scaled row', (tester) async {
+    final samples = <String>[];
+    final parts = [GlobalKey(), GlobalKey(), GlobalKey()];
+    var gap = 0.0;
+    late StateSetter setOuter;
+    await tester.pumpWidget(Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(
+        child: Transform.scale(
+          scale: 2,
+          child: StatefulBuilder(builder: (_, setState) {
+            setOuter = setState;
+            return ProtoAxis(
+              controller: ProtoAxisController(),
+              mode: 'horizontal',
+              activation: ProtoAxisActivation.directional,
+              contactBasis: ProtoAxisContactBasis.cancelOnExtentChange,
+              travel: () => [for (final part in parts.reversed) part.currentContext!],
+              onSample: (sample) => samples.add(
+                '\${sample.phase}:\${sample.totalX.toStringAsFixed(2)}:\${sample.reason}',
+              ),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  SizedBox(key: parts[0], width: 40, height: 20),
+                  SizedBox(key: parts[1], width: 40, height: 20),
+                  SizedBox(width: gap),
+                  SizedBox(key: parts[2], width: 40, height: 20),
+                ]),
+              ),
+            );
+          }),
+        ),
+      ),
+    ));
+    // The middles are at 30 and 110 of the layout, so at 60 and 220 of the screen.
+    final left = tester.getTopLeft(find.byType(ProtoAxis));
+    final gesture = await tester.startGesture(left + const Offset(60, 20));
+    await gesture.moveBy(const Offset(120, 0));
+    await tester.pump();
+    expect(samples, ['start:0.00:', 'move:0.75:']);
+    setOuter(() => gap = 10);
+    await tester.pump();
+    expect(samples.last, 'cancel:0.75:basis-changed');
+    await gesture.up();
   });
 }
 `

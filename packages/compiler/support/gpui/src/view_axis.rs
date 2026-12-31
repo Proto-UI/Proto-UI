@@ -7,7 +7,7 @@ use gpui::{accesskit as ak, *};
 use std::{
     cell::{Cell, RefCell},
     panic::Location,
-    rc::Rc,
+    rc::{Rc, Weak},
     time::{Duration, Instant},
 };
 
@@ -65,6 +65,20 @@ pub struct AxisSample {
     pub meta_key: bool,
     pub shift_key: bool,
 }
+
+/// A press that a region is about to take.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AxisPress {
+    /// In the window.
+    pub position: Point<Pixels>,
+    /// In the region.
+    pub local: Point<Pixels>,
+    pub pointer_type: &'static str,
+    pub press_count: f64,
+    pub modifiers: Modifiers,
+}
+
+type Admit = Rc<dyn Fn(&AxisPress, &mut Window, &mut App) -> bool>;
 
 /// GPUI counts the presses of a mouse, but not those of a finger that an element claims.
 const TOUCH_PRESS_INTERVAL: Duration = Duration::from_millis(300);
@@ -129,8 +143,9 @@ impl AxisRect {
     }
 }
 
+/// Places are single precision, so the distance of two parts changes a little when both move.
 fn same_extent(a: f64, b: f64) -> bool {
-    (a - b).abs() <= f64::EPSILON * a.abs().max(b.abs()).max(1.0) * 16.0
+    (a - b).abs() <= f64::from(f32::EPSILON) * a.abs().max(b.abs()).max(1.0) * 16.0
 }
 
 fn basis_changed(mode: AxisMode, start: AxisRect, current: AxisRect) -> bool {
@@ -177,10 +192,11 @@ fn sign(flip: bool) -> f64 {
     if flip { -1.0 } else { 1.0 }
 }
 
-/// The part of an anatomy family whose one surface determines the travel span.
+/// The parts of an anatomy family that determine the travel span: one handle, or the first and the
+/// last of the parts that the travel goes along.
 pub trait AxisTravelSource: Clone + 'static {
     fn required(&self) -> bool;
-    fn measure(&self, app: &App, window: WindowId) -> Option<(EntityId, Bounds<Pixels>)>;
+    fn measure(&self, app: &App, window: WindowId) -> Option<[(EntityId, Bounds<Pixels>); 2]>;
 }
 
 #[derive(Clone, Copy)]
@@ -191,7 +207,7 @@ impl AxisTravelSource for NoTravel {
         false
     }
 
-    fn measure(&self, _: &App, _: WindowId) -> Option<(EntityId, Bounds<Pixels>)> {
+    fn measure(&self, _: &App, _: WindowId) -> Option<[(EntityId, Bounds<Pixels>); 2]> {
         None
     }
 }
@@ -201,32 +217,37 @@ impl<P: Clone + PartialEq + 'static> AxisTravelSource for Entity<Parts<P>> {
         true
     }
 
-    fn measure(&self, app: &App, window: WindowId) -> Option<(EntityId, Bounds<Pixels>)> {
-        self.read(app).only_surface(window)
+    fn measure(&self, app: &App, window: WindowId) -> Option<[(EntityId, Bounds<Pixels>); 2]> {
+        self.read(app).end_surfaces(window)
     }
 }
 
-fn travel_measure<D: AxisTravelSource>(
-    travel: &D,
-    app: &App,
-    window: &Window,
-) -> Option<(EntityId, AxisRect)> {
+fn travel_measure<D: AxisTravelSource>(travel: &D, app: &App, window: &Window) -> Option<Travel> {
     travel
         .measure(app, window.window_handle().window_id())
-        .map(|(owner, bounds)| (owner, AxisRect::from_bounds(bounds)))
+        .map(|ends| Travel {
+            owners: ends.map(|(owner, _)| owner),
+            ends: ends.map(|(_, bounds)| AxisRect::from_bounds(bounds)),
+        })
+}
+
+#[derive(Clone, Copy)]
+struct Travel {
+    owners: [EntityId; 2],
+    ends: [AxisRect; 2],
 }
 
 #[derive(Clone, Copy)]
 struct AxisGeometry {
     bounds: AxisRect,
-    travel: Option<EntityId>,
+    travel: Option<[EntityId; 2]>,
 }
 
 fn measured_geometry(
     mode: AxisMode,
     root: AxisRect,
     travel_required: bool,
-    travel: Option<(EntityId, AxisRect)>,
+    travel: Option<Travel>,
 ) -> Option<AxisGeometry> {
     if !root.valid_for(mode) {
         return None;
@@ -237,8 +258,29 @@ fn measured_geometry(
             travel: None,
         });
     }
-    let (owner, handle) = travel?;
+    let Travel { owners, ends } = travel?;
     let mut bounds = root;
+    if owners[0] != owners[1] {
+        let between = |a: f64, a_size: f64, b: f64, b_size: f64| {
+            let (a, b) = (a + a_size / 2.0, b + b_size / 2.0);
+            (a.min(b), (a - b).abs())
+        };
+        let [a, b] = ends;
+        match mode {
+            AxisMode::Horizontal => {
+                (bounds.left, bounds.width) = between(a.left, a.width, b.left, b.width);
+            }
+            AxisMode::Vertical => {
+                (bounds.top, bounds.height) = between(a.top, a.height, b.top, b.height);
+            }
+            AxisMode::Both => return None,
+        }
+        return bounds.valid_for(mode).then_some(AxisGeometry {
+            bounds,
+            travel: Some(owners),
+        });
+    }
+    let handle = ends[0];
     match mode {
         AxisMode::Horizontal => {
             if !handle.width.is_finite() || handle.width <= 0.0 {
@@ -261,7 +303,7 @@ fn measured_geometry(
     }
     Some(AxisGeometry {
         bounds,
-        travel: Some(owner),
+        travel: Some(owners),
     })
 }
 
@@ -272,7 +314,7 @@ struct Press {
     revision: u64,
     region: AxisRect,
     bounds: AxisRect,
-    travel: Option<EntityId>,
+    travel: Option<[EntityId; 2]>,
     policy: AxisPolicy,
     x: f64,
     y: f64,
@@ -396,6 +438,8 @@ struct State {
     contact: Option<ActiveContact>,
     /// The last press of a finger: when, where and which in a row.
     touched: Option<(Instant, f64, f64, f64)>,
+    /// The host's say in which presses the region takes.
+    admit: Option<Admit>,
 }
 
 impl State {
@@ -415,6 +459,7 @@ impl State {
             pending: None,
             contact: None,
             touched: None,
+            admit: None,
         }
     }
 
@@ -441,7 +486,7 @@ impl State {
         &self,
         window_active: bool,
         travel_required: bool,
-        travel: Option<(EntityId, AxisRect)>,
+        travel: Option<Travel>,
     ) -> Option<&'static str> {
         let held = &self.contact.as_ref()?.press;
         if self.disposed || self.detached {
@@ -480,7 +525,7 @@ impl State {
         &self,
         window_active: bool,
         travel_required: bool,
-        travel: Option<(EntityId, AxisRect)>,
+        travel: Option<Travel>,
     ) -> bool {
         let Some(pending) = self.pending.as_ref() else {
             return false;
@@ -522,6 +567,17 @@ impl State {
     }
 
     /// Which press in a row a finger makes at this place.
+    /// Where the region is, when it can take a press.
+    fn free_region(&self, generation: u64) -> Option<AxisRect> {
+        let free = !self.disposed
+            && !self.detached
+            && self.generation == generation
+            && !self.is_disabled()
+            && self.contact.is_none()
+            && self.pending.is_none();
+        self.current_bounds.filter(|_| free)
+    }
+
     fn count_touch(&mut self, x: f64, y: f64) -> f64 {
         let now = Instant::now();
         let count = match self.touched {
@@ -569,7 +625,12 @@ impl ViewAxis {
     }
 
     pub fn dispose(&self) {
-        dispose_state(&mut self.0.borrow_mut());
+        let admit = {
+            let mut state = self.0.borrow_mut();
+            dispose_state(&mut state);
+            state.admit.take()
+        };
+        drop(admit);
     }
 
     pub fn handle(&self) -> ViewAxisHandle {
@@ -594,12 +655,32 @@ fn dispose_state(state: &mut State) {
     state.contact = None;
 }
 
+/// The gesture that has the mouse. Only the innermost one follows it.
+#[derive(Default)]
+struct MouseHolder(Weak<RefCell<State>>);
+
+impl Global for MouseHolder {}
+
 #[derive(Clone)]
 pub struct ViewAxisHandle(Rc<RefCell<State>>);
 
 impl ViewAxisHandle {
     fn generation(&self) -> u64 {
         self.0.borrow().generation
+    }
+
+    /// Asks the host before the region takes a press, while the event is still on its way. A press
+    /// it refuses starts no contact and goes on to what lies below: a finger can then scroll.
+    pub fn admit(&self, admit: impl Fn(&AxisPress, &mut Window, &mut App) -> bool + 'static) {
+        let last = {
+            let mut state = self.0.borrow_mut();
+            if state.disposed {
+                return;
+            }
+            state.admit.replace(Rc::new(admit))
+        };
+        // What the last one held can reach this region when it goes.
+        drop(last);
     }
 }
 
@@ -728,6 +809,15 @@ impl<T: 'static, E: Element, D: AxisTravelSource> Element for AxisElement<T, E, 
         self.element.write_a11y_info(node);
     }
 
+    fn a11y_synthetic_children(
+        &mut self,
+        prepaint: &mut Self::PrepaintState,
+        builder: &mut A11ySubtreeBuilder,
+    ) {
+        self.element
+            .a11y_synthetic_children(&mut prepaint.0, builder);
+    }
+
     fn request_layout(
         &mut self,
         id: Option<&GlobalElementId>,
@@ -848,6 +938,29 @@ impl<T: 'static, E: Element, D: AxisTravelSource> Element for AxisElement<T, E, 
                 state.current_bounds = Some(rect);
             }
         }
+        let tracker = Rc::new(Tracker {
+            axis: self.axis.clone(),
+            owner: self.owner.clone(),
+            travel: self.travel.clone(),
+            on_sample: self.on_sample,
+            generation,
+        });
+
+        // GPUI offers a press to the listeners in the reverse of their order. This one comes before
+        // those of the element, so that a gesture or a control inside gets the press first.
+        let (down, hitbox) = (tracker.clone(), prepaint.1.clone());
+        window.on_mouse_event(move |event: &MouseDownEvent, phase, window, app| {
+            if phase == DispatchPhase::Bubble
+                && event.button == MouseButton::Left
+                && hitbox.is_hovered(window)
+                && !app.has_active_drag()
+                && !down.mouse_taken(app)
+            {
+                let count = Some(event.click_count as f64);
+                down.press(event.position, event.modifiers, "mouse", count, window, app);
+            }
+        });
+
         self.element.paint(
             id,
             inspector,
@@ -857,32 +970,14 @@ impl<T: 'static, E: Element, D: AxisTravelSource> Element for AxisElement<T, E, 
             window,
             app,
         );
-        let tracker = Rc::new(Tracker {
-            axis: self.axis.clone(),
-            owner: self.owner.clone(),
-            travel: self.travel.clone(),
-            on_sample: self.on_sample,
-            generation,
-        });
-
-        let (down, hitbox) = (tracker.clone(), prepaint.1.clone());
-        window.on_mouse_event(move |event: &MouseDownEvent, phase, window, app| {
-            if phase == DispatchPhase::Bubble
-                && event.button == MouseButton::Left
-                && hitbox.is_hovered(window)
-                && !app.has_active_drag()
-            {
-                let count = Some(event.click_count as f64);
-                down.press(event.position, event.modifiers, "mouse", count, window, app);
-            }
-        });
 
         let moved = tracker.clone();
         window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, app| {
             if phase != DispatchPhase::Capture || moved.touching() {
                 return;
             }
-            if app.has_active_drag() {
+            // Without a button the release went somewhere else, such as to another window.
+            if app.has_active_drag() || event.pressed_button.is_none() {
                 moved.cancel("pointercancel", app);
             } else {
                 moved.follow(event.position, event.modifiers, window, app);
@@ -952,6 +1047,19 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
         }
     }
 
+    /// Whether another gesture has the mouse.
+    fn mouse_taken(&self, app: &App) -> bool {
+        app.try_global::<MouseHolder>()
+            .and_then(|holder| holder.0.upgrade())
+            .is_some_and(|holder| {
+                !Rc::ptr_eq(&holder, &self.axis.0) && holder.borrow().contact.is_some()
+            })
+    }
+
+    fn take_mouse(&self, app: &mut App) {
+        app.set_global(MouseHolder(Rc::downgrade(&self.axis.0)));
+    }
+
     fn touching(&self) -> bool {
         let state = self.axis.0.borrow();
         let held = state.contact.as_ref();
@@ -974,22 +1082,34 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
         modifiers: Modifiers,
         pointer_type: &'static str,
         count: Option<f64>,
-        window: &Window,
+        window: &mut Window,
         app: &mut App,
     ) -> bool {
         let Some((x, y)) = place(position) else {
             return false;
         };
+        let (asked, admit) = {
+            let mut state = self.axis.0.borrow_mut();
+            let Some(region) = state.free_region(self.generation) else {
+                return false;
+            };
+            let press = AxisPress {
+                position,
+                local: point(px((x - region.left) as f32), px((y - region.top) as f32)),
+                pointer_type,
+                press_count: count.unwrap_or_else(|| state.count_touch(x, y)),
+                modifiers,
+            };
+            (press, state.admit.clone())
+        };
+        if admit.is_some_and(|admit| !admit(&asked, window, app)) {
+            return false;
+        }
         let travel = travel_measure(&self.travel, app, window);
         let start = {
             let mut state = self.axis.0.borrow_mut();
-            if state.disposed
-                || state.detached
-                || state.generation != self.generation
-                || state.is_disabled()
-                || state.contact.is_some()
-                || state.pending.is_some()
-            {
+            // The host can have ended the region while it answered.
+            if state.free_region(self.generation).is_none() {
                 return false;
             }
             let Some(region) = state.current_bounds else {
@@ -1011,7 +1131,7 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
                 y,
                 was_active: window.is_window_active(),
                 pointer_type,
-                count: count.unwrap_or_else(|| state.count_touch(x, y)),
+                count: asked.press_count,
                 modifiers,
             };
             if state.activation == AxisActivation::Directional {
@@ -1021,6 +1141,9 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
                 Some(state.open_contact(press))
             }
         };
+        if start.is_some() && pointer_type == "mouse" {
+            self.take_mouse(app);
+        }
         self.deliver(app, start);
         true
     }
@@ -1038,10 +1161,11 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
         let active = window.is_window_active();
         let travel = travel_measure(&self.travel, app, window);
         let required = self.travel.required();
+        let taken = self.mouse_taken(app);
         let start = {
             let mut state = self.axis.0.borrow_mut();
             if let Some(press) = state.pending {
-                if !state.pending_is_valid(active, required, travel) {
+                if taken || !state.pending_is_valid(active, required, travel) {
                     state.pending = None;
                     return;
                 }
@@ -1060,6 +1184,10 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
                 None
             }
         };
+        // Only the mouse waits for a direction.
+        if start.is_some() {
+            self.take_mouse(app);
+        }
         self.deliver(app, start);
         let next = {
             let mut state = self.axis.0.borrow_mut();
@@ -1085,10 +1213,11 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
         let active = window.is_window_active();
         let travel = travel_measure(&self.travel, app, window);
         let required = self.travel.required();
+        let taken = self.mouse_taken(app);
         let start = {
             let mut state = self.axis.0.borrow_mut();
             if let Some(press) = state.pending {
-                let valid = state.pending_is_valid(active, required, travel);
+                let valid = !taken && state.pending_is_valid(active, required, travel);
                 state.pending = None;
                 match place {
                     Some((x, y))
@@ -1123,5 +1252,37 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
             window.refresh();
         }
         self.deliver(app, last);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use core::prelude::v1::test;
+
+    #[test]
+    fn several_parts_give_the_way_between_the_middles_of_the_outer_two() {
+        let part = |left: f64| AxisRect {
+            left,
+            top: 0.,
+            width: 40.,
+            height: 20.,
+        };
+        let root = AxisRect {
+            left: 0.,
+            top: 0.,
+            width: 130.,
+            height: 20.,
+        };
+        let way = |ids: [u64; 2], ends| {
+            let owners = ids.map(EntityId::from);
+            let travel = Some(Travel { owners, ends });
+            let bounds = measured_geometry(AxisMode::Horizontal, root, true, travel)?.bounds;
+            Some((bounds.left, bounds.width))
+        };
+        assert_eq!(way([1, 2], [part(10.), part(90.)]), Some((30., 80.)));
+        assert_eq!(way([1, 2], [part(90.), part(10.)]), Some((30., 80.)));
+        assert_eq!(way([1, 1], [part(10.); 2]), Some((20., 90.)));
+        assert_eq!(way([1, 2], [part(10.); 2]), None);
     }
 }

@@ -62,7 +62,7 @@ type BrutalistImageRootView = {
 class BrutalistImageRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["source", "a11yMode", "alternativeText", "fit", "preferenceSource", "styleProjection"]);
+        upgradeProperties(this, ["source", "a11yMode", "alternativeText", "fit", "preferenceSource", "styleProjection", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -116,6 +116,14 @@ class BrutalistImageRoot extends HTMLElement {
         this.#in_styleProjection = value;
         this.#invalidate?.();
     }
+    #in_surfaceClass: string | undefined;
+    get surfaceClass(): string | undefined {
+        return this.#in_surfaceClass;
+    }
+    set surfaceClass(value: string | undefined) {
+        this.#in_surfaceClass = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         source: string | undefined;
         a11yMode: BrutalistImageRootA11yMode | undefined;
@@ -123,6 +131,7 @@ class BrutalistImageRoot extends HTMLElement {
         fit: BrutalistImageRootFit | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: BrutalistImageRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        surfaceClass: string | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "source"))
             this.source = $nextProps["source"] as string | undefined;
@@ -162,6 +171,12 @@ class BrutalistImageRoot extends HTMLElement {
             this.styleProjection = $nextProps["styleProjection"] as ((projection: BrutalistImageRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         else if (this.#in_styleProjection !== undefined) {
             this.#in_styleProjection = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceClass"))
+            this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
+        else if (this.#in_surfaceClass !== undefined) {
+            this.#in_surfaceClass = undefined;
             this.#invalidate?.();
         }
     }
@@ -269,7 +284,8 @@ class BrutalistImageRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0(["block", "max-w-full", "h-auto", "rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", ...(preference_colorScheme === "dark" ? ["border-foreground", "shadow-[4px_4px_0_0_var(--pui-foreground)]"] : [])]).tokens.join(" ");
+            _root.setAttribute("data-pui-style", String(mergeTwTokensV0(["block", "max-w-full", "h-auto", "rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", ...(preference_colorScheme === "dark" ? ["border-foreground", "shadow-[4px_4px_0_0_var(--pui-foreground)]"] : [])]).tokens.join(" ")));
+            _root.className = this.#in_surfaceClass ?? "";
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "BrutalistImageRoot.styleProjection")?.(Object.freeze({

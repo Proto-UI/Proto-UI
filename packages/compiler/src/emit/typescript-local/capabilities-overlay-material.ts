@@ -126,6 +126,11 @@ export function setupOverlayAndComposite(
     return { geometry, surface, owner: overlayOwner };
   };
 
+  const layerOptions = (
+    ['modal', 'layerRole', 'availableSpace', 'availableLayout'] as const
+  ).flatMap((key) =>
+    overlay?.meta?.[key] === undefined ? [] : [property(key, plainNode(overlay.meta[key]))]
+  );
   if (overlay && !compositeOverlay) {
     const portalHost = host.portal,
       viewCommit = host.viewCommit;
@@ -160,6 +165,7 @@ export function setupOverlayAndComposite(
           [
             property('open', id(readOpen)),
             property('shown', id(readOpen)),
+            ...layerOptions,
             ...(readPortal ? [property('portal', id(readPortal))] : []),
             ...(readContainer ? [property('container', id(readContainer))] : []),
           ],
@@ -281,6 +287,7 @@ export function setupOverlayAndComposite(
                 property(input.name, readBehavior(ctx, input.fn, snapshot))
               ),
               property('shown', keepsExpr(snapshot)),
+              ...layerOptions,
               ...(positioningCap
                 ? [property('position', capabilityObject(positioningCap, snapshot))]
                 : []),

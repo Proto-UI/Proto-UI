@@ -13,12 +13,14 @@ import type {
   MorphShape,
   MorphStage,
 } from '@proto.ui/module-feedback/web';
+import { paintArrow } from '@proto.ui/module-positioning/web';
 import { runAllSteps } from '../host/synchronous-steps';
 import { observeMaterialGeometry } from './geometry-watch';
 import { composeFlatBackdrop, isBlurred } from './flat-boxes';
 import { createContentLens, type ContentBend } from './content-lens';
 import { createLensLabels, type LensLabels } from './lens-labels';
-import { canHoldGlassLayer, createGlassLayer } from './glass-layer';
+import { canHoldGlassLayer, createGlassLayer, createOutlineShadow } from './glass-layer';
+import { glassBody } from './glass-outline';
 import type { LiveGlassShape } from './live-filter';
 import { liveGlassFilter, seesLiveBackdrop } from './live-glass';
 import {
@@ -276,6 +278,9 @@ function bindDocument(
   type Ticket = { look: string; colors: string; key: string; image?: Picture };
   /** The canvas that shows the glass, if the part can hold one. */
   let layer: ReturnType<typeof createGlassLayer> | undefined;
+  /** The arrow beside the anchor is part of the glass, if the part can show it. */
+  const pointer = paintArrow(host, () => queueMicrotask(() => refresh()));
+  let outlined: ReturnType<typeof createOutlineShadow> | undefined;
   let painted: Ticket | null = null;
   let pending: Ticket | null = null;
   /** The other glasses that this one refracts. */
@@ -343,6 +348,8 @@ function bindDocument(
     bend = null;
     labels?.clear();
     layer?.remove();
+    outlined?.remove();
+    pointer.paints = false;
     for (const [name, value] of owned)
       if (!same(inline(name), value.applied)) foreignPaint.add(name);
       else if (value.before[0]) host.style.setProperty(name, ...value.before);
@@ -500,9 +507,18 @@ function bindDocument(
     const fresh = newest || (place.valid && place.covered);
     // The box is measured as it is shown; its corners are read as they were laid out.
     const larger = place.valid ? Math.min(...place.scale) : 1;
+    const outline = pointer.paints ? pointer.arrow : null;
+    const arrow = outline && {
+      ...outline,
+      at: larger * outline.at,
+      width: larger * outline.width,
+      height: larger * outline.height,
+      radius: larger * outline.radius,
+    };
+    const body = glassBody({ width: rect.width, height: rect.height, ...(arrow ? { arrow } : {}) });
     const radius = round
       ? // CSS first fits the box of the corner into the part. The outline lies inside that box.
-        Math.min(larger * parseFloat(corners[0]!), rect.width / 2, rect.height / 2) /
+        Math.min(larger * parseFloat(corners[0]!), body.width / 2, body.height / 2) /
         (continuous ? K.cornerCssBox : 1)
       : NaN;
     const plainGlass =
@@ -559,11 +575,13 @@ function bindDocument(
       // The filter lies in the box as it was laid out; the browser scales the result.
       const [width, height] = [host.offsetWidth, host.offsetHeight];
       const box = parseFloat(corners[0]!);
+      const own = glassBody({ width, height, ...(outline ? { arrow: outline } : {}) });
       const shape = {
         width,
         height,
-        radius: Math.min(box, width / 2, height / 2) / (continuous ? K.cornerCssBox : 1),
+        radius: Math.min(box, own.width / 2, own.height / 2) / (continuous ? K.cornerCssBox : 1),
         ...(continuous ? { continuous } : {}),
+        ...(outline ? { arrow: outline } : {}),
         ...(variant === 'frosted' ? { frosted: true } : {}),
         dpr: level === 'light' ? Math.min(dpr, 1) : dpr,
         scheme: palette.scheme,
@@ -596,6 +614,7 @@ function bindDocument(
       height: rect.height,
       radius,
       ...(continuous ? { continuous } : {}),
+      ...(arrow ? { arrow } : {}),
       dpr: level === 'light' ? Math.min(dpr, 1) : dpr,
       ratio: source?.ratio ?? dpr,
       variant,
@@ -677,6 +696,26 @@ function bindDocument(
     for (const key of ['materialBackend', 'materialProfile', 'materialSource', 'materialNotes'])
       report(key, undefined);
   }
+  /** The shadow of a part with an arrow. Says no for a box, which has the one of the style. */
+  function castOutline(
+    dpr: number,
+    { radius, continuous, zoom = 1 }: Pick<GlassFrame, 'radius' | 'continuous' | 'zoom'>,
+    cast: Pick<GlassPaint, 'shadow' | 'line'>
+  ) {
+    const { arrow } = pointer;
+    if (!arrow || !pointer.paints || (outlined ??= createOutlineShadow(host)) === null) {
+      outlined?.remove();
+      return false;
+    }
+    // Laid out sizes, because the canvas is scaled with the part.
+    const { offsetWidth: width, offsetHeight: height } = host;
+    outlined.show(
+      { width, height, radius: radius / zoom, ...(continuous ? { continuous } : {}), arrow },
+      dpr,
+      cast
+    );
+    return true;
+  }
   /** `image` is the picture once it is decoded. Until then its mean colour lies under it. */
   function install(
     admission: Extract<Admission, { kind: 'glass' }>,
@@ -723,10 +762,13 @@ function bindDocument(
       own('background-repeat', 'no-repeat');
     }
     const shadows = [...RINGS];
-    const cast = [
-      paint.line ? { shape: '0 0 0 1px', color: [0, 0, 0], alpha: paint.line } : null,
-      paint.shadow,
-    ];
+    const { frame: optical } = admission;
+    const cast = castOutline(optical.dpr * (optical.zoom ?? 1), optical, paint)
+      ? []
+      : [
+          paint.line ? { shape: '0 0 0 1px', color: [0, 0, 0], alpha: paint.line } : null,
+          paint.shadow,
+        ];
     for (const part of cast) {
       if (!part) continue;
       const share = part.alpha.toFixed(4);
@@ -832,8 +874,11 @@ function bindDocument(
       : ((known ? shadow : null) ?? regularShadow(shape.scheme, small ? 0.5 : [128, 128, 128]));
     const line = shape.frosted ? even.line : 0;
     shadow = cast;
-    const shadows = [...RINGS, shadowCss(cast, cast.alpha.toFixed(4))];
-    if (line) shadows.push(`0 0 0 1px rgb(0 0 0 / ${line})`);
+    const shadows = [...RINGS];
+    if (!castOutline(shape.dpr, shape, { shadow: cast, line })) {
+      shadows.push(shadowCss(cast, cast.alpha.toFixed(4)));
+      if (line) shadows.push(`0 0 0 1px rgb(0 0 0 / ${line})`);
+    }
     own('box-shadow', shadows.join(', '));
     if (admission.hairline) own('border-color', 'transparent');
     report('materialQuality', 'self-optical');
@@ -869,8 +914,17 @@ function bindDocument(
   function show(frame: VisualFeedbackFrame, known?: Admission) {
     if (!known) style(frame.style.tokens);
     if (!current() || last !== frame) return;
-    const admission = known ?? admit(frame);
+    let admission = known ?? admit(frame);
     if (!current() || last !== frame) return;
+    // The box of the part takes the arrow in just before its glass is drawn.
+    if (admission.kind === 'glass' || admission.kind === 'live') {
+      const css = window!.getComputedStyle(host);
+      const holds = !!pointer.arrow && canHoldGlassLayer(host, css, admission.hairline);
+      if (holds !== pointer.paints) {
+        pointer.paints = holds;
+        admission = admit(frame);
+      }
+    }
     if (admission.kind === 'live') {
       // A part on its way in passes the edge of its scene. The two pictures differ a little, so the
       // change waits until it rests. A new theme does not wait: its ink is not for the old picture.
@@ -1006,6 +1060,7 @@ function bindDocument(
     };
     const admission = admit(last, Math.max(left, top, right, bottom));
     if (admission.kind !== 'glass' || admission.frame.variant === 'lens') return null;
+    if (admission.frame.arrow) return null;
     const still = withFlatBoxes(admission);
     const [x, y, width, height] = still.bounds;
     const [across, down] = [width / rest.width, height / rest.height];
@@ -1094,6 +1149,7 @@ function bindDocument(
       }
     }
     program.release();
+    pointer.release();
     throw error;
   }
   return {
@@ -1123,7 +1179,7 @@ function bindDocument(
       last = null;
       pending = null;
       settle();
-      runAllSteps([...disposers, program.release, restore, clearReports]);
+      runAllSteps([...disposers, program.release, restore, pointer.release, clearReports]);
     },
   };
 }

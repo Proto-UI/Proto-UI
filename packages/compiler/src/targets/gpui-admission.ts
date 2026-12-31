@@ -29,6 +29,7 @@ import {
   GPUI_CAP_OPS,
   GPUI_GLOBAL_POINTER_EVENTS,
   GPUI_LOCAL_EVENTS,
+  GPUI_PART_COMMANDS,
   GPUI_ROVING_CAP_OPS,
   isGpuiGeometrySampleRecord,
   isGpuiScrollSampleRecord,
@@ -454,6 +455,13 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
             'GPUI: an axis that listens to or measures another part is unsupported.',
             [body.id]
           );
+        if (regions.travelRole && claim.meta.role !== 'root')
+          reject(
+            'host-lowering',
+            axis.source,
+            'GPUI: an axis that measures the travel of another part has to be on the root of their family.',
+            [body.id]
+          );
         if (axis.mode === 'both' && regions.travelRole)
           reject('host-lowering', axis.source, 'GPUI: an axis policy for one axis on both.', [
             body.id,
@@ -560,6 +568,13 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
     }
     // The view owns its composed children, so they would keep their state while they are absent.
     const presence = capabilityOf(body.capabilities, 'presence');
+    if (presence?.mode === 'transition' && presence.policies?.until !== 'motion')
+      reject(
+        'host-lowering',
+        presence.source,
+        "GPUI has no clock for the exit of `def.view.presence`; end it with `until: 'motion'`.",
+        [body.id]
+      );
     const composed = presence && [...viewNodes(body.view)].find((node) => node.kind === 'child');
     if (composed)
       reject(
@@ -655,6 +670,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
           if (effect.kind !== 'call' || effect.effect !== 'cap') continue;
           const cap = effect.cap ?? '';
           const op = effect.op ?? effect.fn;
+          if (GPUI_PART_COMMANDS.has(`${cap}.${op}`)) continue;
           if (
             cap === 'focusRoving' &&
             GPUI_ROVING_CAP_OPS.has(`${cap}.${op}`) &&

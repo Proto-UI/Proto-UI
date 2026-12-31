@@ -348,6 +348,10 @@ mod __pui_generated {
             });
         }
 
+        pub fn scroll_handle(&self) -> g::ScrollHandle {
+            self.scroll.gpui_handle()
+        }
+
         fn __pui_scroll_sample(&mut self, cx: &mut Cx<Self>, sample: p::scroll::ScrollSample) {
             if self.retired {
                 return;
@@ -390,6 +394,7 @@ mod __pui_generated {
                 a(&self.projection(), node.style());
             }
             node = node.tab_index(tab_index).tab_stop(tab_index >= 0);
+            node = node.on_key_down(self.scroll.keys(cx.entity_id()));
             node = node.child(g::Text::new(("Panel/1", cx.entity_id()).into(), text_1));
             node = node.children(self.child_0.as_ref().map(|(_, c)| c.clone()));
             node = node.child({

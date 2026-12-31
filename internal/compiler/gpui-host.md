@@ -26,6 +26,18 @@ Where a role is looked up, the root owns one GPUI entity with that role's parts.
 
 [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/ordered_parts/mod.rs)
 
+### Commands to other parts
+
+`call(name, ...args)` and `focusSelf()` on a part run after the commit that holds them. They keep their place among the events of that commit, because GPUI delivers both from one queue.
+
+- The target runs its action before the next queued action of the part that asked.
+- An event that the target emits comes after what the first commit still has to deliver. On the Web it comes at once.
+- A part that retired before the delivery asks for nothing more, except from its own `onUnmounted`. A target that retired, or that no longer has a drawn place under the root, ignores the command.
+- `focusSelf()` focuses the target in the window that shows it. A disabled target ignores it. GPUI never scrolls to a focused view, so `preventScroll` changes nothing.
+- A role gets this entry only if it declares an action without a result or `focusSelf`. In a private family it holds only what the module asks for.
+
+[Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/part_commands/mod.rs)
+
 ### Limits
 
 What GPUI cannot show, or does later than the Web:
@@ -46,7 +58,8 @@ GPUI reports `host-lowering` at the source of:
 
 - a lookup in a private family without both the root and the role in its module
 - a lookup outside an action or task
-- a call on another part, or `focusSelf`
+- a request that waits for another part's answer
+- an axis on another part than the root that measures the travel of a part
 - one record, tagged or literal type that two shared declarations carry, because each module declares its own
 - one `shared` path for two declarations of a component
 
@@ -80,17 +93,22 @@ A part names nothing in a frame that reuses its cached view, because GPUI leaves
 
 应用通过 `App::set_global` 注册 `proto_ui_gpui_support::text_control::TextInputHost`。`resolve_text` 在当前窗口解析 `labelledBy` 和 `describedBy` 的各个 ID，未解析到标签时保留控件自己的名称。`configure` 接收聚焦编辑器的名称、自动填充、输入模式、列数和换行提示。
 
+可编辑的控件得到焦点时请求系统屏幕键盘，对话框自动聚焦也算。重绘不会唤回用户收起的键盘，再次点按才会。失去焦点或控件被移除时收起键盘，焦点直接转到另一个编辑器时保留。只读、禁用和 `inputMode: 'none'` 的控件不请求。GPUI 0.3 在 Windows、macOS 和 Linux 上不实现这个请求。Wayland 由合成器根据 text-input 协议决定。
+
 未注册平台服务时，编辑器仍可用，外部 ID 和系统自动填充需要应用提供对应服务。多行控件在可用宽度内折行，`hard` 提交时的换行由消费表单处理。
 
 ## Scroll
 
-`def.view.scroll` 在 GPUI 上支持单轴垂直和水平滚动。
+`def.view.scroll` 在 GPUI 上支持垂直、水平和双轴滚动。
 
 - 根元素用原生 `ScrollHandle` 跟踪滚动，首次可测量时应用归一化的 `position` 请求。
 - `preserveAnchor` 根据根节点直接子项的声明位置识别头部插入。视口和偏移不变、读者位于两端之间时，按新增范围补偿。尾部追加、视口缩放和插槽内部变化保持原偏移。
 - 每次提交渲染时发布配置，滚动或布局变化后报告 generation、revision、position、viewport ratio 及首尾标记样本。
 - 视图卸载后保留位置，重新挂载时 generation 递增且 revision 从 0 开始。
-- 双轴 `mode: 'both'` 与 `def.view.window` 仍报告源码绑定的 `host-lowering` 诊断。
+- `mode: 'both'` 报告两轴的位置、可见比例和能否继续滚动。`projection` 为 `system`。偏移停止变化 120 毫秒后，`scrolling` 结束，时长与 Web 相同。
+- 焦点在滚动区内时，方向键、Page Up、Page Down、Home 和 End 滚动内容，与浏览器一致。原型自己的按键先处理。带修饰键的按键留给应用，没有可滚动范围的轴不接收按键。双轴时 Home 和 End 走垂直方向，垂直方向没有范围时走水平方向。空格键不翻页。
+- 生成的组件用 `scroll_handle()` 给出原生 `ScrollHandle`，宿主可以接自己的滚动条，或把插槽里的内容滚进视野。
+- 双轴的 `chrome`、`projection: 'composed'` 与 `def.view.window` 仍报告源码绑定的 `host-lowering` 诊断。
 
 [原生消费端测试](../../packages/compiler/test/consumers/gpui/tests/scroll/mod.rs)
 
@@ -120,6 +138,7 @@ Input on GPUI differs from the Web targets in these ways:
 - **Forgotten presses.** A press is forgotten when its root is disabled or its window becomes inactive. GPUI keeps a scroll offset with the press, so a root that both takes presses and scrolls goes back to the top. A disabled button gives up the focus, with or without `asFocusable`.
 - **Reduced motion.** GPUI does not read its switch from the platform. An app that never sets it reports `no-preference`.
 - **Axis gestures.** `def.view.axis` tracks primary mouse-down, window-capture move, and release against painted GPUI bounds across all three axis modes, directional activation, and extent-change cancellation. A gesture that starts at the press also takes a finger. [GPUI axis consumer](../../packages/compiler/test/consumers/gpui/tests/view_axis/mod.rs)
+- **Refused presses.** `axis_handle().admit(..)` lets the host refuse a press while the event is still on its way, so that a finger on empty ground scrolls instead.
 - **Positioning.** `view.positioning` places the surface in prepaint by the rule of the Web, with an arrow in its colours. The anchor is the point `x`, `y` of the window, or a box there with `anchorWidth` and `anchorHeight`. An anchor part, `onSample` and `targetAlignment` are refused. The available size is not published, so a surface that must scroll needs its own height.
 - **Axis limits.** Anatomy region options (`family`, `inputRole`, `geometryRole`, `travelRole`) and multi-touch pointer-ID leases remain rejected fail-closed on GPUI. A directional gesture follows the mouse only: GPUI offers a finger before its direction is known, and taking it would lose taps and scrolling.
 

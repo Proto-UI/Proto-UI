@@ -13,10 +13,12 @@ import {
 import { allocateBindingId, lowerDomains, materializeBodyDeclarations } from './domains.ts';
 import { expandActionHelpers, ownExpressionOccurrences, resolveSegments } from './segments.ts';
 import {
+  bitsToNumber,
   capabilityActionIds,
   capabilityOf,
   componentBodies,
   inputFields,
+  lookupDataType,
   viewNodes,
   walkExpr,
   walkStmts,
@@ -314,8 +316,44 @@ export interface LoweredUnit extends CheckedComponent {
   /** Per anatomy family, the roles some body of this module looks up. A part of any other role
    * has to register only when another module can look it up. */
   readRoles: ReadonlyMap<string, ReadonlySet<string>>;
+  /** What the module asks parts to do, by family and then by role. */
+  partCommands: ReadonlyMap<string, ReadonlyMap<string, PartCommands>>;
   /** Per body, the number states its root publishes because a style reads them. */
   styleVariables: ReadonlyMap<string, readonly StyleVariable[]>;
+}
+
+/** What a module asks the parts of one role to do. */
+export interface PartCommands {
+  readonly actions: ReadonlySet<string>;
+  readonly focusSelf: boolean;
+}
+
+/** The commands of a module, by family and then by role. */
+function partCommands(
+  ir: ComponentIR,
+  types: ReadonlyMap<Expr, ValueType>
+): Map<string, Map<string, PartCommands>> {
+  const families = new Map<string, Map<string, { actions: Set<string>; focusSelf: boolean }>>();
+  for (const body of componentBodies(ir))
+    for (const fn of body.behaviors)
+      walkStmts(fn.body, (stmt) => {
+        if (stmt.kind !== 'commit') return;
+        for (const effect of stmt.effects) {
+          if (effect.kind !== 'call' || effect.effect !== 'cap' || effect.cap !== 'anatomy')
+            continue;
+          const [part, action] = effect.args;
+          const data = lookupDataType(ir.types, types.get(part!)!);
+          if (data?.kind !== 'part') continue;
+          const roles = families.get(data.family) ?? new Map();
+          families.set(data.family, roles);
+          const role = roles.get(data.role) ?? { actions: new Set(), focusSelf: false };
+          roles.set(data.role, role);
+          if (effect.op === 'focusSelf') role.focusSelf = true;
+          else if (action?.kind === 'lit' && action.value.kind === 'text')
+            role.actions.add(action.value.value);
+        }
+      });
+  return families;
 }
 
 function readRoles(
@@ -1006,6 +1044,14 @@ interface CachedAnalysis {
   readonly unit: LoweredUnit;
 }
 
+/** The number that a behavior of `body` always returns, if it is one. */
+function constantNumber(body: ComponentBody, id: string): number | undefined {
+  const [only, ...more] = body.behaviors.find((fn) => fn.binding.id === id)?.body ?? [];
+  if (more.length || only?.kind !== 'return' || only.value?.kind !== 'lit') return undefined;
+  const { value } = only.value;
+  return value.kind === 'number' ? bitsToNumber(value.bits) : undefined;
+}
+
 const analyzedUnits = new WeakMap<ComponentIR, Map<ProtoTarget, CachedAnalysis>>();
 
 /**
@@ -1055,33 +1101,23 @@ function dropUnusedFacts(
             warn('focusSelf preventScroll', reason, stmt.source);
         });
     }
-    const used = body.capabilities.filter((cap) => {
-      const binding = realizations[cap.kind];
-      if (binding.role !== 'unsupported' || !binding.optional) return true;
-      warn(cap.kind, binding.reason, cap.source);
-      return false;
-    });
-    const motionOmitted =
-      realizations.motion.role === 'unsupported' && Boolean(realizations.motion.optional);
-    const capabilities = used.map((cap): CapabilityUse => {
-      if (cap.kind === 'presence') {
-        if (cap.mode === 'immediate') {
-          const inputs = cap.inputs.filter((input) => input.name !== 'duration');
-          return inputs.length === cap.inputs.length ? cap : { ...cap, inputs };
-        }
-        // A target that omits its spring cannot settle a leave by motion; hand the
-        // ordinary transition presence to the backend instead of invalid IR.
-        if (motionOmitted && cap.policies?.until === 'motion') return { ...cap, policies: {} };
+    const capabilities = body.capabilities.map((cap): CapabilityUse => {
+      if (cap.kind === 'presence' && cap.mode === 'immediate') {
+        const inputs = cap.inputs.filter((input) => input.name !== 'duration');
+        return inputs.length === cap.inputs.length ? cap : { ...cap, inputs };
       }
       const binding = realizations[cap.kind];
       if (!('unexpressed' in binding)) return cap;
       if (cap.kind !== 'accessible') {
         const facts = binding.unexpressed?.filter(({ role }) => role === undefined) ?? [];
         if (!facts.length) return cap;
-        const inputs = cap.inputs.filter(({ name, source }) => {
+        const inputs = cap.inputs.filter(({ name, fn, source }) => {
           const fact = facts.find((fact) => 'input' in fact && fact.input === name);
-          if (fact) warn(name, fact.reason, source);
-          return !fact;
+          if (!fact) return true;
+          const neutral = 'neutral' in fact ? fact.neutral : undefined;
+          if (neutral === undefined || constantNumber(body, fn) !== neutral)
+            warn(name, fact.reason, source);
+          return false;
         });
         return inputs.length === cap.inputs.length ? cap : { ...cap, inputs };
       }
@@ -1297,6 +1333,7 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
     bodies,
     contextRequirements: contextRequirements(result.ir),
     readRoles: readRoles(result.ir, bodies),
+    partCommands: partCommands(result.ir, result.expressionTypes),
     styleVariables: styleVariables(result.ir),
   };
   if (shape) {

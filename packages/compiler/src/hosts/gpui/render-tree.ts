@@ -27,6 +27,7 @@ import {
 import {
   rBool,
   rBorrow,
+  rBin,
   rCall,
   rDeref,
   rField,
@@ -58,6 +59,7 @@ import {
   pressCommitBinding,
   wrapGpuiElement,
   gpuiHasTransition,
+  gpuiMotionStmt,
 } from '../gpui-bindings.ts';
 import { focusTarget, presentControlLabel, presentsLabel } from '../gpui-control-label.ts';
 import type { GpuiComponentContext } from './component-context.ts';
@@ -380,7 +382,11 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     if (root && caps.scroll) {
       base = rMethod(
         base,
-        caps.scroll.axis === 'horizontal' ? 'overflow_x_scroll' : 'overflow_y_scroll'
+        {
+          horizontal: 'overflow_x_scroll',
+          vertical: 'overflow_y_scroll',
+          both: 'overflow_scroll',
+        }[caps.scroll.axis]
       );
       base = rMethod(base, 'track_scroll', [
         rBorrow(rMethod(rField(selfPath, 'scroll'), 'gpui_handle')),
@@ -672,6 +678,15 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           : []
       );
     if (association) lines.push(...association.stmts);
+    // After the keys of the prototype, which can take one first.
+    if (root && caps.scroll)
+      lines.push(
+        setNode(
+          rMethod(node, 'on_key_down', [
+            rMethod(rField(selfPath, 'scroll'), 'keys', [rMethod(cx, 'entity_id')]),
+          ])
+        )
+      );
     const first = children[0];
     const trackHead =
       root &&
@@ -713,7 +728,13 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     const drawn = drawChildren(children);
     if (root && caps.present)
       lines.push(
-        stmt({ kind: 'if', cond: b.value(caps.present, 'self').e, then: { stmts: drawn } })
+        stmt({
+          kind: 'if',
+          cond: caps.leavesWithMotion
+            ? rBin('||', b.value(caps.present, 'self').e, rMethod(rPath('__pui_motion'), 'moving'))
+            : b.value(caps.present, 'self').e,
+          then: { stmts: drawn },
+        })
       );
     else lines.push(...drawn);
     const plain = wrapGpuiElement(b, root, disabledFn, clicks.length > 0, caps, association?.wrap);
@@ -885,7 +906,14 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
   if (axisRegions?.travelRole && !axisTravel)
     throw new Error(`GPUI internal error: no part role ${axisRegions.travelRole} for the axis.`);
   const rovingWrapped = Boolean(caps.roving) || Boolean(caps.rovingMember);
-  const hosted = cleanup || hasGeometry || hasAxis || hasScroll || joined || rovingWrapped;
+  const hosted =
+    cleanup ||
+    Boolean(caps.motion) ||
+    hasGeometry ||
+    hasAxis ||
+    hasScroll ||
+    joined ||
+    rovingWrapped;
   // Both branches below take the one view that was built.
   const shared = scoped && hosted && root.tail!.kind !== 'path';
   const view = shared ? rPath('view') : root.tail!;
@@ -913,6 +941,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         ]);
       }
     }
+    if (caps.motion) wrapped = rMethod(rPath('__pui_motion'), 'place', [wrapped]);
     if (caps.geometry) {
       const { callback } = caps.geometry;
       const wrap =
@@ -961,17 +990,19 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       ]);
     }
     if (caps.scroll) {
-      const { callback } = caps.scroll;
+      const { axis, callback, publish } = caps.scroll;
       const wrap =
-        callback && b.info.partActions.has(callback)
-          ? 'view_scroll_with_parts'
-          : 'view_scroll';
+        axis === 'both'
+          ? 'view_scroll_surface'
+          : callback && b.info.partActions.has(callback)
+            ? 'view_scroll_with_parts'
+            : 'view_scroll';
       wrapped = rCall(`p::scroll::${wrap}`, [
         wrapped,
         scrollFrame,
         rMethod(cx, 'weak_entity'),
         rMethod(cx, 'entity_id'),
-        callback ? rCall('Some', [rPath('Self::__pui_scroll_sample')]) : rPath('None'),
+        callback || publish ? rCall('Some', [rPath('Self::__pui_scroll_sample')]) : rPath('None'),
       ]);
     }
     return wrapped;
@@ -991,6 +1022,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               hostStmts.length ||
               anatomy.drawn.length ||
               gpuiHasTransition(body, caps) ||
+              caps.motion ||
               rovingWrapped
               ? 'window'
               : '_window',
@@ -1016,6 +1048,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             ...anatomy.drawn,
             ...renderGeometryStmts,
             ...renderAxisStmts,
+            ...gpuiMotionStmt(b, caps),
             ...renderScrollStmts,
             ...(caps.roving
               ? [

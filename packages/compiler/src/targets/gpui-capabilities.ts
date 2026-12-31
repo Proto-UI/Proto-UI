@@ -16,6 +16,7 @@ export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<Capability
   'overlay',
   'boundary',
   'presence',
+  'motion',
   'geometry',
   'axis',
   'control-label',
@@ -61,6 +62,12 @@ export const GPUI_ROVING_CAP_OPS: ReadonlySet<string> = new Set([
   'focusRoving.focusNext',
   'focusRoving.focusPrev',
   'focusRoving.focusSelected',
+]);
+
+/** What a commit asks another part of a family to do. */
+export const GPUI_PART_COMMANDS: ReadonlySet<string> = new Set([
+  'anatomy.call',
+  'anatomy.focusSelf',
 ]);
 
 /** Window-scoped pointer phases with a native GPUI global boundary route. */

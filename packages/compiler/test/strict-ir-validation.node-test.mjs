@@ -1075,23 +1075,21 @@ test('one prepared read reaches early and fallthrough commits with independent o
   const live = body.filter((s) => s.kind !== 'effect-slot');
   assert.deepEqual(
     live.map((s) => s.kind),
-    ['prepare', 'set', 'if', 'prepare', 'commit', 'return']
+    ['let', 'set', 'if', 'let', 'commit', 'return']
   );
   const [first, , branch, second, late] = live;
   const early = branch.then[0];
   assert.equal(early.kind, 'commit');
   assert.deepEqual([early.fields, late.fields], [['count'], ['count']]);
-  assert.deepEqual([first.values, second.values], [[read], [read]]);
-  assert.notEqual(first.values[0], second.values[0]);
-  assert.notEqual(first.slot, second.slot);
+  // Both effects belong to the outermost block, so neither needs a slot that may stay empty.
+  assert.deepEqual([first.value, second.value], [read, read]);
+  assert.notEqual(first.value, second.value);
+  assert.notEqual(first.binding.id, second.binding.id);
   const delivery = (commit) =>
     commit.effects.map((effect) => [effect.target, effect.guard, effect.value]);
-  const prior = ['changed', first.slot, { kind: 'prepared', slot: first.slot, index: 0 }];
-  assert.deepEqual(delivery(early), [prior]);
-  assert.deepEqual(delivery(late), [
-    prior,
-    ['after', second.slot, { kind: 'prepared', slot: second.slot, index: 0 }],
-  ]);
+  const captured = (target, { binding }) => [target, undefined, { kind: 'ref', id: binding.id }];
+  assert.deepEqual(delivery(early), [captured('changed', first)]);
+  assert.deepEqual(delivery(late), [captured('changed', first), captured('after', second)]);
   assert.notEqual(early.effects[0].value, late.effects[0].value);
 });
 

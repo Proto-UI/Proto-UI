@@ -49,7 +49,14 @@ const ACCESSIBLE_STATE_INPUTS = Object.fromEntries(
 export type UnexpressedFact<Input extends string = string> = {
   readonly role?: string;
   readonly reason: string;
-} & ({ readonly input: Input } | { readonly relation: string });
+} & (
+  | {
+      readonly input: Input;
+      /** The constant that asks for nothing, which gives no warning. */
+      readonly neutral?: number;
+    }
+  | { readonly relation: string }
+);
 
 export interface CapabilityTargetBinding {
   roots?: readonly (RootView['kind'] | 'native-control')[];
@@ -91,13 +98,43 @@ interface CapabilityDeclaration {
   metadata?: Readonly<Record<string, CapabilityMetadataShape>>;
 }
 
+export function overlayLayoutIssue(layout: unknown, space?: boolean): string | undefined {
+  if (!space) return 'availableLayout requires availableSpace.';
+  if (!layout || typeof layout !== 'object' || Array.isArray(layout))
+    return 'availableLayout requires a static layout record.';
+  const { edge, extent, fraction } = layout as Record<string, unknown>;
+  if (
+    Object.keys(layout).some((key) => !['edge', 'extent', 'fraction'].includes(key)) ||
+    typeof edge !== 'string' ||
+    !['top', 'right', 'bottom', 'left'].includes(edge) ||
+    (extent !== 'intrinsic' && extent !== 'fraction') ||
+    (fraction !== undefined &&
+      (typeof fraction !== 'number' || !Number.isFinite(fraction) || fraction < 0 || fraction > 1))
+  )
+    return 'Invalid availableLayout edge, extent or fraction.';
+}
+
 const CAPABILITY_ROWS = {
   overlay: {
     category: 'presentation',
     inputs: { open: 'bool', portal: 'bool', container: 'text' },
     required: ['open'],
-    sourceOptions: ['family', 'trigger', 'anchor'],
-    metadata: { regions: 'record' },
+    sourceOptions: [
+      'family',
+      'trigger',
+      'anchor',
+      'modal',
+      'layerRole',
+      'availableSpace',
+      'availableLayout',
+    ],
+    metadata: {
+      regions: 'record',
+      modal: 'bool',
+      layerRole: 'text',
+      availableSpace: 'bool',
+      availableLayout: 'record',
+    },
   },
   contextMenuInput: {
     category: 'presentation',
@@ -123,6 +160,7 @@ const CAPABILITY_ROWS = {
       collisionPadding: 'number',
       arrowWidth: 'number',
       arrowHeight: 'number',
+      arrowRadius: 'number',
       arrowPadding: 'number',
     },
     policies: {
@@ -165,6 +203,7 @@ const CAPABILITY_ROWS = {
       disabled: 'bool',
       readOnly: 'bool',
       direction: 'text',
+      contactBasis: 'text',
       epoch: 'number',
     },
     modes: ['horizontal', 'vertical', 'both'],
@@ -229,6 +268,7 @@ const CAPABILITY_ROWS = {
       followY: 'number',
       sizeDelay: 'number',
       blur: 'number',
+      fold: 'number',
     },
     required: ['response', 'damping'],
   },
