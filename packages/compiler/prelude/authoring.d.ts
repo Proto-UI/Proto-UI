@@ -25,6 +25,21 @@ export type Result<V, E> = Ro<
 export interface StyleTokens extends Identity<'style-tokens'> {}
 export declare function tw(tokens: string, ...more: string[]): StyleTokens;
 export declare function equals<V>(left: V, right: V): boolean;
+export type DateFormatOptions = Ro<{
+  dateStyle?: 'full' | 'long' | 'medium' | 'short';
+  weekday?: 'long' | 'short' | 'narrow';
+  year?: 'numeric' | '2-digit';
+  month?: 'numeric' | '2-digit' | 'long' | 'short' | 'narrow';
+  day?: 'numeric' | '2-digit';
+}>;
+export interface DateOperations {
+  format(civilDate: string, locale: string, options: DateFormatOptions): string;
+}
+export interface CallbackList<Args extends readonly unknown[]> {
+  subscribe(callback: (run: ActionContext, ...args: Args) => void): boolean;
+  dispatch(run: ActionContext, ...args: Args): void;
+}
+export declare const date: DateOperations;
 export interface TextOperations {
   utf16Length(value: string): number;
   sliceUtf16(value: string, start: number, end: number): string;
@@ -1329,6 +1344,7 @@ export interface MetaDefinition {
 
 export interface OwnedDecorationTarget extends Identity<'decoration'> {}
 export interface Definition {
+  callbacks<Args extends readonly unknown[]>(name: string): CallbackList<Args>;
   declareDecoration(): OwnedDecorationTarget;
   view: ViewDefinition;
   native: NativeDefinition;

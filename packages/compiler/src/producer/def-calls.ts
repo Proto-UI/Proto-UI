@@ -21,6 +21,7 @@ import {
   overlayLayoutIssue,
   PREFERENCE_KEYS,
 } from '../capabilities.ts';
+import { defineCallbacks } from './callbacks.ts';
 import { focusScopeViewHandle, overlayViewHandle } from './capabilities.ts';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import { SCROLL_FACTS, INPUT_EVENTS, inputFields, lookupDataType } from '../ir.ts';
@@ -1216,6 +1217,7 @@ function defCall(
   site: ts.CallExpression
 ): unknown {
   const [ns, method] = path.includes('.') ? (path.split('.') as [string, string]) : ['', path];
+  if (path === 'callbacks') return defineCallbacks(host, comp, a[0], site);
   if (path === 'derive' || path === 'action' || path === 'task')
     return defBehavior(host, comp, path, a, site);
   if (path === 'observe') return defObserve(host, comp, a, site);

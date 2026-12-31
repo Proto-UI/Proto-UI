@@ -47,6 +47,7 @@ import {
   refuseStyleVariables,
   type StyleVariable,
 } from '../style-variables.ts';
+import { admitAuthoringOperations } from './authoring-admission.ts';
 import { reject } from './validate.ts';
 
 /** The width utility whose whole value is the percentage of the element's own width. */
@@ -207,6 +208,7 @@ function admitAnatomyLookups(unit: LoweredUnit, shared?: SharedModules): void {
 
 export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
   const bodies = componentBodies(unit.ir);
+  admitAuthoringOperations(unit, bodies, 'GPUI');
   refuseStyleVariables('GPUI', unit.styleVariables, isOwnStyleVariable);
   admitAnatomyLookups(unit, shared);
   const byId = new Map(bodies.map((body) => [body.id, body]));

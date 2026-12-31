@@ -141,6 +141,9 @@ import type {
   ScrollSurfaceFacts,
   DualAxisScrollOptions,
   StateHandle,
+  DateOperations,
+  DateFormatOptions,
+  CallbackList,
   TextOperations,
   ListOperations,
   ViewDefinition,
@@ -279,6 +282,9 @@ export type {
   StyleTokens,
   TableCoordinates,
   TextEditFacts,
+  DateOperations,
+  DateFormatOptions,
+  CallbackList,
   TextOperations,
   ListOperations,
   TextSelectionFacts,
@@ -302,6 +308,21 @@ export { tw } from './spec/feedback/style.ts';
 export type { SvgFactories, SvgTemplateNode as SvgNode } from './spec/template';
 export type { OwnedDecorationTarget } from './spec/feedback/style';
 export type { Prototype } from './prototype';
+
+export const date: DateOperations = /* @__PURE__ */ Object.freeze({
+  format(civilDate: string, locale: string, options: DateFormatOptions) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(civilDate)) return '';
+    const instant = new Date(`${civilDate}T00:00:00.000Z`);
+    if (Number.isNaN(instant.getTime()) || !instant.toISOString().startsWith(civilDate)) return '';
+    const format = (language: string) =>
+      new Intl.DateTimeFormat(language, { ...options, timeZone: 'UTC' }).format(instant);
+    try {
+      return format(locale);
+    } catch {
+      return format('en-US');
+    }
+  },
+});
 
 export const text: TextOperations = /* @__PURE__ */ Object.freeze({
   utf16Length: (value: string) => value.length,
@@ -2118,7 +2139,28 @@ function createAuthoringOwner(
     (sample, onSample) => alive && observeDelivery(submit(onSample, sample)),
     () => viewPhase === 'mounted'
   );
+  const callbackLists = new Map<string, CallbackList<readonly unknown[]>>();
   const definition: Definition = {
+    callbacks<Args extends readonly unknown[]>(name: string): CallbackList<Args> {
+      ensureSetup('callbacks');
+      const existing = callbackLists.get(name);
+      if (existing) return existing as CallbackList<Args>;
+      const subscribers = new Set<(run: ActionContext, ...args: Args) => void>();
+      const channel: CallbackList<Args> = {
+        subscribe(callback) {
+          ensureSetup('callbacks.subscribe');
+          if (typeof callback !== 'function') return false;
+          subscribers.add(callback);
+          return true;
+        },
+        dispatch(run, ...args) {
+          for (const callback of subscribers) callback(run, ...args);
+        },
+      };
+      callbackLists.set(name, channel as CallbackList<readonly unknown[]>);
+      disposers.push(() => subscribers.clear());
+      return channel;
+    },
     declareDecoration() {
       ensureSetup('declareDecoration');
       const target = def.feedback.style.declareDecoration();

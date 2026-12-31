@@ -603,6 +603,11 @@ function lowerCallExpr(
         method === 'isActive' ? 'bool' : 'unit'
       );
     }
+    if (host.authName(recv) === 'date' && method === 'format') {
+      checkArguments(expr, 3);
+      const args = expr.arguments.map((arg, i) => lowerExpr(env, arg, i < 2 ? 'text' : undefined).expr);
+      return capExpr(env, expr, 'date', method, args, 'text');
+    }
     if (host.authName(recv) === 'text') {
       if (
         method === 'lowercase' ||

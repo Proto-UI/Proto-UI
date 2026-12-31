@@ -565,6 +565,7 @@ export interface ComponentBody extends WithSource {
   controlled?: readonly ControlledPair[];
   domains?: readonly DomainDeclaration[];
   capabilities: readonly CapabilityUse[];
+  callbackLists?: readonly SourceSpan[];
   behaviors: readonly Behavior[];
   tasks: readonly TaskIR[];
   created: readonly string[];

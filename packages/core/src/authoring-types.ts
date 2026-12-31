@@ -62,6 +62,20 @@ export type ReadValue<T> = T extends Handle<string> | ((...args: never[]) => unk
 export type Presence<T> = Readonly<{ kind: 'present'; value: T } | { kind: 'omitted' }>;
 export type Option<T> = Readonly<{ kind: 'some'; value: ReadValue<T> } | { kind: 'none' }>;
 export type StyleTokens = StyleHandle;
+export type DateFormatOptions = Readonly<{
+  dateStyle?: 'full' | 'long' | 'medium' | 'short';
+  weekday?: 'long' | 'short' | 'narrow';
+  year?: 'numeric' | '2-digit';
+  month?: 'numeric' | '2-digit' | 'long' | 'short' | 'narrow';
+  day?: 'numeric' | '2-digit';
+}>;
+export interface DateOperations {
+  format(civilDate: string, locale: string, options: DateFormatOptions): string;
+}
+export interface CallbackList<Args extends readonly unknown[]> {
+  subscribe(callback: (run: ActionContext, ...args: Args) => void): boolean;
+  dispatch(run: ActionContext, ...args: Args): void;
+}
 export interface TextOperations {
   utf16Length(value: string): number;
   sliceUtf16(value: string, start: number, end: number): string;
@@ -1292,6 +1306,7 @@ export interface MetaDefinition {
 }
 
 export interface Definition {
+  callbacks<Args extends readonly unknown[]>(name: string): CallbackList<Args>;
   declareDecoration(): OwnedDecorationTarget;
   view: ViewDefinition;
   native: NativeDefinition;

@@ -624,6 +624,7 @@ class ModuleProducer implements ProducerHost {
         signals: comp.signals,
         ...(comp.controlled.length ? { controlled: comp.controlled } : {}),
         capabilities: comp.capabilities,
+        ...(comp.callbackLists && { callbackLists: Array.from(comp.callbackLists.values(), (entry) => entry.source) }),
         behaviors: comp.behaviors,
         tasks: comp.tasks,
         created: comp.created,

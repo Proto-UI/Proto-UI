@@ -367,6 +367,19 @@ function lowerCallStmt(
       return update(lowerExpr({ ...env, locals }, result, binding.type).expr);
     }
     const roving = host.lookupHandle(comp, recv, bound);
+    if (roving?.kind === 'callbacks' && m === 'dispatch') {
+      env.effectful(callExpr);
+      checkArguments(callExpr, roving.payload.length + 1);
+      if (!env.isCtx(unwrap(callExpr.arguments[0]!)))
+        fail('producer/callbacks', callExpr, 'Dispatch requires the current action context.');
+      return {
+        kind: 'call',
+        fn: roving.id,
+        effect: 'invoke',
+        args: callExpr.arguments.slice(1).map((arg, index) => lowerExpr(env, arg, roving.payload[index]).expr),
+        source,
+      };
+    }
     if (roving?.kind === 'focus-roving') {
       if (m !== 'configure' && !ROVING_MOVES.includes(m)) return undefined;
       checkArguments(callExpr, m === 'configure' ? 1 : 0);

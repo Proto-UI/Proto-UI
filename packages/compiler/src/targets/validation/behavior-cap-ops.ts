@@ -2,6 +2,7 @@
  * Capability operation expression typing and capability command call validation
  * for Component IR behaviors.
  */
+import { AUTHORING_DATE_OPTIONS } from '@proto.ui/core/internal';
 import { CAPABILITY_REGISTRY } from '../../capabilities.ts';
 import { LIST_ARGUMENTS } from '../../ir.ts';
 import type { DataType, Expr, SourceSpan, Stmt, ValueType } from '../../ir.ts';
@@ -31,6 +32,7 @@ const FOCUS_MOVES: readonly string[] = [
 export type ExprTypeEvaluator = (e: Expr, scope: BehaviorScope, src: SourceSpan) => ValueType;
 
 const CAP_OP_ARITY: Readonly<Record<string, number>> = {
+  'date.format': 3,
   'clock.now': 0,
   'text.utf16Length': 1,
   'text.sliceUtf16': 3,
@@ -134,6 +136,25 @@ export function checkCapOpExpr(
         `${op} argument ${first + i}`
       )
     );
+  if (op === 'date.format') {
+    takes(0, 'text', 'text');
+    const options = dataTypeOf(state, args[2]!);
+    if (options?.kind !== 'record') return bad('Expected a date options record.');
+    const record = e.args[2]!;
+    for (const field of options.fields) {
+      if (!Object.hasOwn(AUTHORING_DATE_OPTIONS, field.name))
+        return bad(`Unknown date option ${field.name}.`);
+      const choices: readonly string[] = AUTHORING_DATE_OPTIONS[field.name as keyof typeof AUTHORING_DATE_OPTIONS];
+      const type = dataTypeOf(state, field.type);
+      const value = record.kind === 'record' && record.fields.find((item) => item.name === field.name)?.value;
+      const token = value && value.kind === 'lit' && value.value.kind === 'text'
+        ? value.value.value
+        : type?.kind === 'text-literal' ? type.value : undefined;
+      if (field.type !== 'text' && type?.kind !== 'text-literal') return bad(`Expected text for ${field.name}.`);
+      if (token !== undefined && !choices.includes(token)) return bad(`Invalid ${field.name} option.`);
+    }
+    return 'text';
+  }
   if (op === 'clock.now') {
     if (isComputesPhase(state))
       state.fail('illegal-effect', source, 'Clock access is not allowed in pure/init phase.');

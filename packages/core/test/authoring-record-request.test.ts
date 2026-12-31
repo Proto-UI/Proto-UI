@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { definePrototype } from '@proto.ui/core/authoring';
+import { date, definePrototype, type ActionContext, type CallbackList } from '@proto.ui/core/authoring';
 import { createTestHarness } from './helpers/authoring-harness';
 
 it('isolates optional record inputs and rejects arrays and opaque values', () => {
@@ -103,4 +103,68 @@ it('returns a synchronous request result inside an event and retires the request
   expect(results).toEqual([true]);
   view.dispose();
   expect(request()).toBe(false);
+});
+
+
+it('formats strict civil days at UTC midnight and falls back for an invalid locale', () => {
+  const options = { dateStyle: 'full' } as const;
+  for (const day of ['0000-02-29', '0099-01-01', '2000-02-29', '9999-12-31']) {
+    const instant = new Date(`${day}T00:00:00Z`);
+    for (const locale of ['en-US', 'fr-FR', 'ja-JP', 'bad_locale']) {
+      const expected = new Intl.DateTimeFormat(locale === 'bad_locale' ? 'en-US' : locale, {
+        ...options, timeZone: 'UTC',
+      }).format(instant);
+      expect(date.format(day, locale, options)).toBe(expected);
+    }
+  }
+  for (const day of ['1900-02-29', '2024-04-31', '2023-13-01', '2023-1-01', '2024-02-29Z', ''])
+    expect(date.format(day, 'en-US', options)).toBe('');
+});
+
+it('owns subscriptions per setup and dispatches in order in the calling segment', () => {
+  const calls: string[] = [];
+  const lists: CallbackList<[number]>[] = [];
+  let current: ActionContext;
+  const part = definePrototype({
+    name: 'callback-list',
+    setup(def) {
+      const list = def.callbacks<[number]>('updates');
+      const total = def.state.define<number>('total', { initialize: () => 0 });
+      const request = def.action('request', (run, delta: number) => {
+        current = run;
+        list.dispatch(run, delta);
+        return run.get(total);
+      });
+      def.expose.action('request', request, { synchronous: true, disposed: -1 });
+      const writer = (run: ActionContext, delta: number) => {
+        expect(run).toBe(current);
+        calls.push('write');
+        run.set(total, run.get(total) + delta);
+      };
+      expect(def.callbacks<[number]>('updates')).toBe(list);
+      expect(list.subscribe(null as never)).toBe(false);
+      expect(list.subscribe(writer)).toBe(true);
+      expect(list.subscribe(writer)).toBe(true);
+      list.subscribe((run, delta) => {
+        calls.push(String(run.get(total)));
+        if (delta === 2) throw new Error('subscriber failed');
+      });
+      lists.push(list);
+      return (r) => r.slot();
+    },
+  });
+  const first = createTestHarness();
+  const second = createTestHarness();
+  const view = first.mount(part);
+  const other = second.mount(part);
+  expect(lists[0]).not.toBe(lists[1]);
+  expect(() => lists[0]!.subscribe(() => {})).toThrow(/setup/);
+  const request = first.exposes.get('request') as (delta: number) => number;
+  expect(() => request(2)).toThrow('subscriber failed');
+  expect(request(3)).toBe(3);
+  view.dispose();
+  lists[0]!.dispatch(current!, 4);
+  expect((second.exposes.get('request') as (delta: number) => number)(1)).toBe(1);
+  expect(calls).toEqual(['write', '2', 'write', '3', 'write', '1']);
+  other.dispose();
 });
