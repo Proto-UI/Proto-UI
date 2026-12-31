@@ -185,21 +185,13 @@ export function setupRoot(def: Definition) {
   const registerSelectionCapture = (capture: CalendarSelectionCapture) =>
     selectionCaptures.subscribe(capture);
   def.expose.value('registerSelectionCapture', registerSelectionCapture);
-  def.expose.action(
+  def.expose.method(
     'getValues',
-    def.action('getValues', (run) => list.copy(run.get(values))),
-    {
-      synchronous: true,
-      disposed: [],
-    }
+    def.action('getValues', (run) => list.copy(run.get(values)))
   );
-  def.expose.action(
+  def.expose.method(
     'getRange',
-    def.action('getRange', (run) => ({ ...run.get(range) })),
-    {
-      synchronous: true,
-      disposed: {},
-    }
+    def.action('getRange', (run) => ({ ...run.get(range) }))
   );
   const publish = (run: ActionContext, active?: string) => {
     const old = run.get(snapshot);
@@ -352,9 +344,8 @@ export function setupRoot(def: Definition) {
     run.emit(monthChange, { month: next });
     return true;
   };
-  const synchronous = { synchronous: true, disposed: false } as const;
-  def.expose.action('requestMonth', def.action('requestMonth', requestMonth), synchronous);
-  def.expose.action('navigate', def.action('navigate', requestMonth), synchronous);
+  def.expose.method('requestMonth', def.action('requestMonth', requestMonth));
+  def.expose.method('navigate', def.action('navigate', requestMonth));
   const requestSelection = (
     run: ActionContext,
     nextValue: string,
@@ -434,7 +425,7 @@ export function setupRoot(def: Definition) {
       else run.emit(valueChange, { value: nextValue });
     })
   );
-  def.expose.action(
+  def.expose.method(
     'requestValues',
     def.action('requestValues', (run, next: readonly string[]) => {
       if (!run.get(activeView) || run.get(props.mode) !== 'multiple' || !isCalendarValues(next))
@@ -446,10 +437,9 @@ export function setupRoot(def: Definition) {
         run.get(range),
         'programmatic'
       );
-    }),
-    synchronous
+    })
   );
-  def.expose.action(
+  def.expose.method(
     'requestRange',
     def.action('requestRange', (run, next: CalendarRange) => {
       if (!run.get(activeView) || run.get(props.mode) !== 'range' || !isCalendarRange(next))
@@ -461,10 +451,9 @@ export function setupRoot(def: Definition) {
         normalizeCalendarRange(next),
         'programmatic'
       );
-    }),
-    synchronous
+    })
   );
-  def.expose.action(
+  def.expose.method(
     'requestValue',
     def.action(
       'requestValue',
@@ -489,8 +478,7 @@ export function setupRoot(def: Definition) {
         }
         return requestSelection(run, next, [...c.values], c.range, reason, next);
       }
-    ),
-    synchronous
+    )
   );
   // 提案事件送达后，只有仍属于当前请求的接受结果才能完成选择。
   def.observe(

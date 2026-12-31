@@ -478,12 +478,6 @@ function defExpose(
       site,
       `Unknown expose operation ${method}.`
     );
-  if (method === 'action' && pick(a[2], 'synchronous') === true)
-    fail(
-      'producer/synchronous-action',
-      site,
-      'Synchronous reentrant requests require a synchronous action port.'
-    );
   if (method === 'controlled') {
     const pr = host.asHandle(a[0]),
       sg = host.asHandle(a[1]),

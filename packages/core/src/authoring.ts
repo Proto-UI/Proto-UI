@@ -173,7 +173,6 @@ import {
 } from './authoring-publication.ts';
 import { tryGetActiveAsHookContext } from './internal/authoring-hook-context.ts';
 import {
-  copyEventData,
   defaultMatchesFieldType,
   isNumberArray,
   isStringArray,
@@ -1199,22 +1198,20 @@ function createAuthoringOwner(
     // Action reads outside a derivation do not contribute to its cached value.
     return writes && track ? read() : view;
   }
-  type RequestDelivery = { legacyRequest: true } | { reactions: Signal[] };
   function runSegment<A extends readonly unknown[], R>(
     shouldEmit: (() => boolean) | undefined,
     action: ActionHandle<A, R>,
     args: A,
     generation = viewGeneration,
-    delivery?: RequestDelivery
+    legacyRequest = false
   ): Outcome {
     if (!alive || generation !== viewGeneration) return { status: 'disposed' };
     const isLifecycleCleanup = cleanup.has(action);
     const tx = segment();
     if (isLifecycleCleanup) lifecycleCleanupDepth++;
     try {
-      const value = actions.get(action)(tx.run, ...args);
-      if (!alive || generation !== viewGeneration) return { status: 'disposed' };
-      return tx.publish(value, shouldEmit, delivery);
+      const result = actions.get(action)(tx.run, ...args);
+      return alive ? tx.publish(result, shouldEmit, legacyRequest) : { status: 'disposed' };
     } finally {
       if (isLifecycleCleanup) lifecycleCleanupDepth--;
       tx.discard();
@@ -1236,8 +1233,7 @@ function createAuthoringOwner(
     value?: unknown,
     initial = false,
     shouldEmit?: () => boolean,
-    contextWrites?: Map<HostKey, unknown>,
-    reactions = pendingObservers
+    contextWrites?: Map<HostKey, unknown>
   ): Outcome {
     if (!alive) return { status: 'disposed' };
     let changed = initial || Boolean(contextWrites?.size);
@@ -1287,7 +1283,7 @@ function createAuthoringOwner(
         } else if (inputChanged) {
           reserve(() => runSegment<[], void>(undefined, observer.signal, []));
         } else {
-          reactions.push(observer.signal);
+          pendingObservers.push(observer.signal);
         }
       }
       observer.last = next;
@@ -1433,7 +1429,7 @@ function createAuthoringOwner(
           stage(() => runtime.expose.emit(name));
           return;
         }
-        const payload = copyEventData(data);
+        const payload = snapshot(data);
         stage(() => runtime.expose.emit(name, payload));
       },
       start(task, ...args) {
@@ -1459,17 +1455,16 @@ function createAuthoringOwner(
       refs,
       check,
       bindReply,
-      publish(result?: unknown, shouldEmit?: () => boolean, delivery?: RequestDelivery) {
+      publish(result?: unknown, shouldEmit?: () => boolean, legacyRequest = false) {
         check();
         open = false;
         // 旧同步请求先一起发布状态和 Context，提交成功后再交付后续通知。
-        if (delivery && 'legacyRequest' in delivery) {
+        if (legacyRequest) {
           const published = publish(writes, [], result, false, undefined, local?.writes);
           if (!alive || published.status !== 'committed') return published;
           return publish(new Map(), effects, result, false, shouldEmit);
         }
-        const reactions = delivery?.reactions;
-        return publish(writes, effects, result, false, shouldEmit, local?.writes, reactions);
+        return publish(writes, effects, result, false, shouldEmit, local?.writes);
       },
       discard() {
         open = false;
@@ -3004,37 +2999,13 @@ function createAuthoringOwner(
       action<A extends readonly unknown[], R>(
         name: string,
         action: ActionHandle<A, R>,
-        options?: { legacyRequest?: true; disposed?: R } | { synchronous: true; disposed: R }
+        options?: { legacyRequest?: true; disposed?: R }
       ) {
         claimExposeName(name);
-        const legacyRequest: RequestDelivery | undefined =
-          options && 'legacyRequest' in options && options.legacyRequest
-            ? { legacyRequest: true }
-            : undefined;
+        const legacyRequest = options?.legacyRequest === true;
         actions.get(action);
         def.expose.method(name, (...args: A) => {
           if (!alive && options && 'disposed' in options) return options.disposed;
-          // 同步请求需要在外层事件返回前完成，且保留释放后的业务返回值。
-          if (options && 'synchronous' in options) {
-            const generation = viewGeneration;
-            dispatchDepth++;
-            let result: Outcome;
-            try {
-              // 嵌套请求只交付本次提交引起的观察者，不能提前交付外层请求的完成通知。
-              const delivery: RequestDelivery = { reactions: [] };
-              const current = () => alive && generation === viewGeneration;
-              result = runSegment(current, action, snapshot(args) as A, generation, delivery);
-              observeDelivery(result);
-              for (const signal of delivery.reactions) {
-                if (!current()) break;
-                observeDelivery(runSegment<[], void>(current, signal, [], generation, delivery));
-              }
-            } finally {
-              dispatchDepth--;
-            }
-            if (dispatchDepth === 0 && !isActive()) drainObservers();
-            return result.status === 'committed' ? result.value : options.disposed;
-          }
           const captured = snapshot(args) as A;
           const generation = viewGeneration;
           const result = dispatch(() => {

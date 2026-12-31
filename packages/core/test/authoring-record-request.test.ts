@@ -48,7 +48,7 @@ it('finishes nested request observers before returning without draining the oute
         inner,
         def.action('finishInner', (run) => run.emit(innerDone, undefined))
       );
-      def.expose.action(
+      def.expose.method(
         'request',
         def.action('request', (run, nested: boolean) => {
           if (nested) run.set(inner, 1);
@@ -57,8 +57,7 @@ it('finishes nested request observers before returning without draining the oute
             run.emit(change, undefined);
           }
           return true;
-        }),
-        { synchronous: true, disposed: false }
+        })
       );
       return (r) => r.slot();
     },
@@ -89,13 +88,9 @@ it('returns a synchronous request result inside an event and retires the request
         'notify',
         def.action('notify', (run) => run.emit(event, undefined))
       );
-      def.expose.action(
+      def.expose.method(
         'request',
-        def.action('request', () => true),
-        {
-          synchronous: true,
-          disposed: false,
-        }
+        def.action('request', () => true)
       );
       return (r) => r.slot();
     },
@@ -107,7 +102,7 @@ it('returns a synchronous request result inside an event and retires the request
   (harness.exposes.get('notify') as () => void)();
   expect(results).toEqual([true]);
   view.dispose();
-  expect(request()).toBe(false);
+  expect(request()).toBeUndefined();
 });
 
 it('formats strict civil days at UTC midnight and falls back for an invalid locale', () => {
@@ -142,7 +137,7 @@ it('owns subscriptions per setup and dispatches in order in the calling segment'
         list.dispatch(run, delta);
         return run.get(total);
       });
-      def.expose.action('request', request, { synchronous: true, disposed: -1 });
+      def.expose.method('request', request);
       const writer = (run: ActionContext, delta: number) => {
         expect(run).toBe(current);
         calls.push('write');

@@ -1255,7 +1255,7 @@ export interface ExposeDefinition {
   action<Args extends readonly unknown[], Out>(
     name: string,
     action: ActionHandle<Args, Out>,
-    options?: { legacyRequest?: true; disposed?: Out } | { synchronous: true; disposed: Out }
+    options?: { legacyRequest?: true; disposed?: Out }
   ): void;
   value<T>(name: string, value: T): void;
   event<P>(name: string): EventHandle<P>;
