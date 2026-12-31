@@ -192,7 +192,7 @@ const CAPABILITY_ROWS = {
   },
   focusScope: {
     category: 'presentation',
-    inputs: { trap: 'bool', loop: 'bool', reason: 'text' },
+    inputs: { entry: 'text', trap: 'bool', loop: 'bool', reason: 'text' },
     policies: {
       entry: ['first', 'container', 'manual'],
       restore: ['trigger', 'previous', 'none'],
