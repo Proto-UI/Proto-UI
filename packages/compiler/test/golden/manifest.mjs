@@ -1581,6 +1581,15 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
+    id: 'source/authoring-list-position/positions.ListPosition',
+    kind: 'source',
+    origin: 'gpui-target.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-list-position/tsconfig.json',
+    publicName: 'ListPosition',
+    exportName: 'default',
+  },
+  {
     id: 'source/authoring-literal/tone.TonePicker',
     kind: 'source',
     origin: 'gpui-target.node-test.mjs',
