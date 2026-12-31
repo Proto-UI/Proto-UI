@@ -775,11 +775,7 @@ const targets = {
   },
 };
 // A Web module has no contact of another part yet, and no scroll surface next to an Anatomy role.
-const webRejects = {
-  'host-lowering': libraries
-    .flatMap((library) => [`${library}/drawer/content`, `${library}/drawer/handle`])
-    .sort(),
-};
+const webRejects = {};
 const webTargets = {
   react: { emit: emitReact, rejects: webRejects },
   vue3: { emit: emitVue3, rejects: webRejects },
