@@ -4,7 +4,7 @@ use gpui::{
     AnyView, App, Bounds, Context, Entity, Modifiers, MouseButton, Pixels, TestAppContext,
     VisualTestContext, Window, div, point, prelude::*, px,
 };
-use std::{thread::sleep, time::Duration};
+use std::time::Duration;
 
 struct Page(AnyView);
 
@@ -12,6 +12,10 @@ impl Render for Page {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div().size_full().pt(px(20.)).child(self.0.clone())
     }
+}
+
+fn wait(ui: &VisualTestContext, ms: u64) {
+    ui.executor().advance_clock(Duration::from_millis(ms));
 }
 
 struct Drawer {
@@ -83,7 +87,7 @@ impl Drawer {
     /// Lets the panel come to rest.
     fn settle(&self, ui: &mut VisualTestContext) {
         self.draw(ui);
-        sleep(Duration::from_millis(1100));
+        wait(ui, 1100);
         self.draw(ui);
         self.draw(ui);
     }
@@ -146,10 +150,10 @@ fn a_hand_leads_the_panel_and_a_spring_takes_it_on(cx: &mut TestAppContext) {
     drawer.draw(&mut ui);
     assert!(near(shown(&mut ui), 0.5), "{}", shown(&mut ui));
     // It rests long enough to lose its speed, and goes on to the nearest point.
-    sleep(Duration::from_millis(120));
+    wait(&ui, 120);
     ui.simulate_mouse_up(at(0.5), left, keys);
     drawer.draw(&mut ui);
-    sleep(Duration::from_millis(60));
+    wait(&ui, 60);
     drawer.draw(&mut ui);
     let way = shown(&mut ui);
     assert!(way < 0.495 && way > 0.405, "{way}");
@@ -157,7 +161,7 @@ fn a_hand_leads_the_panel_and_a_spring_takes_it_on(cx: &mut TestAppContext) {
     ui.simulate_mouse_down(at(way), left, keys);
     drawer.draw(&mut ui);
     let caught = shown(&mut ui);
-    sleep(Duration::from_millis(60));
+    wait(&ui, 60);
     drawer.draw(&mut ui);
     assert!(near(shown(&mut ui), caught), "{caught} {}", shown(&mut ui));
     ui.simulate_mouse_up(at(way), left, keys);
@@ -170,6 +174,14 @@ fn a_hand_leads_the_panel_and_a_spring_takes_it_on(cx: &mut TestAppContext) {
     assert!(near(shown(&mut ui), 0.05), "{}", shown(&mut ui));
     assert!(drawer.is_open(&ui));
     ui.simulate_mouse_up(at(0.05), left, keys);
+    // What the hand has moved out is no part of the way: an eighth of the panel is left to go.
+    for _ in 0..2 {
+        drawer.draw(&mut ui);
+        wait(&ui, 30);
+    }
+    drawer.draw(&mut ui);
+    let last = shown(&mut ui);
+    assert!(last > 0. && last < 0.05, "{last}");
     drawer.settle(&mut ui);
     assert!(!drawer.is_open(&ui));
     assert_eq!(place(&mut ui), None);

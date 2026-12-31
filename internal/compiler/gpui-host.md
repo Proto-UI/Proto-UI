@@ -83,7 +83,7 @@ A `path` leads the root from `closed` to `entered` in the time of the phase, on 
 - together with `until: 'motion'`
 - with `top` on a layer that `availableSpace` does not center in the window
 
-A translation with `cases` takes the case that holds in each frame. A case without a translation has no way from or to it, so the root is there at once.
+A translation with `cases` takes the case that holds in each frame. A case without a translation has no way from or to it, so the root is there at once. What a panel's `availableLayout` has moved out already is no part of the way in that direction, as on the Web.
 
 [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/dialog/mod.rs)
 

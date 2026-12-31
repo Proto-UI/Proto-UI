@@ -209,6 +209,12 @@ impl PathFrame {
         }
     }
 
+    /// Takes off what the layout has moved out already, as shares across and down.
+    pub fn past(mut self, outward: [f64; 2]) -> Self {
+        self.frame.yield_to(outward);
+        self
+    }
+
     /// Draws `element` where the path has moved it.
     pub fn place<E: IntoElement>(&self, element: E) -> MotionElement<E::Element> {
         self.frame.place(element)
@@ -226,7 +232,7 @@ pub fn presence_path(
     window: &mut Window,
     cx: &mut App,
 ) -> PathFrame {
-    let now = Instant::now();
+    let now = cx.background_executor().now();
     let lasts = time.is_finite() && time >= 0.;
     let time = if cx.reduce_motion() { 0. } else { time };
     let way = window.use_keyed_state(("proto-presence-path", owner), cx, |_, _| Way::new(&path));

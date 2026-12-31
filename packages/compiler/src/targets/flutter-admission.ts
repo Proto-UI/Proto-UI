@@ -13,6 +13,8 @@ import {
   type SvgView,
   type ValueType,
   type ViewNode,
+  type PresenceLength,
+  type PresencePath,
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import { endsUnseen, holdsFocus } from '../middle/body-facts.ts';
@@ -44,6 +46,7 @@ import {
 import { admitNativeControlLabel } from './native-control-label.ts';
 import { textChoices } from '../semantic/text-choices.ts';
 import { FLUTTER_SEMANTICS_ROLES } from '../ir/flutter-roles.ts';
+import { namesRole } from '../ir/plain-roles.ts';
 import { isAxisSampleRecord } from './axis-sample.ts';
 import { reject, unsupportedHostName } from './validate.ts';
 
@@ -84,6 +87,20 @@ export function checkFlutterTopology(body: ComponentBody): void {
     walkChildren(node.children, parentId);
   }
   walk(body.view);
+}
+
+/** What Flutter cannot do with a presence path, or nothing. */
+function presencePathIssue(path: PresencePath): string | undefined {
+  const { closed, entered } = path;
+  if (entered.opacity === 0) return 'has no path to an invisible root';
+  const lengths: PresenceLength[] = [];
+  for (const { top, translate } of [closed, entered]) {
+    if (top) lengths.push(top);
+    if (!translate) continue;
+    if ('cases' in translate) lengths.push(...Object.values(translate.cases).flat());
+    else lengths.push(...translate);
+  }
+  if (lengths.some(({ rootText }) => rootText)) return 'has no root text size for a path';
 }
 
 export function admitFlutter(
@@ -320,7 +337,7 @@ export function admitFlutter(
       roleInput &&
       (!roleChoices ||
         [...roleChoices].some(
-          (value) => value !== '' && !Object.hasOwn(FLUTTER_SEMANTICS_ROLES, value)
+          (value) => namesRole(value) && !Object.hasOwn(FLUTTER_SEMANTICS_ROLES, value)
         ))
     )
       reject(
@@ -484,6 +501,9 @@ export function admitFlutter(
         'Flutter: positioning needs an overlay and an anchor: x and y in the window, or a part of its family.',
         [body.id]
       );
+    const presence = capabilityOf(body.capabilities, 'presence');
+    const pathIssue = presence?.meta?.path && presencePathIssue(presence.meta.path);
+    if (pathIssue) reject('host-lowering', presence!.source, `Flutter ${pathIssue}.`, [body.id]);
     const axis = capabilityOf(body.capabilities, 'axis');
     if (axis) {
       const root = body.view.kind === 'element' ? body.view : undefined;
@@ -516,11 +536,11 @@ export function admitFlutter(
             [body.id]
           );
         const { inputRole = 'root', geometryRole = 'root' } = regions;
-        if (inputRole !== claim.meta?.role || geometryRole !== claim.meta.role)
+        if (inputRole !== claim.meta?.role || (geometryRole !== inputRole && regions.travelRole))
           reject(
             'host-lowering',
             axis.source,
-            'Flutter: an axis that listens to or measures another part is unsupported.',
+            'Flutter: an axis that listens to another part, or measures one beside its travel, is unsupported.',
             [body.id]
           );
       }

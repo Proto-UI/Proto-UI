@@ -316,9 +316,9 @@ impl EdgeFrame {
         (style.size, style.min_size, style.max_size) = (of(0), of(1), of(2));
     }
 
-    /// Draws `element` as far beyond the edge as it has left.
-    pub fn place<E: IntoElement>(&self, element: E) -> MotionElement<E::Element> {
-        let way = self.place.as_ref().map_or([0.; 2], |place| {
+    /// How far the panel has left, as shares of itself across and down.
+    pub fn outward(&self) -> [f64; 2] {
+        self.place.as_ref().map_or([0.; 2], |place| {
             let away = place.displacement;
             match place.edge {
                 Edge::Top => [0., -away],
@@ -326,8 +326,12 @@ impl EdgeFrame {
                 Edge::Bottom => [0., away],
                 Edge::Left => [-away, 0.],
             }
-        });
-        MotionFrame::at([0.; 2], way, self.size.clone()).place(element)
+        })
+    }
+
+    /// Draws `element` as far beyond the edge as it has left.
+    pub fn place<E: IntoElement>(&self, element: E) -> MotionElement<E::Element> {
+        MotionFrame::at([0.; 2], self.outward(), self.size.clone()).place(element)
     }
 }
 
@@ -353,7 +357,7 @@ pub fn edge_layout(
     };
     let bounds = layout.bounds(available, cross, window.rem_size().into());
     let bounds = bounds.filter(|_| layout.valid());
-    let (still, now) = (cx.reduce_motion(), Instant::now());
+    let (still, now) = (cx.reduce_motion(), cx.background_executor().now());
     let spring = layout
         .settle
         .map(|[response, damping]| Spring { response, damping })

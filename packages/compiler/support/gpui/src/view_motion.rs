@@ -293,6 +293,17 @@ impl MotionFrame {
         }
     }
 
+    /// Shortens the way along each axis by the share that something else has gone in its direction.
+    pub(crate) fn yield_to(&mut self, outward: [f64; 2]) {
+        for (axis, gone) in outward.into_iter().enumerate() {
+            for way in [&mut self.offset[axis], &mut self.slide[axis]] {
+                if *way * gone > 0. {
+                    *way *= 1. - gone.abs().min(1.);
+                }
+            }
+        }
+    }
+
     /// Whether a spring still moves. Content that leaves with the motion stays until it does not.
     pub fn moving(&self) -> bool {
         self.moving

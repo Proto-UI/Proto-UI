@@ -133,7 +133,7 @@ void protoReportErrors(List<FlutterErrorDetails> errors) {
   }
 }
 
-bool sameTokens(List<String>? a, List<String>? b) {
+bool sameTokens<T>(List<T>? a, List<T>? b) {
   if (identical(a, b)) return true;
   if (a == null || b == null || a.length != b.length) return false;
   for (var i = 0; i < a.length; i++) if (a[i] != b[i]) return false;
@@ -3000,7 +3000,7 @@ final class ProtoAxisSample {
   final double velocityX;
   final double velocityY;
 
-  /// The drawn share of a caught edge panel. No such panel settles here yet, so -1.
+  /// The drawn share of an edge panel that a press has caught on its way, or -1.
   final double layoutProgress;
 
   /// The contact in the region, in logical pixels, whatever the mode and its reversal.
@@ -3051,6 +3051,17 @@ final class _ProtoSpeedTrace {
   }
 }
 
+/// What a part draws away from its place among the widgets, as the panel of an overlay.
+abstract interface class ProtoSurface {
+  RenderBox? get surface;
+
+  /// The share of its whole size that shows while it settles, or -1 at rest.
+  double get progress;
+
+  /// The room between it and its edge, which a hand moves it along as well.
+  double get gap;
+}
+
 /// Captured pointer axis gesture over its root bounds and optional travel handle.
 final class ProtoAxis extends StatefulWidget {
   const ProtoAxis({
@@ -3065,6 +3076,8 @@ final class ProtoAxis extends StatefulWidget {
     this.epoch,
     this.activation = ProtoAxisActivation.immediate,
     this.contactBasis = ProtoAxisContactBasis.preserveStart,
+    this.contactBasisValue,
+    this.region,
     this.travel,
     required this.onSample,
     required this.child,
@@ -3084,6 +3097,12 @@ final class ProtoAxis extends StatefulWidget {
   final double Function()? epoch;
   final ProtoAxisActivation activation;
   final ProtoAxisContactBasis contactBasis;
+
+  /// The live basis when it follows an input: `preserve-start` or `cancel-on-extent-change`.
+  final String Function()? contactBasisValue;
+
+  /// The parts of the role that the axis measures instead of its own root. It takes the one around.
+  final List<BuildContext> Function()? region;
 
   /// The travel handle, or the parts that the travel goes along, when the axis measures them.
   final List<BuildContext> Function()? travel;
@@ -3127,6 +3146,8 @@ final class _ProtoAxisMeasure {
     required this.regionLeft,
     required this.regionTop,
     required this.basisSpan,
+    required this.progress,
+    required this.gap,
     required this.travel,
   });
 
@@ -3137,6 +3158,8 @@ final class _ProtoAxisMeasure {
   final double regionLeft;
   final double regionTop;
   final double basisSpan;
+  final double progress;
+  final double gap;
   final List<BuildContext> travel;
 }
 
@@ -3249,8 +3272,38 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
   static const double _generation = 1;
   static const double _revision = 0;
 
-  bool get _cancelsOnBasisChange =>
-      widget.contactBasis == ProtoAxisContactBasis.cancelOnExtentChange;
+  bool get _cancelsOnBasisChange => switch (widget.contactBasisValue?.call()) {
+    final basis? => basis == 'cancel-on-extent-change',
+    null => widget.contactBasis == ProtoAxisContactBasis.cancelOnExtentChange,
+  };
+
+  /// What the axis measures, and how far it is on its way.
+  ({RenderObject? object, double progress, double gap}) _region(
+    BuildContext root,
+  ) {
+    final region = widget.region;
+    if (region == null)
+      return (object: root.findRenderObject(), progress: -1, gap: 0);
+    final parts = region();
+    BuildContext? part;
+    ProtoSurface? drawn;
+    root.visitAncestorElements((element) {
+      if (element case StatefulElement(state: final ProtoSurface surface)) {
+        drawn = surface;
+      }
+      if (parts.contains(element)) part = element;
+      return part == null;
+    });
+    if (part == null) return (object: null, progress: -1, gap: 0);
+    return switch (drawn) {
+      final drawn? => (
+        object: drawn.surface,
+        progress: drawn.progress,
+        gap: drawn.gap,
+      ),
+      null => (object: part!.findRenderObject(), progress: -1, gap: 0),
+    };
+  }
 
   @override
   void initState() {
@@ -3303,7 +3356,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
   _ProtoAxisMeasure? _measure(String mode) {
     final rootContext = _rootKey.currentContext;
     if (rootContext == null) return null;
-    final rootObject = rootContext.findRenderObject();
+    final (object: rootObject, :progress, :gap) = _region(rootContext);
     if (rootObject is! RenderBox) return null;
     final rootBox = _protoAxisBox(rootObject);
     if (rootBox == null) return null;
@@ -3365,6 +3418,8 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
         regionLeft: rootBox.left,
         regionTop: rootBox.top,
         basisSpan: basisSpan,
+        progress: progress,
+        gap: 0,
         travel: parts,
       );
     }
@@ -3380,6 +3435,8 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       regionLeft: rootBox.left,
       regionTop: rootBox.top,
       basisSpan: basisSpan,
+      progress: progress,
+      gap: mode == 'both' ? 0 : gap,
       travel: const [],
     );
   }
@@ -3431,10 +3488,10 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     final signX = policy.flipX ? -1.0 : 1.0;
     final signY = policy.flipY ? -1.0 : 1.0;
     final totalX = horizontal
-        ? _axisSigned(signX * (x - firstX) / measure.width)
+        ? _axisSigned(signX * (x - firstX) / (measure.width + measure.gap))
         : 0.0;
     final totalY = vertical
-        ? _axisSigned(signY * (y - firstY) / measure.height)
+        ? _axisSigned(signY * (y - firstY) / (measure.height + measure.gap))
         : 0.0;
     return ProtoAxisSample(
       generation: _generation,
@@ -3448,15 +3505,18 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
           ? ratio((y - measure.top) / measure.height, policy.flipY)
           : 0.0,
       deltaX: horizontal
-          ? _axisSigned(signX * (x - previousX) / measure.width)
+          ? _axisSigned(signX * (x - previousX) / (measure.width + measure.gap))
           : 0.0,
       deltaY: vertical
-          ? _axisSigned(signY * (y - previousY) / measure.height)
+          ? _axisSigned(
+              signY * (y - previousY) / (measure.height + measure.gap),
+            )
           : 0.0,
       totalX: totalX,
       totalY: totalY,
       velocityX: endsAt == null ? 0 : held!.traceX.end(endsAt, totalX),
       velocityY: endsAt == null ? 0 : held!.traceY.end(endsAt, totalY),
+      layoutProgress: phase == 'start' ? measure.progress : -1,
       x: x - measure.regionLeft,
       y: y - measure.regionTop,
       distanceX: x - firstX,

@@ -26,9 +26,10 @@ const flutterPanels = [
     `${library}/date-picker/content`,
     `${library}/popover/content`,
   ]),
-  ...libraries5
-    .filter((library) => library !== 'duostrap')
-    .flatMap((library) => [`${library}/alert-dialog/content`, `${library}/dialog/content`]),
+  ...libraries5.flatMap((library) => [
+    `${library}/alert-dialog/content`,
+    `${library}/dialog/content`,
+  ]),
   'brutalist/command/dialog-content',
   'shadcn/command/dialog-content',
 ];
@@ -37,6 +38,9 @@ const flutterOverlays = [
   'base/alert-dialog/overlay',
   'base/dialog/overlay',
   'base/drawer/overlay',
+  ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/drawer/mask`),
+  'duostrap/alert-dialog/mask',
+  'duostrap/dialog/mask',
   'brutalist/alert-dialog/mask',
   'brutalist/dialog/overlay',
   'liquid-glass/alert-dialog/mask',
@@ -491,6 +495,8 @@ const targets = {
   flutter: {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     compiles: [
+      ...libraries.map((library) => `${library}/drawer/handle`),
+      ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/drawer/content`),
       'base/radio-group/item',
       'base/radio-group/root',
       'base/select/item',
@@ -692,6 +698,10 @@ const targets = {
         ),
         `${library}/slider/thumb labelledBy`,
         `${library}/slider/thumb orientation`,
+        `${library}/drawer/content describedBy`,
+        `${library}/drawer/content labelledBy`,
+        `${library}/drawer/handle orientation`,
+        `${library}/drawer/handle separator`,
       ]),
       'liquid-glass/slider/thumb stretch',
       ...['busy', 'describedBy', 'hasPopup', 'labelledBy'].map(

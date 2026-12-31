@@ -4,6 +4,7 @@
  * Verified against pinned GPUI SDK traits (Styled, InteractiveElement,
  * StatefulInteractiveElement, IntoElement, Context::listener) and proto_ui_gpui_support.
  */
+import { hasEdgeLayout } from '../capabilities.ts';
 import { gpuiScroll, type GpuiScroll } from './gpui/scroll.ts';
 import type { OverlayRegions } from './gpui-anatomy.ts';
 import { GPUI_ROLES } from '../ir/gpui-roles.ts';
@@ -55,13 +56,7 @@ import {
   rType,
 } from '../emit/rust-data.ts';
 import type { RustBody, RustStorageBinding } from '../emit/rust-local.ts';
-import {
-  float,
-  gpuiChoice,
-  gpuiEdgePanel,
-  gpuiNamed,
-  gpuiPresencePath,
-} from './gpui/layer-place.ts';
+import { float, gpuiChoice, gpuiNamed, gpuiPresencePath } from './gpui/layer-place.ts';
 import { controlLabelField, controlLabelInit, presentsLabel } from './gpui-control-label.ts';
 
 type LiquidGlass = Extract<MaterialCandidate, { intent: 'liquid-glass' }>;
@@ -590,8 +585,8 @@ export function resolveGpuiCapabilities(
           stacked: overlay.meta?.boundaryStack !== false,
           modal: overlay.meta?.modal === true,
           centered:
-            overlay.meta?.availableSpace === true && !positioning && !gpuiEdgePanel(overlay),
-          edge: gpuiEdgePanel(overlay) ? overlay : undefined,
+            overlay.meta?.availableSpace === true && !positioning && !hasEdgeLayout(overlay),
+          edge: hasEdgeLayout(overlay) ? overlay : undefined,
           above: overlay.meta?.layerRole?.endsWith('-content') === true,
         }
       : undefined,
