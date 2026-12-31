@@ -12,7 +12,7 @@ import {
   type KeyFacts,
 } from '@proto.ui/core/authoring';
 import type { AsHookCaller, NativeLinkNavigate } from '@proto.ui/core';
-import { collection, collectionItem, parts, focused, invoke, menuPrototype } from './parts';
+import { collection, collectionItem, parts, focused, invoke, menuPrototype, ownId } from './parts';
 import { useTypeaheadNavigation } from '../behaviors/use-typeahead-navigation';
 import { createMenuExtensions } from './extensions';
 import { closeFocusedSubmenu } from './submenu-setup';
@@ -20,7 +20,6 @@ import { menuPresence } from './menu-presence';
 import type * as T from './types';
 type Context = { id: string; value: string; current: string; disabled: boolean };
 type Trigger = { id: string; value: string; disabled: boolean };
-let nextId = 0;
 export function createMenuFamily(slug: string, navigation: boolean) {
   const family = createAnatomyFamily('base-' + slug, {
     roles: {
@@ -104,7 +103,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       loop: props.loop,
       entry: 'first',
     });
-    const id = `pui-${slug}-${++nextId}`;
+    const id = ownId(def, family, 'pui-' + slug + '-');
     const value = def.state.define<string>('value', {
       initialize: (read) => {
         const next = read.get(props.value);
@@ -123,7 +122,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     a11y.name(props.a11yLabel);
     a11y.state('disabled', disabled);
     def.context.provide(context, (read) => ({
-      id,
+      id: read.get(id),
       value: read.get(value),
       disabled: read.get(disabled),
       current: read.get(current),
@@ -222,16 +221,16 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     return { value, disabled };
   }
   function triggerSetup(def: Definition) {
-    const id = `pui-${slug}-trigger-${++nextId}`;
     const props = def.props.define({
       value: { type: 'string', default: '', empty: 'fallback' },
       disabled: { type: 'boolean', default: false, empty: 'fallback' },
     });
     collectionItem(def, family, 'trigger', (read) => ({
-      id,
+      id: read.get(id),
       value: read.get(props.value),
       disabled: read.get(props.disabled),
     }));
+    const id = ownId(def, family, 'pui-' + slug + '-trigger-');
     asTrigger();
     const parent = def.context.consumeOptional(context);
     const focus = asFocusable();
@@ -239,7 +238,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     const expanded = def.state.define<boolean>('expanded', { initialize: () => false });
     const current = def.derive('current', (read) => {
       const ctx = read.get(parent);
-      return ctx.kind === 'some' && ctx.value.current === id;
+      return ctx.kind === 'some' && ctx.value.current === read.get(id);
     });
     focus.configure({ disabled, participates: true });
     focus.roving({ active: current });
@@ -303,7 +302,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       def.action('focusTrigger', (run) => {
         epoch++;
         if (!run.get(focus.focused) || run.get(disabled)) return;
-        root(run, '__current', id);
+        root(run, '__current', run.get(id));
         const ctx = run.context.tryRead(context);
         if (!navigation && ctx?.value && ctx.value !== run.get(props.value))
           root(run, 'requestValue', run.get(props.value), 'focus-switch');
@@ -335,7 +334,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
         root(run, 'requestValue', value, keyboard ? 'keyboard' : 'trigger');
         const current = () => operation.isCurrent() && mounted && ticket === epoch;
         if (!current()) return;
-        if (enterView) enterView(last, id, ticket, token, keyboard, operation);
+        if (enterView) enterView(last, run.get(id), ticket, token, keyboard, operation);
         else request?.(last, current, token);
         return;
       }

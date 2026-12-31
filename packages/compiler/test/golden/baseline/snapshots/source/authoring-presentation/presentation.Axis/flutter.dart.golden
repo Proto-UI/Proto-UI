@@ -11,6 +11,7 @@ final class AxisData0 {
     required this.distanceX,
     required this.distanceY,
     required this.generation,
+    required this.layoutProgress,
     required this.metaKey,
     required this.phase,
     required this.pointerType,
@@ -35,6 +36,7 @@ final class AxisData0 {
   final double distanceX;
   final double distanceY;
   final double generation;
+  final double layoutProgress;
   final bool metaKey;
   final String phase;
   final String pointerType;
@@ -61,6 +63,7 @@ final class AxisData0 {
       distanceX == other.distanceX &&
       distanceY == other.distanceY &&
       generation == other.generation &&
+      layoutProgress == other.layoutProgress &&
       metaKey == other.metaKey &&
       phase == other.phase &&
       pointerType == other.pointerType &&
@@ -87,6 +90,7 @@ final class AxisData0 {
     distanceX == 0.0 ? 0.0 : distanceX,
     distanceY == 0.0 ? 0.0 : distanceY,
     generation == 0.0 ? 0.0 : generation,
+    layoutProgress == 0.0 ? 0.0 : layoutProgress,
     metaKey,
     phase,
     pointerType,
@@ -162,6 +166,7 @@ class AxisState extends State<Axis> {
             distanceX: sample.distanceX,
             distanceY: sample.distanceY,
             generation: sample.generation,
+            layoutProgress: sample.layoutProgress,
             metaKey: sample.metaKey,
             phase: sample.phase,
             pointerType: sample.pointerType,

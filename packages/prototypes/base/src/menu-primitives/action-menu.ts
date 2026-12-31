@@ -15,7 +15,7 @@ import type { InputOriginAnchor } from '@proto.ui/core';
 import { setupInteractiveCommand, type InteractiveCommand } from '../behaviors/command-substrate';
 import { createBehaviorInstaller } from '../behaviors/behavior-installer';
 import { useOpenState } from '../tools/use-open-state';
-import { collection, collectionItem, invoke, parts, type MenuFamily } from './parts';
+import { collection, collectionItem, invoke, ownId, parts, type MenuFamily } from './parts';
 import type { MenuSubContext, MenuSubOpenRequest } from './extensions-types';
 import type { DropdownContextValue, DropdownFocusReason } from '../dropdown/shared';
 import type {
@@ -39,7 +39,8 @@ export type ActionMenu = {
   };
   sub: ContextKey<MenuSubContext>;
   items?: ContextKey<DropdownItemAuthoringContextValue>[];
-  rootId(): string;
+  /** 根部件标识的前缀，后面接它在部件关系中的标识。 */
+  rootIdPrefix: string;
   contentId(id: string): string;
 };
 
@@ -81,7 +82,6 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
   const { family, context, trigger } = menu;
   def.anatomy.claim(family, { role: 'root' });
   const collectionCount = collection(def, family);
-  const rootId = menu.rootId();
   const props = def.props.define({
     closeOnItemCommit: { type: 'boolean', default: true, empty: 'fallback' },
     openEntry: {
@@ -93,6 +93,7 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
     openEntryValue: { type: 'string', default: '', empty: 'fallback' },
   });
   const state = installMenuRequests(menuRequests);
+  const rootId = ownId(def, family, menu.rootIdPrefix);
   const { open, controlled, disabled } = useOpenState({
     exposeOpenMethodKey: trigger !== undefined ? 'openDropdown' : 'openContextMenu',
     requestOpen(run, next, reason) {
@@ -114,7 +115,7 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
     run.set(state.version, run.get(state.version) + 1);
   }
   const facts = (read: ReadContext): DropdownContextValue => ({
-    rootId,
+    rootId: read.get(rootId),
     open: read.get(open),
     controlled: read.get(controlled).kind === 'present',
     disabled: read.get(disabled),
@@ -135,7 +136,7 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
     def.context.provide(trigger, (read) => ({
       open: read.get(open),
       disabled: read.get(disabled),
-      contentId: menu.contentId(rootId),
+      contentId: menu.contentId(read.get(rootId)),
       activeValue: read.get(open) ? read.get(state.active) : '',
     }));
   else def.expose.query('__getInputAnchor', () => anchor);

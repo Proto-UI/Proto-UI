@@ -2916,6 +2916,7 @@ final class ProtoAxisSample {
     required this.totalY,
     this.velocityX = 0,
     this.velocityY = 0,
+    this.layoutProgress = -1,
     required this.x,
     required this.y,
     required this.distanceX,
@@ -2942,6 +2943,9 @@ final class ProtoAxisSample {
   /// Only at `end`, in `totalX` and `totalY` per second.
   final double velocityX;
   final double velocityY;
+
+  /// The drawn share of a caught edge panel. No such panel settles here yet, so -1.
+  final double layoutProgress;
 
   /// The contact in the region, in logical pixels, whatever the mode and its reversal.
   final double x;

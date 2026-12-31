@@ -456,6 +456,8 @@ function samples(types, type) {
   const record = (fields, variant) =>
     Object.fromEntries(fields.map((field) => [field.name, samples(types, field.type)[variant]]));
   if (data.kind === 'record') return [record(data.fields, 0), record(data.fields, 1)];
+  if (data.kind === 'record-list')
+    return [[record(data.fields, 0)], [record(data.fields, 0), record(data.fields, 1)]];
   const arm = (item, variant) => ({
     [data.discriminant]: item.tag,
     ...samples(types, item.payload)[variant],

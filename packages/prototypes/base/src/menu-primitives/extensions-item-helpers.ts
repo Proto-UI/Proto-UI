@@ -41,7 +41,6 @@ export type MenuExtensionsEnv<ParentCtx extends Record<string, any>> = Readonly<
   radioGroupContext: ContextKey<MenuRadioGroupContext>;
   subFamily: AnatomyFamily<any>;
   subContext: ContextKey<MenuSubContext>;
-  nextSubSequence: () => number;
   requestSubOpen: (
     run: ActionContext,
     nextOpen: boolean,
