@@ -3,6 +3,7 @@ import { TOUCH, advanceSpring, isAtRest, touchBack, touchGive, touchPull } from 
 import type { Spring, SpringState } from '@proto.ui/core';
 import { anchorOf, openAnchorMorph, overlayStyle, type AnchorMorphView } from './anchor-morph-view';
 import { createPlaceMotion, type PlaceValues } from './place-motion';
+import { createSide } from './side-motion';
 import { createTouchLight, readTouchLook, showTouchLight, watchGlassFill } from './touch-light';
 
 type StyledElement = Element & { style: CSSStyleDeclaration };
@@ -25,7 +26,6 @@ type Contact = {
 const STRETCH: Spring = { response: 0.52, damping: 0.46 };
 const STRETCH_DRAG: Spring = { response: 0.51, damping: 0.95 };
 const STRETCH_AT_REST: SpringState = { position: 0.001, velocity: 0.02 };
-const AT_REST: SpringState = { position: 1e-4, velocity: 2e-3 };
 /** One step of an 8-bit channel: what is left cannot be seen. */
 const FADE_AT_REST: SpringState = { position: 1 / 256, velocity: 0.1 };
 const PULL_AT_REST: SpringState = { position: 0.01, velocity: 0.1 };
@@ -172,16 +172,15 @@ export class RootMotion {
 
 function createMotion() {
   let element: StyledElement | null = null;
-  let targetScale = 1;
   let scaleFactor = 1;
   let growth = 0;
   let crossGrowth: number | undefined;
-  /** Growth of width and height, as shares of the growth of the longer side. */
-  let lean: Point = { x: 1, y: 1 };
   let sizeSpring: Spring = { response: 0, damping: 0 };
-  let state: SpringState = stillAt(1);
-  /** The size that is kept for that many seconds more, before the spring leads to the new one. */
-  let waiting: { size: number; seconds: number } | null = null;
+  /** Each side has its target, but both follow the one spring. */
+  const longer = createSide();
+  const shorter = createSide();
+  const sides = [longer, shorter];
+  let upright = false;
   /** Opacity of the root. It follows the spring of the size, also with reduced motion. */
   let fadeState: SpringState = stillAt(1);
   let targetOpacity = 1;
@@ -246,7 +245,7 @@ function createMotion() {
     if (watches) watch();
     if (hoverStrength !== undefined) watchHover();
     if (known) {
-      targetScale = aim();
+      aim();
       settle();
     }
     const leave = () => {
@@ -363,16 +362,11 @@ function createMotion() {
     crossGrowth = growAcross;
     sizeSpring = { response, damping };
     if (!element) return;
-    const before = waiting?.size ?? targetScale;
-    const target = targetScale;
-    targetScale = aim();
-    if (targetScale !== target)
-      waiting =
-        Number.isFinite(sizeDelay) && sizeDelay > 0 ? { size: before, seconds: sizeDelay } : null;
+    aim(sizeDelay);
     if (applied.has('scale')) readPlace();
     // What the element shows first is no movement.
     if (first || !(moves() || (springs() && fades()))) return settle();
-    if (frame === null && isAtRest(state, targetScale, AT_REST) && !fades() && placed()) {
+    if (frame === null && sized() && !fades() && placed()) {
       // Something else moved the root to its new place, so there is no way left.
       if (moved) paint();
       return;
@@ -388,6 +382,14 @@ function createMotion() {
     const own = placeSpring && validSpring(placeSpring) ? placeSpring : null;
     place?.advance(own, Math.max(0, now - placeTime) / 1000, sizeSpring);
     placeTime = now;
+  }
+
+  function settleSize(): void {
+    for (const side of sides) side.settle();
+  }
+
+  function sized(): boolean {
+    return sides.every((side) => side.rests());
   }
 
   function placed(): boolean {
@@ -476,7 +478,7 @@ function createMotion() {
         const { width, height } = dimensions();
         const stretchAxis = width >= height ? 'x' : 'y';
         travel = 0;
-        const zoom = box.width / (width * Math.max(state.position, 0.01)) || 1;
+        const zoom = box.width / (width * Math.max((upright ? shorter : longer).size, 0.01)) || 1;
         const from = { x: event.clientX, y: event.clientY };
         hoverAt = null;
         activeContact = {
@@ -609,7 +611,7 @@ function createMotion() {
     const way = direction();
     const { from, middle, zoom } = activeContact;
     const lead = (d: number, side: number, start: number) =>
-      pullStrength * touchPull(d, side, side * targetScale, give, start / zoom);
+      pullStrength * touchPull(d, side, side * longer.target, give, start / zoom);
     return {
       x: lead(way.x, width, from.x - middle.x),
       y: lead(way.y, height, from.y - middle.y),
@@ -622,19 +624,20 @@ function createMotion() {
   }
 
   /** Reads the layout size, which no transform changes, and only while there is growth. */
-  function aim(): number {
-    let side = 0;
-    if (growth !== 0) {
+  function aim(delay = 0): void {
+    let most = 1;
+    let least = 1;
+    if (growth !== 0 || crossGrowth) {
       const { width, height } = dimensions();
-      side = Math.max(width, height);
+      const side = Math.max(width, height);
       back = touchBack(side);
-      // The way back to the laid-out size keeps the shares of the growth.
-      const across = ((crossGrowth ?? NaN) * side) / Math.min(width, height) / growth;
-      const other = Number.isFinite(across) ? across : 1;
-      lean = width < height ? { x: other, y: 1 } : { x: 1, y: other };
+      upright = width < height;
+      if (side > 0) most = 1 + growth / side;
+      const across = (crossGrowth ?? NaN) / Math.min(width, height);
+      least = Number.isFinite(across) ? 1 + across : most;
     }
-    const size = scaleFactor * (side > 0 ? 1 + growth / side : 1);
-    return Number.isFinite(size) && size >= 0 ? size : 1;
+    longer.aim(scaleFactor * most, delay);
+    shorter.aim(scaleFactor * least, delay);
   }
 
   function view(): Window | null {
@@ -692,13 +695,7 @@ function createMotion() {
       // Size and place of a long shape come back together, calmer than a short one.
       const calm = pulls && growth === 0 && back === TOUCH.pullBack.long;
       const size = calm ? back : sizeSpring;
-      const held = waiting ? Math.min(waiting.seconds, seconds) : 0;
-      if (waiting) {
-        state = advanceSpring(state, waiting.size, size, held);
-        waiting.seconds -= held;
-        if (waiting.seconds <= 0) waiting = null;
-      }
-      state = advanceSpring(state, targetScale, size, seconds - held);
+      for (const side of sides) side.advance(size, seconds);
       // Speed stays when the spring changes, so a flick carries on for a moment.
       const spring = activeContact && pullStrength > 0 ? TOUCH.pullSpring : back;
       if (placeSpring) leadPlace(now);
@@ -709,8 +706,7 @@ function createMotion() {
     const still =
       !lead ||
       (stretch === STILL &&
-        !waiting &&
-        isAtRest(state, targetScale, AT_REST) &&
+        sized() &&
         placed() &&
         isAtRest(pullX, lead.x, PULL_AT_REST) &&
         isAtRest(pullY, lead.y, PULL_AT_REST));
@@ -719,8 +715,7 @@ function createMotion() {
       arrive();
       if (!touchLight.moves) return;
     } else if (!lead) {
-      waiting = null;
-      state = stillAt(targetScale);
+      settleSize();
       place?.settle();
       pullX = pullY = STILL;
       paint();
@@ -744,7 +739,7 @@ function createMotion() {
       morph = openAnchorMorph(root, anchor, veil, !inAnchor);
       // The morph has the opacity of the content. Below it, the root itself is there.
       fadeState = stillAt(1);
-      state = stillAt(targetScale);
+      settleSize();
       paint();
       // The first picture is already on the way. Setting up the drawing is no part of the way.
       morph.advance(sizeSpring, Math.min(owed, MOST_OWED));
@@ -753,7 +748,7 @@ function createMotion() {
     }
     if (moves() && !morph.advance(sizeSpring, seconds)) return true;
     endMorph();
-    state = stillAt(targetScale);
+    settleSize();
     fadeState = stillAt(targetOpacity);
     return false;
   }
@@ -774,8 +769,7 @@ function createMotion() {
   function rest(lead: Point): void {
     travel = 0;
     stretch = drag = STILL;
-    waiting = null;
-    state = stillAt(targetScale);
+    settleSize();
     fadeState = stillAt(targetOpacity);
     place?.settle();
     pullX = stillAt(lead.x);
@@ -797,7 +791,7 @@ function createMotion() {
   }
 
   function paint(): void {
-    const size = Math.max(0, state.position);
+    let [across, down] = upright ? [shorter.size, longer.size] : [longer.size, shorter.size];
     const dx = pullX.position;
     const dy = pullY.position;
     const away = place?.moved ? place.place(dimensions()) : ORIGIN;
@@ -810,7 +804,8 @@ function createMotion() {
     if (!lit) unlight();
     const fade = Math.min(1, Math.max(0, fadeState.position));
     if (
-      size === 1 &&
+      across === 1 &&
+      down === 1 &&
       dx === 0 &&
       dy === 0 &&
       away === ORIGIN &&
@@ -827,9 +822,6 @@ function createMotion() {
     foldTo(fold);
     if (!applied.has('scale')) readPlace();
     // The body stretches along the pull and gives way across it. Its area stays the same.
-    const { x: wide, y: tall } = lean;
-    let across = 1 + (size - 1) * wide;
-    let down = 1 + (size - 1) * tall;
     if (dx !== 0 || dy !== 0) {
       const { width, height } = dimensions();
       const a = 1 + Math.abs(dx) / (width * across) || 1;
@@ -843,7 +835,7 @@ function createMotion() {
       across *= ratio;
       down /= ratio;
     }
-    write('scale', across === down ? String(short(size)) : `${short(across)} ${short(down)}`);
+    write('scale', across === down ? String(short(across)) : `${short(across)} ${short(down)}`);
     // CSS applies `scale` outside `transform`, so it would also stretch a translation in there.
     const { translate, x, y } = placement;
     if (x !== 0 || y !== 0 || dx !== 0 || dy !== 0 || away !== ORIGIN || applied.has('translate')) {

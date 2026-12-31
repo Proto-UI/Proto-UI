@@ -12,13 +12,20 @@ const BEYOND = 48;
  * it comes from beyond the edge as a narrow, blurred card of full height. The width follows the same
  * spring as the place, but later. Both pass their end once and come to rest.
  */
-const ENTER = { response: 0.6, damping: 0.68, sizeDelay: 0.09 };
-const NARROW = 0.46;
-/** Blur beyond the edge, in px. Apple's is about 0.065 of the way that is left. */
-const BLUR = 8.5;
+const ENTER = { response: 0.6, damping: 0.68, sizeDelay: 0.08 };
+/** It starts further away than it has to, so it is fast when it gets into sight. */
+const FROM = 95;
+const NARROW = 0.38;
+/** Blur beyond the edge, in px. It is about 0.075 of the way that is left. */
+const BLUR = 13;
+/** The card comes higher than it is, and gives that back this long after its start. */
+const TALL = 5;
+export const TALL_MS = 300;
 /** Cards that make room, spread or close up. They pass their place only a little. */
 const MOVE = { response: 0.42, damping: 0.86, sizeDelay: 0 };
-const LEAVE = { response: 0.36, damping: 1, sizeDelay: 0 };
+const LEAVE = { response: 0.41, damping: 1, sizeDelay: 0 };
+/** By its edge it leaves smaller and flatter: the shares of its width and height at the end. */
+const GONE = { narrow: 0.5, low: 0.02, blur: 12 };
 
 export type ToastFacts = Readonly<{
   open: boolean;
@@ -39,6 +46,8 @@ export type ToastFacts = Readonly<{
   moves: boolean;
   /** The card has just come and is not at rest yet. */
   enters: boolean;
+  /** It is still higher than its layout. */
+  tall: boolean;
 }>;
 
 /** A pull against the way out gives in less and less, as a scroll view does past its end. */
@@ -60,12 +69,11 @@ const PLACE = {
 export const outside = (facts: ToastFacts) => ({
   ...PLACE,
   ...ENTER,
-  // Only the width: the text lines keep their height.
   grow: facts.moves ? (NARROW - 1) * WIDTH : 0,
-  growAcross: (facts.moves ? 0 : undefined) as number | undefined,
+  growAcross: (facts.moves ? TALL : undefined) as number | undefined,
   opacity: facts.moves ? 1 : 0,
   blur: facts.moves ? BLUR : 0,
-  offsetY: facts.moves ? -facts.inward * BEYOND : 0,
+  offsetY: facts.moves ? -facts.inward * FROM : 0,
   slideY: facts.moves ? -facts.inward : 0,
 });
 
@@ -89,7 +97,15 @@ export function toastPlace(facts: ToastFacts, last: ToastPlace): ToastPlace {
             slideY: away,
           };
     // The front card leaves by the edge. One behind or above it must not cross the others.
-    if (last.grow === 0 && last.offsetY === 0) return { ...outside(facts), ...LEAVE };
+    if (last.grow === 0 && last.offsetY === 0)
+      return {
+        ...outside(facts),
+        ...LEAVE,
+        grow: (GONE.narrow - 1) * WIDTH,
+        growAcross: (GONE.low - 1) * facts.size,
+        blur: GONE.blur,
+        offsetY: -facts.inward * BEYOND,
+      };
     return { ...still, ...LEAVE, grow: last.grow - 0.08 * WIDTH };
   }
   const depth = Math.max(0, index);
@@ -99,8 +115,10 @@ export function toastPlace(facts: ToastFacts, last: ToastPlace): ToastPlace {
   return {
     ...PLACE,
     ...(facts.enters ? ENTER : MOVE),
+    // Only the width waits. The height has done so already.
+    sizeDelay: facts.enters && facts.tall ? ENTER.sizeDelay : 0,
     grow: spread ? 0 : -Math.min(1, depth * STEP) * WIDTH,
-    growAcross: undefined,
+    growAcross: spread && facts.enters && facts.tall && facts.moves ? TALL : undefined,
     opacity: facts.limited ? 0 : 1,
     offsetX: axis === 'x' ? way : 0,
     offsetY: inward * (spread ? facts.offset : depth * PEEL) + (axis === 'y' ? way : 0),
