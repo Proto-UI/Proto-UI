@@ -71,7 +71,9 @@ function websiteManualChunk(id) {
     return;
   // These two reviewed, idle-until-declared providers belong to the public WC
   // entry. Keep their exact owner chain in the existing site-control bridge.
+  // The mark tells the canvas of a glass part from its content and draws nothing.
   if (
+    modulePath === 'packages/adapters/base/src/material/glass-mark.ts' ||
     modulePath === 'packages/adapters/base/src/material/shader-webgl2.ts' ||
     modulePath === 'packages/adapters/base/src/material/shader-webgl2-host.ts'
   )
