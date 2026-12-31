@@ -27,7 +27,7 @@ type SubmissionStage =
   | { kind: 'invalid'; names: readonly string[]; target: string }
   | { kind: 'focus'; target: string };
 
-type FieldEntry = { part: PartView<{}>; snapshot: FormFieldSnapshot };
+type FieldEntry = { id: string; snapshot: FormFieldSnapshot };
 type StoredValues = Record<string, Readonly<FormValues[string]>>;
 type StoredSubmission = { names: readonly string[]; values: StoredValues };
 type Submission = { names: string[]; values: FormValues };
@@ -89,7 +89,7 @@ function setupFormRoot(def: Definition) {
       throw error;
     }
   };
-  const read = (part: FieldEntry['part']): FormFieldSnapshot | undefined => {
+  const read = (part: PartView<{}>): FormFieldSnapshot | undefined => {
     try {
       const fn = part.getExpose('__formField');
       return typeof fn === 'function' ? (fn as () => FormFieldSnapshot)() : undefined;
@@ -107,7 +107,7 @@ function setupFormRoot(def: Definition) {
       const part = parts.at(i);
       const snapshot = read(part);
       if (typeof snapshot !== 'undefined' && !snapshot.disabled)
-        entries = [...entries, { part, snapshot }];
+        entries = [...entries, { id: part.id(), snapshot }];
     }
     return entries;
   };
@@ -128,11 +128,11 @@ function setupFormRoot(def: Definition) {
     }
     run.set(implicitEligible, eligible);
   };
-  const submissionFrom = (snapshot: FormFieldSnapshot[]): Submission => {
+  const submissionFrom = (entries: FieldEntry[]): Submission => {
     let names: string[] = [];
     let result: FormValues = { __proto__: null };
-    for (let i = 0; i < snapshot.length; i++) {
-      const s = snapshot[i]!;
+    for (let i = 0; i < entries.length; i++) {
+      const s = entries[i]!.snapshot;
       if (s.name === '' || !s.available || s.disabled) continue;
       if (list.contains(names, s.name)) throw new Error('FORM_DUPLICATE_NAME: ' + s.name);
       names = list.append(names, s.name);
@@ -163,7 +163,7 @@ function setupFormRoot(def: Definition) {
     submission: StoredSubmission
   ): boolean => {
     const entries = entriesFrom(run);
-    const validated = submissionFrom(entries.map((entry) => entry.snapshot));
+    const validated = submissionFrom(entries);
     if (!run.isCurrentView() || !isCurrent(run, generation)) return false;
     if (!equals<StoredSubmission>(validated, submission)) {
       cancel(run);
@@ -179,7 +179,7 @@ function setupFormRoot(def: Definition) {
         return false;
       }
       if (!field.available || field.validity.status !== 'valid' || field.validity.invalid) {
-        if (names.length === 0) target = entry.part.id();
+        if (names.length === 0) target = entry.id;
         names = list.append(names, field.name);
       }
     }
@@ -198,7 +198,7 @@ function setupFormRoot(def: Definition) {
     const step = current.step;
     if (step.kind === 'begin') {
       const id = run.get(sequence) + 1;
-      const submission = submissionFrom(entriesFrom(run).map((entry) => entry.snapshot));
+      const submission = submissionFrom(entriesFrom(run));
       if (!run.isCurrentView() || !isCurrent(run, generation)) return false;
       run.set(sequence, id);
       run.set(submittedState, false);
@@ -308,7 +308,7 @@ function setupFormRoot(def: Definition) {
   const requestSubmit = def.action<[], boolean>('requestSubmit', beginSubmission);
   const getValues = def.action('getValues', (run): FormValues => {
     const fields = run.get(mounted) ? entriesFrom(run) : [];
-    return submissionFrom(fields.map((entry) => entry.snapshot)).values;
+    return submissionFrom(fields).values;
   });
   const cancelSubmit = def.action('cancelSubmit', cancel);
   const resetValidation = def.action('resetValidation', (run) => {
