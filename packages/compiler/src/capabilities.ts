@@ -294,6 +294,8 @@ const CAPABILITY_ROWS = {
     modes: ['transition', 'immediate'],
     policies: { until: ['motion'], interrupt: ['reverse', 'wait', 'immediate'] },
     callbackKey: 'onSample',
+    sourceOptions: ['closed', 'entered', 'easing', 'channelEasing'],
+    metadata: { path: 'record' },
   },
   material: {
     category: 'presentation',
@@ -511,6 +513,52 @@ export function capabilityInputIssue(
     if (supplied.has(name) && !supplied.has(other))
       return `${kind} input ${name} requires input ${other}.`;
   return undefined;
+}
+
+const finite = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value);
+const isPlain = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+const isLength = (value: unknown, share: string): boolean =>
+  isPlain(value) &&
+  Object.keys(value).sort().join() === ['px', 'rootText', share].sort().join() &&
+  Object.values(value).every(finite);
+const PRESENCE_CHANNELS: Readonly<Record<string, (value: unknown) => boolean>> = {
+  opacity: (value) => finite(value) && value >= 0 && value <= 1,
+  top: (value) => isLength(value, 'containingBlock'),
+  translate: (value) =>
+    Array.isArray(value) && value.length === 2 && value.every((axis) => isLength(axis, 'ownBox')),
+};
+const isEasing = (value: unknown): boolean =>
+  Array.isArray(value) &&
+  value.length === 4 &&
+  value.every(finite) &&
+  [value[0], value[2]].every((x) => x >= 0 && x <= 1);
+
+/** What keeps a presence path from compiling, or nothing. */
+export function presencePathIssue(path: object): string | undefined {
+  const { closed, entered, easing, channelEasing } = path as Readonly<Record<string, unknown>>;
+  if (!isPlain(closed) || !isPlain(entered))
+    return 'A presence path needs both `closed` and `entered` as constant records.';
+  const channels = Object.keys(closed).sort();
+  if (!channels.length || channels.join() !== Object.keys(entered).sort().join())
+    return 'Both ends of a presence path need the same channels.';
+  for (const name of channels) {
+    const fits = PRESENCE_CHANNELS[name];
+    if (!fits) return `The compiler has no presence path for ${name}.`;
+    if (!fits(closed[name]) || !fits(entered[name]))
+      return `The presence path of ${name} needs constant, finite values at both ends.`;
+  }
+  if (easing !== undefined && !isEasing(easing))
+    return 'The easing of a presence path needs four constant numbers of a cubic curve.';
+  if (
+    channelEasing !== undefined &&
+    (!isPlain(channelEasing) ||
+      !Object.entries(channelEasing).every(
+        ([name, value]) => channels.includes(name) && isEasing(value)
+      ))
+  )
+    return 'The channel easing of a presence path needs a cubic curve for channels of the path.';
 }
 
 /** Check portable metadata before applying any target's narrower supported slice. */

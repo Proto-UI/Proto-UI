@@ -281,6 +281,22 @@ export function scalarType(value: ValueType): ts.TypeNode {
 
 const freeze = (value: ts.Expression) => call(member(identifier('Object'), 'freeze'), [value]);
 
+/** Constant data of a capability as the object that a support class takes. */
+export function dataNode(value: unknown): ts.Expression {
+  if (typeof value === 'string') return f.createStringLiteral(value);
+  if (typeof value === 'boolean') return value ? f.createTrue() : f.createFalse();
+  if (typeof value === 'number')
+    return value < 0
+      ? f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(-value))
+      : f.createNumericLiteral(value);
+  if (Array.isArray(value)) return f.createArrayLiteralExpression(value.map(dataNode));
+  if (value === null || typeof value !== 'object')
+    throw new TypeError('Capability data must be constant.');
+  return f.createObjectLiteralExpression(
+    Object.entries(value).map(([name, entry]) => property(name, dataNode(entry)))
+  );
+}
+
 export function literalNode(value: LiteralValue): ts.Expression {
   if (value.kind === 'unit') return identifier('undefined');
   if (value.kind === 'bool') return value.value ? f.createTrue() : f.createFalse();
