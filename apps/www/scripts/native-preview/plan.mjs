@@ -104,6 +104,60 @@ function isContainer(tokens, rule) {
   return shown.length > 0 && shown.every((name) => /^(inline-)?(flex|grid)$/.test(name));
 }
 
+/**
+ * The value of a condition for the props of a demo. Undefined when it also depends on something
+ * that the demo does not say.
+ */
+function holds(expr, props) {
+  if (expr.kind === 'lit') return expr.value.value;
+  if (expr.kind === 'prop') return props.get(expr.id);
+  if (expr.kind === 'unary' && expr.op === 'not') {
+    const value = holds(expr.value, props);
+    return value === undefined ? undefined : !value;
+  }
+  if (expr.kind !== 'bin') return undefined;
+  const [left, right] = [holds(expr.left, props), holds(expr.right, props)];
+  const decides = { and: false, or: true }[expr.op];
+  if (decides !== undefined) {
+    if (left === decides || right === decides) return decides;
+    return left === undefined || right === undefined ? undefined : !decides;
+  }
+  if (expr.op !== 'eq' || left === undefined || right === undefined) return undefined;
+  return left === right;
+}
+
+/**
+ * The neutral line around a part that shows glass. The edge of the glass takes its place on the Web,
+ * and the native glass has no word for it yet.
+ */
+function lineOnGlass(component, given, dynamic, rule) {
+  const glass = component.capabilities.filter(({ kind }) => kind === 'material-rule');
+  if (!glass.length) return undefined;
+  const props = new Map(
+    dynamic ? [] : component.props.map((prop) => [prop.id, given[prop.name] ?? prop.default?.value])
+  );
+  const bodyOf = (id) => component.behaviors.find(({ binding }) => binding.id === id)?.body;
+  const may = (id) => {
+    const [only, ...more] = bodyOf(id) ?? [];
+    return more.length || only?.kind !== 'return' || holds(only.value, props) !== false;
+  };
+  const shown = ({ inputs }) => inputs.every(({ name, fn }) => name !== 'when' || may(fn));
+  if (!glass.some(shown)) return undefined;
+  return component.capabilities
+    .filter(shown)
+    .flatMap(({ inputs }) =>
+      inputs
+        .filter(({ name }) => name === 'style')
+        .flatMap(({ fn }) => JSON.stringify(bodyOf(fn) ?? '').match(/"[^"]+"/g) ?? [])
+    )
+    .map((token) => token.slice(1, -1))
+    .find((token) =>
+      rule(token)?.declarations.some(
+        ([property, value]) => property === 'border-color' && value === 'var(--pui-border)'
+      )
+    );
+}
+
 /** The children take the place of a box with only `contents`, as in CSS. */
 const isContents = (className) => classesOf(className).join() === 'contents';
 const flatten = (plan) => (plan.kind === 'box' && plan.contents ? plan.children : [plan]);
@@ -178,6 +232,7 @@ function planNode(node, context) {
     construction: part[context.target].construction,
     ref,
     material: component.capabilities.some(({ kind }) => kind === 'material'),
+    lined: lineOnGlass(component, node.props ?? {}, Boolean(ref), context.rule),
     props,
     listens: Boolean(component.connections?.length),
     writes: hasOwnText(component),
@@ -281,6 +336,9 @@ function clippedInput(node, table, around) {
   if (clips && node.listens) return clips;
   return node.children?.map((child) => clippedInput(child, table, clips)).find(Boolean);
 }
+
+/** The neutral line of a glass part anywhere in the demo. */
+const lined = (node) => node.lined ?? node.children?.map(lined).find(Boolean);
 
 /** The longhands of a box or a part, with the classes of the demo over the tokens of the part. */
 function longhandsOf(node, table) {
@@ -462,6 +520,7 @@ export function planDemos(target, demos, parts) {
       const checks = [
         [excluded, 'a native target cannot take the input of this part away.'],
         [rewritten, `${name} does not change the letters of a part's own text.`],
+        [lined, `${name} cannot put the edge of glass in place of this line yet.`],
         [transformedTwice, 'a native box has one transform, and another token states it too.'],
         [misplaced, 'a native box is placed in its parent, which has no position here.'],
         ...(target === 'gpui'
