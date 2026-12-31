@@ -111,21 +111,21 @@ export const asPopoverRoot: AsHook<PopoverRoot> = defineAsHook<PopoverRoot>({
       if (!run.get(disabled)) ask(run, next, reason, 'programmatic');
     };
     def.expose.state('open', open);
-    def.expose.action('request', request);
+    def.expose.method('request', request);
     def.expose.action('returnFocus', returnFocus);
-    def.expose.action(
+    def.expose.method(
       'openPopover',
       def.action<[reason?: string], void>('openPopover', (run, reason = 'programmatic') =>
         byMethod(run, true, reason)
       )
     );
-    def.expose.action(
+    def.expose.method(
       'close',
       def.action<[reason?: string], void>('close', (run, reason = 'programmatic') =>
         byMethod(run, false, reason)
       )
     );
-    def.expose.action(
+    def.expose.method(
       'toggle',
       def.action<[reason?: string], void>('toggle', (run, reason = 'programmatic') =>
         byMethod(run, !run.get(open), reason)

@@ -134,8 +134,8 @@ export function setupRoot(def: Definition) {
   a11y.name(label);
   def.context.provide(CALENDAR_CONTEXT, (read) => read.get(snapshot));
   def.context.provide(CALENDAR_NAVIGATION_CONTEXT, (read) => {
-    const { disabled, previousMonth, nextMonth } = read.get(snapshot);
-    return { disabled, previousMonth, nextMonth };
+    const state = read.get(snapshot);
+    return { disabled: state.disabled, previousMonth: state.previousMonth, nextMonth: state.nextMonth };
   });
   def.expose.state('value', value);
   def.expose.state('mode', mode);
@@ -146,8 +146,8 @@ export function setupRoot(def: Definition) {
   def.expose.state('direction', direction);
   def.expose.state('weekCount', weekCount);
   const valueChange = def.expose.event<{ value: string }>('valueChange');
-  const valuesChange = def.expose.event<{ values: string[] }>('valuesChange');
-  const rangeChange = def.expose.event<{ range: CalendarRange }>('rangeChange');
+  const valuesChange = def.expose.event<{ values: string[] }>('valuesChange', { legacyCopy: true });
+  const rangeChange = def.expose.event<{ range: CalendarRange }>('rangeChange', { legacyCopy: true });
   const monthChange = def.expose.event<{ month: string }>('monthChange');
   const activeView = def.state.define<boolean>('__authoring_activeView', {
     initialize: () => false,
@@ -192,7 +192,10 @@ export function setupRoot(def: Definition) {
   );
   def.expose.method(
     'getRange',
-    def.action('getRange', (run) => ({ ...run.get(range) }))
+    def.action<[], CalendarRange>('getRange', (run) => {
+      const current = run.get(range);
+      return { ...current };
+    })
   );
   const publish = (run: ActionContext, active?: string) => {
     const old = run.get(snapshot);
@@ -410,7 +413,12 @@ export function setupRoot(def: Definition) {
     def.action('deliverSelection', (run) => {
       const pending = run.get(pendingSelection);
       if (pending.kind === 'none' || !run.get(activeView)) return;
-      const { id, mode, nextValue, nextValues, nextRange, active } = pending.value;
+      const id = pending.value.id;
+      const mode = pending.value.mode;
+      const nextValue = pending.value.nextValue;
+      const nextValues = pending.value.nextValues;
+      const nextRange = pending.value.nextRange;
+      const active = pending.value.active;
       if (id !== run.get(selectionId) || id === run.get(proposal)) return;
       run.set(proposal, id);
       if (mode === 'multiple') {
@@ -487,9 +495,10 @@ export function setupRoot(def: Definition) {
     def.action('completeSelection', (run) => {
       const pending = run.get(pendingSelection);
       if (pending.kind === 'none' || pending.value.id !== run.get(proposal)) return;
+      const request = pending.value;
       run.set(pendingSelection, {
         kind: 'some',
-        value: { ...pending.value, proposalDelivered: true },
+        value: { ...request, proposalDelivered: true },
       });
       publish(run);
     })
