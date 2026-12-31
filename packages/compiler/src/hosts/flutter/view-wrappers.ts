@@ -297,13 +297,25 @@ function wrapAxisCapability(
     )
   );
   const regions = cap.meta?.regions;
-  if (regions?.travelRole)
+  if (regions?.travelRole) {
+    const parts = ctx.roleParts(regions.family, regions.travelRole);
+    const contexts = call(member(parts, 'contexts'));
+    // Only the root of the family always has the parts.
+    const orphan = parts.kind === 'member' && parts.nullAware;
     args.push(
       named('travel', {
         kind: 'arrow',
-        value: call(member(ctx.roleParts(regions.family, regions.travelRole), 'contexts')),
+        value: orphan
+          ? bin('??', contexts, {
+              kind: 'list',
+              const: true,
+              type: { name: ctx.lib.fw('BuildContext') },
+              items: [],
+            })
+          : contexts,
       })
     );
+  }
   const cb = body.behaviors.find((behavior) => behavior.binding.id === cap.callback);
   if (!cb) throw new Error(`Flutter internal error: missing axis callback ${cap.callback}.`);
   const sampleType = { name: host.support('ProtoAxisSample') };
