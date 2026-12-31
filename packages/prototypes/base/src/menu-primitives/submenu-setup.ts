@@ -251,7 +251,7 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
       (run) => run.get(open) && env.requestSubOpen(run, false, 'arrow-left', 'keyboard')
     )
   );
-  const { roving } = menuPanel(def, env.subFamily, open, {
+  const { roving, overlay } = menuPanel(def, env.subFamily, open, {
     side: 'right',
     align: 'start',
     offset: 4,
@@ -263,27 +263,36 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
   });
   roving.configure({ loop: true });
   let handled = 0;
+  const enter = (run: ActionContext) => {
+    const ctx = run.context.tryRead(env.subContext);
+    if (!ctx || ctx.requestEntry === null || ctx.entrySeq === handled) return;
+    const seq = ctx.entrySeq;
+    const last = ctx.requestEntry === 'last';
+    const options = {
+      defer: true,
+      preventScroll: true,
+      reason: ctx.requestFocusReason ?? 'keyboard',
+    } as const;
+    // 面板打开后会移入浮层，移动前得到的焦点会丢失。视图挂载前登记的回调不会送达，所以送达时才记账。
+    overlay.afterViewReconciled(() => {
+      if (handled === seq) return;
+      handled = seq;
+      if (last) roving.focusLast(options);
+      else roving.focusFirst(options);
+    });
+  };
   const sync = def.action('syncSubContent', (run) => {
     const ctx = run.context.tryRead(env.subContext);
     const next = ctx?.open === true && ctx.parentOpen && !ctx.disabled;
+    if (next && run.get(open)) enter(run);
     run.set(open, next);
-    if (next && ctx.requestEntry !== null && ctx.entrySeq !== handled) {
-      handled = ctx.entrySeq;
-      const options = {
-        defer: true,
-        preventScroll: true,
-        reason: ctx.requestFocusReason ?? 'keyboard',
-      } as const;
-      if (ctx.requestEntry === 'last') roving.focusLast(options);
-      else roving.focusFirst(options);
-    }
   });
   def.observe(sub, sync);
-  // 等面板提交关闭并停用焦点范围后，再把键盘焦点交还给本层触发器。
+  // 等面板提交打开后再进入，等面板提交关闭并停用焦点范围后再把键盘焦点交还给本层触发器。
   def.observe(
     open,
-    def.action('restoreSubTrigger', (run) => {
-      if (run.get(open)) return;
+    def.action('moveSubFocus', (run) => {
+      if (run.get(open)) return enter(run);
       const ctx = run.context.tryRead(env.subContext);
       if (!ctx?.parentOpen || ctx.open) return;
       if (ctx.requestReason === 'escape' || ctx.requestReason === 'arrow-left')
