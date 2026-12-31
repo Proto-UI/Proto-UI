@@ -536,8 +536,8 @@ const isEasing = (value: unknown): boolean =>
   [value[0], value[2]].every((x) => x >= 0 && x <= 1);
 
 /** What keeps a presence path from compiling, or nothing. */
-export function presencePathIssue(path: Readonly<Record<string, unknown>>): string | undefined {
-  const { closed, entered, easing, channelEasing } = path;
+export function presencePathIssue(path: object): string | undefined {
+  const { closed, entered, easing, channelEasing } = path as Readonly<Record<string, unknown>>;
   if (!isPlain(closed) || !isPlain(entered))
     return 'A presence path needs both `closed` and `entered` as constant records.';
   const channels = Object.keys(closed).sort();

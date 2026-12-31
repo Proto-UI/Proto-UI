@@ -1137,7 +1137,7 @@ function defViewCapability(
       'presence',
       site,
       o,
-      hasPath ? { path: structuredClone(path) as unknown as IR.PresencePath } : undefined
+      hasPath ? { path: structuredClone(path) as IR.PresencePath } : undefined
     );
     const setupOnly = (op: string) => (site: ts.CallExpression) =>
       rejectSource(
