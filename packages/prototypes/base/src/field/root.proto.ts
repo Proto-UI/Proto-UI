@@ -237,10 +237,12 @@ function setupFieldRoot(def: Definition) {
   let fieldsetDisabled = false;
   let controlCache: ControlInfo | undefined;
   type FieldOperation =
-    | { kind: "refresh" | "sync" | "reset" }
-    | { kind: "focus"; options?: FocusRequestOptions }
-    | { kind: "validity"; payload: FieldValiditySnapshot }
-    | { kind: "request"; generation: number; payload: FieldValidationRequest };
+    | { kind: 'refresh' }
+    | { kind: 'sync' }
+    | { kind: 'reset' }
+    | { kind: 'focus'; options?: FocusRequestOptions }
+    | { kind: 'validity'; payload: FieldValiditySnapshot }
+    | { kind: 'request'; generation: number; payload: FieldValidationRequest };
   let invokeRun: RootRunner<FieldOperation> | undefined;
 
   def.context.provide(FIELD_CONTEXT, () => currentContext);
@@ -439,8 +441,8 @@ function setupFieldRoot(def: Definition) {
         const reset = part.getExpose<() => void>("resetValue");
         if (typeof reset !== "function") return false;
         reset();
-      } else {
-        const focus = part.getExpose<(opts?: FocusRequestOptions) => void>("focusSelf");
+      } else if (operation.kind === 'focus') {
+        const focus = part.getExpose<(opts?: FocusRequestOptions) => void>('focusSelf');
         if (typeof focus !== "function") return false;
         if (typeof operation.options === "undefined") focus();
         else focus(operation.options);
