@@ -356,8 +356,10 @@ function emitActionFunction(
           run,
           ...(fallback === undefined
             ? []
-            : [arrow(f.createParenthesizedExpression(plainNode(fallback))),
-                ...(ctx.host.methodConnected ? [arrow(ctx.host.methodConnected())] : [])]),
+            : [
+                arrow(f.createParenthesizedExpression(plainNode(fallback))),
+                ...(ctx.host.methodConnected ? [arrow(ctx.host.methodConnected())] : []),
+              ]),
         ])
       )
     );

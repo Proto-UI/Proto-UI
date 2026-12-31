@@ -1285,7 +1285,10 @@ test('Web methods return synchronously, defer ordinary calls, and preserve optio
         const onLogged = (value) => {
           steps.push(value);
           if (value === 'retire') retire();
-          if (value === 'move') { api.remove(); host.append(api); }
+          if (value === 'move') {
+            api.remove();
+            host.append(api);
+          }
           if (value === 'outer') {
             steps.push(api.ordinary().status);
             steps.push('returned-' + api.write('inner'));

@@ -253,7 +253,11 @@ export function runSynchronous<I>(
     ? exec(lease, run)
     : dispatchAction(lease, (input) => run(input) ?? committed);
   if (outcome.status === 'effect-failed') throw outcome.errors[0];
-  if (outcome.status !== 'committed' || (fallback && (!lease.active() || (mounted && !connected?.())))) return fallback?.();
+  if (
+    outcome.status !== 'committed' ||
+    (fallback && (!lease.active() || (mounted && !connected?.())))
+  )
+    return fallback?.();
   if ('value' in outcome) return outcome.value;
 }
 
