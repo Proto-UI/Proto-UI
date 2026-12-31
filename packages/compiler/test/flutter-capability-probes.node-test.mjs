@@ -379,7 +379,7 @@ test('Flutter lowers in-app Liquid Glass material with tint, press, variant and 
   assert.match(dart, /ProtoGlass\(/);
   assert.match(dart, /ProtoGlassVariant\.regular/);
   assert.match(dart, /ProtoGlassVariant\.clear/);
-  assert.match(dart, /TokenTheme\.maybeOf\(puiGlassContext\)/);
+  assert.match(dart, /TokenTheme\.surfaceOf\(\s*puiGlassContext/);
   assert.match(dart, /puiGlassSurface\.scheme/);
   assert.match(dart, /puiGlassSurface\.radius/);
   assert.match(dart, /fallback: puiGlassFill/);
@@ -441,28 +441,6 @@ test('Flutter refuses non-in-app sources and unsupported material candidates at 
       /adaptive blur is not drawn by the Liquid Glass model/,
     ],
     [
-      'lens candidate',
-      produce(
-        t,
-        glassProto({
-          rules:
-            "def.rule({ when: (read) => read.get(props.tinted), material: { intent: 'liquid-glass', variant: 'lens' } });",
-        })
-      ),
-      /lens of a held control is not drawn/,
-    ],
-    [
-      'fade candidate',
-      produce(
-        t,
-        glassProto({
-          rules:
-            "def.rule({ when: (read) => read.get(props.tinted), material: { intent: 'liquid-glass', variant: 'regular', fade: { in: { response: 0.2, damping: 1 }, out: { response: 0.3, damping: 1 } } } });",
-        })
-      ),
-      /do not fade into each other/,
-    ],
-    [
       'clear style-fill tint',
       produce(
         t,
@@ -472,17 +450,6 @@ test('Flutter refuses non-in-app sources and unsupported material candidates at 
         })
       ),
       /style-fill tint requires the regular glass variant/,
-    ],
-    [
-      'minify candidate',
-      produce(
-        t,
-        glassProto({
-          rules:
-            "def.rule({ when: (read) => read.get(props.tinted), material: { intent: 'liquid-glass', variant: 'lens', minify: { x: 0.8, y: 0.8, rest: 0.5 } } });",
-        })
-      ),
-      /glass does not shrink what it shows/,
     ],
     [
       'non-element root',
@@ -633,15 +600,15 @@ test('Flutter refuses axis configurations it cannot express without losing behav
         axis: `mode: props.axisMode, family, inputRole: 'thumb', geometryRole: 'root', disabled: props.disabled, epoch`,
         setup: `def.anatomy.claim(family, { role: 'root' });`,
       }),
-      /an axis that listens to or measures another part/,
+      /an axis that listens to another part/,
     ],
     [
       'geometry role',
       axisSource({
-        axis: `mode: props.axisMode, family, inputRole: 'root', geometryRole: 'thumb', disabled: props.disabled, epoch`,
+        axis: `mode: props.axisMode, family, inputRole: 'root', geometryRole: 'thumb', travelRole: 'thumb', disabled: props.disabled, epoch`,
         setup: `def.anatomy.claim(family, { role: 'root' });`,
       }),
-      /an axis that listens to or measures another part/,
+      /an axis that listens to another part/,
     ],
     [
       'missing family claim',

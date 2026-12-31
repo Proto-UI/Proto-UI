@@ -1,5 +1,16 @@
 /** Flutter capability wrappers, root tree finishing, and build() method assembly. */
-import { lookupDataType, type CapabilityUse, type ComponentBody, type ViewNode } from '../../ir.ts';
+import { OVERLAY_LAYOUT_INPUTS } from '../../ir/overlay-layout.ts';
+import {
+  lookupDataType,
+  type CapabilityUse,
+  type ComponentBody,
+  type PresenceEndpoint,
+  type PresenceLength,
+  type PresencePath,
+  type PresenceTranslation,
+  type ViewNode,
+} from '../../ir.ts';
+import { hasEdgeLayout, PRESENCE_CASES } from '../../capabilities.ts';
 import { NameAllocator } from '../../emit/names.ts';
 import { CLASS_RESERVED, LOCAL_RESERVED } from '../../emit/dart-names.ts';
 import type { Arg, Expr, Member, Stmt } from '../../emit/dart-ast.ts';
@@ -321,7 +332,12 @@ function wrapAxisCapability(
       )
     )
   );
+  const basis = capInputExpr(lowered, cap, 'contactBasis');
+  if (basis) args.push(named('contactBasisValue', { kind: 'arrow', value: basis }));
   const regions = cap.meta?.regions;
+  const { inputRole = 'root', geometryRole = 'root' } = regions ?? {};
+  if (regions && geometryRole !== inputRole)
+    args.push(named('region', partContexts(ctx, regions.family, [geometryRole])));
   if (regions?.travelRole)
     args.push(named('travel', partContexts(ctx, regions.family, [regions.travelRole])));
   args.push(named('onSample', sampleClosure(ctx, cap.callback!, 'ProtoAxisSample')));
@@ -382,7 +398,13 @@ function sampleClosure(ctx: FlutterBodyContext, callback: string, type: string):
 /** A presence that tells its phases, or that keeps an overlay, stands around the whole view. */
 export const presenceAround = (ctx: FlutterBodyContext): CapabilityUse<'presence'> | undefined => {
   const presence = ctx.capOf('presence');
-  return presence?.callback || ctx.overlayCap ? presence : undefined;
+  const { interrupt } = presence?.policies ?? {};
+  const turns =
+    !presence?.inputs.some(({ name }) => name === 'interrupt') &&
+    (interrupt ?? 'reverse') === 'reverse';
+  return presence?.callback || presence?.meta?.path || ctx.overlayCap || !turns
+    ? presence
+    : undefined;
 };
 
 /** Whether the layer is open. One that leaves is not. */
@@ -415,6 +437,36 @@ function entryArgs(
   if (chosen) return [named('entry', chosen)];
   const { entry } = cap.policies ?? {};
   return entry && entry !== 'first' ? [named('entry', { kind: 'string', value: entry })] : [];
+}
+
+/** The layout of a panel on one edge of the page. */
+function edgePanel({ host, lowered }: FlutterBodyContext, cap: CapabilityUse<'overlay'>): Expr {
+  const read = (name: keyof typeof OVERLAY_LAYOUT_INPUTS): Expr | undefined => {
+    const policies: Readonly<Record<string, string | undefined>> = cap.policies ?? {};
+    const fixed = policies[name];
+    return (
+      capInputExpr(lowered, cap, name) ?? (fixed ? { kind: 'string', value: fixed } : undefined)
+    );
+  };
+  const field = (to: string, value: Expr | undefined) => (value ? [named(to, value)] : []);
+  const limit = (side: 'layoutMinimum' | 'layoutMaximum'): Expr | undefined => {
+    const [unit, value] = [read(`${side}Unit`), read(`${side}Value`)];
+    return unit && value && call(name(host.support('ProtoLimit')), [unit, value]);
+  };
+  const settles = read('layoutSettleWhen');
+  return call(name(host.support('ProtoEdgePanel')), [
+    ...field('edge', read('layoutEdge')),
+    ...field('extent', read('layoutExtent')),
+    ...field('fraction', read('layoutFraction')),
+    ...field('minimum', limit('layoutMinimum')),
+    ...field('maximum', limit('layoutMaximum')),
+    ...field('displacement', read('layoutDisplacement')),
+    ...field('inset', read('layoutInsetSize')),
+    ...field('insetUntil', read('layoutInsetUntil')),
+    ...field('settles', settles),
+    ...field('response', read('layoutSettleResponse')),
+    ...field('damping', read('layoutSettleDamping')),
+  ]);
 }
 
 function overlayWidget(ctx: FlutterBodyContext, shown: Expr, tree: Expr): Expr {
@@ -454,11 +506,85 @@ function overlayWidget(ctx: FlutterBodyContext, shown: Expr, tree: Expr): Expr {
         )
       )
     );
-  } else if (overlayCap?.meta?.availableSpace)
+  } else if (overlayCap && hasEdgeLayout(overlayCap))
+    args.push(named('panel', edgePanel(ctx, overlayCap)));
+  else if (overlayCap?.meta?.availableSpace)
     args.push(named('space', { kind: 'bool', value: true }));
   if (overlayCap?.meta?.layerRole?.endsWith('-content'))
     args.push(named('above', { kind: 'bool', value: true }));
   return call(name(host.support('ProtoOverlay')), [...args, named('child', tree)]);
+}
+
+function presencePath(ctx: FlutterBodyContext, cap: CapabilityUse<'presence'>): Expr | undefined {
+  const path = cap.meta?.path;
+  if (!path) return undefined;
+  const { host, lowered } = ctx;
+  const { closed, entered, easing = [0.2, 0, 0, 1], channelEasing } = path;
+  const chosen = [closed, entered].some(({ translate }) => translate && 'cases' in translate);
+  const fixed = (support: string, args: Expr[]): Expr => ({
+    kind: 'call',
+    // Without a choice the whole path is one constant.
+    ...(chosen ? { const: true } : {}),
+    fn: name(host.support(support)),
+    args,
+  });
+  const double = (value: number): Expr => ({ kind: 'double', value });
+  const length = ({ px, ownBox, containingBlock }: PresenceLength, inner: boolean): Expr =>
+    ({
+      ...(fixed('ProtoPathLength', [double(px), double(ownBox ?? containingBlock ?? 0)]) as object),
+      ...(inner ? { const: undefined } : {}),
+    }) as Expr;
+  const shift = (of: PresenceTranslation) =>
+    fixed(
+      'ProtoPathShift',
+      of.map((side) => length(side, true))
+    );
+  const translation = (end: 'closed' | 'entered', { translate }: PresenceEndpoint): Expr => {
+    if (!('cases' in translate!)) return shift(translate!);
+    return {
+      kind: 'switchExpr',
+      subject: capInputExpr(lowered, cap, PRESENCE_CASES[end])!,
+      cases: Object.entries(translate.cases).map(([key, of]) => ({
+        on: { kind: 'string', value: key },
+        value: shift(of),
+      })),
+      fallback: name('null'),
+    };
+  };
+  const channel = (of: keyof PresenceEndpoint, from: Expr, to: Expr) => {
+    const curve = (channelEasing?.[of] ?? easing).map(double);
+    return call(name(host.support('ProtoPathChannel')), [
+      from,
+      to,
+      {
+        kind: 'call',
+        ...(chosen ? { const: true } : {}),
+        fn: name(ctx.lib.fw('Cubic')),
+        args: curve,
+      },
+    ]);
+  };
+  return {
+    kind: 'call',
+    ...(chosen ? {} : { const: true }),
+    fn: name(host.support('ProtoPresencePath')),
+    args: [
+      ...(closed.opacity === undefined
+        ? []
+        : [named('opacity', channel('opacity', double(closed.opacity), double(entered.opacity!)))]),
+      ...(closed.top
+        ? [named('top', channel('top', length(closed.top, false), length(entered.top!, false)))]
+        : []),
+      ...(closed.translate
+        ? [
+            named(
+              'translate',
+              channel('translate', translation('closed', closed), translation('entered', entered))
+            ),
+          ]
+        : []),
+    ],
+  };
 }
 
 function presenceWidget(
@@ -468,17 +594,25 @@ function presenceWidget(
 ): Expr {
   const { host, lowered } = ctx;
   const motion = ctx.capOf('motion');
+  const path = presencePath(ctx, cap);
   const targets = ['scale', 'grow', 'growAcross', 'opacity'].flatMap((input) => {
     const value = capInputExpr(lowered, motion, input);
     return value ? [named(input, value)] : [];
   });
   const untilRest = cap.mode === 'transition' && cap.policies?.until === 'motion';
   const duration = cap.mode === 'immediate' ? undefined : capInputExpr(lowered, cap, 'duration');
+  const interrupt =
+    capInputExpr(lowered, cap, 'interrupt') ??
+    (cap.policies?.interrupt && { kind: 'string', value: cap.policies.interrupt });
   return call(name(host.support('ProtoPresence')), [
     named('present', capInputExpr(lowered, cap, 'present') ?? { kind: 'bool', value: true }),
     ...(untilRest
       ? []
       : [named('milliseconds', duration ?? { kind: 'double' as const, value: -1 })]),
+    ...(path ? [named('path', path)] : []),
+    ...(interrupt && !(interrupt.kind === 'string' && interrupt.value === 'reverse')
+      ? [named('interrupt', interrupt)]
+      : []),
     ...(motion ? [named('motion', call(name(host.support('ProtoMotionTargets')), targets))] : []),
     ...(cap.callback
       ? [named('onSample', sampleClosure(ctx, cap.callback, 'ProtoPresenceSample'))]
@@ -528,6 +662,19 @@ function applyFlutterCapabilityWrapper(
     case 'accessible':
       wrapAccessibleCapability(ctx, cap, state);
       break;
+    case 'geometry': {
+      const request = capInputExpr(lowered, cap, 'request');
+      state.tree = call(name(host.support('ProtoGeometry')), [
+        named('revision', capInputExpr(lowered, cap, 'revision')!),
+        ...(request ? [named('request', request)] : []),
+        ...(cap.mode === 'exact' ? [named('exact', { kind: 'bool', value: true })] : []),
+        ...(cap.callback
+          ? [named('onSample', sampleClosure(ctx, cap.callback, 'ProtoGeometrySample'))]
+          : []),
+        named('child', state.tree),
+      ]);
+      break;
+    }
     case 'axis':
       wrapAxisCapability(ctx, cap, state);
       break;
@@ -572,13 +719,23 @@ function applyFlutterCapabilityWrapper(
       };
       const at = ctx.overlayCap?.meta?.regions;
       const roles = at ? [at.trigger, at.anchor].filter((role) => role !== undefined) : [];
+      const regions =
+        at && roles.length ? [named('regions', partContexts(ctx, at.family, roles))] : [];
+      if (cap.meta?.observation) {
+        state.tree = call(name(host.support('ProtoFocusOutside')), [
+          ...regions,
+          named('onFocusOutside', lowered.entry(cap.callback!)),
+          named('child', state.tree),
+        ]);
+        break;
+      }
       state.tree = call(name(host.support('ProtoLayer')), [
         ...layerOpen(ctx),
         ...(ctx.overlayCap?.meta?.boundaryStack === false
           ? [named('passive', { kind: 'bool', value: true })]
           : []),
         ...Object.entries(inputs).flatMap(([input, value]) => (value ? [named(input, value)] : [])),
-        ...(at && roles.length ? [named('regions', partContexts(ctx, at.family, roles))] : []),
+        ...regions,
         ...(cb
           ? [
               named('onDismiss', {
@@ -655,6 +812,8 @@ export function finishFlutterViewTree(
   if (ctx.capOf('accessible')?.meta?.role === 'tab')
     tree = call(name(fw('MergeSemantics')), [named('child', tree)]);
   const presence = presenceAround(ctx);
+  if (presence?.meta?.path)
+    tree = call(name(ctx.host.support('ProtoPresenceMove')), [named('child', tree)]);
   if (!presence)
     return overlayCap
       ? overlayWidget(

@@ -44,10 +44,6 @@ function gpuiText(b: RustBody, input: string, at: 'self' | 'new'): Expr {
 export const gpuiNamed = (b: RustBody, input: string, type: string, at: 'self' | 'new'): Expr =>
   rCall(`${type}::named`, [gpuiText(b, input, at)]);
 
-/** Whether the overlay lies on an edge of the window. */
-export const gpuiEdgePanel = (use: CapabilityUse): boolean =>
-  Boolean(capInput(use, 'layoutEdge') ?? use.policies?.layoutEdge);
-
 /** Where the panel on an edge is in this frame. */
 export function gpuiEdgeStmt(b: RustBody, { overlay }: GpuiCapabilities): Stmt[] {
   const use = overlay?.edge;

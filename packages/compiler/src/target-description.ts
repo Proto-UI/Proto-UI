@@ -5,6 +5,7 @@ import type {
   CapabilityTargetBinding,
   NativeControlKind,
 } from './capabilities.ts';
+import { OVERLAY_LAYOUT_INPUTS, overlayLayoutNames } from './ir/overlay-layout.ts';
 import type { ProtoTarget } from './ir.ts';
 import { GPUI_ROLES } from './ir/gpui-roles.ts';
 import { FLUTTER_ROLES } from './ir/flutter-roles.ts';
@@ -129,32 +130,15 @@ const webWithRenderer = {
   window: { ...web.window, reservedProps: ['renderItem'] },
 } as const satisfies TargetCapabilities;
 
+/** The layout of a panel on one edge, as every native overlay takes it. */
+const EDGE_LAYOUT = Object.keys(OVERLAY_LAYOUT_INPUTS) as (keyof typeof OVERLAY_LAYOUT_INPUTS)[];
+const EDGE_LAYOUT_NAMES = overlayLayoutNames;
+
 const gpui = {
   overlay: {
     ...native,
-    inputs: [
-      'open',
-      'portal',
-      'layoutEdge',
-      'layoutExtent',
-      'layoutFraction',
-      'layoutMinimumUnit',
-      'layoutMinimumValue',
-      'layoutMaximumUnit',
-      'layoutMaximumValue',
-      'layoutDisplacement',
-      'layoutInsetSize',
-      'layoutInsetUntil',
-      'layoutSettleWhen',
-      'layoutSettleResponse',
-      'layoutSettleDamping',
-    ],
-    policies: {
-      layoutEdge: ['top', 'right', 'bottom', 'left'],
-      layoutExtent: ['intrinsic', 'fraction'],
-      layoutMinimumUnit: ['logical', 'root-text', 'available', 'available-minus-root-text'],
-      layoutMaximumUnit: ['logical', 'root-text', 'available', 'available-minus-root-text'],
-    },
+    inputs: ['open', 'portal', ...EDGE_LAYOUT],
+    policies: EDGE_LAYOUT_NAMES,
     metadata: ['regions', 'boundaryStack', 'modal', 'availableSpace', 'layerRole'],
   },
   contextMenuInput: missing('There is no context-menu input recognition.'),
@@ -395,7 +379,8 @@ const FLUTTER_NO_ARROW = 'The application resolves the fill that a Flutter arrow
 const flutter = {
   overlay: {
     ...native,
-    inputs: ['open'],
+    inputs: ['open', ...EDGE_LAYOUT],
+    policies: EDGE_LAYOUT_NAMES,
     metadata: ['regions', 'boundaryStack', 'modal', 'availableSpace', 'layerRole'],
     unexpressed: [
       {
@@ -438,7 +423,7 @@ const flutter = {
   boundary: {
     ...native,
     inputs: ['closeOnEscape', 'closeOnOutsidePress', 'closeOnFocusOutside'],
-    metadata: [],
+    metadata: ['observation'],
     callback: 'declared',
   },
   // Flutter shows a focus ring after a key and hides it after a press, whoever moves the focus.
@@ -451,11 +436,16 @@ const flutter = {
       reason: ['programmatic', 'keyboard', 'pointer'],
     },
   },
-  geometry: missing('There is no revision-bound measurement binding.'),
+  geometry: {
+    ...native,
+    inputs: ['revision', 'request'],
+    modes: ['exact', 'at-least'],
+    callback: 'declared',
+  },
   axis: {
     ...native,
     roots: ['element'],
-    inputs: ['mode', 'reverse', 'disabled', 'readOnly', 'direction', 'epoch'],
+    inputs: ['mode', 'reverse', 'disabled', 'readOnly', 'direction', 'epoch', 'contactBasis'],
     modes: ['horizontal', 'vertical', 'both'],
     policies: {
       activation: ['immediate', 'directional'],
@@ -468,7 +458,7 @@ const flutter = {
   window: missing('There is no keyed viewport materializer.'),
   presence: {
     ...emulated('Retain the child while the exit transition runs.'),
-    metadata: [],
+    metadata: ['path'],
     callback: 'declared',
   },
   material: {
@@ -579,6 +569,7 @@ const flutter = {
       { input: 'setSize', reason: FLUTTER_COUNTS_SCROLLED },
       { relation: 'describedBy', reason: 'Flutter Semantics has no describedBy relation.' },
       { relation: 'labelledBy', reason: FLUTTER_NO_LABELLED_BY },
+      { relation: 'errorMessage', reason: 'Flutter Semantics has no errorMessage relation.' },
     ],
     unexpressedRoles: {
       separator: 'Flutter Semantics has no separator role.',
@@ -609,6 +600,9 @@ const flutter = {
     ...translated('Select the glass candidate whose condition holds alone.'),
     inputs: ['when'],
     metadata: ['candidate'],
+    unexpressedGlass: {
+      labels: 'Flutter paints the labels after the lens under them, which cannot bend them.',
+    },
   },
 } as const satisfies TargetCapabilities;
 

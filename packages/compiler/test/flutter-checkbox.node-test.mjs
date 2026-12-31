@@ -248,9 +248,9 @@ class GroupOwner implements BaseCheckboxGroupRootPart {
   @override
   void requestAll() => requests.add('all');
   @override
-  void itemsChanged(String id, String value, bool disabled) {}
+  void familyItemsChanged(String id, String value, bool disabled) {}
   @override
-  void focus() {}
+  void familyFocus() {}
 }
 
 Widget app(Widget child) => WidgetsApp(

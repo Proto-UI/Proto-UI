@@ -26,9 +26,10 @@ const flutterPanels = [
     `${library}/date-picker/content`,
     `${library}/popover/content`,
   ]),
-  ...libraries5
-    .filter((library) => library !== 'duostrap')
-    .flatMap((library) => [`${library}/alert-dialog/content`, `${library}/dialog/content`]),
+  ...libraries5.flatMap((library) => [
+    `${library}/alert-dialog/content`,
+    `${library}/dialog/content`,
+  ]),
   'brutalist/command/dialog-content',
   'shadcn/command/dialog-content',
 ];
@@ -37,6 +38,9 @@ const flutterOverlays = [
   'base/alert-dialog/overlay',
   'base/dialog/overlay',
   'base/drawer/overlay',
+  ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/drawer/mask`),
+  'duostrap/alert-dialog/mask',
+  'duostrap/dialog/mask',
   'brutalist/alert-dialog/mask',
   'brutalist/dialog/overlay',
   'liquid-glass/alert-dialog/mask',
@@ -491,6 +495,15 @@ const targets = {
   flutter: {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     compiles: [
+      ...libraries.map((library) => `${library}/drawer/handle`),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+        (library) => `${library}/drawer/content`
+      ),
+      'base/select/root',
+      'base/selectable-row/root',
+      ...['slider/thumb', 'switch/thumb', 'tabs/indicator', 'toggle-group/indicator'].map(
+        (part) => `liquid-glass/${part}`
+      ),
       'base/radio-group/item',
       'base/radio-group/root',
       'base/select/item',
@@ -692,11 +705,19 @@ const targets = {
         ),
         `${library}/slider/thumb labelledBy`,
         `${library}/slider/thumb orientation`,
+        `${library}/drawer/content describedBy`,
+        `${library}/drawer/content labelledBy`,
+        `${library}/drawer/handle orientation`,
+        `${library}/drawer/handle separator`,
       ]),
       'liquid-glass/slider/thumb stretch',
       ...['busy', 'describedBy', 'hasPopup', 'labelledBy'].map(
         (fact) => `base/field/select-trigger ${fact}`
       ),
+      'base/field/select-trigger errorMessage',
+      ...['atomic', 'describedBy', 'labelledBy'].map((fact) => `base/toast/root ${fact}`),
+      'liquid-glass/tabs/indicator glass',
+      'liquid-glass/toggle-group/indicator glass',
       'base/select/item option',
       ...searchGroups.map((id) => `${id} labelledBy`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [

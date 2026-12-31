@@ -51,11 +51,16 @@ export type Expr =
   | {
       kind: 'switchExpr';
       subject: Expr;
-      cases: { type: Type; field?: string; bind?: string; value: Expr }[];
+      cases: SwitchArm[];
       fallback?: Expr;
     }
   /** Inserted by the printer where precedence requires it; lowering never builds one. */
   | { kind: 'paren'; expr: Expr };
+
+/** An arm for a class, whose field it can bind, or for a constant. */
+export type SwitchArm = ({ type: Type; field?: string; bind?: string } | { on: Expr }) & {
+  value: Expr;
+};
 
 export type Stmt =
   | { kind: 'expr'; expr: Expr }
@@ -337,10 +342,7 @@ function flat(e0: Expr): string {
     case 'ifItem':
       return `if (${flat(e.cond)}) ${flat(e.item)}`;
     case 'switchExpr': {
-      const arms = e.cases.map(
-        (c) =>
-          `${printType(c.type)}(${c.field && c.bind ? `${c.field}: final ${c.bind}` : ''}) => ${flat(c.value)}`
-      );
+      const arms = e.cases.map((c) => `${armPattern(c)} => ${flat(c.value)}`);
       if (e.fallback) arms.push(`_ => ${flat(e.fallback)}`);
       return `switch (${flat(e.subject)}) { ${arms.join(', ')} }`;
     }
@@ -381,9 +383,11 @@ function chain(e: Expr, indent: number, tail: number) {
     } else if (on.kind === 'call' && on.fn.kind === 'member' && !on.fn.nullAware && !on.const) {
       const call = `.${flatCall(on, on.fn.name)}`;
       const name: Expr = { kind: 'name', name: `.${on.fn.name}` };
-      const link = fits(indent + 4, call, tail)
+      // Only the last line holds what follows the chain.
+      const after = links.length || getters.length ? 0 : tail;
+      const link = fits(indent + 4, call, after)
         ? call
-        : layout({ ...on, fn: name }, indent + 4, indent + 4, tail);
+        : layout({ ...on, fn: name }, indent + 4, indent + 4, after);
       links.unshift(`\n${pad(indent + 4)}${link}`, ...getters);
       rest = `${call}${rest}`;
       getters = [];
@@ -392,7 +396,8 @@ function chain(e: Expr, indent: number, tail: number) {
   }
   if (rest && on.kind === 'call' && on.args.length && fits(indent + 1, rest, tail))
     return `${layout(on, indent, WIDTH, 0)}${rest}`;
-  const short = (link: string) => link.split('\n').every((line) => line.length + tail <= WIDTH);
+  const short = (link: string, i: number) =>
+    link.split('\n').every((line) => line.length + (i < links.length - 1 ? 0 : tail) <= WIDTH);
   return links.length > 1 && links.every(short) ? `${flat(target)}${links.join('')}` : undefined;
 }
 
@@ -543,7 +548,7 @@ function layout(e0: Expr, indent: number, col: number, tail: number, text = flat
     }
     case 'switchExpr': {
       const arms = e.cases.map((c) => {
-        const head = `${printType(c.type)}(${c.field && c.bind ? `${c.field}: final ${c.bind}` : ''}) => `;
+        const head = `${armPattern(c)} => `;
         return `${pad(indent + 2)}${head}${layout(c.value, indent + 2, indent + 2 + head.length, 1)},`;
       });
       if (e.fallback) {
@@ -626,6 +631,12 @@ function hasBlock(e: Expr): boolean {
   }
 }
 
+function armPattern(arm: SwitchArm): string {
+  if ('on' in arm) return flat(arm.on);
+  const bound = arm.field && arm.bind ? `${arm.field}: final ${arm.bind}` : '';
+  return `${printType(arm.type)}(${bound})`;
+}
+
 function splitItems(items: readonly Arg[], indent: number): string {
   const padding = pad(indent);
   let lines = '';
@@ -652,8 +663,13 @@ function exprLine(prefix: string, e: Expr, suffix: string, indent: number): stri
 function assigned(e: Expr, indent: number, col: number, tail: number, afterArrow = false): string {
   const text = flat(e);
   if (fits(col, text, tail) && !hasBlock(e)) return ` ${text}`;
-  // After `=>` a call that fits on the next line moves there whole.
-  if (afterArrow && e.kind === 'call' && fits(indent + 4, text, tail) && !hasBlock(e))
+  // After `=>` a call or a choice that fits on the next line moves there whole.
+  if (
+    afterArrow &&
+    (e.kind === 'call' || e.kind === 'cond') &&
+    fits(indent + 4, text, tail) &&
+    !hasBlock(e)
+  )
     return `\n${pad(indent + 4)}${text}`;
   // A call with arguments keeps its head after `=`, splitting the arguments when needed,
   // provided the call head itself still fits within the line width.
@@ -705,7 +721,10 @@ function printStmt(s: Stmt, indent: number): string {
     }
     case 'var': {
       const decl = `${p}${s.type ? printType(s.type) : 'var'} ${s.name}`;
-      return s.init ? `${decl} =${assigned(s.init, indent, decl.length + 3, 1)};\n` : `${decl};\n`;
+      if (s.init) return `${decl} =${assigned(s.init, indent, decl.length + 3, 1)};\n`;
+      return s.type && !fits(0, decl, 1)
+        ? `${p}${printType(s.type)}\n${p}${s.name};\n`
+        : `${decl};\n`;
     }
     case 'function':
     case 'fn':
@@ -852,14 +871,14 @@ function printMember(m: Exclude<Member, Constructor>, indent: number): string {
           arrow ? 3 : 2,
           !!optional
         );
+        const lines = (items: string[]) => items.map((x) => `${pad(indent + 2)}${x},\n`).join('');
+        const [open, close] = optional ? '[]' : '{}';
+        // The bracket of an optional group stays behind the last parameter before it.
+        const group = params.opts.length
+          ? `${params.list.length ? `${lines(params.list).slice(0, -1)} ` : ''}${open}\n${lines(params.opts)}${p}${close})`
+          : `${lines(params.list)}${p})`;
         sig = params.split
-          ? `${p}${head}${named?.length && !m.params?.length ? '({' : '('}\n${params.list.map((x) => `${pad(indent + 2)}${x},\n`).join('')}${
-              optional
-                ? `${pad(indent + 2)}[\n${params.opts.map((x) => `${pad(indent + 4)}${x},\n`).join('')}${pad(indent + 2)}]\n${p})`
-                : named?.length
-                  ? `${params.opts.map((x) => `${pad(indent + 2)}${x},\n`).join('')}${p}})`
-                  : `${p})`
-            }`
+          ? `${p}${head}(${params.list.length ? '\n' : ''}${group}`
           : `${p}${head}${params.text}`;
       }
       if (m.body === undefined) return `${annot}${sig};\n`;

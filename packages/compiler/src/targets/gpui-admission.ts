@@ -23,7 +23,7 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import { ANATOMY_LOOKUPS } from '../emit/rust-anatomy.ts';
-import { gpuiEdgePanel } from '../hosts/gpui/layer-place.ts';
+import { hasEdgeLayout } from '../capabilities.ts';
 import { capInput } from '../hosts/gpui-bindings.ts';
 import { factsRead, type LoweredUnit } from '../middle.ts';
 import { endsUnseen } from '../middle/body-facts.ts';
@@ -564,7 +564,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
     if (
       way?.closed.top &&
       (!overlay?.meta?.availableSpace ||
-        gpuiEdgePanel(overlay) ||
+        hasEdgeLayout(overlay) ||
         capabilityOf(body.capabilities, 'positioning'))
     )
       refuseWay('moves the top of a layer that stands in the window, as a dialog does');

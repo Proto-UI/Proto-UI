@@ -371,7 +371,7 @@ export class DartData {
                 const copy: Expr = {
                   kind: 'call',
                   fn: member(
-                    { kind: 'name', name: 'List', types: [{ name: 'String' }] },
+                    { kind: 'name', name: 'List', types: this.type(f.type).args },
                     'unmodifiable'
                   ),
                   args: [name(f.name)],

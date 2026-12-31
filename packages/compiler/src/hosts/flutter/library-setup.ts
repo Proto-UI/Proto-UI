@@ -196,11 +196,19 @@ export function setupFlutterLibrary(
 
 /** What `proto_overlay.dart` declares. An application adds that file only when a part needs it. */
 const OVERLAY_SUPPORT = new Set([
+  'ProtoEdgePanel',
+  'ProtoFocusOutside',
   'ProtoLayer',
   'ProtoLayerFocus',
+  'ProtoLimit',
   'ProtoOverlay',
+  'ProtoPathChannel',
+  'ProtoPathLength',
+  'ProtoPathShift',
   'ProtoPosition',
   'ProtoPresence',
+  'ProtoPresenceMove',
+  'ProtoPresencePath',
   'ProtoPresenceSample',
 ]);
 

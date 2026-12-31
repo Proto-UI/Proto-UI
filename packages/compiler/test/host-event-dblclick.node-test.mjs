@@ -57,9 +57,7 @@ test('host:dblclick lowers to a root DOM dblclick listener on Web targets, and n
     assert.match(code, /addEventListener\("dblclick"/, target);
     assert.doesNotMatch(code, /host:dblclick/, target);
   }
-  assert.throws(() => emitFlutter(produced.component), {
-    category: 'backend-missing',
-  });
+  assert.match(emitFlutter(produced.component), /onDoublePress: /);
   assert.throws(() => emitGpui(produced.component), {
     category: 'backend-missing',
     message: /needs a press\.commit beside it/,

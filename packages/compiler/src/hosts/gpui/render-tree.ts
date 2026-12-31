@@ -985,7 +985,13 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     if (caps.motion) wrapped = rMethod(rPath('__pui_motion'), 'place', [wrapped]);
     if (caps.overlay?.edge) wrapped = rMethod(rPath('__pui_edge'), 'place', [wrapped]);
     if (caps.presence?.path?.closed.translate)
-      wrapped = rMethod(rPath('__pui_path'), 'place', [wrapped]);
+      wrapped = rMethod(
+        caps.overlay?.edge
+          ? rMethod(rPath('__pui_path'), 'past', [rMethod(rPath('__pui_edge'), 'outward')])
+          : rPath('__pui_path'),
+        'place',
+        [wrapped]
+      );
     if (caps.geometry) {
       const { callback } = caps.geometry;
       const wrap =
