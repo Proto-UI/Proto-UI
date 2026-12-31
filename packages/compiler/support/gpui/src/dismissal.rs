@@ -18,6 +18,8 @@ pub struct Boundary {
     pub open: bool,
     /// Whether it is visible. A layer that leaves still is, but nothing closes it again.
     pub shown: bool,
+    /// Whether it takes part in presses and focus outside. A passive layer leaves them to the one below.
+    pub stacked: bool,
     pub escape: bool,
     pub outside_press: bool,
     pub outside_focus: bool,
@@ -117,7 +119,8 @@ fn stack(window: &Window, app: &mut App) -> Shared {
             }
             let dismiss = {
                 let stack = stack.borrow();
-                let top = stack.top().filter(|top| top.boundary.escape);
+                let top = stack.top(|layer| layer.stacked || layer.escape);
+                let top = top.filter(|top| top.boundary.escape);
                 top.map(|top| top.dismiss.clone())
             };
             if let Some(dismiss) = dismiss {
@@ -143,10 +146,11 @@ fn stack(window: &Window, app: &mut App) -> Shared {
 }
 
 impl Stack {
-    /// The open layer that opened last, below no other open one.
-    fn top(&self) -> Option<&Layer> {
+    /// The open layer that opened last, below no other open one, of those that `takes` admits.
+    fn top(&self, takes: impl Fn(&Boundary) -> bool) -> Option<&Layer> {
         let last = |parent: Option<EntityId>| {
             let open = self.layers.iter().filter(|layer| layer.boundary.open);
+            let open = open.filter(|layer| takes(&layer.boundary));
             open.filter(|layer| parent.is_none() || layer.parent == parent)
                 .max_by_key(|layer| layer.opened)
         };
@@ -175,7 +179,7 @@ impl Stack {
 
     /// What a press at this place closes.
     fn pressed(&mut self, at: Point<Pixels>, window: WindowId, app: &App) -> Option<Dismiss> {
-        let top = self.top();
+        let top = self.top(|layer| layer.stacked);
         let owner = top.map(|top| top.owner);
         let dismiss = top.filter(|top| top.boundary.outside_press).filter(|top| {
             !self.inside(top, |layer| {
@@ -203,7 +207,8 @@ impl Stack {
             press => press.as_ref().map(|press| Press { ..*press }),
         };
         self.focused.as_ref().filter(|_| moved)?;
-        let top = self.top().filter(|top| top.boundary.outside_focus)?;
+        let top = self.top(|layer| layer.stacked);
+        let top = top.filter(|top| top.boundary.outside_focus)?;
         // A press that closed a layer, or that began under another one, has had its answer.
         if press.is_some_and(|press| press.owner != Some(top.owner) || press.dismissed) {
             return None;

@@ -176,7 +176,7 @@ afterEach(() => {
 
 describe('Base toast and overlay command interactions', () => {
   it('cancels Hover Card Content entry on actual unmount without completion and enters again on remount', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const h = createRuntimeHarness();
     const root = await h.mount(hoverCardRoot, null, {
       open: true,
@@ -214,7 +214,7 @@ describe('Base toast and overlay command interactions', () => {
   });
 
   it('discards a wait-queued Hover Card reopen on unmount and starts a fresh entry on remount', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const h = createRuntimeHarness();
     const root = await h.mount(hoverCardRoot, null, {
       defaultOpen: true,
@@ -283,7 +283,7 @@ describe('Base toast and overlay command interactions', () => {
   });
 
   it('cancels Popover Content entry on actual unmount without completion and enters again on remount', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const h = createRuntimeHarness();
     const root = await h.mount(popoverRoot, null, { defaultOpen: true });
     const content = await h.mount(popoverContent, root.identity, { appear: true });
@@ -313,7 +313,7 @@ describe('Base toast and overlay command interactions', () => {
   });
 
   it('ToastRoot applies default-matching duration=5000 on loading and politeness="polite" on error, and resets paused on unmount', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const RootTag = define(toastRoot, 'toast-root');
     const loading = document.createElement(RootTag) as any;
     setElementProps(loading, { type: 'loading' });
@@ -327,6 +327,7 @@ describe('Base toast and overlay command interactions', () => {
     setElementProps(loading, { type: 'loading', duration: 5000 });
     await flush();
     vi.advanceTimersByTime(5000);
+    await flush();
     expect(loading.getExposes().open.get()).toBe(false);
 
     // Error toast defaults to role="alert" / aria-live="assertive"; overriding to politeness="polite"
