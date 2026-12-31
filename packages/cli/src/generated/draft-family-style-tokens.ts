@@ -1721,7 +1721,6 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'w-2.5',
     'w-4',
     'w-6',
-    'w-80',
     'w-9',
     'w-[10px]',
     'w-[250px]',
