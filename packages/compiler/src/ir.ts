@@ -564,7 +564,7 @@ export interface ComponentBody extends WithSource {
   consumes: readonly ContextRead[];
   provides: readonly ContextProvide[];
   fields: readonly InitialField[];
-  signals: readonly Binding[];
+  signals: readonly (Binding & { legacyCopy?: true })[];
   controlled?: readonly ControlledPair[];
   domains?: readonly DomainDeclaration[];
   capabilities: readonly CapabilityUse[];

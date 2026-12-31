@@ -560,7 +560,8 @@ function defExpose(
   if (method === 'event') {
     const vt = host.lowerTypeArg(site, 0, () => 'unit'),
       id = comp.nextId(`ev_${name}`);
-    comp.signals.push({ id, name, type: vt, source: host.spanOf(site) });
+    const legacyCopy = pick(a[1], 'legacyCopy') === true;
+    comp.signals.push({ id, name, type: vt, source: host.spanOf(site), ...(legacyCopy ? { legacyCopy: true } : {}) });
     return host.handle({ kind: 'event', id, type: vt });
   }
   if (method === 'state' && 'id' in x)

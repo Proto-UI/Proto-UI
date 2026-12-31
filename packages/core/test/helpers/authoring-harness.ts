@@ -34,7 +34,7 @@ export function createTestHarness(options?: {
   anatomyParts?: Record<string, readonly AnatomyPartView[]>;
   anatomySelfIndex?: number;
   descendants?: RunHandle<any>['anatomy']['descendantsOf'];
-  emit?: (name: string) => void;
+  emit?: (name: string, payload?: unknown) => void;
   feedbackPresence?: Record<string, unknown>;
   feedbackPresenceRuntime?: Record<string, unknown>;
   stylePresence?: (presentation: unknown) => () => void;

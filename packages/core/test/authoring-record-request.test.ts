@@ -170,3 +170,30 @@ it('owns subscriptions per setup and dispatches in order in the calling segment'
   expect(calls).toEqual(['write', '2', 'write', '3', 'write', '1']);
   other.dispose();
 });
+
+
+it('freezes ordinary event data while isolating explicitly mutable legacy copies', () => {
+  const part = definePrototype({
+    name: 'event-copies',
+    setup(def) {
+      const frozen = def.expose.event<{ items: string[] }>('frozen');
+      const copy = def.expose.event<{ items: string[] }>('copy', { legacyCopy: true });
+      def.expose.method('publish', def.action('publish', (run) => {
+        const data = { items: ['one'] };
+        run.emit(copy, data);
+        run.emit(frozen, data);
+      }));
+      return (r) => r.slot();
+    },
+  });
+  const seen: unknown[] = [];
+  const harness = createTestHarness({ emit(name, payload) {
+    const detail = payload as { items: string[] };
+    if (name === 'copy') detail.items.push('two');
+    seen.push([Object.isFrozen(detail), Object.isFrozen(detail.items), detail.items]);
+  } });
+  const view = harness.mount(part);
+  (harness.exposes.get('publish') as () => void)();
+  expect(seen).toEqual([[false, false, ['one', 'two']], [true, true, ['one']]]);
+  view.dispose();
+});

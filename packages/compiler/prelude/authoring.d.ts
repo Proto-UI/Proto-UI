@@ -1268,7 +1268,7 @@ export interface ExposeDefinition {
     options?: { legacyRequest?: true; disposed?: Out }
   ): void;
   value<T>(name: string, value: T): void;
-  event<P>(name: string): EventHandle<P>;
+  event<P>(name: string, options?: { legacyCopy: true }): EventHandle<P>;
   controlled<V>(
     prop: PropHandle<Presence<V>>,
     request: EventHandle<V>,

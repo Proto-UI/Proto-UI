@@ -12,6 +12,8 @@ export function admitAuthoringOperations(
       reject('host-lowering', type.source, `${target} does not support nullable values or optional record fields.`, [unit.ir.id]);
   }
   for (const body of bodies) {
+    const event = body.signals.find((item) => item.legacyCopy);
+    if (event) reject('host-lowering', event.source, `${target} does not support mutable legacy event copies.`, [body.id, event.id]);
     const method = body.actions.find((item) => item.convention === 'synchronous');
     if (method) reject('host-lowering', body.behaviors.find((fn) => fn.binding.id === method.fn)?.binding.source ?? body.source, `${target} does not support synchronous action methods.`, [body.id, method.fn]);
     const subscription = body.callbackLists?.[0];

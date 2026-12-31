@@ -833,6 +833,7 @@ function createAuthoringOwner(
   const derivations = new Map<object, (read: ReadContext) => unknown>();
   const actions = bindings('action', new WeakMap<Handle<'action'>, object>());
   const events = new Map<object, string>();
+  const legacyEvents = new WeakSet<object>();
   const projections: Projection[] = [];
   const providers: Provider[] = [];
   const syncs: ReactiveSync[] = [];
@@ -1429,7 +1430,8 @@ function createAuthoringOwner(
           stage(() => runtime.expose.emit(name));
           return;
         }
-        const payload = snapshot(data);
+        const captured = snapshot(data);
+        const payload = legacyEvents.has(event) ? structuredClone(captured) : captured;
         stage(() => runtime.expose.emit(name, payload));
       },
       start(task, ...args) {
@@ -3040,10 +3042,11 @@ function createAuthoringOwner(
         claimExposeName(name);
         def.expose.value(name, value);
       },
-      event<T>(name: string) {
+      event<T>(name: string, options?: { legacyCopy: true }) {
         claimExposeName(name);
         const event = make<EventHandle<T>>();
         events.set(event, name);
+        if (options?.legacyCopy) legacyEvents.add(event);
         def.expose.event(name, { payload: 'json', options: { delivery: 'propagate' } });
         return event;
       },
