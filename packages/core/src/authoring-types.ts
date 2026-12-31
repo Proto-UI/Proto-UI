@@ -1272,7 +1272,7 @@ export interface Definition {
   rule(
     rule:
       | {
-          when: (read: ReadContext) => boolean;
+          when: StateHandle<boolean> | ((read: ReadContext) => boolean);
           style: ReadValue<StyleTokens>;
           target?: OwnedDecorationTarget;
         }

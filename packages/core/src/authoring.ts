@@ -37,7 +37,7 @@ import {
   type Prototype,
   type PrototypeModuleDeclaration,
 } from './prototype.ts';
-import type { ObservedStateHandle } from './state';
+import type { ObservedStateHandle, OwnedStateHandle } from './state';
 import {
   CONTEXT_ENVELOPE,
   CONTEXT_MISSING,
@@ -808,6 +808,7 @@ function createAuthoringOwner(
   const preferences = new Map<AuthoringPreferenceKey, PreferenceHandle>();
   const coreFocusStates = new Set<object>();
   const bridgedStates = new Map<object, unknown>();
+  const styleConditions = new Set<object>();
   /** Reads each fact again when setup ends, since a later configuration changes it in silence. */
   const facts: (() => void)[] = [];
   let installedFocusable: FocusableHandle<PropsBaseType> | undefined;
@@ -1010,6 +1011,8 @@ function createAuthoringOwner(
     );
   }
   function checkConstrainedStateValue(state: object, value: unknown): void {
+    if (styleConditions.has(state) && typeof value !== 'boolean')
+      throw new TypeError('[Authoring] style rule state must be boolean');
     const entry = stateConstraints.get(state);
     if (!entry) return;
     if (Array.isArray(value)) {
@@ -2570,8 +2573,8 @@ function createAuthoringOwner(
     },
     rule(spec) {
       ensureSetup('rule');
-      if (!spec || typeof spec.when !== 'function')
-        throw new TypeError('[Authoring] rule requires a when predicate');
+      if (!spec) throw new TypeError('[Authoring] rule requires a condition');
+      const { when } = spec;
       const hasStyle = 'style' in spec && spec.style !== undefined;
       const hasMaterial = 'material' in spec && spec.material !== undefined;
       if (hasStyle === hasMaterial)
@@ -2581,27 +2584,35 @@ function createAuthoringOwner(
       if (hasStyle) {
         const style = spec.style as StyleHandle;
         const copied: StyleHandle = { kind: style.kind, tokens: [...style.tokens] };
-        if (spec.when.length === 0) {
-          if (Boolean(spec.when(undefined as never))) {
+        if (typeof when !== 'function') {
+          if (!initializers.has(when))
+            throw new TypeError('[Authoring] style rule requires an owned state or predicate');
+          styleConditions.add(when);
+        } else if (when.length === 0) {
+          if (Boolean(when(undefined as never))) {
             if (target) def.feedback.style.to(target).use(copied);
             else def.feedback?.style?.use?.(copied);
           }
-        } else if (def.state?.bool && def.rule) {
-          const active = def.state.bool(`__authoring_rule_style_${bridgeSeq++}`, false);
+          return;
+        }
+        if (def.state?.bool && def.rule) {
+          const existing = bridgedStates.get(when) as OwnedStateHandle<boolean> | undefined;
+          const active = existing ?? def.state.bool(`__authoring_rule_style_${bridgeSeq++}`, false);
+          if (typeof when === 'function') {
+            addSync((read) => Boolean(when(read)), (matched) => setCoreState(active, matched));
+          } else if (!existing) {
+            bridgedStates.set(when, active);
+            linkBridgedState(when, active, true);
+          }
           def.rule({
             when: (w) => w.state(active).eq(true),
             intent: (i) =>
               target ? i.feedback.style.to(target).use(copied) : i.feedback.style.use(copied),
           });
-          addSync(
-            (read) => Boolean(spec.when(read)),
-            (matched) => {
-              if (typeof statePort?.set === 'function') statePort.set(active, Boolean(matched));
-              else active.set(Boolean(matched));
-            }
-          );
         }
       } else {
+        if (typeof when !== 'function')
+          throw new TypeError('[Authoring] material rule requires a predicate');
         if (!declaredCaps.has('material'))
           throw new Error('[Authoring] material rules require def.view.material()');
         const candidate = snapshotMaterialCandidate(
@@ -2643,7 +2654,7 @@ function createAuthoringOwner(
               }
             );
           }
-          materialRuleSyncs.push({ when: spec.when, active });
+          materialRuleSyncs.push({ when, active });
         }
       }
     },
@@ -2883,6 +2894,7 @@ function createAuthoringOwner(
           const coreState = createCoreState(name, handle);
           if (coreState) {
             def.expose.state(name, coreState as never);
+            if (initializers.has(handle)) bridgedStates.set(handle, coreState);
             linkBridgedState(handle, coreState, initializers.has(handle));
             return;
           }

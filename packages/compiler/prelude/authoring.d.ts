@@ -1319,7 +1319,11 @@ export interface Definition {
   meta: MetaDefinition;
   rule(
     rule:
-      | { when: (read: ReadContext) => boolean; style: StyleTokens; target?: OwnedDecorationTarget }
+      | {
+          when: StateHandle<boolean> | ((read: ReadContext) => boolean);
+          style: StyleTokens;
+          target?: OwnedDecorationTarget;
+        }
       | { when: (read: ReadContext) => boolean; material: MaterialCandidate; target?: never }
   ): void;
   observe(

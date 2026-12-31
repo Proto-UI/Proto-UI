@@ -2,6 +2,7 @@ import {
   definePrototype,
   type PropHandle,
   type ReadHandle,
+  type StateHandle,
   type Definition,
   type Renderer,
   type TemplateNode,
@@ -111,7 +112,7 @@ export type StyledMenuItemStates = {
   hovered: ReadHandle<boolean>;
   pressed: ReadHandle<boolean>;
   highlighted?: ReadHandle<boolean>;
-  checked?: ReadHandle<boolean>;
+  checked?: StateHandle<boolean>;
   indeterminate?: ReadHandle<boolean>;
 };
 

@@ -48,7 +48,7 @@ function setupDuostrapItemRules(
   if (states.checked) {
     const { checked, indeterminate } = states;
     def.rule({
-      when: (w) => (indeterminate ? w.get(checked) || w.get(indeterminate) : w.get(checked)),
+      when: indeterminate ? (w) => w.get(checked) || w.get(indeterminate) : checked,
       style: tw('font-bold'),
     });
   }
