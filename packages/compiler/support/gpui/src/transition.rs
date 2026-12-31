@@ -5,7 +5,6 @@
 //! that the element's tokens give.
 use gpui::*;
 use std::time::Duration;
-// The standard clock of `std` panics in a browser.
 use web_time::Instant;
 
 type Curve = [f32; 4];
