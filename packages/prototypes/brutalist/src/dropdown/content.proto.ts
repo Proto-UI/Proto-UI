@@ -17,13 +17,8 @@ const dropdownContent = definePrototype<
     // anchored menus track the trigger's layout position instead.
     def.props.setDefaults({ excludeAnchorTranslation: true });
     // P-BRUTALIST-DROPDOWN-MENU-CONTENT-TRANSITION
-    dropdown.asTransition.configure({
-      enterDuration: 150,
-      leaveDuration: 100,
-      interrupt: 'reverse',
-    });
-    const { open } = dropdown.stateHandles;
-    const { transitionState } = dropdown.asTransition;
+    def.props.setDefaults({ appear: true, enterDuration: 150, leaveDuration: 100 });
+    const { open, transitionState } = dropdown.stateHandles;
 
     // P-BRUTALIST-DROPDOWN-MENU-CONTENT-VISUAL-GRAMMAR: high-contrast Neo-Brutalist paper surface with 2px black frame and 4px offset shadow.
     def.feedback.style.use(

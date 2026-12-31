@@ -65,18 +65,25 @@ function menuRequests(def: Definition) {
   const reason = def.state.define<string>('requestReason', { initialize: () => '' });
   const source = def.state.define<string>('requestFocusReason', { initialize: () => '' });
   const entry = def.state.define<string>('requestEntry', { initialize: () => '' });
+  const asked = def.state.define<boolean>('requestedOpen', { initialize: () => false });
+  // A request whose event is still to come.
+  const unsaid = def.state.define<boolean>('unsaidRequest', { initialize: () => false });
+  const live = def.state.define<boolean>('live', { initialize: () => false });
   const revision = def.state.define<number>('requestRevision', { initialize: () => 0 });
   const x = def.state.define<number>('pointX', { initialize: () => 0 });
   const y = def.state.define<number>('pointY', { initialize: () => 0 });
   const atPoint = def.state.define<boolean>('atPoint', { initialize: () => false });
   const version = def.state.define<number>('pointVersion', { initialize: () => 0 });
   const active = def.state.define<string>('activeValue', { initialize: () => '' });
-  return { reason, source, entry, revision, x, y, atPoint, version, active };
+  return { reason, source, entry, asked, unsaid, live, revision, x, y, atPoint, version, active };
 }
 const installMenuRequests = createBehaviorInstaller<{
   reason: StateHandle<string>;
   source: StateHandle<string>;
   entry: StateHandle<string>;
+  asked: StateHandle<boolean>;
+  unsaid: StateHandle<boolean>;
+  live: StateHandle<boolean>;
   revision: StateHandle<number>;
   x: StateHandle<number>;
   y: StateHandle<number>;
@@ -112,8 +119,6 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
     reason: string;
     focusReason: DropdownFocusReason | null;
   }>('openChange');
-  let live = false;
-  let pending: Request | null = null;
   function movePoint(run: ActionContext, x: number, y: number, atPoint: boolean) {
     run.set(state.x, x);
     run.set(state.y, y);
@@ -156,7 +161,7 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
       activeValue: read.get(open) ? read.get(state.active) : '',
     }));
   function request(run: ActionContext, req: Request) {
-    if (!live || run.get(disabled)) return false;
+    if (!run.get(state.live) || run.get(disabled)) return false;
     const owned = run.get(controlled).kind === 'omitted';
     if (req.open && req.x !== undefined && req.y !== undefined)
       movePoint(run, req.x, req.y, req.atPoint !== false);
@@ -164,8 +169,10 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
     run.set(state.reason, req.reason);
     run.set(state.source, req.focusReason ?? '');
     run.set(state.entry, req.open ? (req.entry ?? '') : '');
+    // A listener of `open` can ask again or end the view, so its word has to come after this one.
+    run.set(state.asked, req.open);
+    run.set(state.unsaid, true);
     if (owned) run.set(open, req.open);
-    pending = req;
     run.set(state.revision, run.get(state.revision) + 1);
     return true;
   }
@@ -173,14 +180,14 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
   def.observe(
     state.revision,
     def.action('notifyRequest', (run) => {
-      const current = pending;
-      pending = null;
-      if (live && current !== null)
-        run.emit(change, {
-          open: current.open,
-          reason: current.reason,
-          focusReason: current.focusReason,
-        });
+      if (!run.get(state.unsaid)) return;
+      run.set(state.unsaid, false);
+      const source = run.get(state.source);
+      run.emit(change, {
+        open: run.get(state.asked),
+        reason: run.get(state.reason),
+        focusReason: source === '' ? null : (source as DropdownFocusReason),
+      });
     })
   );
   def.observe(
@@ -217,17 +224,14 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
     '__activate',
     def.action('activateItem', (run, value: string) => run.set(state.active, value))
   );
-  const attach = def.action('attachMenu', () => {
-    live = true;
-  });
-  const detach = def.action('detachMenu', () => {
-    live = false;
-    pending = null;
+  const attach = def.action('attachMenu', (run) => run.set(state.live, true));
+  const detach = def.action('detachMenu', (run) => {
+    run.set(state.live, false);
+    run.set(state.unsaid, false);
   });
   def.lifecycle.onCreated(attach);
   def.lifecycle.onMounted(attach);
   def.lifecycle.onUnmounted(detach);
-  def.lifecycle.onBeforeDispose(detach);
   return { collectionCount };
 }
 

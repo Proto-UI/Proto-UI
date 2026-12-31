@@ -14,7 +14,7 @@ import type {
   CollectionItemSnapshotExposed as CollectionItemSnapshot,
 } from '@proto.ui/core';
 import type { DropdownFocusReason, DropdownOpenRequest } from './shared';
-import type { TransitionExposes, TransitionHandles, TransitionProps } from '../transition/types';
+import type { PresenceExposes, PresenceProps, TransitionState } from '../transition/types';
 
 export interface DropdownRootProps {
   // P-BASE-DROPDOWN-MENU-PROPS
@@ -78,7 +78,7 @@ export type DropdownCommandStateHandles = {
 
 export type DropdownTriggerAsHookContract = { state: DropdownCommandStateHandles };
 
-export type DropdownContentProps = TransitionProps & {
+export type DropdownContentProps = PresenceProps & {
   // P-BASE-DROPDOWN-MENU-CONTENT-POSITION
   side?: 'top' | 'right' | 'bottom' | 'left';
   align?: 'start' | 'center' | 'end';
@@ -90,7 +90,7 @@ export type DropdownContentProps = TransitionProps & {
   excludeAnchorTranslation?: boolean;
 };
 
-export type DropdownContentExposes = TransitionExposes & {
+export type DropdownContentExposes = PresenceExposes & {
   open: ExposeState<boolean>;
   focusFirst: ExposeMethod<() => void>;
   focusLast: ExposeMethod<() => void>;
@@ -98,14 +98,20 @@ export type DropdownContentExposes = TransitionExposes & {
   focusPrev: ExposeMethod<() => void>;
 };
 
-export type DropdownContentStateHandles = { open: State<boolean> };
+export type DropdownContentStateHandles = {
+  open: State<boolean>;
+  transitionState: State<TransitionState>;
+  isPresent: State<boolean>;
+};
 export type DropdownContentAsHookContract = {
   state: DropdownContentStateHandles;
-  asHooks: { asTransition: TransitionHandles };
 };
 export type DropdownContentHandles = {
-  stateHandles: { open: BorrowedStateHandle<boolean, DropdownContentProps> };
-  asTransition: TransitionHandles;
+  stateHandles: {
+    open: BorrowedStateHandle<boolean, DropdownContentProps>;
+    transitionState: BorrowedStateHandle<TransitionState, DropdownContentProps>;
+    isPresent: BorrowedStateHandle<boolean, DropdownContentProps>;
+  };
 };
 
 export interface DropdownItemProps {
