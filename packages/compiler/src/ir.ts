@@ -437,11 +437,6 @@ export interface CapabilityMetaByKind {
     boundaryStack?: false;
     layerRole?: string;
     availableSpace?: boolean;
-    availableLayout?: {
-      edge: 'top' | 'right' | 'bottom' | 'left';
-      extent: 'intrinsic' | 'fraction';
-      fraction?: number;
-    };
   };
   contextMenuInput: { regions?: { family: string; inputRole: string } };
   axis: {

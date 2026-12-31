@@ -67,13 +67,13 @@ export function readAvailableLayout(
     maximum: binding.maximum
       ? { unit: read(binding.maximum.unit), value: read(binding.maximum.value) }
       : { unit: 'available', value: 1 },
-    displacement: binding.displacement ? binding.displacement.get() : 0,
+    displacement: read(binding.displacement ?? 0),
     inset: binding.inset
       ? { size: read(binding.inset.size), until: read(binding.inset.until) }
       : null,
     settle:
       binding.settle && read(binding.settle.when)
-        ? { response: binding.settle.response, damping: read(binding.settle.damping) }
+        ? { response: read(binding.settle.response), damping: read(binding.settle.damping) }
         : null,
   };
   const enabled = read(binding.enabled ?? true);
@@ -96,6 +96,7 @@ export function availableLayoutStates(binding: AvailableLayoutBinding): State<un
     binding.inset?.size,
     binding.inset?.until,
     binding.settle?.when,
+    binding.settle?.response,
     binding.settle?.damping,
   ];
   return [...new Set(values.filter(isAvailableLayoutState))];

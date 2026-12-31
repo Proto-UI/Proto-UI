@@ -97,10 +97,7 @@ export interface OverlayLayerInputs {
   boundaryStack?: boolean;
   layerRole?: string;
   availableSpace?: boolean;
-  availableLayout?: Pick<
-    import('@proto.ui/core').AvailableLayoutBinding,
-    'edge' | 'extent' | 'fraction'
-  >;
+  availableLayout?: import('@proto.ui/core').AvailableLayoutBinding;
   portal?: boolean;
   container?: string;
   scope?: OverlayScope;
@@ -751,6 +748,8 @@ export class OverlaySurface {
     let activeWin: Document['defaultView'] = null;
     let anchor: HTMLElement | undefined;
     let entering = false;
+    let space: ReturnType<ReturnType<typeof createWebAvailableSpaceHost>['attach']> | undefined;
+    let shownLayout: string | undefined;
     let observer: ResizeObserver | undefined;
     let scrollFrame: number | undefined;
     let scrollFrameWin: Document['defaultView'] = null;
@@ -871,7 +870,8 @@ export class OverlaySurface {
             })
           : undefined;
         modal?.lock();
-        const space = inputs.availableSpace
+        shownLayout = JSON.stringify(inputs.availableLayout);
+        space = inputs.availableSpace
           ? createWebAvailableSpaceHost().attach({
               target: root,
               boundary: 'root-content',
@@ -882,6 +882,7 @@ export class OverlaySurface {
         this.#stop = (restore) => {
           this.#stop = this.#layer = undefined;
           space?.dispose();
+          space = undefined;
           releaseLayer?.();
           modal?.unlock();
           alignment?.clear();
@@ -896,6 +897,11 @@ export class OverlaySurface {
           if (inputs.position) styleNames.forEach((k, i) => root.style.setProperty(k, styles[i]!));
           stack.remove(layer, restore);
         };
+      }
+      const layout = inputs.availableLayout && JSON.stringify(inputs.availableLayout);
+      if (layout !== shownLayout && inputs.availableLayout) {
+        shownLayout = layout;
+        space?.updateLayout?.(readAvailableLayout(inputs.availableLayout));
       }
       if (alignment?.active) {
         last = undefined;

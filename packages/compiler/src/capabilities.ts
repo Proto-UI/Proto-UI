@@ -108,26 +108,70 @@ export function isOverlaySurface(capabilities: readonly { readonly kind: string 
   );
 }
 
-export function overlayLayoutIssue(layout: unknown, space?: boolean): string | undefined {
-  if (!space) return 'availableLayout requires availableSpace.';
-  if (!layout || typeof layout !== 'object' || Array.isArray(layout))
-    return 'availableLayout requires a static layout record.';
-  const { edge, extent, fraction } = layout as Record<string, unknown>;
-  if (
-    Object.keys(layout).some((key) => !['edge', 'extent', 'fraction'].includes(key)) ||
-    typeof edge !== 'string' ||
-    !['top', 'right', 'bottom', 'left'].includes(edge) ||
-    (extent !== 'intrinsic' && extent !== 'fraction') ||
-    (fraction !== undefined &&
-      (typeof fraction !== 'number' || !Number.isFinite(fraction) || fraction < 0 || fraction > 1))
-  )
-    return 'Invalid availableLayout edge, extent or fraction.';
+const LENGTH_UNITS = ['logical', 'root-text', 'available', 'available-minus-root-text'] as const;
+
+/** Where each input of the overlay layout stands in the authored `availableLayout` record. */
+export const OVERLAY_LAYOUT_INPUTS = {
+  layoutEdge: ['edge'],
+  layoutExtent: ['extent'],
+  layoutFraction: ['fraction'],
+  layoutMinimumUnit: ['minimum', 'unit'],
+  layoutMinimumValue: ['minimum', 'value'],
+  layoutMaximumUnit: ['maximum', 'unit'],
+  layoutMaximumValue: ['maximum', 'value'],
+  layoutDisplacement: ['displacement'],
+  layoutInsetSize: ['inset', 'size'],
+  layoutInsetUntil: ['inset', 'until'],
+  layoutSettleWhen: ['settle', 'when'],
+  layoutSettleResponse: ['settle', 'response'],
+  layoutSettleDamping: ['settle', 'damping'],
+} as const satisfies Readonly<Record<string, readonly [string] | readonly [string, string]>>;
+
+/** What keeps the layout inputs of an overlay from being a whole layout. */
+export function overlayLayoutIssue(use: CapabilityUse<'overlay'>): string | undefined {
+  const given = new Set([
+    ...use.inputs.map(({ name }) => name),
+    ...Object.keys(use.policies ?? {}),
+  ]);
+  const names = Object.keys(OVERLAY_LAYOUT_INPUTS) as (keyof typeof OVERLAY_LAYOUT_INPUTS)[];
+  const used = names.filter((name) => given.has(name));
+  if (!used.length) return;
+  if (!use.meta?.availableSpace) return 'availableLayout requires availableSpace.';
+  const groups = new Set(used.map((name) => OVERLAY_LAYOUT_INPUTS[name][0]));
+  for (const name of names) {
+    const path = OVERLAY_LAYOUT_INPUTS[name];
+    const needed = path.length === 2 ? groups.has(path[0]) : /Edge|Extent/.test(name);
+    if (needed && !given.has(name)) return `availableLayout requires ${path.join('.')}.`;
+  }
 }
 
 const CAPABILITY_ROWS = {
   overlay: {
     category: 'presentation',
-    inputs: { open: 'bool', portal: 'bool', container: 'text' },
+    inputs: {
+      open: 'bool',
+      portal: 'bool',
+      container: 'text',
+      layoutEdge: 'text',
+      layoutExtent: 'text',
+      layoutFraction: 'number',
+      layoutMinimumUnit: 'text',
+      layoutMinimumValue: 'number',
+      layoutMaximumUnit: 'text',
+      layoutMaximumValue: 'number',
+      layoutDisplacement: 'number',
+      layoutInsetSize: 'number',
+      layoutInsetUntil: 'number',
+      layoutSettleWhen: 'bool',
+      layoutSettleResponse: 'number',
+      layoutSettleDamping: 'number',
+    },
+    policies: {
+      layoutEdge: ['top', 'right', 'bottom', 'left'],
+      layoutExtent: ['intrinsic', 'fraction'],
+      layoutMinimumUnit: LENGTH_UNITS,
+      layoutMaximumUnit: LENGTH_UNITS,
+    },
     required: ['open'],
     sourceOptions: [
       'family',
@@ -145,7 +189,6 @@ const CAPABILITY_ROWS = {
       boundaryStack: 'bool',
       layerRole: 'text',
       availableSpace: 'bool',
-      availableLayout: 'record',
     },
   },
   contextMenuInput: {
