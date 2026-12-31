@@ -367,8 +367,8 @@ test('host selection records only reached implementations and applies their stor
     if (sync) assert.match(facts.realizations.get('focus').reason, /focus-visible/);
   }
   const scope = component({ kind: 'focusScope' });
-  missing(scope, 'gpui', /scoped entry or restoration/);
-  assert.equal(selected(scope, 'flutter').realizations.get('focusScope').role, 'native');
+  for (const target of ['gpui', 'flutter'])
+    assert.equal(selected(scope, target).realizations.get('focusScope').role, 'native');
 });
 
 test('authored viewport options reserve the renderer only on hosts with a renderer prop', () => {

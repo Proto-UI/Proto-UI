@@ -257,6 +257,10 @@ const gpuiMotionWarnings = [
     ['grow', 'light', 'pull'],
   ],
   [['select/surface'], ['fromAnchor', 'light']],
+  [
+    ['popover/content', 'date-picker/content'],
+    ['fold', 'scale'],
+  ],
   [['slider/thumb'], ['scale', 'stretch']],
   [['switch/thumb'], ['scale']],
   [['tabs/indicator'], ['grow', 'growAcross', 'stretch']],

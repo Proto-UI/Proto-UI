@@ -662,7 +662,7 @@ test('Waves 1-3 capabilities lower to native GPUI Rust and unsupported capabilit
   assert.match(rust, /p::positioning::positioned\(/);
   assert.match(rust, /node\.invisible\(\)/);
   assert.match(rust, /g::deferred\(/);
-  assert.match(rust, /ev\.keystroke\.key == "escape"/);
+  assert.match(rust, /p::dismissal::dismissible\([\s\S]*escape: /);
 
   const picker = readonlyBadge();
   picker.capabilities = [{ kind: 'file-picker', inputs: [], source: src }];
