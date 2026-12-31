@@ -86,19 +86,35 @@ export interface TextOperations {
   fromNumber(value: number): string;
 }
 export interface ListOperations {
+  /**
+   * Operations that only use positions take text and number lists. An index names an item only
+   * when it is a whole number inside the list; otherwise `at` gives the fallback, and `with` and
+   * `withoutAt` give an unchanged copy.
+   */
   copy(values: readonly string[]): string[];
+  copy(values: readonly number[]): number[];
+  at(values: readonly string[], index: number, fallback: string): string;
+  at(values: readonly number[], index: number, fallback: number): number;
+  with(values: readonly string[], index: number, value: string): string[];
+  with(values: readonly number[], index: number, value: number): number[];
+  withoutAt(values: readonly string[], index: number): string[];
+  withoutAt(values: readonly number[], index: number): number[];
+  /** The sum of the items that `take(values, end)` keeps, added from the first on; 0 for none. */
+  sum(values: readonly number[], end: number): number;
   contains(values: readonly string[], item: string): boolean;
   unique(values: readonly string[]): string[];
   without(values: readonly string[], item: string): string[];
   append(values: readonly string[], item: string): string[];
+  append(values: readonly number[], item: number): number[];
   take(values: readonly string[], count: number): string[];
-  length(values: readonly string[]): number;
+  take(values: readonly number[], count: number): number[];
+  length(values: readonly string[] | readonly number[]): number;
   concat(left: readonly string[], right: readonly string[]): string[];
+  concat(left: readonly number[], right: readonly number[]): number[];
   retain(values: readonly string[], allowed: readonly string[]): string[];
   withoutAll(values: readonly string[], blocked: readonly string[]): string[];
   /** -1 when the list does not hold the item. */
   indexOf(values: readonly string[], item: string): number;
-  atOr(values: readonly string[], index: number, fallback: string): string;
   /** The hierarchy operations take `parents[i]` as the parent of `keys[i]`, '' at the top level. */
   children(keys: readonly string[], parents: readonly string[], parent: string): string[];
   /** Nearest first. */

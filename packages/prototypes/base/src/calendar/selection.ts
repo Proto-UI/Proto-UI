@@ -35,7 +35,7 @@ export function isCalendarRange(value: unknown): value is CalendarRange {
 // 外部列表没有网格的 42 项上限，按区间二分限制递归栈深度。
 function datesValidBetween(values: readonly string[], start: number, end: number): boolean {
   if (start === end) return true;
-  if (end === start + 1) return ordinal(list.atOr(values, start, '')) >= 0;
+  if (end === start + 1) return ordinal(list.at(values, start, '')) >= 0;
   const middle = start + truncate((end - start) / 2);
   return datesValidBetween(values, start, middle) && datesValidBetween(values, middle, end);
 }
@@ -60,7 +60,7 @@ function insertionPoint(
 ): number {
   if (start === end) return start;
   const middle = start + truncate((end - start) / 2);
-  return ordinal(list.atOr(sorted, middle, '')) > day
+  return ordinal(list.at(sorted, middle, '')) > day
     ? insertionPoint(sorted, day, start, middle)
     : insertionPoint(sorted, day, middle + 1, end);
 }
@@ -70,7 +70,7 @@ function mergeDates(left: readonly string[], right: readonly string[]): string[]
   if (left.length === 0) return list.copy(right);
   if (right.length === 0) return list.copy(left);
   const middle = truncate(left.length / 2);
-  const pivot = list.atOr(left, middle, '');
+  const pivot = list.at(left, middle, '');
   const split = insertionPoint(right, ordinal(pivot), 0, right.length);
   const earlier = list.take(right, split);
   return list.concat(
@@ -81,7 +81,7 @@ function mergeDates(left: readonly string[], right: readonly string[]): string[]
 
 function sortDates(dates: readonly string[], start: number, end: number): string[] {
   if (start === end) return [];
-  if (end === start + 1) return [list.atOr(dates, start, '')];
+  if (end === start + 1) return [list.at(dates, start, '')];
   const middle = start + truncate((end - start) / 2);
   return mergeDates(sortDates(dates, start, middle), sortDates(dates, middle, end));
 }
@@ -123,7 +123,7 @@ function allAvailable(
 ): boolean {
   if (start === end) return true;
   if (end === start + 1)
-    return dateAvailable(list.atOr(values, start, ''), p.min, p.max, p.unavailable);
+    return dateAvailable(list.at(values, start, ''), p.min, p.max, p.unavailable);
   const middle = start + truncate((end - start) / 2);
   return allAvailable(values, p, start, middle) && allAvailable(values, p, middle, end);
 }
@@ -150,7 +150,7 @@ function excludesRange(
 ): boolean {
   if (start === end) return true;
   if (end === start + 1) {
-    const day = ordinal(list.atOr(dates, start, ''));
+    const day = ordinal(list.at(dates, start, ''));
     return day < first || day > last;
   }
   const middle = start + truncate((end - start) / 2);

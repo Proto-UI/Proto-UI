@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { LiquidGlassSurfaceRoot } from 'virtual:proto-ui/wc/liquid-glass-surface-root';
@@ -81,6 +82,24 @@ describe('generated Previewer WC registry', () => {
       expect(isCompiledPreviewWc(id), id).toBe(false);
       expect(getCompiledPreviewWcCtor(id)).toBeUndefined();
     }
+  });
+
+  it('loads Liquid Glass preview parts in on-demand chunks', async () => {
+    const ids = COMPILED_WC_ENTRIES.filter(isPreviewEntry)
+      .map(previewId)
+      .filter((id) => id.startsWith('liquid-glass-'));
+    expect(ids.length).toBeGreaterThan(0);
+    const source = readFileSync(
+      'apps/www/src/generated/compiled/wc/previewer-registry.generated.ts',
+      'utf8'
+    );
+    for (const id of ids) {
+      expect(Object.hasOwn(deferredPreviewWc, id), id).toBe(true);
+      expect(Object.hasOwn(compiledPreviewWc, id), id).toBe(false);
+      expect(source, id).not.toContain(`from './${id}'`);
+    }
+    await prepareCompiledPreviewWc('liquid-glass-button');
+    expect(getCompiledPreviewWcCtor('liquid-glass-button')).toBeTypeOf('function');
   });
 
   it('通过 setProps 传入与 HTMLElement 重名的原生编辑器属性并暴露 resetValue', async () => {

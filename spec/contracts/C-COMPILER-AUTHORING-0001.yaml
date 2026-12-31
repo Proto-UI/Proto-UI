@@ -109,7 +109,7 @@ criteria:
 
 
   - id: C-COMPILER-AUTHORING-0001-RECORDS
-    text: Optional object inputs declare a fields schema for component targets. Scalar and list fields may be required or optional. Omitted keys remain absent, supplied values are validated and captured recursively, and a nullable value preserves null. A component target rejects an object input without a schema. Nullish coalescing evaluates its fallback only for null or an absent field. list.atOr(values, index, fallback) reads a zero-based text list and returns the fallback for an absent index.
+    text: Optional object inputs declare a fields schema for component targets. Scalar and list fields may be required or optional. Omitted keys remain absent, supplied values are validated and captured recursively, and a nullable value preserves null. A component target rejects an object input without a schema. Nullish coalescing evaluates its fallback only for null or an absent field.
   - id: C-COMPILER-AUTHORING-0001-DELIVERY
     text: A synchronous action method returns its committed value and throws the first delivery error. Failure or disposal before commit returns the declared disposed fallback or undefined when omitted. Disposal during delivery of a mounted method overrides a committed result only if a fallback is declared. An instance request committed before first mount retains its result. Withdrawal ends pending notifications of the initiating synchronous method, including when the instance remounts. Ordinary action events retain their instance lifetime. Each fallback record or list is a fresh deep copy. Reentrant methods execute immediately and leave queued ordinary actions to the outermost dispatch. Events normally deliver frozen snapshots. An event declared with legacyCopy true delivers an isolated mutable copy.
   - id: C-COMPILER-AUTHORING-0001-DATE
@@ -125,6 +125,11 @@ criteria:
   - id: C-COMPILER-AUTHORING-0001-TEXT-SEARCH
     text: >-
       text.lowercase takes Text and applies Unicode default lowercase conversion with contextual mappings, without normalization or removal of Marks. text.fold takes Text and returns its Unicode NFKD decomposition with every Mark removed and locale-independent lowercase applied. text.contains takes a Text value and Text query and returns their substring relation as Bool. text.trim removes leading and trailing ECMAScript WhiteSpace and LineTerminator characters without normalization. For native editor offsets, text.utf16Length counts UTF-16 code units and text.sliceUtf16(value, start, end) returns the half-open range in those units. Indices truncate toward zero, NaN becomes zero, negative indices count from the end and both bounds clamp to the input length. An inverted range yields empty text. Each unpaired surrogate produced by the cut becomes U+FFFD. These pure operations track reads from their operands in derivations, actions and rules. Receivers validate each operand independently at the expression source.
+
+
+  - id: C-COMPILER-AUTHORING-0001-LIST-POSITION
+    text: >-
+      The list operations that only use positions take a Text list or a Number list and return a new value; the source list never changes. list.copy, list.append, list.concat, list.take and list.length keep their meaning on both. list.at(values, index, fallback) returns the item at a position, list.with(values, index, value) a copy in which that item is replaced, and list.withoutAt(values, index) a copy in which it is left out. Positions start at zero and an index names an item only when it is a whole number inside the list; negative zero is zero. Any other index, NaN included, gives the fallback or an unchanged copy and never an exception. list.sum(values, end) adds the items that list.take(values, end) keeps, from the first on and starting at zero, so an empty range gives zero. Operations that compare items take Text lists only.
 
 
   - id: C-COMPILER-AUTHORING-0001-OWNED-DELAY
@@ -270,4 +275,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Define segment-local Context reads and replacement of a locally provided value.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Define the list operations by position and their Number list form.
 tags: [compiler, authoring, language, migration, controlled, context, async]

@@ -753,6 +753,10 @@ function createRenderer(canvas: HTMLCanvasElement) {
   /** Each sigma keeps up to eight computed rectangles, then finishes the whole texture. */
   function blur(layer: Layer, frame: GlassFrame, sigma: number): Picture {
     const source = layer.picture!;
+    // A growing part slides sigma through a continuous range; quantising to
+    // 0.25 px keeps the 8-entry LRU from churning on every spring frame.
+    // The backdrop blur is invisible at this step, and both blurs share it.
+    sigma = Math.round(sigma * 4) / 4;
     const key = sigma.toFixed(2);
     const index = blurs.findIndex((entry) => entry.layer === layer && entry.key === key);
     // Extensions must use the same kernel as the first region of this rounded key.

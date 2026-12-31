@@ -249,7 +249,7 @@ export function setupDay(def: Definition) {
         ? ''
         : explicit !== ''
           ? explicit
-          : list.atOr(
+          : list.at(
               monthDays(c.month, c.weekStartsOn, c.fixedWeeks),
               truncate(run.get(props.offset)),
               ''

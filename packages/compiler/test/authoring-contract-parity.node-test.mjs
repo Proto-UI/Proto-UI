@@ -1236,19 +1236,22 @@ const copySetup = `
   const edited = def.expose.event<{ items: readonly string[] }>('edited', { legacyCopy: true });
   const items = def.state.define<readonly string[]>('items', { initialize: () => ['first'] });
   def.expose.method('deliver', def.action<[], readonly string[]>('deliver', run => {
-    run.emit(edited, {items: [list.atOr(run.get(items),0,'missing'),list.atOr(run.get(items),1,'missing')]});
+    run.emit(edited, {items: [list.at(run.get(items),0,'missing'),list.at(run.get(items),1,'missing')]});
     return run.get(items);
   }), { disposed: [] });`;
+
+test('native targets emit list lookup with an out-of-bounds fallback', () => {
+  const ir = produceOperations(
+    "def.expose.action('pick', def.action('pick', run => run.set(label, list.at(['a'], 2, 'missing'))));"
+  );
+  for (const emit of [emitFlutter, emitGpui]) assert.doesNotThrow(() => emit(ir));
+});
 
 test('native admission identifies synchronous methods and optional or nullable records', () => {
   for (const [setup, reason] of [
     [methodSetup, 'synchronous'],
     [recordSetup, 'nullable'],
     [copySetup, 'legacy event'],
-    [
-      "def.expose.action('pick', def.action('pick', run => run.set(label, list.atOr(['a'], 2, 'missing'))));",
-      'list.atOr',
-    ],
   ]) {
     const ir = produceOperations(setup);
     for (const emit of [emitFlutter, emitGpui])

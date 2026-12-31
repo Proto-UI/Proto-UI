@@ -105,7 +105,7 @@ export const datePickerDay = definePrototype({
 
 function formatValues(values: readonly string[], start: number, end: number): string {
   if (end <= start) return '';
-  if (end === start + 1) return list.atOr(values, start, '');
+  if (end === start + 1) return list.at(values, start, '');
   const middle = start + (end - start - ((end - start) % 2)) / 2;
   return formatValues(values, start, middle) + ', ' + formatValues(values, middle, end);
 }

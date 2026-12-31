@@ -473,12 +473,6 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
   'value.null': () => f.createNull(),
   'value.coalesce': ([value, fallback]) =>
     f.createBinaryExpression(value!, ts.SyntaxKind.QuestionQuestionToken, fallback!),
-  'list.atOr': ([values, index, fallback]) =>
-    f.createBinaryExpression(
-      f.createElementAccessExpression(values!, index!),
-      ts.SyntaxKind.QuestionQuestionToken,
-      fallback!
-    ),
   'clock.now': () => call(member(identifier('performance'), 'now')),
   'text.contains': ([value, query]) => call(member(value!, 'includes'), [query!]),
   'text.utf16Length': ([value]) => member(value!, 'length'),
@@ -573,6 +567,10 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
 };
 /** List operations that call a function of `support/values`. */
 export const LIST_SUPPORT: Readonly<Record<string, string>> = {
+  'list.at': 'listAt',
+  'list.with': 'listWith',
+  'list.withoutAt': 'listWithoutAt',
+  'list.sum': 'listSum',
   'list.children': 'listChildren',
   'list.ancestors': 'listAncestors',
   'list.preorder': 'listPreorder',

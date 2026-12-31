@@ -63,7 +63,7 @@ function availableInMonth(date: string, c: CalendarContext): boolean {
 
 function firstAvailable(days: readonly string[], c: CalendarContext, index: number): string {
   if (index === days.length) return '';
-  const date = list.atOr(days, index, '');
+  const date = list.at(days, index, '');
   return availableInMonth(date, c) ? date : firstAvailable(days, c, index + 1);
 }
 
@@ -318,7 +318,7 @@ export function setupRoot(def: Definition) {
       run.set(pendingNavigation, { kind: 'none' });
     const selectedDate =
       next.mode === 'multiple'
-        ? list.atOr(next.values, 0, '')
+        ? list.at(next.values, 0, '')
         : next.mode === 'range'
           ? (next.range.from ?? '')
           : next.value;
@@ -587,7 +587,7 @@ export function setupRoot(def: Definition) {
       const selectionMode = run.get(props.mode);
       const selectedDate =
         selectionMode === 'multiple'
-          ? list.atOr(run.get(values), 0, '')
+          ? list.at(run.get(values), 0, '')
           : selectionMode === 'range'
             ? (run.get(range).from ?? '')
             : run.get(value);

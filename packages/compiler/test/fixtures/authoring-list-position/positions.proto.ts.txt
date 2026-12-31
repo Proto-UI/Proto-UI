@@ -1,0 +1,39 @@
+import { definePrototype, list, text } from '@proto.ui/core/authoring';
+
+const numbers = (values: readonly number[]): string =>
+  text.fromNumber(list.length(values)) + '(' + text.fromNumber(list.at(values, 0, -1)) + ' ' +
+  text.fromNumber(list.at(values, 1, -1)) + ' ' + text.fromNumber(list.at(values, 2, -1)) + ')';
+const names = (values: readonly string[]): string =>
+  text.fromNumber(list.length(values)) + '(' + list.at(values, 0, '') + ' ' +
+  list.at(values, 1, '') + ' ' + list.at(values, 2, '') + ')';
+
+// Every list operation by position, at one index, as one text that each host can compare.
+export default definePrototype({
+  name: 'list-position',
+  setup(def) {
+    const props = def.props.define({
+      values: { type: 'number-list', default: [] },
+      labels: { type: 'string-list', default: [] },
+      index: { type: 'number', default: 0 },
+      zero: { type: 'number', default: 0 },
+      kind: { type: 'enum', options: ['given', 'negative', 'nan'], default: 'given' },
+    });
+    const report = def.derive<string>('report', (read) => {
+      const values = read.get(props.values);
+      const labels = read.get(props.labels);
+      const zero = read.get(props.zero);
+      const kind = read.get(props.kind);
+      const index = kind === 'nan' ? zero / zero : kind === 'negative' ? -read.get(props.index) : read.get(props.index);
+      return (
+        text.fromNumber(list.at(values, index, 9)) + ' ' + list.at(labels, index, 'none') +
+        ' with ' + numbers(list.with(values, index, 7)) + names(list.with(labels, index, 'z')) +
+        ' without ' + numbers(list.withoutAt(values, index)) + names(list.withoutAt(labels, index)) +
+        ' sum ' + text.fromNumber(list.sum(values, index)) +
+        ' take ' + numbers(list.append(list.take(values, index), 8)) +
+        ' twice ' + text.fromNumber(list.length(list.concat(values, list.copy(values))))
+      );
+    });
+    def.expose.state('report', report);
+    return (view) => view.el('span', {}, [view.get(report)]);
+  },
+});

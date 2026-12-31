@@ -5,7 +5,7 @@ import ts from 'typescript';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import { contextLocation, isActionContext } from './action-context.ts';
 import { isCanonicalTsPath, PRELUDE_PATH, staticPropertyName, unwrap } from '../frontend.ts';
-import { LIST_ARGUMENTS, lookupDataType } from '../ir.ts';
+import { LIST_OPERATIONS, listItemType, lookupDataType } from '../ir.ts';
 import type * as IR from '../ir.ts';
 import {
   BIN_OPS,
@@ -651,64 +651,37 @@ function lowerCallExpr(
       }
     }
     if (host.authName(recv) === 'list') {
-      const arity =
-        method === 'unique' || method === 'copy' || method === 'length'
-          ? 1
-          : method === 'contains' ||
-              method === 'without' ||
-              method === 'append' ||
-              method === 'take' ||
-              method === 'concat' ||
-              method === 'retain' ||
-              method === 'withoutAll' ||
-              method === 'indexOf'
-            ? 2
-            : method === 'atOr' ||
-                method === 'children' ||
-                method === 'ancestors' ||
-                method === 'preorder'
-              ? 3
-              : 0;
-      if (arity > 0) {
-        checkArguments(expr, arity);
+      const operation = Object.hasOwn(LIST_OPERATIONS, method) && LIST_OPERATIONS[method];
+      if (operation) {
+        checkArguments(expr, operation.args.length);
         const values = lowerExpr(env, expr.arguments[0]!);
-        const dt = lookupDataType(host.types, values.type);
-        if (dt?.kind !== 'text-list')
-          fail('producer/type', expr, 'List operations require a text list.');
-        if (method === 'length') return capExpr(env, expr, 'list', method, [values.expr], 'number');
-        if (method === 'atOr')
-          return capExpr(
-            env,
+        const item = listItemType(operation, lookupDataType(host.types, values.type));
+        if (!item)
+          fail(
+            'producer/type',
             expr,
-            'list',
-            method,
-            [
-              values.expr,
-              lowerExpr(env, expr.arguments[1]!, 'number').expr,
-              lowerExpr(env, expr.arguments[2]!, 'text').expr,
-            ],
-            'text'
+            `List operation ${method} requires a ${operation.lists === 'items' ? 'text or number' : operation.lists} list.`
           );
-        const itemType = 'text';
-        const args = [values.expr];
-        if (method === 'take') args.push(lowerExpr(env, expr.arguments[1]!, 'number').expr);
-        else {
-          const lists = LIST_ARGUMENTS[method] ?? 1;
-          for (const [index, argument] of expr.arguments.entries()) {
-            if (index === 0) continue;
-            const other = lowerExpr(env, argument, index < lists ? undefined : itemType);
-            if (index < lists && lookupDataType(host.types, other.type)?.kind !== 'text-list')
-              fail('producer/type', expr, `List operation ${method} requires a text list.`);
-            args.push(other.expr);
-          }
-        }
+        const args = expr.arguments.map((argument, index) => {
+          if (index === 0) return values.expr;
+          const kind = operation.args[index]!;
+          const value = lowerExpr(
+            env,
+            argument,
+            kind === 'list' ? values.type : kind === 'item' ? item : 'number'
+          );
+          if (kind === 'list' && value.type !== values.type)
+            fail('producer/type', expr, `List operation ${method} requires lists of one type.`);
+          return value.expr;
+        });
+        const { gives } = operation;
         return capExpr(
           env,
           expr,
           'list',
           method,
           args,
-          method === 'contains' ? 'bool' : method === 'indexOf' ? 'number' : values.type
+          gives === 'list' ? values.type : gives === 'item' ? item : gives
         );
       }
     }
@@ -946,10 +919,8 @@ export function lowerExpr(
     if (expr.name.text === 'length') {
       if (dt?.kind === 'parts')
         return capExpr(env, expr, 'anatomy', 'length', [base.expr], 'number');
-      if (dt?.kind === 'text-list')
+      if (dt?.kind === 'text-list' || dt?.kind === 'number-list')
         return capExpr(env, expr, 'list', 'length', [base.expr], 'number');
-      if (dt?.kind === 'number-list')
-        fail('producer/list-length', expr, 'Reading the length of a number list is unsupported.');
     }
     if (env.isDisc(dt, expr.name.text))
       return env.typed({ kind: 'tag', value: base.expr, discriminant: expr.name.text }, 'text');

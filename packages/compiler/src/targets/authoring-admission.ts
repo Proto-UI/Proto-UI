@@ -49,7 +49,6 @@ export function admitAuthoringOperations(
         .get(id)
         ?.capOpSites.find(
           (op) =>
-            (op.cap === 'list' && op.op === 'atOr') ||
             (op.cap === 'value' && op.op === 'coalesce') ||
             (op.cap === 'date' && op.op === 'format') ||
             (op.cap === 'view' && op.op === 'isCurrent')

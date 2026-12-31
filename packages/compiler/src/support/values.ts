@@ -1,5 +1,6 @@
 import { isScalarText, isStyleToken } from '@proto.ui/core/value-equality';
 export { listAncestors, listChildren, listPreorder } from '@proto.ui/core/list-hierarchy';
+export { listAt, listSum, listWith, listWithoutAt } from '@proto.ui/core/list-position';
 
 export class HostValueError extends TypeError {
   readonly code = 'invalid-host-value';

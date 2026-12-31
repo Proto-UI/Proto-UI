@@ -570,6 +570,19 @@
       "deletable": false,
       "requiresBrowser": false,
       "generatorInput": false,
+      "id": "compiler-authoring-list-position-fixture",
+      "pathPrefixes": [
+        "packages/compiler/test/fixtures/authoring-list-position/",
+        "packages/compiler/test/fixtures/list-position.mjs"
+      ],
+      "behavior": "Authored source program fixture (positions.proto.ts.txt) with TypeScript project config that uses every list operation by position, and its shared cases, which the Web, GPUI and Flutter tests of the Compiler run."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
       "id": "compiler-authoring-literal-fixture",
       "pathPrefixes": ["packages/compiler/test/fixtures/authoring-literal/"],
       "behavior": "Authored source program fixture (tone.proto.ts.txt) with TypeScript project config exercising literal attribute and tone value preservation, consumed by compiler node tests and enrolled in golden baseline coverage."
