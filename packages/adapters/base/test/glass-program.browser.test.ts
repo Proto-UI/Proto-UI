@@ -48,6 +48,17 @@ const shapes = [
     view: [1.04, 1.23],
     thin: true,
   },
+  {
+    x: 60,
+    y: 60,
+    width: 121,
+    height: 66,
+    radius: 33,
+    variant: 'lens',
+    view: [1.04, 1.12],
+    thin: true,
+    out: 0.5,
+  },
   { x: 40, y: 60, width: 91, height: 50, radius: 25, variant: 'regular', tint: [0, 0.533, 1] },
   {
     x: 40,

@@ -64,6 +64,7 @@ export function reference({
   tint,
   view,
   thin,
+  out,
 }) {
   const side = Math.min(width, height);
   const sizes = measures(variant, side);
@@ -136,6 +137,7 @@ export function reference({
         const seen = lens({ width, height, radius }, place, at(raw), at(local), {
           view,
           thin,
+          out,
         });
         colours.set(seen, 3 * (row * columns + column));
         continue;
