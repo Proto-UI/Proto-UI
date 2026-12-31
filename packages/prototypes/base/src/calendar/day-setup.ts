@@ -209,7 +209,7 @@ export function setupDay(def: Definition) {
   const syncPosition = def.action('syncPosition', (run) => {
     const attached = run.get(context).kind === 'some';
     const index = attached ? run.anatomy.order.indexOfSelf(CALENDAR_FAMILY) : -1;
-    const total = attached ? run.anatomy.order.partsOf(CALENDAR_FAMILY, 'day').length : 0;
+    const total = index >= 0 ? run.anatomy.order.partsOf(CALENDAR_FAMILY, 'day').length : 0;
     run.set(collectionIndex, index);
     run.set(collectionTotal, total);
     run.set(collectionFirst, index === 0);
