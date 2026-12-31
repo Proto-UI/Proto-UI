@@ -12,7 +12,6 @@ import {
   CONTEXT_MENU_EXTENSIONS,
   CONTEXT_MENU_FAMILY,
   createContextMenuContentId,
-  createContextMenuRootId,
 } from './shared';
 
 export const contextMenu: ActionMenu = {
@@ -22,7 +21,7 @@ export const contextMenu: ActionMenu = {
     inputAnchorVersion,
   })),
   sub: CONTEXT_MENU_EXTENSIONS.subContext,
-  rootId: createContextMenuRootId,
+  rootIdPrefix: 'pui-contextMenu-',
   contentId: createContextMenuContentId,
 };
 
