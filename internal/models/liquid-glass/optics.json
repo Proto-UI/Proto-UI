@@ -89,10 +89,8 @@
       "pt below the edge where the rays meet; from half of it outwards they are fully apart"
     ],
     "lens-thin-split-fade-b": [13.9, "pt"],
-    "lens-thin-lift-a": [0.005, "level"],
-    "lens-thin-lift-b": [0.04, "level"],
-    "lens-thin-gain-a": [0.961, "gain of the backdrop"],
-    "lens-thin-gain-b": [0.935, "gain of the backdrop"],
+    "lens-thin-lift": [0.005, "level, at every size"],
+    "lens-thin-gain": [0.961, "gain of the backdrop, at every size"],
     "lens-thin-inner-a": [0.076, "share of the light lost inside the edge"],
     "lens-thin-inner-b": [0, "share of the light lost inside the edge"],
     "lens-thin-red-1": [

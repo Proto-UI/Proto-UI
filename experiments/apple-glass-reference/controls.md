@@ -366,10 +366,21 @@ The held segment and the held tab are a thinner glass than the knobs. The number
 | --- | --- | --- | --- |
 | Band that bends | 0.195 of the shorter side | 5.6 pt | 6.1 pt |
 | Shift at the edge | 0.486 of the shorter side | 8.3 pt | 21 pt |
-| Colour inside | lifted by 0.098, gain 0.87 | lifted by 0.005, gain 0.961 | lifted by 0.04, gain 0.935 |
+| Colour inside | lifted by 0.098, gain 0.87 | lifted by 0.005, gain 0.961 | the same |
 | Light lost inside the edge | 11 % | 7.6 % | none |
 | Rim line | one light and one dark side | as clear glass | as clear glass |
 | What it shows | slider full size, switch 0.88 wide and 0.77 high | 0.965 wide and 0.81 high | 0.96 wide and 0.888 high |
+
+**The tone inside is one rule for both sizes.** It was read at the edge of the held tab, over photographs (part 21 of the matrix). The light around the finger is brightest at the finger and falls off over the bar, so the bar beside the lens cannot simply stand for the bar under it. In every scene, that light was fitted as a smooth function of the distance to the finger, together with the step from outside to deep inside the lens. The error is that of the step, in levels of 255:
+
+|  | Scenes | Lift 0.04, gain 0.935 (before) | Lift 0.005, gain 0.961 | No tone at all |
+| --- | --- | --- | --- | --- |
+| Open, typical (rms) | 28 | 10.1 | 8.4 | 10.2 |
+| Open, median | 28 | 6.6 | 2.8 | 4.7 |
+| Blind, typical (rms) | 16 | 5.6 | 4.0 | 5.4 |
+| Blind, median | 16 | 4.2 | 2.8 | 4.2 |
+
+The blind frames were scored once, after the rule was fixed. The gain is almost all in dark, where the lens was too bright: 6.9 before and 4.3 now, against 3.9 and 3.6 in light. The mean error of single pixels does not change (2.82 before and now), because the texture of the photographs is most of it. A free fit of the open frames gives gain 0.954 and lift 0.003.
 
 **The colours are seven rays**, k = −3 to 3, not three. Ray k reads at `x + k·f·sx·y` and `y + k·f·sy·x` from the middle of the lens. For the tab sx is 0.059 and sy 0.014, for the segment 0.041 and 0.
 
