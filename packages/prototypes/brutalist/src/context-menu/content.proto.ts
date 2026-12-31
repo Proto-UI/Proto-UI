@@ -11,9 +11,8 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
   modules: asContextMenuContent.modules,
   setup(def) {
     const behavior = asContextMenuContent();
-    behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 100 });
-    const { open } = behavior.stateHandles;
-    const { transitionState } = behavior.asTransition;
+    def.props.setDefaults({ appear: true, enterDuration: 150, leaveDuration: 100 });
+    const { open, transitionState } = behavior.stateHandles;
 
     // Design contract: floating menu content uses rounded-base, 2px black border, and 3px foreground shadow.
     def.feedback.style.use(

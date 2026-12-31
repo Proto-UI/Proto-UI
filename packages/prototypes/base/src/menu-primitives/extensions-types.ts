@@ -9,7 +9,7 @@ import type {
   Prototype,
   State,
 } from '@proto.ui/core';
-import type { TransitionExposes, TransitionProps } from '../transition/types';
+import type { PresenceExposes, PresenceProps } from '../transition/types';
 
 export type MenuExtensionFocusReason = 'programmatic' | 'keyboard' | 'pointer';
 
@@ -178,7 +178,7 @@ export type MenuSubTriggerAsHookContract = {
   };
 };
 
-export type MenuSubContentProps = TransitionProps & {
+export type MenuSubContentProps = PresenceProps & {
   side?: 'top' | 'right' | 'bottom' | 'left';
   align?: 'start' | 'center' | 'end';
   sideOffset?: number;
@@ -186,7 +186,7 @@ export type MenuSubContentProps = TransitionProps & {
   avoidCollisions?: boolean;
   collisionPadding?: number;
 };
-export type MenuSubContentExposes = TransitionExposes & {
+export type MenuSubContentExposes = PresenceExposes & {
   open: ExposeState<boolean>;
   focusFirst: ExposeMethod<() => void>;
   focusLast: ExposeMethod<() => void>;

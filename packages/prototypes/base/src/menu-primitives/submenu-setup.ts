@@ -265,7 +265,7 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
   let handled = 0;
   const enter = (run: ActionContext) => {
     const ctx = run.context.tryRead(env.subContext);
-    if (!ctx || ctx.requestEntry === null || ctx.entrySeq === handled) return;
+    if (ctx === null || ctx.requestEntry === null || ctx.entrySeq === handled) return;
     const seq = ctx.entrySeq;
     const last = ctx.requestEntry === 'last';
     const options = {
@@ -294,7 +294,7 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
     def.action('moveSubFocus', (run) => {
       if (run.get(open)) return enter(run);
       const ctx = run.context.tryRead(env.subContext);
-      if (!ctx?.parentOpen || ctx.open) return;
+      if (ctx === null || !ctx.parentOpen || ctx.open) return;
       if (ctx.requestReason === 'escape' || ctx.requestReason === 'arrow-left')
         restoreTrigger(run, env.subFamily, 'keyboard');
     })
