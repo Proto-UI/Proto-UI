@@ -42,6 +42,9 @@ mod __pui_generated {
         pub closable: bool,
         pub portal: bool,
         pub side: String,
+        pub x: f64,
+        pub y: f64,
+        pub atPoint: bool,
     }
 
     impl PanelProps {
@@ -51,6 +54,9 @@ mod __pui_generated {
                 closable: true,
                 portal: true,
                 side: String::from("bottom"),
+                x: 0.0,
+                y: 0.0,
+                atPoint: false,
             }
         }
     }
@@ -197,7 +203,10 @@ mod __pui_generated {
                 let c = self.props.open != props.open
                     || self.props.closable != props.closable
                     || self.props.portal != props.portal
-                    || self.props.side != props.side;
+                    || self.props.side != props.side
+                    || p::diff_f64(self.props.x, props.x)
+                    || p::diff_f64(self.props.y, props.y)
+                    || self.props.atPoint != props.atPoint;
                 self.props = props;
                 moved || c
             } else {
@@ -229,7 +238,7 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
-        fn __pui_action_7(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
+        fn __pui_action_10(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
             if self.retired {
                 return ActionOutcome::Disposed;
             }
@@ -281,7 +290,7 @@ mod __pui_generated {
                         !view.retired,
                         view,
                         cx,
-                        move |__pui_v, __pui_c| __pui_v.__pui_action_7(__pui_c, reason),
+                        move |__pui_v, __pui_c| __pui_v.__pui_action_10(__pui_c, reason),
                         |_, _| {},
                     );
                 }),
@@ -297,8 +306,9 @@ mod __pui_generated {
                 p::positioning::Position {
                     side: p::positioning::Side::named(self.props.side.as_str()),
                     align: p::positioning::Align::Start,
-                    x: 0.0,
-                    y: 0.0,
+                    x: self.props.x,
+                    y: self.props.y,
+                    at_point: self.props.atPoint,
                     anchor_width: 0.0,
                     anchor_height: 0.0,
                     side_offset: 10.0,

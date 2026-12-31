@@ -99,6 +99,7 @@ fn a_surface_over_its_anchor_starts_at_the_edge_with_more_room(_: &mut TestAppCo
             align: Align::Start,
             x,
             y,
+            at_point: true,
             anchor_width: 80.,
             anchor_height: 30.,
             side_offset: 10.,
@@ -142,6 +143,7 @@ fn the_arrow_points_at_the_anchor_or_stays_away_from_the_corners(_: &mut TestApp
             align: Align::Center,
             x: x - width / 2.,
             y: if y < 450. { y - height } else { y },
+            at_point: true,
             anchor_width: width,
             anchor_height: height,
             side_offset: 10.,
@@ -273,6 +275,27 @@ fn a_panel_follows_a_part_of_its_family(cx: &mut TestAppContext) {
             point(px(0.), px(0.)),
             "without a pin it stays in its layout"
         );
+    }
+}
+
+/// A menu that opens at the pointer or at its trigger changes between both while it is open.
+#[gpui::test]
+fn a_panel_stands_at_a_point_or_at_its_part(cx: &mut TestAppContext) {
+    let (_, panel, mut ui) = bubble(cx, &Rc::new(Cell::new(50.)), true, true, true);
+    for (at_point, place) in [
+        (true, point(px(300.), px(210.))),
+        (false, point(px(100.), px(90.))),
+    ] {
+        let props = panel::PanelProps {
+            x: 300.,
+            y: 200.,
+            atPoint: at_point,
+            ..Default::default()
+        };
+        panel.update(&mut ui, |panel, cx| panel.set_props(props, cx));
+        ui.run_until_parked();
+        let bounds = ui.debug_bounds("bubble").expect("the panel is drawn");
+        assert_eq!(bounds.origin, place, "at the point: {at_point}");
     }
 }
 

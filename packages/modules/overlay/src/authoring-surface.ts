@@ -222,9 +222,6 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     afterViewReconciled(callback: () => void) {
       return overlay.afterViewReconciled(callback);
     },
-    registerInputAnchor(anchor: object | null) {
-      overlay.registerInputAnchor(anchor as Parameters<typeof overlay.registerInputAnchor>[0]);
-    },
     registerAnchorId(id: string | null) {
       anchorById?.(id);
     },
@@ -390,6 +387,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         'collisionPadding',
         'x',
         'y',
+        'atPoint',
         'anchorWidth',
         'anchorHeight',
         'arrowWidth',

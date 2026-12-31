@@ -11,7 +11,6 @@ import {
   type PressCommitFacts,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import type { InputOriginAnchor } from '@proto.ui/core';
 import { setupInteractiveCommand, type InteractiveCommand } from '../behaviors/command-substrate';
 import { createBehaviorInstaller } from '../behaviors/behavior-installer';
 import { useOpenState } from '../tools/use-open-state';
@@ -23,8 +22,10 @@ import type {
   DropdownItemAuthoringContextValue,
 } from '../dropdown/authoring';
 
-export type MenuFacts = DropdownContextValue & { inputAnchorVersion?: number };
-type Request = MenuSubOpenRequest & { inputAnchor?: InputOriginAnchor | null };
+/** Where the menu stands: at the point of its request, or at its trigger. */
+export type MenuPoint = { x: number; y: number; atPoint: boolean; pointVersion: number };
+export type MenuFacts = DropdownContextValue & Partial<MenuPoint>;
+type Request = MenuSubOpenRequest & { x?: number; y?: number; atPoint?: boolean };
 export type ActionMenu = {
   family: MenuFamily;
   trigger?: ContextKey<DropdownAuthoringContextValue>;
@@ -34,7 +35,7 @@ export type ActionMenu = {
     provide(
       def: Definition,
       facts: (read: ReadContext) => DropdownContextValue,
-      version: ReadHandle<number>
+      point: (read: ReadContext) => MenuPoint
     ): void;
   };
   sub: ContextKey<MenuSubContext>;
@@ -46,13 +47,13 @@ export type ActionMenu = {
 
 export function menuContext<T extends MenuFacts>(
   key: ContextKey<T>,
-  project: (value: DropdownContextValue, version: number) => T
+  project: (value: DropdownContextValue, point: MenuPoint) => T
 ): ActionMenu['context'] {
   return {
     consume: (def) => def.context.consumeOptional(key),
     read: (run) => run.context.tryRead(key),
-    provide(def, facts, version) {
-      def.context.provide(key, (read) => project(facts(read), read.get(version)), {
+    provide(def, facts, point) {
+      def.context.provide(key, (read) => project(facts(read), point(read)), {
         selfRead: true,
       });
     },
@@ -65,15 +66,21 @@ function menuRequests(def: Definition) {
   const source = def.state.define<string>('requestFocusReason', { initialize: () => '' });
   const entry = def.state.define<string>('requestEntry', { initialize: () => '' });
   const revision = def.state.define<number>('requestRevision', { initialize: () => 0 });
-  const version = def.state.define<number>('inputAnchorVersion', { initialize: () => 0 });
+  const x = def.state.define<number>('pointX', { initialize: () => 0 });
+  const y = def.state.define<number>('pointY', { initialize: () => 0 });
+  const atPoint = def.state.define<boolean>('atPoint', { initialize: () => false });
+  const version = def.state.define<number>('pointVersion', { initialize: () => 0 });
   const active = def.state.define<string>('activeValue', { initialize: () => '' });
-  return { reason, source, entry, revision, version, active };
+  return { reason, source, entry, revision, x, y, atPoint, version, active };
 }
 const installMenuRequests = createBehaviorInstaller<{
   reason: StateHandle<string>;
   source: StateHandle<string>;
   entry: StateHandle<string>;
   revision: StateHandle<number>;
+  x: StateHandle<number>;
+  y: StateHandle<number>;
+  atPoint: StateHandle<boolean>;
   version: StateHandle<number>;
   active: StateHandle<string>;
 }>('as-menu-requests');
@@ -107,11 +114,15 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
   }>('openChange');
   let live = false;
   let pending: Request | null = null;
-  // 输入锚点属于宿主，只有版本号进入上下文。
-  let anchor: InputOriginAnchor | null = null;
-  function replaceAnchor(run: ActionContext, next: InputOriginAnchor | null) {
-    if (Object.is(anchor, next)) return;
-    anchor = next;
+  function movePoint(run: ActionContext, x: number, y: number, atPoint: boolean) {
+    run.set(state.x, x);
+    run.set(state.y, y);
+    run.set(state.atPoint, atPoint);
+    run.set(state.version, run.get(state.version) + 1);
+  }
+  function leavePoint(run: ActionContext) {
+    if (!run.get(state.atPoint)) return;
+    run.set(state.atPoint, false);
     run.set(state.version, run.get(state.version) + 1);
   }
   const facts = (read: ReadContext): DropdownContextValue => ({
@@ -131,7 +142,12 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
       ? null
       : read.get(state.entry)) as MenuFacts['requestEntry'],
   });
-  context.provide(def, facts, state.version);
+  context.provide(def, facts, (read) => ({
+    x: read.get(state.x),
+    y: read.get(state.y),
+    atPoint: read.get(state.atPoint),
+    pointVersion: read.get(state.version),
+  }));
   if (trigger !== undefined)
     def.context.provide(trigger, (read) => ({
       open: read.get(open),
@@ -139,11 +155,12 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
       contentId: menu.contentId(read.get(rootId)),
       activeValue: read.get(open) ? read.get(state.active) : '',
     }));
-  else def.expose.query('__getInputAnchor', () => anchor);
   function request(run: ActionContext, req: Request) {
     if (!live || run.get(disabled)) return false;
     const owned = run.get(controlled).kind === 'omitted';
-    if (req.open || owned) replaceAnchor(run, req.open ? (req.inputAnchor ?? null) : null);
+    if (req.open && req.x !== undefined && req.y !== undefined)
+      movePoint(run, req.x, req.y, req.atPoint !== false);
+    else if (req.open || owned) leavePoint(run);
     run.set(state.reason, req.reason);
     run.set(state.source, req.focusReason ?? '');
     run.set(state.entry, req.open ? (req.entry ?? '') : '');
@@ -173,7 +190,7 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
         run.set(state.active, '');
         run.set(state.entry, '');
       }
-      if (!run.get(open) || run.get(disabled)) replaceAnchor(run, null);
+      if (!run.get(open) || run.get(disabled)) leavePoint(run);
     })
   );
   def.expose.action('requestOpen', def.action('requestOpen', request));
@@ -206,7 +223,6 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
   const detach = def.action('detachMenu', () => {
     live = false;
     pending = null;
-    anchor = null;
   });
   def.lifecycle.onCreated(attach);
   def.lifecycle.onMounted(attach);

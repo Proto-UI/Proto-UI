@@ -262,14 +262,15 @@ function callbackBlocker(
       return 'the contextMenuInput callback does not return bool';
     const intent = lookupDataType(unit.ir.types, callback.params[0]!.type);
     const origin = intent?.kind === 'record' && intent.fields.find((f) => f.name === 'origin');
-    const anchor = intent?.kind === 'record' && intent.fields.find((f) => f.name === 'anchor');
+    const point = (name: string) =>
+      intent?.kind === 'record' && intent.fields.find((f) => f.name === name)?.type === 'number';
     if (
       intent?.kind !== 'record' ||
-      intent.fields.length !== 2 ||
+      intent.fields.length !== 3 ||
       !origin ||
       origin.type !== 'text' ||
-      !anchor ||
-      lookupDataType(unit.ir.types, anchor.type)?.kind !== 'record'
+      !point('x') ||
+      !point('y')
     )
       return 'the contextMenuInput callback does not take a context-menu intent';
     return;

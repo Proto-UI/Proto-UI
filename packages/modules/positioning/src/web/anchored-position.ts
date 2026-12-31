@@ -23,6 +23,8 @@ export interface PositionOptions extends ArrowOptions {
   collisionPadding?: number;
   x?: number;
   y?: number;
+  /** `false` leaves the point out, so the anchor part counts. */
+  atPoint?: boolean;
   anchorWidth?: number;
   anchorHeight?: number;
 }
@@ -71,7 +73,7 @@ export function measurePosition(
   const padding = Math.max(0, collisionPadding);
   let placement = options.placement ?? 'bottom';
   const a =
-    options.x !== undefined && options.y !== undefined
+    options.atPoint !== false && options.x !== undefined && options.y !== undefined
       ? anchorBox(options.x, options.y, options.anchorWidth, options.anchorHeight)
       : anchor?.getClientRects().length
         ? anchor.getBoundingClientRect()

@@ -15,11 +15,14 @@ import { requestMenu, type ActionMenu, type MenuFacts } from './action-menu';
 import { focused, invoke, parts, restoreTrigger, type MenuFamily } from './parts';
 
 // 旧包装层按 asTransition 读取本面板的过渡捕获，原生调用保留声明句柄。
-const installTransition = createBehaviorInstaller<MenuPresence>('asTransition', (captured, installed) => ({
-  ...installed,
-  transitionState: captured.getState?.('transitionState'),
-  isPresent: captured.getState?.('isPresent'),
-}));
+const installTransition = createBehaviorInstaller<MenuPresence>(
+  'asTransition',
+  (captured, installed) => ({
+    ...installed,
+    transitionState: captured.getState?.('transitionState'),
+    isPresent: captured.getState?.('isPresent'),
+  })
+);
 
 export function menuPanel(
   def: Definition,
@@ -31,6 +34,7 @@ export function menuPanel(
     offset: number;
     dismiss: (run: ActionContext, reason: DismissReason) => void;
     outside: boolean;
+    point?: { x: ReadHandle<number>; y: ReadHandle<number>; atPoint: ReadHandle<boolean> };
   }
 ): { roving: FocusRoving; overlay: OverlayViewHandle; presence: MenuPresence } {
   const props = def.props.define({
@@ -96,6 +100,7 @@ export function menuPanel(
     collisionPadding: props.collisionPadding,
     excludeAnchorTranslation: props.excludeAnchorTranslation,
     strategy: 'fixed',
+    ...options.point,
   });
   def.view.boundary({
     closeOnEscape: true,
@@ -134,12 +139,19 @@ export function setupMenuContent(
         focusReason: reason === 'outside.press' ? 'pointer' : 'keyboard',
       });
   };
-  const { roving, overlay, presence } = menuPanel(def, menu.family, open, {
+  // The panel keeps its place while it leaves, though the root has given the point up by then.
+  const point = {
+    x: def.state.define<number>('pointX', { initialize: () => 0 }),
+    y: def.state.define<number>('pointY', { initialize: () => 0 }),
+    atPoint: def.state.define<boolean>('atPoint', { initialize: () => false }),
+  };
+  const { roving, presence } = menuPanel(def, menu.family, open, {
     side: 'bottom',
     align: menu.trigger !== undefined ? 'center' : 'start',
     offset: menu.trigger !== undefined ? 4 : 0,
     dismiss,
     outside: true,
+    point: menu.trigger === undefined ? point : undefined,
   });
   const rows = (run: ActionContext) =>
     parts(run, menu.family, 'item').filter(
@@ -184,15 +196,12 @@ export function setupMenuContent(
     const wasOpen = run.get(open);
     run.set(open, ctx?.open === true);
     if (ctx === null) return;
-    const changed = version !== (ctx.inputAnchorVersion ?? 0);
-    version = ctx.inputAnchorVersion ?? 0;
+    const changed = version !== (ctx.pointVersion ?? 0);
+    version = ctx.pointVersion ?? 0;
     if (ctx.open) {
-      if (menu.trigger === undefined)
-        overlay.registerInputAnchor(
-          ctx.disabled
-            ? null
-            : (invoke<object>(parts(run, menu.family, 'root')[0], '__getInputAnchor') ?? null)
-        );
+      run.set(point.x, ctx.x ?? 0);
+      run.set(point.y, ctx.y ?? 0);
+      run.set(point.atPoint, ctx.atPoint === true && !ctx.disabled);
       if (!ctx.disabled && (mount || !wasOpen || changed)) enter(run, ctx);
     } else if (
       wasOpen &&
@@ -216,17 +225,6 @@ export function setupMenuContent(
     def.action('syncContent', (run) => sync(run))
   );
   def.lifecycle.onMounted(def.action('mountContent', (run) => sync(run, true)));
-  if (menu.trigger === undefined) {
-    def.observe(
-      presence.presentHandle,
-      def.action('releaseInput', (run) => {
-        if (!run.get(presence.presentHandle) && !run.get(open)) overlay.registerInputAnchor(null);
-      })
-    );
-    def.lifecycle.onUnmounted(
-      def.action('unmountContent', () => overlay.registerInputAnchor(null))
-    );
-  }
   def.event.onGlobal(
     'key.down',
     def.action('tab', (run, event: KeyFacts) => {
