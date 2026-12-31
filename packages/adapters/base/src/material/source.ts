@@ -8,7 +8,7 @@ import {
   signFlatBoxes,
   type OverGlassPolicy,
 } from './flat-boxes';
-import { isGlassLayer } from './glass-layer';
+import { isGlassLayer } from './glass-mark';
 import { readBorderOutline, rectangleInsideBorder } from './border-outline';
 import { TOUCH_LIGHT_MARK } from '@proto.ui/module-feedback/web';
 /** A bounded source is the visible application canvas itself. No DOM capture,

@@ -94,6 +94,7 @@ export const gpuiManagesFocus = (root: boolean, caps: GpuiCapabilities): boolean
     caps.focusParticipates ||
     caps.focusPublish ||
     caps.focusHeld ||
+    caps.focusEntry ||
     caps.rovingMember ||
     caps.textControl ||
     caps.media?.kind === 'file-picker'
@@ -205,6 +206,15 @@ export const gpuiHostFields = (caps: GpuiCapabilities) => [
         },
       ]
     : []),
+  ...(caps.focusEntry
+    ? [
+        {
+          name: 'focus_entry',
+          type: rType('p::FocusEntry'),
+          value: rCall('p::FocusEntry::default'),
+        },
+      ]
+    : []),
   ...(caps.preferences
     ? [
         {
@@ -263,6 +273,8 @@ interface GpuiCapabilities {
   /** The view holds the handle of a root that the author gave none. GPUI would keep that one with
    * the press, which an inactive window makes it forget. */
   readonly focusHeld: boolean;
+  /** The root takes the focus of the keyboard for the first stop in it. */
+  readonly focusEntry: boolean;
   /** While this value holds, the root is neither a tab stop nor focusable. */
   readonly focusDisabled: string | undefined;
   readonly focusParticipates: string | undefined;
@@ -309,6 +321,8 @@ interface GpuiCapabilities {
   readonly hidden: string | undefined;
   /** Each of these takes the focus away. */
   readonly focusBlocks: readonly string[];
+  /** An action of the part focuses the part itself. */
+  readonly focusesSelf: boolean;
   readonly styleRules: readonly { readonly when: string; readonly style: string }[];
   /** Exposed number projection whose `--pui-percentage` paints pure percentage width. */
   readonly percentageWidthFn: string | undefined;
@@ -453,12 +467,17 @@ export function resolveGpuiCapabilities(
     (body.view.kind === 'element' ? body.view.disabled : undefined) ??
     capInput(accessible, 'disabled');
   const controlDisabled = capInput(textControlCap ?? picker, 'disabled');
-  const focusDisabled = focusHeld ? rootDisabled : (capInput(focus, 'disabled') ?? controlDisabled);
+  const entry = capabilityOf(body.capabilities, 'focusEntry');
+  const focusDisabled = focusHeld
+    ? rootDisabled
+    : (capInput(focus ?? entry, 'disabled') ?? controlDisabled);
   const hidden = capInput(accessible, 'hidden');
   return {
     media: picker ?? capabilityOf(body.capabilities, 'image-view'),
-    focus: focusHeld || Boolean(textControlCap ?? picker) || info.realizations.has('focus'),
+    focus:
+      focusHeld || Boolean(entry ?? textControlCap ?? picker) || info.realizations.has('focus'),
     focusHeld,
+    focusEntry: entry !== undefined,
     focusDisabled,
     focusParticipates: capInput(focus, 'participates'),
     focusPublish: focus?.meta?.publish,
@@ -501,6 +520,7 @@ export function resolveGpuiCapabilities(
     accessibleValueText: capInput(accessible, 'valueText'),
     treeHidden: capInput(accessible, 'treeHidden'),
     hidden,
+    focusesSelf: [...info.behaviors.values()].some(({ capOps }) => capOps.has('focus.focusSelf')),
     focusBlocks: [
       ...new Set([focusDisabled, controlDisabled, hidden].filter((fn) => fn !== undefined)),
     ],
@@ -2182,11 +2202,15 @@ export function gpuiMotionStmt(b: RustBody, caps: GpuiCapabilities): Stmt[] {
     kind: 'array',
     items: [read(`${name}X`, 0), read(`${name}Y`, 0)],
   });
+  const says = (name: string): boolean => Boolean(capInput(motion, name));
+  const ownWay = says('placeResponse') || says('placeDamping') || says('laidOut');
+  const spring = (name: string, shared: string): Expr =>
+    says('placeResponse') || says('placeDamping') ? read(name, 0) : read(shared, 1);
   return [
     {
       kind: 'let',
       pat: rIdent('__pui_motion'),
-      init: rCall('p::view_motion::view_motion', [
+      init: rCall(`p::view_motion::view_motion${ownWay ? '_on_way' : ''}`, [
         rMethod(gpuiCx, 'entity_id'),
         {
           kind: 'struct',
@@ -2200,6 +2224,27 @@ export function gpuiMotionStmt(b: RustBody, caps: GpuiCapabilities): Stmt[] {
             { name: 'opacity', value: read('opacity', 1) },
           ],
         },
+        ...(ownWay
+          ? [
+              {
+                kind: 'struct' as const,
+                path: path('p::view_motion::Way'),
+                fields: [
+                  {
+                    name: 'spring',
+                    value: {
+                      kind: 'array' as const,
+                      items: [
+                        spring('placeResponse', 'response'),
+                        spring('placeDamping', 'damping'),
+                      ],
+                    },
+                  },
+                  { name: 'laid_out', value: read('laidOut', 0) },
+                ],
+              },
+            ]
+          : []),
         rPath('window'),
         gpuiCx,
       ]),

@@ -30,6 +30,9 @@ export function equals<Value>(left: Value, right: Value): boolean {
   return equalValues(left, right, (a, b) => !isOpaqueIdentity(a) && !isOpaqueIdentity(b));
 }
 
+// 只有经过递归校验和复制的数组才能跨发布边界复用。外部冻结的数组仍可能含有可变子项。
+const capturedLists = new WeakSet<readonly unknown[]>();
+
 /** Only ordinary Proto values cross an instance boundary. Never freeze caller-owned data. */
 export function snapshot(value: unknown): unknown {
   if (value === undefined || typeof value === 'function')
@@ -38,7 +41,14 @@ export function snapshot(value: unknown): unknown {
   if (typeof value === 'string' && /[\uD800-\uDFFF]/u.test(value))
     throw new TypeError('[Authoring] invalid Unicode');
   if (typeof value !== 'object' || isCoreHandle(value)) return value;
-  if (Array.isArray(value)) return Object.freeze(value.map(snapshot));
+  if (Array.isArray(value)) {
+    if (capturedLists.has(value)) return value;
+    const copy = new Array<unknown>(value.length);
+    for (let i = 0; i < copy.length; i++) if (i in value) copy[i] = snapshot(value[i]);
+    Object.freeze(copy);
+    capturedLists.add(copy);
+    return copy;
+  }
   if (isOpaqueIdentity(value)) throw new TypeError('[Authoring] expected a plain record');
   return Object.freeze(
     Object.fromEntries(Object.entries(value).map(([key, item]) => [key, snapshot(item)]))

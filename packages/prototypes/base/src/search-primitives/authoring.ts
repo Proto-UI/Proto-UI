@@ -21,7 +21,7 @@ export interface SearchTriggerProps {
 export type SearchContext = {
   id: string;
   value: string;
-  values: string[];
+  values: readonly string[];
   multiple: boolean;
   query: string;
   displayQuery: string;
@@ -31,8 +31,8 @@ export type SearchContext = {
   readOnly: boolean;
   active: string;
   activeValue: string;
-  visible: string[];
-  visibleGroups: string[];
+  visible: readonly string[];
+  visibleGroups: readonly string[];
   label: string;
   completionMode: SearchCompletionMode;
   completionTarget: SearchCompletionTarget;

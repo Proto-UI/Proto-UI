@@ -26,7 +26,7 @@ In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-
 | --- | --: | --: | --- |
 | React, Vue 3, Vue 2, Web Components | 708 / 708 each | 745 / 745 each | Emission and TypeScript checks on generated modules |
 | GPUI | 371 / 708 | 370 / 745 | Standalone source generation |
-| GPUI with shared modules | 426 / 708 | 674 / 745 | Source generation with shared Context and anatomy bindings |
+| GPUI with shared modules | 426 / 708 | 695 / 745 | Source generation with shared Context and anatomy bindings |
 | Flutter | 619 / 708 | 652 / 745 | Dart source generation |
 
 Flutter refuses the Tree Root and Item: it lacks an accessible `invalid`, `posInSet` and `setSize`.
@@ -194,7 +194,7 @@ A hidden part sets the `hidden` attribute with `aria-hidden`, so it needs no sty
 | `labelledBy`, `describedBy` | [Read from the parts](gpui-host.md#names-from-other-parts) inside a family's root | A `tabpanel` compiles without it and warns; any other role diagnoses. |
 | Range value and text | AccessKit's numeric values and value. A value that is not finite sets none. | The text alone, as `Semantics.value` |
 | `focusRoving` | Diagnoses | A focus node holds the group and finds its items in the focus tree. The item that `focus.roving({ selected, active })` marks is the tab stop. |
-| `focusEntry` | Diagnoses | A focus node that is a tab stop only while no descendant is one. It does not join `asFocusable` on one root. |
+| `focusEntry` | Descendant-first | A focus node that is a tab stop only while no descendant is one. It does not join `asFocusable` on one root. |
 
 [The GPUI host](gpui-host.md#input) states what a prevented key does and where input differs from the Web.
 

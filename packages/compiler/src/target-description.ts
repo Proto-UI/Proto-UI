@@ -264,7 +264,12 @@ const gpui = {
       entry: ['first', 'selected', 'active', 'manual'],
     },
   },
-  focusEntry: missing('There is no descendant-first focus entry binding.'),
+  // A region that takes the focus for itself only when nothing in it is a stop.
+  focusEntry: {
+    ...translated('Pass the focus of a key on to the first stop in the region.'),
+    inputs: ['disabled'],
+    policies: { strategy: ['descendant-first'], fallback: ['self'] },
+  },
   accessible: {
     ...native,
     inputs: [
@@ -371,6 +376,9 @@ const flutter = {
       { input: 'sizeDelay', reason: 'Flutter starts the spring of the size at once.' },
       { input: 'blur', reason: 'Flutter keeps the root sharp while it moves.' },
       { input: 'fold', reason: 'Flutter shows a panel at its full height while it opens.' },
+      { input: 'placeResponse', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'placeDamping', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'laidOut', reason: 'Flutter shows the root at its new place at once.' },
     ],
   },
   hitParticipation: missing('There is no declarative hit participation binding.'),
