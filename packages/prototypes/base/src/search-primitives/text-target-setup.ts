@@ -2,16 +2,26 @@ import {
   asAccessible,
   asFocusable,
   type Definition,
+  type Focusable,
   type KeyFacts,
+  type StateHandle,
   type TextEditFacts,
 } from '@proto.ui/core/authoring';
 import type { SearchFamilyEnv } from './family';
+
+// Written out, so that the declarations of the packages that export a hook can name it.
+export interface SearchTextTarget {
+  readonly disabled: StateHandle<boolean>;
+  readonly composing: StateHandle<boolean>;
+  readonly focused: Focusable['focused'];
+  readonly focusVisible: Focusable['focusVisible'];
+}
 
 export function setupTextTarget(
   def: Definition,
   env: SearchFamilyEnv,
   lineMode: 'single' | 'multiline'
-) {
+): SearchTextTarget {
   const { inline, isAutocomplete, isCombobox, family, context, invoke } = env;
   const multiline = lineMode === 'multiline';
   def.anatomy.claim(family, { role: 'input' });
