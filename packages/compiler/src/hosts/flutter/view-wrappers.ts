@@ -403,6 +403,16 @@ const POSITION_INPUTS = {
   collisionPadding: 'collisionPadding',
 } as const;
 
+function entryArgs(
+  lowered: FlutterBodyContext['lowered'],
+  cap: CapabilityUse<'focusScope'>
+): Arg[] {
+  const chosen = capInputExpr(lowered, cap, 'entry');
+  if (chosen) return [named('entry', chosen)];
+  const { entry } = cap.policies ?? {};
+  return entry && entry !== 'first' ? [named('entry', { kind: 'string', value: entry })] : [];
+}
+
 function overlayWidget(ctx: FlutterBodyContext, shown: Expr, tree: Expr): Expr {
   const { overlayCap, host, lowered } = ctx;
   const positioning = ctx.capOf('positioning');
@@ -428,7 +438,10 @@ function overlayWidget(ctx: FlutterBodyContext, shown: Expr, tree: Expr): Expr {
         )
       )
     );
-  }
+  } else if (overlayCap?.meta?.availableSpace)
+    args.push(named('space', { kind: 'bool', value: true }));
+  if (overlayCap?.meta?.layerRole?.endsWith('-content'))
+    args.push(named('above', { kind: 'bool', value: true }));
   return call(name(host.support('ProtoOverlay')), [...args, named('child', tree)]);
 }
 
@@ -523,8 +536,13 @@ function applyFlutterCapabilityWrapper(
     case 'focusScope':
       state.tree = call(name(host.support('ProtoLayerFocus')), [
         ...layerOpen(ctx),
-        ...(cap.policies?.entry && cap.policies.entry !== 'first'
-          ? [named('entry', { kind: 'string', value: cap.policies.entry })]
+        ...entryArgs(lowered, cap),
+        ...(['trap', 'loop'] as const).flatMap((input) => {
+          const value = capInputExpr(lowered, cap, input);
+          return value ? [named(input, value)] : [];
+        }),
+        ...(cap.policies?.restore === 'previous'
+          ? [named('restores', { kind: 'bool', value: true })]
           : []),
         named('child', state.tree),
       ]);
@@ -577,9 +595,26 @@ export function applyFlutterCapabilityWrappers(
   const entryAt = wrappers.findIndex((cap) => cap.kind === 'focusEntry');
   if (accessibleAt >= 0 && entryAt > accessibleAt)
     wrappers.splice(accessibleAt, 0, ...wrappers.splice(entryAt, 1));
+  // A modal layer covers the page, and a press or a wheel on it reaches nothing behind it.
+  if (ctx.overlayCap?.meta?.modal)
+    state.tree = call(name(ctx.lib.fw('Listener')), [
+      named('behavior', member(name(ctx.lib.fw('HitTestBehavior')), 'opaque')),
+      named('child', state.tree),
+    ]);
   for (const cap of wrappers) {
     applyFlutterCapabilityWrapper(ctx, cap, state);
   }
+  const mode = capInputExpr(ctx.lowered, ctx.capOf('hitParticipation'), 'mode');
+  if (mode && !(mode.kind === 'string' && mode.value === 'participating'))
+    state.tree = call(name(ctx.lib.fw('IgnorePointer')), [
+      named('ignoring', {
+        kind: 'binary',
+        op: '==',
+        left: mode,
+        right: { kind: 'string', value: 'passthrough' },
+      }),
+      named('child', state.tree),
+    ]);
 }
 
 export function finishFlutterViewTree(

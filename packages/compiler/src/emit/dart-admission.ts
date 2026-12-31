@@ -86,6 +86,7 @@ const ADMITTED_CAPABILITIES = new Set([
   'focusEntry',
   'focusRoving',
   'focusScope',
+  'hitParticipation',
   'image-view',
   'material',
   'material-rule',

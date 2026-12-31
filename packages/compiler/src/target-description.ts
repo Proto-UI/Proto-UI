@@ -363,7 +363,7 @@ const flutter = {
   overlay: {
     ...native,
     inputs: ['open'],
-    metadata: ['regions'],
+    metadata: ['regions', 'modal', 'availableSpace', 'layerRole'],
     unexpressed: [
       {
         input: 'portal',
@@ -410,10 +410,10 @@ const flutter = {
   // Flutter shows a focus ring after a key and hides it after a press, whoever moves the focus.
   focusScope: {
     ...native,
-    inputs: ['reason'],
+    inputs: ['entry', 'trap', 'loop', 'reason'],
     policies: {
       entry: ['first', 'container', 'manual'],
-      restore: ['none'],
+      restore: ['previous', 'none'],
       reason: ['programmatic', 'keyboard', 'pointer'],
     },
   },
@@ -462,7 +462,7 @@ const flutter = {
       { input: 'laidOut', reason: 'Flutter shows the root at its new place at once.' },
     ],
   },
-  hitParticipation: missing('There is no declarative hit participation binding.'),
+  hitParticipation: { ...native, inputs: ['mode', 'role'], metadata: ['debugLabel'] },
   'text-control': {
     ...native,
     inputs: [

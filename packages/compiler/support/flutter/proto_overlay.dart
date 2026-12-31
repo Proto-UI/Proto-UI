@@ -137,12 +137,22 @@ final class ProtoOverlay extends StatefulWidget {
     required this.open,
     this.anchors,
     this.position,
+    this.space = false,
+    this.above = false,
     required this.child,
   });
 
   final bool open;
   final List<BuildContext> Function()? anchors;
   final ProtoPosition? position;
+
+  /// Whether the surface stands in the middle of the free space of the page: beside the bars and
+  /// cut-outs of the screen and above the keyboard. Else a surface without a place covers the page.
+  final bool space;
+
+  /// Whether the surface shows above the others that open in the same frame, as a panel does above
+  /// its mask.
+  final bool above;
   final Widget child;
 
   @override
@@ -150,6 +160,7 @@ final class ProtoOverlay extends StatefulWidget {
 }
 
 final class _ProtoOverlayState extends State<ProtoOverlay> {
+  static final _waiting = <_ProtoOverlayState>[];
   final _portal = OverlayPortalController();
 
   @override
@@ -165,10 +176,26 @@ final class _ProtoOverlayState extends State<ProtoOverlay> {
   }
 
   void _sync() {
-    if (widget.open == _portal.isShowing) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && widget.open != _portal.isShowing) _portal.toggle();
-    });
+    if (widget.open == _portal.isShowing || _waiting.contains(this)) return;
+    _waiting.add(this);
+    if (_waiting.length == 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _toggle());
+    }
+  }
+
+  /// What is shown last lies on top.
+  static void _toggle() {
+    final waiting = [..._waiting];
+    _waiting.clear();
+    for (final above in [false, true]) {
+      for (final overlay in waiting) {
+        if (overlay.mounted &&
+            overlay.widget.above == above &&
+            overlay.widget.open != overlay._portal.isShowing) {
+          overlay._portal.toggle();
+        }
+      }
+    }
   }
 
   Rect? _anchor(BuildContext overlay) {
@@ -195,6 +222,11 @@ final class _ProtoOverlayState extends State<ProtoOverlay> {
       final position? => CustomSingleChildLayout(
         delegate: _Placement(position, _anchor(context)),
         child: widget.child,
+      ),
+      null when widget.space => Padding(
+        padding:
+            MediaQuery.paddingOf(context) + MediaQuery.viewInsetsOf(context),
+        child: Center(child: widget.child),
       ),
       null => widget.child,
     },
@@ -515,19 +547,33 @@ abstract final class _Layers {
   }
 }
 
-/// The focus scope of a layer. Tab leaves it at its ends.
+/// The focus scope of a layer.
 final class ProtoLayerFocus extends StatefulWidget {
   const ProtoLayerFocus({
     super.key,
     this.open = true,
     this.entry = 'first',
+    this.trap = false,
+    this.loop = false,
+    this.restores = false,
     required this.child,
   });
 
   final bool open;
 
-  /// `first` takes the first stop, or the layer when it has none, and `manual` nothing.
+  /// `first` takes the first stop, or the layer when it has none, `container` the layer, and
+  /// `manual` nothing.
   final String entry;
+
+  /// Whether a focus that lands outside comes back, unless a later layer holds it.
+  final bool trap;
+
+  /// Whether Tab goes on from the last stop to the first. Without it a trap ends there, and any
+  /// other scope lets Tab leave.
+  final bool loop;
+
+  /// Whether what had the focus before gets it back.
+  final bool restores;
   final Widget child;
 
   @override
@@ -535,10 +581,10 @@ final class ProtoLayerFocus extends StatefulWidget {
 }
 
 final class _ProtoLayerFocusState extends State<ProtoLayerFocus> {
-  final _scope = FocusScopeNode(
-    debugLabel: 'ProtoLayerFocus',
-    traversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
-  );
+  static final _open = <_ProtoLayerFocusState>[];
+  final _scope = FocusScopeNode(debugLabel: 'ProtoLayerFocus');
+  FocusNode? _previous;
+  int _opened = 0;
 
   @override
   void initState() {
@@ -549,31 +595,80 @@ final class _ProtoLayerFocusState extends State<ProtoLayerFocus> {
   @override
   void didUpdateWidget(ProtoLayerFocus oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.open && !oldWidget.open) _enter();
+    if (widget.open == oldWidget.open) return;
+    widget.open ? _enter() : _leave();
   }
 
   @override
   void dispose() {
+    _leave();
     _scope.dispose();
     super.dispose();
   }
 
   void _enter() {
+    _previous = FocusManager.instance.primaryFocus;
+    _opened = ++_Layers.opened;
+    if (_open.isEmpty) FocusManager.instance.addListener(_moved);
+    _open.add(this);
     if (widget.entry == 'manual') return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !widget.open) return;
-      if (widget.entry == 'first') {
-        final policy =
-            FocusTraversalGroup.maybeOf(context) ??
-            ReadingOrderTraversalPolicy();
-        final first = policy.findFirstFocus(_scope, ignoreCurrentFocus: true);
-        if (first != null && first != _scope) return first.requestFocus();
-      }
-      _scope.requestFocus();
+      if (mounted && widget.open) _take(first: widget.entry == 'first');
     });
   }
 
+  void _take({required bool first}) {
+    if (first) {
+      final policy =
+          FocusTraversalGroup.maybeOf(context) ?? ReadingOrderTraversalPolicy();
+      final stop = policy.findFirstFocus(_scope, ignoreCurrentFocus: true);
+      if (stop != null && stop != _scope) return stop.requestFocus();
+    }
+    _scope.requestFocus();
+  }
+
+  void _leave() {
+    final at = _open.indexOf(this);
+    if (at < 0) return;
+    final top = at == _open.length - 1;
+    _open.removeAt(at);
+    if (_open.isEmpty) FocusManager.instance.removeListener(_moved);
+    final previous = _previous;
+    _previous = null;
+    if (!top || !widget.restores || previous == null) return;
+    // What this frame removes gives its focus up first.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (previous.context?.mounted ?? false) {
+        previous.requestFocus();
+      } else if (_open.lastOrNull case final outer? when outer.widget.trap) {
+        outer._take(first: true);
+      }
+    });
+  }
+
+  static void _moved() {
+    final focus = FocusManager.instance.primaryFocus;
+    final top = _open.lastOrNull;
+    // A scope around the page holds the focus while the layer has not taken it yet.
+    if (top == null || !top.widget.trap || focus is FocusScopeNode?) return;
+    if (top._scope.hasFocus) return;
+    final at = focus.context;
+    if (at is Element &&
+        _Layers._shown.any(
+          (layer) => layer._opened > top._opened && layer._focused(at),
+        )) {
+      return;
+    }
+    top._take(first: true);
+  }
+
   @override
-  Widget build(BuildContext context) =>
-      FocusScope(node: _scope, child: widget.child);
+  Widget build(BuildContext context) {
+    _scope.traversalEdgeBehavior = widget.loop
+        ? TraversalEdgeBehavior.closedLoop
+        : widget.trap
+        ? TraversalEdgeBehavior.stop
+        : TraversalEdgeBehavior.parentScope;
+    return FocusScope(node: _scope, child: widget.child);
+  }
 }
