@@ -61,8 +61,9 @@ function setupFormRoot(def: Definition) {
     submitted: read.get(submittedState),
   }));
 
-  const view = def.state.define<{ status: "created" | "mounted" | "retired"; epoch: number }>("__authoring_formView", {
-    initialize: () => ({ status: "retired", epoch: 0 }),
+  type FormView = { status: 'created' | 'mounted' | 'retired'; epoch: number };
+  const view = def.state.define<FormView>('__authoring_formView', {
+    initialize: () => ({ status: 'retired', epoch: 0 }),
   });
   const sequence = def.state.define<number>('__authoring_formSequence', { initialize: () => 0 });
   const stage = def.state.define<{
@@ -296,14 +297,14 @@ function setupFormRoot(def: Definition) {
   };
   const syncProps = def.action('syncFormProps', sync);
   const openView = (run: ActionContext, mounted: boolean) => {
-    run.set(view, { status: mounted ? "mounted" : "created", epoch: run.get(view).epoch + 1 });
+    run.set<FormView>(view, { status: mounted ? "mounted" : "created", epoch: run.get(view).epoch + 1 });
     if (mounted) refreshFields(run);
     sync(run);
   };
   const created = def.action('formRootCreated', (run) => openView(run, false));
   const mountedAction = def.action('formRootMounted', (run) => openView(run, true));
   const retire = def.action('formRootRetired', (run) => {
-    run.set(view, { status: "retired", epoch: run.get(view).epoch + 1 });
+    run.set<FormView>(view, { status: "retired", epoch: run.get(view).epoch + 1 });
     run.set(implicitEligible, false);
     cancel(run);
   });

@@ -72,26 +72,37 @@ export function defineTextEdits(def: Definition, editor: TextEditor): TextEdits 
     initialize: () => ({ kind: 'none' }),
   });
   const mounted = def.state.define<boolean>('__authoring_textMounted', { initialize: () => false });
-  const focusSignal = def.state.define<number>('__authoring_textFocus', { initialize: () => 0 });
-  let pendingFocus: { options?: FocusRequestOptions } | undefined;
+  type FocusRequest = { id: number; options?: FocusRequestOptions };
+  const focusRequest = def.state.define<FocusRequest>('__authoring_textFocus', {
+    initialize: () => ({ id: 0 }),
+  });
+  const finishedFocus = def.state.define<number>('__authoring_textFocusFinished', {
+    initialize: () => 0,
+  });
+  // 同步重入的策略更新可以重试。当前视图的任务完成后，这一次请求失效。
+  const expireFocus = def.task<[number], void>(
+    'expireTextFocus',
+    { policy: 'latest', lifetime: 'view' },
+    async (task, id) => {
+      if (task.get(focusRequest).id === id) task.set(finishedFocus, id);
+    }
+  );
   const focusSelf = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
     if (!run.get(mounted)) return;
-    pendingFocus = { options };
-    run.set(focusSignal, run.get(focusSignal) + 1);
+    const id = run.get(focusRequest).id + 1;
+    run.set<FocusRequest>(focusRequest, typeof options === 'undefined' ? { id } : { id, options });
   });
   def.observe(
-    [focusSignal, editor.disabled],
+    [focusRequest, editor.disabled],
     def.action('applyTextFocus', (run) => {
-      const request = pendingFocus;
-      if (typeof request === 'undefined' || !run.get(mounted)) return;
+      const request = run.get(focusRequest);
+      if (!run.get(mounted) || request.id === run.get(finishedFocus)) return;
       if (run.get(editor.disabled) || editor.readPolicy(run).disabled) {
-        // 只允许同一轮重入策略更新重试，后续启用控件不能恢复旧焦点请求。
-        queueMicrotask(() => {
-          if (Object.is(pendingFocus, request)) pendingFocus = undefined;
-        });
+        run.start(expireFocus, request.id);
         return;
       }
-      pendingFocus = undefined;
+      run.cancel(expireFocus);
+      run.set(finishedFocus, request.id);
       run.focusSelf(request.options);
     })
   );
@@ -256,7 +267,8 @@ export function defineTextEdits(def: Definition, editor: TextEditor): TextEdits 
   );
   const retire = def.action('retireTextEditor', (run) => {
     cancelReport(run);
-    pendingFocus = undefined;
+    run.cancel(expireFocus);
+    run.set(finishedFocus, run.get(focusRequest).id);
     run.set(mounted, false);
     run.set(phase, 'idle');
     run.set(pending, { kind: 'none' });
