@@ -168,6 +168,27 @@ const component = createParts(['base/button/focus-retained-visibility'], {
       },
     });
   `,
+  'base/live-available-layout': `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'live-available-layout',
+      setup(def) {
+        const share = def.state.define<number>('share', { initialize: () => 0.25 });
+        const edge = def.state.define<'top' | 'bottom'>('edge', { initialize: () => 'bottom' });
+        def.view.overlay({
+          open: true, portal: false, availableSpace: true,
+          availableLayout: {
+            edge, extent: 'fraction', fraction: share, maximum: { unit: 'logical', value: 400 },
+          },
+        });
+        def.expose.action('grow', def.action('grow', (run) => {
+          run.set(share, 0.5);
+          run.set(edge, 'top');
+        }));
+        return (r) => r.el('section', {}, ['Panel']);
+      },
+    });
+  `,
   'base/live-standalone-scope': `
     import { definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
@@ -488,6 +509,34 @@ test('overlay handles open and close controlled overlay content on every Web tar
       assert.equal(text().includes('Panel'), true, `${target} opened`);
       await mounted.run(() => handle.hide());
       assert.equal(text().includes('Panel'), false, `${target} closed`);
+    } finally {
+      await mounted.dispose();
+    }
+  }
+});
+
+test('the layout of a panel follows its handles on every Web target', async (t) => {
+  // A body with paint containment is the screen, so its box is the available region.
+  const screen = window.document.body;
+  screen.style.setProperty('contain', 'paint');
+  const size = { clientWidth: 800, clientHeight: 1000 };
+  for (const [name, value] of Object.entries(size))
+    Object.defineProperty(screen, name, { configurable: true, value });
+  t.after(() => {
+    screen.style.removeProperty('contain');
+    for (const name of Object.keys(size)) delete screen[name];
+  });
+  const ir = component('base/live-available-layout');
+  for (const [target, emit] of Object.entries(webEmitters)) {
+    typecheckNativeModule(emit(ir), target);
+    const mounted = await mount(target, { name: 'part', use: loadCompiled(target, ir).Part });
+    try {
+      const { style } = mounted.host.querySelector('section');
+      assert.equal(style.height, '100px', target);
+      assert.equal(style.top, '1000px', target);
+      await mounted.run(() => mounted.handle('part').grow());
+      assert.equal(style.height, '200px', target);
+      assert.equal(style.top, '0px', target);
     } finally {
       await mounted.dispose();
     }

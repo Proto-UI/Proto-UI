@@ -379,7 +379,10 @@ export const ParitySurface = definePrototype({
 
     const overlayView: OverlayViewHandle = def.view.overlay({ open: selected, portal: true, family, trigger: 'item', anchor: 'item' });
     def.view.overlay({ open: selected, modal: true, layerRole: 'panel', availableSpace: true,
-      availableLayout: { edge: 'right', extent: 'fraction', fraction: 0.5 } });
+      availableLayout: { edge: 'right', extent: 'fraction', fraction: 0.5,
+        minimum: { unit: 'logical', value: 40 }, maximum: { unit: 'root-text', value: 20 },
+        displacement: 0, inset: { size: 8, until: 0.5 },
+        settle: { when: selected, response: 0.3, damping: 1 } } });
     overlayView.openOverlay('programmatic');
     overlayView.close('programmatic');
     overlayView.toggle('trigger.press');
