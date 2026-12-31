@@ -9,16 +9,11 @@ export function weekIndex(value: number) {
   return remainder >= 0 ? remainder : remainder < 0 ? remainder + 7 : 0;
 }
 
-function decimal(value: string, start: number, end: number) {
-  let result = 0;
-  for (let i = start; i < end; i++) {
-    const digit = text.sliceUtf16(value, i, i + 1);
-    let n = 0;
-    while (n < 10 && text.fromNumber(n) !== digit) n++;
-    if (n === 10) return -1;
-    result = result * 10 + n;
-  }
-  return result;
+function decimal(value: string, start: number, end: number, result = 0): number {
+  if (start === end) return result;
+  const digit = text.sliceUtf16(value, start, start + 1);
+  const n = list.indexOf(['0','1','2','3','4','5','6','7','8','9'], digit);
+  return n < 0 ? -1 : decimal(value, start + 1, end, result * 10 + n);
 }
 
 function daysInMonth(year: number, month: number) {
@@ -36,9 +31,12 @@ function yearStart(year: number) {
   );
 }
 
+function monthStart(year: number, month: number): number {
+  return month === 1 ? yearStart(year) : monthStart(year, month - 1) + daysInMonth(year, month - 1);
+}
+
 export function ordinal(value: string): number {
   if (
-    typeof value !== 'string' ||
     text.utf16Length(value) !== 10 ||
     text.sliceUtf16(value, 4, 5) !== '-' ||
     text.sliceUtf16(value, 7, 8) !== '-'
@@ -48,34 +46,31 @@ export function ordinal(value: string): number {
   const month = decimal(value, 5, 7);
   const day = decimal(value, 8, 10);
   if (year < 0 || month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) return -1;
-  let result = yearStart(year) + day - 1;
-  for (let m = 1; m < month; m++) result += daysInMonth(year, m);
-  return result;
+  return monthStart(year, month) + day - 1;
 }
 
 function key(year: number, month: number, day: number) {
   const yyyy = text.sliceUtf16(text.fromNumber(10000 + year), 1, 5);
   const mm = text.sliceUtf16(text.fromNumber(100 + month), 1, 3);
   const dd = text.sliceUtf16(text.fromNumber(100 + day), 1, 3);
-  return `${yyyy}-${mm}-${dd}`;
+  return yyyy + '-' + mm + '-' + dd;
+}
+
+function yearOf(day: number, start: number, end: number): number {
+  if (end - start <= 1) return start;
+  const middle = truncate((start + end) / 2);
+  return yearStart(middle) <= day ? yearOf(day, middle, end) : yearOf(day, start, middle);
+}
+
+function dateInYear(year: number, month: number, remaining: number): string {
+  const length = daysInMonth(year, month);
+  return remaining < length ? key(year, month, remaining + 1) : dateInYear(year, month + 1, remaining - length);
 }
 
 function fromOrdinal(day: number) {
   if (day < 0 || day >= yearStart(10000)) return '';
-  let year = 0;
-  let end = 10000;
-  while (end - year > 1) {
-    const middle = truncate((year + end) / 2);
-    if (yearStart(middle) <= day) year = middle;
-    else end = middle;
-  }
-  let remaining = day - yearStart(year);
-  let month = 1;
-  while (remaining >= daysInMonth(year, month)) {
-    remaining -= daysInMonth(year, month);
-    month++;
-  }
-  return key(year, month, remaining + 1);
+  const year = yearOf(day, 0, 10000);
+  return dateInYear(year, 1, day - yearStart(year));
 }
 
 export function addDays(value: string, count: number): string {
@@ -96,15 +91,17 @@ export function addMonths(value: string, count: number): string {
   return key(year, month, day > last ? last : day);
 }
 
+function gridDays(first: number, length: number, days: string[]): string[] {
+  return length === 0 ? days : gridDays(first + 1, length - 1, list.append(days, fromOrdinal(first)));
+}
+
 export function monthDays(month: string, weekStartsOn = 0, fixedWeeks = false): string[] {
-  const first = ordinal(`${month}-01`);
+  const first = ordinal(month + '-01');
   if (first < 0) return [];
   const offset = (first + 6 - weekIndex(weekStartsOn) + 7) % 7;
   const occupied = offset + daysInMonth(decimal(month, 0, 4), decimal(month, 5, 7));
   const length = fixedWeeks ? 42 : truncate((occupied + 6) / 7) * 7;
-  let days: string[] = [];
-  for (let i = 0; i < length; i++) days = list.append(days, fromOrdinal(first + i - offset));
-  return days;
+  return gridDays(first - offset, length, []);
 }
 
 export function dateAvailable(

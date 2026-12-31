@@ -22,8 +22,8 @@ export function isCalendarRange(value: unknown): value is CalendarRange {
   if (typeof value !== 'object' || equals(value, null)) return false;
   const range = value as CalendarRange;
   const { from, to } = range;
-  if (typeof from !== 'undefined' && ordinal(from) < 0) return false;
-  if (typeof to !== 'undefined' && (typeof from === 'undefined' || ordinal(to) < 0)) return false;
+  if (typeof from !== 'undefined' && (typeof from !== 'string' || ordinal(from) < 0)) return false;
+  if (typeof to !== 'undefined' && (typeof from === 'undefined' || typeof to !== 'string' || ordinal(to) < 0)) return false;
   const fields = { ...('from' in range ? { from } : {}), ...('to' in range ? { to } : {}) };
   return equals(value, fields);
 }
