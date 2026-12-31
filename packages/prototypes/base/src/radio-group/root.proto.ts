@@ -123,7 +123,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   const available = fieldBinding
     ? (run: ActionContext) =>
         run.get(active) && run.get(mounted) && run.get(binding!.fieldContext).kind === 'some'
-    : () => false;
+    : (_run: ActionContext) => false;
 
   const reportField = (run: ActionContext, reason: 'sync' | 'change' | 'blur' = 'sync') => {
     if (fieldBinding && run.get(active))

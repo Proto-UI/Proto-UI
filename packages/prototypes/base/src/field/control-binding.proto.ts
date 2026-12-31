@@ -153,7 +153,7 @@ function setup(def: Definition): AuthoringBinding & {
   def.observe(
     notification,
     def.action('notifyFieldRoot', (run) => {
-      if (run.get(context).kind === 'none') return;
+      if (!run.get(active) || run.get(context).kind === 'none') return;
       const roots = run.anatomy.order.partsOf(FIELD_FAMILY, 'root');
       if (roots.length !== 1) return;
       const update = roots.at(0).getExpose<(reason: string) => void>('__fieldNotify');
@@ -267,7 +267,10 @@ function setup(def: Definition): AuthoringBinding & {
       focused: false,
       composing: false,
     });
-    notify(run, 'sync');
+    // 清理期间断开的域返回空集合，提交后再查询可能已经失去归属。
+    if (run.get(context).kind === 'none') return;
+    const roots = run.anatomy.order.partsOf(FIELD_FAMILY, 'root');
+    if (roots.length === 1) roots.at(0).call('__fieldNotify', 'sync');
   });
   def.lifecycle.onUnmounted(retire);
   def.lifecycle.onBeforeDispose(retire);

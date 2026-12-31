@@ -147,9 +147,15 @@ function setupFormRoot(def: Definition) {
     run.set(stage, { generation, step: { kind: 'idle' } });
     run.set(pendingState, false);
   };
+  // 在上一轮同步发布或校验中重入的提交，必须在外层回调返回或抛错前交付。
+  const nestedSubmission = def.state.define<boolean>('__authoring_nestedSubmission', {
+    initialize: () => false,
+  });
   const beginSubmission = (run: ActionContext): boolean => {
     if (!run.get(mounted) || run.get(disabledState)) return false;
-    const generation = run.get(stage).generation + 1;
+    const current = run.get(stage);
+    run.set(nestedSubmission, current.step.kind !== 'idle' && current.step.kind !== 'waiting');
+    const generation = current.generation + 1;
     run.set(pendingState, false);
     run.set(stage, { generation, step: { kind: 'begin' } });
     return true;
@@ -265,7 +271,10 @@ function setupFormRoot(def: Definition) {
     stage,
     def.action('advanceFormSubmission', (run) => {
       const current = run.get(stage);
-      if (current.step.kind === 'ready' || current.step.kind === 'invalid') {
+      if (
+        !run.get(nestedSubmission) &&
+        (current.step.kind === 'ready' || current.step.kind === 'invalid')
+      ) {
         const roots = run.anatomy.order.partsOf(FORM_FAMILY, 'root');
         if (roots.length === 1) roots.at(0).call('__collectionFinish', current.generation);
       } else if (current.step.kind !== 'idle' && current.step.kind !== 'waiting') {
