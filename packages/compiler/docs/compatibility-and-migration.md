@@ -35,6 +35,10 @@ Portable `.proto.ts` modules compile under a closed-world TypeScript program (`n
 - **`Definition` methods**: `rule`, `observe`, `derive`, `action`, `task`.
 - **Portable view nodes**: HTML elements (`span`, `i`, `section`, `div`, `button`, plus `native-control` exclusively via `renderer.nativeControl()`), SVG geometry (`svg`, `g`, `path`, `circle`, `rect`, `line`, `polyline`, `ellipse`, `polygon`), `renderer.slot()`, and `renderer.child()`.
 
+`data.admit(value, shape)` accepts an inline descriptor or a statically resolved module constant. A mismatch returns `undefined`. Successful reads copy lists and records, and getter exceptions propagate unchanged. Use `typeof result !== 'undefined'` to test for success, since `false`, `0` and `null` can all be valid values. A `oneOf` descriptor may contain one structured alternative in the final position so a getter runs at most once per field or index.
+
+The four Web targets emit the descriptor as a literal and use the shared reader. A compiled admission result is local to the behavior. Flutter and GPUI report a `host-lowering` diagnostic for `data.admit`.
+
 ### Explicit Rejection Boundaries
 
 The compiler rejects invalid or legacy source fail-closed with located diagnostics instead of guessing defaults or dropping declarations:

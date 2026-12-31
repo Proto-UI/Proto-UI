@@ -42,6 +42,7 @@ npm install @proto.ui/core@0.4.0-alpha.0
 - `src/context-menu-input.ts`
 - `src/context.ts`
 - `src/control-label.ts`
+- `src/data-admission.ts`
 - `src/delay.ts`
 - `src/effects/`
 - `src/errors/`
