@@ -3678,9 +3678,7 @@ function provenAccessorCallee(
   if (versions.size === 0) return false;
   return [...versions].every((current) => {
     if (!current || current.kind !== 'object') return false;
-    const member = current.members.get(key);
-    if (!member || member.kind !== 'callable') return false;
-    return member.operation === 'getState';
+    return current.members.get(key)?.kind === 'callable';
   });
 }
 

@@ -276,19 +276,16 @@ describe('source-proven inline record arguments in child registration', () => {
     const summary = createHookSourceSummaryContext();
     summary.registerSource(source);
     const result = probe(source, summary, 'textarea', 'binding');
-    const rootValue = result.root.value;
-    expect(rootValue.kind).toBe('result');
-    if (rootValue.kind === 'result') {
-      const child = rootValue.children.get('as-optional-field-control');
-      expect(child?.kind).toBe('object');
-      if (child?.kind === 'object') {
-        const capture = child.members.get('result');
-        expect(capture?.kind === 'unknown' ? capture.reason : capture?.kind).toBe('result');
-        if (capture?.kind === 'result') expect(capture.stateHandles.has('invalid')).toBe(true);
-      }
+    const projected = result.root.value;
+    const accessor = projected.kind === 'object' && projected.members.get('getAsHookHandle');
+    expect(accessor).toMatchObject({ kind: 'callable', operation: 'getAsHookHandle' });
+    if (accessor && accessor.kind === 'callable') {
+      const child = accessor.result.children.get('as-optional-field-control');
+      const capture = child?.kind === 'object' ? child.members.get('result') : undefined;
+      expect(capture?.kind === 'unknown' ? capture.reason : capture?.kind).toBe('result');
+      if (capture?.kind === 'result') expect(capture.stateHandles.has('invalid')).toBe(true);
     }
-    const handle = result.lookup.value;
-    expect(handle.kind === 'unknown' ? handle.reason : handle.kind).toBe('object');
+    expect(result.lookup.value.kind).toBe('object');
     expect(result.leaf.value.kind).toBe('state');
     if (result.leaf.value.kind === 'state') {
       expect(result.leaf.value.state.declaredName).toBe('invalid');

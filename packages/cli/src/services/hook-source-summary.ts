@@ -43,7 +43,7 @@ export type HookSourceValue =
     }
   | {
       kind: 'callable';
-      operation: 'getState';
+      operation: 'getState' | 'getAsHook' | 'getAsHookHandle';
       result: Extract<HookSourceValue, { kind: 'result' }>;
     }
   | { kind: 'unknown'; reason: string };
@@ -2263,17 +2263,16 @@ function createHookSourceSummaryContextInternal(
           },
         };
       }
-      if (name === 'getState') {
+      if (name === 'getState' || name === 'getAsHook' || name === 'getAsHookHandle') {
         return {
           matched: true,
-          value: { kind: 'callable', operation: 'getState', result: value },
+          value: { kind: 'callable', operation: name, result: value },
         };
       }
       // Runtime stores an ordered entry array here, not the contract's type map.
       // Named lookup is modeled below; an unproved physical entry index is not.
       if (name === 'asHooks')
         return { matched: true, value: UNKNOWN('unproven child entry index') };
-      if (name === 'getAsHook' || name === 'getAsHookHandle') return { matched: true, value };
       return { matched: true, value: UNKNOWN(`missing result member ${name}`) };
     }
     return { matched: true, value: UNKNOWN(`not an object member ${name}`) };
@@ -4940,33 +4939,27 @@ function createHookSourceSummaryContextInternal(
       };
     }
     if (ts.isCallExpression(value)) {
-      const property = memberName(value.expression);
-      const owner = memberOwner(value.expression);
       const callee = evaluate(value.expression, source, environment);
-      if (callee.value.kind === 'callable' && callee.value.operation === 'getState') {
+      if (callee.value.kind === 'callable') {
+        const { operation, result } = callee.value;
         const key = literalString(value.arguments[0], moduleForSource(source), new Map());
-        if (key !== null && callee.value.result.stateHandles.has(key)) {
+        if (operation === 'getState') {
+          const state = key === null ? undefined : result.stateHandles.get(key);
           return {
             matched: callee.matched,
-            value: { kind: 'state', state: callee.value.result.stateHandles.get(key)! },
+            value: state
+              ? { kind: 'state', state }
+              : UNKNOWN(key === null ? 'dynamic state key' : `missing state ${key}`),
           };
         }
+        // 投影可以重命名子 hook 读取方法，查找仍归属于原捕获帧。
+        const entry = key === null ? undefined : result.children.get(key);
+        if (entry)
+          return operation === 'getAsHook'
+            ? { matched: callee.matched, value: entry }
+            : memberValue(entry, 'handle');
         return {
           matched: callee.matched,
-          value: UNKNOWN(key === null ? 'dynamic state key' : `missing state ${key}`),
-        };
-      }
-      if ((property === 'getAsHook' || property === 'getAsHookHandle') && owner) {
-        const base = evaluate(owner, source, environment);
-        const key = literalString(value.arguments[0], moduleForSource(source), new Map());
-        if (base.value.kind === 'result' && key !== null && base.value.children.has(key)) {
-          const entry = base.value.children.get(key)!;
-          return property === 'getAsHook'
-            ? { matched: base.matched, value: entry }
-            : memberValue(entry, 'handle');
-        }
-        return {
-          matched: base.matched,
           value: UNKNOWN(key === null ? 'dynamic child key' : `missing child ${key}`),
         };
       }
