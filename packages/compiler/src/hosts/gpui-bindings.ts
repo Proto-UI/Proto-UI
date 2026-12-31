@@ -4,6 +4,8 @@
  * Verified against pinned GPUI SDK traits (Styled, InteractiveElement,
  * StatefulInteractiveElement, IntoElement, Context::listener) and proto_ui_gpui_support.
  */
+import { hasEdgeLayout } from '../capabilities.ts';
+import { gpuiScroll, type GpuiScroll } from './gpui/scroll.ts';
 import type { OverlayRegions } from './gpui-anatomy.ts';
 import { GPUI_ROLES } from '../ir/gpui-roles.ts';
 import {
@@ -54,13 +56,7 @@ import {
   rType,
 } from '../emit/rust-data.ts';
 import type { RustBody, RustStorageBinding } from '../emit/rust-local.ts';
-import {
-  float,
-  gpuiChoice,
-  gpuiEdgePanel,
-  gpuiNamed,
-  gpuiPresencePath,
-} from './gpui/layer-place.ts';
+import { float, gpuiChoice, gpuiNamed, gpuiPresencePath } from './gpui/layer-place.ts';
 import { controlLabelField, controlLabelInit, presentsLabel } from './gpui-control-label.ts';
 
 type LiquidGlass = Extract<MaterialCandidate, { intent: 'liquid-glass' }>;
@@ -426,16 +422,7 @@ export interface GpuiCapabilities {
   readonly rovingMember:
     | { readonly selected: string | undefined; readonly active: string | undefined }
     | undefined;
-  readonly scroll:
-    | {
-        readonly axis: 'vertical' | 'horizontal' | 'both';
-        /** The action that receives the facts of a surface with two axes. */
-        readonly publish: string | undefined;
-        readonly preserveAnchor: string | undefined;
-        readonly position: string | undefined;
-        readonly callback: string | undefined;
-      }
-    | undefined;
+  readonly scroll: GpuiScroll | undefined;
   readonly media: CapabilityUse<'image-view'> | CapabilityUse<'file-picker'> | undefined;
   readonly textControl:
     | {
@@ -598,8 +585,8 @@ export function resolveGpuiCapabilities(
           stacked: overlay.meta?.boundaryStack !== false,
           modal: overlay.meta?.modal === true,
           centered:
-            overlay.meta?.availableSpace === true && !positioning && !gpuiEdgePanel(overlay),
-          edge: gpuiEdgePanel(overlay) ? overlay : undefined,
+            overlay.meta?.availableSpace === true && !positioning && !hasEdgeLayout(overlay),
+          edge: hasEdgeLayout(overlay) ? overlay : undefined,
           above: overlay.meta?.layerRole?.endsWith('-content') === true,
         }
       : undefined,
@@ -656,18 +643,7 @@ export function resolveGpuiCapabilities(
       : undefined,
     rovingMember:
       focusSelected || focusActive ? { selected: focusSelected, active: focusActive } : undefined,
-    scroll: scrollCap
-      ? {
-          axis:
-            scrollCap.mode === 'horizontal' || scrollCap.mode === 'both'
-              ? scrollCap.mode
-              : 'vertical',
-          publish: scrollCap.meta?.publish,
-          preserveAnchor: capInput(scrollCap, 'preserveAnchor'),
-          position: capInput(scrollCap, 'position'),
-          callback: scrollCap.callback,
-        }
-      : undefined,
+    scroll: scrollCap && gpuiScroll(scrollCap),
     textControl: textControlCap
       ? {
           multiline: textControlCap.mode === 'multiline',

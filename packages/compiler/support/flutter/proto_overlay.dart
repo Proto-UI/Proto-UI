@@ -8,6 +8,9 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -138,6 +141,7 @@ final class ProtoOverlay extends StatefulWidget {
     this.anchors,
     this.position,
     this.space = false,
+    this.panel,
     this.above = false,
     required this.child,
   });
@@ -149,6 +153,9 @@ final class ProtoOverlay extends StatefulWidget {
   /// Whether the surface stands in the middle of the free space of the page: beside the bars and
   /// cut-outs of the screen and above the keyboard. Else a surface without a place covers the page.
   final bool space;
+
+  /// The layout of a surface on one edge of the free space.
+  final ProtoEdgePanel? panel;
 
   /// Whether the surface shows above the others that open in the same frame, as a panel does above
   /// its mask.
@@ -223,6 +230,10 @@ final class _ProtoOverlayState extends State<ProtoOverlay> {
         delegate: _Placement(position, _anchor(context)),
         child: widget.child,
       ),
+      null when widget.panel != null => _EdgePanel(
+        panel: widget.panel!,
+        child: widget.child,
+      ),
       null when widget.space => Padding(
         padding:
             MediaQuery.paddingOf(context) + MediaQuery.viewInsetsOf(context),
@@ -232,6 +243,319 @@ final class _ProtoOverlayState extends State<ProtoOverlay> {
     },
     child: const SizedBox.shrink(),
   );
+}
+
+/// A limit of the size of a panel: a number of pixels (`logical`) or of root text sizes
+/// (`root-text`), a share of the free space (`available`), or what that leaves beside a number of
+/// root text sizes (`available-minus-root-text`).
+@immutable
+final class ProtoLimit {
+  const ProtoLimit(this.unit, this.value);
+  final String unit;
+  final double value;
+
+  /// In pixels, or null for a number that no layout can take.
+  double? _measure(double room, double rootText) {
+    if (!(value >= 0 && value.isFinite)) return null;
+    return switch (unit) {
+      'logical' => value,
+      'root-text' => value * rootText,
+      'available' when value <= 1 => value * room,
+      'available-minus-root-text' => math.max(0, room - value * rootText),
+      _ => null,
+    };
+  }
+}
+
+/// A panel that lies on one [edge] of the free space of the page.
+@immutable
+final class ProtoEdgePanel {
+  const ProtoEdgePanel({
+    required this.edge,
+    required this.extent,
+    this.fraction = 1,
+    this.minimum = const ProtoLimit('logical', 0),
+    this.maximum = const ProtoLimit('available', 1),
+    this.displacement = 0,
+    this.inset = 0,
+    this.insetUntil = 1,
+    this.settles = false,
+    this.response = 0,
+    this.damping = 0,
+  });
+
+  /// `top`, `right`, `bottom` or `left`.
+  final String edge;
+
+  /// `intrinsic` takes the size of the content, `fraction` a part of [maximum].
+  final String extent;
+  final double fraction;
+  final ProtoLimit minimum, maximum;
+
+  /// How much of the panel is beyond its edge, from 0 to 1.
+  final double displacement;
+
+  /// Room to the edge and to both sides. A [fraction] above [insetUntil] closes it evenly.
+  final double inset, insetUntil;
+
+  /// Whether [fraction] and [displacement] reach a new value on a spring.
+  final bool settles;
+  final double response, damping;
+
+  bool get _sideways => edge == 'left' || edge == 'right';
+  bool get _trailing => edge == 'bottom' || edge == 'right';
+  bool get _intrinsic => extent == 'intrinsic';
+
+  bool get _valid {
+    bool share(double value) => value >= 0 && value <= 1;
+    return share(fraction) &&
+        share(displacement) &&
+        share(insetUntil) &&
+        inset >= 0 &&
+        inset.isFinite &&
+        (!settles ||
+            response > 0 &&
+                response.isFinite &&
+                damping > 0 &&
+                damping.isFinite);
+  }
+
+  double _gap(double fraction) {
+    if (_intrinsic) return inset;
+    if (fraction >= 1) return 0;
+    return inset * math.min(1, (1 - fraction) / (1 - insetUntil));
+  }
+}
+
+/// The shares of a panel that a frame draws.
+typedef _Shares = ({double fraction, double displacement});
+
+/// Leads the shares of a panel. A direct value is there at once. A value that settles is reached on
+/// its spring, from what is drawn now and with the speed that the direct values had last.
+final class _EdgePanel extends StatefulWidget {
+  const _EdgePanel({required this.panel, required this.child});
+  final ProtoEdgePanel panel;
+  final Widget child;
+
+  @override
+  State<_EdgePanel> createState() => _EdgePanelState();
+}
+
+final class _EdgePanelState extends State<_EdgePanel>
+    with SingleTickerProviderStateMixin
+    implements ProtoSurface {
+  /// Half a device pixel of a dense screen in a box of about 1000 px, and 4 px per second.
+  static const _atRest = Tolerance(distance: 0.00015, velocity: 0.004);
+  static const _memory = Duration(milliseconds: 80);
+
+  final _drawn = GlobalKey();
+  final _trace = <({Duration at, _Shares shares})>[];
+  late final Ticker _ticker = createTicker(_tick);
+  late final _shares = ValueNotifier(_asked(widget.panel));
+  SpringSimulation? _fraction, _displacement;
+  Duration _spent = Duration.zero;
+
+  static _Shares _asked(ProtoEdgePanel panel) =>
+      (fraction: panel.fraction, displacement: panel.displacement);
+
+  @override
+  RenderBox? get surface {
+    final box = _drawn.currentContext?.findRenderObject();
+    return box is RenderBox && box.attached && box.hasSize ? box : null;
+  }
+
+  @override
+  double get progress {
+    if (!_ticker.isActive) return -1;
+    final (:fraction, :displacement) = _shares.value;
+    final whole = widget.panel._intrinsic ? 1.0 : math.min(1.0, fraction);
+    return whole * math.max(0, 1 - displacement);
+  }
+
+  @override
+  double get gap => widget.panel._gap(_shares.value.fraction);
+
+  /// How much of the panel the layout has moved out.
+  Offset get outward {
+    final ProtoEdgePanel(:_trailing, :_sideways) = widget.panel;
+    final out = _trailing
+        ? _shares.value.displacement
+        : -_shares.value.displacement;
+    return _sideways ? Offset(out, 0) : Offset(0, out);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _remember();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _shares.dispose();
+    super.dispose();
+  }
+
+  void _remember() {
+    if (_trace.length == 24) _trace.removeAt(0);
+    _trace.add((at: _now, shares: _asked(widget.panel)));
+  }
+
+  Duration get _now => SchedulerBinding.instance.currentSystemFrameTimeStamp;
+
+  void _rest() {
+    _ticker.stop();
+    _fraction = _displacement = null;
+    _shares.value = _asked(widget.panel);
+  }
+
+  @override
+  void didUpdateWidget(_EdgePanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final panel = widget.panel;
+    final changed = _asked(panel) != _asked(oldWidget.panel);
+    if (!panel.settles) {
+      _rest();
+      if (changed || _trace.isEmpty) _remember();
+      return;
+    }
+    if (!panel._valid ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+      _trace.clear();
+      return _rest();
+    }
+    final bent =
+        panel.response != oldWidget.panel.response ||
+        panel.damping != oldWidget.panel.damping;
+    if (!changed && _trace.isEmpty && !(bent && _ticker.isActive)) return;
+    var speed = (
+      fraction: _fraction?.dx(_seconds) ?? 0,
+      displacement: _displacement?.dx(_seconds) ?? 0,
+    );
+    final from = _trace
+        .where((sample) => _now - sample.at <= _memory)
+        .firstOrNull;
+    if (from != null && _trace.last.at > from.at) {
+      final last = _trace.last;
+      final seconds = (last.at - from.at).inMicroseconds / 1e6;
+      speed = (
+        fraction: (last.shares.fraction - from.shares.fraction) / seconds,
+        displacement:
+            (last.shares.displacement - from.shares.displacement) / seconds,
+      );
+    }
+    _trace.clear();
+    final spring = SpringDescription.withDampingRatio(
+      mass: 1,
+      stiffness: math.pow(2 * math.pi / panel.response, 2).toDouble(),
+      ratio: panel.damping,
+    );
+    final shown = _shares.value;
+    SpringSimulation lead(double from, double to, double speed) =>
+        SpringSimulation(spring, from, to, speed, tolerance: _atRest);
+    _fraction = lead(shown.fraction, panel.fraction, speed.fraction);
+    _displacement = lead(
+      shown.displacement,
+      panel.displacement,
+      speed.displacement,
+    );
+    _ticker.stop();
+    _spent = Duration.zero;
+    _ticker.start();
+  }
+
+  double get _seconds => _spent.inMicroseconds / 1e6;
+
+  void _tick(Duration elapsed) {
+    _spent = elapsed;
+    final (fraction, displacement) = (_fraction!, _displacement!);
+    var beyond = displacement.x(_seconds);
+    // Behind its edge there is nothing to see of a swing, and it must not come back from there.
+    final out = widget.panel.displacement >= 1 && beyond >= 1;
+    if (out) beyond = 1;
+    if (fraction.isDone(_seconds) && (out || displacement.isDone(_seconds))) {
+      return _rest();
+    }
+    // A thrown panel may pass its size, but never leaves its edge.
+    _shares.value = (
+      fraction: math.max(0, fraction.x(_seconds)),
+      displacement: math.max(0, beyond),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: MediaQuery.paddingOf(context) + MediaQuery.viewInsetsOf(context),
+    child: CustomSingleChildLayout(
+      delegate: _EdgePlacement(
+        widget.panel,
+        _shares,
+        MediaQuery.textScalerOf(context).scale(16),
+      ),
+      child: KeyedSubtree(key: _drawn, child: widget.child),
+    ),
+  );
+}
+
+final class _EdgePlacement extends SingleChildLayoutDelegate {
+  _EdgePlacement(this.panel, this.shares, this.rootText)
+    : super(relayout: shares);
+  final ProtoEdgePanel panel;
+  final ValueNotifier<_Shares> shares;
+  final double rootText;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    final sideways = panel._sideways;
+    final page = constraints.biggest;
+    final room = sideways ? page.width : page.height;
+    final least = panel.minimum._measure(room, rootText);
+    final most = panel.maximum._measure(room, rootText);
+    final gap = panel._gap(shares.value.fraction);
+    final across = (sideways ? page.height : page.width) - 2 * gap;
+    // A panel that cannot be laid out takes no room.
+    if (!panel._valid || least == null || most == null || across <= 0) {
+      return BoxConstraints.tight(Size.zero);
+    }
+    final whole = math.min(room, most);
+    final (from, to) = panel._intrinsic
+        ? (math.min(least, whole), whole)
+        : (shares.value.fraction * whole, shares.value.fraction * whole);
+    final (min, max) = (math.max(0.0, from - gap), math.max(0.0, to - gap));
+    return sideways
+        ? BoxConstraints(
+            minWidth: min,
+            maxWidth: max,
+            minHeight: across,
+            maxHeight: across,
+          )
+        : BoxConstraints(
+            minWidth: across,
+            maxWidth: across,
+            minHeight: min,
+            maxHeight: max,
+          );
+  }
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final sideways = panel._sideways;
+    final (own, room) = sideways
+        ? (childSize.width, size.width)
+        : (childSize.height, size.height);
+    final (:fraction, :displacement) = shares.value;
+    final gap = panel._gap(fraction);
+    final shown = 1 - displacement;
+    final along = panel._trailing
+        ? room - shown * own - shown * gap
+        : shown * gap - displacement * own;
+    return sideways ? Offset(along, gap) : Offset(gap, along);
+  }
+
+  @override
+  bool shouldRelayout(_EdgePlacement old) =>
+      panel != old.panel || shares != old.shares || rootText != old.rootText;
 }
 
 RenderBox? _boxOf(BuildContext context) {
@@ -246,13 +570,55 @@ final class ProtoPresenceSample {
   final String phase;
 }
 
+/// A length of a path: a number of pixels and a [share] of the box that it refers to.
+@immutable
+final class ProtoPathLength {
+  const ProtoPathLength(this.pixels, this.share);
+  final double pixels, share;
+}
+
+/// A translation of a path, which adds to the place of the root.
+@immutable
+final class ProtoPathShift {
+  const ProtoPathShift(this.left, this.down);
+  final ProtoPathLength left, down;
+}
+
+/// One channel of a path: where it is before the content enters, where it is then, and its easing.
+@immutable
+final class ProtoPathChannel<T> {
+  const ProtoPathChannel(this.closed, this.entered, this.curve);
+  final T closed, entered;
+  final Curve curve;
+}
+
+/// The way of a root between closed and entered.
+///
+/// The root's own style is where the way ends, so [opacity] and [top] count from the entered end.
+/// [top] has shares of the page, [translate] has shares of the root. An end of [translate] is null
+/// where no case of the path holds. A phase of such a path ends at once.
+@immutable
+final class ProtoPresencePath {
+  const ProtoPresencePath({this.opacity, this.top, this.translate});
+  final ProtoPathChannel<double>? opacity;
+  final ProtoPathChannel<ProtoPathLength>? top;
+  final ProtoPathChannel<ProtoPathShift?>? translate;
+
+  bool get _known =>
+      translate == null ||
+      translate!.closed != null && translate!.entered != null;
+}
+
 /// How long a root keeps its content while it leaves. A phase begins after the frame that asked for
-/// it, and ends after [milliseconds] or, without them, when the springs of the root rest.
+/// it. It ends after [milliseconds], at the end of the [path], or, without either, when the springs
+/// of the root rest.
 final class ProtoPresence extends StatefulWidget {
   const ProtoPresence({
     super.key,
     required this.present,
     this.milliseconds,
+    this.path,
+    this.interrupt = 'reverse',
     this.motion,
     this.onSample,
     required this.builder,
@@ -260,6 +626,12 @@ final class ProtoPresence extends StatefulWidget {
 
   final bool present;
   final double? milliseconds;
+
+  /// A [ProtoPresenceMove] around the root shows it.
+  final ProtoPresencePath? path;
+
+  /// What a new target does with the phase that runs: `reverse`, `wait` or `immediate`.
+  final String interrupt;
 
   /// Where the springs of the root would rest now. The root enters from where they were while it
   /// was not there.
@@ -271,7 +643,8 @@ final class ProtoPresence extends StatefulWidget {
   State<ProtoPresence> createState() => _ProtoPresenceState();
 }
 
-final class _ProtoPresenceState extends State<ProtoPresence> {
+final class _ProtoPresenceState extends State<ProtoPresence>
+    with SingleTickerProviderStateMixin {
   static int _generations = 0;
   final int _generation = ++_generations;
   int _revision = 0;
@@ -280,6 +653,13 @@ final class _ProtoPresenceState extends State<ProtoPresence> {
   bool _moving = false;
   Timer? _end;
   ProtoMotionTargets? _from;
+  final _moves = _PathMoves();
+
+  /// The path of the phase that runs. It keeps the case that it began with.
+  ProtoPresencePath? _path;
+  late final Ticker _ticker = createTicker((elapsed) {
+    if (_moves.advance(elapsed)) _finish();
+  });
 
   bool get _there => widget.present || _phase != 'absent';
 
@@ -298,6 +678,8 @@ final class _ProtoPresenceState extends State<ProtoPresence> {
   @override
   void dispose() {
     _end?.cancel();
+    _ticker.dispose();
+    _moves.dispose();
     super.dispose();
   }
 
@@ -307,17 +689,60 @@ final class _ProtoPresenceState extends State<ProtoPresence> {
   void _commit() {
     if (!mounted || _target == widget.present) return;
     final first = _target == null;
+    final passing = _phase == 'mounting' || _phase == 'unmounting';
+    // The end of the phase asks again.
+    if (passing && widget.interrupt == 'wait') return;
     final present = _target = widget.present;
-    _end?.cancel();
-    final time = widget.milliseconds;
-    final lasts = time == null || time.isFinite && time >= 0;
-    if (!lasts || first && !present) return _enter(_settled);
+    _stop();
+    final immediate = !first && widget.interrupt == 'immediate';
+    if (!_lasts || first && !present || immediate) return _enter(_settled);
     _enter(present ? 'mounting' : 'unmounting');
-    if (time == null) {
-      _restAfterFrame();
-    } else {
-      _end = Timer(protoTransitionDuration(time), () => _enter(_settled));
+    final time = widget.milliseconds;
+    if (time == null) return _restAfterFrame();
+    var lasts = protoTransitionDuration(time);
+    if (widget.path case final path?) {
+      _path = path;
+      if (!path._known ||
+          (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+        lasts = Duration.zero;
+      }
+      _moves.begin(path, lasts, entering: present);
+      if (lasts > Duration.zero) {
+        _ticker.start();
+        // A page that draws no frames still ends it.
+        lasts = lasts * 2 + const Duration(seconds: 1);
+      }
     }
+    _end = Timer(lasts, _finish);
+  }
+
+  bool get _lasts {
+    final time = widget.milliseconds;
+    return time == null || time.isFinite && time >= 0;
+  }
+
+  void _stop() {
+    _end?.cancel();
+    _ticker.stop();
+  }
+
+  void _finish() {
+    _stop();
+    _enter(_settled);
+    if (_target != widget.present) _commit();
+  }
+
+  /// Where the root is on its path, or null for where its style puts it.
+  List<double>? get _pathAt => switch (_phase) {
+    'mounting' || 'unmounting' => _moves.at,
+    'absent' when _lasts => _PathMoves.closed,
+    _ => null,
+  };
+
+  /// Null for a path that leads nowhere.
+  ProtoPresencePath? get _drawnPath {
+    final path = _phase == 'absent' ? widget.path : _path;
+    return path != null && path._known ? path : null;
   }
 
   String get _settled => _target! ? 'present' : 'absent';
@@ -326,7 +751,10 @@ final class _ProtoPresenceState extends State<ProtoPresence> {
   void _restAfterFrame() {
     WidgetsBinding.instance
       ..addPostFrameCallback((_) {
-        if (mounted && !_moving && _target == widget.present) _rest();
+        final waits = widget.interrupt == 'wait';
+        if (mounted && !_moving && (waits || _target == widget.present)) {
+          _rest();
+        }
       })
       ..scheduleFrame();
   }
@@ -335,7 +763,7 @@ final class _ProtoPresenceState extends State<ProtoPresence> {
     if (_target != null &&
         _phase == (_target! ? 'mounting' : 'unmounting') &&
         widget.milliseconds == null) {
-      _enter(_settled);
+      _finish();
     }
   }
 
@@ -345,6 +773,7 @@ final class _ProtoPresenceState extends State<ProtoPresence> {
       _phase = phase;
       if (phase == 'absent') _moving = false;
     });
+    _moves.moved();
     widget.onSample?.call(
       ProtoPresenceSample(
         _generation.toDouble(),
@@ -370,6 +799,180 @@ final class _ProtoPresenceState extends State<ProtoPresence> {
       child: widget.builder(_there),
     );
   }
+}
+
+/// How far one channel is on its way: 0 is closed, 1 is entered.
+final class _PathMove {
+  _PathMove(this.from, this.to, this.start, this.factor, this.curve);
+  final double from, to;
+
+  /// Where this way began before it was turned back, so that a second turn is as short.
+  final double start;
+  final double factor;
+  final Curve curve;
+  double done = 0;
+
+  double get at => from + (to - from) * curve.transform(done);
+}
+
+/// The channels of a path, in the order opacity, top and translation.
+final class _PathMoves extends ChangeNotifier {
+  static const closed = [0.0, 0.0, 0.0];
+  final _moves = List<_PathMove?>.filled(3, null);
+  Duration _lasts = Duration.zero;
+
+  List<double> get at => [for (final move in _moves) move?.at ?? 1];
+
+  /// A change of mind goes back from where a channel is, in the time that it needed to get there.
+  void begin(ProtoPresencePath path, Duration lasts, {required bool entering}) {
+    _lasts = lasts;
+    final to = entering ? 1.0 : 0.0;
+    final channels = [path.opacity, path.top, path.translate];
+    for (final (index, channel) in channels.indexed) {
+      final last = _moves[index];
+      if (channel == null) continue;
+      var from = 1 - to, start = from, factor = 1.0;
+      if (last != null && last.done < 1) {
+        start = from = last.at;
+        if (last.start == to) {
+          final spent = last.curve.transform(last.done) * last.factor;
+          factor = math.min(1, (spent + 1 - last.factor).abs());
+          start = last.to;
+        }
+      }
+      _moves[index] = _PathMove(from, to, start, factor, channel.curve)
+        ..done = lasts > Duration.zero ? 0 : 1;
+    }
+    notifyListeners();
+  }
+
+  /// Whether every channel is where it goes.
+  bool advance(Duration elapsed) {
+    var ends = true;
+    for (final move in _moves.nonNulls) {
+      final time = _lasts.inMicroseconds * move.factor;
+      move.done = time > 0 ? math.min(1, elapsed.inMicroseconds / time) : 1;
+      ends = ends && move.done == 1;
+    }
+    notifyListeners();
+    return ends;
+  }
+
+  void moved() => notifyListeners();
+}
+
+/// Shows the root where the path of the [ProtoPresence] around it leads it. It moves no layout.
+final class ProtoPresenceMove extends SingleChildRenderObjectWidget {
+  const ProtoPresenceMove({super.key, required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _PresenceMoveBox(
+    context.findAncestorStateOfType<_ProtoPresenceState>()!,
+    context.findAncestorStateOfType<_EdgePanelState>(),
+    Overlay.maybeOf(context)?.context,
+  );
+}
+
+final class _PresenceMoveBox extends RenderProxyBox {
+  _PresenceMoveBox(this._presence, this._edge, this._page);
+  final _ProtoPresenceState _presence;
+  final _EdgePanelState? _edge;
+  final BuildContext? _page;
+
+  @override
+  bool get alwaysNeedsCompositing => child != null;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _presence._moves.addListener(_moved);
+  }
+
+  @override
+  void detach() {
+    _presence._moves.removeListener(_moved);
+    super.detach();
+  }
+
+  void _moved() {
+    markNeedsPaint();
+    markNeedsSemanticsUpdate();
+  }
+
+  Offset get _offset {
+    final path = _presence._drawnPath;
+    final at = _presence._pathAt;
+    if (path == null || at == null) return Offset.zero;
+    double way(
+      ProtoPathLength? closed,
+      ProtoPathLength? entered,
+      double at,
+      double box, {
+      bool fromEntered = false,
+    }) {
+      if (closed == null || entered == null) return 0;
+      final end = fromEntered ? at - 1 : at;
+      final share = closed.share * (1 - at) + entered.share * end;
+      return closed.pixels * (1 - at) + entered.pixels * end + share * box;
+    }
+
+    // What the layout has moved out already is no part of the way in the same direction.
+    double past(double way, double gone) =>
+        way * gone > 0 ? way * math.max(0, 1 - gone.abs()) : way;
+    final gone = _edge?.outward ?? Offset.zero;
+    final (from, to) = (path.translate?.closed, path.translate?.entered);
+    final page = _page == null ? size : (_boxOf(_page) ?? this).size;
+    return Offset(
+      past(way(from?.left, to?.left, at[2], size.width), gone.dx),
+      way(
+            path.top?.closed,
+            path.top?.entered,
+            at[1],
+            page.height,
+            fromEntered: true,
+          ) +
+          past(way(from?.down, to?.down, at[2], size.height), gone.dy),
+    );
+  }
+
+  double get _opacity {
+    final channel = _presence._drawnPath?.opacity;
+    final at = _presence._pathAt;
+    if (channel == null || at == null) return 1;
+    final ProtoPathChannel(:closed, :entered) = channel;
+    return ((closed + (entered - closed) * at[0]) / entered).clamp(0.0, 1.0);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final alpha = (_opacity * 255).round();
+    if (alpha == 0) return;
+    layer = context.pushOpacity(
+      offset + _offset,
+      alpha,
+      super.paint,
+      oldLayer: layer as OpacityLayer?,
+    );
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    final Offset(:dx, :dy) = _offset;
+    transform.translateByDouble(dx, dy, 0, 1);
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      hitTestChildren(result, position: position);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      result.addWithPaintOffset(
+        offset: _offset,
+        position: position,
+        hitTest: (result, position) =>
+            super.hitTestChildren(result, position: position),
+      );
 }
 
 /// A visible layer: what closes it, and where the focus goes when it opens.

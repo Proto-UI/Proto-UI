@@ -5,6 +5,46 @@ import path from 'node:path';
 import test from 'node:test';
 import { compile, official, project } from './fixtures/flutter-parts.mjs';
 
+/** A layer with a path of two channels, and one that slides in without a layer. */
+const PATHS = `
+import { definePrototype } from '@proto.ui/core/authoring';
+export const Falls = definePrototype({
+  name: 'falls',
+  setup(def) {
+    const props = def.props.define({
+      open: { type: 'boolean', default: false },
+      interrupt: { type: 'enum', options: ['reverse', 'wait', 'immediate'], default: 'reverse' },
+    });
+    def.view.overlay({ open: props.open, availableSpace: true });
+    def.view.presence({
+      present: props.open,
+      mode: 'transition',
+      duration: 200,
+      interrupt: props.interrupt,
+      closed: { opacity: 0, top: { px: 0, rootText: 0, containingBlock: -0.25 } },
+      entered: { opacity: 0.8, top: { px: 0, rootText: 0, containingBlock: 0.1 } },
+      easing: [0, 0, 1, 1],
+    });
+    return (view) => view.el('div', {}, [view.slot()]);
+  },
+});
+export const Slides = definePrototype({
+  name: 'slides',
+  setup(def) {
+    const { open } = def.props.define({ open: { type: 'boolean', default: false } });
+    def.view.presence({
+      present: open,
+      mode: 'transition',
+      duration: 200,
+      closed: { translate: [{ px: 10, rootText: 0, ownBox: 1 }, { px: 0, rootText: 0, ownBox: 0 }] },
+      entered: { translate: [{ px: 0, rootText: 0, ownBox: 0 }, { px: 0, rootText: 0, ownBox: 0 }] },
+      easing: [0, 0, 1, 1],
+    });
+    return (view) => view.el('div', {}, [view.slot()]);
+  },
+});
+`;
+
 /** A layer that opens from below its size and leaves when it is still again. */
 const SPRINGS = `
 import { definePrototype } from '@proto.ui/core/authoring';
@@ -479,6 +519,146 @@ void main() {
       'Tab goes round in it, and a focus outside comes back',
     ],
     ['!top || !widget.restores', 'top || !widget.restores', 'what had the focus gets it back'],
+  ])
+    assert.deepEqual(run.mutant(from, to, 'proto_overlay.dart'), names);
+});
+
+test('a root follows its path and turns back on it in the SDK', (t) => {
+  const file = path.join(import.meta.dirname, '__flutter_paths_probe.proto.ts');
+  const run = project(
+    t,
+    'paths',
+    compile(
+      [
+        ['Falls', file, 'Falls'],
+        ['Slides', file, 'Slides'],
+      ],
+      { sources: { [file]: PATHS } }
+    ),
+    `
+const box = Key('box');
+int taps = 0;
+
+void main() {
+  Widget layer({required bool open, String interrupt = 'reverse', bool still = false}) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (context, _) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(disableAnimations: still),
+      child: Overlay.wrap(
+        child: Falls(
+          open: open,
+          interrupt: interrupt,
+          child: GestureDetector(
+            onTap: () => taps++,
+            child: const SizedBox(key: box, width: 100, height: 100, child: ColoredBox(color: Color(0xFFFFFFFF))),
+          ),
+        ),
+      ),
+    ),
+  );
+  // The page is 600 high, so the way is 210 long and ends at 250.
+  double top(WidgetTester tester) => tester.getTopLeft(find.byKey(box)).dy;
+  int alpha(WidgetTester tester) => tester.layers.whereType<OpacityLayer>().last.alpha!;
+  Future<void> pass(WidgetTester tester, int ms) => tester.pump(Duration(milliseconds: ms));
+
+  testWidgets('it comes along both channels and rests where its style puts it', (tester) async {
+    await tester.pumpWidget(layer(open: false));
+    await tester.pumpWidget(layer(open: true));
+    await pass(tester, 0);
+    expect(top(tester), 40);
+    await pass(tester, 100);
+    expect(top(tester), closeTo(145, 0.5));
+    expect(alpha(tester), closeTo(128, 1));
+    await tester.tapAt(Offset(400, top(tester) + 4));
+    expect(taps, 1);
+    await pass(tester, 100);
+    await pass(tester, 0);
+    expect(top(tester), 250);
+    expect(alpha(tester), 255);
+  });
+
+  testWidgets('a change of mind goes back in the time that it took', (tester) async {
+    await tester.pumpWidget(layer(open: false));
+    await tester.pumpWidget(layer(open: true));
+    await pass(tester, 0);
+    await pass(tester, 60);
+    final turned = top(tester);
+    expect(turned, closeTo(103, 0.5));
+    await tester.pumpWidget(layer(open: false));
+    await pass(tester, 0);
+    expect(top(tester), closeTo(turned, 0.5));
+    await pass(tester, 30);
+    expect(top(tester), closeTo(71.5, 0.5));
+    await pass(tester, 31);
+    await pass(tester, 0);
+    expect(find.byKey(box), findsNothing);
+  });
+
+  testWidgets('it can end the way first, or skip it', (tester) async {
+    for (final (interrupt, after) in [('wait', findsOneWidget), ('immediate', findsNothing)]) {
+      await tester.pumpWidget(layer(open: false, interrupt: interrupt));
+      await tester.pumpWidget(layer(open: true, interrupt: interrupt));
+      await pass(tester, 0);
+      await pass(tester, 200);
+      await pass(tester, 0);
+      await tester.pumpWidget(layer(open: false, interrupt: interrupt));
+      if (interrupt == 'wait') {
+        await pass(tester, 0);
+        await pass(tester, 50);
+        await tester.pumpWidget(layer(open: true, interrupt: interrupt));
+        await pass(tester, 100);
+        expect(top(tester), closeTo(250 - 157.5, 0.5), reason: 'it still leaves');
+        await pass(tester, 50);
+        await pass(tester, 0);
+        await pass(tester, 0);
+        await pass(tester, 100);
+        expect(top(tester), closeTo(145, 0.5), reason: 'then it comes');
+      } else {
+        await pass(tester, 0);
+        await pass(tester, 0);
+      }
+      expect(find.byKey(box), after);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 2));
+    }
+  });
+
+  testWidgets('it takes no way when motion is reduced', (tester) async {
+    await tester.pumpWidget(layer(open: false, still: true));
+    await tester.pumpWidget(layer(open: true, still: true));
+    await pass(tester, 0);
+    await pass(tester, 0);
+    expect(top(tester), 250);
+  });
+
+  testWidgets('a translation adds to the place, in shares of the root', (tester) async {
+    Widget slides(bool open) => Align(
+      alignment: Alignment.topLeft,
+      child: Slides(open: open, child: const SizedBox(key: box, width: 40, height: 20)),
+    );
+    await tester.pumpWidget(slides(false));
+    await tester.pumpWidget(slides(true));
+    expect(tester.getTopLeft(find.byKey(box)).dx, 50);
+    await pass(tester, 0);
+    await pass(tester, 100);
+    expect(tester.getTopLeft(find.byKey(box)).dx, closeTo(25, 0.5));
+    await pass(tester, 100);
+    await pass(tester, 0);
+    expect(tester.getTopLeft(find.byKey(box)).dx, 0);
+  });
+}
+`,
+    {},
+    ["import 'package:flutter/rendering.dart';"]
+  );
+  if (!run) return;
+  for (const [from, to, ...names] of [
+    ['if (last.start == to)', 'if (false)', 'a change of mind goes back in the time that it took'],
+    [
+      "widget.interrupt == 'wait') return;",
+      'false) return;',
+      'it can end the way first, or skip it',
+    ],
   ])
     assert.deepEqual(run.mutant(from, to, 'proto_overlay.dart'), names);
 });

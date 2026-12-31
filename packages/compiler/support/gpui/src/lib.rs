@@ -23,6 +23,7 @@ mod preferences;
 mod press;
 pub mod roving;
 pub mod scroll;
+pub mod scroll_chrome;
 mod source;
 pub mod svg;
 pub mod text_control;

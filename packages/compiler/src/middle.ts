@@ -3,7 +3,8 @@
  * controlled inputs and explicit segment commits precede shared host facts,
  * observer/publication plans, task continuations and native move analysis.
  */
-import { foldConstantHelpers } from './middle/constants.ts';
+import { namesRole } from './ir/plain-roles.ts';
+import { foldConstantArguments, foldConstantHelpers } from './middle/constants.ts';
 import { dynamicPairs, type DynamicPair } from './middle/controlled-pairs.ts';
 import { planComponentPasses, type CheckedComponent, type PassTrace } from './passes.ts';
 import {
@@ -374,6 +375,9 @@ function readRoles(
       if (cap.kind === 'control-label') {
         const pair = cap.meta?.pair;
         read(pair?.family, pair?.labelRole);
+      } else if (cap.kind === 'scroll') {
+        const { family, scrollbarRole, thumbRole } = cap.meta?.chrome ?? {};
+        for (const role of [scrollbarRole, thumbRole]) read(family, role);
       } else if (cap.kind === 'anatomy')
         for (const sub of cap.meta?.subscriptions ?? []) read(cap.meta?.family, sub.role);
       else if (cap.kind === 'overlay' || cap.kind === 'axis' || cap.kind === 'contextMenuInput') {
@@ -1186,7 +1190,7 @@ function dropUnusedFacts(
       const roleInput = sourceInputs.find((input) => input.name === 'role');
       if (roleInput) {
         const choices = textChoices(ir.types, body)(roleInput.fn);
-        const nonEmpty = choices ? [...choices].filter((value) => value !== '') : [];
+        const nonEmpty = choices ? [...choices].filter(namesRole) : [];
         const supported = binding.metadataValues?.role;
         const missing =
           supported === undefined ? [] : nonEmpty.filter((value) => !supported.includes(value));
@@ -1263,7 +1267,8 @@ const lowerForTarget = planComponentPasses<LoweringContext>([
     id: 'action-expansion',
     requires: ['occurrences'],
     produces: 'expanded',
-    run: ({ ir, expressionTypes }) => expandActionHelpers(ir, expressionTypes),
+    run: ({ ir, expressionTypes }) =>
+      foldConstantArguments(expandActionHelpers(ir, expressionTypes)),
   },
   {
     id: 'controlled-inputs',

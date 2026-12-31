@@ -982,7 +982,13 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     if (caps.motion) wrapped = rMethod(rPath('__pui_motion'), 'place', [wrapped]);
     if (caps.overlay?.edge) wrapped = rMethod(rPath('__pui_edge'), 'place', [wrapped]);
     if (caps.presence?.path?.closed.translate)
-      wrapped = rMethod(rPath('__pui_path'), 'place', [wrapped]);
+      wrapped = rMethod(
+        caps.overlay?.edge
+          ? rMethod(rPath('__pui_path'), 'past', [rMethod(rPath('__pui_edge'), 'outward')])
+          : rPath('__pui_path'),
+        'place',
+        [wrapped]
+      );
     if (caps.geometry) {
       const { callback } = caps.geometry;
       const wrap =
@@ -1031,7 +1037,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       ]);
     }
     if (caps.scroll) {
-      const { axis, callback, publish } = caps.scroll;
+      const { axis, callback, publish, chrome, composed } = caps.scroll;
       const wrap =
         axis === 'both'
           ? 'view_scroll_surface'
@@ -1045,6 +1051,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         rMethod(cx, 'entity_id'),
         callback || publish ? rCall('Some', [rPath('Self::__pui_scroll_sample')]) : rPath('None'),
       ]);
+      if (chrome) wrapped = anatomy.chrome(wrapped, scrollHandle, chrome, composed);
     }
     return wrapped;
   };

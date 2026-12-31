@@ -433,26 +433,26 @@ fn a_panel_follows_its_path_and_goes_back(cx: &mut TestAppContext) {
             ))
         })
     };
-    let wait = |ms| std::thread::sleep(Duration::from_millis(ms));
+    let wait = |ui: &VisualTestContext, ms| ui.executor().advance_clock(Duration::from_millis(ms));
     let open = |ui: &mut VisualTestContext| {
         root.update(ui, |root, cx| root.actions(cx).openDialog("test".into()));
         ui.run_until_parked();
     };
     assert_eq!(look(&mut ui), None);
     open(&mut ui);
-    wait(100);
+    wait(&ui, 100);
     let (top, opacity) = look(&mut ui).unwrap();
     assert!(top < 0.09 && opacity < 0.9, "{top} {opacity}");
-    wait(320);
+    wait(&ui, 320);
     look(&mut ui);
     let (top, opacity) = look(&mut ui).unwrap();
     assert!((top - 0.1).abs() < 1e-3 && opacity == 1., "{top} {opacity}");
     ui.simulate_keystrokes("escape");
     ui.run_until_parked();
-    wait(100);
+    wait(&ui, 100);
     let (top, opacity) = look(&mut ui).unwrap();
     assert!(top < 0.09 && opacity < 0.9, "{top} {opacity}");
-    wait(320);
+    wait(&ui, 320);
     look(&mut ui);
     assert_eq!(look(&mut ui), None);
 }

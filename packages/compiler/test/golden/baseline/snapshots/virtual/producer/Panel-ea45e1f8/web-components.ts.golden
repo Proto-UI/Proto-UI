@@ -13,11 +13,11 @@ class Panel extends HTMLElement {
         const text_6 = _root.appendChild(this.ownerDocument.createTextNode(""));
         const $render = () => {
             text.data = -1 + -1 === -2 ? "matched" : "wrong";
-            text_2.data = true ? "on" : "off";
-            text_3.data = false ? "on" : "off";
-            text_4.data = true ? "on" : "off";
-            text_5.data = true ? "on" : "off";
-            text_6.data = true ? "on" : "off";
+            text_2.data = "on";
+            text_3.data = "off";
+            text_4.data = "on";
+            text_5.data = "on";
+            text_6.data = "on";
         };
         this.#root = _root;
         this.append(_root);
