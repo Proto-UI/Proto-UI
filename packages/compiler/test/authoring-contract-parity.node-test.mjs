@@ -11,6 +11,11 @@ import {
   AUTHORING_PORTABLE_VALUE_EXPORTS,
 } from '@proto.ui/core/internal';
 import { AUTHORING_DECLARATIONS, createProtoProgram, PRELUDE_PATH } from '../src/frontend.ts';
+import { emitFlutter } from '../src/targets/flutter.ts';
+import { emitGpui } from '../src/targets/gpui.ts';
+import { emitters, inputTraces } from './fixtures/input-consumer.mjs';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { chromium } from 'playwright-core';
 import { produceComponentIR } from '../src/producer.ts';
 
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -547,6 +552,18 @@ export const NativeControlsSurface = definePrototype({
 
 const NEGATIVE_TYPE_CASES = [
   {
+    name: 'date rejects a time zone override',
+    source: `import { date } from '@proto.ui/core/authoring';
+      date.format('2024-02-29', 'en-US', { timeZone: 'UTC' });`,
+  },
+  {
+    name: 'dispatch requires the registered argument tuple',
+    source: `import type { CallbackList, ActionContext } from '@proto.ui/core/authoring';
+      declare const run: ActionContext;
+      declare const channel: CallbackList<[number]>;
+      channel.dispatch(run, 'wrong');`,
+  },
+  {
     name: 'target alignment rejects strings as part references',
     source: `
     import type {TargetAlignmentRequest} from '@proto.ui/core/authoring';
@@ -1066,4 +1083,306 @@ test('compiler producer accepts multi-arg tw and trait/anatomy/rule/meta minimal
   const condition = behaviors.find((fn) => fn.binding.id === when.fn);
   assert.deepEqual(condition.dependencies, [active.binding.id]);
   assert.deepEqual(condition.body[0].value, { kind: 'state', id: active.binding.id });
+});
+
+function produceOperations(setup) {
+  const entry = path.join(import.meta.dirname, '__operations.proto.ts');
+  const source = `
+    import { date, list, definePrototype, type ActionContext } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'operations',
+      setup(def) {
+        const label = def.state.define<string>('label', { initialize: () => '' });
+        ${setup}
+        return (r) => r.el('div', {}, [r.get(label)]);
+      },
+    });`;
+  const program = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: repoRoot,
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    sourceOverrides: { [entry]: source },
+  });
+  const produced = produceComponentIR(program, { fileName: entry, publicName: 'Operations' });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  return produced.component;
+}
+
+const formatSetup = `
+  const initial = date.format('0099-01-01', 'en-US', { weekday: 'long' });
+  const format = def.derive<string>('format', () => date.format('2024-02-29', 'bad_locale', { weekday: 'long' }));
+  def.lifecycle.onCreated(def.action('formatDay', run => {
+    run.set(label, initial + run.get(format) + date.format('1900-02-29', 'en-US', {}));
+  }));`;
+const callbackSetup = `
+  const changes = def.callbacks<[string]>('changes');
+  const publish = def.action('publish', run => changes.dispatch(run, run.get(label) + '!'));
+  const append = (run: ActionContext, value: string) => run.set(label, run.get(label) + value);
+  changes.subscribe(append);
+  def.callbacks<[string]>('changes').subscribe(append);
+  changes.subscribe((run, value) => run.set(label, run.get(label) + '/' + value));
+  def.lifecycle.onCreated(publish);`;
+
+test('native targets explicitly reject date formatting and callback lists', () => {
+  for (const [setup, operation] of [
+    [formatSetup, 'date.format'],
+    [callbackSetup, 'def.callbacks'],
+  ]) {
+    const component = produceOperations(setup);
+    for (const emit of [emitFlutter, emitGpui])
+      assert.throws(
+        () => emit(component),
+        (error) => error.code === 'host-lowering' && error.message.includes(operation)
+      );
+  }
+});
+
+test('date.format validates operand count, types and the closed set of date options', () => {
+  const component = produceOperations(formatSetup);
+  for (const change of [
+    (site) => site.args.pop(),
+    (site) => {
+      site.args[0] = { kind: 'lit', value: { kind: 'bool', value: true } };
+    },
+    (site) => {
+      site.args[2] = site.args[1];
+    },
+    (site, ir) => {
+      const record = site.args[2];
+      record.fields[0].name = 'timeZone';
+      ir.types[Number(record.type.slice(5))].fields[0].name = 'timeZone';
+    },
+    (site) => {
+      site.args[2].fields[0].value.value.value = 'huge';
+    },
+  ]) {
+    const ir = structuredClone(component);
+    const site = ir.behaviors.find((fn) => fn.binding.name === 'format').body[0].value;
+    change(site, ir);
+    assert.throws(
+      () => emitters.react(ir),
+      (error) => error.category === 'invalid-ir'
+    );
+  }
+});
+
+test('all Web targets execute UTC formatting and ordered late subscriptions in one segment', async (t) => {
+  const ir = produceOperations(formatSetup + callbackSetup);
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(emitters)) {
+    const compiled = emit(ir);
+    typecheckNativeModule([compiled], target);
+    const trace = await inputTraces(
+      browser,
+      target,
+      'Operations',
+      { compiled },
+      async ({ target, name }) => {
+        const { createElement, createRoot, flushSync, createApp, nextTick, Vue } = window.consumer;
+        const Part = window.consumer[name];
+        const host = document.body.appendChild(document.createElement('main'));
+        if (target === 'react') {
+          const root = createRoot(host);
+          flushSync(() => root.render(createElement(Part)));
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve))
+          );
+        } else if (target === 'vue2') {
+          new Vue({ render: (h) => h(Part) }).$mount(
+            host.appendChild(document.createElement('div'))
+          );
+          await Vue.nextTick();
+        } else if (target === 'vue3') {
+          createApp(Part).mount(host);
+          await nextTick();
+        } else {
+          customElements.define('test-operations', Part);
+          const el = host.appendChild(document.createElement('test-operations'));
+          await Promise.resolve();
+          return (el.shadowRoot ?? el).textContent;
+        }
+        return host.textContent;
+      }
+    );
+    const day = 'ThursdayThursday';
+    assert.equal(trace.compiled, `${day}${day}!/${day}!`, target);
+  }
+});
+
+const methodSetup = `
+  const logged = def.expose.event<string>('logged');
+  def.expose.action('ordinary', def.action('ordinary', run => run.emit(logged, 'queued')));
+  def.expose.method('write', def.action<[string], string>('write', (run, next) => {
+    run.set(label, next);
+    run.emit(logged, next);
+    if (next === 'retire' || next === 'move') run.emit(logged, 'stale');
+    return run.isCurrentView() ? run.get(label) : '';
+  }), { disposed: 'retired' });`;
+const recordSetup = `
+  const fields = { from: { type: 'string', optional: true }, to: { type: 'string', optional: true } } as const;
+  const props = def.props.define({ range: { type: 'object', fields, optional: true } });
+  def.expose.state('range', props.range);
+  def.expose.method('copyRange',def.action<[{from?:string;to?:string}],{from?:string;to?:string}>('copyRange',(run,input) => {
+    const local = input;
+    return {...local};
+  }));
+  const selected = def.state.define<{ from?: string; to?: string } | null>('selected', { initialize: () => null });
+  def.expose.method('choose', def.action<[{ from?: string; to?: string } | null], { from?: string; to?: string } | null>('choose', (run, value) => {
+    run.set(selected, value);
+    return run.get(label) === 'reset' ? { from: 'reset' } : run.get(selected);
+  }), { disposed: {} });`;
+const copySetup = `
+  const edited = def.expose.event<{ items: readonly string[] }>('edited', { legacyCopy: true });
+  const items = def.state.define<readonly string[]>('items', { initialize: () => ['first'] });
+  def.expose.method('deliver', def.action<[], readonly string[]>('deliver', run => {
+    run.emit(edited, {items: [list.at(run.get(items),0,'missing'),list.at(run.get(items),1,'missing')]});
+    return run.get(items);
+  }), { disposed: [] });`;
+
+test('native targets emit list lookup with an out-of-bounds fallback', () => {
+  const ir = produceOperations(
+    "def.expose.action('pick', def.action('pick', run => run.set(label, list.at(['a'], 2, 'missing'))));"
+  );
+  for (const emit of [emitFlutter, emitGpui]) assert.doesNotThrow(() => emit(ir));
+});
+
+test('native admission identifies synchronous methods and optional or nullable records', () => {
+  for (const [setup, reason] of [
+    [methodSetup, 'synchronous'],
+    [recordSetup, 'nullable'],
+    [copySetup, 'legacy event'],
+  ]) {
+    const ir = produceOperations(setup);
+    for (const emit of [emitFlutter, emitGpui])
+      assert.throws(
+        () => emit(ir),
+        (error) => error.code === 'host-lowering' && error.message.includes(reason)
+      );
+  }
+});
+
+test('Web methods return synchronously, defer ordinary calls, and preserve optional keys and null', async (t) => {
+  const ir = produceOperations(methodSetup + recordSetup + copySetup);
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(emitters)) {
+    const compiled = emit(ir);
+    typecheckNativeModule([compiled], target);
+    const trace = await inputTraces(
+      browser,
+      target,
+      'Operations',
+      { compiled },
+      async ({ target, name }) => {
+        const { createElement, createRoot, flushSync, createApp, h, ref, Vue } = window.consumer;
+        const Part = window.consumer[name];
+        const host = document.body.appendChild(document.createElement('main'));
+        const steps = [];
+        let api;
+        let retire;
+        const onEdited = (value) => {
+          value.items.push('edited');
+          steps.push([...value.items]);
+        };
+        const onLogged = (value) => {
+          steps.push(value);
+          if (value === 'retire') retire();
+          if (value === 'move') {
+            api.remove();
+            host.append(api);
+          }
+          if (value === 'outer') {
+            steps.push(api.ordinary().status);
+            steps.push('returned-' + api.write('inner'));
+          }
+        };
+        const range = { from: 'first' };
+        if (target === 'react') {
+          const hold = (value) => {
+            if (value) api = value;
+          };
+          const root = createRoot(host);
+          retire = () => root.unmount();
+          flushSync(() =>
+            root.render(createElement(Part, { ref: hold, range, onLogged, onEdited }))
+          );
+        } else if (target === 'vue2') {
+          const vm = new Vue({
+            render: (create) =>
+              create(Part, {
+                ref: 'part',
+                props: { range },
+                on: { logged: onLogged, edited: onEdited },
+              }),
+          }).$mount(host.appendChild(document.createElement('div')));
+          retire = () => vm.$destroy();
+          api = vm.$refs.part.handle;
+        } else if (target === 'vue3') {
+          const held = ref();
+          const app = createApp({
+            render: () => h(Part, { ref: held, range, onLogged, onEdited }),
+          });
+          app.mount(host);
+          retire = () => app.unmount();
+          api = held.value;
+        } else {
+          customElements.define('test-methods', Part);
+          api = document.createElement('test-methods');
+          api.range = range;
+          api.addEventListener('logged', (event) => onLogged(event.detail));
+          api.addEventListener('edited', (event) => onEdited(event.detail));
+          retire = () => api.remove();
+          host.append(api);
+        }
+        steps.push('returned-' + api.write('outer'));
+        const value = api.choose(range);
+        steps.push(
+          Object.keys(value),
+          Object.isFrozen(value),
+          Object.keys(api.choose({})),
+          Object.keys(api.copyRange(range)),
+          Object.keys(api.copyRange({})),
+          api.choose(null)
+        );
+        steps.push([...api.deliver()]);
+        steps.push([...api.deliver()]);
+        if (target === 'web-components') steps.push('returned-' + api.write('move'));
+        steps.push(api.write('retire'));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        api.choose(null).from = 'edited';
+        api.deliver().push('edited');
+        steps.push(api.write('late'), api.choose(null), api.deliver());
+        return steps;
+      }
+    );
+    assert.deepEqual(
+      trace.compiled,
+      [
+        'outer',
+        'queued',
+        'inner',
+        'returned-inner',
+        'queued',
+        'returned-outer',
+        ['from'],
+        true,
+        [],
+        ['from'],
+        [],
+        null,
+        ['first', 'missing', 'edited'],
+        ['first'],
+        ['first', 'missing', 'edited'],
+        ['first'],
+        ...(target === 'web-components' ? ['move', 'returned-move'] : []),
+        'retire',
+        'retired',
+        'retired',
+        {},
+        [],
+      ],
+      target
+    );
+  }
 });

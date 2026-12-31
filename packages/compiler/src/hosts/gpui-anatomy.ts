@@ -101,7 +101,7 @@ export function anatomyBody(
           kind: 'match',
           on: rPath('command'),
           arms: [
-            ...actions.map(({ variant, params, fn }) => {
+            ...actions.map(({ variant, params, fn, synchronous }) => {
               const path = {
                 segments: `${commands.type}::${variant}`.split('::').map((name) => ({ name })),
               };
@@ -112,7 +112,17 @@ export function anatomyBody(
                   : { kind: 'path' as const, path },
                 body: {
                   kind: 'block' as const,
-                  block: { stmts: [dispatchGpuiEntry(b, fn, self, names.map(rPath), true)] },
+                  block: {
+                    stmts: [
+                      dispatchGpuiEntry(
+                        b,
+                        fn,
+                        self,
+                        names.map(rPath),
+                        synchronous ? 'synchronous' : 'command'
+                      ),
+                    ],
+                  },
                 },
               };
             }),

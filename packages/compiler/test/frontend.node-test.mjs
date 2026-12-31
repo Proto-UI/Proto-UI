@@ -1330,6 +1330,21 @@ test('public type projections keep their selected keys and readonly modifiers', 
   assert.ok(errors(invalid).some((item) => item.code === 'PUI_TYPESCRIPT_2339'));
 });
 
+test('ReturnType preserves the inferred result of a setup function', (t) => {
+  const result = fixture(t, {
+    'entry.ts': `
+      function setup(input: string) { return { label: input }; }
+      declare const result: ReturnType<typeof setup>;
+      const label: string = result.label;
+      const mistake: number = result.label;
+    `,
+  }).analyze();
+  assert.deepEqual(
+    result.diagnostics.map((item) => item.code),
+    ['PUI_TYPESCRIPT_2322']
+  );
+});
+
 test('known user type violations are errors; absent authoring APIs and prelude members are capability debt', (t) => {
   const broken = fixture(t, {
     'entry.ts': 'const name: string = 1; const record = { value: 1 }; record.misspelled;',

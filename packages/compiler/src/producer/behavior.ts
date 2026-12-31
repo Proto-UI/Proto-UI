@@ -331,10 +331,14 @@ function lowerCallStmt(
 ): IR.Stmt | undefined {
   const { host, comp, phase, bound } = env;
   const source = host.spanOf(stmtNode);
-  const member = calledMember(callExpr);
+  const callee = unwrap(callExpr.expression);
+  const lookup = ts.isCallExpression(callee) ? calledMember(callee) : undefined;
+  const exposed =
+    lookup?.name.text === 'getExpose' && ts.isCallExpression(callee) ? callee : undefined;
+  const member = exposed ? lookup : calledMember(callExpr);
   if (member) {
     const recv = unwrap(member.expression),
-      m = member.name.text;
+      m = exposed ? 'call' : member.name.text;
     if (m === 'update' && isActionContext(env, recv)) {
       checkArguments(callExpr, 2);
       const { kind, binding } = contextLocation(env, callExpr.arguments[0]!);
@@ -367,6 +371,21 @@ function lowerCallStmt(
       return update(lowerExpr({ ...env, locals }, result, binding.type).expr);
     }
     const roving = host.lookupHandle(comp, recv, bound);
+    if (roving?.kind === 'callbacks' && m === 'dispatch') {
+      env.effectful(callExpr);
+      checkArguments(callExpr, roving.payload.length + 1);
+      if (!env.isCtx(unwrap(callExpr.arguments[0]!)))
+        fail('producer/callbacks', callExpr, 'Dispatch requires the current action context.');
+      return {
+        kind: 'call',
+        fn: roving.id,
+        effect: 'invoke',
+        args: callExpr.arguments
+          .slice(1)
+          .map((arg, index) => lowerExpr(env, arg, roving.payload[index]).expr),
+        source,
+      };
+    }
     if (roving?.kind === 'focus-roving') {
       if (m !== 'configure' && !ROVING_MOVES.includes(m)) return undefined;
       checkArguments(callExpr, m === 'configure' ? 1 : 0);
@@ -563,8 +582,9 @@ function lowerCallStmt(
             source,
           };
         }
+        if (exposed) checkArguments(exposed, 1);
         const actName = env.staticName(
-          callExpr.arguments[0],
+          (exposed ?? callExpr).arguments[0],
           'producer/anatomy',
           callExpr,
           'Anatomy action name must be known at compile time.'
@@ -576,7 +596,7 @@ function lowerCallStmt(
             stmtNode,
             `Unknown action ${actName} on role ${dt.role}.`
           );
-        const offset = m === 'request' ? 2 : 1;
+        const offset = exposed ? 0 : m === 'request' ? 2 : 1;
         if (callExpr.arguments.length - offset !== aSpec.params.length) {
           rejectAnatomy(
             DIAGNOSTIC_CODES.anatomyCall,

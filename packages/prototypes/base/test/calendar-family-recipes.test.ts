@@ -97,6 +97,10 @@ for (const [family, atoms] of Object.entries(families)) {
       ).toBe(true);
       for (const token of ['w-7', 'h-7']) expect(tokens(previous).has(token)).toBe(true);
     }
+    setElementProps(day, { date: '2026-10-11' });
+    await flush();
+    expect(day.textContent).toBe('11');
+    expect(day.getExposes().selected.get()).toBe(false);
     setElementProps(root, { defaultMonth: '2026-10', disabled: true });
     await flush();
     for (const el of [day, previous, next]) {

@@ -37,6 +37,11 @@ export const AUTHORING_ACCESSIBLE_STATE_SPECS = /* @__PURE__ */ Object.freeze({
     values: ['false', 'true', 'menu', 'listbox', 'tree', 'grid', 'dialog'] as const,
   },
   selected: { kind: 'boolean' },
+  current: {
+    kind: 'enum',
+    values: ['false', 'true', 'page', 'step', 'location', 'date', 'time'] as const,
+    allowEmpty: true,
+  },
   hidden: { kind: 'boolean' },
   invalid: { kind: 'boolean' },
   modal: { kind: 'boolean' },
@@ -59,7 +64,6 @@ export const AUTHORING_ACCESSIBLE_STATE_SPECS = /* @__PURE__ */ Object.freeze({
   valueMin: { kind: 'finite-number' },
   valueMax: { kind: 'finite-number' },
   valueNow: { kind: 'finite-number' },
-  current: { kind: 'text' },
   valueText: { kind: 'text' },
   rowCount: { kind: 'table-count' },
   columnCount: { kind: 'table-count' },
@@ -82,6 +86,7 @@ export const AUTHORING_ACCESSIBLE_ARIA = /* @__PURE__ */ Object.freeze({
   expanded: 'aria-expanded',
   hasPopup: 'aria-haspopup',
   selected: 'aria-selected',
+  current: 'aria-current',
   hidden: 'aria-hidden',
   invalid: 'aria-invalid',
   modal: 'aria-modal',
@@ -94,7 +99,6 @@ export const AUTHORING_ACCESSIBLE_ARIA = /* @__PURE__ */ Object.freeze({
   valueMin: 'aria-valuemin',
   valueMax: 'aria-valuemax',
   valueNow: 'aria-valuenow',
-  current: 'aria-current',
   valueText: 'aria-valuetext',
   rowCount: 'aria-rowcount',
   columnCount: 'aria-colcount',
@@ -296,7 +300,16 @@ export const AUTHORING_DEF_NAMESPACES = [
   'meta',
 ] as const;
 
+export const AUTHORING_DATE_OPTIONS = {
+  dateStyle: ['full', 'long', 'medium', 'short'],
+  weekday: ['long', 'short', 'narrow'],
+  year: ['numeric', '2-digit'],
+  month: ['numeric', '2-digit', 'long', 'short', 'narrow'],
+  day: ['numeric', '2-digit'],
+} as const;
+
 export const AUTHORING_DEF_METHODS = [
+  'callbacks',
   'declareDecoration',
   'rule',
   'observe',
@@ -345,6 +358,7 @@ export const AUTHORING_TRAIT_EXPORTS = [
 export const AUTHORING_PORTABLE_VALUE_EXPORTS = [
   'tw',
   'equals',
+  'date',
   'text',
   'list',
   'createContextKey',
@@ -375,6 +389,9 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'Result',
   'StyleTokens',
   'OwnedDecorationTarget',
+  'DateOperations',
+  'DateFormatOptions',
+  'CallbackList',
   'TextOperations',
   'ListOperations',
   'PropHandle',
@@ -588,6 +605,8 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'action',
     ] as const,
     ControlLabel: ['label', 'target'] as const,
+    DateOperations: ['format'] as const,
+    CallbackList: ['subscribe', 'dispatch'] as const,
     TextOperations: [
       'utf16Length',
       'sliceUtf16',

@@ -715,7 +715,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       });
       a11y.state(
         'current',
-        def.derive<string>('current', (read) => (read.get(target.current) ? 'page' : ''))
+        def.derive<'page' | ''>('current', (read) => (read.get(target.current) ? 'page' : ''))
       );
       def.native.link({
         href: target.href,

@@ -1040,7 +1040,7 @@ test('external Rust consumer renders and interacts with generated views in headl
   };
   // Keep binding ids and public names. These spellings would capture the dispatch
   // closures or match imported enum variants if copied to Rust argument patterns.
-  const values = returnedValues(),
+  const values = returnedValues(true),
     pair = capturedPair();
   for (const [action, name] of [
     ['increment', 'owner'],
