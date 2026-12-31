@@ -275,7 +275,11 @@ test('GPUI lowers travel-axis regions and rejects other-part regions, one-axis p
   checkRustfmt(regionalRust, 'RegionalAxis');
 
   const axisCap = (ir) => ir.capabilities.find((cap) => cap.kind === 'axis');
-  for (const field of ['inputRole', 'geometryRole']) {
+  for (const [field, message] of [
+    ['inputRole', /listens to another part/],
+    // It has a travel part too.
+    ['geometryRole', /can measure another part only if/],
+  ]) {
     const otherPart = structuredClone(withRegions);
     axisCap(otherPart).meta.regions[field] = 'thumb';
     assert.throws(
@@ -283,7 +287,7 @@ test('GPUI lowers travel-axis regions and rejects other-part regions, one-axis p
       (error) => {
         assert.equal(error.code, 'host-lowering');
         assert.equal(error.category, 'backend-missing');
-        assert.match(error.message, /listens to or measures another part/);
+        assert.match(error.message, message);
         return true;
       }
     );

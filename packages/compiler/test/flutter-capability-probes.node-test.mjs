@@ -633,15 +633,15 @@ test('Flutter refuses axis configurations it cannot express without losing behav
         axis: `mode: props.axisMode, family, inputRole: 'thumb', geometryRole: 'root', disabled: props.disabled, epoch`,
         setup: `def.anatomy.claim(family, { role: 'root' });`,
       }),
-      /an axis that listens to or measures another part/,
+      /an axis that listens to another part/,
     ],
     [
       'geometry role',
       axisSource({
-        axis: `mode: props.axisMode, family, inputRole: 'root', geometryRole: 'thumb', disabled: props.disabled, epoch`,
+        axis: `mode: props.axisMode, family, inputRole: 'root', geometryRole: 'thumb', travelRole: 'thumb', disabled: props.disabled, epoch`,
         setup: `def.anatomy.claim(family, { role: 'root' });`,
       }),
-      /an axis that listens to or measures another part/,
+      /an axis that listens to another part/,
     ],
     [
       'missing family claim',

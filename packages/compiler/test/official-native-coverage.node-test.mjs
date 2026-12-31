@@ -29,8 +29,6 @@ const flutterPanels = [
   ...libraries5.flatMap((library) => [
     `${library}/alert-dialog/content`,
     `${library}/dialog/content`,
-    `${library}/drawer/content`,
-    `${library}/drawer/handle`,
   ]),
   'brutalist/command/dialog-content',
   'shadcn/command/dialog-content',
@@ -304,6 +302,7 @@ const gpuiMotionWarnings = [
     ['popover/content', 'date-picker/content'],
     ['fold', 'scale'],
   ],
+  [['drawer/content'], ['glass', 'scale']],
   [['slider/thumb'], ['lens', 'scale', 'stretch']],
   [['switch/thumb'], ['lens', 'scale']],
   [['tabs/indicator'], ['grow', 'growAcross', 'lens', 'stretch']],
@@ -326,7 +325,9 @@ const gpuiOwners = [
 const gpuiRelationWarnings = libraries
   .flatMap((library) =>
     [
-      ...[...gpuiOwners, 'tabs/trigger', 'tree/item'].map((part) => `${part} controls`),
+      ...[...gpuiOwners, 'drawer/handle', 'tabs/trigger', 'tree/item'].map(
+        (part) => `${part} controls`
+      ),
       'tree/item setSize',
     ].map((warning) => `${library}/${warning}`)
   )
@@ -375,6 +376,7 @@ const targets = {
       ...gpui,
       ...gpuiMasks,
       ...gpuiPanels,
+      ...libraries.flatMap((library) => [`${library}/drawer/content`, `${library}/drawer/handle`]),
       'base/radio-group/item',
       'base/radio-group/root',
       'base/select/item',
@@ -694,6 +696,10 @@ const targets = {
         ),
         `${library}/slider/thumb labelledBy`,
         `${library}/slider/thumb orientation`,
+        `${library}/drawer/content describedBy`,
+        `${library}/drawer/content labelledBy`,
+        `${library}/drawer/handle orientation`,
+        `${library}/drawer/handle separator`,
       ]),
       'liquid-glass/slider/thumb stretch',
       ...['busy', 'describedBy', 'hasPopup', 'labelledBy'].map(
