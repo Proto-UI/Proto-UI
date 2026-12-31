@@ -12,7 +12,11 @@ import { walkStmts } from '@proto.ui/compiler/ir';
 import { targetDeclarationModule } from '@proto.ui/compiler/target-dispatch';
 import { emitFlutter } from '@proto.ui/compiler/targets/flutter';
 import { emitGpui, emitGpuiDeclaration } from '@proto.ui/compiler/targets/gpui';
-import { GPUI_NATIVE_CASES, GPUI_UNEXPRESSED } from './fixtures/gpui-native-cases.mjs';
+import {
+  GPUI_NATIVE_CASES,
+  GPUI_SEPARATE_PARTS,
+  GPUI_UNEXPRESSED,
+} from './fixtures/gpui-native-cases.mjs';
 import {
   C45_RULES_V1,
   C45_RULES_V2,
@@ -1358,25 +1362,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ...['Frame', 'Caption', 'Entry'].map((name) => [name, authoredCaption(name)]),
     ...['Bubble', 'Pin', 'Panel'].map((name) => [name, authoredBubble(name)]),
     ['Watcher', authoredWatcher()],
-    ...Object.entries({
-      'select': [
-        ...['root', 'trigger', 'value', 'content', 'surface', 'viewport'],
-        ...['item', 'item-text'],
-      ],
-      'collapsible': ['root', 'content'],
-      'tabs': ['root', 'indicator', 'list', 'trigger', 'content'],
-      'fieldset': ['root', 'legend', 'description'],
-      'hover-card': ['root', 'trigger', 'content'],
-      'toast': ['root', 'viewport'],
-      'popover': ['root', 'trigger', 'content'],
-      'alert-dialog': ['cancel'],
-      'slider': ['root'],
-      'progress': ['root', 'label'],
-      'dialog': ['title', 'root', 'trigger', 'overlay', 'content'],
-      'drawer': ['root', 'handle'],
-      'tree': ['root', 'item'],
-      'switch': ['root', 'thumb'],
-    }).flatMap(([family, roles]) =>
+    ...Object.entries(GPUI_SEPARATE_PARTS).flatMap(([family, roles]) =>
       roles.map((role) => [
         `-${family}-${role}`.replace(/-(\w)/g, (_, letter) => letter.toUpperCase()),
         officialPart(`base/${family}/${role}`),

@@ -217,6 +217,27 @@ export const GPUI_NATIVE_CASES = [
   ].map((name) => new RegExp(`^test text_control::${name} \\.\\.\\. ok\\r?$`, 'm')),
 ];
 
+/** The Base parts that the tests join from separate files, by family. */
+export const GPUI_SEPARATE_PARTS = {
+  'select': [
+    ...['root', 'trigger', 'value', 'content', 'surface', 'viewport'],
+    ...['item', 'item-text'],
+  ],
+  'collapsible': ['root', 'content'],
+  'tabs': ['root', 'indicator', 'list', 'trigger', 'content'],
+  'fieldset': ['root', 'legend', 'description'],
+  'hover-card': ['root', 'trigger', 'content'],
+  'toast': ['root', 'viewport'],
+  'popover': ['root', 'trigger', 'content'],
+  'alert-dialog': ['cancel'],
+  'slider': ['root'],
+  'progress': ['root', 'label'],
+  'dialog': ['title', 'root', 'trigger', 'overlay', 'content'],
+  'drawer': ['root', 'handle'],
+  'tree': ['root', 'item'],
+  'switch': ['root', 'thumb'],
+};
+
 /** What the separately compiled parts say that they leave out. */
 export const GPUI_UNEXPRESSED = {
   TreeItem: ['accessible setSize', 'accessible controls'],
