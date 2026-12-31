@@ -62,6 +62,33 @@ export interface AxisPolicy {
   readonly contactBasis?: 'preserve-start' | 'cancel-on-extent-change';
   /** The handle that travels inside the root, or the parts it goes along. One axis only. */
   readonly travel?: () => readonly HTMLElement[];
+  /** The part that is measured in place of the root. Of several it is the first. */
+  readonly region?: () => readonly HTMLElement[];
+}
+
+/** The frames of a part that listens, with the place of the one that it measures. */
+function regionGeometry(
+  own: AxisGeometryHost,
+  region: () => readonly HTMLElement[]
+): AxisGeometryHost {
+  const place = (frame: AxisLayoutFrame): AxisLayoutFrame => {
+    const [root] = region();
+    if (!root?.isConnected) return { ...frame, root: undefined, measurable: false };
+    return {
+      generation: frame.generation,
+      revision: frame.revision,
+      root,
+      bounds: root.getBoundingClientRect(),
+      measurable: root.getClientRects().length > 0,
+    };
+  };
+  return {
+    current() {
+      const frame = own.current();
+      return frame && place(frame);
+    },
+    listen: (signal, listener) => own.listen(signal, (frame) => listener(place(frame))),
+  };
 }
 
 const dragged = new WeakSet<Event>();
@@ -71,7 +98,7 @@ export const unlessDragged = (press: (event: Event) => void) => (event: Event) =
 };
 
 export function bindAxis(
-  geometry: AxisGeometryHost,
+  own: AxisGeometryHost,
   root: HTMLElement,
   signal: AbortSignal,
   fixedMode: string,
@@ -87,8 +114,9 @@ export function bindAxis(
     epoch?: number;
   },
   report: (sample: AxisSample) => void,
-  { activation, contactBasis, travel }: AxisPolicy = {}
+  { activation, contactBasis, travel, region }: AxisPolicy = {}
 ) {
+  const geometry = region ? regionGeometry(own, region) : own;
   const directional = activation === 'directional';
   type FrameIdentity = {
     generation: number;
@@ -157,7 +185,7 @@ export function bindAxis(
     const handles = travel?.();
     if (handles && !handles.length) return;
     const facts = axisGeometry(
-      root,
+      region?.()[0] ?? root,
       { axis: mode === 'vertical' ? 'vertical' : 'horizontal', contactBasis },
       handles
     );

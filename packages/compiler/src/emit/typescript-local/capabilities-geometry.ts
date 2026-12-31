@@ -550,6 +550,8 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
           property(name, f.createStringLiteral(value))
         );
         const regions = axisCap.meta?.regions;
+        if (regions?.geometryRole && regions.geometryRole !== regions.inputRole)
+          policy.push(property('region', surfacesOf(regions.family, regions.geometryRole)));
         if (regions?.travelRole)
           policy.push(property('travel', surfacesOf(regions.family, regions.travelRole)));
         return [
