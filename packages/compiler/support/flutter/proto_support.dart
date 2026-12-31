@@ -1,7 +1,7 @@
 /// Minimal Flutter runtime for Proto-UI widgets.
 library;
 
-import 'dart:async' show scheduleMicrotask;
+import 'dart:async' show Timer, scheduleMicrotask;
 import 'dart:math' as math;
 import 'dart:ui' as ui show Gradient;
 import 'dart:ui' show Brightness, PointerDeviceKind;
@@ -14,6 +14,8 @@ import 'package:flutter/gestures.dart'
         PointerDownEvent,
         PointerMoveEvent,
         PointerUpEvent,
+        PointerEvent,
+        kDoubleTapSlop,
         kDoubleTapTimeout,
         kPrecisePointerPanSlop,
         kPrimaryButton,
@@ -778,9 +780,32 @@ class TokenTheme extends InheritedWidget {
 
   static TokenTheme? maybeOf(BuildContext c) =>
       c.dependOnInheritedWidgetOfExactType<TokenTheme>();
+
+  /// What the theme says of the background and the shape of a style, if it can.
+  static TokenSurface? surfaceOf(BuildContext c, List<String> tokens) =>
+      maybeOf(c)?.surface?.call(tokens);
+
   @override
   bool updateShouldNotify(TokenTheme old) =>
       style != old.style || animated != old.animated || surface != old.surface;
+}
+
+/// The tokens of a part whose fill gives way to glass: those for its place and size, which lie around
+/// the glass, and those for its [look]. How a change takes its time belongs to both.
+class ProtoPlacedTokens {
+  ProtoPlacedTokens(List<String> tokens)
+    : place = tokens.where((token) => _placing.hasMatch(token)).toList(),
+      look = tokens.where((token) => !_places.hasMatch(token)).toList();
+  final List<String> place, look;
+
+  static final _places = RegExp(
+    r'^-?(absolute|fixed|relative|sticky|static|inset|top|right|bottom|left|start|end|'
+    r'[wh]|size|(min|max)-[wh]|m[xytrblse]?|aspect|basis|grow|shrink|flex-(1|auto|none)|self|z|'
+    r'translate)(-|$)',
+  );
+  static final _placing = RegExp(
+    '${_places.pattern}|^(transition|duration|delay|ease)(-|\$)',
+  );
 }
 
 class TokenStyle extends StatelessWidget {
@@ -2955,6 +2980,197 @@ final class ProtoAxisController {
 
   /// Whether the current contact moved as an axis gesture, so a tap must not commit.
   bool get pressSuppressed => _pressSuppressed;
+}
+
+/// The size of a view after the frame that drew [revision], as the answer to [requested].
+final class ProtoGeometrySample {
+  const ProtoGeometrySample({
+    required this.generation,
+    required this.revision,
+    required this.requested,
+    required this.status,
+    required this.measurable,
+    required this.width,
+    required this.height,
+  });
+  final double generation, revision, requested, width, height;
+  final String status;
+  final bool measurable;
+}
+
+/// Measures its child after each frame that draws a new [request], and again when the size changes.
+///
+/// A request waits for a frame of its own revision or, unless [exact], of a later one.
+final class ProtoGeometry extends SingleChildRenderObjectWidget {
+  const ProtoGeometry({
+    super.key,
+    required this.revision,
+    double? request,
+    this.exact = false,
+    this.onSample,
+    required super.child,
+  }) : request = request ?? revision;
+
+  final double revision, request;
+  final bool exact;
+  final void Function(ProtoGeometrySample sample)? onSample;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _GeometryBox().._publish(this);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _GeometryBox)._publish(this);
+}
+
+final class _GeometryBox extends RenderProxyBox {
+  late ProtoGeometry _view;
+  double _generation = 0, _committed = -1;
+  double? _queued;
+  final _pending = <double>[];
+  bool _waits = false;
+
+  /// What the last answered request got.
+  ({double revision, double requested, Size size})? _last;
+
+  void _publish(ProtoGeometry view) {
+    for (final value in [view.revision, view.request]) {
+      if (!(value >= 0 && value <= 9007199254740991 && value % 1 == 0)) {
+        throw RangeError('Invalid view revision');
+      }
+    }
+    _view = view;
+    if (view.revision < _committed) return;
+    if (view.request != _queued) _pending.add(_queued = view.request);
+    _measureLater();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _generation++;
+    _measureLater();
+  }
+
+  @override
+  void detach() {
+    super.detach();
+    _committed = -1;
+    _last = null;
+    _pending
+      ..clear()
+      ..add(_queued = _view.request);
+  }
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (_last case final last? when last.size != size) _measureLater();
+  }
+
+  void _measureLater() {
+    if (_waits) return;
+    _waits = true;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        _waits = false;
+        if (attached && hasSize) _measure();
+      })
+      ..ensureVisualUpdate();
+  }
+
+  void _measure() {
+    final view = _view, generation = _generation, size = this.size;
+    if (view.revision < _committed) return;
+    final revision = _committed = view.revision;
+    final ready = [
+      for (final request in _pending)
+        if (request <= revision) request,
+    ];
+    _pending.removeWhere((request) => request <= revision);
+    if (_last case final last?
+        when ready.isEmpty && last.revision == revision && last.size != size) {
+      ready.add(last.requested);
+    }
+    for (final requested in ready) {
+      // An answer may have taken the view away.
+      if (generation != _generation) return;
+      final late = view.exact && requested != revision;
+      if (!late) _last = (revision: revision, requested: requested, size: size);
+      view.onSample?.call(
+        ProtoGeometrySample(
+          generation: generation,
+          revision: revision,
+          requested: requested,
+          status: late ? 'superseded' : 'acknowledged',
+          measurable: !late,
+          width: late ? 0 : size.width,
+          height: late ? 0 : size.height,
+        ),
+      );
+    }
+  }
+}
+
+/// Tells a double press, after the second press has done its own work. It takes part in no gesture
+/// arena, so a single press does not wait for a second one.
+final class ProtoDoublePress extends StatefulWidget {
+  const ProtoDoublePress({
+    super.key,
+    required this.onDoublePress,
+    required this.child,
+  });
+
+  final VoidCallback? onDoublePress;
+  final Widget child;
+
+  @override
+  State<ProtoDoublePress> createState() => _ProtoDoublePressState();
+}
+
+final class _ProtoDoublePressState extends State<ProtoDoublePress> {
+  PointerEvent? _down, _first;
+  Timer? _wait;
+
+  void _pressed(PointerUpEvent event) {
+    final down = _down, first = _first;
+    _forget();
+    if (down?.pointer != event.pointer ||
+        (event.position - down!.position).distance > kTouchSlop) {
+      return;
+    }
+    if (first == null ||
+        (event.position - first.position).distance > kDoubleTapSlop) {
+      _first = event;
+      _wait = Timer(kDoubleTapTimeout, _forget);
+      return;
+    }
+    // The press itself is told when all have seen the pointer go up.
+    scheduleMicrotask(() {
+      if (mounted) widget.onDoublePress?.call();
+    });
+  }
+
+  void _forget() {
+    _wait?.cancel();
+    _down = _first = null;
+  }
+
+  @override
+  void dispose() {
+    _forget();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (event) =>
+        _down = event.buttons == kPrimaryButton ? event : null,
+    onPointerUp: _pressed,
+    onPointerCancel: (_) => _forget(),
+    child: widget.child,
+  );
 }
 
 /// One captured sample in root coordinates, mirroring the portable `AxisSample` record.

@@ -662,6 +662,19 @@ function applyFlutterCapabilityWrapper(
     case 'accessible':
       wrapAccessibleCapability(ctx, cap, state);
       break;
+    case 'geometry': {
+      const request = capInputExpr(lowered, cap, 'request');
+      state.tree = call(name(host.support('ProtoGeometry')), [
+        named('revision', capInputExpr(lowered, cap, 'revision')!),
+        ...(request ? [named('request', request)] : []),
+        ...(cap.mode === 'exact' ? [named('exact', { kind: 'bool', value: true })] : []),
+        ...(cap.callback
+          ? [named('onSample', sampleClosure(ctx, cap.callback, 'ProtoGeometrySample'))]
+          : []),
+        named('child', state.tree),
+      ]);
+      break;
+    }
     case 'axis':
       wrapAxisCapability(ctx, cap, state);
       break;
@@ -706,13 +719,23 @@ function applyFlutterCapabilityWrapper(
       };
       const at = ctx.overlayCap?.meta?.regions;
       const roles = at ? [at.trigger, at.anchor].filter((role) => role !== undefined) : [];
+      const regions =
+        at && roles.length ? [named('regions', partContexts(ctx, at.family, roles))] : [];
+      if (cap.meta?.observation) {
+        state.tree = call(name(host.support('ProtoFocusOutside')), [
+          ...regions,
+          named('onFocusOutside', lowered.entry(cap.callback!)),
+          named('child', state.tree),
+        ]);
+        break;
+      }
       state.tree = call(name(host.support('ProtoLayer')), [
         ...layerOpen(ctx),
         ...(ctx.overlayCap?.meta?.boundaryStack === false
           ? [named('passive', { kind: 'bool', value: true })]
           : []),
         ...Object.entries(inputs).flatMap(([input, value]) => (value ? [named(input, value)] : [])),
-        ...(at && roles.length ? [named('regions', partContexts(ctx, at.family, roles))] : []),
+        ...regions,
         ...(cb
           ? [
               named('onDismiss', {

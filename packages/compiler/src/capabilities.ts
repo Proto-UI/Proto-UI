@@ -71,8 +71,11 @@ export interface CapabilityTargetBinding {
   unexpressed?: readonly UnexpressedFact[];
   /** Static roles the host has no role value for, with the reason, which compile without the role. */
   unexpressedRoles?: Readonly<Record<string, string>>;
-  /** Glass that the host does not draw: a `lens` leaves the fill, a `fade` happens at once. */
-  unexpressedGlass?: Readonly<Partial<Record<'lens' | 'fade', string>>>;
+  /**
+   * Glass that the host does not draw: a `lens` leaves the fill, a `fade` happens at once, and
+   * `labels` over a lens stay as they are.
+   */
+  unexpressedGlass?: Readonly<Partial<Record<'lens' | 'fade' | 'labels', string>>>;
   modes?: readonly string[];
   policies?: Readonly<Record<string, readonly string[]>>;
   metadata?: readonly string[];

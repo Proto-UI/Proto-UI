@@ -1,15 +1,22 @@
 /// Liquid Glass, drawn from an Impeller backdrop or an app-provided picture.
 library;
 
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'proto_optics.dart';
 
-enum ProtoGlassVariant { regular, clear, frosted }
+/// A `lens` is the glass of a control under a finger: sharp inside, bent at its edge.
+enum ProtoGlassVariant { regular, clear, frosted, lens }
+
+/// How much smaller a lens shows its backdrop: by the shares [x] and [y] once the part has grown so
+/// far that its laid-out size is the share [rest] of the shown one.
+typedef ProtoGlassMinify = ({double x, double y, double rest});
 
 /// Why a part shows its opaque fallback instead of glass.
 enum ProtoGlassRefusal {
@@ -41,6 +48,126 @@ class ProtoGlassPreferences extends InheritedWidget {
   @override
   bool updateShouldNotify(ProtoGlassPreferences old) =>
       old.reducedTransparency != reducedTransparency;
+}
+
+typedef ProtoGlassSpring = ({double response, double damping});
+
+/// Lets the glass of a part and the look of its style fade into each other. The content keeps its
+/// place in the tree, so nothing in it starts anew.
+class ProtoGlassFade extends StatefulWidget {
+  const ProtoGlassFade({
+    super.key,
+    required this.glass,
+    required this.enter,
+    required this.leave,
+    this.motionLight = false,
+    required this.style,
+    required this.child,
+  });
+
+  /// The glass that is asked for now, without a child. The last one stays while it leaves.
+  final ProtoGlass? glass;
+
+  /// Null changes at once.
+  final ProtoGlassSpring? enter, leave;
+
+  /// As [ProtoGlass.motionLight], also while no glass is asked for.
+  final bool motionLight;
+
+  /// Draws the style of the part into the box that it gets. It covers the glass.
+  final Widget style;
+  final Widget child;
+
+  @override
+  State<ProtoGlassFade> createState() => _ProtoGlassFadeState();
+}
+
+class _ProtoGlassFadeState extends State<ProtoGlassFade>
+    with SingleTickerProviderStateMixin {
+  late ProtoGlass? _glass = widget.glass;
+  late final _cover = AnimationController.unbounded(
+    vsync: this,
+    value: _glass == null ? 1 : 0,
+  )..addListener(_step);
+
+  /// As near as this the end is reached. A spring that passes it does not come back.
+  static const _near = 0.003;
+
+  void _step() => setState(() {
+    final leaving = widget.glass == null;
+    final there = leaving ? _cover.value >= 1 - _near : _cover.value <= _near;
+    if (there && _cover.isAnimating) _cover.stop();
+  });
+
+  @override
+  void didUpdateWidget(ProtoGlassFade old) {
+    super.didUpdateWidget(old);
+    final leaving = widget.glass == null;
+    if (!leaving) _glass = widget.glass;
+    if (leaving == (old.glass == null)) return;
+    final end = leaving ? 1.0 : 0.0;
+    final spring = leaving ? old.leave : widget.enter;
+    if (spring == null ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+      _cover.value = end;
+      return;
+    }
+    final speed = 2 * math.pi / spring.response;
+    _cover.animateWith(
+      SpringSimulation(
+        SpringDescription.withDampingRatio(
+          mass: 1,
+          stiffness: speed * speed,
+          ratio: spring.damping,
+        ),
+        _cover.value,
+        end,
+        _cover.isAnimating ? _cover.velocity : 0,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _cover.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final value = _cover.value;
+    final cover = value >= 1 - _near
+        ? 1.0
+        : value <= _near
+        ? 0.0
+        : value;
+    final glass = _glass;
+    return ProtoGlass(
+      variant: glass?.variant ?? ProtoGlassVariant.regular,
+      scheme: glass?.scheme ?? Brightness.light,
+      radius: glass?.radius ?? 0,
+      fallback: glass?.fallback ?? const Color(0x00000000),
+      tint: glass?.tint,
+      pressed: glass?.pressed ?? false,
+      motionLight: widget.motionLight,
+      thin: glass?.thin ?? false,
+      minify: glass?.minify,
+      cover: glass == null ? 1 : cover,
+      child: Stack(
+        fit: StackFit.passthrough,
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: Visibility(
+              visible: cover > 0,
+              child: Opacity(opacity: cover, child: widget.style),
+            ),
+          ),
+          widget.child,
+        ],
+      ),
+    );
+  }
 }
 
 /// A snapshot of the app background for renderers without Impeller (including
@@ -85,6 +212,9 @@ class ProtoGlass extends StatefulWidget {
     this.tint,
     this.pressed = false,
     this.motionLight = false,
+    this.thin = false,
+    this.minify,
+    this.cover = 0,
     this.onRefusal,
     this.onNotice,
     this.child,
@@ -106,6 +236,13 @@ class ProtoGlass extends StatefulWidget {
 
   /// 由根动效统一绘制光斑，避免在玻璃与普通填充之间切换时重复叠加。
   final bool motionLight;
+
+  /// A thin lens bends less, adds no haze and has the rim of clear glass.
+  final bool thin;
+  final ProtoGlassMinify? minify;
+
+  /// How far the style covers the glass, from 0 to 1. At 1 there is no glass and no fallback.
+  final double cover;
 
   /// Null once the part shows glass. It runs after the frame that shows something else than the
   /// last one.
@@ -195,8 +332,11 @@ class _ProtoGlassState extends State<ProtoGlass> {
         _shader = null;
       }
     }
-    final shader = refusal == null ? _shader : null;
-    if (refusal != null || shader != null) {
+    final covered = widget.cover >= 1;
+    final shader = refusal == null && !covered ? _shader : null;
+    if (covered) {
+      // Nothing to report: the part shows its style and asks for no glass.
+    } else if (refusal != null || shader != null) {
       _report(refusal, source?.onRefusal, {
         if (shader != null && reduced == null)
           ProtoGlassNotice.transparencyUnknown,
@@ -210,11 +350,18 @@ class _ProtoGlassState extends State<ProtoGlass> {
       variant: widget.variant,
       scheme: widget.scheme,
       radius: widget.radius,
-      fallback: widget.fallback,
+      fallback: covered ? const Color(0x00000000) : widget.fallback,
+      thin: widget.thin,
+      minify: widget.minify,
+      cover: widget.cover,
+      density: View.of(context).devicePixelRatio,
       tint: widget.tint,
       pressed: widget.pressed && !widget.motionLight,
       spot: _contact,
-      backdropKey: BackdropGroup.of(context)?.backdropKey,
+      // A lens lies over other glass, which a shared copy of the backdrop would leave out.
+      backdropKey: widget.variant == ProtoGlassVariant.lens
+          ? null
+          : BackdropGroup.of(context)?.backdropKey,
       child: widget.child,
     );
     if (widget.motionLight) return surface;
@@ -257,6 +404,10 @@ class _GlassSurface extends SingleChildRenderObjectWidget {
     required this.scheme,
     required this.radius,
     required this.fallback,
+    required this.thin,
+    required this.minify,
+    required this.cover,
+    required this.density,
     required this.tint,
     required this.pressed,
     required this.spot,
@@ -269,6 +420,10 @@ class _GlassSurface extends SingleChildRenderObjectWidget {
   final Brightness scheme;
   final double radius;
   final Color fallback;
+  final bool thin;
+  final ProtoGlassMinify? minify;
+  final double cover;
+  final double density;
   final Color? tint;
   final bool pressed;
   final Offset? spot;
@@ -294,6 +449,10 @@ class _RenderGlass extends RenderProxyBox {
         old.scheme == value.scheme &&
         old.radius == value.radius &&
         old.fallback == value.fallback &&
+        old.thin == value.thin &&
+        old.minify == value.minify &&
+        old.cover == value.cover &&
+        old.density == value.density &&
         old.tint == value.tint &&
         old.pressed == value.pressed &&
         old.spot == value.spot &&
@@ -334,7 +493,8 @@ class _RenderGlass extends RenderProxyBox {
     } else {
       final clear = _surface.variant == ProtoGlassVariant.clear;
       final frosted = _surface.variant == ProtoGlassVariant.frosted;
-      final tint = clear || frosted ? null : _surface.tint;
+      final lens = _surface.variant == ProtoGlassVariant.lens;
+      final tint = clear || frosted || lens ? null : _surface.tint;
       final spot = _surface.spot ?? Offset(size.width / 2, size.height / 2);
       final side = size.shortestSide;
       final layer = _glass.layer ??= _GlassLayer();
@@ -351,12 +511,19 @@ class _RenderGlass extends RenderProxyBox {
         ..setFloat(17, _surface.pressed ? 1 : 0)
         ..setFloat(18, spot.dx)
         ..setFloat(19, spot.dy)
-        ..setFloat(20, frosted ? 1 : 0);
+        ..setFloat(20, frosted ? 1 : 0)
+        ..setFloat(21, lens ? (_surface.thin ? 2 : 1) : 0)
+        ..setFloat(22, lens && _surface.thin ? 1 - _surface.cover : 1)
+        ..setFloat(23, 1 - _surface.cover)
+        ..setFloat(24, 1)
+        ..setFloat(25, 1);
       layer
         ..backdropKey = _surface.backdropKey
         ..show(
           shader,
-          clear
+          lens
+              ? 0
+              : clear
               ? glassBlurClear
               : frosted
               ? glassBlurFrosted
@@ -369,6 +536,15 @@ class _RenderGlass extends RenderProxyBox {
                 )!,
           offset,
           _surface.backdrop,
+          lens
+              ? (
+                  size: size,
+                  radius: radius,
+                  density: _surface.density,
+                  thin: _surface.thin,
+                  minify: _surface.minify,
+                )
+              : null,
         );
       // Beyond this distance the shadow changes no channel by half a level.
       const shadow = glassShadowGrow + 2.5 * glassShadowBlur;
@@ -377,6 +553,10 @@ class _RenderGlass extends RenderProxyBox {
         offset,
         clear
             ? (Offset.zero & size).inflate(1)
+            : lens
+            ? (Offset(0, glassLensShadowDown * side) & size).inflate(
+                2.5 * glassLensShadowBlur * side,
+              )
             : (const Offset(0, glassShadowDown) & size).inflate(shadow),
         (context, _) => context.addLayer(layer),
         oldLayer: _clip.layer,
@@ -390,13 +570,37 @@ class _RenderGlass extends RenderProxyBox {
 /// sigma that it was given.
 const _engineBlur = 0.85;
 
+typedef _Lens = ({
+  Size size,
+  double radius,
+  double density,
+  bool thin,
+  ProtoGlassMinify? minify,
+});
+
+/// How many times as far a lens of this growth reads from its middle, as the Web host has it.
+Offset _lensView(_Lens lens, double growth) {
+  final minify = lens.minify;
+  if (minify == null) return const Offset(1, 1);
+  final (:x, :y, :rest) = minify;
+  final share = (growth - 1) / (1 / rest - 1);
+  if (lens.thin) {
+    final most = (share / 0.75).clamp(0.0, 1.0);
+    return Offset(1 / (1 - (1 - x) * most), 1 / (1 - (1 - y) * most));
+  }
+  final tall = (y * share).clamp(0.25, 1.0);
+  return Offset(1 / (1 - (1 - x) / (1 - y) * (1 - tall)), 1 / tall);
+}
+
 /// Finds the part in the backdrop while the scene is put together, so that a scroll or a moving
 /// ancestor needs no build and no paint.
 class _GlassLayer extends BackdropFilterLayer {
   late ui.FragmentShader _shader;
   double _blur = 0;
   late Offset _corner;
+  _Lens? _lens;
   List<double>? _place;
+  (double, double)? _seen, _drawn;
   ui.ImageFilter? _current;
 
   _Backdrop? _backdrop;
@@ -415,6 +619,7 @@ class _GlassLayer extends BackdropFilterLayer {
     double blur,
     Offset corner,
     _Backdrop? backdrop,
+    _Lens? lens,
   ) {
     if (_backdrop != backdrop || _blur != blur) {
       _sample?.dispose();
@@ -429,11 +634,13 @@ class _GlassLayer extends BackdropFilterLayer {
           image,
           Offset.zero,
           Paint()
-            ..imageFilter = ui.ImageFilter.blur(
-              sigmaX: blur * backdrop.ratio,
-              sigmaY: blur * backdrop.ratio,
-              tileMode: TileMode.clamp,
-            ),
+            ..imageFilter = blur == 0
+                ? null
+                : ui.ImageFilter.blur(
+                    sigmaX: blur * backdrop.ratio,
+                    sigmaY: blur * backdrop.ratio,
+                    tileMode: TileMode.clamp,
+                  ),
         );
         final picture = recorder.endRecording();
         _sample = picture.toImageSync(image.width, image.height);
@@ -447,6 +654,7 @@ class _GlassLayer extends BackdropFilterLayer {
     _shader = shader;
     _blur = blur;
     _corner = corner;
+    _lens = lens;
     _place = null;
   }
 
@@ -473,8 +681,26 @@ class _GlassLayer extends BackdropFilterLayer {
     }
     Offset at(Offset point) => MatrixUtils.transformPoint(transform, point);
     final corner = at(_corner);
-    final across = at(_corner + const Offset(1, 0)) - corner;
-    final down = at(_corner + const Offset(0, 1)) - corner;
+    var across = at(_corner + const Offset(1, 0)) - corner;
+    var down = at(_corner + const Offset(0, 1)) - corner;
+    final lens = _lens;
+    if (lens != null) {
+      // Its optics have measures on the screen, so a grown lens counts in shown pixels.
+      final density = lens.density * scale;
+      final wide = across.distance / density, tall = down.distance / density;
+      if (wide > 0 && tall > 0) {
+        final view = _lensView(lens, wide);
+        across /= wide;
+        down /= tall;
+        _shader
+          ..setFloat(8, lens.size.width * wide)
+          ..setFloat(9, lens.size.height * tall)
+          ..setFloat(10, lens.radius * math.min(wide, tall))
+          ..setFloat(24, view.dx)
+          ..setFloat(25, view.dy);
+        _seen = (wide, tall);
+      }
+    }
     final place = [
       corner.dx,
       corner.dy,
@@ -483,7 +709,8 @@ class _GlassLayer extends BackdropFilterLayer {
       down.dx,
       down.dy,
     ];
-    if (!listEquals(place, _place)) {
+    if (!listEquals(place, _place) || _seen != _drawn) {
+      _drawn = _seen;
       _place = place;
       for (final (index, value) in place.indexed) {
         _shader.setFloat(index + 2, value);
@@ -511,13 +738,16 @@ class _GlassLayer extends BackdropFilterLayer {
           _frame = recorder.endRecording();
         }
       } else {
-        _current = ui.ImageFilter.compose(
-          outer: ui.ImageFilter.shader(_shader),
-          inner: ui.ImageFilter.blur(
-            sigmaX: _blur / _engineBlur,
-            sigmaY: _blur / _engineBlur,
-          ),
-        );
+        final bend = ui.ImageFilter.shader(_shader);
+        _current = _blur == 0
+            ? bend
+            : ui.ImageFilter.compose(
+                outer: bend,
+                inner: ui.ImageFilter.blur(
+                  sigmaX: _blur / _engineBlur,
+                  sigmaY: _blur / _engineBlur,
+                ),
+              );
       }
     }
     if (_sample != null) {

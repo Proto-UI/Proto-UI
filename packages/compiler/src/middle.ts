@@ -1152,9 +1152,12 @@ function dropUnusedFacts(
         warnGlass('lens glass', missing.lens, cap.source);
         return [];
       }
-      if (!candidate.fade || !missing.fade) return [cap];
-      warnGlass('glass fade', missing.fade, cap.source);
-      const { fade: _, ...rest } = candidate;
+      const rest = { ...candidate };
+      for (const fact of ['fade', 'labels'] as const) {
+        if (!candidate[fact] || !missing[fact]) continue;
+        warnGlass(`glass ${fact}`, missing[fact], cap.source);
+        delete rest[fact];
+      }
       return [{ ...cap, meta: { ...cap.meta, candidate: rest } }];
     });
     // A slot that no glass is left for shows its fill, as without a slot.
