@@ -170,6 +170,24 @@ fn global_pointer_input_observes_its_window_outside_the_root_and_retires_with_th
         ]
     );
     log.borrow_mut().clear();
+    // A drag of something else takes the pointer from the whole window, once.
+    let mut ui = gpui::VisualTestContext::from_window(window.into(), cx);
+    let at = |x: f32| point(px(x), px(60.));
+    ui.simulate_mouse_down(at(10.), MouseButton::Left, Modifiers::default());
+    for x in [20., 30., 40.] {
+        ui.simulate_mouse_move(at(x), MouseButton::Left, Modifiers::default());
+    }
+    let cancels = |log: &RefCell<Vec<String>>| {
+        let log = log.borrow();
+        log.iter()
+            .filter(|entry| *entry == "pointer.cancel")
+            .count()
+    };
+    assert_eq!(cancels(&log), 1);
+    ui.simulate_mouse_up(at(40.), MouseButton::Left, Modifiers::default());
+    ui.simulate_mouse_move(at(20.), None, Modifiers::default());
+    assert_eq!(cancels(&log), 1);
+    log.borrow_mut().clear();
     window
         .update(cx, |surface, _, cx| {
             surface.view = None;
@@ -197,7 +215,10 @@ fn global_pointer_input_observes_its_window_outside_the_root_and_retires_with_th
 }
 impl Render for Surface {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div().size_full().children(self.view.clone())
+        // The row below the view can be dragged.
+        let row = div().id("row").w(px(140.)).h(px(40.));
+        let row = row.on_drag((), |_, _, _, cx| cx.new(|_| gpui::Empty));
+        div().size_full().children(self.view.clone()).child(row)
     }
 }
 
@@ -478,7 +499,10 @@ fn performance_key_local_key_down_up_facts_and_prevent_default(cx: &mut TestAppC
         key: "unknown".into(),
         key_char: None,
     };
-    assert_eq!(proto_ui_gpui_support::portable_key(&unknown), "Unidentified");
+    assert_eq!(
+        proto_ui_gpui_support::portable_key(&unknown),
+        "Unidentified"
+    );
 
     let key_view = cx.new(|cx| PerformanceKey::new(PerformanceKeyProps::default(), cx));
     let log = Rc::new(RefCell::new(Vec::new()));
@@ -529,7 +553,10 @@ fn performance_key_local_key_down_up_facts_and_prevent_default(cx: &mut TestAppC
 
     // 1. Fresh key.down on 'a' activates, disarms, and prevents default.
     let down_a = send_down(cx, "a", false);
-    assert!(down_a.default_prevented, "initial 'a' key.down must call window.prevent_default()");
+    assert!(
+        down_a.default_prevented,
+        "initial 'a' key.down must call window.prevent_default()"
+    );
     assert_eq!(&*log.borrow(), &["down:a:-----"]);
     key_view.read_with(cx, |view, _| {
         assert_eq!(view.projection().active(), true);
@@ -540,9 +567,14 @@ fn performance_key_local_key_down_up_facts_and_prevent_default(cx: &mut TestAppC
     // 2. Held repeat key.down on 'a' reports repeat=true and skips re-activation & preventDefault.
     log.borrow_mut().clear();
     let held_a = send_down(cx, "a", true);
-    assert!(!held_a.default_prevented, "held repeat must not preventDefault");
+    assert!(
+        !held_a.default_prevented,
+        "held repeat must not preventDefault"
+    );
     assert_eq!(&*log.borrow(), &["down:a:r----"]);
-    key_view.read_with(cx, |view, _| assert_eq!(view.projection().activations(), 1.));
+    key_view.read_with(cx, |view, _| {
+        assert_eq!(view.projection().activations(), 1.)
+    });
 
     // 3. KeyUpEvent on 'a' (key_char=None) resolves 'a', deactivates, and prevents default.
     log.borrow_mut().clear();
@@ -584,17 +616,25 @@ fn performance_key_local_key_down_up_facts_and_prevent_default(cx: &mut TestAppC
 
     // 6. blurSelf drops the root's own focus without taking focus from another view.
     cx.update_window(window.into(), |_, window, app| {
-        assert!(window.focused(app).is_some(), "the root holds focus before blurSelf");
+        assert!(
+            window.focused(app).is_some(),
+            "the root holds focus before blurSelf"
+        );
         key_view.update(app, |view, cx| view.actions(cx).blurSelf(window));
     })
     .unwrap();
     cx.run_until_parked();
     cx.update_window(window.into(), |_, window, app| {
-        assert!(window.focused(app).is_none(), "blurSelf drops the root's focus");
+        assert!(
+            window.focused(app).is_none(),
+            "blurSelf drops the root's focus"
+        );
     })
     .unwrap();
     let other_view = cx.new(|cx| PerformanceKey::new(PerformanceKeyProps::default(), cx));
-    let other_window = cx.add_window(|_, _| Surface { view: Some(other_view.clone().into()) });
+    let other_window = cx.add_window(|_, _| Surface {
+        view: Some(other_view.clone().into()),
+    });
     cx.update_window(other_window.into(), |_, window, app| {
         window.activate_window();
         other_view.update(app, |view, cx| view.actions(cx).focusSelf(window));

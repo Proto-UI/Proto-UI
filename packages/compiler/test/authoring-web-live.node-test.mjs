@@ -242,12 +242,11 @@ test('a value state cannot be set to undefined', () => {
 
 test('owned decorations isolate state paint and preserve the caller on every Web target', async () => {
   const ir = component('base/live-helper');
-  for (const emit of [emitGpui, emitFlutter])
-    assert.throws(() => emit(ir), {
-      code: 'host-lowering',
-      category: 'backend-missing',
-      message: /decoration/i,
-    });
+  assert.throws(() => emitFlutter(ir), {
+    code: 'host-lowering',
+    category: 'backend-missing',
+    message: /decoration/i,
+  });
   for (const [target, emit] of Object.entries(webEmitters)) {
     typecheckNativeModule(emit(ir), target);
     const mounted = await mount(target, {

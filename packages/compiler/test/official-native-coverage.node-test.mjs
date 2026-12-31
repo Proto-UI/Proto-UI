@@ -130,6 +130,7 @@ const both = [
   ),
 ];
 const gpui = [
+  'shadcn/select/surface',
   ...both,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/image/root`,
@@ -314,6 +315,11 @@ const targets = {
       'base/field/select-trigger',
       'base/toast/root',
       'base/toast/viewport',
+      'liquid-glass/slider/track',
+      'shadcn/switch/thumb',
+      'shadcn/slider/thumb',
+      'shadcn/slider/track',
+      'shadcn/tabs/trigger',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/slider/root`
       ),
@@ -440,6 +446,7 @@ const targets = {
         `${library}/progress/indicator`,
       ]),
       'duostrap/switch/thumb',
+      'shadcn/switch/thumb',
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/accordion/item`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/accordion/root`
@@ -702,7 +709,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 749;
+const partCount = 751;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
