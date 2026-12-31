@@ -160,7 +160,7 @@ export type Expr =
   | { kind: 'field'; value: Expr; field: string }
   | { kind: 'tag'; value: Expr; discriminant?: string }
   | { kind: 'hasValue'; value: Expr }
-  | { kind: 'record'; type: DataRef; fields: readonly { name: string; value: Expr }[] }
+  | { kind: 'record'; type: DataRef; fields: readonly { name: string; value: Expr; omitAbsent?: true }[] }
   | { kind: 'tagged'; type: DataRef; tag: string; payload: Expr }
   | { kind: 'list'; items: readonly Expr[]; type: ValueType }
   | { kind: 'cond'; test: Expr; then: Expr; else: Expr }

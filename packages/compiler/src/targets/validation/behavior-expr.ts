@@ -135,6 +135,10 @@ function inferExprType(
       const expected = fields.get(field.name);
       if (seen.has(field.name) || expected === undefined)
         state.fail('type-mismatch', src, `Invalid record field ${field.name}.`);
+      if (field.omitAbsent !== undefined && (field.omitAbsent !== true ||
+        !shape.fields.some(item => item.name === field.name && item.optional) ||
+        !(field.value.kind === 'ref' || (field.value.kind === 'field' && field.value.value.kind === 'ref'))))
+        state.fail('ir-shape',src,'Conditional spread requires an optional field of an evaluated record.');
       seen.add(field.name);
       requireExprType(state, field.value, expected, scope, src, `Record field ${field.name}`);
     }

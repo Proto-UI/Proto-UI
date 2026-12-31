@@ -1222,6 +1222,10 @@ const recordSetup = `
   const fields = { from: { type: 'string', optional: true }, to: { type: 'string', optional: true } } as const;
   const props = def.props.define({ range: { type: 'object', fields, optional: true } });
   def.expose.state('range', props.range);
+  def.expose.method('copyRange',def.action<[{from?:string;to?:string}],{from?:string;to?:string}>('copyRange',(run,input) => {
+    const local = input;
+    return {...local};
+  }));
   const selected = def.state.define<{ from?: string; to?: string } | null>('selected', { initialize: () => null });
   def.expose.method('choose', def.action<[{ from?: string; to?: string } | null], { from?: string; to?: string } | null>('choose', (run, value) => {
     run.set(selected, value);
@@ -1319,6 +1323,8 @@ test('Web methods return synchronously, defer ordinary calls, and preserve optio
           Object.keys(value),
           Object.isFrozen(value),
           Object.keys(api.choose({})),
+          Object.keys(api.copyRange(range)),
+          Object.keys(api.copyRange({})),
           api.choose(null)
         );
         steps.push([...api.deliver()]);
@@ -1343,6 +1349,7 @@ test('Web methods return synchronously, defer ordinary calls, and preserve optio
         ['from'],
         true,
         [],
+        ['from'], [],
         null,
         ['first','missing','edited'], ['first'], ['first','missing','edited'], ['first'],
         'retired', {}, [],

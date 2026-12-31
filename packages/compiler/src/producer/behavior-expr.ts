@@ -96,7 +96,7 @@ function lowerObjectLiteralExpr(
   const { host } = env;
   const vt = expected ?? host.lowerType(host.typeOf(expr), expr),
     dt = lookupDataType(host.types, vt);
-  type Entry = { name: string; value: ts.Expression; key?: ts.Expression; field?: TypedExpr };
+  type Entry = { name: string; value: ts.Expression; key?: ts.Expression; field?: TypedExpr; omitAbsent?: true };
   const entries = expr.properties.flatMap<Entry>((property) => {
     if (ts.isSpreadAssignment(property)) {
       const value = unwrap(property.expression);
@@ -107,8 +107,9 @@ function lowerObjectLiteralExpr(
       if (!local || !record || record.kind !== 'record' || dt?.kind !== 'record')
         fail('producer/object', property, 'A spread requires a local record.');
       const base = lowerExpr(env, value);
-      return record.fields.map(({ name, type }) => ({
+      return record.fields.map(({ name, type, optional }) => ({
         name,
+        omitAbsent: optional,
         value,
         field: env.typed({ kind: 'field', value: base.expr, field: name }, type),
       }));
@@ -177,7 +178,8 @@ function lowerObjectLiteralExpr(
     if (retained && fieldTypes.has(entry.name)) values.set(entry.name, index);
   }
   const construct = (value: (index: number) => IR.Expr): IR.Expr => {
-    const fields = [...values].map(([name, index]) => ({ name, value: value(index) }));
+    const fields = [...values].map(([name, index]) => ({ name, value: value(index),
+      ...(last.get(name)?.omitAbsent ? {omitAbsent:true as const} : {}) }));
     if (dt.kind === 'record') return { kind: 'record', type: vt as IR.DataRef, fields };
     return {
       kind: 'tagged',

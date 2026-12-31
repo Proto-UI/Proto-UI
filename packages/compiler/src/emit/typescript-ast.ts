@@ -623,7 +623,12 @@ export function lowerExpression(expr: Expr, ops: ExpressionLowering): ts.Express
     case 'record':
       return freeze(
         f.createObjectLiteralExpression(
-          expr.fields.map((field) => property(field.name, lower(field.value)))
+          expr.fields.map((field) => {
+            const value = lower(field.value);
+            const entry = property(field.name,value);
+            return field.omitAbsent ? f.createSpreadAssignment(f.createConditionalExpression(
+              f.createStrictEquality(value, identifier('undefined')),undefined,f.createObjectLiteralExpression([]),undefined,f.createObjectLiteralExpression([entry]))) : entry;
+          })
         )
       );
     case 'tagged': {
