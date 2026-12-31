@@ -76,7 +76,7 @@ GPUI also rejects a capability or connection on a root that is a slot, since no 
 
 While `present` is false, a root with immediate `def.view.presence` stays and its content is not built. The generated `render` puts the content behind a plain `if`. The caller's closure does not run then, so GPUI drops the state it kept under its ids, and the next opening starts anew. A view that the caller holds itself keeps its state.
 
-An exit transition reports `host-lowering`, because GPUI has no element that stays after its owner stopped drawing it. A composed component inside such a root reports it too: the generated view would hold that component's state while it is absent.
+A `transition` keeps the content until its phase is over: after `duration`, or with `until: 'motion'` in the first later frame at rest. A phase begins after the frame that asked for it, and `onSample` hears it. The clock stops when the window no longer draws the component, without another sample. A composed component inside a root that leaves, at once or later, reports `host-lowering`: the generated view would hold its state while it is absent.
 
 ## Names from other parts
 
@@ -148,7 +148,9 @@ Input on GPUI differs from the Web targets in these ways:
 - **Reduced motion.** GPUI does not read its switch from the platform. An app that never sets it reports `no-preference`.
 - **Axis gestures.** `def.view.axis` tracks primary mouse-down, window-capture move, and release against painted GPUI bounds across all three axis modes, directional activation, and extent-change cancellation. A gesture that starts at the press also takes a finger. [GPUI axis consumer](../../packages/compiler/test/consumers/gpui/tests/view_axis/mod.rs)
 - **Refused presses.** `axis_handle().admit(..)` lets the host refuse a press while the event is still on its way, so that a finger on empty ground scrolls instead.
-- **Positioning.** `view.positioning` places the surface in prepaint by the rule of the Web, with an arrow in its colours. The anchor is the point `x`, `y` of the window, or a box there with `anchorWidth` and `anchorHeight`. An anchor part, `onSample` and `targetAlignment` are refused. The available size is not published, so a surface that must scroll needs its own height.
+- **Positioning.** `view.positioning` places the surface in prepaint by the rule of the Web, with an arrow in its colours. The anchor is the point `x`, `y` of the window, or a box there with `anchorWidth` and `anchorHeight`. `onSample` and `targetAlignment` are refused. The available size is not published, so a surface that must scroll needs its own height.
+- **Anchor part.** Without `x` and `y` the anchor is the first part of the overlay's `anchor` role, or else of its `trigger` role. Its place comes from the frame that is being drawn. If the anchor is drawn after the surface, the surface is one frame late. Without such a part it stays in its layout.
+- **Regions and `boundary`.** Both together are refused, because the boundary does not count the trigger as inside yet.
 - **Axis limits.** `travelRole` measures parts of the family from any of its parts. Outside its family such an axis takes no drag. The input and the geometry belong to the part itself. Multi-touch pointer-ID leases are refused.
 - **Directional gestures.** A directional gesture follows the mouse only: GPUI offers a finger before its direction is known, and taking it would lose taps and scrolling.
 

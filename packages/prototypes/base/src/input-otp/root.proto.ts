@@ -60,6 +60,10 @@ function setup(def: DefHandle<InputOtpRootProps, InputOtpRootExposes>) {
     label: 'One-time code',
     focused: false,
     selection: null,
+    hasSelection: false,
+    selectionStart: 0,
+    selectionEnd: 0,
+    selectionDirection: 'none' as const,
   });
   let run: RunHandle<InputOtpRootProps> | null = null,
     lastComplete = '';
@@ -99,6 +103,10 @@ function setup(def: DefHandle<InputOtpRootProps, InputOtpRootExposes>) {
       label: p.ariaLabel ?? 'One-time code',
       focused: focused.get(),
       selection,
+      hasSelection: selection !== null,
+      selectionStart: selection?.start ?? 0,
+      selectionEnd: selection?.end ?? 0,
+      selectionDirection: selection?.direction ?? 'none',
     });
   };
   const request = (next: string) => {

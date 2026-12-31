@@ -159,6 +159,7 @@ const gpui = [
   'base/scroll-area/thumb',
   'base/native-file-input/root',
   'base/separator/root',
+  'base/input-otp/slot',
   'base/switch/root',
   'base/switch/thumb',
   'brutalist/scroll-area/root',
@@ -305,6 +306,7 @@ const targets = {
     compiles: [
       ...gpui,
       'base/select/trigger',
+      'base/number-field/label',
       'base/field/select-trigger',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/slider/root`
@@ -327,6 +329,7 @@ const targets = {
         `${library}/meter/root`,
         `${library}/progress/root`,
         `${library}/hover-card/root`,
+        `${library}/hover-card/content`,
         `${library}/toggle-group/root`,
         `${library}/toolbar/root`,
         `${library}/tooltip/group`,
@@ -401,6 +404,8 @@ const targets = {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     compiles: [
       'base/select/trigger',
+      'base/input-otp/slot',
+      'base/number-field/label',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/tree/group`,
         `${library}/tree/toggle`,
@@ -688,7 +693,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 745;
+const partCount = 747;
 const withoutIR = [
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',

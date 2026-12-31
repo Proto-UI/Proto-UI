@@ -1,0 +1,31 @@
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type ReactNode, createContext, createElement, useContext, useInsertionEffect, useLayoutEffect, useState } from "react";
+interface BubbleParts {
+    readonly root: {};
+    readonly pin: {};
+    readonly panel: {};
+}
+const BubbleDomain = createContext<PartScope<BubbleParts> | undefined>(undefined);
+export interface PinProps {
+    readonly className?: string;
+    readonly children?: ReactNode;
+}
+function Pin(props: PinProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $part_fam_0.attach(_root, $signal, {});
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const [$part_fam_0] = useState(() => new PartParticipant<BubbleParts, "pin">("pin", false));
+    const $inj_part_fam_0 = useContext(BubbleDomain);
+    useLayoutEffect(() => $part_fam_0.bind($inj_part_fam_0), [$inj_part_fam_0]);
+    usePublishedInputs(undefined);
+    return createElement(BubbleDomain.Provider, {
+        value: $part_fam_0
+    }, createElement("div", {
+        ref: $bindView,
+        className: props.className
+    }, props.children));
+}
+export { Pin };

@@ -438,6 +438,20 @@ describe('Number Field real AxisInput routing', () => {
     expect(f.root.getExposes().getValue()).toBe(20);
     expect(f.commits).toEqual([]);
   });
+  it('a refused Label drag that is cancelled leaves the running scrub alone', async () => {
+    const f = await fixture({ scrub: true });
+    f.x.beginScrub();
+    f.x.scrubBy(30);
+    await flush();
+    const scrubbed = f.x.getValue();
+    expect(scrubbed).not.toBe(20);
+    await f.move('pointerdown', 20);
+    await f.move('pointercancel', 20);
+    expect(f.x.dragging.get()).toBe(true);
+    expect(f.x.getValue()).toBe(scrubbed);
+    f.x.endScrub();
+    expect(f.commits).toEqual([scrubbed]);
+  });
   it('detaching only the active Label cancels its original Root session', async () => {
     const f = await fixture({ scrub: true });
     await f.move('pointerdown', 20);
