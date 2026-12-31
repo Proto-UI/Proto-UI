@@ -17,7 +17,11 @@ type Implementation =
   | { readonly role: 'native' }
   | { readonly role: 'translated' | 'emulated'; readonly reason: string };
 
-type FocusRealization = { readonly unexpressedPreventScroll?: string };
+type FocusRealization = {
+  readonly unexpressedPreventScroll?: string;
+  /** The host moves the focus and takes no options with it, so a request drops the caller's. */
+  readonly plainRequests?: true;
+};
 
 export type DomControlFactory = 'createTextControl' | 'createImageView' | 'createFilePicker';
 
@@ -295,6 +299,7 @@ const gpui = {
   },
   focus: {
     ...native,
+    plainRequests: true,
     inputs: ['disabled', 'participates', 'selected', 'active'],
     metadata: ['publish', 'command', 'blurCommand', 'scopeEntry'],
   },
@@ -525,6 +530,7 @@ const flutter = {
   focus: {
     ...native,
     unexpressedPreventScroll: 'Flutter FocusNode has no preventScroll option.',
+    plainRequests: true,
     inputs: ['disabled', 'participates', 'selected', 'active'],
     metadata: ['publish', 'command', 'blurCommand', 'scopeEntry'],
   },

@@ -63,7 +63,9 @@ function wrapAccessibleCapability(
       named('explicitChildNodes', { kind: 'bool', value: true })
     );
   const semanticsRole =
-    { tab: 'tab', tablist: 'tabBar', tabpanel: 'tabPanel' }[String(staticRole)] ??
+    { radiogroup: 'radioGroup', tab: 'tab', tablist: 'tabBar', tabpanel: 'tabPanel' }[
+      String(staticRole)
+    ] ??
     (staticRole && Object.hasOwn(FLUTTER_SEMANTICS_ROLES, staticRole)
       ? FLUTTER_SEMANTICS_ROLES[staticRole as keyof typeof FLUTTER_SEMANTICS_ROLES]
       : undefined);
@@ -106,11 +108,13 @@ function wrapAccessibleCapability(
       })
     );
   }
-  if (cap.meta?.role === 'tablist' || cap.meta?.role === 'tabpanel')
+  if (staticRole === 'radio')
+    args.push(named('inMutuallyExclusiveGroup', { kind: 'bool', value: true }));
+  const holdsMembers = staticRole === 'tablist' || staticRole === 'radiogroup';
+  if (holdsMembers || staticRole === 'tabpanel')
     args.push(named('container', { kind: 'bool', value: true }));
-  // A tab bar may only hold tabs, each in a node of its own.
-  if (cap.meta?.role === 'tablist')
-    args.push(named('explicitChildNodes', { kind: 'bool', value: true }));
+  // A tab bar may only hold tabs, and a radio group finds its choices, each in a node of its own.
+  if (holdsMembers) args.push(named('explicitChildNodes', { kind: 'bool', value: true }));
   const keyValue = (key: string | { readonly fn: string }): Expr =>
     typeof key === 'string' ? { kind: 'string', value: key } : lowered.value(key.fn);
   // Validation refuses a node that asks for both.

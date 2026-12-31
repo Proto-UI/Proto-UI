@@ -2,6 +2,7 @@
  * GPUI render tree and `impl g::Render` lowering: SVG geometry builders, recursive view element
  * construction, pointer/key/boundary listeners, host statements, geometry & epoch wrapping.
  */
+import { gpuiEdgeStmt } from './layer-place.ts';
 import {
   hasSlot,
   type EventConnection,
@@ -67,7 +68,6 @@ import {
   wrapGpuiElement,
   gpuiHasTransition,
   gpuiMotionStmt,
-  gpuiEdgeStmt,
 } from '../gpui-bindings.ts';
 import { focusTarget, presentControlLabel, presentsLabel } from '../gpui-control-label.ts';
 import type { GpuiComponentContext } from './component-context.ts';

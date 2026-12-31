@@ -23,7 +23,8 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import { ANATOMY_LOOKUPS } from '../emit/rust-anatomy.ts';
-import { capInput, gpuiEdgePanel } from '../hosts/gpui-bindings.ts';
+import { gpuiEdgePanel } from '../hosts/gpui/layer-place.ts';
+import { capInput } from '../hosts/gpui-bindings.ts';
 import { factsRead, type LoweredUnit } from '../middle.ts';
 import { endsUnseen } from '../middle/body-facts.ts';
 import type { SharedModules } from '../shared-declarations.ts';
@@ -444,7 +445,6 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       );
     admitNativeControlLabel('GPUI', body, unit.bodies.get(body.id)!.controlLabel, {
       nestedPresses: 'foreign',
-      pairsParts: true,
     });
     const admitSample = (
       cap: Pick<CapabilityUse, 'kind' | 'callback' | 'source'> | undefined,

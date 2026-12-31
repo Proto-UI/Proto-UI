@@ -28,6 +28,8 @@ export const associationsField = (support: (name: string) => string): Member => 
 
 interface FlutterControlLabelInput {
   readonly fact: ControlLabelFact;
+  /** The parts of the root whose family pairs the label with its target. */
+  readonly pairIn?: Expr;
   /** The content that the root renders. */
   readonly content: Expr;
   readonly support: (name: string) => string;
@@ -44,7 +46,19 @@ interface FlutterControlLabelInput {
 
 export function presentControlLabel(input: FlutterControlLabelInput): Expr {
   const { fact, content, support, framework, value } = input;
-  const reference = member(member(name('widget'), ASSOCIATIONS), 'controlLabel', true);
+  const { pair } = fact;
+  const reference: Expr =
+    pair && input.pairIn
+      ? {
+          kind: 'call',
+          fn: name(support('protoLabelPair')),
+          args: [
+            input.pairIn,
+            { kind: 'string', value: pair.labelRole },
+            { kind: 'string', value: pair.targetRole },
+          ],
+        }
+      : member(member(name('widget'), ASSOCIATIONS), 'controlLabel', true);
   const authored = fact.authoredName ? value(fact.authoredName) : undefined;
   if (fact.role === 'target')
     return {

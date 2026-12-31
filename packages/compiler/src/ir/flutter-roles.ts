@@ -26,6 +26,8 @@ export const FLUTTER_FLAG_ROLES = [
   'group',
   'heading',
   'progressbar',
+  'radio',
+  'radiogroup',
   'slider',
   'switch',
   'tab',
