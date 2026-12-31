@@ -780,9 +780,32 @@ class TokenTheme extends InheritedWidget {
 
   static TokenTheme? maybeOf(BuildContext c) =>
       c.dependOnInheritedWidgetOfExactType<TokenTheme>();
+
+  /// What the theme says of the background and the shape of a style, if it can.
+  static TokenSurface? surfaceOf(BuildContext c, List<String> tokens) =>
+      maybeOf(c)?.surface?.call(tokens);
+
   @override
   bool updateShouldNotify(TokenTheme old) =>
       style != old.style || animated != old.animated || surface != old.surface;
+}
+
+/// The tokens of a part whose fill gives way to glass: those for its place and size, which lie around
+/// the glass, and those for its [look]. How a change takes its time belongs to both.
+class ProtoPlacedTokens {
+  ProtoPlacedTokens(List<String> tokens)
+    : place = tokens.where((token) => _placing.hasMatch(token)).toList(),
+      look = tokens.where((token) => !_places.hasMatch(token)).toList();
+  final List<String> place, look;
+
+  static final _places = RegExp(
+    r'^-?(absolute|fixed|relative|sticky|static|inset|top|right|bottom|left|start|end|'
+    r'[wh]|size|(min|max)-[wh]|m[xytrblse]?|aspect|basis|grow|shrink|flex-(1|auto|none)|self|z|'
+    r'translate)(-|$)',
+  );
+  static final _placing = RegExp(
+    '${_places.pattern}|^(transition|duration|delay|ease)(-|\$)',
+  );
 }
 
 class TokenStyle extends StatelessWidget {

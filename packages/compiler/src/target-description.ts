@@ -600,6 +600,9 @@ const flutter = {
     ...translated('Select the glass candidate whose condition holds alone.'),
     inputs: ['when'],
     metadata: ['candidate'],
+    unexpressedGlass: {
+      labels: 'Flutter paints the labels after the lens under them, which cannot bend them.',
+    },
   },
 } as const satisfies TargetCapabilities;
 
