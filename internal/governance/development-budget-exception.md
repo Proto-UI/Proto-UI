@@ -20,6 +20,7 @@ The 2026-10-08 maintainer direction permits unrestricted size growth during the 
 - In the same window the adapters gained spring motion, light under a finger, moving menu surfaces and more pointer geometry. Names that only compiler checks read were removed from every bundle first.
 - The 2026-12-30 rebaseline follows five days of feature work. Each adapter grew by about 7 KB of gzip: live glass with its lens shader, axis samples with pixels, keys and presses, a drawer and a toast that settle on springs, a Select list over its control, and surfaces placed at a point or a box.
 - A Button or an icon grew by 0.7 to 0.9 KB of gzip in the same window. Which code grew was not attributed.
+- The 2026-12-31 rebaseline follows the lens that bends labels, layers that melt out of their control and list, date and axis operations in 0.4. Each adapter grew by about 2.2 KB of gzip, and a Button or an icon by 1.6 KB.
 - Every ceiling change remains a source-bound numeric transaction under #654. Its evidence identifies the Node, zlib, esbuild, and platform environment and includes the SHA-256 of the minified artifact that produced the measurement.
 
 ## Reporting and failure boundaries
