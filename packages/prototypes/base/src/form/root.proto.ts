@@ -65,11 +65,9 @@ function setupFormRoot(def: Definition) {
     submitted: read.get(submittedState),
   }));
 
-  let runtimeActive = false;
-  let mounted = false;
-  let viewEpoch = 0;
+  type FormView = { mounted: boolean; invoke: RootRunner<FormOperation> | undefined };
+  let view: FormView | undefined;
   let cancellation = 0;
-  let invokeRun: RootRunner<FormOperation> | undefined;
   const sequence = def.state.define<number>('__authoring_formSequence', { initialize: () => 0 });
   const stage = def.state.define<{
     generation: number;
@@ -79,7 +77,7 @@ function setupFormRoot(def: Definition) {
     initialize: () => ({ generation: 0, automatic: false, step: { kind: 'idle' } }),
   });
   const runAction = (operation: FormOperation): boolean =>
-    invokeRootAction(invokeRun, operation, 'Form Root action failed.');
+    invokeRootAction(view?.invoke, operation, 'Form Root action failed.');
 
   const partsFrom = (run: ActionContext): OrderedParts<{}> | undefined => {
     try {
@@ -158,7 +156,7 @@ function setupFormRoot(def: Definition) {
     run.set(pendingState, false);
   };
   const beginSubmission = (run: ActionContext, automatic: boolean): boolean => {
-    if (!runtimeActive || !mounted || run.get(disabledState)) return false;
+    if (typeof view === 'undefined' || !view.mounted || run.get(disabledState)) return false;
     cancellation++;
     run.set(pendingState, false);
     run.set(stage, { generation: cancellation, automatic, step: { kind: 'begin' } });
@@ -200,7 +198,7 @@ function setupFormRoot(def: Definition) {
     return true;
   };
   const advance = (run: ActionContext, generation: number): boolean => {
-    if (!runtimeActive || !mounted || generation !== cancellation) return false;
+    if (typeof view === 'undefined' || !view.mounted || generation !== cancellation) return false;
     const current = run.get(stage);
     if (current.generation !== generation) return false;
     const { step, automatic } = current;
@@ -263,11 +261,11 @@ function setupFormRoot(def: Definition) {
     if (current.automatic) advance(run, current.generation);
   }));
   const runner = def.action<[FormOperation], boolean>('__formRun', (run, operation) => {
-    if (!runtimeActive) return false;
+    if (typeof view === 'undefined') return false;
     if (operation.kind === 'submit') return beginSubmission(run, false);
     if (operation.kind === 'advance') return advance(run, operation.generation);
     if (operation.kind === 'changed') {
-      if (!mounted) return false;
+      if (!view.mounted) return false;
       refreshFields(run);
       const current = run.get(stage);
       if (current.step.kind === 'waiting' && current.generation === cancellation) {
@@ -277,7 +275,7 @@ function setupFormRoot(def: Definition) {
     }
     cancel(run);
     if (operation.kind === 'cancel') return true;
-    const epoch = viewEpoch;
+    const owner = view;
     let complete = true;
     const parts = partsFrom(run);
     for (let i = 0; typeof parts !== 'undefined' && i < parts.length; i++) {
@@ -289,7 +287,7 @@ function setupFormRoot(def: Definition) {
         const reset = part.getExpose<() => void>('resetValidation');
         if (typeof reset === 'function') reset();
       }
-      if (!runtimeActive || viewEpoch !== epoch) return false;
+      if (!Object.is(view, owner)) return false;
     }
     run.set(submittedState, false);
     if (operation.kind === 'reset') run.emit(resetEvent, {});
@@ -297,22 +295,22 @@ function setupFormRoot(def: Definition) {
   });
   def.expose.action('__formRun', runner);
   const requestSubmit = (): boolean => {
-    if (!mounted || !runtimeActive) return false;
+    if (typeof view === 'undefined' || !view.mounted) return false;
     const generation = cancellation + 1;
     if (!runAction({ kind: 'submit' })) return false;
     // 嵌套请求在监听器返回前完成。旧请求只推进属于自己的阶段。
-    while (runtimeActive && generation === cancellation) {
+    while (typeof view !== 'undefined' && generation === cancellation) {
       if (!runAction({ kind: 'advance', generation })) break;
     }
     return true;
   };
   const fieldChanged = (): void => {
-    if (mounted && runtimeActive) runAction({ kind: 'changed' });
+    if (typeof view !== 'undefined' && view.mounted) runAction({ kind: 'changed' });
   };
   const getValues = (): FormValues => submissionFrom(fieldReaders.map((readField) => readField())).values;
   const cancelSubmit = (): void => { runAction({ kind: 'cancel' }); };
   const resetValidation = (): void => { runAction({ kind: 'resetValidation' }); };
-  const requestReset = (): boolean => runtimeActive && runAction({ kind: 'reset' });
+  const requestReset = (): boolean => typeof view !== 'undefined' && runAction({ kind: 'reset' });
   const sync = (run: ActionContext) => {
     const disabled = run.get(props.disabled);
     run.set(disabledState, disabled);
@@ -320,30 +318,25 @@ function setupFormRoot(def: Definition) {
     if (disabled) cancel(run);
   };
   const syncProps = def.action('syncFormProps', sync);
-  const created = def.action('formRootCreated', (run) => {
-    runtimeActive = true;
-    viewEpoch++;
+  const openView = (run: ActionContext, mounted: boolean) => {
     const roots = run.anatomy.order.partsOf(FORM_FAMILY, 'root');
-    if (roots.length === 1) invokeRun = roots.at(0).getExpose<RootRunner<FormOperation>>('__formRun');
+    const invoke = roots.length === 1
+      ? roots.at(0).getExpose<RootRunner<FormOperation>>('__formRun')
+      : undefined;
+    view = { mounted, invoke };
+    if (mounted) refreshFields(run);
     sync(run);
-  });
-  const mountedAction = def.action('formRootMounted', (run) => {
-    viewEpoch++;
-    mounted = true;
-    runtimeActive = true;
-    refreshFields(run);
-    sync(run);
-  });
+  };
+  const created = def.action('formRootCreated', (run) => openView(run, false));
+  const mountedAction = def.action('formRootMounted', (run) => openView(run, true));
   const retire = def.action('formRootRetired', (run) => {
-    viewEpoch++;
-    mounted = false;
-    runtimeActive = false;
+    view = undefined;
     fieldReaders = [];
     run.set(implicitEligible, false);
     cancel(run);
   });
   const fieldsChanged = def.action('formFieldsChanged', (run) => {
-    if (mounted) refreshFields(run);
+    if (typeof view !== 'undefined' && view.mounted) refreshFields(run);
     const step = run.get(stage).step;
     if (step.kind === 'validate' || step.kind === 'waiting') cancel(run);
   });

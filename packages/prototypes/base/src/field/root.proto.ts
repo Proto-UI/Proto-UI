@@ -793,6 +793,7 @@ function setupFieldRoot(def: Definition) {
     render: (renderer: Renderer) => renderer.slot(),
     __syncRevision: syncRevisionState,
     __rawMethods: {
+      isMounted: () => runtimeActive && mounted,
       validate,
       getValidity,
       resolveValidation,
@@ -810,6 +811,7 @@ function setupFieldRoot(def: Definition) {
 export interface FieldRootHookResult {
   readonly __syncRevision: StateHandle<number>;
   readonly __rawMethods: {
+    isMounted(): boolean;
     getFormSnapshot(): {
       value: FieldValue;
       active: boolean;

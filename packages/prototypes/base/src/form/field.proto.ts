@@ -18,39 +18,15 @@ function setupFormField(def: Definition) {
     name: { type: 'string', default: '', empty: 'fallback' },
   });
   const fieldContext = def.context.consumeOptional(FIELD_CONTEXT);
-  let runtimeActive = false;
-  let mounted = false;
   let nameValue = '';
 
   const notifyAction = def.action('formFieldNotify', (run) => {
-    if (!runtimeActive) return;
     nameValue = run.get(props.name);
-    notifyFormFieldChanged(run);
-  });
-  const created = def.action('formFieldCreated', (run) => {
-    runtimeActive = true;
-    nameValue = run.get(props.name);
-  });
-  const mountedAction = def.action('formFieldMounted', (run) => {
-    runtimeActive = true;
-    mounted = true;
-    nameValue = run.get(props.name);
-    notifyFormFieldChanged(run);
-  });
-  const updatedAction = def.action('formFieldUpdated', (run) => {
-    nameValue = run.get(props.name);
-    notifyFormFieldChanged(run);
-  });
-  const retired = def.action('formFieldRetired', () => {
-    mounted = false;
-  });
-  const disposed = def.action('formFieldDisposed', () => {
-    runtimeActive = false;
-    mounted = false;
+    if (inheritedRaw.isMounted()) notifyFormFieldChanged(run);
   });
 
   const formReset = (): boolean => {
-    if (!mounted) return false;
+    if (!inheritedRaw.isMounted()) return false;
     const reset = inheritedRaw.resetControlValue();
     if (!reset) return false;
     inheritedRaw.resetValidation();
@@ -62,7 +38,7 @@ function setupFormField(def: Definition) {
       name: nameValue,
       value: copyFieldValue(snap.value),
       disabled: inheritedRaw.getStateValue('disabled'),
-      available: mounted && snap.active,
+      available: inheritedRaw.isMounted() && snap.active,
       implicitSubmit: snap.implicitSubmit,
       validity: snap.validity,
     };
@@ -87,11 +63,9 @@ function setupFormField(def: Definition) {
     notifyAction
   );
   def.observe(fieldContext, notifyAction);
-  def.lifecycle.onCreated(created);
-  def.lifecycle.onMounted(mountedAction);
-  def.lifecycle.onUpdated(updatedAction);
-  def.lifecycle.onUnmounted(retired);
-  def.lifecycle.onBeforeDispose(disposed);
+  def.lifecycle.onCreated(notifyAction);
+  def.lifecycle.onMounted(notifyAction);
+  def.lifecycle.onUpdated(notifyAction);
 
   return {
     ...inherited,
