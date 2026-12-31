@@ -2,6 +2,8 @@ import { markGlassLayer } from './glass-mark';
 import { glassOutline, type GlassShape } from './glass-outline';
 import type { GlassPaint } from './glass-program';
 
+export { isGlassLayer } from './glass-mark';
+
 /** Elements that show no children. */
 const LEAVES = 'input, textarea, select, img, video, audio, canvas, iframe, object, embed, hr, br';
 
