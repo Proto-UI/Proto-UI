@@ -47,6 +47,7 @@ import {
   refuseStyleVariables,
   type StyleVariable,
 } from '../style-variables.ts';
+import { admitAuthoringOperations } from './authoring-admission.ts';
 import { reject } from './validate.ts';
 
 /** The width utility whose whole value is the percentage of the element's own width. */
@@ -207,6 +208,7 @@ function admitAnatomyLookups(unit: LoweredUnit, shared?: SharedModules): void {
 
 export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
   const bodies = componentBodies(unit.ir);
+  admitAuthoringOperations(unit, bodies, 'GPUI');
   refuseStyleVariables('GPUI', unit.styleVariables, isOwnStyleVariable);
   admitAnatomyLookups(unit, shared);
   const byId = new Map(bodies.map((body) => [body.id, body]));
@@ -254,7 +256,6 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       const joined = body.capabilities.some(
         (cap) => cap.kind === 'anatomy' && cap.meta?.family === regions.family
       );
-      const dismissed = capabilityOf(body.capabilities, 'boundary');
       if (!joined)
         reject(
           'host-lowering',
@@ -262,15 +263,14 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
           'GPUI: overlay regions require a family the root joins.',
           [body.id]
         );
-      // Its trigger would have to count as inside, and nothing on this host does that yet.
-      if (dismissed)
-        reject(
-          'host-lowering',
-          dismissed.source,
-          'GPUI: a boundary does not know the regions of its overlay yet.',
-          [body.id]
-        );
     }
+    const scope = capabilityOf(body.capabilities, 'focusScope');
+    const refuseScope = (reason: string) =>
+      reject('host-lowering', scope!.source, `GPUI: a focus scope ${reason}.`, [body.id]);
+    if (scope && !capabilityOf(body.capabilities, 'boundary')?.callback)
+      refuseScope('needs `def.view.boundary` with onDismiss on the same root');
+    if (scope && capabilityOf(body.capabilities, 'focus'))
+      refuseScope('stands on a root that does not take the focus itself');
     if (
       place &&
       !(capInput(place, 'x') && capInput(place, 'y')) &&

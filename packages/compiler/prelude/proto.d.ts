@@ -5,6 +5,9 @@ declare global {
   type Record<K extends string | number | symbol, V> = { [P in K]: V };
   type Readonly<T> = { readonly [P in keyof T]: T[P] };
   type Partial<T> = { [P in keyof T]?: T[P] };
+  type ReturnType<T extends (...args: never[]) => unknown> = T extends (...args: never[]) => infer R
+    ? R
+    : never;
   type Pick<T, K extends keyof T> = { [P in K]: T[P] };
   interface Object {}
   interface Function {}

@@ -55,6 +55,7 @@ export type PureFunctionContext = Pick<
   | 'resolved'
 > & {
   readonly sharedFunctions?: SharedFunctions;
+  readonly currentView?: ts.Expression;
   readonly info: Pick<LowerBodyContext['info'], 'inlinedPureBehaviors'>;
   readonly host: Pick<LowerBodyContext['host'], 'notify'>;
   readonly overlaySurface?: LowerBodyContext['overlaySurface'];
@@ -154,6 +155,15 @@ export function lowerBodyExpression(
           [args[0]!, plainNode(JSON.parse(shape.value.value))]
         );
       }
+      if (expr.cap === 'view' && expr.op === 'isCurrent')
+        return (
+          ctx.currentView ??
+          reject(
+            'host-lowering',
+            expr.source ?? ir.source,
+            'View ownership requires an action lease.'
+          )
+        );
       const operation = LIST_SUPPORT[`${expr.cap}.${expr.op}`];
       if (operation)
         return call(

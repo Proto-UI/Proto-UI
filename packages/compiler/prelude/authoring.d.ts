@@ -40,6 +40,21 @@ export interface DataOperations {
   admit<T = unknown>(value: unknown, shape: DataShape): T | undefined;
 }
 export declare const data: DataOperations;
+export type DateFormatOptions = Ro<{
+  dateStyle?: 'full' | 'long' | 'medium' | 'short';
+  weekday?: 'long' | 'short' | 'narrow';
+  year?: 'numeric' | '2-digit';
+  month?: 'numeric' | '2-digit' | 'long' | 'short' | 'narrow';
+  day?: 'numeric' | '2-digit';
+}>;
+export interface DateOperations {
+  format(civilDate: string, locale: string, options: DateFormatOptions): string;
+}
+export interface CallbackList<Args extends readonly unknown[]> {
+  subscribe(callback: (run: ActionContext, ...args: Args) => void): boolean;
+  dispatch(run: ActionContext, ...args: Args): void;
+}
+export declare const date: DateOperations;
 export interface TextOperations {
   utf16Length(value: string): number;
   sliceUtf16(value: string, start: number, end: number): string;
@@ -312,6 +327,21 @@ export type NumberListConstraints = NumberConstraints &
     maxLength?: number;
   }>;
 
+type RecordField = { type: PartScalar | 'string-list' | 'number-list'; optional?: boolean };
+type RecordSchema = Readonly<Record<string, RecordField>>;
+type RecordValue<F extends RecordField> = F['type'] extends PartScalar
+  ? PropValues[F['type']]
+  : F['type'] extends 'string-list'
+    ? readonly string[]
+    : readonly number[];
+type RecordInput<F> = F extends { fields: infer S extends RecordSchema }
+  ? {
+      readonly [K in keyof S as S[K] extends { optional: true } ? never : K]: RecordValue<S[K]>;
+    } & {
+      readonly [K in keyof S as S[K] extends { optional: true } ? K : never]?: RecordValue<S[K]>;
+    }
+  : Readonly<Record<string, unknown>>;
+
 /** Presence fixes the owner of a fixed-instance prop, so such a prop cannot recover from empty input. */
 type OptionalPropPolicy = { optional: true; default?: never } & (
   | { controlMode?: 'fixed-instance' | 'dynamic'; empty?: never }
@@ -319,6 +349,7 @@ type OptionalPropPolicy = { optional: true; default?: never } & (
 );
 
 type PropField =
+  | ({ type: 'object'; fields?: RecordSchema } & OptionalPropPolicy)
   | {
       type: 'string-list';
       default?: readonly string[];
@@ -397,23 +428,25 @@ type PropField =
       empty: 'fallback';
     }
   | ({ type: 'enum'; options: readonly [string, ...string[]] } & OptionalPropPolicy);
-type PropRead<F extends PropField> = F extends { type: 'string-list'; optional: true }
-  ? Presence<readonly string[]>
-  : F extends { type: 'string-list' }
-    ? readonly string[]
-    : F extends { type: 'number-list'; optional: true }
-      ? Presence<readonly number[]>
-      : F extends { type: 'number-list' }
-        ? readonly number[]
-        : F extends { type: 'enum'; options: readonly (infer K extends string)[] }
-          ? F extends { optional: true }
-            ? Presence<K>
-            : K
-          : F extends { type: PartScalar; optional: true }
-            ? Presence<PropValues[F['type']]>
-            : F extends { type: PartScalar }
-              ? PropValues[F['type']]
-              : never;
+type PropRead<F extends PropField> = F extends { type: 'object' }
+  ? Presence<RecordInput<F>>
+  : F extends { type: 'string-list'; optional: true }
+    ? Presence<readonly string[]>
+    : F extends { type: 'string-list' }
+      ? readonly string[]
+      : F extends { type: 'number-list'; optional: true }
+        ? Presence<readonly number[]>
+        : F extends { type: 'number-list' }
+          ? readonly number[]
+          : F extends { type: 'enum'; options: readonly (infer K extends string)[] }
+            ? F extends { optional: true }
+              ? Presence<K>
+              : K
+            : F extends { type: PartScalar; optional: true }
+              ? Presence<PropValues[F['type']]>
+              : F extends { type: PartScalar }
+                ? PropValues[F['type']]
+                : never;
 type DataRecord<T extends object> = T extends readonly unknown[] | ((...args: never[]) => unknown)
   ? never
   : T;
@@ -557,6 +590,9 @@ export type AxisSample = Stamped<{
   deltaY: number;
   totalX: number;
   totalY: number;
+  /** Only at `end`: the speed of the last 80 ms, in `totalX` per second. 0 after a rest. */
+  velocityX: number;
+  velocityY: number;
   x: number;
   y: number;
   distanceX: number;
@@ -1143,6 +1179,7 @@ export type AccessibleStateValues = Ro<{
   expanded: boolean;
   hasPopup: boolean | AccessibleHasPopupValue;
   selected: boolean;
+  current: 'false' | 'true' | 'page' | 'step' | 'location' | 'date' | 'time';
   hidden: boolean;
   invalid: boolean;
   modal: boolean;
@@ -1155,7 +1192,6 @@ export type AccessibleStateValues = Ro<{
   valueMin: number;
   valueMax: number;
   valueNow: number;
-  current: string;
   valueText: string;
   rowCount: number;
   columnCount: number;
@@ -1172,8 +1208,8 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
   ? ReadHandle<boolean> | ReadHandle<AccessibleCheckedValue>
   : K extends 'hasPopup'
     ? ReadHandle<boolean> | ReadHandle<AccessibleHasPopupValue>
-    : K extends 'orientation'
-      ? ReadHandle<AccessibleOrientationValue | ''>
+    : K extends 'orientation' | 'current'
+      ? ReadHandle<AccessibleStateValues[K] | ''>
       : K extends 'expanded'
         ? ReadHandle<boolean> | ReadHandle<'true' | 'false' | ''>
         : ReadHandle<AccessibleStateValues[K]>;
@@ -1255,6 +1291,7 @@ interface CapturedAsHookHandle {
 export declare function defineAsHook<R>(decl: {
   name: string;
   setup: (def: Definition) => R;
+  render?: (renderer: Renderer, setupResult: R) => TemplateNode | null;
   projectHandle?: (
     captured: CapturedAsHookHandle,
     setupResult: R,
@@ -1264,7 +1301,11 @@ export declare function defineAsHook<R>(decl: {
 
 export interface ExposeDefinition {
   query<T>(name: string, compute: (read: ReadContext) => T): void;
-  method<A extends readonly unknown[], R>(name: string, command: ActionHandle<A, R>): void;
+  method<A extends readonly unknown[], R>(
+    name: string,
+    command: ActionHandle<A, R>,
+    options?: { disposed?: R }
+  ): void;
   method(
     name: string,
     command: Identity<
@@ -1279,7 +1320,7 @@ export interface ExposeDefinition {
     options?: { legacyRequest?: true; disposed?: Out }
   ): void;
   value<T>(name: string, value: T): void;
-  event<P>(name: string): EventHandle<P>;
+  event<P>(name: string, options?: { legacyCopy: true }): EventHandle<P>;
   controlled<V>(
     prop: PropHandle<Presence<V>>,
     request: EventHandle<V>,
@@ -1365,6 +1406,7 @@ export interface MetaDefinition {
 
 export interface OwnedDecorationTarget extends Identity<'decoration'> {}
 export interface Definition {
+  callbacks<Args extends readonly unknown[]>(name: string): CallbackList<Args>;
   declareDecoration(): OwnedDecorationTarget;
   view: ViewDefinition;
   native: NativeDefinition;

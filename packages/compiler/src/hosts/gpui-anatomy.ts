@@ -101,7 +101,7 @@ export function anatomyBody(
           kind: 'match',
           on: rPath('command'),
           arms: [
-            ...actions.map(({ variant, params, fn }) => {
+            ...actions.map(({ variant, params, fn, synchronous }) => {
               const path = {
                 segments: `${commands.type}::${variant}`.split('::').map((name) => ({ name })),
               };
@@ -112,7 +112,17 @@ export function anatomyBody(
                   : { kind: 'path' as const, path },
                 body: {
                   kind: 'block' as const,
-                  block: { stmts: [dispatchGpuiEntry(b, fn, self, names.map(rPath), true)] },
+                  block: {
+                    stmts: [
+                      dispatchGpuiEntry(
+                        b,
+                        fn,
+                        self,
+                        names.map(rPath),
+                        synchronous ? 'synchronous' : 'command'
+                      ),
+                    ],
+                  },
                 },
               };
             }),
@@ -299,6 +309,11 @@ export function anatomyBody(
     /** The parts whose first member is the anchor of an overlay. */
     anchor: ({ family, trigger, anchor = trigger }: OverlayRegions): Expr | undefined =>
       anchor === undefined ? undefined : reach(roleOf(family, anchor)),
+    /** The parts that belong to an overlay: a press on them is not outside. */
+    regions: ({ family, trigger, anchor }: OverlayRegions): Expr[] =>
+      [...new Set([trigger, anchor])].flatMap((role) =>
+        role === undefined ? [] : (reach(roleOf(family, role)) ?? [])
+      ),
     fields: [
       ...(waits ? [{ name: 'after_frame', type: rType('an::AfterFrame') }] : []),
       ...(owns.length ? [{ name: 'tree', type: rType('an::Tree') }] : []),

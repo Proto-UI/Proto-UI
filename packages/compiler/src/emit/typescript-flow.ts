@@ -61,6 +61,7 @@ const arrow = (
  * checked segment, including across conditional suspension and joins. */
 export interface TsDelivery {
   partView(): ts.Expression;
+  methodView?: ts.Expression;
   owner: ts.Expression;
   support(name: string): ts.Expression;
   focusOptions(value: ts.Expression): ts.Expression;
@@ -237,6 +238,12 @@ function lowerTsDelivery(
       arrow(params, body)
     );
   });
+  if (binding.methodView)
+    return call(binding.support('sendMethodSignals'), [
+      binding.owner,
+      arrow([], [f.createReturnStatement(binding.methodView)]),
+      ...callbacks,
+    ]);
   return call(binding.support('sendSignals'), [binding.owner, ...callbacks]);
 }
 

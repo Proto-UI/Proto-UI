@@ -4,6 +4,7 @@ import {
   type AnatomyFamilyDecl,
   type AnatomyFamily as CoreFamily,
   type AnatomyOrderView,
+  type AnatomyQueryOrderView,
   type AnatomyPartView,
 } from './anatomy.ts';
 import type { AuthoringPreferenceKey } from './authoring-contract.ts';
@@ -585,7 +586,9 @@ export function createAnatomyOrder({
       check();
       const role = claimedRoles.get(family);
       if (!role) throw new Error('[Authoring] anatomy.order.indexOfSelf requires a claimed role');
-      return getOrder()?.indexOfSelf(family, role) ?? -1;
+      // 订阅回调可能晚于根节点的移除，逻辑域消失时已没有当前位置。
+      const order = getOrder() as AnatomyQueryOrderView | undefined;
+      return order?.indexOfSelf(family, role, { missing: 'null' }) ?? -1;
     },
     idOfSelf<R extends PartRoles>(family: AnatomyFamily<R>) {
       check();

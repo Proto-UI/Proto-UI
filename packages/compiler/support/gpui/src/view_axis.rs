@@ -6,11 +6,17 @@ use crate::anatomy::Parts;
 use gpui::{accesskit as ak, *};
 use std::{
     cell::{Cell, RefCell},
+    collections::VecDeque,
     panic::Location,
     rc::{Rc, Weak},
     time::Duration,
 };
 use web_time::Instant;
+
+/// How far back the speed at release is taken. A contact that rests longer has none.
+const SPEED_WINDOW: Duration = Duration::from_millis(80);
+/// A shorter way than about one frame has no speed that means something.
+const SPEED_SPAN: Duration = Duration::from_millis(8);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AxisMode {
@@ -54,6 +60,9 @@ pub struct AxisSample {
     pub delta_y: f64,
     pub total_x: f64,
     pub total_y: f64,
+    /// Only at `end`, in `total_x` and `total_y` per second.
+    pub velocity_x: f64,
+    pub velocity_y: f64,
     /// The contact in the region, in logical pixels, whatever the mode and its reversal.
     pub x: f64,
     pub y: f64,
@@ -190,7 +199,11 @@ fn ratio(pos: f64, flip: bool) -> f64 {
 }
 
 fn sign(flip: bool) -> f64 {
-    if flip { -1.0 } else { 1.0 }
+    if flip {
+        -1.0
+    } else {
+        1.0
+    }
 }
 
 /// The parts of an anatomy family that determine the travel span: one handle, or the first and the
@@ -331,6 +344,41 @@ struct ActiveContact {
     last_x: f64,
     last_y: f64,
     last: AxisSample,
+    trace: SpeedTrace,
+}
+
+/// Where a contact was and when its window heard of it: the input of GPUI has no time of its own.
+#[derive(Default)]
+struct SpeedTrace(VecDeque<(Instant, f64, f64)>);
+
+impl SpeedTrace {
+    fn push(&mut self, at: Instant, x: f64, y: f64) {
+        self.0.push_back((at, x, y));
+        if self.0.len() > 32 {
+            self.0.pop_front();
+        }
+    }
+
+    /// The mean speed of the last 80 ms before the last movement, per second. 0 after a rest.
+    fn end(&self, now: Instant, total: f64, along: impl Fn(&(Instant, f64, f64)) -> f64) -> f64 {
+        // The end usually repeats the place of the last move, a little later.
+        let at = match self.0.back() {
+            Some(last) if along(last) == total => last.0,
+            _ => now,
+        };
+        let first = self
+            .0
+            .iter()
+            .find(|sample| at.duration_since(sample.0) <= SPEED_WINDOW);
+        let Some(first) = first.filter(|_| now.duration_since(at) <= SPEED_WINDOW) else {
+            return 0.0;
+        };
+        let span = at.duration_since(first.0);
+        if span < SPEED_SPAN {
+            return 0.0;
+        }
+        (total - along(first)) / span.as_secs_f64()
+    }
 }
 
 impl ActiveContact {
@@ -347,10 +395,17 @@ impl ActiveContact {
             last_x: press.x,
             last_y: press.y,
             last,
+            trace: SpeedTrace::default(),
         }
     }
 
-    fn follow(&mut self, phase: &'static str, x: f64, y: f64, modifiers: Modifiers) -> AxisSample {
+    fn follow(
+        &mut self,
+        phase: &'static str,
+        (x, y): (f64, f64),
+        modifiers: Modifiers,
+        now: Instant,
+    ) -> AxisSample {
         self.last = sample(
             &self.press,
             phase,
@@ -359,6 +414,13 @@ impl ActiveContact {
             modifiers,
         );
         (self.last_x, self.last_y) = (x, y);
+        let (total_x, total_y) = (self.last.total_x, self.last.total_y);
+        if phase == "end" {
+            self.last.velocity_x = self.trace.end(now, total_x, |sample| sample.1);
+            self.last.velocity_y = self.trace.end(now, total_y, |sample| sample.2);
+        } else {
+            self.trace.push(now, total_x, total_y);
+        }
         self.last
     }
 }
@@ -411,6 +473,8 @@ fn sample(
         delta_y: along_y(y - last_y),
         total_x: along_x(x - press.x),
         total_y: along_y(y - press.y),
+        velocity_x: 0.0,
+        velocity_y: 0.0,
         x: x - region.left,
         y: y - region.top,
         distance_x: x - press.x,
@@ -1191,6 +1255,7 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
             self.take_mouse(app);
         }
         self.deliver(app, start);
+        let now = app.background_executor().now();
         let next = {
             let mut state = self.axis.0.borrow_mut();
             match state.check_active_invalidation(active, required, travel) {
@@ -1198,7 +1263,7 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
                 None => state
                     .contact
                     .as_mut()
-                    .map(|held| held.follow("move", x, y, modifiers)),
+                    .map(|held| held.follow("move", (x, y), modifiers, now)),
             }
         };
         self.deliver(app, next);
@@ -1237,6 +1302,7 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
         };
         let started = start.is_some();
         self.deliver(app, start);
+        let now = app.background_executor().now();
         let last = {
             let mut state = self.axis.0.borrow_mut();
             let reason = state.check_active_invalidation(active, required, travel);
@@ -1246,7 +1312,7 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
                 (Some((x, y)), None) => state
                     .contact
                     .take()
-                    .map(|mut held| held.follow("end", x, y, modifiers)),
+                    .map(|mut held| held.follow("end", (x, y), modifiers, now)),
             }
         };
         if started || last.is_some() {

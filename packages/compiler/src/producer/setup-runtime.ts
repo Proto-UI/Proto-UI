@@ -3,6 +3,7 @@
  */
 import ts from 'typescript';
 import { AUTHORING_TRAIT_EXPORTS } from '@proto.ui/core/internal';
+import { date, type DateFormatOptions } from '@proto.ui/core/authoring';
 import { equalValues } from '@proto.ui/core/value-equality';
 import { writtenTargets } from '../frontend.ts';
 import type * as IR from '../ir.ts';
@@ -336,6 +337,11 @@ export function makeAuthoringLib(host: ProducerHost): object {
     data: host.run.obj({
       admit: host.run.fn(() =>
         fail('producer/data', host.run.site ?? host.entryFile, 'Use data.admit in a behavior.')
+      ),
+    }),
+    date: host.run.obj({
+      format: host.run.fn((value: unknown, locale: unknown, options: unknown) =>
+        date.format(textOf(host, value), textOf(host, locale), options as DateFormatOptions)
       ),
     }),
     text: host.run.obj({

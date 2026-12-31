@@ -120,7 +120,13 @@ function inferExprType(
     if (!Array.isArray(ownField(e, 'fields')))
       state.fail('ir-shape', src, 'Record construction requires a field list.');
     const fields = state.context.recordFields.get(e.type);
-    if (!fields || fields.size !== e.fields.length)
+    const shape = dataTypeOf(state, e.type);
+    if (
+      !fields ||
+      shape?.kind !== 'record' ||
+      fields.size < e.fields.length ||
+      shape.fields.filter((f) => !f.optional).length > e.fields.length
+    )
       state.fail('type-mismatch', src, 'Record field count mismatch.');
     const seen = new Set<string>();
     for (let i = 0; i < e.fields.length; i++) {
@@ -129,9 +135,25 @@ function inferExprType(
       const expected = fields.get(field.name);
       if (seen.has(field.name) || expected === undefined)
         state.fail('type-mismatch', src, `Invalid record field ${field.name}.`);
+      if (
+        field.omitAbsent !== undefined &&
+        (field.omitAbsent !== true ||
+          !shape.fields.some((item) => item.name === field.name && item.optional) ||
+          !(
+            field.value.kind === 'ref' ||
+            (field.value.kind === 'field' && field.value.value.kind === 'ref')
+          ))
+      )
+        state.fail(
+          'ir-shape',
+          src,
+          'Conditional spread requires an optional field of an evaluated record.'
+        );
       seen.add(field.name);
       requireExprType(state, field.value, expected, scope, src, `Record field ${field.name}`);
     }
+    if (shape.fields.some((f) => !f.optional && !seen.has(f.name)))
+      state.fail('type-mismatch', src, 'Record field count mismatch.');
     return e.type;
   }
   if (e.kind === 'capOp')
@@ -277,6 +299,10 @@ function inferExprType(
     const thenType = checkExprType(state, e.then, testScope(state, scope, e.test, true), src),
       elseType = checkExprType(state, e.else, testScope(state, scope, e.test, false), src);
     if (thenType === elseType) return thenType;
+    const left = dataTypeOf(state, thenType),
+      right = dataTypeOf(state, elseType);
+    if (left?.kind === 'nullable' && left.value === elseType) return thenType;
+    if (right?.kind === 'nullable' && right.value === thenType) return elseType;
     if (isTextType(state, thenType) && isTextType(state, elseType)) return 'text';
     return state.fail(
       'type-mismatch',

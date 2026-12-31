@@ -19,6 +19,7 @@ use proto_ui_gpui_support::{
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
+    time::Duration,
 };
 
 struct Surface {
@@ -212,6 +213,27 @@ fn both_axis_captured_drag_matches_canonical_ratios_deltas_and_outside_bounds_ca
             1.0 / 4.0,
             1.0 / 12.0,
         );
+    }
+
+    // The speed at release: 32 x 12 px in 40 ms on 160 x 60 px, and nothing after a rest.
+    for (rest, speed) in [(8, 5.0), (200, 0.0)] {
+        samples.borrow_mut().clear();
+        send_down(cx, window, point(px(20.0), px(10.0)), MouseButton::Left);
+        for (wait, x, y) in [(400, 28.0, 10.0), (20, 44.0, 16.0), (20, 60.0, 22.0)] {
+            cx.executor().advance_clock(Duration::from_millis(wait));
+            send_move(cx, window, point(px(x), px(y)), Some(MouseButton::Left));
+        }
+        cx.executor().advance_clock(Duration::from_millis(rest));
+        send_up(cx, window, point(px(60.0), px(22.0)), MouseButton::Left);
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 5);
+        assert!(
+            trace[..4]
+                .iter()
+                .all(|sample| (sample.velocityX, sample.velocityY) == (0.0, 0.0))
+        );
+        assert_approx(trace[4].velocityX, speed, "velocityX");
+        assert_approx(trace[4].velocityY, speed, "velocityY");
     }
 
     // Captured pointer continues outside bounds: ratios clamp to [0, 1], deltas/totals stay unclamped.
