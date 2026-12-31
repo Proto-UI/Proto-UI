@@ -4,6 +4,7 @@
  * Verified against pinned GPUI SDK traits (Styled, InteractiveElement,
  * StatefulInteractiveElement, IntoElement, Context::listener) and proto_ui_gpui_support.
  */
+import type { OverlayRegions } from './gpui-anatomy.ts';
 import { GPUI_ROLES } from '../ir/gpui-roles.ts';
 import {
   capabilityOf,
@@ -334,7 +335,13 @@ interface GpuiCapabilities {
       }
     | undefined;
   readonly positioning: CapabilityUse<'positioning'> | undefined;
-  readonly overlay: { readonly open?: string; readonly portal?: string } | undefined;
+  readonly overlay:
+    | {
+        readonly open?: string;
+        readonly portal?: string;
+        readonly regions?: OverlayRegions;
+      }
+    | undefined;
   /** Whether the root draws its content. */
   readonly present: string | undefined;
   readonly boundary: { readonly callback?: string; readonly closeOnEscape?: string } | undefined;
@@ -530,7 +537,11 @@ export function resolveGpuiCapabilities(
     positioning,
     present: capInput(presence, 'present'),
     overlay: overlay
-      ? { open: capInput(overlay, 'open'), portal: capInput(overlay, 'portal') }
+      ? {
+          open: capInput(overlay, 'open'),
+          portal: capInput(overlay, 'portal'),
+          regions: overlay.meta?.regions,
+        }
       : undefined,
     boundary: boundary
       ? { callback: boundary.callback, closeOnEscape: capInput(boundary, 'closeOnEscape') }
@@ -815,7 +826,12 @@ export function gpuiSurfaceStmts(root: boolean, caps: GpuiCapabilities): Stmt[] 
 }
 
 /** A positioned view at its place in the window. The defaults are those of the Web. */
-export function gpuiPositioned(b: RustBody, caps: GpuiCapabilities, view: Expr): Expr {
+export function gpuiPositioned(
+  b: RustBody,
+  caps: GpuiCapabilities,
+  view: Expr,
+  anchor: Expr | undefined
+): Expr {
   const use = caps.positioning;
   if (!use) return view;
   const choice = (type: 'Side' | 'Align', name: 'placement' | 'align', fallback: string): Expr => {
@@ -835,8 +851,9 @@ export function gpuiPositioned(b: RustBody, caps: GpuiCapabilities, view: Expr):
     return fn ? b.value(fn, 'self').e : fallback;
   };
   const zero: Expr = { kind: 'float', value: 0 };
-  return rCall('p::positioning::positioned', [
+  return rCall(anchor ? 'p::positioning::beside' : 'p::positioning::positioned', [
     view,
+    ...(anchor ? [anchor] : []),
     {
       kind: 'struct',
       path: path('p::positioning::Position'),

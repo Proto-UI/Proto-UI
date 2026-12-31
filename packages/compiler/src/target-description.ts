@@ -126,7 +126,7 @@ const webWithRenderer = {
 } as const satisfies TargetCapabilities;
 
 const gpui = {
-  overlay: { ...native, inputs: ['open', 'portal'], metadata: [] },
+  overlay: { ...native, inputs: ['open', 'portal'], metadata: ['regions'] },
   contextMenuInput: missing('There is no context-menu input recognition.'),
   positioning: {
     ...native,

@@ -41,6 +41,7 @@ import {
   applyGpuiPostChildCapabilities,
   applyGpuiPreChildCapabilities,
   bindGpuiElementEvents,
+  capInput,
   gpuiActivationSurface,
   gpuiAxisOptionsExpr,
   gpuiChangingRole,
@@ -917,6 +918,8 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
 
   const joined = b.parts.joins.length > 0 || b.parts.owns.length > 0;
   const axisTravel = caps.axis?.regions && anatomy.travel(caps.axis.regions);
+  const regions = capInput(caps.positioning, 'x') ? undefined : caps.overlay?.regions;
+  const anchor = regions && anatomy.anchor(regions);
   const rovingWrapped = Boolean(caps.roving) || Boolean(caps.rovingMember);
   const hosted =
     cleanup ||
@@ -1093,15 +1096,18 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
                   cond: inactive(selfPath),
                   then: {
                     stmts: [],
-                    tail: rMethod(gpuiPositioned(b, caps, view), 'into_any_element'),
+                    tail: rMethod(gpuiPositioned(b, caps, view, anchor), 'into_any_element'),
                   },
                   else: {
                     stmts: [],
-                    tail: rMethod(gpuiPositioned(b, caps, wrappedTail()), 'into_any_element'),
+                    tail: rMethod(
+                      gpuiPositioned(b, caps, wrappedTail(), anchor),
+                      'into_any_element'
+                    ),
                   },
                 }
-              : gpuiPositioned(b, caps, wrappedTail())
-            : root.tail && gpuiPositioned(b, caps, root.tail),
+              : gpuiPositioned(b, caps, wrappedTail(), anchor)
+            : root.tail && gpuiPositioned(b, caps, root.tail, anchor),
         }
       ),
     ],

@@ -245,11 +245,38 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
     }
     const accessible = capabilityOf(body.capabilities, 'accessible');
     const place = capabilityOf(body.capabilities, 'positioning');
-    if (place && !(capInput(place, 'x') && capInput(place, 'y')))
+    const overlay = capabilityOf(body.capabilities, 'overlay');
+    const regions = overlay?.meta?.regions;
+    if (regions) {
+      const joined = body.capabilities.some(
+        (cap) => cap.kind === 'anatomy' && cap.meta?.family === regions.family
+      );
+      const dismissed = capabilityOf(body.capabilities, 'boundary');
+      if (!joined)
+        reject(
+          'host-lowering',
+          overlay.source,
+          'GPUI: overlay regions require a family the root joins.',
+          [body.id]
+        );
+      // Its trigger would have to count as inside, and nothing on this host does that yet.
+      if (dismissed)
+        reject(
+          'host-lowering',
+          dismissed.source,
+          'GPUI: a boundary does not know the regions of its overlay yet.',
+          [body.id]
+        );
+    }
+    if (
+      place &&
+      !(capInput(place, 'x') && capInput(place, 'y')) &&
+      !(regions?.anchor ?? regions?.trigger)
+    )
       reject(
         'host-lowering',
         place.source,
-        'GPUI: positioning needs x and y, the anchor in the window.',
+        'GPUI: positioning needs an anchor: x and y in the window, or a part of its overlay.',
         [body.id]
       );
     if (place && capInput(place, 'arrowWidth') && body.view.kind === 'slot')
