@@ -94,11 +94,14 @@ function defBehavior(
   const t0 = path === 'action' && site.typeArguments?.[0];
   const argTypes =
     t0 && ts.isTupleTypeNode(t0)
-      ? t0.elements.map((el) => {
+      ? t0.elements.map((el, index) => {
           const optional = ts.isNamedTupleMember(el) ? !!el.questionToken : ts.isOptionalTypeNode(el);
           const node = ts.isNamedTupleMember(el) || ts.isOptionalTypeNode(el) ? el.type : el;
           const type = host.lowerType(host.checker.getTypeFromTypeNode(node), el);
-          return optional ? internOptional(host, type, host.spanOf(el)) : type;
+          // The action context precedes the tuple. A default consumes omission at entry,
+          // so the body and native backends still see the declared scalar type.
+          if (!optional || fn.decl.parameters[index + 1]?.initializer) return type;
+          return internOptional(host, type, host.spanOf(el));
         })
       : undefined;
   const rt = derived
