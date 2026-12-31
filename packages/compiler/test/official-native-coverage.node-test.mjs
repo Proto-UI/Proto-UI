@@ -159,6 +159,7 @@ const gpui = [
   'base/scroll-area/scrollbar',
   'base/scroll-area/thumb',
   'base/native-file-input/root',
+  'base/selectable-row/root',
   'base/separator/root',
   'base/input-otp/slot',
   'base/switch/root',
@@ -179,6 +180,7 @@ const gpui = [
   'liquid-glass/scroll-area/thumb',
   'liquid-glass/select/surface',
   'liquid-glass/switch/root',
+  'liquid-glass/switch/thumb',
   'liquid-glass/toggle/toggle',
   'liquid-glass/scroll-area/root',
   'liquid-glass/scroll-area/scrollbar',
@@ -233,7 +235,8 @@ const alertDialogCommands = [
 const tooltipTriggers = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
   (library) => `${library}/tooltip/trigger`
 );
-// GPUI moves a root with springs, but it does not scale it, stretch it or light it.
+// GPUI moves a root with springs, but it does not scale it, stretch it or light it, and its glass
+// is no lens over the parts under it.
 const gpuiMotionWarnings = [
   [
     ['alert-dialog/action', 'alert-dialog/cancel', 'dialog/close', 'drawer/close'],
@@ -262,10 +265,10 @@ const gpuiMotionWarnings = [
     ['popover/content', 'date-picker/content'],
     ['fold', 'scale'],
   ],
-  [['slider/thumb'], ['scale', 'stretch']],
-  [['switch/thumb'], ['scale']],
-  [['tabs/indicator'], ['grow', 'growAcross', 'stretch']],
-  [['toggle-group/indicator'], ['grow', 'growAcross']],
+  [['slider/thumb'], ['lens', 'scale', 'stretch']],
+  [['switch/thumb'], ['lens', 'scale']],
+  [['tabs/indicator'], ['grow', 'growAcross', 'lens', 'stretch']],
+  [['toggle-group/indicator'], ['grow', 'growAcross', 'lens']],
 ].flatMap(([parts, facts]) =>
   parts.flatMap((part) => facts.map((fact) => `liquid-glass/${part} ${fact}`))
 );
@@ -315,7 +318,10 @@ const targets = {
       'base/field/select-trigger',
       'base/toast/root',
       'base/toast/viewport',
+      'liquid-glass/slider/thumb',
       'liquid-glass/slider/track',
+      'liquid-glass/tabs/indicator',
+      'liquid-glass/toggle-group/indicator',
       'shadcn/switch/thumb',
       'shadcn/slider/thumb',
       'shadcn/slider/track',
