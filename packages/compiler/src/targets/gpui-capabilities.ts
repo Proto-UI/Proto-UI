@@ -37,6 +37,7 @@ export const GPUI_CAP_OPS: ReadonlySet<string> = new Set([
   'text.utf16Length',
   'text.sliceUtf16',
   'text.trim',
+  'text.fold',
   'text.fromNumber',
   'list.contains',
   'list.length',

@@ -1,7 +1,7 @@
 //! Official roots and the parts that name and describe them, each from its own file, in the
 //! accessibility tree that GPUI builds for a screen reader.
 use generated_gpui_consumer::separate_modules::{
-    DialogTitle, FieldsetDescription, FieldsetLegend, FieldsetRoot, ProgressLabel, ProgressRoot,
+    DialogTitle, FieldsetDescription, FieldsetLegend, FieldsetRoot, ProgressLabel, ProgressRoot, TreeItem, TreeRoot,
 };
 use gpui::{
     accesskit, div, prelude::*, A11ySubtreeBuilder, AnyElement, AnyView, App, Bounds, ElementId,
@@ -101,8 +101,9 @@ fn a_fieldset_takes_its_name_and_description_from_its_parts(cx: &mut TestAppCont
     });
     let (node, texts) = show(parts);
     assert_eq!((&node["label"], texts.len()), (&Value::Null, 1));
+    // The root misses its legend in such a frame and asks for one that draws it.
     let (node, texts) = frame(&mut ui, &root, "Group");
-    assert_eq!((&node["label"], texts.len()), (&json!("Own"), 0));
+    assert_eq!((&node["label"], texts.len()), (&Value::Null, 1));
 }
 
 #[gpui::test]
@@ -194,6 +195,8 @@ struct Panel {
     kept: glass::Kept,
     root: Seen,
     part: Seen,
+    tab: Seen,
+    words: &'static str,
 }
 /// Nobody states a scheme here, so the glass asks for no picture.
 fn no_model(_: &glass::Input) -> glass::Picture {
@@ -212,14 +215,20 @@ impl Render for Panel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let text = |name: &'static str| Text::new(SharedString::from(name).into(), name.into());
         let heading = div().id("heading").child(text("Two")).child(div().child(text("words")));
-        let part = ap::part(heading, Some(self.headings.clone()), "title", "", cx);
+        let part = ap::part(heading, Some(self.headings.clone()), "title", self.words, cx);
+        let tab = div().id("tab").role(gpui::Role::Tab).child(div().child(text("One")));
+        let tab = Reads { element: ap::named_by_content(tab), names: self.tab.clone() };
+        let early = div().id("early").role(gpui::Role::Button);
+        let early = ap::related(early, Vec::new(), vec![ap::source(Some(self.headings.clone()), "title", cx)]);
         let root = div()
             .id("panel")
             .role(gpui::Role::Group)
-            .child(Reads { element: part, names: self.part.clone() });
-        let names = vec![ap::source::<Heading>("title")];
+            .child(early)
+            .child(Reads { element: part, names: self.part.clone() })
+            .child(tab);
+        let names = vec![ap::source(Some(self.headings.clone()), "title", cx)];
         let root = glass::glass(root, SLOT, [(true, GLASS)], self.kept.clone(), no_model);
-        let root = ap::related(root, &self.tree, names, Vec::new());
+        let root = ap::related(root, names, Vec::new());
         let root = an::root(Reads { element: root, names: self.root.clone() }, &self.tree);
         glass::scene(glass::Source::color([0.5; 3]), root)
     }
@@ -227,12 +236,12 @@ impl Render for Panel {
 
 #[gpui::test]
 fn a_glass_root_points_at_the_accessible_text_inside_its_part(cx: &mut TestAppContext) {
-    let (root, part) = (Seen::default(), Seen::default());
-    let shown = (root.clone(), part.clone());
+    let (root, part, tab) = (Seen::default(), Seen::default(), Seen::default());
+    let shown = (root.clone(), part.clone(), tab.clone());
     let window = cx.add_window(move |_, cx| {
         let tree = an::Tree::default();
         let headings = cx.new(|_| an::Parts::new(&tree));
-        Panel { tree, headings, kept: Default::default(), root: shown.0, part: shown.1 }
+        Panel { tree, headings, kept: Default::default(), root: shown.0, part: shown.1, tab: shown.2, words: "Two words" }
     });
     let mut ui = VisualTestContext::from_window(window.into(), cx);
     ui.simulate_accessibility_activation();
@@ -241,4 +250,73 @@ fn a_glass_root_points_at_the_accessible_text_inside_its_part(cx: &mut TestAppCo
     let (names, _) = root.take().unwrap();
     let (_, texts) = part.take().unwrap();
     assert_eq!((names.len(), names), (2, texts));
+    let (names, texts) = tab.take().unwrap();
+    assert_eq!((names.len(), names), (1, texts), "AccessKit names no tab by its content");
+
+    let described = |ui: &mut VisualTestContext| {
+        ui.run_until_parked();
+        let tree = ui.update(|window, _| window.debug_a11y_tree_json()).unwrap();
+        ["Two words", "Three"].map(|text| tree.contains(&format!("\"description\": \"{text}\"")))
+    };
+    assert_eq!(described(&mut ui), [true, false], "a part describes the one that is drawn before it");
+    let _ = window.update(&mut ui, |panel, _, cx| {
+        panel.words = "Three";
+        cx.notify();
+    });
+    assert_eq!(described(&mut ui), [false, true]);
+}
+
+/// AccessKit counts from zero, and the author of a tree from one. A letter finds the next item.
+#[gpui::test]
+fn tree_items_place_themselves_and_a_letter_finds_one(cx: &mut TestAppContext) {
+    let props = TreeRoot::PartProps { defaultExpandedKeys: Some(Some(vec!["b".into()])), ..Default::default() };
+    let root = cx.update(|app| TreeRoot::Part::mount(props, &TreeRoot::ContextScope::new(|_, _| {}), app)).ok().unwrap();
+    let scope = root.read_with(cx, |root, _| root.child_scope());
+    let item = |cx: &mut TestAppContext, key: &'static str, parent: &'static str| {
+        let scope = TreeItem::ContextScope::new(|_, _| {}).with_shared(scope.shared());
+        let props = TreeItem::PartProps {
+            nodeKey: key.into(),
+            parentKey: parent.into(),
+            textValue: key.into(),
+            ..Default::default()
+        };
+        let view = cx.update(|app| TreeItem::Part::mount(props, &scope, app)).ok().unwrap();
+        view.update(cx, |view, cx| view.set_content(move |_, _| key.into_any_element(), cx));
+        view
+    };
+    let items = [item(cx, "a", ""), item(cx, "b", ""), item(cx, "É", "b")];
+    let shown = items.clone();
+    let slot: Slot = Rc::new(RefCell::new(Box::new(move || shown.iter().map(|item| item.clone().into_any_element()).collect())));
+    root.update(cx, |root, cx| root.set_content(draws(&slot), cx));
+    let window = cx.add_window(|_, _| Page(root.clone()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.simulate_accessibility_activation();
+    let mut read = || {
+        let (tree, _) = frame(&mut ui, &root, "Tree");
+        let all = ui.update(|window, _| window.debug_a11y_tree_json()).unwrap();
+        let all: Value = serde_json::from_str(&all).unwrap();
+        let mut places: Vec<_> = all["nodes"]
+            .as_object()
+            .unwrap()
+            .values()
+            .map(|node| &node["aria"])
+            .filter(|node| node["role"] == "TreeItem")
+            .map(|node| (node["level"].as_u64().unwrap(), node["position_in_set"].as_u64().unwrap()))
+            .collect();
+        places.sort();
+        (tree["invalid"].clone(), places)
+    };
+    assert_eq!(read(), (Value::Null, vec![(0, 0), (0, 1), (1, 0)]));
+
+    ui.update(|window, _| window.activate_window());
+    ui.update(|window, app| items[0].update(app, |item, cx| item.actions(cx).focusSelf(window)));
+    ui.run_until_parked();
+    let mut focused = |keys: &str| {
+        ui.simulate_keystrokes(keys);
+        items.each_ref().map(|item| item.read_with(&ui, |item, _| item.projection().focused()))
+    };
+    assert_eq!(focused("b"), [false, true, false]);
+    assert_eq!(focused("e"), [false, false, true], "without its accent");
+    assert_eq!(focused("e"), [false, false, true], "no other item begins with it");
+    assert_eq!(focused("home"), [true, false, false]);
 }

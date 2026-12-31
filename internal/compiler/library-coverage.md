@@ -24,12 +24,12 @@ In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-
 
 | Target | Before migration | Current parts | What the test checks |
 | --- | --: | --: | --- |
-| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 740 / 740 each | Emission and TypeScript checks on generated modules |
-| GPUI | 371 / 708 | 370 / 740 | Standalone source generation |
-| GPUI with shared modules | 426 / 708 | 609 / 740 | Source generation with shared Context and anatomy bindings |
-| Flutter | 619 / 708 | 651 / 740 | Dart source generation |
+| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 745 / 745 each | Emission and TypeScript checks on generated modules |
+| GPUI | 371 / 708 | 370 / 745 | Standalone source generation |
+| GPUI with shared modules | 426 / 708 | 674 / 745 | Source generation with shared Context and anatomy bindings |
+| Flutter | 619 / 708 | 652 / 745 | Dart source generation |
 
-The native targets refuse the Tree Root and Item: they lack an accessible `invalid`, `posInSet` and `setSize`.
+Flutter refuses the Tree Root and Item: it lacks an accessible `invalid`, `posInSet` and `setSize`.
 
 Both GPUI rows describe the same target under different bindings. For every rejection the test requires a diagnostic tied to the source. Record native builds and interaction traces separately for each public identity.
 
@@ -188,7 +188,7 @@ A hidden part sets the `hidden` attribute with `aria-hidden`, so it needs no sty
 | Local key facts | Every fact except `code`, which diagnoses when read. | Every fact |
 | `press.cancel`, `pointer.cancel` | A release outside the root, an inactive window and a GPUI drag cancel a press. A drag also cancels the pointer. A window-global `pointer.cancel` diagnoses. | `Listener.onPointerCancel` and the press recognizer |
 | `def.meta.preference` | `reducedMotion` is GPUI's own switch. `colorScheme` is the window's appearance. The others stay `unknown`. | `reducedMotion`, `contrast` and `colorScheme` from `MediaQuery`. The others stay `unknown`. |
-| Accessible `controls` between parts | Diagnoses | `Semantics.controlsNodes` names each target while exactly one part shows with its key. |
+| Accessible `controls` between parts | Warns; the part compiles without it | `Semantics.controlsNodes` names each target while exactly one part shows with its key. |
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
 | Accessible `orientation` | AccessKit's orientation | A `tablist` compiles without it and [warns](flutter-host.md#facts-that-only-warn); any other role diagnoses. |
 | `labelledBy`, `describedBy` | [Read from the parts](gpui-host.md#names-from-other-parts) inside a family's root | A `tabpanel` compiles without it and warns; any other role diagnoses. |
