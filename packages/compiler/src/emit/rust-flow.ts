@@ -13,6 +13,7 @@ import {
   type RustEnv,
   type RustExprs,
   type RustPath,
+  type Val,
 } from './rust-expr.ts';
 import { rBin, rBool, rCall, rDeref, rIdent, rMethod, rPath, type RustTypes } from './rust-data.ts';
 import { finishTaskFlow, joinTaskFlow, suspendTaskAwait } from './rust-flow/continuations.ts';
@@ -72,6 +73,15 @@ export interface RustFlowHost {
   startTask?(taskFn: string, args: readonly Expr[]): Stmt;
   /** Cancel an owned task after commit. */
   cancelTask?(taskFn: string): Stmt;
+  /** Deliver a command to another part of a family after commit. Each argument is read at its
+   * parameter type and bound to a fresh name before the command takes it. */
+  callPart?(
+    part: Val,
+    op: string,
+    action: string,
+    args: readonly ((type: ValueType) => Expr)[],
+    fresh: () => string
+  ): Stmt[];
   /** Deliver a committed capability call after commit. */
   capEffect?(cap: string, op: string, args: readonly Expr[]): Stmt;
   /** Terminal outcome for a directly committed action that completes successfully. */
