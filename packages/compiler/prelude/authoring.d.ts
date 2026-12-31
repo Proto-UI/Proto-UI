@@ -1258,7 +1258,7 @@ export declare function defineAsHook<R>(decl: {
 
 export interface ExposeDefinition {
   query<T>(name: string, compute: (read: ReadContext) => T): void;
-  method<A extends readonly unknown[], R>(name: string, command: ActionHandle<A, R>): void;
+  method<A extends readonly unknown[], R>(name: string, command: ActionHandle<A, R>, options?: { disposed?: R }): void;
   method(
     name: string,
     command: Identity<

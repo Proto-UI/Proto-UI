@@ -95,7 +95,7 @@ export function emitPartClaimAttachBindings(ctx: LowerBodyContext): void {
         const exposed = ir.actions.find((item) => item.name === action.name)!;
         const actionFn = exposed.fn;
         if (exposed.convention === 'synchronous')
-          return property(action.name, id(ctx.synchronousNames.get(actionFn)!));
+          return property(action.name, id(ctx.synchronousNames.get(exposed.name)!));
         if (action.result) return property(action.name, id(fnNames.get(actionFn)!));
         const scope = names.scope();
         const argNames = action.params.map((_, index) => scope.take(`a${index}`));

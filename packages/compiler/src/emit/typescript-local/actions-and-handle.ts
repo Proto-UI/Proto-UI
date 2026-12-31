@@ -1,6 +1,6 @@
 /** Action functions, native-control reset commands, focus commands, and handle members. */
 import ts from 'typescript';
-import { lookupDataType, type Behavior } from '../../ir.ts';
+import { lookupDataType, type Behavior, type NamedBehavior } from '../../ir.ts';
 import {
   call,
   factory as f,
@@ -46,9 +46,9 @@ export function emitActions(
   for (const fn of ctx.functions.values()) {
     if (fn.phase !== 'action' || ctx.inlinePublisher === fn.binding.id) continue;
     emitActionFunction(ctx, options, fn, handleMembers, properties, replies.has(fn.binding.id));
-    const synchronousName = ctx.synchronousNames.get(fn.binding.id);
-    if (synchronousName)
-      emitActionFunction(ctx, options, fn, handleMembers, properties, false, synchronousName);
+    for (const method of ctx.ir.actions)
+      if (method.fn === fn.binding.id && method.convention === 'synchronous')
+        emitActionFunction(ctx, options, fn, handleMembers, properties, false, method);
   }
 }
 
@@ -189,8 +189,10 @@ function emitActionFunction(
   handleMembers: ts.TypeElement[],
   properties: ts.ObjectLiteralElementLike[],
   reply: boolean,
-  synchronousName?: string
+  method?: NamedBehavior
 ): void {
+  const synchronousName = method && ctx.synchronousNames.get(method.name);
+  const fallback = method?.disposed;
   const { ir, info, names, typeOf, actions, fnNames, current, accepted, body } = ctx;
   const owner = ctx.publicOwner!.expression;
   const readOwner = () => call(member(owner, 'read'));
@@ -204,7 +206,7 @@ function emitActionFunction(
     result = typeOf(fn.binding.type),
     implicitUnit = reenter && fn.binding.type === 'unit',
     dispatchType = synchronousName
-      ? f.createUnionTypeNode([result, f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)])
+      ? fallback !== undefined ? result : f.createUnionTypeNode([result, f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)])
       : f.createTypeReferenceNode(actions('ActionDispatch', true), [result]),
     prefix: ts.Statement[] = [],
     actionBody: ts.Statement[] = [];
@@ -215,7 +217,7 @@ function emitActionFunction(
           ts.SyntaxKind.ExclamationToken,
           call(member(owner, 'active'))
         ),
-        f.createReturnStatement(synchronousName ? undefined : actions('disposed'))
+        f.createReturnStatement(synchronousName ? plainNode(fallback) : actions('disposed'))
       )
     );
   const params = bindActionParameters(ctx, fn, scope, locals, prefix);
@@ -237,7 +239,7 @@ function emitActionFunction(
   const cleanup =
     !synchronousName && ir.unmounted?.includes(key) ? scope.take('$dispatch') : undefined;
   for (const action of ir.actions)
-    if (action.fn === key && (action.convention === 'synchronous') === !!synchronousName) {
+    if (action.fn === key && (action.convention === 'synchronous' ? action.name === method?.name : !method)) {
       handleMembers.push(
         f.createMethodSignature(
           undefined,
@@ -333,7 +335,7 @@ function emitActionFunction(
     runBody
   );
   if (synchronousName)
-    prefix.push(f.createReturnStatement(call(actions('runSynchronous'), [owner, run])));
+    prefix.push(f.createReturnStatement(call(actions('runSynchronous'), [owner, run, ...(fallback === undefined ? [] : [arrow(f.createParenthesizedExpression(plainNode(fallback)))])])));
   else if (reenter)
     prefix.push(
       f.createReturnStatement(call(cleanup ? id(cleanup) : actions('dispatchAction'), [owner, run]))

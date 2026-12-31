@@ -240,6 +240,7 @@ export interface Behavior {
 
 export interface NamedBehavior {
   convention?: 'synchronous';
+  disposed?: unknown;
   name: string;
   fn: string;
 }

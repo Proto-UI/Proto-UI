@@ -17,7 +17,7 @@ cases:
   - id: T-COMPILER-AUTHORING-0001-CASE-METHOD-RECORD
     title: Synchronous methods preserve optional data and isolate queued observers
     covers: [C-COMPILER-AUTHORING-0001-RECORDS, C-COMPILER-AUTHORING-0001-DELIVERY]
-    expectation: Trace a nested call from an event listener before the queued ordinary action. Compare the keys of an empty record and a partial record, round-trip null, reject invalid fields, and verify that changing a legacy copy leaves frozen event data intact.
+    expectation: Trace a nested call from an event listener before the queued ordinary action. Check fresh fallbacks on disposal during and before calls, and inline void methods on native targets. Compare the keys of an empty record and a partial record, round-trip null, reject invalid fields, and verify that changing a legacy copy leaves frozen event data intact.
   - id: T-COMPILER-AUTHORING-0001-CASE-DATE
     title: UTC civil dates and closed formatting options
     covers: [C-COMPILER-AUTHORING-0001-DATE]

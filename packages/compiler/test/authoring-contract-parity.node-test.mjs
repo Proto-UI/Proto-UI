@@ -1217,7 +1217,7 @@ const methodSetup = `
     run.set(label, next);
     run.emit(logged, next);
     return run.isCurrentView() ? run.get(label) : '';
-  }));`;
+  }), { disposed: 'retired' });`;
 const recordSetup = `
   const fields = { from: { type: 'string', optional: true }, to: { type: 'string', optional: true } } as const;
   const props = def.props.define({ range: { type: 'object', fields, optional: true } });
@@ -1226,12 +1226,20 @@ const recordSetup = `
   def.expose.method('choose', def.action<[{ from?: string; to?: string } | null], { from?: string; to?: string } | null>('choose', (run, value) => {
     run.set(selected, value);
     return run.get(selected);
-  }));`;
+  }), { disposed: {} });`;
+const copySetup = `
+  const edited = def.expose.event<{ items: readonly string[] }>('edited', { legacyCopy: true });
+  const items = def.state.define<readonly string[]>('items', { initialize: () => ['first'] });
+  def.expose.method('deliver', def.action<[], readonly string[]>('deliver', run => {
+    run.emit(edited, {items: run.get(items)});
+    return run.get(items);
+  }), { disposed: [] });`;
 
 test('native admission identifies synchronous methods and optional or nullable records', () => {
   for (const [setup, reason] of [
     [methodSetup, 'synchronous'],
     [recordSetup, 'nullable'],
+    [copySetup, 'legacy event'],
   ]) {
     const ir = produceOperations(setup);
     for (const emit of [emitFlutter, emitGpui])
@@ -1243,7 +1251,7 @@ test('native admission identifies synchronous methods and optional or nullable r
 });
 
 test('Web methods return synchronously, defer ordinary calls, and preserve optional keys and null', async (t) => {
-  const ir = produceOperations(methodSetup + recordSetup);
+  const ir = produceOperations(methodSetup + recordSetup + copySetup);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(emitters)) {
@@ -1260,6 +1268,11 @@ test('Web methods return synchronously, defer ordinary calls, and preserve optio
         const host = document.body.appendChild(document.createElement('main'));
         const steps = [];
         let api;
+        let retire;
+        const onEdited = value => {
+          value.items.push('edited');
+          steps.push([...value.items]);
+        };
         const onLogged = (value) => {
           steps.push(value);
           if (value === 'outer') {
@@ -1272,24 +1285,31 @@ test('Web methods return synchronously, defer ordinary calls, and preserve optio
           const hold = (value) => {
             if (value) api = value;
           };
+          const root = createRoot(host);
+          retire = () => root.unmount();
           flushSync(() =>
-            createRoot(host).render(createElement(Part, { ref: hold, range, onLogged }))
+            root.render(createElement(Part, { ref: hold, range, onLogged, onEdited }))
           );
         } else if (target === 'vue2') {
           const vm = new Vue({
             render: (create) =>
-              create(Part, { ref: 'part', props: { range }, on: { logged: onLogged } }),
+              create(Part, { ref: 'part', props: { range }, on: { logged: onLogged, edited: onEdited } }),
           }).$mount(host.appendChild(document.createElement('div')));
+          retire = () => vm.$destroy();
           api = vm.$refs.part.handle;
         } else if (target === 'vue3') {
           const held = ref();
-          createApp({ render: () => h(Part, { ref: held, range, onLogged }) }).mount(host);
+          const app = createApp({ render: () => h(Part, { ref: held, range, onLogged, onEdited }) });
+          app.mount(host);
+          retire = () => app.unmount();
           api = held.value;
         } else {
           customElements.define('test-methods', Part);
           api = document.createElement('test-methods');
           api.range = range;
           api.addEventListener('logged', (event) => onLogged(event.detail));
+          api.addEventListener('edited', event => onEdited(event.detail));
+          retire = () => api.remove();
           host.append(api);
         }
         steps.push('returned-' + api.write('outer'));
@@ -1300,6 +1320,14 @@ test('Web methods return synchronously, defer ordinary calls, and preserve optio
           Object.keys(api.choose({})),
           api.choose(null)
         );
+        steps.push([...api.deliver()]);
+        steps.push([...api.deliver()]);
+        const {choose, deliver, write} = api;
+        retire();
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        choose(null).from = 'edited';
+        deliver().push('edited');
+        steps.push(write('late'), choose(null), deliver());
         return steps;
       }
     );
@@ -1316,6 +1344,8 @@ test('Web methods return synchronously, defer ordinary calls, and preserve optio
         true,
         [],
         null,
+        ['first','edited'], ['first'], ['first','edited'], ['first'],
+        'retired', {}, [],
       ],
       target
     );

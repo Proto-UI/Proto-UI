@@ -408,8 +408,27 @@ export function validateBodyBindings(
         `Public projection ${projection.name} cannot expose part.`
       );
   }
+  const matchesFallback = (value: unknown, type: ValueType): boolean => {
+    if (type === 'bool') return typeof value === 'boolean';
+    if (type === 'number') return typeof value === 'number' && Number.isFinite(value);
+    if (type === 'text') return typeof value === 'string' && isScalarText(value);
+    const data = dtOf(type);
+    if (data?.kind === 'text-literal') return value === data.value;
+    if (data?.kind === 'nullable') return value === null || matchesFallback(value, data.value);
+    if (data?.kind === 'text-list' || data?.kind === 'number-list') {
+      const element = data.kind === 'text-list' ? 'text' : 'number';
+      return Array.isArray(value) && Array.from(value).every(item => matchesFallback(item, element));
+    }
+    if (data?.kind !== 'record' || !value || typeof value !== 'object' || Array.isArray(value)) return false;
+    return Object.keys(value).every(key => data.fields.some(field => field.name === key)) &&
+      data.fields.every(field => Object.hasOwn(value, field.name)
+        ? matchesFallback((value as Record<string, unknown>)[field.name], field.type)
+        : field.optional);
+  };
   for (const action of body.actions) {
     const fn = actionRef(action.fn, sourceOf(action.fn));
+    if (action.disposed !== undefined && !matchesFallback(action.disposed, fn.binding.type))
+      fail('type-mismatch', fn.binding.source, `Invalid disposed fallback for ${action.name}.`);
     if (partTypes.has(fn.binding.type) || someParameter(fn, (type) => partTypes.has(type)))
       fail('type-mismatch', fn.binding.source, `Public action ${action.name} cannot expose part.`);
   }

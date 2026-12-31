@@ -599,12 +599,17 @@ function defExpose(
           ? x.id
           : host.readOf(comp, `proj_${name}`, x, 'text', site.arguments[1] ?? site),
     });
-  else if ((method === 'action' || method === 'method') && x.kind === 'action')
+  else if ((method === 'action' || method === 'method') && x.kind === 'action') {
+    if (method === 'method' && a[2] !== undefined)
+      host.setupOptions(a[2], ['disposed'], site.arguments[2] ?? site, 'method', false);
+    const fallback = method === 'method' ? pick(a[2], 'disposed') : undefined;
     comp.actions.push({
       name,
       fn: x.id,
       ...(method === 'method' ? { convention: 'synchronous' } : {}),
+      ...(fallback === undefined ? {} : { disposed: host.dataOf(fallback, 'Method fallback', site.arguments[2] ?? site) }),
     });
+  }
   else if (
     method === 'method' &&
     (x.kind === 'focus-cmd' ||

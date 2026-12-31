@@ -219,6 +219,11 @@ export function dispatchAction<I>(
 /** Direct reentry shares the outer queue. Only its outermost owner drains deferred work. */
 export function runSynchronous<I, T>(
   lease: InputLease<I>,
+  run: (inputs: I) => ActionResult<T>,
+  fallback: () => T
+): T;
+export function runSynchronous<I, T>(
+  lease: InputLease<I>,
   run: (inputs: I) => ActionResult<T>
 ): T | undefined;
 export function runSynchronous<I>(
@@ -227,13 +232,15 @@ export function runSynchronous<I>(
 ): void;
 export function runSynchronous<I>(
   lease: InputLease<I>,
-  run: (inputs: I) => AnyActionResult | void
+  run: (inputs: I) => AnyActionResult | void,
+  fallback?: () => unknown
 ): unknown {
   const outcome = deferAction
     ? exec(lease, run)
     : dispatchAction(lease, (input) => run(input) ?? committed);
   if (outcome.status === 'effect-failed') throw outcome.errors[0];
-  if (outcome.status === 'committed' && 'value' in outcome) return outcome.value;
+  if (!lease.active() || outcome.status !== 'committed') return fallback?.();
+  if ('value' in outcome) return outcome.value;
 }
 
 export function observeNativeActions(...outcomes: AnyActionDispatch[]): void {

@@ -1217,7 +1217,7 @@ export interface AsHook<T> extends Handle<'as-hook'> {
 
 export interface ExposeDefinition {
   query<T>(name: string, compute: (read: ReadContext) => T): void;
-  method<A extends readonly unknown[], R>(name: string, command: ActionHandle<A, R>): void;
+  method<A extends readonly unknown[], R>(name: string, command: ActionHandle<A, R>, options?: { disposed?: R }): void;
   method(
     name: string,
     command: Handle<'focus-command' | 'blur-command' | 'file-reset' | 'text-reset' | 'text-select'>

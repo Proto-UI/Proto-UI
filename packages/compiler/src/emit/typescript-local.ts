@@ -417,7 +417,7 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     synchronousNames: new Map(
       ir.actions
         .filter((action) => action.convention === 'synchronous')
-        .map((action) => [action.fn, names.take(`$method_${action.name}`)])
+        .map((action) => [action.name, names.take(`$method_${action.name}`)])
     ),
     grouped,
     joined,

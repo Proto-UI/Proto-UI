@@ -2991,14 +2991,16 @@ function createAuthoringOwner(
           alive ? compute(readView(undefined, () => alive)) : undefined
         );
       },
-      method(name: string, command: Handle<string>) {
+      method(name: string, command: Handle<string>, options?: { disposed?: unknown }) {
         claimExposeName(name);
         const invoke = commands.get(command);
         if (!invoke) {
           const action = command as ActionHandle<unknown[], unknown>;
           actions.get(action);
+          const fallback = options?.disposed === undefined ? undefined : snapshot(options.disposed);
+          const retired = () => fallback === undefined ? undefined : structuredClone(fallback);
           def.expose.method(name, (...args: unknown[]) => {
-            if (!alive) return;
+            if (!alive) return retired();
             const call = () =>
               runSynchronous(() => {
                 const captured = args.map((arg) => (arg === undefined ? arg : snapshot(arg)));
@@ -3006,7 +3008,7 @@ function createAuthoringOwner(
               });
             const result = isActive() ? call() : dispatch(call);
             if (result.status === 'effect-failed') throw result.errors[0];
-            if (result.status === 'committed') return result.value;
+            return alive && result.status === 'committed' ? result.value : retired();
           });
           return;
         }

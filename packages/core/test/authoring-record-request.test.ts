@@ -237,3 +237,31 @@ it('validates typed fields, preserves absence and freezes nested list values', (
   for (const selection of [{}, { items: [1] }, { items, count: '1' }, { items, extra: 1 }])
     expect(() => createTestHarness({ rawProps: { selection } }).mount(part)).toThrow();
 });
+
+it('returns fresh method fallbacks during disposal and on later calls', () => {
+  const part = definePrototype({
+    name: 'method-fallback',
+    setup(def) {
+      const end = def.expose.event<void>('end');
+      def.expose.method('finish', def.action<[],boolean>('finish',run => {
+        run.emit(end, undefined);
+        return true;
+      }), {disposed:false});
+      const read = def.action<[],{items:string[]}>('read', () => ({items:['live']}));
+      def.expose.method('read',read,{disposed:{items:[]}});
+      def.expose.method('alternate',read,{disposed:{items:['other']}});
+      return r => r.slot();
+    },
+  });
+  const harness = createTestHarness({emit: () => view.dispose()});
+  const view = harness.mount(part);
+  const finish = harness.exposes.get('finish') as () => boolean;
+  const read = harness.exposes.get('read') as () => {items:string[]};
+  const alternate = harness.exposes.get('alternate') as typeof read;
+  expect(read().items).toEqual(['live']);
+  expect(finish()).toBe(false);
+  expect(finish()).toBe(false);
+  read().items.push('edited');
+  expect(read()).toEqual({items:[]});
+  expect(alternate()).toEqual({items:['other']});
+});
