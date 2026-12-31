@@ -22,6 +22,7 @@ import {
   OVERLAY_LAYOUT_INPUTS,
   overlayLayoutIssue,
   PREFERENCE_KEYS,
+  PRESENCE_CASES,
   presencePathIssue,
 } from '../capabilities.ts';
 import { defineCallbacks } from './callbacks.ts';
@@ -1123,21 +1124,34 @@ function defViewCapability(
         : undefined;
     host.lowerCap(comp, 'hitParticipation', site, o, meta);
   } else if (method === 'presence') {
+    const picks: CapabilityEntry[] = [];
     const path: object = Object.fromEntries(
       ['closed', 'entered', 'easing', 'channelEasing'].flatMap((name) => {
-        const value = (o as Record<string, unknown> | undefined)?.[name];
-        return value === undefined ? [] : [[name, value]];
+        const value = pick(o, name);
+        if (value === undefined) return [];
+        const translate = pick(value, 'translate');
+        const source = pick(translate, 'source');
+        if (source === undefined || !Object.hasOwn(PRESENCE_CASES, name)) return [[name, value]];
+        picks.push([
+          PRESENCE_CASES[name as keyof typeof PRESENCE_CASES],
+          source,
+          host.at(translate, 'source', site),
+        ]);
+        return [[name, { ...value, translate: { cases: pick(translate, 'cases') } }]];
       })
     );
     const hasPath = Object.keys(path).length > 0;
-    const pathIssue = hasPath ? presencePathIssue(path) : undefined;
+    const pathIssue = hasPath
+      ? presencePathIssue(path, new Set(picks.map(([name]) => name)))
+      : undefined;
     if (pathIssue) rejectSource(DIAGNOSTIC_CODES.capabilityInput, 'presence-path', site, pathIssue);
     const cap = host.lowerCap(
       comp,
       'presence',
       site,
       o,
-      hasPath ? { path: structuredClone(path) as IR.PresencePath } : undefined
+      hasPath ? { path: structuredClone(path) as IR.PresencePath } : undefined,
+      picks
     );
     const setupOnly = (op: string) => (site: ts.CallExpression) =>
       rejectSource(

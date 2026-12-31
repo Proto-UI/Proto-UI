@@ -699,11 +699,9 @@ const targets = {
 };
 // A Web module has no contact of another part yet, and no scroll surface next to an Anatomy role.
 const webRejects = {
-  'host-lowering': [
-    'base/drawer/content',
-    'liquid-glass/drawer/content',
-    ...libraries.map((library) => `${library}/drawer/handle`),
-  ].sort(),
+  'host-lowering': libraries
+    .flatMap((library) => [`${library}/drawer/content`, `${library}/drawer/handle`])
+    .sort(),
 };
 const webTargets = {
   react: { emit: emitReact, rejects: webRejects },
@@ -751,10 +749,8 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 803;
+const partCount = 806;
 const withoutIR = [
-  // A presence path that picks its translation by a handle is not lowered yet.
-  ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/drawer/content`),
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
   // `hitParticipation.registerSelfRegion`; the producer has no general dynamic
