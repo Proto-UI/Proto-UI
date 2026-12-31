@@ -1718,7 +1718,7 @@ export const MANIFEST = [
   {
     id: 'source/authoring-presentation/presentation.Fade',
     kind: 'source',
-    origin: 'presentation.node-test.mjs',
+    origin: 'gpui-target.node-test.mjs, presentation.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-presentation/tsconfig.json',
     publicName: 'Fade',

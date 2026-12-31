@@ -56,6 +56,7 @@ import {
   gpuiPortal,
   gpuiPositioned,
   gpuiPreferenceStmts,
+  gpuiPresenceStmt,
   gpuiRovingConfigExpr,
   gpuiSurfaceStmts,
   pressCommitBinding,
@@ -738,16 +739,8 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             ]
       );
     const drawn = drawChildren(children);
-    if (root && caps.present)
-      lines.push(
-        stmt({
-          kind: 'if',
-          cond: caps.leavesWithMotion
-            ? rBin('||', b.value(caps.present, 'self').e, rMethod(rPath('__pui_motion'), 'moving'))
-            : b.value(caps.present, 'self').e,
-          then: { stmts: drawn },
-        })
-      );
+    if (root && caps.presence)
+      lines.push(stmt({ kind: 'if', cond: rPath('__pui_present'), then: { stmts: drawn } }));
     else lines.push(...drawn);
     const plain = wrapGpuiElement(
       b,
@@ -1038,6 +1031,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               anatomy.drawn.length ||
               gpuiHasTransition(body, caps) ||
               caps.motion ||
+              caps.presence ||
               rovingWrapped
               ? 'window'
               : '_window',
@@ -1064,6 +1058,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             ...renderGeometryStmts,
             ...renderAxisStmts,
             ...gpuiMotionStmt(b, caps),
+            ...gpuiPresenceStmt(b, caps),
             ...renderScrollStmts,
             ...(caps.roving
               ? [

@@ -188,10 +188,10 @@ const gpui = {
   // clock here.
   presence: {
     ...native,
-    inputs: ['present'],
+    inputs: ['present', 'duration'],
     modes: ['transition', 'immediate'],
     policies: { until: ['motion'] },
-    callback: 'none',
+    callback: 'declared',
   },
   material: {
     ...translated('Paint measured glass from the background that the application states.'),

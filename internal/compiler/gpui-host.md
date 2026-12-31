@@ -76,6 +76,8 @@ GPUI also rejects a capability or connection on a root that is a slot, since no 
 
 While `present` is false, a root with immediate `def.view.presence` stays and its content is not built. The generated `render` puts the content behind a plain `if`. The caller's closure does not run then, so GPUI drops the state it kept under its ids, and the next opening starts anew. A view that the caller holds itself keeps its state.
 
+A `transition` keeps the content until its phase is over: after `duration`, or with `until: 'motion'` in the first later frame at rest. A phase begins after the frame that asked for it, and `onSample` hears it. The clock stops when the window no longer draws the component, without another sample. A composed child cannot leave with the content and is refused.
+
 An exit transition reports `host-lowering`, because GPUI has no element that stays after its owner stopped drawing it. A composed component inside such a root reports it too: the generated view would hold that component's state while it is absent.
 
 ## Names from other parts

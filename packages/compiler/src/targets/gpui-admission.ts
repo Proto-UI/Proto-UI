@@ -15,9 +15,11 @@ import {
   type CapabilityUse,
   type ComponentBody,
   type ComponentIR,
+  type DataType,
   type EventConnection,
   type Expr,
   type SourceSpan,
+  type ValueType,
   type ViewNode,
 } from '../ir.ts';
 import { ANATOMY_LOOKUPS } from '../emit/rust-anatomy.ts';
@@ -32,6 +34,7 @@ import {
   GPUI_PART_COMMANDS,
   GPUI_ROVING_CAP_OPS,
   isGpuiGeometrySampleRecord,
+  isGpuiPresenceSampleRecord,
   isGpuiScrollSampleRecord,
   isGpuiMediaCallback,
   isGpuiTextEditFactsRecord,
@@ -430,35 +433,24 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       nestedPresses: 'foreign',
       pairsParts: true,
     });
+    const admitSample = (
+      cap: Pick<CapabilityUse, 'kind' | 'callback' | 'source'> | undefined,
+      record: string,
+      takes: (types: readonly DataType[], type: ValueType) => boolean
+    ) => {
+      const cb = cap?.callback && body.behaviors.find((fn) => fn.binding.id === cap.callback);
+      if (!cap || !cb) return;
+      const refuse = (reason: string) =>
+        reject('host-lowering', cap.source, `GPUI: ${reason}`, [body.id, cb.binding.id]);
+      if (cb.params.length > 1)
+        refuse(`${cap.kind} callback accepts at most one ${record} parameter.`);
+      if (cb.params.length === 1 && !takes(unit.ir.types, cb.params[0]!.type))
+        refuse(`${cap.kind} callback parameter must be a ${record} record.`);
+      if (unit.bodies.get(body.id)?.serialized && cb.binding.type !== 'unit')
+        refuse(`serialized ${cap.kind} callback must return unit.`);
+    };
     const geometry = capabilityOf(body.capabilities, 'geometry');
-    if (geometry?.callback) {
-      const cb = body.behaviors.find((fn) => fn.binding.id === geometry.callback);
-      if (cb) {
-        if (cb.params.length > 1)
-          reject(
-            'host-lowering',
-            geometry.source,
-            'GPUI: geometry callback accepts at most one GeometrySample parameter.',
-            [body.id, geometry.callback]
-          );
-        if (cb.params.length === 1) {
-          if (!isGpuiGeometrySampleRecord(unit.ir.types, cb.params[0]!.type))
-            reject(
-              'host-lowering',
-              geometry.source,
-              'GPUI: geometry callback parameter must be a GeometrySample record.',
-              [body.id, geometry.callback]
-            );
-        }
-        if (unit.bodies.get(body.id)?.serialized && cb.binding.type !== 'unit')
-          reject(
-            'host-lowering',
-            geometry.source,
-            'GPUI: serialized geometry callback must return unit.',
-            [body.id, geometry.callback]
-          );
-      }
-    }
+    admitSample(geometry, 'GeometrySample', isGpuiGeometrySampleRecord);
     const axis = capabilityOf(body.capabilities, 'axis');
     if (axis) {
       if (axis.policies?.activation === 'directional' && axis.mode === 'both')
@@ -497,60 +489,10 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         reject('host-lowering', axis.source, 'GPUI: an axis policy for one axis on both.', [
           body.id,
         ]);
-      if (axis.callback) {
-        const cb = body.behaviors.find((fn) => fn.binding.id === axis.callback);
-        if (cb) {
-          if (cb.params.length > 1)
-            reject(
-              'host-lowering',
-              axis.source,
-              'GPUI: axis callback accepts at most one AxisSample parameter.',
-              [body.id, axis.callback]
-            );
-          if (cb.params.length === 1 && !isAxisSampleRecord(unit.ir.types, cb.params[0]!.type))
-            reject(
-              'host-lowering',
-              axis.source,
-              'GPUI: axis callback parameter must be an AxisSample record.',
-              [body.id, axis.callback]
-            );
-          if (unit.bodies.get(body.id)?.serialized && cb.binding.type !== 'unit')
-            reject(
-              'host-lowering',
-              axis.source,
-              'GPUI: serialized axis callback must return unit.',
-              [body.id, axis.callback]
-            );
-        }
-      }
+      admitSample(axis, 'AxisSample', isAxisSampleRecord);
     }
     const scroll = capabilityOf(body.capabilities, 'scroll');
-    if (scroll?.callback) {
-      const cb = body.behaviors.find((fn) => fn.binding.id === scroll.callback);
-      if (cb) {
-        if (cb.params.length > 1)
-          reject(
-            'host-lowering',
-            scroll.source,
-            'GPUI: scroll callback accepts at most one ScrollSample parameter.',
-            [body.id, scroll.callback]
-          );
-        if (cb.params.length === 1 && !isGpuiScrollSampleRecord(unit.ir.types, cb.params[0]!.type))
-          reject(
-            'host-lowering',
-            scroll.source,
-            'GPUI: scroll callback parameter must be a ScrollSample record.',
-            [body.id, scroll.callback]
-          );
-        if (unit.bodies.get(body.id)?.serialized && cb.binding.type !== 'unit')
-          reject(
-            'host-lowering',
-            scroll.source,
-            'GPUI: serialized scroll callback must return unit.',
-            [body.id, scroll.callback]
-          );
-      }
-    }
+    admitSample(scroll, 'ScrollSample', isGpuiScrollSampleRecord);
     const textControl = capabilityOf(body.capabilities, 'text-control');
     const media =
       capabilityOf(body.capabilities, 'image-view') ??
@@ -594,13 +536,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
     }
     // The view owns its composed children, so they would keep their state while they are absent.
     const presence = capabilityOf(body.capabilities, 'presence');
-    if (presence?.mode === 'transition' && presence.policies?.until !== 'motion')
-      reject(
-        'host-lowering',
-        presence.source,
-        "GPUI has no clock for the exit of `def.view.presence`; end it with `until: 'motion'`.",
-        [body.id]
-      );
+    admitSample(presence, 'PresenceSample', isGpuiPresenceSampleRecord);
     const composed = presence && [...viewNodes(body.view)].find((node) => node.kind === 'child');
     if (composed)
       reject(

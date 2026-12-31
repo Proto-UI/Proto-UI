@@ -4,6 +4,7 @@
  * `hosts/gpui.ts`) consume these tables so admitted and lowered sets cannot drift.
  */
 import type { CapabilityKind } from '../capabilities.ts';
+import { isRecordOf } from './axis-sample.ts';
 import { lookupDataType, type Behavior, type DataType, type ValueType } from '../ir.ts';
 
 /** Capability realizations supported by the native GPUI Rust backend. */
@@ -110,22 +111,10 @@ const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   width: 'number',
   height: 'number',
 };
-const GEOMETRY_SAMPLE_FIELD_COUNT = Object.keys(GEOMETRY_SAMPLE_FIELDS).length;
 
 /** Whether `type` resolves to an exact GeometrySample record accepted by GPUI geometry callbacks. */
-export function isGpuiGeometrySampleRecord(types: readonly DataType[], type: ValueType): boolean {
-  const payload = lookupDataType(types, type);
-  return (
-    payload?.kind === 'record' &&
-    payload.fields.length === GEOMETRY_SAMPLE_FIELD_COUNT &&
-    new Set(payload.fields.map((field) => field.name)).size === GEOMETRY_SAMPLE_FIELD_COUNT &&
-    payload.fields.every(
-      (field) =>
-        Object.hasOwn(GEOMETRY_SAMPLE_FIELDS, field.name) &&
-        field.type === GEOMETRY_SAMPLE_FIELDS[field.name]
-    )
-  );
-}
+export const isGpuiGeometrySampleRecord = (types: readonly DataType[], type: ValueType): boolean =>
+  isRecordOf(types, type, GEOMETRY_SAMPLE_FIELDS);
 
 const SCROLL_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   generation: 'number',
@@ -135,22 +124,20 @@ const SCROLL_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   atStart: 'bool',
   atEnd: 'bool',
 };
-const SCROLL_SAMPLE_FIELD_COUNT = Object.keys(SCROLL_SAMPLE_FIELDS).length;
 
 /** Whether `type` resolves to an exact ScrollSample record accepted by GPUI scroll callbacks. */
-export function isGpuiScrollSampleRecord(types: readonly DataType[], type: ValueType): boolean {
-  const payload = lookupDataType(types, type);
-  return (
-    payload?.kind === 'record' &&
-    payload.fields.length === SCROLL_SAMPLE_FIELD_COUNT &&
-    new Set(payload.fields.map((field) => field.name)).size === SCROLL_SAMPLE_FIELD_COUNT &&
-    payload.fields.every(
-      (field) =>
-        Object.hasOwn(SCROLL_SAMPLE_FIELDS, field.name) &&
-        field.type === SCROLL_SAMPLE_FIELDS[field.name]
-    )
-  );
-}
+export const isGpuiScrollSampleRecord = (types: readonly DataType[], type: ValueType): boolean =>
+  isRecordOf(types, type, SCROLL_SAMPLE_FIELDS);
+
+const PRESENCE_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
+  generation: 'number',
+  revision: 'number',
+  phase: 'text',
+};
+
+/** Whether `type` resolves to an exact PresenceSample record that a presence callback takes. */
+export const isGpuiPresenceSampleRecord = (types: readonly DataType[], type: ValueType): boolean =>
+  isRecordOf(types, type, PRESENCE_SAMPLE_FIELDS);
 
 function isGpuiOptionOf(
   types: readonly DataType[],

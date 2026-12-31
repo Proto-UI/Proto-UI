@@ -922,6 +922,8 @@ test('external Rust consumer renders and interacts with generated views in headl
   );
   const geometryExact = authoredSource(presentationFile, 'Exact', 'Exact');
   assert.equal(geometryExact.status, 'produced', JSON.stringify(geometryExact.diagnostics));
+  const fade = authoredSource(presentationFile, 'Fade', 'Fade');
+  assert.equal(fade.status, 'produced', JSON.stringify(fade.diagnostics));
   const geometryLater = authoredSource(presentationFile, 'Later', 'Later');
   assert.equal(geometryLater.status, 'produced', JSON.stringify(geometryLater.diagnostics));
   const viewAxisBoth = authoredSource(presentationFile, 'Axis', 'Axis');
@@ -1142,6 +1144,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['focused_badge', focused],
     ['generated_empty', emptyBox],
     ['geometry_exact', geometryExact.component],
+    ['fade', fade.component],
     ['geometry_later', geometryLater.component],
     ['view_axis_both', viewAxisBoth.component],
     [
@@ -1354,6 +1357,9 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['FieldsetRoot', officialPart('base/fieldset/root')],
     ['FieldsetLegend', officialPart('base/fieldset/legend')],
     ['FieldsetDescription', officialPart('base/fieldset/description')],
+    ['HoverCardRoot', officialPart('base/hover-card/root')],
+    ['HoverCardTrigger', officialPart('base/hover-card/trigger')],
+    ['HoverCardContent', officialPart('base/hover-card/content')],
     ['ProgressRoot', officialPart('base/progress/root')],
     ['ProgressLabel', officialPart('base/progress/label')],
     ['DialogTitle', officialPart('base/dialog/title')],
@@ -1702,6 +1708,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test handwritten_baseline::gpui_toggle_baseline_harness_rejects_broken_negative_control \.\.\. ok\r?$/m,
     /^test handwritten_baseline::gpui_generated_and_handwritten_empty_views_mount_and_render_identically \.\.\. ok\r?$/m,
     /^test handwritten_baseline::gpui_generated_and_handwritten_readonly_badge_match_independent_trace \.\.\. ok\r?$/m,
+    /^test view_presence::content_stays_until_its_phase_is_over \.\.\. ok\r?$/m,
+    /^test view_presence::a_hover_card_opens_beside_its_trigger_and_leaves_after_its_time \.\.\. ok\r?$/m,
     /^test view_geometry::exact_revision_returns_real_laid_out_gpui_bounds_after_frame_commit \.\.\. ok\r?$/m,
     /^test view_geometry::exact_v1_is_superseded_while_at_least_resolves_with_v2_on_coalesced_commit \.\.\. ok\r?$/m,
     /^test view_geometry::no_duplicate_commit_on_unrelated_parent_rerender_or_window_refresh \.\.\. ok\r?$/m,
