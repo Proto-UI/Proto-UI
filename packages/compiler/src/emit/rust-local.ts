@@ -43,6 +43,7 @@ import {
   GPUI_PART_COMMANDS,
   GPUI_ROVING_CAP_OPS,
   isGpuiGeometrySampleRecord,
+  isGpuiPresenceSampleRecord,
   isGpuiScrollSampleRecord,
   isGpuiMediaCallback,
   isGpuiTextEditFactsRecord,
@@ -64,33 +65,16 @@ const OPERATIONS = new Set([
   ...[...ANATOMY_LOOKUPS].map((op) => `anatomy.${op}`),
 ]);
 
-function supportsRustGeometryCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
-  if (!fn) return false;
-  if (fn.params.length === 0) return true;
-  if (fn.params.length !== 1) return false;
-  return isGpuiGeometrySampleRecord(ir.types, fn.params[0]!.type);
-}
-
-function supportsRustAxisCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
-  if (!fn) return false;
-  if (fn.params.length === 0) return true;
-  if (fn.params.length !== 1) return false;
-  return isAxisSampleRecord(ir.types, fn.params[0]!.type);
-}
-
-function supportsRustScrollCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
-  if (!fn) return false;
-  if (fn.params.length === 0) return true;
-  if (fn.params.length !== 1) return false;
-  return isGpuiScrollSampleRecord(ir.types, fn.params[0]!.type);
-}
-
-function supportsRustTextControlCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
-  if (!fn) return false;
-  if (fn.params.length === 0) return true;
-  if (fn.params.length !== 1) return false;
-  return isGpuiTextEditFactsRecord(ir.types, fn.params[0]!.type);
-}
+/** The record of the host that the callback of a capability takes, if it takes one. */
+const SAMPLE_RECORDS: Partial<
+  Record<CapabilityUse['kind'], (types: ComponentIR['types'], type: ValueType) => boolean>
+> = {
+  geometry: isGpuiGeometrySampleRecord,
+  axis: isAxisSampleRecord,
+  scroll: isGpuiScrollSampleRecord,
+  presence: isGpuiPresenceSampleRecord,
+  'text-control': isGpuiTextEditFactsRecord,
+};
 
 function supportsRustCapability(
   ir: ComponentIR,
@@ -107,29 +91,15 @@ function supportsRustCapability(
   // A native callback has nowhere to return a value a serialized body completes later.
   if (c.kind === 'accessible')
     return fn?.params.length === 0 && !(info.serialized && fn.binding.type !== 'unit');
-  if (c.kind === 'geometry')
-    return (
-      supportsRustGeometryCallback(ir, fn) &&
-      !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
-    );
-  if (c.kind === 'axis')
-    return (
-      supportsRustAxisCallback(ir, fn) &&
-      !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
-    );
   if (c.kind === 'image-view' || c.kind === 'file-picker')
     return Boolean(fn && isGpuiMediaCallback(ir.types, c.kind, fn, info.serialized));
-  if (c.kind === 'text-control')
-    return (
-      supportsRustTextControlCallback(ir, fn) &&
-      !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
-    );
-  if (c.kind === 'scroll')
-    return (
-      supportsRustScrollCallback(ir, fn) &&
-      !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
-    );
-  return false;
+  const takes = SAMPLE_RECORDS[c.kind];
+  return Boolean(
+    takes &&
+    fn &&
+    (fn.params.length === 0 || (fn.params.length === 1 && takes(ir.types, fn.params[0]!.type))) &&
+    !(info.serialized && fn.binding.type !== 'unit')
+  );
 }
 
 /** Whether one event connection is inside the native Rust cohort; decided from structure only. */

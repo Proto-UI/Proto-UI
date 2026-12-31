@@ -6503,6 +6503,20 @@ function createHookSourceSummaryContextInternal(
           return true;
         }
         if (ts.isEmptyStatement(node)) return true;
+        // A State keeps the watcher for later, so an inline watcher runs nothing here.
+        if (ts.isExpressionStatement(node) && ts.isCallExpression(unwrap(node.expression))) {
+          const call = unwrap(node.expression) as ts.CallExpression;
+          const owner = memberOwner(call.expression);
+          if (
+            memberName(call.expression) === 'watch' &&
+            owner !== null &&
+            call.arguments.length === 1 &&
+            isFunctionLike(unwrap(call.arguments[0])) &&
+            !hasEffect(owner, scope.visible) &&
+            evaluate(owner, project.module.source, scope.visible).value.kind === 'state'
+          )
+            return true;
+        }
         // Calls, writes, loops and try/finally may alter values or completion;
         // a syntactic return inside them is not a proven public caller handle.
         unprovedCompletion = true;

@@ -4,6 +4,7 @@
  * Verified against pinned GPUI SDK traits (Styled, InteractiveElement,
  * StatefulInteractiveElement, IntoElement, Context::listener) and proto_ui_gpui_support.
  */
+import type { OverlayRegions } from './gpui-anatomy.ts';
 import { GPUI_ROLES } from '../ir/gpui-roles.ts';
 import {
   capabilityOf,
@@ -290,7 +291,6 @@ interface GpuiCapabilities {
   /** The springs that lead the root to its place. */
   readonly motion: CapabilityUse<'motion'> | undefined;
   /** Content that is gone stays until those springs rest. */
-  readonly leavesWithMotion: boolean;
   readonly styled: boolean;
   readonly accessible: CapabilityUse<'accessible'> | undefined;
   readonly accessibleName: string | undefined;
@@ -334,9 +334,23 @@ interface GpuiCapabilities {
       }
     | undefined;
   readonly positioning: CapabilityUse<'positioning'> | undefined;
-  readonly overlay: { readonly open?: string; readonly portal?: string } | undefined;
-  /** Whether the root draws its content. */
-  readonly present: string | undefined;
+  readonly overlay:
+    | {
+        readonly open?: string;
+        readonly portal?: string;
+        readonly regions?: OverlayRegions;
+      }
+    | undefined;
+  /** Whether the root draws its content, and how long it keeps it while it leaves. */
+  readonly presence:
+    | {
+        readonly present: string;
+        /** Without one, and without `motion`, a phase ends as soon as it begins. */
+        readonly duration?: string;
+        readonly motion: boolean;
+        readonly callback?: string;
+      }
+    | undefined;
   readonly boundary: { readonly callback?: string; readonly closeOnEscape?: string } | undefined;
   readonly geometry:
     | {
@@ -528,9 +542,18 @@ export function resolveGpuiCapabilities(
     percentageWidthFn: styleVariables.find(admitGpuiStyleVariable)?.fn,
     material: slot && { slot: slot.meta?.material ?? {}, rules: materialRules },
     positioning,
-    present: capInput(presence, 'present'),
+    presence: presence && {
+      present: capInput(presence, 'present')!,
+      duration: presence.mode === 'immediate' ? undefined : capInput(presence, 'duration'),
+      motion: presence.mode === 'transition' && presence.policies?.until === 'motion',
+      callback: presence.callback,
+    },
     overlay: overlay
-      ? { open: capInput(overlay, 'open'), portal: capInput(overlay, 'portal') }
+      ? {
+          open: capInput(overlay, 'open'),
+          portal: capInput(overlay, 'portal'),
+          regions: overlay.meta?.regions,
+        }
       : undefined,
     boundary: boundary
       ? { callback: boundary.callback, closeOnEscape: capInput(boundary, 'closeOnEscape') }
@@ -545,7 +568,6 @@ export function resolveGpuiCapabilities(
           }
         : undefined,
     motion: capabilityOf(body.capabilities, 'motion'),
-    leavesWithMotion: presence?.mode === 'transition' && presence.policies?.until === 'motion',
     axis:
       axis && axis.callback
         ? {
@@ -815,7 +837,12 @@ export function gpuiSurfaceStmts(root: boolean, caps: GpuiCapabilities): Stmt[] 
 }
 
 /** A positioned view at its place in the window. The defaults are those of the Web. */
-export function gpuiPositioned(b: RustBody, caps: GpuiCapabilities, view: Expr): Expr {
+export function gpuiPositioned(
+  b: RustBody,
+  caps: GpuiCapabilities,
+  view: Expr,
+  anchor: Expr | undefined
+): Expr {
   const use = caps.positioning;
   if (!use) return view;
   const choice = (type: 'Side' | 'Align', name: 'placement' | 'align', fallback: string): Expr => {
@@ -835,8 +862,9 @@ export function gpuiPositioned(b: RustBody, caps: GpuiCapabilities, view: Expr):
     return fn ? b.value(fn, 'self').e : fallback;
   };
   const zero: Expr = { kind: 'float', value: 0 };
-  return rCall('p::positioning::positioned', [
+  return rCall(anchor ? 'p::positioning::beside' : 'p::positioning::positioned', [
     view,
+    ...(anchor ? [anchor] : []),
     {
       kind: 'struct',
       path: path('p::positioning::Position'),
@@ -2066,10 +2094,14 @@ export function applyGpuiPostChildCapabilities(
 ): Stmt[] {
   const open = caps.overlay?.open;
   if (!root || !open) return [];
+  // An overlay that leaves is still shown.
+  const shown = caps.presence
+    ? rBin('||', b.value(open, 'self').e, rPath('__pui_present'))
+    : b.value(open, 'self').e;
   return [
     gpuiStmt({
       kind: 'if',
-      cond: { kind: 'unary', op: '!', expr: b.value(open, 'self').e },
+      cond: { kind: 'unary', op: '!', expr: shown },
       then: { stmts: [setNode(rMethod(node, 'invisible'))] },
     }),
   ];
@@ -2234,6 +2266,30 @@ export function gpuiMotionStmt(b: RustBody, caps: GpuiCapabilities): Stmt[] {
               },
             ]
           : []),
+        rPath('window'),
+        gpuiCx,
+      ]),
+    },
+  ];
+}
+
+/** Whether the content is there in this frame. It has to follow the motion, which can end a phase. */
+export function gpuiPresenceStmt(b: RustBody, { presence }: GpuiCapabilities): Stmt[] {
+  if (!presence) return [];
+  const { duration, motion, callback } = presence;
+  return [
+    {
+      kind: 'let',
+      pat: rIdent('__pui_present'),
+      init: rCall('p::view_presence::view_presence', [
+        rMethod(gpuiCx, 'weak_entity'),
+        b.value(presence.present, 'self').e,
+        motion
+          ? rCall('p::view_presence::Until::Rest', [rMethod(rPath('__pui_motion'), 'moving')])
+          : duration
+            ? rCall('p::view_presence::Until::Time', [b.value(duration, 'self').e])
+            : rPath('p::view_presence::Until::Now'),
+        callback ? rCall('Some', [rPath('Self::__pui_presence_sample')]) : rPath('None'),
         rPath('window'),
         gpuiCx,
       ]),

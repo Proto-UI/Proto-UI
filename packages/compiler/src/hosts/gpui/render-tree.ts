@@ -41,6 +41,7 @@ import {
   applyGpuiPostChildCapabilities,
   applyGpuiPreChildCapabilities,
   bindGpuiElementEvents,
+  capInput,
   gpuiActivationSurface,
   gpuiAxisOptionsExpr,
   gpuiChangingRole,
@@ -55,6 +56,7 @@ import {
   gpuiPortal,
   gpuiPositioned,
   gpuiPreferenceStmts,
+  gpuiPresenceStmt,
   gpuiRovingConfigExpr,
   gpuiSurfaceStmts,
   pressCommitBinding,
@@ -737,16 +739,8 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             ]
       );
     const drawn = drawChildren(children);
-    if (root && caps.present)
-      lines.push(
-        stmt({
-          kind: 'if',
-          cond: caps.leavesWithMotion
-            ? rBin('||', b.value(caps.present, 'self').e, rMethod(rPath('__pui_motion'), 'moving'))
-            : b.value(caps.present, 'self').e,
-          then: { stmts: drawn },
-        })
-      );
+    if (root && caps.presence)
+      lines.push(stmt({ kind: 'if', cond: rPath('__pui_present'), then: { stmts: drawn } }));
     else lines.push(...drawn);
     const plain = wrapGpuiElement(
       b,
@@ -917,6 +911,8 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
 
   const joined = b.parts.joins.length > 0 || b.parts.owns.length > 0;
   const axisTravel = caps.axis?.regions && anatomy.travel(caps.axis.regions);
+  const regions = capInput(caps.positioning, 'x') ? undefined : caps.overlay?.regions;
+  const anchor = regions && anatomy.anchor(regions);
   const rovingWrapped = Boolean(caps.roving) || Boolean(caps.rovingMember);
   const hosted =
     cleanup ||
@@ -1035,6 +1031,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               anatomy.drawn.length ||
               gpuiHasTransition(body, caps) ||
               caps.motion ||
+              caps.presence ||
               rovingWrapped
               ? 'window'
               : '_window',
@@ -1061,6 +1058,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             ...renderGeometryStmts,
             ...renderAxisStmts,
             ...gpuiMotionStmt(b, caps),
+            ...gpuiPresenceStmt(b, caps),
             ...renderScrollStmts,
             ...(caps.roving
               ? [
@@ -1093,15 +1091,18 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
                   cond: inactive(selfPath),
                   then: {
                     stmts: [],
-                    tail: rMethod(gpuiPositioned(b, caps, view), 'into_any_element'),
+                    tail: rMethod(gpuiPositioned(b, caps, view, anchor), 'into_any_element'),
                   },
                   else: {
                     stmts: [],
-                    tail: rMethod(gpuiPositioned(b, caps, wrappedTail()), 'into_any_element'),
+                    tail: rMethod(
+                      gpuiPositioned(b, caps, wrappedTail(), anchor),
+                      'into_any_element'
+                    ),
                   },
                 }
-              : gpuiPositioned(b, caps, wrappedTail())
-            : root.tail && gpuiPositioned(b, caps, root.tail),
+              : gpuiPositioned(b, caps, wrappedTail(), anchor)
+            : root.tail && gpuiPositioned(b, caps, root.tail, anchor),
         }
       ),
     ],
