@@ -362,9 +362,10 @@ struct Positioned {
 }
 
 impl Positioned {
-    /// The place of the anchor in this frame, if another part is the anchor.
+    /// The place of the anchor in this frame, if another part is the anchor and not the point.
     fn find(&self, window: &Window, app: &App) -> Option<Bounds<Pixels>> {
-        (self.anchor.as_ref()?)(window, app)
+        let anchor = self.anchor.as_ref().filter(|_| !self.position.at_point)?;
+        anchor(window, app)
     }
 }
 
@@ -400,9 +401,7 @@ impl Element for Positioned {
         window: &mut Window,
         app: &mut App,
     ) -> Self::PrepaintState {
-        let anchor = (!self.position.at_point)
-            .then(|| self.find(window, app))
-            .flatten();
+        let anchor = self.find(window, app);
         if let Some(anchor) = anchor {
             self.position.x = anchor.left().as_f32() as f64;
             self.position.y = anchor.top().as_f32() as f64;
