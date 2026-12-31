@@ -11,8 +11,8 @@ export function menuTypeahead(
   menu: { open: ReadHandle<boolean>; level: ReadHandle<string>; skipDisabled: boolean }
 ): void {
   const { open, level, skipDisabled } = menu;
-  const word = def.state.define<string>('typeaheadWord', { initialize: () => '' });
-  const typedAt = def.state.define<number>('typeaheadTime', { initialize: () => 0 });
+  const word = def.state.define<string>('__authoring_typeaheadWord', { initialize: () => '' });
+  const typedAt = def.state.define<number>('__authoring_typeaheadTime', { initialize: () => 0 });
   def.lifecycle.onUnmounted(def.action('forgetWord', (run) => run.set(word, '')));
   def.event.onGlobal(
     'key.down',

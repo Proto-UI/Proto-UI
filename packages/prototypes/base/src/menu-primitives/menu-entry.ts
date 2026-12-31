@@ -14,11 +14,13 @@ export function menuEntry(
   panel: { open: ReadHandle<boolean>; level: ReadHandle<string>; skipDisabled: boolean }
 ): MenuEntry {
   const { open, level, skipDisabled } = panel;
-  const waiting = def.state.define<boolean>('entryWaiting', { initialize: () => false });
-  const atLast = def.state.define<boolean>('entryAtLast', { initialize: () => false });
-  const atValue = def.state.define<string>('entryAtValue', { initialize: () => '' });
-  const source = def.state.define<string>('entrySource', { initialize: () => '' });
-  const turn = def.state.define<number>('entryTurn', { initialize: () => 0 });
+  const waiting = def.state.define<boolean>('__authoring_entryWaiting', {
+    initialize: () => false,
+  });
+  const atLast = def.state.define<boolean>('__authoring_entryAtLast', { initialize: () => false });
+  const atValue = def.state.define<string>('__authoring_entryAtValue', { initialize: () => '' });
+  const source = def.state.define<string>('__authoring_entrySource', { initialize: () => '' });
+  const turn = def.state.define<number>('__authoring_entryTurn', { initialize: () => 0 });
   const enter = (run: ActionContext, items: OrderedParts<typeof MENU_ROW>): void => {
     const all = items.where('rowLevel', run.get(level));
     const rows = skipDisabled ? all.where('disabled', false) : all;

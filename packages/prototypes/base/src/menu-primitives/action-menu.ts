@@ -102,7 +102,7 @@ type MenuState = {
   active: StateHandle<string>;
 };
 
-/** Whether a menu is open, and its requests. */
+/** Whether a menu is open, and its requests. A styled library does not get the requests. */
 function menuState(def: Definition): MenuState {
   const props = def.props.define({
     open: { type: 'boolean', optional: true, empty: 'fallback' },
@@ -124,19 +124,19 @@ function menuState(def: Definition): MenuState {
   return {
     open,
     openInput: props.open,
-    reason: def.state.define<string>('requestReason', { initialize: () => '' }),
-    source: def.state.define<string>('requestFocusReason', { initialize: () => '' }),
-    entry: def.state.define<string>('requestEntry', { initialize: () => '' }),
-    asked: def.state.define<boolean>('requestedOpen', { initialize: () => false }),
+    reason: def.state.define<string>('__authoring_requestReason', { initialize: () => '' }),
+    source: def.state.define<string>('__authoring_requestFocusReason', { initialize: () => '' }),
+    entry: def.state.define<string>('__authoring_requestEntry', { initialize: () => '' }),
+    asked: def.state.define<boolean>('__authoring_requestedOpen', { initialize: () => false }),
     // A request whose event is still to come.
-    unsaid: def.state.define<boolean>('unsaidRequest', { initialize: () => false }),
-    live: def.state.define<boolean>('live', { initialize: () => false }),
-    revision: def.state.define<number>('requestRevision', { initialize: () => 0 }),
-    x: def.state.define<number>('pointX', { initialize: () => 0 }),
-    y: def.state.define<number>('pointY', { initialize: () => 0 }),
-    atPoint: def.state.define<boolean>('atPoint', { initialize: () => false }),
-    version: def.state.define<number>('pointVersion', { initialize: () => 0 }),
-    active: def.state.define<string>('activeValue', { initialize: () => '' }),
+    unsaid: def.state.define<boolean>('__authoring_unsaidRequest', { initialize: () => false }),
+    live: def.state.define<boolean>('__authoring_live', { initialize: () => false }),
+    revision: def.state.define<number>('__authoring_requestRevision', { initialize: () => 0 }),
+    x: def.state.define<number>('__authoring_pointX', { initialize: () => 0 }),
+    y: def.state.define<number>('__authoring_pointY', { initialize: () => 0 }),
+    atPoint: def.state.define<boolean>('__authoring_atPoint', { initialize: () => false }),
+    version: def.state.define<number>('__authoring_pointVersion', { initialize: () => 0 }),
+    active: def.state.define<string>('__authoring_activeValue', { initialize: () => '' }),
   };
 }
 
