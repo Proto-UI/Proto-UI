@@ -6,6 +6,11 @@ export const equalDynamic = (left: DynamicValue | Readonly<Record<string, Dynami
   right: DynamicValue | Readonly<Record<string, DynamicValue>>) =>
   equalValues(left, right, (a, b) => Object.getPrototypeOf(a) === null && Object.getPrototypeOf(b) === null);
 
+type PublicValue<V> = V extends readonly (infer T)[] ? PublicValue<T>[] : V;
+export type PublicRecord<T> = { -readonly [K in keyof T]: PublicValue<T[K]> };
+
+export function publicRecord<T extends Readonly<Record<string, DynamicValue>>>(value: T): PublicRecord<T>;
+export function publicRecord<T extends Readonly<Record<string, DynamicValue>>>(value: T | undefined): PublicRecord<T> | undefined;
 export function publicRecord(value: Readonly<Record<string, DynamicValue>> | undefined) {
   return value === undefined ? undefined : exportRecord(value);
 }

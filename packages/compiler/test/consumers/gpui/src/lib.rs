@@ -10,6 +10,7 @@ pub mod context_relay;
 pub mod controlled_toggle;
 pub mod delivery_badge;
 pub mod direct_pair_reader;
+pub mod dynamic_records;
 pub mod dynamic_selection;
 pub mod equals_parity;
 pub mod fade;

@@ -1180,6 +1180,13 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['direct_pair_reader', directPairReader.component, keyedFileBinding],
     ['policy_reader', policyReader.component, keyedFileBinding],
     ['sync_tree', syncTree.component],
+    [
+      'dynamic_records',
+      authoredSource(
+        new URL('./fixtures/authoring-dynamic-records/choices.proto.ts.txt', import.meta.url),
+        'Choices'
+      ).component,
+    ],
     ['equals_parity', equalsParity.component],
     ['utf16_order', utf16Order.component],
     ['list_position', positions.component],

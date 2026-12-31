@@ -140,11 +140,14 @@ export function lowerReadValue(
       : invoke(SCALAR_READ[type]!, [raw, origin]);
   const data = lookupDataType(ir.types, type);
   if (!data) return raw;
-  if (data.kind === 'dynamic') return invoke('readDynamic', [raw, origin, plainNode(data.shape)]);
+  const shapeConst = (shape: unknown) =>
+    f.createAsExpression(plainNode(shape), f.createTypeReferenceNode('const'));
+  if (data.kind === 'dynamic')
+    return invoke('readDynamic', [raw, origin, shapeConst(data.shape)]);
   if (data.kind === 'open-record') {
     const member = lookupDataType(ir.types, data.value);
     if (member?.kind !== 'dynamic') throw new TypeError('Expected a dynamic record member.');
-    return invoke('captureRecord', [raw, origin, plainNode(member.shape)]);
+    return invoke('captureRecord', [raw, origin, shapeConst(member.shape)]);
   }
   if (data.kind === 'text-list') return invoke('readTextList', [raw, origin]);
   if (data.kind === 'number-list')

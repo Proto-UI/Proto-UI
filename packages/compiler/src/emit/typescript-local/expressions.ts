@@ -223,7 +223,7 @@ export function lowerBodyExpression(
         const domain = result?.kind === 'open-record' ? lookupDataType(ir.types, result.value) : result;
         if (domain?.kind !== 'dynamic') reject('ir-shape', expr.source ?? ir.source, 'Expected a dynamic domain.');
         const origin = f.createStringLiteral(`data.${expr.op}`);
-        const shape = plainNode(domain.shape);
+        const shape = f.createAsExpression(plainNode(domain.shape), f.createTypeReferenceNode('const'));
         if (expr.op === 'pack') return call(id(data.dynamicSupport('readDynamic')), [args[0]!, origin, shape]);
         return call(id(data.dynamicSupport('captureRecord')), [
           args[0] ?? f.createObjectLiteralExpression(), origin, shape,
@@ -269,7 +269,11 @@ export function lowerBodyExpression(
         const type = unit.expressionTypes.get(expr);
         const state = type && lookupDataType(ir.types, type);
         return state?.kind === 'dynamic'
-          ? call(id(data.dynamicSupport('readDynamic')), [value, f.createStringLiteral(name), plainNode(state.shape)])
+          ? call(id(data.dynamicSupport('readDynamic')), [
+              value,
+              f.createStringLiteral(name),
+              f.createAsExpression(plainNode(state.shape), f.createTypeReferenceNode('const')),
+            ])
           : value;
       }
       if (expr.op === 'indexOfId')

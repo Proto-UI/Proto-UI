@@ -47,6 +47,12 @@ it('动态状态按角色声明读取只读值，且不会重复读取同一数�
   expect(() => items.at(0).get('value')).toThrow(/value/);
   state = undefined;
   expect(() => items.at(0).get('value')).toThrow(/missing dynamic state value/);
+  const empty = items.where('label', 'missing');
+  expect(empty.length).toBe(0);
+  // @ts-expect-error 动态状态只能从单个部件读取，空集合也要拒绝。
+  expect(() => empty.where('value', 'x')).toThrow(/individual part read/);
+  // @ts-expect-error 动态状态不能用于有序标量搜索。
+  expect(() => empty.indexOfState('value', 0)).toThrow(/individual part read/);
 });
 
 it('非法分支和数据在进入状态前被拒绝', () => {

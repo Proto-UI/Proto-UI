@@ -1,4 +1,6 @@
-import type { DataOperations, DynamicShape } from './authoring-types.ts';
+import type { DataOperations, DynamicShape, ShapeValue } from './authoring-types.ts';
+
+type Captured<S> = DynamicShape extends S ? DynamicValue : ShapeValue<S>;
 import { isCoreHandle } from './handle.ts';
 import { isScalarText } from './value-domain.ts';
 
@@ -49,6 +51,8 @@ export function normalizeDynamicShape(input: unknown, origin: string): DynamicSh
 }
 
 // 在读取时复制一次，再在副本上检查分支，避免联合回溯重复触发 getter。
+export function readDynamic<const S extends DynamicShape>(value: unknown, origin: string, shape: S): Captured<S>;
+export function readDynamic(value: unknown, origin: string, shape?: DynamicShape): DynamicValue;
 export function readDynamic(value: unknown, origin: string, shape?: DynamicShape): DynamicValue {
   const visiting = new Set<object>();
   function capture(raw: unknown): DynamicValue {
@@ -97,6 +101,18 @@ export function openKeys(record: object): readonly string[] {
   return order.get(record) ?? Object.keys(record);
 }
 
+export function captureRecord<const S extends DynamicShape>(
+  raw: unknown,
+  origin: string,
+  shape: S,
+  entry?: readonly [string, unknown]
+): Readonly<Record<string, Captured<S>>>;
+export function captureRecord(
+  raw: unknown,
+  origin: string,
+  shape?: DynamicShape,
+  entry?: readonly [string, unknown]
+): Readonly<Record<string, DynamicValue>>;
 export function captureRecord(
   raw: unknown,
   origin: string,

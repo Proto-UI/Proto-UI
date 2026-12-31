@@ -1,0 +1,23 @@
+import { data, definePrototype } from '@proto.ui/core/authoring';
+
+type Choice = string | number | boolean | string[] | number[] | null;
+type Values = Record<string, Choice>;
+
+export default definePrototype({
+  name: 'choices',
+  setup(def) {
+    const values = def.state.define<Values>('values', { initialize: () => data.emptyRecord<Choice>() });
+    const changed = def.expose.event<Values>('changed');
+    const put = def.action<[string, Choice], void>('put', (run, key, value) => {
+      const next = data.withKey(run.get(values), key, value);
+      run.set(values, next);
+      run.emit(changed, next);
+    });
+    const read = def.action<[], Values>('read', (run) => run.get(values));
+    const clear = def.action<[], Values>('clear', () => data.emptyRecord());
+    def.expose.action('put', put);
+    def.expose.method('read', read);
+    def.expose.method('clear', clear);
+    return (r) => r.el('div', {}, []);
+  },
+});

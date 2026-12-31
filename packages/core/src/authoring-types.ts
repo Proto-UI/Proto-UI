@@ -184,7 +184,7 @@ export interface DataOperations {
     value: V
   ): Readonly<Record<string, V>>;
 }
-type ShapeValue<S, Depth extends unknown[] = []> = S extends { readonly list: infer E }
+export type ShapeValue<S, Depth extends unknown[] = []> = S extends { readonly list: infer E }
   ? ShapeValue<E, [...Depth, unknown]>
   : S extends { readonly oneOf: readonly (infer B)[] }
     ? ShapeValue<B, Depth>

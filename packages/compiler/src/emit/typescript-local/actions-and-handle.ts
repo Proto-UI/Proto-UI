@@ -205,10 +205,14 @@ function emitActionFunction(
     environment = new Map(snapshot),
     result = typeOf(fn.binding.type),
     implicitUnit = reenter && fn.binding.type === 'unit',
+    returnsRecord = synchronousName && lookupDataType(ir.types, fn.binding.type)?.kind === 'open-record',
+    publicResult = returnsRecord
+      ? f.createTypeReferenceNode(ctx.data.dynamicSupport('PublicRecord', true), [result])
+      : result,
     dispatchType = synchronousName
       ? fallback !== undefined
-        ? result
-        : f.createUnionTypeNode([result, f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)])
+        ? publicResult
+        : f.createUnionTypeNode([publicResult, f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)])
       : f.createTypeReferenceNode(actions('ActionDispatch', true), [result]),
     prefix: ts.Statement[] = [],
     actionBody: ts.Statement[] = [];
@@ -360,7 +364,7 @@ function emitActionFunction(
           ]),
     ]);
     prefix.push(f.createReturnStatement(
-      lookupDataType(ir.types, fn.binding.type)?.kind === 'open-record'
+      returnsRecord
         ? call(id(ctx.data.dynamicSupport('publicRecord')), [outcome])
         : outcome
     ));

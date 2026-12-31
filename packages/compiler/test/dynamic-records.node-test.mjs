@@ -12,7 +12,7 @@ import { emitGpui } from '../src/targets/gpui.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 test('四个 Web 目标生成带约束的记录输入和独立的同步返回副本', () => {
-  const component = produced(compile(transport));
+  const component = produced(transport());
   for (const [target, emit] of Object.entries(emitters)) {
     const code = emit(component);
     assert.match(code, /captureRecord/);
@@ -23,7 +23,7 @@ test('四个 Web 目标生成带约束的记录输入和独立的同步返回副
 });
 
 test('Flutter 与 GPUI 的方法直接返回结果，参数按声明的分支校验', () => {
-  const component = produced(compile(transport));
+  const component = produced(transport());
   const dart = emitFlutter(component);
   const rust = emitGpui(component);
   assert.match(dart, /ProtoOpenRecord\? read\(/);
@@ -38,7 +38,7 @@ test('Flutter 与 GPUI 的方法直接返回结果，参数按声明的分支校
 test('Flutter 真实组件保留记录顺序、同步返回和事件隔离', (t) => {
   const env = sdk(t);
   if (!env) return;
-  writeFileSync(path.join(env.dir, 'lib/choices.dart'), emitFlutter(produced(compile(transport))));
+  writeFileSync(path.join(env.dir, 'lib/choices.dart'), emitFlutter(produced(transport())));
   writeFileSync(path.join(env.dir, 'test/choices_test.dart'), `
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,7 +74,7 @@ void main() {
 });
 
 test('四个 Web 目标的事件快照和独立可写方法结果在往返后仍然隔离', async (t) => {
-  const component = produced(compile(transport));
+  const component = produced(transport());
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(emitters)) {
@@ -130,7 +130,7 @@ test('四个 Web 目标的事件快照和独立可写方法结果在往返后仍
   }
 });
 
-const entry = new URL('./fixtures/authoring-bidi-text/text.proto.ts.txt', import.meta.url);
+const entry = new URL('./fixtures/authoring-dynamic-records/choices.proto.ts.txt', import.meta.url);
 const compile = (body, domain = 'string | number | boolean | string[] | number[] | null') =>
   authoredSource(entry, 'Choices', 'default', () => `
     import { createAnatomyFamily, data, definePrototype } from '@proto.ui/core/authoring';
@@ -141,20 +141,9 @@ const compile = (body, domain = 'string | number | boolean | string[] | number[]
       return (r) => r.el('div', {}, []);
     }});`);
 
-const transport = `
-  const values = def.state.define<Values>('values', { initialize: () => data.emptyRecord<Choice>() });
-  const changed = def.expose.event<Values>('changed');
-  const put = def.action<[string, Choice], void>('put', (run, key, value) => {
-    const next = data.withKey(run.get(values), key, value);
-    run.set(values, next);
-    run.emit(changed, next);
-  });
-  const read = def.action<[], Values>('read', (run) => run.get(values));
-  const clear = def.action<[], Values>('clear', () => data.emptyRecord());
-  def.expose.action('put', put);
-  def.expose.method('read', read);
-  def.expose.method('clear', clear);
-`;
+const transport = (domain) => authoredSource(entry, 'Choices', 'default',
+  domain ? (source) => source.replace(/type Choice = [^;]+;/, `type Choice = ${domain};`) : undefined
+);
 
 function produced(result) {
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
@@ -163,7 +152,7 @@ function produced(result) {
 }
 
 test('开放记录在状态、事件和同步方法中共用同一个规范化动态值域', () => {
-  const component = produced(compile(transport));
+  const component = produced(transport());
   const records = component.types.filter((type) => type.kind === 'open-record');
   assert.equal(records.length, 1);
   const choice = component.types[Number(records[0].value.slice(5))];
@@ -212,7 +201,7 @@ test('无上下文的空记录与非法开放记录成员有源位置诊断', ()
   for (const result of [
     compile(`def.action('bad', () => { const empty = data.emptyRecord(); });`),
     ...['unknown', '() => void', '{ label: string }', '(string | number)[]'].map((domain) =>
-      compile(transport, domain)
+      transport(domain)
     ),
   ]) {
     assert.equal(result.status, 'unavailable');

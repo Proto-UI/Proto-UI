@@ -9,6 +9,7 @@ mod context_source;
 mod control_label;
 mod controlled_source;
 mod direct_pair;
+mod dynamic_records;
 mod equals_parity;
 mod fallback_probe;
 mod glass;

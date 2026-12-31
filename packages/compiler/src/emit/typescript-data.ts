@@ -174,8 +174,17 @@ function dataTypeNode(ctx: DataContext, data: DataType): ts.TypeNode | undefined
       return scalarType('tokens');
     case 'number-list':
       return readonlyArray(scalarType('number'));
-    case 'dynamic':
-      return tsFactory.createTypeReferenceNode(ctx.dynamicSupport('DynamicValue', true));
+    case 'dynamic': {
+      const branchType = (shape: typeof data.shape): ts.TypeNode => {
+        if (typeof shape === 'object')
+          return 'list' in shape
+            ? readonlyArray(branchType(shape.list))
+            : tsFactory.createUnionTypeNode(shape.oneOf.map(branchType));
+        if (shape === 'null') return tsFactory.createLiteralTypeNode(tsFactory.createNull());
+        return scalarType(shape === 'string' ? 'text' : shape === 'boolean' ? 'bool' : 'number');
+      };
+      return branchType(data.shape);
+    }
     case 'open-record':
       return tsFactory.createTypeReferenceNode('Readonly', [
         tsFactory.createTypeReferenceNode('Record', [scalarType('text'), typeOf(data.value)]),
