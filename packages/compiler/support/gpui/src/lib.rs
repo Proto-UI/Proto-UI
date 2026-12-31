@@ -2,6 +2,7 @@
 pub mod accessible_parts;
 mod action_values;
 pub mod anatomy;
+pub mod context_menu;
 pub mod control_label;
 pub mod dismissal;
 pub mod edge_panel;
@@ -34,7 +35,7 @@ pub mod view_epoch;
 pub mod view_geometry;
 pub mod view_motion;
 pub mod view_presence;
-pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
+pub use action_values::{queue_value, value_reply, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
 pub use focus::{focus_self, FocusEntry, FocusEvents};
 pub use key::portable_key;
 pub use list_support::{

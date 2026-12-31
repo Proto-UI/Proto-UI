@@ -69,6 +69,7 @@ import {
   gpuiMotionStmt,
 } from '../gpui-bindings.ts';
 import { focusTarget, presentControlLabel, presentsLabel } from '../gpui-control-label.ts';
+import { contextMenuKeys, contextMenuPlace, contextMenuStmts } from './context-menu.ts';
 import type { GpuiComponentContext } from './component-context.ts';
 import { dispatchEntry, eventStatements } from './render-events.ts';
 import {
@@ -646,6 +647,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       };
       lines.push(setNode(rMethod(node, 'on_key_down', [rMethod(cx, 'listener', [listener])])));
     }
+    if (root && caps.contextMenu) lines.push(contextMenuKeys());
     lines.push(...applyGpuiPostChildCapabilities(b, root, caps), ...gpuiSurfaceStmts(root, caps));
     if (root && caps.media) {
       lines.push(
@@ -952,6 +954,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     hasGeometry ||
     hasAxis ||
     hasScroll ||
+    Boolean(caps.contextMenu) ||
     joined ||
     rovingWrapped;
   // Both branches below take the one view that was built.
@@ -981,6 +984,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         ]);
       }
     }
+    if (caps.contextMenu) wrapped = contextMenuPlace(wrapped);
     if (caps.motion) wrapped = rMethod(rPath('__pui_motion'), 'place', [wrapped]);
     if (caps.overlay?.edge) wrapped = rMethod(rPath('__pui_edge'), 'place', [wrapped]);
     if (caps.presence?.path?.closed.translate)
@@ -1104,6 +1108,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             ...anatomy.drawn,
             ...renderGeometryStmts,
             ...renderAxisStmts,
+            ...contextMenuStmts(ctx),
             ...gpuiMotionStmt(b, caps),
             ...gpuiEdgeStmt(b, caps),
             ...gpuiPresenceStmt(b, caps),

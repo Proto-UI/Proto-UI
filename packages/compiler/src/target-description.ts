@@ -141,7 +141,12 @@ const gpui = {
     policies: EDGE_LAYOUT_NAMES,
     metadata: ['regions', 'boundaryStack', 'modal', 'availableSpace', 'layerRole'],
   },
-  contextMenuInput: missing('There is no context-menu input recognition.'),
+  contextMenuInput: {
+    ...native,
+    inputs: ['disabled'],
+    metadata: ['regions'],
+    callback: 'declared',
+  },
   positioning: {
     ...native,
     unexpressedAlignment: 'GPUI does not size a surface around the target.',

@@ -52,6 +52,11 @@ export const GPUI_NATIVE_CASES = [
       'a_request_brings_back_the_value_of_the_action_or_says_that_the_part_was_gone',
     ].map((name) => new RegExp(`^test part_commands::${form}::${name} \\.\\.\\. ok\\r?$`, 'm'))
   ),
+  ...[
+    'a_right_press_and_the_menu_keys_ask_once_at_their_point',
+    'a_region_inside_takes_the_request_or_leaves_it_to_the_one_around_it',
+    'a_long_press_asks_and_brings_no_click',
+  ].map((name) => new RegExp(`^test context_menu::${name} \\.\\.\\. ok\\r?$`, 'm')),
   /^test separate_modules::a_reader_follows_the_owner_that_another_file_holds \.\.\. ok\r?$/m,
   ...[
     'a_fieldset_takes_its_name_and_description_from_its_parts',

@@ -39,6 +39,7 @@ import {
   authoredPairSource,
   authoredBubble,
   authoredWatcher,
+  authoredMenuRegion,
   authoredCaption,
   authoredParts,
   authoredRovingSource,
@@ -1362,6 +1363,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ...['Frame', 'Caption', 'Entry'].map((name) => [name, authoredCaption(name)]),
     ...['Bubble', 'Pin', 'Panel'].map((name) => [name, authoredBubble(name)]),
     ['Watcher', authoredWatcher()],
+    ['MenuRegion', authoredMenuRegion()],
     ...Object.entries(GPUI_SEPARATE_PARTS).flatMap(([family, roles]) =>
       roles.map((role) => [
         `-${family}-${role}`.replace(/-(\w)/g, (_, letter) => letter.toUpperCase()),
