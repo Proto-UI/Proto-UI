@@ -284,7 +284,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
                     ]
                   : []),
                 ...gpuiHostFields(caps).map(({ name, value }) => ({ name, value })),
-                ...(caps.controlLabel ? [controlLabelInit] : []),
+                ...(caps.controlLabel ? [anatomy.labelPair ?? controlLabelInit] : []),
                 ...(hasGeometry ? [{ name: 'view_geometry' }] : []),
                 ...(hasAxis ? [{ name: 'view_axis' }] : []),
                 ...(hasTextControl ? [{ name: 'text_control' }] : []),

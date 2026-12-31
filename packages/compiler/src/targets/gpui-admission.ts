@@ -131,7 +131,7 @@ export function gpuiRoleChoices(
 }
 
 /** The relations that become a name or a description. */
-const GPUI_RELATIONS = new Set(['labelledBy', 'describedBy']);
+const GPUI_RELATIONS = new Set(['labelledBy', 'describedBy', 'errorMessage']);
 
 function connectionReason(body: ComponentBody, connection: EventConnection) {
   const { scope, event, payload, response } = connection;
@@ -182,7 +182,13 @@ function admitAnatomyLookups(unit: LoweredUnit, shared?: SharedModules): void {
       if (cap.kind === 'anatomy' && cap.meta)
         for (const { role, source } of cap.meta.subscriptions ?? [])
           admit(body.id, cap.meta.family, role, source);
-    for (const { family, role } of unit.bodies.get(body.id)!.partRelations)
+    const { controlLabel, partRelations } = unit.bodies.get(body.id)!;
+    if (controlLabel?.pair) {
+      const { family, labelRole, targetRole } = controlLabel.pair;
+      admit(body.id, family, labelRole, controlLabel.source);
+      admit(body.id, family, targetRole, controlLabel.source);
+    }
+    for (const { family, role } of partRelations)
       admit(body.id, family, role, capabilityOf(body.capabilities, 'accessible')!.source);
     for (const facts of unit.bodies.get(body.id)!.behaviors.values())
       for (const { cap, op, args, source } of facts.capOpSites)
@@ -365,6 +371,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       const family = typeof target === 'object' && 'kind' in target ? target.family : undefined;
       if (
         family === undefined &&
+        key !== 'errorMessage' &&
         GPUI_RELATIONS.has(key) &&
         capabilityOf(body.capabilities, 'text-control')
       )
@@ -392,7 +399,10 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         'GPUI: accessible pressed requires a root with a native button role.',
         [body.id, pressed.fn]
       );
-    admitNativeControlLabel('GPUI', body, unit.bodies.get(body.id)!.controlLabel, false);
+    admitNativeControlLabel('GPUI', body, unit.bodies.get(body.id)!.controlLabel, {
+      nestedPresses: 'foreign',
+      pairsParts: true,
+    });
     const geometry = capabilityOf(body.capabilities, 'geometry');
     if (geometry?.callback) {
       const cb = body.behaviors.find((fn) => fn.binding.id === geometry.callback);

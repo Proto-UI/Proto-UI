@@ -131,6 +131,25 @@ describe('root motion', () => {
     expect((down! - 1) / (across! - 1)).toBeCloseTo(2, 2);
   });
 
+  it('gives the growth of the shorter side back later, without a stop of the longer one', () => {
+    const { motion, root } = mount();
+    Object.defineProperty(root, 'offsetWidth', { value: 100 });
+    Object.defineProperty(root, 'offsetHeight', { value: 50 });
+    const to = (grow: number, growAcross: number, response = 0.3) =>
+      motion.sync(undefined, response, 1, grow, undefined, undefined, 1, growAcross);
+    const size = () => root.style.getPropertyValue('scale').split(' ').map(Number);
+    to(-50, 5, 0);
+    to(0, 5);
+    frame(100);
+    const [across, down] = size();
+    expect(across).toBeGreaterThan(0.5);
+    expect(down).toBeCloseTo(1.1);
+    to(0, 0);
+    frame(50);
+    expect(size()[0]).toBeGreaterThan(across!);
+    expect(size()[1]).toBeLessThan(1.1);
+  });
+
   it('goes to the target at once without motion, on a hidden page and with an unusable spring', () => {
     for (const block of [
       () => (reduced = true),

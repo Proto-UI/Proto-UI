@@ -687,16 +687,17 @@ Capture set `sheets`, iPhone 16e with iOS 26.2: `motion-banners.mp4` (60 frames 
 | Text | 15/18, full label colour, no gap to the title | 14/20, secondary colour | 15/18, full label colour |
 | Stem of the title and of the text | 1.67 and 1.29 |  | 1.90 and 1.31 with Inter; the system font on a device of Apple |
 | Length of "the banner to be shown" | 162 |  | 166.7 with Inter |
-| Enters | from beyond the edge, narrow, full height, blurred | 92 % of its size, fades in | from beyond the edge, 0.46 of its width, full height, blurred |
+| Enters | from beyond the edge, narrow, full height, blurred | 92 % of its size, fades in | from 173 above its place, 0.38 of its width, 5 higher than at rest, blurred |
 | Spring | 10.7 past its place and 14 past its width once, 0.6 and 0.7 past on the way back: response 0.60, damping 0.68 | CSS curve of 380 ms | 0.60 / 0.68 |
-| Width | the same spring, about 90 ms later: 0.74 of 374 at 228 ms, 0.85 at 278, 0.93 at 325, 0.97 at 351, 1.01 at 403, 1.02 at 621 | with the size | 0.73, 0.84, 0.93, 0.97, 1.00, 1.02 at the same times |
-| Blur | standard deviation about 0.065 of the way that is left: 6 at 87 pt, 1.25 at 21 pt, 0.25 at 5 pt | none | 8.5 beyond the edge, with the spring of the place |
-| Leaves for the next one | up and smaller, blurred, about 100 ms |  | the next one covers it |
+| Width | the same spring, about 80 ms later: 0.74 of 374 at 228 ms, 0.85 at 278, 0.93 at 325, 0.97 at 351, 1.01 at 403, 1.02 at 621 | with the size | 0.73, 0.84, 0.93, 0.97, 1.00, 1.02 at the same times |
+| Height | 5 more than at rest on its way in; from 0.3 s after the start it gives that back on the same spring | with the size | the same |
+| Blur | standard deviation about 0.08 of the way that is left: 3.8 at 46, 2.0 at 27, 0.5 at 12 | none | 13 at the start of the way, with the spring of the place |
+| Leaves | up, with its width, height and sharpness: after 46 ms 0.93 of its width and 0.85 of its height, after 96 ms 0.79 of its width with a blur of 5.2 to 5.8; it is out of sight after about 125 ms | up with its width | 0.41 / 1.00 over 126, to 0.50 of its width and 0.02 of its height, blur 12; for a next one it stays in the pile, which covers it |
 | Pull of 30 away from its edge in 1 s | moves 10 | follows 1 : 1 | gives in less and less |
 
-The place and width of the banner were fitted to 17 frames of one entrance (message 7). Its first 228 ms show no banner. With the spring of the place, a wait of 90 ms and a start at 0.46 the width is off by 0.005 on average and 0.010 at most, no worse than with a spring of its own that is fitted freely. Without a wait, a slower spring (0.75 / 0.70) is off by 0.007, so the wait is the likely reading, not a proven one. An earlier table gave 187 of 374 for the first frame. That was the length of the dark part of a blurred text; the outline of the card is 277.
+The place, width and height of the banner were fitted together to three entrances in the dark (messages 3 and 7 and one more). An earlier fit to 17 later frames of one entrance had the way at 126 and the start at 0.46 of the width; it misses the first frames, in which the banner is faster. With a way of 173 the error over all edges is 1.0 instead of 1.9 px. The wait of the width is the likely reading, not a proven one: a slower spring without a wait fits the later frames nearly as well. An earlier table gave 187 of 374 for the first frame. That was the length of the dark part of a blurred text; the outline of the card is 277.
 
-Beside the film with the same picture behind it, Toast is 6.8 past its place where Apple is 9 to 11. Apple's card is also up to 6 % higher on its way, ours keeps its height. When a banner leaves for the next one, Apple blurs it more than on its way in (5 at 32 pt); ours has the same blur both ways.
+Beside the film with the same picture behind it, on one clock and over three entrances, the centre of Toast is off by 0.3 to 0.5 px on average (before 1.2 to 1.4), its lower edge by 0.6 to 1.0 (2.2 to 3.3), its height by 0.6 to 0.7 (1.8 to 2.3) and its width by 2.0 to 2.8 (4.2 to 6.4). Over two exits the lower edge is off by 2.3 to 2.8 (2.8 to 3.4) and the width by 1.6 to 2.4 (3.6 to 7.0). The way out has only seven frames in a film, so its values are less sure.
 
 The blur costs nothing that can be measured: with two cards in the pile, a frame of the first 250 ms runs 3.5 ms of script with and without it, and the gaps between frames are the same (medians 138 to 176 ms with blur, 139 to 163 ms without, software WebGL).
 
