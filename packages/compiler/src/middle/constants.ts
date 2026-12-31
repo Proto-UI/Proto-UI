@@ -53,8 +53,7 @@ function foldBody(body: ComponentBody): ComponentBody {
 
 function foldBehaviors(
   body: ComponentBody,
-  constants: ReadonlyMap<string, boolean> = new Map(),
-  keepsView = false
+  constants: ReadonlyMap<string, boolean> = new Map()
 ): ComponentBody {
   // A local that turned out constant is gone: each reader has its value.
   const locals = new Map<string, boolean>();
@@ -66,13 +65,11 @@ function foldBehaviors(
     return kind === undefined ? constant(expr) : (kind === test!.kind) === test!.is;
   };
   const constant = (expr: Expr): boolean | undefined =>
-    keepsView && expr.kind === 'capOp' && expr.cap === 'view' && expr.op === 'isCurrent'
-      ? true
-      : expr.kind === 'ref' && locals.has(expr.id)
-        ? locals.get(expr.id)
-        : expr.kind === 'call' && !expr.args.some(readsParts)
-          ? constants.get(expr.fn)
-          : staticConstBool(expr);
+    expr.kind === 'ref' && locals.has(expr.id)
+      ? locals.get(expr.id)
+      : expr.kind === 'call' && !expr.args.some(readsParts)
+        ? constants.get(expr.fn)
+        : staticConstBool(expr);
   const within = <T>(test: Expr, holds: boolean, work: () => T): T => {
     const fact = kindTest(test, holds);
     if (!fact?.is || kinds.has(fact.id)) return work();
@@ -96,7 +93,7 @@ function foldBehaviors(
       if (right !== undefined && !readsParts(expr.left)) return expr.right;
       return expr;
     }
-    const value = /^(call|ref|bin|capOp)$/.test(expr.kind) ? known(expr) : undefined;
+    const value = /^(call|ref|bin)$/.test(expr.kind) ? known(expr) : undefined;
     return value === undefined ? expr : { kind: 'lit', value: { kind: 'bool', value } };
   };
   const statements = (stmts: readonly Stmt[]): Stmt[] => {
@@ -228,9 +225,7 @@ export function foldConstantHelpers(ir: ComponentIR): ComponentIR {
 }
 
 /** Keeps the arm that a constant argument selects, once the helpers that took it are expanded. */
-export function foldConstantArguments(ir: ComponentIR, keepsView = false): ComponentIR {
-  const [root, ...components] = componentBodies(ir).map((body) =>
-    foldBehaviors(body, undefined, keepsView)
-  );
+export function foldConstantArguments(ir: ComponentIR): ComponentIR {
+  const [root, ...components] = componentBodies(ir).map((body) => foldBehaviors(body));
   return { ...ir, ...root, components };
 }

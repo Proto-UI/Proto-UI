@@ -194,6 +194,13 @@ export function storedCapabilityOp(
     const t = gives === 'list' ? a[0]!.t : gives === 'item' ? a[args.indexOf('item')]!.t : gives;
     return { e: rCall(`p::list_${name}`, values), t, owned: true };
   }
+  // The part holds the lease of its view.
+  if (e.cap === 'view' && e.op === 'isCurrent')
+    return {
+      e: rMethod(rField(rPath('self'), 'view_epoch'), 'is_current'),
+      t: 'bool',
+      owned: true,
+    };
   if (e.cap === 'clock' && e.op === 'now') {
     const since = rMethod(rCall('::std::time::SystemTime::now'), 'duration_since', [
       rPath('::std::time::UNIX_EPOCH'),

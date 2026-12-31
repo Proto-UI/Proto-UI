@@ -82,6 +82,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
     keyed,
     queued,
     cleanup,
+    leased,
     hasGeometry,
     hasAxis,
     hasTextControl,
@@ -240,7 +241,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
 
   // Scoped state: the view epoch, the forwarded scope, bound contexts and own providers.
   const scopeFields = [
-    ...(cleanup ? [{ name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') }] : []),
+    ...(leased ? [{ name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') }] : []),
     ...(keyed ? [{ name: 'scope', type: rType('ContextScope') }] : []),
     ...b.contexts.map((k) => ({
       name: `context_${k}`,
@@ -257,9 +258,9 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
         ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
         ...b.observerFields,
         ...(queued ? [{ name: 'publication', type: rType('p::PublicationQueue', [command]) }] : []),
+        ...(leased ? [{ name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') }] : []),
         ...(cleanup
           ? [
-              { name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') },
               { name: 'ending', type: rType('bool') },
               { name: 'cleanup_pending', type: rType('usize') },
               {
@@ -613,7 +614,7 @@ export const buildGlassReport = (ctx: GpuiComponentContext): Item[] =>
 
 /** Direct (non-scoped, non-rooted) `new` and `with_<capture>` constructors. */
 export function buildDirectConstructionMethods(ctx: GpuiComponentContext): Item[] {
-  const { b, captures, caps, storage, resolvePropsInit, slotDoc } = ctx;
+  const { b, captures, caps, storage, resolvePropsInit, slotDoc, leased } = ctx;
   return [
     pubFn('new', storage!.ctorParams, rType('Self'), {
       stmts: [
@@ -625,7 +626,16 @@ export function buildDirectConstructionMethods(ctx: GpuiComponentContext): Item[
         ...gpuiTextControlInitStmts(b, caps),
         ...gpuiScrollInitStmts(b, caps),
       ],
-      tail: { kind: 'struct', path: path('Self'), fields: storage!.ctorFields },
+      tail: {
+        kind: 'struct',
+        path: path('Self'),
+        fields: [
+          ...storage!.ctorFields,
+          ...(leased
+            ? [{ name: 'view_epoch', value: rCall('p::view_epoch::ViewEpoch::default') }]
+            : []),
+        ],
+      },
     }),
     ...captures.map(({ name, bounds }) =>
       pubFn(

@@ -1,7 +1,16 @@
-import type { ComponentBody } from '../ir.ts';
+import type { ComponentBody, Expr } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import { focusRequestTypes } from '../semantic/focus-requests.ts';
 import { reject } from './validate.ts';
+
+/** The native hosts write English themselves, so they take the options that name a whole date. */
+function writesDate(options: Expr | undefined): boolean {
+  if (options?.kind !== 'record') return false;
+  const has = (name: string) => options.fields.some((field) => field.name === name);
+  return has('day')
+    ? !has('year') || has('month')
+    : !has('weekday') || !(has('month') || has('year'));
+}
 
 export function admitAuthoringOperations(
   unit: LoweredUnit,
@@ -25,13 +34,13 @@ export function admitAuthoringOperations(
       const site = analysis.behaviors
         .get(id)
         ?.capOpSites.find(
-          (op) => op.cap === 'date' && op.op === 'format' && op.args[2]?.kind !== 'record'
+          (op) => op.cap === 'date' && op.op === 'format' && !writesDate(op.args[2])
         );
       if (site)
         reject(
           'host-lowering',
           site.source ?? body.source,
-          `${target} needs the options of date.format written in the call.`,
+          `${target} needs the options of date.format written in the call. A weekday with a month or a year needs a day, and a day with a year needs a month.`,
           [body.id, id]
         );
     }

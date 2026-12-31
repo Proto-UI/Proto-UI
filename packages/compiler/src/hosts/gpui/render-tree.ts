@@ -160,6 +160,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     x,
     scoped,
     cleanup,
+    leased,
     hasGeometry,
     hasAxis,
     hasScroll,
@@ -943,7 +944,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
   const anchor = regions && anatomy.anchor(regions);
   const rovingWrapped = Boolean(caps.roving) || Boolean(caps.rovingMember);
   const hosted =
-    cleanup ||
+    leased ||
     Boolean(caps.motion) ||
     Boolean(caps.overlay?.edge) ||
     Boolean(caps.presence?.path?.closed.translate) ||
@@ -1004,7 +1005,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           : rPath('None'),
       ]);
     }
-    if (cleanup) {
+    if (leased) {
       const mount = body.mounted?.length
         ? closure(['view', 'cx'], {
             kind: 'block',
@@ -1017,7 +1018,9 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           wrapped,
           rMethod(rField(selfPath, 'view_epoch'), 'clone'),
           rMethod(cx, 'entity'),
-          rPath('Self::__pui_unmounted'),
+          cleanup
+            ? rPath('Self::__pui_unmounted')
+            : closure(['_', '_'], { kind: 'block', block: { stmts: [] } }),
           ...(mount ? [rCall('Some', [mount])] : []),
         ]
       );

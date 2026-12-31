@@ -125,7 +125,7 @@ impl Calendar<'_> {
         self.ui.simulate_click(at, Modifiers::default());
         self.ui.run_until_parked();
     }
-    fn key(&mut self, key: &str) {
+    fn key(&mut self, key: &'static str) {
         self.ui.simulate_keystrokes(key);
         let keystroke = Keystroke::parse(key).unwrap();
         let up = PlatformInput::KeyUp(KeyUpEvent { keystroke });
@@ -181,6 +181,19 @@ fn a_range_is_open_until_its_other_end_is_chosen(cx: &mut TestAppContext) {
         })
     });
     assert!(matches!(refused, ValueOutcome::Committed(false)));
+}
+
+#[gpui::test]
+fn a_month_without_a_view_takes_no_request(cx: &mut TestAppContext) {
+    let mut props = month::PartProps::new();
+    props.defaultMonth = Some("2026-10".into());
+    let scope = month::ContextScope::new(|_, _| {});
+    let root = cx.update(|app| month::Part::mount(props, &scope, app));
+    let root = root.ok().unwrap();
+    let taken = root.update(cx, |root, cx| {
+        root.actions(cx).requestMonth("2026-11".into())
+    });
+    assert!(matches!(taken, ValueOutcome::Committed(false)));
 }
 
 #[gpui::test]

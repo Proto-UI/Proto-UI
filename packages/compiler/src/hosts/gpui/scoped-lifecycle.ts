@@ -62,6 +62,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
     x,
     queued,
     cleanup,
+    leased,
     hasGeometry,
     hasAxis,
     hasTextControl,
@@ -275,9 +276,11 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
                 ...(queued
                   ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }]
                   : []),
+                ...(leased
+                  ? [{ name: 'view_epoch', value: rCall('p::view_epoch::ViewEpoch::default') }]
+                  : []),
                 ...(cleanup
                   ? [
-                      { name: 'view_epoch', value: rCall('p::view_epoch::ViewEpoch::default') },
                       { name: 'ending', value: rBool(false) },
                       { name: 'cleanup_pending', value: { kind: 'int' as const, value: 0 } },
                       { name: 'cleanup_owner', value: rPath('None') },

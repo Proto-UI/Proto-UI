@@ -64,6 +64,8 @@ export interface GpuiComponentContext {
   readonly keyed: boolean;
   readonly queued: boolean;
   readonly cleanup: boolean;
+  /** Whether the part holds the lease of its view: for its hooks, or to tell whether it is current. */
+  readonly leased: boolean;
   readonly hasGeometry: boolean;
   readonly hasAxis: boolean;
   readonly hasTextControl: boolean;
@@ -166,6 +168,11 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
   const rooted = mod.rooted;
   const keyed = !scoped && b.unit.ir.keys.length > 0;
   const cleanup = b.mounted.length > 0 || b.unmounted.length > 0;
+  const leased =
+    cleanup ||
+    [...b.unit.bodies.get(body.id)!.behaviors.values()].some((facts) =>
+      facts.capOpSites.some((site) => site.cap === 'view' && site.op === 'isCurrent')
+    );
   if (cleanup && !queued)
     throw new Error(`GPUI internal error: ${N} has view hooks outside a publication queue.`);
 
@@ -361,6 +368,7 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
     keyed,
     queued,
     cleanup,
+    leased,
     hasGeometry,
     hasAxis,
     hasTextControl,

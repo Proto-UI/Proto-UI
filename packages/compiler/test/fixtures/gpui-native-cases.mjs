@@ -166,6 +166,7 @@ export const GPUI_NATIVE_CASES = [
   /^test focus_watch::the_root_hears_of_each_focus_that_goes_elsewhere \.\.\. ok\r?$/m,
   /^test calendar::a_press_selects_and_the_keys_move_over_the_edge_of_the_month \.\.\. ok\r?$/m,
   /^test calendar::a_range_is_open_until_its_other_end_is_chosen \.\.\. ok\r?$/m,
+  /^test calendar::a_month_without_a_view_takes_no_request \.\.\. ok\r?$/m,
   /^test calendar::an_owner_that_keeps_its_values_vetoes_a_day \.\.\. ok\r?$/m,
   /^test calendar::the_application_writes_other_languages \.\.\. ok\r?$/m,
   /^test radio_group::a_pressed_item_asks_the_root_and_takes_its_answer \.\.\. ok\r?$/m,

@@ -5,23 +5,25 @@ import { compile, official, project } from './fixtures/flutter-parts.mjs';
 
 const parts = official('base/calendar/calendar');
 
-/** What the platform writes in English for the forms of a date that a calendar uses. */
+/** What the platform writes in English for every admitted form of a date. */
+const forms = [
+  ...['full', 'long', 'medium', 'short'].map((dateStyle) => ({ dateStyle })),
+  ...['', 'long', 'short', 'narrow'].flatMap((weekday) =>
+    ['', 'numeric', '2-digit'].flatMap((year) =>
+      ['', 'numeric', '2-digit', 'long', 'short', 'narrow'].flatMap((month) =>
+        ['', 'numeric', '2-digit']
+          .filter((day) => (day ? !year || month : !weekday || !(year || month)))
+          .map((day) =>
+            Object.fromEntries(
+              Object.entries({ weekday, year, month, day }).filter(([, value]) => value)
+            )
+          )
+      )
+    )
+  ),
+];
 const englishDates = ['2026-10-05', '0999-01-31'].flatMap((civil) =>
-  [
-    {},
-    { dateStyle: 'full' },
-    { dateStyle: 'long' },
-    { dateStyle: 'medium' },
-    { dateStyle: 'short' },
-    { weekday: 'short' },
-    { day: '2-digit' },
-    { weekday: 'long', day: 'numeric' },
-    { month: 'long', year: 'numeric' },
-    { month: 'narrow', year: '2-digit' },
-    { month: 'short', day: 'numeric' },
-    { weekday: 'long', month: 'numeric', day: 'numeric' },
-    { weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit' },
-  ].map((options) => {
+  forms.map((options) => {
     const text = new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(
       new Date(`${civil}T00:00:00Z`)
     );
