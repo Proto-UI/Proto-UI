@@ -399,10 +399,12 @@ export interface PresenceLength {
   ownBox?: number;
   containingBlock?: number;
 }
+export type PresenceTranslation = readonly [PresenceLength, PresenceLength];
 export interface PresenceEndpoint {
   opacity?: number;
   top?: PresenceLength;
-  translate?: readonly [PresenceLength, PresenceLength];
+  /** With cases, an input of the capability names the one that holds. */
+  translate?: PresenceTranslation | { cases: Readonly<Record<string, PresenceTranslation>> };
 }
 type PresenceEasing = readonly [number, number, number, number];
 /** Where a view comes from and where it goes. */
