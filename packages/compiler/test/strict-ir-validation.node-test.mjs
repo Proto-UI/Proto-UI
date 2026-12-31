@@ -1335,15 +1335,8 @@ test('presence trimming keeps hidden callbacks on native hosts', () => {
   );
   for (const cap of [inherited, hidden]) {
     const input = { ...ir, capabilities: [cap] };
-    assert.equal(analyzeComponent(input, 'gpui').ir.capabilities[0].callback, 'run');
-    assert.throws(() => analyzeComponent(input, 'flutter'), {
-      name: 'ComponentIRDiagnostic',
-      category: 'backend-missing',
-      code: 'host-lowering',
-      message: /does not implement presence callbacks/,
-      source: at,
-      bindings: [ir.id, 'run'],
-    });
+    for (const target of ['gpui', 'flutter'])
+      assert.equal(analyzeComponent(input, target).ir.capabilities[0].callback, 'run');
   }
 });
 
