@@ -21,12 +21,14 @@ import {
   rIdent,
   rMethod,
   rPath,
+  rStr,
   rType,
 } from '../../emit/rust-data.ts';
 import { rustNumberInvalid, rustNumberListInvalid } from '../../emit/rust-flow.ts';
 import { rustName } from '../../emit/rust-names.ts';
 import {
   captureFields,
+  dispatchGpuiEntry,
   gpuiAxisInitStmts,
   gpuiClosure as closure,
   gpuiGeometryInitStmts,
@@ -35,6 +37,7 @@ import {
   gpuiReportFailure as report,
   gpuiTextControlInitStmts,
 } from '../gpui-bindings.ts';
+import { taggedCase } from '../gpui-anatomy.ts';
 import { controlLabelField, focusTarget } from '../gpui-control-label.ts';
 import type { GpuiComponentContext } from './component-context.ts';
 import {
@@ -807,6 +810,34 @@ export function buildFacadeAccessorMethods(ctx: GpuiComponentContext): Item[] {
         ],
       })
     );
+  const aligned = ctx.caps.positioning?.meta?.targetAlignment;
+  if (aligned) {
+    const status = b.body.behaviors.find(({ binding }) => binding.id === aligned)!.params[0]?.type;
+    methods.push(
+      fn('__pui_unaligned', [selfRef(true), param('cx', cxType)], undefined, {
+        stmts: [
+          ...(ctx.scoped
+            ? [stmt({ kind: 'if', cond: ctx.inactive(selfPath), then: { stmts: [returnStmt()] } })]
+            : []),
+          dispatchGpuiEntry(
+            b,
+            aligned,
+            selfPath,
+            status
+              ? [
+                  taggedCase(
+                    b,
+                    status,
+                    'unavailable',
+                    rCall('String::from', [rStr('unsupported-host')])
+                  ),
+                ]
+              : []
+          ),
+        ],
+      })
+    );
+  }
   if (facade)
     methods.push(
       pubFn(

@@ -28,6 +28,7 @@ import { pascalCase, publicIdent } from './rust-names.ts';
 /** Lookups with a native binding. */
 export const ANATOMY_LOOKUPS = new Set([
   'partsOf',
+  'descendantsOf',
   'length',
   'at',
   'step',
@@ -387,6 +388,11 @@ export function rustLookups(
     if (e.op === 'partsOf') {
       const role = roleOf(text(e.args[0]), text(e.args[1]));
       return { e: query(role, 'all'), t: listType(role), owned: true };
+    }
+    if (e.op === 'descendantsOf') {
+      const role = roleOf(text(e.args[0]), text(e.args[1]));
+      const owner = rMethod(x.expr(e.args[2]!, env).e, 'owner');
+      return { e: query(role, 'within', [owner]), t: listType(role), owned: true };
     }
     if (e.op === 'indexOfSelf' || e.op === 'idOfSelf') {
       const role = parts.joins.find((join) => join.role.family === text(e.args[0]))!.role;

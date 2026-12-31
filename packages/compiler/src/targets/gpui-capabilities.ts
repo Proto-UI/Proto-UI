@@ -73,12 +73,16 @@ export const GPUI_ROVING_CAP_OPS: ReadonlySet<string> = new Set([
   'focusRoving.focusSelected',
 ]);
 
-/** What a commit asks of the part itself or of another part of its family. */
+/** What a commit asks of the part itself, of its layer or of another part of its family. */
 export const GPUI_PART_COMMANDS: ReadonlySet<string> = new Set([
   'anatomy.call',
   'anatomy.focusSelf',
   'anatomy.request',
   'focus.focusSelf',
+  'positioning.targetAlignment',
+  'presence.enter',
+  'presence.leave',
+  'presence.complete',
 ]);
 
 /** Window-scoped pointer phases with a native GPUI global boundary route. */

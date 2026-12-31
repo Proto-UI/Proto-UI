@@ -78,6 +78,8 @@ While `present` is false, a root with immediate `def.view.presence` stays and it
 
 A `transition` keeps the content until its phase is over: after `duration`, or with `until: 'motion'` in the first later frame at rest. A phase begins after the frame that asked for it, and `onSample` hears it. The clock stops when the window no longer draws the component, without another sample. A composed component inside a root that leaves, at once or later, reports `host-lowering`: the generated view would hold its state while it is absent.
 
+`controls.enter()`, `leave()` and `complete()` act in the next frame, in their order, until `present` changes. They do nothing while the part is not drawn, and a `path` refuses them. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/select/mod.rs)
+
 A `path` leads the root from `closed` to `entered` in the time of the phase, on its own curves. A change of mind goes back from where the root is, in the time that it needed to get there. Until the root has entered, the opacity of the path replaces that of the style. With reduced motion the root is there at once. A path is refused:
 
 - together with `until: 'motion'`
@@ -167,11 +169,12 @@ Input on GPUI differs from the Web targets in these ways:
 - **Axis gestures.** `def.view.axis` tracks primary mouse-down, window-capture move, and release against painted GPUI bounds across all three axis modes, directional activation, and extent-change cancellation. A gesture that starts at the press also takes a finger. [GPUI axis consumer](../../packages/compiler/test/consumers/gpui/tests/view_axis/mod.rs)
 - **Speed at release (approximated).** GPUI input has no time stamps, so `velocityX` and `velocityY` use the time at which the window receives an event. After a stall of the UI thread waiting movements arrive together, and the speed of that throw is wrong; it is 0 when they arrive within 8 ms.
 - **Refused presses.** `axis_handle().admit(..)` lets the host refuse a press while the event is still on its way, so that a finger on empty ground scrolls instead.
-- **Positioning.** `view.positioning` places the surface in prepaint by the rule of the Web, with an arrow in its colours. The anchor is the point `x`, `y` of the window, or a box there with `anchorWidth` and `anchorHeight`. `onSample` and `targetAlignment` are refused. The available size is not published, so a surface that must scroll needs its own height.
+- **Positioning.** `view.positioning` places the surface in prepaint by the rule of the Web, with an arrow in its colours. The anchor is the point `x`, `y` of the window, or a box there with `anchorWidth` and `anchorHeight`. `onSample` is refused. The available size is not published, so a surface that must scroll needs its own height.
 - **Over the anchor.** `overAnchor` starts the surface at the edge of the anchor, on the side with more room, and draws no arrow.
 - **Anchor part.** Without `x` and `y`, or with `atPoint` false, the anchor is the first part of the overlay's `anchor` role, or else of its `trigger` role. Its place comes from the frame that is being drawn. If the anchor is drawn after the surface, the surface is one frame late. Without such a part it stays in its layout.
 - **`boundary`.** `dismissal.rs` keeps one stack of open layers per window. Escape and a press outside ask only the layer opened last, or its innermost open child, even when nothing has the focus.
 - **Inside a layer.** A press is inside when it falls in the rectangle of the content, of one of its regions, or of a layer drawn in it. It is a test of rectangles, not of shapes.
+- **Aligned to a target.** GPUI does not size a surface around a part of its anchor. `targetAlignment` compiles with the warning `target alignment` and answers each request with `unsupported-host`. A Select set to `auto` then opens beside its trigger, and one set to `item-aligned` stays closed and says why.
 - **Escape stops there.** GPUI has no default to prevent, so other key listeners of the window do not hear an Escape that closed a layer.
 - **Portal.** A content with regions of its family, a `modal` layer and one with `availableSpace` are drawn above the window, unless `portal` says otherwise.
 - **Order of layers.** The layer that opened last is on top, and a layer inside another one is above it. Of those that open in one frame, a `layerRole` that ends in `-content` is above its mask.
@@ -190,9 +193,11 @@ Input on GPUI differs from the Web targets in these ways:
 - **Axis limits.** `travelRole` measures parts of the family from any of its parts. Outside its family such an axis takes no drag. An axis can measure another part through `geometryRole`, but then has no `travelRole`. It listens to its own part only. Multi-touch pointer-ID leases are refused.
 - **Directional gestures.** A directional gesture follows the mouse only: GPUI offers a finger before its direction is known, and taking it would lose taps and scrolling.
 
-## Before disposal
+## Updates and disposal
 
-`onBeforeDispose` compiles when its action only changes the part's own state: the part is gone then, so the action is left out. An action that emits, starts a task or uses a capability is refused, and so is `onUpdated`. Flutter follows the same rule.
+`onUpdated` runs after each frame that the part asked for, except its first. Several changes before a frame are one update.
+
+`onBeforeDispose` compiles when its action only changes the part's own state: the part is gone then, so the action is left out. An action that emits, starts a task or uses a capability is refused. Flutter follows the same rule, and refuses `onUpdated`.
 
 ## Observers
 

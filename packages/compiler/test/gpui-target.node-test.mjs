@@ -1359,7 +1359,10 @@ test('external Rust consumer renders and interacts with generated views in headl
     ...['Bubble', 'Pin', 'Panel'].map((name) => [name, authoredBubble(name)]),
     ['Watcher', authoredWatcher()],
     ...Object.entries({
-      'select': ['root', 'item'],
+      'select': [
+        ...['root', 'trigger', 'value', 'content', 'surface', 'viewport'],
+        ...['item', 'item-text'],
+      ],
       'collapsible': ['root', 'content'],
       'tabs': ['root', 'indicator', 'list', 'trigger', 'content'],
       'fieldset': ['root', 'legend', 'description'],
