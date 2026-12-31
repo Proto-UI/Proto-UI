@@ -1225,7 +1225,7 @@ const recordSetup = `
   const selected = def.state.define<{ from?: string; to?: string } | null>('selected', { initialize: () => null });
   def.expose.method('choose', def.action<[{ from?: string; to?: string } | null], { from?: string; to?: string } | null>('choose', (run, value) => {
     run.set(selected, value);
-    return run.get(selected);
+    return run.get(label) === 'reset' ? { from: 'reset' } : run.get(selected);
   }), { disposed: {} });`;
 const copySetup = `
   const edited = def.expose.event<{ items: readonly string[] }>('edited', { legacyCopy: true });

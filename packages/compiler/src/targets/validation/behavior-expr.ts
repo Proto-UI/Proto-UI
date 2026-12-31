@@ -285,6 +285,9 @@ function inferExprType(
     const thenType = checkExprType(state, e.then, testScope(state, scope, e.test, true), src),
       elseType = checkExprType(state, e.else, testScope(state, scope, e.test, false), src);
     if (thenType === elseType) return thenType;
+    const left = dataTypeOf(state,thenType), right = dataTypeOf(state,elseType);
+    if (left?.kind === 'nullable' && left.value === elseType) return thenType;
+    if (right?.kind === 'nullable' && right.value === thenType) return elseType;
     if (isTextType(state, thenType) && isTextType(state, elseType)) return 'text';
     return state.fail(
       'type-mismatch',
