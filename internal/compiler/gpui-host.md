@@ -181,6 +181,7 @@ Input on GPUI differs from the Web targets in these ways:
 - **Held knobs.** A knob that turns into a lens while it is held keeps its fill on GPUI, with the warning `lens glass`: GPUI glass sees only the scene that the app states, not the track under the knob. A glass `fade` happens at once, with the warning `glass fade`.
 - **Double click.** `host:dblclick` runs after the press of the second click. GPUI counts clicks on a press only, so the part also needs a `press.commit`.
 - **Dates.** `date.format` writes English by itself. `p::set_date_writer` adds the languages of the application. An accessible `current` leaves a warning.
+- **`run.isCurrentView()`.** A part that asks holds a lease of its element, as a part with view hooks does. It answers false before the first frame, and at once in the frame that leaves the part out.
 - **Element ids.** An accessible `id` names nothing on GPUI and leaves a warning.
 - **`focusScope`.** When the layer opens, the focus goes to its first tab stop, or to the content. GPUI itself shows a ring after a key and none after a press, so `reason` changes nothing. A scope without a boundary on the same root is refused.
 - **Focus trap.** With `trap`, a focus that lands outside comes back to the first stop, unless a later layer has it. With `loop`, Tab goes round; without it, Tab stops at the ends. `restore: 'previous'` gives the focus back as the layer closes, if it is still inside. A layer that is removed while open gives nothing back.

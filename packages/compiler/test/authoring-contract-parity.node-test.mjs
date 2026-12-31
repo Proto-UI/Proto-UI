@@ -1273,6 +1273,7 @@ test('native targets print dates, callback lists, methods and nullable records, 
   for (const [setup, message] of [
     [show(`{ weekday: 'long', year: 'numeric' }`), 'date.format'],
     [show(`{ day: 'numeric', year: 'numeric' }`), 'date.format'],
+    [show(`{ dateStyle: 'long', weekday: 'long' }`), 'date.format'],
   ]) {
     const component = produceOperations(setup);
     for (const emit of [emitFlutter, emitGpui])

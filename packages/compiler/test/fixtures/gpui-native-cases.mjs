@@ -50,6 +50,7 @@ export const GPUI_NATIVE_CASES = [
       'a_request_brings_back_the_value_of_the_action_or_says_that_the_part_was_gone',
     ].map((name) => new RegExp(`^test part_commands::${form}::${name} \\.\\.\\. ok\\r?$`, 'm'))
   ),
+  /^test separate_modules::a_part_without_hooks_knows_whether_it_is_shown \.\.\. ok\r?$/m,
   /^test separate_modules::a_reader_follows_the_owner_that_another_file_holds \.\.\. ok\r?$/m,
   ...[
     'a_fieldset_takes_its_name_and_description_from_its_parts',

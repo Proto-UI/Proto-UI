@@ -7,6 +7,7 @@ import { reject } from './validate.ts';
 function writesDate(options: Expr | undefined): boolean {
   if (options?.kind !== 'record') return false;
   const has = (name: string) => options.fields.some((field) => field.name === name);
+  if (has('dateStyle')) return options.fields.length === 1;
   return has('day')
     ? !has('year') || has('month')
     : !has('weekday') || !(has('month') || has('year'));
@@ -40,7 +41,7 @@ export function admitAuthoringOperations(
         reject(
           'host-lowering',
           site.source ?? body.source,
-          `${target} needs the options of date.format written in the call. A weekday with a month or a year needs a day, and a day with a year needs a month.`,
+          `${target} needs the options of date.format written in the call. A dateStyle stands alone, a weekday with a month or a year needs a day, and a day with a year needs a month.`,
           [body.id, id]
         );
     }
