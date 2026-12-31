@@ -34,7 +34,8 @@ type AuthoringBinding = {
   report(next: FieldControlReport, run?: ActionContext): boolean;
   setPolicy(next: Partial<Policy>, run?: ActionContext): boolean;
   readPolicy(run: ActionContext): Policy;
-  resetText(value: string): boolean;
+  resetText(): boolean;
+  textSubmitEligible(): boolean;
 };
 
 // 原生 owner 直接读取 authoringState，外层 hook 的 state 由捕获阶段投影为借用句柄。
@@ -305,8 +306,11 @@ function setup(def: Definition, optional = false): AuthoringBinding & {
     report: reportField,
     setPolicy,
     readPolicy,
-    resetText(value: string) {
-      return active && typeof nativeReset === 'function' && nativeReset(value);
+    resetText() {
+      return active && typeof nativeReset === 'function' && typeof report.initialValue === 'string' && nativeReset(report.initialValue);
+    },
+    textSubmitEligible() {
+      return active && report.focused && !report.composing;
     },
     __bindDispatch(dispatchFn: Dispatch) {
       invokeDispatch = dispatchFn;

@@ -7,15 +7,12 @@ import {
   type TemplateNode,
   type Definition,
   type FocusRequestOptions,
-  type Option,
   type Renderer,
   type StateHandle,
-  type TextEditFacts,
 } from '@proto.ui/core/authoring';
-import { createControlledEditReport } from '../field/controlled-edit-report';
+import { defineTextEdits } from '../field/controlled-edit-report';
 import { asOptionalFieldControl } from '../field/control-binding.proto';
 import { FIELD_LABEL_PAIR } from '../field/shared';
-import type { FieldControlReport } from '../field/types';
 
 export type {
   TextareaChangeDetail,
@@ -43,10 +40,6 @@ export type TextareaHookResult = {
 };
 
 const WRAP_MODES = ['soft', 'hard'] as const;
-
-function optionText(value: Option<string>): string | null {
-  return value.kind === 'some' ? value.value : null;
-}
 
 /** Definition-time composition only. The ordinary Textarea entry keeps explicit label associations. */
 export function setupTextareaRoot(
@@ -112,9 +105,6 @@ export function setupTextareaRoot(
   const focusDisabled = def.state.define<boolean>('__authoring_focusDisabled', {
     initialize: () => false,
   });
-  const stageSignal = def.state.define<number>('__authoring_fieldTextareaStage', {
-    initialize: () => 0,
-  });
   const focusSignal = def.state.define<number>('__authoring_fieldTextareaFocus', {
     initialize: () => 0,
   });
@@ -131,40 +121,12 @@ export function setupTextareaRoot(
     accessible.relation('describedBy', { target: describedBy });
   }
 
-  const valueChange = def.expose.event<{
-    value: string;
-    composing: boolean;
-    data: string | null;
-    inputType: string | null;
-  }>('valueChange');
-  const change = def.expose.event<{ value: string }>('change');
-  const compositionStart = def.expose.event<{ value: string; data: string | null }>(
-    'compositionStart'
-  );
-  const compositionUpdate = def.expose.event<{ value: string; data: string | null }>(
-    'compositionUpdate'
-  );
-  const compositionEnd = def.expose.event<{ value: string; data: string | null }>('compositionEnd');
-
-  let mounted = false;
-  let viewEpoch = 0;
-  let editingEpoch = 0;
-  let syncRevision = 0;
-  let jsValue = '';
-  let jsComposing = false;
-  let jsFocused = false;
-  let pendingFocus: { options?: FocusRequestOptions; view: number } | undefined;
-  const stageQueue: Array<(run: ActionContext) => void> = [];
-
-  const stageDrain = def.action('fieldTextareaStageDrain', (run) => {
-    const next = stageQueue.shift();
-    if (next) next(run);
+  const edits = defineTextEdits(def, {
+    value, initialValue, creationControlled, valueProp: props.value, composing,
+    focused: focusable.focused, disabled, readOnly, binding, multiline: true,
   });
-  def.observe(stageSignal, stageDrain);
-  const stage = (run: ActionContext, next: (run: ActionContext) => void) => {
-    stageQueue.push(next);
-    run.set(stageSignal, (run.get(stageSignal) as number) + 1);
-  };
+  let mounted = false;
+  let pendingFocus: { options?: FocusRequestOptions } | undefined;
 
   const readPolicy = (run: ActionContext) => {
     if (typeof binding !== 'undefined') return binding.readPolicy(run);
@@ -178,7 +140,7 @@ export function setupTextareaRoot(
   const processFocus = def.action('fieldTextareaFocus', (run) => {
     const pending = pendingFocus;
     if (typeof pending === 'undefined') return;
-    if (!mounted || pending.view !== viewEpoch) {
+    if (!mounted) {
       pendingFocus = undefined;
       return;
     }
@@ -195,7 +157,7 @@ export function setupTextareaRoot(
   const retryFocus = def.action('fieldTextareaRetryFocus', (run) => {
     const pending = pendingFocus;
     if (typeof pending === 'undefined') return;
-    if (!mounted || pending.view !== viewEpoch) {
+    if (!mounted) {
       pendingFocus = undefined;
       return;
     }
@@ -206,195 +168,8 @@ export function setupTextareaRoot(
   def.observe(focusDisabled, retryFocus);
 
   const focusSelfAction = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
-    pendingFocus = { options, view: viewEpoch };
+    pendingFocus = { options };
     run.set(focusSignal, (run.get(focusSignal) as number) + 1);
-  });
-
-  const reportField = (run: ActionContext, reason: FieldControlReport['reason'] = 'sync') => {
-    if (typeof binding === 'undefined') return;
-    binding.report(
-      {
-        value: run.get(value) as string,
-        focused: run.get(focusable.focused) as boolean,
-        composing: run.get(composing) as boolean,
-        reason,
-      },
-      run
-    );
-  };
-  const reportEdit = (reason: 'input' | 'change' | 'compositionend' | 'sync') => {
-    if (!mounted || typeof binding === 'undefined') return;
-    binding.report({
-      value: jsValue,
-      focused: jsFocused,
-      composing: jsComposing,
-      reason,
-    });
-  };
-  const controlledReports = createControlledEditReport(reportEdit);
-
-  const isCurrent = (epoch: number, edit: number) =>
-    mounted && viewEpoch === epoch && editingEpoch === edit;
-
-  const notifyEdit = (
-    run: ActionContext,
-    reason: 'input' | 'change' | 'compositionend',
-    epoch: number,
-    edit: number
-  ) => {
-    if (typeof binding === 'undefined' || !isCurrent(epoch, edit)) return;
-    if (run.get(creationControlled) as boolean) {
-      const revision = controlledReports.revision();
-      reportField(run, 'sync');
-      if (isCurrent(epoch, edit) && controlledReports.revision() === revision)
-        controlledReports.schedule(reason);
-    } else {
-      reportField(run, reason);
-    }
-  };
-
-  const handleInput = (run: ActionContext, facts: TextEditFacts) => {
-    const epoch = viewEpoch;
-    const edit = ++editingEpoch;
-    const controlled = run.get(creationControlled) as boolean;
-    const locked = Boolean(run.get(readOnly)) || Boolean(run.get(disabled));
-    const nextValue = controlled || locked ? (run.get(value) as string) : facts.value;
-    jsValue = nextValue;
-    run.set(value, nextValue);
-    stage(run, (r1) => {
-      if (!isCurrent(epoch, edit)) return;
-      jsComposing = facts.composing;
-      r1.set(composing, facts.composing);
-      stage(r1, (r2) => {
-        if (!isCurrent(epoch, edit)) return;
-        r2.emit(valueChange, {
-          value: facts.value,
-          composing: facts.composing,
-          data: optionText(facts.data),
-          inputType: optionText(facts.inputType),
-        });
-        stage(r2, (r3) => {
-          if (!isCurrent(epoch, edit)) return;
-          notifyEdit(r3, 'input', epoch, edit);
-        });
-      });
-    });
-  };
-
-  const handleChange = (run: ActionContext, facts: TextEditFacts) => {
-    const epoch = viewEpoch;
-    const edit = ++editingEpoch;
-    const controlled = run.get(creationControlled) as boolean;
-    const locked = Boolean(run.get(readOnly)) || Boolean(run.get(disabled));
-    const nextValue = controlled || locked ? (run.get(value) as string) : facts.value;
-    jsValue = nextValue;
-    run.set(value, nextValue);
-    stage(run, (r1) => {
-      if (!isCurrent(epoch, edit)) return;
-      r1.emit(change, { value: facts.value });
-      stage(r1, (r2) => {
-        if (!isCurrent(epoch, edit)) return;
-        notifyEdit(r2, 'change', epoch, edit);
-      });
-    });
-  };
-
-  const handleCompositionStart = (run: ActionContext, facts: TextEditFacts) => {
-    controlledReports.cancel();
-    const epoch = viewEpoch;
-    const edit = ++editingEpoch;
-    jsComposing = true;
-    run.set(composing, true);
-    stage(run, (r1) => {
-      if (!isCurrent(epoch, edit)) return;
-      reportField(r1, 'sync');
-      stage(r1, (r2) => {
-        if (!isCurrent(epoch, edit)) return;
-        r2.emit(compositionStart, { value: facts.value, data: optionText(facts.data) });
-      });
-    });
-  };
-
-  const handleCompositionEnd = (run: ActionContext, facts: TextEditFacts) => {
-    const epoch = viewEpoch;
-    const edit = ++editingEpoch;
-    jsComposing = false;
-    run.set(composing, false);
-    stage(run, (r1) => {
-      if (!isCurrent(epoch, edit)) return;
-      const controlled = r1.get(creationControlled) as boolean;
-      const locked = Boolean(r1.get(readOnly)) || Boolean(r1.get(disabled));
-      const nextValue = controlled || locked ? (r1.get(value) as string) : facts.value;
-      jsValue = nextValue;
-      r1.set(value, nextValue);
-      stage(r1, (r2) => {
-        if (!isCurrent(epoch, edit)) return;
-        r2.emit(compositionEnd, { value: facts.value, data: optionText(facts.data) });
-        stage(r2, (r3) => {
-          if (!isCurrent(epoch, edit)) return;
-          notifyEdit(r3, 'compositionend', epoch, edit);
-        });
-      });
-    });
-  };
-
-  let resetBaseline = '';
-  const handleReset = (run: ActionContext, facts: TextEditFacts) => {
-    if (!mounted) return;
-    const epoch = viewEpoch;
-    const edit = ++editingEpoch;
-    controlledReports.cancel();
-    const controlled = run.get(creationControlled) as boolean;
-    const changed = !controlled;
-    jsComposing = false;
-    run.set(composing, false);
-    stage(run, (r1) => {
-      if (!isCurrent(epoch, edit)) return;
-      jsValue = facts.value;
-      r1.set(value, facts.value);
-      stage(r1, (r2) => {
-        if (!isCurrent(epoch, edit)) return;
-        if (!changed && controlled) {
-          r2.emit(valueChange, {
-            value: r2.get(initialValue) as string,
-            composing: false,
-            data: null,
-            inputType: null,
-          });
-        }
-        stage(r2, (r3) => {
-          if (!isCurrent(epoch, edit)) return;
-          jsValue = r3.get(value);
-          if (typeof binding !== 'undefined') reportField(r3, 'sync');
-        });
-      });
-    });
-  };
-
-  const onEdit = def.action<[TextEditFacts], void>('onEdit', (run, facts) => {
-    if (facts.type === 'selectionChange') return;
-    if (facts.type === 'compositionUpdate') {
-      editingEpoch++;
-      run.emit(compositionUpdate, { value: facts.value, data: optionText(facts.data) });
-      return;
-    }
-    if (facts.type === 'reset') {
-      handleReset(run, facts);
-      return;
-    }
-    if (facts.type === 'compositionStart') {
-      handleCompositionStart(run, facts);
-      return;
-    }
-    if (facts.type === 'compositionEnd') {
-      handleCompositionEnd(run, facts);
-      return;
-    }
-    if (facts.type === 'change') {
-      handleChange(run, facts);
-      return;
-    }
-    if (facts.type === 'input') handleInput(run, facts);
   });
 
   const native = def.native.textControl({
@@ -411,11 +186,10 @@ export function setupTextareaRoot(
     minLength: props.minLength as never,
     maxLength: props.maxLength as never,
     wrap: props.wrap as never,
-    onEdit,
+    onEdit: edits.onEdit,
   });
 
   const syncIn = (run: ActionContext, report = true) => {
-    const revision = ++syncRevision;
     if (fieldBinding && (Boolean(run.get(props.labelledBy)) || Boolean(run.get(props.describedBy))))
       throw new Error(
         '[field-textarea] Field owns label and description relationships; external ID inputs are not admitted.'
@@ -428,7 +202,7 @@ export function setupTextareaRoot(
       (run.get(disabled) as boolean) !== nextDisabled ||
       (run.get(readOnly) as boolean) !== nextReadOnly
     )
-      controlledReports.cancel();
+      edits.cancelReport(run);
     run.set(disabled, nextDisabled);
     run.set(readOnly, nextReadOnly);
     run.set(requiredState, nextRequired);
@@ -441,11 +215,7 @@ export function setupTextareaRoot(
       if (provided.kind === 'present')
         run.set(value, canonicalizeTextControlValue(provided.value, 'multiline'));
     }
-    jsValue = run.get(value) as string;
-    jsComposing = run.get(composing) as boolean;
-    jsFocused = run.get(focusable.focused) as boolean;
-    if (revision !== syncRevision) return;
-    if (report) reportField(run, 'sync');
+    if (report) edits.report(run, 'sync');
   };
   const syncAction = def.action('syncFieldTextarea', (run) => syncIn(run, true));
 
@@ -474,61 +244,20 @@ export function setupTextareaRoot(
     );
   def.lifecycle.onCreated(
     def.action('createdFieldTextarea', (run) => {
-      resetBaseline = run.get(initialValue);
       syncIn(run, true);
     })
   );
-  def.lifecycle.onMounted(
-    def.action('mountedFieldTextarea', (run) => {
-      mounted = true;
-      const epoch = ++viewEpoch;
-      jsComposing = false;
-      run.set(composing, false);
-      stage(run, (r1) => {
-        if (!mounted || viewEpoch !== epoch) return;
-        jsValue = r1.get(value) as string;
-        jsFocused = r1.get(focusable.focused) as boolean;
-        if (typeof binding !== 'undefined') reportField(r1, 'sync');
-      });
-    })
-  );
-  def.lifecycle.onUnmounted(
-    def.action('unmountedFieldTextarea', (run) => {
-      controlledReports.cancel();
-      mounted = false;
-      viewEpoch++;
-      editingEpoch++;
-      stageQueue.length = 0;
-      jsComposing = false;
-      jsFocused = false;
-      run.set(composing, false);
-    })
-  );
-  def.lifecycle.onBeforeDispose(
-    def.action('disposeFieldTextarea', () => {
-      controlledReports.cancel();
-      mounted = false;
-      viewEpoch++;
-      syncRevision++;
-      editingEpoch++;
-      stageQueue.length = 0;
-    })
-  );
+  def.lifecycle.onMounted(def.action('mountTextFocus', () => { mounted = true; }));
+  const retireFocus = def.action('retireTextFocus', () => {
+    mounted = false;
+    pendingFocus = undefined;
+  });
+  def.lifecycle.onUnmounted(retireFocus);
+  def.lifecycle.onBeforeDispose(retireFocus);
   def.observe(
     focusable.focused,
-    def.action('focusFieldTextarea', (run) => {
-      const next = run.get(focusable.focused) as boolean;
-      jsFocused = next;
-      if (typeof binding !== 'undefined')
-        binding.report(
-          {
-            value: run.get(value) as string,
-            focused: next,
-            composing: run.get(composing) as boolean,
-            reason: next ? 'sync' : 'blur',
-          },
-          run
-        );
+    def.action('reportTextFocus', (run) => {
+      edits.report(run, run.get(focusable.focused) ? 'sync' : 'blur');
     })
   );
 
@@ -547,7 +276,7 @@ export function setupTextareaRoot(
   def.expose.method('blurSelf', focusable.blurSelf);
   if (typeof binding !== 'undefined') {
     def.expose.method('__fieldNativeReset', native.resetValue);
-    def.expose.value('resetValue', () => binding.resetText(resetBaseline));
+    def.expose.value('resetValue', binding.resetText);
   } else def.expose.method('resetValue', native.resetValue);
 
   return {
