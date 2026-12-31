@@ -1,4 +1,5 @@
-import { contentPart } from '../menu-primitives/menu-content';
+import { setupMenuContent } from '../menu-primitives/menu-content';
+import { defineMenuPart } from '../menu-primitives/parts';
 import { contextMenu } from './command';
 import type {
   ContextMenuContentProps,
@@ -7,11 +8,11 @@ import type {
   ContextMenuContentHandles,
 } from './types';
 
-const content = contentPart<
+const content = defineMenuPart<
   ContextMenuContentProps,
   ContextMenuContentExposes,
   ContextMenuContentAsHookContract,
   ContextMenuContentHandles
->('context-menu', contextMenu);
+>('as-context-menu-content', 'base-context-menu-content', (def) => setupMenuContent(def, contextMenu), 'panel');
 export const asContextMenuContent = content.hook;
 export default content.prototype;

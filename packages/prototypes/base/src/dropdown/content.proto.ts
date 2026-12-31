@@ -1,4 +1,5 @@
-import { contentPart } from '../menu-primitives/menu-content';
+import { setupMenuContent } from '../menu-primitives/menu-content';
+import { defineMenuPart } from '../menu-primitives/parts';
 import { dropdownMenu } from './command';
 import type {
   DropdownContentProps,
@@ -7,11 +8,11 @@ import type {
   DropdownContentHandles,
 } from './types';
 
-const content = contentPart<
+const content = defineMenuPart<
   DropdownContentProps,
   DropdownContentExposes,
   DropdownContentAsHookContract,
   DropdownContentHandles
->('dropdown', dropdownMenu);
+>('as-dropdown-content', 'base-dropdown-content', (def) => setupMenuContent(def, dropdownMenu), 'panel');
 export const asDropdownContent = content.hook;
 export default content.prototype;

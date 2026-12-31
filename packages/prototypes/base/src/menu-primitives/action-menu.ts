@@ -1,7 +1,6 @@
 import {
   asAccessible,
   asFocusable,
-  defineAsHook,
   type ActionContext,
   type ContextKey,
   type Definition,
@@ -14,6 +13,7 @@ import {
 } from '@proto.ui/core/authoring';
 import type { InputOriginAnchor } from '@proto.ui/core';
 import { setupInteractiveCommand, type InteractiveCommand } from '../behaviors/command-substrate';
+import { createBehaviorInstaller } from '../behaviors/behavior-installer';
 import { useOpenState } from '../tools/use-open-state';
 import { collection, collectionItem, invoke, parts, type MenuFamily } from './parts';
 import type { MenuSubContext, MenuSubOpenRequest } from './extensions-types';
@@ -59,18 +59,23 @@ export function menuContext<T extends MenuFacts>(
 }
 
 // 请求状态归属于内部钩子。旧包装层只在根捕获帧上读取 collectionCount。
-const asMenuRequests = defineAsHook({
-  name: 'as-menu-requests',
-  setup(def) {
-    const reason = def.state.define<string>('requestReason', { initialize: () => '' });
-    const source = def.state.define<string>('requestFocusReason', { initialize: () => '' });
-    const entry = def.state.define<string>('requestEntry', { initialize: () => '' });
-    const revision = def.state.define<number>('requestRevision', { initialize: () => 0 });
-    const version = def.state.define<number>('inputAnchorVersion', { initialize: () => 0 });
-    const active = def.state.define<string>('activeValue', { initialize: () => '' });
-    return { reason, source, entry, revision, version, active };
-  },
-});
+function menuRequests(def: Definition) {
+  const reason = def.state.define<string>('requestReason', { initialize: () => '' });
+  const source = def.state.define<string>('requestFocusReason', { initialize: () => '' });
+  const entry = def.state.define<string>('requestEntry', { initialize: () => '' });
+  const revision = def.state.define<number>('requestRevision', { initialize: () => 0 });
+  const version = def.state.define<number>('inputAnchorVersion', { initialize: () => 0 });
+  const active = def.state.define<string>('activeValue', { initialize: () => '' });
+  return { reason, source, entry, revision, version, active };
+}
+const installMenuRequests = createBehaviorInstaller<{
+  reason: StateHandle<string>;
+  source: StateHandle<string>;
+  entry: StateHandle<string>;
+  revision: StateHandle<number>;
+  version: StateHandle<number>;
+  active: StateHandle<string>;
+}>('as-menu-requests');
 
 export function setupMenuRoot(def: Definition, menu: ActionMenu) {
   const { family, context, trigger } = menu;
@@ -87,7 +92,7 @@ export function setupMenuRoot(def: Definition, menu: ActionMenu) {
     },
     openEntryValue: { type: 'string', default: '', empty: 'fallback' },
   });
-  const state = asMenuRequests();
+  const state = installMenuRequests(menuRequests);
   const { open, controlled, disabled } = useOpenState({
     exposeOpenMethodKey: trigger !== undefined ? 'openDropdown' : 'openContextMenu',
     requestOpen(run, next, reason) {

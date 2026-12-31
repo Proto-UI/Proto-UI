@@ -1,8 +1,5 @@
 import {
   asAccessible,
-  defineAsHook,
-  definePrototype,
-  tw,
   type ActionContext,
   type Definition,
   type DismissReason,
@@ -11,11 +8,18 @@ import {
   type OverlayViewHandle,
   type ReadHandle,
 } from '@proto.ui/core/authoring';
-import type { AsHookCaller, Prototype } from '@proto.ui/core';
+import { createBehaviorInstaller } from '../behaviors/behavior-installer';
 import { useTypeaheadNavigation } from '../behaviors/use-typeahead-navigation';
 import { menuPresence, type MenuPresence } from './menu-presence';
 import { requestMenu, type ActionMenu, type MenuFacts } from './action-menu';
 import { focused, invoke, parts, restoreTrigger, type MenuFamily } from './parts';
+
+// 旧包装层按 asTransition 读取本面板的过渡捕获，原生调用保留声明句柄。
+const installTransition = createBehaviorInstaller<MenuPresence>('asTransition', (captured, installed) => ({
+  ...installed,
+  transitionState: captured.getState?.('transitionState'),
+  isPresent: captured.getState?.('isPresent'),
+}));
 
 export function menuPanel(
   def: Definition,
@@ -99,21 +103,14 @@ export function menuPanel(
     onDismiss: def.action('dismiss', options.dismiss),
   });
   def.view.focusScope({ entry: 'manual', restore: 'none' });
-  const presence = defineAsHook<MenuPresence>({
-    name: 'asTransition',
-    setup: (owner) => menuPresence(owner, open),
-    projectHandle(captured, installed) {
-      return {
-        ...installed,
-        transitionState: captured.getState?.('transitionState'),
-        isPresent: captured.getState?.('isPresent'),
-      };
-    },
-  })();
+  const presence = installTransition((owner) => menuPresence(owner, open));
   return { roving, overlay, presence };
 }
 
-function setupMenuContent(def: Definition, menu: ActionMenu) {
+export function setupMenuContent(
+  def: Definition,
+  menu: ActionMenu
+): { open: ReadHandle<boolean>; asTransition: MenuPresence } {
   def.anatomy.claim(menu.family, { role: 'content' });
   const parent = menu.context.consume(def);
   const open = def.state.define<boolean>('open', {
@@ -228,22 +225,4 @@ function setupMenuContent(def: Definition, menu: ActionMenu) {
     })
   );
   return { open, asTransition: presence };
-}
-
-export function contentPart<P extends object, E, C, H>(slug: string, menu: ActionMenu) {
-  const hook = defineAsHook({
-    name: `as-${slug}-content`,
-    setup: (def) => setupMenuContent(def, menu),
-  });
-  const prototype = definePrototype({
-    name: `base-${slug}-content`,
-    setup() {
-      hook();
-      return (r) => r.el('div', { style: tw('absolute z-40') }, [r.slot()]);
-    },
-  });
-  return {
-    hook: hook as unknown as AsHookCaller<P, E, C, H>,
-    prototype: prototype as Prototype<P, E>,
-  };
 }

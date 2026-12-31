@@ -6,9 +6,10 @@ import {
   type AnatomyFamily,
   type Definition,
   type ReadContext,
+  type Renderer,
   type PartView,
 } from '@proto.ui/core/authoring';
-import type { AsHookCaller, Prototype } from '@proto.ui/core';
+import type { AsHookCaller, AsHookResult, Prototype } from '@proto.ui/core';
 
 export type MenuFamily = AnatomyFamily<any>;
 export type MenuPart = PartView<{}>;
@@ -46,11 +47,33 @@ export function menuPart<P extends object, E extends object, C extends object>(
   setup: (def: Definition) => object,
   surface: 'panel' | 'separator' | 'part' = 'part'
 ) {
-  const hook = defineAsHook({ name: `as-${slug}`, setup });
-  // 旧包装层从捕获帧读取借用状态。原型与包装层安装同一个声明。
+  return defineMenuPart<P, E, C>(`as-${slug}`, `base-${slug}`, setup, surface);
+}
+
+// 旧包装层从捕获帧读取借用状态。原型与包装层安装同一个声明。
+export function defineMenuPart<P extends object, E, C, H = AsHookResult<P, C>>(
+  hookName: string,
+  prototypeName: string,
+  setup: (def: Definition) => object,
+  surface: 'panel' | 'separator' | 'part' = 'part'
+) {
+  const hook = defineAsHook({ name: hookName, setup });
+  const prototype = definePrototype({ name: prototypeName, setup: menuSetup(hook, surface) });
   return {
-    hook: hook as unknown as AsHookCaller<P, E, C>,
-    prototype: menuPrototype<P, E>(slug, hook, surface),
+    hook: hook as unknown as AsHookCaller<P, E, C, H>,
+    prototype: prototype as Prototype<P, E>,
+  };
+}
+
+function menuSetup(hook: () => unknown, surface: 'panel' | 'separator' | 'part') {
+  return () => {
+    hook();
+    return (r: Renderer) =>
+      r.el(
+        'div',
+        surface === 'panel' ? { style: tw('absolute z-40') } : {},
+        surface === 'separator' ? [] : [r.slot()]
+      );
   };
 }
 
@@ -59,18 +82,7 @@ export function menuPrototype<P extends object, E extends object>(
   hook: () => unknown,
   surface: 'panel' | 'separator' | 'part' = 'part'
 ) {
-  return definePrototype({
-    name: `base-${slug}`,
-    setup() {
-      hook();
-      return (r) =>
-        r.el(
-          'div',
-          surface === 'panel' ? { style: tw('absolute z-40') } : {},
-          surface === 'separator' ? [] : [r.slot()]
-        );
-    },
-  }) as Prototype<P, E>;
+  return definePrototype({ name: `base-${slug}`, setup: menuSetup(hook, surface) }) as Prototype<P, E>;
 }
 
 export function collection(def: Definition, family: MenuFamily, role = 'item') {

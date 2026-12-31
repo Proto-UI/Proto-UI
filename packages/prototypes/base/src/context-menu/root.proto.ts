@@ -1,5 +1,5 @@
 import { setupMenuRoot } from '../menu-primitives/action-menu';
-import { menuPart } from '../menu-primitives/parts';
+import { defineMenuPart } from '../menu-primitives/parts';
 import { contextMenu } from './command';
 import type {
   ContextMenuRootProps,
@@ -7,8 +7,9 @@ import type {
   ContextMenuRootAsHookContract,
 } from './types';
 
-const root = menuPart<ContextMenuRootProps, ContextMenuRootExposes, ContextMenuRootAsHookContract>(
-  'context-menu-root',
+const root = defineMenuPart<ContextMenuRootProps, ContextMenuRootExposes, ContextMenuRootAsHookContract>(
+  'as-context-menu-root',
+  'base-context-menu-root',
   (def) => setupMenuRoot(def, contextMenu)
 );
 export const asContextMenuRoot = root.hook;
