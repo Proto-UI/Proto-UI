@@ -343,7 +343,10 @@ export function setupMenuItem(
     if (ctx.kind === 'none') return false;
     return level.kind === 'some' ? level.value.open && level.value.parentOpen : ctx.value.open;
   });
-  const command = setupInteractiveCommand(def, { focusableWhenDisabled: true, participates: open });
+  const command = setupInteractiveCommand(def, {
+    focusableWhenDisabled: true,
+    roving: true,
+  });
   const row = {
     value: props.value,
     textValue: props.textValue,

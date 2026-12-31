@@ -6,9 +6,17 @@ import {
 import { setupInteractiveCommand } from '../behaviors/command-substrate';
 import type { ActionMenu } from '../menu-primitives/action-menu';
 import {
+  actionMenuParent,
+  type MenuExtensionsEnv,
+} from '../menu-primitives/extensions-item-helpers';
+import {
   CONTEXT_MENU_CONTEXT,
   CONTEXT_MENU_FAMILY,
+  CONTEXT_MENU_GROUP_FAMILY,
+  CONTEXT_MENU_RADIO_GROUP_CONTEXT,
+  CONTEXT_MENU_RADIO_GROUP_FAMILY,
   CONTEXT_MENU_SUB_CONTEXT,
+  CONTEXT_MENU_SUB_FAMILY,
   createContextMenuContentId,
 } from './authoring';
 
@@ -20,6 +28,21 @@ export const contextMenu: ActionMenu = {
   openMethod: 'openContextMenu',
   rootIdPrefix: 'pui-contextMenu-',
   contentId: createContextMenuContentId,
+};
+
+/** What the submenus, checkbox rows and radio rows of the menu share. */
+export const contextMenuRows: MenuExtensionsEnv = {
+  subIdPrefix: 'pui-context-menu-sub-',
+  family: CONTEXT_MENU_FAMILY,
+  parent: (def) => actionMenuParent(def, CONTEXT_MENU_CONTEXT),
+  groupFamily: CONTEXT_MENU_GROUP_FAMILY,
+  radioFamily: CONTEXT_MENU_RADIO_GROUP_FAMILY,
+  radioContext: CONTEXT_MENU_RADIO_GROUP_CONTEXT,
+  subFamily: CONTEXT_MENU_SUB_FAMILY,
+  subContext: CONTEXT_MENU_SUB_CONTEXT,
+  counted: true,
+  focusableWhenDisabled: true,
+  arrowsInParent: false,
 };
 
 export function setupContextMenuTrigger(def: Definition) {

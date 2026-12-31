@@ -74,9 +74,14 @@ function wrapAccessibleCapability(
       named('explicitChildNodes', { kind: 'bool', value: true })
     );
   const semanticsRole =
-    { radiogroup: 'radioGroup', tab: 'tab', tablist: 'tabBar', tabpanel: 'tabPanel' }[
-      String(staticRole)
-    ] ??
+    {
+      menuitemcheckbox: 'menuItemCheckbox',
+      menuitemradio: 'menuItemRadio',
+      radiogroup: 'radioGroup',
+      tab: 'tab',
+      tablist: 'tabBar',
+      tabpanel: 'tabPanel',
+    }[String(staticRole)] ??
     (staticRole && Object.hasOwn(FLUTTER_SEMANTICS_ROLES, staticRole)
       ? FLUTTER_SEMANTICS_ROLES[staticRole as keyof typeof FLUTTER_SEMANTICS_ROLES]
       : undefined);
@@ -119,7 +124,7 @@ function wrapAccessibleCapability(
       })
     );
   }
-  if (staticRole === 'radio')
+  if (staticRole === 'radio' || staticRole === 'menuitemradio')
     args.push(named('inMutuallyExclusiveGroup', { kind: 'bool', value: true }));
   const holdsMembers = staticRole === 'tablist' || staticRole === 'radiogroup';
   if (holdsMembers || staticRole === 'tabpanel')

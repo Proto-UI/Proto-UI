@@ -43,11 +43,57 @@ export const MENU_ROLES = {
   separator: {},
   shortcut: {},
   radioGroup: {},
-  sub: {},
+  sub: {
+    states: { subId: 'string', parentSubId: 'string', open: 'boolean' },
+    actions: {
+      // Open, reason, focus reason, and the first or last row (empty for none).
+      __requestSub: ['boolean', 'string', 'string', 'string'],
+      // The id of the submenu that opens beside this one.
+      __yieldTo: ['string'],
+    },
+  },
   subTrigger: {},
   subContent: {},
 } as const;
 export type ActionMenuFamily = AnatomyFamily<typeof MENU_ROLES>;
+
+/** The parts of one submenu. */
+export const MENU_SUB_ROLES = {
+  root: { actions: { __requestSub: ['boolean', 'string', 'string', 'string'] } },
+  trigger: { focusSelf: true },
+  content: {},
+} as const;
+export const MENU_SUB_RULES = {
+  cardinality: {
+    root: { min: 1, max: 1 },
+    trigger: { min: 0, max: 1 },
+    content: { min: 0, max: 1 },
+  },
+  relations: [
+    { kind: 'contains', parent: 'root', child: 'trigger' },
+    { kind: 'contains', parent: 'root', child: 'content' },
+  ],
+} as const;
+export type MenuSubFamily = AnatomyFamily<typeof MENU_SUB_ROLES>;
+
+/** The parts of one group of radio rows. */
+export const MENU_RADIO_ROLES = {
+  root: { actions: { requestValue: ['string', 'string'] } },
+  radioItem: {},
+} as const;
+export const MENU_RADIO_RULES = {
+  cardinality: { root: { min: 1, max: 1 }, radioItem: { min: 0, max: '*' } },
+  relations: [{ kind: 'contains', parent: 'root', child: 'radioItem' }],
+} as const;
+export type MenuRadioFamily = AnatomyFamily<typeof MENU_RADIO_ROLES>;
+
+/** A group of rows and its label. */
+export const MENU_GROUP_ROLES = { root: {}, label: {} } as const;
+export const MENU_GROUP_RULES = {
+  cardinality: { root: { min: 1, max: 1 }, label: { min: 0, max: 1 } },
+  relations: [{ kind: 'contains', parent: 'root', child: 'label' }],
+} as const;
+export type MenuGroupFamily = AnatomyFamily<typeof MENU_GROUP_ROLES>;
 
 export type CloseMenu = (run: ActionContext, reason: string, source: string) => void;
 

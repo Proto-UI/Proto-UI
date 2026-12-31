@@ -27,6 +27,8 @@ export const FLUTTER_FLAG_ROLES = [
   'checkbox',
   'group',
   'heading',
+  'menuitemcheckbox',
+  'menuitemradio',
   'progressbar',
   'radio',
   'radiogroup',

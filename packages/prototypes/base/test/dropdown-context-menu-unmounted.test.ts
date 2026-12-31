@@ -9,9 +9,9 @@ import { EXPOSE_EVENT_SINK_CAP } from '@proto.ui/module-expose-event';
 import { EXPOSES_RECORD_SINK_CAP } from '@proto.ui/module-expose-state';
 import { createRuntimeSession } from '@proto.ui/runtime';
 import { contextMenuRoot } from '../src/context-menu';
-import { CONTEXT_MENU_CONTEXT } from '../src/context-menu/shared';
+import { CONTEXT_MENU_CONTEXT } from '../src/context-menu/authoring';
 import { dropdownRoot } from '../src/dropdown';
-import { DROPDOWN_CONTEXT } from '../src/dropdown/shared';
+import { DROPDOWN_CONTEXT } from '../src/dropdown/authoring';
 
 function mountRootSession<P extends { name: string }>(
   proto: P,

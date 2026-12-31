@@ -26,6 +26,7 @@ export function menuPanel(
     offset: number;
     dismiss: (run: ActionContext, reason: DismissReason) => void;
     outside: boolean;
+    loop: boolean;
     /** The rows of the panel. */
     rows: ActionMenuFamily;
     level: ReadHandle<string>;
@@ -67,7 +68,7 @@ export function menuPanel(
     navigation: 'arrow',
     orientation: 'vertical',
     entry: 'first',
-    loop: false,
+    loop: options.loop,
   });
   const entry = menuEntry(def, options.rows, {
     open,
@@ -156,6 +157,7 @@ export function setupMenuContent(
     offset: opensAt === 'trigger' ? 4 : 0,
     dismiss,
     outside: true,
+    loop: false,
     rows: family,
     level,
     skipDisabled: false,
