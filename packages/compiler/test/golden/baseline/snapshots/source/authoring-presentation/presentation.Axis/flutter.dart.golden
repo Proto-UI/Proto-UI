@@ -22,6 +22,8 @@ final class AxisData0 {
     required this.shiftKey,
     required this.totalX,
     required this.totalY,
+    required this.velocityX,
+    required this.velocityY,
     required this.x,
     required this.y,
   });
@@ -44,6 +46,8 @@ final class AxisData0 {
   final bool shiftKey;
   final double totalX;
   final double totalY;
+  final double velocityX;
+  final double velocityY;
   final double x;
   final double y;
 
@@ -68,6 +72,8 @@ final class AxisData0 {
       shiftKey == other.shiftKey &&
       totalX == other.totalX &&
       totalY == other.totalY &&
+      velocityX == other.velocityX &&
+      velocityY == other.velocityY &&
       x == other.x &&
       y == other.y;
 
@@ -92,6 +98,8 @@ final class AxisData0 {
     shiftKey,
     totalX == 0.0 ? 0.0 : totalX,
     totalY == 0.0 ? 0.0 : totalY,
+    velocityX == 0.0 ? 0.0 : velocityX,
+    velocityY == 0.0 ? 0.0 : velocityY,
     x == 0.0 ? 0.0 : x,
     y == 0.0 ? 0.0 : y,
   ]);
@@ -165,6 +173,8 @@ class AxisState extends State<Axis> {
             shiftKey: sample.shiftKey,
             totalX: sample.totalX,
             totalY: sample.totalY,
+            velocityX: sample.velocityX,
+            velocityY: sample.velocityY,
             x: sample.x,
             y: sample.y,
           ),

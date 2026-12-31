@@ -330,6 +330,8 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
         deltaY: 'delta_y',
         totalX: 'total_x',
         totalY: 'total_y',
+        velocityX: 'velocity_x',
+        velocityY: 'velocity_y',
         x: 'x',
         y: 'y',
         distanceX: 'distance_x',

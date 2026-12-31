@@ -9,7 +9,7 @@ cases:
   - id: T-AXIS-INPUT-VELOCITY-0001-CASE-HOST
     title: Only the last 80 ms count, and a rested contact has no speed
     expectation: end-samples-hold-total-delta-per-second-of-the-last-movement
-    covers: [C-AXIS-INPUT-VELOCITY-0001-FACT]
+    covers: [C-AXIS-INPUT-VELOCITY-0001-FACT, C-AXIS-INPUT-VELOCITY-0001-AXES]
   - id: T-AXIS-INPUT-VELOCITY-0001-CASE-CONSUMER
     title: A short throw dismisses a toast and moves a drawer to its next resting place
     expectation: the-same-way-stays-when-the-hand-rests-and-goes-on-when-it-throws
@@ -19,6 +19,12 @@ verifies:
 exercises:
   prototypes: [P-BASE-TOAST, P-BASE-DRAWER]
 implementations:
+  - id: compiled-web
+    path: packages/modules/axis-input/test/web-axis.test.ts
+    status: passing
+    kind: runtime-test
+    required: true
+    consumesCases: [T-AXIS-INPUT-VELOCITY-0001-CASE-HOST]
   - id: web-host
     path: packages/adapters/base/test/web-axis-input-host.test.ts
     status: passing
@@ -38,6 +44,9 @@ implementations:
     required: true
     consumesCases: [T-AXIS-INPUT-VELOCITY-0001-CASE-CONSUMER]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Cover the speed on both axes and the Compiler hosts.
   - version: 0.4.0-alpha.0
     change: introduced
     summary: Cover the speed at release and its first consumers.

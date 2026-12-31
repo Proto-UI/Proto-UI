@@ -12,6 +12,7 @@ import type { AxisContactFacts } from '@proto.ui/core';
 import { axisGeometry, recognizeAxisDirection, sameExtent, type AxisGeometry } from './geometry';
 import { sameAxisTargets } from '../policy';
 import { createPressCounter, pressKeys } from './press';
+import { speedAt, traceMove, type SpeedTrace } from './speed';
 
 export * from './geometry';
 export * from '../policy';
@@ -19,6 +20,7 @@ export * from './web-move-gesture-host';
 export * from './web-move-click-arbitration';
 export * from './pointer-sample';
 export * from './dom';
+export * from './speed';
 
 export type AxisSample = AxisContactFacts & {
   readonly generation: number;
@@ -31,6 +33,9 @@ export type AxisSample = AxisContactFacts & {
   readonly deltaY: number;
   readonly totalX: number;
   readonly totalY: number;
+  /** Only at `end`, in `totalX` and `totalY` per second. */
+  readonly velocityX: number;
+  readonly velocityY: number;
 };
 export interface AxisLayoutFrame {
   readonly generation: number;
@@ -115,6 +120,8 @@ export function bindAxis(
     x: number;
     y: number;
     policy: Policy;
+    traceX: SpeedTrace;
+    traceY: SpeedTrace;
     last: AxisSample;
   };
   type Policy = {
@@ -341,6 +348,8 @@ export function bindAxis(
         deltaY: 0,
         totalX: 0,
         totalY: 0,
+        velocityX: 0,
+        velocityY: 0,
         x: x - box.left,
         y: y - box.top,
         distanceX: 0,
@@ -379,6 +388,8 @@ export function bindAxis(
           firstX: x,
           firstY: y,
           policy,
+          traceX: [],
+          traceY: [],
           last: facts,
         };
         pending = undefined;
@@ -522,6 +533,14 @@ export function bindAxis(
     const sign = (axis: number) => (policy.flip & axis ? -1 : 1);
     const ratio = (pos: number, axis: number) =>
       Math.max(0, Math.min(1, policy.flip & axis ? 1 - pos : pos));
+    const totalX = mode === 'vertical' ? 0 : (sign(FLIP_X) * (x - held.firstX)) / b.width;
+    const totalY = mode === 'horizontal' ? 0 : (sign(FLIP_Y) * (y - held.firstY)) / b.height;
+    const at = event.timeStamp;
+    const ends = phase === 'end';
+    if (!ends) {
+      traceMove(held.traceX, at, totalX);
+      traceMove(held.traceY, at, totalY);
+    }
     const facts: AxisSample = {
       generation: identity.generation,
       revision: identity.revision,
@@ -531,8 +550,10 @@ export function bindAxis(
       ratioY: mode === 'horizontal' ? 0 : ratio((y - b.top) / b.height, FLIP_Y),
       deltaX: mode === 'vertical' ? 0 : (sign(FLIP_X) * (x - held.x)) / b.width,
       deltaY: mode === 'horizontal' ? 0 : (sign(FLIP_Y) * (y - held.y)) / b.height,
-      totalX: mode === 'vertical' ? 0 : (sign(FLIP_X) * (x - held.firstX)) / b.width,
-      totalY: mode === 'horizontal' ? 0 : (sign(FLIP_Y) * (y - held.firstY)) / b.height,
+      totalX,
+      totalY,
+      velocityX: ends ? speedAt(held.traceX, at, totalX) : 0,
+      velocityY: ends ? speedAt(held.traceY, at, totalY) : 0,
       x: x - held.corner.left,
       y: y - held.corner.top,
       distanceX: x - held.firstX,

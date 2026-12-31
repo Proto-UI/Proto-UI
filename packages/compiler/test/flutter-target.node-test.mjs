@@ -827,6 +827,7 @@ export default definePrototype({
     const totalX = def.expose.event<number>('totalX');
     const totalY = def.expose.event<number>('totalY');
     const contact = def.expose.event<number>('contact');
+    const speed = def.expose.event<number>('speed');
     const pointer = def.expose.event<string>('pointer');
     def.view.axis({
       mode: 'both',
@@ -848,6 +849,8 @@ export default definePrototype({
         run.emit(contact, sample.distanceY);
         run.emit(contact, sample.pressCount);
         run.emit(contact, sample.shiftKey ? 1 : 0);
+        run.emit(speed, sample.velocityX);
+        run.emit(speed, sample.velocityY);
       }),
     });
     return (view) => view.el('div', {}, []);
@@ -905,6 +908,7 @@ void main() {
     final totalX = <double>[];
     final totalY = <double>[];
     final contact = <double>[];
+    final speed = <double>[];
     final pointer = <String>[];
     Widget probe({String direction = 'ltr'}) => app(SizedBox(
       width: 200,
@@ -920,6 +924,7 @@ void main() {
         onTotalX: totalX.add,
         onTotalY: totalY.add,
         onContact: contact.add,
+        onSpeed: speed.add,
         onPointer: pointer.add,
       ),
     ));
@@ -945,6 +950,20 @@ void main() {
 
     expect(contact, [20, 10, 0, 0, 1, 0, 80, 30, 60, 20, 1, 1, 80, 30, 60, 20, 1, 0]);
     expect(pointer, ['touch', 'touch', 'touch']);
+
+    for (final rest in [8, 200]) {
+      speed.clear();
+      Duration at(int ms) => Duration(milliseconds: ms);
+      final thrown = await tester.startGesture(rect.topLeft + const Offset(20, 10));
+      await thrown.moveBy(const Offset(10, 0), timeStamp: at(1400));
+      await thrown.moveBy(const Offset(20, 5), timeStamp: at(1420));
+      await thrown.moveBy(const Offset(20, 5), timeStamp: at(1440));
+      await thrown.up(timeStamp: at(1440 + rest));
+      expect(speed.take(8), everyElement(0));
+      expect(speed.skip(8), everyElement(closeTo(rest == 8 ? 5 : 0, 1e-9)));
+      expect(speed, hasLength(10));
+    }
+    await tester.pump(const Duration(seconds: 1));
 
     for (final list in [phases, reasons, ratioX, ratioY, deltaX, deltaY, totalX, totalY, contact]) {
       list.clear();
