@@ -86,6 +86,7 @@ interface BodyPrivates {
   readonly highlightChanged: FlutterBodyContext['highlightChanged'];
   readonly joined: FlutterBodyContext['joined'];
   readonly familyOf: (id: string) => JoinedFamily;
+  readonly familyParts: FlutterBodyContext['familyParts'];
   readonly roleParts: FlutterBodyContext['roleParts'];
   readonly controls: FlutterBodyContext['controls'];
   readonly controlsField: FlutterBodyContext['controlsField'];
@@ -289,6 +290,7 @@ function allocateBodyPrivates(
     const { family: id, role, subscriptions = [] } = cap.meta;
     const reads =
       subscriptions.length > 0 ||
+      info.controlLabel?.pair?.family === id ||
       capOf('overlay')?.meta?.regions?.family === id ||
       capOf('axis')?.meta?.regions?.family === id ||
       capOf('accessible')?.meta?.relations?.some(
@@ -304,14 +306,15 @@ function allocateBodyPrivates(
     ];
   });
   const familyOf = (id: string) => joined.find((item) => item.id === id)!;
+  /** The parts of the nearest root, if there is one. */
+  const familyParts = (id: string): Expr => {
+    const { at, root } = familyOf(id);
+    return root ? name(at) : member(name(at), 'maybeParts');
+  };
   /** The live parts of one role, if this component has a root. */
   const roleParts = (id: string, role: string): Expr => {
-    const { at, root, family } = familyOf(id);
-    return member(
-      root ? name(at) : member(name(at), 'maybeParts'),
-      family.roles.get(role)!.member,
-      !root
-    );
+    const { root, family } = familyOf(id);
+    return member(familyParts(id), family.roles.get(role)!.member, !root);
   };
   // As on the web, a relation that replaces drops every other one, and the last of those wins.
   const allControls = (capOf('accessible')?.meta?.relations ?? []).map(({ target, mode }) => ({
@@ -357,6 +360,7 @@ function allocateBodyPrivates(
     highlightChanged,
     joined,
     familyOf,
+    familyParts,
     roleParts,
     controls,
     controlsField,
@@ -541,6 +545,7 @@ function buildBodyContext(
     syncFocus,
     highlightChanged,
     joined,
+    familyParts,
     roleParts,
     controls,
     controlsField,
@@ -654,6 +659,7 @@ function buildBodyContext(
     host,
     lowered,
     capOf,
+    familyParts,
     roleParts,
   };
   return ctx;

@@ -1293,3 +1293,57 @@ void main() {
     [answers]
   );
 });
+
+test('a label and a target of one family pair in the SDK', (t) => {
+  const file = path.join(import.meta.dirname, '__flutter_captions_probe.proto.ts');
+  const source = path.join(import.meta.dirname, 'fixtures/authoring-parts/captions.proto.ts.txt');
+  const run = project(
+    t,
+    'pair',
+    compile(
+      [
+        ['FrameRoot', file, 'Frame'],
+        ['Caption', file, 'Caption'],
+        ['Entry', file, 'Entry'],
+      ],
+      { sources: { [file]: readFileSync(source, 'utf8') }, onWarning: () => {} }
+    ),
+    `
+void main() {
+  Widget text(String text) => Text(text, textDirection: TextDirection.ltr);
+  Future<List<double>> press(WidgetTester tester, List<Widget> children, String label) async {
+    await tester.pumpWidget(WidgetsApp(
+      color: const Color(0xFF000000),
+      builder: (_, __) => Column(children: children),
+    ));
+    await tester.tap(find.text(label));
+    await tester.pump();
+    return tester.stateList<EntryState>(find.byType(Entry)).map((state) => state.handle.calls).toList();
+  }
+
+  testWidgets('a press on the label runs the target of its own root', (tester) async {
+    Widget field(String label) => FrameRoot(
+      child: Column(children: [Caption(child: text(label)), const Entry()]),
+    );
+    expect(await press(tester, [field('one'), field('two')], 'two'), [0.0, 1.0]);
+    final entries = tester.stateList<EntryState>(find.byType(Entry)).toList();
+    expect(entries[1].handle.focused, isTrue);
+  });
+
+  testWidgets('a second target, a label that is off and a label without a root run nothing', (tester) async {
+    Widget field(Widget label, int targets) => FrameRoot(
+      child: Column(children: [label, for (var i = 0; i < targets; i++) const Entry()]),
+    );
+    expect(await press(tester, [field(Caption(child: text('two')), 2)], 'two'), [0.0, 0.0]);
+    expect(await press(tester, [field(Caption(active: false, child: text('off')), 1)], 'off'), [0.0]);
+    expect(await press(tester, [Caption(child: text('alone')), field(const SizedBox(), 1)], 'alone'), [0.0]);
+  });
+}
+`
+  );
+  if (!run) return;
+  assert.deepEqual(
+    run.mutant('[(label, target)] ??= ControlLabelRef()', '[(label, target)] = ControlLabelRef()'),
+    ['a press on the label runs the target of its own root']
+  );
+});

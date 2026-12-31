@@ -402,6 +402,7 @@ export function createFlutterViewRenderer(
           : undefined;
       w = presentControlLabel({
         fact: controlLabel,
+        ...(controlLabel.pair ? { pairIn: ctx.familyParts(controlLabel.pair.family) } : {}),
         content: w,
         support: host.support,
         framework: fw,

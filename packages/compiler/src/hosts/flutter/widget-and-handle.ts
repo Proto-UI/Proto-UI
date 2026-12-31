@@ -136,7 +136,8 @@ export function buildWidgetClass(ctx: FlutterBodyContext): Class {
     fields.push({ kind: 'field', final: true, type: t, name: cb });
   }
   const { controlLabel } = lowered.info;
-  if (controlLabel) {
+  // A pair finds its association in the family.
+  if (controlLabel && !controlLabel.pair) {
     ctor.push(associationsParam);
     fields.push(associationsField(host.support));
   }

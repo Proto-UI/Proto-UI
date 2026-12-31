@@ -2642,6 +2642,15 @@ final class ControlLabelRef {
   }
 }
 
+final _labelPairs = Expando<Map<(String, String), ControlLabelRef>>();
+
+/// The association that one root of a family makes between its label and its
+/// target.
+ControlLabelRef? protoLabelPair(Object? parts, String label, String target) =>
+    parts == null
+    ? null
+    : (_labelPairs[parts] ??= {})[(label, target)] ??= ControlLabelRef();
+
 final class ProtoControlLabel extends SingleChildRenderObjectWidget {
   const ProtoControlLabel({
     super.key,
