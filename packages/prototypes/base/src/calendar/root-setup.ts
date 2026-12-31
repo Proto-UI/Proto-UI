@@ -197,14 +197,16 @@ export function setupRoot(def: Definition) {
   def.expose.value('registerSelectionCapture', registerSelectionCapture);
   def.expose.method(
     'getValues',
-    def.action('getValues', (run) => list.copy(run.get(values)))
+    def.action('getValues', (run) => list.copy(run.get(values))),
+    { disposed: [] }
   );
   def.expose.method(
     'getRange',
     def.action<[], CalendarRange>('getRange', (run) => {
       const current = run.get(range);
       return { ...current };
-    })
+    }),
+    { disposed: {} }
   );
   const publish = (run: ActionContext, active?: string) => {
     const old = run.get(snapshot);
@@ -357,7 +359,7 @@ export function setupRoot(def: Definition) {
     run.emit(monthChange, { month: next });
     return true;
   };
-  def.expose.method('requestMonth', def.action('requestMonth', requestMonth));
+  def.expose.method('requestMonth', def.action('requestMonth', requestMonth), { disposed: false });
   def.expose.method('navigate', def.action('navigate', requestMonth));
   const requestSelection = (
     run: ActionContext,
@@ -460,7 +462,8 @@ export function setupRoot(def: Definition) {
         run.get(range),
         'programmatic'
       );
-    })
+    }),
+    { disposed: false }
   );
   def.expose.method(
     'requestRange',
@@ -474,7 +477,8 @@ export function setupRoot(def: Definition) {
         normalizeCalendarRange(next),
         'programmatic'
       );
-    })
+    }),
+    { disposed: false }
   );
   def.expose.method(
     'requestValue',
@@ -501,7 +505,8 @@ export function setupRoot(def: Definition) {
         }
         return requestSelection(run, next, list.copy(c.values), c.range, reason, next);
       }
-    )
+    ),
+    { disposed: false }
   );
   // 提案事件送达后，只有仍属于当前请求的接受结果才能完成选择。
   def.observe(
