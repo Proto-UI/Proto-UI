@@ -36,6 +36,7 @@ const flutterOverlays = [
   ...flutterPanels,
   'base/alert-dialog/overlay',
   'base/dialog/overlay',
+  'base/drawer/overlay',
   'brutalist/alert-dialog/mask',
   'brutalist/dialog/overlay',
   'liquid-glass/alert-dialog/mask',
