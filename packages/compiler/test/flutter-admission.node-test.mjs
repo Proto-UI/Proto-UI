@@ -294,8 +294,8 @@ test('negative control: unadmitted shapes fail closed with zero legacy fallback'
     assert.match(error.message, /does not lower this component/);
   }
 
-  // 2. text.fold and unknown text.* capOp must fail closed (never fall through to .contains).
-  for (const op of ['fold', 'bogus']) {
+  // 2. An unknown text.* capOp must fail closed (never fall through to .contains).
+  {
     const unit = analyzeComponent(flutterLocalCounter(), 'flutter');
     const caption = unit.ir.behaviors.find((b) => b.binding.id === 'caption');
     caption.body = [
@@ -305,7 +305,7 @@ test('negative control: unadmitted shapes fail closed with zero legacy fallback'
         value: {
           kind: 'capOp',
           cap: 'text',
-          op,
+          op: 'bogus',
           args: [
             { kind: 'lit', value: { kind: 'text', value: 'a' } },
             { kind: 'lit', value: { kind: 'text', value: 'b' } },
@@ -315,7 +315,7 @@ test('negative control: unadmitted shapes fail closed with zero legacy fallback'
     ];
     assert.throws(
       () => lowerFlutterLibrary(unit, emptyAdmitted),
-      new RegExp(`text\\.${op} is not admitted to Dart lowering`)
+      /text\.bogus is not admitted to Dart lowering/
     );
   }
 

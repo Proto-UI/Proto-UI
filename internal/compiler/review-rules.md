@@ -115,9 +115,9 @@ Review also catches semantic decisions outside those counted searches: rebuildin
 | Action and task publication | Shared explicit commits publish fields before captured effects on all six target paths |
 | Observer reentry | Publication reserves observers before actions subsequently requested by effects |
 | Unknown capability operations | Admission and emission must diagnose unsupported operations, never emit an empty placeholder |
-| Unicode search folding | Setup and Web apply NFKD, remove every Unicode Mark and lowercase independently of locale; GPUI and Flutter explicitly decline the missing folding implementation |
+| Unicode search folding | Setup and Web apply NFKD, remove every Unicode Mark and lowercase independently of locale; GPUI and Flutter do the same |
 
-Native Unicode folding remains unimplemented. The former GPUI lowercase-only output now diagnoses the unsupported operation; the former Flutter emit-before-write behavior is replaced by shared commits.
+The former GPUI lowercase-only folding is replaced by the full rule; the former Flutter emit-before-write behavior is replaced by shared commits.
 
 ## Edge catalogue
 

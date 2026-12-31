@@ -92,6 +92,7 @@ function wrapAccessibleCapability(
       args.push(named('role', roleExpr));
     }
   }
+  if (staticRole === 'slider') args.push(named('slider', { kind: 'bool', value: true }));
   if (staticRole === 'textbox') args.push(named('textField', { kind: 'bool', value: true }));
   // Flutter's debug role check requires a finite value and min < max on a progressBar role.
   if (cap.meta?.role === 'progressbar') {
@@ -183,6 +184,19 @@ function wrapAccessibleCapability(
   }
   if (readOnly) args.push(named('readOnly', readOnly));
   if (required) args.push(named('isRequired', required));
+  const invalid = capInputExpr(lowered, cap, 'invalid');
+  if (invalid) {
+    flags.usesSemantics = true;
+    const result = (value: string) => member(name('SemanticsValidationResult'), value);
+    args.push(
+      named('validationResult', {
+        kind: 'cond',
+        test: invalid,
+        then: result('invalid'),
+        else: result('none'),
+      })
+    );
+  }
   if (expanded) {
     const fn = cap.inputs.find((input) => input.name === 'expanded')!.fn;
     const text = body.behaviors.find(({ binding }) => binding.id === fn)?.binding.type !== 'bool';
@@ -228,7 +242,7 @@ function wrapAccessibleCapability(
   const rangeText = (value: Expr): Expr => ({
     kind: 'cond',
     test: member(value, 'isFinite'),
-    then: call(member(value, 'toString')),
+    then: call(name(ctx.host.support('protoFormatNumber')), [value]),
     else: { kind: 'null' },
   });
   if (valueMin) args.push(named('minValue', rangeText(valueMin)));

@@ -355,6 +355,7 @@ const gpui = {
 
 const FLUTTER_NO_ORIENTATION = 'Flutter Semantics has no orientation property.';
 const FLUTTER_NO_LABELLED_BY = 'Flutter Semantics has no labelledBy relation.';
+const FLUTTER_COUNTS_SCROLLED = 'Flutter Semantics counts only the children of a scrolled list.';
 
 const flutter = {
   overlay: { ...native, inputs: ['open'], metadata: [] },
@@ -460,6 +461,7 @@ const flutter = {
       'level',
       'readOnly',
       'required',
+      'invalid',
       'expanded',
       'selected',
       'live',
@@ -480,6 +482,10 @@ const flutter = {
       { input: 'autocomplete', reason: 'Flutter Semantics has no autocomplete property.' },
       { input: 'multiSelectable', reason: 'Flutter Semantics has no multiSelectable property.' },
       { input: 'atomic', reason: 'Flutter Semantics has no atomic property.' },
+      { input: 'level', role: 'treeitem', reason: 'Flutter Semantics levels only headings.' },
+      { input: 'id', reason: 'Flutter Semantics has one identifier, the key of the part.' },
+      { input: 'posInSet', reason: FLUTTER_COUNTS_SCROLLED },
+      { input: 'setSize', reason: FLUTTER_COUNTS_SCROLLED },
       { relation: 'describedBy', reason: 'Flutter Semantics has no describedBy relation.' },
       { relation: 'labelledBy', reason: FLUTTER_NO_LABELLED_BY },
     ],
@@ -487,6 +493,10 @@ const flutter = {
       separator: 'Flutter Semantics has no separator role.',
       meter: 'Flutter Semantics has no meter role.',
       toolbar: 'Flutter Semantics has no toolbar role.',
+      listbox: 'Flutter Semantics has no listbox role.',
+      option: 'Flutter Semantics has no option role.',
+      tree: 'Flutter Semantics has no tree role.',
+      treeitem: 'Flutter Semantics has no treeitem role.',
     },
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
     metadataValues: {

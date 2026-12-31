@@ -142,13 +142,18 @@ export function setupFlutterLibrary(
   const flags: FlutterImportFlags = {
     usesSupport: false,
     usesGlass: false,
+    usesText: false,
     usesMaterial: false,
     usesServices: false,
     usesGestures: false,
     usesSemantics: false,
     emitsCasts: false,
   };
-  const useSupport = (n: string) => ((flags.usesSupport = true), n);
+  const useSupport = (n: string) => {
+    if (n === 'protoFoldText' || n === 'protoPartsMatchPrefix') flags.usesText = true;
+    else flags.usesSupport = true;
+    return n;
+  };
   const declarations = flutterDeclarations(unit, shared, topNames, useSupport);
   const contextKey = (id: string) => declarations.key(id) ?? contextKeyName.get(id)!;
   const topReserved = [
@@ -198,6 +203,10 @@ export function buildFlutterLibrary(
   const contextDecls: Decl[] = [];
   for (const key of contextKeys)
     contextDecls.push(...contextKeyDecls({ ...key, name: key.constName }, sharedData, useSupport));
+  const beside = (file: string) =>
+    support.endsWith('proto_support.dart')
+      ? `${support.slice(0, -'proto_support.dart'.length)}${file}`
+      : file;
   const partDecls = declarations.decls((t) => sharedData.type(t));
 
   return {
@@ -220,15 +229,8 @@ export function buildFlutterLibrary(
         ? [{ uri: 'package:flutter/widgets.dart', ...(prefix ? { as: prefix } : {}) }]
         : []),
       ...(flags.usesSupport ? [{ uri: support }] : []),
-      ...(flags.usesGlass
-        ? [
-            {
-              uri: support.endsWith('proto_support.dart')
-                ? `${support.slice(0, -'proto_support.dart'.length)}proto_glass.dart`
-                : 'proto_glass.dart',
-            },
-          ]
-        : []),
+      ...(flags.usesText ? [{ uri: beside('proto_text.dart') }] : []),
+      ...(flags.usesGlass ? [{ uri: beside('proto_glass.dart') }] : []),
       ...declarations.imports(),
       ...[...externImports].map(([uri, as]) => ({ uri, as })),
     ],

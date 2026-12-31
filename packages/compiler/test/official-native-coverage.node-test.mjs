@@ -432,6 +432,8 @@ const targets = {
       'base/number-field/label',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/tree/group`,
+        `${library}/tree/item`,
+        `${library}/tree/root`,
         `${library}/tree/toggle`,
       ]),
       ...searchGroups,
@@ -444,7 +446,10 @@ const targets = {
         `${library}/slider/indicator`,
         `${library}/slider/value`,
       ]),
-      ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/slider/track`),
+      ...['base', 'brutalist', 'duostrap'].flatMap((library) => [
+        `${library}/slider/thumb`,
+        `${library}/slider/track`,
+      ]),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/label/root`
       ),
@@ -593,9 +598,20 @@ const targets = {
       ]),
     ],
     warns: [
-      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/tree/group labelledBy`
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/tree/group labelledBy`,
+        `${library}/tree/root tree`,
+        ...['treeitem', 'level', 'posInSet', 'setSize'].map(
+          (fact) => `${library}/tree/item ${fact}`
+        ),
+        `${library}/slider/thumb labelledBy`,
+        `${library}/slider/thumb orientation`,
+      ]),
+      'liquid-glass/slider/thumb stretch',
+      ...['busy', 'describedBy', 'hasPopup', 'labelledBy'].map(
+        (fact) => `base/field/select-trigger ${fact}`
       ),
+      'base/select/item option',
       ...searchGroups.map((id) => `${id} labelledBy`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/input/root labelledBy`,

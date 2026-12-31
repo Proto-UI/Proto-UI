@@ -92,6 +92,16 @@ export function lowerAnatomyExpr(
       },
     ]);
   }
+  if (e.op === 'matchPrefix') {
+    const item = (env ? env.names.scope() : ctx.locals()).take('part');
+    const body = member(name(item), dartMemberName(textOf(second)));
+    return call(name(ctx.host.support('protoPartsMatchPrefix')), [
+      on,
+      { kind: 'closure', params: [{ name: item }], body },
+      ctx.expr(third!, env),
+      ctx.expr(fourth!, env),
+    ]);
+  }
   if (e.op === 'get') return member(on, dartMemberName(textOf(second)));
   if (e.op === 'at') {
     const index = wholeOf(second!);
@@ -157,6 +167,8 @@ export function lowerCapOpExpr(
     return call(name(ctx.host.support('protoSliceUtf16')), e.args.map(sub));
   if (e.cap === 'text' && e.op === 'trim')
     return call(name(ctx.host.support('protoTrimText')), [sub(e.args[0]!)]);
+  if (e.cap === 'text' && e.op === 'fold')
+    return call(name(ctx.host.support('protoFoldText')), [sub(e.args[0]!)]);
   if (e.cap === 'text' && e.op === 'fromNumber')
     return call(name(ctx.host.support('protoFormatNumber')), [sub(e.args[0]!)]);
   if (e.cap === 'list') {
