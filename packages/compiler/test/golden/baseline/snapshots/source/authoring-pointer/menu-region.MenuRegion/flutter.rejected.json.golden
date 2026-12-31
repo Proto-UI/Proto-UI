@@ -1,0 +1,5 @@
+{
+  "code": "host-lowering",
+  "category": "backend-missing",
+  "message": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt:1280-1410: flutter does not implement capability contextMenuInput. There is no context-menu input recognition."
+}
