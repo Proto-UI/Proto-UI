@@ -122,12 +122,17 @@ AccessKit counts levels and places from zero, so the compiler subtracts one from
 - `preserveAnchor` 根据根节点直接子项的声明位置识别头部插入。视口和偏移不变、读者位于两端之间时，按新增范围补偿。尾部追加、视口缩放和插槽内部变化保持原偏移。
 - 每次提交渲染时发布配置，滚动或布局变化后报告 generation、revision、position、viewport ratio 及首尾标记样本。
 - 视图卸载后保留位置，重新挂载时 generation 递增且 revision 从 0 开始。
-- `mode: 'both'` 报告两轴的位置、可见比例和能否继续滚动。`projection` 为 `system`。偏移停止变化 120 毫秒后，`scrolling` 结束，时长与 Web 相同。
+- `mode: 'both'` 报告两轴的位置、可见比例和能否继续滚动。没有 `chrome` 时 `projection` 为 `system`。偏移停止变化 120 毫秒后，`scrolling` 结束，时长与 Web 相同。
 - 焦点在滚动区内时，方向键、Page Up、Page Down、Home 和 End 滚动内容，与浏览器一致。原型自己的按键先处理。带修饰键的按键留给应用，没有可滚动范围的轴不接收按键。双轴时 Home 和 End 走垂直方向，垂直方向没有范围时走水平方向。空格键不翻页。
 - 生成的组件用 `scroll_handle()` 给出原生 `ScrollHandle`，宿主可以接自己的滚动条，或把插槽里的内容滚进视野。
-- 双轴的 `chrome`、`projection: 'composed'` 与 `def.view.window` 仍报告源码绑定的 `host-lowering` 诊断。
+- `chrome` 指定的滚动条和拇指由各自的组件绘制，滚动区只管它们的位置：
+  - 拇指的长度和位置跟随滚动，最短 18 px，可以用鼠标或手指拖动。没有可滚动范围时，拇指不出现。
+  - 两条滚动条同时出现时，各自在末端让出另一条的厚度。Web 把这段距离交给 `--proto-ui-scroll-track-end-inset`，GPUI 直接缩短滚动条，所以应用的 `resolve_token` 把 `h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]` 解释为全高即可，宽度同理。
+  - GPUI 不画系统滚动条，所以 `auto` 显示原型自己的滚动条，`projection` 为 `composed`。`projection: 'system'` 隐藏它们。
+  - 滚动条要和滚动区共用一个根，独立文件之间经 `with_shared` 交接。GPUI 按先后叠放，要拖动拇指，就把滚动条放在滚动区后面。
+- `def.view.window` 仍报告源码绑定的 `host-lowering` 诊断。
 
-[原生消费端测试](../../packages/compiler/test/consumers/gpui/tests/scroll/mod.rs)
+[原生消费端测试](../../packages/compiler/test/consumers/gpui/tests/scroll/mod.rs) · [官方 Scroll Area](../../packages/compiler/test/consumers/gpui/tests/scroll_area/mod.rs)
 
 ## Images and file pickers
 

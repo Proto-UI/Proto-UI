@@ -15,6 +15,7 @@ import {
   gpuiStmt as stmt,
 } from './gpui-bindings.ts';
 
+type ScrollChrome = NonNullable<CapabilityMetaByKind['scroll']['chrome']>;
 export type OverlayRegions = NonNullable<CapabilityMetaByKind['overlay']['regions']>;
 const self = rPath('self');
 const sharedOf = (scope: Expr) => rField(scope, 'shared');
@@ -385,6 +386,31 @@ export function anatomyBody(
     /** The parts whose first member is the anchor of an overlay. */
     anchor: ({ family, trigger, anchor = trigger }: OverlayRegions): Expr | undefined =>
       anchor === undefined ? undefined : reach(roleOf(family, anchor)),
+    /** A scrolling `view` with the scrollbars that its family draws. */
+    chrome: (
+      view: Expr,
+      surface: Expr,
+      { family, scrollbarRole, thumbRole, orientationExpose }: ScrollChrome,
+      shown: boolean
+    ): Expr => {
+      const track = roleOf(family, scrollbarRole);
+      const { field } = track.states.find(({ name }) => name === orientationExpose)!;
+      return rCall('p::scroll_chrome::with_chrome', [
+        view,
+        surface,
+        reach(track),
+        reach(roleOf(family, thumbRole)),
+        closure(['part'], {
+          kind: 'binary',
+          op: '==',
+          left: rField(rPath('part'), field),
+          right: rStr('horizontal'),
+        }),
+        { kind: 'bool', value: shown },
+        rMethod(cx, 'entity_id'),
+        cx,
+      ]);
+    },
     /** The parts that belong to an overlay: a press on them is not outside. */
     regions: ({ family, trigger, anchor }: OverlayRegions): Expr[] =>
       [...new Set([trigger, anchor])].flatMap((role) =>
