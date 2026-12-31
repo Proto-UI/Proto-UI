@@ -198,6 +198,8 @@ export const gpuiHost: RustHost = {
     if (!fn) throw new Error(`GPUI internal error: unsupported capability effect ${cap}.${op}`);
     return stmt(rCall(`p::${fn}`, [rBorrow(rField(selfPath, 'roving_group')), cx]));
   },
+  callPart: (target, command) =>
+    stmt(rCall('an::call', [selfPath, cx, target, command, rPath('Self::__pui_live')])),
   taskComplete: (value) =>
     rCall('Ok', [rCall('ot::TaskStep::complete', [value ?? { kind: 'tuple', items: [] }])]),
   taskFail: (failure) => rCall('Err', [failure]),

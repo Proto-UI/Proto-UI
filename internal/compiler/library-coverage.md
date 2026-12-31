@@ -18,7 +18,7 @@ The [official gap map](prototype-03-gap-map.md#source-and-public-exports) counts
 
 Five probes generated without warnings on every target. GPUI reported `host-unexpressed` for Liquid Glass Button. The inventory verified zero native builds and zero independent traces.
 
-The [official part test](../../packages/compiler/test/official-native-coverage.node-test.mjs) checks a different population. The [Checkbox Group migration](prototype-03-gap-map.md#migration-by-source-file) adds eight parts. Each new Item and All emits on the four Web targets and Flutter. GPUI still reports a source-bound `host-lowering` diagnostic for those parts.
+The [official part test](../../packages/compiler/test/official-native-coverage.node-test.mjs) checks a different population. The [Checkbox Group migration](prototype-03-gap-map.md#migration-by-source-file) adds eight parts. Each new Item and All emits on the four Web targets and Flutter. GPUI still refuses them with `host-lowering`.
 
 In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-timing) also generates Hover Card Root, Toggle Group Root, Toolbar Root and Tooltip Group. [Flutter](flutter-host.md#names-and-focus) gains Checkbox Group Item and All, Combobox Chips and Virtual List Content.
 
@@ -26,7 +26,7 @@ In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-
 | --- | --: | --: | --- |
 | React, Vue 3, Vue 2, Web Components | 708 / 708 each | 740 / 740 each | Emission and TypeScript checks on generated modules |
 | GPUI | 371 / 708 | 370 / 740 | Standalone source generation |
-| GPUI with shared modules | 426 / 708 | 448 / 740 | Source generation with shared Context and anatomy bindings |
+| GPUI with shared modules | 426 / 708 | 609 / 740 | Source generation with shared Context and anatomy bindings |
 | Flutter | 619 / 708 | 651 / 740 | Dart source generation |
 
 The native targets refuse the Tree Root and Item: they lack an accessible `invalid`, `posInSet` and `setSize`.
@@ -91,7 +91,7 @@ An accessible relation such as `controls` or `labelledBy` names another part of 
 
 ### Parts on GPUI
 
-GPUI registers a part only if a module looks up its role, and keeps the parts in tree order. [The GPUI host](gpui-host.md) states when lookups run and what diagnoses.
+[The GPUI host](gpui-host.md) states which parts register, when lookups run and what diagnoses, and how a part [commands another](gpui-host.md#commands-to-other-parts).
 
 ## Native controls and owned timeouts
 
