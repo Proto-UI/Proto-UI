@@ -64,6 +64,12 @@ criteria:
   - id: C-FEEDBACK-ROOT-MOTION-0001-PLACE
     text:
       en: 'offsetX and offsetY paint the root that many CSS px from its own place, slideX and slideY that many of its own layout sizes; both add up, and a change follows the declared spring. A part that is moved by hand sets followX or followY to 1 for that axis and hands over each new place; the root is there in the same frame, and what was left of an older way runs out on its spring. When follow goes back to 0, the springs start with the speed of the hand over its last 80 ms, or with none when it rested longer. A new target keeps the place and speed drawn now. The author writes no translation of the same root elsewhere. With reduced or unknown motion and in a hidden view the root goes to its place at once, so an author changes the place only where that is wanted. A host that cannot move the root compiles the part without it and warns.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-PLACE-SPRING
+    text:
+      en: 'placeResponse and placeDamping, given together, are a spring of its own for the place; without them the place follows the spring of the size. A part needs them where both move at once with different springs, as a held lens that grows while it goes to its tab; response and damping cannot say that, for they are one spring. A change keeps the place and the speed drawn now, so a root that a spring leads behind a hand carries its own speed over a release. A pair that cannot be used, such as a response of 0, puts the root at its place at once while the size goes on, which is how an author marks a new place that is no way to go.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-LAID-OUT
+    text:
+      en: 'laidOut is 1 where layout itself already puts the root at its offset and slide; without it layout keeps the root at its own place. The host then paints only the way that is left: nothing at rest, before the first view, with reduced or unknown motion and in a hidden view. A new place and the way to it are painted in the same frame. Layout stays the truth of the place, so a host that cannot do this leaves out offset and slide as well, warns, and shows the root at its new place at once.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-RELEASE
     text:
       en: 'At size 1, on unmount and on replacement of the root the host gives the properties back as it found them. When somebody else writes them, they stay with that writer.'
@@ -87,6 +93,9 @@ verifies:
   tests:
     - T-FEEDBACK-ROOT-MOTION-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Add placeResponse and placeDamping, a spring of the place, and laidOut for a place that layout already gives.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Add fold, the height that a panel gains while it opens, and keep the label of the anchor for the first moments.

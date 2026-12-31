@@ -606,7 +606,9 @@ const targets = {
       ),
       ...[
         'liquid-glass/dropdown/trigger hasPopup',
-        'liquid-glass/tabs/indicator stretch',
+        ...['laidOut', 'offsetX', 'placeDamping', 'placeResponse', 'slideX', 'stretch'].map(
+          (input) => `liquid-glass/tabs/indicator ${input}`
+        ),
         'liquid-glass/tabs/list orientation',
       ],
       ...['base', 'liquid-glass', 'shadcn'].map(

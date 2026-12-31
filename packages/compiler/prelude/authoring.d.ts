@@ -933,6 +933,9 @@ export interface ViewDefinition {
       sizeDelay?: NumIn;
       blur?: NumIn;
       fold?: NumIn;
+      placeResponse?: NumIn;
+      placeDamping?: NumIn;
+      laidOut?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */
