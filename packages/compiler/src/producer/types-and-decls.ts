@@ -194,12 +194,16 @@ export function lowerType(
       return internDynamic(host, domain, node);
   }
   const member = type.getStringIndexType();
-  if (member) {
-    if (type.isClass() || type.getProperties().length || type.getCallSignatures().length ||
-        type.getConstructSignatures().length || type.getNumberIndexType() || isAuthHandle(type, ch))
-      return bad('Unsupported open record');
+  if (
+    member &&
+    !type.isClass() &&
+    type.getProperties().length === 0 &&
+    type.getCallSignatures().length === 0 &&
+    type.getConstructSignatures().length === 0 &&
+    !type.getNumberIndexType() &&
+    !isAuthHandle(type, ch)
+  )
     return internOpenRecord(host, member, node);
-  }
   if (type.isUnion() && type.types.some((t) => t.flags & TF.Null)) {
     const base = lowerType(host, ch.getNonNullableType(type), node, widen, active);
     return internNullable(host, base, sp());

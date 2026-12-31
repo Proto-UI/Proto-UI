@@ -205,6 +205,9 @@ test('动态角色声明只能读取结构相同的暴露状态', () => {
 test('无上下文的空记录与非法开放记录成员有源位置诊断', () => {
   for (const result of [
     compile(`def.action('bad', () => { const empty = data.emptyRecord(); });`),
+    compile(`def.action('bad', () => { const empty = data.emptyRecord<{ label: string }>(); });`),
+    compile(`def.action('bad', () => { const mixed: { [key: string]: Choice; n: Choice } = data.emptyRecord(); });`),
+    compile(`def.state.define<Record<string, { label: string }>>('bad', { initialize: () => ({}) });`),
     ...['unknown', '() => void', '{ label: string }', '(string | number)[]'].map((domain) =>
       transport(domain)
     ),
@@ -213,4 +216,11 @@ test('无上下文的空记录与非法开放记录成员有源位置诊断', ()
     assert.ok(result.diagnostics.some((d) => d.location && /record/i.test(d.message)),
       JSON.stringify(result.diagnostics));
   }
+});
+
+test('带索引签名与具名字段的普通类型仍按封闭记录编译', () => {
+  const component = produced(compile(`
+    def.state.define<{ [key: string]: string; n: string }>('tokens', { initialize: () => ({ n: 'a' }) });
+  `));
+  assert.ok(component.types.some((t) => t.kind === 'record' && t.fields.some((f) => f.name === 'n')));
 });
