@@ -615,9 +615,10 @@ export function defineAsHook<T>(declaration: {
           const projected = declaration.projectHandle(captured, result, (defaults) =>
             owner.setPropDefaults?.(defaults)
           );
-          handle = projected && typeof projected === 'object'
-            ? Object.assign(Object.create(null), captured, result, projected)
-            : projected;
+          handle =
+            projected && typeof projected === 'object'
+              ? Object.assign(Object.create(null), captured, result, projected)
+              : projected;
         }
         owner.hooks.set(install, handle);
         parent?.children.set(declaration.name, handle);
@@ -1059,7 +1060,9 @@ function createAuthoringOwner(
   }
   function captureState(name: string, state: unknown) {
     if (owner.capture && !name.startsWith('__authoring_'))
-      owner.capture.stateHandles[name] = activeContext ? activeContext.rt.projectState(state) : state;
+      owner.capture.stateHandles[name] = activeContext
+        ? activeContext.rt.projectState(state)
+        : state;
   }
   function claimSingletonCap(kind: string): void {
     ensureSetup(`view.${kind}`);
@@ -2947,9 +2950,7 @@ function createAuthoringOwner(
     expose: {
       query(name, compute) {
         claimExposeName(name);
-        registerMethod(name, () =>
-          alive ? compute(readView(undefined, () => alive)) : undefined
-        );
+        registerMethod(name, () => (alive ? compute(readView(undefined, () => alive)) : undefined));
       },
       method(name: string, command: Handle<string>) {
         claimExposeName(name);

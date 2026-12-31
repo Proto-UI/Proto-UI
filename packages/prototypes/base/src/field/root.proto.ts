@@ -499,7 +499,10 @@ function setupFieldRoot(def: Definition) {
         publishFromRaw();
     })
   );
-  const validate = (run: ActionContext, reason: FieldValidationReason = 'manual'): string | null => {
+  const validate = (
+    run: ActionContext,
+    reason: FieldValidationReason = 'manual'
+  ): string | null => {
     refreshControlSync();
     publishFromRaw();
     if (!runtimeActive || !mounted) return null;

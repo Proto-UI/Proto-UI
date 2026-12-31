@@ -81,7 +81,10 @@ it('原生 hook 分别捕获同一 owner 的方法，重复安装复用投影，
   const child = defineAsHook({
     name: 'child',
     setup(def) {
-      def.expose.method('readChild', def.action('readChild', () => 13));
+      def.expose.method(
+        'readChild',
+        def.action('readChild', () => 13)
+      );
       return { marker: 'child' };
     },
     projectHandle: (captured) => captured,
@@ -115,17 +118,26 @@ it('原生 hook 分别捕获同一 owner 的方法，重复安装复用投影，
   const proto = definePrototype({
     name: 'native-hook-capture',
     setup(def) {
-      def.expose.method('other', def.action('other', () => 42));
+      def.expose.method(
+        'other',
+        def.action('other', () => 42)
+      );
       const first = parent();
       const again = parent();
       const nested = child();
-      def.expose.method('inspect', def.action('inspect', () => {
-        handles.push(first, again, nested);
-      }));
-      def.expose.action('outer', def.action('outer', () => {
-        const queued = first.getMethod!('write')(7);
-        return { queued, during: first.getMethod!('read')() };
-      }));
+      def.expose.method(
+        'inspect',
+        def.action('inspect', () => {
+          handles.push(first, again, nested);
+        })
+      );
+      def.expose.action(
+        'outer',
+        def.action('outer', () => {
+          const queued = first.getMethod!('write')(7);
+          return { queued, during: first.getMethod!('read')() };
+        })
+      );
       return (r) => r.el('div');
     },
   });
