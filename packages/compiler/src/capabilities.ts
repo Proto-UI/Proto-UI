@@ -157,6 +157,7 @@ const CAPABILITY_ROWS = {
       sideOffset: 'number',
       alignOffset: 'number',
       avoidCollisions: 'bool',
+      overAnchor: 'bool',
       collisionPadding: 'number',
       arrowWidth: 'number',
       arrowHeight: 'number',
