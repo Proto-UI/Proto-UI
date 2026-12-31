@@ -376,6 +376,8 @@ const targets = {
           ...gpuiOwners,
           'checkbox-group/all',
           'checkbox-group/item',
+          'tabs/content',
+          'tabs/list',
           'tooltip/trigger',
           'tree/group',
           'tree/item',

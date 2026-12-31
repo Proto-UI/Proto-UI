@@ -1,4 +1,4 @@
-import { isGlassLayer } from './glass-layer';
+import { isGlassLayer } from './glass-mark';
 import { runAllSteps } from '../host/synchronous-steps';
 type HostWatcher = {
   host: HTMLElement;

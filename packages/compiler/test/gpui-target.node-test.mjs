@@ -1344,6 +1344,9 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['CollapsibleContent', officialPart('base/collapsible/content')],
     ['TabsRoot', officialPart('base/tabs/root')],
     ['TabsIndicator', officialPart('base/tabs/indicator')],
+    ['TabsList', officialPart('base/tabs/list')],
+    ['TabsTrigger', officialPart('base/tabs/trigger')],
+    ['TabsContent', officialPart('base/tabs/content')],
     ['FieldsetRoot', officialPart('base/fieldset/root')],
     ['FieldsetLegend', officialPart('base/fieldset/legend')],
     ['FieldsetDescription', officialPart('base/fieldset/description')],
@@ -1371,7 +1374,10 @@ test('external Rust consumer renders and interacts with generated views in headl
     separateFiles.set(name, emitGpui(component, { shared, onWarning }));
     assert.deepEqual(
       missing,
-      name === 'TreeItem' ? ['accessible setSize', 'accessible controls'] : [],
+      {
+        TreeItem: ['accessible setSize', 'accessible controls'],
+        TabsTrigger: ['accessible controls'],
+      }[name] ?? [],
       name
     );
   }
