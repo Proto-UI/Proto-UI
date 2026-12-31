@@ -54,6 +54,8 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'list.retain': 2,
   'list.withoutAll': 2,
   'list.indexOf': 2,
+  'list.atOr': 3,
+  'value.coalesce': 2,
   'list.children': 3,
   'list.ancestors': 3,
   'list.preorder': 3,
@@ -138,6 +140,12 @@ export function checkCapOpExpr(
         `${op} argument ${first + i}`
       )
     );
+  if (op === 'value.coalesce') {
+    const left = dataTypeOf(state,args[0]!);
+    const result = left?.kind === 'nullable' ? left.value : args[0]!;
+    takes(1,result);
+    return result;
+  }
   if (op === 'value.null') {
     if (!e.type || dataTypeOf(state, e.type)?.kind !== 'nullable')
       return bad('Expected a nullable type.');
@@ -208,6 +216,7 @@ export function checkCapOpExpr(
     if (dt?.kind !== 'text-list')
       return state.fail('type-mismatch', source, `${op} requires a text list.`);
     if (e.op === 'length') return 'number';
+    if (e.op === 'atOr') { takes(1,'number','text'); return 'text'; }
     const lists = LIST_ARGUMENTS[e.op] ?? 1;
     if (args.slice(1, lists).some((type) => dataTypeOf(state, type)?.kind !== 'text-list'))
       return state.fail('type-mismatch', source, `${op} requires a text list.`);

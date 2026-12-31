@@ -63,6 +63,7 @@ export interface ListOperations {
   withoutAll(values: readonly string[], blocked: readonly string[]): string[];
   /** -1 when the list does not hold the item. */
   indexOf(values: readonly string[], item: string): number;
+  atOr(values: readonly string[], index: number, fallback: string): string;
   /** The hierarchy operations take `parents[i]` as the parent of `keys[i]`, '' at the top level. */
   children(keys: readonly string[], parents: readonly string[], parent: string): string[];
   /** Nearest first. */

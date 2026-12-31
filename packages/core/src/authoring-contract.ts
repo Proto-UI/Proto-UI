@@ -628,6 +628,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'retain',
       'withoutAll',
       'indexOf',
+      'atOr',
       'children',
       'ancestors',
       'preorder',

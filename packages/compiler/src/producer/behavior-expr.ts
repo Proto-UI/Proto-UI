@@ -652,7 +652,7 @@ function lowerCallExpr(
               method === 'withoutAll' ||
               method === 'indexOf'
             ? 2
-            : method === 'children' || method === 'ancestors' || method === 'preorder'
+            : method === 'atOr' || method === 'children' || method === 'ancestors' || method === 'preorder'
               ? 3
               : 0;
       if (arity > 0) {
@@ -662,6 +662,7 @@ function lowerCallExpr(
         if (dt?.kind !== 'text-list')
           fail('producer/type', expr, 'List operations require a text list.');
         if (method === 'length') return capExpr(env, expr, 'list', method, [values.expr], 'number');
+        if (method === 'atOr') return capExpr(env,expr,'list',method,[values.expr,lowerExpr(env,expr.arguments[1]!,'number').expr,lowerExpr(env,expr.arguments[2]!,'text').expr],'text');
         const itemType = 'text';
         const args = [values.expr];
         if (method === 'take') args.push(lowerExpr(env, expr.arguments[1]!, 'number').expr);
@@ -861,6 +862,13 @@ export function lowerExpr(
     fail('producer/identifier', expr, `Unresolved ${expr.text}.`);
   }
   if (ts.isBinaryExpression(expr)) {
+    if (expr.operatorToken.kind === SK.QuestionQuestionToken) {
+      const left = lowerExpr(env,expr.left);
+      const data = lookupDataType(host.types, left.type);
+      const result = data?.kind === 'nullable' ? data.value : left.type;
+      const right = lowerExpr(env,expr.right,result);
+      return capExpr(env,expr,'value','coalesce',[left.expr,right.expr],result);
+    }
     const op =
       BIN_OPS[expr.operatorToken.kind] ??
       fail('producer/expr', expr, 'Unsupported binary operator.');

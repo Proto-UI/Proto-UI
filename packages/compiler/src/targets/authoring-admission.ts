@@ -45,6 +45,8 @@ export function admitAuthoringOperations(
         .get(id)
         ?.capOpSites.find(
           (op) =>
+            (op.cap === 'list' && op.op === 'atOr') ||
+            (op.cap === 'value' && op.op === 'coalesce') ||
             (op.cap === 'date' && op.op === 'format') ||
             (op.cap === 'view' && op.op === 'isCurrent')
         );
@@ -52,7 +54,7 @@ export function admitAuthoringOperations(
         reject(
           'host-lowering',
           site.source ?? body.source,
-          `${target} does not support ${site.cap === 'view' ? 'run.isCurrentView' : 'localized date.format'}.`,
+          `${target} does not support ${site.cap === 'view' ? 'run.isCurrentView' : site.cap === 'date' ? 'localized date.format' : `${site.cap}.${site.op}`}.`,
           [body.id, id]
         );
     }

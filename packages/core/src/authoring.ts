@@ -368,6 +368,7 @@ export const list: ListOperations = /* @__PURE__ */ Object.freeze({
     return values.filter((value) => !drop.has(value));
   },
   indexOf: (values: readonly string[], item: string) => values.indexOf(item),
+  atOr: (values: readonly string[], index: number, fallback: string) => values[index] ?? fallback,
   children: listChildren,
   ancestors: listAncestors,
   preorder: listPreorder,
