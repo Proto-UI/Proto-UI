@@ -1300,7 +1300,6 @@
     "src/behaviors/overlay-presence.ts",
     "src/behaviors/overlay-root.ts",
     "src/behaviors/root-label.proto.ts",
-    "src/behaviors/use-typeahead-navigation.ts",
     "src/button/button.proto.ts",
     "src/button/focus-retained-visibility.proto.ts",
     "src/button/index.ts",
