@@ -1,4 +1,5 @@
 import { isCoreHandle } from './handle.ts';
+import { isOpenRecord } from './dynamic-values.ts';
 import { equalValues } from './internal/value-equality.ts';
 
 /**
@@ -40,7 +41,7 @@ export function snapshot(value: unknown): unknown {
   if (value === null) return null;
   if (typeof value === 'string' && /[\uD800-\uDFFF]/u.test(value))
     throw new TypeError('[Authoring] invalid Unicode');
-  if (typeof value !== 'object' || isCoreHandle(value)) return value;
+  if (typeof value !== 'object' || isCoreHandle(value) || isOpenRecord(value)) return value;
   if (Array.isArray(value)) {
     if (capturedLists.has(value)) return value;
     const copy = new Array<unknown>(value.length);

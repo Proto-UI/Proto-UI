@@ -181,6 +181,8 @@ import {
 import { snapshotMaterialCandidate, snapshotMaterialSlot } from './material.ts';
 
 export { equals } from './authoring-values.ts';
+import { exportRecord, isOpenRecord } from './dynamic-values.ts';
+export { data } from './dynamic-values.ts';
 export { createAnatomyFamily };
 export type {
   PartRequestResult,
@@ -282,6 +284,8 @@ export type {
   StyleTokens,
   TableCoordinates,
   TextEditFacts,
+  DataOperations,
+  DynamicShape,
   DateOperations,
   DateFormatOptions,
   CallbackList,
@@ -3017,9 +3021,9 @@ function createAuthoringOwner(
               });
             const result = isActive() ? call() : dispatch(call);
             if (result.status === 'effect-failed') throw result.errors[0];
-            return result.status === 'committed' && (alive || created || fallback === undefined)
-              ? result.value
-              : retired();
+            if (result.status !== 'committed' || (!alive && !created && fallback !== undefined))
+              return retired();
+            return isOpenRecord(result.value) ? exportRecord(result.value) : result.value;
           });
           return;
         }

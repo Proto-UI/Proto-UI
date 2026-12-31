@@ -137,12 +137,32 @@ export declare function createContextKey<V>(debugName: string): ContextKey<V>;
 
 type PropValues = Ro<{ boolean: boolean; number: number; string: string }>;
 type PartScalar = keyof PropValues;
+export type DynamicShape =
+  | PartScalar
+  | 'null'
+  | { readonly list: DynamicShape }
+  | { readonly oneOf: readonly DynamicShape[] };
+export interface DataOperations {
+  emptyRecord<V>(): Readonly<Record<string, V>>;
+  withKey<V>(record: Readonly<Record<string, V>>, key: string, value: V): Readonly<Record<string, V>>;
+}
+export declare const data: DataOperations;
+type ShapeValue<S> = S extends PartScalar
+  ? PropValues[S]
+  : S extends 'null'
+    ? null
+    : S extends { readonly list: infer E }
+      ? readonly ShapeValue<E>[]
+      : S extends { readonly oneOf: readonly (infer B)[] }
+        ? ShapeValue<B>
+        : never;
+type PartStateValue<S> = S extends { readonly dynamic: infer D } ? ShapeValue<D> : ShapeValue<S>;
 export type PartRequestResult<T extends PropValues[PartScalar]> = Ro<
   { kind: 'ok'; value: T } | { kind: 'invalid' } | { kind: 'cancelled' }
 >;
 type PartRole = {
   requests?: Record<string, { params: readonly PartScalar[]; result: PartScalar }>;
-  states?: Record<string, PartScalar>;
+  states?: Record<string, PartScalar | { readonly dynamic: DynamicShape }>;
   actions?: Record<string, readonly PartScalar[]>;
   focusSelf?: true;
 };
@@ -185,7 +205,7 @@ export type TableCoordinates = Ro<{
 }>;
 export interface PartView<R extends PartRole> {
   id(): string;
-  get<K extends keyof RoleStates<R> & string>(name: K): PropValues[RoleStates<R>[K]];
+  get<K extends keyof RoleStates<R> & string>(name: K): PartStateValue<RoleStates<R>[K]>;
   getExpose<T = unknown>(name: string): T | undefined;
   request<K extends keyof RoleRequests<R> & string>(
     name: K,
@@ -204,18 +224,18 @@ export interface PartView<R extends PartRole> {
 export interface OrderedParts<R extends PartRole> {
   readonly length: number;
   at(index: number): PartView<R>;
-  where<K extends keyof RoleStates<R> & string>(
+  where<K extends RoleStateKeysOf<R, PartScalar>>(
     state: K,
-    value: PropValues[RoleStates<R>[K]]
+    value: PartStateValue<RoleStates<R>[K]>
   ): OrderedParts<R>;
   whereIn<K extends RoleStateKeysOf<R, 'string'>>(
     state: K,
-    values: readonly PropValues[RoleStates<R>[K]][]
+    values: readonly PartStateValue<RoleStates<R>[K]>[]
   ): OrderedParts<R>;
   values<K extends RoleStateKeysOf<R, 'string'>>(state: K): readonly string[];
-  indexOfState<K extends keyof RoleStates<R> & string>(
+  indexOfState<K extends RoleStateKeysOf<R, PartScalar>>(
     state: K,
-    value: PropValues[RoleStates<R>[K]]
+    value: PartStateValue<RoleStates<R>[K]>
   ): number;
   indexOfId(id: string): number;
   step(fromIndex: number, delta: number, wrap?: boolean): number;

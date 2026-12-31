@@ -39,6 +39,12 @@ cases:
       Binary64 calculations retain their specified values; fractional, out-of-range and unrepresentable integer-boundary inputs fail instead of truncating. A number cannot act as a bool or become text through implicit coercion. A captured list/record state value remains unchanged after a later state replacement; sharing its storage does not create observable mutable aliasing. Explicit handles retain identity. Omitted props and business none remain distinguishable where declared. Language numeric equality considers positive and negative zero equal and NaN unequal to itself. Reactive sameness treats repeated NaN as unchanged, but replacing positive zero with negative zero invalidates a reciprocal derivation from positive infinity to negative infinity. These respective comparison rules recurse through equatable composite values compared with the explicit structural equality operation, without relying on shared storage identity; operator equality on two records and assignment to a record member are rejected as source-invalid. == between two numbers gives the same result as ===, while == between operands whose types can differ is rejected as source-invalid. A business Option holding none compares equal to another none and unequal to some value through the structural equality operation, and null or undefined used as a value is rejected as source-invalid.
 
 
+  - id: T-COMPILER-FOUNDATION-0001-CASE-DYNAMIC
+    title: Transport constrained role values and ordered text keys
+    covers: [C-COMPILER-AUTHORING-0001-DYNAMIC, C-COMPILER-AUTHORING-0001-OPEN-RECORD]
+    expectation: >-
+      Exercise each scalar and homogeneous list branch through a part state, event and method. Verify stable replacement, integer-like and special keys, null prototypes, mutable independent returns, immutable internal captures and structural equality of signed zeros. Reject ambiguous empty records, mismatched role states, invalid shapes, invalid text, non-finite numbers, mixed lists, cycles and opaque values at the appropriate source or host boundary.
+
   - id: T-COMPILER-FOUNDATION-0001-CASE-TEXT
     title: Unicode text differs deliberately from ECMAScript code-unit strings
     covers: [C-COMPILER-FOUNDATION-0001-TEXT]

@@ -32,6 +32,7 @@ import type {
   TextSelectionFacts,
 } from './authoring-types.ts';
 import type { TextControlEvent } from './text-control.ts';
+import { normalizeDynamicShape, readDynamic } from './dynamic-values.ts';
 
 const PART_SCALARS = new Set<string>(['boolean', 'number', 'string']);
 type RoleSpec = PartRole & { wrapOrderedParts: typeof wrapOrderedParts };
@@ -53,12 +54,17 @@ function validateRoleSpec(roleName: string, raw: unknown): RoleSpec {
   if (!isPlainRecord(raw))
     throw new TypeError(`[Authoring] anatomy role ${roleName} must be a plain record`);
   const statesRaw = raw.states;
-  let states: Record<string, PartScalar> | undefined;
+  let states: PartRole['states'];
   if (statesRaw !== undefined) {
     if (!isPlainRecord(statesRaw))
       throw new TypeError(`[Authoring] anatomy role ${roleName}.states must be a plain record`);
-    states = Object.create(null) as Record<string, PartScalar>;
+    states = Object.create(null) as NonNullable<PartRole['states']>;
     for (const [key, scalar] of Object.entries(statesRaw)) {
+      if (isPlainRecord(scalar) && Object.hasOwn(scalar, 'dynamic') && Reflect.ownKeys(scalar).length === 1) {
+        const dynamic = normalizeDynamicShape(scalar.dynamic, `${roleName}.states.${key}.dynamic`);
+        states[key] = Object.freeze({ dynamic });
+        continue;
+      }
       if (typeof scalar !== 'string' || !PART_SCALARS.has(scalar))
         throw new TypeError(
           `[Authoring] anatomy role ${roleName}.states.${key} needs a part scalar`
@@ -674,7 +680,12 @@ function wrapOrderedParts<R extends PartRole>(
       },
       get(name: string) {
         check();
-        return readExpose(part, name);
+        const state = role.states?.[name];
+        if (typeof state !== 'object') return readExpose(part, name);
+        const exposed = part.getExpose(name) as { get?: () => unknown } | undefined;
+        if (typeof exposed?.get !== 'function')
+          throw new TypeError(`[Authoring] missing dynamic state ${name}`);
+        return readDynamic(exposed.get(), name, state.dynamic);
       },
       getExpose(name: string) {
         check();
