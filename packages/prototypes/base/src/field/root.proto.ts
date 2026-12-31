@@ -261,13 +261,11 @@ function setupFieldRoot(def: Definition) {
         return;
       }
       const part = parts.at(0);
-      const read = part.getExpose('__fieldSnapshot');
-      if (typeof read !== 'function') {
-        controlCache = undefined;
-        return;
-      }
-      const snapshot = (read as () => ControlInfo['snapshot'])();
-      if (!snapshot?.active) {
+      const read = part.getExpose<
+        (() => ControlInfo['snapshot']) | { get(): ControlInfo['snapshot'] }
+      >('__fieldSnapshot');
+      const snapshot = typeof read === 'function' ? read() : read?.get?.();
+      if (typeof snapshot === 'undefined' || !snapshot.active) {
         controlCache = undefined;
         return;
       }

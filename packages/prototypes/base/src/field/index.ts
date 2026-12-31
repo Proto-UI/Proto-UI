@@ -17,7 +17,8 @@ import type {
   FieldRootExposes,
   FieldRootAsHookContract,
 } from './types';
-import type { AsHookCaller, Prototype } from '@proto.ui/core';
+import type { AsHookCaller, AsHookResult, Prototype } from '@proto.ui/core';
+import type { FieldControlBindingHandles } from './types';
 import fieldDescriptionProto, {
   asFieldDescription as asFieldDescriptionProto,
 } from './description.proto';
@@ -111,7 +112,24 @@ export type {
   FieldTextareaAsHookContract,
 } from './textarea.proto';
 
-export { default as fieldSelectTrigger, asFieldSelectTrigger } from './select-trigger.proto';
+import selectTriggerProto, {
+  asFieldSelectTrigger as selectTriggerHook,
+  type FieldSelectTriggerProps,
+  type FieldSelectTriggerExposes,
+  type FieldSelectTriggerAsHookContract,
+} from './select-trigger.proto';
+export const fieldSelectTrigger = selectTriggerProto as Prototype<
+  FieldSelectTriggerProps,
+  FieldSelectTriggerExposes
+>;
+export const asFieldSelectTrigger = selectTriggerHook as unknown as AsHookCaller<
+  FieldSelectTriggerProps,
+  FieldSelectTriggerExposes,
+  FieldSelectTriggerAsHookContract,
+  AsHookResult<FieldSelectTriggerProps, FieldSelectTriggerAsHookContract> & {
+    invalid: FieldControlBindingHandles['state']['invalid'];
+  }
+>;
 export type {
   FieldSelectTriggerProps,
   FieldSelectTriggerExposes,
