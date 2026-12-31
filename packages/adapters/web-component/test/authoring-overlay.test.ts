@@ -441,3 +441,42 @@ it('keeps overlay viewActive separate from retained lifecycle presence', async (
   expect(layerNode.hasAttribute('data-pui-view-detached')).toBe(false);
   rootNode.remove();
 });
+
+const panel = definePrototype({
+  name: 'authoring-overlay-panel',
+  setup(def) {
+    const props = def.props.define({
+      side: { type: 'enum', options: ['top', 'bottom'], default: 'bottom' },
+      share: { type: 'number', default: 0.25 },
+    });
+    def.view.overlay({
+      open: true,
+      portal: false,
+      availableSpace: true,
+      availableLayout: {
+        edge: props.side,
+        extent: 'fraction',
+        fraction: props.share,
+        maximum: { unit: 'logical', value: 400 },
+      },
+    });
+    return (r) => r.slot();
+  },
+});
+
+it('the layout of a panel follows its handles', async () => {
+  // Paint containment makes this element the screen.
+  const screen = document.createElement('div');
+  screen.style.setProperty('contain', 'paint');
+  Object.defineProperty(screen, 'clientWidth', { value: 800 });
+  Object.defineProperty(screen, 'clientHeight', { value: 1000 });
+  document.body.append(screen);
+  AdaptToWebComponent(panel as never);
+  const element = document.createElement('authoring-overlay-panel');
+  screen.append(element);
+  await vi.waitFor(() => expect(element.style.height).toBe('100px'));
+  expect(element.style.top).toBe('1000px');
+  setElementProps(element, { side: 'top', share: 0.5 } as never);
+  await vi.waitFor(() => expect(element.style.height).toBe('200px'));
+  expect(element.style.top).toBe('0px');
+});

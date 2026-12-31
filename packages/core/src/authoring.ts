@@ -199,6 +199,7 @@ export type {
   ActionContext,
   ActionContextContext,
   ActionHandle,
+  AvailableLayoutOptions,
   PresenceConfigurePatch,
   PresenceInterrupt,
   PresenceOwnerHandle,

@@ -116,6 +116,8 @@ export type AvailableSpaceConnection = Readonly<{ target: unknown; boundary: 'ro
 export interface AvailableSpaceHandle {
   /** Setup-only; resolved and observed by Positioning, never by the prototype host. */
   bindLayout?(binding: AvailableLayoutBinding): void;
+  /** Gives the whole layout at once. The view takes the last one when it connects. */
+  setLayout?(frame: AvailableLayoutFrame): void;
   connect(connection: AvailableSpaceConnection): void;
   requestUpdate(): void;
   disconnect(): void;
@@ -142,7 +144,7 @@ export type AvailableLayoutBinding = Readonly<{
   fraction?: AvailableLayoutValue<number>;
   minimum?: AvailableLayoutLengthBinding;
   maximum?: AvailableLayoutLengthBinding;
-  displacement?: State<number>;
+  displacement?: AvailableLayoutValue<number>;
   /**
    * Room in px between the panel and its edge and between it and both sides. The extent and the way
    * out count from the edge, so they include the room. A `fraction` above `until` closes it evenly, and at 1
@@ -156,7 +158,7 @@ export type AvailableLayoutBinding = Readonly<{
    */
   settle?: Readonly<{
     when: AvailableLayoutValue<boolean>;
-    response: number;
+    response: AvailableLayoutValue<number>;
     damping: AvailableLayoutValue<number>;
   }>;
 }>;
