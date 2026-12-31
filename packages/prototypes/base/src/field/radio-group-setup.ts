@@ -1,6 +1,7 @@
 import { defineAsHook } from '@proto.ui/core/authoring';
 import { setupRadioGroupRoot } from '../radio-group/root.proto';
-import { FIELD_CONTEXT } from './authoring';
+import { asControlLabel } from '@proto.ui/hooks';
+import { FIELD_CONTEXT, FIELD_LABEL_PAIR } from './authoring';
 import { asOptionalFieldControl } from './control-binding.proto';
 
 // Field 的旧 owner 安装控件绑定，独立 RadioGroup 不依赖旧的控件实现。
@@ -25,5 +26,12 @@ export const asBoundRadioGroup = defineAsHook({
       present: def.derive('radioFieldPresent', (read) => read.get(context).kind === 'some'),
       report: binding.report,
     });
+  },
+  projectHandle(captured, group) {
+    const focusSelf = captured.getMethod('focusSelf');
+    asControlLabel().target((_, request) => {
+      if (request.isCurrent()) focusSelf();
+    }, FIELD_LABEL_PAIR);
+    return group;
   },
 });

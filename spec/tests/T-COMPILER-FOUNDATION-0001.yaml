@@ -132,6 +132,7 @@ cases:
     expectation: >-
       On all four Web targets, call a compiled action without an argument, with an empty options record and with explicit false and true scroll flags. Check each delivered request and reject invalid supplied fields. Require source-bound native host diagnostics.
 
+
   - id: T-COMPILER-FOUNDATION-0001-CASE-DATA-ADMISSION
     title: Admit external data once and preserve getter failures
     covers: [C-COMPILER-AUTHORING-0001-DATA-ADMISSION]

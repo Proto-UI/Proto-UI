@@ -1,6 +1,5 @@
 import {
   asAccessible,
-  asControlLabel,
   defineAsHook,
   definePrototype,
   delay,
@@ -12,7 +11,6 @@ import {
   type Renderer,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import { FIELD_LABEL_PAIR } from '../field/authoring';
 import {
   readItemFocus,
   RADIO_GROUP_CONTEXT,
@@ -309,14 +307,6 @@ export function setupRadioGroupRoot(def: Definition, binding?: RadioFieldBinding
   const focusSelfAction = def.action<[], void>('focusSelf', (run) => {
     if (!run.get(disabled)) roving.focusSelected();
   });
-
-  if (fieldBinding)
-    asControlLabel().target(
-      def.action<[], void>('radioGroupLabelActivate', (run) => {
-        if (run.get(active) && !run.get(disabled)) roving.focusSelected();
-      }),
-      FIELD_LABEL_PAIR
-    );
 
   def.expose.action(
     '__collectionSetCurrent',

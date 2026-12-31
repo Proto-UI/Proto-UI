@@ -315,14 +315,24 @@ test('可省略整个聚焦请求，显式传入时校验每个字段', async ()
         received.push(options);
         focus(options);
       };
-      for (const args of [[], [{}], [{ reason: 'pointer', preventScroll: false }], [{ preventScroll: true }]]) {
+      for (const args of [
+        [],
+        [{}],
+        [{ reason: 'pointer', preventScroll: false }],
+        [{ preventScroll: true }],
+      ]) {
         await mounted.run(() => handle.request(...args));
         await mounted.run(() => handle.blurSelf());
       }
       assert.throws(() => handle.request({ preventScroll: 'false' }));
       assert.deepEqual(
         received,
-        [undefined, undefined, { preventScroll: false, focusVisible: false }, { preventScroll: true }],
+        [
+          undefined,
+          undefined,
+          { preventScroll: false, focusVisible: false },
+          { preventScroll: true },
+        ],
         target
       );
     } finally {
