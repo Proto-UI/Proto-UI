@@ -11,7 +11,10 @@ export type RadioGroupItemContextValue = {
 
 export const RADIO_GROUP_FAMILY = createAnatomyFamily('base-radio-group', {
   roles: {
-    root: {},
+    root: {
+      actions: { __collectionSetCurrent: ['string'], __collectionRefresh: [] },
+      requests: { requestValue: { params: ['string'], result: 'boolean' } },
+    },
     item: {
       states: {
         __collectionValue: 'string',
