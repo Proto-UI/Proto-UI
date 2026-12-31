@@ -117,6 +117,7 @@ export function validateTypesAndExterns(
       ![
         'presence',
         'nullable',
+        'optional',
         'record',
         'tagged',
         'admission',
@@ -136,7 +137,7 @@ export function validateTypesAndExterns(
       );
     // An admission is a local result, never a transportable binding.
     let containsPart = dt.kind === 'part' || dt.kind === 'parts' || dt.kind === 'admission';
-    if (dt.kind === 'presence' || dt.kind === 'nullable') {
+    if (dt.kind === 'presence' || dt.kind === 'nullable' || dt.kind === 'optional') {
       checkPrior(dt.value, i, dt.source);
       containsPart = partTypes.has(dt.value);
     } else if (dt.kind === 'record') {

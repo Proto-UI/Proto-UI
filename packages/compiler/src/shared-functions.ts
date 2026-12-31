@@ -67,6 +67,7 @@ function canonicalTypeKey(types: readonly DataType[], type: ValueType): string {
       case 'text-list':
       case 'number-list':
         return data.kind;
+      case 'optional':
       case 'nullable':
       case 'presence':
         return `${data.kind}(${valueKey(data.value, next)})`;

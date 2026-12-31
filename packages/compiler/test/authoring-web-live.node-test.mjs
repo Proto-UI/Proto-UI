@@ -79,6 +79,22 @@ const component = createParts(['base/button/focus-retained-visibility'], {
       },
     });
   `,
+  'base/live-optional-focus': `
+    import { asFocusable, definePrototype, type FocusRequestOptions } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'live-optional-focus',
+      setup(def) {
+        const focus = asFocusable();
+        def.expose.method('focusSelf', focus.focusSelf);
+        def.expose.method('blurSelf', focus.blurSelf);
+        const request = def.action<[FocusRequestOptions?], void>('request', (run, options) => {
+          run.focusSelf(options);
+        });
+        def.expose.action('request', request);
+        return (r) => r.el('button', {}, []);
+      },
+    });
+  `,
   'base/live-focus-blur': `
     import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
 
@@ -266,6 +282,46 @@ test('自身和部件聚焦在调用时取得原因与滚动选项，提交时�
           target
         );
       }
+    } finally {
+      await mounted.dispose();
+    }
+  }
+});
+
+test('可省略整个聚焦请求，显式传入时校验每个字段', async () => {
+  const ir = component('base/live-optional-focus');
+  const action = ir.actions.find((item) => item.name === 'request');
+  const argument = ir.behaviors.find((fn) => fn.binding.id === action.fn).params[0];
+  assert.equal(ir.types[Number(argument.type.slice(5))].kind, 'optional');
+  for (const emit of [emitGpui, emitFlutter]) {
+    assert.throws(() => emit(ir), {
+      code: 'host-lowering',
+      category: 'backend-missing',
+      message: /optional record fields|optional action arguments/,
+    });
+  }
+  for (const [target, emit] of Object.entries(webEmitters)) {
+    typecheckNativeModule(emit(ir), target);
+    const mounted = await mount(target, { name: 'part', use: loadCompiled(target, ir).Part });
+    try {
+      const handle = mounted.handle('part');
+      const received = [];
+      const root = mounted.host.querySelector('button');
+      const focus = root.focus.bind(root);
+      root.focus = (options) => {
+        received.push(options);
+        focus(options);
+      };
+      for (const args of [[], [{}], [{ reason: 'pointer', preventScroll: false }], [{ preventScroll: true }]]) {
+        await mounted.run(() => handle.request(...args));
+        await mounted.run(() => handle.blurSelf());
+      }
+      assert.throws(() => handle.request({ preventScroll: 'false' }));
+      assert.deepEqual(
+        received,
+        [undefined, undefined, { preventScroll: false, focusVisible: false }, { preventScroll: true }],
+        target
+      );
     } finally {
       await mounted.dispose();
     }

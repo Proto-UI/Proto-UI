@@ -116,6 +116,14 @@ function lowerObjectFields(
     });
 }
 
+export function internOptional(
+  host: ProducerHost,
+  value: IR.ValueType,
+  source: IR.SourceSpan
+): IR.DataRef {
+  return internType(host, `optional:${value}`, () => ({ kind: 'optional', value, source }));
+}
+
 function internNullable(
   host: ProducerHost,
   value: IR.ValueType,

@@ -2,6 +2,7 @@
  * Setup-time `def.*` authoring API handlers decomposed by capability family.
  */
 import ts from 'typescript';
+import { internOptional } from './types-and-decls.ts';
 import {
   AUTHORING_HIT_PARTICIPATION_MODES,
   AUTHORING_MOTION_INPUTS,
@@ -93,12 +94,12 @@ function defBehavior(
   const t0 = path === 'action' && site.typeArguments?.[0];
   const argTypes =
     t0 && ts.isTupleTypeNode(t0)
-      ? t0.elements.map((el) =>
-          host.lowerType(
-            host.checker.getTypeFromTypeNode(ts.isNamedTupleMember(el) ? el.type : el),
-            el
-          )
-        )
+      ? t0.elements.map((el) => {
+          const optional = ts.isNamedTupleMember(el) ? !!el.questionToken : ts.isOptionalTypeNode(el);
+          const node = ts.isNamedTupleMember(el) || ts.isOptionalTypeNode(el) ? el.type : el;
+          const type = host.lowerType(host.checker.getTypeFromTypeNode(node), el);
+          return optional ? internOptional(host, type, host.spanOf(el)) : type;
+        })
       : undefined;
   const rt = derived
     ? host.lowerTypeArg(site, 0, () => host.returnType(fn.decl))

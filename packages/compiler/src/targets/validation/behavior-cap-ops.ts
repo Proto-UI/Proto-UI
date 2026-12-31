@@ -342,8 +342,10 @@ function checkFocusOptions(
   type: ValueType,
   source: SourceSpan
 ): void {
-  if (state.context.recordFields.has(type)) {
-    checkScopeOptionRecord(state, value, type, source, 'focusSelf', FOCUS_REQUEST_FIELDS);
+  const data = dataTypeOf(state, type);
+  const record = data?.kind === 'optional' ? data.value : type;
+  if (state.context.recordFields.has(record)) {
+    checkScopeOptionRecord(state, value, record, source, 'focusSelf', FOCUS_REQUEST_FIELDS);
     return;
   }
   requireAssignable(state, value, type, 'text', source, 'Focus options');

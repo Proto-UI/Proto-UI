@@ -63,6 +63,7 @@ export type DataType = WithSource &
     | { kind: 'text-list' }
     | { kind: 'number-list' }
     | { kind: 'nullable'; value: ValueType }
+    | { kind: 'optional'; value: ValueType }
     | { kind: 'presence'; value: ValueType }
     | { kind: 'record'; fields: readonly DataField[] }
     | { kind: 'text-literal'; value: string }
