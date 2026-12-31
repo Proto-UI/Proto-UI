@@ -29,7 +29,7 @@ import { setupSearchChip } from './chips-setup';
 import { setupSearchContent } from './content-setup';
 import { setupSearchItem } from './item-setup';
 import { setupSearchRoot } from './root-setup';
-import { setupTextTarget } from './text-target-setup';
+import { setupTextTarget, type SearchTextTarget } from './text-target-setup';
 import type * as T from './types';
 
 export {
@@ -100,8 +100,8 @@ export type SearchFamilyProtocol<M extends SearchFamilyMode> = {
   groupScopeFamily: SearchGroupScopeFamily;
   context: ReturnType<typeof createContextKey<SearchContext>>;
   rootHook: AsHook<RootStates<M>>;
-  inputHook: AsHook<ReturnType<typeof setupTextTarget>>;
-  textareaHook: AsHook<ReturnType<typeof setupTextTarget>>;
+  inputHook: AsHook<SearchTextTarget>;
+  textareaHook: AsHook<SearchTextTarget>;
   contentHook: AsHook<ReturnType<typeof setupSearchContent>>;
   itemHook: AsHook<ReturnType<typeof setupSearchItem>>;
   emptyHook: AsHook<ReturnType<typeof setupEmpty>>;
