@@ -25,23 +25,23 @@ function scanAvailableDate(
   min: string,
   max: string,
   unavailable: readonly string[],
-  limit: { min?: string; max?: string; maxAttempts?: number } = {}
+  lower = -1,
+  upper = -1,
+  remaining = 366
 ): string {
-  const lower = ordinal(limit.min ?? '');
-  const upper = ordinal(limit.max ?? '');
-  const maxAttempts = limit.maxAttempts ?? 366;
-  let candidate = start;
-  for (let attempts = 0; attempts <= maxAttempts; attempts++) {
-    const day = ordinal(candidate);
-    const before = day < lower || day < ordinal(min);
-    const after = (upper >= 0 && day > upper) || (max !== '' && day > ordinal(max));
-    if ((before && step < 0) || (after && step > 0)) return '';
-    if (!before && !after && day >= 0 && !list.contains(unavailable, candidate)) return candidate;
-    const next = addDays(candidate, step);
-    if (next === candidate) return '';
-    candidate = next;
-  }
-  return '';
+  if (remaining < 0) return '';
+  const day = ordinal(start);
+  const before = day < lower || day < ordinal(min);
+  const after = (upper >= 0 && day > upper) || (max !== '' && day > ordinal(max));
+  if ((before && step < 0) || (after && step > 0)) return '';
+  if (!before && !after && day >= 0 && !list.contains(unavailable, start)) return start;
+  const next = addDays(start,step);
+  return next === start ? '' : scanAvailableDate(next,step,min,max,unavailable,lower,upper,remaining-1);
+}
+
+function clampDate(value: string, min: string, max: string): string {
+  const clamped = ordinal(value) < ordinal(min) ? min : value;
+  return max !== '' && ordinal(clamped) > ordinal(max) ? max : clamped;
 }
 
 type NavigationPolicy = Pick<
@@ -54,13 +54,6 @@ function navigationTarget(currentDate: string, c: NavigationPolicy, event: KeyFa
   if (current < 0) return '';
   const min = ordinal(c.min) >= 0 ? c.min : '';
   const max = ordinal(c.max) >= 0 ? c.max : '';
-  const clampDate = (value: string) => {
-    let clamped = value;
-    if (ordinal(clamped) < ordinal(min)) clamped = min;
-    if (max !== '' && ordinal(clamped) > ordinal(max)) clamped = max;
-    return clamped;
-  };
-  let target = '';
   if (
     event.key === 'ArrowLeft' ||
     event.key === 'ArrowRight' ||
@@ -80,38 +73,25 @@ function navigationTarget(currentDate: string, c: NavigationPolicy, event: KeyFa
             ? -7
             : 7;
     const start = addDays(currentDate, step);
-    if (start !== currentDate) target = scanAvailableDate(start, step, min, max, c.unavailable);
+    return start === currentDate ? '' : scanAvailableDate(start, step, min, max, c.unavailable);
   } else if (event.key === 'Home' || event.key === 'End') {
     const weekOffset = (((current + 6) % 7) - c.weekStartsOn + 7) % 7;
     const weekStart = addDays(currentDate, -weekOffset);
     const weekEnd = addDays(weekStart, 6);
     const isHome = event.key === 'Home';
-    const start = clampDate(isHome ? weekStart : weekEnd);
-    target = scanAvailableDate(start, isHome ? 1 : -1, min, max, c.unavailable, {
-      min: weekStart,
-      max: weekEnd,
-      maxAttempts: 7,
-    });
+    const start = clampDate(isHome ? weekStart : weekEnd,min,max);
+    return scanAvailableDate(start,isHome ? 1 : -1,min,max,c.unavailable,ordinal(weekStart),ordinal(weekEnd),7);
   } else if (event.key === 'PageUp' || event.key === 'PageDown') {
     const monthDelta =
       event.key === 'PageUp' ? (event.shiftKey ? -12 : -1) : event.shiftKey ? 12 : 1;
     const direction = monthDelta < 0 ? -1 : 1;
-    const clamped = clampDate(addMonths(currentDate, monthDelta));
-    target = scanAvailableDate(clamped, direction, min, max, c.unavailable);
-    if (target === '') {
-      const inward = addDays(clamped, -direction);
-      if (inward !== clamped)
-        target = scanAvailableDate(
-          inward,
-          -direction,
-          min,
-          max,
-          c.unavailable,
-          direction < 0 ? { max: currentDate } : { min: currentDate }
-        );
-    }
+    const clamped = clampDate(addMonths(currentDate,monthDelta),min,max);
+    const target = scanAvailableDate(clamped,direction,min,max,c.unavailable);
+    if (target !== '') return target;
+    const inward = addDays(clamped,-direction);
+    if (inward !== clamped) return scanAvailableDate(inward,-direction,min,max,c.unavailable,direction < 0 ? -1 : current,direction < 0 ? current : -1);
   }
-  return target;
+  return '';
 }
 
 function dayText(date: string) {
@@ -207,14 +187,9 @@ export function setupDay(def: Definition) {
   const collectionFirst = def.state.define<boolean>('collectionFirst', { initialize: () => false });
   const collectionLast = def.state.define<boolean>('collectionLast', { initialize: () => false });
   const syncPosition = def.action('syncPosition', (run) => {
-    let index = -1;
-    let total = 0;
-    try {
-      index = run.anatomy.order.indexOfSelf(CALENDAR_FAMILY);
-      total = run.anatomy.order.partsOf(CALENDAR_FAMILY, 'day').length;
-    } catch (error) {
-      if (((error as { code?: string })?.code ?? '') !== 'ANATOMY_CLAIM_INVALID') throw error;
-    }
+    const attached = run.get(context).kind === 'some';
+    const index = attached ? run.anatomy.order.indexOfSelf(CALENDAR_FAMILY) : -1;
+    const total = attached ? run.anatomy.order.partsOf(CALENDAR_FAMILY,'day').length : 0;
     run.set(collectionIndex, index);
     run.set(collectionTotal, total);
     run.set(collectionFirst, index === 0);
@@ -254,8 +229,7 @@ export function setupDay(def: Definition) {
         ? ''
         : explicit !== ''
           ? explicit
-          : (monthDays(c.month, c.weekStartsOn, c.fixedWeeks)[truncate(run.get(props.offset))] ??
-            '');
+          : list.atOr(monthDays(c.month,c.weekStartsOn,c.fixedWeeks),truncate(run.get(props.offset)),'');
     if (next !== run.get(date)) clear(run);
     run.set(date, next);
     run.set(hidden, next === '');
@@ -277,14 +251,15 @@ export function setupDay(def: Definition) {
         !dateAvailable(next, c.min, c.max, c.unavailable)
     );
     if (run.get(disabled)) clear(run);
+    const focusRequest = c.focusRequest ?? {id:0,date:''};
     if (
       run.get(mounted) &&
       !run.get(disabled) &&
       c.active === next &&
-      (c.focusRequest?.date ?? '') === next &&
-      (c.focusRequest?.id ?? 0) !== run.get(handledFocusRequest)
+      focusRequest.date === next &&
+      focusRequest.id !== run.get(handledFocusRequest)
     ) {
-      run.set(handledFocusRequest, c.focusRequest?.id ?? 0);
+      run.set(handledFocusRequest, focusRequest.id);
       run.focusSelf({ reason: 'keyboard' });
     }
   };

@@ -1,4 +1,4 @@
-import { defineAsHook, definePrototype, type Option } from '@proto.ui/core/authoring';
+import { defineAsHook, definePrototype, list, type Option } from '@proto.ui/core/authoring';
 import { asCalendarRoot, asCalendarDay } from '../calendar/calendar.proto';
 import { renderDay } from '../calendar/day-setup';
 import { CALENDAR_CONTEXT } from '../calendar/shared';
@@ -103,6 +103,13 @@ export const datePickerDay = definePrototype({
   },
 });
 
+function formatValues(values: readonly string[], start: number, end: number): string {
+  if (end <= start) return '';
+  if (end === start + 1) return list.atOr(values,start,'');
+  const middle = start + (end - start - ((end - start) % 2)) / 2;
+  return formatValues(values,start,middle) + ', ' + formatValues(values,middle,end);
+}
+
 export const asDatePickerValue = defineAsHook({
   name: 'as-date-picker-value',
   setup(def) {
@@ -114,22 +121,10 @@ export const asDatePickerValue = defineAsHook({
       const consumed = run.get(context);
       if (consumed.kind === 'none') return;
       const c = consumed.value;
-      let multiple = '';
-      if (c.mode === 'multiple') {
-        for (let i = 0; i < c.values.length; i++) {
-          multiple = i === 0 ? c.values[i] : `${multiple}, ${c.values[i]}`;
-        }
-      }
-      const text =
-        c.mode === 'multiple'
-          ? multiple
-          : c.mode === 'range'
-            ? (c.range.from ?? '') !== ''
-              ? (c.range.to ?? '') !== ''
-                ? `${c.range.from} – ${c.range.to}`
-                : `${c.range.from} …`
-              : ''
-            : c.value;
+      const from = c.range.from ?? '';
+      const to = c.range.to ?? '';
+      const text = c.mode === 'multiple' ? formatValues(c.values,0,c.values.length)
+        : c.mode === 'range' ? from !== '' ? to !== '' ? from + ' – ' + to : from + ' …' : '' : c.value;
       run.set(displayValue, text === '' ? run.get(props.placeholder) : text);
     });
     def.observe([context, props.placeholder], sync);

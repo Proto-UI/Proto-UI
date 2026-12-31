@@ -456,8 +456,9 @@ export function setupRoot(def: Definition) {
           inputReason === 'pointer' || inputReason === 'keyboard' ? inputReason : 'programmatic';
         const nextValues = c.mode !== 'multiple' ? list.copy(c.values) : list.contains(c.values,next)
           ? list.without(c.values,next) : normalizeCalendarValues(list.append(c.values,next));
+        const endpoints:CalendarRange = {from:c.range.from ?? '',to:next};
         const nextRange:CalendarRange = c.mode !== 'range' ? c.range : (c.range.from ?? '') === '' || (c.range.to ?? '') !== ''
-          ? {from:next} : normalizeCalendarRange({from:c.range.from ?? '',to:next});
+          ? {from:next} : normalizeCalendarRange(endpoints);
         const prepared = prepareSelection(run,c.mode === 'single' ? next : c.value,nextValues,nextRange,reason,next);
       if (prepared.kind === 'none') return false;
       const request = prepared.value;
