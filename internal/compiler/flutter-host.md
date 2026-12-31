@@ -47,11 +47,24 @@ Inputs change during a build, while parts still move. An action that reads or ca
 - `press.commit` gives `ProtoKeyPress` the key that ran the intent. A tap, assistive technology and an intent that the app invokes itself give an empty `key`. The modifiers are those held at that moment.
 - A Checkbox root takes Space and leaves Enter alone. `Semantics` announces its checked, mixed, read-only and required state.
 
+- A slider thumb announces a slider with its range and value. An adjust gesture of assistive technology does nothing yet, because a part cannot state such an action; the arrow keys work.
+
 [SDK test](../../packages/compiler/test/flutter-checkbox.node-test.mjs)
+
+## Text search
+
+`text.fold` and `matchPrefix` print a call into `proto_text.dart`, which an application adds beside `proto_support.dart` when a generated library imports it. The file holds a Unicode table, because Dart has no normalization and its lower case differs between the VM and the browser. A capital sigma always folds to `σ`; JavaScript gives `ς` at the end of a word. `node scripts/flutter/generate-text-fold.mjs` rewrites the table.
+
+[SDK test](../../packages/compiler/test/flutter-anatomy.node-test.mjs)
 
 ## Facts that only warn
 
-Flutter `Semantics` has no orientation property and no `labelledBy` relation. The target description lists each such fact with the one role that works without it. A shared pass drops the fact and gives the warning `host-unexpressed` (`host-limit`) at its source. The panel gets no label in exchange: a tab's name is its content, which the panel cannot read.
+- `Semantics` has no orientation property and no `labelledBy` relation.
+- It has no `tree`, `treeitem`, `listbox` or `option` role. A Tree Item keeps its name, its selected and its expanded state.
+- It counts only the children of a scrolled list, so `posInSet` and `setSize` go. It levels only headings.
+- An accessible `id` names nothing: `identifier` holds the key of the part.
+
+The target description lists each such fact with the one role that works without it. A shared pass drops the fact and gives the warning `host-unexpressed` (`host-limit`) at its source. The panel gets no label in exchange: a tab's name is its content, which the panel cannot read.
 
 - `pui` and the compiler CLIs print the warning and still succeed.
 - `pui` and `lint` print one line per fact and position.
@@ -59,7 +72,7 @@ Flutter `Semantics` has no orientation property and no `labelledBy` relation. Th
 
 ## What diagnoses
 
-- `partId`, `idOfSelf`, `indexOfId`, `step`, `matchPrefix` and `tableCell`.
+- `tableCell`.
 - The axis region. The Switch root waits for it.
 - A `tab` without a selected state or without an activation, because Flutter asserts both.
 - A call to another part from `onUnmounted`.

@@ -96,10 +96,9 @@ test('Flutter accepts shared action/task commits and uses the shared suspension 
       },
     },
   ];
-  assert.throws(
-    () => emitFlutter(folded),
-    (error) => error.code === 'host-lowering' && /NFKD/.test(error.message)
-  );
+  const searched = emitFlutter(folded);
+  assert.match(searched, /import 'proto_text\.dart';/);
+  assert.doesNotMatch(searched, /proto_support/);
 });
 
 test('Flutter accepts nullary keys and reads portable keyboard facts', () => {

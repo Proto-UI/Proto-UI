@@ -1,8 +1,10 @@
 // Parts compiled into separate Dart libraries find each other through the library that declares their
 // anatomy family. The real SDK runs the widgets; each mutant fails exactly the cases it breaks.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { text } from '../../core/src/authoring.ts';
 import { compile, official, project } from './fixtures/flutter-parts.mjs';
 
 test('the official Collapsible parts work from separate Dart libraries in the SDK', async (t) => {
@@ -903,6 +905,138 @@ void main() {
 `
   );
 });
+
+test('the official Tree finds items by letter and tells what Semantics can say in the SDK', (t) => {
+  const warnings = [];
+  const run = project(
+    t,
+    'tree',
+    compile(
+      [
+        ['TreeRoot', official('base/tree/root')],
+        ['TreeItem', official('base/tree/item')],
+        ['SliderRoot', official('base/slider/root')],
+        ['SliderThumb', official('base/slider/thumb')],
+      ],
+      { onWarning: (warning) => warnings.push(warning.message) }
+    ),
+    `
+void main() {
+  final before = FocusNode();
+  Widget app(Widget child) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (_, __) => child,
+  );
+  Widget tree(List<(String, String, String)> items) => app(TreeRoot(
+    a11yLabel: 'Places',
+    child: Column(
+      children: [
+        Focus(focusNode: before, child: const SizedBox.shrink()),
+        for (final (key, parent, text) in items)
+          TreeItem(
+            key: ValueKey(key), nodeKey: key, parentKey: parent, textValue: text,
+            child: SizedBox(width: 90, height: 20, child: Text(text)),
+          ),
+      ],
+    ),
+  ));
+  bool focused(WidgetTester tester, String key) =>
+      tester.state<TreeItemState>(find.byKey(ValueKey(key))).handle.focused;
+  const cities = [
+    ('oslo', '', 'Oslo'), ('aarhus', '', 'Århus'), ('malmo', '', 'Malmö'), ('arendal', '', 'Arendal'),
+  ];
+
+  testWidgets('a letter finds the next item without accents and goes around', (tester) async {
+    await tester.pumpWidget(tree(cities));
+    await tester.pumpAndSettle();
+    before.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(focused(tester, 'oslo'), isTrue);
+    for (final (key, item) in [
+      (LogicalKeyboardKey.keyA, 'aarhus'),
+      (LogicalKeyboardKey.keyA, 'arendal'),
+      (LogicalKeyboardKey.keyA, 'aarhus'),
+      (LogicalKeyboardKey.keyM, 'malmo'),
+      (LogicalKeyboardKey.keyZ, 'malmo'),
+      (LogicalKeyboardKey.home, 'oslo'),
+    ]) {
+      await tester.sendKeyEvent(key);
+      await tester.pump();
+      expect(focused(tester, item), isTrue, reason: item);
+    }
+  });
+
+  testWidgets('an invalid tree says so', (tester) async {
+    final semantics = tester.ensureSemantics();
+    Future<SemanticsValidationResult> result(List<(String, String, String)> items) async {
+      await tester.pumpWidget(tree(items));
+      await tester.pump();
+      final node = tester.getSemantics(find.bySemanticsLabel(RegExp('Places'))).getSemanticsData();
+      return node.validationResult;
+    }
+    expect(await result(cities), SemanticsValidationResult.none);
+    expect(await result([('a', 'b', 'A'), ('b', 'a', 'B')]), SemanticsValidationResult.invalid);
+    semantics.dispose();
+  });
+
+  testWidgets('a slider thumb is a slider', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(app(const SliderRoot(child: SliderThumb())));
+    final node = tester.getSemantics(find.byType(SliderThumb)).getSemanticsData();
+    expect(node.flagsCollection.isSlider, isTrue);
+    expect((node.minValue, node.maxValue), ('0', '100'));
+    semantics.dispose();
+  });
+
+  test('every character folds as it does in JavaScript', () {
+    final expected = jsonDecode(File('test/fold.json').readAsStringSync()) as List<Object?>;
+    final different = <String>[];
+    var at = 0;
+    for (var code = 0; code <= 0x10ffff; code++) {
+      if (code >= 0xd800 && code < 0xe000) continue;
+      final folded = protoFoldText(String.fromCharCode(code));
+      if (folded != expected[at++]) different.add(code.toRadixString(16));
+    }
+    expect(different, isEmpty);
+    expect(protoFoldText('ÅNGSTRÖM ﬁ 한'), 'angstrom fi ${'한'.normalize('NFKD')}');
+  });
+}
+`,
+    { 'fold.json': JSON.stringify(foldedCharacters()) },
+    [
+      "import 'dart:convert';",
+      "import 'dart:io';",
+      "import 'package:ledger_probe/proto_text.dart';",
+    ]
+  );
+  assert.deepEqual(warnings.map((text) => text.match(/without its accessible (.*?)\./)[1]).sort(), [
+    'labelledBy',
+    'level',
+    'orientation',
+    'posInSet',
+    'setSize',
+    'tree role',
+    'treeitem role',
+  ]);
+  if (!run) return;
+  const [letter] = run.failing({
+    'proto_text.dart': readFileSync(
+      new URL('../support/flutter/proto_text.dart', import.meta.url),
+      'utf8'
+    ).replace(': _folded[code] ??', ':'),
+  });
+  assert.equal(letter, 'a letter finds the next item without accents and goes around');
+});
+
+/** What `text.fold` gives in JavaScript for every character. */
+function foldedCharacters() {
+  const all = [];
+  for (let code = 0; code <= 0x10ffff; code++)
+    if (code < 0xd800 || code >= 0xe000) all.push(text.fold(String.fromCodePoint(code)));
+  return all;
+}
 
 test('a part that takes no part in the tab order can still hold the focus', (t) => {
   const probe = path.join(import.meta.dirname, '__flutter_stop_probe.proto.ts');
