@@ -94,18 +94,15 @@ export const asAlertDialogContent: AsHook<AlertDialogContent> = defineAsHook<Ale
 
 const alertDialogContent = definePrototype({
   name: 'base-alert-dialog-content',
-  setup() {
+  setup(def) {
     asAlertDialogContent();
-    return (r) =>
-      r.el(
-        'div',
-        {
-          style: tw(
-            'fixed left-[var(--proto-ui-available-region-center-x,50%)] top-[var(--proto-ui-available-region-center-y,50%)] max-w-[var(--proto-ui-available-region-width,100%)] max-h-[var(--proto-ui-available-region-height,100%)] overflow-y-auto -translate-x-1/2 -translate-y-1/2'
-          ),
-        },
-        [r.slot()]
-      );
+    def.rule({
+      when: () => true,
+      style: tw(
+        'fixed left-[var(--proto-ui-available-region-center-x,50%)] top-[var(--proto-ui-available-region-center-y,50%)] max-w-[var(--proto-ui-available-region-width,100%)] max-h-[var(--proto-ui-available-region-height,100%)] overflow-y-auto -translate-x-1/2 -translate-y-1/2'
+      ),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

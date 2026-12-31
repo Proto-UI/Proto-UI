@@ -3,13 +3,28 @@ import {
   createContextKey,
   type AnatomyFamily,
 } from '@proto.ui/core/authoring';
+import type { OverlayFocusReason } from '../behaviors/overlay-root';
+import type { DrawerSide } from './types';
 
 export const DRAWER_FAMILY = createAnatomyFamily('base-drawer', {
   roles: {
-    root: { actions: { requestFromCommand: ['boolean', 'string', 'string'] } },
+    // `request`: open, reason and focus reason. `admit`: the id of Content and whether it can be shown.
+    // `dismiss`: the reason of a pointer. The answer comes after the owner has heard it.
+    root: {
+      actions: { request: ['boolean', 'string', 'string'], admit: ['string', 'boolean'] },
+      requests: { dismiss: { params: ['string'], result: 'boolean' } },
+    },
     trigger: {},
     mask: {},
-    content: {},
+    content: {
+      actions: {
+        // Content belongs to another Root now.
+        adopt: [],
+        // Phase, total way in sizes of the panel, its speed, and the share where it was caught.
+        drag: ['string', 'number', 'number', 'number'],
+        snapTo: ['number', 'string'],
+      },
+    },
     title: {},
     description: {},
     header: {},
@@ -44,10 +59,35 @@ export const DRAWER_FAMILY = createAnatomyFamily('base-drawer', {
 
 export type DrawerFamily = typeof DRAWER_FAMILY extends AnatomyFamily<infer R> ? R : never;
 
-// 只读取命令和展示所需的 Root 字段，与完整的上下文共用同一把键。
-export const DRAWER_CONTEXT = createContextKey<{
-  rootId: string;
+/** What the parts read of the Drawer. */
+export type DrawerContextValue = {
   open: boolean;
+  /** A Content is there whose extent can be laid out. Without it nothing covers the page. */
   contentAdmitted: boolean;
   disabled: boolean;
-}>('base-drawer');
+  a11yLabel: string;
+  requestReason: string;
+  /** What moved the focus with the last request. */
+  focusReason: OverlayFocusReason;
+};
+
+export const DRAWER_CONTEXT = createContextKey<DrawerContextValue>('base-drawer');
+
+/** The edge that the nearest Content lies on. Root gives '', so that no Content of an outer Drawer is read. */
+export const DRAWER_SIDE_CONTEXT = createContextKey<{ side: DrawerSide | '' }>('base-drawer-side');
+
+/** What Handle reads of the panel that it moves. */
+export type DrawerContentContextValue = {
+  side: DrawerSide;
+  intrinsic: boolean;
+  /** The hand can move the panel. */
+  movable: boolean;
+  dismissible: boolean;
+  snapPoint: number;
+  points: readonly number[];
+  /** A new value ends the gesture that is going on. */
+  epoch: number;
+};
+
+export const DRAWER_CONTENT_CONTEXT =
+  createContextKey<DrawerContentContextValue>('base-drawer-content');
