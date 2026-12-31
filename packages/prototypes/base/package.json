@@ -102,6 +102,24 @@
       "import": "./dist/dialog/authoring.js",
       "default": "./dist/dialog/authoring.js"
     },
+    "./alert-dialog/root/proto": {
+      "proto": "./src/alert-dialog/root.proto.ts",
+      "types": "./dist/alert-dialog/root.proto.d.ts",
+      "import": "./dist/alert-dialog/root.proto.js",
+      "default": "./dist/alert-dialog/root.proto.js"
+    },
+    "./alert-dialog/overlay/proto": {
+      "proto": "./src/alert-dialog/overlay.proto.ts",
+      "types": "./dist/alert-dialog/overlay.proto.d.ts",
+      "import": "./dist/alert-dialog/overlay.proto.js",
+      "default": "./dist/alert-dialog/overlay.proto.js"
+    },
+    "./alert-dialog/content/proto": {
+      "proto": "./src/alert-dialog/content.proto.ts",
+      "types": "./dist/alert-dialog/content.proto.d.ts",
+      "import": "./dist/alert-dialog/content.proto.js",
+      "default": "./dist/alert-dialog/content.proto.js"
+    },
     "./dialog/root/proto": {
       "proto": "./src/dialog/root.proto.ts",
       "types": "./dist/dialog/root.proto.d.ts",
@@ -1231,7 +1249,6 @@
     "src/alert-dialog/index.ts",
     "src/alert-dialog/overlay.proto.ts",
     "src/alert-dialog/root.proto.ts",
-    "src/alert-dialog/shared.ts",
     "src/alert-dialog/title.proto.ts",
     "src/alert-dialog/trigger.proto.ts",
     "src/alert-dialog/types.ts",
@@ -1248,6 +1265,7 @@
     "src/behaviors/command-substrate.ts",
     "src/behaviors/disclosure-content.ts",
     "src/behaviors/index.ts",
+    "src/behaviors/modal-mask.ts",
     "src/behaviors/overlay-command.ts",
     "src/behaviors/overlay-presence.ts",
     "src/behaviors/overlay-root.ts",

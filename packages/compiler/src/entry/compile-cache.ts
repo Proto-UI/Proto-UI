@@ -142,8 +142,7 @@ export type CacheLookupResult =
   | { hit: true; artifact: unknown; manifest: StoredManifest; artifactKey: string }
   | { hit: false; reason: 'manifest-missing' | 'invalidated' | 'artifact-missing' | 'error' };
 
-const sha256 = (data: string | Uint8Array) =>
-  createHash('sha256').update(data).digest('hex');
+const sha256 = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex');
 
 function canonicalJson(value: unknown): string {
   if (typeof value === 'number' && Object.is(value, -0)) return '-0';
@@ -255,9 +254,7 @@ export function computeCompilerFingerprint(compilerRoot = COMPILER_ROOT): string
     const absolute = path.join(key, relative);
     try {
       const stat = statSync(absolute, { bigint: true });
-      hash.update(
-        `${relative}\0${stat.size}\0${stat.mtimeNs}\0${stat.ctimeNs}\0`
-      );
+      hash.update(`${relative}\0${stat.size}\0${stat.mtimeNs}\0${stat.ctimeNs}\0`);
     } catch {
       hash.update(`${relative}\0missing\0`);
     }
@@ -300,9 +297,7 @@ export function computeCompilerFingerprint(compilerRoot = COMPILER_ROOT): string
   return fingerprint;
 }
 
-export function normalizeCompileRequest(
-  input: CompileCacheRequestInput
-): NormalizedCompileRequest {
+export function normalizeCompileRequest(input: CompileCacheRequestInput): NormalizedCompileRequest {
   const cwd = path.resolve(input.cwd ?? process.cwd());
   const overrides = new Map<string, string>();
   const sourceOverrideDirectories = new Set<string>();
@@ -327,9 +322,7 @@ export function normalizeCompileRequest(
         canonicalJson(
           [...overrides.entries()]
             .map(([file, text]) => [file, sha256(Buffer.from(text, 'utf8'))])
-            .sort((left, right) =>
-              left[0]! < right[0]! ? -1 : left[0]! > right[0]! ? 1 : 0
-            )
+            .sort((left, right) => (left[0]! < right[0]! ? -1 : left[0]! > right[0]! ? 1 : 0))
         )
       )
     : null;
@@ -433,19 +426,13 @@ function hashFile(file: string): string | undefined {
   }
 }
 
-function overrideTextFor(
-  file: string,
-  overrides: ReadonlyMap<string, string>
-): string | undefined {
+function overrideTextFor(file: string, overrides: ReadonlyMap<string, string>): string | undefined {
   const direct = overrides.get(file);
   if (direct !== undefined || overrides.size === 0) return direct;
   return overrides.get(overrideFileIdentity(file));
 }
 
-function validateStoredFile(
-  file: StoredFile,
-  overrides: ReadonlyMap<string, string>
-): boolean {
+function validateStoredFile(file: StoredFile, overrides: ReadonlyMap<string, string>): boolean {
   if (file.sourceKind === 'override') {
     const text = overrideTextFor(file.path, overrides);
     if (text === undefined) return false;
@@ -500,10 +487,7 @@ function validateProbe(
   return true;
 }
 
-function validateManifest(
-  manifest: StoredManifest,
-  request: NormalizedCompileRequest
-): boolean {
+function validateManifest(manifest: StoredManifest, request: NormalizedCompileRequest): boolean {
   if (manifest.schema !== COMPILE_CACHE_SCHEMA) return false;
   if (!manifest.complete) return false;
   if (!Array.isArray(manifest.files) || !Array.isArray(manifest.resolutionFiles)) return false;
@@ -616,8 +600,7 @@ export class CompileCache {
 
   constructor(options: CompileCacheOptions) {
     this.cacheDir = path.resolve(options.cacheDir);
-    this.compilerFingerprint =
-      options.compilerFingerprint ?? computeCompilerFingerprint();
+    this.compilerFingerprint = options.compilerFingerprint ?? computeCompilerFingerprint();
     const versionRoot = path.join(this.cacheDir, `v${COMPILE_CACHE_SCHEMA}`);
     this.#manifests = path.join(versionRoot, 'manifests');
     this.#artifacts = path.join(versionRoot, 'artifacts');
@@ -684,11 +667,7 @@ export class CompileCache {
     if (!observation.complete) return false;
     try {
       const requestKey = requestKeyOf(request, this.compilerFingerprint);
-      const artifactKey = artifactKeyOf(
-        requestKey,
-        this.compilerFingerprint,
-        observation.digest
-      );
+      const artifactKey = artifactKeyOf(requestKey, this.compilerFingerprint, observation.digest);
       const manifest: StoredManifest = {
         schema: COMPILE_CACHE_SCHEMA,
         compilerFingerprint: this.compilerFingerprint,

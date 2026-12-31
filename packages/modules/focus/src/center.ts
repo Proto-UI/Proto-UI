@@ -403,9 +403,11 @@ export class FocusCenter {
 
     if (options?.entry === 'manual' || scope.getScopeConfig().entry === 'manual') return true;
 
-    const target = scope.isRovingProvider()
-      ? (this.getRovingMembers(scope)[0] ?? null)
-      : (this.getScopeMembers(scope)[0] ?? null);
+    const members = scope.isRovingProvider()
+      ? this.getRovingMembers(scope)
+      : this.getScopeMembers(scope);
+    const target =
+      members.find((member) => member.getFocusableConfig().scopeEntry) ?? members[0] ?? null;
     if (!this.activeScopes.includes(record)) return this.isScopeActive(scope);
     if (target) {
       // Snapshot and strip activation policy inside the target's preflight so

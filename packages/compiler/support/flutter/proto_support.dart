@@ -1074,6 +1074,7 @@ class ProtoFocus extends Focus {
   const ProtoFocus({
     super.key,
     super.focusNode,
+    super.autofocus,
     super.canRequestFocus,
     super.skipTraversal = false,
     super.onKeyEvent,

@@ -229,12 +229,7 @@ function diagnosticLine({ code, category, severity, message, location: at }) {
   return `${where}${severity === 'warning' ? 'warning ' : ''}[${code}] (${category}) ${message}\n`;
 }
 
-function reportConfigurationError(
-  io,
-  options,
-  message,
-  code = DIAGNOSTIC_CODES.cliUsage
-) {
+function reportConfigurationError(io, options, message, code = DIAGNOSTIC_CODES.cliUsage) {
   const policy = diagnosticPolicyFor('configuration');
   if (options.json) {
     io.stderr.write(
@@ -486,13 +481,7 @@ export async function runCompileCli(args, io = process) {
           if (artifact.kind === 'unavailable') {
             return reportUnavailableDiagnostics(io, options, artifact.diagnostics);
           }
-          return await writeProducedArtifact(
-            io,
-            options,
-            cwd,
-            artifact,
-            lookup.manifest.inputs
-          );
+          return await writeProducedArtifact(io, options, cwd, artifact, lookup.manifest.inputs);
         } catch (err) {
           return reportInternalError(io, options, err);
         }
@@ -512,9 +501,7 @@ export async function runCompileCli(args, io = process) {
     if (options.bindings !== undefined) {
       let doc;
       try {
-        doc = JSON.parse(
-          new TextDecoder('utf-8', { fatal: true }).decode(bindingsBytes)
-        );
+        doc = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bindingsBytes));
       } catch (err) {
         return reportConfigurationError(
           io,
