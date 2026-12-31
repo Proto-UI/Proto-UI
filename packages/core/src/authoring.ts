@@ -2806,9 +2806,14 @@ function createAuthoringOwner(
             if (!schema || typeof schema !== 'object' || Array.isArray(schema))
               throw new TypeError(`[Authoring] invalid fields for ${name}`);
             for (const [key, field] of Object.entries(schema)) {
-              if (!field || !['boolean', 'string', 'number', 'string-list', 'number-list'].includes(field.type) ||
+              if (
+                !field ||
+                !['boolean', 'string', 'number', 'string-list', 'number-list'].includes(
+                  field.type
+                ) ||
                 (field.optional !== undefined && typeof field.optional !== 'boolean') ||
-                Object.keys(field).some((k) => k !== 'type' && k !== 'optional'))
+                Object.keys(field).some((k) => k !== 'type' && k !== 'optional')
+              )
                 throw new TypeError(`[Authoring] invalid field ${name}.${key}`);
             }
             normalizedSpec = { ...spec, fields: schema };

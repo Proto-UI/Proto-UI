@@ -204,7 +204,8 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
   const current = names.take('$inputs');
   const listeners: ts.PropertyAssignment[] = [];
   for (const { id: target, name, type, legacyCopy } of ir.signals) {
-    const payload = (value: () => ts.Expression) => legacyCopy ? call(id('structuredClone'), [value()]) : value();
+    const payload = (value: () => ts.Expression) =>
+      legacyCopy ? call(id('structuredClone'), [value()]) : value();
     const unit = type === 'unit';
     const callback = host.signal(
       { name, type: typeOf(type), unit, model: models.get(target) },

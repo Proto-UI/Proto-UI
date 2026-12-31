@@ -70,7 +70,10 @@ function canonicalTypeKey(types: readonly DataType[], type: ValueType): string {
         return `${data.kind}(${valueKey(data.value, next)})`;
       case 'record':
         return `record({${data.fields
-          .map((field) => `${JSON.stringify(field.name)}${field.optional ? '?' : ''}:${valueKey(field.type, next)}`)
+          .map(
+            (field) =>
+              `${JSON.stringify(field.name)}${field.optional ? '?' : ''}:${valueKey(field.type, next)}`
+          )
           .join(',')}})`;
       case 'text-literal':
         return `text-literal(${JSON.stringify(data.value)})`;

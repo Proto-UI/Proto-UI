@@ -14,7 +14,9 @@ export interface InputLease<I> {
 export class PublishedInputs<I> implements InputLease<I> {
   #s?: { v: I };
   #generation = 0;
-  get viewGeneration() { return this.#generation; }
+  get viewGeneration() {
+    return this.#generation;
+  }
   active(): boolean {
     return this.#s !== undefined;
   }
@@ -34,7 +36,9 @@ export class PublishedInputs<I> implements InputLease<I> {
 
 export class LiveInputs<I> implements InputLease<I> {
   #r?: () => I;
-  get viewGeneration() { return this.#r ? 0 : 1; }
+  get viewGeneration() {
+    return this.#r ? 0 : 1;
+  }
   constructor(r: () => I) {
     this.#r = r;
   }
@@ -213,10 +217,21 @@ export function dispatchAction<I>(
 }
 
 /** Direct reentry shares the outer queue. Only its outermost owner drains deferred work. */
-export function runSynchronous<I, T>(lease: InputLease<I>, run: (inputs: I) => ActionResult<T>): T | undefined;
-export function runSynchronous<I>(lease: InputLease<I>, run: (inputs: I) => ActionResult | void): void;
-export function runSynchronous<I>(lease: InputLease<I>, run: (inputs: I) => AnyActionResult | void): unknown {
-  const outcome = deferAction ? exec(lease, run) : dispatchAction(lease, (input) => run(input) ?? committed);
+export function runSynchronous<I, T>(
+  lease: InputLease<I>,
+  run: (inputs: I) => ActionResult<T>
+): T | undefined;
+export function runSynchronous<I>(
+  lease: InputLease<I>,
+  run: (inputs: I) => ActionResult | void
+): void;
+export function runSynchronous<I>(
+  lease: InputLease<I>,
+  run: (inputs: I) => AnyActionResult | void
+): unknown {
+  const outcome = deferAction
+    ? exec(lease, run)
+    : dispatchAction(lease, (input) => run(input) ?? committed);
   if (outcome.status === 'effect-failed') throw outcome.errors[0];
   if (outcome.status === 'committed' && 'value' in outcome) return outcome.value;
 }

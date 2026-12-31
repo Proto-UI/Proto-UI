@@ -139,7 +139,8 @@ export function checkCapOpExpr(
       )
     );
   if (op === 'value.null') {
-    if (!e.type || dataTypeOf(state, e.type)?.kind !== 'nullable') return bad('Expected a nullable type.');
+    if (!e.type || dataTypeOf(state, e.type)?.kind !== 'nullable')
+      return bad('Expected a nullable type.');
     return e.type;
   }
   if (op === 'date.format') {
@@ -169,7 +170,8 @@ export function checkCapOpExpr(
     return 'text';
   }
   if (op === 'view.isCurrent') {
-    if (isComputesPhase(state)) state.fail('illegal-effect', source, 'View ownership requires an action.');
+    if (isComputesPhase(state))
+      state.fail('illegal-effect', source, 'View ownership requires an action.');
     return 'bool';
   }
   if (op === 'clock.now') {

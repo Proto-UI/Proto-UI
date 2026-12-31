@@ -791,8 +791,19 @@ export function lowerExpr(
   const expectedData = expected && lookupDataType(host.types, expected);
   if (expectedData?.kind === 'nullable') {
     if (expr.kind === SK.NullKeyword)
-      return env.typed({ kind: 'capOp', cap: 'value', op: 'null', args: [], type: expected as IR.DataRef, source: host.spanOf(expr) }, expected!);
-    if (ts.isObjectLiteralExpression(expr)) return lowerObjectLiteralExpr(env, expr, expectedData.value);
+      return env.typed(
+        {
+          kind: 'capOp',
+          cap: 'value',
+          op: 'null',
+          args: [],
+          type: expected as IR.DataRef,
+          source: host.spanOf(expr),
+        },
+        expected!
+      );
+    if (ts.isObjectLiteralExpression(expr))
+      return lowerObjectLiteralExpr(env, expr, expectedData.value);
   }
   if (expr.kind === SK.TrueKeyword || expr.kind === SK.FalseKeyword)
     return host.litOf(expr.kind === SK.TrueKeyword)!;

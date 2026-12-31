@@ -353,10 +353,15 @@ type RecordField = { type: PartScalar | 'string-list' | 'number-list'; optional?
 type RecordSchema = Readonly<Record<string, RecordField>>;
 type RecordValue<F extends RecordField> = F['type'] extends PartScalar
   ? Scalar[F['type']]
-  : F['type'] extends 'string-list' ? readonly string[] : readonly number[];
+  : F['type'] extends 'string-list'
+    ? readonly string[]
+    : readonly number[];
 type RecordInput<F> = F extends { fields: infer S extends RecordSchema }
-  ? { readonly [K in keyof S as S[K] extends { optional: true } ? never : K]: RecordValue<S[K]> } &
-    { readonly [K in keyof S as S[K] extends { optional: true } ? K : never]?: RecordValue<S[K]> }
+  ? {
+      readonly [K in keyof S as S[K] extends { optional: true } ? never : K]: RecordValue<S[K]>;
+    } & {
+      readonly [K in keyof S as S[K] extends { optional: true } ? K : never]?: RecordValue<S[K]>;
+    }
   : Readonly<Record<string, unknown>>;
 
 /** Presence fixes the owner of a fixed-instance prop, so such a prop cannot recover from empty input. */

@@ -138,7 +138,8 @@ export function validateTypesAndExterns(
         if (!isScalarText(f.name)) reject('ir-shape', f.source, 'Invalid record field name.');
         if (fields.has(f.name)) reject('ir-shape', dt.source, `Duplicate field ${f.name}.`);
         checkPrior(f.type, i, f.source);
-        if (f.optional !== undefined && f.optional !== true) reject('ir-shape', f.source, 'Invalid optional field.');
+        if (f.optional !== undefined && f.optional !== true)
+          reject('ir-shape', f.source, 'Invalid optional field.');
         fields.set(f.name, f.type);
         containsPart ||= partTypes.has(f.type);
       }

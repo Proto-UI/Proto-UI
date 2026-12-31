@@ -1210,7 +1210,6 @@ test('all Web targets execute UTC formatting and ordered late subscriptions in o
   }
 });
 
-
 const methodSetup = `
   const logged = def.expose.event<string>('logged');
   def.expose.action('ordinary', def.action('ordinary', run => run.emit(logged, 'queued')));
@@ -1230,10 +1229,16 @@ const recordSetup = `
   }));`;
 
 test('native admission identifies synchronous methods and optional or nullable records', () => {
-  for (const [setup, reason] of [[methodSetup, 'synchronous'], [recordSetup, 'nullable']]) {
+  for (const [setup, reason] of [
+    [methodSetup, 'synchronous'],
+    [recordSetup, 'nullable'],
+  ]) {
     const ir = produceOperations(setup);
-    for (const emit of [emitFlutter, emitGpui]) assert.throws(() => emit(ir),
-      error => error.code === 'host-lowering' && error.message.includes(reason));
+    for (const emit of [emitFlutter, emitGpui])
+      assert.throws(
+        () => emit(ir),
+        (error) => error.code === 'host-lowering' && error.message.includes(reason)
+      );
   }
 });
 
@@ -1244,42 +1249,75 @@ test('Web methods return synchronously, defer ordinary calls, and preserve optio
   for (const [target, emit] of Object.entries(emitters)) {
     const compiled = emit(ir);
     typecheckNativeModule([compiled], target);
-    const trace = await inputTraces(browser, target, 'Operations', { compiled }, async ({ target, name }) => {
-      const { createElement, createRoot, flushSync, createApp, h, ref, Vue } = window.consumer;
-      const Part = window.consumer[name];
-      const host = document.body.appendChild(document.createElement('main'));
-      const steps = [];
-      let api;
-      const onLogged = (value) => {
-        steps.push(value);
-        if (value === 'outer') {
-          steps.push(api.ordinary().status);
-          steps.push('returned-' + api.write('inner'));
+    const trace = await inputTraces(
+      browser,
+      target,
+      'Operations',
+      { compiled },
+      async ({ target, name }) => {
+        const { createElement, createRoot, flushSync, createApp, h, ref, Vue } = window.consumer;
+        const Part = window.consumer[name];
+        const host = document.body.appendChild(document.createElement('main'));
+        const steps = [];
+        let api;
+        const onLogged = (value) => {
+          steps.push(value);
+          if (value === 'outer') {
+            steps.push(api.ordinary().status);
+            steps.push('returned-' + api.write('inner'));
+          }
+        };
+        const range = { from: 'first' };
+        if (target === 'react') {
+          const hold = (value) => {
+            if (value) api = value;
+          };
+          flushSync(() =>
+            createRoot(host).render(createElement(Part, { ref: hold, range, onLogged }))
+          );
+        } else if (target === 'vue2') {
+          const vm = new Vue({
+            render: (create) =>
+              create(Part, { ref: 'part', props: { range }, on: { logged: onLogged } }),
+          }).$mount(host.appendChild(document.createElement('div')));
+          api = vm.$refs.part.handle;
+        } else if (target === 'vue3') {
+          const held = ref();
+          createApp({ render: () => h(Part, { ref: held, range, onLogged }) }).mount(host);
+          api = held.value;
+        } else {
+          customElements.define('test-methods', Part);
+          api = document.createElement('test-methods');
+          api.range = range;
+          api.addEventListener('logged', (event) => onLogged(event.detail));
+          host.append(api);
         }
-      };
-      const range = { from: 'first' };
-      if (target === 'react') {
-        const hold = value => { if (value) api = value; };
-        flushSync(() => createRoot(host).render(createElement(Part, { ref: hold, range, onLogged })));
-      } else if (target === 'vue2') {
-        const vm = new Vue({ render: create => create(Part, { ref: 'part', props: { range }, on: { logged: onLogged } }) }).$mount(host.appendChild(document.createElement('div')));
-        api = vm.$refs.part.handle;
-      } else if (target === 'vue3') {
-        const held = ref();
-        createApp({ render: () => h(Part, { ref: held, range, onLogged }) }).mount(host);
-        api = held.value;
-      } else {
-        customElements.define('test-methods', Part);
-        api = document.createElement('test-methods');
-        api.range = range;
-        api.addEventListener('logged', event => onLogged(event.detail));
-        host.append(api);
+        steps.push('returned-' + api.write('outer'));
+        const value = api.choose(range);
+        steps.push(
+          Object.keys(value),
+          Object.isFrozen(value),
+          Object.keys(api.choose({})),
+          api.choose(null)
+        );
+        return steps;
       }
-      steps.push('returned-' + api.write('outer'));
-      const value = api.choose(range);
-      steps.push(Object.keys(value), Object.isFrozen(value), Object.keys(api.choose({})), api.choose(null));
-      return steps;
-    });
-    assert.deepEqual(trace.compiled, ['outer', 'queued', 'inner', 'returned-inner', 'queued', 'returned-outer', ['from'], true, [], null], target);
+    );
+    assert.deepEqual(
+      trace.compiled,
+      [
+        'outer',
+        'queued',
+        'inner',
+        'returned-inner',
+        'queued',
+        'returned-outer',
+        ['from'],
+        true,
+        [],
+        null,
+      ],
+      target
+    );
   }
 });

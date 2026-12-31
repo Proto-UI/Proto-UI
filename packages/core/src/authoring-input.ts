@@ -94,7 +94,8 @@ export function inputValue(
             inputValue(field, { type: rule.type } as Field, value);
           }
           for (const field of Object.keys(value))
-            if (!Object.hasOwn(spec.fields, field)) throw new InputRejection(key, `unknown field ${field}`);
+            if (!Object.hasOwn(spec.fields, field))
+              throw new InputRejection(key, `unknown field ${field}`);
         }
         return presentValue(value);
       } catch (error) {

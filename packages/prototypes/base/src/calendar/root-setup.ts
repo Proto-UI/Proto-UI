@@ -85,7 +85,10 @@ export function setupRoot(def: Definition) {
   );
   const { disabled: disabledProp, a11yLabel } = asRootLabel();
   const limit = { integer: true, min: 0, max: 9007199254740991 };
-  const rangeFields = { from: { type: 'string', optional: true }, to: { type: 'string', optional: true } } as const;
+  const rangeFields = {
+    from: { type: 'string', optional: true },
+    to: { type: 'string', optional: true },
+  } as const;
   const props = def.props.define({
     mode: { type: 'enum', options: ['single', 'multiple', 'range'], default: 'single' },
     value: { type: 'string', optional: true },
@@ -135,7 +138,11 @@ export function setupRoot(def: Definition) {
   def.context.provide(CALENDAR_CONTEXT, (read) => read.get(snapshot));
   def.context.provide(CALENDAR_NAVIGATION_CONTEXT, (read) => {
     const state = read.get(snapshot);
-    return { disabled: state.disabled, previousMonth: state.previousMonth, nextMonth: state.nextMonth };
+    return {
+      disabled: state.disabled,
+      previousMonth: state.previousMonth,
+      nextMonth: state.nextMonth,
+    };
   });
   def.expose.state('value', value);
   def.expose.state('mode', mode);
@@ -147,7 +154,9 @@ export function setupRoot(def: Definition) {
   def.expose.state('weekCount', weekCount);
   const valueChange = def.expose.event<{ value: string }>('valueChange');
   const valuesChange = def.expose.event<{ values: string[] }>('valuesChange', { legacyCopy: true });
-  const rangeChange = def.expose.event<{ range: CalendarRange }>('rangeChange', { legacyCopy: true });
+  const rangeChange = def.expose.event<{ range: CalendarRange }>('rangeChange', {
+    legacyCopy: true,
+  });
   const monthChange = def.expose.event<{ month: string }>('monthChange');
   const activeView = def.state.define<boolean>('__authoring_activeView', {
     initialize: () => false,
@@ -379,7 +388,12 @@ export function setupRoot(def: Definition) {
       return false;
     const id = run.get(selectionId) + 1;
     selectionCaptures.dispatch(run, { id, viewEpoch: epoch });
-    if (!run.isCurrentView() || !run.get(activeView) || run.get(viewEpoch) !== epoch || run.get(selectionId) + 1 !== id)
+    if (
+      !run.isCurrentView() ||
+      !run.get(activeView) ||
+      run.get(viewEpoch) !== epoch ||
+      run.get(selectionId) + 1 !== id
+    )
       return false;
     selectionObservers.dispatch(run, id);
     run.set(selectionId, id);

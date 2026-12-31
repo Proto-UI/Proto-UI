@@ -36,7 +36,8 @@ export function internRecord(
   source: IR.SourceSpan
 ): IR.DataRef {
   let key = 'rec:';
-  for (const field of fields) key += keyPart(field.name) + keyPart(field.type) + (field.optional ? '?' : '!');
+  for (const field of fields)
+    key += keyPart(field.name) + keyPart(field.type) + (field.optional ? '?' : '!');
   return internType(host, key, () => ({ kind: 'record', fields, source }));
 }
 
@@ -95,7 +96,8 @@ function lowerObjectFields(
     .sort((a, b) => (a.name < b.name ? -1 : 1))
     .map((prop): IR.DataField => {
       const field = host.checker.getTypeOfSymbolAtLocation(prop, node);
-      const optional = (prop.flags & ts.SymbolFlags.Optional) !== 0 ||
+      const optional =
+        (prop.flags & ts.SymbolFlags.Optional) !== 0 ||
         (field.isUnion() && field.types.some((t) => t.flags & TF.Undefined));
       const base = optional ? host.checker.getNonNullableType(field) : field;
       let value = lowerType(host, base, node, false, active);
@@ -106,7 +108,11 @@ function lowerObjectFields(
     });
 }
 
-function internNullable(host: ProducerHost, value: IR.ValueType, source: IR.SourceSpan): IR.DataRef {
+function internNullable(
+  host: ProducerHost,
+  value: IR.ValueType,
+  source: IR.SourceSpan
+): IR.DataRef {
   return internType(host, `nullable:${value}`, () => ({ kind: 'nullable', value, source }));
 }
 
@@ -161,7 +167,9 @@ export function lowerType(
     const tupleNumbers =
       ch.isTupleType(type) && args.length > 0 && args.every((item) => item.flags & TF.Number);
     if (
-      (elem && (elem.flags & TF.StringLike || (elem.isUnion() && elem.types.every((t) => t.flags & TF.StringLike)))) ||
+      (elem &&
+        (elem.flags & TF.StringLike ||
+          (elem.isUnion() && elem.types.every((t) => t.flags & TF.StringLike)))) ||
       (ch.isTupleType(type) && args.length > 0 && args.every((item) => item.flags & TF.StringLike))
     )
       return internTextList(host, sp());

@@ -151,12 +151,19 @@ export function lowerReadValue(
   const childOrigin = (name: string) =>
     f.createBinaryExpression(origin, ts.SyntaxKind.PlusToken, str(`.${name}`));
   const read = readNested ?? ((t, v, o) => lowerReadValue(ir, support, t, v, o));
-  if (data.kind === 'nullable') return cond(eq(raw, f.createNull()), f.createNull(), read(data.value, raw, origin));
+  if (data.kind === 'nullable')
+    return cond(eq(raw, f.createNull()), f.createNull(), read(data.value, raw, origin));
   const fields = (items: readonly { name: string; type: ValueType; optional?: true }[]) =>
     items.map((item) => {
       const entry = property(item.name, read(item.type, own(item.name), childOrigin(item.name)));
       return item.optional
-        ? f.createSpreadAssignment(cond(call(member(id('Object'), 'hasOwn'), [id('o'), str(item.name)]), record([entry]), record([])))
+        ? f.createSpreadAssignment(
+            cond(
+              call(member(id('Object'), 'hasOwn'), [id('o'), str(item.name)]),
+              record([entry]),
+              record([])
+            )
+          )
         : entry;
     });
   if (data.kind === 'presence')

@@ -47,7 +47,8 @@ export function emitActions(
     if (fn.phase !== 'action' || ctx.inlinePublisher === fn.binding.id) continue;
     emitActionFunction(ctx, options, fn, handleMembers, properties, replies.has(fn.binding.id));
     const synchronousName = ctx.synchronousNames.get(fn.binding.id);
-    if (synchronousName) emitActionFunction(ctx, options, fn, handleMembers, properties, false, synchronousName);
+    if (synchronousName)
+      emitActionFunction(ctx, options, fn, handleMembers, properties, false, synchronousName);
   }
 }
 
@@ -202,7 +203,9 @@ function emitActionFunction(
     environment = new Map(snapshot),
     result = typeOf(fn.binding.type),
     implicitUnit = reenter && fn.binding.type === 'unit',
-    dispatchType = synchronousName ? f.createUnionTypeNode([result, f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)]) : f.createTypeReferenceNode(actions('ActionDispatch', true), [result]),
+    dispatchType = synchronousName
+      ? f.createUnionTypeNode([result, f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)])
+      : f.createTypeReferenceNode(actions('ActionDispatch', true), [result]),
     prefix: ts.Statement[] = [],
     actionBody: ts.Statement[] = [];
   if (synchronousName || !reenter || fn.params.length)
@@ -231,7 +234,8 @@ function emitActionFunction(
       )
     );
   }
-  const cleanup = !synchronousName && ir.unmounted?.includes(key) ? scope.take('$dispatch') : undefined;
+  const cleanup =
+    !synchronousName && ir.unmounted?.includes(key) ? scope.take('$dispatch') : undefined;
   for (const action of ir.actions)
     if (action.fn === key && (action.convention === 'synchronous') === !!synchronousName) {
       handleMembers.push(
@@ -285,9 +289,15 @@ function emitActionFunction(
       : params;
   if (facts.capOpSites.some((op) => op.cap === 'view' && op.op === 'isCurrent')) {
     const generation = scope.take('$generation');
-    const epoch = () => ctx.host.anatomy?.connectionEpoch ? options.delivery.partView() : member(owner, 'viewGeneration');
+    const epoch = () =>
+      ctx.host.anatomy?.connectionEpoch
+        ? options.delivery.partView()
+        : member(owner, 'viewGeneration');
     prefix.push(variable(generation, epoch()));
-    ctx.currentView = f.createLogicalAnd(call(member(owner, 'active')), f.createStrictEquality(id(generation), epoch()));
+    ctx.currentView = f.createLogicalAnd(
+      call(member(owner, 'active')),
+      f.createStrictEquality(id(generation), epoch())
+    );
   }
   emitActionBodyStatements(ctx, options, {
     fn,
@@ -322,7 +332,8 @@ function emitActionFunction(
     undefined,
     runBody
   );
-  if (synchronousName) prefix.push(f.createReturnStatement(call(actions('runSynchronous'), [owner, run])));
+  if (synchronousName)
+    prefix.push(f.createReturnStatement(call(actions('runSynchronous'), [owner, run])));
   else if (reenter)
     prefix.push(
       f.createReturnStatement(call(cleanup ? id(cleanup) : actions('dispatchAction'), [owner, run]))

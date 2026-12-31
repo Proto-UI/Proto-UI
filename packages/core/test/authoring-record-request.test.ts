@@ -171,42 +171,53 @@ it('owns subscriptions per setup and dispatches in order in the calling segment'
   other.dispose();
 });
 
-
 it('freezes ordinary event data while isolating explicitly mutable legacy copies', () => {
   const part = definePrototype({
     name: 'event-copies',
     setup(def) {
       const frozen = def.expose.event<{ items: string[] }>('frozen');
       const copy = def.expose.event<{ items: string[] }>('copy', { legacyCopy: true });
-      def.expose.method('publish', def.action('publish', (run) => {
-        const data = { items: ['one'] };
-        run.emit(copy, data);
-        run.emit(frozen, data);
-      }));
+      def.expose.method(
+        'publish',
+        def.action('publish', (run) => {
+          const data = { items: ['one'] };
+          run.emit(copy, data);
+          run.emit(frozen, data);
+        })
+      );
       return (r) => r.slot();
     },
   });
   const seen: unknown[] = [];
-  const harness = createTestHarness({ emit(name, payload) {
-    const detail = payload as { items: string[] };
-    if (name === 'copy') detail.items.push('two');
-    seen.push([Object.isFrozen(detail), Object.isFrozen(detail.items), detail.items]);
-  } });
+  const harness = createTestHarness({
+    emit(name, payload) {
+      const detail = payload as { items: string[] };
+      if (name === 'copy') detail.items.push('two');
+      seen.push([Object.isFrozen(detail), Object.isFrozen(detail.items), detail.items]);
+    },
+  });
   const view = harness.mount(part);
   (harness.exposes.get('publish') as () => void)();
-  expect(seen).toEqual([[false, false, ['one', 'two']], [true, true, ['one']]]);
+  expect(seen).toEqual([
+    [false, false, ['one', 'two']],
+    [true, true, ['one']],
+  ]);
   view.dispose();
 });
-
 
 it('validates typed fields, preserves absence and freezes nested list values', () => {
   const part = definePrototype({
     name: 'typed-record',
     setup(def) {
       const props = def.props.define({
-        selection: { type: 'object', optional: true, fields: {
-          items: { type: 'string-list' }, count: { type: 'number', optional: true },
-        } },
+        selection: {
+          type: 'object',
+          optional: true,
+          fields: {
+            items: { type: 'string-list' },
+            count: { type: 'number', optional: true },
+          },
+        },
       });
       def.expose.state('selection', props.selection);
       return (r) => r.slot();
@@ -216,7 +227,9 @@ it('validates typed fields, preserves absence and freezes nested list values', (
   const harness = createTestHarness({ rawProps: { selection: { items } } });
   const view = harness.mount(part);
   items.push('second');
-  const selected = (harness.exposes.get('selection') as { get(): { value: { items: readonly string[] } } }).get();
+  const selected = (
+    harness.exposes.get('selection') as { get(): { value: { items: readonly string[] } } }
+  ).get();
   expect(Object.keys(selected.value)).toEqual(['items']);
   expect(selected.value.items).toEqual(['first']);
   expect(Object.isFrozen(selected.value.items)).toBe(true);

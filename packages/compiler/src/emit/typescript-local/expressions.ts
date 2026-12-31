@@ -146,7 +146,14 @@ export function lowerBodyExpression(
     },
     capability(expr, args) {
       if (expr.cap === 'view' && expr.op === 'isCurrent')
-        return ctx.currentView ?? reject('host-lowering', expr.source ?? ir.source, 'View ownership requires an action lease.');
+        return (
+          ctx.currentView ??
+          reject(
+            'host-lowering',
+            expr.source ?? ir.source,
+            'View ownership requires an action lease.'
+          )
+        );
       const operation = LIST_SUPPORT[`${expr.cap}.${expr.op}`];
       if (operation)
         return call(

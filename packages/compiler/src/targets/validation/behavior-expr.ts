@@ -121,8 +121,12 @@ function inferExprType(
       state.fail('ir-shape', src, 'Record construction requires a field list.');
     const fields = state.context.recordFields.get(e.type);
     const shape = dataTypeOf(state, e.type);
-    if (!fields || shape?.kind !== 'record' || fields.size < e.fields.length ||
-      shape.fields.filter((f) => !f.optional).length > e.fields.length)
+    if (
+      !fields ||
+      shape?.kind !== 'record' ||
+      fields.size < e.fields.length ||
+      shape.fields.filter((f) => !f.optional).length > e.fields.length
+    )
       state.fail('type-mismatch', src, 'Record field count mismatch.');
     const seen = new Set<string>();
     for (let i = 0; i < e.fields.length; i++) {

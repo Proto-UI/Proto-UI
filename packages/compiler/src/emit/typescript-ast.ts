@@ -246,7 +246,11 @@ export function withStyleVariables(
     ],
   ];
 }
-export const readonlyField = (name: string, type: ts.TypeNode, optional = false): ts.PropertySignature =>
+export const readonlyField = (
+  name: string,
+  type: ts.TypeNode,
+  optional = false
+): ts.PropertySignature =>
   f.createPropertySignature(
     [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
     propertyName(name),
