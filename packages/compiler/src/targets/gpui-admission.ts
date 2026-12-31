@@ -445,6 +445,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       );
     admitNativeControlLabel('GPUI', body, unit.bodies.get(body.id)!.controlLabel, {
       nestedPresses: 'foreign',
+      readsSlotText: true,
     });
     const admitSample = (
       cap: Pick<CapabilityUse, 'kind' | 'callback' | 'source'> | undefined,

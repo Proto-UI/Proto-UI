@@ -1441,6 +1441,7 @@ test('external Rust consumer renders and interacts with generated views in headl
         'base/live-region',
         'base/native-file-input',
         'base/checkbox',
+        'base/label',
         'brutalist/skeleton',
         'brutalist/spinner',
       ].map((part) => {

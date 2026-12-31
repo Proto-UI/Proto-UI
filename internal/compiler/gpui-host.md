@@ -91,9 +91,13 @@ A translation with `cases` takes the case that holds in each frame. A case witho
 
 A part takes its name from its `labelledBy` parts and its description from its `describedBy` and then its `errorMessage` parts, once they are drawn in the same frame. As on the Web, a key that two parts have names nothing. The name covers all text in the part. The description covers the part's own text and a bare string in its slot, because AccessKit hands on a description only as text. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/accessible_parts/mod.rs)
 
-A label and a control that pair through a family find each other at the nearest root. A press inside the label that a control there takes the focus with is not the label's. A native child that listens without taking the focus shares its press with the label.
-
 A part that is drawn later, as the deferred content of a Tooltip trigger is, gives the text that it had in the frame before. When that text has changed, the reader asks for one more frame. A cached view also asks for one, because GPUI leaves a reused view out of the accessibility tree. Until then the reader keeps its own name.
+
+### Labels
+
+A label hands its control the text in its slot too. A control after the label takes all accessible text in it, where nested text must be a `gpui::Text`. A control before or inside the label is drawn first, so it takes only the label's own text and a bare string in the slot. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/control_label/mod.rs)
+
+A label and a control that pair through a family find each other at the nearest root. A press inside the label that a control there takes the focus with is not the label's. A native child that listens without taking the focus shares its press with the label.
 
 A part compiles without its `controls` relation and without the size of its set, each with a `host-unexpressed` warning:
 

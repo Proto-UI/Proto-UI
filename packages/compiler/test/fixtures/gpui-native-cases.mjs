@@ -21,6 +21,7 @@ export const GPUI_NATIVE_CASES = [
   /^test control_label::a_label_names_its_button_and_runs_its_action \.\.\. ok\r?$/m,
   /^test control_label::a_label_names_a_root_that_declares_no_role \.\.\. ok\r?$/m,
   /^test control_label::an_association_follows_its_only_mounted_pair \.\.\. ok\r?$/m,
+  /^test control_label::a_label_names_its_button_with_what_the_caller_puts_in_it \.\.\. ok\r?$/m,
   /^test ordered_parts::official_toggle_group_normalizes_text_list_defaults \.\.\. ok\r?$/m,
   ...['separate_modules', 'one_module'].flatMap((form) =>
     [

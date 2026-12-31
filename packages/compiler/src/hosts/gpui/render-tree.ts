@@ -269,7 +269,10 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
 
   // The text of an accessible part, which names or describes its root.
   const partText = rPath('part_text');
-  const holdsText = anatomy.accessibleParts.length > 0;
+  // A part and a label hand their text on, also a bare string that the caller puts in the slot.
+  const holdsText =
+    anatomy.accessibleParts.length > 0 ||
+    (caps.controlLabel?.role === 'label' && Boolean(caps.controlLabel.opaqueText));
   const slotCall = rCall('content', [rPath('window'), cx]);
   const content = rMethod(rMethod(rField(selfPath, 'content'), 'as_ref'), 'map', [
     closure(
