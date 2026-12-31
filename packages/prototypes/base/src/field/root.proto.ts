@@ -488,7 +488,18 @@ function setupFieldRoot(def: Definition) {
     runAction({ kind: 'validity', payload });
   };
 
-  const validate = (reason: FieldValidationReason = 'manual'): string | null => {
+  // 先提交请求编号，pending 订阅者即使销毁 Root 也不会抹去本次返回值。
+  const pendingPublication = def.state.define<string>('__authoring_pendingPublication', {
+    initialize: () => '',
+  });
+  def.observe(
+    pendingPublication,
+    def.action('publishPendingValidation', (run) => {
+      if (typeof pending !== 'undefined' && pending.requestId === run.get(pendingPublication))
+        publishFromRaw();
+    })
+  );
+  const validate = (run: ActionContext, reason: FieldValidationReason = 'manual'): string | null => {
     refreshControlSync();
     publishFromRaw();
     if (!runtimeActive || !mounted) return null;
@@ -520,7 +531,7 @@ function setupFieldRoot(def: Definition) {
         generation,
         payload: { requestId, value: copyFieldValue(value), reason },
       };
-      publishFromRaw();
+      run.set(pendingPublication, requestId);
       return requestId;
     }
     const currentGeneration = runtimeGeneration;
@@ -632,7 +643,7 @@ function setupFieldRoot(def: Definition) {
     );
   };
 
-  const fieldNotify = (reason: string): void => {
+  const fieldNotify = (run: ActionContext, reason: string): void => {
     refreshControlSync();
     publishFromRaw();
     if (!runtimeActive || typeof controlCache === 'undefined' || canonical.disabled) return;
@@ -646,14 +657,12 @@ function setupFieldRoot(def: Definition) {
       ((reason === 'input' || reason === 'change' || reason === 'compositionend') &&
         mode === 'onChange')
     )
-      validate(reason === 'blur' ? 'blur' : 'change');
+      validate(run, reason === 'blur' ? 'blur' : 'change');
   };
 
   def.expose.method(
     'validate',
-    def.action<[FieldValidationReason?], string | null>('validate', (_run, reason) =>
-      validate(reason)
-    )
+    def.action<[FieldValidationReason?], string | null>('validate', validate)
   );
   def.expose.method('getValidity', def.action('getValidity', getValidity));
   def.expose.value('resolveValidation', resolveValidation);
@@ -665,10 +674,7 @@ function setupFieldRoot(def: Definition) {
       focusControl(options)
     )
   );
-  def.expose.method(
-    '__fieldNotify',
-    def.action<[string], void>('notifyField', (_run, reason) => fieldNotify(reason))
-  );
+  def.expose.method('__fieldNotify', def.action<[string], void>('notifyField', fieldNotify));
 
   const syncFromContext = def.action('syncFieldContext', (run) => {
     const next = readContextDisabled(run);
@@ -813,13 +819,7 @@ function setupFieldRoot(def: Definition) {
     __syncRevision: syncRevisionState,
     __rawMethods: {
       isMounted: () => runtimeActive && mounted,
-      validate,
-      getValidity,
-      resolveValidation,
-      cancelValidation,
       resetValidation,
-      focusControl,
-      __fieldNotify: fieldNotify,
       getFormSnapshot,
       getStateValue,
       resetControlValue,

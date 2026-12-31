@@ -120,10 +120,10 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
           readOnly: run.get(localPolicy!.readOnly),
         };
 
-  const available = (run: ActionContext) => {
-    if (!fieldBinding || !run.get(active) || !run.get(mounted)) return false;
-    return run.get(binding!.fieldContext).kind === 'some';
-  };
+  const available = fieldBinding
+    ? (run: ActionContext) =>
+        run.get(active) && run.get(mounted) && run.get(binding!.fieldContext).kind === 'some'
+    : () => false;
 
   const reportField = (run: ActionContext, reason: 'sync' | 'change' | 'blur' = 'sync') => {
     if (fieldBinding && run.get(active))
@@ -226,7 +226,10 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   const requestValueAction = def.action<[string], boolean>('requestValue', (run, nextValue) => {
     if (!run.get(mounted) || run.get(disabled) || run.get(readOnly)) return false;
     const before = run.get(value);
-    if (nextValue === '' || nextValue === before) return false;
+    if (nextValue === '' || nextValue === before) {
+      sampleFocus(run);
+      return false;
+    }
     const matches = run.anatomy.order
       .partsOf(RADIO_GROUP_FAMILY, 'item')
       .where('__collectionActive', true)

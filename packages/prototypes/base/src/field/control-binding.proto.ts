@@ -73,10 +73,7 @@ type AuthoringBinding = {
 // 原生 owner 直接读取 authoringState，外层 hook 的 state 由捕获阶段投影为借用句柄。
 type ProjectedBinding = FieldControlBindingHandles & AuthoringBinding;
 
-function setup(
-  def: Definition,
-  optional = false
-): AuthoringBinding & {
+function setup(def: Definition): AuthoringBinding & {
   state: AuthoringBinding['authoringState'];
 } & AuthoringBinding['authoringState'] {
   def.anatomy.claim(FIELD_FAMILY, { role: 'control' });
@@ -144,11 +141,25 @@ function setup(
     run.set(pending, parent.kind === 'some' && parent.value.pending);
     run.set(errorKey, nextInvalid ? 'error' : '');
   };
+  const notification = def.state.define<{ sequence: number; reason: string }>(
+    '__authoring_controlNotification',
+    { initialize: () => ({ sequence: 0, reason: 'sync' }) }
+  );
   const notify = (run: ActionContext, reason: string) => {
-    if (optional && run.get(context).kind === 'none') return;
-    const roots = run.anatomy.order.partsOf(FIELD_FAMILY, 'root');
-    if (roots.length === 1) roots.at(0).call('__fieldNotify', reason);
+    if (run.get(context).kind === 'none') return;
+    run.set(notification, { sequence: run.get(notification).sequence + 1, reason });
   };
+  // 报告提交后再同步调用 Root，让它读取当前快照并保留订阅者异常的身份。
+  def.observe(
+    notification,
+    def.action('notifyFieldRoot', (run) => {
+      if (run.get(context).kind === 'none') return;
+      const roots = run.anatomy.order.partsOf(FIELD_FAMILY, 'root');
+      if (roots.length !== 1) return;
+      const update = roots.at(0).getExpose<(reason: string) => void>('__fieldNotify');
+      if (typeof update === 'function') update(run.get(notification).reason);
+    })
+  );
   const snapshotLocal = (run: ActionContext): FieldControlSnapshot => {
     const current = run.get(report);
     const own = run.get(policy);
@@ -344,14 +355,14 @@ function project(captured: any, result: any = null): ProjectedBinding {
 /** Generic atom: author explicitly bridges the control's canonical value and effective policy. */
 export const asFieldControl: AsHook<ProjectedBinding> = defineAsHook<ProjectedBinding>({
   name: 'as-field-control',
-  setup: (def) => setup(def, false) as unknown as ProjectedBinding,
+  setup: (def) => setup(def) as unknown as ProjectedBinding,
   projectHandle: project,
 });
 
 /** The same canonical bridge with an optional parent Field; standalone controls retain their own policy. */
 export const asOptionalFieldControl: AsHook<ProjectedBinding> = defineAsHook<ProjectedBinding>({
   name: 'as-optional-field-control',
-  setup: (def) => setup(def, true) as unknown as ProjectedBinding,
+  setup: (def) => setup(def) as unknown as ProjectedBinding,
   projectHandle: project,
 });
 

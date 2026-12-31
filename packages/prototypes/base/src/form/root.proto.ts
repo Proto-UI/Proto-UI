@@ -253,12 +253,24 @@ function setupFormRoot(def: Definition) {
     }
     return false;
   };
+  // pending 订阅者发起的复位先于本轮完成动作入队，过期代次不能投递结果。
+  def.expose.action(
+    '__collectionFinish',
+    def.action<[number], void>('finishFormSubmission', (run, generation) => {
+      const step = run.get(stage).step;
+      if (step.kind === 'ready' || step.kind === 'invalid') advance(run, generation);
+    })
+  );
   def.observe(
     stage,
     def.action('advanceFormSubmission', (run) => {
       const current = run.get(stage);
-      if (current.step.kind !== 'idle' && current.step.kind !== 'waiting')
+      if (current.step.kind === 'ready' || current.step.kind === 'invalid') {
+        const roots = run.anatomy.order.partsOf(FORM_FAMILY, 'root');
+        if (roots.length === 1) roots.at(0).call('__collectionFinish', current.generation);
+      } else if (current.step.kind !== 'idle' && current.step.kind !== 'waiting') {
         advance(run, current.generation);
+      }
     })
   );
   const fieldChanged = def.action('formFieldChanged', (run) => {

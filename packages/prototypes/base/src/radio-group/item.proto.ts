@@ -116,10 +116,6 @@ function setupRadioGroupItem(def: Definition) {
     run.set(collectionLast, index >= 0 && index === total - 1);
   };
 
-  const syncCollectionAction = def.action('syncRadioItemCollection', (run) => {
-    syncCollection(run);
-  });
-
   const updateCurrent = (run: ActionContext, id: string) => {
     const roots = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'root');
     if (roots.length > 0) roots.at(0).call('__collectionSetCurrent', id);
@@ -209,7 +205,10 @@ function setupRadioGroupItem(def: Definition) {
   def.lifecycle.onUnmounted(unmountedAction);
   def.lifecycle.onBeforeDispose(disposeAction);
 
-  def.anatomy.subscribeParts(RADIO_GROUP_FAMILY, 'item', syncCollectionAction);
+  def.anatomy.subscribeParts(RADIO_GROUP_FAMILY, 'item', (run, parts) => {
+    if (parts.length === 0 || !run.get(active)) resetCollection(run);
+    else syncCollection(run);
+  });
 
   const onFocus = def.action('radioItemFocus', (run) => {
     const currentGroup = readGroup(run);
