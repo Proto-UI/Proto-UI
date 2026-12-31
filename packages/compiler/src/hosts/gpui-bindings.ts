@@ -324,7 +324,12 @@ interface GpuiCapabilities {
   readonly focusBlocks: readonly string[];
   /** An action of the part focuses the part itself. */
   readonly focusesSelf: boolean;
-  readonly styleRules: readonly { readonly when: string; readonly style: string }[];
+  readonly styleRules: readonly {
+    readonly when: string;
+    readonly style: string;
+    /** The decoration it styles instead of the root. */
+    readonly target?: string;
+  }[];
   /** Exposed number projection whose `--pui-percentage` paints pure percentage width. */
   readonly percentageWidthFn: string | undefined;
   /** Glass in place of the background of the root, and when the root asks for which. */
@@ -459,7 +464,7 @@ export function resolveGpuiCapabilities(
     if (cap.kind !== 'style-rule') return [];
     const when = capInput(cap, 'when');
     const style = capInput(cap, 'style');
-    return when && style ? [{ when, style }] : [];
+    return when && style ? [{ when, style, target: cap.meta?.target }] : [];
   });
   const slot = capabilityOf(body.capabilities, 'material');
   const materialRules = body.capabilities.flatMap((cap) => {
@@ -1292,9 +1297,13 @@ export function gpuiDeclaresTransition(body: ComponentBody, styles: readonly str
   return found;
 }
 
+/** The rules of the root, or of a decoration. Other elements have only their own style. */
+const gpuiElementRules = (el: HtmlView, root: boolean, { styleRules }: GpuiCapabilities) =>
+  root || el.decoration ? styleRules.filter((rule) => rule.target === el.decoration) : [];
+
 const gpuiElementStyles = (el: HtmlView, root: boolean, caps: GpuiCapabilities): string[] => [
   ...(el.style ? [el.style] : []),
-  ...(root ? caps.styleRules.map((rule) => rule.style) : []),
+  ...gpuiElementRules(el, root, caps).map((rule) => rule.style),
 ];
 
 /** Whether an element of the view moves between styles, which needs the window. */
@@ -1809,19 +1818,17 @@ export function applyGpuiPreChildCapabilities(
     lines.push(
       ...applyGpuiTokens(b, b.value(el.style, 'self').e, scoped, timed, caps.percentageWidthFn)
     );
-  if (root) {
-    for (const rule of caps.styleRules) {
-      const cond = b.value(rule.when, 'self').e;
-      const tokens = applyGpuiTokens(
-        b,
-        b.value(rule.style, 'self').e,
-        scoped,
-        timed,
-        caps.percentageWidthFn
-      );
-      if (cond.kind === 'bool' && cond.value) lines.push(...tokens);
-      else lines.push(gpuiStmt({ kind: 'if', cond, then: { stmts: tokens } }));
-    }
+  for (const rule of gpuiElementRules(el, root, caps)) {
+    const cond = b.value(rule.when, 'self').e;
+    const tokens = applyGpuiTokens(
+      b,
+      b.value(rule.style, 'self').e,
+      scoped,
+      timed,
+      caps.percentageWidthFn
+    );
+    if (cond.kind === 'bool' && cond.value) lines.push(...tokens);
+    else lines.push(gpuiStmt({ kind: 'if', cond, then: { stmts: tokens } }));
   }
   // The host's own style projection and position come after and are not animated.
   if (timed)

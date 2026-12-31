@@ -159,12 +159,8 @@ function setupDrawerContent(def: DefHandle<DrawerContentProps, DrawerContentExpo
   let logicalRun: import('@proto.ui/core').RunHandle<DrawerContentProps> | null = null;
   let mountedRun: RunHandle<DrawerContentProps> | null = null;
   let currentContext: DrawerContextValue | null = null;
-  let warnedMissingAlertDescription = false;
 
-  const hasLivePart = (
-    run: RunHandle<DrawerContentProps>,
-    role: 'title' | 'description'
-  ): boolean => {
+  const hasLivePart = (run: RunHandle<DrawerContentProps>, role: 'title'): boolean => {
     try {
       return run.anatomy.has(DRAWER_FAMILY, role);
     } catch (error) {
@@ -175,27 +171,13 @@ function setupDrawerContent(def: DefHandle<DrawerContentProps, DrawerContentExpo
 
   const syncA11yRelations = (run: RunHandle<DrawerContentProps>, ctx: DrawerContextValue) => {
     const hasTitle = hasLivePart(run, 'title');
-    const hasDescription = hasLivePart(run, 'description');
     accessibleLabel.set(
       hasTitle ? '' : ctx.a11yLabel,
       'reason: drawer accessible label fallback sync'
     );
-
-    if (!mountedRun || !ctx.alert || hasDescription) {
-      warnedMissingAlertDescription = false;
-      return;
-    }
-    if (warnedMissingAlertDescription) return;
-    warnedMissingAlertDescription = true;
-    console.warn(
-      '[base-drawer-content] Alert Drawer requires a Drawer Description containing its primary message.'
-    );
   };
 
   def.anatomy.subscribeParts(DRAWER_FAMILY, 'title', (run) => {
-    if (currentContext) syncA11yRelations(run, currentContext);
-  });
-  def.anatomy.subscribeParts(DRAWER_FAMILY, 'description', (run) => {
     if (currentContext) syncA11yRelations(run, currentContext);
   });
 

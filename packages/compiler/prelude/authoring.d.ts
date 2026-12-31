@@ -776,7 +776,8 @@ export type PositionSample = Stamped<{
   anchored: boolean;
 }>;
 export type FocusScopeOptions = {
-  entry?: 'first' | 'container' | 'manual';
+  /** Where the focus goes in. A handle counts when the scope becomes active, not later. */
+  entry?: InputVal<'first' | 'container' | 'manual'>;
   restore?: 'trigger' | 'previous' | 'none';
   trap?: BoolIn;
   loop?: BoolIn;
