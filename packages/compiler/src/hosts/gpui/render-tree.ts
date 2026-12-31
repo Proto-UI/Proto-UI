@@ -9,6 +9,7 @@ import {
   type HtmlView,
   type SourceSpan,
   type SvgView,
+  capabilityOf,
   type ViewNode,
 } from '../../ir.ts';
 import { svgAttributeName } from '../../capabilities.ts';
@@ -860,18 +861,27 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       const { callback } = caps.boundary;
       const takes = body.behaviors.find(({ binding }) => binding.id === callback)!.params.length;
       const reason = rPath('reason');
-      tail = gpuiDismissible(
-        b,
-        caps,
-        tail,
-        caps.overlay?.regions ? anatomy.regions(caps.overlay.regions) : [],
-        windowListener(takes ? 'reason' : '_', rType('String'), [
-          ...(takes
-            ? [{ kind: 'let' as const, pat: rIdent('reason'), init: rMethod(reason, 'clone') }]
-            : []),
-          dispatchEntry(ctx, callback, takes ? [reason] : [], rPath('view')),
-        ])
-      );
+      const observing = capabilityOf(body.capabilities, 'boundary')?.meta?.observation;
+      if (observing === 'focus.move')
+        tail = rCall('p::dismissal::focus_outside', [
+          tail,
+          windowListener('_', { kind: 'tuple', items: [] }, [
+            dispatchEntry(ctx, callback, [], rPath('view')),
+          ]),
+        ]);
+      else
+        tail = gpuiDismissible(
+          b,
+          caps,
+          tail,
+          caps.overlay?.regions ? anatomy.regions(caps.overlay.regions) : [],
+          windowListener(takes ? 'reason' : '_', rType('String'), [
+            ...(takes
+              ? [{ kind: 'let' as const, pat: rIdent('reason'), init: rMethod(reason, 'clone') }]
+              : []),
+            dispatchEntry(ctx, callback, takes ? [reason] : [], rPath('view')),
+          ])
+        );
     }
     if (tail !== plain && gpuiPortalled(caps)) {
       lines.push({ kind: 'let', pat: rIdent('shown'), init: tail });

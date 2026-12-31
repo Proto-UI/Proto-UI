@@ -143,14 +143,20 @@ export function createBodyFlowContext(input: BodyStorageContext & BodyObserverCo
     cancelTask: host.cancelTask ? (fnId) => host.cancelTask!(taskIdx.get(fnId)!) : undefined,
     capEffect: host.capEffect,
     callPart: host.callPart
-      ? (part, op, action, args, fresh) => {
+      ? (part, op, action, args, fresh, reply) => {
           const { target, params, value } = rustPartCommand(types, partRoles, part, op, action);
           const names = args.map(fresh);
           return [
             ...args.map(
               (arg, i): Stmt => ({ kind: 'let', pat: rIdent(names[i]!), init: arg(params[i]!) })
             ),
-            host.callPart!(target, value(names.map((held) => rPath(held)))),
+            reply === undefined
+              ? host.callPart!(target, value(names.map((held) => rPath(held))))
+              : host.requestPart!(
+                  target,
+                  (answer) => value([...names.map((held) => rPath(held)), answer]),
+                  behIdx.get(reply)!
+                ),
           ];
         }
       : undefined,

@@ -883,6 +883,7 @@ export function gpuiPositioned(
         { name: 'anchor_width', value: input('anchorWidth', zero) },
         { name: 'anchor_height', value: input('anchorHeight', zero) },
         { name: 'side_offset', value: input('sideOffset', zero) },
+        { name: 'over_anchor', value: input('overAnchor', rBool(false)) },
         { name: 'align_offset', value: input('alignOffset', zero) },
         { name: 'avoid_collisions', value: input('avoidCollisions', rBool(true)) },
         { name: 'collision_padding', value: input('collisionPadding', zero) },

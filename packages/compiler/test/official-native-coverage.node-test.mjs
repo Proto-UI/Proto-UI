@@ -313,6 +313,8 @@ const targets = {
     warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
     compiles: [
       ...gpui,
+      'base/select/item',
+      'base/select/root',
       'base/select/trigger',
       'base/number-field/label',
       'base/field/select-trigger',

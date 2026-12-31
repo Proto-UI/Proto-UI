@@ -185,6 +185,42 @@ macro_rules! part_commands {
                     assert_eq!(marks(&ui, &shown), [0.], "{leaves} left");
                 }
             }
+
+            #[gpui::test]
+            fn a_request_brings_back_the_value_of_the_action_or_says_that_the_part_was_gone(
+                cx: &mut TestAppContext,
+            ) {
+                let (owner, shown, mut ui) = shown(cx, &[("a", false), ("b", false)]);
+                // A part that leaves also moves the choice, so the answer is one of several values.
+                let seen = Rc::new(RefCell::new(Vec::new()));
+                let log = seen.clone();
+                let _seen = ui.update(|_, app| {
+                    app.observe(&owner, move |owner, app| {
+                        log.borrow_mut()
+                            .push(owner.read(app).projection().active().to_owned());
+                    })
+                });
+                for (label, leaves, answer) in [
+                    ("absent", false, "declined"),
+                    ("a", false, "accepted"),
+                    ("absent", true, "invalid"),
+                ] {
+                    ui.update(|_, app| {
+                        owner.update(app, |owner, cx| {
+                            owner.actions(cx).probe(label.into());
+                        });
+                        assert!(!seen.borrow().iter().any(|at| at == answer), "not yet");
+                        // The part is gone when its turn comes.
+                        let left = leaves.then(|| shown.borrow_mut().remove(0));
+                        drop(left);
+                    });
+                    ui.run_until_parked();
+                    assert!(
+                        seen.borrow().iter().any(|at| at == answer),
+                        "{answer}: {seen:?}"
+                    );
+                }
+            }
         }
     };
 }
