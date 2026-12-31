@@ -109,34 +109,28 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     initialize: () => '',
   });
 
-  const readPolicy = (run: ActionContext) =>
-    fieldBinding
-      ? {
-          disabled: run.get(bindingState!.fieldDisabled),
-          readOnly: run.get(bindingState!.fieldReadOnly),
-        }
-      : {
-          disabled: run.get(localPolicy!.disabled),
-          readOnly: run.get(localPolicy!.readOnly),
-        };
+  const policyDisabled = fieldBinding ? bindingState!.fieldDisabled : localPolicy!.disabled;
+  const policyReadOnly = fieldBinding ? bindingState!.fieldReadOnly : localPolicy!.readOnly;
 
   const available = fieldBinding
     ? (run: ActionContext) =>
         run.get(active) && run.get(mounted) && run.get(binding!.fieldContext).kind === 'some'
     : (_run: ActionContext) => false;
 
-  const reportField = (run: ActionContext, reason: 'sync' | 'change' | 'blur' = 'sync') => {
-    if (fieldBinding && run.get(active))
-      binding!.report(
-        {
-          value: run.get(value),
-          focused: run.get(focused),
-          composing: false,
-          reason,
-        },
-        run
-      );
-  };
+  const reportField = fieldBinding
+    ? (run: ActionContext, reason: 'sync' | 'change' | 'blur') => {
+        if (!run.get(active)) return;
+        binding!.report(
+          {
+            value: run.get(value),
+            focused: run.get(focused),
+            composing: false,
+            reason,
+          },
+          run
+        );
+      }
+    : (_run: ActionContext, _reason: 'sync' | 'change' | 'blur') => {};
 
   const reportBefore = def.state.define<string>('__authoring_radioBefore', {
     initialize: () => '',
@@ -261,11 +255,12 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   });
   const syncPolicyIn = (run: ActionContext) => {
     if (!run.get(active)) return;
-    const policy = readPolicy(run);
-    const changed = policy.disabled !== run.get(disabled) || policy.readOnly !== run.get(readOnly);
+    const nextDisabled = run.get(policyDisabled);
+    const nextReadOnly = run.get(policyReadOnly);
+    const changed = nextDisabled !== run.get(disabled) || nextReadOnly !== run.get(readOnly);
     if (changed) cancelReports(run);
-    run.set(disabled, policy.disabled);
-    run.set(readOnly, policy.readOnly);
+    run.set(disabled, nextDisabled);
+    run.set(readOnly, nextReadOnly);
     run.set(a11yLabel, run.get(props.a11yLabel));
     publish(run, run.get(currentPreferenceId));
     reportField(run, 'sync');
@@ -399,9 +394,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   const syncPolicyAction = def.action('syncPolicy', (run) => syncPolicyIn(run));
   const syncOwnerAction = def.action('syncOwner', (run) => syncOwnerIn(run));
   def.observe([props.value], syncOwnerAction);
-  if (fieldBinding)
-    def.observe([bindingState!.fieldDisabled, bindingState!.fieldReadOnly], syncPolicyAction);
-  else def.observe([localPolicy!.disabled, localPolicy!.readOnly], syncPolicyAction);
+  def.observe([policyDisabled, policyReadOnly], syncPolicyAction);
   def.observe([props.a11yLabel], syncPolicyAction);
 
   return {
