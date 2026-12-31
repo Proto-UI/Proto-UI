@@ -1,7 +1,7 @@
-import { definePrototype } from '@proto.ui/core';
 import {
   asAccessible,
   defineAsHook,
+  definePrototype,
   equals,
   list,
   type ActionContext,
@@ -18,9 +18,7 @@ import { FORM_CONTEXT, FORM_FAMILY, type FormFieldSnapshot } from './shared';
 import type { FormValues } from './types';
 import { invokeRootAction, type RootRunner } from './method';
 
-type FormOperation =
-  | { kind: 'submit' | 'cancel' | 'resetValidation' | 'reset' | 'changed' }
-  | { kind: 'advance'; generation: number };
+type FormOperation = { kind: 'cancel' };
 type SubmissionStage =
   | { kind: 'idle' }
   | { kind: 'begin' }
@@ -30,7 +28,8 @@ type SubmissionStage =
   | { kind: 'invalid'; names: readonly string[]; target: string }
   | { kind: 'focus'; target: string };
 
-type FieldEntry = { part: PartView<{}>; snapshot: FormFieldSnapshot };
+type FieldRole = { states: { __collectionName: 'string' } };
+type FieldEntry = { part: PartView<FieldRole>; snapshot: FormFieldSnapshot };
 type StoredValues = Record<string, Readonly<FormValues[string]>>;
 type StoredSubmission = { names: readonly string[]; values: StoredValues };
 type Submission = { names: string[]; values: FormValues };
@@ -68,7 +67,7 @@ function setupFormRoot(def: Definition) {
   const mounted = def.state.define<boolean>('__authoring_formMounted', { initialize: () => false });
   // 创建后首次挂载前允许 reset。退役后即使同一实例重新挂载，旧遍历也必须停止。
   const epoch = def.state.define<number>('__authoring_formEpoch', { initialize: () => 0 });
-  def.expose.query('__formEpoch', (read) => read.get(epoch));
+  def.expose.state('__collectionEpoch', epoch);
   const sequence = def.state.define<number>('__authoring_formSequence', { initialize: () => 0 });
   const stage = def.state.define<{
     generation: number;
@@ -81,20 +80,20 @@ function setupFormRoot(def: Definition) {
     const roots = run.anatomy.order.partsOf(FORM_FAMILY, 'root');
     return roots.length === 1 ? roots.at(0) : undefined;
   };
-  const runAction = (run: ActionContext, operation: FormOperation): boolean | number => {
-    const invoke = rootFrom(run)?.getExpose<RootRunner<FormOperation, boolean | number>>('__formRun');
+  const runAction = (run: ActionContext, operation: FormOperation): boolean => {
+    const invoke = rootFrom(run)?.getExpose<RootRunner<FormOperation>>('__formRun');
     return invokeRootAction(invoke, operation);
   };
   const ownView = (run: ActionContext) => {
-    const current = rootFrom(run)?.getExpose<() => number | undefined>('__formEpoch');
+    const current = rootFrom(run)?.getExpose<{ get(): number }>('__collectionEpoch');
     const generation = run.get(epoch);
     return () => {
-      const latest = current?.();
+      const latest = current?.get();
       return typeof latest === 'number' && latest === generation;
     };
   };
 
-  const partsFrom = (run: ActionContext): OrderedParts<{}> | undefined => {
+  const partsFrom = (run: ActionContext): OrderedParts<FieldRole> | undefined => {
     try {
       return run.anatomy.order.partsOf(FORM_FAMILY, 'field');
     } catch (error) {
@@ -105,6 +104,8 @@ function setupFormRoot(def: Definition) {
   };
   const read = (part: FieldEntry['part']): FormFieldSnapshot | undefined => {
     try {
+      const snapshot = part.getExpose<(name: string) => FormFieldSnapshot>('__collectionSnapshot');
+      if (typeof snapshot === 'function') return snapshot(part.get('__collectionName'));
       const fn = part.getExpose('__formField');
       return typeof fn === 'function' ? (fn as () => FormFieldSnapshot)() : undefined;
     } catch (error) {
@@ -161,12 +162,12 @@ function setupFormRoot(def: Definition) {
     run.set(stage, { generation, automatic: false, step: { kind: 'idle' } });
     run.set(pendingState, false);
   };
-  const beginSubmission = (run: ActionContext, automatic: boolean): number | false => {
+  const beginSubmission = (run: ActionContext): boolean => {
     if (!run.get(mounted) || run.get(disabledState)) return false;
     const generation = run.get(stage).generation + 1;
     run.set(pendingState, false);
-    run.set(stage, { generation, automatic, step: { kind: 'begin' } });
-    return generation;
+    run.set(stage, { generation, automatic: true, step: { kind: 'begin' } });
+    return true;
   };
   const isCurrent = (run: ActionContext, generation: number): boolean =>
     generation === run.get(stage).generation;
@@ -278,11 +279,12 @@ function setupFormRoot(def: Definition) {
       if (current.automatic) advance(run, current.generation);
     })
   );
-  const runner = def.action<[FormOperation], boolean | number>('__formRun', (run, operation) => {
-    if (!run.get(mounted) && run.get(epoch) !== 0) return false;
-    if (operation.kind === 'submit') return beginSubmission(run, false);
-    if (operation.kind === 'advance') return advance(run, operation.generation);
-    if (operation.kind === 'changed') {
+  const runner = def.action<[FormOperation], boolean>('__formRun', (run) => {
+    cancel(run);
+    return true;
+  });
+  def.expose.action('__formRun', runner, { legacyRequest: true });
+  const fieldChanged = def.action('formFieldChanged', (run) => {
       if (!run.get(mounted)) return false;
       refreshFields(run);
       const current = run.get(stage);
@@ -295,16 +297,16 @@ function setupFormRoot(def: Definition) {
           throw error;
         }
       }
-      return true;
-    }
+  });
+  const resetFields = (run: ActionContext, resetValues: boolean): boolean => {
+    if (!run.get(mounted) && run.get(epoch) !== 0) return false;
     cancel(run);
-    if (operation.kind === 'cancel') return true;
     const owned = ownView(run);
     let complete = true;
     const parts = partsFrom(run);
     for (let i = 0; typeof parts !== 'undefined' && i < parts.length; i++) {
       const part = parts.at(i);
-      if (operation.kind === 'reset') {
+      if (resetValues) {
         const reset = part.getExpose<() => boolean>('__formReset');
         if (typeof reset !== 'function' || !reset()) complete = false;
       } else {
@@ -314,40 +316,19 @@ function setupFormRoot(def: Definition) {
       if (!owned()) return false;
     }
     run.set(submittedState, false);
-    if (operation.kind === 'reset') run.emit(resetEvent, {});
+    if (resetValues) run.emit(resetEvent, {});
     return complete;
-  });
-  def.expose.action('__formRun', runner, { legacyRequest: true });
-  const requestSubmit = def.action<[], boolean>('requestSubmit', (run) => {
-    if (!run.get(mounted)) return false;
-    const owned = ownView(run);
-    const generation = runAction(run, { kind: 'submit' });
-    if (typeof generation !== 'number') return false;
-    // 嵌套请求在监听器返回前完成。旧请求只推进属于自己的阶段。
-    while (owned()) {
-      const advanced = runAction(run, { kind: 'advance', generation });
-      if (typeof advanced !== 'boolean' || !advanced) break;
-    }
-    return true;
-  });
-  const fieldChanged = def.action('formFieldChanged', (run) => {
-    if (run.get(mounted)) runAction(run, { kind: 'changed' });
-  });
+  };
+  const requestSubmit = def.action<[], boolean>('requestSubmit', beginSubmission);
   const getValues = def.action('getValues', (run): FormValues => {
     const fields = run.get(mounted) ? entriesFrom(run) : [];
     return submissionFrom(fields.map((entry) => entry.snapshot)).values;
   });
-  const cancelSubmit = def.action('cancelSubmit', (run) => {
-    runAction(run, { kind: 'cancel' });
-  });
+  const cancelSubmit = def.action('cancelSubmit', cancel);
   const resetValidation = def.action('resetValidation', (run) => {
-    runAction(run, { kind: 'resetValidation' });
+    resetFields(run, false);
   });
-  const requestReset = def.action<[], boolean>('requestReset', (run) => {
-    if (!run.get(mounted) && run.get(epoch) !== 0) return false;
-    const result = runAction(run, { kind: 'reset' });
-    return typeof result === 'boolean' && result;
-  });
+  const requestReset = def.action<[], boolean>('requestReset', (run) => resetFields(run, true));
   const sync = (run: ActionContext) => {
     const disabled = run.get(props.disabled);
     run.set(disabledState, disabled);
@@ -393,7 +374,7 @@ function setupFormRoot(def: Definition) {
     )
       return;
     if (!run.get(implicitEligible)) return;
-    beginSubmission(run, true);
+    beginSubmission(run);
   });
   def.event.onGlobal('key.down', onKeyDown, {
     preventDefault: (readState, event) =>
@@ -434,12 +415,9 @@ export const asFormRoot: AsHook<FormRootHookResult> = defineAsHook<FormRootHookR
   setup: setupFormRoot,
 });
 
-// 字段回调内的卸载和嵌套请求必须同步中止当前遍历。
 export default definePrototype({
   name: 'base-form-root',
-  modules: asFormRoot.modules,
   setup() {
-    asFormRoot();
-    return (renderer) => renderer.slot();
+    return asFormRoot().render;
   },
 });

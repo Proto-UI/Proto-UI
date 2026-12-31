@@ -31,17 +31,20 @@ function setupFormField(def: Definition) {
     return true;
   };
   def.expose.value('__formReset', formReset);
-  def.expose.query('__formField', (read) => {
+  const snapshot = (name: string) => {
     const snap = inheritedRaw.getFormSnapshot();
     return {
-      name: read.get(props.name),
+      name,
       value: copyFieldValue(snap.value),
       disabled: inheritedRaw.getStateValue('disabled'),
       available: inheritedRaw.isMounted() && snap.active,
       implicitSubmit: snap.implicitSubmit,
       validity: snap.validity,
     };
-  });
+  };
+  def.expose.state('__collectionName', props.name);
+  def.expose.value('__collectionSnapshot', snapshot);
+  def.expose.action('__formField', def.action('readFormField', (run) => snapshot(run.get(props.name))));
 
   def.observe(
     [
@@ -80,8 +83,7 @@ export const asFormField: AsHook<FieldRootHookResult> = defineAsHook<FieldRootHo
 
 export default definePrototype({
   name: 'base-form-field',
-  setup(def) {
-    const result = setupFormField(def);
-    return result.render;
+  setup() {
+    return asFormField().render;
   },
 });
