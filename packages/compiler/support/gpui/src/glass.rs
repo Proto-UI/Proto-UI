@@ -11,6 +11,7 @@ pub use crate::source::Source;
 use crate::{
     B, G, I,
     source::{Pixmap, painted},
+    style::is_glass_line,
 };
 use gpui::{accesskit as ak, *};
 use image::RgbaImage;
@@ -375,7 +376,10 @@ impl<E: Element + Styled> Glass<E> {
                 }
                 window.paint_drop_shadows(bounds, radii, &outer);
                 if paint(area, image, window) {
-                    self.element.style().background = None;
+                    let style = self.element.style();
+                    style.background = None;
+                    // The edge of the glass takes the place of the neutral line.
+                    style.border_color = style.border_color.filter(|line| !is_glass_line(*line));
                     Ok(Shown {
                         source: Scope::OwnedScene,
                         appearance_held: self.slot.follows_glass

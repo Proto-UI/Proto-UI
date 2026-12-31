@@ -142,6 +142,9 @@ impl Cascade {
         if viewport < from {
             return;
         }
+        // Another color can win over that of the neutral line, but glass still replaces the border.
+        let line = longhands.iter().any(|(name, _)| *name == "glassLine")
+            || style.border_color.is_some_and(is_glass_line);
         for &(name, value) in longhands {
             // The colour of the theme is for a ring that no token colours, also with a clear one.
             // A box that is clipped away stays clear, whatever its opacity.
@@ -171,6 +174,9 @@ impl Cascade {
                 tint(ring(style).1, color);
             }
         }
+        if line {
+            style.border_color = style.border_color.map(glass_line);
+        }
     }
 
     /// What the tokens of the last element state beyond its style.
@@ -182,6 +188,23 @@ impl Cascade {
 /// `0xAARRGGBB`
 fn argb(value: u32) -> Hsla {
     rgba(value.rotate_left(8)).into()
+}
+
+/// Far less than one of the 255 steps of an alpha that a record holds, so nobody can see it.
+const LINE: f32 = 1. / 65536.;
+
+/// Marks the color of a border that the edge of glass replaces. The part and its glass share only
+/// the style, which has no other place for this.
+fn glass_line(color: Hsla) -> Hsla {
+    match color.a > 0. && !is_glass_line(color) {
+        true => color.alpha(color.a - LINE),
+        false => color,
+    }
+}
+
+pub(crate) fn is_glass_line(color: Hsla) -> bool {
+    let steps = (color.a + LINE) * 255.;
+    color.a > 0. && (steps - steps.round()).abs() < LINE * 64.
 }
 
 impl Value {
@@ -427,6 +450,8 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
         // An element without a listener lets every press through, and a disabled part ignores them.
         // `nativeStyleDiagnostics` refuses `none` on a part that is enabled and has listeners.
         "pointerEvents" => {}
+        // `apply` marks the color of the border.
+        "glassLine" => {}
         // GPUI has no transform. A box that moves by its insets keeps its place in the layout.
         "translateX" => style.inset.left = Some(value.length()),
         "translateY" => style.inset.top = Some(value.length()),

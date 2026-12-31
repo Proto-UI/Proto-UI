@@ -393,9 +393,16 @@ function themed(property: string, authored: string, theme: Readonly<Record<strin
   return value;
 }
 
+/**
+ * The line that sets an opaque surface apart. The edge of glass takes its place, so a renderer makes
+ * the border of an element with `glassLine` clear while the element shows glass.
+ */
+const NEUTRAL_LINE = 'var(--pui-border)';
+
 function record(rule: TokenRule, theme: Readonly<Record<string, string>>): NativeStyle {
   const set: Record<string, NativeStyleValue> = {};
   for (const [property, authored] of rule.declarations) {
+    if (property === 'border-color' && authored === NEUTRAL_LINE) set.glassLine = 1;
     // These join longhands that the record already carries on their own.
     if ((property === 'box-shadow' || property === 'transform') && authored.includes('var(--pui-'))
       continue;
@@ -475,6 +482,7 @@ const COMMON: Readonly<Record<string, Draws>> = {
   ringInset: any,
   ringFallback: any,
   ringOffsetFallback: any,
+  glassLine: any,
   ...sides('padding', inPixels),
   ...sides('border', inPixels, 'Width'),
   ...each(

@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'proto_optics.dart';
+import 'proto_support.dart' show GlassEdge;
 
 enum ProtoGlassVariant { regular, clear, frosted }
 
@@ -162,6 +163,7 @@ class _ProtoGlassState extends State<ProtoGlass> {
 
   @override
   Widget build(BuildContext context) {
+    final content = widget.child;
     final reduced = context
         .dependOnInheritedWidgetOfExactType<ProtoGlassPreferences>()
         ?.reducedTransparency;
@@ -215,7 +217,9 @@ class _ProtoGlassState extends State<ProtoGlass> {
       pressed: widget.pressed && !widget.motionLight,
       spot: _contact,
       backdropKey: BackdropGroup.of(context)?.backdropKey,
-      child: widget.child,
+      child: content == null
+          ? null
+          : GlassEdge(shown: shader != null, child: content),
     );
     if (widget.motionLight) return surface;
     return Listener(

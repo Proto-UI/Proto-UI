@@ -678,6 +678,19 @@ class TokenSurface {
   final List<String> contentTokens;
 }
 
+/// Tells the style of a part whether the part shows glass. The edge of glass takes the place of the
+/// neutral line around an opaque part. The style ends this for the parts inside.
+class GlassEdge extends InheritedWidget {
+  const GlassEdge({super.key, required this.shown, required super.child});
+  final bool shown;
+
+  static bool? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<GlassEdge>()?.shown;
+
+  @override
+  bool updateShouldNotify(GlassEdge old) => shown != old.shown;
+}
+
 /// Draws the style tokens of generated widgets.
 class TokenTheme extends InheritedWidget {
   const TokenTheme({

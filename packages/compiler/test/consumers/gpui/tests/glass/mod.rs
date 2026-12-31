@@ -5,10 +5,14 @@ use generated_gpui_consumer::official::glass_button;
 use gpui::{
     deferred, div, point, prelude::*, px, rgb, rgba, size, Bounds, BoxShadow, Context,
     DevicePixels, Div, Entity, HeadlessAppContext, HeadlessAtlas, Hsla, PlatformAtlas,
-    PlatformHeadlessRenderer, ScaledPixels, Size, StyleRefinement, Window, WindowHandle,
+    PlatformHeadlessRenderer, Quad, ScaledPixels, Size, StyleRefinement, Window, WindowHandle,
 };
 use image::{Rgba as Pixel, RgbaImage};
-use proto_ui_gpui_support::{glass::*, lens::lens};
+use proto_ui_gpui_support::{
+    glass::*,
+    lens::lens,
+    style::{Cascade, Record, Value},
+};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -18,6 +22,8 @@ use std::{
 const PLATE: u32 = 0x336699;
 const PRIMARY: u32 = 0x0a8dfd;
 const DESTRUCTIVE: u32 = 0xff3438;
+/// Device pixels of the test platform.
+const SCALE: f32 = 2.;
 
 thread_local! {
     /// What the model was asked to draw.
@@ -44,6 +50,8 @@ struct Painted {
     shaded: Rc<Cell<usize>>,
     /// The opacity of each outer shadow.
     shades: Rc<RefCell<Vec<f32>>>,
+    /// The width of each box with a border that shows.
+    borders: Rc<RefCell<Vec<f32>>>,
 }
 impl PlatformHeadlessRenderer for Painted {
     fn render_scene(&mut self, _: &gpui::Scene, _: Size<DevicePixels>) -> gpui::Result<()> {
@@ -82,6 +90,15 @@ impl PlatformHeadlessRenderer for Painted {
                 .quads
                 .iter()
                 .map(|quad| quad.background.as_solid())
+                .collect(),
+        );
+        let bordered = |quad: &&Quad| quad.border_widths.top.0 > 0. && quad.border_color.a > 0.;
+        self.borders.replace(
+            scene
+                .quads
+                .iter()
+                .filter(bordered)
+                .map(|quad| quad.bounds.size.width.0 / SCALE)
                 .collect(),
         );
         Ok(RgbaImage::new(size.width.0 as u32, size.height.0 as u32))
@@ -713,4 +730,61 @@ fn tinted_glass_paints_its_style_fill_and_keeps_its_opaque_fallback() {
     });
     assert_eq!(*ringed.painted.shades.borrow(), [0.5]);
     assert_eq!(ringed.painted.shaded.get(), 0);
+}
+
+/// Only the neutral line of the part itself gives way, also below a color that wins over it, and only
+/// while the part shows glass.
+#[test]
+fn the_edge_of_glass_takes_the_place_of_the_neutral_line() {
+    const fn border(color: u32) -> (&'static str, Value) {
+        ("borderColor", Value::Number(color as f64))
+    }
+    const LINE: u32 = 0xffdddddd;
+    const TABLE: &[Record] = &[
+        (
+            "line",
+            0,
+            0.,
+            &[("glassLine", Value::Number(1.)), border(LINE)],
+        ),
+        ("other", 1, 0., &[border(0xffff0000)]),
+        ("same", 0, 0., &[border(LINE)]),
+    ];
+    fn styled(part: Div, tokens: &[&str]) -> Div {
+        let mut own = StyleRefinement::default();
+        let cascade = Cascade::default();
+        for token in tokens {
+            cascade.apply(TABLE, 390., token, &mut own);
+        }
+        let mut part = part.border_2();
+        part.style().border_color = own.border_color;
+        part
+    }
+    let borders = |stage: &Stage| {
+        let mut widths = stage.painted.borders.take();
+        widths.sort_by(f32::total_cmp);
+        // Each side is a quad.
+        widths.dedup();
+        widths
+    };
+    let reduced = Preferences {
+        transparency: Preference::Restricted,
+        ..allowed().unwrap()
+    };
+    type Style = fn(Div) -> Div;
+    let cases: [(Style, &[f32], &[f32]); 3] = [
+        (|part| styled(part, &["line"]), &[], &[40.]),
+        (|part| styled(part, &["line", "other"]), &[], &[40.]),
+        (
+            |part| styled(part, &["same"]).child(styled(div().size(px(10.)), &["line"])),
+            &[10., 40.],
+            &[10., 40.],
+        ),
+    ];
+    for (style, shown, refused) in cases {
+        for (preferences, expected) in [(allowed(), shown), (Some(reduced), refused)] {
+            let stage = Stage::new(preferences, |page| page.style = style);
+            assert_eq!(borders(&stage), expected);
+        }
+    }
 }

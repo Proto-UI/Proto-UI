@@ -280,14 +280,25 @@ class _MovingStyleState extends State<_MovingStyle>
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _clock,
-    // The tokens belong to this root and not to the parts inside it.
-    child: _root.isEmpty
-        ? KeyedSubtree(key: _content, child: widget.child)
-        : ProtoRootStyle(key: _content, tokens: const [], child: widget.child),
-    builder: (_, child) => _StyleView(widget.styles, _now, child!),
-  );
+  Widget build(BuildContext context) {
+    final glass = GlassEdge.maybeOf(context);
+    // The tokens and the glass belong to this root and not to the parts inside it.
+    final content = glass == null
+        ? widget.child
+        : GlassEdge(shown: false, child: widget.child);
+    return AnimatedBuilder(
+      animation: _clock,
+      child: _root.isEmpty
+          ? KeyedSubtree(key: _content, child: content)
+          : ProtoRootStyle(key: _content, tokens: const [], child: content),
+      builder: (_, child) => _StyleView(widget.styles, {
+        ..._now,
+        if (glass == true && _to['glassLine'] != null)
+          for (final side in ['Top', 'Right', 'Bottom', 'Left'])
+            'border${side}Color': 0,
+      }, child!),
+    );
+  }
 }
 
 final _isColor = RegExp(r'^background$|^color$|Color$|Fallback$');

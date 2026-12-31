@@ -59,6 +59,8 @@ const css = {
   hue: { declarations: [['color', 'oklch(0.7 0.2 180)']] },
   turned: { declarations: [['color', 'oklch(0.7 0.2 0.5turn)']] },
   through: { declarations: [['pointer-events', 'none']] },
+  neutral: { declarations: [['border-color', 'var(--pui-border)']] },
+  same: { declarations: [['border-color', 'var(--pui-input)']] },
 };
 const rule = (token) => css[token] && { variants: [], order: 0, ...css[token] };
 const themes = { light: { '--fill': '#ff000080' }, dark: { '--fill': '#000' } };
@@ -80,6 +82,19 @@ test('style tokens become typed records for each scheme', () => {
     printGpuiStyles('T', light, {}),
     /"tall", 0, 0\., &\[\("height", Value::Length\(-4\., 1\.\)/
   );
+});
+
+test('only the neutral line gives way to the edge of glass', () => {
+  const grey = { '--pui-border': '#ddd', '--pui-input': '#ddd' };
+  const styles = lowerNativeStyles(['neutral', 'same'], {
+    rule,
+    themes: { light: grey, dark: grey },
+  });
+  for (const target of ['flutter', 'gpui']) {
+    const { light, rejected } = stylesFor(target, styles);
+    assert.equal(rejected.size, 0);
+    assert.deepEqual([light.neutral.set.glassLine, light.same.set.glassLine], [1, undefined]);
+  }
 });
 
 test('a color without a native form is refused, and never becomes the color of the text', () => {
