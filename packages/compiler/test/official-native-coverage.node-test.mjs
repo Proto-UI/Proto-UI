@@ -369,12 +369,18 @@ const targets = {
         ].map((part) => `${library}/${part}`)
       ),
       ...libraries.flatMap((library) =>
-        [...gpuiOwners, 'tree/item', 'tree/root'].map((part) => `${library}/${part}`)
+        [...gpuiOwners, 'tooltip/trigger', 'tree/group', 'tree/item', 'tree/root'].map(
+          (part) => `${library}/${part}`
+        )
       ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/tabs/trigger`
       ),
-      ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/slider/track`),
+      ...['base', 'liquid-glass', 'shadcn'].map((library) => `${library}/accordion/content`),
+      ...['base', 'brutalist', 'duostrap'].flatMap((library) => [
+        `${library}/slider/thumb`,
+        `${library}/slider/track`,
+      ]),
       ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/dialog/close-icon`),
     ],
   },
