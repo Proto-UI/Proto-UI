@@ -278,14 +278,11 @@ test('GPUI refuses content that leaves with a component in it or when it loses t
   });
   assert.match(rejected(parent).error.message, /cannot leave with the content/);
 
-  // The same condition does not say `false`, so the focus could close the layer.
-  parent.capabilities.pop();
-  parent.capabilities.push({
-    kind: 'boundary',
-    source,
-    inputs: [input('closeOnFocusOutside')],
-  });
-  assert.match(rejected(parent).error.message, /does not hear yet that the focus left it/);
+  const panel = JSON.parse(baseline.get('source/authoring-parts/bubble.Panel/ir.json.golden'));
+  const { inputs } = panel.capabilities.find(({ kind }) => kind === 'boundary');
+  const named = (name) => inputs.find((input) => input.name === name);
+  named('closeOnFocusOutside').fn = named('closeOnOutsidePress').fn;
+  assert.match(rejected(panel).error.message, /does not hear yet that the focus left it/);
 });
 
 test('GPUI roving admission rejects unsupported inputs, policies, callbacks, and effect forms', () => {
