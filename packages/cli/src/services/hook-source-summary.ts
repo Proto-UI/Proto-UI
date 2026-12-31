@@ -3201,6 +3201,31 @@ function createHookSourceSummaryContextInternal(
       if (constant !== unknownLiteral) return constant;
       if (ts.isIdentifier(value) && value.text === 'undefined' && !binding(value, module))
         return undefined;
+      // 只折叠已证明的标量，不能把未知成员当成 undefined 或比较记录身份。
+      if (ts.isTypeOfExpression(value)) {
+        const operand = literal(value.expression, module, env);
+        return operand === unknownLiteral || isRegistrationRecord(operand)
+          ? unknownLiteral
+          : typeof operand;
+      }
+      if (
+        ts.isBinaryExpression(value) &&
+        (value.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken ||
+          value.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken)
+      ) {
+        const left = literal(value.left, module, env);
+        const right = literal(value.right, module, env);
+        if (
+          left === unknownLiteral ||
+          right === unknownLiteral ||
+          isRegistrationRecord(left) ||
+          isRegistrationRecord(right)
+        )
+          return unknownLiteral;
+        return value.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken
+          ? left === right
+          : left && right;
+      }
       if (freshRecord && ts.isObjectLiteralExpression(value)) {
         const members = new Map<string, SetupLiteral | null | undefined>();
         for (const property of value.properties) {
