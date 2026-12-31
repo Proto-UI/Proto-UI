@@ -2,7 +2,7 @@
  * GPUI render tree and `impl g::Render` lowering: SVG geometry builders, recursive view element
  * construction, pointer/key/boundary listeners, host statements, geometry & epoch wrapping.
  */
-import { gpuiEdgeStmt } from './layer-place.ts';
+import { gpuiEdgeStmt, gpuiPresenceStmt } from './layer-place.ts';
 import {
   hasSlot,
   type EventConnection,
@@ -61,7 +61,6 @@ import {
   gpuiPortalled,
   gpuiPositioned,
   gpuiPreferenceStmts,
-  gpuiPresenceStmt,
   gpuiRovingConfigExpr,
   gpuiSurfaceStmts,
   pressCommitBinding,
@@ -1008,20 +1007,24 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       ]);
     }
     if (cleanup) {
-      const mount = body.mounted?.length
-        ? closure(['view', 'cx'], {
-            kind: 'block',
-            block: { stmts: body.mounted.map((id) => dispatchEntry(ctx, id)) },
-          })
-        : undefined;
+      const hook = (actions: readonly string[] = []) =>
+        actions.length
+          ? rCall('Some', [
+              closure(['view', 'cx'], {
+                kind: 'block',
+                block: { stmts: actions.map((id) => dispatchEntry(ctx, id)) },
+              }),
+            ])
+          : rPath('None');
+      const hooks = body.mounted?.length || body.updated?.length;
       wrapped = rCall(
-        mount ? 'p::view_epoch::view_epoch_with_mount' : 'p::view_epoch::view_epoch',
+        hooks ? 'p::view_epoch::view_epoch_with_hooks' : 'p::view_epoch::view_epoch',
         [
           wrapped,
           rMethod(rField(selfPath, 'view_epoch'), 'clone'),
           rMethod(cx, 'entity'),
           rPath('Self::__pui_unmounted'),
-          ...(mount ? [rCall('Some', [mount])] : []),
+          ...(hooks ? [hook(body.mounted), hook(body.updated)] : []),
         ]
       );
     }

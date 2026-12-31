@@ -125,6 +125,12 @@ export function createSelectAlignmentController(
       return;
     const rows = run.anatomy.order.partsOf(SELECT_FAMILY, 'item');
     const entries = rows.values('alignmentEntry');
+    const refused =
+      previous === 'structure-invalid' ||
+      previous === 'unsupported-selection' ||
+      previous === 'geometry-unavailable';
+    // A refusal hides the content, and its parts leave with it. That is no new structure.
+    if (refused && align && !reopening && rows.length === 0) return;
     const same = equals(entries, run.get(records));
     const surfaces = run.anatomy.order.partsOf(SELECT_FAMILY, 'surface');
     const surfaceNow = surfaces.length === 1 ? surfaces.at(0).id() : '';

@@ -332,7 +332,10 @@ const gpuiRelationWarnings = libraries
       'tree/item setSize',
     ].map((warning) => `${library}/${warning}`)
   )
-  .concat('base/field/select-trigger controls', 'base/select/trigger controls');
+  .concat(
+    ...['base/field/select-trigger controls', 'base/select/trigger controls'],
+    ...['base/select/content id', 'base/select/content target']
+  );
 
 const gpuiMasks = [
   ...['base', 'brutalist', 'shadcn'].map((library) => `${library}/dialog/overlay`),
@@ -381,6 +384,7 @@ const targets = {
       ...gpuiPanels,
       'base/radio-group/item',
       'base/radio-group/root',
+      'base/select/content',
       'base/select/item',
       'base/select/root',
       'base/select/trigger',

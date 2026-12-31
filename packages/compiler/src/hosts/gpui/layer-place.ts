@@ -8,7 +8,7 @@ import {
 } from '../../ir.ts';
 import { PRESENCE_CASES } from '../../capabilities.ts';
 import { path, type Expr, type Stmt } from '../../emit/rust-ast.ts';
-import { rBorrow, rCall, rIdent, rMethod, rPath, rStr } from '../../emit/rust-data.ts';
+import { rBorrow, rCall, rField, rIdent, rMethod, rPath, rStr } from '../../emit/rust-data.ts';
 import type { RustBody } from '../../emit/rust-local.ts';
 import { capInput, gpuiCx, type GpuiCapabilities } from '../gpui-bindings.ts';
 
@@ -154,4 +154,58 @@ export function gpuiPresencePath(
       },
     ],
   };
+}
+
+/** Whether the content is there in this frame. It has to follow the motion, which can end a phase. */
+export function gpuiPresenceStmt(b: RustBody, { presence }: GpuiCapabilities): Stmt[] {
+  if (!presence) return [];
+  const { duration, motion, callback, controlled, path: way } = presence;
+  const interrupt = gpuiChoice(
+    b,
+    presence.use,
+    'interrupt',
+    'p::view_presence::Interrupt',
+    'reverse'
+  );
+  return [
+    ...(way
+      ? [
+          {
+            kind: 'let' as const,
+            pat: rIdent('__pui_path'),
+            init: rCall('p::presence_path::presence_path', [
+              rMethod(gpuiCx, 'entity_id'),
+              b.value(presence.present, 'self').e,
+              duration ? b.value(duration, 'self').e : float(-1),
+              interrupt,
+              gpuiPresencePath(b, presence.use, way),
+              rPath('window'),
+              gpuiCx,
+            ]),
+          },
+        ]
+      : []),
+    {
+      kind: 'let',
+      pat: rIdent('__pui_present'),
+      init: rCall(`p::view_presence::${controlled ? 'controlled_' : ''}view_presence`, [
+        ...(controlled
+          ? [rCall('Some', [rBorrow(rField(rPath('self'), 'presence_controls'))])]
+          : []),
+        rMethod(gpuiCx, 'weak_entity'),
+        b.value(presence.present, 'self').e,
+        way
+          ? rMethod(rPath('__pui_path'), 'until')
+          : motion
+            ? rCall('p::view_presence::Until::Rest', [rMethod(rPath('__pui_motion'), 'moving')])
+            : duration
+              ? rCall('p::view_presence::Until::Time', [b.value(duration, 'self').e])
+              : rPath('p::view_presence::Until::Now'),
+        interrupt,
+        callback ? rCall('Some', [rPath('Self::__pui_presence_sample')]) : rPath('None'),
+        rPath('window'),
+        gpuiCx,
+      ]),
+    },
+  ];
 }
