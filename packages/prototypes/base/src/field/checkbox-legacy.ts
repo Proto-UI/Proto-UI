@@ -55,16 +55,20 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
       return i.kind === 'present' ? i.value : Boolean(read.get(props.defaultIndeterminate));
     },
   });
-  let checkedOwnerEpoch = 0;
-  let ownerTracking = false;
-  let lastObservedChecked = false;
   const checked = def.derive<boolean>('checked', (read) => {
-    const c = read.get(props.checked) as Presence<boolean>;
-    const next = c.kind === 'present' ? Boolean(c.value) : Boolean(read.get(checkedLocal));
-    if (ownerTracking && c.kind === 'present' && next !== lastObservedChecked) checkedOwnerEpoch++;
-    lastObservedChecked = next;
-    return next;
+    const c = read.get(props.checked);
+    return c.kind === 'present' ? c.value : read.get(checkedLocal);
   });
+  // 每次 checked 输入变化都占用一次修订，即使监听器内连续回写后值相同。
+  const checkedOwnerEpoch = def.state.define<number>('__authoring_checkboxCheckedRevision', {
+    initialize: () => 0,
+  });
+  def.observe(
+    props.checked,
+    def.action('recordCheckedRevision', (run) => {
+      run.set(checkedOwnerEpoch, run.get(checkedOwnerEpoch) + 1);
+    })
+  );
   const indeterminate = def.derive<boolean>('indeterminate', (read) => {
     const i = read.get(props.indeterminate) as Presence<boolean>;
     return i.kind === 'present' ? i.value : read.get(indeterminateLocal);
@@ -248,13 +252,13 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
       if (current === 'activate') {
         run.set(before, run.get(checked));
         run.set(mixed, run.get(indeterminate));
-        run.set(ownerAtStart, checkedOwnerEpoch);
+        run.set(ownerAtStart, run.get(checkedOwnerEpoch));
         if (run.get(mixed)) {
           if (!controlledMixed) run.set(indeterminateLocal, false);
           run.set(phase, 'clearMixed');
           return;
         }
-      } else if (run.get(ownerAtStart) !== checkedOwnerEpoch) {
+      } else if (run.get(ownerAtStart) !== run.get(checkedOwnerEpoch)) {
         run.set(phase, 'report');
         return;
       }
@@ -262,7 +266,7 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
       run.set(phase, 'emitChecked');
       return;
     }
-    if (run.get(ownerAtStart) !== checkedOwnerEpoch) return;
+    if (run.get(ownerAtStart) !== run.get(checkedOwnerEpoch)) return;
     if (current === 'resetChecked') {
       if (!controlledChecked) run.set(checkedLocal, run.get(initialChecked));
       run.set(phase, 'resetMixed');
@@ -275,7 +279,7 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
     }
     if (current === 'resetReport') {
       reportField(run, 'sync');
-      if (run.get(ownerAtStart) !== checkedOwnerEpoch) return;
+      if (run.get(ownerAtStart) !== run.get(checkedOwnerEpoch)) return;
       if (controlledMixed) {
         run.emit(indeterminateChange, { indeterminate: run.get(initialIndeterminate) });
         run.set(phase, 'resetEmit');
@@ -303,7 +307,7 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
   const resetAction = def.action<[], boolean>('resetValue', (run) => {
     if (!run.get(active) || !run.get(mounted)) return false;
     cancelReports(run);
-    run.set(ownerAtStart, checkedOwnerEpoch);
+    run.set(ownerAtStart, run.get(checkedOwnerEpoch));
     run.set(pressed, false);
     run.set(phase, 'resetChecked');
     return true;
@@ -316,8 +320,6 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
   };
   const initAction = def.action('checkboxInit', (run) => {
     run.set(active, true);
-    lastObservedChecked = run.get(initialChecked);
-    ownerTracking = true;
     syncPolicyIn(run);
   });
   const mountedAction = def.action('checkboxMounted', (run) => {

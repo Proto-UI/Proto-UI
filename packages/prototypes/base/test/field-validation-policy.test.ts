@@ -239,6 +239,26 @@ describe('Field payload normalization precedes any retained mutation', () => {
       });
     }
   });
+  it('读取 value 时删除后续字段不会触发继承的 getter', async () => {
+    const f = await genericFixture();
+    const report = Object.create({
+      get focused() {
+        throw new Error('读取了继承的 focused');
+      },
+    });
+    Object.defineProperties(report, {
+      value: {
+        enumerable: true,
+        get() {
+          Reflect.deleteProperty(report, 'focused');
+          return 'owned';
+        },
+      },
+      focused: { enumerable: true, configurable: true, value: true },
+    });
+    expect(f.control.reportField(report)).toBe(true);
+    expect(f.control.__fieldSnapshot()).toMatchObject({ value: 'owned', focused: false });
+  });
   it('captures own report accessors exactly once without changing the accessor contract', async () => {
     const f = await genericFixture();
     const reads = { value: 0, initialValue: 0, focused: 0, composing: 0, reason: 0 };

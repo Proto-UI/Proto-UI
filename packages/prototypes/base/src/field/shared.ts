@@ -30,6 +30,11 @@ function isFieldArray(value: unknown): value is readonly unknown[] {
   return Array.isArray(value);
 }
 
+// 外部 getter 可能在读取期间删除后续属性，每次读取都重新检查所有权。
+function ownField<T extends object>(input: T, name: keyof T): unknown {
+  return Object.hasOwn(input, name) ? input[name] : undefined;
+}
+
 function finiteNumber(value: unknown): value is number {
   return typeof value === 'number' && value > -Infinity && value < Infinity;
 }
@@ -43,8 +48,7 @@ function normalizeFieldList(value: unknown, stringsOnly: boolean): string[] | nu
   const numbers: number[] = [];
   const length = value.length;
   for (let i = 0; i < length; i++) {
-    if (!Object.hasOwn(value, i)) return undefined;
-    const item = value[i];
+    const item = ownField(value, i);
     if (typeof item === 'string') {
       if (numbers.length !== 0) return undefined;
       strings.push(item);
@@ -90,7 +94,6 @@ function isReportReason(value: unknown): value is FieldControlReport['reason'] {
 export function normalizeFieldControlReport(input: unknown): FieldControlReport | undefined {
   if (
     !isFieldRecord(input) ||
-    !Object.hasOwn(input, 'value') ||
     hasUnexpectedKeys(Object.keys(input), [
       'value',
       'initialValue',
@@ -100,16 +103,16 @@ export function normalizeFieldControlReport(input: unknown): FieldControlReport 
     ])
   )
     return undefined;
-  const value = normalizeFieldValue(input.value);
+  const value = normalizeFieldValue(ownField(input, 'value'));
   if (typeof value === 'undefined') return undefined;
-  const rawInitialValue = Object.hasOwn(input, 'initialValue') ? input.initialValue : undefined;
+  const rawInitialValue = ownField(input, 'initialValue');
   const initialValue =
     typeof rawInitialValue === 'undefined' ? undefined : normalizeFieldValue(rawInitialValue);
   if (typeof rawInitialValue !== 'undefined' && typeof initialValue === 'undefined')
     return undefined;
-  const focused = Object.hasOwn(input, 'focused') ? input.focused : undefined;
-  const composing = Object.hasOwn(input, 'composing') ? input.composing : undefined;
-  const reason = Object.hasOwn(input, 'reason') ? input.reason : undefined;
+  const focused = ownField(input, 'focused');
+  const composing = ownField(input, 'composing');
+  const reason = ownField(input, 'reason');
   if (
     (typeof focused !== 'undefined' && typeof focused !== 'boolean') ||
     (typeof composing !== 'undefined' && typeof composing !== 'boolean') ||
@@ -142,14 +145,13 @@ export function normalizeFieldValidationResult(
   if (
     !isFieldRecord(input) ||
     !isPlainResult(input) ||
-    !Object.hasOwn(input, 'invalid') ||
     Object.getOwnPropertySymbols(input).length > 0 ||
     hasUnexpectedKeys(Object.getOwnPropertyNames(input), ['invalid', 'errors'])
   )
     return undefined;
-  const invalid = input.invalid;
+  const invalid = ownField(input, 'invalid');
   if (typeof invalid !== 'boolean') return undefined;
-  const rawErrors = Object.hasOwn(input, 'errors') ? input.errors : undefined;
+  const rawErrors = ownField(input, 'errors');
   const errors = typeof rawErrors === 'undefined' ? [] : normalizeFieldList(rawErrors, true);
   return typeof errors === 'undefined' ? undefined : { invalid, errors };
 }
