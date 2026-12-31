@@ -207,6 +207,7 @@ export function setupOverlayAndComposite(
     const surface = createSurface();
     const readScopeInputs = arrow(
       block([
+        ...(focusScopeCap.inputs.length ? [variable(current, readOwner())] : []),
         f.createReturnStatement(
           f.createObjectLiteralExpression(
             [

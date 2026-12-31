@@ -76,6 +76,12 @@ export function nativeGlobalInputs() {
       ['pointer.down', 'pointer.move', 'pointer.up'].includes(connection.event)
     )
     .map((connection) => ({ ...connection, scope: 'global' }));
+  const up = ir.connections.find((connection) => connection.event === 'pointer.up');
+  const cancel = structuredClone(ir.behaviors.find(({ binding }) => binding.id === up.fn));
+  cancel.binding.id = 'input-pointer.cancel';
+  cancel.body[0].value.value.value = 'pointer.cancel';
+  ir.behaviors.push(cancel);
+  ir.connections.push({ ...up, event: 'pointer.cancel', fn: cancel.binding.id });
   return ir;
 }
 
