@@ -15,14 +15,11 @@ import { requestMenu, type ActionMenu, type MenuFacts } from './action-menu';
 import { focused, invoke, parts, restoreTrigger, type MenuFamily } from './parts';
 
 // 旧包装层按 asTransition 读取本面板的过渡捕获，原生调用保留声明句柄。
-const installTransition = createBehaviorInstaller<MenuPresence>(
-  'asTransition',
-  (captured, installed) => ({
-    ...installed,
-    transitionState: captured.getState?.('transitionState'),
-    isPresent: captured.getState?.('isPresent'),
-  })
-);
+const installTransition = createBehaviorInstaller<MenuPresence>('asTransition', (captured, installed) => ({
+  ...installed,
+  transitionState: captured.getState?.('transitionState'),
+  isPresent: captured.getState?.('isPresent'),
+}));
 
 export function menuPanel(
   def: Definition,

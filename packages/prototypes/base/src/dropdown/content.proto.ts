@@ -13,11 +13,6 @@ const content = defineMenuPart<
   DropdownContentExposes,
   DropdownContentAsHookContract,
   DropdownContentHandles
->(
-  'as-dropdown-content',
-  'base-dropdown-content',
-  (def) => setupMenuContent(def, dropdownMenu),
-  'panel'
-);
+>('as-dropdown-content', 'base-dropdown-content', (def) => setupMenuContent(def, dropdownMenu), 'panel');
 export const asDropdownContent = content.hook;
 export default content.prototype;
