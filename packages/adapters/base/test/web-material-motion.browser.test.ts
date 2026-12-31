@@ -95,11 +95,15 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
       // What is on the screen, asked after each frame is painted.
       const painted: Array<{ picture: string; color: string; state: string; theme: string }> = [];
       let step = '';
+      const layer = () => host.querySelector<HTMLCanvasElement>('[data-pui-glass-layer]');
       const look = () => {
         const css = getComputedStyle(host);
         if (css.display === 'none') return;
+        // A part above the scene shows nothing.
+        if (host.getBoundingClientRect().bottom <= scope.getBoundingClientRect().top) return;
         painted.push({
-          picture: css.backgroundImage,
+          // The glass is a canvas under the label, drawn in the frame that shows it.
+          picture: layer()?.toDataURL() ?? '',
           color: css.backgroundColor,
           theme: document.documentElement.className,
           state: `${step}: ${host.dataset.materialQuality} ${host.dataset.materialReason}`,
@@ -119,7 +123,8 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
       commit([]);
       await new Promise((done) => setTimeout(done, 50));
       host.style.display = '';
-      host.animate({ opacity: [0, 1], scale: [0.9, 1] }, 150);
+      // A part that comes in blurred is blurred with its glass.
+      host.animate({ opacity: [0, 1], scale: [0.9, 1], filter: ['blur(8px)', 'blur(0px)'] }, 150);
       commit([{ intent: 'liquid-glass' }]);
       const frame = () => new Promise((done) => requestAnimationFrame(done));
       const paints = () => material.inspectGlassProgram(document).paints as number;
@@ -139,9 +144,6 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
           states.add(`${host.dataset.materialQuality} ${host.dataset.materialReason}`);
         }
         await rest();
-        const image = new Image();
-        image.src = /url\("(.*)"\)/.exec(host.style.backgroundImage)?.[1] ?? '';
-        await image.decode().catch(() => {});
         const drawn = paints();
         await new Promise((done) => setTimeout(done, 300));
         const later = paints() - drawn;
@@ -149,7 +151,7 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
           states: [...states],
           drawn: drawn - before,
           later,
-          size: [image.width, image.height],
+          size: [layer()?.width ?? 0, layer()?.height ?? 0],
         };
       };
       const steps = {} as Record<string, () => void>;
@@ -183,6 +185,20 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
       };
       const moves = [];
       for (step in steps) moves.push(await follow(steps[step]!));
+      // As a toast does: a script moves it in from above while something else is animated too.
+      step = 'enter';
+      host.style.transition = 'none';
+      host.style.translate = '0 -200px';
+      await rest();
+      const other = wrapper.animate({ paddingTop: ['0px', '1px'] }, 5000);
+      host.style.translate = '0 -199px';
+      await new Promise((done) => setTimeout(done));
+      for (let y = -190; y <= 0; y += 10) {
+        await frame();
+        host.style.translate = `0 ${y}px`;
+      }
+      other.cancel();
+      await rest();
       step = 'close';
       commit([]);
       for (let i = 0; i < 3; i++) await frame();
@@ -195,9 +211,10 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
       return { moves, painted, end: host.dataset.materialQuality };
     });
     const frames = seen.painted;
-    const without = frames.filter(({ picture }) => !picture.startsWith('url('));
+    const without = frames.filter(({ picture }) => !picture);
     console.info('[motion]', JSON.stringify(seen.moves), frames.length, without.length);
     expect(frames.length).toBeGreaterThan(20);
+    expect(frames.filter(({ state }) => state.startsWith('enter')).length).toBeGreaterThan(5);
     expect([...new Set(without.map(({ state }) => state))]).toEqual([]);
     // Until the picture is there the box has the colour of the glass, never the authored fill.
     expect(frames.map(({ color }) => color)).not.toContain('rgb(255, 255, 255)');

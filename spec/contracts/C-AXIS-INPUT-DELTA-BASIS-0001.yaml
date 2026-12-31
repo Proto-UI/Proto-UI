@@ -7,7 +7,7 @@ lifecycleRationale: Requested multi-panel drag accuracy needs this neutral geome
 summary: An optional same-domain role supplies a displacement denominator without exposing host geometry or changing absolute position semantics.
 criteria:
   - id: C-AXIS-INPUT-DELTA-BASIS-0001-SCOPE
-    text: deltaBasisRole is an optional declared role in the same Anatomy family. Resolve all current parts of that role whose nearest geometryRole ancestor is the input's geometry owner. Empty, stale, detached or foreign-domain parts refuse contact. Replacing membership or logical ownership cancels active contact even if host targets are reused. The author receives only dimensionless samples.
+    text: deltaBasisRole is an optional declared role in the same Anatomy family. Resolve all current parts of that role whose nearest geometryRole ancestor is the input's geometry owner. Empty, stale, detached or foreign-domain parts refuse contact. Replacing membership or logical ownership cancels active contact even if host targets are reused. The author receives the basis only through the ratios.
   - id: C-AXIS-INPUT-DELTA-BASIS-0001-GEOMETRY
     text: When provided, delta and totalDelta divide by the finite positive sum of the basis parts' border-box extents on the configured physical axis, measured at accepted start in the same host coordinate space. Individual zero extents are valid for collapsed parts. position still uses the original geometry interval. Omission preserves existing normalization. Unsupported transformed geometry refuses contact instead of inventing a denominator. Domain policy such as percentages, adjacent constraints, snapping and collapse stays in the consumer.
   - id: C-AXIS-INPUT-DELTA-BASIS-0001-LIFETIME
@@ -21,6 +21,9 @@ sources:
 verifies:
   tests: [T-AXIS-INPUT-DELTA-BASIS-0001]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: The place of the contact itself is a separate fact, C-AXIS-INPUT-CONTACT-0001.
   - version: 0.3.0-alpha.2
     change: introduced
     summary: Define a generic same-domain summed displacement basis for variable layouts with fixed separators.

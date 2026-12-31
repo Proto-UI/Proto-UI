@@ -27,6 +27,7 @@ import {
 import {
   rBool,
   rBorrow,
+  rBin,
   rCall,
   rDeref,
   rField,
@@ -49,13 +50,17 @@ import {
   gpuiElementRole,
   gpuiManagesFocus,
   gpuiNamedByContent,
+  gpuiNamesItself,
   gpuiNeedsStatefulId,
   gpuiPortal,
+  gpuiPositioned,
   gpuiPreferenceStmts,
   gpuiRovingConfigExpr,
+  gpuiSurfaceStmts,
   pressCommitBinding,
   wrapGpuiElement,
   gpuiHasTransition,
+  gpuiMotionStmt,
 } from '../gpui-bindings.ts';
 import { focusTarget, presentControlLabel, presentsLabel } from '../gpui-control-label.ts';
 import type { GpuiComponentContext } from './component-context.ts';
@@ -150,6 +155,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     cleanup,
     hasGeometry,
     hasAxis,
+    hasScroll,
     caps,
     focus,
     slotNames,
@@ -167,6 +173,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
   // A handle that stops being focusable also gives up the focus it has.
   const hostStmts: Stmt[] = [
     ...gpuiPreferenceStmts(caps, (fnId, args, owner) => dispatchEntry(ctx, fnId, args, owner)),
+    ...(caps.media ? [stmt(rMethod(selfPath, '__pui_sync_media', [cx]))] : []),
     ...(caps.textControl
       ? [
           stmt(rMethod(selfPath, '__pui_sync_text_control', [cx])),
@@ -200,6 +207,16 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               rPath('window'),
               cx,
               rPath('Self::__pui_focus_changed'),
+            ])
+          ),
+        ]
+      : []),
+    ...(caps.focusEntry
+      ? [
+          stmt(
+            rMethod(rField(selfPath, 'focus_entry'), 'watch', [
+              rBorrow(rField(selfPath, 'focus_handle')),
+              cx,
             ])
           ),
         ]
@@ -266,6 +283,8 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         whenFalse: readonly GpuiChildDraw[];
       };
 
+  const scrollHandle = rMethod(rField(selfPath, 'scroll'), 'handle');
+  let scrollFrame = scrollHandle;
   const element = (view: ViewNode, root: boolean, inButton: boolean): Block => {
     const svgView = view.kind === 'svg' ? view : undefined;
     const geometryChoice = view.kind === 'geometry-choice' ? view : undefined;
@@ -370,6 +389,19 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       const changing = root ? caps.accessibleRole : undefined;
       if (role && changing) before.push(...gpuiChangingRole(b, role, changing, '__pui_role'));
       if (role) base = rMethod(base, 'role', [rPath(changing ? '__pui_role' : `g::Role::${role}`)]);
+    }
+    if (root && caps.scroll) {
+      base = rMethod(
+        base,
+        {
+          horizontal: 'overflow_x_scroll',
+          vertical: 'overflow_y_scroll',
+          both: 'overflow_scroll',
+        }[caps.scroll.axis]
+      );
+      base = rMethod(base, 'track_scroll', [
+        rBorrow(rMethod(rField(selfPath, 'scroll'), 'gpui_handle')),
+      ]);
     }
     const lines: Stmt[] = [...before, { kind: 'let', pat: rIdent('node', true), init: base }];
     const pointerInputs = (): Stmt[] => {
@@ -510,7 +542,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             },
           },
         };
-        inputs.push(setNode(rMethod(node, 'on_click', [rMethod(cx, 'listener', [listener])])));
+        inputs.push(setNode(rCall('p::on_press', [node, rMethod(cx, 'listener', [listener])])));
       }
       inputs.push(...pointerInputs());
       if (disabledFn) {
@@ -568,6 +600,14 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           )
         );
       }
+      lines.push(
+        setNode(
+          rCall('p::text_control::text_control_selection', [
+            node,
+            rBorrow(rField(rPath('self'), 'text_control')),
+          ])
+        )
+      );
     }
     if (root && caps.roving) {
       const listener: Expr = {
@@ -603,7 +643,19 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       };
       lines.push(setNode(rMethod(node, 'on_key_down', [rMethod(cx, 'listener', [listener])])));
     }
-    lines.push(...applyGpuiPostChildCapabilities(b, root, caps));
+    lines.push(...applyGpuiPostChildCapabilities(b, root, caps), ...gpuiSurfaceStmts(root, caps));
+    if (root && caps.media) {
+      lines.push(
+        setNode(
+          rMethod(rField(selfPath, 'media'), 'render', [
+            node,
+            rPath('window'),
+            cx,
+            caps.media.callback ? rCall('Some', [rPath('Self::__pui_media_event')]) : rPath('None'),
+          ])
+        )
+      );
+    }
     const associationGuard = [
       ...(scoped ? [inactive(rPath('view'))] : []),
       ...(disabledFn ? [b.value(disabledFn, 'view').e] : []),
@@ -637,6 +689,26 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           : []
       );
     if (association) lines.push(...association.stmts);
+    // After the keys of the prototype, which can take one first.
+    if (root && caps.scroll)
+      lines.push(
+        setNode(
+          rMethod(node, 'on_key_down', [
+            rMethod(rField(selfPath, 'scroll'), 'keys', [rMethod(cx, 'entity_id')]),
+          ])
+        )
+      );
+    const first = children[0];
+    const trackHead =
+      root &&
+      caps.scroll?.preserveAnchor &&
+      first &&
+      ('choice' in first || (first.multi && children.length > 1));
+    if (trackHead) {
+      lines.push({ kind: 'let', pat: rIdent('__pui_scroll', true), init: scrollHandle });
+      scrollFrame = rPath('__pui_scroll');
+    }
+    let site = 0;
     const drawChildren = (draws: readonly GpuiChildDraw[]): Stmt[] =>
       draws.flatMap((child) =>
         'choice' in child
@@ -652,16 +724,39 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               ...(holdsText && child.text
                 ? [stmt(rMethod(partText, 'push_str', [rBorrow(rPath(child.text))]))]
                 : []),
-              setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr])),
+              setNode(
+                rMethod(node, child.multi ? 'children' : 'child', [
+                  trackHead
+                    ? rMethod(scrollFrame, child.multi ? 'optional_child' : 'child', [
+                        { kind: 'int', value: site++ },
+                        child.expr,
+                      ])
+                    : child.expr,
+                ])
+              ),
             ]
       );
     const drawn = drawChildren(children);
     if (root && caps.present)
       lines.push(
-        stmt({ kind: 'if', cond: b.value(caps.present, 'self').e, then: { stmts: drawn } })
+        stmt({
+          kind: 'if',
+          cond: caps.leavesWithMotion
+            ? rBin('||', b.value(caps.present, 'self').e, rMethod(rPath('__pui_motion'), 'moving'))
+            : b.value(caps.present, 'self').e,
+          then: { stmts: drawn },
+        })
       );
     else lines.push(...drawn);
-    const plain = wrapGpuiElement(b, root, disabledFn, clicks.length > 0, caps, association?.wrap);
+    const plain = wrapGpuiElement(
+      b,
+      root,
+      disabledFn,
+      clicks.length > 0,
+      caps,
+      gpuiNamesItself(el, root, role, caps),
+      association?.wrap
+    );
     let tail = plain;
     /** A window listener on the view, which stops listening while it is unavailable. */
     const windowListener = (event: string, eventType: Type, run: Stmt[] | Expr): Expr => {
@@ -816,18 +911,26 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       ]
     : [];
 
+  const renderScrollStmts: Stmt[] = caps.scroll
+    ? [stmt(rMethod(selfPath, '__pui_publish_scroll'))]
+    : [];
+
   const joined = b.parts.joins.length > 0 || b.parts.owns.length > 0;
-  const axisRegions = caps.axis?.regions;
-  const axisTravel = axisRegions?.travelRole
-    ? b.parts.owns.find(
-        (role) => role.family === axisRegions.family && role.role === axisRegions.travelRole
-      )
-    : undefined;
-  if (axisRegions?.travelRole && !axisTravel)
-    throw new Error(`GPUI internal error: no part role ${axisRegions.travelRole} for the axis.`);
+  const axisTravel = caps.axis?.regions && anatomy.travel(caps.axis.regions);
   const rovingWrapped = Boolean(caps.roving) || Boolean(caps.rovingMember);
+  const hosted =
+    cleanup ||
+    Boolean(caps.motion) ||
+    hasGeometry ||
+    hasAxis ||
+    hasScroll ||
+    joined ||
+    rovingWrapped;
+  // Both branches below take the one view that was built.
+  const shared = scoped && hosted && root.tail!.kind !== 'path';
+  const view = shared ? rPath('view') : root.tail!;
   const wrappedTail = (): Expr => {
-    let wrapped = anatomy.wrap(root.tail!);
+    let wrapped = anatomy.wrap(view);
     if (caps.axis) {
       if (axisTravel) {
         wrapped = rCall('p::view_axis::view_axis_with_travel', [
@@ -837,7 +940,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           rMethod(cx, 'weak_entity'),
           rMethod(cx, 'entity_id'),
           rPath('Self::__pui_axis_sample'),
-          rMethod(rField(selfPath, axisTravel.slot), 'clone'),
+          axisTravel,
         ]);
       } else {
         wrapped = rCall('p::view_axis::view_axis', [
@@ -850,6 +953,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         ]);
       }
     }
+    if (caps.motion) wrapped = rMethod(rPath('__pui_motion'), 'place', [wrapped]);
     if (caps.geometry) {
       const { callback } = caps.geometry;
       const wrap =
@@ -897,6 +1001,22 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         rPath('__pui_roving_config'),
       ]);
     }
+    if (caps.scroll) {
+      const { axis, callback, publish } = caps.scroll;
+      const wrap =
+        axis === 'both'
+          ? 'view_scroll_surface'
+          : callback && b.info.partActions.has(callback)
+            ? 'view_scroll_with_parts'
+            : 'view_scroll';
+      wrapped = rCall(`p::scroll::${wrap}`, [
+        wrapped,
+        scrollFrame,
+        rMethod(cx, 'weak_entity'),
+        rMethod(cx, 'entity_id'),
+        callback || publish ? rCall('Some', [rPath('Self::__pui_scroll_sample')]) : rPath('None'),
+      ]);
+    }
     return wrapped;
   };
 
@@ -914,6 +1034,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               hostStmts.length ||
               anatomy.drawn.length ||
               gpuiHasTransition(body, caps) ||
+              caps.motion ||
               rovingWrapped
               ? 'window'
               : '_window',
@@ -939,6 +1060,8 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             ...anatomy.drawn,
             ...renderGeometryStmts,
             ...renderAxisStmts,
+            ...gpuiMotionStmt(b, caps),
+            ...renderScrollStmts,
             ...(caps.roving
               ? [
                   {
@@ -959,23 +1082,26 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
                 ]
               : []),
             ...root.stmts,
+            ...(shared ? [{ kind: 'let' as const, pat: rIdent('view'), init: root.tail! }] : []),
           ],
           // View geometry binds layout bounds to revisions; view axis binds captured drag samples;
           // view epoch reports window departure; a part stays joined while its view is drawn.
-          tail:
-            cleanup || hasGeometry || hasAxis || joined || rovingWrapped
-              ? scoped
-                ? {
-                    kind: 'if',
-                    cond: inactive(selfPath),
-                    then: { stmts: [], tail: rMethod(root.tail!, 'into_any_element') },
-                    else: {
-                      stmts: [],
-                      tail: rMethod(wrappedTail(), 'into_any_element'),
-                    },
-                  }
-                : wrappedTail()
-              : root.tail,
+          tail: hosted
+            ? scoped
+              ? {
+                  kind: 'if',
+                  cond: inactive(selfPath),
+                  then: {
+                    stmts: [],
+                    tail: rMethod(gpuiPositioned(b, caps, view), 'into_any_element'),
+                  },
+                  else: {
+                    stmts: [],
+                    tail: rMethod(gpuiPositioned(b, caps, wrappedTail()), 'into_any_element'),
+                  },
+                }
+              : gpuiPositioned(b, caps, wrappedTail())
+            : root.tail && gpuiPositioned(b, caps, root.tail),
         }
       ),
     ],

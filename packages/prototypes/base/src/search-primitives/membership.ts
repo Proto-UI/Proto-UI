@@ -9,19 +9,21 @@ function sameSearchList(left: readonly string[], right: readonly string[]): bool
 }
 
 // Callers pass fresh, root-owned arrays. Never retain a mutable provider list.
-export function searchSnapshot(values: string[], previous?: string[]): string[] {
+export function indexedSearchList(
+  values: string[],
+  previous?: readonly string[]
+): readonly string[] {
   if (previous && Object.isFrozen(previous) && sameSearchList(values, previous)) return previous;
-  Object.freeze(values);
-  return values;
-}
-
-export function indexedSearchList(values: string[], previous?: string[]): string[] {
-  const snapshot = searchSnapshot(values, previous);
-  if (snapshot === values && values.length > 1) memberships.set(values, new Set(values));
-  return snapshot;
+  return Object.freeze(values);
 }
 
 export function searchIncludes(values: readonly string[], value: string): boolean {
-  // A custom provider may supply mutable lists. Never cache those by identity.
-  return memberships.get(values)?.has(value) ?? values.includes(value);
+  // 在消费者实际收到的快照上按需建索引。自定义提供者的可变列表仍逐次读取。
+  let index = memberships.get(values);
+  if (!index) {
+    if (values.length < 2 || !Object.isFrozen(values)) return values.includes(value);
+    index = new Set(values);
+    memberships.set(values, index);
+  }
+  return index.has(value);
 }

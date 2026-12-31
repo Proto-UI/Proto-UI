@@ -2,14 +2,8 @@ import type { AsHookCaller, Prototype, State } from '@proto.ui/core';
 import inputOtpSeparatorProto, {
   asInputOtpSeparator as asInputOtpSeparatorProto,
 } from './separator.proto';
-import inputOtpSlotProto, {
-  asInputOtpSlot as asInputOtpSlotProto,
-} from './slot.proto';
-import type {
-  InputOtpSeparatorExposes,
-  InputOtpSlotExposes,
-  InputOtpSlotProps,
-} from './types';
+import inputOtpSlotProto, { asInputOtpSlot as asInputOtpSlotProto } from './slot.proto';
+import type { InputOtpSeparatorExposes, InputOtpSlotExposes, InputOtpSlotProps } from './types';
 
 export * from './types';
 export * from './shared';

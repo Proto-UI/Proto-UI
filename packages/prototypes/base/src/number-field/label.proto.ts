@@ -9,10 +9,7 @@ import {
   type StateHandle,
 } from '@proto.ui/core/authoring';
 import { NUMBER_FIELD_FAMILY } from './authoring';
-import {
-  NUMBER_FIELD_AUTHORING_CONTEXT,
-  type NumberFieldContextData,
-} from './authoring-context';
+import { NUMBER_FIELD_AUTHORING_CONTEXT, type NumberFieldContextData } from './authoring-context';
 
 export interface NumberFieldLabelHookResult {
   readonly scrub: StateHandle<boolean>;
@@ -55,8 +52,12 @@ function setup(def: Definition) {
   });
   def.observe(context, sync);
   def.lifecycle.onCreated(sync);
+  // The unmount clears the affordance, and an unchanged context does not run the observer again.
+  def.lifecycle.onMounted(sync);
   const onAxis = def.action<[AxisSample], void>('onAxis', (run, sample) => {
     if (sample.phase === 'cancel') {
+      // A refused start owns nothing, so its cancel must leave the running scrub alone.
+      if (!run.get(sessionActive)) return;
       run.set(sessionActive, false);
       // Detaching the Label retires its own axis session; the Root cancels the
       // active scrub from its part subscription while this instance has no domain.

@@ -138,10 +138,12 @@ export function presentControlLabel(
       }
     );
   if (presentedRole) {
-    // AccessKit reads a label's own text from its value, and any other role's from its name.
-    const text = presentedRole === 'Label' ? 'aria_value' : 'aria_label';
-    stmts.push(gpuiAssign(node, rMethod(node, text, [rMethod(rPath('label_text'), 'clone')])));
-    const click = gpuiAssign(node, rMethod(node, 'on_click', [rMethod(place, 'forward')]));
+    if (!fact.opaqueText || authored) {
+      // AccessKit reads a label's own text from its value, and any other role's from its name.
+      const text = presentedRole === 'Label' ? 'aria_value' : 'aria_label';
+      stmts.push(gpuiAssign(node, rMethod(node, text, [rMethod(rPath('label_text'), 'clone')])));
+    }
+    const click = gpuiAssign(node, rMethod(place, 'on_press', [node]));
     if (typeof fact.activation === 'object')
       stmts.push(gpuiStmt({ kind: 'if', cond: option(fact.activation), then: { stmts: [click] } }));
     else if (fact.activation) stmts.push(click);

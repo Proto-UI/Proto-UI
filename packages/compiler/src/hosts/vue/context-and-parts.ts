@@ -48,7 +48,7 @@ export function bindContextRead(
   if (legacy) {
     // Vue 2 still proxies injections and normalized props onto the same instance.
     let name: string;
-    do name = names.take(`context_${debugName}`);
+    do name = names.take(optional ? 'puiContext' : `context_${debugName}`);
     while (inputNames.has(name));
     contextInjections.push({
       name,
@@ -167,8 +167,81 @@ export function createAnatomyHost(state: VueHostState): VueAnatomyHost {
   };
 }
 
+/** The element of a portalled view with other data. */
+function withData(view: ts.Expression, data: (own: ts.ObjectLiteralExpression) => ts.Expression) {
+  if (!ts.isCallExpression(view)) throw new TypeError('A Vue portal needs one element.');
+  const [tag, own, ...children] = view.arguments;
+  return call(view.expression, [
+    tag!,
+    data(own && ts.isObjectLiteralExpression(own) ? own : object([])),
+    ...children,
+  ]);
+}
+
 function bindVue2Portal(state: VueHostState): NativePortalView {
   state.portalSurfaceRef = 'overlaySurface';
+  state.portalAttrs = member(state.vm, '$attrs');
+  const placed = f.createPropertyAccessChain(
+    member(state.vm, '$vnode'),
+    f.createToken(ts.SyntaxKind.QuestionDotToken),
+    'data'
+  );
+  const given = (name: string) =>
+    f.createPropertyAccessChain(placed, f.createToken(ts.SyntaxKind.QuestionDotToken), name);
+  /** The placeholder draws nothing, so the element repeats what Vue merges into it. */
+  const adopt = (own: ts.ObjectLiteralExpression) => {
+    const read = (name: string) =>
+      own.properties
+        .filter(ts.isPropertyAssignment)
+        .find((item) => ts.isIdentifier(item.name) && item.name.text === name)?.initializer;
+    const merged = ['class', 'style', 'attrs'];
+    const attrs = read('attrs');
+    return object([
+      ...own.properties.filter(
+        (item) => !(item.name && ts.isIdentifier(item.name) && merged.includes(item.name.text))
+      ),
+      property(
+        'class',
+        f.createArrayLiteralExpression([
+          ...(read('class') ? [read('class')!] : []),
+          given('staticClass'),
+          given('class'),
+        ])
+      ),
+      // Vue 2 merges a list of objects, not a list inside it.
+      property(
+        'style',
+        call(
+          member(
+            f.createAsExpression(
+              f.createArrayLiteralExpression([
+                ...(read('style') ? [read('style')!] : []),
+                given('staticStyle'),
+              ]),
+              f.createArrayTypeNode(
+                f.createUnionTypeNode(
+                  [
+                    ts.SyntaxKind.ObjectKeyword,
+                    ts.SyntaxKind.StringKeyword,
+                    ts.SyntaxKind.UndefinedKeyword,
+                  ].map((kind) => f.createKeywordTypeNode(kind as ts.KeywordTypeSyntaxKind))
+                )
+              )
+            ),
+            'concat'
+          ),
+          [given('style')]
+        )
+      ),
+      property(
+        'attrs',
+        f.createObjectLiteralExpression([
+          ...(attrs && ts.isObjectLiteralExpression(attrs) ? attrs.properties : []),
+          f.createSpreadAssignment(member(state.vm, '$attrs')),
+        ])
+      ),
+    ]);
+  };
   return {
     setup: [],
     owner: () =>
@@ -179,7 +252,7 @@ function bindVue2Portal(state: VueHostState): NativePortalView {
         object([
           property('style', object([property('display', f.createStringLiteral('contents'))])),
         ]),
-        f.createArrayLiteralExpression([view]),
+        f.createArrayLiteralExpression([withData(view, adopt)]),
       ]),
   };
 }
@@ -188,6 +261,7 @@ function bindVue3Portal(state: VueHostState): NativePortalView {
   const { names, h, vue } = state;
   state.watchBindRoot = true;
   const portalOwner = id(names.take('$portalOwner'));
+  const attrs = (state.portalAttrs = id(names.take('$attrs')));
   state.portalOwnerRef = portalOwner;
   const portalOwnerValue = member(portalOwner, 'value');
   return {
@@ -220,7 +294,9 @@ function bindVue3Portal(state: VueHostState): NativePortalView {
               call(h, [
                 vue('Teleport'),
                 object([property('to', target)]),
-                f.createArrayLiteralExpression([view]),
+                f.createArrayLiteralExpression([
+                  withData(view, (own) => call(vue('mergeProps'), [own, attrs])),
+                ]),
               ])
             ),
           ])

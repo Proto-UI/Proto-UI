@@ -120,9 +120,6 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
     function activate(): ActionDispatch<void> {
         return dispatchAction($owner, $inputs => {
             let active_3: boolean = activeCell.current;
-            let pendingEffect: [
-                boolean
-            ] | undefined;
             if ($inputs.disabled) {
                 return;
             }
@@ -130,10 +127,10 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
             if ($inputs.active.kind === "omitted") {
                 active_3 = next;
             }
-            pendingEffect = [next];
+            const operand = next;
             activeCell.current = active_3;
-            return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                $inputs.$signal_request?.(pendingEffect![0]);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_request?.(operand);
             });
         });
     }

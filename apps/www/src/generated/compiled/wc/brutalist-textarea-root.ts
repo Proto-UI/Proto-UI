@@ -140,7 +140,7 @@ type BrutalistTextareaRootView = {
 class BrutalistTextareaRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "rows", "required", "name", "autoComplete", "minLength", "maxLength", "wrap", "labelledBy", "describedBy", "preferenceSource", "styleProjection", "instanceAssociations"]);
+        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "rows", "required", "name", "autoComplete", "minLength", "maxLength", "wrap", "labelledBy", "describedBy", "preferenceSource", "styleProjection", "instanceAssociations", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -313,6 +313,14 @@ class BrutalistTextareaRoot extends HTMLElement {
         this.#in_instanceAssociations = value;
         this.#invalidate?.();
     }
+    #in_surfaceClass: string | undefined;
+    get surfaceClass(): string | undefined {
+        return this.#in_surfaceClass;
+    }
+    set surfaceClass(value: string | undefined) {
+        this.#in_surfaceClass = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         value: string | undefined;
         defaultValue: string | undefined;
@@ -332,6 +340,7 @@ class BrutalistTextareaRoot extends HTMLElement {
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: BrutalistTextareaRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
+        surfaceClass: string | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "value"))
             this.value = $nextProps["value"] as string | undefined;
@@ -472,6 +481,12 @@ class BrutalistTextareaRoot extends HTMLElement {
             this.instanceAssociations = $nextProps["instanceAssociations"] as InstanceAssociations | undefined;
         else if (this.#in_instanceAssociations !== undefined) {
             this.#in_instanceAssociations = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceClass"))
+            this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
+        else if (this.#in_surfaceClass !== undefined) {
+            this.#in_surfaceClass = undefined;
             this.#invalidate?.();
         }
     }
@@ -774,7 +789,8 @@ class BrutalistTextareaRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0(["flex", "min-h-[80px]", "w-full", "resize-y", "rounded-base", "border-2", "border-border", "bg-secondary-background", "px-3", "py-2", "font-sans", "font-medium", "text-sm", "text-foreground", "placeholder:text-muted-foreground", "outline-none", "selection:bg-main", "selection:text-main-foreground", ...(preference_colorScheme === "dark" ? ["border-foreground"] : []), ...(focusVisible ? ["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"] : []), ...(disabled ? ["cursor-not-allowed", "opacity-50"] : [])]).tokens.join(" ");
+            _root.setAttribute("data-pui-style", String(mergeTwTokensV0(["flex", "min-h-[80px]", "w-full", "resize-y", "rounded-base", "border-2", "border-border", "bg-secondary-background", "px-3", "py-2", "font-sans", "font-medium", "text-sm", "text-foreground", "placeholder:text-muted-foreground", "outline-none", "selection:bg-main", "selection:text-main-foreground", ...(preference_colorScheme === "dark" ? ["border-foreground"] : []), ...(focusVisible ? ["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"] : []), ...(disabled ? ["cursor-not-allowed", "opacity-50"] : [])]).tokens.join(" ")));
+            _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistTextareaRoot.styleProjection")?.(Object.freeze({
                 value: value,

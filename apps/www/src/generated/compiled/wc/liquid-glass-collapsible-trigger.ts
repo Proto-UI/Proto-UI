@@ -101,7 +101,7 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
                 this.#open();
             return this.#anatomyProvide0!();
         });
-        upgradeProperties(this, ["disabled", "puiTriggerParent", "preferenceSource", "styleProjection"]);
+        upgradeProperties(this, ["disabled", "puiTriggerParent", "preferenceSource", "styleProjection", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -135,11 +135,20 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
         this.#in_styleProjection = value;
         this.#invalidate?.();
     }
+    #in_surfaceClass: string | undefined;
+    get surfaceClass(): string | undefined {
+        return this.#in_surfaceClass;
+    }
+    set surfaceClass(value: string | undefined) {
+        this.#in_surfaceClass = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         disabled: boolean | undefined;
         puiTriggerParent: TriggerRoute | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: LiquidGlassCollapsibleTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        surfaceClass: string | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "disabled"))
             this.disabled = $nextProps["disabled"] as boolean | undefined;
@@ -164,6 +173,12 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             this.styleProjection = $nextProps["styleProjection"] as ((projection: LiquidGlassCollapsibleTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
         else if (this.#in_styleProjection !== undefined) {
             this.#in_styleProjection = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceClass"))
+            this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
+        else if (this.#in_surfaceClass !== undefined) {
+            this.#in_surfaceClass = undefined;
             this.#invalidate?.();
         }
     }
@@ -561,7 +576,8 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            _root.className = [...$merged.values()].join(" ");
+            _root.setAttribute("data-pui-style", String([...$merged.values()].join(" ")));
+            _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "LiquidGlassCollapsibleTrigger.styleProjection")?.(Object.freeze({
                 expanded: expanded,
@@ -574,7 +590,7 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             _root.setAttribute("tabindex", String(disabled ? -1 : 0));
             _root.setAttribute("aria-disabled", disabled ? "true" : "false");
             _root.setAttribute("aria-expanded", expanded ? "true" : "false");
-            node.className = (preference_controlProfile === "fine" ? expanded ? Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "text-muted-foreground", "order-first", "rotate-90"]) : Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "text-muted-foreground", "order-first", "rotate-0"]) : expanded ? Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "ms-auto", "rotate-90"]) : Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "ms-auto", "rotate-0"])).join(" ");
+            node.setAttribute("data-pui-style", String((preference_controlProfile === "fine" ? expanded ? Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "text-muted-foreground", "order-first", "rotate-90"]) : Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "text-muted-foreground", "order-first", "rotate-0"]) : expanded ? Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "ms-auto", "rotate-90"]) : Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "ms-auto", "rotate-0"])).join(" ")));
             node_2.setAttribute("viewBox", "0 0 14 14");
             node_2.setAttribute("width", String(preference_controlProfile === "fine" ? 10 : 14));
             node_2.setAttribute("height", String(preference_controlProfile === "fine" ? 10 : 14));

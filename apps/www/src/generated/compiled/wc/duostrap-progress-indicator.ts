@@ -149,7 +149,7 @@ class DuostrapProgressIndicator extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "aria-hidden", "style"];
+    static observedAttributes = ["class", "data-pui-style", "aria-hidden", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -292,7 +292,7 @@ class DuostrapProgressIndicator extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes([...$merged.values()].join(" "));
+            this.#hostRoot.attribute("data-pui-style", [...$merged.values()].join(" "));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "DuostrapProgressIndicator.styleProjection")?.(Object.freeze({
@@ -301,8 +301,10 @@ class DuostrapProgressIndicator extends HTMLElement {
                     indeterminate: indeterminate,
                     status: status
                 })),
-                "--pui-percentage": String(percentage)
+                "--pui-percentage": String(percentage),
+                "--pui-value": String(value)
             });
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

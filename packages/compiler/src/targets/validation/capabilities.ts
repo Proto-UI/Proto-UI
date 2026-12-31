@@ -9,6 +9,7 @@ import {
   capabilityMetadataIssue,
   materialError,
   nativeControlIssue,
+  overlayLayoutIssue,
   PREFERENCE_KEYS,
 } from '../../capabilities.ts';
 import {
@@ -105,6 +106,10 @@ export function validateBodyCapabilities(
       for (const [k, v] of Object.entries(cap.policies)) {
         if (!spec.policies?.[k]?.includes?.(v)) shapeFail(`Invalid ${cap.kind} policy ${k}=${v}.`);
       }
+    if (cap.kind === 'overlay' && cap.meta?.availableLayout !== undefined) {
+      const issue = overlayLayoutIssue(cap.meta.availableLayout, cap.meta.availableSpace);
+      if (issue) shapeFail(issue);
+    }
     if (cap.kind === 'overlay' && cap.meta?.regions !== undefined) {
       const reg: unknown = cap.meta.regions;
       if (
@@ -267,6 +272,8 @@ export function validateBodyCapabilities(
       )
         fail('type-mismatch', inp.source, `Capability input ${inp.name} requires ${want}.`);
     }
+    if (cap.kind === 'axis' && seenIn.has('contactBasis') && cap.policies?.contactBasis)
+      shapeFail('Axis cannot declare both static and dynamic contactBasis.');
     const inputIssue = capabilityInputIssue(cap.kind, seenIn);
     if (inputIssue) shapeFail(inputIssue);
     if (
@@ -274,6 +281,8 @@ export function validateBodyCapabilities(
       cap.meta?.reset?.trim() === ''
     )
       shapeFail(`Invalid ${cap.kind} reset command.`);
+    if (cap.kind === 'text-control' && cap.meta?.select?.trim() === '')
+      shapeFail('Invalid text-control selection command.');
     /** A field of the record the callback takes; none when it takes no record. */
     const callbackField = (name: string) => {
       const type = fns.get(cap.callback!)?.params[0]?.type;

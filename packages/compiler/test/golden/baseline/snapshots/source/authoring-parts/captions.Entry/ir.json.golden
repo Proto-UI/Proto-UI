@@ -1,0 +1,413 @@
+{
+  "version": 6,
+  "id": "Entry",
+  "name": "Entry",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+    "start": 941,
+    "end": 1801
+  },
+  "props": [
+    {
+      "id": "prop:disabled",
+      "name": "disabled",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+        "start": 1083,
+        "end": 1128
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_calls:1",
+        "name": "calls",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+          "start": 1151,
+          "end": 1209
+        }
+      },
+      "init": "init_calls:2"
+    }
+  ],
+  "domains": [
+    {
+      "kind": "focus",
+      "focused": {
+        "id": "st_focused:3",
+        "name": "focused",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+          "start": 1229,
+          "end": 1242
+        }
+      },
+      "focusVisible": {
+        "id": "st_focusVisible:4",
+        "name": "focusVisible",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+          "start": 1229,
+          "end": 1242
+        }
+      },
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+        "start": 1229,
+        "end": 1242
+      }
+    }
+  ],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "anatomy",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+        "start": 1001,
+        "end": 1044
+      },
+      "inputs": [],
+      "meta": {
+        "family": "fam:0",
+        "role": "entry"
+      }
+    },
+    {
+      "kind": "focus",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+        "start": 1229,
+        "end": 1242
+      },
+      "inputs": [
+        {
+          "name": "disabled",
+          "fn": "focus_disabled:5",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+            "start": 1276,
+            "end": 1290
+          }
+        }
+      ]
+    },
+    {
+      "kind": "accessible",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+        "start": 1312,
+        "end": 1326
+      },
+      "inputs": [],
+      "meta": {
+        "role": "group",
+        "relations": [
+          {
+            "key": "labelledBy",
+            "target": {
+              "kind": "part",
+              "family": "fam:0",
+              "role": "caption",
+              "key": "caption"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "control-label",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+        "start": 1478,
+        "end": 1494
+      },
+      "inputs": [],
+      "meta": {
+        "pair": {
+          "family": "fam:0",
+          "labelRole": "caption",
+          "targetRole": "entry"
+        }
+      },
+      "callback": "act_enter:6"
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_calls:2",
+        "name": "init_calls",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+          "start": 1199,
+          "end": 1206
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+            "start": 1205,
+            "end": 1206
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "focus_disabled:5",
+        "name": "focus_disabled",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+          "start": 1276,
+          "end": 1290
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:disabled"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+            "start": 1276,
+            "end": 1290
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_enter:6",
+        "name": "enter",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+          "start": 1529,
+          "end": 1642
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_calls:1",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_calls:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+            "start": 1548,
+            "end": 1583
+          }
+        },
+        {
+          "kind": "call",
+          "fn": "focus.focusSelf",
+          "effect": "cap",
+          "cap": "focus",
+          "op": "focusSelf",
+          "args": [
+            {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "{\"reason\":\"programmatic\"}"
+              }
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+            "start": 1592,
+            "end": 1634
+          }
+        }
+      ],
+      "dependencies": [
+        "st_calls:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_calls:7",
+        "name": "proj_calls",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+          "start": 1693,
+          "end": 1698
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_calls:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_calls:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+            "start": 1693,
+            "end": 1698
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_focused:8",
+        "name": "proj_focused",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+          "start": 1733,
+          "end": 1746
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_focused:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_focused:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+            "start": 1733,
+            "end": 1746
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "calls",
+      "fn": "proj_calls:7"
+    },
+    {
+      "name": "focused",
+      "fn": "proj_focused:8"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+      "start": 1770,
+      "end": 1792
+    }
+  },
+  "families": [
+    {
+      "id": "fam:0",
+      "debugName": "Frame",
+      "roles": [
+        {
+          "name": "root",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+            "start": 190,
+            "end": 198
+          }
+        },
+        {
+          "name": "caption",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+            "start": 200,
+            "end": 211
+          }
+        },
+        {
+          "name": "entry",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+            "start": 213,
+            "end": 222
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+        "start": 150,
+        "end": 227
+      }
+    }
+  ],
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

@@ -28,6 +28,4 @@ export type InputOtpContext = InputOtpContextData & {
   } | null;
 };
 
-export const INPUT_OTP_AUTHORING_CONTEXT = createContextKey<InputOtpContextData>(
-  'base-input-otp'
-);
+export const INPUT_OTP_AUTHORING_CONTEXT = createContextKey<InputOtpContextData>('base-input-otp');

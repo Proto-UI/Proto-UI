@@ -384,7 +384,7 @@ test('GPUI capability and activation bindings lower natively', async (t) => {
     };
     const rust = emitNative('nested-activate-and-value-boundary', ir);
     assert.match(rust, /\.role\(g::Role::Button\)/);
-    assert.match(rust, /node = node\.on_click\(/);
+    assert.match(rust, /node = p::on_press\(/);
     assert.match(rust, /if ev\.keystroke\.key == "escape"/);
     assert.match(rust, /p::ValueCompletion::Failed\(f\)/);
   }

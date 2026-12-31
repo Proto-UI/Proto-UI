@@ -4,7 +4,8 @@ import { NUMBER_FIELD_AUTHORING_CONTEXT, type NumberFieldContext } from './autho
 import { NUMBER_FIELD_FAMILY } from './authoring';
 export { NUMBER_FIELD_FAMILY } from './authoring';
 export type { NumberFieldContext } from './authoring-context';
-export const NUMBER_FIELD_CONTEXT = NUMBER_FIELD_AUTHORING_CONTEXT as unknown as ContextKey<NumberFieldContext>;
+export const NUMBER_FIELD_CONTEXT =
+  NUMBER_FIELD_AUTHORING_CONTEXT as unknown as ContextKey<NumberFieldContext>;
 export function numberFieldMethod(run: RunHandle<any>, key: string, ...args: unknown[]) {
   try {
     const fn = run.anatomy.partsOf(NUMBER_FIELD_FAMILY, 'root')[0]?.getExpose(key);

@@ -31,6 +31,20 @@ function produce(prelude, calls, files = {}) {
   );
 }
 
+test('组合方重复安装打开状态时只声明一次输入，并自行公开状态', () => {
+  const result = produce(
+    `import { setupOpenState } from '../../../../prototypes/base/src/tools/use-open-state';
+     const use = defineAsHook({ name: 'open-owner', setup(def) {
+       const { open, input } = setupOpenState(def);
+       def.expose.state('shown', open);
+       return { open, input };
+     } });`,
+    'use(); use();'
+  );
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  assert.deepEqual(result.component.props.map((prop) => prop.name).sort(), ['defaultOpen', 'open']);
+});
+
 for (const [name, prelude, calls, files] of [
   [
     'independent declarations',

@@ -466,7 +466,9 @@ const Panel = (Vue as VueConstructor<Vue & {
                         }
                     }, [h_5("section", {
                             ref: "overlaySurface",
-                            class: "layer"
+                            class: ["layer", $vm_5.$vnode?.data?.staticClass, $vm_5.$vnode?.data?.class],
+                            style: ([$vm_5.$vnode?.data?.staticStyle] as (object | string | undefined)[]).concat($vm_5.$vnode?.data?.style),
+                            attrs: { ...$vm_5.$attrs }
                         }, [...($presence.keepsContent(context_open(), $overlay.isOpen(context_open())) ? [h_5(Label, { key: ":caption" }), ...$vm_5.$slots.default ?? []] : [])])]);
                 },
                 provide() {
@@ -516,7 +518,8 @@ const Panel = (Vue as VueConstructor<Vue & {
     },
     beforeDestroy() {
         readPanelOwner(this).beforeDestroy();
-    }
+    },
+    inheritAttrs: false
 });
 export { Panel };
 const DialogKey = Symbol();
@@ -644,7 +647,9 @@ const Dialog = (Vue as VueConstructor<Vue & {
                         }
                     }, [h_6("section", {
                             ref: "overlaySurface",
-                            class: "layer"
+                            class: ["layer", $vm_6.$vnode?.data?.staticClass, $vm_6.$vnode?.data?.class],
+                            style: ([$vm_6.$vnode?.data?.staticStyle] as (object | string | undefined)[]).concat($vm_6.$vnode?.data?.style),
+                            attrs: { ...$vm_6.$attrs }
                         }, [...($presence_2.keepsContent(context_open_3(), $overlay_2.isOpen(context_open_3())) ? [h_6(Label, { key: ":caption" }), ...$vm_6.$slots.default ?? []] : [])])]);
                 },
                 provide() {
@@ -694,7 +699,8 @@ const Dialog = (Vue as VueConstructor<Vue & {
     },
     beforeDestroy() {
         readDialogOwner(this).beforeDestroy();
-    }
+    },
+    inheritAttrs: false
 });
 export { Dialog };
 function matches(item_2: string, query_2: string): boolean {

@@ -4,9 +4,7 @@
  * Pure behavior helpers (`__pui_fn_N`) take every read as an explicit parameter and cannot write
  * state, publish context, or run effects. This pass therefore drops forwarding wrappers and
  * unreachable helpers, and shares repeated pure expressions that read snapshots or call helpers
- * inside one lexical block. Sharing only considers eagerly evaluated positions and refuses a
- * candidate when an intervening statement can mutate anything it reads, so evaluation order,
- * panic points, and borrows stay identical to the unshared program.
+ * inside one lexical block.
  */
 import {
   copyRustOrigin,
@@ -692,7 +690,7 @@ type Candidate = {
 };
 
 type Occurrence = Candidate & {
-  sites: { expr: Expr; stmtIdx: number }[];
+  sites: { expr: Expr; stmtIdx: number; eager: boolean }[];
   firstStmt: number;
   lastStmt: number;
 };
@@ -748,12 +746,12 @@ type VisitState = { eager: boolean; safe: boolean };
 function scanBlockCandidates(
   b: Block,
   helpers: ReadonlyMap<number, FnItem>,
-  add: (c: Candidate, stmtIdx: number) => void
+  add: (c: Candidate, stmtIdx: number, eager: boolean) => void
 ): void {
   const visit = (e: Expr, stmtIdx: number, st: VisitState): void => {
-    if (st.eager && st.safe) {
+    if (st.safe) {
       const c = candidateFor(e, helpers);
-      if (c) add(c, stmtIdx);
+      if (c) add(c, stmtIdx, st.eager);
     }
     switch (e.kind) {
       case 'bool':
@@ -879,8 +877,6 @@ function replaceEager(
     case 'await':
       return withOrigin(e, { ...e, expr: replaceEager(e.expr, table, 'normal') });
     case 'binary': {
-      if (e.op === '&&' || e.op === '||')
-        return withOrigin(e, { ...e, left: replaceEager(e.left, table, 'normal') });
       return withOrigin(e, {
         ...e,
         left: replaceEager(e.left, table, 'normal'),
@@ -937,9 +933,11 @@ function applyCseToBlock(
   nameCounter: { n: number }
 ): Block {
   const occurrences = new Map<string, Occurrence>();
-  scanBlockCandidates(b, helpers, (c, stmtIdx) => {
-    const site = { expr: c.expr, stmtIdx };
+  scanBlockCandidates(b, helpers, (c, stmtIdx, eager) => {
     const cur = occurrences.get(c.key);
+    const reusesEagerReadInStatement = cur?.lastStmt === stmtIdx;
+    if (!eager && !reusesEagerReadInStatement) return;
+    const site = { expr: c.expr, stmtIdx, eager };
     if (cur) {
       cur.sites.push(site);
       cur.lastStmt = stmtIdx;
@@ -950,7 +948,7 @@ function applyCseToBlock(
   const selected = [...occurrences.values()]
     .filter(
       (v) =>
-        v.sites.length >= 2 &&
+        v.sites.some((site, i) => i > 0 && site.eager) &&
         !blockMutates(
           {
             stmts: b.stmts.slice(v.firstStmt, v.lastStmt + 1),

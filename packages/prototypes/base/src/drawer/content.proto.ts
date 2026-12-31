@@ -43,11 +43,30 @@ function projectDrawerContentHandle(
   const dragProgress = result.getState?.('dragProgress');
   const offsetPercentage = result.getState?.('offsetPercentage');
   const extentValid = result.getState?.('extentValid');
-  if (!snapPoint || !dragging || !dragProgress || !offsetPercentage || !extentValid)
+  const full = result.getState?.('full');
+  const draggedOut = result.getState?.('draggedOut');
+  if (
+    !snapPoint ||
+    !dragging ||
+    !dragProgress ||
+    !offsetPercentage ||
+    !extentValid ||
+    !full ||
+    !draggedOut
+  )
     throw new Error('[as-drawer-content] missing snap handles.');
   return {
     acceptedSide: observeDrawerSide(side),
-    stateHandles: { open, snapPoint, dragging, dragProgress, offsetPercentage, extentValid },
+    stateHandles: {
+      open,
+      snapPoint,
+      dragging,
+      dragProgress,
+      offsetPercentage,
+      extentValid,
+      full,
+      draggedOut,
+    },
     asTransition,
   };
 }
@@ -115,20 +134,6 @@ function setupDrawerContent(def: DefHandle<DrawerContentProps, DrawerContentExpo
   });
   transition.transitionState.watch((_run, event) => {
     if (event.type === 'next' && event.next === 'entered') sizing.settleDismissal();
-  });
-  // 只在稳定打开时过渡布局。拖动直接跟手，进出场由各族的 presence 独占。
-  def.rule({
-    when: (w) =>
-      w.all(
-        w.state(transition.transitionState).eq('entered'),
-        w.state(sizing.dragging).eq(false),
-        w.state(sizing.settleLayout).eq(true),
-        w.meta('preference.reducedMotion').eq('no-preference')
-      ),
-    intent: (i) =>
-      i.feedback.style.use(
-        tw('transition-[translate,width,height] duration-380 ease-[cubic-bezier(0.32,0.72,0,1)]')
-      ),
   });
   def.context.provide(DRAWER_PRESENTATION_CONTEXT, { rootId: '', side: '' });
   const publishAcceptedSide = (run: import('@proto.ui/core').RunHandle<DrawerContentProps>) => {

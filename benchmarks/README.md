@@ -6,6 +6,7 @@ This directory contains versioned study inputs, task definitions, public control
 
 | Study | Scope |
 | --- | --- |
+| [`performance/`](performance/README.md) | 编译、官网与产物体积基线，含可复算的分阶段加速上限。 |
 | [`interaction/`](interaction/README.md) | Public development calibration for Dialog, Tabs and Select, including dataset/scoring boundaries and archive verification. |
 | [`interaction/discovery/`](interaction/discovery/README.md) | Primitive-specification discovery inputs, freezing protocol and independent comparison accounting. |
 | [`interaction/knowledge-consumer/`](interaction/knowledge-consumer/README.md) | Experimental interaction-knowledge workflow and a separate reference consumer. |

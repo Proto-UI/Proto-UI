@@ -30,6 +30,7 @@ function lowerWebComponentsFile(authored: ComponentIR, options: WebComponentsEmi
       ...(options.componentName === undefined ? {} : { publicName: options.componentName }),
       localName: spec.localName,
       sharedFunctions: options.sharedFunctions,
+      styleTokens: options.styleTokens,
     });
   const blocker = webComponentsBlocker(unit);
   if (blocker)
@@ -49,8 +50,10 @@ function lowerWebComponentsFile(authored: ComponentIR, options: WebComponentsEmi
     bindings: options.bindings,
     shared: options.shared,
     sharedFunctions: options.sharedFunctions,
+    styleTokens: options.styleTokens,
     trustedHostTypes: options.trustedHostTypes,
-    validate: (ir, analysis) => validateWebComponentsSurface(ir, analysis.reservedProps),
+    validate: (ir, analysis) =>
+      validateWebComponentsSurface(ir, analysis.reservedProps, options.styleTokens === 'attribute'),
   });
 }
 

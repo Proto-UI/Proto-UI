@@ -90,22 +90,16 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
     }))));
     function bootstrap(): ActionDispatch<void> {
         return dispatchAction($owner, $inputs => {
-            let pendingEffect: [
-                Data0
-            ] | undefined;
-            let pendingEffect_2: [
-                number
-            ] | undefined;
             if (!$inputs.appear) {
                 return;
             }
             const gen = generationRef.current;
-            pendingEffect = [Object.freeze({ generation: gen })];
-            pendingEffect_2 = [gen];
-            return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                $inputs.$signal_beforeEnter?.(pendingEffect![0]);
-            }, pendingEffect_2 === undefined ? undefined : () => {
-                $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, pendingEffect_2![0], "enter"), observeNativeTask);
+            const operand = Object.freeze({ generation: gen });
+            const operand_2 = gen;
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_beforeEnter?.(operand);
+            }, () => {
+                $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, operand_2, "enter"), observeNativeTask);
             });
         });
     }
@@ -131,26 +125,20 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
         return dispatchAction($owner, () => {
             let generation_2: number = generationRef.current;
             let phase_2: string = phaseRef.current;
-            let pendingEffect: [
-                Data0
-            ] | undefined;
-            let pendingEffect_2: [
-                number
-            ] | undefined;
             if (phase_2 === "closed") {
                 return;
             }
             const next = generation_2 + 1;
             generation_2 = next;
             phase_2 = "leaving";
-            pendingEffect = [Object.freeze({ generation: next })];
-            pendingEffect_2 = [next];
+            const operand = Object.freeze({ generation: next });
+            const operand_2 = next;
             set_generation(generationRef.current = generation_2);
             set_phase(phaseRef.current = phase_2);
-            return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                $inputs.$signal_beforeLeave?.(pendingEffect![0]);
-            }, pendingEffect_2 === undefined ? undefined : () => {
-                $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, pendingEffect_2![0], "leave"), observeNativeTask);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_beforeLeave?.(operand);
+            }, () => {
+                $timerTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => timer($view_2, $task_2, operand_2, "leave"), observeNativeTask);
             });
         });
     }

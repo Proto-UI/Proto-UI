@@ -2,7 +2,7 @@ import { definePrototype, tw } from '@proto.ui/core';
 import { asDrawerContent, type DrawerContentExposes } from '@proto.ui/prototypes-base/drawer';
 import { asHeldSheet } from '../held-panel.proto';
 import { EDGE } from '../overlay-surface';
-import { sheetTiming } from './motion';
+import { sheetGlass, sheetTiming } from './motion';
 import type { DrawerContentProps } from './types';
 
 export default definePrototype<DrawerContentProps, DrawerContentExposes>({
@@ -13,10 +13,12 @@ export default definePrototype<DrawerContentProps, DrawerContentExposes>({
     def.props.define({
       material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
     });
-    def.props.setDefaults({ material: 'auto' });
+    def.props.setDefaults({ material: 'auto', inset: 8 });
 
     def.feedback.style.use(
-      tw('rounded-[38px] bg-background text-foreground px-4 pb-4 flex flex-col gap-4 outline-none')
+      tw(
+        'rounded-continuous-[38px] bg-background text-foreground px-4 pb-4 flex flex-col gap-4 outline-none'
+      )
     );
 
     const side = def.state.string('drawerMotionSide', '');
@@ -52,6 +54,7 @@ export default definePrototype<DrawerContentProps, DrawerContentExposes>({
           w.all(
             w.state(asTransition.transitionState).eq(phase),
             w.state(stateHandles.dragging).eq(false),
+            w.state(stateHandles.draggedOut).eq(false),
             w.meta('preference.reducedMotion').eq('no-preference')
           ),
         intent: (i) =>
@@ -73,9 +76,21 @@ export default definePrototype<DrawerContentProps, DrawerContentExposes>({
       source: { kind: 'in-app-backdrop' },
       fallback: { fill: 'style', foreground: 'style' },
     });
+    // Over a dark page Apple's solid sheet is a step brighter than the page.
     def.rule({
-      when: (w) => w.all(w.state(asTransition.isPresent).eq(true), w.prop('material').eq('auto')),
-      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
+      when: (w) =>
+        w.all(w.state(stateHandles.full).eq(true), w.meta('preference.colorScheme').eq('dark')),
+      intent: (i) => i.feedback.style.use(tw('bg-secondary')),
+    });
+    // A sheet of full height is a page of its own. The glass turns into its fill on the way there.
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(asTransition.isPresent).eq(true),
+          w.state(stateHandles.full).eq(false),
+          w.prop('material').eq('auto')
+        ),
+      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass', fade: sheetGlass }),
     });
   },
 });

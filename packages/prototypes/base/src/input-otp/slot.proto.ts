@@ -8,10 +8,7 @@ import {
   type StateHandle,
 } from '@proto.ui/core/authoring';
 import { INPUT_OTP_FAMILY } from './authoring';
-import {
-  INPUT_OTP_AUTHORING_CONTEXT,
-  type InputOtpContextData,
-} from './authoring-context';
+import { INPUT_OTP_AUTHORING_CONTEXT, type InputOtpContextData } from './authoring-context';
 
 export interface InputOtpSlotHookResult {
   readonly character: StateHandle<string>;
@@ -68,21 +65,20 @@ function setup(def: Definition) {
   return { character, active, filled };
 }
 
-export const asInputOtpSlot: AsHook<InputOtpSlotHookResult> =
-  defineAsHook<InputOtpSlotHookResult>({
-    name: 'as-input-otp-slot',
-    setup,
-    projectHandle(captured, result) {
-      const character = captured.getState?.('character') as {
-        get(): string;
-        watch(callback: (run: { update(): void }, event: { type: string }) => void): void;
-      };
-      character.watch((run, event) => {
-        if (event.type === 'next') run.update();
-      });
-      return { ...result, render: () => character.get() };
-    },
-  });
+export const asInputOtpSlot: AsHook<InputOtpSlotHookResult> = defineAsHook<InputOtpSlotHookResult>({
+  name: 'as-input-otp-slot',
+  setup,
+  projectHandle(captured) {
+    const character = captured.getState?.('character') as unknown as {
+      get(): string;
+      watch(callback: (run: { update(): void }, event: { type: string }) => void): void;
+    };
+    character.watch((run, event) => {
+      if (event.type === 'next') run.update();
+    });
+    return { ...captured, render: () => character.get() } as unknown as InputOtpSlotHookResult;
+  },
+});
 
 export default definePrototype({
   name: 'base-input-otp-slot',

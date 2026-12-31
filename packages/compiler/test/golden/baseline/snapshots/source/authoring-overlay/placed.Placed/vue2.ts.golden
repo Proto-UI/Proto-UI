@@ -1,0 +1,153 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
+import { readBool, readEnum, readNumber } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+const PlacedKey = Symbol();
+const readPlacedOwner = (vm: object) => (vm as {
+    [PlacedKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PlacedKey];
+const Placed = Vue.extend({
+    name: "Placed",
+    props: {
+        side: {
+            type: String as unknown as PropType<"top" | "right" | "bottom" | "left">,
+            default: "bottom"
+        },
+        align: {
+            type: String as unknown as PropType<"start" | "center" | "end">,
+            default: "center"
+        },
+        x: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        y: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        width: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        height: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        portal: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        }
+    },
+    data() {
+        const $vm = this;
+        let $rendered: readonly unknown[];
+        const $owner = new LiveInputs(() => ({
+            side: $vm.side as unknown === undefined ? "bottom" : readEnum($vm.side, ["top", "right", "bottom", "left"], "Placed.side"),
+            align: $vm.align as unknown === undefined ? "center" : readEnum($vm.align, ["start", "center", "end"], "Placed.align"),
+            x: $vm.x as unknown === undefined ? 0 : readNumber($vm.x, "Placed.x"),
+            y: $vm.y as unknown === undefined ? 0 : readNumber($vm.y, "Placed.y"),
+            width: $vm.width as unknown === undefined ? 0 : readNumber($vm.width, "Placed.width"),
+            height: $vm.height as unknown === undefined ? 0 : readNumber($vm.height, "Placed.height"),
+            portal: $vm.portal as unknown === undefined ? false : readBool($vm.portal, "Placed.portal")
+        }));
+        const $initialInputs = $owner.read();
+        const $geometry = new ViewGeometry();
+        const $overlay = new OverlaySurface();
+        const $commitView = () => {
+            $overlay.project();
+            $geometry.commitRender($rendered);
+        };
+        $geometry.publishInputs(true, $initialInputs.portal, $initialInputs.side, $initialInputs.align, $initialInputs.x, $initialInputs.y, $initialInputs.width, $initialInputs.height, 10, 4, 20, 10, 6);
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $geometry.attach(_root, $signal, undefined);
+            $overlay.attach($geometry, _root, $vm.$el as HTMLElement, $signal, () => {
+                const $inputs = $owner.read();
+                return {
+                    open: true,
+                    portal: $inputs.portal,
+                    shown: true,
+                    position: {
+                        placement: $inputs.side,
+                        align: $inputs.align,
+                        x: $inputs.x,
+                        y: $inputs.y,
+                        anchorWidth: $inputs.width,
+                        anchorHeight: $inputs.height,
+                        sideOffset: 10,
+                        collisionPadding: 4,
+                        arrowWidth: 20,
+                        arrowHeight: 10,
+                        arrowPadding: 6
+                    }
+                };
+            }, {}, undefined, undefined);
+        });
+        Object.defineProperty($vm, PlacedKey, {
+            value: {
+                render: (h: CreateElement): VNode => {
+                    const $renderInputs = $owner.read();
+                    $rendered = [true, $renderInputs.portal, $renderInputs.side, $renderInputs.align, $renderInputs.x, $renderInputs.y, $renderInputs.width, $renderInputs.height, 10, 4, 20, 10, 6];
+                    $geometry.land();
+                    return h("span", {
+                        style: {
+                            display: "contents"
+                        }
+                    }, [h("div", {
+                            ref: "overlaySurface",
+                            class: ["bg-popover border border-border", $vm.$vnode?.data?.staticClass, $vm.$vnode?.data?.class],
+                            style: ([$vm.$vnode?.data?.staticStyle] as (object | string | undefined)[]).concat($vm.$vnode?.data?.style),
+                            attrs: { ...$vm.$attrs }
+                        }, [...($overlay.isOpen(true) ? [...$vm.$slots.default ?? []] : [])])]);
+                },
+                mounted() {
+                    $viewEpoch($vm.$refs.overlaySurface as HTMLElement);
+                    $commitView();
+                },
+                updated() {
+                    $commitView();
+                },
+                activated() {
+                    $viewEpoch($vm.$refs.overlaySurface as HTMLElement);
+                    $commitView();
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPlacedOwner(this).render(h);
+    },
+    mounted() {
+        readPlacedOwner(this).mounted();
+    },
+    updated() {
+        readPlacedOwner(this).updated();
+    },
+    activated() {
+        readPlacedOwner(this).activated();
+    },
+    deactivated() {
+        readPlacedOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readPlacedOwner(this).beforeDestroy();
+    },
+    inheritAttrs: false
+});
+export { Placed };

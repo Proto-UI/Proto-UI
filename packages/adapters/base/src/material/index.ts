@@ -1,3 +1,4 @@
+export { createWebMaterialProvider } from './provider';
 export { createWebMaterialSink, type WebMaterialOptions } from './sink';
 export {
   createCanvasBackdropLease,

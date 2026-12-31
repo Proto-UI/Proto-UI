@@ -31,21 +31,26 @@ export default definePrototype({
       size: { type: 'enum', options: SIZES, empty: 'fallback', default: 'default' },
       material: { type: 'enum', options: MATERIALS, empty: 'fallback', default: 'auto' },
     });
-    const { orientation, value } = asToggleGroupRoot();
+    const { direction, keepsSelectionByDefault, orientation, value } = asToggleGroupRoot();
     const profile = def.meta.preference('preference.controlProfile');
     const contrast = def.meta.preference('preference.contrast');
 
     def.anatomy.claim(SEGMENTS_FAMILY, { role: 'root' });
     const single = def.state.define<boolean>('single', { initialize: () => false });
-    def.observe(
-      value,
-      def.action('countSelected', (run) => {
-        const items = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item');
-        run.set(single, items.whereIn('value', run.get(value)).length === 1);
-      })
-    );
+    const countSelected = def.action('countSelected', (run) => {
+      const items = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item');
+      run.set(single, items.whereIn('value', run.get(value)).length === 1);
+    });
+    def.observe(value, countSelected);
+    // A framework can attach the items first. The subscription reports only what follows.
+    def.lifecycle.onCreated(countSelected);
     def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', (run, items) =>
       run.set(single, items.whereIn('value', run.get(value)).length === 1)
+    );
+
+    // One segment of an iOS control is always selected.
+    def.lifecycle.onCreated(
+      def.action('keepSelection', (run) => run.set(keepsSelectionByDefault, true))
     );
 
     def.context.provide(
@@ -69,6 +74,9 @@ export default definePrototype({
         'relative isolate grid grid-flow-col auto-cols-fr w-fit min-w-0 rounded-full bg-segmented p-0.5 font-sans text-foreground'
       ),
     });
+    // The mark counts from the first segment, so both take their side from the same prop.
+    def.rule({ when: (read) => read.get(direction) === 'ltr', style: tw('direction-ltr') });
+    def.rule({ when: (read) => read.get(direction) === 'rtl', style: tw('direction-rtl') });
     def.rule({
       when: (read) => read.get(orientation) === 'vertical',
       style: tw('grid-flow-row auto-rows-fr rounded-2xl'),

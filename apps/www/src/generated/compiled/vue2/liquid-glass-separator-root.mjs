@@ -22,10 +22,10 @@ defineProperty($vm,LiquidGlassSeparatorRootKey,{value:{render:h=>{const $renderI
 material==="auto"&&preference_reducedTransparency.value==="no-preference"&&preference_contrast.value==="no-preference"&&preference_forcedColors.
 value==="none"?$t.push(4):(preference_contrast.value==="more"||preference_forcedColors.value==="active")&&$t.push(3),$renderInputs.orientation===
 "horizontal"?$t.push(7,8):$renderInputs.orientation==="vertical"&&$t.push(5,6);const $merged=new Map;for(const $i of $t)$merged.set(
-$groups[$i],$tokens[$i]);return h("div",{class:[...$merged.values()].join(" "),style:readCallback($frame.value.styleProjection,"Liqu\
-idGlassSeparatorRoot.styleProjection")?.(Object.freeze({orientation:$renderInputs.orientation,decorative:$renderInputs.decorative})),
-attrs:{role:($renderInputs.decorative?"":"separator")||void 0,"aria-hidden":$renderInputs.decorative?"true":"false","aria-orientatio\
-n":($renderInputs.decorative?"":$renderInputs.orientation)||void 0}},[])},handle:Object.freeze({get orientation(){return $owner.read().
+$groups[$i],$tokens[$i]);return h("div",{style:readCallback($frame.value.styleProjection,"LiquidGlassSeparatorRoot.styleProjection")?.(
+Object.freeze({orientation:$renderInputs.orientation,decorative:$renderInputs.decorative})),attrs:{"data-pui-style":[...$merged.values()].
+join(" "),role:($renderInputs.decorative?"":"separator")||void 0,"aria-hidden":$renderInputs.decorative?"true":"false","aria-orienta\
+tion":($renderInputs.decorative?"":$renderInputs.orientation)||void 0}},[])},handle:Object.freeze({get orientation(){return $owner.read().
 orientation},get decorative(){return $owner.read().decorative}}),created(){$vm.$watch(()=>[$frame.value.preferenceSource],()=>$preferences.
 update($frame.value.preferenceSource),{immediate:!0})},mounted(){$viewEpoch($vm.$el)},activated(){$viewEpoch($vm.$el)},deactivated(){
 $viewEpoch(null)},beforeDestroy(){$viewEpoch(null),$owner.release()}}}),{}},render(h){return readLiquidGlassSeparatorRootOwner(this).

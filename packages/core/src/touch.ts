@@ -10,7 +10,7 @@ export type TouchLook = Readonly<{
   base: Rgb;
   /** Whether that colour differs from the one at rest. */
   filled: boolean;
-  /** Opacity of the label while held, and white in it under a full spot. */
+  /** Opacity of the label and white in it, both under a full spot. */
   label: number;
   labelWhite: number;
 }>;

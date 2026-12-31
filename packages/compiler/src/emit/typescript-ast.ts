@@ -403,6 +403,7 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
       f.createRegularExpressionLiteral('/[\\uD800-\\uDFFF]/gu'),
       f.createStringLiteral('\uFFFD'),
     ]),
+  'text.lowercase': ([value]) => call(member(value!, 'toLowerCase')),
   'text.fold': ([value]) => {
     const normalized = call(member(value!, 'normalize'), [f.createStringLiteral('NFKD')]);
     const stripped = call(member(normalized, 'replace'), [
@@ -483,6 +484,13 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
     f.createArrayLiteralExpression([f.createSpreadElement(left!), f.createSpreadElement(right!)]),
   'list.retain': filterTextList(true),
   'list.withoutAll': filterTextList(false),
+  'list.indexOf': ([values, item]) => call(member(values!, 'indexOf'), [item!]),
+};
+/** List operations that call a function of `support/values`. */
+export const LIST_SUPPORT: Readonly<Record<string, string>> = {
+  'list.children': 'listChildren',
+  'list.ancestors': 'listAncestors',
+  'list.preorder': 'listPreorder',
 };
 export const hasTsOperation = (operation: string) => Object.hasOwn(expressions, operation);
 

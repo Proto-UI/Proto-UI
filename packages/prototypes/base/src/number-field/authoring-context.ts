@@ -24,6 +24,5 @@ export type NumberFieldContext = NumberFieldContextData & {
   max: number | null;
 };
 
-export const NUMBER_FIELD_AUTHORING_CONTEXT = createContextKey<NumberFieldContextData>(
-  'base-number-field'
-);
+export const NUMBER_FIELD_AUTHORING_CONTEXT =
+  createContextKey<NumberFieldContextData>('base-number-field');

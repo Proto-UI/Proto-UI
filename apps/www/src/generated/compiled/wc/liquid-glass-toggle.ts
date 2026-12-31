@@ -277,7 +277,7 @@ class LiquidGlassToggle extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role", "aria-pressed", "aria-disabled", "data-pui-a11y-actions"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role", "aria-pressed", "aria-disabled", "data-pui-a11y-actions"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -409,9 +409,6 @@ class LiquidGlassToggle extends HTMLElement {
             return dispatchAction($owner, $inputs => {
                 let pressed_2: boolean = pressed;
                 let active_3: boolean = active;
-                let pendingEffect: [
-                    Data1
-                ] | undefined;
                 if (disabled) {
                     return;
                 }
@@ -420,14 +417,14 @@ class LiquidGlassToggle extends HTMLElement {
                 if ($inputs.active.kind === "omitted") {
                     active_3 = next;
                 }
-                pendingEffect = [Object.freeze({ active: next })];
+                const operand = Object.freeze({ active: next });
                 if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
                 if (!Object.is(active, active = active_3))
                     $invalidate();
                 $publishMotion();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("activeChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("activeChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }
@@ -694,7 +691,7 @@ class LiquidGlassToggle extends HTMLElement {
                 ...Parameters<typeof $material.update>
             ] = [[...$merged.values()].join(" "), $renderInputs.material === "auto" && !active, $renderInputs.material === "auto" && active && !disabled, $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry.land();
-            this.#hostRoot.classes($rendered[0]);
+            this.#hostRoot.attribute("data-pui-style", $rendered[0]);
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassToggle.styleProjection")?.(Object.freeze({
                 active: active,
                 disabled: disabled,
@@ -708,6 +705,7 @@ class LiquidGlassToggle extends HTMLElement {
             this.#hostRoot.attribute("aria-pressed", active ? "true" : "false");
             this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
             this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
+            this.#hostRoot.classes("");
             $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.42, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
             $materialInputs.current = $rendered;
             $material.update($rendered[3], $rendered[4]);

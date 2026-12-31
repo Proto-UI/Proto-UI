@@ -135,6 +135,34 @@ function mountAuthoring(
 }
 
 describe('0.4 Authoring a11y expansion: range/orientation states, dynamic role, and dynamic control-label', () => {
+  it('withdraws range facts and restores the latest values when the condition changes', () => {
+    const mounted = mountAuthoring(
+      definePrototype({
+        name: 'conditional-range',
+        setup(def) {
+          const { active, value } = def.props.define({
+            active: { type: 'boolean', default: true },
+            value: { type: 'number', default: 0 },
+          });
+          const axis = def.state.define<AccessibleOrientationValue>('axis', {
+            initialize: () => 'vertical',
+          });
+          const a11y = asAccessible();
+          a11y.state('valueNow', value, { when: active });
+          a11y.state('orientation', axis, { when: active });
+          return (r) => r.el('div');
+        },
+      })
+    );
+    expect(mounted.readA11y('valueNow')).toBe('0');
+    mounted.updateProps({ active: false, value: 42 });
+    expect(mounted.readA11y('valueNow')).toBe('');
+    expect(mounted.readA11y('orientation')).toBe('');
+    mounted.updateProps({ active: true });
+    expect(mounted.readA11y('valueNow')).toBe('42');
+    expect(mounted.readA11y('orientation')).toBe('vertical');
+  });
+
   it('bridges valueMin, valueMax, valueNow, valueText, and orientation including non-finite withdrawal', () => {
     const proto = definePrototype({
       name: 'range-orientation-runtime',

@@ -62,11 +62,52 @@ describe.each(STYLE_CSS_LANES)('$target edge motion', ({ render, target }) => {
       expect(frames).toContain('offset-anchor: var(--pui-slide-anchor');
       expect(frames).not.toMatch(/(?:translate|transform|scale):/);
     }
-    for (const anchor of ['0 -100%', '0 100%', '100% 0', '-100% 0'])
-      expect(css).toContain(`--pui-slide-anchor: ${anchor};`);
+    // The box goes on past the room that its layout keeps to the edge.
+    for (const anchor of ['0 calc(-100% - $)', '0 calc(100% + $)', 'calc(100% + $) 0'])
+      expect(css).toContain(
+        `--pui-slide-anchor: ${anchor.replace('$', 'var(--pui-slide-gap, 0px)')};`
+      );
     expect(css).toContain('transition-property: translate, width, height;');
     expect(css).toContain('--pui-animation-duration: 500ms;');
     expect(render(['duration-500'])).not.toContain('@keyframes pui-slide');
+  });
+});
+
+describe('split style token closure', () => {
+  it('preserves stable ties, duplicates and diagnostics in each target projection', () => {
+    const tokens = [
+      'dark:p-4',
+      'unknown-b',
+      'data-[state=a:b]:p-2',
+      'p-1',
+      'unknown-a',
+      'p-1',
+      'p-3',
+      'motion-reduce:dark:animate-spin',
+    ];
+    const root = ['dark:p-4', 'unknown-b', 'p-1', 'p-1', 'p-3'];
+    const template = tokens.filter((token) => token !== 'p-3');
+    const split = renderProtoShadowSplitStyleArtifact(tokens, {
+      rootTokens: ['p-1', 'unknown-b', 'dark:p-4'],
+      templateTokens: [...template].reverse(),
+    });
+    const rootOnly = renderProtoShadowSplitStyleArtifact(root, {
+      rootTokens: [],
+      templateTokens: [],
+    });
+    expect(split.cssText).toBe(`${rootOnly.cssText}\n${renderProtoShadowStyleTokenCss(template)}`);
+    expect(split.cssText).toContain("[data-state='a:b']");
+    expect(split.cssText).toContain('   * - unknown-b\n   * - unknown-a');
+    expect(split.cssText.match(/:where\(\[data-pui-style~="p-1"\]\)/g)).toHaveLength(2);
+    expect(rootOnly.cssText).not.toContain('@keyframes pui-spin');
+  });
+
+  it('keeps the template sheet even when it contains only unsupported tokens', () => {
+    const split = renderProtoShadowSplitStyleArtifact(['p-2', 'unknown'], {
+      rootTokens: [],
+      templateTokens: ['unknown'],
+    });
+    expect(split.cssText.endsWith(renderProtoShadowStyleTokenCss(['unknown']))).toBe(true);
   });
 });
 

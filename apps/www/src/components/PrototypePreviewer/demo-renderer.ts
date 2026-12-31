@@ -1,6 +1,5 @@
 import { loadPrototypes } from './preview-prototype-loader';
 import runtimeUrls from 'virtual:proto-ui/runtime-retry-urls';
-import { planMaterialStages, withMaterialStages } from './demo-material-stages';
 import {
   collectPrototypeIds,
   type DemoChild,
@@ -8,6 +7,7 @@ import {
   type DemoRenderResult,
 } from './demo-types';
 import { findPreviewMaterialProvider } from './preview-material-provider';
+import { planPreviewStages } from './preview-stage-plan';
 import { planCompiledHosts } from './renderers/compiled-framework';
 import { renderDemoReact } from './renderers/react';
 import {
@@ -73,19 +73,21 @@ export async function isCompiledLeaf(runtime: RuntimeId, id: string): Promise<bo
  */
 // Framework adapters load through dynamic import() so the static entry closure
 // (and its package budget) never includes React/Vue; prepareDemoRuntime warms
-// the chunk so the runtime switch does not flash a skeleton.
-export async function prepareDemoRuntime(runtime: RuntimeId, compiledOnly = false): Promise<void> {
+// the chunk so the runtime switch does not flash a skeleton. `adapterless`
+// warms only the framework runtime: no Adapter module is requested unless a
+// composition's plan explicitly declares an Adapter-owned host.
+export async function prepareDemoRuntime(runtime: RuntimeId, adapterless = false): Promise<void> {
   switch (runtime) {
     case 'wc':
       return;
     case 'react':
-      await reactModules(undefined, compiledOnly);
+      await reactModules(undefined, adapterless);
       return;
     case 'vue':
-      await (await vueModules(compiledOnly))[1].loadVue();
+      await (await vueModules(adapterless))[1].loadVue();
       return;
     case 'vue2':
-      await (await vue2Modules(compiledOnly))[1].loadVue2();
+      await (await vue2Modules(adapterless))[1].loadVue2();
       return;
     default:
       throw unsupportedRuntime(runtime);
@@ -107,9 +109,7 @@ export async function preloadDemoWc(root: DemoChild, signal: AbortSignal) {
   const { ids, deferred } = planPreviewWc(root, true);
   await Promise.all([
     ...Array.from(deferred, prepareCompiledPreviewWc),
-    hasLiquidSurface(root) || planMaterialStages(root).length
-      ? import('./preview-material-scene')
-      : undefined,
+    hasLiquidSurface(root) ? import('./preview-material-scene') : undefined,
     ids.size ? import('./wc-adapter') : undefined,
     loadPrototypes([...ids], signal),
   ]);
@@ -117,25 +117,12 @@ export async function preloadDemoWc(root: DemoChild, signal: AbortSignal) {
 
 export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResult> {
   if (opt.isCurrent?.() === false) return EMPTY_DEMO_RENDER;
-  const stages = planMaterialStages(opt.demo.root);
   let lease = claimHostMount(opt.host);
   let scene: ReturnType<
     typeof import('./preview-material-scene').createPreviewMaterialScene
   > | null = null;
   try {
-    if (stages.length) {
-      const { attachPreviewMaterialScene } = await import('./preview-material-scene');
-      if (!ownsLease(opt, lease)) return abandonLease(lease);
-      const originalOptions = opt;
-      opt = {
-        ...opt,
-        demo: withMaterialStages(opt.demo, stages, attachPreviewMaterialScene, () =>
-          ownsLease(originalOptions, lease)
-        ),
-      };
-    }
-    const automaticScene =
-      opt.automaticMaterialScene !== false && !stages.length && hasLiquidSurface(opt.demo.root);
+    const automaticScene = opt.automaticMaterialScene !== false && hasLiquidSurface(opt.demo.root);
     for (;;) {
       if (automaticScene && !scene && !findPreviewMaterialProvider(opt.host)) {
         // Keep the browser canvas runtime and its CSS out of previews that inherit a scene.
@@ -143,7 +130,7 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
         if (!ownsLease(opt, lease)) return abandonLease(lease);
         // A host can inherit a provider during the import without losing its lease.
         if (findPreviewMaterialProvider(opt.host)) continue;
-        scene = createPreviewMaterialScene(opt.host, { presentation: 'preview' });
+        scene = createPreviewMaterialScene(opt.host);
         const original = lease;
         lease = {
           ...original,
@@ -172,28 +159,37 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
     // demo therefore needs neither an adapter module nor a prototype lookup.
     const ids = new Set<string>();
     collectPrototypeIds(opt.demo.root, ids);
+    const inScene = !!findPreviewMaterialProvider(opt.host);
     const plan = await planCompiledHosts(
       opt.runtime,
       [...ids],
       opt.demo.root,
-      !!findPreviewMaterialProvider(opt.host)
+      inScene,
+      opt.engine === 'adapter'
     );
     if (!ownsLease(opt, lease)) return abandonLease(lease);
     // Stage reporting observes real module, adapter-binding and mount boundaries
-    // without reordering or serializing any load.
-    const hasAdaptStage = !plan.compiledOnly;
-    const stagePlan = hasAdaptStage
-      ? (['load', 'adapt', 'render'] as const)
-      : (['load', 'render'] as const);
+    // without reordering or serializing any load. Only a stage this composition
+    // really runs appears in its plan.
+    const hasAdaptStage = plan.adapterIds.size > 0;
+    const hasCompileStage = plan.compiledIds.length > 0;
+    const stagePlan = planPreviewStages({
+      adapter: hasAdaptStage,
+      compiled: hasCompileStage,
+    });
     let pendingCompiledModules = 0;
     let mountStarted = false;
     let lastStage: string | undefined;
     const syncStage = () => {
       const stage = mountStarted
         ? 'render'
-        : pendingCompiledModules === 0 && hasAdaptStage
-          ? 'adapt'
-          : 'load';
+        : pendingCompiledModules > 0
+          ? 'load'
+          : hasAdaptStage
+            ? 'adapt'
+            : hasCompileStage
+              ? 'compile'
+              : 'load';
       if (stage === lastStage) return;
       lastStage = stage;
       opt.onProgress?.({ plan: stagePlan, stage });
@@ -216,15 +212,25 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
     const compiledModulesReady = plan.preloadModules(trackModule);
     syncStage();
     const prepareFramework = async (runtime: object, dom?: object) => {
-      const [compiled, material] = await Promise.all([
-        plan.load(runtime, dom),
-        plan.compiledOnly ? undefined : import('./preview-material-sink'),
-      ]);
+      // Binding downloaded artifacts to this framework instance is the compile
+      // boundary; report it before awaiting so the stage covers the real work.
+      syncStage();
+      // Only a scene and an Adapter host draw glass, so no other composition downloads it.
+      const material =
+        hasAdaptStage || inScene ? await import('./preview-material-sink') : undefined;
+      const compiled = await plan.load(
+        runtime,
+        dom,
+        inScene ? material?.previewMaterialProvider : undefined
+      );
       syncStage();
       return {
         compiled,
         createVisualSink: material?.createPreviewMaterialSink,
-        context: prepareDemoContext(opt.demo, { isCompiled: (id) => compiled.has(id) }),
+        // Source registration follows the same explicit Adapter ownership.
+        context: prepareDemoContext(opt.demo, {
+          isCompiled: (id) => !plan.adapterIds.has(id),
+        }),
       };
     };
     const enterMount = () => {
@@ -234,7 +240,7 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
     switch (opt.runtime) {
       case 'react': {
         const [[adapter, runtime]] = await Promise.all([
-          reactModules(() => ownsLease(opt, lease), plan.compiledOnly),
+          reactModules(() => ownsLease(opt, lease), !hasAdaptStage),
           compiledModulesReady,
         ]);
         if (!runtime || !ownsLease(opt, lease)) {
@@ -252,13 +258,14 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
         return await renderDemoReact(opt, lease, context, {
           compiled,
           createVisualSink,
+          adapterIds: plan.adapterIds,
           createReactAdapter: adapter?.createReactAdapter,
           runtime,
         });
       }
       case 'vue': {
         const [[adapter, { loadVue }]] = await Promise.all([
-          vueModules(plan.compiledOnly),
+          vueModules(!hasAdaptStage),
           compiledModulesReady,
         ]);
         if (!ownsLease(opt, lease)) {
@@ -277,13 +284,14 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
         return await renderDemoVue(opt, lease, context, {
           compiled,
           createVisualSink,
+          adapterIds: plan.adapterIds,
           createVueAdapter: adapter?.createVueAdapter,
           Vue,
         });
       }
       case 'vue2': {
         const [[adapter, { loadVue2, toVue2ComponentData, toVue2Runtime }]] = await Promise.all([
-          vue2Modules(plan.compiledOnly),
+          vue2Modules(!hasAdaptStage),
           compiledModulesReady,
         ]);
         if (!ownsLease(opt, lease)) {
@@ -302,6 +310,7 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
         return await renderDemoVue2(opt, lease, context, {
           compiled,
           createVisualSink,
+          adapterIds: plan.adapterIds,
           createVue2Adapter: adapter?.createVue2Adapter,
           Vue,
           toVue2ComponentData,

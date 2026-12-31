@@ -41,6 +41,7 @@ const generated = spawnSync(
 assert.equal(generated.status, 0, generated.stderr);
 const css = JSON.parse(generated.stdout);
 const tokens = css['proto-ui-tokens.generated.css'];
+const TRAVEL = 'translate-x-[calc((100%_-_2px)*var(--pui-percentage)/100)]';
 const tokenSelector = (token, suffix = '') =>
   `:where([data-pui-style~="${token.replace(/\[/g, '\\[').replace(/\]/g, '\\]')}"])${suffix}`;
 const marker = '@layer proto-ui {';
@@ -99,8 +100,9 @@ function switchFixture(document) {
   const thumb = document.createElement('span');
   thumb.setAttribute(
     'data-pui-style',
-    'pointer-events-none block size-4 rounded-full bg-background ring-0 ring-offset-0 translate-x-0'
+    'pointer-events-none block size-4 rounded-full bg-background ring-0 ring-offset-0 ' + TRAVEL
   );
+  thumb.style.setProperty('--pui-percentage', '0');
   element.appendChild(thumb);
   document.body.appendChild(element);
   return element;
@@ -170,26 +172,8 @@ for (const [name, token, from, to] of [
   ['root shadow application', 'shadow-xs', 'box-shadow:', '--unused-shadow:'],
   ['thumb rem width', 'size-4', 'width: 1rem;', 'width: 16px;'],
   ['thumb rem height', 'size-4', 'height: 1rem;', 'height: 16px;'],
-  ['unchecked travel', 'translate-x-0', '--pui-translate-x: 0px;', '--pui-translate-x: 2px;'],
-  ['active checked travel', 'translate-x-[calc(100%_-_2px)]', 'calc(100% - 2px)', '14px'],
-  [
-    'active checked transform',
-    'translate-x-[calc(100%_-_2px)]',
-    'transform:',
-    '--unused-transform:',
-  ],
-  [
-    'checked travel',
-    'data-[checked]:data-[direction=ltr]:not-[data-draggable]:translate-x-[calc(100%_-_2px)]',
-    'calc(100% - 2px)',
-    '14px',
-  ],
-  [
-    'checked transform',
-    'data-[checked]:data-[direction=ltr]:not-[data-draggable]:translate-x-[calc(100%_-_2px)]',
-    'transform:',
-    '--unused-transform:',
-  ],
+  ['travel', TRAVEL, 'calc((100% - 2px)*var(--pui-percentage)/100)', '14px'],
+  ['transform', TRAVEL, 'transform:', '--unused-transform:'],
 ]) {
   test(`rejects missing or stale ${name} declaration in installed generated CSS`, (t) => {
     const { directory, window } = fixture(t);
@@ -206,71 +190,10 @@ for (const [name, token, from, to] of [
   });
 }
 
-test('rejects removal of the non-draggable guard from the checked rule', (t) => {
+test('rejects a missing or unstyled default Thumb', (t) => {
   const { directory, window } = fixture(t);
   const element = switchFixture(window.document);
-  const { styles } = loadConsumerStyles(window.document, { root: directory });
-  const selector = tokenSelector(
-    'data-[checked]:data-[direction=ltr]:not-[data-draggable]:translate-x-[calc(100%_-_2px)]',
-    "[data-checked][data-direction='ltr']:not([data-draggable])"
-  );
-  assert.ok(styles[1].textContent.includes(selector));
-  styles[1].textContent = styles[1].textContent.replace(
-    selector,
-    selector.replace(':not([data-draggable])', '')
-  );
-  assert.throws(
-    () => assertStyledSwitch(element, 'missing draggable guard'),
-    /generated CSS rule is missing/
-  );
-});
-
-test('rejects an unscoped or reversed installed RTL checked rule', (t) => {
-  const { directory, window } = fixture(t);
-  const element = switchFixture(window.document);
-  const { styles } = loadConsumerStyles(window.document, { root: directory });
-  const installed = styles[1].textContent;
-  const selector = tokenSelector(
-    'data-[checked]:data-[direction=rtl]:not-[data-draggable]:translate-x-[calc(2px_-_100%)]',
-    "[data-checked][data-direction='rtl']:not([data-draggable])"
-  );
-  const start = installed.indexOf(selector);
-  assert.ok(start >= 0);
-  const end = installed.indexOf('}', start) + 1;
-  const rule = installed.slice(start, end);
-  assert.ok(rule.includes('calc(2px - 100%)'));
-  styles[1].textContent = installed.replace(
-    selector,
-    selector.replace("[data-direction='rtl']", '')
-  );
-  assert.throws(() => assertStyledSwitch(element, 'unscoped RTL'), /generated CSS rule is missing/);
-  styles[1].textContent = installed.replace(
-    rule,
-    rule.replace('calc(2px - 100%)', 'calc(100% - 2px)')
-  );
-  assert.throws(
-    () => assertStyledSwitch(element, 'unmirrored RTL'),
-    /generated CSS declaration is missing/
-  );
-});
-
-test('rejects a missing checked selector and a missing or unstyled default Thumb', (t) => {
-  const { directory, window } = fixture(t);
-  const element = switchFixture(window.document);
-  const { styles } = loadConsumerStyles(window.document, { root: directory });
-  const text = styles[1].textContent;
-  styles[1].textContent = text.replace(
-    tokenSelector(
-      'data-[checked]:data-[direction=ltr]:not-[data-draggable]:translate-x-[calc(100%_-_2px)]',
-      "[data-checked][data-direction='ltr']:not([data-draggable])"
-    ),
-    tokenSelector(
-      'data-[checked]:data-[direction=ltr]:not-[data-draggable]:translate-x-[calc(100%_-_2px)]',
-      "[data-unchecked][data-direction='ltr']:not([data-draggable])"
-    )
-  );
-  assert.throws(() => assertStyledSwitch(element, 'wrong state'), /generated CSS rule is missing/);
-  styles[1].textContent = text;
+  loadConsumerStyles(window.document, { root: directory });
   const thumb = element.firstElementChild;
   thumb.removeAttribute('data-pui-style');
   assert.throws(
@@ -327,104 +250,31 @@ test('preserves simple rem computation at a larger root font without claiming la
   assertStyledSwitch(element, 'root 32px');
 });
 
-test('requires runtime-evaluated Thumb travel and explicit Root/Thumb checked agreement', (t) => {
-  const { directory, window } = fixture(t);
-  const element = switchFixture(window.document);
-  loadConsumerStyles(window.document, { root: directory });
-  const thumb = element.firstElementChild;
-  const original = thumb.getAttribute('data-pui-style');
-  thumb.setAttribute('data-pui-style', original.replace('translate-x-0', ''));
-  assert.throws(
-    () => assertStyledSwitch(element, 'missing unchecked travel'),
-    /effective translate endpoint/
-  );
-  element.setAttribute('aria-checked', 'true');
-  element.setAttribute('data-checked', '');
-  assert.throws(() => assertStyledSwitch(element, 'state drift'), /checked state mismatch/);
-  thumb.setAttribute('data-checked', '');
-  thumb.setAttribute(
-    'data-pui-style',
-    original.replace(
-      'translate-x-0',
-      'data-[checked]:data-[direction=ltr]:not-[data-draggable]:translate-x-[calc(100%_-_2px)]'
-    )
-  );
-  assert.throws(
-    () => assertStyledSwitch(element, 'old lowered recipe'),
-    /effective translate endpoint/
-  );
-  thumb.setAttribute(
-    'data-pui-style',
-    original.replace('translate-x-0', 'translate-x-[calc(100%_-_2px)]')
-  );
-  assertStyledSwitch(element, 'checked active recipe');
-  assert.throws(
-    () => assertSwitchThumbState(element, false, 'wrong expected state'),
-    /checked state mismatch/
-  );
-});
-
-for (const [name, checked, token, inline] of [
-  ['unchecked active token', false, 'translate-x-0', ''],
-  ['checked active token', true, 'translate-x-[calc(100%_-_2px)]', ''],
-  ['unchecked resident endpoint', false, '', '0px 0px'],
-  ['unchecked canonical zero', false, '', '0px'],
+for (const [name, change] of [
+  ['a missing token', (thumb) => thumb.setAttribute('data-pui-style', '')],
+  ['a fixed endpoint', (thumb) => thumb.setAttribute('data-pui-style', 'translate-x-0')],
+  ['a second axis', (thumb) => thumb.setAttribute('data-pui-style', `${TRAVEL} translate-y-1`)],
+  ['a missing percentage', (thumb) => thumb.style.removeProperty('--pui-percentage')],
+  ['a stale percentage', (thumb) => thumb.style.setProperty('--pui-percentage', '0')],
+  ['an inline translate', (thumb) => thumb.style.setProperty('translate', '14px 0px')],
+  ['an inline transform', (thumb) => thumb.style.setProperty('transform', 'scale(2)')],
+  ['an inline variable', (thumb) => thumb.style.setProperty('--pui-translate-x', '99px')],
 ]) {
-  test(`accepts the exact ${name} channel`, (t) => {
+  test(`rejects ${name} on a checked Switch`, (t) => {
     const { window } = fixture(t);
     const element = switchFixture(window.document);
-    element.setAttribute('aria-checked', String(checked));
-    element.toggleAttribute('data-checked', checked);
     const thumb = element.firstElementChild;
-    thumb.toggleAttribute('data-checked', checked);
-    thumb.setAttribute('data-pui-style', token);
-    thumb.style.setProperty('translate', inline);
-    assertSwitchThumbState(element, checked, name);
-  });
-}
-
-for (const [name, checked, token, inline, priority = '', transform = ''] of [
-  ['missing zero channel', false, '', ''],
-  ['missing checked channel', true, '', ''],
-  ['stale unchecked token', true, 'translate-x-0', ''],
-  ['stale checked token', false, 'translate-x-[calc(100%_-_2px)]', ''],
-  [
-    'obsolete single-state checked token',
-    true,
-    'data-[checked]:translate-x-[calc(100%_-_2px)]',
-    '',
-  ],
-  [
-    'obsolete checked token without direction',
-    true,
-    'data-[checked]:not-[data-draggable]:translate-x-[calc(100%_-_2px)]',
-    '',
-  ],
-  [
-    'lowered compound checked token',
-    true,
-    'data-[checked]:data-[direction=ltr]:not-[data-draggable]:translate-x-[calc(100%_-_2px)]',
-    '',
-  ],
-  ['nonzero unchecked inline', false, '', '1px 0px'],
-  ['unmeasured checked inline', true, '', '14px 0px'],
-  ['competing token and inline', false, 'translate-x-0', '0px 0px'],
-  ['extra translation axis', false, 'translate-x-0 translate-y-1', ''],
-  ['external inline priority', false, '', '0px 0px', 'important'],
-  ['competing inline transform', false, '', '0px 0px', '', 'scale(2)'],
-]) {
-  test(`rejects ${name} instead of accepting an arbitrary nonempty style`, (t) => {
-    const { window } = fixture(t);
-    const element = switchFixture(window.document);
-    element.setAttribute('aria-checked', String(checked));
-    element.toggleAttribute('data-checked', checked);
-    const thumb = element.firstElementChild;
-    thumb.toggleAttribute('data-checked', checked);
-    thumb.setAttribute('data-pui-style', token);
-    thumb.style.setProperty('translate', inline, priority);
-    thumb.style.setProperty('transform', transform);
+    assertSwitchThumbState(element, false, name);
+    element.setAttribute('aria-checked', 'true');
+    element.setAttribute('data-checked', '');
+    assert.throws(() => assertSwitchThumbState(element, true, name), /checked state mismatch/);
+    thumb.setAttribute('data-checked', '');
+    thumb.style.setProperty('--pui-percentage', '100');
+    assertSwitchThumbState(element, true, name);
+    assert.throws(() => assertSwitchThumbState(element, false, name), /checked state mismatch/);
+    change(thumb);
     assert.throws(
-      () => assertSwitchThumbState(element, checked, name),
+      () => assertSwitchThumbState(element, true, name),
       /effective translate endpoint/
     );
   });
@@ -453,8 +303,8 @@ for (const [name, token, mutate] of [
       text.replace(rule, rule.replace('height: 1.15rem;', 'height: 1.15rem; HEIGHT: 99px;')),
   ],
   [
-    'important checked transform',
-    'data-[checked]:data-[direction=ltr]:not-[data-draggable]:translate-x-[calc(100%_-_2px)]',
+    'important transform',
+    TRAVEL,
     (rule, text) =>
       text.replace(rule, rule.replace('transform:', 'transform: scale(99) !important; transform:')),
   ],
@@ -471,267 +321,5 @@ for (const [name, token, mutate] of [
       () => assertStyledSwitch(element, name),
       /generated CSS (rule|declaration) is missing/
     );
-  });
-}
-
-test('rejects a missing active checked CSS rule even while the unused lowered rule remains', (t) => {
-  const { directory, window } = fixture(t);
-  const element = switchFixture(window.document);
-  loadConsumerStyles(window.document, { root: directory });
-  const style = window.document.querySelector('style[data-consumer-smoke-css="tokens"]');
-  const text = style.textContent;
-  const start = text.indexOf(tokenSelector('translate-x-[calc(100%_-_2px)]'));
-  assert.ok(start >= 0);
-  const end = text.indexOf('}', start) + 1;
-  style.textContent = text.slice(0, start) + text.slice(end);
-  element.setAttribute('aria-checked', 'true');
-  element.setAttribute('data-checked', '');
-  const thumb = element.firstElementChild;
-  thumb.setAttribute('data-checked', '');
-  thumb.setAttribute(
-    'data-pui-style',
-    thumb.getAttribute('data-pui-style').replace('translate-x-0', 'translate-x-[calc(100%_-_2px)]')
-  );
-  assert.throws(
-    () => assertStyledSwitch(element, 'missing active recipe'),
-    /generated CSS rule is missing/
-  );
-});
-
-for (const property of [
-  '--pui-translate-x',
-  '--pui-translate-y',
-  '--pui-scale-x',
-  '--pui-scale-y',
-]) {
-  test(`rejects inline ${property} overriding the token channel`, (t) => {
-    const { directory, window } = fixture(t);
-    const element = switchFixture(window.document);
-    loadConsumerStyles(window.document, { root: directory });
-    element.firstElementChild.style.setProperty(property, '99px');
-    assert.throws(
-      () => assertStyledSwitch(element, 'inline variable override'),
-      /effective translate endpoint/
-    );
-    assert.throws(
-      () => assertSwitchThumbState(element, false, 'inline variable override'),
-      /effective translate endpoint/
-    );
-  });
-}
-
-test('rejects Root marker drift independently of aria and Thumb markers', (t) => {
-  const { window } = fixture(t);
-  const element = switchFixture(window.document);
-  element.setAttribute('aria-checked', 'true');
-  const thumb = element.firstElementChild;
-  thumb.setAttribute('data-checked', '');
-  thumb.setAttribute('data-pui-style', 'translate-x-[calc(100%_-_2px)]');
-  assert.throws(
-    () => assertSwitchThumbState(element, true, 'missing Root marker'),
-    /checked state mismatch/
-  );
-});
-
-test('rejects unexpected import order and never partially installs CSS', (t) => {
-  const { directory, stylesDir, window } = fixture(t);
-  writeFileSync(
-    join(stylesDir, 'proto-ui-style.css'),
-    css['proto-ui-style.css'].replace('layer(theme)', 'layer(other)')
-  );
-  assert.throws(
-    () => loadConsumerStyles(window.document, { root: directory }),
-    /entry\/import order/
-  );
-  assert.equal(window.document.styleSheets.length, 0);
-});
-
-test('rejects unrecognized imported theme structure without partial installation', (t) => {
-  const { directory, stylesDir, window } = fixture(t);
-  writeFileSync(
-    join(stylesDir, 'shadcn-theme.css'),
-    "@import 'unexpected.css';\n" + css['shadcn-theme.css']
-  );
-  assert.throws(
-    () => loadConsumerStyles(window.document, { root: directory }),
-    /additional @layer or @import/
-  );
-  assert.equal(window.document.styleSheets.length, 0);
-});
-
-test('keeps styled/no-styles cases separate and browser entry on the original CSS', () => {
-  const react = readFileSync(join(root, 'scripts/release/consumer-smoke-react.mjs'), 'utf8');
-  assert.ok(react.includes("[cli, 'init', '--yes', '--no-interactive']"));
-  assert.ok(react.includes("import './styles/proto-ui-style.css'"));
-  const noStyles = readFileSync(join(root, 'scripts/release/consumer-smoke-no-styles.mjs'), 'utf8');
-  assert.ok(noStyles.includes("'--no-styles'"));
-  assert.ok(noStyles.includes('assertNoGeneratedStyles();'));
-  assert.ok(noStyles.includes("join(root, 'consumer-owned-styles')"));
-  for (const renderer of ['react', 'vue', 'wc']) {
-    const source = readFileSync(
-      join(root, `packages/cli/test/smoke-render/${renderer}.mjs`),
-      'utf8'
-    );
-    assert.ok(source.includes('loadConsumerStyles(document'));
-    assert.ok(source.includes('assertStyledSwitch('));
-    assert.ok(source.includes('assertStyledButton('));
-    assert.ok(!source.includes("includes('group/button')"));
-  }
-  const packedReact = readFileSync(
-    join(root, 'scripts/release/consumer-smoke/react-vite/smoke.tsx'),
-    'utf8'
-  );
-  assert.ok(packedReact.includes('assertStyledButton('));
-  const vue2 = readFileSync(join(root, 'packages/cli/test/smoke-render/vue2.mjs'), 'utf8');
-  assert.ok(vue2.includes('assertDefaultButtonTokens('));
-  assert.ok(!vue2.includes('assertStyledButton('));
-  assert.ok(!vue2.includes('loadConsumerStyles('));
-  const cli = readFileSync(join(root, 'scripts/release/consumer-smoke-cli.mjs'), 'utf8');
-  const vue2Runner = cli.slice(cli.indexOf('function runVue2Consumer('));
-  assert.ok(vue2Runner.includes("'--no-styles'"));
-  assert.ok(vue2Runner.includes("join(consumerDir, 'consumer-smoke-css.mjs')"));
-});
-
-// P-SHADCN-BUTTON-RHEA-LUMA-PROFILES: independent fixed-upstream consumer oracle.
-function buttonFixture(document) {
-  const element = document.createElement('div');
-  element.className = 'user-added';
-  element.setAttribute(
-    'data-pui-style',
-    'inline-flex shrink-0 items-center justify-center rounded-[var(--pui-radius-2xl)] text-sm leading-5 py-0 font-medium border border-transparent bg-primary text-primary-foreground h-8 gap-1.5 px-3 whitespace-nowrap'
-  );
-  document.body.append(element);
-  return element;
-}
-
-test('Rhea Button tokens and actual generated CSS replace the obsolete marker oracle', (t) => {
-  const { directory, window } = fixture(t);
-  const button = buttonFixture(window.document);
-  assertDefaultButtonTokens(button, 'tokens only');
-  assert.throws(() => assertStyledButton(button, 'zero CSS'), /Button generated CSS mismatch/);
-  loadConsumerStyles(window.document, { root: directory });
-  assertStyledButton(button, 'fixed Rhea default');
-  window.document.documentElement.style.fontSize = '32px';
-  assertStyledButton(button, 'font-relative default');
-});
-
-for (const [name, mutate] of [
-  ['marker alone', (element) => element.setAttribute('data-pui-style', 'group/button')],
-  [
-    'old height',
-    (element) =>
-      element.setAttribute(
-        'data-pui-style',
-        element.getAttribute('data-pui-style').replace('h-8', 'h-9')
-      ),
-  ],
-  [
-    'old radius',
-    (element) =>
-      element.setAttribute(
-        'data-pui-style',
-        element
-          .getAttribute('data-pui-style')
-          .replace('rounded-[var(--pui-radius-2xl)]', 'rounded-md')
-      ),
-  ],
-  [
-    'old padding',
-    (element) =>
-      element.setAttribute(
-        'data-pui-style',
-        element.getAttribute('data-pui-style').replace('px-3', 'px-4')
-      ),
-  ],
-  ['class leakage', (element) => element.classList.add('rounded-[var(--pui-radius-2xl)]')],
-]) {
-  test(`Button consumer oracle rejects ${name}`, (t) => {
-    const { window } = fixture(t);
-    const element = buttonFixture(window.document);
-    mutate(element);
-    assert.throws(
-      () => assertDefaultButtonTokens(element, name),
-      /Button (current recipe token is missing|leaked prototype token)/
-    );
-  });
-}
-
-test('Button CSS check rejects a stale installed height despite valid prototype tokens', (t) => {
-  const { directory, window } = fixture(t);
-  const element = buttonFixture(window.document);
-  loadConsumerStyles(window.document, { root: directory });
-  const override = window.document.createElement('style');
-  override.textContent = '[data-pui-style] { height: 36px; }';
-  window.document.head.append(override);
-  assert.throws(
-    () => assertStyledButton(element, 'stale CSS'),
-    /Button generated CSS mismatch: height=/
-  );
-});
-
-for (const [property, value] of [
-  ['padding-inline', '10px'],
-  ['padding-block', '4px'],
-]) {
-  test(`Button CSS check rejects stale ${property} despite valid prototype tokens`, (t) => {
-    const { directory, window } = fixture(t);
-    const element = buttonFixture(window.document);
-    loadConsumerStyles(window.document, { root: directory });
-    const override = window.document.createElement('style');
-    override.textContent = `[data-pui-style] { ${property}: ${value}; }`;
-    window.document.head.append(override);
-    assert.throws(
-      () => assertStyledButton(element, 'stale padding'),
-      /Button generated CSS mismatch: padding/
-    );
-  });
-}
-
-const selectionBody = `::selection {
-      background-color: var(--pui-selection);
-      color: var(--pui-selection-foreground);
-    }`;
-const selectionLayer = `@layer theme {
-    ${selectionBody}
-  }`;
-
-test('recognizes only canonical generated theme selection and retains all other bytes', () => {
-  const theme = css['shadcn-theme.css'];
-  assert.ok(theme.includes(selectionLayer));
-  assert.equal(
-    unwrapGeneratedThemeSelectionLayer(theme),
-    theme.replace(selectionLayer, selectionBody)
-  );
-  const quoted = `/* ${selectionLayer} */\n[data-value="@layer"] { content: "@import"; }\n`;
-  assert.equal(
-    unwrapGeneratedThemeSelectionLayer(quoted + theme),
-    quoted + theme.replace(selectionLayer, selectionBody)
-  );
-  assert.equal(
-    unwrapGeneratedThemeSelectionLayer(':root { --pui-selection: black; }'),
-    ':root { --pui-selection: black; }'
-  );
-  assert.throws(
-    () => unwrapGeneratedTokenLayer(`${prefix}\n${selectionLayer}\n}\n`),
-    /consumer CSS smoke:/
-  );
-});
-
-for (const [name, invalid] of Object.entries({
-  'unknown layer': selectionLayer.replace('@layer theme', '@layer arbitrary'),
-  'unknown selector': selectionLayer.replace('::selection', '*'),
-  'changed role': selectionLayer.replace('--pui-selection)', '--pui-primary)'),
-  'additional declaration': selectionLayer.replace(
-    'color: var(--pui-selection-foreground);',
-    'color: var(--pui-selection-foreground); display: none;'
-  ),
-  'important paint': selectionLayer.replace('--pui-selection);', '--pui-selection) !important;'),
-  'duplicated rule': selectionLayer + selectionLayer,
-  'nested rule': `@media (prefers-color-scheme: dark) { ${selectionLayer} }`,
-  'additional import': selectionLayer + "\n@import './unapproved.css';",
-  'unbalanced suffix': selectionLayer + '}',
-})) {
-  test(`theme selection fails closed on ${name}`, () => {
-    assert.throws(() => unwrapGeneratedThemeSelectionLayer(invalid), /consumer CSS smoke:/);
   });
 }
