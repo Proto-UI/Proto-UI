@@ -215,6 +215,18 @@ function lowerHelperCallImpl(
       argTypes,
       env: callee.env,
     });
+    // Calls that bind the same handles give the same body. One of them is enough.
+    if (helperPhase === 'pure') {
+      const copies = comp.specialized.get(sigDecl) ?? new Map<string, IR.Behavior>();
+      comp.specialized.set(sigDecl, copies);
+      const text = specializedText(helper);
+      const first = copies.get(text);
+      if (first) {
+        env.use(first);
+        return { fn: first.binding.id, args };
+      }
+      copies.set(text, helper);
+    }
     env.add(helper);
     return { fn: specId, args };
   }
@@ -235,6 +247,21 @@ function lowerHelperCallImpl(
   }
   lowerArguments();
   return { fn: helperId, args };
+}
+
+/** The text of a helper in which only the names of its own bindings and labels are left out. */
+function specializedText(helper: IR.Behavior): string {
+  const own = new Map<string, string>([[helper.binding.id, 'self']]);
+  const bind = (id: string) => own.set(id, `own:${own.size}`);
+  helper.params.forEach((param) => bind(param.id));
+  JSON.stringify(helper.body, (key, value) => {
+    if (key === 'binding' && typeof value?.id === 'string') bind(value.id);
+    else if (value?.kind === 'scope') bind(value.label);
+    return value;
+  });
+  return JSON.stringify(helper, (_, value) =>
+    typeof value === 'string' ? (own.get(value) ?? value) : value
+  );
 }
 
 function lowerAwait(env: BehaviorEnv, aw: ts.AwaitExpression, target?: ts.Identifier) {
@@ -976,9 +1003,10 @@ export function lowerBody(
   }
 
   const typed = (expr: IR.Expr, type: IR.ValueType): TypedExpr => ({ expr, type });
+  const use = (h: IR.Behavior) => h.dependencies.forEach((d) => deps.add(d));
   const add = (h: IR.Behavior) => {
     comp.behaviors.push(h);
-    h.dependencies.forEach((d) => deps.add(d));
+    use(h);
   };
   // Knowing the selected value does not imply its lookup can be erased. In
   // particular a function returning a constant key can still read the clock
@@ -1025,6 +1053,7 @@ export function lowerBody(
         fail('producer/effectful-result', at, 'Effectful helper cannot return a value.');
     },
     add,
+    use,
     evaluatedCall: (hint, helperName, at, type, evaluated, construct) => {
       // Call operands preserve source evaluation even when the result projects some of them away.
       const helperId = comp.nextId(hint);
