@@ -283,11 +283,15 @@ test('GPUI lowers travel-axis regions and rejects other-part regions, one-axis p
       (error) => {
         assert.equal(error.code, 'host-lowering');
         assert.equal(error.category, 'backend-missing');
-        assert.match(error.message, /listens to or measures another part/);
+        assert.match(error.message, /measures another one only without a `travelRole`/);
         return true;
       }
     );
   }
+
+  const measured = structuredClone(withRegions);
+  axisCap(measured).meta.regions = { family: 'fam:0', inputRole: 'root', geometryRole: 'thumb' };
+  assert.match(emitGpui(measured), /p::view_axis::view_axis_of_part\(/);
 
   const bothTravel = structuredClone(withRegions);
   axisCap(bothTravel).mode = 'both';

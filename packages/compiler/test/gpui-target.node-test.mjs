@@ -1389,6 +1389,9 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['DialogOverlay', officialPart('base/dialog/overlay')],
     ['DialogContent', officialPart('base/dialog/content')],
     ['DuostrapDialogContent', officialPart('duostrap/dialog/content')],
+    ['DrawerRoot', officialPart('base/drawer/root')],
+    ['ShadcnDrawerContent', officialPart('shadcn/drawer/content')],
+    ['DrawerHandle', officialPart('base/drawer/handle')],
     ['TreeRoot', officialPart('base/tree/root')],
     ['TreeItem', officialPart('base/tree/item')],
     ['SwitchRoot', officialPart('base/switch/root')],
@@ -1415,6 +1418,7 @@ test('external Rust consumer renders and interacts with generated views in headl
         TabsTrigger: ['accessible controls'],
         PopoverTrigger: ['accessible controls'],
         DialogTrigger: ['accessible controls'],
+        DrawerHandle: ['accessible controls'],
       }[name] ?? [],
       name
     );
@@ -1756,6 +1760,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test dialog::a_layer_that_opens_with_its_dialog_is_above_it \.\.\. ok\r?$/m,
     /^test dialog::a_layer_stands_over_those_before_it \.\.\. ok\r?$/m,
     /^test dialog::a_panel_follows_its_path_and_goes_back \.\.\. ok\r?$/m,
+    /^test drawer::a_panel_slides_in_to_its_edge \.\.\. ok\r?$/m,
+    /^test drawer::a_hand_leads_the_panel_and_a_spring_takes_it_on \.\.\. ok\r?$/m,
     /^test popover::the_focus_goes_in_and_comes_back \.\.\. ok\r?$/m,
     /^test popover::the_focus_goes_to_the_part_that_asks_for_it \.\.\. ok\r?$/m,
     /^test popover::a_focus_elsewhere_closes_and_stays_there \.\.\. ok\r?$/m,

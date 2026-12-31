@@ -128,7 +128,29 @@ const webWithRenderer = {
 const gpui = {
   overlay: {
     ...native,
-    inputs: ['open', 'portal'],
+    inputs: [
+      'open',
+      'portal',
+      'layoutEdge',
+      'layoutExtent',
+      'layoutFraction',
+      'layoutMinimumUnit',
+      'layoutMinimumValue',
+      'layoutMaximumUnit',
+      'layoutMaximumValue',
+      'layoutDisplacement',
+      'layoutInsetSize',
+      'layoutInsetUntil',
+      'layoutSettleWhen',
+      'layoutSettleResponse',
+      'layoutSettleDamping',
+    ],
+    policies: {
+      layoutEdge: ['top', 'right', 'bottom', 'left'],
+      layoutExtent: ['intrinsic', 'fraction'],
+      layoutMinimumUnit: ['logical', 'root-text', 'available', 'available-minus-root-text'],
+      layoutMaximumUnit: ['logical', 'root-text', 'available', 'available-minus-root-text'],
+    },
     metadata: ['regions', 'boundaryStack', 'modal', 'availableSpace', 'layerRole'],
   },
   contextMenuInput: missing('There is no context-menu input recognition.'),
@@ -185,7 +207,7 @@ const gpui = {
   },
   axis: {
     ...native,
-    inputs: ['mode', 'reverse', 'disabled', 'readOnly', 'direction', 'epoch'],
+    inputs: ['mode', 'reverse', 'disabled', 'readOnly', 'direction', 'epoch', 'contactBasis'],
     modes: ['horizontal', 'vertical', 'both'],
     policies: {
       activation: ['immediate', 'directional'],
@@ -208,7 +230,7 @@ const gpui = {
   // clock here.
   presence: {
     ...native,
-    inputs: ['present', 'duration', 'interrupt'],
+    inputs: ['present', 'duration', 'interrupt', 'closedCase', 'enteredCase'],
     modes: ['transition', 'immediate'],
     policies: { until: ['motion'], interrupt: ['reverse', 'wait', 'immediate'] },
     metadata: ['path'],

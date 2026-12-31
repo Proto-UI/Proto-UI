@@ -300,6 +300,11 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
     /// Where the first part is in `window`: in the frame that is being drawn, as soon as it has its
     /// place there, and otherwise where the last frame drew it.
     pub fn first_surface(&self, window: WindowId) -> Option<Bounds<Pixels>> {
+        self.first_drawn(window).map(|(_, bounds)| bounds)
+    }
+
+    /// As `first_surface`, with the part itself.
+    pub(crate) fn first_drawn(&self, window: WindowId) -> Option<(EntityId, Bounds<Pixels>)> {
         let (first, member) = self.first(window)?;
         let traces = self.tree.traces.borrow();
         let steps = traces.get(&window).map_or(&[][..], |trace| &trace.steps);
@@ -307,7 +312,7 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
             Step::Drawn(part, bounds) if *part == first => Some(*bounds),
             _ => None,
         });
-        Some(drawn.unwrap_or(member.bounds))
+        Some((first, drawn.unwrap_or(member.bounds)))
     }
 
     /// The parts tell from the next frame on whether the focus is in them. Returns whether they

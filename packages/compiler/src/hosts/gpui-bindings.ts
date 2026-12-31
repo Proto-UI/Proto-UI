@@ -16,12 +16,14 @@ import {
   type PresenceEndpoint,
   type PresenceLength,
   type PresencePath,
+  type PresenceTranslation,
   type ComponentBody,
   type EventConnection,
   type HtmlView,
   type MaterialCandidate,
   type MaterialSlot,
 } from '../ir.ts';
+import { PRESENCE_CASES } from '../capabilities.ts';
 import type { BodyAnalysis, ControlLabelFact } from '../middle.ts';
 import {
   GPUI_PERCENTAGE_WIDTH_TOKEN,
@@ -356,6 +358,8 @@ interface GpuiCapabilities {
         readonly modal: boolean;
         /** Whether it stands in the middle of the window. */
         readonly centered: boolean;
+        /** The overlay itself, where it lies on an edge of the window. */
+        readonly edge: CapabilityUse | undefined;
         /** Whether it is drawn over the mask that opens with it. */
         readonly above: boolean;
       }
@@ -395,7 +399,15 @@ interface GpuiCapabilities {
         readonly readOnly?: string;
         readonly direction?: string;
         readonly epoch?: string;
-        readonly regions: { readonly family: string; readonly travelRole?: string } | undefined;
+        readonly contactBasisInput: string | undefined;
+        readonly regions:
+          | {
+              readonly family: string;
+              readonly travelRole?: string;
+              /** The part that it measures, where that is another one. */
+              readonly geometryRole?: string;
+            }
+          | undefined;
         readonly callback: string;
       }
     | undefined;
@@ -582,7 +594,9 @@ export function resolveGpuiCapabilities(
           regions: overlay.meta?.regions,
           stacked: overlay.meta?.boundaryStack !== false,
           modal: overlay.meta?.modal === true,
-          centered: overlay.meta?.availableSpace === true && !positioning,
+          centered:
+            overlay.meta?.availableSpace === true && !positioning && !gpuiEdgePanel(overlay),
+          edge: gpuiEdgePanel(overlay) ? overlay : undefined,
           above: overlay.meta?.layerRole?.endsWith('-content') === true,
         }
       : undefined,
@@ -614,10 +628,15 @@ export function resolveGpuiCapabilities(
             readOnly: capInput(axis, 'readOnly'),
             direction: capInput(axis, 'direction'),
             epoch: capInput(axis, 'epoch'),
+            contactBasisInput: capInput(axis, 'contactBasis'),
             regions: axis.meta?.regions
               ? {
                   family: axis.meta.regions.family,
                   travelRole: axis.meta.regions.travelRole,
+                  geometryRole:
+                    axis.meta.regions.geometryRole === axis.meta.regions.inputRole
+                      ? undefined
+                      : axis.meta.regions.geometryRole,
                 }
               : undefined,
             callback: axis.callback,
@@ -847,6 +866,14 @@ export function gpuiAxisOptionsExpr(b: RustBody, caps: GpuiCapabilities, at: 'se
         value: axis.modeInput ? rCall('Some', [reads(axis.modeInput, 'vertical')]) : rPath('None'),
       },
       {
+        name: 'contact_basis',
+        value: axis.contactBasisInput
+          ? rCall('Some', [
+              gpuiNamed(b, axis.contactBasisInput, 'p::view_axis::AxisContactBasis', at),
+            ])
+          : rPath('None'),
+      },
+      {
         name: 'epoch',
         value: axis.epoch ? rCall('Some', [b.value(axis.epoch, at).e]) : rPath('None'),
       },
@@ -880,11 +907,81 @@ function gpuiChoice(
     const chosen = use.policies?.[name] ?? fallback;
     return rPath(`${type}::${chosen[0]!.toUpperCase()}${chosen.slice(1)}`);
   }
-  const value = b.value(input, 'self');
+  return gpuiNamed(b, input, type, 'self');
+}
+
+/** The name that an input reads, as a borrowed string. */
+function gpuiText(b: RustBody, input: string, at: 'self' | 'new'): Expr {
+  const value = b.value(input, at);
   const literal = b.types.data(value.t)?.kind === 'text-literal';
-  return rCall(`${type}::named`, [
-    literal ? rMethod(value.e, 'as_str') : value.owned ? rBorrow(value.e) : value.e,
-  ]);
+  return literal ? rMethod(value.e, 'as_str') : value.owned ? rBorrow(value.e) : value.e;
+}
+
+const gpuiNamed = (b: RustBody, input: string, type: string, at: 'self' | 'new'): Expr =>
+  rCall(`${type}::named`, [gpuiText(b, input, at)]);
+
+/** Whether the overlay lies on an edge of the window. */
+export const gpuiEdgePanel = (use: CapabilityUse): boolean =>
+  Boolean(capInput(use, 'layoutEdge') ?? use.policies?.layoutEdge);
+
+/** Where the panel on an edge is in this frame. */
+export function gpuiEdgeStmt(b: RustBody, { overlay }: GpuiCapabilities): Stmt[] {
+  const use = overlay?.edge;
+  if (!use) return [];
+  const number = (name: string, otherwise: number): Expr => {
+    const fn = capInput(use, name);
+    return fn ? b.value(fn, 'self').e : float(otherwise);
+  };
+  const length = (name: 'Minimum' | 'Maximum', unit: string, value: number): Expr => ({
+    kind: 'tuple',
+    items: [
+      gpuiChoice(b, use, `layout${name}Unit`, 'p::edge_panel::Unit', unit),
+      number(`layout${name}Value`, value),
+    ],
+  });
+  const settles = capInput(use, 'layoutSettleWhen');
+  return [
+    {
+      kind: 'let',
+      pat: rIdent('__pui_edge'),
+      init: rCall('p::edge_panel::edge_layout', [
+        rMethod(gpuiCx, 'entity_id'),
+        {
+          kind: 'struct',
+          path: path('p::edge_panel::EdgeLayout'),
+          fields: [
+            {
+              name: 'edge',
+              value: gpuiChoice(b, use, 'layoutEdge', 'p::edge_panel::Edge', 'bottom'),
+            },
+            {
+              name: 'extent',
+              value: gpuiChoice(b, use, 'layoutExtent', 'p::edge_panel::Extent', 'intrinsic'),
+            },
+            { name: 'fraction', value: number('layoutFraction', 1) },
+            { name: 'minimum', value: length('Minimum', 'logical', 0) },
+            { name: 'maximum', value: length('Maximum', 'available', 1) },
+            { name: 'displacement', value: number('layoutDisplacement', 0) },
+            { name: 'inset', value: number('layoutInsetSize', 0) },
+            { name: 'inset_until', value: number('layoutInsetUntil', 0) },
+            {
+              name: 'settle',
+              value: settles
+                ? rMethod(b.value(settles, 'self').e, 'then_some', [
+                    {
+                      kind: 'array',
+                      items: [number('layoutSettleResponse', 1), number('layoutSettleDamping', 1)],
+                    },
+                  ])
+                : rPath('None'),
+            },
+          ],
+        },
+        rPath('window'),
+        gpuiCx,
+      ]),
+    },
+  ];
 }
 
 /** A positioned view at its place in the window. The defaults are those of the Web. */
@@ -896,7 +993,7 @@ export function gpuiPositioned(
 ): Expr {
   const use = caps.positioning;
   if (!use)
-    return caps.overlay?.modal || caps.overlay?.centered
+    return caps.overlay?.modal || caps.overlay?.centered || caps.overlay?.edge
       ? rCall('p::positioning::framed', [view, rBool(caps.overlay.centered)])
       : view;
   const choice = (type: 'Side' | 'Align', name: 'placement' | 'align', fallback: string): Expr =>
@@ -1913,6 +2010,8 @@ export function applyGpuiPreChildCapabilities(
     lines.push(setNode(rMethod(rMethod(node, 'absolute'), 'inset_0')));
   if (root && caps.overlay?.centered)
     lines.push(setNode(rMethod(rMethod(node, 'relative'), 'inset_auto')));
+  if (root && caps.overlay?.edge)
+    lines.push(gpuiStmt(rMethod(rPath('__pui_edge'), 'lay', [rMethod(node, 'style')])));
   const way = root ? caps.presence?.path?.closed : undefined;
   if (way?.opacity !== undefined)
     lines.push(gpuiStmt(rMethod(rPath('__pui_path'), 'fade', [rMethod(node, 'style')])));
@@ -2423,12 +2522,28 @@ const float = (value: number): Expr =>
     : { kind: 'float', value };
 const floats = (values: readonly number[]): Expr => ({ kind: 'array', items: values.map(float) });
 
-/** The constants of a presence path. The inputs that pick a case are not admitted. */
-function gpuiPresencePath({ closed, entered, easing, channelEasing }: PresencePath): Expr {
+/** The constants of a presence path, and the case of its translation that holds. */
+function gpuiPresencePath(
+  b: RustBody,
+  use: CapabilityUse,
+  { closed, entered, easing, channelEasing }: PresencePath
+): Expr {
   const length = (value: PresenceLength): Expr =>
     floats([value.px, value.rootText, value.ownBox ?? value.containingBlock ?? 0]);
   const some = (value: Expr | undefined): Expr => (value ? rCall('Some', [value]) : rPath('None'));
-  const end = ({ opacity, top, translate }: PresenceEndpoint): Expr => ({
+  const pair = (value: PresenceTranslation): Expr => ({ kind: 'array', items: value.map(length) });
+  const way = (translate: PresenceEndpoint['translate'], input: string): Expr => {
+    if (!translate || !('cases' in translate)) return some(translate && pair(translate));
+    const cases = Object.entries(translate.cases);
+    return rCall('p::presence_path::case', [
+      gpuiText(b, capInput(use, input)!, 'self'),
+      rBorrow({
+        kind: 'array',
+        items: cases.map(([name, value]) => ({ kind: 'tuple', items: [rStr(name), pair(value)] })),
+      }),
+    ]);
+  };
+  const end = ({ opacity, top, translate }: PresenceEndpoint, input: string): Expr => ({
     kind: 'struct',
     path: path('p::presence_path::End'),
     fields: [
@@ -2439,11 +2554,7 @@ function gpuiPresencePath({ closed, entered, easing, channelEasing }: PresencePa
       { name: 'top', value: some(top && length(top)) },
       {
         name: 'translate',
-        value: some(
-          translate && !('cases' in translate)
-            ? { kind: 'array', items: translate.map(length) }
-            : undefined
-        ),
+        value: way(translate, input),
       },
     ],
   });
@@ -2453,8 +2564,8 @@ function gpuiPresencePath({ closed, entered, easing, channelEasing }: PresencePa
     kind: 'struct',
     path: path('p::presence_path::Path'),
     fields: [
-      { name: 'closed', value: end(closed) },
-      { name: 'entered', value: end(entered) },
+      { name: 'closed', value: end(closed, PRESENCE_CASES.closed) },
+      { name: 'entered', value: end(entered, PRESENCE_CASES.entered) },
       {
         name: 'curves',
         value: { kind: 'array', items: [curve('opacity'), curve('top'), curve('translate')] },
@@ -2485,7 +2596,7 @@ export function gpuiPresenceStmt(b: RustBody, { presence }: GpuiCapabilities): S
               b.value(presence.present, 'self').e,
               duration ? b.value(duration, 'self').e : float(-1),
               interrupt,
-              gpuiPresencePath(way),
+              gpuiPresencePath(b, presence.use, way),
               rPath('window'),
               gpuiCx,
             ]),
@@ -2516,7 +2627,9 @@ export function gpuiPresenceStmt(b: RustBody, { presence }: GpuiCapabilities): S
 
 /** Whether the root can be drawn above the rest of the window. A layer with regions is unless told. */
 export const gpuiPortalled = ({ overlay }: GpuiCapabilities): boolean =>
-  Boolean(overlay?.portal ?? overlay?.regions ?? (overlay?.modal || overlay?.centered));
+  Boolean(
+    overlay?.portal ?? overlay?.regions ?? (overlay?.modal || overlay?.centered || overlay?.edge)
+  );
 
 /** Defers a portalled root. It goes last, since a type-erased element has no id. */
 export function gpuiPortal(

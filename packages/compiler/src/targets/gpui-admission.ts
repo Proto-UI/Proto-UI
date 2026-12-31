@@ -23,7 +23,7 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import { ANATOMY_LOOKUPS } from '../emit/rust-anatomy.ts';
-import { capInput } from '../hosts/gpui-bindings.ts';
+import { capInput, gpuiEdgePanel } from '../hosts/gpui-bindings.ts';
 import { factsRead, type LoweredUnit } from '../middle.ts';
 import { endsUnseen } from '../middle/body-facts.ts';
 import type { SharedModules } from '../shared-declarations.ts';
@@ -115,14 +115,16 @@ export const gpuiNamedByDescendants = (view: ViewNode, role: string | undefined)
   role !== undefined && NAMED_BY_DESCENDANTS.has(role) && hasSlot(view);
 
 /** The roles that a changing role can take, or `undefined` when GPUI cannot report one of them.
- * The empty text is no role. A role that AccessKit names from its content needs an authored name,
+ * GPUI drops a role that says nothing, so such a name is no role, as the empty text is. A role that AccessKit names from its content needs an authored name,
  * because the choice between a label and the content is made when the component is compiled. */
 export function gpuiRoleChoices(
   types: ComponentIR['types'],
   body: ComponentBody,
   fn: string
 ): readonly (keyof typeof GPUI_ROLES)[] | undefined {
-  const keys = [...(textChoices(types, body)(fn) ?? ['?'])].filter((key) => key !== '');
+  const keys = [...(textChoices(types, body)(fn) ?? ['?'])].filter(
+    (key) => !['', 'generic', 'none', 'presentation'].includes(key)
+  );
   const named = capabilityOf(body.capabilities, 'accessible')?.inputs.some(
     (input) => input.name === 'name'
   );
@@ -484,11 +486,12 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
             [body.id]
           );
         const { inputRole = 'root', geometryRole = 'root' } = regions;
-        if (inputRole !== claim.meta?.role || geometryRole !== claim.meta.role)
+        const elsewhere = geometryRole !== claim?.meta?.role;
+        if (inputRole !== claim?.meta?.role || (elsewhere && regions.travelRole))
           reject(
             'host-lowering',
             axis.source,
-            'GPUI: an axis that listens to or measures another part is unsupported.',
+            'GPUI: an axis listens to its own part, and measures another one only without a `travelRole`.',
             [body.id]
           );
         if (axis.mode === 'both' && regions.travelRole)
@@ -496,7 +499,11 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
             body.id,
           ]);
       }
-      if (axis.mode === 'both' && axis.policies?.contactBasis === 'cancel-on-extent-change')
+      if (
+        axis.mode === 'both' &&
+        (axis.policies?.contactBasis === 'cancel-on-extent-change' ||
+          capInput(axis, 'contactBasis'))
+      )
         reject('host-lowering', axis.source, 'GPUI: an axis policy for one axis on both.', [
           body.id,
         ]);
@@ -555,7 +562,9 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       refuseWay('ends by its own time, not with the springs of the root');
     if (
       way?.closed.top &&
-      (!overlay?.meta?.availableSpace || capabilityOf(body.capabilities, 'positioning'))
+      (!overlay?.meta?.availableSpace ||
+        gpuiEdgePanel(overlay) ||
+        capabilityOf(body.capabilities, 'positioning'))
     )
       refuseWay('moves the top of a layer that stands in the window, as a dialog does');
     const composed = presence && [...viewNodes(body.view)].find((node) => node.kind === 'child');

@@ -67,6 +67,7 @@ import {
   wrapGpuiElement,
   gpuiHasTransition,
   gpuiMotionStmt,
+  gpuiEdgeStmt,
 } from '../gpui-bindings.ts';
 import { focusTarget, presentControlLabel, presentsLabel } from '../gpui-control-label.ts';
 import type { GpuiComponentContext } from './component-context.ts';
@@ -934,7 +935,9 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     : [];
 
   const joined = b.parts.joins.length > 0 || b.parts.owns.length > 0;
-  const axisTravel = caps.axis?.regions && anatomy.travel(caps.axis.regions);
+  const { family, geometryRole } = caps.axis?.regions ?? {};
+  const axisBasis = family && geometryRole && anatomy.geometry(family, geometryRole);
+  const axisParts = axisBasis || (caps.axis?.regions && anatomy.travel(caps.axis.regions));
   const pointed = capInput(caps.positioning, 'x') && !capInput(caps.positioning, 'atPoint');
   const regions = pointed ? undefined : caps.overlay?.regions;
   const anchor = regions && anatomy.anchor(regions);
@@ -942,6 +945,8 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
   const hosted =
     cleanup ||
     Boolean(caps.motion) ||
+    Boolean(caps.overlay?.edge) ||
+    Boolean(caps.presence?.path?.closed.translate) ||
     hasGeometry ||
     hasAxis ||
     hasScroll ||
@@ -953,15 +958,15 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
   const wrappedTail = (): Expr => {
     let wrapped = anatomy.wrap(view);
     if (caps.axis) {
-      if (axisTravel) {
-        wrapped = rCall('p::view_axis::view_axis_with_travel', [
+      if (axisParts) {
+        wrapped = rCall(`p::view_axis::view_axis_${axisBasis ? 'of_part' : 'with_travel'}`, [
           wrapped,
           rMethod(rField(selfPath, 'view_axis'), 'handle'),
           rPath('__pui_axis_options'),
           rMethod(cx, 'weak_entity'),
           rMethod(cx, 'entity_id'),
           rPath('Self::__pui_axis_sample'),
-          axisTravel,
+          axisParts,
         ]);
       } else {
         wrapped = rCall('p::view_axis::view_axis', [
@@ -975,6 +980,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       }
     }
     if (caps.motion) wrapped = rMethod(rPath('__pui_motion'), 'place', [wrapped]);
+    if (caps.overlay?.edge) wrapped = rMethod(rPath('__pui_edge'), 'place', [wrapped]);
     if (caps.presence?.path?.closed.translate)
       wrapped = rMethod(rPath('__pui_path'), 'place', [wrapped]);
     if (caps.geometry) {
@@ -1058,6 +1064,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               anatomy.drawn.length ||
               gpuiHasTransition(body, caps) ||
               caps.motion ||
+              caps.overlay?.edge ||
               caps.presence ||
               rovingWrapped
               ? 'window'
@@ -1085,6 +1092,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             ...renderGeometryStmts,
             ...renderAxisStmts,
             ...gpuiMotionStmt(b, caps),
+            ...gpuiEdgeStmt(b, caps),
             ...gpuiPresenceStmt(b, caps),
             ...renderScrollStmts,
             ...(caps.roving
