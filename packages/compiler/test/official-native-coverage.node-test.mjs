@@ -130,6 +130,9 @@ const both = [
   ),
 ];
 const gpui = [
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+    (library) => `${library}/dialog/root`
+  ),
   'shadcn/select/surface',
   ...both,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -159,7 +162,6 @@ const gpui = [
   'base/scroll-area/scrollbar',
   'base/scroll-area/thumb',
   'base/native-file-input/root',
-  'base/selectable-row/root',
   'base/separator/root',
   'base/input-otp/slot',
   'base/switch/root',
@@ -180,7 +182,6 @@ const gpui = [
   'liquid-glass/scroll-area/thumb',
   'liquid-glass/select/surface',
   'liquid-glass/switch/root',
-  'liquid-glass/switch/thumb',
   'liquid-glass/toggle/toggle',
   'liquid-glass/scroll-area/root',
   'liquid-glass/scroll-area/scrollbar',
@@ -235,8 +236,7 @@ const alertDialogCommands = [
 const tooltipTriggers = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
   (library) => `${library}/tooltip/trigger`
 );
-// GPUI moves a root with springs, but it does not scale it, stretch it or light it, and its glass
-// is no lens over the parts under it.
+// GPUI moves a root with springs, but it does not scale it, stretch it or light it.
 const gpuiMotionWarnings = [
   [
     ['alert-dialog/action', 'alert-dialog/cancel', 'dialog/close', 'drawer/close'],
@@ -265,10 +265,10 @@ const gpuiMotionWarnings = [
     ['popover/content', 'date-picker/content'],
     ['fold', 'scale'],
   ],
-  [['slider/thumb'], ['lens', 'scale', 'stretch']],
-  [['switch/thumb'], ['lens', 'scale']],
-  [['tabs/indicator'], ['grow', 'growAcross', 'lens', 'stretch']],
-  [['toggle-group/indicator'], ['grow', 'growAcross', 'lens']],
+  [['slider/thumb'], ['scale', 'stretch']],
+  [['switch/thumb'], ['scale']],
+  [['tabs/indicator'], ['grow', 'growAcross', 'stretch']],
+  [['toggle-group/indicator'], ['grow', 'growAcross']],
 ].flatMap(([parts, facts]) =>
   parts.flatMap((part) => facts.map((fact) => `liquid-glass/${part} ${fact}`))
 );
@@ -316,10 +316,7 @@ const targets = {
       'base/select/trigger',
       'base/number-field/label',
       'base/field/select-trigger',
-      'liquid-glass/slider/thumb',
       'liquid-glass/slider/track',
-      'liquid-glass/tabs/indicator',
-      'liquid-glass/toggle-group/indicator',
       'shadcn/switch/thumb',
       'shadcn/slider/thumb',
       'shadcn/slider/track',
@@ -497,6 +494,7 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/popover/root`
       ),
+      ...commandLibraries.map((library) => `${library}/dialog/root`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/checkbox/indicator`,
         `${library}/image/root`,
@@ -713,8 +711,11 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 749;
+const partCount = 765;
 const withoutIR = [
+  // The producer does not lower the closed and entered path of `view.presence` yet.
+  'duostrap/dialog/content',
+  'duostrap/dialog/mask',
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
   // `hitParticipation.registerSelfRegion`; the producer has no general dynamic

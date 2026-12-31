@@ -316,10 +316,6 @@ const gpui = {
     ],
     unexpressed: [
       {
-        input: 'id',
-        reason: 'GPUI relates parts by no id, so the id of an element names nothing.',
-      },
-      {
         input: 'setSize',
         reason:
           'AccessKit reads the size of a set from an element around the set, not from its members.',
@@ -343,13 +339,7 @@ const gpui = {
     ...translated('Resolve the authored tokens against the element style.'),
     roots: ['element', 'native-control'],
   },
-  'material-rule': {
-    ...translated('Choose the one glass whose condition holds in this frame.'),
-    unexpressedGlass: {
-      lens: 'GPUI glass cannot see the track or bar under a held control, which keeps its fill.',
-      fade: 'GPUI changes between glass and the fill at once.',
-    },
-  },
+  'material-rule': translated('Choose the one glass whose condition holds in this frame.'),
 } as const satisfies TargetCapabilities;
 
 const FLUTTER_NO_ORIENTATION = 'Flutter Semantics has no orientation property.';

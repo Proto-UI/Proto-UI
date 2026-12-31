@@ -30,7 +30,6 @@ mod ordered_parts;
 mod part_commands;
 mod pair_source;
 mod decoration;
-mod selectable_row;
 mod popover;
 mod positioning;
 mod resumed_failure;

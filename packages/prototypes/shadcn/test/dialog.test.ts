@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { styleContains } from '../../test-utils/style';
 import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
 import {
@@ -27,9 +27,8 @@ AdaptToWebComponent(dialogFooter as any);
 
 async function completeTransitions(...elements: any[]): Promise<void> {
   for (const element of elements) {
-    const exposes = element?.getExposes?.();
-    const state = exposes?.transitionState?.get?.();
-    if (state === 'entering' || state === 'leaving') exposes.controls.complete();
+    const state = element?.getExposes?.().transitionState;
+    if (state) await vi.waitFor(() => expect(state.get()).toMatch(/^(entered|closed)$/));
   }
   await Promise.resolve();
   await Promise.resolve();
@@ -104,9 +103,9 @@ describe('prototypes/shadcn: dialog', () => {
     expect(styleContains(footer, 'justify-end')).toBe(true);
     expect(styleContains(content, 'rounded-lg')).toBe(true);
     expect(styleContains(content, 'shadow-lg')).toBe(true);
-    expect(styleContains(content, 'data-[open]:animate-in')).toBe(true);
-    expect(styleContains(content, 'data-[open]:fade-in-0')).toBe(true);
-    expect(styleContains(content, 'data-[open]:zoom-in-95')).toBe(true);
+    expect(styleContains(content, 'animate-in')).toBe(true);
+    expect(styleContains(content, 'fade-in-0')).toBe(true);
+    expect(styleContains(content, 'zoom-in-95')).toBe(true);
     expect(styleContains(content, 'duration-200')).toBe(true);
     expect(styleContains(content, 'transition-opacity')).toBe(true);
     // This Happy DOM fixture supplies no affirmative preference/support facts.

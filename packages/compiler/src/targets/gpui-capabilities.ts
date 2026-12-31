@@ -106,7 +106,6 @@ export const GPUI_LOCAL_EVENTS: ReadonlySet<string> = new Set([
   ...GPUI_PRESS_EVENTS,
   ...GPUI_KEY_EVENTS,
   ...GPUI_POINTER_EVENTS,
-  'host:dblclick',
 ]);
 
 const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {

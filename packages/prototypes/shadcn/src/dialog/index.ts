@@ -1,11 +1,11 @@
 import type { Prototype } from '@proto.ui/core';
 import type { ShadcnStyleProps } from '../style-scope';
 import dialogCloseProto from './close.proto';
-import dialogContent from './content.proto';
+import dialogContentProto from './content.proto';
 import dialogCloseIconProto from './close-icon.proto';
 import dialogDescriptionProto from './description.proto';
-import dialogMask from './overlay.proto';
-import dialogRoot from './root.proto';
+import dialogMaskProto from './overlay.proto';
+import dialogRootProto from './root.proto';
 import dialogTitleProto from './title.proto';
 import dialogTriggerProto from './trigger.proto';
 import dialogHeaderProto from './header.proto';
@@ -19,6 +19,12 @@ import type {
   ShadcnDialogDescriptionProps,
   ShadcnDialogTitleExposes,
   ShadcnDialogTitleProps,
+  ShadcnDialogRootProps,
+  ShadcnDialogRootExposes,
+  ShadcnDialogMaskProps,
+  ShadcnDialogMaskExposes,
+  ShadcnDialogContentProps,
+  ShadcnDialogContentExposes,
 } from './types';
 
 export type {
@@ -45,6 +51,12 @@ export type {
   ShadcnDialogCloseAsHookContract,
 } from './types';
 
+const dialogRoot: Prototype<ShadcnDialogRootProps, ShadcnDialogRootExposes> =
+  dialogRootProto as Prototype<ShadcnDialogRootProps, ShadcnDialogRootExposes>;
+const dialogMask: Prototype<ShadcnDialogMaskProps, ShadcnDialogMaskExposes> =
+  dialogMaskProto as Prototype<ShadcnDialogMaskProps, ShadcnDialogMaskExposes>;
+const dialogContent: Prototype<ShadcnDialogContentProps, ShadcnDialogContentExposes> =
+  dialogContentProto as Prototype<ShadcnDialogContentProps, ShadcnDialogContentExposes>;
 const dialogClose = dialogCloseProto as Prototype<ShadcnDialogCloseProps, ShadcnDialogCloseExposes>;
 const dialogCloseIcon: Prototype<ShadcnDialogCloseProps, ShadcnDialogCloseExposes> =
   dialogCloseIconProto as Prototype<ShadcnDialogCloseProps, ShadcnDialogCloseExposes>;
@@ -72,10 +84,10 @@ export {
   dialogFooter,
 };
 
-export { default as shadcnDialogRoot } from './root.proto';
+export { dialogRoot as shadcnDialogRoot };
 export { dialogTrigger as shadcnDialogTrigger };
-export { default as shadcnDialogMask } from './overlay.proto';
-export { default as shadcnDialogContent } from './content.proto';
+export { dialogMask as shadcnDialogMask };
+export { dialogContent as shadcnDialogContent };
 export { dialogTitle as shadcnDialogTitle };
 export { dialogDescription as shadcnDialogDescription };
 export { dialogClose as shadcnDialogClose };

@@ -11,11 +11,13 @@ import {
   type PressCommitFacts,
   type StateHandle,
 } from '@proto.ui/core/authoring';
+import type { OverlayFocusReason } from '../behaviors/overlay-root';
 
 // P-BASE-DIALOG-ANATOMY
 export const DIALOG_FAMILY = createAnatomyFamily('base-dialog', {
   roles: {
-    root: { actions: { toggle: ['string', 'string'], close: ['string', 'string'] } },
+    // Open, reason and focus reason of a request by another part.
+    root: { actions: { request: ['boolean', 'string', 'string'] } },
     trigger: {},
     mask: {},
     content: {},
@@ -50,12 +52,18 @@ export const DIALOG_FAMILY = createAnatomyFamily('base-dialog', {
 
 export type DialogFamily = typeof DIALOG_FAMILY extends AnatomyFamily<infer R> ? R : never;
 
-// 只读取命令和展示所需的 Root 字段，与完整的上下文共用同一把键。
-export const DIALOG_CONTEXT = createContextKey<{
-  rootId: string;
+/** What the parts read of the dialog. */
+export type DialogContextValue = {
+  // P-BASE-DIALOG-CONTEXT
   open: boolean;
   disabled: boolean;
-}>('base-dialog');
+  alert: boolean;
+  a11yLabel: string;
+  /** What moved the focus with the last request. */
+  focusReason: OverlayFocusReason;
+};
+
+export const DIALOG_CONTEXT = createContextKey<DialogContextValue>('base-dialog');
 
 export type DialogCommand = {
   readonly disabled: StateHandle<boolean>;
@@ -100,14 +108,12 @@ export function setupDialogCommand(def: Definition, role: 'trigger' | 'close'): 
       const owner = read.get(context);
       return owner.kind === 'some' && owner.value.open;
     });
-    const controls = def.derive<string>('dialogContentId', (read) => {
-      const owner = read.get(context);
-      return owner.kind === 'some' ? owner.value.rootId + '-content' : '';
-    });
     const popup = def.derive<'dialog'>('dialogHasPopup', () => 'dialog');
     accessible.state('expanded', expanded);
     accessible.state('hasPopup', popup);
-    accessible.relation('controls', { target: controls });
+    accessible.relation('controls', {
+      target: { kind: 'part', family: DIALOG_FAMILY, role: 'content', key: 'content' },
+    });
   }
 
   const sync = def.action('syncDisabled', (run) => {
@@ -156,11 +162,13 @@ export function setupDialogCommand(def: Definition, role: 'trigger' | 'close'): 
 
   const request = (run: ActionContext, source: string) => {
     run.set(pressed, false);
-    if (run.get(disabled) || run.get(context).kind === 'none') return;
+    const owner = run.get(context);
+    if (run.get(disabled) || owner.kind === 'none') return;
+    const open = owner.value.open;
     const roots = run.anatomy.order.partsOf(DIALOG_FAMILY, 'root');
     if (roots.length === 0) return;
-    if (isTrigger) roots.at(0).call('toggle', 'trigger.press', source);
-    else roots.at(0).call('close', 'close.press', source);
+    if (isTrigger) roots.at(0).call('request', !open, 'trigger.press', source);
+    else roots.at(0).call('request', false, 'close.press', source);
   };
   accessible.action(
     'activate',

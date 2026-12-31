@@ -348,6 +348,27 @@ describe('liquid-glass dialog projection', () => {
       await f.dispose();
     }
   });
+
+  it('retains the Base alert description diagnostic without a description part', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const h = createHarness();
+    const root = h.create(dialogRoot, { alert: true, open: true });
+    await root.session.mount();
+    const content = h.create(dialogContent, {}, root.target);
+    await content.session.mount();
+    await flush();
+    try {
+      expect(
+        warn.mock.calls.filter((call) =>
+          String(call[0]).includes('needs a description with its message')
+        )
+      ).toHaveLength(1);
+    } finally {
+      await content.session.dispose();
+      await root.session.dispose();
+      warn.mockRestore();
+    }
+  });
 });
 
 describe('liquid-glass hover-card projection', () => {

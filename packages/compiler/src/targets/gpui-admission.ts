@@ -142,11 +142,6 @@ function connectionReason(body: ComponentBody, connection: EventConnection) {
   if (scope && !GPUI_GLOBAL_POINTER_EVENTS.has(event) && event !== 'key.down')
     return `Window-global ${event} routing is not implemented.`;
   if (!GPUI_LOCAL_EVENTS.has(event)) return `The native ${event} lifecycle is not implemented.`;
-  if (
-    event === 'host:dblclick' &&
-    !body.connections?.some((c) => !c.scope && c.event === 'press.commit')
-  )
-    return 'GPUI counts the clicks of a press, so host:dblclick needs a press.commit beside it.';
   if (payload && event.startsWith('key.')) {
     const read = factsRead(body, connection);
     if (read.has('code'))
@@ -387,7 +382,11 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
             ? 'a scene that the application states has no name, so no part can ask for one by name.'
             : candidate?.intent === 'adaptive-blur'
               ? 'GPUI gives no part the pixels behind it to blur, and glass is no substitute.'
-              : undefined;
+              : candidate?.fade
+                ? 'glass and the fill of the style cannot fade into each other yet.'
+                : candidate?.variant === 'lens'
+                  ? 'the lens of a held control is not drawn yet.'
+                  : undefined;
       if (reason) reject('host-lowering', cap.source, `GPUI: ${reason}`, [body.id]);
     }
     const role = accessible?.inputs.find((input) => input.name === 'role');

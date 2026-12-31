@@ -398,6 +398,6 @@ test('shared GPUI capability and event tables match target description and stay 
   }
   assert.deepEqual(
     [...GPUI_LOCAL_EVENTS].sort(),
-    [...GPUI_PRESS_EVENTS, ...GPUI_KEY_EVENTS, ...GPUI_POINTER_EVENTS, 'host:dblclick'].sort()
+    [...GPUI_PRESS_EVENTS, ...GPUI_KEY_EVENTS, ...GPUI_POINTER_EVENTS].sort()
   );
 });

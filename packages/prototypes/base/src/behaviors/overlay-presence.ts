@@ -1,13 +1,21 @@
 import type {
   Definition,
   DerivedHandle,
+  PresencePath,
   PresenceSample,
   StateHandle,
 } from '@proto.ui/core/authoring';
 import type { TransitionState } from '../transition/types';
 
 /** How long a layer enters and leaves, in milliseconds, or as long as its `def.view.motion`. */
-export type OverlayTiming = { enterDuration: number; leaveDuration: number } | { until: 'motion' };
+export type OverlayTiming =
+  | {
+      enterDuration: number;
+      leaveDuration: number;
+      /** Where the layer comes from and goes to. A change of mind turns back from where it is. */
+      path?: PresencePath;
+    }
+  | { until: 'motion' };
 
 export type OverlayPresence = {
   transitionState: DerivedHandle<TransitionState> | StateHandle<TransitionState>;
@@ -87,7 +95,13 @@ export function setupOverlayPresence(
       return ms <= 0 ? -1 : ms;
     });
     def.lifecycle.onUnmounted(resetOnUnmount);
-    def.view.presence({ present: open, mode: 'transition', duration, onSample: sample });
+    def.view.presence({
+      present: open,
+      mode: 'transition',
+      duration,
+      ...timing.path,
+      onSample: sample,
+    });
   }
   const isPresent = def.derive<boolean>(
     'isPresent',
