@@ -43,10 +43,7 @@ describe('Dialog controlled Escape reentrancy', () => {
         expect(root.getExposes().open.get()).toBe(reply === 'none');
         expect(content.getExposes().transitionState.get() === 'leaving').toBe(reply !== 'none');
         if (reply === 'none') setElementProps(root, { open: false });
-        // Unit scheduling boundary only; public browser evidence waits naturally.
-        for (const part of [mask, content]) part.getExposes().controls.complete();
-        await flush();
-        expect(content.hasAttribute('data-pui-view-detached')).toBe(true);
+        await vi.waitFor(() => expect(content.hasAttribute('data-pui-view-detached')).toBe(true));
         // View detachment is observable before the portal conceal barrier
         // releases physical ownership; microtasks alone are not that boundary.
         await vi.waitFor(() => {
