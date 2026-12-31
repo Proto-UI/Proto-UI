@@ -827,6 +827,7 @@ export default definePrototype({
     const totalX = def.expose.event<number>('totalX');
     const totalY = def.expose.event<number>('totalY');
     const contact = def.expose.event<number>('contact');
+    const speed = def.expose.event<number>('speed');
     const pointer = def.expose.event<string>('pointer');
     def.view.axis({
       mode: 'both',
@@ -848,6 +849,8 @@ export default definePrototype({
         run.emit(contact, sample.distanceY);
         run.emit(contact, sample.pressCount);
         run.emit(contact, sample.shiftKey ? 1 : 0);
+        run.emit(speed, sample.velocityX);
+        run.emit(speed, sample.velocityY);
       }),
     });
     return (view) => view.el('div', {}, []);
@@ -905,6 +908,7 @@ void main() {
     final totalX = <double>[];
     final totalY = <double>[];
     final contact = <double>[];
+    final speed = <double>[];
     final pointer = <String>[];
     Widget probe({String direction = 'ltr'}) => app(SizedBox(
       width: 200,
@@ -920,6 +924,7 @@ void main() {
         onTotalX: totalX.add,
         onTotalY: totalY.add,
         onContact: contact.add,
+        onSpeed: speed.add,
         onPointer: pointer.add,
       ),
     ));
@@ -964,6 +969,20 @@ void main() {
     expect(deltaX.map((value) => value.toStringAsFixed(2)), ['0.00', '-0.30', '0.00']);
     expect(totalX.map((value) => value.toStringAsFixed(2)), ['0.00', '-0.30', '-0.30']);
     expect(contact, [20, 10, 0, 0, 2, 0, 80, 10, 60, 0, 2, 0, 80, 10, 60, 0, 2, 0]);
+
+    for (final rest in [8, 200]) {
+      speed.clear();
+      Duration at(int ms) => Duration(milliseconds: ms);
+      final thrown = await tester.startGesture(rtl.topLeft + const Offset(20, 10));
+      await thrown.moveBy(const Offset(10, 0), timeStamp: at(1400));
+      await thrown.moveBy(const Offset(20, 5), timeStamp: at(1420));
+      await thrown.moveBy(const Offset(20, 5), timeStamp: at(1440));
+      await thrown.up(timeStamp: at(1440 + rest));
+      expect(speed.take(8), everyElement(0));
+      expect(speed[8], closeTo(rest == 8 ? -5 : 0, 1e-9));
+      expect(speed[9], closeTo(rest == 8 ? 5 : 0, 1e-9));
+      expect(speed, hasLength(10));
+    }
   });
 
   testWidgets('directional axis rejects cross-axis drags, drags along its axis and leaves press alone', (tester) async {

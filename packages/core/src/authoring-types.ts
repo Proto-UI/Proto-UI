@@ -597,6 +597,9 @@ export type AxisSample = Stamped<
     deltaY: number;
     totalX: number;
     totalY: number;
+    /** Only at `end`: the speed of the last 80 ms, in `totalX` per second. 0 after a rest. */
+    velocityX: number;
+    velocityY: number;
   } & AxisContactFacts
 >;
 export interface ScrollAxisFacts {

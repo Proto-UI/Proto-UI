@@ -3,7 +3,7 @@ type: contract
 title: Axis Input ends a contact with its speed
 status: draft
 since: 0.4.0-alpha.0
-lifecycleRationale: Draft until a host outside the Web gives the same fact.
+lifecycleRationale: Draft until the speed is checked with a finger on a device.
 summary: The end sample says how fast the contact was going, so that a consumer can tell a throw from a release at rest.
 criteria:
   - id: C-AXIS-INPUT-VELOCITY-0001-FACT
@@ -12,6 +12,12 @@ criteria:
   - id: C-AXIS-INPUT-VELOCITY-0001-ABSENT
     text:
       en: 'A host without a clock for the contact leaves the field out. A consumer then decides by the place alone.'
+  - id: C-AXIS-INPUT-VELOCITY-0001-AXES
+    text:
+      en: 'A contact on both axes holds the same fact for its cross axis. The 0.4 AxisSample always has velocityX and velocityY, in totalX and totalY per second. They are 0 outside the end sample, on an axis that the gesture does not follow, and where the host leaves the field out.'
+  - id: C-AXIS-INPUT-VELOCITY-0001-ARRIVAL
+    text:
+      en: 'A host whose input has no time stamps, such as GPUI 0.3, takes the time at which its window receives the event. When the thread of the window stalls, movements wait and then arrive together. The speed of such a throw is approximate; it is 0 when the whole way arrives within 8 ms, and the consumer then takes it for a release at rest.'
   - id: C-AXIS-INPUT-VELOCITY-0001-CONSUMER
     text:
       en: 'What a speed means stays with the consumer. Base Toast and Drawer add the way that a scroll view with the normal deceleration of iOS would still go, 0.499 s of the speed, and decide by the place where the part would rest.'
@@ -21,9 +27,15 @@ verifies:
   tests: [T-AXIS-INPUT-VELOCITY-0001]
 sources:
   - path: packages/core/src/axis-input.ts
+  - path: packages/modules/axis-input/src/web/speed.ts
   - path: packages/adapters/base/src/gestures/web-axis-input-host.ts
+  - path: packages/compiler/support/gpui/src/view_axis.rs
+  - path: packages/compiler/support/flutter/proto_support.dart
   - path: packages/prototypes/base/src/tools/coast.ts
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Give both axes and the 0.4 sample their speed, on GPUI and Flutter too, and state what a host without input times does.
   - version: 0.4.0-alpha.0
     change: introduced
     summary: State the speed at release for throws.
