@@ -25,6 +25,21 @@ export type Result<V, E> = Ro<
 export interface StyleTokens extends Identity<'style-tokens'> {}
 export declare function tw(tokens: string, ...more: string[]): StyleTokens;
 export declare function equals<V>(left: V, right: V): boolean;
+type DataFields = { readonly [name: string]: DataShape | { readonly optional: DataShape } };
+export type DataShape =
+  | 'null'
+  | 'boolean'
+  | 'string'
+  | 'number'
+  | { readonly list: DataShape }
+  | { readonly record: DataFields }
+  | { readonly plain: DataFields }
+  | { readonly oneOf: readonly DataShape[] }
+  | { readonly enum: readonly string[] };
+export interface DataOperations {
+  admit<T = unknown>(value: unknown, shape: DataShape): T | undefined;
+}
+export declare const data: DataOperations;
 export type DateFormatOptions = Ro<{
   dateStyle?: 'full' | 'long' | 'medium' | 'short';
   weekday?: 'long' | 'short' | 'narrow';
@@ -1259,10 +1274,18 @@ export interface ControlLabel {
   target<R extends PartRoles>(action: ActionHandle<[], void>, pair?: LabelPair<R>): void;
 }
 export declare function asControlLabel(): ControlLabel;
+declare const moduleDeclarationTokenBrand: unique symbol;
+type HookModuleDeclaration = Ro<{
+  id: string;
+  token: Ro<{ id: string; __type?: unknown; [moduleDeclarationTokenBrand]: true }>;
+  config: Ro<unknown>;
+}>;
 export interface AsHook<R> extends Identity<'as-hook'> {
   (): R;
   readonly kind: 'asHook';
   readonly definition: Ro<{ name: string }>;
+  /** Declaration metadata forwarded by a prototype that installs this hook. */
+  readonly modules?: readonly HookModuleDeclaration[];
 }
 interface CapturedAsHookHandle {
   readonly stateHandles?: Ro<Record<string, unknown>>;

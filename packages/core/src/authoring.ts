@@ -143,6 +143,7 @@ import type {
   ScrollSurfaceFacts,
   DualAxisScrollOptions,
   StateHandle,
+  DataOperations,
   DateOperations,
   DateFormatOptions,
   CallbackList,
@@ -285,6 +286,8 @@ export type {
   StyleTokens,
   TableCoordinates,
   TextEditFacts,
+  DataShape,
+  DataOperations,
   DateOperations,
   DateFormatOptions,
   CallbackList,
@@ -306,6 +309,7 @@ export {
   type TaskHandle,
   type Result,
 } from './authoring-task.ts';
+import { admitData } from './data-admission.ts';
 import { listAncestors, listChildren, listPreorder } from './list-hierarchy.ts';
 import { listAt, listSum, listWith, listWithoutAt } from './list-position.ts';
 export { InputRejection } from './authoring-input.ts';
@@ -314,6 +318,7 @@ export type { SvgFactories, SvgTemplateNode as SvgNode } from './spec/template';
 export type { OwnedDecorationTarget } from './spec/feedback/style';
 export type { Prototype } from './prototype';
 
+export const data: DataOperations = /* @__PURE__ */ Object.freeze({ admit: admitData });
 export const date: DateOperations = /* @__PURE__ */ Object.freeze({
   format(civilDate: string, locale: string, options: DateFormatOptions) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(civilDate)) return '';
@@ -415,8 +420,16 @@ function assertContextKey(key: unknown, op: string): asserts key is HostKey {
 export function createContextKey<T>(debugName: string): ContextKey<T> {
   return createHandle({ __brand: 'ContextKey' as const, debugName }) as ContextKey<T>;
 }
+interface HookCapture {
+  methods: Record<string, unknown>;
+  stateHandles: Record<string, unknown>;
+  children: Map<string, unknown>;
+}
+
 interface Installation {
   def: Definition;
+  capture?: HookCapture;
+  setPropDefaults?(defaults: Record<string, string | number | boolean>): void;
   hooks: Map<object, unknown>;
   active: Set<object>;
   traits: {
@@ -609,21 +622,52 @@ export function defineAsHook<T>(declaration: {
     const ctx = tryGetActiveAsHookContext();
     if (installation && (!ctx || bridgedOwners.get(ctx.def)?.owner !== installation)) {
       const owner = installation;
-      if (owner.hooks.has(install)) {
-        ctx?.rt?.register?.(declaration.name, { privileged: false, mode: 'once' });
-        return owner.hooks.get(install) as T;
-      }
+      const parent = owner.capture;
       if (owner.active.has(install))
         throw new Error(`[Authoring] recursive hook ${declaration.name}`);
       ctx?.rt?.register?.(declaration.name, { privileged: false, mode: 'once' });
+      if (owner.hooks.has(install)) {
+        const cached = owner.hooks.get(install) as T;
+        parent?.children.set(declaration.name, cached);
+        return cached;
+      }
       owner.active.add(install);
       const prevSource = owner.sourceName;
       owner.sourceName = declaration.name;
+      // 子 hook 单独捕获。父级只能通过子句柄访问它的声明。
+      const frame: HookCapture = {
+        methods: Object.create(null),
+        stateHandles: Object.create(null),
+        children: new Map(),
+      };
+      owner.capture = frame;
       try {
         const result = declaration.setup(owner.def);
-        owner.hooks.set(install, result);
-        return result;
+        owner.capture = undefined;
+        let handle = result;
+        if (declaration.projectHandle) {
+          const methods = Object.freeze(frame.methods);
+          const stateHandles = Object.freeze(frame.stateHandles);
+          const captured = {
+            methods,
+            stateHandles,
+            getMethod: (name: string) => methods[name],
+            getState: (name: string) => stateHandles[name],
+            getAsHookHandle: (name: string) => frame.children.get(name),
+          };
+          const projected = declaration.projectHandle(captured, result, (defaults) =>
+            owner.setPropDefaults?.(defaults)
+          );
+          handle =
+            projected && typeof projected === 'object'
+              ? Object.assign(Object.create(null), captured, result, projected)
+              : projected;
+        }
+        owner.hooks.set(install, handle);
+        parent?.children.set(declaration.name, handle);
+        return handle;
       } finally {
+        owner.capture = parent;
         owner.sourceName = prevSource;
         owner.active.delete(install);
       }
@@ -1062,6 +1106,16 @@ function createAuthoringOwner(
       throw new TypeError('[Authoring] exposed name must be a non-empty string');
     if (exposedNames.has(name)) throw new Error(`[Authoring] duplicate exposed name: ${name}`);
     exposedNames.add(name);
+  }
+  function registerMethod<A extends readonly unknown[]>(name: string, fn: (...args: A) => unknown) {
+    def.expose.method(name, fn);
+    if (owner.capture) owner.capture.methods[name] = fn;
+  }
+  function captureState(name: string, state: unknown) {
+    if (owner.capture && !name.startsWith('__authoring_'))
+      owner.capture.stateHandles[name] = activeContext
+        ? activeContext.rt.projectState(state)
+        : state;
   }
   function claimSingletonCap(kind: string): void {
     ensureSetup(`view.${kind}`);
@@ -3007,9 +3061,7 @@ function createAuthoringOwner(
     expose: {
       query(name, compute) {
         claimExposeName(name);
-        def.expose.method(name, () =>
-          alive ? compute(readView(undefined, () => alive)) : undefined
-        );
+        registerMethod(name, () => (alive ? compute(readView(undefined, () => alive)) : undefined));
       },
       method(name: string, command: Handle<string>, options?: { disposed?: unknown }) {
         claimExposeName(name);
@@ -3019,7 +3071,7 @@ function createAuthoringOwner(
           actions.get(action);
           const fallback = options?.disposed === undefined ? undefined : snapshot(options.disposed);
           const retired = () => (fallback === undefined ? undefined : structuredClone(fallback));
-          def.expose.method(name, (...args: unknown[]) => {
+          registerMethod(name, (...args: unknown[]) => {
             if (!alive) return retired();
             // 首次挂载前提交的实例请求不属于可退役的视图。
             const created = viewPhase === 'detached' && viewGeneration === 0;
@@ -3039,7 +3091,7 @@ function createAuthoringOwner(
         if (exposedCommands.has(command))
           throw new Error('[Authoring] command handle already exposed');
         exposedCommands.add(command);
-        def.expose.method(name, (...args: unknown[]) => (alive ? invoke(...args) : undefined));
+        registerMethod(name, (...args: unknown[]) => (alive ? invoke(...args) : undefined));
       },
       action<A extends readonly unknown[], R>(
         name: string,
@@ -3049,7 +3101,7 @@ function createAuthoringOwner(
         claimExposeName(name);
         const legacyRequest = options?.legacyRequest === true;
         actions.get(action);
-        def.expose.method(name, (...args: A) => {
+        registerMethod(name, (...args: A) => {
           if (!alive && options && 'disposed' in options) return options.disposed;
           const captured = snapshot(args) as A;
           const generation = viewGeneration;
@@ -3064,6 +3116,8 @@ function createAuthoringOwner(
           });
           if (legacyRequest && result.status === 'effect-failed')
             throwLegacyDeliveryError(result.errors);
+          if (result.status === 'disposed' && options && 'disposed' in options)
+            return options.disposed;
           // Disposal during delivery retires later work, but the action already committed.
           if (result.status !== 'committed') return result;
           return result.value !== undefined ? result.value : result;
@@ -3072,6 +3126,7 @@ function createAuthoringOwner(
       value<T>(name: string, value: T) {
         claimExposeName(name);
         def.expose.value(name, value);
+        if (owner.capture && typeof value === 'function') owner.capture.methods[name] = value;
       },
       event<T>(name: string, options?: { legacyCopy: true }) {
         claimExposeName(name);
@@ -3086,12 +3141,14 @@ function createAuthoringOwner(
         const existing = bridgedStates.get(handle);
         if (existing && def.expose?.state) {
           def.expose.state(name, existing as never);
+          captureState(name, existing);
           return;
         }
         if (statePort && typeof def.state?.bool === 'function' && def.expose?.state) {
           const coreState = createCoreState(name, handle);
           if (coreState) {
             def.expose.state(name, coreState as never);
+            captureState(name, coreState);
             if (initializers.has(handle)) bridgedStates.set(handle, coreState);
             linkBridgedState(handle, coreState, initializers.has(handle));
             return;
@@ -3100,6 +3157,15 @@ function createAuthoringOwner(
         const projection = createProjection(handle);
         projections.push(projection);
         def.expose.value(name, projection.value);
+        if (owner.capture && !name.startsWith('__authoring_')) {
+          owner.capture.stateHandles[name] = Object.freeze({
+            ...projection.value,
+            watch: (callback: (run: RunHandle<PropsBaseType>, event: unknown) => void) =>
+              projection.value.subscribe((event) => {
+                if (runtime) callback(runtime, event);
+              }),
+          });
+        }
       },
       controlled(prop, request, local) {
         ensureSetup('expose.controlled');
@@ -3171,6 +3237,7 @@ function createAuthoringOwner(
   };
   const owner: Installation = {
     def: definition,
+    setPropDefaults: (defaults) => def.props.setDefaults(defaults),
     hooks: new Map(),
     active: new Set(),
     traits: {},

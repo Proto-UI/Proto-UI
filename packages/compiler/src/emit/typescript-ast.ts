@@ -474,6 +474,7 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
   'value.coalesce': ([value, fallback]) =>
     f.createBinaryExpression(value!, ts.SyntaxKind.QuestionQuestionToken, fallback!),
   'clock.now': () => call(member(identifier('performance'), 'now')),
+  'data.accepted': ([value]) => f.createStrictInequality(value!, identifier('undefined')),
   'text.contains': ([value, query]) => call(member(value!, 'includes'), [query!]),
   'text.utf16Length': ([value]) => member(value!, 'length'),
   'text.trim': ([value]) => call(member(value!, 'trim')),

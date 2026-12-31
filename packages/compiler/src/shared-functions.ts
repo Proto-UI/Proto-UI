@@ -62,9 +62,12 @@ function canonicalTypeKey(types: readonly DataType[], type: ValueType): string {
     if (path.has(inner)) return 'recursive';
     const next = new Set(path).add(inner);
     switch (data.kind) {
+      case 'admission':
+        return `admission(${data.shape})`;
       case 'text-list':
       case 'number-list':
         return data.kind;
+      case 'optional':
       case 'nullable':
       case 'presence':
         return `${data.kind}(${valueKey(data.value, next)})`;
