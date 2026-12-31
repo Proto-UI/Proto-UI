@@ -412,6 +412,8 @@ function lowerPartsMethodCall(
     checkArguments(expr, 2);
     const state = env.namedState(dt, expr);
     const type = state.type ?? env.unknownState(expr, state.name);
+    if (lookupDataType(host.types, type)?.kind === 'dynamic')
+      fail('producer/type', expr, `OrderedParts.${method} requires a scalar state, got ${state.name}.`);
     const val = lowerExpr(env, expr.arguments[1]!, type);
     return capExpr(
       env,

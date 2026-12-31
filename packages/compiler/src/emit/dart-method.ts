@@ -13,6 +13,7 @@ import type { BehaviorFacts, BodyAnalysis } from '../middle.ts';
 import type { NameAllocator } from './names.ts';
 import type { Expr, Member, Param, Stmt, Type } from './dart-ast.ts';
 import type { DartData } from './dart-data.ts';
+import { dynamicBranches } from './dynamic-branches.ts';
 import {
   call,
   emptyEnv,
@@ -129,6 +130,19 @@ export function snapshotParams(
   out: Stmt[] = env.out
 ): void {
   for (const p of fn.params) {
+    const branches = dynamicBranches((t) => ctx.data.data(t), p.type);
+    if (branches) {
+      out.push({
+        kind: 'expr',
+        expr: call(member(env.locals.get(p.id)!, 'checkDomain'), [{
+          kind: 'list',
+          items: branches.map(({ leaf, depth }) => ({
+            kind: 'record', items: [{ kind: 'string', value: leaf }, { kind: 'int', value: depth }],
+          })),
+        }]),
+      });
+      continue;
+    }
     if (!ctx.data.listKind(p.type)) continue;
     const current = (env.locals.get(p.id)! as Extract<Expr, { kind: 'name' }>).name;
     const snapshot = env.names.take(`${current}Snapshot`);

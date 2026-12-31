@@ -36,6 +36,10 @@ export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<Capability
 
 /** Expression capability operations with a native GPUI Rust binding. */
 export const GPUI_CAP_OPS: ReadonlySet<string> = new Set([
+  'data.emptyRecord',
+  'data.withKey',
+  'data.pack',
+  'value.null',
   'text.contains',
   'text.utf16Length',
   'text.sliceUtf16',

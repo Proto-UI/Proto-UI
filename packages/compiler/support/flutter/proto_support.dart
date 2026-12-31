@@ -149,6 +149,117 @@ bool sameOptNumber(double? a, double? b) =>
 
 bool sameValue(Object? a, Object? b) => a == b;
 
+/// 列表先做独立快照，再按整个分支检查，避免逐项选择不同分支。
+final class ProtoDynamicValue {
+  factory ProtoDynamicValue(Object? input) =>
+      _capture(input, Set<Object>.identity());
+
+  const ProtoDynamicValue._(this.value);
+  final Object? value;
+
+  static ProtoDynamicValue _capture(Object? input, Set<Object> visiting) {
+    if (input == null || input is bool) return ProtoDynamicValue._(input);
+    if (input is num && input.isFinite) {
+      return ProtoDynamicValue._(input.toDouble());
+    }
+    if (input is String && !_unpairedSurrogate.hasMatch(input)) {
+      return ProtoDynamicValue._(input);
+    }
+    if (input is List && visiting.add(input)) {
+      final items = List<ProtoDynamicValue>.unmodifiable(
+        input.map((item) => _capture(item, visiting)),
+      );
+      visiting.remove(input);
+      return ProtoDynamicValue._(items);
+    }
+    throw ArgumentError('Invalid dynamic value.');
+  }
+
+  bool _matches(String leaf, int depth) {
+    final item = value;
+    if (depth > 0) {
+      return item is List<ProtoDynamicValue> &&
+          item.every((child) => child._matches(leaf, depth - 1));
+    }
+    return switch (leaf) {
+      'null' => item == null,
+      'boolean' => item is bool,
+      'number' => item is double,
+      'string' => item is String,
+      _ => false,
+    };
+  }
+
+  void checkDomain(List<(String, int)> branches) {
+    if (!branches.any((arm) => _matches(arm.$1, arm.$2))) {
+      throw ArgumentError('Value outside the declared dynamic domain.');
+    }
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (other is! ProtoDynamicValue) return false;
+    final a = value;
+    final b = other.value;
+    if (a is! List<ProtoDynamicValue>) return a == b;
+    if (b is! List<ProtoDynamicValue> || a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode {
+    final item = value;
+    return item is List<ProtoDynamicValue> ? Object.hashAll(item) : item.hashCode;
+  }
+}
+
+T? protoSyncValue<T>(ProtoActionDispatch<T> Function() invoke) {
+  try {
+    final outcome = invoke().outcome;
+    if (outcome == null) throw StateError('Synchronous method was queued.');
+    return outcome.value;
+  } on ProtoOwnerEnded {
+    return null;
+  } on ProtoActionFailure {
+    return null;
+  } on ProtoPostCommitFailure catch (failure) {
+    throw failure.errors.first;
+  }
+}
+
+final class ProtoOpenRecord {
+  const ProtoOpenRecord() : values = const {};
+  ProtoOpenRecord._(Map<String, ProtoDynamicValue> entries)
+    : values = Map.unmodifiable(entries);
+
+  final Map<String, ProtoDynamicValue> values;
+
+  ProtoOpenRecord withKey(String key, ProtoDynamicValue value) {
+    if (_unpairedSurrogate.hasMatch(key)) throw ArgumentError('Invalid key.');
+    return ProtoOpenRecord._({...values, key: value});
+  }
+
+  void checkDomain(List<(String, int)> branches) {
+    for (final value in values.values) {
+      value.checkDomain(branches);
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProtoOpenRecord &&
+      values.length == other.values.length &&
+      values.entries.every((entry) => other.values[entry.key] == entry.value);
+
+  @override
+  int get hashCode => Object.hashAllUnordered(
+    values.entries.map((entry) => Object.hash(entry.key, entry.value)),
+  );
+}
+
 List<T> protoListCopy<T>(List<T> values) => List<T>.of(values);
 
 List<T> protoListUnique<T>(List<T> values) {

@@ -172,7 +172,11 @@ export class RustTypes {
       if (this.#imported.has(i)) return;
       let changed: Expr = rBool(false);
       if (dt.kind === 'part' || dt.kind === 'parts') return;
-      if (dt.kind === 'text-list') {
+      if (dt.kind === 'dynamic' || dt.kind === 'open-record') {
+        const type = rType(dt.kind === 'dynamic' ? 'p::DynamicValue' : 'p::OpenRecord');
+        out.push({ kind: 'type', vis: 'pub', name, type });
+        changed = rBin('!=', l, r);
+      } else if (dt.kind === 'text-list') {
         out.push({ kind: 'type', vis: 'pub', name, type: rType('Vec', [rType('String')]) });
         changed = rBin('!=', l, r);
       } else if (dt.kind === 'number-list') {

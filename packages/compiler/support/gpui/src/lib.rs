@@ -4,6 +4,7 @@ mod action_values;
 pub mod anatomy;
 pub mod control_label;
 pub mod dismissal;
+mod dynamic_values;
 mod focus;
 pub mod glass;
 pub mod input_boundary;
@@ -32,6 +33,7 @@ pub mod view_geometry;
 pub mod view_motion;
 pub mod view_presence;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
+pub use dynamic_values::{DynamicValue, OpenRecord};
 pub use focus::{focus_self, FocusEntry, FocusEvents};
 pub use key::portable_key;
 pub use list_support::{

@@ -95,6 +95,8 @@ export class DartData {
   type(t: ValueType): Type {
     const dt = this.data(t);
     if (!dt) return this.#scalar(t);
+    if (dt.kind === 'dynamic') return { name: this.#support('ProtoDynamicValue') };
+    if (dt.kind === 'open-record') return { name: this.#support('ProtoOpenRecord') };
     if (dt.kind === 'part') return this.#foreign.part!(dt);
     if (dt.kind === 'parts') return { name: 'List', args: [this.#foreign.part!(dt)] };
     if (dt.kind === 'presence') return { ...this.type(dt.value), nullable: true };

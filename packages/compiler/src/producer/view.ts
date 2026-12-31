@@ -5,6 +5,7 @@ import ts from 'typescript';
 import { nativeControlIssue } from '../capabilities.ts';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import type * as IR from '../ir.ts';
+import { lookupDataType } from '../ir.ts';
 import {
   paramsOf,
   rejectAnatomy,
@@ -42,6 +43,15 @@ export function validateAnatomyClaims(
     for (const st of roleSpec.states) {
       const proj = comp.projections.find((p) => p.name === st.name);
       const beh = proj && comp.behaviors.find((b) => b.binding.id === proj.fn);
+      const required = lookupDataType(host.types, st.type);
+      if (required?.kind === 'dynamic' && beh && beh.binding.type !== st.type) {
+        const actual = lookupDataType(host.types, beh.binding.type);
+        rejectAnatomy(
+          DIAGNOSTIC_CODES.anatomyContract,
+          capNode,
+          `Role ${roleSpec.name} state ${st.name} requires dynamic shape ${JSON.stringify(required.shape)}, received ${actual?.kind === 'dynamic' ? JSON.stringify(actual.shape) : beh.binding.type}.`
+        );
+      }
       if (!beh || beh.binding.type !== st.type) missing(`state ${st.name}: ${st.type}`);
     }
     for (const act of roleSpec.actions) {

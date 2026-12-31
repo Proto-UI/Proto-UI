@@ -449,10 +449,13 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
                 ]),
               });
             }
-            const direct = rMethod(
-              rMethod(owner, `__pui_value_${a.index}`, [ctxField, ...a.args]),
-              'into'
-            );
+            const completion = rMethod(owner, `__pui_value_${a.index}`, [ctxField, ...a.args]);
+            if (a.synchronous)
+              return pubFn(a.name, ps, rType('p::ValueCompletion', [ty(a.type)]), {
+                stmts: [],
+                tail: completion,
+              });
+            const direct = rMethod(completion, 'into');
             const submit = rMethod(rPath('owner'), `__pui_submit_value_${a.index}`, [
               cx,
               ...a.args,

@@ -84,6 +84,11 @@
       "reason": "Focused PR test: native Web Components lowering, typechecking, and happy-dom runtime traces for preferences, focus, and scroll."
     },
     {
+      "file": "packages/compiler/test/dynamic-records.node-test.mjs",
+      "required": true,
+      "reason": "Constrained dynamic values and ordered records across public inputs, events and synchronous methods."
+    },
+    {
       "file": "packages/compiler/test/authoring-contract-parity.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core guard: machine-checkable parity between @proto.ui/core/authoring runtime/public .d.ts, shared contract metadata, and compiler prelude/producer."

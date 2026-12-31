@@ -79,6 +79,20 @@ export function storedCapabilityOp(
   const { expr, str, bor, own, lookup } = ctx;
   if (e.cap === 'anatomy' && lookup) return lookup(e, env, { expr, bor, own });
   const a = e.args.map((x) => expr(x, env));
+  if (e.type && e.cap === 'value' && e.op === 'null')
+    return { e: rPath('p::DynamicValue::Null'), t: e.type, owned: true };
+  if (e.type && e.cap === 'data') {
+    if (e.op === 'emptyRecord')
+      return { e: rCall('p::OpenRecord::default'), t: e.type, owned: true };
+    if (e.op === 'pack')
+      return { e: rCall('p::DynamicValue::from', [own(a[0]!, a[0]!.t)]), t: e.type, owned: true };
+    if (e.op === 'withKey')
+      return {
+        e: rMethod(a[0]!.e, 'with_key', [str(a[1]!), own(a[2]!, a[2]!.t)]),
+        t: e.type,
+        owned: true,
+      };
+  }
   if (e.cap === 'text' && e.op === 'contains')
     return { e: rMethod(str(a[0]!), 'contains', [str(a[1]!)]), t: 'bool', owned: true };
   if (e.cap === 'text' && e.op === 'utf16Length')

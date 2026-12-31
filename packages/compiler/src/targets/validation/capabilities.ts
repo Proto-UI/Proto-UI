@@ -340,8 +340,9 @@ export function validateBodyCapabilities(
       claimedFams.add(famId!);
       for (const st of roleSpec.states) {
         const p = body.projections.find((x) => x.name === st.name);
-        if (!p || fns.get(p.fn)?.binding.type !== st.type)
-          shapeFail(`Missing role state ${st.name}.`);
+        if (!p) shapeFail(`Missing role state ${st.name}.`);
+        if (fns.get(p.fn)?.binding.type !== st.type)
+          shapeFail(`Exposed role state ${st.name} has a different type or dynamic shape.`);
       }
       for (const act of roleSpec.actions) {
         const a = body.actions.find((x) => x.name === act.name),

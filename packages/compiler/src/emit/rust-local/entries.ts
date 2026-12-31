@@ -2,6 +2,7 @@
 import { capabilityActionIds, viewNodes } from '../../ir.ts';
 import { rBorrow, rCall, rIdent, rMethod, rPath } from '../rust-data.ts';
 import { argument } from '../rust-names.ts';
+import { dynamicBranches } from '../dynamic-branches.ts';
 import { finishBlock, type FlowMode } from '../rust-flow.ts';
 import type { RustAction, RustEntry } from './types.ts';
 import type { BodyLoweringContext } from './flow-host.ts';
@@ -60,6 +61,30 @@ export function lowerBodyEntries(ctx: BodyLoweringContext) {
     fn.params.forEach((p, j) =>
       locals.set(p.id, { e: rPath(argument(j)), t: p.type, owned: true })
     );
+    const guards: Stmt[] = [];
+    fn.params.forEach((p, j) => {
+      const branches = dynamicBranches((t) => ctx.types.data(t), p.type);
+      if (!branches) return;
+      const domain = rBorrow({
+        kind: 'array',
+        items: branches.map(({ leaf, depth }) => ({
+          kind: 'tuple',
+          items: [{ kind: 'str', value: leaf }, { kind: 'int', value: depth }],
+        })),
+      });
+      const failure = ctx.flowHost(observed, staged).failure('invalid-dynamic-value', p.source);
+      guards.push({
+        kind: 'expr',
+        expr: {
+          kind: 'if',
+          cond: { kind: 'unary', op: '!', expr: rMethod(rPath(argument(j)), 'admitted', [domain]) },
+          then: {
+            stmts: [{ kind: 'expr', expr: { kind: 'return', value: mode === 'value'
+              ? rCall('p::ValueCompletion::Failed', [failure]) : host.failed(failure) } }],
+          },
+        },
+      });
+    });
     const { stmts, terminal } = lowerFlow(id, mode, observed, base, staged);
     return {
       index,
@@ -70,8 +95,8 @@ export function lowerBodyEntries(ctx: BodyLoweringContext) {
       })),
       args: fn.params.map((_, j) => rPath(argument(j))),
       type: fn.binding.type,
-      mayFail: f.mayFail,
-      body: finishBlock([...prev, ...stmts], terminal ? undefined : host.committed()),
+      mayFail: f.mayFail || guards.length > 0,
+      body: finishBlock([...guards, ...prev, ...stmts], terminal ? undefined : host.committed()),
     };
   };
   const actions = body.actions.map(

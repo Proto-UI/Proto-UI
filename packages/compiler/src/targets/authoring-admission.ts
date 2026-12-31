@@ -1,4 +1,4 @@
-import type { ComponentBody } from '../ir.ts';
+import { lookupDataType, type ComponentBody } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import { reject } from './validate.ts';
 
@@ -28,11 +28,12 @@ export function admitAuthoringOperations(
         `${target} does not support mutable legacy event copies.`,
         [body.id, event.id]
       );
-    const method = body.actions.find(
-      (item) =>
-        item.convention === 'synchronous' &&
-        body.behaviors.find((fn) => fn.binding.id === item.fn)?.binding.type !== 'unit'
-    );
+    const method = body.actions.find((item) => {
+      if (item.convention !== 'synchronous') return false;
+      const result = body.behaviors.find((fn) => fn.binding.id === item.fn)!.binding.type;
+      const kind = lookupDataType(unit.ir.types, result)?.kind;
+      return result !== 'unit' && kind !== 'dynamic' && kind !== 'open-record';
+    });
     if (method)
       reject(
         'host-lowering',

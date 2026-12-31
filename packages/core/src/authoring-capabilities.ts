@@ -735,10 +735,13 @@ function wrapOrderedParts<R extends PartRole>(
     // Cardinality, filtering and searches only need the claims. Materialize the
     // segment-bound facade once per accessed position, never across segments.
     const views: PartView<R>[] = [];
-    function read(part: AnatomyPartView, state: string) {
+    function checkScalar(state: string) {
       check();
       if (typeof role.states?.[state] === 'object')
         throw new TypeError(`[Authoring] ${state} requires an individual part read`);
+    }
+    function read(part: AnatomyPartView, state: string) {
+      check();
       return readExpose(part, state);
     }
     const list = Object.freeze({
@@ -753,20 +756,20 @@ function wrapOrderedParts<R extends PartRole>(
         return (views[index] ??= wrapView(entries[index]!));
       },
       where(state: string, value: unknown) {
-        check();
+        checkScalar(state);
         return makeList(entries.filter((part) => equals(read(part, state), value)));
       },
       whereIn(state: string, values: readonly string[]) {
-        check();
+        checkScalar(state);
         const wanted = new Set(values);
         return makeList(entries.filter((part) => wanted.has(read(part, state) as string)));
       },
       values(state: string) {
-        check();
+        checkScalar(state);
         return entries.map((part) => read(part, state) as string);
       },
       indexOfState(state: string, value: unknown) {
-        check();
+        checkScalar(state);
         return entries.findIndex((part) => equals(read(part, state), value));
       },
       indexOfId(id: string) {
@@ -779,7 +782,7 @@ function wrapOrderedParts<R extends PartRole>(
         return stepOrderedIndex(entries.length, fromIndex, delta, Boolean(wrap));
       },
       matchPrefix(state: string, query: string, fromIndex = 0) {
-        check();
+        checkScalar(state);
         return matchOrderedPrefix(
           entries.length,
           (idx) => String(read(entries[idx]!, state) ?? ''),
