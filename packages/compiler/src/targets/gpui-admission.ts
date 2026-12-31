@@ -358,12 +358,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         ? `GPUI gives no part the identity of another one, so a ${key} relation has no target.`
         : family === undefined
           ? 'an element has no id here, so only a part of a family can name or describe it.'
-          : !body.capabilities.some(
-                (cap) =>
-                  cap.kind === 'anatomy' && cap.meta?.role === 'root' && cap.meta.family === family
-              )
-            ? 'a part takes its name or description from parts inside it, so it has to be the root of their family.'
-            : undefined;
+          : undefined;
       if (reason) reject('host-lowering', accessible!.source, `GPUI: ${reason}`, [body.id]);
     }
     const pressed = accessible?.inputs.find((input) => input.name === 'pressed');
