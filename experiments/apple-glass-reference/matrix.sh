@@ -15,7 +15,7 @@ if [ "$part" = 12 ]; then
   if [ -e "$blind/environment.txt" ]; then cat "$blind/environment.txt" >> "$out/environment.txt"; fi
   exit
 fi
-# Parts 14 to 20: the light and the shape of glass under a finger. Films, and a log of every layer in every frame.
+# Parts 14 to 21: the light and the shape of glass under a finger. Films, and a log of every layer in every frame.
 if [ "$part" -ge 14 ]; then
   frames=$out
   # First one press on every shape. A page whose shapes do not react ends the part here.
