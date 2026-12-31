@@ -43,17 +43,6 @@ const messages = {
   customError: 'Please correct this value.',
 };
 
-type StateKey =
-  | 'invalid'
-  | 'pending'
-  | 'dirty'
-  | 'touched'
-  | 'filled'
-  | 'focused'
-  | 'disabled'
-  | 'readOnly'
-  | 'required';
-
 type ControlInfo = {
   source: string;
   snapshot: FieldControlSnapshot;
@@ -143,28 +132,6 @@ function setupFieldRoot(def: Definition) {
   const syncRevisionState = def.state.define<number>('__authoring_fieldSyncRevision', {
     initialize: () => 0,
   });
-  const states: Record<StateKey, StateHandle<boolean>> = {
-    invalid: invalidState,
-    pending: pendingState,
-    dirty: dirtyState,
-    touched: touchedState,
-    filled: filledState,
-    focused: focusedState,
-    disabled: disabledState,
-    readOnly: readOnlyState,
-    required: requiredState,
-  };
-  const stateKeys: StateKey[] = [
-    'invalid',
-    'pending',
-    'dirty',
-    'touched',
-    'filled',
-    'focused',
-    'disabled',
-    'readOnly',
-    'required',
-  ];
   def.expose.state('invalid', invalidState);
   def.expose.state('pending', pendingState);
   def.expose.state('dirty', dirtyState);
@@ -190,7 +157,6 @@ function setupFieldRoot(def: Definition) {
   let rootId = '';
   let runtimeActive = false;
   let runtimeGeneration = 0;
-  let initialized = false;
   let mounted = false;
   let localInvalid = false;
   let touched = false;
@@ -203,26 +169,18 @@ function setupFieldRoot(def: Definition) {
   let revision = 0;
   let sequence = 0;
   let pending: { requestId: string; revision: number; source: string } | undefined;
-  let previousDisabled = false;
-  let previousReadOnly = false;
   let previousComposing = false;
   let previousRequired: boolean | undefined;
   let publicationDepth = 0;
   let afterPublication: FieldOperation | undefined;
   let currentContext: FieldContext = { ...initialContext };
-  let canonical: Record<StateKey, boolean> = {
-    invalid: false,
-    pending: false,
-    dirty: false,
-    touched: false,
-    filled: false,
-    focused: false,
-    disabled: false,
-    readOnly: false,
-    required: false,
-  };
-  let lastSyncedContext = currentContext;
-  let lastImplicitSubmit: boolean | undefined;
+  const published = def.state.define<FieldContext>('__authoring_fieldContext', {
+    initialize: () => initialContext,
+  });
+  const submitEligibility = def.state.define<'absent' | 'eligible' | 'ineligible'>(
+    '__authoring_fieldSubmitEligibility',
+    { initialize: () => 'absent' }
+  );
   let propsMirror: PropMirror = { ...DEFAULT_PROPS };
   let formDisabled = false;
   let fieldsetDisabled = false;
@@ -237,7 +195,10 @@ function setupFieldRoot(def: Definition) {
   type FieldRunner = (operation: FieldOperation) => boolean | undefined;
   let invokeRun: FieldRunner | undefined;
 
-  def.context.provide(FIELD_CONTEXT, () => currentContext);
+  def.context.provide(FIELD_CONTEXT, (read) => {
+    const context = read.get(published);
+    return { ...context, flags: [...context.flags], errors: [...context.errors] };
+  });
 
   const formContext = def.context.consumeOptional(FORM_CONTEXT);
   const fieldsetContext = def.context.consumeOptional(FIELDSET_CONTEXT);
@@ -311,7 +272,7 @@ function setupFieldRoot(def: Definition) {
   };
 
   const publishCurrent = (): void => {
-    if (!runtimeActive || !initialized) return;
+    if (!runtimeActive) return;
     const p = propsMirror;
     const found = controlCache;
     const snapshot = found?.snapshot;
@@ -346,12 +307,10 @@ function setupFieldRoot(def: Definition) {
       fieldsetDisabled ||
       formDisabled;
     const readOnly = p.readOnly || (typeof snapshot !== 'undefined' && snapshot.readOnly);
-    if (previousDisabled !== disabled || previousReadOnly !== readOnly) invalidate();
+    if (currentContext.disabled !== disabled || currentContext.readOnly !== readOnly) invalidate();
     const composing = typeof snapshot !== 'undefined' && snapshot.composing;
     if (!previousComposing && composing) invalidate();
     previousComposing = composing;
-    previousDisabled = disabled;
-    previousReadOnly = readOnly;
     const controlled = p.invalidProvided;
     const invalid = controlled ? p.invalidValue : localInvalid;
     const errors = controlled ? (p.errorsProvided ? [...p.errorsValue] : []) : [...localErrors];
@@ -387,28 +346,27 @@ function setupFieldRoot(def: Definition) {
       maxLength: p.maxLength,
     };
     currentContext = next;
-    canonical = {
-      invalid: next.invalid,
-      pending: next.pending,
-      dirty: next.dirty,
-      touched: next.touched,
-      filled: next.filled,
-      focused: next.focused,
-      disabled: next.disabled,
-      readOnly: next.readOnly,
-      required: next.required,
-    };
   };
 
   const syncIntoRun = (run: ActionContext): void => {
-    for (let i = 0; i < stateKeys.length; i++) {
-      const key = stateKeys[i]!;
-      run.set(states[key], canonical[key]);
-    }
-    const implicit = controlCache?.implicitSubmit;
-    if (!equals(implicit, lastImplicitSubmit) || !equals(currentContext, lastSyncedContext)) {
-      lastSyncedContext = currentContext;
-      lastImplicitSubmit = implicit;
+    run.set(invalidState, currentContext.invalid);
+    run.set(pendingState, currentContext.pending);
+    run.set(dirtyState, currentContext.dirty);
+    run.set(touchedState, currentContext.touched);
+    run.set(filledState, currentContext.filled);
+    run.set(focusedState, currentContext.focused);
+    run.set(disabledState, currentContext.disabled);
+    run.set(readOnlyState, currentContext.readOnly);
+    run.set(requiredState, currentContext.required);
+    const eligibility =
+      typeof controlCache === 'undefined'
+        ? 'absent'
+        : controlCache.implicitSubmit
+          ? 'eligible'
+          : 'ineligible';
+    if (eligibility !== run.get(submitEligibility) || !equals(run.get(published), currentContext)) {
+      run.set(published, currentContext);
+      run.set(submitEligibility, eligibility);
       run.set(syncRevisionState, run.get(syncRevisionState) + 1);
     }
   };
@@ -508,11 +466,12 @@ function setupFieldRoot(def: Definition) {
     if (!runtimeActive || !mounted) return null;
     const found = controlCache;
     const p = propsMirror;
-    if (typeof found === 'undefined' || canonical.disabled || found.snapshot.composing) return null;
+    if (typeof found === 'undefined' || currentContext.disabled || found.snapshot.composing)
+      return null;
     if (reason !== 'blur' && reason !== 'change' && reason !== 'manual') return null;
     invalidate();
     const value = found.snapshot.value;
-    flags = canonical.required && !isFilled(value) ? ['valueMissing'] : [];
+    flags = currentContext.required && !isFilled(value) ? ['valueMissing'] : [];
     if (typeof value === 'string' && value !== '') {
       const length = text.utf16Length(value);
       if (p.minLength >= 0 && length < p.minLength) flags = [...flags, 'tooShort'];
@@ -564,7 +523,7 @@ function setupFieldRoot(def: Definition) {
     };
   };
 
-  const getStateValue = (key: StateKey): boolean => canonical[key];
+  const getStateValue = (key: 'disabled'): boolean => currentContext[key];
 
   const resetControlValue = (): boolean => {
     refreshControlSync();
@@ -579,7 +538,7 @@ function setupFieldRoot(def: Definition) {
       !runtimeActive ||
       !mounted ||
       typeof pending === 'undefined' ||
-      canonical.disabled ||
+      currentContext.disabled ||
       pending.requestId !== requestId ||
       pending.revision !== revision ||
       typeof controlCache === 'undefined' ||
@@ -596,7 +555,7 @@ function setupFieldRoot(def: Definition) {
       !mounted ||
       typeof pending === 'undefined' ||
       pending.requestId !== request.requestId ||
-      canonical.disabled ||
+      currentContext.disabled ||
       request.revision !== revision ||
       typeof controlCache === 'undefined' ||
       request.source !== controlCache.source ||
@@ -639,7 +598,7 @@ function setupFieldRoot(def: Definition) {
   const focusControl = (options?: FocusRequestOptions): boolean => {
     refreshControlSync();
     publishFromRaw();
-    if (!runtimeActive || !mounted || canonical.disabled || typeof controlCache === 'undefined')
+    if (!runtimeActive || !mounted || currentContext.disabled || typeof controlCache === 'undefined')
       return false;
     return runAction(
       typeof options === 'undefined' ? { kind: 'focus' } : { kind: 'focus', options }
@@ -649,7 +608,7 @@ function setupFieldRoot(def: Definition) {
   const fieldNotify = (run: ActionContext, reason: string): void => {
     refreshControlSync();
     publishFromRaw();
-    if (!runtimeActive || typeof controlCache === 'undefined' || canonical.disabled) return;
+    if (!runtimeActive || typeof controlCache === 'undefined' || currentContext.disabled) return;
     if (reason === 'blur') {
       touched = true;
       publishFromRaw();
@@ -738,7 +697,6 @@ function setupFieldRoot(def: Definition) {
     def.action('fieldRootCreated', (run) => {
       runtimeActive = true;
       runtimeGeneration++;
-      initialized = true;
       const rootParts = run.anatomy.order.partsOf(FIELD_FAMILY, 'root');
       if (rootParts.length === 1) {
         rootId = rootParts.at(0).id();
