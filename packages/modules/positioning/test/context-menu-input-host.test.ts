@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContextMenuInputIntent } from '@proto.ui/core';
 import { createWebContextMenuInputHost } from '../src';
-import { resolveWebInputOriginAnchor } from '../src/web/input-origin-anchor';
 
 const leases: { dispose(): void }[] = [];
 function fixture(onIntent?: (intent: ContextMenuInputIntent) => boolean, onCancel?: () => void) {
@@ -79,29 +78,24 @@ afterEach(() => {
 });
 
 describe('host-local ContextMenu input', () => {
-  it('keeps right-click point geometry behind an opaque token, including viewport zero', () => {
+  it('gives the point of a right click as numbers, including viewport zero', () => {
     const f = fixture();
     expect(context(f.target).defaultPrevented).toBe(true);
-    expect(f.intents[0].origin).toBe('pointer');
-    expect(Object.keys(f.intents[0])).toEqual(['origin', 'anchor']);
-    expect(Object.keys(f.intents[0].anchor)).toEqual([]);
-    expect(Object.isFrozen(f.intents[0].anchor)).toBe(true);
-    expect(
-      resolveWebInputOriginAnchor(f.intents[0].anchor)?.reference.getBoundingClientRect()
-    ).toMatchObject({ x: 140, y: 170, width: 0, height: 0 });
     context(f.target, { clientX: 0, clientY: 0 });
-    expect(f.intents[1].origin).toBe('pointer');
-    expect(resolveWebInputOriginAnchor(f.intents[0].anchor)).toBeNull();
+    expect(f.intents).toEqual([
+      { origin: 'pointer', x: 140, y: 170 },
+      { origin: 'pointer', x: 0, y: 0 },
+    ]);
   });
   it.each([{ key: 'ContextMenu' }, { key: 'F10', shiftKey: true }])(
-    'keyboard $key uses element and deduplicates native contextmenu',
+    'keyboard $key uses the lower left corner of the part and deduplicates native contextmenu',
     (init) => {
       const f = fixture();
+      f.target.getBoundingClientRect = () => new DOMRect(10, 20, 200, 60);
       const event = new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true });
       f.target.dispatchEvent(event);
       expect(event.defaultPrevented).toBe(true);
-      expect(f.intents[0].origin).toBe('keyboard');
-      expect(resolveWebInputOriginAnchor(f.intents[0].anchor)?.reference).toBe(f.target);
+      expect(f.intents[0]).toEqual({ origin: 'keyboard', x: 10, y: 80 });
       expect(context(f.target, { button: 0, clientX: 0, clientY: 0 }).defaultPrevented).toBe(true);
       expect(f.intents).toHaveLength(1);
       expect(click(f.target).defaultPrevented).toBe(false);
@@ -111,11 +105,8 @@ describe('host-local ContextMenu input', () => {
     const f = fixture();
     expect(pointer(f.target, 'pointerdown').defaultPrevented).toBe(false);
     f.fire();
-    expect(f.intents[0].origin).toBe('long-press');
+    expect(f.intents[0]).toEqual({ origin: 'long-press', x: 30, y: 45 });
     expect(f.tasks).toHaveLength(1); // no timeout while the finger is still held
-    expect(
-      resolveWebInputOriginAnchor(f.intents[0].anchor)?.reference.getBoundingClientRect()
-    ).toMatchObject({ x: 30, y: 45 });
     expect(context(f.target).defaultPrevented).toBe(true);
     pointer(document, 'pointerup');
     expect(click(f.target, 0).defaultPrevented).toBe(false); // accessibility activation
@@ -150,24 +141,18 @@ describe('host-local ContextMenu input', () => {
     expect(f.intents).toHaveLength(0);
     expect(click(f.target).defaultPrevented).toBe(false);
   });
-  it('detachment invalidates pending work and every issued anchor', async () => {
+  it('detachment invalidates pending work', async () => {
     const f = fixture();
     context(f.target);
-    const anchor = f.intents[0].anchor;
-    const invalidated = vi.fn();
-    resolveWebInputOriginAnchor(anchor)?.subscribeInvalidation(invalidated);
     pointer(f.target, 'pointerdown');
     f.target.remove();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(resolveWebInputOriginAnchor(anchor)).toBeNull();
-    expect(invalidated).toHaveBeenCalledOnce();
     f.tasks[0].callback();
     expect(f.intents).toHaveLength(1);
   });
   it('does not hijack normal click, rejected intent, repeat, disabled input or a later real click', () => {
     const f = fixture(() => false);
     expect(context(f.target).defaultPrevented).toBe(false);
-    expect(resolveWebInputOriginAnchor(f.intents[0].anchor)).toBeNull();
     pointer(f.target, 'pointerdown');
     pointer(document, 'pointerup');
     expect(click(f.target).defaultPrevented).toBe(false);
@@ -176,18 +161,18 @@ describe('host-local ContextMenu input', () => {
     context(f.target);
     expect(f.intents).toHaveLength(1);
   });
-  it('revokes anchors when disabled and does not revive disposed input', () => {
+  it('takes no request while disabled and does not revive disposed input', () => {
     const f = fixture();
     context(f.target);
     f.lease.update({ disabled: true });
-    expect(resolveWebInputOriginAnchor(f.intents[0].anchor)).toBeNull();
+    context(f.target);
+    expect(f.intents).toHaveLength(1);
     f.lease.update({ disabled: false });
     context(f.target);
     f.lease.dispose();
     f.lease.update({ disabled: false });
     context(f.target);
     expect(f.intents).toHaveLength(2);
-    expect(resolveWebInputOriginAnchor(f.intents[1].anchor)).toBeNull();
   });
   it('keeps nested input ownership with the nearest trigger and cancels on a second contact', () => {
     const outer = fixture();
@@ -203,27 +188,15 @@ describe('host-local ContextMenu input', () => {
     expect(inner.intents).toHaveLength(1);
     expect(outer.intents).toHaveLength(0);
   });
-  it('reentrant disposal in a callback revokes its token and leaves no suppression', () => {
+  it('reentrant disposal in a callback leaves no suppression', () => {
     let f: ReturnType<typeof fixture>;
     f = fixture(() => {
       f.lease.dispose();
       return true;
     });
     expect(context(f.target).defaultPrevented).toBe(false);
-    expect(resolveWebInputOriginAnchor(f.intents[0].anchor)).toBeNull();
     expect(click(f.target).defaultPrevented).toBe(false);
   });
-});
-
-it('a rejected replacement intent preserves the last accepted anchor', () => {
-  let accept = true;
-  const f = fixture(() => accept);
-  context(f.target);
-  const accepted = f.intents[0].anchor;
-  accept = false;
-  context(f.target);
-  expect(resolveWebInputOriginAnchor(accepted)).not.toBeNull();
-  expect(resolveWebInputOriginAnchor(f.intents[1].anchor)).toBeNull();
 });
 
 function adoptIntoFrame(target: HTMLElement) {
@@ -269,22 +242,16 @@ describe('same-target document ownership', () => {
     task.callback();
     expect(f.intents).toHaveLength(0);
   });
-  it('revokes old work and anchors while preserving same-document updates', () => {
+  it('cancels old work while preserving same-document updates', () => {
     const f = fixture();
     context(f.target);
-    const old = f.intents[0].anchor;
-    const revoked = vi.fn();
-    resolveWebInputOriginAnchor(old)!.subscribeInvalidation(revoked);
     pointer(f.target, 'pointerdown');
     const task = f.tasks.at(-1)!;
     f.lease.update({ disabled: false });
     expect(task.cancelled).toBe(false);
-    expect(resolveWebInputOriginAnchor(old)).not.toBeNull();
     adoptIntoFrame(f.target);
     f.lease.update({ disabled: false });
     expect(task.cancelled).toBe(true);
-    expect(resolveWebInputOriginAnchor(old)).toBeNull();
-    expect(revoked).toHaveBeenCalledOnce();
     task.callback();
     expect(f.intents).toHaveLength(1);
   });
@@ -323,12 +290,10 @@ describe('same-target document ownership', () => {
   it('rechecks adoption at target input even before a module refresh', () => {
     const f = fixture();
     context(f.target);
-    const old = f.intents[0].anchor;
     const next = adoptIntoFrame(f.target);
     pointer(f.target, 'pointerdown');
     pointer(next.doc, 'pointerup');
     expect(f.tasks.at(-1)!.cancelled).toBe(true);
-    expect(resolveWebInputOriginAnchor(old)).toBeNull();
   });
 });
 
@@ -341,45 +306,15 @@ it('adoption cancels late hold callbacks before any observer or explicit update'
   expect(task.cancelled).toBe(true);
   expect(f.intents).toHaveLength(0);
 });
-it('adoption invalidates accepted suppression and observes detachment in the new document', async () => {
+it('adoption ends the suppression of the old document and takes requests in the new one', async () => {
   const f = fixture();
   pointer(f.target, 'pointerdown');
   f.fire();
-  const old = f.intents[0].anchor;
-  const next = adoptIntoFrame(f.target);
+  adoptIntoFrame(f.target);
   await new Promise((resolve) => setTimeout(resolve, 0));
-  expect(resolveWebInputOriginAnchor(old)).toBeNull();
   expect(click(f.target).defaultPrevented).toBe(false);
   context(f.target);
-  const current = f.intents.at(-1)!.anchor;
-  f.target.remove();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  expect(resolveWebInputOriginAnchor(current)).toBeNull();
-  expect(next.doc.body.children).toHaveLength(0);
-});
-
-it('preserves observation acquired by reentrant anchor invalidation during adoption', async () => {
-  const f = fixture();
-  context(f.target);
-  const invalidated = vi.fn();
-  resolveWebInputOriginAnchor(f.intents[0].anchor)!.subscribeInvalidation(() => {
-    context(f.target);
-    resolveWebInputOriginAnchor(f.intents.at(-1)!.anchor)?.subscribeInvalidation(invalidated);
-  });
-  adoptIntoFrame(f.target);
-  f.lease.update({ disabled: false });
   expect(f.intents).toHaveLength(2);
-  f.target.remove();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  expect(invalidated).toHaveBeenCalledOnce();
-});
-it('applies disabled state before adoption invalidation can reenter input', () => {
-  const f = fixture();
-  context(f.target);
-  resolveWebInputOriginAnchor(f.intents[0].anchor)!.subscribeInvalidation(() => context(f.target));
-  adoptIntoFrame(f.target);
-  f.lease.update({ disabled: true });
-  expect(f.intents).toHaveLength(1);
 });
 
 it('retains fresh pending observation acquired during old task cancellation on adoption', async () => {
@@ -399,10 +334,9 @@ it('retains fresh pending observation acquired during old task cancellation on a
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(f.tasks[1].cancelled).toBe(true);
 });
-it('disposal rejects pending-cancellation and anchor-invalidation reentry', () => {
+it('disposal rejects reentry from the cancellation of pending work', () => {
   const f = fixture(undefined, () => pointer(f.target, 'pointerdown'));
   context(f.target);
-  resolveWebInputOriginAnchor(f.intents[0].anchor)!.subscribeInvalidation(() => context(f.target));
   pointer(f.target, 'pointerdown');
   f.lease.dispose();
   expect(f.tasks).toHaveLength(1);
@@ -433,9 +367,6 @@ it.each([undefined, null, false, 0, ''])(
       throw failure;
     });
     context(f.target);
-    resolveWebInputOriginAnchor(f.intents[0].anchor)!.subscribeInvalidation(() => {
-      throw new Error('later failure');
-    });
     pointer(f.target, 'pointerdown');
     const targetRemove = vi.spyOn(f.target, 'removeEventListener');
     const documentRemove = vi.spyOn(document, 'removeEventListener');
@@ -458,16 +389,13 @@ it.each([undefined, null, false, 0, ''])(
     vi.restoreAllMocks();
   }
 );
-it('dispose attempts anchor retirement after observer and timer cleanup throw', () => {
+it('dispose cancels the timer after observer cleanup throws', () => {
   const first = { cause: 'observer' },
     later = { cause: 'timer' };
   const f = fixture(undefined, () => {
     throw later;
   });
   context(f.target);
-  const reference = resolveWebInputOriginAnchor(f.intents[0].anchor)!;
-  const invalidated = vi.fn();
-  reference.subscribeInvalidation(invalidated);
   pointer(f.target, 'pointerdown');
   vi.spyOn(MutationObserver.prototype, 'disconnect').mockImplementation(() => {
     throw first;
@@ -480,12 +408,10 @@ it('dispose attempts anchor retirement after observer and timer cleanup throw', 
   }
   expect(actual).toBe(first);
   expect(f.tasks[0].cancelled).toBe(true);
-  expect(invalidated).toHaveBeenCalledOnce();
-  expect(resolveWebInputOriginAnchor(f.intents[0].anchor)).toBeNull();
   vi.restoreAllMocks();
 });
 
-it('disabled reset retires an anchor despite suppression cancellation failure and permits later reuse', () => {
+it('disabled reset permits later reuse though the cancellation of the suppression fails', () => {
   const failure = { cause: 'suppression cancellation' };
   const f = fixture(undefined, () => {
     throw failure;
@@ -493,9 +419,6 @@ it('disabled reset retires an anchor despite suppression cancellation failure an
   f.target.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true })
   );
-  const original = f.intents[0].anchor;
-  const invalidated = vi.fn();
-  resolveWebInputOriginAnchor(original)!.subscribeInvalidation(invalidated);
   let actual: unknown;
   try {
     f.lease.update({ disabled: true });
@@ -504,12 +427,9 @@ it('disabled reset retires an anchor despite suppression cancellation failure an
   }
   expect(actual).toBe(failure);
   expect(f.tasks[0].cancelled).toBe(true);
-  expect(invalidated).toHaveBeenCalledOnce();
-  expect(resolveWebInputOriginAnchor(original)).toBeNull();
   f.lease.update({ disabled: false });
   context(f.target);
   expect(f.intents).toHaveLength(2);
-  expect(resolveWebInputOriginAnchor(f.intents[1].anchor)).not.toBeNull();
 });
 
 it('accepts cross-realm iframe HTMLElements without throwing TypeError', () => {

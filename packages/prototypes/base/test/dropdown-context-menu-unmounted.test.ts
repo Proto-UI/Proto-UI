@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { InputOriginAnchor } from '@proto.ui/core';
 import {
   ANATOMY_GET_PROTO_CAP,
   ANATOMY_INSTANCE_TOKEN_CAP,
@@ -175,7 +174,7 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
     try {
       await h.session.mount();
       expect(h.getExposes().open.get()).toBe(false);
-      const initialAnchorVersion = h.readContext<any>(CONTEXT_MENU_CONTEXT).inputAnchorVersion;
+      const initialPointVersion = h.readContext<any>(CONTEXT_MENU_CONTEXT).pointVersion;
 
       await h.session.unmount();
       h.invoke(() => h.getExposes().openContextMenu('unmounted.open'));
@@ -197,7 +196,7 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
         open: false,
         requestReason: null,
         requestFocusReason: null,
-        inputAnchorVersion: initialAnchorVersion,
+        pointVersion: initialPointVersion,
       });
       expect(h.emitted).toEqual([]);
 
@@ -233,7 +232,6 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
 
   it('ContextMenuRoot ignores unmounted imperative calls in controlled mode without mutating request metadata', async () => {
     const h = mountRootSession(contextMenuRoot, { open: false });
-    const fakeAnchor = {} as InputOriginAnchor;
     try {
       await h.session.mount();
       expect(
@@ -242,11 +240,12 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
             open: true,
             reason: 'context.menu',
             focusReason: 'pointer',
-            inputAnchor: fakeAnchor,
+            x: 50,
+            y: 60,
           })
         )
       ).toBe(true);
-      const versionBeforeUnmount = h.readContext<any>(CONTEXT_MENU_CONTEXT).inputAnchorVersion;
+      const versionBeforeUnmount = h.readContext<any>(CONTEXT_MENU_CONTEXT).pointVersion;
       expect(h.emitted).toEqual([{ open: true, reason: 'context.menu', focusReason: 'pointer' }]);
 
       await h.session.unmount();
@@ -261,7 +260,7 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
         controlled: true,
         requestReason: 'context.menu',
         requestFocusReason: 'pointer',
-        inputAnchorVersion: versionBeforeUnmount,
+        pointVersion: versionBeforeUnmount,
       });
       expect(h.emitted).toHaveLength(1);
     } finally {

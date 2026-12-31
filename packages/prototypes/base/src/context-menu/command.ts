@@ -3,7 +3,6 @@ import {
   type ContextMenuInputIntent,
   type Definition,
 } from '@proto.ui/core/authoring';
-import type { InputOriginAnchor } from '@proto.ui/core';
 import { setupInteractiveCommand } from '../behaviors/command-substrate';
 import { menuContext, requestMenu, type ActionMenu } from '../menu-primitives/action-menu';
 import { invoke, parts } from '../menu-primitives/parts';
@@ -16,10 +15,7 @@ import {
 
 export const contextMenu: ActionMenu = {
   family: CONTEXT_MENU_FAMILY,
-  context: menuContext(CONTEXT_MENU_CONTEXT, (facts, inputAnchorVersion) => ({
-    ...facts,
-    inputAnchorVersion,
-  })),
+  context: menuContext(CONTEXT_MENU_CONTEXT, (facts, point) => ({ ...facts, ...point })),
   sub: CONTEXT_MENU_EXTENSIONS.subContext,
   rootIdPrefix: 'pui-contextMenu-',
   contentId: createContextMenuContentId,
@@ -75,7 +71,9 @@ export function setupContextMenuTrigger(def: Definition) {
         reason: intent.origin === 'long-press' ? 'long.press' : 'context.menu',
         focusReason: intent.origin === 'keyboard' ? 'keyboard' : 'pointer',
         entry: 'first',
-        inputAnchor: intent.anchor as InputOriginAnchor,
+        x: intent.x,
+        y: intent.y,
+        atPoint: intent.origin !== 'keyboard',
       });
     }),
   });

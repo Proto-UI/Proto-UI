@@ -201,12 +201,13 @@ const CAPABILITY_ROWS = {
   positioning: {
     category: 'presentation',
     inputsTogether: [['x', 'y']],
-    inputNeeds: { anchorWidth: 'x', anchorHeight: 'x' },
+    inputNeeds: { anchorWidth: 'x', anchorHeight: 'x', atPoint: 'x' },
     inputs: {
       placement: 'text',
       align: 'text',
       x: 'number',
       y: 'number',
+      atPoint: 'bool',
       anchorWidth: 'number',
       anchorHeight: 'number',
       sideOffset: 'number',

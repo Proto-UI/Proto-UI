@@ -475,14 +475,9 @@ export function admitFlutter(
         'Flutter: overlay regions require a family the root joins.',
         [body.id]
       );
-    if (
-      place &&
-      !(
-        overlay &&
-        (['x', 'y'].every((axis) => place.inputs.some(({ name }) => name === axis)) ||
-          (regions?.anchor ?? regions?.trigger))
-      )
-    )
+    const placed = new Set(place?.inputs.map((input) => input.name));
+    const onlyPoint = placed.has('x') && placed.has('y') && !placed.has('atPoint');
+    if (place && !(overlay && (onlyPoint || (regions?.anchor ?? regions?.trigger))))
       reject(
         'host-lowering',
         place.source,

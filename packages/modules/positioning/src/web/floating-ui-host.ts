@@ -7,7 +7,6 @@ import {
   observeResizeBoxes,
   sameSizeMatch,
 } from './target-alignment-host';
-import { resolveWebInputOriginAnchor } from './input-origin-anchor';
 import { observeRootSpace } from './root-space-observer';
 import {
   createBorderBoxSizeLease,
@@ -612,7 +611,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
             reference: positionReference(anchor, config),
             isLive: () => true,
           };
-        return resolveWebInputOriginAnchor(anchor);
+        return null;
       };
 
       const position = async (moving = false) => {
@@ -930,15 +929,12 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         const ownScroll = observePositionScroll(reference.element, floating, () =>
           ownMotion.invalidate()
         );
-        const stopInvalidation =
-          resolveWebInputOriginAnchor(anchor)?.subscribeInvalidation(retireAll);
         const teardown = () => {
           webAnchors.delete(floating);
           stopAuto();
           ownMotion.dispose();
           if (motion === ownMotion) motion = null;
           stopRoot();
-          stopInvalidation?.();
           ownScroll.dispose();
           if (scrollObservation === ownScroll) scrollObservation = null;
         };
@@ -946,7 +942,8 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           teardown();
           return;
         }
-        webAnchors.set(floating, reference.element);
+        // A point is no control that the surface could grow out of.
+        if (reference.element === anchor) webAnchors.set(floating, reference.element);
         motion = ownMotion;
         scrollObservation = ownScroll;
         cleanup = teardown;

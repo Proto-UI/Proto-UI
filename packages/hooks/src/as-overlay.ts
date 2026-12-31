@@ -98,7 +98,6 @@ const installOverlay = definePrivilegedAsHook<PropsBaseType, OverlayHandle<Props
       setAvailableLayout: (layout) => raw.setAvailableLayout(layout),
       registerTrigger: (target) => raw.registerTrigger(target),
       registerAnchor: (target) => raw.registerAnchor(target),
-      registerInputAnchor: (anchor) => raw.registerInputAnchor(anchor),
       registerAnchorPart: (part) => raw.registerAnchorPart(part),
       registerContent: (target) => {
         explicitContent = target != null;
