@@ -163,7 +163,11 @@ Input on GPUI differs from the Web targets in these ways:
 - **Held knobs.** A knob that turns into a lens while it is held keeps its fill on GPUI, with the warning `lens glass`: GPUI glass sees only the scene that the app states, not the track under the knob. A glass `fade` happens at once, with the warning `glass fade`.
 - **Double click.** `host:dblclick` runs after the press of the second click. GPUI counts clicks on a press only, so the part also needs a `press.commit`.
 - **Element ids.** An accessible `id` names nothing on GPUI and leaves a warning.
-- **`focusScope`.** When the layer opens, the focus goes to its first tab stop, or to the content. GPUI itself shows a ring after a key and none after a press, so `reason` changes nothing. `trap`, `loop` and `restore` other than `none` are refused, and so is a scope without a boundary on the same root.
+- **`focusScope`.** When the layer opens, the focus goes to its first tab stop, or to the content. GPUI itself shows a ring after a key and none after a press, so `reason` changes nothing. A scope without a boundary on the same root is refused, and so is `restore: 'trigger'`.
+- **Kept focus.** `trap` brings back a focus that went elsewhere, after the frame that shows it. With `trap` or `loop` the layer takes Tab before any key binding or listener of the app.
+- **Returned focus.** `restore: 'previous'` returns the focus when the layer closes, but not when its view is removed while it is open.
+- **Dialogs.** A `modal` layer is laid out over the whole window, and one with `availableSpace` stands in the middle of it, wherever they are written. Both are deferred. The order in the tree decides which is above, so `layerRole` changes nothing.
+- **Behind a dialog.** Nothing behind such a visible layer hears a press, a hover or the wheel. `hitParticipation` with `passthrough` lets the pointer through, and is refused without an overlay.
 - **Axis limits.** `travelRole` measures parts of the family from any of its parts. Outside its family such an axis takes no drag. The input and the geometry belong to the part itself. Multi-touch pointer-ID leases are refused.
 - **Directional gestures.** A directional gesture follows the mouse only: GPUI offers a finger before its direction is known, and taking it would lose taps and scrolling.
 

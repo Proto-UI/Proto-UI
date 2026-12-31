@@ -1378,6 +1378,10 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['PopoverTrigger', officialPart('base/popover/trigger')],
     ['PopoverContent', officialPart('base/popover/content')],
     ['AlertDialogCancel', officialPart('base/alert-dialog/cancel')],
+    ['DialogRoot', officialPart('base/dialog/root')],
+    ['DialogTrigger', officialPart('base/dialog/trigger')],
+    ['DialogMask', officialPart('base/dialog/overlay')],
+    ['DialogContent', officialPart('base/dialog/content')],
     ['SliderRoot', officialPart('base/slider/root')],
     ['SelectableRow', officialPart('base/selectable-row/root')],
     ['GlassSliderTrack', officialPart('liquid-glass/slider/track')],
@@ -1409,6 +1413,7 @@ test('external Rust consumer renders and interacts with generated views in headl
         TreeItem: ['accessible setSize', 'accessible controls'],
         TabsTrigger: ['accessible controls'],
         PopoverTrigger: ['accessible controls'],
+        DialogTrigger: ['accessible controls'],
       }[name] ?? [],
       name
     );
@@ -1748,6 +1753,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test popover::the_focus_goes_to_the_part_that_asks_for_it \.\.\. ok\r?$/m,
     /^test popover::a_focus_elsewhere_closes_and_stays_there \.\.\. ok\r?$/m,
     /^test popover::a_press_closes_once \.\.\. ok\r?$/m,
+    /^test dialog::it_stands_in_the_middle_and_keeps_the_pointer_from_the_page \.\.\. ok\r?$/m,
+    /^test dialog::it_keeps_the_focus_until_it_closes \.\.\. ok\r?$/m,
     /^test focus_watch::the_root_hears_of_each_focus_that_goes_elsewhere \.\.\. ok\r?$/m,
     /^test select::a_pressed_item_asks_the_root_and_takes_its_answer \.\.\. ok\r?$/m,
     /^test selectable_row::a_double_click_activates_once \.\.\. ok\r?$/m,

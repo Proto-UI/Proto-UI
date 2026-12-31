@@ -16,6 +16,7 @@ export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<Capability
   'accessible',
   'style-rule',
   'overlay',
+  'hitParticipation',
   'boundary',
   'focusScope',
   'presence',

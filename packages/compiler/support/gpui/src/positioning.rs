@@ -125,18 +125,9 @@ impl Position {
             }
         };
         let (x, y) = match side {
-            Side::Top => (
-                along(left, across, width, room_x),
-                top - height - offset,
-            ),
-            Side::Bottom => (
-                along(left, across, width, room_x),
-                bottom + offset,
-            ),
-            Side::Left => (
-                left - width - offset,
-                along(top, down, height, room_y),
-            ),
+            Side::Top => (along(left, across, width, room_x), top - height - offset),
+            Side::Bottom => (along(left, across, width, room_x), bottom + offset),
+            Side::Left => (left - width - offset, along(top, down, height, room_y)),
             Side::Right => (right + offset, along(top, down, height, room_y)),
         };
         Some((point(px(x as f32), px(y as f32)), side))
@@ -450,5 +441,85 @@ impl Element for Positioned {
             let window = window.window_handle();
             app.defer(move |app| drop(window.update(app, |_, window, _| window.refresh())));
         }
+    }
+}
+
+/// `element` laid out in the whole window, and not where it stands in its page. Without a place of
+/// its own it stands in the middle.
+pub fn over_window(element: impl IntoElement) -> impl IntoElement {
+    OverWindow {
+        element: Some(element.into_any_element()),
+    }
+}
+
+/// Leaves the place of `element` to `over_window`, and keeps it inside the window.
+pub fn in_middle<E: Styled>(mut element: E) -> E {
+    let style = element.style();
+    style.position = Some(gpui::Position::Relative);
+    style.inset = Default::default();
+    style.max_size.width.get_or_insert(relative(1.).into());
+    style.max_size.height.get_or_insert(relative(1.).into());
+    element
+}
+
+struct OverWindow {
+    element: Option<AnyElement>,
+}
+
+impl Element for OverWindow {
+    type RequestLayoutState = ();
+    type PrepaintState = AnyElement;
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        app: &mut App,
+    ) -> (LayoutId, ()) {
+        let style = Style {
+            position: gpui::Position::Absolute,
+            ..Default::default()
+        };
+        (window.request_layout(style, None, app), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        window: &mut Window,
+        app: &mut App,
+    ) -> AnyElement {
+        let room = window.viewport_size();
+        let page = div().relative().w(room.width).h(room.height);
+        let page = page.flex().items_center().justify_center();
+        let mut page = page.children(self.element.take()).into_any_element();
+        page.layout_as_root(room.map(AvailableSpace::Definite), window, app);
+        window.with_absolute_element_offset(Point::default(), |window| page.prepaint(window, app));
+        page
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        page: &mut AnyElement,
+        window: &mut Window,
+        app: &mut App,
+    ) {
+        page.paint(window, app);
     }
 }

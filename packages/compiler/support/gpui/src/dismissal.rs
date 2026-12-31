@@ -1,5 +1,5 @@
 //! `def.view.boundary` and `def.view.focusScope`: which open layer of a window Escape, a press
-//! outside or a focus outside closes, and where the focus goes when a layer opens.
+//! outside or a focus outside closes, and where the focus goes while a layer is open and after it.
 //!
 //! The rule is `LayerStack` of `@proto.ui/module-overlay`. Only the top layer is asked. A press on
 //! the parts that open it, or in a layer inside it, is not outside.
@@ -31,6 +31,30 @@ pub enum Entry {
     /// To the part that asks for it, else to the first tab stop, or to the layer when it has none.
     First,
     Container,
+    /// It stays where it is.
+    Manual,
+}
+
+impl Entry {
+    pub fn named(name: &str) -> Self {
+        match name {
+            "container" => Self::Container,
+            "manual" => Self::Manual,
+            _ => Self::First,
+        }
+    }
+}
+
+/// What the layer does with the focus of the window.
+#[derive(Clone, Copy)]
+pub struct Scope {
+    pub entry: Entry,
+    /// Whether a focus that goes elsewhere comes back.
+    pub trap: bool,
+    /// Whether Tab goes on from the last stop to the first.
+    pub wraps: bool,
+    /// Whether what had the focus before gets it back when the layer closes.
+    pub restores: bool,
 }
 
 /// Parts outside a layer that belong to it.
@@ -71,6 +95,24 @@ struct Layer {
     dismiss: Dismiss,
     /// Whether the focus is in the layer.
     area: FocusHandle,
+    scope: Option<Scope>,
+    /// What had the focus when the layer opened.
+    previous: Option<FocusHandle>,
+}
+
+/// How a frame changed a layer.
+enum Change {
+    None,
+    Opens,
+    /// It closes and gives the focus back.
+    Returns(FocusHandle),
+}
+
+/// What answers a focus that went elsewhere.
+enum Answer {
+    Dismiss(Dismiss),
+    /// The layer of this owner takes the focus again.
+    Back(EntityId),
 }
 
 /// The last press, until a frame has shown what it did.
@@ -114,6 +156,15 @@ fn stack(window: &Window, app: &mut App) -> Shared {
                 return;
             };
             stack.borrow_mut().press = None;
+            let modifiers = event.keystroke.modifiers;
+            if event.keystroke.key == "tab"
+                && (!modifiers.modified() || modifiers == Modifiers::shift())
+            {
+                if tab(&stack, modifiers.shift, window, app) {
+                    app.stop_propagation();
+                }
+                return;
+            }
             if event.keystroke.key != "escape" {
                 return;
             }
@@ -198,7 +249,7 @@ impl Stack {
     }
 
     /// What the focus closes that a frame has just shown in another place.
-    fn focused(&mut self, window: &Window, app: &App) -> Option<Dismiss> {
+    fn focused(&mut self, window: &Window, app: &App) -> Option<Answer> {
         let focused = window.focused(app);
         let moved = self.focused != focused;
         self.focused = focused;
@@ -207,23 +258,33 @@ impl Stack {
             press => press.as_ref().map(|press| Press { ..*press }),
         };
         self.focused.as_ref().filter(|_| moved)?;
+        let trap = self.top(|_| true).filter(|top| top.traps());
+        if let Some(trap) = trap.filter(|top| !self.has_focus(top, window, app)) {
+            return Some(Answer::Back(trap.owner));
+        }
         let top = self.top(|layer| layer.stacked);
         let top = top.filter(|top| top.boundary.outside_focus)?;
         // A press that closed a layer, or that began under another one, has had its answer.
         if press.is_some_and(|press| press.owner != Some(top.owner) || press.dismissed) {
             return None;
         }
-        let inside = self.inside(top, |layer| {
+        (!self.has_focus(top, window, app)).then(|| Answer::Dismiss(top.dismiss.clone()))
+    }
+
+    /// Whether the focus is in this layer, in what belongs to it or in a layer in it.
+    fn has_focus(&self, layer: &Layer, window: &Window, app: &App) -> bool {
+        self.inside(layer, |layer| {
             let mut regions = layer.regions.iter();
             layer.area.contains_focused(window, app)
                 || regions.any(|region| region.has_focus(window, app))
-        });
-        (!inside).then(|| top.dismiss.clone())
+        })
     }
 
-    /// Returns whether the layer has just opened.
-    fn show(&mut self, mut layer: Layer) -> bool {
-        let known = self
+    fn show(&mut self, mut layer: Layer, focused: Option<FocusHandle>) -> Change {
+        let on_top = self
+            .top(|_| true)
+            .is_some_and(|top| top.owner == layer.owner);
+        let mut known = self
             .layers
             .iter_mut()
             .find(|known| known.owner == layer.owner);
@@ -234,12 +295,90 @@ impl Stack {
             Some(known) if !opens => known.opened,
             _ => self.opened,
         };
+        layer.previous = match &mut known {
+            Some(known) if !opens => known.previous.take(),
+            _ => focused,
+        };
+        let change = if opens {
+            Change::Opens
+        } else if was_open && !layer.boundary.open {
+            let returns = on_top && layer.scope.is_some_and(|scope| scope.restores);
+            let previous = layer.previous.take().filter(|_| returns);
+            previous.map_or(Change::None, Change::Returns)
+        } else {
+            Change::None
+        };
         match known {
             Some(known) => *known = layer,
             None => self.layers.push(layer),
         }
-        opens
+        change
     }
+}
+
+impl Layer {
+    fn traps(&self) -> bool {
+        self.scope.is_some_and(|scope| scope.trap)
+    }
+}
+
+/// Moves the focus as Tab does, and keeps it in the layer on top if that asks for it. Returns
+/// whether it did.
+fn tab(stack: &Shared, back: bool, window: &mut Window, app: &mut App) -> bool {
+    let (owner, scope, area) = {
+        let stack = stack.borrow();
+        let Some(top) = stack.top(|_| true) else {
+            return false;
+        };
+        let Some(scope) = top.scope.filter(|scope| scope.trap || scope.wraps) else {
+            return false;
+        };
+        (top.owner, scope, top.area.clone())
+    };
+    if !area.contains_focused(window, app) {
+        if scope.trap {
+            take(stack, owner, window, app);
+        }
+        return scope.trap;
+    }
+    // GPUI knows the order of the stops of the whole window. Beyond the last one here come those
+    // of the page, and then the first one here.
+    let start = window.focused(app);
+    let mut passed: Option<FocusHandle> = None;
+    loop {
+        if back {
+            window.focus_prev(app);
+        } else {
+            window.focus_next(app);
+        }
+        let now = window.focused(app);
+        if now == start {
+            return true;
+        }
+        let inside = area.contains_focused(window, app);
+        if inside && (passed.is_none() || scope.wraps) {
+            return true;
+        }
+        if inside || passed.is_some() && passed == now {
+            if let Some(start) = &start {
+                window.focus(start, app);
+            }
+            return true;
+        }
+        passed = passed.or(now);
+    }
+}
+
+/// Gives the focus to the first stop of the layer of `owner`.
+fn take(stack: &Shared, owner: EntityId, window: &mut Window, app: &mut App) {
+    let (area, parts) = {
+        let stack = stack.borrow();
+        let Some(area) = stack.areas.get(&owner).cloned() else {
+            return;
+        };
+        (area, stack.entries.get(&owner).cloned())
+    };
+    enter(Entry::First, &area, &parts.unwrap_or_default(), window, app);
 }
 
 /// Asks for the focus when the layer around the view that renders now opens.
@@ -262,6 +401,9 @@ fn enter(
     window: &mut Window,
     app: &mut App,
 ) {
+    if entry == Entry::Manual {
+        return;
+    }
     window.focus(area, app);
     if entry == Entry::First {
         if let Some(part) = parts.iter().find(|part| area.contains(part, window)) {
@@ -290,7 +432,7 @@ pub fn dismissible<E: IntoElement>(
     element: E,
     owner: EntityId,
     boundary: Boundary,
-    entry: Option<Entry>,
+    scope: Option<Scope>,
     regions: Vec<Box<dyn Region>>,
     dismiss: impl Fn(&String, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
@@ -300,7 +442,7 @@ pub fn dismissible<E: IntoElement>(
         element: element.into_any_element(),
         owner,
         boundary,
-        entry,
+        scope,
         regions: regions.into(),
         dismiss: Rc::new(dismiss),
     }
@@ -311,7 +453,7 @@ struct Dismissible {
     element: AnyElement,
     owner: EntityId,
     boundary: Boundary,
-    entry: Option<Entry>,
+    scope: Option<Scope>,
     regions: Rc<[Box<dyn Region>]>,
     dismiss: Dismiss,
 }
@@ -393,7 +535,7 @@ impl Element for Dismissible {
             });
             ((), lease)
         });
-        let opens = stack.borrow_mut().show(Layer {
+        let layer = Layer {
             owner,
             parent: *parent,
             opened: 0,
@@ -402,13 +544,22 @@ impl Element for Dismissible {
             regions: self.regions.clone(),
             dismiss: self.dismiss.clone(),
             area: area.clone(),
-        });
-        if let Some(entry) = self.entry.filter(|_| opens) {
-            let area = area.clone();
-            let parts = stack.borrow().entries.get(&owner).cloned();
-            window.defer(app, move |window, app| {
-                enter(entry, &area, &parts.unwrap_or_default(), window, app)
-            });
+            scope: self.scope,
+            previous: None,
+        };
+        let change = stack.borrow_mut().show(layer, window.focused(app));
+        match (change, self.scope) {
+            (Change::Opens, Some(Scope { entry, .. })) => {
+                let area = area.clone();
+                let parts = stack.borrow().entries.get(&owner).cloned();
+                window.defer(app, move |window, app| {
+                    enter(entry, &area, &parts.unwrap_or_default(), window, app)
+                });
+            }
+            (Change::Returns(previous), _) => {
+                window.defer(app, move |window, app| window.focus(&previous, app));
+            }
+            _ => {}
         }
         // One of them answers for the whole stack.
         let answers = {
@@ -421,9 +572,11 @@ impl Element for Dismissible {
         };
         if let Some(stack) = answers() {
             window.defer(app, move |window, app| {
-                let dismiss = stack.borrow_mut().focused(window, app);
-                if let Some(dismiss) = dismiss {
-                    dismiss(&"focus.outside".into(), window, app);
+                let answer = stack.borrow_mut().focused(window, app);
+                match answer {
+                    Some(Answer::Dismiss(dismiss)) => dismiss(&"focus.outside".into(), window, app),
+                    Some(Answer::Back(owner)) => take(&stack, owner, window, app),
+                    None => {}
                 }
             });
         }
@@ -538,4 +691,3 @@ impl Element for Observed {
         });
     }
 }
-

@@ -130,6 +130,16 @@ const both = [
   ),
 ];
 const gpui = [
+  'base/alert-dialog/overlay',
+  'base/dialog/overlay',
+  'base/drawer/overlay',
+  'brutalist/alert-dialog/mask',
+  'brutalist/dialog/overlay',
+  'liquid-glass/alert-dialog/mask',
+  'liquid-glass/dialog/mask',
+  'shadcn/alert-dialog/mask',
+  'shadcn/command/dialog-mask',
+  'shadcn/dialog/overlay',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/alert-dialog/root`,
     `${library}/dialog/root`,
@@ -264,6 +274,10 @@ const gpuiMotionWarnings = [
     ],
     ['grow', 'light', 'pull'],
   ],
+  [
+    ['alert-dialog/content', 'dialog/content'],
+    ['light', 'pull', 'scale'],
+  ],
   [['select/surface'], ['fromAnchor', 'light']],
   [
     ['popover/content', 'date-picker/content'],
@@ -317,6 +331,12 @@ const targets = {
     warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
     compiles: [
       ...gpui,
+      ...['base', 'brutalist', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/alert-dialog/content`,
+        `${library}/dialog/content`,
+      ]),
+      'brutalist/command/dialog-content',
+      'shadcn/command/dialog-content',
       'base/select/item',
       'base/select/root',
       'base/select/trigger',

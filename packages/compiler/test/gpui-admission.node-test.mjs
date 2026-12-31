@@ -281,8 +281,8 @@ test('GPUI refuses content that leaves with a component in it and a focus scope 
   const panel = JSON.parse(baseline.get('source/authoring-parts/bubble.Panel/ir.json.golden'));
   const scope = { kind: 'focusScope', inputs: [], source: panel.source };
   panel.capabilities = panel.capabilities.filter(({ kind }) => kind !== 'boundary');
-  panel.capabilities.push({ ...scope, policies: { entry: 'first', restore: 'previous' } });
-  assert.match(rejected(panel).error.message, /focusScope policy restore=previous/);
+  panel.capabilities.push({ ...scope, policies: { entry: 'first', restore: 'trigger' } });
+  assert.match(rejected(panel).error.message, /focusScope policy restore=trigger/);
   panel.capabilities.at(-1).policies.restore = 'none';
   assert.match(rejected(panel).error.message, /a focus scope needs `def.view.boundary`/);
 });

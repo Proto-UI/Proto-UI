@@ -271,6 +271,14 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
           [body.id]
         );
     }
+    const hit = capabilityOf(body.capabilities, 'hitParticipation');
+    if (hit && !overlay)
+      reject(
+        'host-lowering',
+        hit.source,
+        'GPUI: hitParticipation belongs to an overlay. Elsewhere GPUI cannot take the pointer from the listeners of a root.',
+        [body.id]
+      );
     const scope = capabilityOf(body.capabilities, 'focusScope');
     const refuseScope = (reason: string) =>
       reject('host-lowering', scope!.source, `GPUI: a focus scope ${reason}.`, [body.id]);
