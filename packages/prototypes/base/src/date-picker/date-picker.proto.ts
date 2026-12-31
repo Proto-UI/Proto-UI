@@ -74,7 +74,7 @@ export const datePickerRoot = definePrototype({
   name: 'base-date-picker-root',
   setup() {
     asDatePickerRoot();
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

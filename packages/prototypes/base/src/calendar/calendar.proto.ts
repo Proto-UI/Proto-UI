@@ -8,7 +8,7 @@ const calendarRoot = definePrototype({
   name: 'base-calendar-root',
   setup() {
     asCalendarRoot();
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
