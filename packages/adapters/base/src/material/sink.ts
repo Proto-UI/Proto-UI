@@ -6,7 +6,12 @@ import {
   type Rgba as OpaqueRgba,
 } from '@proto.ui/module-feedback/internal/shared-policy';
 import { LIQUID_GLASS_OPTICS as K } from './liquid-glass-optics.generated';
-import { TOUCH_LIGHT_MARK, offerMorphPaint, setGlassFill } from '@proto.ui/module-feedback/web';
+import {
+  TOUCH_LIGHT_MARK,
+  meltOutline,
+  offerMorphPaint,
+  setGlassFill,
+} from '@proto.ui/module-feedback/web';
 import type {
   MorphField,
   MorphPainter,
@@ -60,6 +65,26 @@ const rgbOf = (color: readonly number[]) =>
 const PROFILE = 'liquid-glass-scene';
 type LiquidGlass = Extract<MaterialCandidate, { intent: 'liquid-glass' }>;
 const COVER = '--pui-glass-cover';
+/** The fill of a fresh drop: this share of the way from the mean of its glass to white or black, as on iOS 26.2. */
+const FRESH = { light: { share: 0.55, end: 1 }, dark: { share: 0.15, end: 0 } };
+/** Mean colour of the solid pixels in a square of a drawing. */
+function meanColour(context: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  const side = Math.max(1, Math.round(size));
+  const { data } = context.getImageData(
+    Math.round(x - side / 2),
+    Math.round(y - side / 2),
+    side,
+    side
+  );
+  const sum = [0, 0, 0];
+  let count = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3]! < 250) continue;
+    count++;
+    for (let part = 0; part < 3; part++) sum[part]! += data[i + part]! / 255;
+  }
+  return count ? sum.map((part) => part / count) : null;
+}
 /** Less than one step of an 8 bit colour. */
 const COVERED = 0.003;
 /** How long the last picture outlives the glass, in ms. A reason that is still there then lasts. */
@@ -1127,6 +1152,18 @@ function bindDocument(
     element.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
     holder.append(element);
     if (lens) holder.append(lens.element);
+    // Before it is glass, the drop shows only the mean of what the glass would show.
+    let fresh: string | null | undefined;
+    const freshFill = (panel: MorphShape['panel']) => {
+      const mean = meanColour(
+        context,
+        (panel.x + panel.width / 2 - area.x) * dpr,
+        (panel.y + panel.height / 2 - area.y) * dpr,
+        Math.min(panel.width, panel.height, 48) * dpr
+      );
+      const { share, end } = FRESH[still.scheme];
+      return mean && `rgb(${rgbOf(mean.map((part) => part + (end - part) * share))})`;
+    };
     melting = true;
     // The part is cut, faded and blurred on its way, so its own layer cannot carry the body.
     layer?.hide(true);
@@ -1134,7 +1171,8 @@ function bindDocument(
       element: holder,
       bend: (field, shape, at) =>
         lens && shape.bend > 0.5 ? lens.bend(bendAtOutline(field, shape, at)) : null,
-      paint({ values, columns, rows, step }, { panel }) {
+      paint(field, { panel, fill }) {
+        const { values, columns, rows, step } = field;
         if (!program.ready) return;
         try {
           const picture: GlassFrame = {
@@ -1161,6 +1199,19 @@ function bindDocument(
           program.render(picture, (drawn) => {
             context.globalCompositeOperation = 'copy';
             context.drawImage(drawn, 0, 0, element.width, element.height);
+            if (fill < 0.01) return;
+            if (fresh === undefined) fresh = freshFill(panel);
+            if (!fresh) return;
+            // Only the body, because the drawing holds the shadow as well.
+            const middle = { x: panel.x + panel.width / 2, y: panel.y + panel.height / 2 };
+            context.beginPath();
+            for (const { x, y } of meltOutline(field, middle))
+              context.lineTo((x - area.x) * dpr, (y - area.y) * dpr);
+            context.globalCompositeOperation = 'source-atop';
+            context.globalAlpha = fill;
+            context.fillStyle = fresh;
+            context.fill();
+            context.globalAlpha = 1;
           });
         } catch {
           // The last drawing stays until the picture at rest takes over.
