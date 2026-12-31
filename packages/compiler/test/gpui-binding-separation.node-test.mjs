@@ -245,7 +245,7 @@ test('GPUI capability and activation bindings lower natively', async (t) => {
   }
 
   // 4. `overlay` (`open` + `portal`) + `disabled`: `invisible()` runs after children, and
-  //    `g::deferred` wraps the element marked disabled with `.into_any_element()` on both arms.
+  //    `in_front` wraps the element marked disabled with `.into_any_element()` on both arms.
   {
     const ir = readonlyBadge();
     const src = ir.source;
@@ -272,7 +272,7 @@ test('GPUI capability and activation bindings lower natively', async (t) => {
     ];
     const rust = emitNative('overlay-portal-disabled', ir);
     assert.match(rust, /if !self\.props\.open \{\s*node = node\.invisible\(\);\s*\}/);
-    assert.match(rust, /g::deferred\(p::\w+\(node, disabled\)\)\.into_any_element\(\)/);
+    assert.match(rust, /in_front\(\s*p::\w+\(node, disabled\),[^;]*?\)\s*\.into_any_element\(\)/);
     assert.match(rust, /^\s*p::\w+\(node, disabled\)\.into_any_element\(\)/m);
   }
 

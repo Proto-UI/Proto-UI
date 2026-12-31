@@ -21,7 +21,12 @@ export const sdk = (t) => {
     new URL('../consumers/flutter/pubspec.yaml', import.meta.url),
     path.join(dir, 'pubspec.yaml')
   );
-  for (const file of ['proto_support.dart', 'proto_async.dart', 'proto_text.dart'])
+  for (const file of [
+    'proto_support.dart',
+    'proto_async.dart',
+    'proto_overlay.dart',
+    'proto_text.dart',
+  ])
     copyFileSync(
       new URL(`../../support/flutter/${file}`, import.meta.url),
       path.join(dir, 'lib', file)

@@ -130,7 +130,7 @@ mod __pui_generated {
             node = node.children(self.content.as_ref().map(|content| content(window, cx)));
             p::positioning::positioned(
                 if self.props.portal {
-                    g::deferred(node).into_any_element()
+                    p::dismissal::in_front(node, cx.entity_id(), true, false).into_any_element()
                 } else {
                     node.into_any_element()
                 },
@@ -154,7 +154,7 @@ mod __pui_generated {
                     radius: 0.0,
                     padding: 6.0,
                     surface: __pui_surface,
-                    deferred: self.props.portal,
+                    layer: self.props.portal.then(|| cx.entity_id()),
                 }),
             )
         }

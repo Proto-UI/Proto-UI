@@ -271,6 +271,14 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
           [body.id]
         );
     }
+    const hit = capabilityOf(body.capabilities, 'hitParticipation');
+    if (hit && !overlay?.meta?.modal)
+      reject(
+        'host-lowering',
+        hit.source,
+        'GPUI: only the root of a modal overlay can let presses through.',
+        [body.id]
+      );
     const scope = capabilityOf(body.capabilities, 'focusScope');
     const refuseScope = (reason: string) =>
       reject('host-lowering', scope!.source, `GPUI: a focus scope ${reason}.`, [body.id]);
@@ -540,6 +548,16 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
     // The view owns its composed children, so they would keep their state while they are absent.
     const presence = capabilityOf(body.capabilities, 'presence');
     admitSample(presence, 'PresenceSample', isGpuiPresenceSampleRecord);
+    const way = presence?.meta?.path;
+    const refuseWay = (reason: string) =>
+      reject('host-lowering', presence!.source, `GPUI: a presence path ${reason}.`, [body.id]);
+    if (way && presence!.policies?.until === 'motion')
+      refuseWay('ends by its own time, not with the springs of the root');
+    if (
+      way?.closed.top &&
+      (!overlay?.meta?.availableSpace || capabilityOf(body.capabilities, 'positioning'))
+    )
+      refuseWay('moves the top of a layer that stands in the window, as a dialog does');
     const composed = presence && [...viewNodes(body.view)].find((node) => node.kind === 'child');
     if (composed)
       reject(

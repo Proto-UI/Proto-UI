@@ -278,7 +278,7 @@ it('installs target ResizeObserver lazily when updateLayout enables layout after
   expect(targetRecord!.stopped).toBe(true);
 });
 
-it('keeps relinquished translate ownership across disabled -> ready cycles', () => {
+it('keeps relinquished translate ownership across invalid -> ready cycles', () => {
   document.documentElement.style.fontSize = '16px';
   const target = document.createElement('div');
   document.body.append(target);
@@ -308,8 +308,8 @@ it('keeps relinquished translate ownership across disabled -> ready cycles', () 
   expect(target.style.getPropertyValue('translate')).toBe('none');
   expect(lease.getLayoutStatus?.()).toBe('ownership-lost');
 
-  // Cycling through disabled -> ready must NOT re-acquire or overwrite external translate.
-  lease.updateLayout?.({ status: 'disabled' });
+  // Cycling through invalid -> ready must NOT re-acquire or overwrite external translate.
+  lease.updateLayout?.({ status: 'invalid' });
   lease.updateLayout?.({ status: 'ready', value: { ...baseLayout, displacement: 0.5 } });
   expect(target.style.getPropertyValue('translate')).toBe('none');
   expect(lease.getLayoutStatus?.()).toBe('ownership-lost');
@@ -331,7 +331,7 @@ it('provides updateLayout and getLayoutStatus on the inert fallback lease for vi
   });
   expect(typeof lease.updateLayout).toBe('function');
   expect(lease.getLayoutStatus?.()).toBe('disabled');
-  expect(() => lease.updateLayout?.({ status: 'disabled' })).not.toThrow();
+  expect(() => lease.updateLayout?.({ status: 'invalid' })).not.toThrow();
   lease.dispose();
 });
 

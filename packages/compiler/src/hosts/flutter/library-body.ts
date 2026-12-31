@@ -76,7 +76,6 @@ interface BodyPrivates {
   readonly globalViewId: FlutterBodyContext['globalViewId'];
   readonly globalAttached: FlutterBodyContext['globalAttached'];
   readonly detachInputs: FlutterBodyContext['detachInputs'];
-  readonly overlayCtrl: FlutterBodyContext['overlayCtrl'];
   readonly axisCtrl: FlutterBodyContext['axisCtrl'];
   readonly textCtrl: FlutterBodyContext['textCtrl'];
   readonly focusNode: FlutterBodyContext['focusNode'];
@@ -269,7 +268,6 @@ function allocateBodyPrivates(
   const globalViewId = globalPointer ? takePriv('inputViewId') : '';
   const globalAttached = globalConnections.length ? takePriv('inputsAttached') : '';
   const detachInputs = globalConnections.length ? takePriv('detachInputs') : '';
-  const overlayCtrl = overlayCap ? takePriv('overlayCtrl') : '';
   const axisCtrl = features.axisCap ? takePriv('axis') : '';
   const textCtrl = textCap ? takePriv('textCtrl') : '';
   const focusNode = focusCap ? takePriv('focusNode') : '';
@@ -291,6 +289,8 @@ function allocateBodyPrivates(
     const { family: id, role, subscriptions = [] } = cap.meta;
     const reads =
       subscriptions.length > 0 ||
+      capOf('overlay')?.meta?.regions?.family === id ||
+      capOf('axis')?.meta?.regions?.family === id ||
       capOf('accessible')?.meta?.relations?.some(
         ({ target }) => typeof target === 'object' && 'kind' in target && target.family === id
       ) ||
@@ -347,7 +347,6 @@ function allocateBodyPrivates(
     globalViewId,
     globalAttached,
     detachInputs,
-    overlayCtrl,
     axisCtrl,
     textCtrl,
     focusNode,
@@ -534,7 +533,6 @@ function buildBodyContext(
     globalViewId,
     globalAttached,
     detachInputs,
-    overlayCtrl,
     axisCtrl,
     textCtrl,
     focusNode,
@@ -637,7 +635,6 @@ function buildBodyContext(
     globalViewId,
     globalAttached,
     detachInputs,
-    overlayCtrl,
     axisCtrl,
     textCtrl,
     focusNode,

@@ -104,4 +104,7 @@ export type PresenceExposes = Pick<
   TransitionExposes,
   'beforeEnter' | 'afterEnter' | 'beforeLeave' | 'afterLeave' | 'transitionState' | 'isPresent'
 >;
-export type PresenceProps = Omit<TransitionProps, 'open' | 'defaultOpen'>;
+export type PresenceProps = Pick<
+  TransitionProps,
+  'appear' | 'enterDuration' | 'leaveDuration' | 'interrupt'
+>;

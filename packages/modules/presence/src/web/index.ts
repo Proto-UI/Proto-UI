@@ -1,4 +1,10 @@
-export { PresencePath, type PresencePathDeclaration } from './presence-path';
+import type { PresencePathCases } from './presence-path';
+
+export {
+  PresencePath,
+  type PresencePathCases,
+  type PresencePathDeclaration,
+} from './presence-path';
 
 export type PresencePhase = 'absent' | 'mounting' | 'present' | 'unmounting';
 export interface PresenceSample {
@@ -119,14 +125,14 @@ export class StructuralPresence {
       enterDuration?: number;
       leaveDuration?: number;
       interrupt?: PresenceInterrupt;
-    },
+    } & PresencePathCases,
     refresh: () => void,
     report?: (sample: PresenceSample) => void,
     /** Ends a phase when the motion of the part is at rest, instead of after a duration. */
     settled?: (done: () => void) => () => void,
     /** Leads the view through each phase, and ends it unless `settled` does. */
     path?: {
-      enter(phase: PresencePhase, duration: number): void;
+      enter(phase: PresencePhase, duration: number, cases: PresencePathCases): void;
       settled(done: () => void): () => void;
     }
   ) {
@@ -167,7 +173,7 @@ export class StructuralPresence {
       const frame = geometry.current();
       if (!frame || signal.aborted || !currentGeneration()) return;
       this.#phase = phase;
-      path?.enter(phase, duration);
+      path?.enter(phase, duration, read());
       refresh();
       report?.({ generation: frame.generation, revision: frame.revision, phase });
     };

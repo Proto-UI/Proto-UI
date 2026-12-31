@@ -67,7 +67,7 @@ export function createWebAvailableLayout(target: HTMLElement) {
   };
   function apply(frame: AvailableLayoutFrame | undefined, rect: AvailableSpaceRect | null) {
     if (disposed) return;
-    if (!frame || frame.status === 'disabled') {
+    if (!frame) {
       settle.reset();
       place = null;
       restore();

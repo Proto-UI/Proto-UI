@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/fail-closed.proto.ts:253-289: flutter does not implement capability positioning. OverlayPortal does not resolve the authored coordinates or placement."
+  "message": "packages/compiler/test/fixtures/fail-closed.proto.ts:253-289: Flutter: positioning needs an overlay and an anchor: x and y in the window, or a part of its family."
 }

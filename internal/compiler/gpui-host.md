@@ -78,6 +78,14 @@ While `present` is false, a root with immediate `def.view.presence` stays and it
 
 A `transition` keeps the content until its phase is over: after `duration`, or with `until: 'motion'` in the first later frame at rest. A phase begins after the frame that asked for it, and `onSample` hears it. The clock stops when the window no longer draws the component, without another sample. A composed component inside a root that leaves, at once or later, reports `host-lowering`: the generated view would hold its state while it is absent.
 
+A `path` leads the root from `closed` to `entered` in the time of the phase, on its own curves. A change of mind goes back from where the root is, in the time that it needed to get there. Until the root has entered, the opacity of the path replaces that of the style. With reduced motion the root is there at once. A path is refused:
+
+- together with `until: 'motion'`
+- with `cases` of a translation
+- with `top` on a layer that does not stand in the window through `availableSpace`
+
+[Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/dialog/mod.rs)
+
 ## Names from other parts
 
 A part takes its name from its `labelledBy` parts and its description from its `describedBy` and then its `errorMessage` parts, once they are drawn in the same frame. As on the Web, a key that two parts have names nothing. The name covers all text in the part. The description covers the part's own text and a bare string in its slot, because AccessKit hands on a description only as text. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/accessible_parts/mod.rs)
@@ -155,7 +163,10 @@ Input on GPUI differs from the Web targets in these ways:
 - **`boundary`.** `dismissal.rs` keeps one stack of open layers per window. Escape and a press outside ask only the layer opened last, or its innermost open child, even when nothing has the focus.
 - **Inside a layer.** A press is inside when it falls in the rectangle of the content, of one of its regions, or of a layer drawn in it. It is a test of rectangles, not of shapes.
 - **Escape stops there.** GPUI has no default to prevent, so other key listeners of the window do not hear an Escape that closed a layer.
-- **Portal.** A content with regions of its family is deferred, unless `portal` says otherwise.
+- **Portal.** A content with regions of its family, a `modal` layer and one with `availableSpace` are drawn above the window, unless `portal` says otherwise.
+- **Order of layers.** The layer that opened last is on top, and a layer inside another one is above it. Of those that open in one frame, a `layerRole` that ends in `-content` is above its mask.
+- **Modal.** A `modal` root covers the window, and takes each press and wheel on it. `hitParticipation` with `passthrough` lets them through. Only the root of a modal layer may state it.
+- **Free space.** Without a position, `availableSpace` puts the surface in the middle of the window, which it does not outgrow unless a style says so. The host clears the insets of the style for that.
 - **Focus outside.** After a frame that moved the focus, the top layer closes when the focus is not in it, in one of its regions or in a layer of it. A press that closed a layer, or that began under another one, has had its answer.
 - **Focus elsewhere.** `boundary({ onFocusOutside })` on a root that is no layer runs after each frame that moved the focus to another place outside it. It is not on the stack, so a press or a key closes nothing. A window without a focus reports nothing.
 - **Global cancel.** `def.event.onGlobal('pointer.cancel', …)` runs once when a drag takes a pressed pointer anywhere in the window. GPUI reports no other lost pointer.
@@ -163,7 +174,8 @@ Input on GPUI differs from the Web targets in these ways:
 - **Held knobs.** A knob that turns into a lens while it is held keeps its fill on GPUI, with the warning `lens glass`: GPUI glass sees only the scene that the app states, not the track under the knob. A glass `fade` happens at once, with the warning `glass fade`.
 - **Double click.** `host:dblclick` runs after the press of the second click. GPUI counts clicks on a press only, so the part also needs a `press.commit`.
 - **Element ids.** An accessible `id` names nothing on GPUI and leaves a warning.
-- **`focusScope`.** When the layer opens, the focus goes to its first tab stop, or to the content. GPUI itself shows a ring after a key and none after a press, so `reason` changes nothing. `trap`, `loop` and `restore` other than `none` are refused, and so is a scope without a boundary on the same root.
+- **`focusScope`.** When the layer opens, the focus goes to its first tab stop, or to the content. GPUI itself shows a ring after a key and none after a press, so `reason` changes nothing. A scope without a boundary on the same root is refused.
+- **Focus trap.** With `trap`, a focus that lands outside comes back to the first stop, unless a later layer has it. With `loop`, Tab goes round; without it, Tab stops at the ends. `restore: 'previous'` gives the focus back as the layer closes, if it is still inside. A layer that is removed while open gives nothing back.
 - **Axis limits.** `travelRole` measures parts of the family from any of its parts. Outside its family such an axis takes no drag. The input and the geometry belong to the part itself. Multi-touch pointer-ID leases are refused.
 - **Directional gestures.** A directional gesture follows the mouse only: GPUI offers a finger before its direction is known, and taking it would lose taps and scrolling.
 
