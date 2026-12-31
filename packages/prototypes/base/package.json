@@ -1600,7 +1600,6 @@
     "src/toast/close.proto.ts",
     "src/toast/description.proto.ts",
     "src/toast/index.ts",
-    "src/toast/measure.ts",
     "src/toast/root.proto.ts",
     "src/toast/shared.ts",
     "src/toast/title.proto.ts",

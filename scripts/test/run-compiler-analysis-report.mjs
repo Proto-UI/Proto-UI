@@ -1056,8 +1056,7 @@ export const USAGE = `Usage: node scripts/test/run-compiler-analysis-report.mjs 
 Runs compiler test files through \`node --test --test-concurrency=2 <file>\` in a
 bounded worker pool and writes an atomic JSON report plus per-file stdout/stderr
 logs and per-file JSON results. Independent of PR compiler test classification
-and check:compiler-gates; leaves \`test:compiler-analysis\` unchanged (self-tests
-run through \`test:compiler-analysis:report-tests\`).
+and check:compiler-gates; leaves \`test:compiler-analysis\` unchanged.
 
 Immediately before spawning each child, the selected file is walked and opened
 relative to open directory descriptors via /proc/self/fd with O_NOFOLLOW and its

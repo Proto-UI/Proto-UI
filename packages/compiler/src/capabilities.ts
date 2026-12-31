@@ -70,6 +70,8 @@ export interface CapabilityTargetBinding {
   unexpressed?: readonly UnexpressedFact[];
   /** Static roles the host has no role value for, with the reason, which compile without the role. */
   unexpressedRoles?: Readonly<Record<string, string>>;
+  /** Glass that the host does not draw: a `lens` leaves the fill, a `fade` happens at once. */
+  unexpressedGlass?: Readonly<Partial<Record<'lens' | 'fade', string>>>;
   modes?: readonly string[];
   policies?: Readonly<Record<string, readonly string[]>>;
   metadata?: readonly string[];
@@ -416,6 +418,9 @@ export type CapabilitySlice<K extends CapabilityKind> = {
   readonly hostLimits?: { readonly [N in keyof Row<K>['inputs'] & string]?: string };
   readonly unexpressed?: readonly UnexpressedFact<keyof Row<K>['inputs'] & string>[];
   readonly unexpressedRoles?: Readonly<Record<string, string>>;
+  readonly unexpressedGlass?: K extends 'material-rule'
+    ? CapabilityTargetBinding['unexpressedGlass']
+    : never;
   readonly modes?: Row<K> extends { modes: readonly (infer M)[] } ? readonly M[] : never;
   readonly policies?: Row<K> extends { policies: infer P extends Record<string, readonly string[]> }
     ? { readonly [N in keyof P]?: readonly P[N][number][] }
