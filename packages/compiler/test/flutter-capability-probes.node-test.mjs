@@ -276,7 +276,7 @@ test('Flutter lowers polite live, value range, and switch toggled natively and f
   assert.deepEqual(progressWarnings, []);
   assert.match(
     progressDart,
-    /Semantics\([\s\S]*?SemanticsRole\.progressBar[\s\S]*?minValue:\s*widget\.min\.isFinite\s*\?\s*widget\.min\.toString\(\)\s*:\s*null[\s\S]*?maxValue:\s*widget\.max\.isFinite\s*\?\s*widget\.max\.toString\(\)\s*:\s*null[\s\S]*?value:\s*\w+\.isFinite\s*\?\s*\w+\.toString\(\)\s*:\s*null/
+    /Semantics\([\s\S]*?SemanticsRole\.progressBar[\s\S]*?minValue:\s*widget\.min\.isFinite\s*\?\s*protoFormatNumber\(widget\.min\)\s*:\s*null[\s\S]*?maxValue:\s*widget\.max\.isFinite\s*\?\s*protoFormatNumber\(widget\.max\)\s*:\s*null[\s\S]*?value:\s*\w+\.isFinite\s*\?\s*protoFormatNumber\(\w+\)\s*:\s*null/
   );
 
   // Meter has no SemanticsRole: warn host-limit and still lower its numeric range.
@@ -294,7 +294,7 @@ test('Flutter lowers polite live, value range, and switch toggled natively and f
   ]);
   assert.match(
     meterDart,
-    /minValue:\s*\(?widget\.min\.isFinite\s*\?\s*widget\.min\.toString\(\)\s*:\s*null/
+    /minValue:\s*\(?widget\.min\.isFinite\s*\?\s*protoFormatNumber\(widget\.min\)\s*:\s*null/
   );
   assert.doesNotMatch(meterDart, /SemanticsRole/);
 
@@ -586,7 +586,7 @@ test('Flutter lowers axis options and the AxisSample callback record natively', 
   assert.match(dart, /contactBasis: ProtoAxisContactBasis\.preserveStart/);
   assert.match(
     dart,
-    /onSample: \(ProtoAxisSample sample\) \{\s*\w+\(\s*\w+Data\d+\((?:\s*(\w+): sample\.\1,?){22}\s*\),?\s*\);?\s*\}/
+    /onSample: \(ProtoAxisSample sample\) \{\s*\w+\(\s*\w+Data\d+\((?:\s*(\w+): sample\.\1,?){23}\s*\),?\s*\);?\s*\}/
   );
 });
 

@@ -3,6 +3,8 @@ import {
   createFallbackPresenceOwner,
   createFeedbackPresenceOwner,
   createPresence,
+  followPath,
+  whenSettled,
   type PresencePhase,
   type PresenceScheduler,
 } from './authoring-presence-runtime.ts';
@@ -11,12 +13,14 @@ import type {
   PresenceConfigurePatch,
   PresenceInterrupt,
   PresenceOwnerHandle,
+  PresencePath,
   PresenceSample,
   PreferenceHandle,
   PreferenceKey,
   ReadContext,
   ViewDefinition,
 } from './authoring-types.ts';
+import { createPresencePathEnds } from './authoring-presence-path.ts';
 import { snapshotPresencePresentation } from './presence-presentation.ts';
 import type { DefHandle, RunHandle } from './handles.ts';
 import type { PropsBaseType } from '@proto.ui/types';
@@ -45,15 +49,13 @@ export function createCorePresenceLayer(host: CorePresenceLayerHost): AuthoringL
     enterDuration?: Parameters<ViewDefinition['presence']>[0]['duration'];
     leaveDuration?: Parameters<ViewDefinition['presence']>[0]['duration'];
     interrupt?: Parameters<ViewDefinition['presence']>[0]['interrupt'];
-    easing?: Parameters<ViewDefinition['presence']>[0]['easing'];
-    closed?: Parameters<ViewDefinition['presence']>[0]['closed'];
-    entered?: Parameters<ViewDefinition['presence']>[0]['entered'];
-  } = {};
+  } & Partial<PresencePath> = {};
   const requirePresence = (op: string) => {
     if (!presence) throw new TypeError(`[Authoring] presence.${op} requires view.presence`);
     return presence;
   };
   const declaration = host.def.feedback?.presence?.owner?.();
+  const pathEnds = createPresencePathEnds(host);
   const applyStylePresence = () => {
     const style = host.def.feedback?.style?.presence;
     if (!declaration || !style) return;
@@ -63,9 +65,9 @@ export function createCorePresenceLayer(host: CorePresenceLayerHost): AuthoringL
     styleDispose = style(
       snapshotPresencePresentation({
         owner: declaration.ref,
-        closed,
-        entered,
+        ...pathEnds({ closed, entered }),
         easing: presenceConfig.easing ?? [0.2, 0, 0, 1],
+        ...(presenceConfig.channelEasing ? { channelEasing: presenceConfig.channelEasing } : {}),
       })
     );
   };
@@ -97,17 +99,24 @@ export function createCorePresenceLayer(host: CorePresenceLayerHost): AuthoringL
         ...(options.easing !== undefined ? { easing: options.easing } : {}),
         ...(options.closed !== undefined ? { closed: options.closed } : {}),
         ...(options.entered !== undefined ? { entered: options.entered } : {}),
+        ...(options.channelEasing !== undefined ? { channelEasing: options.channelEasing } : {}),
       };
       applyStylePresence();
       const reducedMotion = host.preference?.('preference.reducedMotion');
-      const report = (phase: PresencePhase) => {
+      const path =
+        options.closed && options.entered ? followPath(presenceOwner, host.schedule) : undefined;
+      const { motionSettled } = host;
+      const report = (phase: PresencePhase, durationMs: number) => {
+        path?.enter(phase, durationMs);
         if (options.onSample) host.deliver(options.onSample, { generation: 0, revision: 0, phase });
       };
       const current = (presence = createPresence(
         options.mode === 'immediate',
         show,
         report,
-        options.until === 'motion' ? host.motionSettled : undefined,
+        options.until === 'motion' && motionSettled
+          ? (end) => whenSettled(motionSettled, end, host.schedule)
+          : path?.until,
         host.schedule
       ));
       host.def.lifecycle.onMounted?.(() => current.mounted(true));
@@ -151,8 +160,6 @@ export function createCorePresenceLayer(host: CorePresenceLayerHost): AuthoringL
       host.def.lifecycle.onBeforeDispose(() => {
         disposed = true;
         current.dispose();
-        styleDispose?.();
-        styleDispose = undefined;
       });
     },
     capturePreparation() {
@@ -176,6 +183,7 @@ export function createCorePresenceLayer(host: CorePresenceLayerHost): AuthoringL
       if (patch.easing !== undefined) presenceConfig.easing = patch.easing;
       if (patch.closed !== undefined) presenceConfig.closed = patch.closed;
       if (patch.entered !== undefined) presenceConfig.entered = patch.entered;
+      if (patch.channelEasing !== undefined) presenceConfig.channelEasing = patch.channelEasing;
       if (!host.run()) applyStylePresence();
       if (
         typeof patch.duration === 'number' ||

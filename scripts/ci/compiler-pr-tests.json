@@ -84,9 +84,9 @@
       "reason": "Focused PR test: native Web Components lowering, typechecking, and happy-dom runtime traces for preferences, focus, and scroll."
     },
     {
-      "file": "packages/compiler/test/dynamic-records.node-test.mjs",
+      "file": "packages/compiler/test/data-admission.node-test.mjs",
       "required": true,
-      "reason": "Constrained dynamic values and ordered records across public inputs, events and synchronous methods."
+      "reason": "Check external data admission, descriptor validation, Web emission and native diagnostics."
     },
     {
       "file": "packages/compiler/test/authoring-contract-parity.node-test.mjs",
@@ -372,6 +372,11 @@
       "file": "packages/compiler/test/compile-cache-cli.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for the compile CLI cache: warm hits without TypeScript, invalidation across sources/config/bindings, output protection, diagnostics replay and --cache-dir handling."
+    },
+    {
+      "file": "packages/compiler/test/dynamic-records.node-test.mjs",
+      "required": true,
+      "reason": "Constrained dynamic values and ordered records across public inputs, events and synchronous methods."
     }
   ],
   "prGates": [

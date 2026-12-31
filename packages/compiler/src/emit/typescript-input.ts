@@ -160,6 +160,8 @@ export function lowerReadValue(
   const childOrigin = (name: string) =>
     f.createBinaryExpression(origin, ts.SyntaxKind.PlusToken, str(`.${name}`));
   const read = readNested ?? ((t, v, o) => lowerReadValue(ir, support, t, v, o));
+  if (data.kind === 'optional')
+    return cond(eq(raw, id('undefined')), id('undefined'), read(data.value, raw, origin));
   if (data.kind === 'nullable')
     return cond(eq(raw, f.createNull()), f.createNull(), read(data.value, raw, origin));
   const fields = (items: readonly { name: string; type: ValueType; optional?: true }[]) =>

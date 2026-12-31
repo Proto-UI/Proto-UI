@@ -40,6 +40,7 @@ import {
   stringLiteralsOf,
   type BehaviorOptions,
   type BehaviorSource,
+  type CapabilityEntry,
   type CapturedFn,
   type CompBuilder,
   type ComponentEntry,
@@ -450,9 +451,10 @@ class ModuleProducer implements ProducerHost {
     kind: K,
     callNode: ts.Node,
     o?: unknown,
-    meta?: IR.CapabilityUse<K>['meta']
+    meta?: IR.CapabilityUse<K>['meta'],
+    more?: readonly CapabilityEntry[]
   ): IR.CapabilityUse<K> {
-    return lowerCap(this, comp, kind, callNode, o, meta);
+    return lowerCap(this, comp, kind, callNode, o, meta, more);
   }
 
   /** The values a text handle is known to have, empty when they are open. Not a text handle: none. */
@@ -586,6 +588,7 @@ class ModuleProducer implements ProducerHost {
       exposed: new Set(),
       env: new Map(),
       helperCache: new WeakMap(),
+      specialized: new WeakMap(),
     };
     const prev = this.cur,
       savedStatic = this.staticEnv,

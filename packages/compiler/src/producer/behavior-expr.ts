@@ -2,6 +2,8 @@
  * Expression lowering for behavior bodies (literals, accessors, data literals, built-ins, anatomy queries, and helper calls).
  */
 import ts from 'typescript';
+import { staticDataShape } from './data-shape.ts';
+import { internAdmission } from './types-and-decls.ts';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import { contextLocation, isActionContext } from './action-context.ts';
 import { internOpenRecord } from './types-and-decls.ts';
@@ -54,6 +56,8 @@ export interface BehaviorEnv {
   isDisc(dt: IR.DataType | undefined, k: string): boolean;
   effectful(at: ts.Node): void;
   add(h: IR.Behavior): void;
+  /** Also reads what `h`, a helper that exists already, reads. */
+  use(h: IR.Behavior): void;
   evaluatedCall(
     hint: string,
     name: string,
@@ -699,6 +703,19 @@ function lowerCallExpr(
         type
       );
     }
+    if (host.authName(recv) === 'data' && method === 'admit') {
+      checkArguments(expr, 2);
+      const shape = staticDataShape(host, expr.arguments[1]!);
+      const input = lowerExpr(env, expr.arguments[0]!);
+      return capExpr(
+        env,
+        expr,
+        'data',
+        'admit',
+        [input.expr, host.litOf(shape)!.expr],
+        internAdmission(host, shape, host.spanOf(expr))
+      );
+    }
     if (host.authName(recv) === 'date' && method === 'format') {
       checkArguments(expr, 3);
       const args = expr.arguments.map(
@@ -971,8 +988,23 @@ export function lowerExpr(
     const op =
       BIN_OPS[expr.operatorToken.kind] ??
       fail('producer/expr', expr, 'Unsupported binary operator.');
-    const left = lowerExpr(env, expr.left),
-      right = lowerExpr(env, expr.right);
+    const lhs = unwrap(expr.left);
+    const rhs = unwrap(expr.right);
+    const checkingAdmission =
+      ts.isTypeOfExpression(lhs) &&
+      ts.isStringLiteralLike(rhs) &&
+      rhs.text === 'undefined' &&
+      (expr.operatorToken.kind === SK.EqualsEqualsEqualsToken ||
+        expr.operatorToken.kind === SK.ExclamationEqualsEqualsToken);
+    if (checkingAdmission) {
+      const result = lowerExpr(env, lhs.expression);
+      if (lookupDataType(host.types, result.type)?.kind !== 'admission')
+        fail('producer/expr', lhs, 'Expected a data.admit result for an undefined check.');
+      const ok = capExpr(env, expr, 'data', 'accepted', [result.expr], 'bool');
+      return op === 'neq' ? ok : env.typed({ kind: 'unary', op: 'not', value: ok.expr }, 'bool');
+    }
+    const left = lowerExpr(env, expr.left);
+    const right = lowerExpr(env, expr.right);
     const fop: IR.BinOp =
       op === 'add' && (left.type === 'text' || right.type === 'text') ? 'concat' : op;
     return env.typed(

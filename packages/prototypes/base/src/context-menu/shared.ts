@@ -29,15 +29,8 @@ export type ContextMenuContextValue = {
   requestEntry: 'first' | 'last' | null;
 };
 
-let nextContextMenuRootId = 0;
-
-export function createContextMenuRootId(): string {
-  nextContextMenuRootId += 1;
-  return `pui-contextMenu-${nextContextMenuRootId}`;
-}
-
 export function createContextMenuContentId(rootId: string): string {
-  return `${rootId === '' ? 'pui-contextMenu' : rootId}-content`;
+  return (rootId === '' ? 'pui-contextMenu' : rootId) + '-content';
 }
 
 export const CONTEXT_MENU_FAMILY = createAnatomyFamily('base-context-menu', {

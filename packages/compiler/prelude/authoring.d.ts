@@ -25,6 +25,27 @@ export type Result<V, E> = Ro<
 export interface StyleTokens extends Identity<'style-tokens'> {}
 export declare function tw(tokens: string, ...more: string[]): StyleTokens;
 export declare function equals<V>(left: V, right: V): boolean;
+type DataFields = { readonly [name: string]: DataShape | { readonly optional: DataShape } };
+export type DataShape =
+  | 'null'
+  | 'boolean'
+  | 'string'
+  | 'number'
+  | { readonly list: DataShape }
+  | { readonly record: DataFields }
+  | { readonly plain: DataFields }
+  | { readonly oneOf: readonly DataShape[] }
+  | { readonly enum: readonly string[] };
+export interface DataOperations {
+  admit<T = unknown>(value: unknown, shape: DataShape): T | undefined;
+  emptyRecord<V>(): Readonly<Record<string, V>>;
+  withKey<V>(
+    record: Readonly<Record<string, V>>,
+    key: string,
+    value: V
+  ): Readonly<Record<string, V>>;
+}
+export declare const data: DataOperations;
 export type DateFormatOptions = Ro<{
   dateStyle?: 'full' | 'long' | 'medium' | 'short';
   weekday?: 'long' | 'short' | 'narrow';
@@ -142,15 +163,7 @@ export type DynamicShape =
   | 'null'
   | { readonly list: DynamicShape }
   | { readonly oneOf: readonly DynamicShape[] };
-export interface DataOperations {
-  emptyRecord<V>(): Readonly<Record<string, V>>;
-  withKey<V>(
-    record: Readonly<Record<string, V>>,
-    key: string,
-    value: V
-  ): Readonly<Record<string, V>>;
-}
-export declare const data: DataOperations;
+
 type ShapeValue<S, Depth extends unknown[] = []> = S extends { readonly list: infer E }
   ? ShapeValue<E, [...Depth, unknown]>
   : S extends { readonly oneOf: readonly (infer B)[] }
@@ -605,6 +618,11 @@ export type AxisSample = Stamped<{
   /** Only at `end`: the speed of the last 80 ms, in `totalX` per second. 0 after a rest. */
   velocityX: number;
   velocityY: number;
+  /**
+   * Only at `start`, of a panel that the contact catches while its edge layout settles: the
+   * share that is drawn, from 0 to 1. -1 when nothing is on its way.
+   */
+  layoutProgress: number;
   x: number;
   y: number;
   distanceX: number;
@@ -664,12 +682,6 @@ type ContainingBlockLength = Readonly<{
   containingBlock: number;
 }>;
 type PresenceTranslation = readonly [AffineLength, AffineLength];
-type PresenceEndpoint = Readonly<{
-  translate?: PresenceTranslation;
-  opacity?: number;
-  top?: ContainingBlockLength;
-  blockSize?: number | 'intrinsic';
-}>;
 type PresentationOwnerRef = Readonly<{ readonly __presentationOwnerRef: true }>;
 type PresentationOutcome = string;
 type PresentationReceipt = Readonly<{ readonly outcome: PresentationOutcome }>;
@@ -691,16 +703,32 @@ export interface PresenceOwnerHandle {
   settle(outcome: PresentationOutcome): void;
   isCurrent(receipt: PresentationReceipt): boolean;
 }
+type PresentationChannel = 'translate' | 'opacity' | 'top' | 'blockSize';
+/** One end of the path. `cases` holds a translation for each value of `source`. */
+export type PresencePathEnd = Readonly<{
+  translate?:
+    | PresenceTranslation
+    | Readonly<{
+        source: ReadHandle<string>;
+        cases: Readonly<Record<string, PresenceTranslation>>;
+      }>;
+  opacity?: number;
+  top?: ContainingBlockLength;
+  blockSize?: number | 'intrinsic';
+}>;
+export type PresencePath = {
+  closed: PresencePathEnd;
+  entered: PresencePathEnd;
+  easing?: PresentationEasing;
+  channelEasing?: Readonly<Partial<Record<PresentationChannel, PresentationEasing>>>;
+};
 export type PresenceConfigurePatch = {
   coldEntryPreparation?: boolean;
   duration?: NumIn;
   enterDuration?: NumIn;
   leaveDuration?: NumIn;
   interrupt?: InputVal<PresenceInterrupt>;
-  easing?: PresentationEasing;
-  closed?: PresenceEndpoint;
-  entered?: PresenceEndpoint;
-};
+} & Partial<PresencePath>;
 export interface PresenceViewHandle {
   readonly controls: Readonly<{
     capturePreparation(): (() => void) | null;
@@ -868,6 +896,19 @@ export type HitParticipationViewHandle = Readonly<{
 }>;
 export declare function asFocusScope(options: FocusScopeOptions): FocusScopeViewHandle;
 
+type AvailableLayoutUnit = 'logical' | 'root-text' | 'available' | 'available-minus-root-text';
+type AvailableLayoutLengthOptions = { unit: InputVal<AvailableLayoutUnit>; value: NumIn };
+export type AvailableLayoutOptions = {
+  edge: InputVal<'top' | 'right' | 'bottom' | 'left'>;
+  extent: InputVal<'intrinsic' | 'fraction'>;
+  fraction?: NumIn;
+  minimum?: AvailableLayoutLengthOptions;
+  maximum?: AvailableLayoutLengthOptions;
+  displacement?: NumIn;
+  inset?: { size: NumIn; until: NumIn };
+  settle?: { when: BoolIn; response: NumIn; damping: NumIn };
+};
+
 export interface ViewDefinition {
   overlay<R extends PartRoles>(options: {
     open: BoolIn;
@@ -877,11 +918,7 @@ export interface ViewDefinition {
     modal?: boolean;
     layerRole?: string;
     availableSpace?: boolean;
-    availableLayout?: {
-      edge: 'top' | 'right' | 'bottom' | 'left';
-      extent: 'intrinsic' | 'fraction';
-      fraction?: number;
-    };
+    availableLayout?: AvailableLayoutOptions;
     family?: AnatomyFamily<R>;
     trigger?: keyof R & string;
     anchor?: keyof R & string;
@@ -973,17 +1010,16 @@ export interface ViewDefinition {
     limit?: NumIn;
     onSample?: Handler<WindowSample>;
   }): void;
-  presence(options: {
-    present: BoolIn;
-    mode?: 'immediate' | 'transition';
-    duration?: NumIn;
-    until?: 'motion';
-    easing?: PresentationEasing;
-    closed?: PresenceEndpoint;
-    entered?: PresenceEndpoint;
-    interrupt?: InputVal<PresenceInterrupt>;
-    onSample?: Handler<PresenceSample>;
-  }): PresenceViewHandle;
+  presence(
+    options: {
+      present: BoolIn;
+      mode?: 'immediate' | 'transition';
+      duration?: NumIn;
+      until?: 'motion';
+      interrupt?: InputVal<PresenceInterrupt>;
+      onSample?: Handler<PresenceSample>;
+    } & Partial<PresencePath>
+  ): PresenceViewHandle;
   material(options: {
     source: MaterialSourceRequest;
     content?: 'follows-glass';
@@ -1082,7 +1118,12 @@ export interface Focusable {
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Identity<'focus-command'>;
   readonly blurSelf: Identity<'blur-command'>;
-  configure(options: { disabled: BoolIn; participates?: BoolIn }): void;
+  configure(options: {
+    disabled: BoolIn;
+    participates?: BoolIn;
+    /** A focus scope that enters at its first control enters here instead. */
+    scopeEntry?: boolean;
+  }): void;
   roving(options: { selected?: BoolIn; active?: BoolIn }): void;
 }
 export declare function asFocusable(): Focusable;
@@ -1281,10 +1322,18 @@ export interface ControlLabel {
   target<R extends PartRoles>(action: ActionHandle<[], void>, pair?: LabelPair<R>): void;
 }
 export declare function asControlLabel(): ControlLabel;
+declare const moduleDeclarationTokenBrand: unique symbol;
+type HookModuleDeclaration = Ro<{
+  id: string;
+  token: Ro<{ id: string; __type?: unknown; [moduleDeclarationTokenBrand]: true }>;
+  config: Ro<unknown>;
+}>;
 export interface AsHook<R> extends Identity<'as-hook'> {
   (): R;
   readonly kind: 'asHook';
   readonly definition: Ro<{ name: string }>;
+  /** Declaration metadata forwarded by a prototype that installs this hook. */
+  readonly modules?: readonly HookModuleDeclaration[];
 }
 interface CapturedAsHookHandle {
   readonly stateHandles?: Ro<Record<string, unknown>>;

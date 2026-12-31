@@ -1,5 +1,6 @@
 import {
   type AnatomyPartView,
+  type AvailableLayoutFrame,
   type FocusEntryHandle,
   type FocusableHandle,
   type FocusRequestOptions,
@@ -15,12 +16,16 @@ import type {
   PresenceConfigurePatch,
   PresenceInterrupt,
   PresenceOwnerHandle,
+  PresencePath,
 } from '@proto.ui/core/authoring';
 import { snapshotPresencePresentation } from '@proto.ui/core';
 import {
   createFallbackPresenceOwner,
   createFeedbackPresenceOwner,
   createPresence,
+  createPresencePathEnds,
+  followPath,
+  whenSettled,
 } from '@proto.ui/core/internal';
 import type {
   AuthoringLayer,
@@ -29,6 +34,7 @@ import type {
   AuthoringLayerOptions as Options,
 } from '@proto.ui/core/internal';
 import type { PropsBaseType } from '@proto.ui/types';
+import { readAvailableLayout } from '@proto.ui/module-positioning';
 import type { OverlayPort } from './types';
 
 type OverlayHost = AuthoringLayerHost & {
@@ -71,15 +77,13 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     enterDuration?: Options<'presence'>['duration'];
     leaveDuration?: Options<'presence'>['duration'];
     interrupt?: Options<'presence'>['interrupt'];
-    easing?: Options<'presence'>['easing'];
-    closed?: Options<'presence'>['closed'];
-    entered?: Options<'presence'>['entered'];
-  } = {};
+  } & Partial<PresencePath> = {};
   const requirePresence = (op: string) => {
     if (!presence) throw new TypeError(`[Authoring] presence.${op} requires view.presence`);
     return presence;
   };
   let declaration: Parameters<typeof createFeedbackPresenceOwner>[0] | undefined;
+  const pathEnds = createPresencePathEnds(host);
   const applyStylePresence = () => {
     const style = def.feedback?.style?.presence;
     if (!declaration || !style) return;
@@ -89,9 +93,9 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     styleDispose = style(
       snapshotPresencePresentation({
         owner: declaration.ref,
-        closed,
-        entered,
+        ...pathEnds({ closed, entered }),
         easing: presenceConfig.easing ?? [0.2, 0, 0, 1],
+        ...(presenceConfig.channelEasing ? { channelEasing: presenceConfig.channelEasing } : {}),
       })
     );
   };
@@ -277,8 +281,45 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         portal,
         restore: 'none',
         entry: 'manual',
-        ...defined({ modal, layerRole, availableSpace, availableLayout, boundaryStack }),
+        ...defined({ modal, layerRole, availableSpace, boundaryStack }),
       });
+      if (availableLayout) {
+        const { edge, extent, minimum, maximum, inset, settle } = availableLayout;
+        let shown = '';
+        host.sync(
+          (read) => {
+            const of = <T extends string | number | boolean>(input: InputVal<T>) =>
+              host.resolve(read, input);
+            const length = (value: NonNullable<typeof minimum>) => ({
+              unit: of(value.unit),
+              value: of(value.value),
+            });
+            return readAvailableLayout({
+              edge: of(edge),
+              extent: of(extent),
+              fraction: of(availableLayout.fraction ?? 1),
+              displacement: of(availableLayout.displacement ?? 0),
+              ...(minimum && { minimum: length(minimum) }),
+              ...(maximum && { maximum: length(maximum) }),
+              ...(inset && { inset: { size: of(inset.size), until: of(inset.until) } }),
+              ...(settle && {
+                settle: {
+                  when: of(settle.when),
+                  response: of(settle.response),
+                  damping: of(settle.damping),
+                },
+              }),
+            });
+          },
+          (next) => {
+            // The frame is a new object each time.
+            const key = JSON.stringify(next);
+            if (key === shown) return;
+            shown = key;
+            overlay.setAvailableLayout(next as AvailableLayoutFrame);
+          }
+        );
+      }
       if (presence) port.markPresenceBound();
       const { family } = options;
       const role = options.anchor ?? options.trigger;
@@ -405,14 +446,22 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         ...(options.easing !== undefined ? { easing: options.easing } : {}),
         ...(options.closed !== undefined ? { closed: options.closed } : {}),
         ...(options.entered !== undefined ? { entered: options.entered } : {}),
+        ...(options.channelEasing !== undefined ? { channelEasing: options.channelEasing } : {}),
       };
       applyStylePresence();
+      const { motionSettled } = host;
+      const path = options.closed && options.entered ? followPath(presenceOwner) : undefined;
       const current = (presence = createPresence(
         options.mode === 'immediate',
         show,
-        (phase) =>
-          options.onSample && host.deliver(options.onSample, { generation: 0, revision: 0, phase }),
-        options.until === 'motion' ? host.motionSettled : undefined
+        (phase, durationMs) => {
+          path?.enter(phase, durationMs);
+          if (options.onSample)
+            host.deliver(options.onSample, { generation: 0, revision: 0, phase });
+        },
+        options.until === 'motion' && motionSettled
+          ? (end) => whenSettled(motionSettled, end)
+          : path?.until
       ));
       if (layered) port.markPresenceBound();
       def.lifecycle.onMounted?.(() => current.mounted(true));
@@ -455,8 +504,6 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       def.lifecycle.onBeforeDispose(() => {
         disposed = true;
         current.dispose();
-        styleDispose?.();
-        styleDispose = undefined;
       });
     },
     capturePreparation() {
@@ -480,6 +527,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       if (patch.easing !== undefined) presenceConfig.easing = patch.easing;
       if (patch.closed !== undefined) presenceConfig.closed = patch.closed;
       if (patch.entered !== undefined) presenceConfig.entered = patch.entered;
+      if (patch.channelEasing !== undefined) presenceConfig.channelEasing = patch.channelEasing;
       if (!host.run()) applyStylePresence();
       if (
         typeof patch.duration === 'number' ||

@@ -1,6 +1,9 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+function readBoth(count_2: number): number {
+    return count_2 + count_2;
+}
 export interface ProbeProjection {
     readonly count: number;
 }
@@ -23,9 +26,9 @@ const Probe = defineComponent({
                 return disposed;
             readNumber(extra, "Probe.exercise.extra");
             return dispatchAction($owner, (): ActionResult<number> => {
-                const value = count.value + count.value + extra;
+                const value = readBoth(count.value) + extra;
                 count.value = value;
-                const operand = count.value + count.value;
+                const operand = readBoth(count.value);
                 return actionValue(committed, operand);
             });
         }

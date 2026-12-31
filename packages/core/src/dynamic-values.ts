@@ -1,4 +1,4 @@
-import type { DataOperations, DynamicShape, ShapeValue } from './authoring-types.ts';
+import type { DynamicShape, ShapeValue } from './authoring-types.ts';
 
 type Captured<S> = DynamicShape extends S ? DynamicValue : ShapeValue<S>;
 import { isCoreHandle } from './handle.ts';
@@ -159,12 +159,15 @@ export function exportRecord(
   return result;
 }
 
-export const data: DataOperations = /* @__PURE__ */ Object.freeze({
-  emptyRecord<V>() {
-    return captureRecord({}, 'emptyRecord') as Readonly<Record<string, V>>;
-  },
-  withKey<V>(record: Readonly<Record<string, V>>, key: string, value: V) {
-    if (!isScalarText(key)) invalid('withKey.key');
-    return captureRecord(record, 'withKey', undefined, [key, value]) as Readonly<Record<string, V>>;
-  },
-});
+export function emptyOpenRecord<V>(): Readonly<Record<string, V>> {
+  return captureRecord({}, 'emptyRecord') as Readonly<Record<string, V>>;
+}
+
+export function withOpenRecordKey<V>(
+  record: Readonly<Record<string, V>>,
+  key: string,
+  value: V
+): Readonly<Record<string, V>> {
+  if (!isScalarText(key)) invalid('withKey.key');
+  return captureRecord(record, 'withKey', undefined, [key, value]) as Readonly<Record<string, V>>;
+}

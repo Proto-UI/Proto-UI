@@ -15,6 +15,7 @@ export function withRequests(source) {
       `const discard =`,
       `const reply = def.action<[PartRequestResult<boolean>],void>('reply',(run, result)=>{
       if(result.kind === 'ok') run.set(active,result.value ? 'accepted' : 'declined');
+      else run.set(active, result.kind);
     });
     def.expose.action('probe',def.action('probe',(run,label: string)=>{
       const target = run.anatomy.order.partsOf(family, 'choice').at(0);

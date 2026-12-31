@@ -22,6 +22,7 @@ import {
   pick,
   reads,
   rejectSource,
+  type CapabilityEntry,
   type CompBuilder,
   type HandleValue,
   type ProducerHost,
@@ -71,7 +72,8 @@ export function lowerCap<K extends IR.CapabilityKind>(
   kind: K,
   callNode: ts.Node,
   o?: unknown,
-  meta?: IR.CapabilityUse<K>['meta']
+  meta?: IR.CapabilityUse<K>['meta'],
+  more: readonly CapabilityEntry[] = []
 ): IR.CapabilityUse<K> {
   const spec = CAPABILITY_REGISTRY[kind],
     inputs: IR.CapabilityProp[] = [],
@@ -89,9 +91,11 @@ export function lowerCap<K extends IR.CapabilityKind>(
         ...(spec.callbackKey ? [spec.callbackKey] : []),
         ...(spec.sourceOptions ?? []),
       ];
-  for (const [name, v] of host.setupOptions(o, allowed, callNode, kind)) {
-    const entry = host.at(o, name, callNode),
-      at = init(entry);
+  const entries = host
+    .setupOptions(o, allowed, callNode, kind)
+    .map(([name, v]): CapabilityEntry => [name, v, host.at(o, name, callNode)]);
+  for (const [name, v, entry] of [...entries, ...more]) {
+    const at = init(entry);
     if (v === undefined) continue;
     if (spec.modes && name === modeKey) {
       const handle = spec.modeInput && host.asHandle(v);
@@ -322,7 +326,7 @@ function traitFocus(
     configure: m('configure', 1, (s, o) => {
       host.setupOptions(
         o,
-        ['disabled', 'participates'],
+        ['disabled', 'participates', 'scopeEntry'],
         s.arguments[0] ?? s,
         'focus.configure',
         false
@@ -341,6 +345,13 @@ function traitFocus(
           source
         );
       }
+      const scopeEntry = pick(o, 'scopeEntry');
+      if (scopeEntry !== undefined && typeof scopeEntry !== 'boolean')
+        badTrait(
+          init(host.at(o, 'scopeEntry', s)),
+          'focus.configure.scopeEntry requires a constant boolean.'
+        );
+      if (scopeEntry) (cap.meta ??= {}).scopeEntry = true;
     }),
     roving: m('roving', 1, (s, o) => {
       host.setupOptions(o, ['selected', 'active'], s.arguments[0] ?? s, 'focus.roving', false);

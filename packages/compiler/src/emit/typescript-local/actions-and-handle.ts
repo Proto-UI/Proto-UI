@@ -94,14 +94,14 @@ function bindActionParameters(
         )
       );
     }
-    return item.default
+    return item.default || paramData?.kind === 'optional'
       ? f.createParameterDeclaration(
           undefined,
           undefined,
           name,
           undefined,
           typeOf(item.type),
-          literalNode(item.default)
+          item.default ? literalNode(item.default) : f.createVoidZero()
         )
       : param(name, typeOf(item.type));
   });

@@ -142,6 +142,7 @@ mod __pui_generated {
                     anchor_width: self.props.width,
                     anchor_height: self.props.height,
                     side_offset: 10.0,
+                    over_anchor: false,
                     align_offset: 0.0,
                     avoid_collisions: true,
                     collision_padding: 4.0,

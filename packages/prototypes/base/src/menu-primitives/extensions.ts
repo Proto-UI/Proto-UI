@@ -47,8 +47,6 @@ import { setupMenuSub, setupMenuSubContent, setupMenuSubTrigger } from './submen
 
 export type * from './extensions-types';
 
-let extensionSeq = 0;
-
 export function createMenuExtensions<ParentCtx extends Record<string, any>>(
   config: MenuExtensionsConfig<ParentCtx>
 ): MenuExtensionsProtocol {
@@ -126,7 +124,6 @@ export function createMenuExtensions<ParentCtx extends Record<string, any>>(
     radioGroupContext,
     subFamily,
     subContext,
-    nextSubSequence: () => ++extensionSeq,
     requestSubOpen: (
       run: ActionContext,
       open: boolean,

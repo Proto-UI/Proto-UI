@@ -61,7 +61,13 @@ export interface RustPartRole {
 export interface RustPartCommands {
   /** Path of the enum; the module that declares the part type declares it too. */
   readonly type: string;
-  readonly actions: readonly { name: string; variant: string; params: readonly ValueType[] }[];
+  readonly actions: readonly {
+    name: string;
+    variant: string;
+    params: readonly ValueType[];
+    /** The value that answers a request. */
+    result?: ValueType;
+  }[];
   readonly focusSelf: boolean;
 }
 
@@ -74,19 +80,16 @@ const partCommands = (
   role: AnatomyRole,
   asked?: PartCommands
 ): RustPartCommands | undefined => {
-  // An action with a result answers a request. A command has no answer.
-  const actions = role.actions.filter(
-    ({ name, result }) => result === undefined && (!asked || asked.actions.has(name))
-  );
+  const actions = role.actions.filter(({ name }) => !asked || asked.actions.has(name));
   const focusSelf = asked ? asked.focusSelf : role.focusSelf;
   if (!actions.length && !focusSelf) return undefined;
   const taken = new Set([FOCUS_SELF, 'Self']);
-  const variants = actions.map(({ name, params }, i) => {
+  const variants = actions.map(({ name, params, result }, i) => {
     const stem = pascalCase(name);
     let variant = /^[A-Za-z]/.test(stem) ? stem : `Action${stem}`;
     if (taken.has(variant)) variant = `${variant}${i}`;
     taken.add(variant);
-    return { name, variant, params };
+    return { name, variant, params, result };
   });
   return { type, actions: variants, focusSelf };
 };
@@ -160,15 +163,16 @@ const partItems = (
           vis: 'pub' as const,
           name: commands.type,
           variants: [
-            ...commands.actions.map(({ variant, params }) => ({
-              name: variant,
-              fields: params.length
-                ? {
-                    kind: 'tuple' as const,
-                    fields: params.map((type) => ({ type: types.type(type) })),
-                  }
-                : { kind: 'unit' as const },
-            })),
+            ...commands.actions.map(({ variant, params, result }) => {
+              const taken = params.map((type) => types.type(type));
+              if (result) taken.push(rType('p::ValueReply', [types.type(result)]));
+              return {
+                name: variant,
+                fields: taken.length
+                  ? { kind: 'tuple' as const, fields: taken.map((type) => ({ type })) }
+                  : { kind: 'unit' as const },
+              };
+            }),
             ...(commands.focusSelf
               ? [{ name: FOCUS_SELF, fields: { kind: 'unit' as const } }]
               : []),
@@ -259,6 +263,7 @@ export interface RustBodyParts {
     actions: readonly {
       variant: string;
       params: readonly ValueType[];
+      result?: ValueType;
       fn: string;
       synchronous: boolean;
     }[];
@@ -284,11 +289,12 @@ export function rustBodyParts(body: ComponentBody, roles: readonly RustPartRole[
           type,
           fn: body.projections.find((projection) => projection.name === name)!.fn,
         })),
-        actions: (role.commands?.actions ?? []).map(({ name, variant, params }) => {
+        actions: (role.commands?.actions ?? []).map(({ name, variant, params, result }) => {
           const action = body.actions.find((entry) => entry.name === name)!;
           return {
             variant,
             params,
+            result,
             fn: action.fn,
             synchronous: action.convention === 'synchronous',
           };

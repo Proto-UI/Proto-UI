@@ -55,6 +55,7 @@ class A11yModuleImpl extends ModuleBase {
   private readonly familyWatchOffs = new Map<AnatomyFamily, Unsubscribe>();
   private controlLabelName: { target: A11ySemanticObjectRef } | null = null;
   private alertReported = false;
+  private alertCheckPending = false;
 
   constructor(
     caps: ModuleFactoryArgs['caps'],
@@ -255,6 +256,7 @@ class A11yModuleImpl extends ModuleBase {
       this.projectorNeedsActivation = this.activeProjector !== null;
       this.applyProjection();
     }
+    if (phase === 'mounted') this.reportAlertWithoutDescription();
     if (phase === 'detached') this.disposeViews();
   }
 
@@ -576,9 +578,21 @@ class A11yModuleImpl extends ModuleBase {
     this.retireReplacedProjectors();
   }
 
-  /** People who cannot see an alert dialog hear its description, so one without it says nothing. */
+  /**
+   * People who cannot see an alert dialog hear its description, so one without it says nothing.
+   * A description that mounts together with the dialog mounts after it, so the look waits for it.
+   */
   private reportAlertWithoutDescription(): void {
-    if (this.mountPhase !== 'mounted') return;
+    if (this.alertCheckPending || this.mountPhase !== 'mounted') return;
+    this.alertCheckPending = true;
+    queueMicrotask(() => {
+      this.alertCheckPending = false;
+      this.checkAlertDescription();
+    });
+  }
+
+  private checkAlertDescription(): void {
+    if (this.mountPhase !== 'mounted' || this.projectionDisposed) return;
     const role = isState(this.ir.role) ? this.ir.role.get() : this.ir.role;
     const missing = role === 'alertdialog' && !this.isDescribed(this.getSnapshot());
     if (missing && !this.alertReported)

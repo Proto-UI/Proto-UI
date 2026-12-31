@@ -143,6 +143,8 @@ import {
   defineAsHook,
   definePrototype,
   delay,
+  data,
+  type DataShape,
   equals,
   text,
   tw,
@@ -218,6 +220,14 @@ const sharedHook = defineAsHook({
     });
   },
 });
+
+export const schema: DataShape = { plain: { flag: { optional: 'boolean' } } };
+export const admitted: { flag?: boolean } | undefined = data.admit<{ flag?: boolean }>({}, schema);
+export const hookModules: readonly {
+  readonly id: string;
+  readonly token: { readonly id: string; readonly __type?: unknown };
+  readonly config: Readonly<unknown>;
+}[] | undefined = sharedHook.modules;
 
 export const ParitySurface = definePrototype({
   name: 'parity-surface',
@@ -369,7 +379,10 @@ export const ParitySurface = definePrototype({
 
     const overlayView: OverlayViewHandle = def.view.overlay({ open: selected, portal: true, family, trigger: 'item', anchor: 'item' });
     def.view.overlay({ open: selected, modal: true, layerRole: 'panel', availableSpace: true,
-      availableLayout: { edge: 'right', extent: 'fraction', fraction: 0.5 } });
+      availableLayout: { edge: 'right', extent: 'fraction', fraction: 0.5,
+        minimum: { unit: 'logical', value: 40 }, maximum: { unit: 'root-text', value: 20 },
+        displacement: 0, inset: { size: 8, until: 0.5 },
+        settle: { when: selected, response: 0.3, damping: 1 } } });
     overlayView.openOverlay('programmatic');
     overlayView.close('programmatic');
     overlayView.toggle('trigger.press');
@@ -551,6 +564,19 @@ export const NativeControlsSurface = definePrototype({
 `;
 
 const NEGATIVE_TYPE_CASES = [
+  {
+    name: 'a plain id does not supply a branded module token',
+    source: `
+      import type { AsHook } from '@proto.ui/core/authoring';
+      const modules: AsHook<void>['modules'] = [{ id: 'test', token: { id: 'test' }, config: {} }];`,
+  },
+  {
+    name: 'hook module declarations cannot be rewritten by consumers',
+    source: `
+      import type { AsHook } from '@proto.ui/core/authoring';
+      declare const hook: AsHook<void>;
+      if (hook.modules) hook.modules[0]!.id = 'other';`,
+  },
   {
     name: 'date rejects a time zone override',
     source: `import { date } from '@proto.ui/core/authoring';
@@ -917,6 +943,10 @@ const NEGATIVE_TYPE_CASES = [
         return (r) => r.el('div');
       } });
     `,
+  },
+  {
+    name: 'rejects optional outside a field',
+    source: `import { data } from '@proto.ui/core/authoring'; data.admit(1, { optional: 'number' });`,
   },
   {
     name: 'rejects text as a UTF-16 selection offset',

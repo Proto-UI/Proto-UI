@@ -63,6 +63,8 @@ pub struct AxisSample {
     /// Only at `end`, in `total_x` and `total_y` per second.
     pub velocity_x: f64,
     pub velocity_y: f64,
+    /// The drawn share of a caught edge panel. No such panel settles here yet, so -1.
+    pub layout_progress: f64,
     /// The contact in the region, in logical pixels, whatever the mode and its reversal.
     pub x: f64,
     pub y: f64,
@@ -475,6 +477,7 @@ fn sample(
         total_y: along_y(y - press.y),
         velocity_x: 0.0,
         velocity_y: 0.0,
+        layout_progress: -1.0,
         x: x - region.left,
         y: y - region.top,
         distance_x: x - press.x,

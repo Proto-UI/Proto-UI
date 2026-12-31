@@ -26,6 +26,33 @@ test('标签配对保留角色信息，拒绝错误声明及伪造的角色', ()
     targetRole: 'choice',
   });
   assert.deepEqual(pair('Indicator'), pair('Choice'));
+  const freezePair = (text) => {
+    const frozen = text.replace(
+      /const pair = (\{[^;]+\} as const);/,
+      'const pair = Object.freeze($1);'
+    );
+    assert.notEqual(frozen, text);
+    return frozen;
+  };
+  const frozen = compile(freezePair);
+  assert.equal(frozen.status, 'produced', JSON.stringify(frozen.diagnostics));
+  validateComponent(frozen.component);
+  for (const name of ['Choice', 'Indicator']) {
+    const part = frozen.component.components.find((component) => component.name === name);
+    assert.deepEqual(
+      part.capabilities.find((cap) => cap.kind === 'control-label').meta.pair,
+      pair(name)
+    );
+  }
+  const invalid = compile((text) =>
+    freezePair(text).replace("targetRole: 'choice'", "targetRole: 'missing'")
+  );
+  assert.equal(invalid.status, 'unavailable');
+  const lateFreeze = compile((text) =>
+    text.replace('const selection =', 'Object.freeze(pair); const selection =')
+  );
+  assert.equal(lateFreeze.status, 'unavailable');
+  assert.match(lateFreeze.diagnostics[0].message, /changes data/);
   for (const role of ['indicator', 'root', 'missing']) {
     const bad = compile((text) => text.replace("targetRole: 'choice'", `targetRole: '${role}'`));
     assert.equal(bad.status, 'unavailable');

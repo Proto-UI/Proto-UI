@@ -474,6 +474,7 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
   'value.coalesce': ([value, fallback]) =>
     f.createBinaryExpression(value!, ts.SyntaxKind.QuestionQuestionToken, fallback!),
   'clock.now': () => call(member(identifier('performance'), 'now')),
+  'data.accepted': ([value]) => f.createStrictInequality(value!, identifier('undefined')),
   'text.contains': ([value, query]) => call(member(value!, 'includes'), [query!]),
   'text.utf16Length': ([value]) => member(value!, 'length'),
   'text.trim': ([value]) => call(member(value!, 'trim')),
@@ -682,6 +683,7 @@ export function lowerExpression(expr: Expr, ops: ExpressionLowering): ts.Express
           equal.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken
         )
           return f.createStrictInequality(equal.left, equal.right);
+        if (ts.isPrefixUnaryExpression(equal)) return equal.operand;
         return f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, equal);
       }
       return f.createBinaryExpression(left, operators[expr.op], right);

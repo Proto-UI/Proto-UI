@@ -46,6 +46,8 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'text.sliceUtf16': 3,
   'text.trim': 1,
   'text.lowercase': 1,
+  'data.admit': 2,
+  'data.accepted': 1,
   'text.fold': 1,
   'text.contains': 2,
   'text.fromNumber': 1,
@@ -231,6 +233,16 @@ export function checkCapOpExpr(
     } else bad('no result type.');
     return 'unit';
   }
+  if (op === 'data.admit') {
+    if (state.context.partTypes.has(args[0]!)) return bad('Expected a data operand.');
+    const shape = text(1);
+    return typeOfData(state, 'admission', source, (type) => type.shape === shape);
+  }
+  if (op === 'data.accepted') {
+    if (dataTypeOf(state, args[0])?.kind !== 'admission')
+      return bad('Expected a data.admit result.');
+    return 'bool';
+  }
   if (e.cap === 'list') {
     const operation = LIST_OPERATIONS[e.op]!;
     const listType = args[0]!;
@@ -357,13 +369,19 @@ export function checkCapOpExpr(
   return 'number';
 }
 
-/** Both focusSelf commands carry static request metadata through segment realization. */
+/** Static requests carry literal metadata. Dynamic requests are checked segment operands. */
 function checkFocusOptions(
   state: BehaviorCheckState,
   value: Expr,
   type: ValueType,
   source: SourceSpan
 ): void {
+  const data = dataTypeOf(state, type);
+  const record = data?.kind === 'optional' ? data.value : type;
+  if (state.context.recordFields.has(record)) {
+    checkScopeOptionRecord(state, value, record, source, 'focusSelf', FOCUS_REQUEST_FIELDS);
+    return;
+  }
   requireAssignable(state, value, type, 'text', source, 'Focus options');
   if (value.kind !== 'lit' || value.value.kind !== 'text')
     state.fail('ir-shape', source, 'focusSelf options require literal JSON text.');
@@ -431,6 +449,10 @@ function checkScopeOptionRecord(
 }
 
 const FOCUS_REASON_CHOICES = ['programmatic', 'keyboard', 'pointer'] as const;
+const FOCUS_REQUEST_FIELDS = {
+  reason: { type: 'text', choices: FOCUS_REASON_CHOICES },
+  preventScroll: { type: 'bool' },
+} as const;
 
 function checkFocusScopeOptions(
   state: BehaviorCheckState,
@@ -441,8 +463,7 @@ function checkFocusScopeOptions(
   const fields = state.context.recordFields.get(type);
   if (!fields) state.fail('type-mismatch', source, 'focusScope options require a record.');
   const spec: Record<string, ScopeOptionSpec> = {
-    reason: { type: 'text', choices: FOCUS_REASON_CHOICES },
-    preventScroll: { type: 'bool' },
+    ...FOCUS_REQUEST_FIELDS,
     entry: { type: 'text', choices: ['first', 'container', 'manual', 'configured'] },
     restore: { type: 'text', choices: ['trigger', 'previous', 'none'] },
     trap: { type: 'bool' },

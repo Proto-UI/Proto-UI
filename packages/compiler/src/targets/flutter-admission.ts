@@ -15,6 +15,7 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
+import { endsUnseen } from '../middle/body-facts.ts';
 import type { SharedModules } from '../shared-declarations.ts';
 import { isOwnStyleVariable, refuseStyleVariables } from '../style-variables.ts';
 import { planSvg, type SvgDrawing } from '../svg-drawing.ts';
@@ -177,6 +178,7 @@ export function admitFlutter(
       ['onBeforeDispose', body.beforeDispose ?? []],
     ] as const)
       for (const id of keys) {
+        if (kind === 'onBeforeDispose' && endsUnseen(analysis, id)) continue;
         const fn = body.behaviors.find((item) => item.binding.id === id);
         reject(
           'host-lowering',
@@ -243,10 +245,8 @@ export function admitFlutter(
         if (supportsDartOperation(site.cap, site.op)) continue;
         reject(
           'host-lowering',
-          site.cap === 'text' && site.op === 'fold' ? body.source : (site.source ?? body.source),
-          site.cap === 'text' && site.op === 'fold'
-            ? 'Flutter does not yet bind Unicode NFKD folding and Mark removal.'
-            : `Unsupported Flutter capability operation ${site.cap}.${site.op}.`,
+          site.source ?? body.source,
+          `Unsupported Flutter capability operation ${site.cap}.${site.op}.`,
           [body.id]
         );
       }
@@ -254,6 +254,16 @@ export function admitFlutter(
         if (stmt.kind !== 'commit') return;
         for (const effect of stmt.effects) {
           if (effect.kind !== 'call' || effect.effect !== 'cap') continue;
+          if (effect.op === 'focusSelf') {
+            const options = effect.args[effect.cap === 'anatomy' ? 1 : 0];
+            if (options && options.kind !== 'lit')
+              reject(
+                'host-lowering',
+                effect.source,
+                'Flutter cannot deliver dynamic focusSelf options.',
+                [body.id, fn.binding.id]
+              );
+          }
           if (
             effect.cap === 'focus' &&
             effect.op === 'focusSelf' &&

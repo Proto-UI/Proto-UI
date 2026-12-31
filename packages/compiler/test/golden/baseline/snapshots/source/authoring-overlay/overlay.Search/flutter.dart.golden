@@ -1,0 +1,30 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+import 'proto_text.dart';
+
+class Search extends StatefulWidget {
+  const Search({super.key, this.item = '', this.query = ''});
+
+  final String item;
+  final String query;
+
+  @override
+  State<Search> createState() => SearchState();
+}
+
+class SearchState extends State<Search> {
+  bool _matches() {
+    return protoFoldText(widget.item).contains(protoFoldText(widget.query));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TokenStyle(
+      tokens: <String>[
+        if (_matches()) ...const <String>['match'],
+      ],
+      child: Text(_matches() ? widget.item : ''),
+    );
+  }
+}

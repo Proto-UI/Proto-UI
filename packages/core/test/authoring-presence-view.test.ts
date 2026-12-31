@@ -5,6 +5,7 @@ import {
   type PresenceSample,
   type PresenceViewHandle,
 } from '@proto.ui/core/authoring';
+import type { PresencePresentationDeclaration } from '@proto.ui/core';
 import { createTestHarness, overlayFacade } from './helpers/authoring-harness';
 
 describe('0.4 view.presence handle', () => {
@@ -196,6 +197,7 @@ describe('0.4 view.presence handle', () => {
     const harness = createTestHarness({
       facades: { overlay: overlayFacade({}) },
       feedbackPresence: { owner },
+      feedbackPresenceRuntime: { publish: vi.fn(), settle: vi.fn(), isCurrent: vi.fn() },
       stylePresence: style,
     });
     const proto = definePrototype({
@@ -225,5 +227,42 @@ describe('0.4 view.presence handle', () => {
       entered: { opacity: 1 },
       easing: [0.2, 0, 0, 1],
     });
+  });
+
+  it('picks the translation of an end by a handle, also after it changes', () => {
+    const style = vi.fn((_presentation: PresencePresentationDeclaration) => () => undefined);
+    const harness = createTestHarness({
+      feedbackPresence: { owner: () => ({ ref: {}, writer: {}, onCompletionRequest: () => {} }) },
+      feedbackPresenceRuntime: { publish: vi.fn(), settle: vi.fn(), isCurrent: vi.fn() },
+      stylePresence: style as never,
+    });
+    const place = { px: 0, rootText: 0, ownBox: 0 };
+    const beyond = { px: 0, rootText: 0, ownBox: 1 };
+    const cases = { bottom: [place, beyond], right: [beyond, place] } as const;
+    const proto = definePrototype({
+      name: 'presence-side',
+      setup(def) {
+        const side = def.state.define<string>('side', { initialize: () => 'bottom' });
+        def.expose.method(
+          'turn',
+          def.action<[string], void>('turn', (run, to) => run.set(side, to))
+        );
+        def.view.presence({
+          present: false,
+          mode: 'immediate',
+          closed: { translate: { source: side, cases } },
+          entered: { translate: [place, place] },
+        });
+        return (r) => r.slot();
+      },
+    });
+    harness.mount(proto);
+    const { closed, entered } = style.mock.calls.at(-1)![0];
+    expect(entered.translate).toEqual([place, place]);
+    const translate = closed.translate as Exclude<typeof closed.translate, readonly unknown[]>;
+    expect(translate).toMatchObject({ cases });
+    expect(translate!.source.get()).toBe('bottom');
+    (harness.exposes.get('turn') as (side: string) => void)('right');
+    expect(translate!.source.get()).toBe('right');
   });
 });

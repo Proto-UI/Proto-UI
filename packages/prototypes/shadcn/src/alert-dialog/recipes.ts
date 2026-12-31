@@ -1,40 +1,50 @@
 import { tw } from '@proto.ui/core';
-import type { OverlayRecipes } from '../dialog/style';
+import type { OverlayRecipes } from '../dialog/recipes';
+import type { ShadcnStyleId } from '../style-scope/ids';
 
 /** .cn-alert-dialog-* in all eight retained 3d98900e9b73 style CSS files.
  * New York remains the separately adopted 02cad61166c4c20edbc8a3f71bd720eed4c1f49b
  * apps/v4/registry/new-york-v4/ui/alert-dialog.tsx, not Nova.
  * MIT; see package THIRD_PARTY_NOTICES.md.
  */
-export const ALERT_PANEL = {
-  vega: tw(
-    'bg-popover text-popover-foreground ring-foreground/10 gap-6 rounded-xl p-6 ring-1 duration-100'
-  ),
-  nova: tw(
-    'bg-popover text-popover-foreground ring-foreground/10 gap-4 rounded-xl p-4 ring-1 duration-100'
-  ),
-  maia: tw(
-    'bg-popover text-popover-foreground ring-foreground/5 gap-6 rounded-[var(--pui-radius-4xl)] p-6 ring-1 duration-100'
-  ),
-  lyra: tw(
-    'bg-popover text-popover-foreground ring-foreground/10 gap-4 rounded-none p-4 ring-1 duration-100'
-  ),
-  mira: tw(
-    'bg-popover text-popover-foreground ring-foreground/10 gap-3 rounded-xl p-4 ring-1 duration-100'
-  ),
-  luma: tw(
-    'bg-popover text-popover-foreground gap-6 rounded-[var(--pui-radius-4xl)] p-6 shadow-xl ring-1 duration-100'
-  ),
-  sera: tw(
-    'bg-popover text-popover-foreground ring-foreground/10 gap-6 rounded-none p-6 shadow-md ring-1 duration-100'
-  ),
-  rhea: tw(
-    'bg-popover text-popover-foreground gap-6 rounded-[min(var(--pui-radius-4xl),24px)] p-6 shadow-xl ring-1 duration-100'
-  ),
-  'new-york-v4': tw(
-    'rounded-lg border border-border bg-background text-foreground shadow-lg p-6 gap-4'
-  ),
-} as const satisfies OverlayRecipes;
+export const ALERT_PANEL = [
+  [
+    'vega',
+    'bg-popover text-popover-foreground ring-foreground/10 gap-6 rounded-xl p-6 ring-1 duration-100',
+  ],
+  [
+    'nova',
+    'bg-popover text-popover-foreground ring-foreground/10 gap-4 rounded-xl p-4 ring-1 duration-100',
+  ],
+  [
+    'maia',
+    'bg-popover text-popover-foreground ring-foreground/5 gap-6 rounded-[var(--pui-radius-4xl)] p-6 ring-1 duration-100',
+  ],
+  [
+    'lyra',
+    'bg-popover text-popover-foreground ring-foreground/10 gap-4 rounded-none p-4 ring-1 duration-100',
+  ],
+  [
+    'mira',
+    'bg-popover text-popover-foreground ring-foreground/10 gap-3 rounded-xl p-4 ring-1 duration-100',
+  ],
+  [
+    'luma',
+    'bg-popover text-popover-foreground gap-6 rounded-[var(--pui-radius-4xl)] p-6 shadow-xl ring-1 duration-100',
+  ],
+  [
+    'sera',
+    'bg-popover text-popover-foreground ring-foreground/10 gap-6 rounded-none p-6 shadow-md ring-1 duration-100',
+  ],
+  [
+    'rhea',
+    'bg-popover text-popover-foreground gap-6 rounded-[min(var(--pui-radius-4xl),24px)] p-6 shadow-xl ring-1 duration-100',
+  ],
+  [
+    'new-york-v4',
+    'rounded-lg border border-border bg-background text-foreground shadow-lg p-6 gap-4',
+  ],
+] as const satisfies readonly (readonly [ShadcnStyleId, string])[];
 
 export const ALERT_HEADER = {
   vega: tw('grid-rows-[auto_1fr] gap-1.5'),

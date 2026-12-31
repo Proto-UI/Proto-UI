@@ -231,6 +231,7 @@ export function checkPureCallable(
           const method = ts.isMethodSignature(callee) ? callee.name.getText() : '';
           const ok =
             ((iface === 'InputReadContext' || iface === 'ReadContext') && method === 'get') ||
+            iface === 'DataOperations' ||
             iface === 'TextOperations' ||
             iface === 'DateOperations' ||
             iface === 'DataOperations' ||

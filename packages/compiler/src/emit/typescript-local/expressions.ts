@@ -146,6 +146,15 @@ export function lowerBodyExpression(
       return lowerCheckedEquality(data, unit, expr, left, right);
     },
     capability(expr, args) {
+      if (expr.cap === 'data' && expr.op === 'admit') {
+        const shape = expr.args[1];
+        if (shape?.kind !== 'lit' || shape.value.kind !== 'text')
+          reject('ir-shape', expr.source ?? ir.source, 'data.admit requires a literal shape.');
+        return call(
+          id(imports.add('@proto.ui/compiler/support/values', 'admitData', 'admitData')),
+          [args[0]!, plainNode(JSON.parse(shape.value.value))]
+        );
+      }
       if (expr.cap === 'view' && expr.op === 'isCurrent')
         return (
           ctx.currentView ??

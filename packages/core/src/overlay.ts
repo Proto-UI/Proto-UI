@@ -196,6 +196,7 @@ export interface OverlayModuleHandle<P extends PropsBaseType = PropsBaseType> {
   requestDismiss(request: (reason: OverlayDismissReason) => void): void;
   updatePosition(patch: OverlayPositionPatch): void;
   setPortal(portal: boolean): void;
+  setAvailableLayout(layout: import('./positioning').AvailableLayoutFrame): void;
 
   registerTrigger(target: unknown): void;
   registerAnchor(target: unknown): void;

@@ -2,6 +2,7 @@
  * Setup-time `def.*` authoring API handlers decomposed by capability family.
  */
 import ts from 'typescript';
+import { internOptional } from './types-and-decls.ts';
 import {
   AUTHORING_HIT_PARTICIPATION_MODES,
   AUTHORING_MOTION_INPUTS,
@@ -18,6 +19,7 @@ import {
 import {
   CAPABILITY_REGISTRY,
   materialError,
+  OVERLAY_LAYOUT_INPUTS,
   overlayLayoutIssue,
   PREFERENCE_KEYS,
 } from '../capabilities.ts';
@@ -31,13 +33,16 @@ import {
   DEF_NS,
   NATIVE_CAPS,
   ROVING_MOVES,
+  bindCallArguments,
   fail,
   init,
   literal,
+  paramsOf,
   pick,
   reads,
   rejectAnatomy,
   rejectSource,
+  type CapabilityEntry,
   type CompBuilder,
   type Made,
   type ProducerHost,
@@ -91,14 +96,30 @@ function defBehavior(
     host.fnOf(a[task ? 2 : 1], site, `producer/${path}`, fnMsg) ??
     fail(`producer/${path}`, site, fnMsg);
   const t0 = path === 'action' && site.typeArguments?.[0];
+  const defaulted = new Set<ts.TypeNode>();
+  if (t0 && ts.isTupleTypeNode(t0)) {
+    // The action context occupies the first runtime argument. Bind the remaining
+    // tuple to actual parameters before deciding which omissions reach the body.
+    bindCallArguments(
+      paramsOf(fn.decl),
+      [undefined, ...t0.elements],
+      (parameter, element) => {
+        if (element && parameter.initializer) defaulted.add(element);
+      },
+      () => {}
+    );
+  }
   const argTypes =
     t0 && ts.isTupleTypeNode(t0)
-      ? t0.elements.map((el) =>
-          host.lowerType(
-            host.checker.getTypeFromTypeNode(ts.isNamedTupleMember(el) ? el.type : el),
-            el
-          )
-        )
+      ? t0.elements.map((el) => {
+          const optional = ts.isNamedTupleMember(el)
+            ? !!el.questionToken
+            : ts.isOptionalTypeNode(el);
+          const node = ts.isNamedTupleMember(el) || ts.isOptionalTypeNode(el) ? el.type : el;
+          const type = host.lowerType(host.checker.getTypeFromTypeNode(node), el);
+          if (!optional || defaulted.has(el)) return type;
+          return internOptional(host, type, host.spanOf(el));
+        })
       : undefined;
   const rt = derived
     ? host.lowerTypeArg(site, 0, () => host.returnType(fn.decl))
@@ -897,6 +918,40 @@ function defScrollSurface(
   });
 }
 
+/** The entries of the authored `availableLayout` record under the names of their inputs. */
+function layoutEntries(host: ProducerHost, options: unknown, site: ts.Node): CapabilityEntry[] {
+  const layout = pick(options, 'availableLayout');
+  if (layout === undefined) return [];
+  const at = host.at(options, 'availableLayout', site);
+  const paths = Object.entries(OVERLAY_LAYOUT_INPUTS) as [string, readonly [string, string?]][];
+  const what = 'availableLayout';
+  host.setupOptions(layout, [...new Set(paths.map(([, [key]]) => key))], at, what, false);
+  return paths.flatMap(([name, [key, inner]]): CapabilityEntry[] => {
+    let record: unknown = layout,
+      leaf = key;
+    if (inner !== undefined) {
+      record = pick(layout, key);
+      if (record === undefined) return [];
+      const inners = paths.flatMap(([, path]) => (path[0] === key ? [path[1]!] : []));
+      host.setupOptions(record, inners, host.at(layout, key, at), `${what}.${key}`, false);
+      leaf = inner;
+    }
+    const node = host.at(record, leaf, at);
+    const value = pick(record, leaf);
+    if (typeof value === 'number') {
+      const share = ['fraction', 'displacement', 'until'].includes(leaf);
+      if (!Number.isFinite(value) || value < 0 || (share && value > 1))
+        rejectSource(
+          DIAGNOSTIC_CODES.capabilityInput,
+          'overlay',
+          node,
+          `Invalid availableLayout ${leaf} ${value}.`
+        );
+    }
+    return [[name, value, node]];
+  });
+}
+
 function defViewCapability(
   host: ProducerHost,
   comp: CompBuilder,
@@ -935,28 +990,34 @@ function defViewCapability(
         );
       meta[key] = true;
     }
+    const stacked = val('boundaryStack');
+    if (stacked !== undefined && typeof stacked !== 'boolean')
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'overlay',
+        host.at(o, 'boundaryStack', site),
+        'boundaryStack requires a static boolean.'
+      );
+    if (stacked === false) meta.boundaryStack = false;
     const role = val('layerRole');
     if (role !== undefined)
       meta.layerRole = host.declName(role, host.at(o, 'layerRole', site), 'layerRole');
-    const layout = val('availableLayout');
-    if (layout !== undefined) {
-      const issue = overlayLayoutIssue(layout, meta.availableSpace);
-      if (issue)
-        rejectSource(
-          DIAGNOSTIC_CODES.capabilityInput,
-          'overlay',
-          host.at(o, 'availableLayout', site),
-          issue
-        );
-      meta.availableLayout = layout as typeof meta.availableLayout;
-    }
     const cap = host.lowerCap(
       comp,
       'overlay',
       site,
       o,
-      Object.keys(meta).length ? meta : undefined
+      Object.keys(meta).length ? meta : undefined,
+      layoutEntries(host, o, site)
     );
+    const issue = overlayLayoutIssue(cap);
+    if (issue)
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'overlay',
+        host.at(o, 'availableLayout', site),
+        issue
+      );
     return overlayViewHandle(host, cap);
   } else if (method === 'focusScope') {
     const cap = host.lowerCap(comp, 'focusScope', site, o);

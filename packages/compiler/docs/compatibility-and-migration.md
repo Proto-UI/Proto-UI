@@ -28,8 +28,8 @@ Portable `.proto.ts` modules compile under a closed-world TypeScript program (`n
 
 ### Portable Surface
 
-- **17 portable value exports**: `tw`, `equals`, `data`, `date`, `text`, `list`, `createContextKey`, `createAnatomyFamily`, `declareExtern`, `delay`, `asFocusScope`, `asFocusable`, `asAccessible`, `asTrigger`, `asControlLabel`, `defineAsHook`, `definePrototype`.
-- **Portable namespace operations**: `text.fromNumber`, and `list.contains` / `list.unique` / `list.without` / `list.append` / `list.take` for ordered string lists. `list.copy`, `list.append`, `list.take`, `list.concat`, `list.length`, `list.at`, `list.with` and `list.withoutAt` also take number lists; `list.sum` takes a number list.
+- **17 portable value exports**: `tw`, `equals`, `date`, `text`, `list`, `data`, `createContextKey`, `createAnatomyFamily`, `declareExtern`, `delay`, `asFocusScope`, `asFocusable`, `asAccessible`, `asTrigger`, `asControlLabel`, `defineAsHook`, `definePrototype`.
+- **Portable namespace operations** include `data.admit` for checking and copying external values against a static shape and `text.fromNumber` for formatting numbers. `list.contains`, `list.unique` and `list.without` operate on ordered string lists. `list.copy`, `list.append`, `list.take`, `list.concat`, `list.length`, `list.at`, `list.with` and `list.withoutAt` accept both string and number lists. `list.sum` takes a number list.
 - **3 host-only exports** (valid in host bootstrap code, rejected inside portable `.proto.ts`): `bindAuthoring`, `bindTaskExtern`, `InputRejection`.
 - **`Definition` namespaces**: `view`, `native`, `anatomy`, `props`, `state`, `expose`, `event`, `lifecycle`, `context`, `meta`.
 - `Definition` provides `declareDecoration`, `rule`, `observe`, `derive`, `action`, `task` and `callbacks`.
@@ -42,6 +42,12 @@ Portable `.proto.ts` modules compile under a closed-world TypeScript program (`n
 - `def.callbacks<Args>(name)` shares a callback list within an owner. Subscribe during setup. `dispatch(run, ...args)` invokes each distinct function synchronously in registration order in the current action, including functions registered after the action declaration. A thrown error aborts the segment. Disposal releases all subscriptions.
 - React, Vue 3, Vue 2 and Web Components lower both operations. Flutter and GPUI report `host-lowering` for these capabilities.
 - **Portable view nodes**: HTML elements (`span`, `i`, `section`, `div`, `button`, plus `native-control` exclusively via `renderer.nativeControl()`), SVG geometry (`svg`, `g`, `path`, `circle`, `rect`, `line`, `polyline`, `ellipse`, `polygon`), `renderer.slot()`, and `renderer.child()`.
+
+`data.admit(value, shape)` accepts an inline descriptor or a statically resolved module constant. A mismatch returns `undefined`. Successful reads copy lists and records, and getter exceptions propagate unchanged. Use `typeof result !== 'undefined'` to test for success, since `false`, `0` and `null` can all be valid values. A `oneOf` descriptor may contain one structured alternative in the final position so a getter runs at most once per field or index.
+
+The four Web targets emit the descriptor as a literal and use the shared reader. A compiled admission result is local to the behavior. Flutter and GPUI report a `host-lowering` diagnostic for `data.admit`.
+
+`run.focusSelf(options)` and `part.focusSelf(options)` accept call-time records on all four Web targets. A trailing optional action argument may be omitted. Web handles preserve `undefined` separately from `{}` and validate each supplied field. The action captures `reason` and `preventScroll` once and delivers the request after commit. Flutter and GPUI report `host-lowering` for dynamic requests. Static requests retain each target's existing focus behavior.
 
 ### Explicit Rejection Boundaries
 

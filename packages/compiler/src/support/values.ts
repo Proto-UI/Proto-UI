@@ -1,6 +1,7 @@
 import { equalValues, isScalarText, isStyleToken } from '@proto.ui/core/value-equality';
 import { exportRecord, type DynamicValue } from '@proto.ui/core/dynamic-values';
 export { readDynamic, captureRecord, type DynamicValue } from '@proto.ui/core/dynamic-values';
+export { admitData } from '@proto.ui/core/data-admission';
 
 export const equalDynamic = (
   left: DynamicValue | Readonly<Record<string, DynamicValue>>,

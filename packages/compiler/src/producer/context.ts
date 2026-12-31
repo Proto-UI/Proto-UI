@@ -443,11 +443,16 @@ export interface CompBuilder {
   hooks?: Map<string, { caller: object; installed: boolean; result?: unknown }>;
   env: Map<ts.Symbol, HandleValue>;
   helperCache: WeakMap<object, Map<IR.ValueType, string>>;
+  /** Helpers with handles of the caller bound into them, by their source and then their text. */
+  specialized: WeakMap<object, Map<string, IR.Behavior>>;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
   traits?: Map<string, unknown>;
 }
 
 /** Shared producer state and services consumed by sub-modules without circular imports. */
+/** The name, the value and the source of one option that the call holds in an inner record. */
+export type CapabilityEntry = [name: string, value: unknown, at: ts.Node];
+
 export interface ProducerHost {
   readonly checker: ts.TypeChecker;
   readonly rootDir: string;
@@ -589,7 +594,8 @@ export interface ProducerHost {
     kind: K,
     callNode: ts.Node,
     o?: unknown,
-    meta?: IR.CapabilityUse<K>['meta']
+    meta?: IR.CapabilityUse<K>['meta'],
+    more?: readonly CapabilityEntry[]
   ): IR.CapabilityUse<K>;
 
   textValues(h: HandleValue): readonly string[] | undefined;

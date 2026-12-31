@@ -8,6 +8,13 @@ export function admitAuthoringOperations(
   target: 'Flutter' | 'GPUI'
 ): void {
   for (const type of unit.ir.types) {
+    if (type.kind === 'optional')
+      reject(
+        'host-lowering',
+        type.source,
+        `${target} does not support optional action arguments.`,
+        [unit.ir.id]
+      );
     if (
       type.kind === 'nullable' ||
       (type.kind === 'record' && type.fields.some((field) => field.optional))

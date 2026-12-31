@@ -27,6 +27,27 @@ pub enum Until {
     Rest(bool),
 }
 
+/// What a new target does with the phase that runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Interrupt {
+    /// The phase turns back at once.
+    Reverse,
+    /// The phase ends first. The next frame then asks again.
+    Wait,
+    /// The content is there or gone without a phase.
+    Immediate,
+}
+
+impl Interrupt {
+    pub fn named(name: &str) -> Self {
+        match name {
+            "wait" => Self::Wait,
+            "immediate" => Self::Immediate,
+            _ => Self::Reverse,
+        }
+    }
+}
+
 /// Longer waits would leave what an instant can hold.
 const LONGEST: f64 = 1e12;
 
@@ -83,6 +104,7 @@ impl Presence {
         this: &Entity<Self>,
         present: bool,
         until: Until,
+        interrupt: Interrupt,
         owner: WeakEntity<T>,
         report: Option<Report<T>>,
         app: &mut App,
@@ -102,6 +124,17 @@ impl Presence {
             }
             return;
         }
+        let end = this.read_with(app, |this, _| match this.phase {
+            "mounting" => Some("present"),
+            "unmounting" => Some("absent"),
+            _ => None,
+        });
+        if let (Interrupt::Wait, Some(end)) = (interrupt, end) {
+            if until == Until::Rest(false) {
+                Self::enter(this, end, &owner, report, app);
+            }
+            return;
+        }
         this.update(app, |this, _| {
             this.target = Some(present);
             this.end = None;
@@ -111,7 +144,7 @@ impl Presence {
             Until::Time(time) => time.is_finite() && time >= 0.,
             Until::Rest(_) => true,
         };
-        if !lasts || first && !present {
+        if !lasts || first && !present || !first && interrupt == Interrupt::Immediate {
             return Self::enter(this, settled, &owner, report, app);
         }
         Self::enter(this, passing, &owner, report, app);
@@ -137,6 +170,7 @@ pub fn view_presence<T: 'static>(
     owner: WeakEntity<T>,
     present: bool,
     until: Until,
+    interrupt: Interrupt,
     report: Option<Report<T>>,
     window: &mut Window,
     cx: &mut App,
@@ -147,7 +181,7 @@ pub fn view_presence<T: 'static>(
     let presence = presence.downgrade();
     window.defer(cx, move |_, app| {
         if let Some(presence) = presence.upgrade() {
-            Presence::commit(&presence, present, until, owner, report, app);
+            Presence::commit(&presence, present, until, interrupt, owner, report, app);
         }
     });
     there

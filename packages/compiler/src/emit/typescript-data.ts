@@ -130,12 +130,16 @@ export function lowerCheckedEquality(
       else right = f.createAsExpression(right, scalarType('text'));
     }
   }
-  return lowerEquality(
-    ctx,
-    expr.operandType ?? checked.expressionTypes.get(expr.left),
-    left,
-    right
-  );
+  const operandType = expr.operandType ?? checked.expressionTypes.get(expr.left);
+  // Inside a guard of the same flag TypeScript refuses a comparison with the other value.
+  if (operandType === 'bool')
+    for (const [side, other] of [
+      [expr.right, left],
+      [expr.left, right],
+    ] as const)
+      if (side.kind === 'lit' && side.value.kind === 'bool')
+        return side.value.value ? other : tsFactory.createLogicalNot(other);
+  return lowerEquality(ctx, operandType, left, right);
 }
 
 export function lowerEquality(
@@ -170,6 +174,8 @@ function dataTypeNode(ctx: DataContext, data: DataType): ts.TypeNode | undefined
     case 'parts':
       // Anatomy projections belong to the host API and have no data alias.
       return undefined;
+    case 'admission':
+      return tsFactory.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword);
     case 'text-list':
       return scalarType('tokens');
     case 'number-list':
@@ -193,6 +199,11 @@ function dataTypeNode(ctx: DataContext, data: DataType): ts.TypeNode | undefined
       return textType(data.value);
     case 'record':
       return tsFactory.createTypeLiteralNode(data.fields.map(field));
+    case 'optional':
+      return tsFactory.createUnionTypeNode([
+        typeOf(data.value),
+        tsFactory.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+      ]);
     case 'nullable':
       return tsFactory.createUnionTypeNode([
         typeOf(data.value),
@@ -272,6 +283,7 @@ export function moduleValueReader(ctx: DataContext, support: (name: string) => t
     const data = lookupDataType(ctx.ir.types, type)!;
     if (
       data.kind !== 'record' &&
+      data.kind !== 'optional' &&
       data.kind !== 'nullable' &&
       data.kind !== 'presence' &&
       data.kind !== 'tagged'
@@ -320,7 +332,12 @@ export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
         sub.same ||= usage.same;
       }
     };
-    if (dt.kind === 'presence' || dt.kind === 'nullable' || dt.kind === 'open-record')
+    if (
+      dt.kind === 'presence' ||
+      dt.kind === 'nullable' ||
+      dt.kind === 'open-record' ||
+      dt.kind === 'optional'
+    )
       mark(dt.value);
     else if (dt.kind === 'record') dt.fields.forEach((f) => mark(f.type));
     else if (dt.kind === 'tagged') {
@@ -406,19 +423,20 @@ export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
         ]);
         body = [ret(conjunction([eq(member(a, 'length'), member(b, 'length')), every]))];
       } else if (dataType.kind === 'record') body = [ret(compareFields(dataType.fields))];
-      else if (dataType.kind === 'nullable')
+      else if (dataType.kind === 'nullable' || dataType.kind === 'optional') {
+        const absent = dataType.kind === 'nullable' ? f.createNull() : f.createVoidZero();
         body = [
           ret(
             f.createConditionalExpression(
-              eq(a, f.createNull()),
+              eq(a, absent),
               undefined,
-              eq(b, f.createNull()),
+              eq(b, absent),
               undefined,
-              conjunction([f.createStrictInequality(b, f.createNull()), cmp(dataType.value, a, b)])
+              conjunction([f.createStrictInequality(b, absent), cmp(dataType.value, a, b)])
             )
           ),
         ];
-      else if (dataType.kind === 'presence')
+      } else if (dataType.kind === 'presence')
         body = [
           ret(
             f.createConditionalExpression(

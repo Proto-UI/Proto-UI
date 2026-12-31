@@ -22,7 +22,7 @@ import type {
   MoveGestureHostLease,
   MoveGestureSample,
 } from '@proto.ui/core';
-import { readWebLayoutGap, readWebLayoutProgress } from '@proto.ui/module-positioning';
+import { webEdgeLayouts } from '@proto.ui/module-base';
 
 type Region = {
   geometry: Geometry;
@@ -173,7 +173,8 @@ export function createWebAxisInputHost(
         if (!geometry || cross === null) return null;
         const { left, top } = geometryTarget.getBoundingClientRect();
         // A panel that keeps room to its edge counts its way from the edge.
-        const room = both || travelTargets || deltaBasis ? 0 : readWebLayoutGap(geometryTarget);
+        const room =
+          both || travelTargets || deltaBasis ? 0 : webEdgeLayouts.get(geometryTarget)?.gap();
         if (room) geometry.deltaSpan += room;
         return { geometry, ...(cross && { cross }), left, top };
       };
@@ -225,7 +226,7 @@ export function createWebAxisInputHost(
             observeBasis(current, currentEpoch);
             if (!isCurrent(current, currentEpoch)) return;
             current.started = true;
-            const layoutProgress = readWebLayoutProgress(geometryTarget);
+            const layoutProgress = webEdgeLayouts.get(geometryTarget)?.progress();
             current.onSample(
               layoutProgress === undefined ? event : Object.freeze({ ...event, layoutProgress })
             );

@@ -1681,7 +1681,7 @@ void main() {
   for (const [from, to] of [
     ['_labels.length != 1 ||', '_labels.isEmpty ||'],
     ['for (final target in _targets) target.markNeedsSemanticsUpdate();', ''],
-    ['keys.isShiftPressed', 'false'],
+    ['keys.isShiftPressed)) {', 'false)) {'],
   ]) {
     assert.equal(source.split(from).length, 2, from);
     writeFileSync(support, source.replace(from, to));

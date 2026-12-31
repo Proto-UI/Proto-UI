@@ -1,6 +1,11 @@
 /** Which analysed components the TypeScript printers lower. Portable validation and target
  * selection run first, so only the combinations these printers lack are decided here. */
-import { CAPABILITY_REGISTRY, isNativeControl, type CapabilityKind } from '../capabilities.ts';
+import {
+  CAPABILITY_REGISTRY,
+  isNativeControl,
+  isOverlaySurface,
+  type CapabilityKind,
+} from '../capabilities.ts';
 import { hasTsOperation, LIST_SUPPORT } from '../emit/typescript-ast.ts';
 import {
   hasSlot,
@@ -80,13 +85,29 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   positioning: { beside: [], drawnRoot: true },
   focusScope: { beside: [], drawnRoot: true },
   boundary: { beside: [], drawnRoot: true },
-  geometry: { beside: ['presence'], drawnRoot: true, composes: true },
+  geometry: {
+    beside: [
+      'presence',
+      'axis',
+      'anatomy',
+      'accessible',
+      'hitParticipation',
+      'motion',
+      'preferences',
+      'style-rule',
+      'material',
+      'material-rule',
+    ],
+    drawnRoot: true,
+    composes: true,
+  },
   presence: { drawnRoot: true, composes: true },
   axis: { drawnRoot: true },
   scroll: { beside: ['window'], drawnRoot: true, composes: true },
   window: { beside: ['scroll'], drawnRoot: true },
   material: {
     beside: [
+      'geometry',
       'preferences',
       'motion',
       'style-rule',
@@ -138,6 +159,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   focusEntry: { composes: true },
   preferences: {
     beside: [
+      'geometry',
       'focus',
       'accessible',
       'control-label',
@@ -159,6 +181,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   },
   anatomy: {
     beside: [
+      'geometry',
       'focus',
       'accessible',
       'hitParticipation',
@@ -180,7 +203,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   'style-rule': { composes: true },
 };
 
-/** An overlay with any of these shares one geometry and one set of regions between them. */
+/** These share the geometry and the regions of their overlay. */
 const SURFACE = ['presence', 'positioning', 'focusScope', 'boundary'] as const;
 const SURFACE_ROOT: readonly CapabilityKind[] = [
   'overlay',
@@ -289,7 +312,7 @@ function capabilityBlocker(
   const observing = (use: CapabilityUse) =>
     use.kind === 'boundary' && use.meta?.observation === 'focus.move';
   const kinds = new Set(capabilities.map((use) => use.kind));
-  const surface = kinds.has('overlay') && SURFACE.some((kind) => kinds.has(kind));
+  const surface = isOverlaySurface(capabilities);
   if (!surface && capabilities.some(observing)) kinds.delete('boundary');
   const dualAxis = capabilities.some((use) => use.kind === 'scroll' && use.mode === 'both');
   const activates = capabilities.some(
@@ -336,7 +359,8 @@ function capabilityBlocker(
       case 'overlay': {
         const regions = use.meta?.regions;
         if (!regions) break;
-        if (!surface) return 'overlay regions without a positioned surface';
+        if (!SURFACE.some((other) => kinds.has(other)))
+          return 'overlay regions without a positioned surface';
         if (
           !capabilities.some((cap) => cap.kind === 'anatomy' && cap.meta?.family === regions.family)
         )
@@ -492,6 +516,7 @@ const FOCUS_SCOPE_OPS = new Set(
 );
 
 const loweredOp = (op: string): boolean =>
+  op === 'data.admit' ||
   hasTsOperation(op) ||
   op === 'view.isCurrent' ||
   op === 'data.emptyRecord' ||

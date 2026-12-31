@@ -85,6 +85,35 @@ fn a_panel_stands_beside_its_anchor_and_flips_or_stays_inside_at_the_edges(
 }
 
 #[gpui::test]
+fn a_surface_over_its_anchor_starts_at_the_edge_with_more_room(_: &mut TestAppContext) {
+    let own = size(px(300.), px(200.));
+    for (side, x, y, place) in [
+        (Side::Bottom, 100., 100., (100., 100.)),
+        // Up there is more room, though the surface fits below too.
+        (Side::Bottom, 100., 600., (100., 430.)),
+        (Side::Right, 100., 100., (100., 100.)),
+        (Side::Right, 1200., 100., (980., 100.)),
+    ] {
+        let position = Position {
+            side,
+            align: Align::Start,
+            x,
+            y,
+            anchor_width: 80.,
+            anchor_height: 30.,
+            side_offset: 10.,
+            over_anchor: true,
+            align_offset: 0.,
+            avoid_collisions: true,
+            collision_padding: 4.,
+        };
+        let (origin, _) = position.place(own, size(px(1600.), px(900.))).unwrap();
+        let place = point(px(place.0), px(place.1));
+        assert_eq!(origin, place, "{side:?} {x} {y}");
+    }
+}
+
+#[gpui::test]
 fn the_arrow_points_at_the_anchor_or_stays_away_from_the_corners(_: &mut TestAppContext) {
     let mut style = StyleRefinement::default();
     style.border_widths.top = Some(px(2.).into());
@@ -116,6 +145,7 @@ fn the_arrow_points_at_the_anchor_or_stays_away_from_the_corners(_: &mut TestApp
             anchor_width: width,
             anchor_height: height,
             side_offset: 10.,
+            over_anchor: false,
             align_offset: 0.,
             avoid_collisions: true,
             collision_padding: 4.,

@@ -37,8 +37,7 @@ import {
   GPUI_CAPABILITIES,
   GPUI_CAP_OPS,
   GPUI_GLOBAL_POINTER_EVENTS,
-  GPUI_KEY_EVENTS,
-  GPUI_POINTER_EVENTS,
+  GPUI_LOCAL_EVENTS,
   GPUI_PRESS_EVENTS,
   GPUI_PART_COMMANDS,
   GPUI_ROVING_CAP_OPS,
@@ -120,7 +119,7 @@ function supportsRustConnection(
       return false;
   } else if (GPUI_PRESS_EVENTS.has(connection.event)) {
     if (connection.event !== 'press.commit' && connection.payload) return false;
-  } else if (!GPUI_POINTER_EVENTS.has(connection.event) && !GPUI_KEY_EVENTS.has(connection.event)) {
+  } else if (!GPUI_LOCAL_EVENTS.has(connection.event)) {
     return false;
   }
   if (connection.payload !== undefined) {
@@ -216,7 +215,6 @@ export function supportsRustModule(unit: LoweredUnit, shared?: SharedModules): b
     const plainEntry = (id: string) => !paramsOf(id) && !(info.serialized && valueEntry(id));
     if (
       body.updated?.length ||
-      body.beforeDispose?.length ||
       ![...body.created, ...(body.mounted ?? []), ...(body.unmounted ?? [])].every(plainEntry) ||
       body.observers?.some(
         (o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)
@@ -400,6 +398,8 @@ export interface RustHost {
   capEffect?(cap: string, op: string, args: readonly Expr[]): Stmt;
   /** Delivery of a command to the part behind `target`, after the effects before it. */
   callPart?(target: Expr, command: Expr): Stmt;
+  /** Delivery of a request; `command` takes the place of its answer, which goes to entry `reply`. */
+  requestPart?(target: Expr, command: (answer: Expr) => Expr, reply: number): Stmt;
   taskComplete?(value?: Expr): Expr;
   taskFail?(failure: Expr): Expr;
   taskAwait?(

@@ -1,5 +1,11 @@
 import type { AxisContactFacts } from './axis-input';
-import type { TargetAlignmentConstraints, TargetAlignmentStatus } from './positioning';
+import type {
+  AvailableLayoutEdge,
+  AvailableLayoutExtent,
+  AvailableLayoutUnit,
+  TargetAlignmentConstraints,
+  TargetAlignmentStatus,
+} from './positioning';
 import type {
   ContextKey as HostKey,
   EmptyBehavior,
@@ -35,6 +41,8 @@ import type {
   PresentationOwnerRef,
   PresentationReceipt,
   PresenceEndpoint,
+  PresencePresentationDeclaration,
+  Translation,
 } from './presence-presentation';
 import type { ScrollSurfaceRequest, ScrollSurfaceRequestOutcome } from './scroll';
 import type { BorrowedStateHandle, ObservedStateHandle } from './state';
@@ -62,6 +70,26 @@ export type ReadValue<T> = T extends Handle<string> | ((...args: never[]) => unk
 export type Presence<T> = Readonly<{ kind: 'present'; value: T } | { kind: 'omitted' }>;
 export type Option<T> = Readonly<{ kind: 'some'; value: ReadValue<T> } | { kind: 'none' }>;
 export type StyleTokens = StyleHandle;
+type DataFields = { readonly [name: string]: DataShape | { readonly optional: DataShape } };
+export type DataShape =
+  | 'null'
+  | 'boolean'
+  | 'string'
+  | 'number'
+  | { readonly list: DataShape }
+  | { readonly record: DataFields }
+  | { readonly plain: DataFields }
+  | { readonly oneOf: readonly DataShape[] }
+  | { readonly enum: readonly string[] };
+export interface DataOperations {
+  admit<T = unknown>(value: unknown, shape: DataShape): T | undefined;
+  emptyRecord<V>(): Readonly<Record<string, V>>;
+  withKey<V>(
+    record: Readonly<Record<string, V>>,
+    key: string,
+    value: V
+  ): Readonly<Record<string, V>>;
+}
 export type DateFormatOptions = Readonly<{
   dateStyle?: 'full' | 'long' | 'medium' | 'short';
   weekday?: 'long' | 'short' | 'narrow';
@@ -176,14 +204,6 @@ export type DynamicShape =
   | 'null'
   | { readonly list: DynamicShape }
   | { readonly oneOf: readonly DynamicShape[] };
-export interface DataOperations {
-  emptyRecord<V>(): Readonly<Record<string, V>>;
-  withKey<V>(
-    record: Readonly<Record<string, V>>,
-    key: string,
-    value: V
-  ): Readonly<Record<string, V>>;
-}
 export type ShapeValue<S, Depth extends unknown[] = []> = S extends { readonly list: infer E }
   ? ShapeValue<E, [...Depth, unknown]>
   : S extends { readonly oneOf: readonly (infer B)[] }
@@ -662,6 +682,11 @@ export type AxisSample = Stamped<
     /** Only at `end`: the speed of the last 80 ms, in `totalX` per second. 0 after a rest. */
     velocityX: number;
     velocityY: number;
+    /**
+     * Only at `start`, of a panel that the contact catches while its edge layout settles: the
+     * share that is drawn, from 0 to 1. -1 when nothing is on its way.
+     */
+    layoutProgress: number;
   } & AxisContactFacts
 >;
 export interface ScrollAxisFacts {
@@ -721,16 +746,29 @@ export interface PresenceOwnerHandle {
   isCurrent(receipt: PresentationReceipt): boolean;
 }
 
+/** One end of the path. `cases` holds a translation for each value of `source`. */
+export type PresencePathEnd = Omit<PresenceEndpoint, 'translate'> & {
+  readonly translate?:
+    | Translation
+    | Readonly<{ source: ReadHandle<string>; cases: Readonly<Record<string, Translation>> }>;
+};
+
+/** Where a view comes from and where it goes. A change of `present` turns back from where it is. */
+export type PresencePath = {
+  closed: PresencePathEnd;
+  entered: PresencePathEnd;
+  easing?: PresentationEasing;
+  /** A channel that moves differently from the others, which follow `easing`. */
+  channelEasing?: PresencePresentationDeclaration['channelEasing'];
+};
+
 export type PresenceConfigurePatch = {
   coldEntryPreparation?: boolean;
   duration?: NumIn;
   enterDuration?: NumIn;
   leaveDuration?: NumIn;
   interrupt?: InputVal<PresenceInterrupt>;
-  easing?: PresentationEasing;
-  closed?: PresenceEndpoint;
-  entered?: PresenceEndpoint;
-};
+} & Partial<PresencePath>;
 
 export interface PresenceViewHandle {
   readonly controls: Readonly<{
@@ -840,6 +878,24 @@ export type HitParticipationViewHandle = Readonly<{
   }): () => void;
 }>;
 
+type AvailableLayoutLengthOptions = { unit: InputVal<AvailableLayoutUnit>; value: NumIn };
+
+/** The place and the size of a panel on one edge of the available region. */
+export type AvailableLayoutOptions = {
+  edge: InputVal<AvailableLayoutEdge>;
+  /** `intrinsic` takes the size of the content, `fraction` a part of `maximum`. */
+  extent: InputVal<AvailableLayoutExtent>;
+  fraction?: NumIn;
+  minimum?: AvailableLayoutLengthOptions;
+  maximum?: AvailableLayoutLengthOptions;
+  /** How much of the panel is beyond its edge, from 0 to 1. */
+  displacement?: NumIn;
+  /** Room in px to the edge and to both sides. A `fraction` above `until` closes it evenly. */
+  inset?: { size: NumIn; until: NumIn };
+  /** While `when` is true, `fraction` and `displacement` reach a new value with this spring. */
+  settle?: { when: BoolIn; response: NumIn; damping: NumIn };
+};
+
 export interface ViewDefinition {
   overlay<R extends PartRoles>(options: {
     open: BoolIn;
@@ -849,11 +905,7 @@ export interface ViewDefinition {
     modal?: boolean;
     layerRole?: string;
     availableSpace?: boolean;
-    availableLayout?: {
-      edge: 'top' | 'right' | 'bottom' | 'left';
-      extent: 'intrinsic' | 'fraction';
-      fraction?: number;
-    };
+    availableLayout?: AvailableLayoutOptions;
     family?: AnatomyFamily<R>;
     trigger?: keyof R & string;
     anchor?: keyof R & string;
@@ -950,17 +1002,16 @@ export interface ViewDefinition {
    * `until: 'motion'`, when `def.view.motion` of the same part has come to rest. `onSample` gives
    * each phase, so a part can put it in a state for its styles and its motion.
    */
-  presence(options: {
-    present: BoolIn;
-    mode?: 'immediate' | 'transition';
-    duration?: NumIn;
-    until?: 'motion';
-    easing?: PresentationEasing;
-    closed?: PresenceEndpoint;
-    entered?: PresenceEndpoint;
-    interrupt?: InputVal<PresenceInterrupt>;
-    onSample?: Handler<PresenceSample>;
-  }): PresenceViewHandle;
+  presence(
+    options: {
+      present: BoolIn;
+      mode?: 'immediate' | 'transition';
+      duration?: NumIn;
+      until?: 'motion';
+      interrupt?: InputVal<PresenceInterrupt>;
+      onSample?: Handler<PresenceSample>;
+    } & Partial<PresencePath>
+  ): PresenceViewHandle;
   material(options: {
     source: MaterialSourceRequest;
     content?: MaterialSlot['content'];
@@ -1109,7 +1160,12 @@ export interface Focusable {
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Handle<'focus-command'>;
   readonly blurSelf: Handle<'blur-command'>;
-  configure(options: { disabled: BoolIn; participates?: BoolIn }): void;
+  configure(options: {
+    disabled: BoolIn;
+    participates?: BoolIn;
+    /** A focus scope that enters at its first control enters here instead. */
+    scopeEntry?: boolean;
+  }): void;
   roving(options: {
     selected?: boolean | ReadHandle<boolean>;
     active?: boolean | ReadHandle<boolean>;

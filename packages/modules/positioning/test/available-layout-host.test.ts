@@ -1,8 +1,7 @@
-import { webMotionScales } from '@proto.ui/module-base';
+import { webEdgeLayouts, webMotionScales } from '@proto.ui/module-base';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { AvailableLayoutSnapshot, AvailableSpaceRect } from '@proto.ui/core';
 import { createWebAvailableSpaceHost } from '../src/web/available-space-host';
-import { readWebLayoutGap, readWebLayoutProgress } from '../src/web/available-layout-host';
 const layout = (patch: Partial<AvailableLayoutSnapshot> = {}): AvailableLayoutSnapshot => ({
   edge: 'bottom',
   extent: 'intrinsic',
@@ -439,7 +438,7 @@ it('settles on a spring from the drawn place and with the speed of the hand', ()
     run?.(now);
   };
   send(0, null);
-  expect(readWebLayoutProgress(target)).toBeUndefined();
+  expect(webEdgeLayouts.get(target)?.progress()).toBeUndefined();
   now = 1000;
   send(0.1, null);
   now = 1040;
@@ -457,12 +456,12 @@ it('settles on a spring from the drawn place and with the speed of the hand', ()
   expect(caught).toBeLessThan(on);
   expect(caught).toBeGreaterThan(0.01);
   // A hand that catches it learns where it is.
-  expect(readWebLayoutProgress(target)).toBeCloseTo(0.5 * (1 - caught));
+  expect(webEdgeLayouts.get(target)?.progress()).toBeCloseTo(0.5 * (1 - caught));
 
   for (let i = 0; i < 80; i++) pass(16);
   expect(shift()).toBe(0);
   expect(next).toBeNull();
-  expect(readWebLayoutProgress(target)).toBeUndefined();
+  expect(webEdgeLayouts.get(target)?.progress()).toBeUndefined();
 
   // The size takes the same way, and nothing moves for a reader who wants no motion.
   const height = () => Number.parseFloat(target.style.height);
@@ -489,7 +488,7 @@ it('keeps room around the panel, counts it in and closes it up to the full exten
     });
   // Its upper edge is where it is without the room: half of 1000 px.
   expect(box()).toEqual(['18px', '384px', '492px', '0px calc(-100% + -8px + 0rem)']);
-  expect(readWebLayoutGap(target)).toBe(8);
+  expect(webEdgeLayouts.get(target)?.gap()).toBe(8);
   show({ fraction: 0.75 });
   expect(box()).toEqual(['14px', '392px', '746px', '0px calc(-100% + -4px + 0rem)']);
   show({ fraction: 1 });

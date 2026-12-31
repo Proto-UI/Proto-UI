@@ -126,7 +126,7 @@ const webWithRenderer = {
 } as const satisfies TargetCapabilities;
 
 const gpui = {
-  overlay: { ...native, inputs: ['open', 'portal'], metadata: ['regions'] },
+  overlay: { ...native, inputs: ['open', 'portal'], metadata: ['regions', 'boundaryStack'] },
   contextMenuInput: missing('There is no context-menu input recognition.'),
   positioning: {
     ...native,
@@ -138,6 +138,7 @@ const gpui = {
       'anchorWidth',
       'anchorHeight',
       'sideOffset',
+      'overAnchor',
       'alignOffset',
       'avoidCollisions',
       'collisionPadding',
@@ -158,7 +159,7 @@ const gpui = {
   boundary: {
     ...native,
     inputs: ['closeOnEscape', 'closeOnOutsidePress', 'closeOnFocusOutside'],
-    metadata: [],
+    metadata: ['observation'],
     callback: 'declared',
   },
   // GPUI shows a focus ring after a key and hides it after a press, which is what `reason` asks.
@@ -202,9 +203,9 @@ const gpui = {
   // clock here.
   presence: {
     ...native,
-    inputs: ['present', 'duration'],
+    inputs: ['present', 'duration', 'interrupt'],
     modes: ['transition', 'immediate'],
-    policies: { until: ['motion'] },
+    policies: { until: ['motion'], interrupt: ['reverse', 'wait', 'immediate'] },
     callback: 'declared',
   },
   material: {
@@ -267,7 +268,7 @@ const gpui = {
   focus: {
     ...native,
     inputs: ['disabled', 'participates', 'selected', 'active'],
-    metadata: ['publish', 'command', 'blurCommand'],
+    metadata: ['publish', 'command', 'blurCommand', 'scopeEntry'],
   },
   focusRoving: {
     ...translated('Coordinate ordered focus members and keyboard navigation.'),
@@ -316,6 +317,10 @@ const gpui = {
     ],
     unexpressed: [
       {
+        input: 'id',
+        reason: 'GPUI relates parts by no id, so the id of an element names nothing.',
+      },
+      {
         input: 'setSize',
         reason:
           'AccessKit reads the size of a set from an element around the set, not from its members.',
@@ -339,14 +344,21 @@ const gpui = {
     ...translated('Resolve the authored tokens against the element style.'),
     roots: ['element', 'native-control'],
   },
-  'material-rule': translated('Choose the one glass whose condition holds in this frame.'),
+  'material-rule': {
+    ...translated('Choose the one glass whose condition holds in this frame.'),
+    unexpressedGlass: {
+      lens: 'GPUI glass cannot see the track or bar under a held control, which keeps its fill.',
+      fade: 'GPUI changes between glass and the fill at once.',
+    },
+  },
 } as const satisfies TargetCapabilities;
 
 const FLUTTER_NO_ORIENTATION = 'Flutter Semantics has no orientation property.';
 const FLUTTER_NO_LABELLED_BY = 'Flutter Semantics has no labelledBy relation.';
+const FLUTTER_COUNTS_SCROLLED = 'Flutter Semantics counts only the children of a scrolled list.';
 
 const flutter = {
-  overlay: { ...native, inputs: ['open'], metadata: [] },
+  overlay: { ...native, inputs: ['open'], metadata: ['boundaryStack'] },
   contextMenuInput: missing('There is no context-menu input recognition.'),
   positioning: missing('OverlayPortal does not resolve the authored coordinates or placement.'),
   boundary: { ...native, inputs: ['closeOnOutsidePress'], metadata: [], callback: 'declared' },
@@ -430,7 +442,7 @@ const flutter = {
     ...native,
     unexpressedPreventScroll: 'Flutter FocusNode has no preventScroll option.',
     inputs: ['disabled', 'participates', 'selected', 'active'],
-    metadata: ['publish', 'command', 'blurCommand'],
+    metadata: ['publish', 'command', 'blurCommand', 'scopeEntry'],
   },
   focusRoving: {
     ...translated('Compute the tab stop of a group from the focus tree.'),
@@ -449,6 +461,7 @@ const flutter = {
       'level',
       'readOnly',
       'required',
+      'invalid',
       'expanded',
       'selected',
       'live',
@@ -469,6 +482,10 @@ const flutter = {
       { input: 'autocomplete', reason: 'Flutter Semantics has no autocomplete property.' },
       { input: 'multiSelectable', reason: 'Flutter Semantics has no multiSelectable property.' },
       { input: 'atomic', reason: 'Flutter Semantics has no atomic property.' },
+      { input: 'level', role: 'treeitem', reason: 'Flutter Semantics levels only headings.' },
+      { input: 'id', reason: 'Flutter Semantics has one identifier, the key of the part.' },
+      { input: 'posInSet', reason: FLUTTER_COUNTS_SCROLLED },
+      { input: 'setSize', reason: FLUTTER_COUNTS_SCROLLED },
       { relation: 'describedBy', reason: 'Flutter Semantics has no describedBy relation.' },
       { relation: 'labelledBy', reason: FLUTTER_NO_LABELLED_BY },
     ],
@@ -476,6 +493,10 @@ const flutter = {
       separator: 'Flutter Semantics has no separator role.',
       meter: 'Flutter Semantics has no meter role.',
       toolbar: 'Flutter Semantics has no toolbar role.',
+      listbox: 'Flutter Semantics has no listbox role.',
+      option: 'Flutter Semantics has no option role.',
+      tree: 'Flutter Semantics has no tree role.',
+      treeitem: 'Flutter Semantics has no treeitem role.',
     },
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
     metadataValues: {
