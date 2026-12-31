@@ -97,7 +97,8 @@ export class DartData {
     if (!dt) return this.#scalar(t);
     if (dt.kind === 'part') return this.#foreign.part!(dt);
     if (dt.kind === 'parts') return { name: 'List', args: [this.#foreign.part!(dt)] };
-    if (dt.kind === 'presence') return { ...this.type(dt.value), nullable: true };
+    if (dt.kind === 'presence' || dt.kind === 'optional')
+      return { ...this.type(dt.value), nullable: true };
     if (dt.kind === 'text-list') return { name: 'List', args: [{ name: 'String' }] };
     if (dt.kind === 'number-list') return { name: 'List', args: [{ name: 'double' }] };
     if (dt.kind !== 'record' && dt.kind !== 'tagged') return { name: 'String' };
@@ -300,7 +301,7 @@ export class DartData {
           };
     const value = (
       cls: string,
-      fields: { name: string; type: ValueType }[],
+      fields: { name: string; type: ValueType; optional?: true }[],
       ctor: Member,
       extra: Member[] = []
     ): Class => ({
@@ -311,7 +312,12 @@ export class DartData {
         ctor,
         ...(fields.length ? [undefined] : []),
         ...fields.map(
-          (f): Member => ({ kind: 'field', final: true, type: this.type(f.type), name: f.name })
+          (f): Member => ({
+            kind: 'field',
+            final: true,
+            type: { ...this.type(f.type), ...(f.optional ? { nullable: true } : {}) },
+            name: f.name,
+          })
         ),
         ...extra.flatMap((m) => [undefined, m]),
         undefined,
@@ -357,7 +363,7 @@ export class DartData {
               ...(this.listKind(f.type)
                 ? { type: this.type(f.type) }
                 : { formal: 'this' as const }),
-              required: this.data(f.type)?.kind !== 'presence',
+              required: !f.optional && this.data(f.type)?.kind !== 'presence',
             })),
             inits: dt.fields
               .filter((f) => this.listKind(f.type))

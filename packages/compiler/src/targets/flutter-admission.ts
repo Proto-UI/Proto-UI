@@ -349,7 +349,7 @@ export function admitFlutter(
           [body.id, liveInput.fn]
         );
     }
-    if (accessible?.meta?.role === 'switch') {
+    if (accessible?.meta?.role === 'switch' || accessible?.meta?.role === 'radio') {
       const checked = accessible.inputs.find((input) => input.name === 'checked');
       const checkedType = checked
         ? body.behaviors.find((fn) => fn.binding.id === checked.fn)?.binding.type
@@ -358,7 +358,7 @@ export function admitFlutter(
         reject(
           'host-lowering',
           accessible.source,
-          'A Flutter switch needs a boolean checked state.',
+          `A Flutter ${accessible.meta.role} needs a boolean checked state.`,
           [body.id]
         );
     }

@@ -1,0 +1,157 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+abstract interface class _FrameRootPart {}
+
+abstract interface class _FrameCaptionPart {}
+
+abstract interface class _FrameEntryPart {}
+
+final class _FrameParts {
+  final root = ProtoParts<_FrameRootPart>();
+  final caption = ProtoParts<_FrameCaptionPart>();
+  final entry = ProtoParts<_FrameEntryPart>();
+}
+
+class Entry extends StatefulWidget {
+  const Entry({super.key, this.disabled = false});
+
+  final bool disabled;
+
+  @override
+  State<Entry> createState() => EntryState();
+}
+
+class EntryState extends State<Entry> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
+  late final EntryHandle handle = EntryHandle._(this);
+  final FocusNode _focusNode = FocusNode();
+  late final _frame = ProtoPart<_FrameParts, _FrameEntryPart>(
+    handle,
+    (parts) => parts.entry,
+  );
+  bool _focused = false;
+  double _calls = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_syncFocus);
+    FocusManager.instance.addHighlightModeListener(_highlightChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _frame.attach(context);
+  }
+
+  @override
+  void deactivate() {
+    _frame.detach();
+    super.deactivate();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    protoCleanup(
+      () => FocusManager.instance.removeListener(_syncFocus),
+      errors,
+    );
+    protoCleanup(
+      () =>
+          FocusManager.instance.removeHighlightModeListener(_highlightChanged),
+      errors,
+    );
+    protoCleanup(() => _focusNode.dispose(), errors);
+    protoCleanup(() => _actions.dispose(), errors);
+    protoCleanup(() => super.dispose(), errors);
+    protoReportErrors(errors);
+  }
+
+  void _requestFocus() {
+    if (widget.disabled) {
+      return;
+    }
+    _focusNode.requestFocus();
+    _syncFocus();
+  }
+
+  void _syncFocus() {
+    if (!mounted) {
+      return;
+    }
+    final focused = _focusNode.hasPrimaryFocus;
+    if (focused && widget.disabled) {
+      _focusNode.unfocus();
+      return;
+    }
+    _publishFocus(
+      focused,
+      focused &&
+          FocusManager.instance.highlightMode == FocusHighlightMode.traditional,
+    );
+  }
+
+  void _highlightChanged(FocusHighlightMode _) => _syncFocus();
+
+  ProtoActionDispatch<void> _enter() {
+    return _actions.run<void>(() {
+      var calls = _calls;
+      calls = calls + 1.0;
+      _calls = calls;
+      _actions.effect(() {
+        _requestFocus();
+      });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _publishFocus(bool value0, bool value1) {
+    return _actions.run<void>(() {
+      _focused = value0;
+      return;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus(
+      canRequestFocus: !widget.disabled,
+      focusNode: _focusNode,
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        child: ProtoControlTarget(
+          controlLabel: protoLabelPair(_frame.maybeParts, 'caption', 'entry'),
+          onActivate: _enter,
+          child: const SizedBox.shrink(),
+        ),
+      ),
+    );
+  }
+}
+
+class EntryHandle implements _FrameEntryPart {
+  EntryHandle._(this._state);
+
+  final EntryState _state;
+
+  double get calls {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._calls;
+  }
+
+  bool get focused {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._focused;
+  }
+}

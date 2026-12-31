@@ -16,13 +16,8 @@ export function admitNativeControlLabel(
      * one of another component. */
     nestedPresses: 'all' | 'foreign';
     readsSlotText?: boolean;
-    pairsParts?: boolean;
   }
 ): void {
-  if (fact?.pair && !host.pairsParts)
-    reject('host-lowering', fact.source, `${target} does not implement anatomy label pairs.`, [
-      body.id,
-    ]);
   if (!fact || fact.role !== 'label') return;
   if (fact.naming && fact.opaqueText && !(host.readsSlotText && fact.opaqueText.kind === 'slot'))
     reject(

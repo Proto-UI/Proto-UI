@@ -369,6 +369,8 @@ const targets = {
       ...gpui,
       ...gpuiMasks,
       ...gpuiPanels,
+      'base/radio-group/item',
+      'base/radio-group/root',
       'base/select/item',
       'base/select/root',
       'base/select/trigger',
@@ -483,6 +485,9 @@ const targets = {
   flutter: {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     compiles: [
+      'base/radio-group/item',
+      'base/radio-group/root',
+      'base/select/item',
       'base/select/trigger',
       'base/input-otp/slot',
       'base/number-field/label',
@@ -577,6 +582,7 @@ const targets = {
       ]),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/field/description`,
+        `${library}/field/label`,
         `${library}/fieldset/description`,
         `${library}/fieldset/legend`,
       ]),
@@ -663,6 +669,7 @@ const targets = {
       ...flutterPanels.flatMap((part) => [`${part} describedBy`, `${part} labelledBy`]),
       ...libraries5.map((library) => `${library}/hover-card/content portal`),
       'base/toast/viewport portal',
+      'base/radio-group/item focusSelf',
       ...['duostrap', 'liquid-glass'].flatMap((library) =>
         ['arrowHeight', 'arrowPadding', 'arrowWidth'].map(
           (input) => `${library}/popover/content ${input}`
