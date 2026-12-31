@@ -199,6 +199,7 @@ export type {
   ActionContext,
   ActionContextContext,
   ActionHandle,
+  AvailableLayoutOptions,
   PresenceConfigurePatch,
   PresenceInterrupt,
   PresenceOwnerHandle,
@@ -1824,11 +1825,13 @@ function createAuthoringOwner(
       configure(options: {
         disabled: boolean | ReadHandle<boolean>;
         participates?: boolean | ReadHandle<boolean>;
+        scopeEntry?: boolean;
       }) {
         ensureSetup('asFocusable.configure');
         if (!options || !Object.hasOwn(options, 'disabled'))
           throw new TypeError('[Authoring] asFocusable().configure requires { disabled }');
         syncOption(0, options.participates);
+        if (options.scopeEntry) focusable?.configure({ scopeEntry: true });
         addSync(
           (read) => Boolean(resolveInput(read, options.disabled)),
           (disabled) => {

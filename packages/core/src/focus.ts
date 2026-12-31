@@ -66,6 +66,8 @@ export type FocusableConfigPatch = Readonly<{
   autoFocus?: boolean;
   disabled?: boolean;
   navParticipation?: 'auto' | 'none';
+  /** A scope that enters at its first control enters here instead. */
+  scopeEntry?: boolean;
   meta?: Readonly<Record<string, unknown>>;
 }>;
 
@@ -75,6 +77,7 @@ export type FocusableConfig = Readonly<{
   autoFocus: boolean;
   disabled: boolean;
   navParticipation: 'auto' | 'none';
+  scopeEntry?: boolean;
   meta?: Readonly<Record<string, unknown>>;
 }>;
 

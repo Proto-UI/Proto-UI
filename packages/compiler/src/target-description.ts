@@ -268,7 +268,7 @@ const gpui = {
   focus: {
     ...native,
     inputs: ['disabled', 'participates', 'selected', 'active'],
-    metadata: ['publish', 'command', 'blurCommand'],
+    metadata: ['publish', 'command', 'blurCommand', 'scopeEntry'],
   },
   focusRoving: {
     ...translated('Coordinate ordered focus members and keyboard navigation.'),
@@ -442,7 +442,7 @@ const flutter = {
     ...native,
     unexpressedPreventScroll: 'Flutter FocusNode has no preventScroll option.',
     inputs: ['disabled', 'participates', 'selected', 'active'],
-    metadata: ['publish', 'command', 'blurCommand'],
+    metadata: ['publish', 'command', 'blurCommand', 'scopeEntry'],
   },
   focusRoving: {
     ...translated('Compute the tab stop of a group from the focus tree.'),

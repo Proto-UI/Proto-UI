@@ -1,4 +1,5 @@
 export { PositioningModuleDef } from './create';
+export { readAvailableLayout } from './available-layout';
 export { ANCHORED_POSITION_HOST_CAP } from './caps';
 export type { AnchoredPositionHost, AnchoredPositionHostLease } from './caps';
 export type { PositioningFacade, PositioningModule, PositioningPort } from './types';

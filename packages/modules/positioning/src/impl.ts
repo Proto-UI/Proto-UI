@@ -3,6 +3,7 @@ import type { StatePort } from '@proto.ui/module-state';
 import { availableLayoutStates, readAvailableLayout } from './available-layout';
 import type {
   AvailableLayoutBinding,
+  AvailableLayoutFrame,
   AvailableSpaceConnection,
   AvailableSpaceHandle,
   AnchoredPositionConfig,
@@ -38,6 +39,7 @@ export class PositioningModuleImpl extends ModuleBase {
     if (!this.terminal) this.dispatchCallback = dispatch;
   }
   private layoutBinding: AvailableLayoutBinding | null = null;
+  private layoutFrame: AvailableLayoutFrame | undefined;
   private layoutWatchOffs: (() => void)[] = [];
   private layoutWatchEpoch = 0;
 
@@ -107,10 +109,10 @@ export class PositioningModuleImpl extends ModuleBase {
     if (!this.caps.has(AVAILABLE_SPACE_HOST_CAP)) return;
     const host = this.caps.get(AVAILABLE_SPACE_HOST_CAP);
     if (!host) return;
-    if (this.layoutBinding && !host.supportsLayout) {
+    if ((this.layoutBinding || this.layoutFrame) && !host.supportsLayout) {
       throw new Error('[Positioning] Host does not support constrained available layout.');
     }
-    const layout = this.layoutBinding ? readAvailableLayout(this.layoutBinding) : undefined;
+    const layout = this.layoutBinding ? readAvailableLayout(this.layoutBinding) : this.layoutFrame;
     if (!isCurrent()) return;
     const lease = host.attach({ ...connection, viewEpoch, layout });
     if (this.layoutBinding && !lease.updateLayout) {
@@ -161,6 +163,11 @@ export class PositioningModuleImpl extends ModuleBase {
         this.availableLease === lease
       )
         lease?.updateLayout?.(frame);
+    },
+    setLayout: (frame) => {
+      if (this.terminal) return;
+      this.layoutFrame = frame;
+      this.availableLease?.updateLayout?.(frame);
     },
     connect: (connection) => {
       if (this.terminal) return;

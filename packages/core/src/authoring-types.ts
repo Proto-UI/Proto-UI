@@ -1,5 +1,11 @@
 import type { AxisContactFacts } from './axis-input';
-import type { TargetAlignmentConstraints, TargetAlignmentStatus } from './positioning';
+import type {
+  AvailableLayoutEdge,
+  AvailableLayoutExtent,
+  AvailableLayoutUnit,
+  TargetAlignmentConstraints,
+  TargetAlignmentStatus,
+} from './positioning';
 import type {
   ContextKey as HostKey,
   EmptyBehavior,
@@ -837,6 +843,24 @@ export type HitParticipationViewHandle = Readonly<{
   }): () => void;
 }>;
 
+type AvailableLayoutLengthOptions = { unit: InputVal<AvailableLayoutUnit>; value: NumIn };
+
+/** The place and the size of a panel on one edge of the available region. */
+export type AvailableLayoutOptions = {
+  edge: InputVal<AvailableLayoutEdge>;
+  /** `intrinsic` takes the size of the content, `fraction` a part of `maximum`. */
+  extent: InputVal<AvailableLayoutExtent>;
+  fraction?: NumIn;
+  minimum?: AvailableLayoutLengthOptions;
+  maximum?: AvailableLayoutLengthOptions;
+  /** How much of the panel is beyond its edge, from 0 to 1. */
+  displacement?: NumIn;
+  /** Room in px to the edge and to both sides. A `fraction` above `until` closes it evenly. */
+  inset?: { size: NumIn; until: NumIn };
+  /** While `when` is true, `fraction` and `displacement` reach a new value with this spring. */
+  settle?: { when: BoolIn; response: NumIn; damping: NumIn };
+};
+
 export interface ViewDefinition {
   overlay<R extends PartRoles>(options: {
     open: BoolIn;
@@ -846,11 +870,7 @@ export interface ViewDefinition {
     modal?: boolean;
     layerRole?: string;
     availableSpace?: boolean;
-    availableLayout?: {
-      edge: 'top' | 'right' | 'bottom' | 'left';
-      extent: 'intrinsic' | 'fraction';
-      fraction?: number;
-    };
+    availableLayout?: AvailableLayoutOptions;
     family?: AnatomyFamily<R>;
     trigger?: keyof R & string;
     anchor?: keyof R & string;
@@ -1105,7 +1125,12 @@ export interface Focusable {
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Handle<'focus-command'>;
   readonly blurSelf: Handle<'blur-command'>;
-  configure(options: { disabled: BoolIn; participates?: BoolIn }): void;
+  configure(options: {
+    disabled: BoolIn;
+    participates?: BoolIn;
+    /** A focus scope that enters at its first control enters here instead. */
+    scopeEntry?: boolean;
+  }): void;
   roving(options: {
     selected?: boolean | ReadHandle<boolean>;
     active?: boolean | ReadHandle<boolean>;

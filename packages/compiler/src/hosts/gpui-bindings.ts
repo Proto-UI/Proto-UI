@@ -276,6 +276,8 @@ interface GpuiCapabilities {
   readonly focusHeld: boolean;
   /** The root takes the focus of the keyboard for the first stop in it. */
   readonly focusEntry: boolean;
+  /** Whether the focus goes to this root when the layer around it opens. */
+  readonly focusScopeEntry: boolean;
   /** While this value holds, the root is neither a tab stop nor focusable. */
   readonly focusDisabled: string | undefined;
   readonly focusParticipates: string | undefined;
@@ -501,6 +503,7 @@ export function resolveGpuiCapabilities(
     focusEntry: entry !== undefined,
     focusDisabled,
     focusParticipates: capInput(focus, 'participates'),
+    focusScopeEntry: focus?.meta?.scopeEntry === true,
     focusPublish: focus?.meta?.publish,
     focusCommand: focus?.meta?.command,
     focusBlurCommand: focus?.meta?.blurCommand,
@@ -1887,21 +1890,28 @@ export function applyGpuiPreChildCapabilities(
   if (root && caps.focus) {
     // GPUI reads the tab order of a tracked handle from the handle and not from the element.
     const handle = rField(self, 'focus_handle');
-    const focusable = setNode(
-      rMethod(node, 'track_focus', [
-        rBorrow(
-          managed && (el.tabIndex || participates) ? tabStop(rMethod(handle, 'clone')) : handle
-        ),
-      ])
-    );
+    const focusable = [
+      setNode(
+        rMethod(node, 'track_focus', [
+          rBorrow(
+            managed && (el.tabIndex || participates) ? tabStop(rMethod(handle, 'clone')) : handle
+          ),
+        ])
+      ),
+      ...(caps.focusScopeEntry
+        ? [gpuiStmt(rCall('p::dismissal::enter_at', [rBorrow(handle), rPath('window'), gpuiCx]))]
+        : []),
+    ];
     lines.push(
-      caps.focusDisabled
-        ? gpuiStmt({
-            kind: 'if',
-            cond: { kind: 'unary', op: '!', expr: b.value(caps.focusDisabled, 'self').e },
-            then: { stmts: [focusable] },
-          })
-        : focusable
+      ...(caps.focusDisabled
+        ? [
+            gpuiStmt({
+              kind: 'if',
+              cond: { kind: 'unary', op: '!', expr: b.value(caps.focusDisabled, 'self').e },
+              then: { stmts: focusable },
+            }),
+          ]
+        : focusable)
     );
   }
   if (root && focusEntry(caps) !== 'manual')

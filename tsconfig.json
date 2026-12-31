@@ -346,6 +346,15 @@
       "@proto.ui/prototypes-base/dialog/authoring": [
         "packages/prototypes/base/src/dialog/authoring.ts"
       ],
+      "@proto.ui/prototypes-base/alert-dialog/root/proto": [
+        "packages/prototypes/base/src/alert-dialog/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/alert-dialog/overlay/proto": [
+        "packages/prototypes/base/src/alert-dialog/overlay.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/alert-dialog/content/proto": [
+        "packages/prototypes/base/src/alert-dialog/content.proto.ts"
+      ],
       "@proto.ui/prototypes-base/dialog/root/proto": [
         "packages/prototypes/base/src/dialog/root.proto.ts"
       ],
