@@ -291,6 +291,10 @@ const gpuiMotionWarnings = [
   ],
   [['select/surface'], ['fromAnchor', 'light']],
   [
+    ['alert-dialog/content', 'dialog/content'],
+    ['light', 'pull', 'scale'],
+  ],
+  [
     ['popover/content', 'date-picker/content'],
     ['fold', 'scale'],
   ],
@@ -322,11 +326,28 @@ const gpuiRelationWarnings = libraries
   )
   .concat('base/field/select-trigger controls', 'base/select/trigger controls');
 
+const gpuiMasks = [
+  ...['base', 'brutalist', 'shadcn'].map((library) => `${library}/dialog/overlay`),
+  ...['brutalist', 'liquid-glass', 'shadcn'].map((library) => `${library}/alert-dialog/mask`),
+  'base/alert-dialog/overlay',
+  'base/drawer/overlay',
+  'liquid-glass/dialog/mask',
+  'shadcn/command/dialog-mask',
+];
+const gpuiPanels = [
+  ...['base', 'brutalist', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/alert-dialog/content`,
+    `${library}/dialog/content`,
+  ]),
+  'brutalist/command/dialog-content',
+  'shadcn/command/dialog-content',
+];
+
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
     warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
-    compiles: gpui,
+    compiles: [...gpui, ...gpuiMasks],
   },
   // As in the project build: every Context key and family is a module that its users name.
   'gpui with shared modules': {
@@ -342,6 +363,8 @@ const targets = {
     warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
     compiles: [
       ...gpui,
+      ...gpuiMasks,
+      ...gpuiPanels,
       'base/select/item',
       'base/select/root',
       'base/select/trigger',
