@@ -305,6 +305,7 @@ const gpuiMasks = [
   ...['base', 'brutalist', 'shadcn'].map((library) => `${library}/dialog/overlay`),
   ...['brutalist', 'liquid-glass', 'shadcn'].map((library) => `${library}/alert-dialog/mask`),
   'base/alert-dialog/overlay',
+  'base/drawer/overlay',
   'liquid-glass/dialog/mask',
   'shadcn/command/dialog-mask',
 ];
