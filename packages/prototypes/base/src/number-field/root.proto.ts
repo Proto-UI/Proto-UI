@@ -411,6 +411,9 @@ function setup(def: DefHandle<NumberFieldRootProps, NumberFieldRootExposes>) {
     return true;
   });
   def.expose.method('cancelScrub', () => cancelScrub());
+  def.anatomy.subscribeParts(NUMBER_FIELD_FAMILY, 'label', (_current, parts) => {
+    if (parts.length === 0 && dragging.get()) cancelScrub();
+  });
   def.context.trySubscribe(FIELD_CONTEXT, () => publish());
   def.expose.method('resetValue', () => {
     if (!run) return false;

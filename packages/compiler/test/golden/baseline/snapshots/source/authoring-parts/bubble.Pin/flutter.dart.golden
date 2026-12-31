@@ -1,0 +1,17 @@
+import 'package:flutter/widgets.dart';
+
+class Pin extends StatefulWidget {
+  const Pin({super.key, this.child});
+
+  final Widget? child;
+
+  @override
+  State<Pin> createState() => PinState();
+}
+
+class PinState extends State<Pin> {
+  @override
+  Widget build(BuildContext context) {
+    return widget.child ?? const SizedBox.shrink();
+  }
+}

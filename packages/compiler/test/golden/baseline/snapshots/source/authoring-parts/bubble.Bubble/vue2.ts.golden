@@ -1,0 +1,75 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import Vue, { type CreateElement, type VNode } from "vue";
+interface BubbleParts {
+    readonly root: {};
+    readonly pin: {};
+    readonly panel: {};
+}
+const BubbleDomain = Symbol("BubbleDomain");
+const BubbleKey = Symbol();
+const readBubbleOwner = (vm: object) => (vm as {
+    [BubbleKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[BubbleKey];
+const Bubble = Vue.extend({
+    name: "Bubble",
+    data() {
+        const $vm = this;
+        const $part_fam_0 = new PartParticipant<BubbleParts, "root">("root", true);
+        const $owner = new LiveInputs(() => undefined);
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $part_fam_0.attach(_root, $signal, {});
+        });
+        Object.defineProperty($vm, BubbleKey, {
+            value: {
+                render: (h: CreateElement): VNode => h("div", {}, [...$vm.$slots.default ?? []]),
+                provide() {
+                    return {
+                        [BubbleDomain]: $part_fam_0
+                    };
+                },
+                mounted() {
+                    $viewEpoch($vm.$el);
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readBubbleOwner(this).render(h);
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readBubbleOwner(this).provide();
+    },
+    mounted() {
+        readBubbleOwner(this).mounted();
+    },
+    activated() {
+        readBubbleOwner(this).activated();
+    },
+    deactivated() {
+        readBubbleOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readBubbleOwner(this).beforeDestroy();
+    }
+});
+export { Bubble };

@@ -1,5 +1,6 @@
 //! Places a surface beside a point or a box of the window, in the frame that draws it.
 //! The rule is `measurePosition` of `@proto.ui/module-positioning`.
+use crate::anatomy::Parts;
 use gpui::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -317,20 +318,51 @@ pub fn positioned(
     Positioned {
         element: element.into_any_element(),
         position,
+        anchor: None,
         arrow,
     }
 }
 
+/// `element` beside the first of the `anchors`, which gives `position` its place and its size.
+/// Without an anchor in the window the element stays where its layout puts it.
+pub fn beside<P: Clone + PartialEq + 'static>(
+    element: impl IntoElement,
+    anchors: Option<Entity<Parts<P>>>,
+    position: Position,
+    arrow: Option<Arrow>,
+) -> impl IntoElement {
+    let find = move |window: &Window, app: &App| {
+        let parts = anchors.as_ref()?.read(app);
+        parts.first_surface(window.window_handle().window_id())
+    };
+    Positioned {
+        element: element.into_any_element(),
+        position,
+        anchor: Some(Box::new(find)),
+        arrow,
+    }
+}
+
+type Anchor = Box<dyn Fn(&Window, &App) -> Option<Bounds<Pixels>>>;
+
 struct Positioned {
     element: AnyElement,
     position: Position,
+    anchor: Option<Anchor>,
     arrow: Option<Arrow>,
+}
+
+impl Positioned {
+    /// The place of the anchor in this frame, if another part is the anchor.
+    fn find(&self, window: &Window, app: &App) -> Option<Bounds<Pixels>> {
+        (self.anchor.as_ref()?)(window, app)
+    }
 }
 
 impl Element for Positioned {
     type RequestLayoutState = ();
-    /// The arrow that this element paints itself.
-    type PrepaintState = Option<(Arrow, ArrowShape)>;
+    /// The anchor that gave the place, and the arrow that this element paints itself.
+    type PrepaintState = (Option<Bounds<Pixels>>, Option<(Arrow, ArrowShape)>);
 
     fn id(&self) -> Option<ElementId> {
         None
@@ -359,23 +391,37 @@ impl Element for Positioned {
         window: &mut Window,
         app: &mut App,
     ) -> Self::PrepaintState {
-        let place = self.position.place(bounds.size, window.viewport_size());
+        let anchor = self.find(window, app);
+        if let Some(anchor) = anchor {
+            self.position.x = anchor.left().as_f32() as f64;
+            self.position.y = anchor.top().as_f32() as f64;
+            self.position.anchor_width = anchor.size.width.as_f32() as f64;
+            self.position.anchor_height = anchor.size.height.as_f32() as f64;
+        }
+        let missing = self.anchor.is_some() && anchor.is_none();
+        let place = (!missing)
+            .then(|| self.position.place(bounds.size, window.viewport_size()))
+            .flatten();
         let origin = place.map_or(bounds.origin, |(origin, _)| origin);
         window.with_element_offset(origin - bounds.origin, |window| {
             self.element.prepaint(window, app)
         });
-        let (arrow, (_, side)) = self.arrow.zip(place)?;
+        let Some((arrow, (_, side))) = self.arrow.zip(place) else {
+            return (anchor, None);
+        };
         let bounds = Bounds::new(origin, bounds.size);
-        let shape = arrow.shape(&self.position, side, bounds, window.rem_size())?;
+        let Some(shape) = arrow.shape(&self.position, side, bounds, window.rem_size()) else {
+            return (anchor, None);
+        };
         if !arrow.deferred {
-            return Some((arrow, shape));
+            return (anchor, Some((arrow, shape)));
         }
         // The surface waits for its turn, so its arrow waits behind it.
         let draw = move |_, _, window: &mut Window, _: &mut App| arrow.paint(&shape, window);
         let mut drawing = canvas(|_, _, _| (), draw).into_any_element();
         drawing.layout_as_root(AvailableSpace::min_size(), window, app);
         window.defer_draw(drawing, origin, 0, None);
-        None
+        (anchor, None)
     }
 
     fn paint(
@@ -384,13 +430,18 @@ impl Element for Positioned {
         _: Option<&InspectorElementId>,
         _: Bounds<Pixels>,
         _: &mut (),
-        arrow: &mut Self::PrepaintState,
+        (anchor, arrow): &mut Self::PrepaintState,
         window: &mut Window,
         app: &mut App,
     ) {
         self.element.paint(window, app);
         if let Some((arrow, shape)) = arrow {
             arrow.paint(shape, window);
+        }
+        // An anchor that is drawn after this element has moved in the same frame.
+        if self.find(window, app) != *anchor {
+            let window = window.window_handle();
+            app.defer(move |app| drop(window.update(app, |_, window, _| window.refresh())));
         }
     }
 }
