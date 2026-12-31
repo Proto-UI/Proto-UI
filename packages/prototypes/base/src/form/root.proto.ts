@@ -24,12 +24,15 @@ type FormOperation =
 type SubmissionStage =
   | { kind: 'idle' }
   | { kind: 'begin' }
-  | { kind: 'validate' | 'waiting'; id: number; submission: Submission }
-  | { kind: 'ready' | 'submit'; id: number; values: FormValues }
-  | { kind: 'invalid'; names: string[]; target: string }
+  | { kind: 'validate' | 'waiting'; id: number; submission: StoredSubmission }
+  | { kind: 'ready'; id: number; values: StoredValues }
+  | { kind: 'submit'; id: number; values: StoredValues }
+  | { kind: 'invalid'; names: readonly string[]; target: string }
   | { kind: 'focus'; target: string };
 
 type FieldEntry = { part: PartView<{}>; snapshot: FormFieldSnapshot };
+type StoredValues = Record<string, Readonly<FormValues[string]>>;
+type StoredSubmission = { names: readonly string[]; values: StoredValues };
 type Submission = { names: string[]; values: FormValues };
 
 function setupFormRoot(def: Definition) {
@@ -48,8 +51,8 @@ function setupFormRoot(def: Definition) {
   def.expose.state('disabled', disabledState);
   def.expose.state('pending', pendingState);
   def.expose.state('submitted', submittedState);
-  const submitEvent = def.expose.event<{ values: FormValues; submissionId: number }>('submit');
-  const invalidEvent = def.expose.event<{ names: string[] }>('invalid');
+  const submitEvent = def.expose.event<{ values: StoredValues; submissionId: number }>('submit');
+  const invalidEvent = def.expose.event<{ names: readonly string[] }>('invalid');
   const resetEvent = def.expose.event<{}>('reset');
   const a = asAccessible();
   a.role('form');
@@ -166,12 +169,12 @@ function setupFormRoot(def: Definition) {
     generation: number,
     automatic: boolean,
     id: number,
-    submission: Submission
+    submission: StoredSubmission
   ): boolean => {
     const entries = entriesFrom(run);
     const validated = submissionFrom(entries.map((entry) => entry.snapshot));
     if (generation !== cancellation) return false;
-    if (!equals(validated, submission)) {
+    if (!equals<StoredSubmission>(validated, submission)) {
       cancel(run);
       return false;
     }
