@@ -228,6 +228,15 @@ describe('Brutalist search & menu extension projections', () => {
     expect(tokens(cb)).toContain('rounded-base');
     expect(ri.getAttribute('role')).toBe('menuitemradio');
     expect(ri.getAttribute('aria-checked')).toBe('true');
+    expect(tokens(ri)).toContain('data-[checked]:font-bold');
+    expect(ri.hasAttribute('data-checked')).toBe(true);
+    setElementProps(rg, { value: 'lg' });
+    await flush();
+    expect(ri.getAttribute('aria-checked')).toBe('false');
+    expect(ri.hasAttribute('data-checked')).toBe(false);
+    setElementProps(rg, { value: 'sm' });
+    await flush();
+    expect(ri.hasAttribute('data-checked')).toBe(true);
     expect(subTrigger.getAttribute('aria-haspopup')).toBe('menu');
     expect(tokens(subContent)).toContain('border-2');
 

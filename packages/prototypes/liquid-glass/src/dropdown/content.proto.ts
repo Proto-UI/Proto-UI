@@ -5,7 +5,7 @@ import {
   type DropdownContentExposes,
 } from '@proto.ui/prototypes-base/dropdown';
 import { asHeldMenu } from '../held-panel.proto';
-import { pointerForm } from '../control-profile';
+import { menuGlass, pointerForm } from '../control-profile';
 import { setupMenuPanel } from '../menu-row';
 import { EDGE, MENU, MENU_FINE } from '../overlay-surface';
 
@@ -52,11 +52,9 @@ export default definePrototype<DropdownContentProps, DropdownContentExposes>({
       source: { kind: 'in-app-backdrop' },
       fallback: { fill: 'style', foreground: 'style' },
     });
-    def.rule({
-      when: (w) =>
-        w.all(w.prop('material').eq('auto'), w.state(behavior.stateHandles.open).eq(true)),
-      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
-    });
+    menuGlass(def, (w) =>
+      w.all(w.prop('material').eq('auto'), w.state(behavior.stateHandles.open).eq(true))
+    );
     def.rule({
       when: (w) =>
         w.all(

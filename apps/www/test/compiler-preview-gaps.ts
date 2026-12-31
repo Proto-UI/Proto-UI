@@ -123,6 +123,10 @@ export const missingSources = [
   ),
   ...parts(['brutalist', 'shadcn'], ['command-dialog-content', 'switch-root', 'switch-thumb']),
   ...parts(['duostrap', 'liquid-glass', 'shadcn'], ['field-select-trigger']),
+  ...parts(
+    ['liquid-glass'],
+    ['context-menu-separator', 'context-menu-shortcut', 'menubar-separator', 'menubar-shortcut']
+  ),
   ...parts(['liquid-glass', 'shadcn'], ['slider-track']),
   ...parts(['shadcn'], ['command-dialog-mask', 'select-surface', 'slider-thumb']),
 ];
@@ -137,10 +141,14 @@ const menuChoices = [
 ];
 export const missingCatalogOnly = [
   'lucide-icon',
+  ...parts(
+    families.filter((family) => family !== 'liquid-glass'),
+    parts(['context-menu', 'menubar'], ['separator'])
+  ),
   ...parts(families, [
     'autocomplete-textarea',
     'combobox-chip',
     ...parts(['context-menu', 'dropdown', 'menubar'], menuChoices),
-    ...parts(['context-menu', 'menubar'], ['group', 'label', 'separator']),
+    ...parts(['context-menu', 'menubar'], ['group', 'label']),
   ]),
 ];

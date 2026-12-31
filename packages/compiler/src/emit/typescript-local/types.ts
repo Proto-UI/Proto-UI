@@ -106,6 +106,12 @@ export interface LocalHostContext extends DeclarationContext {
   providesInputs?: boolean;
   readonly hasFallback: boolean;
   trustedHostTypes: boolean;
+  /**
+   * The host may draw the root as a child of its element. Style tokens are an attribute, so the
+   * class of that root belongs to the caller. A drawing keeps the class on its element, which is
+   * the box that takes part in the layout.
+   */
+  callerClass: boolean;
 }
 
 /** Public input declaration already resolved by the language compiler. */
@@ -408,6 +414,8 @@ export interface LowerLocalBodyInput {
   trustedHostTypes: boolean;
   /** Pure derived behaviors imported from a shared module instead of emitted locally. */
   readonly sharedFunctions?: SharedFunctions;
+  /** The attribute that holds the style tokens of an element. */
+  readonly styleKey: 'className' | 'data-pui-style';
 }
 
 /** Explicit shared lowering state replacing the former 4,000-line `lowerLocalBody` closure. */
@@ -536,6 +544,7 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   nativeCap: CapabilityUse | undefined;
   resetCmd: string | undefined;
   textResetCmd: string | undefined;
+  textSelectCmd: string | undefined;
   nativeControlTag: string | undefined;
   nativeInputType: string | undefined;
   nativeRealization:

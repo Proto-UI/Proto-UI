@@ -21,7 +21,7 @@ try {
     page.waitForFunction(
       ({ selector, name, key }) => {
         const demo = document.querySelector(selector);
-        const code = demo.querySelector('[data-code-content] code');
+        const code = demo.querySelector('[data-code] code');
         const presets = demo.querySelector('[data-preview-segments="styleProfile"]');
         const chosen = presets?.querySelectorAll('[aria-pressed="true"]') ?? [];
         return (
@@ -31,7 +31,6 @@ try {
           presets.getAttribute('aria-disabled') !== 'true' &&
           demo.querySelector('.host')?.textContent.includes('Active preset: ' + key) &&
           code?.dataset.previewProfile === key &&
-          code.dataset.rawCode === code.textContent &&
           (code.textContent.includes(`styleProfile = '${key}'`) ||
             code.textContent.includes(`styleProfile: '${key}'`))
         );

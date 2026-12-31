@@ -88,7 +88,7 @@ it.each(RUNTIMES)(
   120_000
 );
 
-it('a sheet fills the bottom of the stage and not of the window', async () => {
+it('a sheet stands 8 px inside the bottom of the stage and not of the window', async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   try {
     const target = await context.newPage();
@@ -102,7 +102,7 @@ it('a sheet fills the bottom of the stage and not of the window', async () => {
         const sheet = panels.find(({ height }) => height < stage.height)!;
         return [sheet.width - stage.width, sheet.y + sheet.height - stage.y - stage.height];
       })
-      .toEqual([0, 0]);
+      .toEqual([-16, -8]);
   } finally {
     await context.close();
   }

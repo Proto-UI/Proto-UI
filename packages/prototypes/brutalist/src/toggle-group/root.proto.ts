@@ -38,23 +38,36 @@ export default definePrototype({
         spacing: read.get(spacing),
       };
     });
+    // One frame holds the choices. Only spaced outline items are keys of their own.
+    const keys = def.derive<boolean>(
+      'brutalistToggleGroupKeys',
+      (read) => read.get(props.variant) === 'outline' && read.get(spacing) !== 0
+    );
     def.rule({
       when: () => true,
+      style: tw('flex w-fit min-w-0'),
+    });
+    def.rule({
+      when: (read) => !read.get(keys),
       style: tw(
-        'rounded-base border-2 border-black bg-secondary-background text-foreground shadow-[3px_3px_0_0_var(--pui-foreground)] flex w-fit min-w-0'
+        'rounded-base border-2 border-black bg-secondary-background text-foreground shadow-[2px_2px_0_0_#000]'
       ),
     });
     def.rule({
-      when: (read) => read.get(spacing) === 0,
-      style: tw('gap-0 p-0 border-0 bg-transparent'),
+      when: (read) => !read.get(keys) && read.get(spacing) === 1,
+      style: tw('gap-0.5 p-0.5'),
     });
     def.rule({
-      when: (read) => read.get(spacing) === 1,
-      style: tw('gap-1 p-2'),
+      when: (read) => !read.get(keys) && read.get(spacing) === 2,
+      style: tw('gap-1.5 p-0.5'),
     });
     def.rule({
-      when: (read) => read.get(spacing) === 2,
-      style: tw('gap-2 p-2'),
+      when: (read) => read.get(keys) && read.get(spacing) === 1,
+      style: tw('gap-2'),
+    });
+    def.rule({
+      when: (read) => read.get(keys) && read.get(spacing) === 2,
+      style: tw('gap-3'),
     });
     def.rule({
       when: (read) => read.get(orientation) === 'vertical',

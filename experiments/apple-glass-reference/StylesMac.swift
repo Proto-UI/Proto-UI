@@ -599,15 +599,18 @@ private struct MenuPage: View {
 /// A menu with the rows of the website's menu bar demo, over the wallpaper or a plain window, first row pointed at.
 private struct PointedMenu: View {
   let plain: Bool
+  var short = false
   var body: some View {
     Backdrop(plain: plain).frame(width: 520, height: 420).onAppear {
       let menu = NSMenu()
       menu.autoenablesItems = false
       menu.addItem(withTitle: "New Tab", action: nil, keyEquivalent: "t")
       menu.addItem(withTitle: "New Window", action: nil, keyEquivalent: "n")
-      menu.addItem(withTitle: "New Private Window", action: nil, keyEquivalent: "").isEnabled = false
-      menu.addItem(.separator())
-      menu.addItem(withTitle: "Print…", action: nil, keyEquivalent: "p")
+      if !short {
+        menu.addItem(withTitle: "New Private Window", action: nil, keyEquivalent: "").isEnabled = false
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Print…", action: nil, keyEquivalent: "p")
+      }
       later(1.5) {
         guard let window = NSApp.keyWindow, let view = window.contentView else { return }
         let place = NSPoint(x: 120, y: view.isFlipped ? 100 : 320)
@@ -628,8 +631,16 @@ private struct PointedMenu: View {
 
 private struct Backdrop: View {
   let plain: Bool
+  /// The picture with hard edges tells the blur and the bend of the glass, which the wallpaper is too smooth for.
+  private var picture: NSImage? { options.string(forKey: "picture").flatMap(NSImage.init(contentsOfFile:)) }
   var body: some View {
-    if plain { Color.clear } else { Wallpaper(dark: options.string(forKey: "scheme") == "dark") }
+    if plain {
+      Color.clear
+    } else if options.string(forKey: "page")?.hasSuffix("busy") == true, let picture {
+      Color.clear.overlay(alignment: .topLeading) { Image(nsImage: picture).interpolation(.none) }.clipped()
+    } else {
+      Wallpaper(dark: options.string(forKey: "scheme") == "dark")
+    }
   }
 }
 
@@ -650,6 +661,19 @@ private struct SectionedPopUp: View {
     }
     .frame(width: 520, height: 420)
     .background { Backdrop(plain: plain) }
+  }
+}
+
+/// A popover over the picture with hard edges, to see whether its glass is that of a menu.
+private struct BusyPopover: View {
+  @State private var open = false
+  var body: some View {
+    Button("Options") {}
+      .popover(isPresented: $open, arrowEdge: .bottom) { Text("Popover").frame(width: 220, height: 140) }
+      .padding(.top, 40)
+      .frame(width: 520, height: 420, alignment: .top)
+      .background { Backdrop(plain: false) }
+      .onAppear { later(1.5) { open = true } }
   }
 }
 
@@ -693,6 +717,10 @@ private struct Page: View {
     case "help": HelpPage()
     case "pointed": PointedMenu(plain: false)
     case "pointed-plain": PointedMenu(plain: true)
+    case "pointed-busy": PointedMenu(plain: false)
+    case "short-busy": PointedMenu(plain: false, short: true)
+    case "sections-busy": SectionedPopUp(plain: false)
+    case "popover-busy": BusyPopover()
     case "sections": SectionedPopUp(plain: false)
     case "sections-plain": SectionedPopUp(plain: true)
     case "popup":

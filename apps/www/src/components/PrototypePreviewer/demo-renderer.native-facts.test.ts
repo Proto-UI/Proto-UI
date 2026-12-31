@@ -3,8 +3,6 @@ import { createHomepageContent } from '../Homepage/homepage-runtime-client';
 import { renderDemo } from './demo-renderer';
 import { loadPrototypes } from './prototype-modules';
 import { assertDemoSpec, type DemoRuntimeApi, type DemoSpec } from './demo-types';
-import { createCopyCommandDemo } from '../site-copy-command';
-import { createCopyController } from '../site-copy-controller';
 const reactSource = vi.hoisted(() => ({ path: 'apps/www/package.json' }));
 // Only CDN acquisition is replaced. Frameworks, adapters, the renderer and
 // Prototypes are real installed implementations; this is host-unit, not browser evidence.
@@ -407,39 +405,6 @@ describe.each(['apps/www/package.json', 'packages/adapters/react/package.json'])
       for (const attr of ['hidden', 'inert', 'itemscope', 'style'])
         expect(box.hasAttribute(attr)).toBe(false);
       expect(box.getAttribute('data-hidden')).toBe('false');
-    });
-
-    it('renders only the idle Copy glyph in the initial commit, before effect setup', async () => {
-      await loadPrototypes([
-        'shadcn-button',
-        'shadcn-surface-root',
-        'base-live-region-root',
-        'lucide-copy-icon',
-        'lucide-loader-circle-icon',
-        'lucide-check-icon',
-        'lucide-circle-alert-icon',
-      ]);
-      const host = document.createElement('div');
-      document.body.append(host);
-      const owner = createCopyController({ readText: () => 'source', writeText: async () => {} });
-      const demo = createCopyCommandDemo(host, owner, 'shadcn', () => true);
-      // Do not let the later Copy effect repair the initial renderer mistake.
-      demo.setup = ({ refs, api }) => {
-        expect(
-          ['idle', 'pending', 'success', 'error'].filter(
-            (state) => !refs[`copy-glyph-${state}`]!.hasAttribute('hidden')
-          )
-        ).toEqual(['idle']);
-        // The later effect owns visibility. An unrelated React props refresh
-        // must not reapply the initial native attributes and undo that state.
-        refs['copy-glyph-idle']!.hidden = true;
-        refs['copy-glyph-pending']!.hidden = false;
-        api.setProps('copy-button', { title: 'Copying' });
-        expect(refs['copy-glyph-idle']!.hidden).toBe(true);
-        expect(refs['copy-glyph-pending']!.hidden).toBe(false);
-      };
-      const view = await renderDemo({ runtime: 'react', host, demo });
-      cleanups.push(() => view.destroy());
     });
   }
 );

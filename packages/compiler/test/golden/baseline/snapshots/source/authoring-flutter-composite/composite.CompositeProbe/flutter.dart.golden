@@ -466,7 +466,6 @@ class CompositeProbeState extends State<CompositeProbe> {
         return CompositeProbeData12(phase: phase, chip: chip);
       }
 
-      (CompositeProbeData12,)? pendingEffect;
       final gate = _inputs.gate;
       if (gate != null) {
         if (gate == 'locked') {
@@ -487,15 +486,13 @@ class CompositeProbeState extends State<CompositeProbe> {
             CompositeProbeData6(value: next.payload.value.score),
           );
       }
-      pendingEffect = (summary(),);
+      final operand = summary();
       _current = current;
       _lastOutcome = lastOutcome;
       setState(() {});
-      if (pendingEffect case (final prepared,)) {
-        _actions.effect(() {
-          widget.onChanged?.call(prepared);
-        });
-      }
+      _actions.effect(() {
+        widget.onChanged?.call(operand);
+      });
       return;
     });
   }

@@ -227,12 +227,6 @@ class Group extends HTMLElement {
             readText(key, "Group.navigate.key");
             return dispatchAction($owner_2, $inputs_2 => {
                 let active_2: string = active;
-                let pendingEffect: [
-                    Data1
-                ] | undefined;
-                let pendingEffect_2: [
-                    Data1
-                ] | undefined;
                 const choices = $part_fam_0.partsOf("choice").filter($p => $p().disabled() === false);
                 if (choices.length === 0) {
                     return;
@@ -242,8 +236,8 @@ class Group extends HTMLElement {
                 const index = key === "Home" ? 0 : key === "End" ? last : key === "ArrowRight" ? current === last ? $inputs_2.wrap ? 0 : last : current + 1 : current === 0 ? $inputs_2.wrap ? last : 0 : current + -1;
                 const target = choices[index]!;
                 active_2 = target().label();
-                pendingEffect = [target];
-                pendingEffect_2 = [focusValue(target, Object.freeze({}))];
+                const operand = target;
+                const operand_2 = focusValue(target, Object.freeze({}));
                 const sourceView = readConnection();
                 const provided = active;
                 if (!Object.is(active, active = active_2))
@@ -251,10 +245,10 @@ class Group extends HTMLElement {
                 const changed = !(provided === active);
                 if (changed)
                     $host_2.#provider0.publish();
-                return sendSignals($owner_2, pendingEffect === undefined ? undefined : () => {
-                    sourceView === readConnection() && pendingEffect![0]().mark();
-                }, pendingEffect_2 === undefined ? undefined : () => {
-                    sourceView === readConnection() && pendingEffect_2![0]().focusSelf({ reason: "keyboard", preventScroll: true });
+                return sendSignals($owner_2, () => {
+                    sourceView === readConnection() && operand().mark();
+                }, () => {
+                    sourceView === readConnection() && operand_2().focusSelf({ reason: "keyboard", preventScroll: true });
                 });
             });
         }
@@ -418,6 +412,7 @@ export interface ChoiceProjection {
 export interface ChoiceHandle extends ChoiceProjection {
     mark(): ActionDispatch<void>;
     visit(): ActionDispatch<void>;
+    take(): ActionDispatch<void>;
     focusSelf(options?: FocusRequestOptions): void;
 }
 type ChoiceView = {
@@ -571,6 +566,13 @@ class Choice extends HTMLElement {
                 });
             });
         }
+        function take(): ActionDispatch<void> {
+            return dispatchAction($owner_3, () => {
+                return sendSignals($owner_3, () => {
+                    $focusTarget.focusSelf({ reason: "pointer" });
+                });
+            });
+        }
         function update(): ActionDispatch<void> {
             return dispatchAction($owner_3, () => {
                 const operand = $part_fam_0_2.partsOf("root")[0]!;
@@ -719,6 +721,7 @@ class Choice extends HTMLElement {
                 },
                 mark: mark,
                 visit: visit,
+                take: take,
                 focusSelf(options?: FocusRequestOptions): void {
                     $focusTarget.focusSelf(options);
                 }
@@ -742,6 +745,9 @@ class Choice extends HTMLElement {
     }
     visit(...args: Parameters<ChoiceHandle["visit"]>) {
         return (this.#view ?? this.#open()).handle.visit(...args);
+    }
+    take(...args: Parameters<ChoiceHandle["take"]>) {
+        return (this.#view ?? this.#open()).handle.take(...args);
     }
     focusSelf(...args: Parameters<ChoiceHandle["focusSelf"]>) {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);

@@ -124,6 +124,16 @@ test('equal view replacement cannot keep a detached tag alive in any target', ()
   assert.deepEqual(analyzeComponent(ir, 'vue2').ir.view, ir.view);
 });
 
+test('a new target does not reuse a lowering that kept a replaced view', () => {
+  const ir = localComponent();
+  const original = ir.view;
+  analyzeComponent(ir, 'react');
+  ir.view = structuredClone(original);
+  analyzeComponent(ir, 'vue2');
+  original.tag = original.tag === 'section' ? 'main' : 'section';
+  assert.deepEqual(analyzeComponent(ir, 'vue2').ir.view, ir.view);
+});
+
 test('each target tracks the actual view it retained across equal replacements', () => {
   const ir = localComponent();
   const vue = analyzeComponent(ir, 'vue2');
@@ -179,7 +189,7 @@ test('GPUI re-emission rejects press.start after a cached press.commit on the sa
   const connection = (event) => ({ event, fn: 'noop', source: component.source });
   component.connections = [connection('press.commit')];
   const emitted = emitGpui(component);
-  assert.match(emitted, /node\.on_click\(/);
+  assert.match(emitted, /node = p::on_press\(/);
   assert.equal(emitGpui(component), emitted);
 
   component.connections = [connection('press.start')];
@@ -546,17 +556,17 @@ test('enumerable descriptor changes on cached IR policies cannot return stale ta
   ir.capabilities.push({
     kind: 'positioning',
     inputs: [],
-    policies: { placement: 'top' },
+    policies: { strategy: 'absolute' },
     source: ir.source,
   });
   const policies = ir.capabilities[0].policies;
-  Object.defineProperty(policies, 'placement', { enumerable: false });
+  Object.defineProperty(policies, 'strategy', { enumerable: false });
 
   const hidden = analyzeComponent(ir, 'gpui');
   assert.equal(analyzeComponent(ir, 'gpui'), hidden);
 
   // Only the enumerable flag changes; property names and values stay identical.
-  Object.defineProperty(policies, 'placement', { enumerable: true });
+  Object.defineProperty(policies, 'strategy', { enumerable: true });
   const expectedError = captureThrow(() => analyzeComponent(withFreshRoot(ir), 'gpui'));
   assertDiagnostic(expectedError, { code: expectedError.code, category: expectedError.category });
   assert.throws(

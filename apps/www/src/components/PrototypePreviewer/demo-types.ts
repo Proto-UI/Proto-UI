@@ -381,7 +381,7 @@ export function collectPrototypeIds(node: DemoChild, out: Set<string>) {
   for (const child of kids) collectPrototypeIds(child, out);
 }
 
-export type DemoProgressStage = 'load' | 'adapt' | 'render';
+export type DemoProgressStage = 'load' | 'adapt' | 'compile' | 'render';
 
 export type PreviewEngine = 'compiler' | 'adapter';
 

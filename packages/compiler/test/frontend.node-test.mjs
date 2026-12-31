@@ -700,6 +700,94 @@ test('Table-structure runtime implementations are admitted while authored equiva
   );
 });
 
+test('module sources stay in the closure without leaking runtime or global diagnostics', (t) => {
+  const modules = path.resolve(import.meta.dirname, '../../modules');
+  const src = path.join(modules, 'text-control/src');
+  const index = path.join(src, 'index.ts');
+  const f = fixture(t, {
+    'tsconfig.json': JSON.stringify({
+      compilerOptions: {
+        paths: {
+          '@proto.ui/module-text-control': [index],
+          '@proto.ui/module-*': [path.join(modules, '*/src/index.ts')],
+          '@proto.ui/core': [path.join(CORE_RUNTIME_SOURCE_ROOT, 'index.ts')],
+          '@proto.ui/types': [path.resolve(import.meta.dirname, '../../types/src/index.ts')],
+        },
+      },
+    }),
+    'entry.ts': `
+      import { declareTextControl } from '@proto.ui/module-text-control';
+      import '@proto.ui/module-anatomy';
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export const control = declareTextControl({ content: 'plain-text', lineMode: 'single', engine: 'host' });
+      export default definePrototype({ name: 'owner', setup() {
+        return view => view.el('div', {}, []);
+      } });
+    `,
+  });
+  const program = createProtoProgram({ rootNames: [f.file()], project: f.file('tsconfig.json') });
+  const result = analyzeProtoProgram(program);
+  assert.equal(result.sourceClosure.complete, true, JSON.stringify(result.sourceClosure.missing));
+  for (const file of [
+    index,
+    path.join(src, 'impl.ts'),
+    path.join(ANATOMY_RUNTIME_SOURCE_ROOT, 'impl.ts'),
+  ]) {
+    assert.ok(
+      result.sourceClosure.files.some((item) => item.path === file),
+      file
+    );
+    assert.equal(isTrustedRuntimeImplementationSource(file), true);
+    assert.equal(isTrustedRuntimeImplementationSource(program.getSourceFile(file)), true);
+  }
+  assert.deepEqual(result.diagnostics, []);
+  for (const file of [
+    src,
+    `${src}-adjacent.ts`,
+    path.join(modules, 'text-control.ts'),
+    path.join(modules, 'text-control/test/src/entry.ts'),
+    path.join(modules, '../src/entry.ts'),
+  ])
+    assert.equal(isTrustedRuntimeImplementationSource(file), false, file);
+});
+
+test('an authored generator still reports a missing global alongside runtime imports', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `import '@proto.ui/module-anatomy'; export function* values() { yield 1; }`,
+  });
+  const result = f.analyze({
+    project: path.resolve(import.meta.dirname, '../../../tsconfig.json'),
+  });
+  assert.equal(result.sourceClosure.complete, true);
+  assert.equal(result.analysisComplete, false);
+  assert.ok(
+    result.diagnostics.some(
+      (item) => item.code === 'PUI_TYPESCRIPT_2318' && item.message.includes('IterableIterator')
+    )
+  );
+});
+
+test('authored iteration, array methods and Set still report their source locations', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `import './modules/sample/src/helper';`,
+    'modules/sample/src/helper.ts': `export const values = [1, 2];
+      for (const value of values) {}
+      values.slice(1);
+      new Set(values);`,
+  });
+  const file = f.file('modules/sample/src/helper.ts');
+  assert.equal(isTrustedRuntimeImplementationSource(file), false);
+  const { diagnostics } = f.analyze();
+  assert.deepEqual(
+    diagnostics.map(({ code, location }) => [code, location?.file, location?.line]),
+    [
+      ['PUI_TYPESCRIPT_2488', file, 2],
+      ['PUI_TYPESCRIPT_2339', file, 3],
+      ['PUI_TYPESCRIPT_2583', file, 4],
+    ]
+  );
+});
+
 test('Base Tabs uses the production selection helper for controlled and pending inputs', (t) => {
   const file = path.resolve(import.meta.dirname, '../../prototypes/base/src/tabs/selection.ts');
   const f = fixture(t);

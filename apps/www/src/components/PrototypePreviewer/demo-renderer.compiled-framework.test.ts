@@ -50,7 +50,7 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
       expect(pureBox.ids.size).toBe(0);
     });
 
-    it('keeps grouped trigger sources while omitting compiled glyphs', async () => {
+    it('loads no sources for a compiled demo and groups the triggers of a mixed one', async () => {
       const slot = {
         kind: 'box' as const,
         ref: 'actions',
@@ -60,25 +60,42 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
       expect(standalone.compiledOnly).toBe(true);
       expect([...standalone.ids]).toEqual([]);
 
-      const observed = await previewSources(
-        { kind: 'proto', prototypeId: 'brutalist-tooltip-trigger', children: [slot] },
-        runtime
-      );
-      expect([...observed.ids]).toEqual(['brutalist-tooltip-trigger']);
-
-      const grouped = await previewSources(
-        { kind: 'proto', prototypeId: 'brutalist-dialog-close', children: [slot] },
-        runtime
-      );
+      // A demo is drawn whole by the compiler, or its grouped triggers share one Adapter owner.
+      const inside = (prototypeId: string, ...others: string[]) =>
+        previewSources(
+          {
+            kind: 'box',
+            children: [
+              { kind: 'proto', prototypeId, children: [slot] },
+              ...others.map((id) => ({ kind: 'proto' as const, prototypeId: id })),
+            ],
+          },
+          runtime
+        );
+      for (const part of ['brutalist-tooltip-trigger', 'brutalist-dialog-close']) {
+        const whole = await inside(part);
+        expect(whole.compiledOnly).toBe(true);
+        expect([...whole.ids]).toEqual([]);
+      }
+      const observed = await inside('brutalist-tooltip-trigger', 'not-compiled');
+      expect([...observed.ids]).toEqual(['brutalist-tooltip-trigger', 'not-compiled']);
+      const grouped = await inside('brutalist-dialog-close', 'not-compiled');
       expect(grouped.compiledOnly).toBe(false);
-      expect([...grouped.ids]).toEqual(['brutalist-dialog-close', 'brutalist-button']);
+      expect([...grouped.ids]).toEqual([
+        'brutalist-dialog-close',
+        'brutalist-button',
+        'not-compiled',
+      ]);
     });
 
-    it('exposes compound backgrounds through native class selectors', async () => {
+    it('names compound backgrounds that the site can draw', async () => {
       const host = document.createElement('div');
       document.body.append(host);
       const entries = Object.entries(duostrapButtonRestFill);
-      const css = readFileSync(process.cwd() + '/apps/www/src/styles/tailwindcss.css', 'utf8');
+      const css = readFileSync(
+        process.cwd() + '/apps/www/src/styles/proto-ui-tokens.generated.css',
+        'utf8'
+      );
       views.push(
         await renderDemo({
           runtime,
@@ -99,7 +116,7 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
       );
       for (const [variant, fill] of entries) {
         const button = host.querySelector(`[data-demo-ref="${variant}"]`)!;
-        expect(button.classList.contains(fill)).toBe(true);
+        expect(button.getAttribute('data-pui-style')?.split(' ')).toContain(fill);
         for (const recipe of [
           duostrapButtonRestFill,
           duostrapButtonInteractiveFill,
@@ -107,7 +124,7 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
           duostrapButtonPressedFill,
         ]) {
           const token = recipe[variant as keyof typeof recipe];
-          const rule = css.split(`[class~='${token}']`)[1]?.split('}')[0];
+          const rule = css.split(`[data-pui-style~="${token}"]`)[1]?.split('}')[0];
           const [color, image, , offset] = token.slice(4, -1).split('_');
           expect(rule, token).toContain(`background-color: ${color};`);
           expect(rule, token).toContain(`background-position: 0 ${offset};`);
@@ -155,6 +172,47 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
       expect(context.refs['base-textarea-root']!.localName).toBe('textarea');
       expect(context.refs['lucide-search-icon']!.querySelector('path')).toBeTruthy();
     }, 60000);
+
+    it('sees the parts that the framework attached first', async () => {
+      const host = document.createElement('div');
+      document.body.append(host);
+      const part = (prototypeId: string, ref: string, props = {}, children: any[] = []) => ({
+        kind: 'proto' as const,
+        prototypeId,
+        ref,
+        props,
+        children,
+      });
+      let refs!: DemoSetupContext['refs'];
+      const demo = {
+        type: 'demo' as const,
+        root: {
+          kind: 'box' as const,
+          children: [
+            part('liquid-glass-toggle-group-root', 'group', { defaultValue: ['day'] }, [
+              part('liquid-glass-toggle-group-indicator', 'mark'),
+              part('liquid-glass-toggle-group-item', 'day', { value: 'day' }, ['Day']),
+              part('liquid-glass-toggle-group-item', 'week', { value: 'week' }, ['Week']),
+            ]),
+            part('base-popover-root', 'popover', { open: true, a11yLabel: 'Fallback' }, [
+              part('base-popover-content', 'panel', {}, [
+                part('base-popover-title', 'title', {}, ['Share']),
+              ]),
+            ]),
+          ],
+        },
+        setup: (context: DemoSetupContext) => void ({ refs } = context),
+      };
+      views.push(await renderDemo({ runtime, host, automaticMaterialScene: false, demo }));
+      // The segment leaves its fill to the mark, and the title names the panel alone.
+      await vi.waitFor(() => {
+        const tokens = refs.day!.getAttribute('data-pui-style')?.split(' ');
+        expect(tokens).toContain('text-primary-foreground');
+        expect(tokens).toContain('bg-transparent');
+        expect(refs.panel!.getAttribute('aria-labelledby')).toBe(refs.title!.id);
+        expect(refs.panel!.hasAttribute('aria-label')).toBe(false);
+      });
+    });
 
     it('commits props, projected style and events without replacing a public handle', async () => {
       const host = document.createElement('div');

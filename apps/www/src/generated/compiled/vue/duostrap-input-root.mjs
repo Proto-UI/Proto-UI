@@ -96,14 +96,14 @@ value["st_disabled:6"]},get readOnly(){return $owner.read(),stateCell_2.value["s
 stateCell_2.value["st_composing:10"]},get focused(){return $owner.read(),stateCell.value["st_focused:12"]},get focusVisible(){return $owner.
 read(),stateCell.value["st_focusVisible:13"]},resetValue(value2){return $owner.active()?$nativeControl.resetValue(value2):!1},focusSelf(options){
 $focusTarget.focusSelf(options)},blurSelf(){$focusTarget.blurSelf()}}),()=>{const $renderInputs=$owner.read();return h("input",{ref:$bindView,
-class:mergeTwTokensV0(["inline-block","box-border","w-[220px]","max-w-full","mb-[10px]","rounded-[4px]","border","border-[#ccc]","bg\
--white","px-[6px]","py-[4px]","font-sans","text-[14px]","font-normal","leading-[20px]","text-[#555]","placeholder:text-muted-foregro\
-und","align-middle","shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]","outline-none","transition-[border,box-shadow]","duration-200","ease-\
-linear","h-[30px]",...stateCell.value["st_focused:12"]?["border-[rgb(82_168_236/80%)]","shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_\
-8px_rgb(82_168_236/60%)]"]:[],...stateCell.value["st_focusVisible:13"]?["forced-colors-focus-outline"]:[],...stateCell_2.value["st_d\
-isabled:6"]||stateCell_2.value["st_readOnly:8"]?["bg-[#eee]","cursor-not-allowed"]:[]]).tokens.join(" "),style:readCallback(props.styleProjection,
-"DuostrapInputRoot.styleProjection")?.(Object.freeze({value:stateCell_2.value["st_value:3"],disabled:stateCell_2.value["st_disabled:\
-6"],readOnly:stateCell_2.value["st_readOnly:8"],composing:stateCell_2.value["st_composing:10"],focused:stateCell.value["st_focused:1\
-2"],focusVisible:stateCell.value["st_focusVisible:13"]})),tabindex:String(stateCell_2.value["st_disabled:6"]?-1:0),role:"textbox","a\
-ria-label":$renderInputs.ariaLabel||void 0,"aria-disabled":stateCell_2.value["st_disabled:6"]?"true":"false","aria-readonly":stateCell_2.
-value["st_readOnly:8"]?"true":"false"},[])}}})}export{bind as default};
+"data-pui-style":mergeTwTokensV0(["inline-block","box-border","w-[220px]","max-w-full","mb-[10px]","rounded-[4px]","border","border-\
+[#ccc]","bg-white","px-[6px]","py-[4px]","font-sans","text-[14px]","font-normal","leading-[20px]","text-[#555]","placeholder:text-mu\
+ted-foreground","align-middle","shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]","outline-none","transition-[border,box-shadow]","duration-\
+200","ease-linear","h-[30px]",...stateCell.value["st_focused:12"]?["border-[rgb(82_168_236/80%)]","shadow-[inset_0_1px_1px_rgb(0_0_0\
+/7.5%),0_0_8px_rgb(82_168_236/60%)]"]:[],...stateCell.value["st_focusVisible:13"]?["forced-colors-focus-outline"]:[],...stateCell_2.
+value["st_disabled:6"]||stateCell_2.value["st_readOnly:8"]?["bg-[#eee]","cursor-not-allowed"]:[]]).tokens.join(" "),style:readCallback(
+props.styleProjection,"DuostrapInputRoot.styleProjection")?.(Object.freeze({value:stateCell_2.value["st_value:3"],disabled:stateCell_2.
+value["st_disabled:6"],readOnly:stateCell_2.value["st_readOnly:8"],composing:stateCell_2.value["st_composing:10"],focused:stateCell.
+value["st_focused:12"],focusVisible:stateCell.value["st_focusVisible:13"]})),tabindex:String(stateCell_2.value["st_disabled:6"]?-1:0),
+role:"textbox","aria-label":$renderInputs.ariaLabel||void 0,"aria-disabled":stateCell_2.value["st_disabled:6"]?"true":"false","aria-\
+readonly":stateCell_2.value["st_readOnly:8"]?"true":"false"},[])}}})}export{bind as default};

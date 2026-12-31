@@ -42,6 +42,11 @@
       "import": "./dist/value-equality.js",
       "default": "./dist/value-equality.js"
     },
+    "./list-hierarchy": {
+      "types": "./dist/list-hierarchy.d.ts",
+      "import": "./dist/list-hierarchy.js",
+      "default": "./dist/list-hierarchy.js"
+    },
     "./internal": {
       "types": "./dist/internal.d.ts",
       "import": "./dist/internal.js",

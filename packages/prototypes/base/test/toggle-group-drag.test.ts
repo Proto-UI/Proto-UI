@@ -14,9 +14,9 @@ async function group(props: Record<string, unknown> = {}, off: string[] = [], ma
   const vertical = props.orientation === 'vertical';
   const size = [3 * SIDE, 20] as const;
   const [width, height] = vertical ? [size[1], size[0]] : size;
-  const box = (el: HTMLElement, w: number, h: number) => {
+  const box = (el: HTMLElement, w: number, h: number, x = 0, y = 0) => {
     el.style.cssText = `box-sizing:border-box;width:${w}px;height:${h}px;border:0;padding:0`;
-    el.getBoundingClientRect = () => new DOMRect(0, 0, w, h);
+    el.getBoundingClientRect = () => new DOMRect(x, y, w, h);
     Object.defineProperty(el, 'offsetWidth', { value: w });
     Object.defineProperty(el, 'offsetHeight', { value: h });
   };
@@ -26,9 +26,12 @@ async function group(props: Record<string, unknown> = {}, off: string[] = [], ma
     box(mark, vertical ? 20 : SIDE, vertical ? SIDE : 20);
     root.append(mark);
   }
-  const items = ['a', 'b', 'c'].map((value) => {
+  const items = ['a', 'b', 'c'].map((value, i) => {
     const item = new Item!();
     setElementProps(item, { value, disabled: off.includes(value) });
+    const at = SIDE * (props.direction === 'rtl' ? 2 - i : i);
+    if (vertical) box(item, 20, SIDE, 0, at);
+    else box(item, SIDE, 20, at);
     root.append(item);
     return item;
   });
@@ -122,6 +125,18 @@ describe('Base Toggle Group drag of the selected mark', () => {
     await g.drag(60, 40, 20);
     await g.drop(20);
     expect([offset(), g.changes, g.value()]).toEqual([start, [['a']], ['b']]);
+  });
+
+  it('takes no mark along when the owner chooses before the hand has moved', async () => {
+    const g = await group({ value: ['b'] });
+    await g.drag(60);
+    g.set({ value: ['a'] });
+    await settle();
+    g.send('pointermove', 100, g.root);
+    await settle();
+    expect(g.mark.getExposes().dragging.get()).toBe(false);
+    await g.drop(100);
+    expect([g.mark.getExposes().offset.get(), g.changes]).toEqual([0, []]);
   });
 
   it('keeps a drag through a new render and drops it when the owner chooses', async () => {

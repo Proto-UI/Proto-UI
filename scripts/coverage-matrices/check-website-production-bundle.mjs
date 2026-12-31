@@ -61,10 +61,6 @@ const REVIEWED_SITE_RUNTIME_OWNERS = new Map([
     'apps/www/src/components/site-search-commands.ts',
   ],
   [
-    'apps/www/src/components/SiteCopyBootstrap.astro?astro&type=script&index=0&lang.ts',
-    'apps/www/src/components/site-copy-client.ts',
-  ],
-  [
     'apps/www/src/components/SiteTypographyBootstrap.astro?astro&type=script&index=0&lang.ts',
     'apps/www/src/components/site-typography-client.ts',
   ],
@@ -128,6 +124,8 @@ const REVIEWED_WEBSITE_CONTROL_ADAPTER_MODULES = new Set([
   'packages/adapters/base/src/host/view-visibility.ts',
   'packages/adapters/base/src/index.ts',
   'packages/adapters/base/src/lifecycle/teardown.ts',
+  // Tells the canvas of a glass part from its content; it draws nothing.
+  'packages/adapters/base/src/material/glass-mark.ts',
   // Sprint 4 source-reviewed default WC shader capability. Only this exact
   // public-entry closure is admitted; legacy optical/program modules stay lazy.
   'packages/adapters/base/src/material/shader-webgl2.ts',
@@ -227,7 +225,6 @@ const REVIEWED_WEBSITE_CONTROL_STATIC_ADAPTER_MODULES = new Set([
 // Exact entry/owner pairs whose reviewed runtime owner and renderer are reached
 // through the entry's complete (static plus dynamic) chunk closure.
 const REVIEWED_DYNAMIC_SITE_RUNTIME_OWNERS = new Set([
-  'apps/www/src/components/SiteCopyBootstrap.astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/components/SiteTypographyBootstrap.astro?astro&type=script&index=0&lang.ts',
 ]);
 
@@ -731,18 +728,20 @@ export function collectWebsiteProductionBundleIssues({
   }
 
   const hasProvenWebComponentDemonstrationHost = routeOwnedDemoRoots.some((demoRoot) => {
-    const moduleIds = [...closure(chunksByFileName, demoRoot.fileName, ['imports'])].flatMap(
-      (fileName) => chunksByFileName.get(fileName)?.moduleIds ?? []
-    );
+    const modulesOver = (edges) =>
+      [...closure(chunksByFileName, demoRoot.fileName, edges)].flatMap(
+        (fileName) => chunksByFileName.get(fileName)?.moduleIds ?? []
+      );
+    // Demonstrations start with compiled parts, so the Adapter may come later.
     return (
-      moduleIds.some(
+      modulesOver(['imports']).some(
         (moduleId) => moduleIdWithoutQuery(moduleId) === REVIEWED_WEB_COMPONENT_HOST_MODULE
-      ) && moduleIds.some(isWebComponentAdapterModule)
+      ) && modulesOver(['imports', 'dynamicImports']).some(isWebComponentAdapterModule)
     );
   });
   if (!hasProvenWebComponentDemonstrationHost) {
     issues.push(
-      'production bundle graph has no route-owned demonstration entry with static module-level evidence for both the reviewed Web Component facade registry and Web Component Adapter'
+      'production bundle graph has no route-owned demonstration entry that holds the reviewed Web Component facade registry and reaches the Web Component Adapter'
     );
   }
 
