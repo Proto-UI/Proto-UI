@@ -276,6 +276,8 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         ]);
       if (node === ir.view) attributes.push(...lowerStyleVariables(ctx));
       if (node.disabled) attributes.push(['disabled', readBehavior(ctx, node.disabled)]);
+      if (node === ir.view && focus?.meta?.scopeEntry)
+        attributes.push(['data-pui-scope-entry', f.createStringLiteral('')]);
       const participation =
         node === ir.view && focus && !hasTriggerChild && capInputFn(focus, 'participates');
       if (participation && focus) {

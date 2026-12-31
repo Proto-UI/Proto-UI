@@ -324,7 +324,7 @@ const CAPABILITY_ROWS = {
   focus: {
     category: 'trait',
     inputs: { disabled: 'bool', participates: 'bool', selected: 'bool', active: 'bool' },
-    metadata: { publish: 'text', command: 'text', blurCommand: 'text' },
+    metadata: { publish: 'text', command: 'text', blurCommand: 'text', scopeEntry: 'bool' },
   },
   focusRoving: {
     category: 'presentation',
