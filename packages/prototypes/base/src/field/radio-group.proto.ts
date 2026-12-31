@@ -1,5 +1,5 @@
-import { defineAsHook, definePrototype, type ExposeState } from '@proto.ui/core';
-import { setupRadioGroupRoot } from '../radio-group/root.proto';
+import { definePrototype, type AsHookCaller, type ExposeState } from '@proto.ui/core';
+import { asBoundRadioGroup } from './radio-group-setup';
 import type {
   RadioGroupRootProps,
   RadioGroupRootExposes,
@@ -14,15 +14,13 @@ export type FieldRadioGroupExposes = RadioGroupRootExposes & {
 export type FieldRadioGroupAsHookContract = RadioGroupRootAsHookContract & {
   asHooks: { 'as-optional-field-control': FieldControlBindingHandles };
 };
-export const asFieldRadioGroup = defineAsHook<
+export const asFieldRadioGroup = asBoundRadioGroup as unknown as AsHookCaller<
   FieldRadioGroupProps,
   FieldRadioGroupExposes,
   FieldRadioGroupAsHookContract
->({
-  name: 'as-field-radio-group',
-  setup: (def) => setupRadioGroupRoot(def, { fieldBinding: true }),
-});
+>;
 export default definePrototype<FieldRadioGroupProps, FieldRadioGroupExposes>({
   name: 'base-field-radio-group',
-  setup: (def) => setupRadioGroupRoot(def, { fieldBinding: true }),
+  modules: asFieldRadioGroup.modules,
+  setup: () => asFieldRadioGroup().render,
 });

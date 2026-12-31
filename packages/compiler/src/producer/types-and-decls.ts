@@ -75,6 +75,14 @@ export function internPresence(
   return internType(host, `pres:${value}`, () => ({ kind: 'presence', value, source }));
 }
 
+export function internAdmission(
+  host: ProducerHost,
+  shape: string,
+  source: IR.SourceSpan
+): IR.DataRef {
+  return internType(host, `admission:${shape}`, () => ({ kind: 'admission', shape, source }));
+}
+
 export function internTextList(host: ProducerHost, source: IR.SourceSpan): IR.DataRef {
   return internType(host, 'text-list', () => ({ kind: 'text-list', source }));
 }
@@ -106,6 +114,14 @@ function lowerObjectFields(
         value = internNullable(host, value, source);
       return { name: prop.name, type: value, source, ...(optional ? { optional: true } : {}) };
     });
+}
+
+export function internOptional(
+  host: ProducerHost,
+  value: IR.ValueType,
+  source: IR.SourceSpan
+): IR.DataRef {
+  return internType(host, `optional:${value}`, () => ({ kind: 'optional', value, source }));
 }
 
 function internNullable(
