@@ -775,7 +775,7 @@ describe('@proto.ui/cli', () => {
     expect(tokensCss).toContain(`[data-pui-style~="bg-background"]`);
     expect(tokensCss).not.toContain(`data-[selected]:bg-background"])[data-selected]`);
     expect(tokensCss).toContain(`data-[hidden]:hidden"])[data-hidden]`);
-    expect(tokensCss).toContain(`data-[open]:animate-in"])[data-open]`);
+    expect(tokensCss).toContain(`[data-pui-style~="animate-in"]`);
     expect(tokensCss).toContain('@keyframes pui-enter');
     expect(tokensCss).toContain('@keyframes pui-exit');
     expect(tokensCss).toContain(
