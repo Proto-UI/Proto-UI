@@ -170,6 +170,68 @@ it('嵌套读取不会提前交付外层观察者，调用中销毁会取消尚�
   expect(trace).toEqual([true, 'start', 1, 'end', 1, false]);
 });
 
+it('同步方法交付完订阅和观察者后才执行监听器排队的普通 action', async () => {
+  const trace: string[] = [];
+  const node = mount(
+    definePrototype({
+      name: 'method-action-order',
+      setup(def) {
+        const value = def.state.define<number>('value', { initialize: () => 0 });
+        def.expose.state('value', value);
+        def.observe(
+          value,
+          def.action('watch', (run) => {
+            trace.push(`observe ${run.get(value)}`);
+          })
+        );
+        def.expose.method(
+          'publish',
+          def.action('publish', (run) => {
+            run.set(value, 1);
+            return 'published';
+          })
+        );
+        def.expose.action(
+          'replace',
+          def.action('replace', (run) => {
+            trace.push('action');
+            run.set(value, 2);
+            return 'replaced';
+          })
+        );
+        return (r) => r.el('div');
+      },
+    })
+  );
+  let queued: unknown;
+  try {
+    node.exposedValues.value.subscribe((event) => {
+      if (event.type !== 'next' || event.next !== 1) return;
+      queued = node.exposedMethods.replace();
+      trace.push('listener returned');
+    });
+    node.exposedValues.value.subscribe((event) => {
+      if (event.type === 'next') trace.push(`published ${event.next}`);
+    });
+    expect(node.exposedMethods.publish()).toBe('published');
+    expect(trace).toEqual([
+      'listener returned',
+      'published 1',
+      'observe 1',
+      'action',
+      'published 2',
+      'observe 2',
+    ]);
+    expect(queued).toMatchObject({ status: 'queued' });
+    await expect((queued as { completion: Promise<unknown> }).completion).resolves.toEqual({
+      status: 'committed',
+      value: 'replaced',
+    });
+  } finally {
+    node.dispose();
+  }
+});
+
 it('runs an exposed action reentered by a value subscriber after the current publication', () => {
   const node = mountCounter();
   try {

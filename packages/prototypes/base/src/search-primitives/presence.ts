@@ -105,12 +105,16 @@ export function setupSearchPresence(def: Definition, open: DerivedHandle<boolean
           : phase === 'unmounting'
             ? 'leaving'
             : 'closed';
-    if (run.get(transitionState) === next) return;
+    const previous = run.get(transitionState);
+    if (previous === next) return;
     run.set(transitionState, next);
-    if (phase === 'mounting') run.emit(beforeEnter, undefined);
-    if (phase === 'present') run.emit(afterEnter, undefined);
-    if (phase === 'unmounting') run.emit(beforeLeave, undefined);
-    if (phase === 'absent') run.emit(afterLeave, undefined);
+    // 即时过渡只报告终态。已收到开始阶段的定时过渡不重复发出开始事件。
+    if (next === 'entering' || (next === 'entered' && previous !== 'entering'))
+      run.emit(beforeEnter, undefined);
+    if (next === 'entered') run.emit(afterEnter, undefined);
+    if (next === 'leaving' || (next === 'closed' && previous !== 'leaving'))
+      run.emit(beforeLeave, undefined);
+    if (next === 'closed') run.emit(afterLeave, undefined);
   });
   const view = def.view.presence({
     present: target,

@@ -810,7 +810,8 @@ function createAuthoringOwner(
   let textControlMultiline = false;
   let nativeControlHosted = false;
   let bridgeSeq = 0;
-  let pendingObservers: Signal[] = [];
+  const pendingObservers: Signal[] = [];
+  let methodObservers: Signal[] | undefined;
   let lifecycleCleanupDepth = 0;
   const { dispatch: rawDispatch, enqueue, reserve, isActive } = createQueue();
   let dispatchDepth = 0;
@@ -822,8 +823,28 @@ function createAuthoringOwner(
       throw error;
     }
   }
+  // 同步方法独占本轮队列。嵌套方法和受控输入确认只交付自己的观察者，
+  // 不能提前执行外层尚未完成事件交付的观察者。
+  function runSynchronous(next: () => Outcome): Outcome {
+    const outer = methodObservers;
+    const observers: Signal[] = [];
+    const generation = viewGeneration;
+    methodObservers = observers;
+    try {
+      const result = next();
+      if (result.status === 'committed') {
+        for (const signal of observers) {
+          if (!alive || generation !== viewGeneration) break;
+          observeDelivery(runSegment<[], void>(undefined, signal, []));
+        }
+      }
+      return result;
+    } finally {
+      methodObservers = outer;
+    }
+  }
   function dispatch(next: () => Outcome) {
-    if (bridged && isActive()) return next();
+    if (bridged && isActive() && !methodObservers) return next();
     const queued = isActive();
     const runNext =
       queued && invokeInCallbackScope
@@ -1190,6 +1211,8 @@ function createAuthoringOwner(
         if (focusObservation) {
           if (!deferredFocusObservers.includes(observer.signal))
             deferredFocusObservers.push(observer.signal);
+        } else if (methodObservers) {
+          methodObservers.push(observer.signal);
         } else if (inputChanged) {
           reserve(() => runSegment<[], void>(undefined, observer.signal, []));
         } else {
@@ -2774,22 +2797,14 @@ function createAuthoringOwner(
           actions.get(action);
           def.expose.method(name, (...args: unknown[]) => {
             if (!alive) return;
-            // 嵌套调用只能交付自身的观察者。外层事件的监听器可能尚未完成卸载。
-            const outer = pendingObservers;
-            pendingObservers = [];
-            dispatchDepth++;
-            try {
-              const captured = args.map((arg) => (arg === undefined ? arg : snapshot(arg)));
-              const result = runSegment(undefined, action, captured);
-              if (result.status === 'effect-failed') throw result.errors[0];
-              if (result.status === 'committed') {
-                drainObservers();
-                return result.value;
-              }
-            } finally {
-              dispatchDepth--;
-              pendingObservers = outer;
-            }
+            const call = () =>
+              runSynchronous(() => {
+                const captured = args.map((arg) => (arg === undefined ? arg : snapshot(arg)));
+                return runSegment(undefined, action, captured);
+              });
+            const result = isActive() ? call() : dispatch(call);
+            if (result.status === 'effect-failed') throw result.errors[0];
+            if (result.status === 'committed') return result.value;
           });
           return;
         }
@@ -2955,7 +2970,8 @@ function createAuthoringOwner(
         if (!reportInputRejection(error)) throw error;
         return;
       }
-      observeDelivery(dispatch(() => publish(next, [])));
+      const accept = () => publish(next, []);
+      observeDelivery(methodObservers ? runSynchronous(accept) : dispatch(accept));
     });
     def.lifecycle.onCreated((run) => {
       declaring = false;

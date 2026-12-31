@@ -6,7 +6,7 @@ import {
   resolveCompletionTarget,
 } from './completion';
 import type { SearchContext, SearchFamilyEnv, SearchItem } from './family';
-import { indexedSearchList, searchIncludes, searchSnapshot } from './membership';
+import { indexedSearchList, searchIncludes } from './membership';
 import type { ComboboxValuesChangeDetail } from './types';
 
 type Selection = TextSelectionFacts | null;
@@ -151,7 +151,7 @@ export function setupSearchRoot(def: Definition, env: SearchFamilyEnv) {
   let published: SearchContext = {
     id,
     value: '',
-    values: searchSnapshot([]),
+    values: indexedSearchList([]),
     multiple: false,
     query: '',
     displayQuery: '',
@@ -161,8 +161,8 @@ export function setupSearchRoot(def: Definition, env: SearchFamilyEnv) {
     readOnly: false,
     active: '',
     activeValue: '',
-    visible: searchSnapshot([]),
-    visibleGroups: searchSnapshot([]),
+    visible: indexedSearchList([]),
+    visibleGroups: indexedSearchList([]),
     label: '',
     completionMode: 'list',
     completionTarget: 'input',
@@ -288,15 +288,16 @@ export function setupSearchRoot(def: Definition, env: SearchFamilyEnv) {
       active,
       activeValue: activeItem?.value ?? '',
       visible,
-      visibleGroups: searchSnapshot(visibleGroups, published.visibleGroups),
+      visibleGroups: indexedSearchList(visibleGroups, published.visibleGroups),
       label: run.get(props.a11yLabel),
       completionMode,
       completionTarget: autocomplete ? run.get(autocomplete.completionTarget) : 'input',
     };
     if ((Object.keys(next) as (keyof SearchContext)[]).every((key) => next[key] === published[key]))
       return;
-    published = next;
     run.set(snapshot, next);
+    // 后续只变更活动项时沿用消费者收到的列表快照。
+    published = run.get(snapshot);
   };
 
   // 事件先提交。后续操作必须重读调用方确认的 props，并在卸载或新交互后失效。
