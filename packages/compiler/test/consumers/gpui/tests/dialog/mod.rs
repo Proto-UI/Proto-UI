@@ -5,7 +5,7 @@ use generated_gpui_consumer::separate_modules::{
 };
 use gpui::{
     AnyElement, AnyView, App, Bounds, Context, Entity, FocusHandle, KeyBinding, Modifiers, Pixels,
-    ScrollDelta, ScrollWheelEvent, TestAppContext, VisualTestContext, Window, actions, div, point,
+    ScrollDelta, ScrollEvent, TestAppContext, VisualTestContext, Window, actions, div, point,
     prelude::*, px, rgb, size,
 };
 use std::{cell::RefCell, rc::Rc, time::Duration};
@@ -40,7 +40,7 @@ fn stop(name: &'static str, handle: &FocusHandle, log: &Log) -> AnyElement {
         .size(px(20.))
         .track_focus(handle)
         .on_click(move |_, _, _| pressed.borrow_mut().push(name))
-        .on_scroll_wheel(move |_, _, _| turned.borrow_mut().push("wheel"))
+        .on_scroll(move |_, _, _| turned.borrow_mut().push("wheel"))
         .into_any_element()
 }
 
@@ -144,7 +144,7 @@ fn press(ui: &mut VisualTestContext, at: gpui::Point<Pixels>) {
 }
 
 fn turn(ui: &mut VisualTestContext, position: gpui::Point<Pixels>) {
-    ui.simulate_event(ScrollWheelEvent {
+    ui.simulate_event(ScrollEvent {
         position,
         delta: ScrollDelta::Pixels(point(px(0.), px(5.))),
         ..Default::default()
