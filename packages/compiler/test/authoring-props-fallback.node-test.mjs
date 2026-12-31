@@ -523,6 +523,24 @@ test('Producer accepts empty:fallback with valid default and rejects missing def
   }
 });
 
+test('typed object props reject unknown fields and invalid list members on Web', () => {
+  const component = produce(`import {definePrototype} from '@proto.ui/core/authoring';
+    export default definePrototype({name:'typed-object',setup(def){
+      const props = def.props.define({choice:{type:'object',optional:true,fields:{
+        items:{type:'string-list'}, count:{type:'number',optional:true}
+      }}});
+      def.expose.state('choice',props.choice);
+      return r => r.el('span',{},[]);
+    }});`, 'TypedObject');
+  const React = require('react');
+  const {renderToStaticMarkup} = require('react-dom/server');
+  const {TypedObject} = loadGenerated(emitReact(component));
+  const render = choice => renderToStaticMarkup(React.createElement(TypedObject,{choice}));
+  assert.doesNotThrow(() => render({items:['a']}));
+  for (const choice of [{},{items:[1]},{items:[],count:'1'},{items:[],extra:true}])
+    assert.throws(() => render(choice),HostValueError);
+});
+
 test('Strict 0.4 props keep InputRejection / HostValueError on invalid, null, and own-property undefined', async () => {
   const strictIr = produce(STRICT_SOURCE, 'StrictSubject');
   const mixedIr = produce(MIXED_SOURCE, 'MixedSubject');

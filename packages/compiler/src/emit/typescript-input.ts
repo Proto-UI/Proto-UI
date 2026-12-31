@@ -321,9 +321,12 @@ export function lowerInputRead(
       inner === 'number' ||
       lookupDataType(ir.types, inner)?.kind === 'text-literal');
   const valid = trustScalar && !input.options;
+  const schema = lookupDataType(ir.types, inner);
+  const checked = schema?.kind === 'record'
+    ? call(support('readObject'),[raw,origin,array(schema.fields.map(field => field.name))]) : raw;
   const value = choices
     ? call(support('readEnum'), [raw, choices, origin])
-    : readInner(inner, raw, origin, input.options, valid, input.constraints);
+    : readInner(inner, checked, origin, input.options, valid, input.constraints);
   // Own-property hosts keep their existing trusted ABI; defined-value hosts only
   // bypass scalar validation when a trusted scalar was actually declared.
   if (
