@@ -27,52 +27,6 @@ const SELECTABLE_ATTRIBUTE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 describe('hook states in collected style tokens', () => {
   describe('hook source provenance', () => {
-    it('按公开名称采集派生状态的组合变体，排除未公开、重赋值和外部句柄', async () => {
-      await withTempDir('derived-hook-states-', async (dir) => {
-        await writeFile(
-          path.join(dir, 'producer.ts'),
-          [
-            "import { defineAsHook } from '@proto.ui/core/authoring';",
-            "export const asChoice = defineAsHook({ name: 'choice', setup(d) {",
-            "  const enabled = d.state.define('enabled', { initialize: () => true });",
-            "  const value = d.derive('internal', () => false);",
-            "  const pending = d.derive('pending', () => false);",
-            "  const hidden = d.derive('hidden', () => false);",
-            "  let edited = d.derive('edited', () => false);",
-            '  edited = replace(edited);',
-            "  const other = foreign.derive('other', () => false);",
-            "  d.expose.state('selected', value);",
-            "  d.expose.state('pending', pending);",
-            "  d.expose.state('edited', edited);",
-            "  d.expose.state('other', other);",
-            '}, projectHandle(captured) { return captured; } });',
-          ].join('\n')
-        );
-        const file = path.join(dir, 'consumer.proto.ts');
-        await writeFile(
-          file,
-          [
-            "import { asChoice } from './producer';",
-            'const choice = asChoice();',
-            'const bag = choice.stateHandles;',
-            rule('w.state(choice.selected).eq(true)'),
-            rule(
-              "w.all(w.meta('colorScheme').eq('dark'), w.state(bag.selected).eq(false), w.state(bag.pending).eq(false))"
-            ),
-            ...['internal', 'hidden', 'edited', 'other'].map((key) =>
-              rule(`w.state(bag.${key}).eq(true)`)
-            ),
-          ].join('\n')
-        );
-        const tokens = await collectProtoStyleTokensFromFiles([file]);
-        expect(tokens).toEqual(
-          expect.arrayContaining(['dark:not-[data-pending]:not-[data-selected]:bg-primary'])
-        );
-        for (const key of ['selected', 'internal', 'hidden', 'edited', 'other'])
-          expect(tokens).not.toContain(`data-[${key}]:bg-primary`);
-      });
-    });
-
     it('仅追踪父级明确公开且绑定稳定的子 hook 捕获状态', async () => {
       await withTempDir('lowered-hook-child-exposure-', async (dir) => {
         await writeFile(

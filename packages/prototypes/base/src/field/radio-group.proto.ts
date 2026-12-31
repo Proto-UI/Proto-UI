@@ -1,10 +1,5 @@
-import {
-  defineAsHook,
-  definePrototype,
-  type AsHook,
-  type Renderer,
-} from '@proto.ui/core/authoring';
-import { setupRadioGroupRoot, type RadioGroupRootHookResult } from '../radio-group/root.proto';
+import { definePrototype, type AsHookCaller, type ExposeState } from '@proto.ui/core';
+import { asBoundRadioGroup } from './radio-group-setup';
 import type {
   RadioGroupRootProps,
   RadioGroupRootExposes,
@@ -13,30 +8,19 @@ import type {
 import type { FieldControlBindingProps, FieldControlBindingHandles } from './types';
 export type FieldRadioGroupProps = RadioGroupRootProps & FieldControlBindingProps;
 export type FieldRadioGroupExposes = RadioGroupRootExposes & {
-  invalid: import('@proto.ui/core').ExposeState<boolean>;
-  pending: import('@proto.ui/core').ExposeState<boolean>;
+  invalid: ExposeState<boolean>;
+  pending: ExposeState<boolean>;
 };
 export type FieldRadioGroupAsHookContract = RadioGroupRootAsHookContract & {
   asHooks: { 'as-optional-field-control': FieldControlBindingHandles };
 };
-export const asFieldRadioGroup: AsHook<RadioGroupRootHookResult> =
-  defineAsHook<RadioGroupRootHookResult>({
-    name: 'as-field-radio-group',
-    setup: (def) => setupRadioGroupRoot(def, true),
-    projectHandle(captured) {
-      return {
-        stateHandles: captured.stateHandles,
-        getState: captured.getState,
-        getMethod: captured.getMethod,
-        getAsHookHandle: captured.getAsHookHandle,
-        render: (renderer: Renderer) => renderer.slot(),
-      } as unknown as RadioGroupRootHookResult;
-    },
-  });
-export default definePrototype({
+export const asFieldRadioGroup = asBoundRadioGroup as unknown as AsHookCaller<
+  FieldRadioGroupProps,
+  FieldRadioGroupExposes,
+  FieldRadioGroupAsHookContract
+>;
+export default definePrototype<FieldRadioGroupProps, FieldRadioGroupExposes>({
   name: 'base-field-radio-group',
-  setup() {
-    asFieldRadioGroup();
-    return (r) => r.el('div', {}, [r.slot()]);
-  },
+  modules: asFieldRadioGroup.modules,
+  setup: () => asFieldRadioGroup().render,
 });

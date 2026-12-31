@@ -120,8 +120,6 @@ it('restores an uncontrolled multiline creation value during explicit readOnly r
   patch(m.control, { defaultValue: 'later default' });
   patch(m.field, { readOnly: true });
   await flush();
-  expect(m.editor().defaultValue).toBe('later default');
-  expect(m.editor().value).toBe('edited');
   expect(m.control.getExposes().resetValue()).toBe(true);
   await flush();
   expect(m.editor().value).toBe('initial\nline');

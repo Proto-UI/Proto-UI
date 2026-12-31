@@ -4,7 +4,6 @@ import {
   type Definition,
   type KeyFacts,
   type PropHandle,
-  type StateHandle,
 } from '@proto.ui/core/authoring';
 import type { OverlayCommand } from './overlay-command';
 
@@ -16,8 +15,14 @@ export type InteractiveCommandOptions = { focusableWhenDisabled?: boolean };
 /** The states of a command, and the input that disables it. */
 export type InteractiveCommand = OverlayCommand & { disabledInput: PropHandle<boolean> };
 
-export function declareCommand(def: Definition, disabled: StateHandle<boolean>): OverlayCommand {
+export function declareCommand(def: Definition): InteractiveCommand {
   asTrigger();
+  const props = def.props.define({
+    disabled: { type: 'boolean', default: false, empty: 'fallback' },
+  });
+  const disabled = def.state.define<boolean>('disabled', {
+    initialize: (read) => read.get(props.disabled),
+  });
   const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
   const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
   const focus = asFocusable();
@@ -61,6 +66,7 @@ export function declareCommand(def: Definition, disabled: StateHandle<boolean>):
   def.event.on('press.cancel', clear);
   def.lifecycle.onUnmounted(clear);
   return {
+    disabledInput: props.disabled,
     disabled,
     hovered,
     pressed,
@@ -74,13 +80,7 @@ export function setupInteractiveCommand(
   def: Definition,
   options?: InteractiveCommandOptions
 ): InteractiveCommand {
-  const props = def.props.define({
-    disabled: { type: 'boolean', default: false, empty: 'fallback' },
-  });
-  const disabled = def.state.define<boolean>('disabled', {
-    initialize: (read) => read.get(props.disabled),
-  });
-  const command = { ...declareCommand(def, disabled), disabledInput: props.disabled };
+  const command = declareCommand(def);
   asFocusable().configure({
     disabled: (options?.focusableWhenDisabled ?? false) ? false : command.disabled,
   });

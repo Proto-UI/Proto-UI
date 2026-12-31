@@ -1,16 +1,13 @@
-import type { ActionContext, OrderedParts } from '@proto.ui/core/authoring';
+import type { RunHandle } from '@proto.ui/core';
 import { FORM_FAMILY } from './shared';
-
-export function notifyFormFieldChanged(run: ActionContext): void {
-  let parts: OrderedParts<{}>;
+export function formMethod(run: RunHandle<any>, name: string, ...args: unknown[]) {
+  let parts: ReturnType<typeof run.anatomy.partsOf>;
   try {
-    parts = run.anatomy.order.partsOf(FORM_FAMILY, 'root');
+    parts = run.anatomy.partsOf(FORM_FAMILY, 'root');
   } catch (error) {
-    const code = (error as { code?: unknown })?.code;
-    if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') return;
+    if ((error as { code?: string }).code === 'ANATOMY_CLAIM_INVALID') return false;
     throw error;
   }
-  if (parts.length === 0) return;
-  const notify = parts.at(0).getExpose('__fieldChanged');
-  if (typeof notify === 'function') notify();
+  const method = parts[0]?.getExpose(name);
+  return typeof method === 'function' ? method(...args) : false;
 }

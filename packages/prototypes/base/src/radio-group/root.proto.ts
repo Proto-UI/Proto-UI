@@ -6,13 +6,13 @@ import {
   delay,
   type ActionContext,
   type AsHook,
+  type DerivedHandle,
   type TemplateNode,
   type Definition,
   type Renderer,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import { asOptionalFieldControl } from '../field/control-binding.proto';
-import { FIELD_LABEL_PAIR } from '../field/shared';
+import { FIELD_LABEL_PAIR } from '../field/authoring';
 import {
   readItemFocus,
   RADIO_GROUP_CONTEXT,
@@ -37,9 +37,20 @@ export type RadioGroupRootHookResult = {
   render: (renderer: Renderer) => TemplateNode | null;
 };
 
-export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
-  const binding = fieldBinding ? asOptionalFieldControl() : undefined;
-  const bindingState = binding?.authoringState;
+type RadioFieldBinding = {
+  disabled: DerivedHandle<boolean>;
+  readOnly: DerivedHandle<boolean>;
+  present: DerivedHandle<boolean>;
+  report(data: {
+    value: string;
+    focused: boolean;
+    composing: boolean;
+    reason: 'sync' | 'change' | 'blur';
+  }): boolean;
+};
+
+export function setupRadioGroupRoot(def: Definition, binding?: RadioFieldBinding) {
+  const fieldBinding = typeof binding !== 'undefined';
   const accessible = asAccessible();
   def.anatomy.claim(RADIO_GROUP_FAMILY, { role: 'root' });
   const props = def.props.define({
@@ -109,26 +120,22 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     initialize: () => '',
   });
 
-  const policyDisabled = fieldBinding ? bindingState!.fieldDisabled : localPolicy!.disabled;
-  const policyReadOnly = fieldBinding ? bindingState!.fieldReadOnly : localPolicy!.readOnly;
+  const policyDisabled = fieldBinding ? binding.disabled : localPolicy!.disabled;
+  const policyReadOnly = fieldBinding ? binding.readOnly : localPolicy!.readOnly;
 
   const available = fieldBinding
-    ? (run: ActionContext) =>
-        run.get(active) && run.get(mounted) && run.get(binding!.fieldContext).kind === 'some'
+    ? (run: ActionContext) => run.get(active) && run.get(mounted) && run.get(binding.present)
     : (_run: ActionContext) => false;
 
   const reportField = fieldBinding
     ? (run: ActionContext, reason: 'sync' | 'change' | 'blur') => {
         if (!run.get(active)) return;
-        binding!.report(
-          {
-            value: run.get(value),
-            focused: run.get(focused),
-            composing: false,
-            reason,
-          },
-          run
-        );
+        binding.report({
+          value: run.get(value),
+          focused: run.get(focused),
+          composing: false,
+          reason,
+        });
       }
     : (_run: ActionContext, _reason: 'sync' | 'change' | 'blur') => {};
 
@@ -410,7 +417,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
 export const asRadioGroupRoot: AsHook<RadioGroupRootHookResult> =
   defineAsHook<RadioGroupRootHookResult>({
     name: 'as-radio-group-root',
-    setup: (def) => setupRadioGroupRoot(def, false),
+    setup: (def) => setupRadioGroupRoot(def),
     projectHandle(captured) {
       return {
         stateHandles: captured.stateHandles,

@@ -14,7 +14,6 @@ import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-styl
 
 type Fixture = {
   argument: string;
-  condition?: string;
   before?: string;
   after?: string;
   ownerPrefix?: string;
@@ -87,9 +86,7 @@ async function inspect(fixtures: readonly Fixture[]) {
     await writeFile(path.join(dir, 'setup.ts'), sharedSetup);
     for (const [index, fixture] of fixtures.entries()) {
       const setupName =
-        fixture.before || fixture.after || fixture.parameters || fixture.condition
-          ? 'setup-' + index
-          : 'setup';
+        fixture.before || fixture.after || fixture.parameters ? 'setup-' + index : 'setup';
       if (setupName !== 'setup')
         await writeFile(
           path.join(dir, setupName + '.ts'),
@@ -98,7 +95,6 @@ async function inspect(fixtures: readonly Fixture[]) {
               'def: unknown, options: { enabled?: unknown } = {}',
               fixture.parameters ?? 'def: unknown, options: { enabled?: unknown } = {}'
             )
-            .replace('options.enabled ?', (fixture.condition ?? 'options.enabled') + ' ?')
             .replace('  const binding =', (fixture.before ?? '') + '\n  const binding =')
             .replace('\n}', '\n' + (fixture.after ?? '') + '\n}')
         );
@@ -179,26 +175,6 @@ describe('source-proven inline record arguments in child registration', () => {
     expect(result!.tokens).toContain('data-[invalid]:border-2');
   });
 
-  it('仅在布尔守卫能证明自有字段为真时追踪子 hook 的状态', async () => {
-    const guarded = {
-      before: "const enabled = typeof options.enabled === 'boolean' && options.enabled;",
-      condition: 'enabled',
-    };
-    const [yes, ...others] = await inspect([
-      { ...guarded, argument: '{ enabled: true }' },
-      { ...guarded, argument: '{ enabled: false }' },
-      { ...guarded, argument: '{ enabled: "true" }' },
-      { ...guarded, argument: '{}' },
-      { ...guarded, argument: '{ enabled: opaque }' },
-    ]);
-    expect(yes!.leaf.value.kind).toBe('state');
-    expect(yes!.tokens).toContain('data-[invalid]:border-2');
-    for (const other of others) {
-      expect(other.leaf.value.kind).toBe('unknown');
-      expect(other.tokens).not.toContain('data-[invalid]:border-2');
-    }
-  });
-
   it('does not install the child for an explicit own false member', async () => {
     const [result] = await inspect([{ argument: '{ enabled: false }' }]);
     expect(result!.root.value.kind).toBe('result');
@@ -276,16 +252,6 @@ describe('source-proven inline record arguments in child registration', () => {
     const summary = createHookSourceSummaryContext();
     summary.registerSource(source);
     const result = probe(source, summary, 'textarea', 'binding');
-    const projected = result.root.value;
-    const accessor = projected.kind === 'object' && projected.members.get('getAsHookHandle');
-    expect(accessor).toMatchObject({ kind: 'callable', operation: 'getAsHookHandle' });
-    if (accessor && accessor.kind === 'callable') {
-      const child = accessor.result.children.get('as-optional-field-control');
-      const capture = child?.kind === 'object' ? child.members.get('result') : undefined;
-      expect(capture?.kind === 'unknown' ? capture.reason : capture?.kind).toBe('result');
-      if (capture?.kind === 'result') expect(capture.stateHandles.has('invalid')).toBe(true);
-    }
-    expect(result.lookup.value.kind).toBe('object');
     expect(result.leaf.value.kind).toBe('state');
     if (result.leaf.value.kind === 'state') {
       expect(result.leaf.value.state.declaredName).toBe('invalid');

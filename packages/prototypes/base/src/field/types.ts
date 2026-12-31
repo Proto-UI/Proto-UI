@@ -101,12 +101,6 @@ export type FieldControlBindingHandles = {
   state: {
     [K in keyof FieldControlBindingStates]: BorrowedStateHandle<boolean, FieldControlBindingProps>;
   };
-  /** Raw 0.4 authoring state handles when the binding runs inside an authoring prototype. */
-  authoringState?: {
-    [K in keyof FieldControlBindingStates]: import('@proto.ui/core/authoring').StateHandle<boolean>;
-  };
-  fieldContext?: unknown;
-  readPolicy?: (run: unknown) => { disabled: boolean; readOnly: boolean; required: boolean };
   report: (report: FieldControlReport) => boolean;
   setPolicy: (policy: { disabled?: boolean; readOnly?: boolean; required?: boolean }) => boolean;
 };

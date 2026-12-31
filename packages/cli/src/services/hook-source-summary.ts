@@ -43,7 +43,7 @@ export type HookSourceValue =
     }
   | {
       kind: 'callable';
-      operation: 'getState' | 'getAsHook' | 'getAsHookHandle';
+      operation: 'getState';
       result: Extract<HookSourceValue, { kind: 'result' }>;
     }
   | { kind: 'unknown'; reason: string };
@@ -2263,16 +2263,17 @@ function createHookSourceSummaryContextInternal(
           },
         };
       }
-      if (name === 'getState' || name === 'getAsHook' || name === 'getAsHookHandle') {
+      if (name === 'getState') {
         return {
           matched: true,
-          value: { kind: 'callable', operation: name, result: value },
+          value: { kind: 'callable', operation: 'getState', result: value },
         };
       }
       // Runtime stores an ordered entry array here, not the contract's type map.
       // Named lookup is modeled below; an unproved physical entry index is not.
       if (name === 'asHooks')
         return { matched: true, value: UNKNOWN('unproven child entry index') };
+      if (name === 'getAsHook' || name === 'getAsHookHandle') return { matched: true, value };
       return { matched: true, value: UNKNOWN(`missing result member ${name}`) };
     }
     return { matched: true, value: UNKNOWN(`not an object member ${name}`) };
@@ -3200,31 +3201,6 @@ function createHookSourceSummaryContextInternal(
       if (constant !== unknownLiteral) return constant;
       if (ts.isIdentifier(value) && value.text === 'undefined' && !binding(value, module))
         return undefined;
-      // 只折叠已证明的标量，不能把未知成员当成 undefined 或比较记录身份。
-      if (ts.isTypeOfExpression(value)) {
-        const operand = literal(value.expression, module, env);
-        return operand === unknownLiteral || isRegistrationRecord(operand)
-          ? unknownLiteral
-          : typeof operand;
-      }
-      if (
-        ts.isBinaryExpression(value) &&
-        (value.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken ||
-          value.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken)
-      ) {
-        const left = literal(value.left, module, env);
-        const right = literal(value.right, module, env);
-        if (
-          left === unknownLiteral ||
-          right === unknownLiteral ||
-          isRegistrationRecord(left) ||
-          isRegistrationRecord(right)
-        )
-          return unknownLiteral;
-        return value.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken
-          ? left === right
-          : left && right;
-      }
       if (freshRecord && ts.isObjectLiteralExpression(value)) {
         const members = new Map<string, SetupLiteral | null | undefined>();
         for (const property of value.properties) {
@@ -4939,27 +4915,33 @@ function createHookSourceSummaryContextInternal(
       };
     }
     if (ts.isCallExpression(value)) {
+      const property = memberName(value.expression);
+      const owner = memberOwner(value.expression);
       const callee = evaluate(value.expression, source, environment);
-      if (callee.value.kind === 'callable') {
-        const { operation, result } = callee.value;
+      if (callee.value.kind === 'callable' && callee.value.operation === 'getState') {
         const key = literalString(value.arguments[0], moduleForSource(source), new Map());
-        if (operation === 'getState') {
-          const state = key === null ? undefined : result.stateHandles.get(key);
+        if (key !== null && callee.value.result.stateHandles.has(key)) {
           return {
             matched: callee.matched,
-            value: state
-              ? { kind: 'state', state }
-              : UNKNOWN(key === null ? 'dynamic state key' : `missing state ${key}`),
+            value: { kind: 'state', state: callee.value.result.stateHandles.get(key)! },
           };
         }
-        // 投影可以重命名子 hook 读取方法，查找仍归属于原捕获帧。
-        const entry = key === null ? undefined : result.children.get(key);
-        if (entry)
-          return operation === 'getAsHook'
-            ? { matched: callee.matched, value: entry }
-            : memberValue(entry, 'handle');
         return {
           matched: callee.matched,
+          value: UNKNOWN(key === null ? 'dynamic state key' : `missing state ${key}`),
+        };
+      }
+      if ((property === 'getAsHook' || property === 'getAsHookHandle') && owner) {
+        const base = evaluate(owner, source, environment);
+        const key = literalString(value.arguments[0], moduleForSource(source), new Map());
+        if (base.value.kind === 'result' && key !== null && base.value.children.has(key)) {
+          const entry = base.value.children.get(key)!;
+          return property === 'getAsHook'
+            ? { matched: base.matched, value: entry }
+            : memberValue(entry, 'handle');
+        }
+        return {
+          matched: base.matched,
           value: UNKNOWN(key === null ? 'dynamic child key' : `missing child ${key}`),
         };
       }
@@ -5146,8 +5128,6 @@ function createHookSourceSummaryContextInternal(
       }
       const localStates = new Map<string, HookSourceState>();
       const localStateBindings = new Map<string, HookSourceState>();
-      // 派生值只在 expose.state 时进入捕获帧，公开名可以与派生名不同。
-      const derivedBindings = new Map<string, HookSourceRef>();
       const privilegedHandles = new Map<string, ReadonlyMap<string, ProviderStateProof>>();
       const invalidatedProviderMembers = new Map<
         ReadonlyMap<string, ProviderStateProof>,
@@ -5878,15 +5858,6 @@ function createHookSourceSummaryContextInternal(
           if (known !== null && binding && stableVariable(node, module))
             constants = new Map(constants).set(symbolKey(binding), known);
           const initializer = unwrap(node.initializer);
-          if (ts.isCallExpression(initializer) && binding && stableVariable(node, module)) {
-            const callee = unwrap(initializer.expression);
-            const owner = memberOwner(callee);
-            if (owner && memberName(callee) === 'derive' && ts.isIdentifier(unwrap(owner))) {
-              const receiver = moduleContext.resolveReference(unwrap(owner), module);
-              if (receiver && activeBindings.has(symbolKey(receiver)))
-                derivedBindings.set(symbolKey(binding), sourceRef(initializer));
-            }
-          }
           if (
             (ts.isPropertyAccessExpression(initializer) ||
               ts.isElementAccessExpression(initializer)) &&
@@ -6032,19 +6003,8 @@ function createHookSourceSummaryContextInternal(
           ) {
             const handle = unwrap(node.arguments[1]);
             const state = stateFromHandle(handle);
-            const binding =
-              ts.isIdentifier(handle) && moduleContext.resolveReference(handle, module);
-            const derived = binding && derivedBindings.get(symbolKey(binding));
-            const exposed = literalValue(node.arguments[0]);
             if (state) recordStateHandle(state);
-            else if (derived && typeof exposed === 'string' && !stateFacadeProofInvalidated) {
-              recordStateHandle({
-                owner: producer.ref,
-                declaration: derived,
-                declaredName: exposed,
-                variant: 'derive',
-              });
-            } else markSetupUncertain();
+            else markSetupUncertain();
           } else if (stateOwner && stateContainer && activeContainer && stateMethod === 'state') {
             markSetupUncertain();
           }

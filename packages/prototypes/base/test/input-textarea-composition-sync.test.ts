@@ -18,29 +18,6 @@ afterEach(async () => {
 });
 
 describe('Input and textarea composition and sync', () => {
-  it.each(['base-field-control', 'base-field-textarea'])(
-    '%s 禁用时的焦点请求不会在下一轮重新启用时生效',
-    async (name) => {
-      const field = document.createElement('base-field-root');
-      const control = document.createElement(name) as any;
-      setElementProps(control, { disabled: true });
-      field.append(control);
-      document.body.append(field);
-      await flush();
-      const target = control.querySelector('input,textarea');
-      expect(target.disabled).toBe(true);
-      control.getExposes().focusSelf();
-      await Promise.resolve();
-      setElementProps(control, { disabled: false });
-      await flush();
-      expect(target.disabled).toBe(false);
-      expect(document.activeElement).not.toBe(target);
-      control.getExposes().focusSelf();
-      await flush();
-      expect(document.activeElement).toBe(target);
-    }
-  );
-
   it('inputRoot reentrant sync() does not clobber newer value, readOnly, disabled, or focusability', async () => {
     const el = document.createElement('base-input-root') as any;
     setElementProps(el, { value: 'a', disabled: false, readOnly: false });

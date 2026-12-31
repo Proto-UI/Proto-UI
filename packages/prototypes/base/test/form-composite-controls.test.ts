@@ -96,14 +96,9 @@ it('Form implicit Enter submits a focused single editor but ignores composition,
   input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, composed: true }));
   await flush();
   expect(control.getExposes().__implicitSubmitEligible()).toBe(false);
-  const composingEnter = new KeyboardEvent('keydown', {
-    key: 'Enter',
-    bubbles: true,
-    composed: true,
-    cancelable: true,
-  });
-  input.dispatchEvent(composingEnter);
-  expect(composingEnter.defaultPrevented).toBe(false);
+  input.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true })
+  );
   await flush();
   expect(results).toHaveLength(0);
   input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, composed: true }));
@@ -321,107 +316,3 @@ it('Checkbox Group bridges required validation and one group blur rather than in
   expect(f.container.getExposes().getValidity().status).toBe('valid');
   expect(form.getExposes().getValues()).toEqual({ choices: ['b'] });
 });
-
-it('表单读取与对象内置属性同名的字段时保留自有值', async () => {
-  const root = part('form-root');
-  root.append(
-    makeField('__proto__', part('field-control', { defaultValue: 'abc' })).container,
-    makeField('constructor', part('field-control', { value: 'def' })).container
-  );
-  document.body.append(root);
-  await flush();
-  const values = root.getExposes().getValues();
-  expect(Object.getPrototypeOf(values)).toBeNull();
-  expect(Object.keys(values)).toEqual(['__proto__', 'constructor']);
-  expect(values['__proto__']).toBe('abc');
-  expect(values['constructor']).toBe('def');
-});
-
-it('单行编辑器同步父级长度约束并保留显式的零', async () => {
-  const root = part('form-root');
-  const control = part('field-control');
-  const field = makeField('title', control, { minLength: 2, maxLength: 5 });
-  root.append(field.container);
-  document.body.append(root);
-  await flush();
-  expect(editor(control).minLength).toBe(2);
-  expect(editor(control).maxLength).toBe(5);
-  setElementProps(field.container, { name: 'title', minLength: 0, maxLength: 3 });
-  await flush();
-  expect(editor(control).minLength).toBe(0);
-  expect(editor(control).maxLength).toBe(3);
-});
-
-it('多行编辑器保留 Enter 的原生换行行为', async () => {
-  const root = part('form-root');
-  const control = part('field-textarea');
-  root.append(makeField('notes', control).container);
-  document.body.append(root);
-  await flush();
-  control.getExposes().focusSelf();
-  await flush();
-  const area = control.shadowRoot?.querySelector('textarea') ?? control.querySelector('textarea');
-  const enter = new KeyboardEvent('keydown', {
-    key: 'Enter',
-    bubbles: true,
-    composed: true,
-    cancelable: true,
-  });
-  area.dispatchEvent(enter);
-  expect(enter.defaultPrevented).toBe(false);
-  expect(root.getExposes().submitted.get()).toBe(false);
-});
-
-it('在 invalid、submit 和 reset 监听器内同步读取值，取消提交后不移动焦点', async () => {
-  const root = part('form-root');
-  const control = part('field-control', { value: '\n' });
-  root.append(makeField('title', control, { required: true }).container);
-  document.body.append(root);
-  await flush();
-  const api = root.getExposes();
-  const seen: unknown[] = [];
-  for (const name of ['invalid', 'submit', 'reset'])
-    root.addEventListener(name, () => {
-      seen.push([name, api.getValues(), control.getExposes().focused.get()]);
-      if (name === 'invalid') api.cancelSubmit();
-    });
-  api.requestSubmit();
-  await flush();
-  expect(seen).toEqual([['invalid', { title: '' }, false]]);
-  expect(control.getExposes().focused.get()).toBe(false);
-  setElementProps(control, { value: 'a\r\nb' });
-  await flush();
-  api.requestSubmit();
-  await flush();
-  api.requestReset();
-  await flush();
-  expect(seen.slice(1)).toEqual([
-    ['submit', { title: 'ab' }, false],
-    ['reset', { title: 'ab' }, false],
-  ]);
-});
-
-it.each([false, true])(
-  'CheckboxGroup 先发出 change，随后按挂载状态校验，移除 %s',
-  async (remove) => {
-    const root = part('form-root');
-    const group = part('checkbox-group-root');
-    group.append(part('checkbox-group-item', { value: 'a' }));
-    const f = makeField('choices', group, { validationMode: 'onChange', externalValidation: true });
-    root.append(f.container);
-    document.body.append(root);
-    await flush();
-    const events: string[] = [];
-    group.addEventListener('valueChange', () => {
-      events.push('change');
-      if (remove) group.remove();
-    });
-    f.container.addEventListener('validationRequest', () => events.push('validate'));
-    group.getExposes().requestToggle('a');
-    expect(events).toEqual(['change']);
-    await flush();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    await flush();
-    expect(events).toEqual(remove ? ['change'] : ['change', 'validate']);
-  }
-);

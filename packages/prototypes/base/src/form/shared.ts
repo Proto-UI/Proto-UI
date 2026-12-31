@@ -2,7 +2,7 @@ import { createAnatomyFamily, createContextKey } from '@proto.ui/core/authoring'
 import type { FieldValue, FieldValiditySnapshot } from '../field/types';
 export const FORM_FAMILY = createAnatomyFamily('base-form', {
   roles: {
-    root: { actions: { requestSubmit: [], requestReset: [], __collectionFinish: ['number'] } },
+    root: { actions: { requestSubmit: [], requestReset: [] } },
     field: {},
     submit: {},
     reset: {},

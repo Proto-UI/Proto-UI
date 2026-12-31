@@ -11,7 +11,7 @@ export type { CommandSubstrateProps, InteractiveCommandOptions };
 
 type CommandHook = AsHook<ReturnType<typeof declareCommand>>;
 type Captured = NonNullable<ReturnType<CommandHook>['stateHandles']>;
-export type InteractiveCommandSubstrate = Captured & {
+export type InteractiveCommandSubstrate = Omit<Captured, 'disabledInput'> & {
   focusSelf(options?: FocusRequestOptions): void;
   setNavParticipation(mode: 'auto' | 'none'): void;
   setRovingStatus(status: FocusRovingMemberStatus): void;
@@ -27,15 +27,9 @@ export function projectInteractiveCommand(
 ): InteractiveCommandSubstrate {
   const focus = asFocusable<CommandSubstrateProps>();
   focus.configure({ disabled: false });
-  // 投影由所属原型通过 syncDisabled 合并 Field 和宿主策略。避免在同一 owner 重复声明输入。
-  def.props.define({ disabled: { type: 'boolean', empty: 'fallback' } });
-  def.props.setDefaults({ disabled: false });
   const asInteractiveCommand = defineAsHook({
     name: `${reasonPrefix} interaction`,
-    setup(owner) {
-      const disabled = owner.state.define<boolean>('disabled', { initialize: () => false });
-      return declareCommand(owner, disabled);
-    },
+    setup: declareCommand,
   });
   const { disabled, hovered, pressed } = asInteractiveCommand().stateHandles!;
   const { focused, focusVisible } = focus;

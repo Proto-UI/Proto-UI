@@ -1,24 +1,14 @@
 import {
-  asAccessible,
-  asControlLabel,
-  asFocusable,
-  asTrigger,
-  delay,
   defineAsHook,
   definePrototype,
-  list,
-  type ActionContext,
-  type AsHook,
-  type AxisSample,
-  type Definition,
-  type TemplateNode,
-  type FocusRequestOptions,
-  type ReadHandle,
-  type Renderer,
-  type StateHandle,
-} from '@proto.ui/core/authoring';
-import type { ExposeMethod, ExposeState } from '@proto.ui/core';
-import { SWITCH_CONTEXT, SWITCH_FAMILY, type SwitchContextValue } from '../switch/shared';
+  delay,
+  type DefHandle,
+  type ExposeMethod,
+  type ExposeState,
+  type RunHandle,
+} from '@proto.ui/core';
+import { asAccessible, asAxisInput, asControlLabel, asFocusable, asTrigger } from '@proto.ui/hooks';
+import { SWITCH_CONTEXT, SWITCH_FAMILY } from '../switch/shared';
 import type { SwitchRootAsHookContract, SwitchRootExposes, SwitchRootProps } from '../switch/types';
 import { asOptionalFieldControl } from './control-binding.proto';
 import { FIELD_LABEL_PAIR } from './shared';
@@ -34,595 +24,412 @@ export type FieldSwitchAsHookContract = SwitchRootAsHookContract & {
   asHooks: { 'as-optional-field-control': FieldControlBindingHandles };
 };
 
-type SwitchHookResult = {
-  readonly checked: ReadHandle<boolean>;
-  readonly disabled: ReadHandle<boolean>;
-  readonly hovered: StateHandle<boolean>;
-  readonly pressed: StateHandle<boolean>;
-  readonly percentage: StateHandle<number>;
-  readonly dragging: StateHandle<boolean>;
-  readonly draggable: StateHandle<boolean>;
-  readonly direction: StateHandle<'ltr' | 'rtl'>;
-  readonly render: (renderer: Renderer) => TemplateNode | null;
-};
-
-function setupFieldSwitch(def: Definition): SwitchHookResult {
+function setupFieldSwitch(def: DefHandle<FieldSwitchProps, FieldSwitchExposes>): void {
   const binding = asOptionalFieldControl();
-  const bindingState = binding.authoringState;
   const accessible = asAccessible();
   def.anatomy.claim(SWITCH_FAMILY, { role: 'root' });
   asTrigger();
 
-  const props = def.props.define({
-    checked: { type: 'boolean', optional: true },
-    defaultChecked: { type: 'boolean', default: false, empty: 'fallback' },
-    draggable: { type: 'boolean', default: true, empty: 'fallback' },
-    direction: { type: 'enum', options: ['ltr', 'rtl'], default: 'ltr', empty: 'fallback' },
+  def.props.define({
+    checked: { type: 'boolean', empty: 'fallback' },
+    defaultChecked: { type: 'boolean', empty: 'fallback' },
+    disabled: { type: 'boolean', empty: 'fallback' },
+    draggable: { type: 'boolean', empty: 'fallback' },
+    direction: { type: 'enum', options: ['ltr', 'rtl'], empty: 'fallback' },
+  });
+  def.props.setDefaults({
+    defaultChecked: false,
+    disabled: false,
+    draggable: true,
+    direction: 'ltr',
   });
 
-  const checkedLocal = def.state.define<boolean>('__authoring_switchChecked', {
-    initialize: (read) => {
-      const c = read.get(props.checked);
-      return c.kind === 'present' ? c.value : read.get(props.defaultChecked);
-    },
-  });
-  let ownerTracking = false;
-  let lastControlledChecked = false;
-  let lastObservedChecked = false;
-  let ownerPropTransitions = 0;
-  let handledPropTransitions = 0;
-  let interactionEpoch = 0;
-  let intentEpoch = 0;
-  const checked = def.derive<boolean>('checked', (read) => {
-    const c = read.get(props.checked);
-    const controlledNow = c.kind === 'present';
-    const next = controlledNow ? Boolean(c.value) : Boolean(read.get(checkedLocal));
-    if (
-      ownerTracking &&
-      (controlledNow !== lastControlledChecked || (controlledNow && next !== lastObservedChecked))
-    ) {
-      ownerPropTransitions++;
-      intentEpoch++;
-      interactionEpoch++;
-    }
-    lastControlledChecked = controlledNow;
-    lastObservedChecked = next;
-    return next;
-  });
-  const disabled = def.derive<boolean>('disabled', (read) =>
-    Boolean(read.get(bindingState.fieldDisabled))
-  );
-  const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
-  const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
-  const percentage = def.state.define<number>('percentage', {
-    initialize: (read) => (read.get(checked) ? 100 : 0),
-    constraints: { min: 0, max: 100 },
-  });
-  const dragging = def.state.define<boolean>('dragging', { initialize: () => false });
-  const draggable = def.state.define<boolean>('draggable', {
-    initialize: (read) => read.get(props.draggable),
-  });
-  const direction = def.state.define<'ltr' | 'rtl'>('direction', {
-    initialize: (read) => read.get(props.direction),
-  });
-  const axisEpoch = def.state.define<number>('__authoring_switchAxisEpoch', {
-    initialize: () => 0,
-  });
-  const readyReports = def.state.define<string[]>('__authoring_switchReports', {
-    initialize: () => [],
-  });
+  const checked = def.state.bool('checked', false);
+  const disabled = def.state.bool('disabled', false);
+  const hovered = def.state.bool('hovered', false);
+  const pressed = def.state.bool('pressed', false);
+  const percentage = def.state.numberRange('percentage', 0, { min: 0, max: 100 });
+  const dragging = def.state.bool('dragging', false);
+  const draggable = def.state.bool('draggable', false);
+  const direction = def.state.string('direction', 'ltr');
 
-  const focusable = asFocusable();
-  focusable.configure({ disabled });
-
-  let active = false;
-  let live = true;
-  let viewEpoch = 0;
-  let accepted = false;
-  let startProgress = 0;
-  let controlled = false;
-  let initialChecked = false;
-  let knownChecked = false;
-  let lastDisabled = false;
-  const readOnlyOf = (run: ActionContext) => Boolean(run.get(bindingState.fieldReadOnly));
-
-  const reportField = (run: ActionContext, reason: 'sync' | 'change' | 'blur' = 'sync') => {
-    if (!live || !active) return;
-    binding.report(
-      {
-        value: Boolean(run.get(checked)),
-        focused: Boolean(run.get(focusable.focused)),
-        composing: false,
-        reason,
-      },
-      run
-    );
-  };
-
-  const reportTask = def.task<[string], void>(
-    'switchFieldReportTask',
-    { policy: 'parallel', lifetime: 'view' },
-    async (task, baseline) => {
-      const waited = await task.await(delay, 0);
-      if (waited.kind !== 'ok') return;
-      task.set(readyReports, list.append(task.get(readyReports), baseline));
-    }
-  );
-  const cancelReportTasks = (run: ActionContext) => {
-    run.cancel(reportTask);
-    run.set(readyReports, []);
-  };
-  const processReport = def.action('switchFieldReport', (run) => {
-    const reports = run.get(readyReports);
-    if (list.length(reports) === 0) return;
-    const view = viewEpoch;
-    run.set(readyReports, []);
-    for (let i = 0; i < list.length(reports); i++) {
-      if (!live || !active || viewEpoch !== view || run.get(disabled) || readOnlyOf(run)) return;
-      const baseline = reports[i]!;
-      if (baseline === 'always' || run.get(checked) !== (baseline === 'checked'))
-        reportField(run, 'change');
-    }
-  });
-  def.observe(readyReports, processReport);
-  const notifyFieldChange = (run: ActionContext, requireChangeFrom?: boolean) => {
-    if (!live || !active) return;
-    const baseline =
-      typeof requireChangeFrom === 'undefined'
-        ? 'always'
-        : requireChangeFrom
-          ? 'checked'
-          : 'unchecked';
-    run.start(reportTask, baseline);
-  };
-
-  const settleProgress = (run: ActionContext) => {
-    if (!run.get(dragging)) run.set(percentage, run.get(checked) ? 100 : 0);
-  };
-  const syncAxisIn = (run: ActionContext) => {
-    run.set(draggable, run.get(props.draggable));
-    run.set(direction, run.get(props.direction));
-  };
-  const invalidatePreviewIn = (run: ActionContext, rearm = true) => {
-    interactionEpoch++;
-    accepted = false;
-    run.set(axisEpoch, (run.get(axisEpoch) as number) + 1);
-    run.set(dragging, false);
-    run.set(pressed, false);
-    settleProgress(run);
-    if (rearm) syncAxisIn(run);
-  };
-
-  const syncDisabledIn = (run: ActionContext, nextDisabled: boolean) => {
-    if (nextDisabled !== lastDisabled) {
-      lastDisabled = nextDisabled;
-      intentEpoch++;
-    }
-    if (nextDisabled) {
-      cancelReportTasks(run);
-      invalidatePreviewIn(run, false);
-      run.set(hovered, false);
-      run.set(pressed, false);
-    }
-    syncAxisIn(run);
-    settleProgress(run);
-  };
-  const syncDisabledAction = def.action('switchSyncDisabled', (run) => {
-    if (!active) return;
-    syncDisabledIn(run, Boolean(run.get(bindingState.fieldDisabled)));
-  });
-
-  const readOnlyWatchAction = def.action('switchReadOnlyWatch', (run) => {
-    intentEpoch++;
-    const ro = readOnlyOf(run);
-    if (ro) cancelReportTasks(run);
-    if (active) invalidatePreviewIn(run, true);
-  });
-
-  const syncPropsIn = (run: ActionContext) => {
-    if (!active) return;
-    const transitioned = ownerPropTransitions !== handledPropTransitions;
-    handledPropTransitions = ownerPropTransitions;
-    const c = run.get(props.checked);
-    const nextControlled = c.kind === 'present';
-    const prevControlled = controlled;
-    let changed = nextControlled !== prevControlled || transitioned;
-    controlled = nextControlled;
-    if (nextControlled) {
-      const observed = Boolean(c.value);
-      if (observed !== knownChecked) changed = true;
-      knownChecked = observed;
-      run.set(checkedLocal, observed);
-    } else {
-      knownChecked = Boolean(run.get(checkedLocal));
-    }
-    if (changed) intentEpoch++;
-    if (changed) invalidatePreviewIn(run, true);
-    else settleProgress(run);
-    reportField(run, 'sync');
-  };
-  const syncPropsAction = def.action('switchSyncProps', (run) => syncPropsIn(run));
-
-  const syncInteractionPropsAction = def.action('switchSyncInteractionProps', (run) => {
-    if (!active) return;
-    intentEpoch++;
-    invalidatePreviewIn(run, true);
-    settleProgress(run);
-  });
-
-  type Phase =
-    | 'idle'
-    | 'activate'
-    | 'toggle'
-    | 'settle'
-    | 'emit'
-    | 'report'
-    | 'dragPress'
-    | 'dragPreview'
-    | 'dragEnd'
-    | 'reset'
-    | 'resetProgress'
-    | 'resetReport'
-    | 'ownerProgress'
-    | 'ownerReport';
-  const phase = def.state.define<Phase>('__authoring_switchPhase', { initialize: () => 'idle' });
-  const intent = def.state.define<number>('__authoring_switchIntent', { initialize: () => 0 });
-  const operation = def.state.define<number>('__authoring_switchOperation', {
-    initialize: () => 0,
-  });
-  const proposed = def.state.define<boolean>('__authoring_switchProposed', {
-    initialize: () => false,
-  });
-  const firstDelta = def.state.define<number>('__authoring_switchFirstDelta', {
-    initialize: () => 0,
-  });
-  const checkedChange = def.expose.event<{ checked: boolean }>('checkedChange');
-
-  const requestCheckedIn = (run: ActionContext, next: boolean) => {
-    if (run.get(disabled) || readOnlyOf(run) || next === run.get(checked)) return;
-    run.set(intent, ++intentEpoch);
-    run.set(operation, ++interactionEpoch);
-    run.set(proposed, next);
-    if (!controlled) {
-      run.set(checkedLocal, next);
-      knownChecked = next;
-    }
-    run.set(phase, 'settle');
-  };
-  const activateAction = def.action<[], void>('switchActivate', (run) => {
-    if (!live || !active) return;
-    run.set(intent, ++intentEpoch);
-    run.set(pressed, false);
-    run.set(phase, 'activate');
-  });
-
-  const applyDelta = (run: ActionContext, delta: number, end: boolean) => {
-    const position = startProgress + delta;
-    const progress = position < 0 ? 0 : position > 1 ? 1 : position;
-    if (end) {
-      accepted = false;
-      run.set(dragging, false);
-      run.set(pressed, false);
-      settleProgress(run);
-      run.set(proposed, progress >= 0.5);
-      run.set(operation, interactionEpoch);
-      run.set(phase, 'dragEnd');
-    } else if (run.get(dragging)) run.set(percentage, progress * 100);
-    else settleProgress(run);
-  };
-  const onAxisAction = def.action<[AxisSample], void>('switchAxis', (run, sample) => {
-    if (!live || !active) return;
-    if (sample.phase === 'cancel') {
-      interactionEpoch++;
-      accepted = false;
-      run.set(hovered, false);
-      run.set(dragging, false);
-      run.set(pressed, false);
-      settleProgress(run);
-      return;
-    }
-    if (sample.phase === 'start') {
-      if (run.get(disabled) || readOnlyOf(run) || !run.get(draggable)) return;
-      intentEpoch++;
-      run.set(operation, ++interactionEpoch);
-      accepted = true;
-      startProgress = run.get(checked) ? 1 : 0;
-    }
-    if (!accepted) return;
-    if (!(sample.totalX > -Infinity && sample.totalX < Infinity)) {
-      invalidatePreviewIn(run, true);
-      return;
-    }
-    if (sample.phase === 'start') {
-      run.set(firstDelta, sample.totalX);
-      run.set(dragging, true);
-      run.set(phase, 'dragPress');
-    } else applyDelta(run, sample.totalX, sample.phase === 'end');
-  });
-
-  const resetAction = def.action<[], boolean>('resetValue', (run) => {
-    if (!active || !live) return false;
-    run.set(intent, ++intentEpoch);
-    cancelReportTasks(run);
-    invalidatePreviewIn(run, false);
-    run.set(phase, 'reset');
-    return true;
-  });
-
-  // 交互提交后再推进下一步。owner 的同步回写可以终止提案，但仍需报告最终值。
-  const advance = def.action('advanceSwitch', (run) => {
-    const current = run.get(phase);
-    if (current === 'idle') return;
-    run.set(phase, 'idle');
-    if (!live || !active) return;
-    const sameIntent = run.get(intent) === intentEpoch;
-    const sameOperation = run.get(operation) === interactionEpoch;
-    if (current === 'dragPress' || current === 'dragPreview') {
-      if (!accepted || !sameOperation || run.get(disabled)) return;
-      if (current === 'dragPress') {
-        run.set(pressed, true);
-        run.set(phase, 'dragPreview');
-      } else applyDelta(run, run.get(firstDelta), false);
-      return;
-    }
-    if (current === 'dragEnd') {
-      if (sameOperation) requestCheckedIn(run, run.get(proposed));
-      return;
-    }
-    if (current === 'report') {
-      if (sameIntent && sameOperation && !run.get(disabled) && !readOnlyOf(run))
-        settleProgress(run);
-      const before = !run.get(proposed);
-      const view = viewEpoch;
-      if (run.get(checked) !== before) {
-        reportField(run, 'sync');
-        if (live && active && viewEpoch === view) notifyFieldChange(run);
-      } else if (controlled) notifyFieldChange(run, before);
-      return;
-    }
-    if (!sameIntent) return;
-    if (current === 'activate') {
-      settleProgress(run);
-      run.set(phase, 'toggle');
-    } else if (current === 'toggle') {
-      if (run.get(disabled) || readOnlyOf(run)) return;
-      if (accepted) invalidatePreviewIn(run, true);
-      requestCheckedIn(run, !run.get(checked));
-    } else if (current === 'reset') {
-      run.set(operation, interactionEpoch);
-      if (!controlled) {
-        run.set(checkedLocal, initialChecked);
-        knownChecked = initialChecked;
-      }
-      run.set(phase, 'resetProgress');
-    } else if (sameOperation) {
-      if (current === 'settle' || current === 'emit') {
-        if (run.get(disabled) || readOnlyOf(run)) return;
-        if (current === 'settle') {
-          settleProgress(run);
-          run.set(phase, 'emit');
-        } else {
-          run.emit(checkedChange, { checked: run.get(proposed) });
-          run.set(phase, 'report');
-        }
-      } else if (current === 'resetProgress' || current === 'ownerProgress') {
-        settleProgress(run);
-        run.set(phase, current === 'resetProgress' ? 'resetReport' : 'ownerReport');
-      } else {
-        const owner = intentEpoch;
-        const epoch = interactionEpoch;
-        reportField(run, 'sync');
-        if (
-          current === 'resetReport' &&
-          controlled &&
-          live &&
-          active &&
-          owner === intentEpoch &&
-          epoch === interactionEpoch
-        ) {
-          run.emit(checkedChange, { checked: initialChecked });
-          run.set(phase, 'ownerProgress');
-        }
-      }
-    }
-  });
-  def.observe(phase, advance);
-
-  const initAction = def.action('switchInit', (run) => {
-    active = true;
-    live = true;
-    const c = run.get(props.checked);
-    controlled = c.kind === 'present';
-    initialChecked = c.kind === 'present' ? c.value : run.get(props.defaultChecked);
-    knownChecked = initialChecked;
-    lastDisabled = false;
-    lastControlledChecked = controlled;
-    lastObservedChecked = initialChecked;
-    ownerPropTransitions = 0;
-    handledPropTransitions = 0;
-    ownerTracking = true;
-    run.set(checkedLocal, initialChecked);
-    syncDisabledIn(run, Boolean(run.get(bindingState.fieldDisabled)));
-    settleProgress(run);
-    reportField(run, 'sync');
-  });
-  const mountedAction = def.action('switchMounted', (run) => {
-    active = true;
-    live = true;
-    run.set(axisEpoch, (run.get(axisEpoch) as number) + 1);
-    syncPropsIn(run);
-    syncDisabledIn(run, Boolean(run.get(bindingState.fieldDisabled)));
-    syncAxisIn(run);
-    settleProgress(run);
-    reportField(run, 'sync');
-  });
-  const unmountedAction = def.action('switchUnmounted', (run) => {
-    active = false;
-    live = false;
-    viewEpoch++;
-    cancelReportTasks(run);
-    run.set(phase, 'idle');
-    run.set(hovered, false);
-    invalidatePreviewIn(run, false);
-  });
-  const disposeAction = def.action('switchDispose', (run) => {
-    active = false;
-    live = false;
-    viewEpoch++;
-    cancelReportTasks(run);
-    run.set(phase, 'idle');
-    accepted = false;
-    interactionEpoch++;
-  });
-
-  const focusSelfAction = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
-    if (run.get(disabled)) return;
-    if (typeof options !== 'undefined') run.focusSelf(options);
-    else run.focusSelf();
-  });
-  const focusReportAction = def.action('switchFocusReport', (run) => {
-    if (!active) return;
-    reportField(run, Boolean(run.get(focusable.focused)) ? 'sync' : 'blur');
-  });
-
-  def.context.provide(
-    SWITCH_CONTEXT,
-    (read): SwitchContextValue => ({
-      checked: read.get(checked),
-      disabled: read.get(disabled),
-      percentage: read.get(percentage),
-      pressed: read.get(pressed),
-      dragging: read.get(dragging),
-      draggable: read.get(draggable),
-      direction: read.get(direction) === 'rtl' ? 'rtl' : 'ltr',
-    })
-  );
-
-  const axisDisabled = def.derive<boolean>(
-    'axisDisabled',
-    (read) => !live || Boolean(read.get(disabled)) || !read.get(draggable)
-  );
-  const axisReadOnly = def.derive<boolean>('axisReadOnly', (read) =>
-    Boolean(read.get(bindingState.fieldReadOnly))
-  );
-  def.view.axis({
-    mode: 'horizontal',
-    direction,
-    activation: 'directional',
-    contactBasis: 'cancel-on-extent-change',
-    family: SWITCH_FAMILY,
+  const axis = asAxisInput<FieldSwitchProps>();
+  axis.configure({
+    anatomy: SWITCH_FAMILY,
     inputRole: 'root',
     geometryRole: 'root',
     travelRole: 'thumb',
-    disabled: axisDisabled,
-    readOnly: axisReadOnly,
-    reverse: false,
-    epoch: axisEpoch,
-    onSample: onAxisAction,
   });
 
-  accessible.role('switch');
-  accessible.nameFromContent();
-  accessible.state('checked', checked);
-  accessible.action('activate', activateAction);
-  asControlLabel().target(activateAction, FIELD_LABEL_PAIR);
-
-  def.event.onGlobal(
-    'key.down',
-    def.action('switchKeyDown', () => {}),
-    {
-      preventDefault: (read, event) =>
-        !read.get(bindingState.fieldDisabled) && read.get(focusable.focused) && event.key === ' ',
-    }
-  );
-  def.event.on('press.commit', activateAction);
-  def.event.on(
-    'pointer.enter',
-    def.action('switchPointerEnter', (run) => {
-      if (!run.get(disabled)) run.set(hovered, true);
-    })
-  );
-  def.event.on(
-    'pointer.leave',
-    def.action('switchPointerLeave', (run) => {
-      run.set(hovered, false);
-      if (run.get(dragging)) return;
-      run.set(pressed, false);
-      settleProgress(run);
-    })
-  );
-  const cancelTransientPointer = def.action('switchCancelTransientPointer', (run) => {
-    if (accepted) return;
-    run.set(hovered, false);
-    run.set(pressed, false);
-    settleProgress(run);
-  });
-  def.event.on('pointer.cancel', cancelTransientPointer);
-  def.event.on('press.cancel', cancelTransientPointer);
-  def.event.on(
-    'pointer.down',
-    def.action('switchPointerDown', (run) => {
-      if (run.get(disabled) || readOnlyOf(run)) return;
-      intentEpoch++;
-      run.set(pressed, true);
-      settleProgress(run);
-    })
-  );
-  def.event.on(
-    'pointer.up',
-    def.action('switchPointerUp', (run) => {
-      if (accepted) return;
-      run.set(pressed, false);
-      settleProgress(run);
-    })
-  );
-
-  def.lifecycle.onCreated(initAction);
-  def.lifecycle.onMounted(mountedAction);
-  def.lifecycle.onUnmounted(unmountedAction);
-  def.lifecycle.onBeforeDispose(disposeAction);
-
-  def.observe([props.checked], syncPropsAction);
-  def.observe(bindingState.fieldDisabled, syncDisabledAction);
-  def.observe(bindingState.fieldReadOnly, readOnlyWatchAction);
-  def.observe([props.draggable, props.direction], syncInteractionPropsAction);
-  def.observe(focusable.focused, focusReportAction);
+  const focusable = asFocusable<FieldSwitchProps>();
+  focusable.configure({ disabled: false });
+  const focused = focusable.focused;
+  const focusVisible = focusable.focusVisible;
 
   def.expose.state('checked', checked);
   def.expose.state('disabled', disabled);
   def.expose.state('hovered', hovered);
-  def.expose.state('focused', focusable.focused);
-  def.expose.state('focusVisible', focusable.focusVisible);
+  def.expose.state('focused', focused);
+  def.expose.state('focusVisible', focusVisible);
   def.expose.state('pressed', pressed);
   def.expose.state('percentage', percentage);
   def.expose.state('dragging', dragging);
-  def.expose.action('focusSelf', focusSelfAction);
-  def.expose.action('resetValue', resetAction);
+  def.expose.method('focusSelf', (options) => {
+    if (disabled.get()) return;
+    focusable.focusSelf(options);
+  });
+  def.expose.event('checkedChange', { payload: 'json' });
 
-  return {
-    checked,
-    disabled,
-    hovered,
-    pressed,
-    percentage,
-    dragging,
-    draggable,
-    direction,
-    render: (renderer) => renderer.el('div', {}, [renderer.slot()]),
+  accessible.role('switch');
+  accessible.nameFromContent();
+  accessible.state('checked', checked);
+  accessible.state('disabled', disabled);
+  accessible.action('activate', { event: 'checkedChange' });
+
+  def.context.provide(SWITCH_CONTEXT as never, {
+    checked: false,
+    disabled: false,
+    percentage: 0,
+    pressed: false,
+    dragging: false,
+    draggable: false,
+    direction: 'ltr',
+  });
+
+  let controlled = false;
+  let initialChecked = false;
+  let accepted = false;
+  let startProgress = 0;
+  let live = true;
+  let interactionEpoch = 0;
+  let intentEpoch = 0;
+  let currentRun: RunHandle<FieldSwitchProps> | null = null;
+  let viewEpoch = 0;
+  const reportTasks = new Set<{ cancel(): void }>();
+  const readOnly = () => binding.state.fieldReadOnly.get();
+
+  const reportField = (reason: 'sync' | 'change' | 'blur' = 'sync') => {
+    if (!live || !currentRun) return;
+    binding.report({ value: checked.get(), focused: focused.get(), composing: false, reason });
   };
+  const cancelReportTasks = () => {
+    for (const task of reportTasks) task.cancel();
+    reportTasks.clear();
+  };
+  const retireField = () => {
+    currentRun = null;
+    viewEpoch++;
+    cancelReportTasks();
+  };
+  const notifyFieldChange = (requireChangeFrom?: boolean) => {
+    if (!live || !currentRun) return;
+    const epoch = viewEpoch;
+    const task = delay(0, () => {
+      reportTasks.delete(task);
+      if (!currentRun || !live || epoch !== viewEpoch || disabled.get() || readOnly()) return;
+      if (requireChangeFrom !== undefined && checked.get() === requireChangeFrom) return;
+      reportField('change');
+    });
+    reportTasks.add(task);
+  };
+
+  const publishContext = (run: RunHandle<FieldSwitchProps>) => {
+    const epoch = interactionEpoch;
+    if (!dragging.get()) percentage.set(checked.get() ? 100 : 0, 'reason: switch settled progress');
+    if (interactionEpoch !== epoch) return false;
+    run.context.update(SWITCH_CONTEXT as never, {
+      checked: !!checked.get(),
+      disabled: !!disabled.get(),
+      percentage: percentage.get(),
+      pressed: pressed.get(),
+      dragging: dragging.get(),
+      draggable: draggable.get(),
+      direction: direction.get() === 'rtl' ? 'rtl' : 'ltr',
+    });
+    return interactionEpoch === epoch;
+  };
+
+  const syncAxis = (run: RunHandle<FieldSwitchProps>) => {
+    draggable.set(!!run.props.get().draggable, 'reason: switch drag policy');
+    direction.set(run.props.get().direction ?? 'ltr', 'reason: switch direction');
+    axis.sync({
+      axis: 'horizontal',
+      direction: run.props.get().direction ?? 'ltr',
+      activation: 'directional',
+      contactBasis: 'cancel-on-extent-change',
+      disabled: !live || disabled.get() || !draggable.get(),
+      readOnly: readOnly(),
+      reverse: false,
+    });
+  };
+  const clearPreview = (run: RunHandle<FieldSwitchProps>) => {
+    const epoch = interactionEpoch;
+    accepted = false;
+    dragging.set(false, 'reason: switch preview ended');
+    if (interactionEpoch !== epoch) return false;
+    pressed.set(false, 'reason: switch preview ended');
+    if (interactionEpoch !== epoch) return false;
+    return publishContext(run);
+  };
+  const invalidatePreview = (run: RunHandle<FieldSwitchProps>, rearm = true) => {
+    interactionEpoch++;
+    accepted = false;
+    axis.sync({ disabled: true });
+    clearPreview(run);
+    if (rearm) syncAxis(run);
+  };
+  const clearTransientInteraction = (reason: string) => {
+    hovered.set(false, reason);
+    pressed.set(false, reason);
+  };
+  const syncDisabled = (run: RunHandle<FieldSwitchProps>, nextDisabled: boolean) => {
+    if (nextDisabled !== disabled.get()) intentEpoch++;
+    disabled.set(nextDisabled, 'reason: switch root sync disabled');
+    focusable.setDisabled(nextDisabled);
+    if (nextDisabled) {
+      cancelReportTasks();
+      invalidatePreview(run, false);
+      clearTransientInteraction('reason: switch root disabled => reset transient interaction');
+    }
+    syncAxis(run);
+    publishContext(run);
+  };
+
+  binding.state.fieldDisabled.watch(() => {
+    if (currentRun) syncDisabled(currentRun, binding.state.fieldDisabled.get());
+  });
+  binding.state.fieldReadOnly.watch((_, event) => {
+    intentEpoch++;
+    if (event.type === 'next' && event.next) cancelReportTasks();
+    if (currentRun) invalidatePreview(currentRun);
+  });
+  focused.watch((_, event) => {
+    if (event.type === 'next') reportField(event.next ? 'sync' : 'blur');
+  });
+
+  def.lifecycle.onCreated((run) => {
+    currentRun = run;
+    controlled = run.props.isProvided('checked');
+    initialChecked = controlled ? !!run.props.get().checked : !!run.props.get().defaultChecked;
+    checked.set(initialChecked, 'reason: switch root initialize checked');
+    syncDisabled(run, binding.state.fieldDisabled.get());
+    publishContext(run);
+    reportField();
+  });
+
+  def.lifecycle.onMounted((run) => {
+    currentRun = run;
+    live = true;
+    syncAxis(run);
+    publishContext(run);
+    reportField();
+  });
+
+  def.props.watch(['checked'], (run, next) => {
+    const nextControlled = run.props.isProvided('checked');
+    const changed =
+      nextControlled !== controlled || (nextControlled && !!next.checked !== checked.get());
+    controlled = nextControlled;
+    if (changed) intentEpoch++;
+    if (controlled) checked.set(!!next.checked, 'reason: switch root controlled checked sync');
+    if (changed) invalidatePreview(run);
+    else publishContext(run);
+    reportField();
+  });
+
+  def.props.watch(['disabled'], (run) => {
+    syncDisabled(run, binding.state.fieldDisabled.get());
+  });
+
+  def.props.watch(['draggable', 'direction'], (run) => {
+    intentEpoch++;
+    invalidatePreview(run);
+    publishContext(run);
+  });
+
+  def.lifecycle.onUnmounted((run) => {
+    retireField();
+    live = false;
+    hovered.set(false, 'reason: switch root unmounted => hovered');
+    invalidatePreview(run, false);
+  });
+
+  def.lifecycle.onBeforeDispose(() => {
+    retireField();
+    live = false;
+    accepted = false;
+    interactionEpoch++;
+  });
+
+  def.event.onGlobal('key.down', (_run, ev) => {
+    if (disabled.get() || !focused.get() || ev?.key !== ' ') return;
+    ev.control.requestDefaultActionPrevention({
+      reason: 'switch.space-activation',
+      source: 'base-field-switch',
+    });
+  });
+
+  def.event.on('pointer.enter', () => {
+    if (disabled.get()) return;
+    hovered.set(true, 'reason: switch root pointer.enter => hovered');
+  });
+  def.event.on('pointer.leave', (run) => {
+    hovered.set(false, 'reason: switch root pointer.leave => hovered');
+    if (dragging.get()) return;
+    pressed.set(false, 'reason: switch root pointer.leave => pressed');
+    publishContext(run);
+  });
+  const cancelTransientPointer = (run: RunHandle<FieldSwitchProps>) => {
+    if (accepted) return;
+    hovered.set(false, 'reason: switch root pointer.cancel => hovered');
+    pressed.set(false, 'reason: switch root pointer.cancel => pressed');
+    publishContext(run);
+  };
+  def.event.on('pointer.cancel', cancelTransientPointer);
+  def.event.on('press.cancel', cancelTransientPointer);
+
+  def.event.on('pointer.down', (run) => {
+    if (disabled.get() || readOnly()) return;
+    intentEpoch++;
+    pressed.set(true, 'reason: switch root pointer.down => pressed');
+    publishContext(run);
+  });
+  def.event.on('pointer.up', (run) => {
+    if (accepted) return;
+    pressed.set(false, 'reason: switch root pointer.up => pressed');
+    publishContext(run);
+  });
+
+  const requestChecked = (
+    run: RunHandle<FieldSwitchProps>,
+    nextChecked: boolean,
+    isCurrent: () => boolean = () => true
+  ) => {
+    if (!live || disabled.get() || readOnly() || !isCurrent() || nextChecked === checked.get())
+      return;
+    const previousChecked = checked.get();
+    const intent = ++intentEpoch;
+    const epoch = ++interactionEpoch;
+    const current = () =>
+      live &&
+      intentEpoch === intent &&
+      !disabled.get() &&
+      !readOnly() &&
+      interactionEpoch === epoch &&
+      isCurrent();
+    if (!controlled) checked.set(nextChecked, 'reason: switch accepted checked request');
+    if (!current()) return;
+    publishContext(run);
+    if (!current()) return;
+    const reportRun = currentRun;
+    const reportEpoch = viewEpoch;
+    run.expose.emit('checkedChange', { checked: nextChecked });
+    if (current()) publishContext(run);
+    if (live && currentRun === reportRun && viewEpoch === reportEpoch) {
+      if (checked.get() !== previousChecked) {
+        reportField();
+        if (live && currentRun === reportRun && viewEpoch === reportEpoch) notifyFieldChange();
+      } else if (controlled) {
+        notifyFieldChange(previousChecked);
+      }
+    }
+  };
+
+  const activate = (run: RunHandle<FieldSwitchProps>, isCurrent: () => boolean = () => true) => {
+    const intent = ++intentEpoch;
+    const view = viewEpoch;
+    pressed.set(false, 'reason: switch root press.commit => pressed');
+    if (!live || currentRun !== run || viewEpoch !== view || intentEpoch !== intent) return;
+    publishContext(run);
+    if (disabled.get() || readOnly() || !isCurrent()) return;
+    if (accepted) invalidatePreview(run);
+    requestChecked(run, !checked.get(), isCurrent);
+  };
+
+  axis.on((run, sample) => {
+    if (!live) return;
+    if (sample.phase === 'cancel') {
+      interactionEpoch++;
+      hovered.set(false, 'reason: switch axis cancel => hovered');
+      clearPreview(run);
+      return;
+    }
+    if (sample.phase === 'start') {
+      if (disabled.get() || readOnly() || !draggable.get()) return;
+      intentEpoch++;
+      const epoch = ++interactionEpoch;
+      accepted = true;
+      startProgress = checked.get() ? 1 : 0;
+      dragging.set(true, 'reason: switch accepted directional input');
+      if (!live || !accepted || disabled.get() || interactionEpoch !== epoch) return;
+      pressed.set(true, 'reason: switch active drag');
+      if (!live || !accepted || disabled.get() || interactionEpoch !== epoch) return;
+    }
+    if (!accepted) return;
+    if (!Number.isFinite(sample.totalDelta)) {
+      invalidatePreview(run);
+      return;
+    }
+    const progress = Math.min(1, Math.max(0, startProgress + sample.totalDelta));
+    if (sample.phase === 'end') {
+      const epoch = interactionEpoch;
+      clearPreview(run);
+      if (epoch === interactionEpoch) requestChecked(run, progress >= 0.5);
+      return;
+    }
+    percentage.set(progress * 100, 'reason: switch drag preview');
+    publishContext(run);
+  });
+
+  def.event.on('press.commit', (run) => {
+    activate(run);
+  });
+
+  asControlLabel().target<FieldSwitchProps>((run, request) => {
+    if (disabled.get() || !request.isCurrent()) return;
+    const isCurrent = () => !disabled.get() && request.isCurrent();
+    focusable.focusSelf({ reason: request.source === 'pointer' ? 'pointer' : 'programmatic' });
+    if (!isCurrent()) return;
+    activate(run, isCurrent);
+  }, FIELD_LABEL_PAIR);
+
+  def.expose.method('resetValue', () => {
+    const run = currentRun;
+    const view = viewEpoch;
+    if (!run || !live) return false;
+    const intent = ++intentEpoch;
+    const ownsView = () => live && currentRun === run && viewEpoch === view;
+    const current = () => ownsView() && intentEpoch === intent;
+    try {
+      cancelReportTasks();
+      invalidatePreview(run, false);
+      if (!current()) return true;
+      const operation = interactionEpoch;
+      const settled = () => current() && interactionEpoch === operation;
+      if (!controlled) checked.set(initialChecked, 'reason: FieldSwitch reset canonical checked');
+      if (!settled() || !publishContext(run)) return true;
+      reportField();
+      if (!settled()) return true;
+      if (controlled) run.expose.emit('checkedChange', { checked: initialChecked });
+      if (!settled() || !publishContext(run)) return true;
+      reportField();
+      return true;
+    } finally {
+      if (ownsView()) syncAxis(run);
+    }
+  });
 }
 
-export const asFieldSwitch: AsHook<SwitchHookResult> = defineAsHook<SwitchHookResult>({
+export const asFieldSwitch = defineAsHook<
+  FieldSwitchProps,
+  FieldSwitchExposes,
+  FieldSwitchAsHookContract
+>({
   name: 'as-field-switch',
-  setup: (def) => setupFieldSwitch(def),
-  projectHandle(captured) {
-    return captured as unknown as SwitchHookResult;
-  },
+  setup: setupFieldSwitch,
 });
 
-export default definePrototype({
+export default definePrototype<FieldSwitchProps, FieldSwitchExposes>({
   name: 'base-field-switch',
-  setup(def) {
-    return setupFieldSwitch(def).render;
-  },
+  setup: setupFieldSwitch,
 });

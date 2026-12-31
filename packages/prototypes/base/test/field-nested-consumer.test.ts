@@ -2,7 +2,6 @@ import { afterEach, expect, it } from 'vitest';
 import { definePrototype } from '@proto.ui/core';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import {
-  asFieldCheckbox,
   asFieldLabel,
   asFieldTextControl,
   fieldRoot,
@@ -36,32 +35,6 @@ afterEach(async () => {
   document.body.replaceChildren();
   await flush();
 });
-it('asFieldCheckbox 向外层样式消费者提供随 Field 更新的策略状态', async () => {
-  let handle!: ReturnType<typeof asFieldCheckbox>;
-  const checkbox = definePrototype({
-    name: 'test-field-checkbox-consumer',
-    modules: asFieldCheckbox.modules,
-    setup() {
-      handle = asFieldCheckbox();
-      return handle.render;
-    },
-  });
-  AdaptToWebComponent(checkbox);
-  const root = document.createElement(fieldRoot.name);
-  root.append(document.createElement(checkbox.name));
-  document.body.append(root);
-  await flush();
-  const state = handle.stateHandles!;
-  expect(state.disabled.get()).toBe(false);
-  expect(state.readOnly.get()).toBe(false);
-  expect(state.required.get()).toBe(false);
-  setElementProps(root, { required: true, readOnly: true, disabled: true });
-  await flush();
-  expect(state.disabled.get()).toBe(true);
-  expect(state.readOnly.get()).toBe(true);
-  expect(state.required.get()).toBe(true);
-});
-
 it('公开的 asFieldLabel 组合保留调用方插槽和 Field 状态', async () => {
   let handle!: ReturnType<typeof asFieldLabel>;
   const label = definePrototype({

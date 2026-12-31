@@ -1,13 +1,11 @@
-import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
-import type { ExposeState } from '@proto.ui/core';
-import { setupCheckboxRoot, type CheckboxHookResult } from './checkbox-legacy';
+import { defineAsHook, definePrototype, type ExposeState } from '@proto.ui/core';
+import { setupCheckboxRoot } from './checkbox-legacy';
 import type {
   CheckboxRootProps,
   CheckboxRootExposes,
   CheckboxRootAsHookContract,
 } from '../checkbox/types';
 import type { FieldControlBindingProps, FieldControlBindingHandles } from './types';
-
 export type FieldCheckboxProps = CheckboxRootProps & FieldControlBindingProps;
 export type FieldCheckboxExposes = CheckboxRootExposes & {
   invalid: ExposeState<boolean>;
@@ -16,18 +14,15 @@ export type FieldCheckboxExposes = CheckboxRootExposes & {
 export type FieldCheckboxAsHookContract = CheckboxRootAsHookContract & {
   asHooks: { 'as-optional-field-control': FieldControlBindingHandles };
 };
-
-export const asFieldCheckbox: AsHook<CheckboxHookResult> = defineAsHook<CheckboxHookResult>({
+export const asFieldCheckbox = defineAsHook<
+  FieldCheckboxProps,
+  FieldCheckboxExposes,
+  FieldCheckboxAsHookContract
+>({
   name: 'as-field-checkbox',
-  setup: setupCheckboxRoot,
-  projectHandle(captured) {
-    return captured as unknown as CheckboxHookResult;
-  },
+  setup: (def) => setupCheckboxRoot(def, { fieldBinding: true }),
 });
-
-export default definePrototype({
+export default definePrototype<FieldCheckboxProps, FieldCheckboxExposes>({
   name: 'base-field-checkbox',
-  setup() {
-    return asFieldCheckbox().render;
-  },
+  setup: (def) => setupCheckboxRoot(def, { fieldBinding: true }),
 });
