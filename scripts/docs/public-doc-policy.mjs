@@ -623,6 +623,21 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 anatomy family entry for Base Dialog used by closed-world compiler consumers; the component family is documented at ./dialog (P-BASE-DIALOG).',
         },
+        './dialog/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DialogRoot and asDialogRoot used by closed-world compiler consumers; the component family is documented at ./dialog (P-BASE-DIALOG).',
+        },
+        './dialog/overlay/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DialogMask and asDialogMask used by closed-world compiler consumers; the component family is documented at ./dialog (P-BASE-DIALOG).',
+        },
+        './dialog/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DialogContent and asDialogContent used by closed-world compiler consumers; the component family is documented at ./dialog (P-BASE-DIALOG).',
+        },
         './dialog/title/proto': {
           kind: 'non-component',
           reason:

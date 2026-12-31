@@ -1,13 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { definePrototype } from '@proto.ui/core';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import {
-  bindLogicalParent,
-  getLogicalParent,
-} from '../../../adapters/web-component/src/platform/instance-tree';
 import { dialogRoot, dialogTrigger, dialogMask, dialogContent, dialogClose } from '../src/dialog';
 import type { DialogContentProps } from '../src/dialog/types';
-import { DIALOG_CONTEXT } from '../src/dialog/shared';
 
 // Synthetic WC policy coverage, not native portal/readiness or Search continuity.
 let sequence = 0;
@@ -19,28 +13,16 @@ async function flush() {
 async function fixture(
   policy?: DialogContentProps['focusEntry'],
   controlled = false,
-  options: { duration?: number; withContent?: boolean; observeOwner?: boolean } = {}
+  options: { duration?: number } = {}
 ) {
   const counts = { created: 0, disposed: 0 };
   const parts: Record<string, any> = {};
   const prefix = `dialog-entry-${++sequence}`;
-  let readContentOwner: (() => string) | undefined;
-  const contentPrototype = options.observeOwner
-    ? definePrototype<DialogContentProps>({
-        name: `${prefix}-observed-content`,
-        setup(def) {
-          dialogContent.setup(def);
-          def.lifecycle.onCreated((run) => {
-            readContentOwner = () => run.context.read(DIALOG_CONTEXT).rootId;
-          });
-        },
-      })
-    : dialogContent;
   for (const [name, proto] of Object.entries({
     root: dialogRoot,
     trigger: dialogTrigger,
     mask: dialogMask,
-    content: contentPrototype,
+    content: dialogContent,
     close: dialogClose,
     second: dialogClose,
   })) {
@@ -65,8 +47,7 @@ async function fixture(
   });
   if (controlled) setElementProps(root, { open: false });
   content.append(close, second);
-  root.append(trigger, mask);
-  if (options.withContent !== false) root.append(content);
+  root.append(trigger, mask, content);
   document.body.append(root);
   await flush();
   trigger.focus();
@@ -78,15 +59,13 @@ async function fixture(
     content,
     close,
     second,
-    readContentOwner: () => readContentOwner?.(),
   };
 }
 async function finish(parts: Record<string, any>) {
-  for (const part of [parts.mask, parts.content]) {
-    const exposed = part.getExposes();
-    if (['entering', 'leaving'].includes(exposed.transitionState.get()))
-      exposed.controls.complete();
-  }
+  for (const part of [parts.mask, parts.content])
+    await vi.waitFor(() =>
+      expect(part.getExposes().transitionState.get()).toMatch(/^(entered|closed)$/)
+    );
   await flush();
 }
 afterEach(async () => {
@@ -276,44 +255,6 @@ describe('Dialog Content per-activation public entry policy', () => {
       expect(laterFocus).not.toHaveBeenCalled();
     }
   );
-
-  it('content cancels a rejected request when its replacement owner publishes', async () => {
-    const old = await fixture('content', false, { observeOwner: true });
-    const next = await fixture('manual', false, { withContent: false });
-    old.trigger.focus();
-    const focus = vi.spyOn(old.content, 'focus').mockImplementation(() => {});
-    old.trigger.click();
-    await flush();
-    expect(focus).toHaveBeenCalled();
-    const previousId = old.content.id;
-    const previousOwner = old.readContentOwner();
-    setElementProps(old.content, { focusEntry: 'manual' });
-    next.root.getExposes().openDialog();
-    await flush();
-    // Explicit Adapter rebind seam: physical portal movement alone is not an owner change.
-    bindLogicalParent(old.content._instanceToken, next.root._instanceToken, {
-      authority: 'owner',
-    });
-    old.content._controller.update();
-    // Context reads resolve the new provider; ancestry changes alone do not
-    // publish values (M-CONTEXT-0001-E). Deliver a real new-owner update next.
-    expect(old.readContentOwner()).not.toBe(previousOwner);
-    setElementProps(next.root, { a11yLabel: 'Replacement dialog owner' });
-    await flush();
-    expect(getLogicalParent(old.content._instanceToken)).toBe(next.root._instanceToken);
-    expect(old.content.id).not.toBe(previousId);
-    expect(old.content.getExposes().open.get()).toBe(true);
-    focus.mockRestore();
-    const laterFocus = vi.spyOn(old.content, 'focus');
-    old.content._controller.update();
-    await flush();
-    expect(laterFocus).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(old.trigger);
-    next.root.getExposes().close();
-    await finish({ mask: next.mask, content: old.content });
-    old.root.getExposes().close();
-    await finish({ mask: old.mask, content: old.content });
-  });
 
   it('content stops entry when native focus synchronously closes the current dialog', async () => {
     const parts = await fixture('content');

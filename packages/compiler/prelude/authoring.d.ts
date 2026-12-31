@@ -681,16 +681,20 @@ export interface PresenceOwnerHandle {
   settle(outcome: PresentationOutcome): void;
   isCurrent(receipt: PresentationReceipt): boolean;
 }
+type PresentationChannel = 'translate' | 'opacity' | 'top' | 'blockSize';
+export type PresencePath = {
+  closed: PresenceEndpoint;
+  entered: PresenceEndpoint;
+  easing?: PresentationEasing;
+  channelEasing?: Readonly<Partial<Record<PresentationChannel, PresentationEasing>>>;
+};
 export type PresenceConfigurePatch = {
   coldEntryPreparation?: boolean;
   duration?: NumIn;
   enterDuration?: NumIn;
   leaveDuration?: NumIn;
   interrupt?: InputVal<PresenceInterrupt>;
-  easing?: PresentationEasing;
-  closed?: PresenceEndpoint;
-  entered?: PresenceEndpoint;
-};
+} & Partial<PresencePath>;
 export interface PresenceViewHandle {
   readonly controls: Readonly<{
     capturePreparation(): (() => void) | null;
@@ -963,17 +967,16 @@ export interface ViewDefinition {
     limit?: NumIn;
     onSample?: Handler<WindowSample>;
   }): void;
-  presence(options: {
-    present: BoolIn;
-    mode?: 'immediate' | 'transition';
-    duration?: NumIn;
-    until?: 'motion';
-    easing?: PresentationEasing;
-    closed?: PresenceEndpoint;
-    entered?: PresenceEndpoint;
-    interrupt?: InputVal<PresenceInterrupt>;
-    onSample?: Handler<PresenceSample>;
-  }): PresenceViewHandle;
+  presence(
+    options: {
+      present: BoolIn;
+      mode?: 'immediate' | 'transition';
+      duration?: NumIn;
+      until?: 'motion';
+      interrupt?: InputVal<PresenceInterrupt>;
+      onSample?: Handler<PresenceSample>;
+    } & Partial<PresencePath>
+  ): PresenceViewHandle;
   material(options: {
     source: MaterialSourceRequest;
     content?: 'follows-glass';

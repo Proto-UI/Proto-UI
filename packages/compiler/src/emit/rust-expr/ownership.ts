@@ -16,7 +16,7 @@ export interface RustOwnership extends Pick<
 
 /** Whether `e` can end the enclosing function, as a failed lookup of a part does. */
 const leaves = (e: object): boolean =>
-  ('kind' in e && e.kind === 'return') ||
+  ('kind' in e && (e.kind === 'return' || e.kind === 'try')) ||
   Object.values(e).some((part) => typeof part === 'object' && part !== null && leaves(part));
 
 export function createRustOwnership(types: RustTypes, source: SourceSpan): RustOwnership {

@@ -1,12 +1,12 @@
-import { tw, type DefHandle, type OwnedStateHandle, type StyleHandle } from '@proto.ui/core';
+import { tw, type DefHandle, type OwnedStateHandle } from '@proto.ui/core';
 import {
   SHADCN_STYLE_IDS,
   setupShadcnStyleSelection,
   type ShadcnStyleId,
   type ShadcnStyleProps,
 } from '../style-scope';
+import type { OverlayRecipes } from './recipes';
 
-export type OverlayRecipes = Readonly<Record<ShadcnStyleId, StyleHandle>>;
 export const MODERN_OVERLAY_STYLES = [
   'vega',
   'nova',
@@ -79,38 +79,19 @@ const MASK_PAINT = {
 } as const satisfies Readonly<Record<ShadcnStyleId, string>>;
 
 export function setupOverlayMask<Props extends ShadcnStyleProps, Exposes = Record<string, unknown>>(
-  def: DefHandle<Props, Exposes>,
-  options: { opaqueFallback?: boolean } = {}
+  def: DefHandle<Props, Exposes>
 ) {
   const style = setupOverlayStyle(def);
   def.feedback.style.use(tw('fixed inset-0'));
-  if (options.opaqueFallback) {
-    // Preserve the Dialog mask's existing fail-closed preference/support policy.
-    def.feedback.style.use(tw('bg-background'));
-    for (const profile of SHADCN_STYLE_IDS) {
-      def.rule({
-        when: (w) =>
-          w.all(
-            w.state(style).eq(profile),
-            w.meta('preference.reducedTransparency').eq('no-preference'),
-            w.meta('preference.forcedColors').eq('none'),
-            w.meta('styleSupport.backdropBlur4px').eq(true)
-          ),
-        intent: (i) => i.feedback.style.use(tw(MASK_PAINT[profile])),
-      });
-    }
-  } else {
-    for (const profile of SHADCN_STYLE_IDS) {
-      def.rule({
-        when: (w) => w.state(style).eq(profile),
-        intent: (i) => i.feedback.style.use(tw(MASK_PAINT[profile])),
-      });
-    }
+  for (const profile of SHADCN_STYLE_IDS) {
+    def.rule({
+      when: (w) => w.state(style).eq(profile),
+      intent: (i) => i.feedback.style.use(tw(MASK_PAINT[profile])),
+    });
   }
   // The available public support fact is exactly 4px, not the source's 8px
   // backdrop-blur-sm. Do not silently substitute xs for Luma/Sera/Rhea.
-  for (const profile of ['vega', 'nova', 'maia', 'lyra', 'mira', 'new-york-v4'] as const) {
-    if (profile === 'new-york-v4' && !options.opaqueFallback) continue;
+  for (const profile of ['vega', 'nova', 'maia', 'lyra', 'mira'] as const) {
     def.rule({
       when: (w) =>
         w.all(

@@ -215,7 +215,6 @@ export function supportsRustModule(unit: LoweredUnit, shared?: SharedModules): b
     const plainEntry = (id: string) => !paramsOf(id) && !(info.serialized && valueEntry(id));
     if (
       body.updated?.length ||
-      body.beforeDispose?.length ||
       ![...body.created, ...(body.mounted ?? []), ...(body.unmounted ?? [])].every(plainEntry) ||
       body.observers?.some(
         (o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)
@@ -399,6 +398,8 @@ export interface RustHost {
   capEffect?(cap: string, op: string, args: readonly Expr[]): Stmt;
   /** Delivery of a command to the part behind `target`, after the effects before it. */
   callPart?(target: Expr, command: Expr): Stmt;
+  /** Delivery of a request; `command` takes the place of its answer, which goes to entry `reply`. */
+  requestPart?(target: Expr, command: (answer: Expr) => Expr, reply: number): Stmt;
   taskComplete?(value?: Expr): Expr;
   taskFail?(failure: Expr): Expr;
   taskAwait?(

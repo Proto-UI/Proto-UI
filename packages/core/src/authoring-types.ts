@@ -35,6 +35,7 @@ import type {
   PresentationOwnerRef,
   PresentationReceipt,
   PresenceEndpoint,
+  PresencePresentationDeclaration,
 } from './presence-presentation';
 import type { ScrollSurfaceRequest, ScrollSurfaceRequestOutcome } from './scroll';
 import type { BorrowedStateHandle, ObservedStateHandle } from './state';
@@ -711,16 +712,22 @@ export interface PresenceOwnerHandle {
   isCurrent(receipt: PresentationReceipt): boolean;
 }
 
+/** Where a view comes from and where it goes. A change of `present` turns back from where it is. */
+export type PresencePath = {
+  closed: PresenceEndpoint;
+  entered: PresenceEndpoint;
+  easing?: PresentationEasing;
+  /** A channel that moves differently from the others, which follow `easing`. */
+  channelEasing?: PresencePresentationDeclaration['channelEasing'];
+};
+
 export type PresenceConfigurePatch = {
   coldEntryPreparation?: boolean;
   duration?: NumIn;
   enterDuration?: NumIn;
   leaveDuration?: NumIn;
   interrupt?: InputVal<PresenceInterrupt>;
-  easing?: PresentationEasing;
-  closed?: PresenceEndpoint;
-  entered?: PresenceEndpoint;
-};
+} & Partial<PresencePath>;
 
 export interface PresenceViewHandle {
   readonly controls: Readonly<{
@@ -940,17 +947,16 @@ export interface ViewDefinition {
    * `until: 'motion'`, when `def.view.motion` of the same part has come to rest. `onSample` gives
    * each phase, so a part can put it in a state for its styles and its motion.
    */
-  presence(options: {
-    present: BoolIn;
-    mode?: 'immediate' | 'transition';
-    duration?: NumIn;
-    until?: 'motion';
-    easing?: PresentationEasing;
-    closed?: PresenceEndpoint;
-    entered?: PresenceEndpoint;
-    interrupt?: InputVal<PresenceInterrupt>;
-    onSample?: Handler<PresenceSample>;
-  }): PresenceViewHandle;
+  presence(
+    options: {
+      present: BoolIn;
+      mode?: 'immediate' | 'transition';
+      duration?: NumIn;
+      until?: 'motion';
+      interrupt?: InputVal<PresenceInterrupt>;
+      onSample?: Handler<PresenceSample>;
+    } & Partial<PresencePath>
+  ): PresenceViewHandle;
   material(options: {
     source: MaterialSourceRequest;
     content?: MaterialSlot['content'];
