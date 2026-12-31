@@ -659,6 +659,11 @@ export type AxisSample = Stamped<
     /** Only at `end`: the speed of the last 80 ms, in `totalX` per second. 0 after a rest. */
     velocityX: number;
     velocityY: number;
+    /**
+     * Only at `start`, of a panel that the contact catches while its edge layout settles: the
+     * share that is drawn, from 0 to 1. -1 when nothing is on its way.
+     */
+    layoutProgress: number;
   } & AxisContactFacts
 >;
 export interface ScrollAxisFacts {

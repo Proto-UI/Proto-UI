@@ -2399,7 +2399,14 @@ function createAuthoringOwner(
             // A host cancels only a contact that it started.
             if (!last) return;
             const { reason } = sample;
-            normalized = Object.freeze({ ...last, phase: 'cancel', reason, deltaX: 0, deltaY: 0 });
+            normalized = Object.freeze({
+              ...last,
+              phase: 'cancel',
+              reason,
+              deltaX: 0,
+              deltaY: 0,
+              layoutProgress: -1,
+            });
           } else {
             const along = mode === 'vertical' ? undefined : sample;
             const across = mode === 'vertical' ? sample : sample.cross;
@@ -2416,6 +2423,7 @@ function createAuthoringOwner(
               totalY: across?.totalDelta ?? 0,
               velocityX: along?.velocity ?? 0,
               velocityY: across?.velocity ?? 0,
+              layoutProgress: sample.layoutProgress ?? -1,
               ...sample.contact,
             });
           }
