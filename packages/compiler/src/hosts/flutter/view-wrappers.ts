@@ -1,5 +1,5 @@
 /** Flutter capability wrappers, root tree finishing, and build() method assembly. */
-import { OVERLAY_LAYOUT_INPUTS } from '../../overlay-layout.ts';
+import { OVERLAY_LAYOUT_INPUTS } from '../../ir/overlay-layout.ts';
 import {
   lookupDataType,
   type CapabilityUse,

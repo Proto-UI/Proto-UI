@@ -1,5 +1,5 @@
 /** Standalone overlay, composite overlay portal, and material surface lowering. */
-import { OVERLAY_LAYOUT_INPUTS } from '../../overlay-layout.ts';
+import { OVERLAY_LAYOUT_INPUTS } from '../../ir/overlay-layout.ts';
 import ts from 'typescript';
 import { CAPABILITY_REGISTRY, portableMaterialSlot } from '../../capabilities.ts';
 import type { CapabilityUse } from '../../ir.ts';
