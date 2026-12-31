@@ -16,6 +16,7 @@ import type {
   OverlayReason,
   OverlayRegistration,
   AnchoredPositionHandle,
+  AvailableLayoutFrame,
   AvailableSpaceHandle,
   AnchoredPositionSnapshot,
   AnatomyPartView,
@@ -858,6 +859,14 @@ export class OverlayModuleImpl extends ModuleBase {
     if (this.viewActive) this.reconcileViewResourcesAfterCallback();
   }
 
+  setAvailableLayout(layout: AvailableLayoutFrame): void {
+    if (!this.config.availableSpace)
+      throw new Error('[Overlay] availableLayout requires availableSpace.');
+    if (!this.availableSpace?.setLayout)
+      throw new Error('[Overlay] available layout capability unavailable.');
+    this.availableSpace.setLayout(layout);
+  }
+
   setPortal(portal: boolean): void {
     if (portal === this.config.portal) return;
     this.config = Object.freeze({ ...this.config, portal });
@@ -1068,6 +1077,7 @@ export class OverlayModuleImpl extends ModuleBase {
     },
     updatePosition: (patch: OverlayPositionPatch) => this.updatePosition(patch),
     setPortal: (portal: boolean) => this.setPortal(portal),
+    setAvailableLayout: (layout) => this.setAvailableLayout(layout),
     registerTrigger: (target: unknown) => this.registerTrigger(target),
     registerAnchor: (target: unknown) => this.registerAnchor(target),
     registerInputAnchor: (anchor) => this.registerInputAnchor(anchor),

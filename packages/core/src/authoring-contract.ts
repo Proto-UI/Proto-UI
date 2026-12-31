@@ -444,6 +444,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'ImageStatus',
   'ViewStamp',
   'GeometrySample',
+  'AvailableLayoutOptions',
   'AxisSample',
   'ScrollSample',
   'ScrollAxisFacts',
