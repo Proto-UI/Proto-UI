@@ -2,7 +2,8 @@
  * Statement, branch, tagged-union match, and task-continuation lowering
  * handlers supplied to the shared `emitFlow` driver for native Dart.
  */
-import { walkStmts, type DataType, type Expr as IrExpr, type Stmt as IrStmt } from '../ir.ts';
+import type { DataType, Expr as IrExpr, Stmt as IrStmt } from '../ir.ts';
+import { writes } from '../semantic/local-writes.ts';
 import type { BehaviorFacts } from '../middle.ts';
 import type { Expr, Param, Stmt } from './dart-ast.ts';
 import type { FlowOperations } from './flow.ts';
@@ -170,11 +171,9 @@ const breaksTo = (label: string, node: unknown): boolean => {
 
 /** What a nested statement may have changed is no longer known after it. */
 function forgetWritten(stmts: readonly IrStmt[], env: DartEnv): void {
-  walkStmts(stmts, (stmt) => {
-    if (stmt.kind === 'set') env.knownBools.delete(stmt.target);
-    // A publication or a wait reads the fields again.
-    else if (stmt.kind === 'commit' || stmt.kind === 'await') env.knownBools.clear();
-  });
+  const written = writes(stmts);
+  if (written === 'everything') env.knownBools.clear();
+  else for (const target of written) env.knownBools.delete(target);
 }
 
 export function lowerScopeStmt(

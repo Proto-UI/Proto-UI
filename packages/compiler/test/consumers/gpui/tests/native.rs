@@ -8,6 +8,7 @@ mod captured_pair;
 mod context_source;
 mod control_label;
 mod controlled_source;
+mod dialog;
 mod direct_pair;
 mod equals_parity;
 mod fallback_probe;

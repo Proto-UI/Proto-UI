@@ -123,7 +123,7 @@ fn the_arrow_points_at_the_anchor_or_stays_away_from_the_corners(_: &mut TestApp
         radius: 0.,
         padding: 6.,
         surface: Surface::of(&style),
-        deferred: false,
+        layer: None,
     };
     let own = size(px(300.), px(200.));
     // The last anchors are a box of 100 by 20, whose corner is half of it before the tip.
