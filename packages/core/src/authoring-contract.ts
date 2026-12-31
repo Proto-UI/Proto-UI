@@ -381,7 +381,13 @@ export const AUTHORING_HOST_ONLY_VALUE_EXPORTS = [
   'InputRejection',
 ] as const;
 
-export const AUTHORING_HOST_ONLY_TYPE_EXPORTS = ['AuthoringHost', 'InputRejection'] as const;
+/** Beside the host types, the types that only a declaration file has to name. */
+export const AUTHORING_HOST_ONLY_TYPE_EXPORTS = [
+  'AuthoringHost',
+  'InputRejection',
+  'Props',
+  'TypedHandle',
+] as const;
 
 export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'Presence',
