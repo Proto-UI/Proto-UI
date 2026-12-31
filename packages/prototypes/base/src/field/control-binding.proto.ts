@@ -16,9 +16,8 @@ import {
 } from './authoring';
 import {
   copyFieldValue,
-  fieldPartsFrom,
   normalizeFieldControlReport,
-  rejectFieldDuplicatesFrom,
+  rejectFieldDuplicates,
   type FieldControlSnapshot,
 } from './shared';
 import type {
@@ -134,7 +133,8 @@ function setup(def: Definition): AuthoringBinding & {
   });
   const sync = (run: ActionContext) => {
     const parent = run.get(context);
-    if (parent.kind === 'some') rejectFieldDuplicatesFrom(run, 'control');
+    if (parent.kind === 'some' && run.anatomy.order.indexOfSelf(FIELD_FAMILY) >= 0)
+      rejectFieldDuplicates('control', run.anatomy.order.partsOf(FIELD_FAMILY, 'control').length);
     const next = readPolicy(run);
     run.set(fieldDisabled, next.disabled);
     run.set(fieldReadOnly, next.readOnly);
@@ -157,10 +157,11 @@ function setup(def: Definition): AuthoringBinding & {
     notification,
     def.action('notifyFieldRoot', (run) => {
       if (!run.get(active) || run.get(context).kind === 'none') return;
-      const roots = fieldPartsFrom(run, 'root');
-      if (typeof roots === 'undefined' || roots.length !== 1) return;
-      const update = roots.at(0).getExpose<(reason: string) => void>('__fieldNotify');
-      if (typeof update === 'function') update(run.get(notification).reason);
+      // 父级可能在报告提交后同步退役。只在当前控件仍属于该域时读取 Root。
+      if (run.anatomy.order.indexOfSelf(FIELD_FAMILY) < 0) return;
+      const roots = run.anatomy.order.partsOf(FIELD_FAMILY, 'root');
+      if (roots.length !== 1) return;
+      roots.at(0).getExpose<(reason: string) => void>('__fieldNotify')?.(run.get(notification).reason);
     })
   );
   const snapshotLocal = (run: ActionContext): FieldControlSnapshot => {

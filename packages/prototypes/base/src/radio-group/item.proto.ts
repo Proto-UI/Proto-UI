@@ -123,7 +123,6 @@ function setupRadioGroupItem(def: Definition) {
   const setCurrent = (run: ActionContext) => {
     const id = run.anatomy.order.idOfSelf(RADIO_GROUP_FAMILY);
     if (id !== '') updateCurrent(run, id);
-    return id;
   };
   const refreshRoot = (run: ActionContext) => {
     const roots = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'root');
@@ -214,7 +213,8 @@ function setupRadioGroupItem(def: Definition) {
     const currentGroup = readGroup(run);
     refreshRoot(run);
     if (!run.get(focus.focused) || run.get(disabled)) return;
-    const instanceId = setCurrent(run);
+    const instanceId = run.anatomy.order.idOfSelf(RADIO_GROUP_FAMILY);
+    if (instanceId !== '') updateCurrent(run, instanceId);
     if (currentGroup.readOnly || currentGroup.currentItemId === instanceId) return;
     requestSelection(run);
   });

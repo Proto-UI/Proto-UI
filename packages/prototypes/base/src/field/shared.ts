@@ -1,4 +1,4 @@
-import { data, type ActionContext, type OrderedParts } from '@proto.ui/core/authoring';
+import { data } from '@proto.ui/core/authoring';
 import type { ContextKey } from '@proto.ui/types';
 import {
   FIELD_CONTEXT as AUTHORING_FIELD_CONTEXT,
@@ -15,17 +15,6 @@ export type FieldContext = FieldValiditySnapshot &
     maxLength: number;
   };
 export const FIELD_CONTEXT = AUTHORING_FIELD_CONTEXT as unknown as ContextKey<FieldContext>;
-export const EMPTY_VALIDITY: FieldValiditySnapshot = {
-  status: 'unvalidated',
-  invalid: false,
-  pending: false,
-  dirty: false,
-  touched: false,
-  filled: false,
-  focused: false,
-  flags: [],
-  errors: [],
-};
 const FIELD_VALUE_SHAPE = {
   oneOf: ['null', 'boolean', 'string', 'number', { list: { oneOf: ['string', 'number'] } }],
 } as const;
@@ -79,22 +68,10 @@ export const copyValidity = (value: FieldValiditySnapshot): FieldValiditySnapsho
   flags: [...value.flags],
   errors: [...value.errors],
 });
-type FieldRole = 'root' | 'control' | 'label' | 'description' | 'error' | 'validity';
+type FieldRole = 'control' | 'label' | 'description' | 'error';
 
-// 父级可在控件回调中同步销毁。只处理查询时的断链，保留订阅者抛出的原始异常。
-export function fieldPartsFrom(run: ActionContext, role: FieldRole): OrderedParts<{}> | undefined {
-  try {
-    return run.anatomy.order.partsOf(FIELD_FAMILY, role);
-  } catch (error) {
-    const code = (error as { code?: unknown })?.code;
-    if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') return undefined;
-    throw error;
-  }
-}
-
-export function rejectFieldDuplicatesFrom(run: ActionContext, role: FieldRole) {
-  const parts = fieldPartsFrom(run, role);
-  if (typeof parts !== 'undefined' && parts.length > 1)
+export function rejectFieldDuplicates(role: FieldRole, count: number) {
+  if (count > 1)
     throw Object.assign(new Error('Field permits one ' + role + ' in each Root.'), {
       code: 'FIELD_DUPLICATE_PART',
     });

@@ -17,12 +17,11 @@ import {
 import { FIELD_CONTEXT } from './authoring';
 import {
   FIELD_FAMILY,
-  EMPTY_VALIDITY,
   copyFieldValue,
   copyValidity,
   isFilled,
   normalizeFieldValidationResult,
-  rejectFieldDuplicatesFrom,
+  rejectFieldDuplicates,
   type FieldContext,
   type FieldControlSnapshot,
 } from './shared';
@@ -145,7 +144,15 @@ function setupFieldRoot(def: Definition) {
   const validityChangeEvent = def.expose.event<FieldValiditySnapshot>('validityChange');
 
   const initialContext: FieldContext = {
-    ...EMPTY_VALIDITY,
+    status: 'unvalidated',
+    invalid: false,
+    pending: false,
+    dirty: false,
+    touched: false,
+    filled: false,
+    focused: false,
+    flags: [],
+    errors: [],
     errorMessage: '',
     disabled: false,
     readOnly: false,
@@ -510,7 +517,7 @@ function setupFieldRoot(def: Definition) {
   };
 
   const getValidity = (): FieldValiditySnapshot =>
-    runtimeActive ? copyValidity(currentContext) : copyValidity(EMPTY_VALIDITY);
+    copyValidity(runtimeActive ? currentContext : initialContext);
 
   const getFormSnapshot = () => {
     refreshControlSync();
@@ -760,7 +767,7 @@ function setupFieldRoot(def: Definition) {
     def.anatomy.subscribeParts(FIELD_FAMILY, role, (run) => {
       if (!runtimeActive) return;
       try {
-        rejectFieldDuplicatesFrom(run, role);
+        rejectFieldDuplicates(role, run.anatomy.order.partsOf(FIELD_FAMILY, role).length);
         if (role === 'control') refreshControlFrom(run);
       } catch (error) {
         const code = (error as { code?: unknown })?.code;
