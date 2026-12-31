@@ -184,7 +184,8 @@ function lowerTsDelivery(
       if (!sourceView) reject('ir-shape', effect.source, 'Missing anatomy owner view.');
       const deliver = (op: ts.Expression) =>
         f.createLogicalAnd(f.createStrictEquality(sourceView, binding.partView()), op);
-      if (effect.op === 'focusSelf') return deliver(call(member(part, 'focusSelf'), focusArgs(name)));
+      if (effect.op === 'focusSelf')
+        return deliver(call(member(part, 'focusSelf'), focusArgs(name)));
       if (name?.kind !== 'lit' || name.value.kind !== 'text')
         reject('host-lowering', effect.source, 'Expected static anatomy operation metadata.');
       if (effect.op === 'request') {
@@ -198,9 +199,10 @@ function lowerTsDelivery(
     }
     if (!binding.capability)
       reject('host-lowering', effect.source, `Cannot deliver ${effect.cap}.${effect.op}.`);
-    const args = effect.cap === 'focus' && effect.op === 'focusSelf'
-      ? focusArgs(effect.args[0])
-      : effect.args.map(ex);
+    const args =
+      effect.cap === 'focus' && effect.op === 'focusSelf'
+        ? focusArgs(effect.args[0])
+        : effect.args.map(ex);
     return binding.capability(effect.cap!, effect.op, args, scope);
   };
   const callbacks = effects.map((effect) => {

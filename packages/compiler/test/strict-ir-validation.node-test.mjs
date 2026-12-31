@@ -1633,15 +1633,31 @@ test('动态焦点请求只接受合法的 reason 和布尔 preventScroll', () =
       params.push(binding('target', 'data:1'));
       args.unshift(local('target'));
     }
-    const call = { kind: 'call', fn: `${cap}.focusSelf`, effect: 'cap', cap, op: 'focusSelf', args, source };
+    const call = {
+      kind: 'call',
+      fn: `${cap}.focusSelf`,
+      effect: 'cap',
+      cap,
+      op: 'focusSelf',
+      args,
+      source,
+    };
     ir.behaviors.push(behavior('request', 'unit', 'action', [call], params));
     validateComponent(ir);
-    for (const field of [binding('extra', 'bool'), binding('preventScroll', 'text'), binding('reason', 'bool')]) {
+    for (const field of [
+      binding('extra', 'bool'),
+      binding('preventScroll', 'text'),
+      binding('reason', 'bool'),
+    ]) {
       ir.types[0].fields = [field];
       rejects(ir, 'type-mismatch');
     }
     ir.types[0].fields = [binding('reason', 'text')];
-    args[args.length - 1] = { kind: 'record', type: 'data:0', fields: [{ name: 'reason', value: text('mouse') }] };
+    args[args.length - 1] = {
+      kind: 'record',
+      type: 'data:0',
+      fields: [{ name: 'reason', value: text('mouse') }],
+    };
     rejects(ir, 'type-mismatch');
   }
 });

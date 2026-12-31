@@ -655,7 +655,12 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
           if (op === 'focusSelf') {
             const options = effect.args[cap === 'anatomy' ? 1 : 0];
             if (options && options.kind !== 'lit')
-              reject('host-lowering', effect.source, 'GPUI cannot deliver dynamic focusSelf options.', [body.id, fn.binding.id]);
+              reject(
+                'host-lowering',
+                effect.source,
+                'GPUI cannot deliver dynamic focusSelf options.',
+                [body.id, fn.binding.id]
+              );
           }
           if (GPUI_PART_COMMANDS.has(`${cap}.${op}`)) continue;
           if (

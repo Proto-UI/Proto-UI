@@ -230,7 +230,11 @@ test('focus actions move Web focus and report distinct native limits', async () 
 test('自身和部件聚焦在调用时取得原因与滚动选项，提交时各交付一次', async () => {
   const ir = component('base/live-focus-request');
   for (const emit of [emitGpui, emitFlutter]) {
-    assert.throws(() => emit(ir), { code: 'host-lowering', category: 'backend-missing', message: /dynamic focusSelf options/ });
+    assert.throws(() => emit(ir), {
+      code: 'host-lowering',
+      category: 'backend-missing',
+      message: /dynamic focusSelf options/,
+    });
   }
   for (const [target, emit] of Object.entries(webEmitters)) {
     typecheckNativeModule(emit(ir), target);
@@ -251,11 +255,15 @@ test('自身和部件聚焦在调用时取得原因与滚动选项，提交时�
         await mounted.run(() => handle.blurSelf());
         await mounted.run(() => handle.reasonOnly(true));
         await mounted.run(() => handle.blurSelf());
-        assert.deepEqual(received.splice(0), [
-          { preventScroll: false, focusVisible: false },
-          { preventScroll: true },
-          { focusVisible: false },
-        ], target);
+        assert.deepEqual(
+          received.splice(0),
+          [
+            { preventScroll: false, focusVisible: false },
+            { preventScroll: true },
+            { focusVisible: false },
+          ],
+          target
+        );
       }
     } finally {
       await mounted.dispose();
