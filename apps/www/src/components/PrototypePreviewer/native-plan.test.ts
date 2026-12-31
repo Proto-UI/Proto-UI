@@ -50,6 +50,24 @@ it('leaves out a demo whose absolute box belongs to a box around its parent', ()
   }
 });
 
+it('takes an inline box on GPUI only as the one text of a block', () => {
+  const text = (className: string) => ({ kind: 'box', className, children: ['x'] });
+  const roots = {
+    one: { kind: 'box', children: [text('inline text-xs')] },
+    two: { kind: 'box', children: [text('inline'), text('inline')] },
+    padded: { kind: 'box', children: [text('inline p-2')] },
+    moved: { kind: 'box', children: [text('translate-y-1')] },
+    placed: { kind: 'box', className: 'relative', children: [text('absolute translate-y-1')] },
+  };
+  const demos = Object.entries(roots).map(([id, root]) => [id, { id, file: '', spec: { root } }]);
+  const { reasons } = planDemos('gpui', new Map(demos as never), new Map());
+  expect(Object.fromEntries(reasons)).toEqual({
+    two: 'inline: GPUI draws an inline box only as the one text of a block.',
+    padded: 'inline: GPUI draws an inline box only as the one text of a block.',
+    placed: 'translate-y-1: GPUI cannot move a box that has a place of its own.',
+  });
+});
+
 it('puts a part with a span as its root on a line', () => {
   const part = (tokens: string[]) => ({
     id: 'part',
@@ -161,58 +179,6 @@ it('leaves out a margin that leaves its block, and a grid that grows with its co
   const { reasons } = planDemos('flutter', new Map(demos as never), new Map());
   expect([...reasons.keys()].sort()).toEqual(['bare', 'first', 'last']);
   expect(reasons.get('first')).toMatch(/^mt-2: a native block keeps /);
-});
-
-it('leaves out glass only while its own neutral line is around it', () => {
-  const eq = (prop: string, value: string) => ({
-    kind: 'bin',
-    op: 'eq',
-    left: { kind: 'prop', id: prop },
-    right: { kind: 'lit', value: { kind: 'text', value } },
-  });
-  const fn = (id: string, value: unknown) => ({
-    binding: { id },
-    body: [{ kind: 'return', value }],
-  });
-  const component = {
-    props: ['material', 'border'].map((name) => ({
-      id: name,
-      name,
-      type: 'text',
-      default: { kind: 'text', value: name === 'border' ? 'all' : 'opaque' },
-    })),
-    signals: [],
-    behaviors: [
-      fn('glass', eq('material', 'auto')),
-      fn('around', eq('border', 'all')),
-      fn('line', { kind: 'lit', value: { kind: 'tokens', values: ['border', 'border-border'] } }),
-    ],
-    capabilities: [
-      { kind: 'material-rule', inputs: [{ name: 'when', fn: 'glass' }] },
-      {
-        kind: 'style-rule',
-        inputs: [
-          { name: 'when', fn: 'around' },
-          { name: 'style', fn: 'line' },
-        ],
-      },
-    ],
-    components: [],
-    view: { kind: 'element', tag: 'div', children: [] },
-  };
-  const part = { id: 'part', tokens: [], component, flutter: { construction: {} } };
-  const props = {
-    opaque: {},
-    bare: { material: 'auto', border: 'none' },
-    glass: { material: 'auto' },
-  };
-  const demos = Object.entries(props).map(([id, props]) => [
-    id,
-    { id, file: '', spec: { root: { kind: 'proto', prototypeId: 'part', props } } },
-  ]);
-  const { reasons } = planDemos('flutter', new Map(demos as never), new Map([['part', part]]));
-  expect([...reasons.keys()]).toEqual(['glass']);
-  expect(reasons.get('glass')).toMatch(/^border-border: Flutter cannot /);
 });
 
 it('leaves out a ring in the colour of the text on GPUI', () => {

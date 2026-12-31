@@ -2,6 +2,7 @@
 //!
 //! A record holds resolved longhands, so this file knows no token name. The build reports a token
 //! or a longhand that GPUI cannot express, and the generated table then leaves it out.
+use crate::letters::{Case, Split};
 use gpui::*;
 use std::{
     cell::{Cell, RefCell},
@@ -36,11 +37,89 @@ pub type Record = (&'static str, i64, f32, &'static [(&'static str, Value)]);
 /// The cascade of the tokens of one element. Each longhand keeps the value of the greatest position,
 /// and of the last token among equal ones.
 #[derive(Default)]
-pub struct Cascade(
-    RefCell<HashMap<&'static str, i64>>,
+pub struct Cascade {
+    orders: RefCell<HashMap<&'static str, i64>>,
+    stated: Cell<Stated>,
     /// The colour of a ring offset. It waits for a token that draws the ring.
-    Cell<Option<Value>>,
-);
+    offset: Cell<Option<Value>>,
+}
+
+/// What the tokens of an element state that a GPUI style has no place for. The caller gives the
+/// letters to the content of the element, and fills its padding box.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Stated {
+    /// Pixels and a share of the font size.
+    pub spacing: Option<(f32, f32)>,
+    pub case: Option<Case>,
+    pub split: Option<Split>,
+    pub padding_box: Option<bool>,
+}
+
+impl Stated {
+    /// `other` wins where it states something.
+    pub fn with(self, other: Self) -> Self {
+        Self {
+            spacing: other.spacing.or(self.spacing),
+            case: other.case.or(self.case),
+            split: other.split.or(self.split),
+            padding_box: other.padding_box.or(self.padding_box),
+        }
+    }
+
+    fn take(&mut self, name: &str, value: Value) -> bool {
+        match (name, value) {
+            ("letterSpacing", Value::Length(pixels, em)) => self.spacing = Some((pixels, em)),
+            ("textTransform", Value::Text(keyword)) => {
+                self.case = Some(match keyword {
+                    "uppercase" => Case::Upper,
+                    "lowercase" => Case::Lower,
+                    "capitalize" => Case::Capital,
+                    _ => Case::None,
+                })
+            }
+            ("overflowWrap", Value::Text(keyword)) => {
+                self.split = Some(match keyword {
+                    "anywhere" => Split::Anywhere,
+                    "break-word" => Split::Word,
+                    _ => Split::None,
+                })
+            }
+            ("backgroundClip", Value::Text(keyword)) => {
+                self.padding_box = Some(keyword == "padding-box")
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// Fills only the padding box, which shows when the border is clear. GPUI fills a shadow without
+    /// a blur, so one that is smaller by the border has the shape. Call it when the style is
+    /// complete.
+    pub fn fill_padding_box(self, style: &mut StyleRefinement) {
+        let widths = &style.border_widths;
+        let Some(AbsoluteLength::Pixels(width)) = widths.top else {
+            return;
+        };
+        let even = [&widths.right, &widths.bottom, &widths.left].map(|side| *side == widths.top);
+        if self.padding_box != Some(true) || width == px(0.) || even.contains(&false) {
+            return;
+        }
+        let Some(color) = style
+            .background
+            .take()
+            .and_then(|fill| fill.color()?.as_solid())
+        else {
+            return;
+        };
+        style.box_shadow.get_or_insert_default().push(BoxShadow {
+            color,
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(0.),
+            spread_radius: -width,
+            inset: false,
+        });
+    }
+}
 
 impl Cascade {
     /// Adds the longhands of `token` in a viewport of this width. A style that is still empty starts
@@ -53,15 +132,19 @@ impl Cascade {
         let Ok(at) = table.binary_search_by_key(&token, |record| record.0) else {
             panic!("no native style record for {token:?}");
         };
-        let mut orders = self.0.borrow_mut();
+        let mut orders = self.orders.borrow_mut();
         if *style == StyleRefinement::default() {
             orders.clear();
-            self.1.take();
+            self.stated.take();
+            self.offset.take();
         }
         let (_, order, from, longhands) = table[at];
         if viewport < from {
             return;
         }
+        // Another color can win over that of the neutral line, but glass still replaces the border.
+        let line = longhands.iter().any(|(name, _)| *name == "glassLine")
+            || style.border_color.is_some_and(is_glass_line);
         for &(name, value) in longhands {
             // The colour of the theme is for a ring that no token colours, also with a clear one.
             // A box that is clipped away stays clear, whatever its opacity.
@@ -73,8 +156,13 @@ impl Cascade {
             };
             if !stated && orders.get(name).is_none_or(|set| *set <= order) {
                 orders.insert(name, order);
-                if matches!(name, "ringOffsetColor" | "ringOffsetFallback") {
-                    self.1.set(Some(value));
+                let mut stated = self.stated.get();
+                if stated.take(name, value) {
+                    self.stated.set(stated);
+                    // The style is not empty any more, so the next token is of the same element.
+                    style.visibility = Some(Visibility::Visible);
+                } else if matches!(name, "ringOffsetColor" | "ringOffsetFallback") {
+                    self.offset.set(Some(value));
                     ring(style);
                 } else {
                     set(name, value, style);
@@ -82,16 +170,41 @@ impl Cascade {
             }
         }
         if orders.contains_key("ringWidth") || orders.contains_key("ringFallback") {
-            if let Some(color) = self.1.take() {
+            if let Some(color) = self.offset.take() {
                 tint(ring(style).1, color);
             }
         }
+        if line {
+            style.border_color = style.border_color.map(glass_line);
+        }
+    }
+
+    /// What the tokens of the last element state beyond its style.
+    pub fn stated(&self) -> Stated {
+        self.stated.get()
     }
 }
 
 /// `0xAARRGGBB`
 fn argb(value: u32) -> Hsla {
     rgba(value.rotate_left(8)).into()
+}
+
+/// Far less than one of the 255 steps of an alpha that a record holds, so nobody can see it.
+const LINE: f32 = 1. / 65536.;
+
+/// Marks the color of a border that the edge of glass replaces. The part and its glass share only
+/// the style, which has no other place for this.
+fn glass_line(color: Hsla) -> Hsla {
+    match color.a > 0. && !is_glass_line(color) {
+        true => color.alpha(color.a - LINE),
+        false => color,
+    }
+}
+
+pub(crate) fn is_glass_line(color: Hsla) -> bool {
+    let steps = (color.a + LINE) * 255.;
+    color.a > 0. && (steps - steps.round()).abs() < LINE * 64.
 }
 
 impl Value {
@@ -337,8 +450,11 @@ fn set(name: &str, value: Value, style: &mut StyleRefinement) {
         // An element without a listener lets every press through, and a disabled part ignores them.
         // `nativeStyleDiagnostics` refuses `none` on a part that is enabled and has listeners.
         "pointerEvents" => {}
-        // GPUI has no other letter spacing than the one of the font.
-        "letterSpacing" => {}
+        // `apply` marks the color of the border.
+        "glassLine" => {}
+        // GPUI has no transform. A box that moves by its insets keeps its place in the layout.
+        "translateX" => style.inset.left = Some(value.length()),
+        "translateY" => style.inset.top = Some(value.length()),
         _ => panic!("GPUI has no style property for {name}"),
     }
 }
@@ -512,6 +628,43 @@ mod tests {
     }
 
     /// The order in which generated code styles a root and a `span` inside it.
+    #[test]
+    fn a_background_can_end_at_the_border() {
+        const TABLE: &[Record] = &[
+            (
+                "bg-clip-padding",
+                2,
+                0.,
+                &[("backgroundClip", Value::Text("padding-box"))],
+            ),
+            (
+                "bg-red",
+                1,
+                0.,
+                &[("background", Value::Number(4294901760.))],
+            ),
+            (
+                "border-4",
+                0,
+                0.,
+                &[
+                    ("borderTopWidth", Value::Length(4., 0.)),
+                    ("borderRightWidth", Value::Length(4., 0.)),
+                    ("borderBottomWidth", Value::Length(4., 0.)),
+                    ("borderLeftWidth", Value::Length(4., 0.)),
+                ],
+            ),
+        ];
+        let (cascade, mut style) = (Cascade::default(), StyleRefinement::default());
+        for token in ["bg-clip-padding", "border-4", "bg-red"] {
+            cascade.apply(TABLE, 390., token, &mut style);
+        }
+        cascade.stated().fill_padding_box(&mut style);
+        assert!(style.background.is_none());
+        let fill = &style.box_shadow.unwrap()[0];
+        assert_eq!((fill.spread_radius, fill.color.a), (px(-4.), 1.));
+    }
+
     #[test]
     fn a_row_keeps_its_own_cascade() {
         let cascade = Cascade::default();

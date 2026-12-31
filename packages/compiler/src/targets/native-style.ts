@@ -79,8 +79,7 @@ export interface NativeStyles {
 }
 
 // Each of these changes nothing on a host that has no such browser default. The support code reads
-// transitions from the tokens themselves, a native text breaks any word that does not fit, and the host
-// places the line under a text. That line can be some pixels nearer to the text than on the Web.
+// transitions from the tokens themselves, and the host places the line under a text. That line can be some pixels nearer to the text than on the Web.
 const WITHOUT_EFFECT = new Set([
   '-webkit-tap-highlight-color',
   '-webkit-user-select',
@@ -88,7 +87,6 @@ const WITHOUT_EFFECT = new Set([
   'outline',
   'outline-offset',
   'outline-style',
-  'overflow-wrap',
   'resize',
   'text-underline-offset',
   'isolation',
@@ -136,6 +134,7 @@ const KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   'white-space': ['normal', 'nowrap', 'pre-wrap', 'break-spaces'],
   'background-clip': ['border-box', 'padding-box'],
   'text-transform': ['none', 'uppercase', 'lowercase', 'capitalize'],
+  'overflow-wrap': ['normal', 'break-word', 'anywhere'],
   'justify-items': ['stretch', 'flex-start', 'flex-end', 'center'],
   'text-decoration-line': ['none', 'underline', 'line-through'],
   'font-style': ['normal', 'italic'],
@@ -394,9 +393,16 @@ function themed(property: string, authored: string, theme: Readonly<Record<strin
   return value;
 }
 
+/**
+ * The line that sets an opaque surface apart. The edge of glass takes its place, so a renderer makes
+ * the border of an element with `glassLine` clear while the element shows glass.
+ */
+const NEUTRAL_LINE = 'var(--pui-border)';
+
 function record(rule: TokenRule, theme: Readonly<Record<string, string>>): NativeStyle {
   const set: Record<string, NativeStyleValue> = {};
   for (const [property, authored] of rule.declarations) {
+    if (property === 'border-color' && authored === NEUTRAL_LINE) set.glassLine = 1;
     // These join longhands that the record already carries on their own.
     if ((property === 'box-shadow' || property === 'transform') && authored.includes('var(--pui-'))
       continue;
@@ -466,6 +472,8 @@ const COMMON: Readonly<Record<string, Draws>> = {
   fontWeight: any,
   fontFamily: any,
   textAlign: any,
+  // Flutter breaks any word that does not fit.
+  overflowWrap: any,
   textDecoration: any,
   justifyContent: any,
   shadow: any,
@@ -474,6 +482,7 @@ const COMMON: Readonly<Record<string, Draws>> = {
   ringInset: any,
   ringFallback: any,
   ringOffsetFallback: any,
+  glassLine: any,
   ...sides('padding', inPixels),
   ...sides('border', inPixels, 'Width'),
   ...each(
@@ -500,6 +509,14 @@ const DRAWN: Readonly<
       fixedCase?: true;
       /** The sides of a border have colors of their own, so `border-color` competes with each. */
       sideColors?: true;
+      /** The caller draws these for the root and the content of a slot. The part has no code for
+       * them, so its inner elements and its own texts cannot have them. */
+      byCaller?: {
+        readonly box: Readonly<Record<string, Draws>>;
+        readonly text: Readonly<Record<string, Draws>>;
+      };
+      /** A box moves by its insets, so a box with insets of its own cannot move. */
+      movesByInset?: true;
     }
   >
 > = {
@@ -562,10 +579,18 @@ const DRAWN: Readonly<
   },
   gpui: {
     name: 'GPUI',
+    byCaller: {
+      box: { backgroundClip: oneOf('padding-box'), display: oneOf('inline') },
+      text: {
+        letterSpacing: (value) => !isZero(value),
+        textTransform: (value) => value !== 'none',
+      },
+    },
+    movesByInset: true,
     draws: {
       ...COMMON,
       ...sides('padding', inOneUnit),
-      display: oneOf('block', 'flex', 'inline-flex', 'grid', 'inline-grid', 'none'),
+      display: oneOf('block', 'inline', 'flex', 'inline-flex', 'grid', 'inline-grid', 'none'),
       position: any,
       flexDirection: any,
       flexWrap: any,
@@ -581,7 +606,8 @@ const DRAWN: Readonly<
       aspectRatio: any,
       clip: any,
       textOverflow: any,
-      fontStyle: any,
+      // The fonts have no italic, and GPUI slants none.
+      fontStyle: oneOf('normal'),
       fontVariantNumeric: any,
       ...each(
         ['width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight'],
@@ -594,7 +620,10 @@ const DRAWN: Readonly<
       ringOffsetColor: isColor,
       whiteSpace: oneOf('normal', 'nowrap'),
       lineHeight: inOneUnit,
-      letterSpacing: isZero,
+      letterSpacing: any,
+      textTransform: any,
+      backgroundClip: any,
+      ...each(['translateX', 'translateY'], inPixels),
       ...each(['overflowX', 'overflowY'], any),
       cursor: any,
       pointerEvents: any,
@@ -734,6 +763,12 @@ const FLOW: ReadonlySet<string> = new Set([
   'columnGap',
 ]);
 
+/** Whether a style places its box by itself, so that a target has no insets left to move it. */
+const isPlaced = (style: NativeStyle | undefined): boolean =>
+  style !== undefined &&
+  (style.set.position === 'absolute' ||
+    ['top', 'right', 'bottom', 'left'].some((side) => isLength(style.set[side] ?? null)));
+
 /** Whether a component writes text by itself, and not only through its slot. */
 export function hasOwnText(ir: ComponentIR): boolean {
   const writes = (node: ViewNode | RootView): boolean =>
@@ -797,7 +832,7 @@ export function nativeStyleDiagnostics(
     out.push(new ComponentIRDiagnostic('style-token', source, `${token}: ${reason}`, [ir.id]));
   }
   if (!target) return out;
-  const { name, fixedFlow, keepsHiddenInput, fixedCase } = DRAWN[target];
+  const { name, fixedFlow, keepsHiddenInput, fixedCase, byCaller, movesByInset } = DRAWN[target];
   const refuse = (
     body: ComponentBody,
     fns: ReadonlySet<string | undefined>,
@@ -814,10 +849,10 @@ export function nativeStyleDiagnostics(
             );
         }
   };
-  // The case goes down from one part to the parts in it.
-  const written = fixedCase && hasOwnText(ir);
+  // Letters go down from one part to the parts in it.
+  const written = hasOwnText(ir);
   for (const body of componentBodies(ir)) {
-    if (written)
+    if (fixedCase && written)
       refuse(
         body,
         new Set(body.behaviors.map(({ binding }) => binding.id)),
@@ -841,6 +876,34 @@ export function nativeStyleDiagnostics(
         (longhand, value) => longhand === 'display' && value === 'none',
         `${name} cannot take the input of a hidden part away.`
       );
+    if (byCaller) {
+      const roots = rootStyles(body);
+      const inner = new Set(
+        body.behaviors.map(({ binding }) => binding.id).filter((fn) => !roots.has(fn))
+      );
+      const reason = `${name} draws it at the root of a part only, and for the content of a slot.`;
+      const has =
+        (...groups: readonly Readonly<Record<string, Draws>>[]) =>
+        (longhand: string, value: NativeStyleValue) =>
+          groups.some((group) => group[longhand]?.(value));
+      refuse(body, inner, has(byCaller.box, byCaller.text), reason);
+      refuse(body, roots, has({ display: oneOf('inline') }), reason);
+      if (written) refuse(body, roots, has(byCaller.text), reason);
+    }
+    if (movesByInset) {
+      const placed = body.behaviors.some((fn) =>
+        behaviorTokens(fn.body).some(({ token }) =>
+          [light, dark].some((table) => isPlaced(table?.[token]))
+        )
+      );
+      if (placed)
+        refuse(
+          body,
+          new Set(body.behaviors.map(({ binding }) => binding.id)),
+          (longhand, value) => /^translate/.test(longhand) && !isZero(value),
+          `${name} cannot move a box that has a place of its own.`
+        );
+    }
     if (!fixedFlow) continue;
     const { several, single } = flowStyles(body);
     const reason = `${name} does not lay out the elements inside a part with it.`;

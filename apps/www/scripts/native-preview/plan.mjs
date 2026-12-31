@@ -5,7 +5,7 @@ import {
   stylesFor,
   hasOwnText,
 } from '@proto.ui/compiler/native-style';
-import { createRules, nativeThemes, siteToken, themeFonts } from './styles.mjs';
+import { createRules, nativeThemes, pageTokens, siteToken, themeFonts } from './styles.mjs';
 import { createBridge } from './bridge.ts';
 import { nodes } from './catalog.mjs';
 import { moduleName, reasonOf, typeName } from './compile.mjs';
@@ -81,70 +81,27 @@ const ATTRIBUTES = {
   dir: ['ltr'],
 };
 
+/** The display values that a token can give. */
+const displayOf = (rule) =>
+  rule?.declarations.filter(([property]) => property === 'display').map(([, value]) => value) ?? [];
+
 /** The names of classes for an element that has no other tokens. */
-const siteTokens = (tag, className) =>
-  ['*', ...(tag === 'span' ? ['inline'] : []), ...classesOf(className)].map(siteToken);
+function siteTokens(tag, className, rule) {
+  const own = classesOf(className).map(siteToken);
+  // A span is inline until a class says otherwise. One for a wide page only leaves it inline.
+  const displayed = own.some((token) => displayOf(rule(token)).length && !rule(token).from);
+  return [siteToken('*'), ...(tag === 'span' && !displayed ? [siteToken('inline')] : []), ...own];
+}
 
 /** An item of a flex or grid container is never inline. */
 const blockify = (child) => ({
   ...child,
   tokens: child.tokens?.filter((token) => token !== siteToken('inline')),
 });
-const isContainer = (className) =>
-  classesOf(className).some((name) => /^(inline-)?(flex|grid)$/.test(name));
-
-/**
- * The value of a condition for the props of a demo. Undefined when it also depends on something
- * that the demo does not say.
- */
-function holds(expr, props) {
-  if (expr.kind === 'lit') return expr.value.value;
-  if (expr.kind === 'prop') return props.get(expr.id);
-  if (expr.kind === 'unary' && expr.op === 'not') {
-    const value = holds(expr.value, props);
-    return value === undefined ? undefined : !value;
-  }
-  if (expr.kind !== 'bin') return undefined;
-  const [left, right] = [holds(expr.left, props), holds(expr.right, props)];
-  const decides = { and: false, or: true }[expr.op];
-  if (decides !== undefined) {
-    if (left === decides || right === decides) return decides;
-    return left === undefined || right === undefined ? undefined : !decides;
-  }
-  if (expr.op !== 'eq' || left === undefined || right === undefined) return undefined;
-  return left === right;
-}
-
-/**
- * The neutral line around a part that shows glass. The edge of the glass takes its place on the Web,
- * and the native glass has no word for it yet.
- */
-function lineOnGlass(component, given, dynamic, rule) {
-  const glass = component.capabilities.filter(({ kind }) => kind === 'material-rule');
-  if (!glass.length) return undefined;
-  const props = new Map(
-    dynamic ? [] : component.props.map((prop) => [prop.id, given[prop.name] ?? prop.default?.value])
-  );
-  const bodyOf = (id) => component.behaviors.find(({ binding }) => binding.id === id)?.body;
-  const may = (id) => {
-    const [only, ...more] = bodyOf(id) ?? [];
-    return more.length || only?.kind !== 'return' || holds(only.value, props) !== false;
-  };
-  const shown = ({ inputs }) => inputs.every(({ name, fn }) => name !== 'when' || may(fn));
-  if (!glass.some(shown)) return undefined;
-  return component.capabilities
-    .filter(shown)
-    .flatMap(({ inputs }) =>
-      inputs
-        .filter(({ name }) => name === 'style')
-        .flatMap(({ fn }) => JSON.stringify(bodyOf(fn) ?? '').match(/"[^"]+"/g) ?? [])
-    )
-    .map((token) => token.slice(1, -1))
-    .find((token) =>
-      rule(token)?.declarations.some(
-        ([property, value]) => property === 'border-color' && value === 'var(--pui-border)'
-      )
-    );
+/** Whether a box is a flex or grid container whenever it shows. */
+function isContainer(tokens, rule) {
+  const shown = tokens.flatMap((token) => displayOf(rule(token))).filter((name) => name !== 'none');
+  return shown.length > 0 && shown.every((name) => /^(inline-)?(flex|grid)$/.test(name));
 }
 
 /** The children take the place of a box with only `contents`, as in CSS. */
@@ -154,9 +111,10 @@ const flatten = (plan) => (plan.kind === 'box' && plan.contents ? plan.children 
 function planNode(node, context) {
   if (typeof node === 'string') return { kind: 'text', text: node };
   if (node.kind === 'text') return { kind: 'text', text: node.text };
-  const planned = (node.children ?? []).flatMap((child) => flatten(planNode(child, context)));
-  const children =
-    node.kind === 'box' && isContainer(node.className) ? planned.map(blockify) : planned;
+  const around = new Set([...context.around, ...classesOf(node.className)]);
+  const children = (node.children ?? []).flatMap((child) =>
+    flatten(planNode(child, { ...context, around }))
+  );
   const ref = context.setup ? node.ref : undefined;
   if (node.kind === 'box') {
     for (const feature of ['dynamicChildren', 'materialStage'])
@@ -170,15 +128,18 @@ function planNode(node, context) {
       if (children.every(({ kind }) => kind === 'text'))
         context.texts[ref] = children.map(({ text }) => text).join('');
     }
+    const tokens = [
+      ...siteTokens(node.tag, node.className, context.rule),
+      ...pageTokens(attrs, context.around),
+    ];
     return {
       kind: 'box',
-      // A span is inline until a class says otherwise.
-      tokens: siteTokens(node.tag, node.className),
+      tokens,
       contents:
         isContents(node.className) &&
         !ref &&
         Object.keys(attrs).every((name) => name.startsWith('data-')),
-      children,
+      children: isContainer(tokens, context.rule) ? children.map(blockify) : children,
       ref: ref in context.texts ? ref : undefined,
       live: attrs.role === 'status' || 'aria-live' in attrs,
       hidden: attrs['aria-hidden'] === 'true',
@@ -198,12 +159,13 @@ function planNode(node, context) {
   context.used.add(part);
   // A part without tokens has no box of its own that could take the classes.
   const styled = part.tokens.length > 0;
-  const displayed = part.tokens.some((token) =>
-    context.rule(token)?.declarations.some(([property]) => property === 'display')
-  );
+  const displayed = part.tokens.some((token) => displayOf(context.rule(token)).length > 0);
   // The root element is inline when it is a span and the part gives it no other display.
   const tag = displayed ? undefined : (node.rootTag ?? component.view.tag);
-  const tokens = siteTokens(tag, node.className);
+  const tokens = siteTokens(tag, node.className, context.rule);
+  // Only the root of such a part has tokens, so they say what lays out the content.
+  const single = component.view.children?.every(({ kind }) => kind === 'slot');
+  const container = single && isContainer([...part.tokens, ...tokens], context.rule);
   return {
     kind: 'part',
     id: node.prototypeId,
@@ -216,13 +178,12 @@ function planNode(node, context) {
     construction: part[context.target].construction,
     ref,
     material: component.capabilities.some(({ kind }) => kind === 'material'),
-    lined: lineOnGlass(component, node.props ?? {}, Boolean(ref), context.rule),
     props,
     listens: Boolean(component.connections?.length),
     writes: hasOwnText(component),
     focuses: component.capabilities.some(({ kind }) => kind === 'focus'),
     own: part.tokens,
-    children,
+    children: container ? children.map(blockify) : children,
     signals: component.signals.map(({ name, type }) => ({ name, type: shape(component, type) })),
   };
 }
@@ -299,13 +260,19 @@ function transformedTwice(node, table) {
 }
 
 /** A token that changes the letters of a text which a part inside it writes by itself. */
-function rewritten(node, table, around) {
-  const cased = (node.tokens ?? [])
-    .filter((token) => table[token].set.textTransform)
-    .sort((a, b) => table[a].order - table[b].order);
-  const last = cased.at(-1) ?? around;
-  if (last && node.writes && table[last].set.textTransform !== 'none') return last;
-  return node.children?.map((child) => rewritten(child, table, last)).find(Boolean);
+function rewritten(node, table, target) {
+  const find = (at, name, around) => {
+    const last =
+      (at.tokens ?? [])
+        .filter((token) => name in table[token].set)
+        .sort((a, b) => table[a].order - table[b].order)
+        .at(-1) ?? around;
+    if (last && at.writes && !['none', '0,0'].includes(`${table[last].set[name]}`)) return last;
+    return at.children?.map((child) => find(child, name, last)).find(Boolean);
+  };
+  return (
+    find(node, 'textTransform') ?? (target === 'gpui' ? find(node, 'letterSpacing') : undefined)
+  );
 }
 
 /** A class that clips a part with input away. A GPUI box still takes the pointer then. */
@@ -314,9 +281,6 @@ function clippedInput(node, table, around) {
   if (clips && node.listens) return clips;
   return node.children?.map((child) => clippedInput(child, table, clips)).find(Boolean);
 }
-
-/** The neutral line of a glass part anywhere in the demo. */
-const lined = (node) => node.lined ?? node.children?.map(lined).find(Boolean);
 
 /** The longhands of a box or a part, with the classes of the demo over the tokens of the part. */
 function longhandsOf(node, table) {
@@ -372,7 +336,7 @@ function escapes(node, table, item = true) {
  * A token that places its box by the nearest positioned box when that is not the parent. A native
  * container places only its own children.
  */
-function misplaced(node, table, parent) {
+function misplaced(node, table, target, parent = false) {
   const tokens = [...(node.tokens ?? []), ...(node.own ?? [])];
   const longhand = (name, test) => tokens.find((token) => test(table[token].set[name]));
   const isSet = (value) => Array.isArray(value);
@@ -387,7 +351,50 @@ function misplaced(node, table, parent) {
   const positioned = tokens.length
     ? Boolean(longhand('position', (value) => value === 'relative' || value === 'absolute'))
     : parent;
-  return node.children?.map((child) => misplaced(child, table, positioned)).find(Boolean);
+  return node.children?.map((child) => misplaced(child, table, target, positioned)).find(Boolean);
+}
+
+const TEXT =
+  /^(color|opacity|fontSize|fontWeight|fontFamily|fontStyle|fontVariantNumeric|lineHeight|letterSpacing|textTransform|textDecoration|textAlign|whiteSpace|display|border\w*Color)$/;
+
+/**
+ * An inline box that is more than the one text of its block. The others get `inline`, and GPUI
+ * gives them the line of the block.
+ */
+function outOfLine(node, table) {
+  for (const child of node.children ?? []) {
+    const own = [...(child.tokens ?? []), ...(child.own ?? [])];
+    const inline = child.tokens?.find((token) => table[token].set.display === 'inline');
+    if (!inline) continue;
+    const plain =
+      node.children.length === 1 &&
+      child.children.every(({ kind }) => kind === 'text') &&
+      (child.kind === 'box' || child.construction.accepts.includes('style_projection')) &&
+      own.every((token) => {
+        const { set } = table[token];
+        return (
+          Object.keys(set).every((name) => TEXT.test(name)) &&
+          (set.display ?? 'inline') === 'inline'
+        );
+      });
+    if (!plain) return inline;
+    child.inline = true;
+  }
+  return node.children?.map((child) => outOfLine(child, table)).find(Boolean);
+}
+
+/** A class that moves a box which another one places. GPUI has only the insets for both. */
+function movedTwice(node, table) {
+  const own = [...(node.tokens ?? []), ...(node.own ?? [])];
+  const sets = own.map((token) => table[token].set);
+  const moves = own.find((_, at) => 'translateX' in sets[at] || 'translateY' in sets[at]);
+  const places = sets.some(
+    (set) =>
+      set.position === 'absolute' ||
+      ['top', 'right', 'bottom', 'left'].some((side) => Array.isArray(set[side]))
+  );
+  if (moves && places) return moves;
+  return node.children?.map((child) => movedTwice(child, table)).find(Boolean);
 }
 
 /** The plans of `demos` for one target, the parts and styles they use, and the reasons of the rest. */
@@ -410,6 +417,7 @@ export function planDemos(target, demos, parts) {
       texts: {},
       props: {},
       used: new Set(),
+      around: new Set(),
     };
     try {
       const root = planNode({ kind: 'box', className: STAGE, children: [spec.root] }, context);
@@ -452,28 +460,32 @@ export function planDemos(target, demos, parts) {
       );
       const name = target === 'gpui' ? 'GPUI' : 'Flutter';
       const checks = [
-        [
-          (root, table) => excluded(root, table, target),
-          'a native target cannot take the input of this part away.',
-        ],
-        [lined, `${name} cannot put the edge of glass in place of this line yet.`],
+        [excluded, 'a native target cannot take the input of this part away.'],
+        [rewritten, `${name} does not change the letters of a part's own text.`],
         [transformedTwice, 'a native box has one transform, and another token states it too.'],
         [misplaced, 'a native box is placed in its parent, which has no position here.'],
         ...(target === 'gpui'
           ? [
               [uncoloured, `${name} needs a colour for a ring.`],
-              [clippedInput, `${name} cannot take the input of a clipped part away.`],
+              [outOfLine, `${name} draws an inline box only as the one text of a block.`],
+              [movedTwice, `${name} cannot move a box that has a place of its own.`],
+              [
+                (root, table) => clippedInput(root, table),
+                `${name} cannot take the input of a clipped part away.`,
+              ],
             ]
           : [
-              [escapes, 'a native block keeps the margins of its first and last child inside.'],
+              [
+                (root, table) => escapes(root, table),
+                'a native block keeps the margins of its first and last child inside.',
+              ],
               [hiddenInput, `${name} cannot take the input of a hidden part away.`],
-              [rewritten, `${name} does not change the letters of a part's own text.`],
             ]),
       ];
       // A class can hold in one colour scheme only.
       for (const [check, reason] of token || located ? [] : checks)
         for (const table of [all.light, all.dark]) {
-          const found = check(demo.root, table);
+          const found = check(demo.root, table, target);
           if (!found) continue;
           reasons.set(demo.id, `${found.replace('~', '')}: ${reason}`);
           return false;

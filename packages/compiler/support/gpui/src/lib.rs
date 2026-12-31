@@ -7,6 +7,7 @@ mod focus;
 pub mod glass;
 pub mod input_boundary;
 mod key;
+pub mod letters;
 pub mod lens;
 mod list_support;
 pub mod media;

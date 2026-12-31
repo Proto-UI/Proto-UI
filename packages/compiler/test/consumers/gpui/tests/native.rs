@@ -15,6 +15,7 @@ mod glass;
 mod handwritten_baseline;
 mod host_bindings;
 mod keyed_task_source;
+mod letters;
 mod list_detail_edit;
 mod literal_values;
 mod observer_probe;

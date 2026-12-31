@@ -1,8 +1,10 @@
 //! What a generated demo calls, and what the page of the frame calls.
 use gpui::*;
 use proto_ui_gpui_support::{
-    glass, page_box,
-    style::{Cascade, Record},
+    glass,
+    letters::{self, within, Letters, Strut},
+    page_box,
+    style::{Cascade, Record, Stated},
 };
 use std::{
     cell::{Cell, RefCell},
@@ -49,6 +51,8 @@ pub struct Host {
     reports: RefCell<Vec<Report>>,
     /// How many boxes there are, so that each has an id of its own.
     boxes: Cell<usize>,
+    /// The line of the block around the part that GPUI lays out next, when the part is inline.
+    strut: Rc<RefCell<Option<Strut>>>,
 }
 
 impl Host {
@@ -64,19 +68,25 @@ impl Host {
             setters: RefCell::default(),
             reports: RefCell::default(),
             boxes: Cell::default(),
+            strut: Rc::default(),
         })
     }
 
-    /// The style resolver of the compiled parts.
-    pub fn tokens(&self) -> impl Fn(&str, &mut StyleRefinement) + 'static {
+    /// The style resolver of a compiled part. `stated` gets what the style cannot hold.
+    pub fn tokens(
+        &self,
+        stated: &Rc<Cell<Stated>>,
+    ) -> impl Fn(&str, &mut StyleRefinement) + 'static {
         let ((light, dark), scheme) = (self.styles, self.dark.clone());
         let (viewport, cascade) = (self.viewport.clone(), Cascade::default());
+        let stated = stated.clone();
         move |token, style| {
             let table = if scheme.get() { dark } else { light };
             // The `*` rule of the website is also under the style of each element of a part.
             for token in ["~*", token] {
                 cascade.apply(table, viewport.get(), token, style);
             }
+            stated.set(cascade.stated());
         }
     }
 
@@ -84,7 +94,7 @@ impl Host {
     pub fn classes(
         &self,
         tokens: &'static [&'static str],
-    ) -> impl Fn(&mut StyleRefinement) + 'static {
+    ) -> impl Fn(&mut StyleRefinement) -> Stated + 'static {
         let ((light, dark), scheme) = (self.styles, self.dark.clone());
         let viewport = self.viewport.clone();
         move |style| {
@@ -93,6 +103,7 @@ impl Host {
             for token in tokens {
                 cascade.apply(table, viewport.get(), token, style);
             }
+            cascade.stated()
         }
     }
 
@@ -103,7 +114,7 @@ impl Host {
     /// A text that the setup can change.
     pub fn text(&self, name: &'static str) -> Node {
         let texts = self.texts.clone();
-        Rc::new(move |_, _| words(&texts.borrow()[name]).into_any_element())
+        Rc::new(move |_, _| letters::text(texts.borrow()[name].clone()).into_any_element())
     }
 
     pub fn on_props(
@@ -149,13 +160,7 @@ impl Host {
 }
 
 pub fn text(value: &'static str) -> Node {
-    Rc::new(move |_, _| words(value).into_any_element())
-}
-
-/// CSS joins the spaces and the line breaks of the source.
-fn words(text: &str) -> SharedString {
-    let words: Vec<_> = text.split_ascii_whitespace().collect();
-    words.join(" ").into()
+    Rc::new(move |_, _| letters::text(value).into_any_element())
 }
 
 pub fn view<V: Render>(view: &Entity<V>) -> Node {
@@ -163,13 +168,17 @@ pub fn view<V: Render>(view: &Entity<V>) -> Node {
     Rc::new(move |_, _| view.clone().into_any_element())
 }
 
-/// CSS lets a flex item get as narrow as its longest word. GPUI measures a text that has to be
-/// narrow as one line, so an item could not shrink at all.
-fn shrink(style: &mut StyleRefinement) {
-    let one_line = style.text.white_space == Some(WhiteSpace::Nowrap);
-    if style.min_size.width.is_none() && style.flex_shrink != Some(0.) && !one_line {
-        style.min_size.width = Some(px(0.).into());
-    }
+/// A part that is the one inline box of its block. Its root takes the line of the block.
+pub fn inline(host: &Rc<Host>, part: Node) -> Node {
+    let strut = host.strut.clone();
+    Rc::new(move |_, _| {
+        let (strut, part) = (strut.clone(), part.clone());
+        within(move |window, cx| {
+            strut.replace(Some(Strut::new(window)));
+            (part(window, cx), Letters::around())
+        })
+        .into_any_element()
+    })
 }
 
 /// A box of the demo with its own tokens.
@@ -179,46 +188,70 @@ pub fn boxed(
     children: Vec<Node>,
     live: bool,
     hidden: bool,
+    inline: bool,
 ) -> Node {
-    let resolve = host.tokens();
+    let resolve = Rc::new(host.classes(tokens));
+    let children: Rc<[Node]> = children.into();
     let id = host.boxes.replace(host.boxes.get() + 1);
-    Rc::new(move |window, cx| {
-        let mut element = div();
-        for token in tokens {
-            resolve(token, element.style());
-        }
-        shrink(element.style());
-        let children: Vec<_> = children.iter().map(|child| child(window, cx)).collect();
-        page_box(element.children(children), ("box", id), live, hidden).into_any_element()
+    Rc::new(move |_, _| {
+        let (resolve, children) = (resolve.clone(), children.clone());
+        within(move |window, cx| {
+            let mut element = div();
+            let stated = resolve(element.style());
+            if inline {
+                Strut::new(window).fit(element.style());
+            }
+            stated.fill_padding_box(element.style());
+            let letters = Letters::of(stated, element.style(), window);
+            let children: Vec<_> = children.iter().map(|child| child(window, cx)).collect();
+            let element = page_box(element.children(children), ("box", id), live, hidden);
+            (element.into_any_element(), letters)
+        })
+        .into_any_element()
     })
 }
 
 /// The classes that a demo gives to the root of a part, and the content that it gives to the part.
 pub struct Layout {
-    restyle: Box<dyn Fn(&mut StyleRefinement)>,
+    restyle: Box<dyn Fn(&mut StyleRefinement) -> Stated>,
     children: Vec<Node>,
-    style: RefCell<StyleRefinement>,
+    stated: Rc<Cell<Stated>>,
+    strut: Rc<RefCell<Option<Strut>>>,
+    style: RefCell<(StyleRefinement, Stated)>,
 }
 impl Layout {
-    pub fn new(host: &Host, classes: &'static [&'static str], children: Vec<Node>) -> Rc<Self> {
+    pub fn new(
+        host: &Host,
+        stated: &Rc<Cell<Stated>>,
+        classes: &'static [&'static str],
+        children: Vec<Node>,
+    ) -> Rc<Self> {
         Rc::new(Self {
             restyle: Box::new(host.classes(classes)),
             children,
+            stated: stated.clone(),
+            strut: host.strut.clone(),
             style: RefCell::default(),
         })
     }
 
     /// Runs when the part has made its own style.
     pub fn restyle(&self, style: &mut StyleRefinement) {
-        (self.restyle)(style);
-        shrink(style);
-        *self.style.borrow_mut() = style.clone();
+        // The part has just resolved the tokens of its root.
+        let stated = self.stated.take().with((self.restyle)(style));
+        if let Some(strut) = self.strut.take() {
+            strut.fit(style);
+        }
+        stated.fill_padding_box(style);
+        *self.style.borrow_mut() = (style.clone(), stated);
     }
 
     /// A part has one slot, so several children need a box in it that lays them out as the part's
     /// own style says.
     pub fn content(&self, window: &mut Window, cx: &mut App) -> AnyElement {
-        content(&self.children, &self.style.borrow(), window, cx)
+        let (style, stated) = self.style.borrow().clone();
+        let content = content(&self.children, &style, window, cx);
+        within(move |window, _| (content, Letters::of(stated, &style, window))).into_any_element()
     }
 }
 

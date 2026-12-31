@@ -67,10 +67,13 @@ const source = `
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ledger_probe/proto_glass.dart';
+import 'package:ledger_probe/proto_style.dart';
+import 'package:ledger_probe/proto_support.dart';
 
 /// Coloured checks under thin black lines.
 class Scenery extends CustomPainter {
@@ -209,6 +212,51 @@ ${scenes
     final refused = await shoot(tester);
     final i = (150 * ${width} + 200) * 4;
     expect(refused.sublist(i, i + 3), [255, 0, 255]);
+  });
+
+  testWidgets('its edge takes the place of its own neutral line only', (tester) async {
+    await tester.runAsync(ProtoGlass.load);
+    view(tester, 1);
+    const line = {
+      'borderTopWidth': [10, 0],
+      'borderRightWidth': [10, 0],
+      'borderBottomWidth': [10, 0],
+      'borderLeftWidth': [10, 0],
+      'borderTopColor': 0xff00ff00,
+      'borderRightColor': 0xff00ff00,
+      'borderBottomColor': 0xff00ff00,
+      'borderLeftColor': 0xff00ff00,
+    };
+    const styles = ProtoStyles({
+      'line': {'order': 0, 'set': {...line, 'glassLine': 1}},
+      'same': {'order': 0, 'set': line},
+    }, Brightness.light);
+    Future<List<bool>> green(String token, {required bool reduced}) async {
+      await tester.pumpWidget(app(
+        glass(
+          const Rect.fromLTWH(80, 90, 240, 120),
+          radius: 0,
+          child: TokenTheme(
+            style: styles.style,
+            child: TokenStyle(
+              tokens: [token],
+              child: const TokenStyle(tokens: ['line'], child: SizedBox.square(dimension: 40)),
+            ),
+          ),
+        ),
+        reduced: reduced,
+      ));
+      await tester.pump();
+      final shot = await shoot(tester);
+      return [
+        for (final x in [85, 95])
+          listEquals(shot.sublist((110 * ${width} + x) * 4, (110 * ${width} + x) * 4 + 3), [0, 255, 0]),
+      ];
+    }
+
+    expect(await green('line', reduced: false), [!impeller, true]);
+    expect(await green('line', reduced: true), [true, true]);
+    expect(await green('same', reduced: false), [true, true]);
   });
 
   testWidgets('a scroll moves it without a build or a paint', skip: !impeller, (tester) async {
@@ -491,7 +539,7 @@ test('glass on Impeller follows the optical model, and Skia keeps the fallback',
   const env = sdk(t);
   if (!env) return;
   const files = {
-    lib: ['proto_glass.dart', 'proto_optics.dart'],
+    lib: ['proto_glass.dart', 'proto_optics.dart', 'proto_style.dart', 'proto_layout.dart'],
     shaders: ['proto_glass.frag', 'proto_optics.glsl'],
   };
   mkdirSync(path.join(env.dir, 'shaders'));
