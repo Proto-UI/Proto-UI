@@ -26,6 +26,18 @@ Where a role is looked up, the root owns one GPUI entity with that role's parts.
 
 [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/ordered_parts/mod.rs)
 
+### Commands to other parts
+
+`call(name, ...args)` and `focusSelf()` on a part run after the commit that holds them. They keep their place among the events of that commit, because GPUI delivers both from one queue.
+
+- The target runs its action before the next queued action of the part that asked.
+- An event that the target emits comes after what the first commit still has to deliver. On the Web it comes at once.
+- A part that retired before the delivery asks for nothing more, except from its own `onUnmounted`. A target that retired, or that no longer has a drawn place under the root, ignores the command.
+- `focusSelf()` focuses the target in the window that shows it. A disabled target ignores it. GPUI never scrolls to a focused view, so `preventScroll` changes nothing.
+- A role gets this entry only if it declares an action without a result or `focusSelf`. In a private family it holds only what the module asks for.
+
+[Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/part_commands/mod.rs)
+
 ### Limits
 
 What GPUI cannot show, or does later than the Web:
@@ -46,7 +58,8 @@ GPUI reports `host-lowering` at the source of:
 
 - a lookup in a private family without both the root and the role in its module
 - a lookup outside an action or task
-- a call on another part, or `focusSelf`
+- a request that waits for another part's answer
+- an axis on another part than the root that measures the travel of a part
 - one record, tagged or literal type that two shared declarations carry, because each module declares its own
 - one `shared` path for two declarations of a component
 

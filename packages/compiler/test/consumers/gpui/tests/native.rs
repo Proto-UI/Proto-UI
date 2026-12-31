@@ -26,6 +26,7 @@ mod native_button;
 mod native_inputs;
 mod public_action_values;
 mod ordered_parts;
+mod part_commands;
 mod pair_source;
 mod positioning;
 mod resumed_failure;

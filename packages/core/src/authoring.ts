@@ -161,6 +161,7 @@ import {
   createQueue,
   deliver,
   observeDelivery,
+  throwLegacyDeliveryError,
   unchanged,
   type Changes,
   type Effect,
@@ -550,7 +551,11 @@ function discoverAuthoringModules(
 export function defineAsHook<T>(declaration: {
   name: string;
   setup(def: Definition): T;
-  projectHandle?(captured: any, setupResult: T): T;
+  projectHandle?(
+    captured: any,
+    setupResult: T,
+    setPropDefaults: (defaults: Record<string, string | number | boolean>) => void
+  ): T;
 }): AsHook<T> {
   const discoveredModules = discoverAuthoringModules(declaration.setup);
   function install(): T {
@@ -652,7 +657,9 @@ export function defineAsHook<T>(declaration: {
           : {}),
       };
       reg.state.result = captured;
-      const projected = declaration.projectHandle?.(captured, hookResult);
+      const projected = declaration.projectHandle?.(captured, hookResult, (defaults) =>
+        ctx.def.props.setDefaults(defaults)
+      );
       const merged = (
         projected && typeof projected === 'object'
           ? declaration.projectHandle &&
@@ -1133,7 +1140,8 @@ function createAuthoringOwner(
     shouldEmit: (() => boolean) | undefined,
     action: ActionHandle<A, R>,
     args: A,
-    generation = viewGeneration
+    generation = viewGeneration,
+    legacyRequest = false
   ): Outcome {
     if (!alive || generation !== viewGeneration) return { status: 'disposed' };
     const isLifecycleCleanup = cleanup.has(action);
@@ -1141,7 +1149,7 @@ function createAuthoringOwner(
     if (isLifecycleCleanup) lifecycleCleanupDepth++;
     try {
       const result = actions.get(action)(tx.run, ...args);
-      return alive ? tx.publish(result, shouldEmit) : { status: 'disposed' };
+      return alive ? tx.publish(result, shouldEmit, legacyRequest) : { status: 'disposed' };
     } finally {
       if (isLifecycleCleanup) lifecycleCleanupDepth--;
       tx.discard();
@@ -1372,9 +1380,15 @@ function createAuthoringOwner(
       refs,
       check,
       bindReply,
-      publish(result?: unknown, shouldEmit?: () => boolean) {
+      publish(result?: unknown, shouldEmit?: () => boolean, legacyRequest = false) {
         check();
         open = false;
+        // 旧同步请求先一起发布状态和 Context，提交成功后再交付后续通知。
+        if (legacyRequest) {
+          const published = publish(writes, [], result, false, undefined, local?.writes);
+          if (!alive || published.status !== 'committed') return published;
+          return publish(new Map(), effects, result, false, shouldEmit);
+        }
         return publish(writes, effects, result, false, shouldEmit, local?.writes);
       },
       discard() {
@@ -2854,22 +2868,26 @@ function createAuthoringOwner(
       action<A extends readonly unknown[], R>(
         name: string,
         action: ActionHandle<A, R>,
-        options?: { disposed: R }
+        options?: { legacyRequest?: true; disposed?: R }
       ) {
         claimExposeName(name);
+        const legacyRequest = options?.legacyRequest === true;
         actions.get(action);
         def.expose.method(name, (...args: A) => {
-          if (!alive && options) return options.disposed;
+          if (!alive && options && 'disposed' in options) return options.disposed;
           const captured = snapshot(args) as A;
           const generation = viewGeneration;
           const result = dispatch(() => {
-            if (!requestNames?.has(name)) return runSegment(undefined, action, captured);
+            if (!requestNames?.has(name))
+              return runSegment(undefined, action, captured, viewGeneration, legacyRequest);
             if (generation !== viewGeneration) return { status: 'disposed' };
             const outcome = runSegment(undefined, action, captured);
             return outcome.status === 'committed' && (!alive || generation !== viewGeneration)
               ? { status: 'disposed' }
               : outcome;
           });
+          if (legacyRequest && result.status === 'effect-failed')
+            throwLegacyDeliveryError(result.errors);
           // Disposal during delivery retires later work, but the action already committed.
           if (result.status !== 'committed') return result;
           return result.value !== undefined ? result.value : result;

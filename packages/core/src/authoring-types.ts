@@ -503,6 +503,7 @@ export type TargetAlignmentRequest = Readonly<{
   inlineTarget: PartView<{}>;
   atStart: boolean;
   atEnd: boolean;
+  inlineStart?: 'target';
   constraints: TargetAlignmentConstraints;
   sizeMatch?: Readonly<{ reference: PartView<{}>; targets: OrderedParts<{}> }>;
 }>;
@@ -776,6 +777,7 @@ export interface ViewDefinition {
     sideOffset?: NumIn;
     alignOffset?: NumIn;
     avoidCollisions?: BoolIn;
+    overAnchor?: BoolIn;
     excludeAnchorTranslation?: BoolIn;
     collisionPadding?: NumIn;
     /** An arrow of the surface, on its edge towards the anchor. `sideOffset` leaves its room. */
@@ -905,6 +907,9 @@ export interface ViewDefinition {
    *
    * A new size waits `sizeDelay` seconds before the spring leads there, while the place goes on.
    * `blur` blurs the whole root by that many CSS px and follows the spring of the place.
+   *
+   * `fold` is the share of its height, from 0 to 1, that a positioned panel still hides at the side
+   * away from its anchor. It follows the spring of the place. The content is not squeezed, only cut.
    */
   motion(
     options: {
@@ -926,6 +931,7 @@ export interface ViewDefinition {
       followY?: NumIn;
       sizeDelay?: NumIn;
       blur?: NumIn;
+      fold?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */
@@ -1160,10 +1166,11 @@ export interface ExposeDefinition {
     command: Handle<'focus-command' | 'blur-command' | 'file-reset' | 'text-reset' | 'text-select'>
   ): void;
   state<T>(name: string, handle: ReadHandle<T>): void;
+  /** The legacy Runtime projects a synchronous request and reports subscriber errors to its caller. */
   action<A extends readonly unknown[], R>(
     name: string,
     action: ActionHandle<A, R>,
-    options?: { disposed: R }
+    options?: { legacyRequest?: true; disposed?: R }
   ): void;
   value<T>(name: string, value: T): void;
   event<T>(name: string): EventHandle<T>;

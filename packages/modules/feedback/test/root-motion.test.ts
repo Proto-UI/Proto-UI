@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { advanceSpring } from '@proto.ui/core';
+import { webFolds } from '@proto.ui/module-base';
 import { AUTHORING_MOTION_INPUTS } from '@proto.ui/core/internal';
 import { MaterialSurface, type MaterialSample } from '../src/web';
 import { setGlassFill, showTouchLight } from '../src/web/touch-light';
@@ -246,6 +247,39 @@ describe('root motion', () => {
     move({ offsetX: 0 });
     frame(16);
     expect(translate()).toBe('');
+  });
+
+  it.each([
+    ['below', '0px', 0],
+    ['above', '200px', 1],
+    ['beside', '100px', null],
+  ] as const)('hides a share of the height %s its anchor, away from it', (_, origin, margin) => {
+    const { root, motion } = mount();
+    root.style.boxSizing = 'border-box';
+    Object.defineProperty(root, 'clientHeight', { value: 200 });
+    Object.defineProperty(root, 'offsetHeight', { value: 200 });
+    root.style.transformOrigin = `50px ${origin}`;
+    const before = root.getAttribute('style');
+    const fold = (value: number) =>
+      send(motion, { scale: 1, response: 0.3, damping: 1, fold: value });
+    fold(0.5);
+    frame(16);
+    frame(84);
+    const hidden =
+      100 *
+      (1 -
+        advanceSpring({ position: 1, velocity: 0 }, 0, { response: 0.3, damping: 1 }, 0.1)
+          .position);
+    if (margin === null) expect(root.style.height).toBe('');
+    else {
+      expect(parseFloat(root.style.height)).toBeCloseTo(200 - hidden, 1);
+      expect(webFolds.get(root)).toBeCloseTo(hidden, 1);
+      expect(parseFloat(root.style.marginTop || '0')).toBeCloseTo(margin * hidden, 1);
+    }
+    fold(0);
+    for (let i = 0; i < 200 && frames.size; i++) frame(16);
+    expect(root.getAttribute('style')).toBe(before);
+    expect(webFolds.has(root)).toBe(false);
   });
 
   it('lets the size wait while place and blur are on their way', () => {

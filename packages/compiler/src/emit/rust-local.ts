@@ -27,6 +27,7 @@ import { rustShared, type RustShared } from './rust-shared.ts';
 import {
   ANATOMY_LOOKUPS,
   privatePartItems,
+  rustBodyParts,
   rustPartRoles,
   type RustBodyParts,
   type RustPartRole,
@@ -39,6 +40,7 @@ import {
   GPUI_KEY_EVENTS,
   GPUI_POINTER_EVENTS,
   GPUI_PRESS_EVENTS,
+  GPUI_PART_COMMANDS,
   GPUI_ROVING_CAP_OPS,
   isGpuiGeometrySampleRecord,
   isGpuiScrollSampleRecord,
@@ -58,6 +60,7 @@ import { createBodyStorageHooks } from './rust-local/hooks.ts';
 const OPERATIONS = new Set([
   ...GPUI_CAP_OPS,
   ...GPUI_ROVING_CAP_OPS,
+  ...GPUI_PART_COMMANDS,
   ...[...ANATOMY_LOOKUPS].map((op) => `anatomy.${op}`),
 ]);
 
@@ -287,7 +290,9 @@ export function supportsRustModule(unit: LoweredUnit, shared?: SharedModules): b
       const sites = new Set(facts.capOpSites.map((site) => `${site.cap}.${site.op}`));
       return (
         (fn.phase === 'action' || fn.phase === 'task') &&
-        capOps.every((op) => sites.has(op) || GPUI_ROVING_CAP_OPS.has(op))
+        capOps.every(
+          (op) => sites.has(op) || GPUI_ROVING_CAP_OPS.has(op) || GPUI_PART_COMMANDS.has(op)
+        )
       );
     });
   });
@@ -418,6 +423,8 @@ export interface RustHost {
   startTask?(taskIndex: number, entryMethod: string, args: readonly Expr[]): Stmt;
   cancelTask?(taskIndex: number): Stmt;
   capEffect?(cap: string, op: string, args: readonly Expr[]): Stmt;
+  /** Delivery of a command to the part behind `target`, after the effects before it. */
+  callPart?(target: Expr, command: Expr): Stmt;
   taskComplete?(value?: Expr): Expr;
   taskFail?(failure: Expr): Expr;
   taskAwait?(

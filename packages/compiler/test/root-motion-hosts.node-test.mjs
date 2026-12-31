@@ -410,6 +410,7 @@ test('a constant that no spring can use is a compile error', () => {
       'motion.fromAnchor must be from 0 to 1.',
     ],
     ['{ scale: 1, followX: 2, response: 0.3, damping: 1 }', 'motion.followX must be from 0 to 1.'],
+    ['{ scale: 1, fold: 2, response: 0.3, damping: 1 }', 'motion.fold must be from 0 to 1.'],
     ['{ scale: 1, blur: -1, response: 0.3, damping: 1 }', 'motion.blur must not be negative.'],
     [
       '{ scale: 1, sizeDelay: -1, response: 0.3, damping: 1 }',
