@@ -12,6 +12,7 @@ import {
   TW,
   ProducerIssue,
   fail,
+  failResourceLimit,
   init,
   pick,
   twTokens,
@@ -229,17 +230,13 @@ export function execSetup<T>(host: ProducerHost, at: ts.Node, f: () => T): T {
     )
       throw e;
     refused(host, at);
+    if (err?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT')
+      failResourceLimit('producer/setup', at, 'Setup did not finish within the time limit.');
     // Reads the message as data: a toString or getter of author code would run here, untimed.
     const m = Object(e) === e ? Object.getOwnPropertyDescriptor(e, 'message')?.value : e;
     const text =
       Object(m) === m || (m === undefined && e !== undefined) ? 'a value with no text' : String(m);
-    fail(
-      'producer/setup',
-      at,
-      err?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT'
-        ? 'Setup did not finish within the time limit.'
-        : `Setup threw: ${text}`
-    );
+    fail('producer/setup', at, `Setup threw: ${text}`);
   }
   if (host.run.issue) throw host.run.issue;
   refused(host, at);
@@ -344,6 +341,7 @@ export function makeAuthoringLib(host: ProducerHost): object {
           .replace(/[\uD800-\uDFFF]/gu, '\uFFFD')
       ),
       trim: host.run.fn((v: unknown) => textOf(host, v).trim()),
+      lowercase: host.run.fn((v: unknown) => textOf(host, v).toLowerCase()),
       fold: host.run.fn((v: unknown) =>
         textOf(host, v).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
       ),

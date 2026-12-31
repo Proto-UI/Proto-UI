@@ -210,7 +210,7 @@ class ShadcnCollapsibleRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -323,9 +323,6 @@ class ShadcnCollapsibleRoot extends HTMLElement {
             readText(rawReason, "ShadcnCollapsibleRoot.requestOpen.rawReason");
             return dispatchAction($owner, $inputs => {
                 let open_3: boolean = open;
-                let pendingEffect: [
-                    Data1
-                ] | undefined;
                 if (disabled || next === open_3) {
                     return;
                 }
@@ -333,24 +330,21 @@ class ShadcnCollapsibleRoot extends HTMLElement {
                 if ($inputs.open.kind === "omitted") {
                     open_3 = next;
                 }
-                pendingEffect = [Object.freeze({ open: next, reason: reason })];
+                const operand = Object.freeze({ open: next, reason: reason });
                 const provided = open;
                 if (!Object.is(open, open = open_3))
                     $invalidate();
                 const changed = !(provided === open);
                 if (changed)
                     $host.#provider0.publish();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("openChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("openChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }
         function openCollapsible(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let open_3: boolean = open;
-                let pendingEffect: [
-                    Data1
-                ] | undefined;
                 if (disabled || open_3) {
                     return;
                 }
@@ -358,24 +352,21 @@ class ShadcnCollapsibleRoot extends HTMLElement {
                     open_3 = true;
                 }
                 const reason: string = "programmatic";
-                pendingEffect = [Object.freeze({ open: true, reason: reason })];
+                const operand = Object.freeze({ open: true, reason: reason });
                 const provided = open;
                 if (!Object.is(open, open = open_3))
                     $invalidate();
                 const changed = !(provided === open);
                 if (changed)
                     $host.#provider0.publish();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("openChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("openChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }
         function close(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let open_3: boolean = open;
-                let pendingEffect: [
-                    Data1
-                ] | undefined;
                 if (disabled || !open_3) {
                     return;
                 }
@@ -383,24 +374,21 @@ class ShadcnCollapsibleRoot extends HTMLElement {
                     open_3 = false;
                 }
                 const reason: string = "programmatic";
-                pendingEffect = [Object.freeze({ open: false, reason: reason })];
+                const operand = Object.freeze({ open: false, reason: reason });
                 const provided = open;
                 if (!Object.is(open, open = open_3))
                     $invalidate();
                 const changed = !(provided === open);
                 if (changed)
                     $host.#provider0.publish();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("openChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("openChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }
         function toggle(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let open_3: boolean = open;
-                let pendingEffect: [
-                    Data1
-                ] | undefined;
                 if (disabled) {
                     return;
                 }
@@ -409,15 +397,15 @@ class ShadcnCollapsibleRoot extends HTMLElement {
                     open_3 = next;
                 }
                 const reason: string = "programmatic";
-                pendingEffect = [Object.freeze({ open: next, reason: reason })];
+                const operand = Object.freeze({ open: next, reason: reason });
                 const provided = open;
                 if (!Object.is(open, open = open_3))
                     $invalidate();
                 const changed = !(provided === open);
                 if (changed)
                     $host.#provider0.publish();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("openChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("openChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }
@@ -450,12 +438,13 @@ class ShadcnCollapsibleRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes("min-w-0 max-w-full text-foreground w-full grid gap-2");
+            this.#hostRoot.attribute("data-pui-style", "min-w-0 max-w-full text-foreground w-full grid gap-2");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnCollapsibleRoot.styleProjection")?.(Object.freeze({
                 open: open,
                 disabled: disabled
             })));
             this.#hostRoot.attribute("role", "group");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

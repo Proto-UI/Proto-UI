@@ -24,6 +24,31 @@ function produce(source, publicName) {
   });
 }
 
+test('a contact basis handle follows Web inputs and cannot be silently dropped', () => {
+  const source = `
+    import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'gesture',
+      setup(def) {
+        const props = def.props.define({
+          basis: { type: 'enum', options: ['preserve-start', 'cancel-on-extent-change'], default: 'preserve-start' },
+        });
+        def.view.axis({ mode: 'horizontal', contactBasis: props.basis,
+          onSample: def.action<[AxisSample], void>('drag', () => {}) });
+        return view => view.el('div');
+      },
+    });`;
+  const result = produce(source, 'Gesture');
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const ir = result.component;
+  const axis = ir.capabilities.find((cap) => cap.kind === 'axis');
+  assert.ok(axis.inputs.some((input) => input.name === 'contactBasis'));
+  assert.match(emitReact(ir), /contactBasis:/);
+  for (const emit of [emitGpui, emitFlutter]) assert.throws(() => emit(ir), /contactBasis/);
+  axis.policies = { contactBasis: 'preserve-start' };
+  assert.throws(() => emitReact(ir), /both static and dynamic contactBasis/);
+});
+
 const VIEW_HANDLES_SOURCE = `
 import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
 

@@ -158,7 +158,7 @@ export function lowerLocalModule(
 
     // Reserve exported bindings before allocating module keys or private locals.
     const resetCmd = capabilityOf(body.capabilities, 'file-picker')?.meta?.reset;
-    const textResetCmd = capabilityOf(body.capabilities, 'text-control')?.meta?.reset;
+    const textMeta = capabilityOf(body.capabilities, 'text-control')?.meta;
     const focusCap = capabilityOf(body.capabilities, 'focus');
     const focusCmd = focusCap?.meta?.command;
     const blurCmd = focusCap?.meta?.blurCommand;
@@ -166,7 +166,8 @@ export function lowerLocalModule(
       body.projections.length ||
       body.actions.length ||
       resetCmd ||
-      textResetCmd ||
+      textMeta?.reset ||
+      textMeta?.select ||
       focusCmd ||
       blurCmd
     );
@@ -197,6 +198,8 @@ export function lowerLocalModule(
       providesInputs: body.provides.some(({ fn }) => info.behaviors.get(fn)!.readsInputs),
       projectsInputs: !inputCell(info) && projectsInputs(component, info),
       trustedHostTypes: options.trustedHostTypes ?? false,
+      callerClass:
+        options.styleTokens === 'attribute' && body.view.kind === 'element' && !info.hostRoot,
     });
     return {
       ir: component,
@@ -490,6 +493,7 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     nativeCap: undefined,
     resetCmd: undefined,
     textResetCmd: undefined,
+    textSelectCmd: undefined,
     nativeControlTag: undefined,
     nativeInputType: undefined,
     nativeRealization: undefined,

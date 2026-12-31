@@ -156,7 +156,7 @@ class ShadcnTabsIndicator extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "data-pui-style", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -548,16 +548,21 @@ class ShadcnTabsIndicator extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
-            this.#hostRoot.classes("bg-foreground");
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnTabsIndicator.styleProjection")?.(Object.freeze({
-                value: value,
-                activeValue: activeValue,
-                orientation: orientation,
-                offset: offset,
-                extent: extent,
-                placed: placed,
-                dragging: dragging
-            })));
+            this.#hostRoot.attribute("data-pui-style", "bg-foreground");
+            this.#hostRoot.styles({
+                ...readCallback(this.#in_styleProjection, "ShadcnTabsIndicator.styleProjection")?.(Object.freeze({
+                    value: value,
+                    activeValue: activeValue,
+                    orientation: orientation,
+                    offset: offset,
+                    extent: extent,
+                    placed: placed,
+                    dragging: dragging
+                })),
+                "--pui-offset": String(offset),
+                "--pui-extent": String(extent)
+            });
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

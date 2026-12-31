@@ -62,9 +62,6 @@ const ControlledSwitch = defineComponent({
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let localActive_2: boolean = localActive.value;
-                let pendingEffect: [
-                    boolean
-                ] | undefined;
                 if ($inputs.disabled) {
                     return;
                 }
@@ -72,13 +69,13 @@ const ControlledSwitch = defineComponent({
                 if ($inputs.active.kind === "omitted") {
                     localActive_2 = next;
                 }
-                pendingEffect = [next];
+                const operand = next;
                 localActive.value = localActive_2;
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                return sendSignals($owner, () => {
                     ((value: boolean) => {
                         $emit("activeChange", value);
                         $emit("update:active", value);
-                    })(pendingEffect![0]);
+                    })(operand);
                 });
             });
         }

@@ -13,7 +13,7 @@ criteria:
       en: Invoke asPopover* hooks() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-POPOVER-VISUAL
     text:
-      en: 'Root is semantic-only; Content is a possible floating functional material owner while Title/Description carry section typography and Close stays a requester. The panel grows out of the middle of its anchor, on the edge next to it, from size 0.01 while it fades in (response 0.345, damping 0.8), and goes back the same way (0.373, 0.85). It can turn back on the way, leaves the page when that motion has come to rest and is glass until then. It has no durations. With reduced motion it only fades. The panel is 300px wide with 34px corners, 16px of padding and no border unless contrast is increased or colours are forced. Close is a flat 48px capsule that never carries glass. Positioned presence and dismissal stay Base-owned. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
+      en: 'Root is semantic-only; Content is a possible floating functional material owner while Title/Description carry section typography and Close stays a requester. The panel grows out of the middle of its anchor, on the edge next to it, from size 0.01 while it fades in (response 0.345, damping 0.8), and goes back the same way (0.373, 0.85). It can turn back on the way, leaves the page when that motion has come to rest and is glass until then. It has no durations. With reduced motion it only fades. The panel is 300px wide with 16px of padding. An arrow on it points at the middle of the trigger, 26px wide and 13px high with a tip of 3px, or 11px high with a tip of 4px on macOS, and is part of the same glass outline. The panel then has 27px corners, 20px on macOS, and stands 14px from the trigger. With the arrow turned off the corners are 34px on iOS. The content scrolls inside of the panel. The panel has no border unless contrast is increased or colours are forced. Close is a flat 48px capsule that never carries glass. Positioned presence and dismissal stay Base-owned. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
   - id: P-LIQUID-GLASS-POPOVER-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.
@@ -47,6 +47,12 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: The panel opens and closes with the measured springs of the iOS popover instead of fixed durations.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The panel has the arrow of iOS and macOS in its glass outline, and the corners that go with it.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The panel opens at about half of its height and grows to all of it, as the iOS popover does.
 tags:
   - prototype
   - liquid-glass

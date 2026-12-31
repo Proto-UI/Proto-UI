@@ -63,7 +63,6 @@ class ControlledSwitchState extends State<ControlledSwitch> {
         return input != null ? input : localActive;
       }
 
-      (bool,)? pendingEffect;
       if (_inputs.disabled) {
         return;
       }
@@ -71,14 +70,12 @@ class ControlledSwitchState extends State<ControlledSwitch> {
       if (_inputs.active == null) {
         localActive = next;
       }
-      pendingEffect = (next,);
+      final operand = next;
       _localActive = localActive;
       setState(() {});
-      if (pendingEffect case (final prepared,)) {
-        _actions.effect(() {
-          widget.onActiveChange?.call(prepared);
-        });
-      }
+      _actions.effect(() {
+        widget.onActiveChange?.call(operand);
+      });
       return;
     });
   }

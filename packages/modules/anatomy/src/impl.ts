@@ -130,6 +130,8 @@ function clearOrderNotificationReads(reads?: OrderNotificationReads): void {
 }
 
 const CLAIM_BY_PART_VIEW = new WeakMap<AnatomyPartView, ClaimRecord>();
+// A view reads its claim live, so one view per claim is enough.
+const PART_VIEW_BY_CLAIM = new WeakMap<ClaimRecord, AnatomyPartView>();
 
 const ORDER_FOLLOWING = typeof Node !== 'undefined' ? Node.DOCUMENT_POSITION_FOLLOWING : 4;
 const ORDER_PRECEDING = typeof Node !== 'undefined' ? Node.DOCUMENT_POSITION_PRECEDING : 2;
@@ -353,6 +355,8 @@ export class AnatomyModuleImpl extends ModuleBase {
   private readonly instanceOrder = AnatomyModuleImpl.nextInstanceOrder++;
   private disposed = false;
   private claimFamilies = new Map<AnatomyFamily, AnatomyInstanceToken>();
+  /** The claims this delivery was decided on. The first listener may use them; it can move parts. */
+  private deliveredClaims: Map<string | undefined, ClaimRecord[]> | undefined;
   private orderDispatch: AnatomyOrderCallbackDispatcher = (fn) => fn(undefined);
   private orderListeners = new Map<AnatomyFamily, Map<AnatomyOrderChangeCb, string | undefined>>();
   private targetListeners = new Map<AnatomyFamily, Set<AnatomyOrderChangeCb>>();
@@ -443,13 +447,17 @@ export class AnatomyModuleImpl extends ModuleBase {
       return domain.rootInstance ? this.sortClaims(domain.claims, role) : null;
     };
     let previousSignature = this.signatureOf(readOrderedRole());
-    const unsubscribe = this.subscribeOrder(family, (ctx) => {
-      const claims = readOrderedRole();
-      const nextSignature = this.signatureOf(claims, previousSignature);
-      if (nextSignature === previousSignature) return;
-      previousSignature = nextSignature;
-      cb(ctx, claims?.map((claim) => this.toPartView(claim)) ?? []);
-    });
+    const unsubscribe = this.subscribeOrder(
+      family,
+      (ctx) => {
+        const claims = this.deliveredClaims?.get(role) ?? readOrderedRole();
+        const nextSignature = this.signatureOf(claims, previousSignature);
+        if (nextSignature === previousSignature) return;
+        previousSignature = nextSignature;
+        cb(ctx, claims?.map((claim) => this.toPartView(claim)) ?? []);
+      },
+      role
+    );
     return () => {
       this.ensureSetup('def.anatomy.subscribeParts.unsubscribe');
       unsubscribe();
@@ -524,6 +532,15 @@ export class AnatomyModuleImpl extends ModuleBase {
     return this.querySelf(family, role, 0, false);
   }
 
+  idOfSelf(family: AnatomyFamily, role: string): string {
+    this.ensureRuntime('run.anatomy.order.idOfSelf');
+    const self = this.getSelfToken();
+    const claim = this.resolveCurrentDomain(family, true).claims.find(
+      (claim) => claim.instance === self && claim.role === role
+    );
+    return claim ? this.partIdOf(claim) : '';
+  }
+
   prevOfSelf(
     family: AnatomyFamily,
     role: string,
@@ -586,6 +603,8 @@ export class AnatomyModuleImpl extends ModuleBase {
     resolvePartInstance: (part: AnatomyPartView): unknown | null =>
       CLAIM_BY_PART_VIEW.get(part)?.instance ?? null,
     resolveSelfInstance: (): unknown => this.getSelfToken(),
+    inDomain: (family: AnatomyFamily): boolean =>
+      this.resolveCurrentDomain(family, false).rootInstance !== null,
     resolveSelfRole: (family: AnatomyFamily): string | null =>
       this.caps.has(ANATOMY_INSTANCE_TOKEN_CAP)
         ? (CENTER.getClaim(this.getSelfToken(), family)?.role ?? null)
@@ -1071,10 +1090,13 @@ export class AnatomyModuleImpl extends ModuleBase {
     const domain = this.resolveCurrentDomain(family, false, reads?.domains);
     const signatures = this.orderSignatures.get(family);
     let changed: Array<string | undefined> | undefined;
+    const claims = new Map<string | undefined, ClaimRecord[]>();
     let wholeSignature: OrderSignature | undefined;
     if (signatures) {
       for (const [role, previous] of signatures) {
-        const next = this.computeOrderSignature(domain, reads, role, previous);
+        const ordered = domain.rootInstance ? this.sortClaims(domain.claims, role, reads) : null;
+        if (ordered) claims.set(role, ordered);
+        const next = this.signatureOf(ordered, previous);
         if (next === previous) continue;
         if (role === undefined) wholeSignature = next;
         else signatures.set(role, next);
@@ -1097,10 +1119,18 @@ export class AnatomyModuleImpl extends ModuleBase {
     // move or replace host targets, including through a nested notification.
     // Later recipients must read the resulting structure and order afresh.
     clearOrderNotificationReads(reads);
+    let delivered: typeof claims | undefined = claims;
     try {
       this.orderDispatch((ctx) => {
         for (const [listener, role] of listeners) {
-          if (changedScopes.includes(role)) listener(ctx);
+          if (!changedScopes.includes(role)) continue;
+          this.deliveredClaims = delivered;
+          delivered = undefined;
+          try {
+            listener(ctx);
+          } finally {
+            this.deliveredClaims = undefined;
+          }
         }
       });
     } finally {
@@ -1445,6 +1475,8 @@ export class AnatomyModuleImpl extends ModuleBase {
   }
 
   private toPartView(claim: ClaimRecord): AnatomyPartView {
+    const known = PART_VIEW_BY_CLAIM.get(claim);
+    if (known) return known;
     const exposesAvailable = () =>
       CENTER.getClaim(claim.instance, claim.family) === claim && claim.exposesAvailable();
     const part: AnatomyPartView = {
@@ -1474,6 +1506,7 @@ export class AnatomyModuleImpl extends ModuleBase {
     };
     Object.defineProperty(part, 'id', { value: this.partIdOf(claim), enumerable: false });
     CLAIM_BY_PART_VIEW.set(part, claim);
+    PART_VIEW_BY_CLAIM.set(claim, part);
     return part;
   }
 

@@ -102,13 +102,13 @@ The last column is the goal. Not every part was checked against it.
 | Part | Follows | What is missing |
 | --- | --- | --- |
 | Button, Switch, Slider, menus, Select | yes | details in controls.md |
-| Alert Dialog, Dialog, Popover | yes | whole-panel +1.50 % swell, pull (0.45) and press light on Alert/Dialog + light white-brightening flat buttons; popover arrow still open |
-| Drawer (sheet) | partly | 8 from the screen edges, round close and confirm buttons, rows in one card; sheet + grabber handle swell +0.87 % while held |
+| Alert Dialog, Dialog, Popover | yes | whole-panel +1.50 % swell, pull (0.45) and press light on Alert/Dialog + light white-brightening flat buttons; the popover arrow is part of the glass outline, and the box grows from 46 % of its height |
+| Drawer (sheet) | partly | sheets on top of each other, round close and confirm buttons, rows in one card; 8 from the screen edges below full height, solid at full height, leaves from the hand on 0.344 / 0.80; sheet + grabber handle swell +0.87 % while held |
 | Input, Textarea, Number Field, Input OTP | yes | focus shows a ring, Apple only the caret; a plain Input has no row form, use Field; the editing surface is ordinary nonmaterial paint |
 | Field, Fieldset, Form | yes | switches, choices and codes as rows |
 | Autocomplete, Combobox, Command, filter of Data Table | no | become a search capsule; Trigger and Content own the glass while inline editors, Command content and filtered table stay ordinary nonmaterial paint |
 | Accordion, Collapsible | yes | the time the arrow takes to turn (0.2 s) is not measured |
-| Tree | no | nested boxes become rows with a chevron |
+| Tree | yes | iOS: a card of rows with the arrow at the end; macOS: 24 high rows on the page with the arrow before the name; the turning time of the arrow is not measured |
 | Checkbox and Radio Group | the macOS form: 16, grey fill, no border, no glass | on iOS rows with a tick at the end |
 | Calendar, Date Picker | partly | outline of the arrows and of the panel; Calendar is ordinary nonmaterial content and only a Date Picker popup owns glass |
 | Toggle | yes | a Button that stays on: only its fill changes, no check |
@@ -116,7 +116,7 @@ The last column is the goal. Not every part was checked against it.
 | Toggle Group | yes | sliding glass lens while held or moving; flat blue on macOS |
 | Tabs | yes | borderless glass track, flat selected segment (grey on iOS, blue on macOS or prominent), 62px tab bar |
 | Tooltip | yes | macOS form: 18 high, square corners, 11/14 small text, opaque (no glass) |
-| Toast | partly | borderless glass banner (26px iOS / 18px macOS fine) on all visible front and behind stacked cards, 12px notification deck stack, borderless translucent inner capsules, edge-anchored spring enter/leave motion; a macOS 26 SwiftUI `.glassEffect` probe rendered to our fine spec (not a system Notification Center banner) confirmed 368pt width, 18pt continuous corners, 14×12 padding, 13pt semibold title and 13pt body, and 12pt card gap; the system notification stack spring is still not measured against a video capture |
+| Toast | partly | borderless glass banner (26px iOS / 18px macOS fine) on all visible front and behind stacked cards, 12px notification deck stack, borderless translucent inner capsules, a spring for place, width, height and opacity as the iOS 26.2 banner (0.60 / 0.68, out 0.41 / 1.00), swipe with its speed, tap to spread; a macOS 26 SwiftUI `.glassEffect` probe rendered to our fine spec (not a system Notification Center banner) confirmed 368pt width, 18pt continuous corners, 14×12 padding, 13pt semibold title and 13pt body, and 12pt card gap; the springs of the system's pile are still not measured |
 | Navigation Menu, Hover Card | no | not reviewed against a capture |
 
 Parts that Apple does not have take the nearest pattern: Accordion the disclosure rows of a form, Command and Combobox the search field with its list, Input OTP a row of grey fills. Meter is a flat content-layer gauge: Track and Indicator declare no material surface.

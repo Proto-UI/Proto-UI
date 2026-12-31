@@ -9,7 +9,7 @@ import {
  * The light of a panel while a finger is on it or on one of its rows. The host lights a root only
  * while a pointer is down there, so the panel asks for light all the time.
  */
-function lightOf(def: Definition, share: number) {
+export function lightOf(def: Definition, share: number) {
   const contrast = def.meta.preference('preference.contrast');
   const forcedColors = def.meta.preference('preference.forcedColors');
   return def.derive('panelLight', (read) =>

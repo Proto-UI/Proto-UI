@@ -28,13 +28,6 @@ export function createTouchLight() {
   let on = false;
   let appearance: TouchLook = touchLook(false, false);
 
-  /** 1 while held, then with the spring of the light to 0. */
-  function held(): number {
-    if (!on || peak <= 0) return 0;
-    if (gone === null) return 1;
-    return advanceSpring(FULL, 0, TOUCH.spotSpring, gone).position;
-  }
-
   const appear = () => 1 - (1 - from) * Math.exp(-age / TOUCH.appear);
 
   function brightness(): number {
@@ -115,7 +108,9 @@ export function createTouchLight() {
     /** Opacity of the label, and white in it. */
     get label(): { solid: number; white: number } {
       const { label, labelWhite } = appearance;
-      return { solid: 1 - (1 - label) * held(), white: labelWhite * brightness() };
+      // It drops at once, as far as the light is strong: less on a long shape and under a far finger.
+      const share = on ? Math.min(1, Math.max(0, intensity.position)) : 0;
+      return { solid: 1 - (1 - label) * share, white: labelWhite * brightness() };
     },
 
     /** The white over the fill, for a spot at `x`, `y` on a shape with this shorter side, in CSS px. */
@@ -203,6 +198,34 @@ const PAINT = '--proto-ui-touch-light';
 const RULE = `[${MARK}]::after{content:"";position:absolute;inset:0;z-index:-1;box-sizing:border-box;padding:1px;border-radius:inherit;corner-shape:inherit;background:var(${PAINT});pointer-events:none}`;
 // Constructed sheets belong to their document. A shadow root can move to another one.
 const sheets = new WeakMap<Document, CSSStyleSheet>();
+
+/** The light that a root shows now, in its own CSS px, for glass that lies over it. */
+export type ShownTouchLight = Readonly<{
+  x: number;
+  y: number;
+  radius: number;
+  stops: ReadonlyArray<Readonly<{ at: number; color: string }>>;
+  /** The brighter fill under the spot. It leaves the outermost 1 px as it is. */
+  fill: string | null;
+}>;
+
+/** Reads back what `paint` wrote on this root. */
+export function shownTouchLight(root: HTMLElement): ShownTouchLight | null {
+  if (!root.hasAttribute(MARK)) return null;
+  const text = root.style.getPropertyValue(PAINT);
+  const [, radius, x, y] = /circle (\S+)px at (\S+)px (\S+)px/.exec(text) ?? [];
+  if (y === undefined) return null;
+  return {
+    x: Number(x),
+    y: Number(y),
+    radius: Number(radius),
+    stops: [...text.matchAll(/(rgb\([^)]*\)) ([\d.]+)%/g)].map(([, color, at]) => ({
+      at: Number(at) / 100,
+      color: color!,
+    })),
+    fill: /linear-gradient\((rgb\([^)]*\))/.exec(text)?.[1] ?? null,
+  };
+}
 
 /** Shows this paint on the root, or takes it away. */
 export function showTouchLight(root: HTMLElement | SVGElement, paint: string | null): void {

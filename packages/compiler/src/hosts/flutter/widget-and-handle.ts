@@ -246,15 +246,17 @@ export function buildHandleDecls(ctx: FlutterBodyContext): {
     const action = body.actions.find((x) => x.name === a.name)!.fn;
     const exposed = claim(a.name, action);
     const defaults = body.behaviors.find((b) => b.binding.id === action)!.params;
-    const required = a.params.filter((_, i) => !defaults[i]!.default);
-    const optional = a.params.flatMap((p, i) =>
-      defaults[i]!.default ? [{ ...p, default: lowered.literal(defaults[i]!.default) }] : []
-    );
+    // Dart takes optional parameters only at the end. A default before a required
+    // parameter stays required, so the public order is the authored one.
+    const optionalFrom = defaults.findLastIndex((p) => !p.default) + 1;
+    const optional = a.params
+      .slice(optionalFrom)
+      .map((p, i) => ({ ...p, default: lowered.literal(defaults[optionalFrom + i]!.default!) }));
     handleMembers.push({
       kind: 'method',
       ret: a.ret,
       ...exposed,
-      params: required,
+      params: a.params.slice(0, optionalFrom),
       ...(optional.length ? { optionalParams: optional } : {}),
       body: [
         actionGuard,
@@ -297,30 +299,48 @@ export function buildHandleDecls(ctx: FlutterBodyContext): {
       ],
     });
   }
-  const textResetCommand =
-    typeof ctx.textCap?.meta?.reset === 'string' ? ctx.textCap.meta.reset : undefined;
-  if (textResetCommand && ctx.textCtrl) {
-    const exposed = claim(textResetCommand, body.id);
-    const resetBody: Stmt[] = [guard];
-    if (retiring) {
-      resetBody.push({
-        kind: 'if',
-        cond: member(state, retiring),
-        then: [{ kind: 'return', value: { kind: 'bool', value: false } }],
-      });
-    }
-    resetBody.push({
-      kind: 'return',
-      value: call(member(member(state, ctx.textCtrl), 'resetValue'), [name('value')]),
-    });
+  const textCommand = (
+    command: string,
+    method: 'resetValue' | 'setSelection',
+    params: Pick<Extract<Member, { kind: 'method' }>, 'params' | 'optionalParams'>,
+    args: Expr[]
+  ) => {
+    const exposed = claim(command, body.id);
     handleMembers.push({
       kind: 'method',
       ret: { name: 'bool' },
       ...exposed,
-      optionalParams: [{ name: 'value', type: { name: 'String', nullable: true } }],
-      body: resetBody,
+      ...params,
+      body: [
+        guard,
+        ...(retiring
+          ? [
+              {
+                kind: 'if' as const,
+                cond: member(state, retiring),
+                then: [{ kind: 'return' as const, value: { kind: 'bool' as const, value: false } }],
+              },
+            ]
+          : []),
+        { kind: 'return', value: call(member(member(state, ctx.textCtrl!), method), args) },
+      ],
     });
-  }
+  };
+  const textMeta = ctx.textCap?.meta;
+  if (textMeta?.reset && ctx.textCtrl)
+    textCommand(
+      textMeta.reset,
+      'resetValue',
+      { optionalParams: [{ name: 'value', type: { name: 'String', nullable: true } }] },
+      [name('value')]
+    );
+  if (textMeta?.select && ctx.textCtrl)
+    textCommand(
+      textMeta.select,
+      'setSelection',
+      { params: ['anchor', 'focus'].map((param) => ({ name: param, type: { name: 'double' } })) },
+      [name('anchor'), name('focus')]
+    );
   checkHiddenTypes(handleMembers, seen);
   const partTypes = joined.map(({ role }): Type => ({ name: role.type }));
   return { handleMembers, partTypes };

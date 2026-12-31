@@ -64,20 +64,17 @@ const ControlledNumber = forwardRef<ControlledNumberHandle, ControlledNumberProp
         readNumber(next, "ControlledNumber.change.next");
         return dispatchAction($owner, $inputs => {
             let local_2: number = localCell.current;
-            let pendingEffect: [
-                number
-            ] | undefined;
             if ($inputs.value.kind === "omitted") {
                 local_2 = next;
             }
-            pendingEffect = [next];
+            const operand = next;
             const previous = localCell.current;
             localCell.current = local_2;
             const changed_2 = !Object.is(previous, localCell.current);
             if (changed_2)
                 observeCallback(changed());
-            return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                $inputs.$signal_request?.(pendingEffect![0]);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_request?.(operand);
             });
         });
     }

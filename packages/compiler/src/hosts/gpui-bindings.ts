@@ -4,6 +4,7 @@
  * Verified against pinned GPUI SDK traits (Styled, InteractiveElement,
  * StatefulInteractiveElement, IntoElement, Context::listener) and proto_ui_gpui_support.
  */
+import type { OverlayRegions } from './gpui-anatomy.ts';
 import { GPUI_ROLES } from '../ir/gpui-roles.ts';
 import {
   capabilityOf,
@@ -83,7 +84,7 @@ export const gpuiReportFailure = (mayFail: boolean): Expr =>
 
 const node = rPath('node');
 const setNode = (value: Expr) => gpuiAssign(node, value);
-const capInput = (cap: CapabilityUse | undefined, name: string) =>
+export const capInput = (cap: CapabilityUse | undefined, name: string) =>
   cap?.inputs.find((input) => input.name === name)?.fn;
 
 /** The root's own focus handle decides whether it is a tab stop, so nothing else may. */
@@ -91,10 +92,13 @@ export const gpuiManagesFocus = (root: boolean, caps: GpuiCapabilities): boolean
   root &&
   Boolean(
     caps.focusDisabled ||
+    caps.focusParticipates ||
     caps.focusPublish ||
     caps.focusHeld ||
+    caps.focusEntry ||
     caps.rovingMember ||
-    caps.textControl
+    caps.textControl ||
+    caps.media?.kind === 'file-picker'
   );
 
 /** The preferences GPUI can tell. Every other one keeps its initial `unknown`. */
@@ -147,6 +151,15 @@ export function gpuiPreferenceStmts(
 /** Entity storage of the focus handle, of the listeners that publish its state and of the last
  * published preferences. */
 export const gpuiHostFields = (caps: GpuiCapabilities) => [
+  ...(caps.media
+    ? [
+        {
+          name: 'media',
+          type: rType(`p::media::${mediaType(caps.media)}`),
+          value: rCall(`p::media::${mediaType(caps.media)}::default`),
+        },
+      ]
+    : []),
   ...(caps.material
     ? [
         {
@@ -191,6 +204,15 @@ export const gpuiHostFields = (caps: GpuiCapabilities) => [
           name: 'focus_events',
           type: rType('p::FocusEvents'),
           value: rCall('p::FocusEvents::default'),
+        },
+      ]
+    : []),
+  ...(caps.focusEntry
+    ? [
+        {
+          name: 'focus_entry',
+          type: rType('p::FocusEntry'),
+          value: rCall('p::FocusEntry::default'),
         },
       ]
     : []),
@@ -252,8 +274,11 @@ interface GpuiCapabilities {
   /** The view holds the handle of a root that the author gave none. GPUI would keep that one with
    * the press, which an inactive window makes it forget. */
   readonly focusHeld: boolean;
+  /** The root takes the focus of the keyboard for the first stop in it. */
+  readonly focusEntry: boolean;
   /** While this value holds, the root is neither a tab stop nor focusable. */
   readonly focusDisabled: string | undefined;
+  readonly focusParticipates: string | undefined;
   /** The action that receives each focus change. */
   readonly focusPublish: string | undefined;
   /** The declared preferences and the action that receives them. */
@@ -263,17 +288,22 @@ interface GpuiCapabilities {
   /** The public method that blurs the root when it holds the focus. */
   readonly focusBlurCommand: string | undefined;
   readonly controlLabel: ControlLabelFact | undefined;
+  /** The springs that lead the root to its place. */
+  readonly motion: CapabilityUse<'motion'> | undefined;
+  /** Content that is gone stays until those springs rest. */
   readonly styled: boolean;
   readonly accessible: CapabilityUse<'accessible'> | undefined;
   readonly accessibleName: string | undefined;
   readonly accessiblePressed: string | undefined;
   readonly accessibleChecked: string | undefined;
   readonly accessibleLevel: string | undefined;
+  readonly accessiblePosition: string | undefined;
   readonly accessibleSelected: string | undefined;
   readonly accessibleMultiSelectable: string | undefined;
   readonly accessibleDisabled: string | undefined;
   readonly accessibleReadOnly: string | undefined;
   readonly accessibleRequired: string | undefined;
+  readonly accessibleInvalid: string | undefined;
   readonly accessibleExpanded: string | undefined;
   readonly accessibleHasPopup: string | undefined;
   readonly accessibleAutoComplete: string | undefined;
@@ -291,6 +321,8 @@ interface GpuiCapabilities {
   readonly hidden: string | undefined;
   /** Each of these takes the focus away. */
   readonly focusBlocks: readonly string[];
+  /** An action of the part focuses the part itself. */
+  readonly focusesSelf: boolean;
   readonly styleRules: readonly { readonly when: string; readonly style: string }[];
   /** Exposed number projection whose `--pui-percentage` paints pure percentage width. */
   readonly percentageWidthFn: string | undefined;
@@ -301,10 +333,24 @@ interface GpuiCapabilities {
         readonly rules: readonly { readonly when: string; readonly candidate: LiquidGlass }[];
       }
     | undefined;
-  readonly positioning: { readonly x?: string; readonly y?: string } | undefined;
-  readonly overlay: { readonly open?: string; readonly portal?: string } | undefined;
-  /** Whether the root draws its content. */
-  readonly present: string | undefined;
+  readonly positioning: CapabilityUse<'positioning'> | undefined;
+  readonly overlay:
+    | {
+        readonly open?: string;
+        readonly portal?: string;
+        readonly regions?: OverlayRegions;
+      }
+    | undefined;
+  /** Whether the root draws its content, and how long it keeps it while it leaves. */
+  readonly presence:
+    | {
+        readonly present: string;
+        /** Without one, and without `motion`, a phase ends as soon as it begins. */
+        readonly duration?: string;
+        readonly motion: boolean;
+        readonly callback?: string;
+      }
+    | undefined;
   readonly boundary: { readonly callback?: string; readonly closeOnEscape?: string } | undefined;
   readonly geometry:
     | {
@@ -342,6 +388,17 @@ interface GpuiCapabilities {
   readonly rovingMember:
     | { readonly selected: string | undefined; readonly active: string | undefined }
     | undefined;
+  readonly scroll:
+    | {
+        readonly axis: 'vertical' | 'horizontal' | 'both';
+        /** The action that receives the facts of a surface with two axes. */
+        readonly publish: string | undefined;
+        readonly preserveAnchor: string | undefined;
+        readonly position: string | undefined;
+        readonly callback: string | undefined;
+      }
+    | undefined;
+  readonly media: CapabilityUse<'image-view'> | CapabilityUse<'file-picker'> | undefined;
   readonly textControl:
     | {
         readonly multiline: boolean;
@@ -362,6 +419,7 @@ interface GpuiCapabilities {
         readonly rows: string | undefined;
         readonly callback: string | undefined;
         readonly resetCommand: string | undefined;
+        readonly selectCommand: string | undefined;
       }
     | undefined;
 }
@@ -386,12 +444,15 @@ export function resolveGpuiCapabilities(
   const rovingCap = capabilityOf(body.capabilities, 'focusRoving');
   const preferences = capabilityOf(body.capabilities, 'preferences')?.meta;
   const positioning = capabilityOf(body.capabilities, 'positioning');
+  const presence = capabilityOf(body.capabilities, 'presence');
   const overlay = capabilityOf(body.capabilities, 'overlay');
   const boundary = capabilityOf(body.capabilities, 'boundary');
   const geometry = capabilityOf(body.capabilities, 'geometry');
   const geometryRevision = capInput(geometry, 'revision');
   const axis = capabilityOf(body.capabilities, 'axis');
   const textControlCap = capabilityOf(body.capabilities, 'text-control');
+  const scrollCap = capabilityOf(body.capabilities, 'scroll');
+  const picker = capabilityOf(body.capabilities, 'file-picker');
   const styleRules = body.capabilities.flatMap((cap) => {
     if (cap.kind !== 'style-rule') return [];
     const when = capInput(cap, 'when');
@@ -419,13 +480,20 @@ export function resolveGpuiCapabilities(
   const rootDisabled =
     (body.view.kind === 'element' ? body.view.disabled : undefined) ??
     capInput(accessible, 'disabled');
-  const textDisabled = capInput(textControlCap, 'disabled');
-  const focusDisabled = focusHeld ? rootDisabled : (capInput(focus, 'disabled') ?? textDisabled);
+  const controlDisabled = capInput(textControlCap ?? picker, 'disabled');
+  const entry = capabilityOf(body.capabilities, 'focusEntry');
+  const focusDisabled = focusHeld
+    ? rootDisabled
+    : (capInput(focus ?? entry, 'disabled') ?? controlDisabled);
   const hidden = capInput(accessible, 'hidden');
   return {
-    focus: focusHeld || Boolean(textControlCap) || info.realizations.has('focus'),
+    media: picker ?? capabilityOf(body.capabilities, 'image-view'),
+    focus:
+      focusHeld || Boolean(entry ?? textControlCap ?? picker) || info.realizations.has('focus'),
     focusHeld,
+    focusEntry: entry !== undefined,
     focusDisabled,
+    focusParticipates: capInput(focus, 'participates'),
     focusPublish: focus?.meta?.publish,
     focusCommand: focus?.meta?.command,
     focusBlurCommand: focus?.meta?.blurCommand,
@@ -440,11 +508,13 @@ export function resolveGpuiCapabilities(
     accessiblePressed: capInput(accessible, 'pressed'),
     accessibleChecked: capInput(accessible, 'checked'),
     accessibleLevel: capInput(accessible, 'level'),
+    accessiblePosition: capInput(accessible, 'posInSet'),
     accessibleSelected: capInput(accessible, 'selected'),
     accessibleMultiSelectable: capInput(accessible, 'multiSelectable'),
     accessibleDisabled: capInput(accessible, 'disabled'),
     accessibleReadOnly: capInput(accessible, 'readOnly'),
     accessibleRequired: capInput(accessible, 'required'),
+    accessibleInvalid: capInput(accessible, 'invalid'),
     accessibleExpanded: capInput(accessible, 'expanded'),
     accessibleHasPopup: capInput(accessible, 'hasPopup'),
     accessibleAutoComplete: capInput(accessible, 'autocomplete'),
@@ -464,18 +534,26 @@ export function resolveGpuiCapabilities(
     accessibleValueText: capInput(accessible, 'valueText'),
     treeHidden: capInput(accessible, 'treeHidden'),
     hidden,
+    focusesSelf: [...info.behaviors.values()].some(({ capOps }) => capOps.has('focus.focusSelf')),
     focusBlocks: [
-      ...new Set([focusDisabled, textDisabled, hidden].filter((fn) => fn !== undefined)),
+      ...new Set([focusDisabled, controlDisabled, hidden].filter((fn) => fn !== undefined)),
     ],
     styleRules,
     percentageWidthFn: styleVariables.find(admitGpuiStyleVariable)?.fn,
     material: slot && { slot: slot.meta?.material ?? {}, rules: materialRules },
-    positioning: positioning
-      ? { x: capInput(positioning, 'x'), y: capInput(positioning, 'y') }
-      : undefined,
-    present: capInput(capabilityOf(body.capabilities, 'presence'), 'present'),
+    positioning,
+    presence: presence && {
+      present: capInput(presence, 'present')!,
+      duration: presence.mode === 'immediate' ? undefined : capInput(presence, 'duration'),
+      motion: presence.mode === 'transition' && presence.policies?.until === 'motion',
+      callback: presence.callback,
+    },
     overlay: overlay
-      ? { open: capInput(overlay, 'open'), portal: capInput(overlay, 'portal') }
+      ? {
+          open: capInput(overlay, 'open'),
+          portal: capInput(overlay, 'portal'),
+          regions: overlay.meta?.regions,
+        }
       : undefined,
     boundary: boundary
       ? { callback: boundary.callback, closeOnEscape: capInput(boundary, 'closeOnEscape') }
@@ -489,6 +567,7 @@ export function resolveGpuiCapabilities(
             callback: geometry.callback,
           }
         : undefined,
+    motion: capabilityOf(body.capabilities, 'motion'),
     axis:
       axis && axis.callback
         ? {
@@ -524,12 +603,24 @@ export function resolveGpuiCapabilities(
       : undefined,
     rovingMember:
       focusSelected || focusActive ? { selected: focusSelected, active: focusActive } : undefined,
+    scroll: scrollCap
+      ? {
+          axis:
+            scrollCap.mode === 'horizontal' || scrollCap.mode === 'both'
+              ? scrollCap.mode
+              : 'vertical',
+          publish: scrollCap.meta?.publish,
+          preserveAnchor: capInput(scrollCap, 'preserveAnchor'),
+          position: capInput(scrollCap, 'position'),
+          callback: scrollCap.callback,
+        }
+      : undefined,
     textControl: textControlCap
       ? {
           multiline: textControlCap.mode === 'multiline',
           value: capInput(textControlCap, 'value'),
           defaultValue: capInput(textControlCap, 'defaultValue'),
-          disabled: textDisabled,
+          disabled: controlDisabled,
           readOnly: capInput(textControlCap, 'readOnly'),
           placeholder: capInput(textControlCap, 'placeholder'),
           required: capInput(textControlCap, 'required'),
@@ -544,8 +635,79 @@ export function resolveGpuiCapabilities(
           rows: capInput(textControlCap, 'rows'),
           callback: textControlCap.callback,
           resetCommand: textControlCap.meta?.reset,
+          selectCommand: textControlCap.meta?.select,
         }
       : undefined,
+  };
+}
+
+export function gpuiScrollConfigExpr(
+  b: RustBody,
+  caps: GpuiCapabilities,
+  at: 'self' | 'new'
+): Expr {
+  const scroll = caps.scroll!;
+  return {
+    kind: 'struct',
+    path: path('p::scroll::ScrollConfig'),
+    fields: [
+      {
+        name: 'preserve_anchor',
+        value: scroll.preserveAnchor ? b.value(scroll.preserveAnchor, at).e : rBool(false),
+      },
+      {
+        name: 'position',
+        value: scroll.position ? rCall('Some', [b.value(scroll.position, at).e]) : rPath('None'),
+      },
+    ],
+  };
+}
+
+export function gpuiScrollInitStmts(b: RustBody, caps: GpuiCapabilities): Stmt[] {
+  if (!caps.scroll) return [];
+  const axis = {
+    horizontal: 'p::scroll::ScrollAxis::Horizontal',
+    vertical: 'p::scroll::ScrollAxis::Vertical',
+    both: 'p::scroll::ScrollAxis::Both',
+  }[caps.scroll.axis];
+  return [
+    {
+      kind: 'let',
+      pat: rIdent('scroll'),
+      init: rCall('p::scroll::ProtoScroll::new', [rPath(axis)]),
+    },
+    gpuiStmt(rMethod(rPath('scroll'), 'publish', [gpuiScrollConfigExpr(b, caps, 'new')])),
+  ];
+}
+
+type Media = NonNullable<GpuiCapabilities['media']>;
+const mediaType = (media: Media) => (media.kind === 'image-view' ? 'ImageView' : 'FilePicker');
+
+export function gpuiMediaConfigExpr(b: RustBody, media: Media): Expr {
+  const text = (name: string) => {
+    const id = capInput(media, name);
+    return id ? b.x.own(b.value(id, 'self'), 'text') : rCall('String::new');
+  };
+  const flag = (name: string) => {
+    const id = capInput(media, name);
+    return id ? b.value(id, 'self').e : rBool(false);
+  };
+  return {
+    kind: 'struct',
+    path: path(`p::media::${mediaType(media)}Config`),
+    fields:
+      media.kind === 'image-view'
+        ? [
+            { name: 'src', value: text('src') },
+            { name: 'alt', value: text('alt') },
+            { name: 'decorative', value: flag('decorative') },
+            { name: 'fit', value: text('fit') },
+          ]
+        : [
+            { name: 'accept', value: text('accept') },
+            { name: 'multiple', value: flag('multiple') },
+            { name: 'disabled', value: flag('disabled') },
+          ],
   };
 }
 
@@ -659,6 +821,86 @@ export function gpuiAxisOptionsExpr(b: RustBody, caps: GpuiCapabilities, at: 'se
       },
     ],
   };
+}
+
+/** The colours that the arrow of a positioned root continues, once its style is final. */
+export function gpuiSurfaceStmts(root: boolean, caps: GpuiCapabilities): Stmt[] {
+  if (!root || !capInput(caps.positioning, 'arrowWidth')) return [];
+  const style = rMethod(node, 'style');
+  return [
+    {
+      kind: 'let',
+      pat: rIdent('__pui_surface'),
+      init: rCall('p::positioning::Surface::of', [style]),
+    },
+  ];
+}
+
+/** A positioned view at its place in the window. The defaults are those of the Web. */
+export function gpuiPositioned(
+  b: RustBody,
+  caps: GpuiCapabilities,
+  view: Expr,
+  anchor: Expr | undefined
+): Expr {
+  const use = caps.positioning;
+  if (!use) return view;
+  const choice = (type: 'Side' | 'Align', name: 'placement' | 'align', fallback: string): Expr => {
+    const input = capInput(use, name);
+    if (!input) {
+      const chosen = use.policies?.[name] ?? fallback;
+      return rPath(`p::positioning::${type}::${chosen[0]!.toUpperCase()}${chosen.slice(1)}`);
+    }
+    const value = b.value(input, 'self');
+    const literal = b.types.data(value.t)?.kind === 'text-literal';
+    return rCall(`p::positioning::${type}::named`, [
+      literal ? rMethod(value.e, 'as_str') : value.owned ? rBorrow(value.e) : value.e,
+    ]);
+  };
+  const input = (name: string, fallback: Expr): Expr => {
+    const fn = capInput(use, name);
+    return fn ? b.value(fn, 'self').e : fallback;
+  };
+  const zero: Expr = { kind: 'float', value: 0 };
+  return rCall(anchor ? 'p::positioning::beside' : 'p::positioning::positioned', [
+    view,
+    ...(anchor ? [anchor] : []),
+    {
+      kind: 'struct',
+      path: path('p::positioning::Position'),
+      fields: [
+        { name: 'side', value: choice('Side', 'placement', 'bottom') },
+        { name: 'align', value: choice('Align', 'align', 'center') },
+        { name: 'x', value: input('x', zero) },
+        { name: 'y', value: input('y', zero) },
+        { name: 'anchor_width', value: input('anchorWidth', zero) },
+        { name: 'anchor_height', value: input('anchorHeight', zero) },
+        { name: 'side_offset', value: input('sideOffset', zero) },
+        { name: 'align_offset', value: input('alignOffset', zero) },
+        { name: 'avoid_collisions', value: input('avoidCollisions', rBool(true)) },
+        { name: 'collision_padding', value: input('collisionPadding', zero) },
+      ],
+    },
+    capInput(use, 'arrowWidth')
+      ? rCall('Some', [
+          {
+            kind: 'struct',
+            path: path('p::positioning::Arrow'),
+            fields: [
+              { name: 'width', value: input('arrowWidth', zero) },
+              { name: 'height', value: input('arrowHeight', zero) },
+              { name: 'radius', value: input('arrowRadius', zero) },
+              { name: 'padding', value: input('arrowPadding', zero) },
+              { name: 'surface', value: rPath('__pui_surface') },
+              {
+                name: 'deferred',
+                value: caps.overlay?.portal ? b.value(caps.overlay.portal, 'self').e : rBool(false),
+              },
+            ],
+          },
+        ])
+      : rPath('None'),
+  ]);
 }
 
 export function gpuiRovingConfigExpr(
@@ -814,6 +1056,7 @@ export function gpuiEntityStorage(
       ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
       : []),
     ...(caps.axis ? [{ name: 'view_axis', type: rType('p::view_axis::ViewAxis') }] : []),
+    ...(caps.scroll ? [{ name: 'scroll', type: rType('p::scroll::ProtoScroll') }] : []),
     ...(caps.textControl
       ? [{ name: 'text_control', type: rType('p::text_control::ProtoTextControl') }]
       : []),
@@ -856,6 +1099,7 @@ export function gpuiEntityStorage(
     ...(caps.controlLabel ? [controlLabelInit] : []),
     ...(caps.geometry ? [{ name: 'view_geometry' }] : []),
     ...(caps.axis ? [{ name: 'view_axis' }] : []),
+    ...(caps.scroll ? [{ name: 'scroll' }] : []),
     ...(caps.textControl ? [{ name: 'text_control' }] : []),
     ...(caps.styled
       ? [{ name: 'resolve_token', value: rCall('Box::new', [rPath('resolve_token')]) }]
@@ -880,8 +1124,10 @@ export function gpuiNeedsStatefulId(
     gpuiElementRole(el, root, presses, caps) !== undefined ||
     (root &&
       (caps.focus ||
+        Boolean(caps.media) ||
         Boolean(caps.roving) ||
         Boolean(caps.boundary) ||
+        Boolean(caps.scroll) ||
         Boolean(caps.controlLabel) ||
         Boolean(caps.accessible?.meta?.parts?.length)))
   );
@@ -893,6 +1139,7 @@ export const gpuiElementRole = (
   presses: readonly EventConnection[],
   caps: GpuiCapabilities
 ) => {
+  if (root && caps.media?.kind === 'file-picker' && !caps.accessible?.meta?.role) return 'Button';
   if (root && el.tag === 'native-control' && caps.textControl) {
     const authored = caps.accessible?.meta?.role;
     if (!authored || (authored === 'textbox' && caps.textControl.multiline))
@@ -902,18 +1149,36 @@ export const gpuiElementRole = (
   // An association names or presents its root, so that root needs a role like any accessible fact.
   if (!root || !caps.controlLabel || caps.accessible?.meta?.role || (role && role !== 'Group'))
     return role;
-  return presentsLabel(caps.controlLabel, false) ? 'Label' : 'Group';
+  // What a slot shows has text elements of its own, so the label around it repeats none.
+  return presentsLabel(caps.controlLabel, false) && !caps.controlLabel.opaqueText
+    ? 'Label'
+    : 'Group';
 };
+
+/** Whether the root names itself with the accessible elements in it, because a slot's text is only
+ * known to the application and AccessKit takes no name of this role from its content. */
+export const gpuiNamesItself = (
+  view: HtmlView,
+  root: boolean,
+  role: ReturnType<typeof gpuiElementRole>,
+  caps: GpuiCapabilities
+): boolean =>
+  root &&
+  hasSlot(view) &&
+  !caps.accessibleName &&
+  (role === 'Switch' ||
+    (role !== undefined &&
+      caps.accessible?.meta?.nameFromContent === true &&
+      !gpuiNamedByDescendants(view, role)));
 
 /** Whether the text a caller puts in the slot names an element around it. */
 export const gpuiSlotNames = (body: ComponentBody, caps: GpuiCapabilities): boolean => {
   const presses = (body.connections ?? []).filter((c) => !c.scope && c.event === 'press.commit');
   return [...viewNodes(body.view)].some((view) => {
+    if (view.kind !== 'element') return false;
     const root = view === body.view;
-    return (
-      view.kind === 'element' &&
-      gpuiNamedByDescendants(view, gpuiElementRole(view, root, root ? presses : [], caps))
-    );
+    const role = gpuiElementRole(view, root, root ? presses : [], caps);
+    return gpuiNamedByDescendants(view, role) || gpuiNamesItself(view, root, role, caps);
   });
 };
 
@@ -925,6 +1190,7 @@ export const gpuiNamedByContent = (
   caps: GpuiCapabilities
 ): boolean =>
   !gpuiNamedByDescendants(el, role) &&
+  !gpuiNamesItself(el, root, role, caps) &&
   (role === 'Button' ||
     (root && role !== undefined && caps.accessible?.meta?.nameFromContent === true));
 
@@ -998,7 +1264,10 @@ export function gpuiDisabledFn(
   caps: GpuiCapabilities
 ): string | undefined {
   return (
-    el.disabled ?? (root ? (caps.accessibleDisabled ?? caps.textControl?.disabled) : undefined)
+    el.disabled ??
+    (root
+      ? (caps.accessibleDisabled ?? caps.textControl?.disabled ?? capInput(caps.media, 'disabled'))
+      : undefined)
   );
 }
 
@@ -1336,23 +1605,48 @@ function applyGpuiAccessible(
       setNode(rMethod(node, 'aria_selected', [b.value(caps.accessibleSelected, 'self').e]))
     );
   }
-  if (root && caps.accessibleLevel) {
-    lines.push(
-      setNode(
-        rMethod(node, 'aria_level', [
-          {
-            kind: 'cast',
-            expr: b.value(caps.accessibleLevel, 'self').e,
-            to: rType('usize'),
-          },
-        ])
-      )
-    );
-  }
+  // AccessKit counts both from zero, and an author from one.
+  if (root)
+    for (const [set, fn] of [
+      ['aria_level', caps.accessibleLevel],
+      ['aria_position_in_set', caps.accessiblePosition],
+    ] as const)
+      if (fn)
+        lines.push(
+          setNode(
+            rMethod(node, set, [
+              {
+                kind: 'cast',
+                expr: {
+                  kind: 'binary',
+                  op: '-',
+                  left: b.value(fn, 'self').e,
+                  right: { kind: 'float', value: 1 },
+                },
+                to: rType('usize'),
+              },
+            ])
+          )
+        );
   if (root && caps.accessibleExpanded) {
-    lines.push(
-      setNode(rMethod(node, 'aria_expanded', [b.value(caps.accessibleExpanded, 'self').e]))
-    );
+    const expanded = (value: Expr) => setNode(rMethod(node, 'aria_expanded', [value]));
+    const type = b.body.behaviors.find((fn) => fn.binding.id === caps.accessibleExpanded)?.binding
+      .type;
+    if (type === 'bool') lines.push(expanded(b.value(caps.accessibleExpanded, 'self').e));
+    else {
+      const says = (value: boolean): Expr => ({
+        kind: 'block',
+        block: { stmts: [expanded({ kind: 'bool', value })] },
+      });
+      const [bind, match] = matchText(
+        b,
+        caps.accessibleExpanded,
+        '__pui_expanded',
+        { true: says(true), false: says(false) },
+        { kind: 'block', block: { stmts: [] } }
+      );
+      lines.push(bind, gpuiStmt(match));
+    }
   }
   if (root && caps.accessibleOrientation) {
     const oriented = (orientation: string): Expr => ({
@@ -1534,34 +1828,19 @@ export function applyGpuiPreChildCapabilities(
         ])
       )
     );
-  if (root && caps.positioning) {
-    lines.push(setNode(rMethod(node, 'absolute')));
-    if (caps.positioning.x)
-      lines.push(
-        setNode(
-          rMethod(node, 'left', [
-            rCall('g::px', [
-              { kind: 'cast', expr: b.value(caps.positioning.x, 'self').e, to: rType('f32') },
-            ]),
-          ])
-        )
-      );
-    if (caps.positioning.y)
-      lines.push(
-        setNode(
-          rMethod(node, 'top', [
-            rCall('g::px', [
-              { kind: 'cast', expr: b.value(caps.positioning.y, 'self').e, to: rType('f32') },
-            ]),
-          ])
-        )
-      );
-  }
+  if (root && capInput(caps.motion, 'opacity'))
+    lines.push(gpuiStmt(rMethod(rPath('__pui_motion'), 'fade', [rMethod(node, 'style')])));
+  // The wrapper of the view gives it its place.
+  if (root && caps.positioning) lines.push(setNode(rMethod(node, 'absolute')));
   const tabIndex = rPath('tab_index');
+  // Out of the tab order, a root still takes the focus from a press or a command.
+  const participates =
+    root && caps.focusParticipates ? b.value(caps.focusParticipates, 'self').e : undefined;
   // A negative index leaves the tab order. GPUI would only sort it first.
+  const ordered = rBin('>=', tabIndex, { kind: 'int', value: 0 });
   const tabStop = (on: Expr): Expr =>
-    rMethod(rMethod(on, 'tab_index', [tabIndex]), 'tab_stop', [
-      rBin('>=', tabIndex, { kind: 'int', value: 0 }),
+    rMethod(el.tabIndex ? rMethod(on, 'tab_index', [tabIndex]) : on, 'tab_stop', [
+      !participates ? ordered : el.tabIndex ? rBin('&&', ordered, participates) : participates,
     ]);
   if (el.tabIndex)
     lines.push({
@@ -1575,7 +1854,9 @@ export function applyGpuiPreChildCapabilities(
     const handle = rField(self, 'focus_handle');
     const focusable = setNode(
       rMethod(node, 'track_focus', [
-        rBorrow(managed && el.tabIndex ? tabStop(rMethod(handle, 'clone')) : handle),
+        rBorrow(
+          managed && (el.tabIndex || participates) ? tabStop(rMethod(handle, 'clone')) : handle
+        ),
       ])
     );
     lines.push(
@@ -1608,12 +1889,30 @@ export function applyGpuiPreChildCapabilities(
   return lines;
 }
 
+/** The outcome of an action whose value nobody takes. */
+export const gpuiValueRun = (value: Expr): Expr => ({
+  kind: 'if',
+  cond: {
+    kind: 'let',
+    pat: {
+      kind: 'tupleStruct',
+      path: path('p::ValueCompletion::Failed'),
+      items: [rIdent('f')],
+    },
+    expr: value,
+  },
+  then: { stmts: [], tail: rCall('ActionOutcome::Failed', [rPath('f')]) },
+  else: { stmts: [], tail: rPath('ActionOutcome::Committed') },
+});
+
 /** One delivered entry on `owner`: runs immediately, or queues after an active delivery. */
 export function dispatchGpuiEntry(
   b: RustBody,
   fnId: string,
   owner: Expr = rPath('view'),
-  args: Expr[] = []
+  args: Expr[] = [],
+  /** A command of another part already waited for its place in the delivery in progress. */
+  now = false
 ): Stmt {
   const e = b.entry(fnId);
   const v = rPath('__pui_v'),
@@ -1640,22 +1939,11 @@ export function dispatchGpuiEntry(
       ? queued
         ? enqueue(v, variant(`Action${e.index}`, args), c)
         : rMethod(v, `__pui_action_${e.index}`, [c, ...args])
-      : {
-          kind: 'if',
-          cond: {
-            kind: 'let',
-            pat: {
-              kind: 'tupleStruct',
-              path: path('p::ValueCompletion::Failed'),
-              items: [rIdent('f')],
-            },
-            expr: rMethod(v, `__pui_value_${e.index}`, [c, ...args]),
-          },
-          then: { stmts: [], tail: rCall('ActionOutcome::Failed', [rPath('f')]) },
-          else: { stmts: [], tail: rPath('ActionOutcome::Committed') },
-        };
+      : now && queued
+        ? enqueue(v, variant(`Called${e.index}`, args), c)
+        : gpuiValueRun(rMethod(v, `__pui_value_${e.index}`, [c, ...args]));
   const call = rCall('p::dispatch_action', [
-    idle(owner),
+    now ? { kind: 'bool', value: false } : idle(owner),
     owner,
     gpuiCx,
     gpuiClosure(['__pui_v', '__pui_c'], run, true),
@@ -1732,7 +2020,7 @@ export function bindGpuiElementEvents(
         },
       },
     };
-    inputs.push(setNode(rMethod(node, 'on_click', [rMethod(gpuiCx, 'listener', [listener])])));
+    inputs.push(setNode(rCall('p::on_press', [node, rMethod(gpuiCx, 'listener', [listener])])));
   }
   const dismiss = caps.boundary?.callback;
   if (root && dismiss) {
@@ -1806,10 +2094,14 @@ export function applyGpuiPostChildCapabilities(
 ): Stmt[] {
   const open = caps.overlay?.open;
   if (!root || !open) return [];
+  // An overlay that leaves is still shown.
+  const shown = caps.presence
+    ? rBin('||', b.value(open, 'self').e, rPath('__pui_present'))
+    : b.value(open, 'self').e;
   return [
     gpuiStmt({
       kind: 'if',
-      cond: { kind: 'unary', op: '!', expr: b.value(open, 'self').e },
+      cond: { kind: 'unary', op: '!', expr: shown },
       then: { stmts: [setNode(rMethod(node, 'invisible'))] },
     }),
   ];
@@ -1861,6 +2153,7 @@ export function wrapGpuiElement(
   disabledFn: string | undefined,
   pressable: boolean,
   caps: GpuiCapabilities,
+  namesItself: boolean,
   present: (available: Expr) => Expr = (available) => available
 ): Expr {
   let announced: Expr = root && caps.material ? glassElement(b, caps.material) : node;
@@ -1871,6 +2164,7 @@ export function wrapGpuiElement(
       rPath('window'),
       gpuiCx,
     ]);
+  if (namesItself) announced = rCall('ap::named_by_content', [announced]);
   if (root && caps.accessibleBusy)
     announced = rCall('p::accessible_busy', [announced, b.value(caps.accessibleBusy, 'self').e]);
   if (root && caps.accessibleReadOnly)
@@ -1882,6 +2176,11 @@ export function wrapGpuiElement(
     announced = rCall('p::accessible_required', [
       announced,
       b.value(caps.accessibleRequired, 'self').e,
+    ]);
+  if (root && caps.accessibleInvalid)
+    announced = rCall('p::accessible_invalid', [
+      announced,
+      b.value(caps.accessibleInvalid, 'self').e,
     ]);
   if (root && caps.accessibleLive)
     announced = rCall('p::accessible_live', [announced, rPath('__pui_live')]);
@@ -1910,6 +2209,92 @@ export function wrapGpuiElement(
       : announced
   );
   return root && caps.hidden ? rCall('p::hidden', [shown, b.value(caps.hidden, 'self').e]) : shown;
+}
+
+/** The place and the opacity of the root in this frame, from what the component asks for now. */
+export function gpuiMotionStmt(b: RustBody, caps: GpuiCapabilities): Stmt[] {
+  const { motion } = caps;
+  if (!motion) return [];
+  const read = (name: string, otherwise: number): Expr => {
+    const fn = capInput(motion, name);
+    return fn ? b.value(fn, 'self').e : { kind: 'float', value: otherwise };
+  };
+  const pair = (name: string): Expr => ({
+    kind: 'array',
+    items: [read(`${name}X`, 0), read(`${name}Y`, 0)],
+  });
+  const says = (name: string): boolean => Boolean(capInput(motion, name));
+  const ownWay = says('placeResponse') || says('placeDamping') || says('laidOut');
+  const spring = (name: string, shared: string): Expr =>
+    says('placeResponse') || says('placeDamping') ? read(name, 0) : read(shared, 1);
+  return [
+    {
+      kind: 'let',
+      pat: rIdent('__pui_motion'),
+      init: rCall(`p::view_motion::view_motion${ownWay ? '_on_way' : ''}`, [
+        rMethod(gpuiCx, 'entity_id'),
+        {
+          kind: 'struct',
+          path: path('p::view_motion::MotionTarget'),
+          fields: [
+            { name: 'response', value: read('response', 1) },
+            { name: 'damping', value: read('damping', 1) },
+            { name: 'offset', value: pair('offset') },
+            { name: 'slide', value: pair('slide') },
+            { name: 'follow', value: pair('follow') },
+            { name: 'opacity', value: read('opacity', 1) },
+          ],
+        },
+        ...(ownWay
+          ? [
+              {
+                kind: 'struct' as const,
+                path: path('p::view_motion::Way'),
+                fields: [
+                  {
+                    name: 'spring',
+                    value: {
+                      kind: 'array' as const,
+                      items: [
+                        spring('placeResponse', 'response'),
+                        spring('placeDamping', 'damping'),
+                      ],
+                    },
+                  },
+                  { name: 'laid_out', value: read('laidOut', 0) },
+                ],
+              },
+            ]
+          : []),
+        rPath('window'),
+        gpuiCx,
+      ]),
+    },
+  ];
+}
+
+/** Whether the content is there in this frame. It has to follow the motion, which can end a phase. */
+export function gpuiPresenceStmt(b: RustBody, { presence }: GpuiCapabilities): Stmt[] {
+  if (!presence) return [];
+  const { duration, motion, callback } = presence;
+  return [
+    {
+      kind: 'let',
+      pat: rIdent('__pui_present'),
+      init: rCall('p::view_presence::view_presence', [
+        rMethod(gpuiCx, 'weak_entity'),
+        b.value(presence.present, 'self').e,
+        motion
+          ? rCall('p::view_presence::Until::Rest', [rMethod(rPath('__pui_motion'), 'moving')])
+          : duration
+            ? rCall('p::view_presence::Until::Time', [b.value(duration, 'self').e])
+            : rPath('p::view_presence::Until::Now'),
+        callback ? rCall('Some', [rPath('Self::__pui_presence_sample')]) : rPath('None'),
+        rPath('window'),
+        gpuiCx,
+      ]),
+    },
+  ];
 }
 
 /** Defers a portalled root. It goes last, since a type-erased element has no id. */

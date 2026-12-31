@@ -360,7 +360,7 @@ export function appendCapabilityFields(
       late: true,
       final: true,
       type: {
-        name: Boolean(textCap?.callback || textCap?.meta?.reset)
+        name: Boolean(textCap?.callback || textCap?.meta?.reset || textCap?.meta?.select)
           ? host.support('ProtoTextController')
           : fw('TextEditingController'),
       },

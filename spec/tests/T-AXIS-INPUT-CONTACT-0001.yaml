@@ -1,0 +1,62 @@
+id: T-AXIS-INPUT-CONTACT-0001
+type: test
+title: Place, way, pointer and keys of a contact on every host
+status: draft
+since: 0.4.0-alpha.0
+lifecycleRationale: Synthetic input. A pen or a finger on a device is not part of it.
+summary: Drives one gesture in two directions on the Adapters, the compiled Web targets, GPUI and Flutter.
+cases:
+  - id: T-AXIS-INPUT-CONTACT-0001-CASE-ADAPTER
+    title: An authored gesture in two directions knows its pixels, keys and presses
+    expectation: ratios-turn-with-reverse-and-pixels-do-not-and-cancel-repeats-the-last-sample
+    covers:
+      - C-AXIS-INPUT-CONTACT-0001-PLACE
+      - C-AXIS-INPUT-CONTACT-0001-POINTER
+      - C-AXIS-INPUT-CONTACT-0001-KEYS
+      - C-AXIS-INPUT-CONTACT-0001-CANCEL
+      - C-AXIS-INPUT-CONTACT-0001-BOTH
+  - id: T-AXIS-INPUT-CONTACT-0001-CASE-COMPILED
+    title: Compiled gestures give the same facts
+    expectation: the-same-pixels-counts-and-keys-as-the-adapter
+    covers:
+      - C-AXIS-INPUT-CONTACT-0001-PLACE
+      - C-AXIS-INPUT-CONTACT-0001-POINTER
+      - C-AXIS-INPUT-CONTACT-0001-KEYS
+  - id: T-AXIS-INPUT-CONTACT-0001-CASE-TOUCH
+    title: A finger holds a GPUI gesture until it leaves the glass
+    expectation: start-move-end-and-cancel-of-one-finger-while-the-mouse-moves
+    covers: [C-AXIS-INPUT-CONTACT-0001-TOUCH]
+verifies:
+  contracts: [C-AXIS-INPUT-CONTACT-0001]
+implementations:
+  - id: adapters
+    path: packages/adapters/base/test/fixtures/axis-input-conformance.ts
+    status: passing
+    kind: runtime-test
+    required: true
+    consumesCases: [T-AXIS-INPUT-CONTACT-0001-CASE-ADAPTER]
+  - id: compiled-web
+    path: packages/modules/axis-input/test/web-axis.test.ts
+    status: passing
+    kind: runtime-test
+    required: true
+    consumesCases: [T-AXIS-INPUT-CONTACT-0001-CASE-COMPILED]
+  - id: flutter
+    path: packages/compiler/test/flutter-target.node-test.mjs
+    status: passing
+    kind: runtime-test
+    required: true
+    consumesCases: [T-AXIS-INPUT-CONTACT-0001-CASE-COMPILED]
+  - id: gpui
+    path: packages/compiler/test/consumers/gpui/tests/view_axis/mod.rs
+    status: passing
+    kind: runtime-test
+    required: true
+    consumesCases:
+      - T-AXIS-INPUT-CONTACT-0001-CASE-COMPILED
+      - T-AXIS-INPUT-CONTACT-0001-CASE-TOUCH
+revisions:
+  - version: 0.4.0-alpha.0
+    change: introduced
+    summary: Cover the facts of a contact on every host.
+tags: [test, axis-input, pointer]

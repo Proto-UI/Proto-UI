@@ -1,18 +1,16 @@
 /** CLI entry point for `proto-compiler compile`. */
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { lstatSync, readlinkSync } from 'node:fs';
 import { open, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { DIAGNOSTIC_CODES } from './diagnostic-catalog.ts';
-import { createProtoProgram, locationOf, PROTO_TARGETS, ProtoProjectError } from './frontend.ts';
-import { produceComponentIR } from './producer.ts';
+import { normalizeCompileRequest, openCompileCache } from './entry/compile-cache.ts';
+import { PROTO_TARGETS } from './ir.ts';
 import { findSpanSourceFile, sourceTextsFromProgram } from './sourcemap.ts';
-import { selectExternBindings } from './targets/extern-bindings.ts';
-import { ComponentIRDiagnostic } from './targets/validate.ts';
 import { TARGET_DESCRIPTIONS } from './target-description.ts';
 import { emitTargetSync, emitTargetWithSourceMap, hasTargetSourceMap } from './target-dispatch.ts';
 
-const USAGE = `Usage: proto-compiler compile <file> --target T [--project F] [--bindings F] [--trusted-host-types] [--minimum-react V] [--export N] [--name N] [--out F] [--sourcemap] [--json]\nTargets: ${PROTO_TARGETS.join(', ')}\n`;
+const USAGE = `Usage: proto-compiler compile <file> --target T [--project F] [--bindings F] [--trusted-host-types] [--minimum-react V] [--export N] [--name N] [--out F] [--sourcemap] [--json] [--cache-dir D]\nTargets: ${PROTO_TARGETS.join(', ')}\nSet PROTO_COMPILER_CACHE_DIR to enable the persistent cache without --cache-dir.\n`;
 const CATEGORY_POLICY = Object.freeze({
   'source-invalid': Object.freeze({ severity: 'error', exitCode: 1 }),
   'invalid-ir': Object.freeze({ severity: 'error', exitCode: 1 }),
@@ -42,11 +40,26 @@ function exitCodeForCategories(categories) {
   return 2;
 }
 
+/** Same result as frontend `locationOf`, kept local so importing the CLI loads no TypeScript. */
+function locateInSourceFile(sourceFile, start, length) {
+  const position = sourceFile.getLineAndCharacterOfPosition(
+    Math.min(start, sourceFile.text.length)
+  );
+  return {
+    file: sourceFile.fileName,
+    line: position.line + 1,
+    column: position.character + 1,
+    length,
+  };
+}
+
 export function componentIRDiagnosticReport(err, { target, program, cwd = process.cwd() }) {
   const span = err.source;
   const sourceFile = span && program ? findSpanSourceFile(program, cwd, span.file) : undefined;
   const located =
-    span && sourceFile ? locationOf(sourceFile, span.start, span.end - span.start) : undefined;
+    span && sourceFile
+      ? locateInSourceFile(sourceFile, span.start, span.end - span.start)
+      : undefined;
   const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
   const message =
     located && err.message.startsWith(prefix) ? err.message.slice(prefix.length) : err.message;
@@ -85,6 +98,7 @@ const VALUE_FLAGS = new Set([
   '--export',
   '--name',
   '--out',
+  '--cache-dir',
 ]);
 
 async function cleanupFailures(operations) {
@@ -210,6 +224,182 @@ function assertNotOverwritingInput(dest, inputs) {
   }
 }
 
+function diagnosticLine({ code, category, severity, message, location: at }) {
+  const where = at ? `${at.file}:${at.line}:${at.column}: ` : '';
+  return `${where}${severity === 'warning' ? 'warning ' : ''}[${code}] (${category}) ${message}\n`;
+}
+
+function reportConfigurationError(
+  io,
+  options,
+  message,
+  code = DIAGNOSTIC_CODES.cliUsage
+) {
+  const policy = diagnosticPolicyFor('configuration');
+  if (options.json) {
+    io.stderr.write(
+      `${JSON.stringify({ status: 'error', diagnostics: [{ code, category: 'configuration', severity: policy.severity, message }] }, null, 2)}\n`
+    );
+  } else {
+    io.stderr.write(`${message}\n${USAGE}`);
+  }
+  return policy.exitCode;
+}
+
+function reportInternalError(io, options, err) {
+  const message = err instanceof Error ? err.message : String(err);
+  const policy = diagnosticPolicyFor('internal');
+  if (options.json) {
+    io.stderr.write(
+      `${JSON.stringify({ status: 'error', diagnostics: [{ code: DIAGNOSTIC_CODES.compileError, category: 'internal', severity: policy.severity, message }] }, null, 2)}\n`
+    );
+  } else {
+    io.stderr.write(`${message}\n`);
+  }
+  return policy.exitCode;
+}
+
+function reportUnavailableDiagnostics(io, options, diagnostics) {
+  if (options.json) {
+    io.stderr.write(`${JSON.stringify({ status: 'error', diagnostics }, null, 2)}\n`);
+  } else {
+    for (const diag of diagnostics) {
+      const loc = diag.location
+        ? `${diag.location.file}:${diag.location.line}:${diag.location.column}: `
+        : '';
+      const cap = diag.capabilityKey ? `: ${diag.capabilityKey}` : '';
+      io.stderr.write(`${loc}[${diag.code}] (${diag.category}${cap}) ${diag.message}\n`);
+    }
+  }
+  return exitCodeForCategories(diagnostics.map((diag) => diag.category));
+}
+
+/** Write one produced artifact (fresh or cached) through the shared output contract. */
+async function writeProducedArtifact(io, options, cwd, artifact, inputs) {
+  const reported = artifact.warnings.length ? { diagnostics: artifact.warnings } : {};
+  if (!options.json) {
+    for (const warning of artifact.warnings) io.stderr.write(diagnosticLine(warning));
+  }
+  const chunks = [artifact.code];
+  if (artifact.directive) chunks.push(artifact.directive);
+  if (!options.out) {
+    if (options.json) {
+      io.stdout.write(
+        `${JSON.stringify(
+          {
+            status: 'ok',
+            target: options.target,
+            code: artifact.code,
+            ...reported,
+            ...(artifact.hasSourceMap
+              ? { sourceMap: artifact.sourceMap, origins: artifact.origins }
+              : {}),
+          },
+          null,
+          2
+        )}\n`
+      );
+    } else {
+      for (const chunk of chunks) io.stdout.write(chunk);
+    }
+    return 0;
+  }
+  const dest = path.resolve(cwd, options.out);
+  const mapDest = artifact.hasSourceMap ? `${dest}.map` : undefined;
+  assertNotOverwritingInput(dest, inputs);
+  if (mapDest) assertNotOverwritingInput(mapDest, inputs);
+  const outputs = [{ dest, chunks }];
+  if (mapDest) {
+    outputs.push({
+      dest: mapDest,
+      chunks: [JSON.stringify(artifact.sourceMap, null, 2), '\n'],
+    });
+  }
+  await writeAtomicOutputs(outputs);
+  if (options.json) {
+    io.stdout.write(
+      `${JSON.stringify(
+        {
+          status: 'ok',
+          target: options.target,
+          out: dest,
+          ...reported,
+          ...(mapDest ? { mapOut: mapDest, originsCount: artifact.origins.length } : {}),
+        },
+        null,
+        2
+      )}\n`
+    );
+  }
+  return 0;
+}
+
+/** Validate the JSON cache record before trusting it; a damaged artifact falls back to a rebuild. */
+function isCachedArtifact(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  if (value.kind === 'unavailable') {
+    return (
+      typeof value.exitCode === 'number' &&
+      Array.isArray(value.diagnostics) &&
+      value.diagnostics.every(
+        (diag) =>
+          diag &&
+          typeof diag === 'object' &&
+          typeof diag.code === 'string' &&
+          typeof diag.category === 'string' &&
+          typeof diag.severity === 'string' &&
+          typeof diag.message === 'string'
+      )
+    );
+  }
+  if (value.kind !== 'produced') return false;
+  if (typeof value.code !== 'string' || !Array.isArray(value.warnings)) return false;
+  if (value.warnings.some((warning) => !warning || typeof warning !== 'object')) return false;
+  if (typeof value.hasSourceMap !== 'boolean') return false;
+  if (value.directive !== null && typeof value.directive !== 'string') return false;
+  if (value.hasSourceMap) {
+    if (!value.sourceMap || typeof value.sourceMap !== 'object' || Array.isArray(value.sourceMap))
+      return false;
+    if (!Array.isArray(value.origins)) return false;
+  }
+  return true;
+}
+
+function observationOf(closure, inputs) {
+  return {
+    digest: closure.digest,
+    configurationHash: closure.configurationHash,
+    complete: closure.complete,
+    files: closure.files.map((file) => ({
+      path: file.path,
+      sha256: file.sha256,
+      sourceKind: file.sourceKind,
+    })),
+    resolutionFiles: closure.resolutionFiles.map((file) => ({
+      path: file.path,
+      sha256: file.sha256,
+      sourceKind: file.sourceKind,
+    })),
+    probes: closure.resolutionProbes.map((probe) => ({
+      path: probe.path,
+      kind: probe.kind,
+      exists: probe.exists,
+      ...(probe.resolvedPath === undefined ? {} : { resolvedPath: probe.resolvedPath }),
+    })),
+    inputs: [...inputs],
+  };
+}
+
+function cacheInputs(closure, options, cwd) {
+  return new Set([
+    ...closure.rootNames,
+    ...closure.files.map((file) => file.path),
+    ...closure.resolutionFiles.map((file) => file.path),
+    ...(closure.projectFile ? [closure.projectFile] : []),
+    ...(options.bindings ? [path.resolve(cwd, options.bindings)] : []),
+  ]);
+}
+
 export async function runCompileCli(args, io = process) {
   if (args.length === 1 && (args[0] === '-h' || args[0] === '--help')) {
     io.stdout.write(USAGE);
@@ -217,7 +407,9 @@ export async function runCompileCli(args, io = process) {
   }
   const cwd = process.cwd();
   const options = {};
-  let bindings;
+  let bindingsPath;
+  let bindingsBytes;
+  let bindingsDigest;
   try {
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
@@ -249,33 +441,107 @@ export async function runCompileCli(args, io = process) {
     if (options.sourcemap && !hasTargetSourceMap(options.target))
       throw new Error(`--sourcemap is not supported for target ${options.target}.`);
     if (options.bindings !== undefined) {
-      let doc;
+      bindingsPath = path.resolve(cwd, options.bindings);
       try {
-        doc = JSON.parse(
-          new TextDecoder('utf-8', { fatal: true }).decode(
-            await readFile(path.resolve(cwd, options.bindings))
-          )
-        );
+        bindingsBytes = await readFile(bindingsPath);
       } catch (err) {
         throw new Error(`Bad --bindings ${options.bindings}: ${err.message}`, { cause: err });
       }
-      bindings = selectExternBindings(doc, options.target, '--bindings');
+      bindingsDigest = createHash('sha256').update(bindingsBytes).digest('hex');
     }
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    const policy = diagnosticPolicyFor('configuration');
-    if (options.json) {
-      io.stderr.write(
-        `${JSON.stringify({ status: 'error', diagnostics: [{ code: DIAGNOSTIC_CODES.cliUsage, category: 'configuration', severity: policy.severity, message }] }, null, 2)}\n`
-      );
-    } else {
-      io.stderr.write(`${message}\n${USAGE}`);
+    return reportConfigurationError(io, options, err instanceof Error ? err.message : String(err));
+  }
+
+  const cacheDir =
+    options['cache-dir'] !== undefined
+      ? path.resolve(cwd, options['cache-dir'])
+      : process.env.PROTO_COMPILER_CACHE_DIR
+        ? path.resolve(cwd, process.env.PROTO_COMPILER_CACHE_DIR)
+        : undefined;
+  let cache;
+  let cacheRequest;
+  if (cacheDir) {
+    try {
+      cache = openCompileCache(cacheDir);
+      cacheRequest = normalizeCompileRequest({
+        cwd,
+        file: options.file,
+        project: options.project ?? null,
+        target: options.target,
+        exportName: options.export,
+        publicName: options.name ?? null,
+        trustedHostTypes: options.trustedHostTypes,
+        minimumReact: options['minimum-react'] ?? null,
+        bindingsPath: bindingsPath ?? null,
+        bindingsDigest: bindingsDigest ?? null,
+        sourcemap: options.sourcemap,
+        outBase: options.out ? path.basename(options.out) : null,
+        json: options.json,
+      });
+      const lookup = cache.lookup(cacheRequest);
+      if (lookup.hit && isCachedArtifact(lookup.artifact)) {
+        const artifact = lookup.artifact;
+        try {
+          if (artifact.kind === 'unavailable') {
+            return reportUnavailableDiagnostics(io, options, artifact.diagnostics);
+          }
+          return await writeProducedArtifact(
+            io,
+            options,
+            cwd,
+            artifact,
+            lookup.manifest.inputs
+          );
+        } catch (err) {
+          return reportInternalError(io, options, err);
+        }
+      }
+    } catch {
+      cache = undefined;
     }
-    return policy.exitCode;
   }
 
   let program;
+  let ProtoProjectError;
+  let ComponentIRDiagnostic;
+  let createProtoProgram;
+  let produceComponentIR;
+  let bindings;
   try {
+    if (options.bindings !== undefined) {
+      let doc;
+      try {
+        doc = JSON.parse(
+          new TextDecoder('utf-8', { fatal: true }).decode(bindingsBytes)
+        );
+      } catch (err) {
+        return reportConfigurationError(
+          io,
+          options,
+          `Bad --bindings ${options.bindings}: ${err.message}`
+        );
+      }
+      const { selectExternBindings } = await import('./targets/extern-bindings.ts');
+      try {
+        bindings = selectExternBindings(doc, options.target, '--bindings');
+      } catch (err) {
+        return reportConfigurationError(
+          io,
+          options,
+          err instanceof Error ? err.message : String(err)
+        );
+      }
+    }
+    const [frontend, producer, validate] = await Promise.all([
+      import('./frontend.ts'),
+      import('./producer.ts'),
+      import('./targets/validate.ts'),
+    ]);
+    ({ createProtoProgram, ProtoProjectError } = frontend);
+    ({ produceComponentIR } = producer);
+    ({ ComponentIRDiagnostic } = validate);
+
     program = createProtoProgram({
       rootNames: [options.file],
       currentDirectory: cwd,
@@ -291,18 +557,21 @@ export async function runCompileCli(args, io = process) {
         ...diag,
         severity: diagnosticPolicyFor(diag.category).severity,
       }));
-      if (options.json) {
-        io.stderr.write(`${JSON.stringify({ status: 'error', diagnostics }, null, 2)}\n`);
-      } else {
-        for (const diag of diagnostics) {
-          const loc = diag.location
-            ? `${diag.location.file}:${diag.location.line}:${diag.location.column}: `
-            : '';
-          const cap = diag.capabilityKey ? `: ${diag.capabilityKey}` : '';
-          io.stderr.write(`${loc}[${diag.code}] (${diag.category}${cap}) ${diag.message}\n`);
-        }
+      const artifact = {
+        kind: 'unavailable',
+        diagnostics,
+        exitCode: exitCodeForCategories(diagnostics.map((diag) => diag.category)),
+      };
+      // Resource-limit failures such as a setup timeout are not deterministic source
+      // diagnostics; leave them uncached so a later invocation can retry under normal load.
+      if (cache && cacheRequest && !result.transient) {
+        cache.store(
+          cacheRequest,
+          observationOf(result.sourceClosure, cacheInputs(result.sourceClosure, options, cwd)),
+          artifact
+        );
       }
-      return exitCodeForCategories(diagnostics.map((diag) => diag.category));
+      return reportUnavailableDiagnostics(io, options, diagnostics);
     }
 
     const isTsTarget = TARGET_DESCRIPTIONS[options.target].language === 'typescript';
@@ -332,89 +601,35 @@ export async function runCompileCli(args, io = process) {
       });
     }
 
-    const reported = warnings.length ? { diagnostics: warnings } : {};
-    if (!options.json) for (const warning of warnings) io.stderr.write(diagnosticLine(warning));
-
-    const chunks = [code];
+    let directive = null;
     if (artifact && isTsTarget && (options.out || !options.json)) {
       const { printSourceMapDirective } = await import('./emit/typescript-ast.ts');
       const url = options.out
         ? encodeURIComponent(`${path.basename(options.out)}.map`)
         : `data:application/json;charset=utf-8;base64,${Buffer.from(JSON.stringify(artifact.sourceMap)).toString('base64')}`;
-      chunks.push(printSourceMapDirective(url));
+      directive = printSourceMapDirective(url);
     }
-
-    if (!options.out) {
-      if (options.json) {
-        io.stdout.write(
-          `${JSON.stringify(
-            {
-              status: 'ok',
-              target: options.target,
-              code,
-              ...reported,
-              ...(artifact ? { sourceMap: artifact.sourceMap, origins: artifact.origins } : {}),
-            },
-            null,
-            2
-          )}\n`
-        );
-      } else {
-        for (const chunk of chunks) io.stdout.write(chunk);
-      }
-      return 0;
+    const cachedArtifact = {
+      kind: 'produced',
+      code,
+      warnings,
+      hasSourceMap: Boolean(artifact),
+      sourceMap: artifact ? artifact.sourceMap : null,
+      origins: artifact ? artifact.origins : null,
+      directive,
+    };
+    const inputs = cacheInputs(result.sourceClosure, options, cwd);
+    const exitCode = await writeProducedArtifact(io, options, cwd, cachedArtifact, inputs);
+    // Store only after the output contract succeeds, so a failed write never becomes a hit.
+    if (exitCode === 0 && cache && cacheRequest) {
+      cache.store(cacheRequest, observationOf(result.sourceClosure, inputs), cachedArtifact);
     }
-
-    const dest = path.resolve(cwd, options.out);
-    const mapDest = artifact ? `${dest}.map` : undefined;
-    const cl = result.sourceClosure;
-    const inputs = new Set([
-      ...cl.rootNames,
-      ...cl.files.map((f) => f.path),
-      ...cl.resolutionFiles.map((f) => f.path),
-      ...(cl.projectFile ? [cl.projectFile] : []),
-      ...(options.bindings ? [path.resolve(cwd, options.bindings)] : []),
-    ]);
-    assertNotOverwritingInput(dest, inputs);
-    if (mapDest) assertNotOverwritingInput(mapDest, inputs);
-
-    const outputs = [{ dest, chunks }];
-    if (artifact && mapDest) {
-      outputs.push({
-        dest: mapDest,
-        chunks: [JSON.stringify(artifact.sourceMap, null, 2), '\n'],
-      });
-    }
-    await writeAtomicOutputs(outputs);
-    if (options.json) {
-      io.stdout.write(
-        `${JSON.stringify(
-          {
-            status: 'ok',
-            target: options.target,
-            out: dest,
-            ...reported,
-            ...(mapDest ? { mapOut: mapDest, originsCount: artifact.origins.length } : {}),
-          },
-          null,
-          2
-        )}\n`
-      );
-    }
-    return 0;
+    return exitCode;
   } catch (err) {
-    if (err instanceof ProtoProjectError) {
-      const policy = diagnosticPolicyFor('configuration');
-      if (options.json) {
-        io.stderr.write(
-          `${JSON.stringify({ status: 'error', diagnostics: [{ code: DIAGNOSTIC_CODES.projectError, category: 'configuration', severity: policy.severity, message: err.message }] }, null, 2)}\n`
-        );
-      } else {
-        io.stderr.write(`${err.message}\n${USAGE}`);
-      }
-      return policy.exitCode;
+    if (ProtoProjectError && err instanceof ProtoProjectError) {
+      return reportConfigurationError(io, options, err.message, DIAGNOSTIC_CODES.projectError);
     }
-    if (err instanceof ComponentIRDiagnostic) {
+    if (ComponentIRDiagnostic && err instanceof ComponentIRDiagnostic) {
       const { diagnostic, exitCode } = componentIRDiagnosticReport(err, {
         target: options.target,
         program,
@@ -432,20 +647,6 @@ export async function runCompileCli(args, io = process) {
       }
       return exitCode;
     }
-    const message = err instanceof Error ? err.message : String(err);
-    const policy = diagnosticPolicyFor('internal');
-    if (options.json) {
-      io.stderr.write(
-        `${JSON.stringify({ status: 'error', diagnostics: [{ code: DIAGNOSTIC_CODES.compileError, category: 'internal', severity: policy.severity, message }] }, null, 2)}\n`
-      );
-    } else {
-      io.stderr.write(`${message}\n`);
-    }
-    return policy.exitCode;
+    return reportInternalError(io, options, err);
   }
-}
-
-function diagnosticLine({ code, category, severity, message, location: at }) {
-  const where = at ? `${at.file}:${at.line}:${at.column}: ` : '';
-  return `${where}${severity === 'warning' ? 'warning ' : ''}[${code}] (${category}) ${message}\n`;
 }

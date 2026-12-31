@@ -21,14 +21,18 @@ mod observer_probe;
 mod official_button;
 mod official_checkbox;
 mod lifecycle_probe;
+mod media;
 mod native_button;
 mod native_inputs;
 mod public_action_values;
 mod ordered_parts;
+mod part_commands;
 mod pair_source;
+mod positioning;
 mod resumed_failure;
 mod roving_focus;
 mod scoped_mount;
+mod scroll;
 mod separate_modules;
 mod slot_content;
 mod staged_failure;
@@ -42,6 +46,7 @@ mod text_control;
 mod utf16_order;
 mod view_axis;
 mod view_geometry;
+mod view_presence;
 
 use generated_gpui_consumer::{
     delivery_badge::{DeliveryBadge, DeliveryBadgeProps},

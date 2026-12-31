@@ -274,7 +274,7 @@ class DuostrapTabsTrigger extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role", "aria-disabled", "aria-selected", "data-pui-a11y-actions"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role", "aria-disabled", "aria-selected", "data-pui-a11y-actions"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -449,12 +449,6 @@ class DuostrapTabsTrigger extends HTMLElement {
         }
         function requestSelection(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
-                let pendingEffect: [
-                ] | undefined;
-                let pendingEffect_2: [
-                    Data6,
-                    string
-                ] | undefined;
                 if (disabled) {
                     return;
                 }
@@ -466,23 +460,19 @@ class DuostrapTabsTrigger extends HTMLElement {
                 if (roots.length === 0) {
                     return;
                 }
-                pendingEffect = [];
-                pendingEffect_2 = [roots[0]!, value_2];
+                const operand = roots[0]!;
+                const operand_2 = value_2;
                 const sourceView = readConnection();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                return sendSignals($owner, () => {
                     $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("click", { detail: null, bubbles: true, cancelable: true }));
-                }, pendingEffect_2 === undefined ? undefined : () => {
-                    sourceView === readConnection() && pendingEffect_2![0]().requestValue(pendingEffect_2![1]);
+                }, () => {
+                    sourceView === readConnection() && operand().requestValue(operand_2);
                 });
             });
         }
         function onFocus(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let pendingEffect: [
-                    Data6,
-                    string
-                ] | undefined;
-                let pendingEffect_2: [
                     Data6,
                     string
                 ] | undefined;
@@ -497,23 +487,24 @@ class DuostrapTabsTrigger extends HTMLElement {
                 if (roots.length === 0) {
                     return;
                 }
-                pendingEffect = [roots[0]!, next];
+                const operand = roots[0]!;
+                const operand_2 = next;
                 const nextContext = $inputs.context_base_tabs();
                 const hold = $inputs.$ctx();
                 if (pressed && hold.kind === "some" && hold.value.draggable) {
                     const sourceView = readConnection();
-                    return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                        sourceView === readConnection() && pendingEffect![0]().setActiveValue(pendingEffect![1]);
+                    return sendSignals($owner, () => {
+                        sourceView === readConnection() && operand().setActiveValue(operand_2);
                     });
                 }
                 if (nextContext.activationMode === "automatic" && next !== nextContext.value) {
-                    pendingEffect_2 = [roots[0]!, next];
+                    pendingEffect = [roots[0]!, next];
                 }
                 const sourceView = readConnection();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    sourceView === readConnection() && pendingEffect![0]().setActiveValue(pendingEffect![1]);
-                }, pendingEffect_2 === undefined ? undefined : () => {
-                    sourceView === readConnection() && pendingEffect_2![0]().requestValue(pendingEffect_2![1]);
+                return sendSignals($owner, () => {
+                    sourceView === readConnection() && operand().setActiveValue(operand_2);
+                }, pendingEffect === undefined ? undefined : () => {
+                    sourceView === readConnection() && pendingEffect![0]().requestValue(pendingEffect![1]);
                 });
             });
         }
@@ -860,7 +851,7 @@ class DuostrapTabsTrigger extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes([...$merged.values()].join(" "));
+            this.#hostRoot.attribute("data-pui-style", [...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapTabsTrigger.styleProjection")?.(Object.freeze({
                 value: $renderInputs.value,
                 disabled: disabled,
@@ -875,6 +866,7 @@ class DuostrapTabsTrigger extends HTMLElement {
             this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
             this.#hostRoot.attribute("aria-selected", selected ? "true" : "false");
             this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

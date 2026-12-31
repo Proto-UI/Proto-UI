@@ -66,6 +66,16 @@ export type DataType = WithSource &
     | { kind: 'tagged'; discriminant: string; cases: readonly TaggedCase[] }
   );
 
+/** How many leading arguments of a list operation are text lists, where it is not one. */
+export const LIST_ARGUMENTS: Readonly<Record<string, number>> = {
+  concat: 2,
+  retain: 2,
+  withoutAll: 2,
+  children: 2,
+  ancestors: 2,
+  preorder: 3,
+};
+
 export function lookupDataType(
   types: readonly DataType[],
   type: ValueType,
@@ -366,11 +376,21 @@ export interface CapabilityMetaByKind {
   };
   focus: { publish?: string; command?: string; blurCommand?: string };
   preferences: { publish?: string; items?: { key: string }[] };
-  'text-control': { reset?: string };
+  'text-control': { reset?: string; select?: string };
   'file-picker': { reset?: string };
   positioning: { targetAlignment?: string };
   boundary: { observation?: 'focus.move' };
-  overlay: { regions?: { family: string; trigger?: string; anchor?: string } };
+  overlay: {
+    regions?: { family: string; trigger?: string; anchor?: string };
+    modal?: boolean;
+    layerRole?: string;
+    availableSpace?: boolean;
+    availableLayout?: {
+      edge: 'top' | 'right' | 'bottom' | 'left';
+      extent: 'intrinsic' | 'fraction';
+      fraction?: number;
+    };
+  };
   contextMenuInput: { regions?: { family: string; inputRole: string } };
   axis: {
     regions?: { family: string; inputRole?: string; geometryRole?: string; travelRole?: string };

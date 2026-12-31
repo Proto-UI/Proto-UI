@@ -7,24 +7,6 @@
     "liquid-glass": "packages/prototypes/liquid-glass/src/theme.ts (renderThemeCss)",
     "renderer": "packages/cli/src/services/proto-style-css.ts (renderPrefixedThemeCss)"
   },
-  "counts": {
-    "shadcn": {
-      "light": 48,
-      "dark": 48
-    },
-    "brutalist": {
-      "light": 46,
-      "dark": 46
-    },
-    "duostrap": {
-      "light": 28,
-      "dark": 28
-    },
-    "liquid-glass": {
-      "light": 56,
-      "dark": 56
-    }
-  },
   "themes": {
     "shadcn": {
       "light": {
@@ -140,6 +122,7 @@
         "--pui-radius-sm": "3px",
         "--pui-font-sans": "\"DM Sans\", ui-sans-serif, system-ui, sans-serif",
         "--pui-font-heading": "\"DM Sans\", ui-sans-serif, system-ui, sans-serif",
+        "--pui-font-mono": "\"Space Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
         "--pui-background": "#dcebfe",
         "--pui-foreground": "#000000",
         "--pui-secondary-background": "#ffffff",
@@ -188,6 +171,7 @@
         "--pui-radius-sm": "3px",
         "--pui-font-sans": "\"DM Sans\", ui-sans-serif, system-ui, sans-serif",
         "--pui-font-heading": "\"DM Sans\", ui-sans-serif, system-ui, sans-serif",
+        "--pui-font-mono": "\"Space Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
         "--pui-background": "#171717",
         "--pui-foreground": "#f5f5f5",
         "--pui-secondary-background": "#262626",
@@ -293,7 +277,7 @@
         "--pui-muted-foreground": "#626267",
         "--pui-font-sans": "-apple-system, BlinkMacSystemFont, \"Inter\", \"Segoe UI\", sans-serif",
         "--pui-font-heading": "-apple-system, BlinkMacSystemFont, \"Inter\", \"Segoe UI\", sans-serif",
-        "--pui-font-mono": "ui-monospace, SFMono-Regular, Menlo, monospace",
+        "--pui-font-mono": "ui-monospace, SFMono-Regular, Menlo, \"Geist Mono\", Consolas, monospace",
         "--pui-background": "#f2f2f7",
         "--pui-foreground": "#000000",
         "--pui-secondary": "#ffffff",
@@ -345,13 +329,14 @@
         "--pui-switch-on-disabled": "#99e3ac",
         "--pui-segmented": "rgb(128 128 136 / 0.13)",
         "--pui-segmented-selected": "#ffffff",
+        "--pui-segmented-mark": "#ffffff",
         "--pui-bar-selected": "#e8e8e8"
       },
       "dark": {
         "--pui-muted-foreground": "#aeaeb2",
         "--pui-font-sans": "-apple-system, BlinkMacSystemFont, \"Inter\", \"Segoe UI\", sans-serif",
         "--pui-font-heading": "-apple-system, BlinkMacSystemFont, \"Inter\", \"Segoe UI\", sans-serif",
-        "--pui-font-mono": "ui-monospace, SFMono-Regular, Menlo, monospace",
+        "--pui-font-mono": "ui-monospace, SFMono-Regular, Menlo, \"Geist Mono\", Consolas, monospace",
         "--pui-background": "#000000",
         "--pui-foreground": "#f3f3f3",
         "--pui-secondary": "#1c1c1e",
@@ -403,6 +388,7 @@
         "--pui-switch-on-disabled": "#18692c",
         "--pui-segmented": "rgb(118 118 131 / 0.24)",
         "--pui-segmented-selected": "#6a6a70",
+        "--pui-segmented-mark": "#c1c1cc",
         "--pui-bar-selected": "#434345"
       }
     }

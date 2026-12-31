@@ -29,6 +29,7 @@ export interface TextOperations {
   utf16Length(value: string): number;
   sliceUtf16(value: string, start: number, end: number): string;
   trim(value: string): string;
+  lowercase(value: string): string;
   fold(value: string): string;
   contains(value: string, query: string): boolean;
   fromNumber(value: number): string;
@@ -45,6 +46,18 @@ export interface ListOperations {
   concat(left: readonly string[], right: readonly string[]): string[];
   retain(values: readonly string[], allowed: readonly string[]): string[];
   withoutAll(values: readonly string[], blocked: readonly string[]): string[];
+  /** -1 when the list does not hold the item. */
+  indexOf(values: readonly string[], item: string): number;
+  /** The hierarchy operations take `parents[i]` as the parent of `keys[i]`, '' at the top level. */
+  children(keys: readonly string[], parents: readonly string[], parent: string): string[];
+  /** Nearest first. */
+  ancestors(keys: readonly string[], parents: readonly string[], key: string): string[];
+  /** What a tree shows, in order. Empty for blank or repeated keys, missing parents and cycles. */
+  preorder(
+    keys: readonly string[],
+    parents: readonly string[],
+    expanded: readonly string[]
+  ): string[];
 }
 export declare const list: ListOperations;
 
@@ -428,6 +441,7 @@ export type TargetAlignmentRequest = Readonly<{
   inlineTarget: PartView<{}>;
   atStart: boolean;
   atEnd: boolean;
+  inlineStart?: 'target';
   constraints: TargetAlignmentConstraints;
   sizeMatch?: Readonly<{ reference: PartView<{}>; targets: OrderedParts<{}> }>;
 }>;
@@ -439,7 +453,9 @@ export interface ActionContextContext {
   tryUpdate<T>(key: ContextKey<T>, next: T | ((prev: T) => T)): boolean;
 }
 export interface ActionContext extends ReadContext {
+  captureViewOperation(): { isCurrent(): boolean };
   targetAlignment(request: TargetAlignmentRequest | null): void;
+  isCurrentView(): boolean;
   now(): number;
   readonly anatomy: { readonly order: AnatomyOrder };
   readonly context: ActionContextContext;
@@ -509,6 +525,16 @@ export type AxisSample = Stamped<{
   deltaY: number;
   totalX: number;
   totalY: number;
+  x: number;
+  y: number;
+  distanceX: number;
+  distanceY: number;
+  pointerType: 'mouse' | 'touch' | 'pen' | 'unknown';
+  pressCount: number;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
 }>;
 export interface ScrollAxisFacts {
   readonly position: ReadHandle<number>;
@@ -546,7 +572,9 @@ export type WindowSample = Stamped<{
   keys: readonly string[];
   available: boolean;
 }>;
-export type PresenceSample = Stamped<{ phase: 'absent' | 'mounting' | 'present' | 'unmounting' }>;
+export type PresenceSample = Stamped<{
+  phase: 'absent' | 'preparing' | 'mounting' | 'present' | 'unmounting';
+}>;
 export type PresenceInterrupt = 'reverse' | 'wait' | 'immediate';
 type PresentationEasing = readonly [number, number, number, number];
 type AffineLength = Readonly<{ px: number; rootText: number; ownBox: number }>;
@@ -584,6 +612,7 @@ export interface PresenceOwnerHandle {
   isCurrent(receipt: PresentationReceipt): boolean;
 }
 export type PresenceConfigurePatch = {
+  coldEntryPreparation?: boolean;
   duration?: NumIn;
   enterDuration?: NumIn;
   leaveDuration?: NumIn;
@@ -594,6 +623,7 @@ export type PresenceConfigurePatch = {
 };
 export interface PresenceViewHandle {
   readonly controls: Readonly<{
+    capturePreparation(): (() => void) | null;
     enter(): void;
     leave(): void;
     complete(): void;
@@ -653,6 +683,7 @@ export type MaterialCandidate =
       tint?: 'style-fill';
       fade?: Record<'in' | 'out', { response: number; damping: number }>;
       minify?: { x: number; y: number; rest: number };
+      labels?: { grow: number };
       deformation?: { kind: 'press'; phase: 'rest' | 'pressed'; contact?: 'pointer' };
     }
   | { intent: 'adaptive-blur'; tone?: 'system' | 'light' | 'dark' };
@@ -687,6 +718,9 @@ export type FocusScopeOptions = {
 export type FocusScopeActivationOptions = FocusRequestOptions &
   Readonly<{ entry?: 'configured' | 'manual' }>;
 export interface OverlayViewHandle {
+  afterViewReconciled(callback: () => void): () => void;
+  registerInputAnchor(anchor: object | null): void;
+  registerAnchorId(id: string | null): void;
   openOverlay(reason?: string): void;
   close(reason?: string): void;
   toggle(reason?: string): void;
@@ -721,8 +755,8 @@ export type FocusRovingOptions = {
   selectOnFocus?: BoolIn;
 };
 export interface FocusRoving {
-  focusFirst(): void;
-  focusLast(): void;
+  focusFirst(options?: FocusRequestOptions & { defer?: boolean }): void;
+  focusLast(options?: FocusRequestOptions & { defer?: boolean }): void;
   focusNext(): void;
   focusPrev(): void;
   focusSelected(): void;
@@ -757,7 +791,16 @@ export interface ViewDefinition {
   overlay<R extends PartRoles>(options: {
     open: BoolIn;
     portal?: BoolIn;
+    boundaryStack?: boolean;
     container?: StrIn;
+    modal?: boolean;
+    layerRole?: string;
+    availableSpace?: boolean;
+    availableLayout?: {
+      edge: 'top' | 'right' | 'bottom' | 'left';
+      extent: 'intrinsic' | 'fraction';
+      fraction?: number;
+    };
     family?: AnatomyFamily<R>;
     trigger?: keyof R & string;
     anchor?: keyof R & string;
@@ -769,9 +812,22 @@ export interface ViewDefinition {
     sideOffset?: NumIn;
     alignOffset?: NumIn;
     avoidCollisions?: BoolIn;
+    overAnchor?: BoolIn;
+    excludeAnchorTranslation?: BoolIn;
     collisionPadding?: NumIn;
+    /** An arrow of the surface, on its edge towards the anchor. `sideOffset` leaves its room. */
+    arrowWidth?: NumIn;
+    arrowHeight?: NumIn;
+    /** The radius of the tip. The way from the edge into the sides has twice of it. */
+    arrowRadius?: NumIn;
+    /** The least distance from the arrow to the ends of the edge. Without that room there is no arrow. */
+    arrowPadding?: NumIn;
+    /** With `y`, a point of the viewport that takes the place of the anchor. */
     x?: NumIn;
     y?: NumIn;
+    /** With `x` and `y`, the size of an anchor whose top left corner is that point. */
+    anchorWidth?: NumIn;
+    anchorHeight?: NumIn;
     onSample?: Handler<PositionSample>;
     targetAlignment?: Handler<TargetAlignmentStatus>;
   }): void;
@@ -814,7 +870,7 @@ export interface ViewDefinition {
     reverse?: BoolIn;
     direction?: InputVal<'ltr' | 'rtl'>;
     activation?: 'immediate' | 'directional';
-    contactBasis?: 'preserve-start' | 'cancel-on-extent-change';
+    contactBasis?: InputVal<'preserve-start' | 'cancel-on-extent-change'>;
     family?: AnatomyFamily<R>;
     inputRole?: keyof R & string;
     geometryRole?: keyof R & string;
@@ -868,15 +924,38 @@ export interface ViewDefinition {
       opacity?: NumIn;
       stretch?: NumIn;
       hoverLight?: NumIn;
+      fromAnchor?: NumIn;
+      offsetX?: NumIn;
+      offsetY?: NumIn;
+      slideX?: NumIn;
+      slideY?: NumIn;
+      followX?: NumIn;
+      followY?: NumIn;
+      sizeDelay?: NumIn;
+      blur?: NumIn;
+      fold?: NumIn;
+      placeResponse?: NumIn;
+      placeDamping?: NumIn;
+      laidOut?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
-      /** `growAcross` is for the shorter side, which else grows in proportion. */
+      /** `growAcross` is for the shorter side, which else grows in proportion. It also works beside a `grow` of 0. */
       | { grow: NumIn; growAcross?: NumIn; scale?: undefined }
     )
   ): void;
 }
 
 export interface NativeDefinition {
+  link(options: {
+    href: StrIn;
+    target: StrIn;
+    rel: StrIn;
+    disabled: BoolIn;
+    onNavigate: ActionHandle<
+      [{ href: string; target: string; rel: string; modified: boolean }],
+      void
+    >;
+  }): void;
   textControl(options: {
     lineMode: 'single' | 'multiline';
     value?: PropHandle<Presence<string>> | ReadHandle<string>;
@@ -897,7 +976,7 @@ export interface NativeDefinition {
     cols?: NumIn;
     wrap?: InputVal<'soft' | 'hard'>;
     onEdit?: Handler<TextEditFacts>;
-  }): Ro<{ resetValue: Identity<'text-reset'> }>;
+  }): Ro<{ resetValue: Identity<'text-reset'>; setSelection: Identity<'text-select'> }>;
   imageView(options: {
     src: StrIn;
     alt?: StrIn;
@@ -1044,6 +1123,7 @@ export type AccessibleStateValues = Ro<{
   valueMin: number;
   valueMax: number;
   valueNow: number;
+  current: string;
   valueText: string;
   rowCount: number;
   columnCount: number;
@@ -1052,6 +1132,8 @@ export type AccessibleStateValues = Ro<{
   rowSpan: number;
   columnSpan: number;
   level: number;
+  posInSet: number;
+  setSize: number;
 }>;
 export type AccessibleStateKey = keyof AccessibleStateValues;
 type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
@@ -1060,14 +1142,28 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
     ? ReadHandle<boolean> | ReadHandle<AccessibleHasPopupValue>
     : K extends 'orientation'
       ? ReadHandle<AccessibleOrientationValue | ''>
-      : ReadHandle<AccessibleStateValues[K]>;
+      : K extends 'expanded'
+        ? ReadHandle<boolean> | ReadHandle<'true' | 'false' | ''>
+        : ReadHandle<AccessibleStateValues[K]>;
 export interface Accessible {
   id(value: StrIn): void;
   role(role: AccessibleRole | ReadHandle<AccessibleRoleValue>): void;
   nameFromContent(): void;
   name(name: StrIn): void;
   part<R extends PartRoles>(family: AnatomyFamily<R>, declaration: { key: StrIn }): void;
-  state<K extends AccessibleStateKey>(key: K, value: AccessibleStateHandle<K>): void;
+  state<K extends AccessibleStateKey>(
+    key: K,
+    value: AccessibleStateHandle<K>,
+    options?: K extends
+      | 'valueMin'
+      | 'valueMax'
+      | 'valueNow'
+      | 'valueText'
+      | 'orientation'
+      | 'multiSelectable'
+      ? { when: ReadHandle<boolean> }
+      : never
+  ): void;
   relation<R extends PartRoles>(
     key: string,
     spec: {
@@ -1119,16 +1215,29 @@ interface CapturedAsHookHandle {
 export declare function defineAsHook<R>(decl: {
   name: string;
   setup: (def: Definition) => R;
-  projectHandle?: (captured: CapturedAsHookHandle, setupResult: R) => R;
+  projectHandle?: (
+    captured: CapturedAsHookHandle,
+    setupResult: R,
+    setPropDefaults: (defaults: Record<string, string | number | boolean>) => void
+  ) => R;
 }): AsHook<R>;
 
 export interface ExposeDefinition {
+  query<T>(name: string, compute: (read: ReadContext) => T): void;
+  method<A extends readonly unknown[], R>(name: string, command: ActionHandle<A, R>): void;
   method(
     name: string,
-    command: Identity<'focus-command' | 'blur-command' | 'file-reset' | 'text-reset'>
+    command: Identity<
+      'focus-command' | 'blur-command' | 'file-reset' | 'text-reset' | 'text-select'
+    >
   ): void;
   state<V>(name: string, handle: ReadHandle<V>): void;
-  action<Args extends readonly unknown[], Out>(name: string, action: ActionHandle<Args, Out>): void;
+  /** The legacy Runtime projects a synchronous request and reports subscriber errors to its caller. */
+  action<Args extends readonly unknown[], Out>(
+    name: string,
+    action: ActionHandle<Args, Out>,
+    options?: { legacyRequest?: true; disposed?: Out }
+  ): void;
   value<T>(name: string, value: T): void;
   event<P>(name: string): EventHandle<P>;
   controlled<V>(
@@ -1202,8 +1311,12 @@ export interface LifecycleDefinition {
   ): void;
 }
 export interface ContextDefinition {
-  provide<V>(key: ContextKey<V>, provider: (read: ReadContext) => V): void;
-  consume<V>(key: ContextKey<V>): ConsumedContext<V>;
+  provide<V>(
+    key: ContextKey<V>,
+    provider: (read: ReadContext) => V,
+    options?: { selfRead?: boolean }
+  ): void;
+  consume<V>(key: ContextKey<V>, options?: { synchronous: boolean }): ConsumedContext<V>;
   consumeOptional<V>(key: ContextKey<V>): ConsumedContext<Option<V>>;
 }
 export interface MetaDefinition {
@@ -1225,7 +1338,11 @@ export interface Definition {
   meta: MetaDefinition;
   rule(
     rule:
-      | { when: (read: ReadContext) => boolean; style: StyleTokens; target?: OwnedDecorationTarget }
+      | {
+          when: StateHandle<boolean> | ((read: ReadContext) => boolean);
+          style: StyleTokens;
+          target?: OwnedDecorationTarget;
+        }
       | { when: (read: ReadContext) => boolean; material: MaterialCandidate; target?: never }
   ): void;
   observe(

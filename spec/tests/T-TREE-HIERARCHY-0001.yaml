@@ -29,7 +29,7 @@ cases:
 verifies:
   contracts: [C-TREE-HIERARCHY-0001]
 exercises:
-  prototypes: [P-BASE-TREE]
+  prototypes: [P-BASE-TREE, P-BRUTALIST-TREE, P-SHADCN-TREE]
 implementations:
   - id: controlled-owner-and-deferred-group
     kind: runtime-test

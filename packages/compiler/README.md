@@ -50,6 +50,22 @@ if (result.status === 'produced') {
 
 `createProtoProgram` resolves the nearest `tsconfig.json`, imports, reexports and project `paths`. Supply `currentDirectory`, `project` or `sourceOverrides` when needed. The controlled `@proto.ui/core/authoring` prelude is selected only when a project mapping does not already match. An unresolved explicit mapping remains an error in the source closure.
 
+## Persistent compile cache
+
+`compile` accepts `--cache-dir <dir>` (or `PROTO_COMPILER_CACHE_DIR`); `--cache-dir` wins when both are set. The cache is opt-in so temporary-directory tests and one-off compilations do not create state. A warm invocation validates the recorded observations and writes the cached output without constructing a TypeScript Program, importing the producer/emitter or loading `typescript`.
+
+`entry/compile-cache.ts` stores two content-addressed records:
+
+- A manifest per compilation request records every loaded source and declaration file with its SHA-256 digest and real path, configuration and extends files, resolution probes (including missing files and directories) and resolved symlink targets. A lookup re-reads and re-hashes these observations; any content, config, path or probe change invalidates the entry.
+- An artifact keyed by the complete request identity (cwd, entry, project, target, export/public name, host options, bindings path and digest, sourcemap, JSON mode, output basename, compiler options, source overrides) plus the source-closure digest stores the emitted code, warnings, source map and origins, or complete unavailable diagnostics. Incomplete closures and transient resource-limit failures such as setup timeouts are never cached.
+
+The compiler fingerprint covers `src/`, `prelude/`, `package.json`, the Node version, the TypeScript package identity and resolved executable dependencies such as `@proto.ui/core`; `PROTO_COMPILER_CACHE_FINGERPRINT` overrides it for tests or cache-busting. Cache I/O or validation failures degrade to a normal rebuild. `CompileCache` and `normalizeCompileRequest` are also exported from the entry module for programmatic callers.
+
+```sh
+node packages/compiler/src/cli-entry.mjs compile internal/compiler/examples/readonly-badge.proto.ts.txt --target react --cache-dir .proto-cache
+node packages/compiler/test/benchmark-incremental-cache.mjs 24 5 3
+```
+
 ## Setup and runtime functions
 
 Reached modules and setup run in a bounded `node:vm` context with the recording `def` API. The recorder retains declarations, handle identity and actual closure values. Captured numbers preserve NaN, infinities and signed zero; separate factory calls keep separate environments. Shared equality comes through the declared `@proto.ui/core/value-equality` package entry.
@@ -122,7 +138,7 @@ An unbound reached extern reports `extern-unbound` with its source and binding c
 
 ### Host options
 
-The Web targets write style tokens as the class of an element, for a project with Tailwind. `{ styleTokens: 'attribute' }` writes them to `data-pui-style` instead, for the style sheet that the Proto UI CLI generates. The caller's own classes then win over the tokens, as with the Adapters.
+The Web targets write style tokens as the class of an element, for a project with Tailwind. `{ styleTokens: 'attribute' }` writes them to `data-pui-style` instead, for the style sheet that the Proto UI CLI generates. The caller's own classes then win over the tokens, as with the Adapters. A custom element that draws its root as a child takes the classes for that root in `surfaceClass`.
 
 A public action keeps the literal defaults of its parameters: `(run, reason = 'method')` becomes `open(reason?: string)`. GPUI has no optional arguments, so a caller there passes the value. A default that is not a literal reports `producer/parameter-default`.
 
@@ -186,7 +202,7 @@ flutter:
 - Small glass keeps the scheme of the theme and averages its backdrop once per part, sharing that mean across tint shade, small colour and shadow. Every glass subtracts the system's corner sink from the circular depth, so a capsule keeps the outline of the system. Lens shapes that melt together and perspective are not drawn.
 - The Flutter compiler lowers a `material` slot with an `in-app-backdrop` source on an element root to `ProtoGlass` and adds `import 'proto_glass.dart';` beside `proto_support.dart`. Regular and clear candidates are admitted, with `tint: 'style-fill'` on regular glass and press deformation. Tinted candidates pass `tint: fill` and pressed-phase candidates pass `pressed`.
 - The generated widget asks `TokenTheme.surface` for a `TokenSurface` (`fill`, `radius`, theme-stated `scheme`, and `contentTokens` without the background fill). The inner `TokenStyle` receives `contentTokens` so the content keeps its foreground above the glass, and `fallback` receives `fill` for opaque fallback painting.
-- Lowering refuses with `host-lowering` for `adaptive-blur`, `lens`, `fade`, `minify`, `style-fill` tint on `clear`, `follows-glass` content, `behind-window`, `owned-scene`, non-element roots and `material` callbacks. At runtime the widget returns the plain styled `TokenStyle` with all tokens whenever `TokenTheme.surface` or its `fill` is missing, or when candidate conditions do not match exactly one rule.
+- Lowering refuses with `host-lowering` for `adaptive-blur`, `lens`, `fade`, `minify`, `labels`, `style-fill` tint on `clear`, `follows-glass` content, `behind-window`, `owned-scene`, non-element roots and `material` callbacks. At runtime the widget returns the plain styled `TokenStyle` with all tokens whenever `TokenTheme.surface` or its `fill` is missing, or when candidate conditions do not match exactly one rule.
 
 ## Lint and editor-facing analysis
 

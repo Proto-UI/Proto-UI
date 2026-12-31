@@ -20,6 +20,7 @@ import {
   NAMED,
   SVG_NAMESPACE,
   WITHDRAWABLE,
+  mayBeAbsent,
   type Attributes,
   arrow,
   assign,
@@ -122,7 +123,7 @@ export function lowerDomView(
   const setAttribute = (node: ts.Expression, key: string, value: ts.Expression) =>
     stmt(
       call(member(node, 'setAttribute'), [
-        f.createStringLiteral(svgAttributeName(key)),
+        f.createStringLiteral(key === 'className' ? 'class' : svgAttributeName(key)),
         ts.isStringLiteral(value)
           ? value
           : ts.isNumericLiteral(value)
@@ -235,7 +236,11 @@ export function lowerDomView(
     const constant = key === 'role' || key === 'data-pui-a11y-actions';
     if (key === 'hidden' || key === 'inert')
       patch.push(stmt(call(member(node, 'toggleAttribute'), [attribute, value])));
-    else if (WITHDRAWABLE.has(key) || (NAMED.has(key) && !ts.isStringLiteral(value))) {
+    else if (
+      WITHDRAWABLE.has(key) ||
+      (key === 'aria-expanded' && mayBeAbsent(value)) ||
+      (NAMED.has(key) && !ts.isStringLiteral(value))
+    ) {
       const next = names.take('$aria');
       patch.push(
         variable(next, value),
@@ -693,12 +698,20 @@ export function lowerDomView(
             ),
           ])
         );
-      else if (key === 'tabIndex' || key === 'role' || /^(aria|data-pui)-/.test(key))
+      else if (
+        key === 'tabIndex' ||
+        key === 'role' ||
+        key === 'id' ||
+        /^(aria|data-pui)-/.test(key)
+      )
         patch.push(write('attribute', [f.createStringLiteral(key.toLowerCase()), value]));
       else refuseWc(`the ${key} attribute on a root that is the element`);
     // Without a class rule, the root still needs its default display.
     const className = hostWrites.find(([key]) => key === 'className')?.[1];
-    patch.unshift(write('classes', [className ?? f.createStringLiteral('')]));
+    const classes = write('classes', [className ?? f.createStringLiteral('')]);
+    // Tokens in the attribute may set the display, so it comes first.
+    if (hostWrites.some(([key]) => key === 'data-pui-style')) patch.push(classes);
+    else patch.unshift(classes);
   }
   const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
   patch.unshift(...renderSetup, ...geometryBeforePaint);

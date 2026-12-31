@@ -4,18 +4,21 @@
  * `hosts/gpui.ts`) consume these tables so admitted and lowered sets cannot drift.
  */
 import type { CapabilityKind } from '../capabilities.ts';
-import { lookupDataType, type DataType, type ValueType } from '../ir.ts';
+import { isRecordOf } from './axis-sample.ts';
+import { lookupDataType, type Behavior, type DataType, type ValueType } from '../ir.ts';
 
 /** Capability realizations supported by the native GPUI Rust backend. */
 export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<CapabilityKind>([
   'focus',
   'focusRoving',
+  'focusEntry',
   'positioning',
   'accessible',
   'style-rule',
   'overlay',
   'boundary',
   'presence',
+  'motion',
   'geometry',
   'axis',
   'control-label',
@@ -25,6 +28,9 @@ export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<Capability
   'material',
   'material-rule',
   'text-control',
+  'scroll',
+  'image-view',
+  'file-picker',
 ]);
 
 /** Expression capability operations with a native GPUI Rust binding. */
@@ -33,6 +39,7 @@ export const GPUI_CAP_OPS: ReadonlySet<string> = new Set([
   'text.utf16Length',
   'text.sliceUtf16',
   'text.trim',
+  'text.fold',
   'text.fromNumber',
   'list.contains',
   'list.length',
@@ -44,6 +51,10 @@ export const GPUI_CAP_OPS: ReadonlySet<string> = new Set([
   'list.concat',
   'list.retain',
   'list.withoutAll',
+  'list.indexOf',
+  'list.children',
+  'list.ancestors',
+  'list.preorder',
   'clock.now',
 ]);
 
@@ -54,6 +65,13 @@ export const GPUI_ROVING_CAP_OPS: ReadonlySet<string> = new Set([
   'focusRoving.focusNext',
   'focusRoving.focusPrev',
   'focusRoving.focusSelected',
+]);
+
+/** What a commit asks of the part itself or of another part of its family. */
+export const GPUI_PART_COMMANDS: ReadonlySet<string> = new Set([
+  'anatomy.call',
+  'anatomy.focusSelf',
+  'focus.focusSelf',
 ]);
 
 /** Window-scoped pointer phases with a native GPUI global boundary route. */
@@ -93,51 +111,33 @@ const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   width: 'number',
   height: 'number',
 };
-const GEOMETRY_SAMPLE_FIELD_COUNT = Object.keys(GEOMETRY_SAMPLE_FIELDS).length;
 
 /** Whether `type` resolves to an exact GeometrySample record accepted by GPUI geometry callbacks. */
-export function isGpuiGeometrySampleRecord(types: readonly DataType[], type: ValueType): boolean {
-  const payload = lookupDataType(types, type);
-  return (
-    payload?.kind === 'record' &&
-    payload.fields.length === GEOMETRY_SAMPLE_FIELD_COUNT &&
-    new Set(payload.fields.map((field) => field.name)).size === GEOMETRY_SAMPLE_FIELD_COUNT &&
-    payload.fields.every(
-      (field) =>
-        Object.hasOwn(GEOMETRY_SAMPLE_FIELDS, field.name) &&
-        field.type === GEOMETRY_SAMPLE_FIELDS[field.name]
-    )
-  );
-}
+export const isGpuiGeometrySampleRecord = (types: readonly DataType[], type: ValueType): boolean =>
+  isRecordOf(types, type, GEOMETRY_SAMPLE_FIELDS);
 
-const AXIS_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
+const SCROLL_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
+  generation: 'number',
+  revision: 'number',
+  position: 'number',
+  viewportRatio: 'number',
+  atStart: 'bool',
+  atEnd: 'bool',
+};
+
+/** Whether `type` resolves to an exact ScrollSample record accepted by GPUI scroll callbacks. */
+export const isGpuiScrollSampleRecord = (types: readonly DataType[], type: ValueType): boolean =>
+  isRecordOf(types, type, SCROLL_SAMPLE_FIELDS);
+
+const PRESENCE_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   generation: 'number',
   revision: 'number',
   phase: 'text',
-  reason: 'text',
-  ratioX: 'number',
-  ratioY: 'number',
-  deltaX: 'number',
-  deltaY: 'number',
-  totalX: 'number',
-  totalY: 'number',
 };
-const AXIS_SAMPLE_FIELD_COUNT = Object.keys(AXIS_SAMPLE_FIELDS).length;
 
-/** Whether `type` resolves to an exact AxisSample record accepted by GPUI axis callbacks. */
-export function isGpuiAxisSampleRecord(types: readonly DataType[], type: ValueType): boolean {
-  const payload = lookupDataType(types, type);
-  return (
-    payload?.kind === 'record' &&
-    payload.fields.length === AXIS_SAMPLE_FIELD_COUNT &&
-    new Set(payload.fields.map((field) => field.name)).size === AXIS_SAMPLE_FIELD_COUNT &&
-    payload.fields.every(
-      (field) =>
-        Object.hasOwn(AXIS_SAMPLE_FIELDS, field.name) &&
-        field.type === AXIS_SAMPLE_FIELDS[field.name]
-    )
-  );
-}
+/** Whether `type` resolves to an exact PresenceSample record that a presence callback takes. */
+export const isGpuiPresenceSampleRecord = (types: readonly DataType[], type: ValueType): boolean =>
+  isRecordOf(types, type, PRESENCE_SAMPLE_FIELDS);
 
 function isGpuiOptionOf(
   types: readonly DataType[],
@@ -194,5 +194,26 @@ export function isGpuiTextEditFactsRecord(types: readonly DataType[], type: Valu
     isGpuiOptionOf(types, byName.get('selection')!, (inner) =>
       isGpuiTextSelectionRecord(types, inner)
     )
+  );
+}
+
+export function isGpuiMediaCallback(
+  types: readonly DataType[],
+  kind: 'image-view' | 'file-picker',
+  fn: Behavior,
+  serialized: boolean
+): boolean {
+  if (fn.params.length !== 1 || (serialized && fn.binding.type !== 'unit')) return false;
+  const type = fn.params[0]!.type;
+  if (kind === 'image-view') return type === 'text';
+  const record = lookupDataType(types, type);
+  if (record?.kind !== 'record' || record.fields.length !== 3) return false;
+  const fields = new Map(record.fields.map((field) => [field.name, field.type]));
+  const names = fields.get('names');
+  return (
+    fields.get('count') === 'number' &&
+    fields.get('totalBytes') === 'number' &&
+    names !== undefined &&
+    lookupDataType(types, names)?.kind === 'text-list'
   );
 }

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initSiteNativeControls } from './site-native-controls';
+import { styleTokens } from '../../test/helpers/style-tokens';
 
 type CompiledSurfaceElement = HTMLElement & {
   hovered?: boolean;
@@ -175,7 +176,7 @@ it.each(['pointerup', 'blur'])(
       'wc-site-shadcn-surface'
     )) {
       expect(surface.pressed).toBe(true);
-      expect(surface.className.split(/\s+/)).not.toContain('translate-y-px');
+      expect(styleTokens(surface)).not.toContain('translate-y-px');
     }
     const reads = theme.read.mock.calls.length;
     theme.color = '#fedcba';
@@ -187,7 +188,7 @@ it.each(['pointerup', 'blur'])(
       'wc-site-shadcn-surface'
     )) {
       expect(surface.pressed).toBe(false);
-      expect(surface.className.split(/\s+/)).not.toContain('translate-y-px');
+      expect(styleTokens(surface)).not.toContain('translate-y-px');
     }
   }
 );
@@ -197,7 +198,7 @@ it('keeps next-current-fact CSSOM sampling and the child reading-specific text f
   await settle();
   theme.color = '#123abc';
   const link = document.querySelector('a')!;
-  const tokens = () => link.querySelector('wc-site-shadcn-text')!.className.split(/\s+/);
+  const tokens = () => styleTokens(link.querySelector('wc-site-shadcn-text'));
   expect(tokens()).toContain('font-normal');
   link.setAttribute('aria-current', 'page');
   await settle();
@@ -234,10 +235,10 @@ it('resamples later microtask facts and preserves the final per-owner interactio
   });
   await settle();
   assertColor('#0000ff');
-  expect(first.querySelector('wc-site-shadcn-surface')!.className.split(/\s+/)).not.toContain(
+  expect(styleTokens(first.querySelector('wc-site-shadcn-surface'))).not.toContain(
     'translate-y-px'
   );
-  expect(second.querySelector('wc-site-shadcn-surface')!.className.split(/\s+/)).not.toContain(
+  expect(styleTokens(second.querySelector('wc-site-shadcn-surface'))).not.toContain(
     'translate-y-px'
   );
   expect(first.querySelector<CompiledSurfaceElement>('wc-site-shadcn-surface')!.pressed).toBe(
@@ -336,6 +337,8 @@ describe('progressive native decoration', () => {
       },
     };
   }
+  // A host that cannot tell what is near the viewport decorates the whole population.
+  beforeEach(() => vi.stubGlobal('IntersectionObserver', undefined));
   afterEach(() => {
     // Release with the same task API that admitted this batch.
     for (const release of releases.splice(0)) release();
@@ -558,4 +561,37 @@ describe('progressive native decoration', () => {
         expect([...owner.childNodes]).toEqual(content[index]);
     }
   );
+
+  it('decorates a link only once it is near the viewport', () => {
+    const tasks = idleTasks();
+    let report!: (entries: Array<{ isIntersecting: boolean; target: Element }>) => void;
+    const watched = new Set<Element>();
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: unknown[], self: unknown) => void) {
+          report = (entries) => callback(entries, this);
+        }
+        observe = (target: Element) => void watched.add(target);
+        unobserve = (target: Element) => void watched.delete(target);
+        disconnect = () => watched.clear();
+      }
+    );
+    const release = initSiteNativeControls(document, { progressive: true });
+    releases.push(release);
+    const [near, far] = document.querySelectorAll('summary,a');
+    expect(watched.size).toBe(3);
+    report([
+      { isIntersecting: true, target: near! },
+      { isIntersecting: false, target: far! },
+    ]);
+    tasks.drain();
+    expect([...document.querySelectorAll('[data-site-link-enhanced]')]).toEqual([near]);
+
+    report([{ isIntersecting: true, target: far! }]);
+    release();
+    tasks.drain();
+    expect(document.querySelector('[data-site-link-enhanced]')).toBeNull();
+    expect(watched.size).toBe(0);
+  });
 });

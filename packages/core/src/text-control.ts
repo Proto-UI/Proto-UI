@@ -165,5 +165,35 @@ export interface TextControlHandle<
   /** Reset mounted editing, replacing the old composition/event lease. Uncontrolled values reset to the supplied or default value.
    * Controlled canonical ownership is never mutated; false asks the consumer to request owner Props. */
   resetValue(value?: string): boolean;
+  /** Select from `anchor` to `focus`, UTF-16 offsets into the canonical value. Equal offsets place the
+   * caret and a smaller focus selects backward. Offsets past the end stop there. False leaves the
+   * selection as it is: no mounted editor, a running composition or an invalid offset. */
+  setSelection(anchor: number, focus: number): boolean;
   snapshot(): TextControlSnapshot | null;
+}
+
+/** The host range from `anchor` to `focus`, or null for an offset that is no whole number from 0. */
+export function resolveTextControlSelection(
+  value: string,
+  anchor: unknown,
+  focus: unknown
+): TextControlSelection | null {
+  const place = (offset: unknown): number | null => {
+    if (typeof offset !== 'number' || !Number.isInteger(offset) || offset < 0) return null;
+    const at = Math.min(offset, value.length);
+    // Between the halves of a surrogate pair there is no place for a caret.
+    const inPair =
+      at > 0 &&
+      /[\uD800-\uDBFF]/.test(value.charAt(at - 1)) &&
+      /[\uDC00-\uDFFF]/.test(value.charAt(at));
+    return inPair ? at - 1 : at;
+  };
+  const from = place(anchor);
+  const to = place(focus);
+  if (from === null || to === null) return null;
+  return Object.freeze({
+    start: Math.min(from, to),
+    end: Math.max(from, to),
+    direction: from === to ? 'none' : to < from ? 'backward' : 'forward',
+  });
 }

@@ -1,0 +1,246 @@
+//! A panel at a point or a box of the window: beside it, aligned, kept inside, and on the other side.
+use generated_gpui_consumer::{
+    placed::{Placed, PlacedProps},
+    separate_modules::{
+        Bubble::{self as root, Bubble},
+        Panel::{self as panel, Panel},
+        Pin::{self as pin, Pin},
+    },
+};
+use gpui::{
+    Bounds, Context, Entity, Pixels, StyleRefinement, TestAppContext, VisualTestContext, Window,
+    div, point, prelude::*, px, size,
+};
+use proto_ui_gpui_support::positioning::{Align, Arrow, Position, Side, Surface};
+use std::{cell::Cell, rc::Rc};
+
+struct Page(Entity<Placed>);
+
+impl Render for Page {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        // The place of the panel does not depend on the part around it.
+        div()
+            .size_full()
+            .pl(px(70.))
+            .pt(px(30.))
+            .child(div().relative().child(self.0.clone()))
+    }
+}
+
+fn shown(cx: &mut TestAppContext, props: PlacedProps) -> Bounds<Pixels> {
+    let window = cx.open_window(size(px(1600.), px(900.)), |_, cx| {
+        let panel = cx.new(|_| {
+            Placed::new(props, |_, _| {}).with_content(|_, _| {
+                div()
+                    .debug_selector(|| "panel".into())
+                    .w(px(300.))
+                    .h(px(200.))
+                    .into_any_element()
+            })
+        });
+        Page(panel)
+    });
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.run_until_parked();
+    ui.debug_bounds("panel").expect("the panel is drawn")
+}
+
+#[gpui::test]
+fn a_panel_stands_beside_its_anchor_and_flips_or_stays_inside_at_the_edges(
+    cx: &mut TestAppContext,
+) {
+    for portal in [false, true] {
+        for (side, align, (x, y, width, height), place) in [
+            ("bottom", "center", (800., 40., 0., 0.), (650., 50.)),
+            ("bottom", "center", (1580., 40., 0., 0.), (1296., 50.)),
+            ("bottom", "center", (700., 850., 0., 0.), (550., 640.)),
+            ("bottom", "start", (100., 40., 0., 0.), (100., 50.)),
+            ("top", "end", (800., 40., 0., 0.), (500., 50.)),
+            ("right", "start", (1500., 100., 0., 0.), (1190., 100.)),
+            ("left", "center", (500., 20., 0., 0.), (190., 4.)),
+            ("bottom", "start", (100., 40., 80., 30.), (100., 80.)),
+            ("bottom", "start", (100., 700., 80., 30.), (100., 490.)),
+            ("bottom", "center", (800., 40., 100., 20.), (700., 70.)),
+            ("top", "end", (800., 400., 100., 20.), (600., 190.)),
+            ("right", "start", (1300., 100., 120., 28.), (990., 100.)),
+            ("right", "start", (200., 850., 120., 28.), (330., 696.)),
+            ("left", "center", (500., 100., 100., 60.), (190., 30.)),
+        ] {
+            let bounds = shown(
+                cx,
+                PlacedProps {
+                    side: side.into(),
+                    align: align.into(),
+                    x,
+                    y,
+                    width,
+                    height,
+                    portal,
+                },
+            );
+            let place = Bounds::new(point(px(place.0), px(place.1)), size(px(300.), px(200.)));
+            assert_eq!(bounds, place, "{x} {y} {width} {height} portal {portal}");
+        }
+    }
+}
+
+#[gpui::test]
+fn the_arrow_points_at_the_anchor_or_stays_away_from_the_corners(_: &mut TestAppContext) {
+    let mut style = StyleRefinement::default();
+    style.border_widths.top = Some(px(2.).into());
+    let arrow = Arrow {
+        width: 20.,
+        height: 10.,
+        radius: 0.,
+        padding: 6.,
+        surface: Surface::of(&style),
+        deferred: false,
+    };
+    let own = size(px(300.), px(200.));
+    // The last anchors are a box of 100 by 20, whose corner is half of it before the tip.
+    for (x, y, width, height, tip) in [
+        (800., 40., 0., 0., true),
+        (1580., 40., 0., 0., true),
+        (700., 850., 0., 0., true),
+        (1598., 40., 0., 0., false),
+        (800., 40., 100., 20., true),
+        (700., 850., 100., 20., true),
+        (1548., 40., 100., 20., true),
+        (1598., 40., 100., 20., false),
+    ] {
+        let position = Position {
+            side: Side::Bottom,
+            align: Align::Center,
+            x: x - width / 2.,
+            y: if y < 450. { y - height } else { y },
+            anchor_width: width,
+            anchor_height: height,
+            side_offset: 10.,
+            align_offset: 0.,
+            avoid_collisions: true,
+            collision_padding: 4.,
+        };
+        let (origin, side) = position.place(own, size(px(1600.), px(900.))).unwrap();
+        let shape = arrow.shape(&position, side, Bounds::new(origin, own), px(16.));
+        assert_eq!(shape.is_some(), tip, "{x} {y} {width}");
+        let Some(shape) = shape else { continue };
+        assert_eq!(
+            shape.border[0],
+            point(px(x as f32), px(y as f32)),
+            "the tip is at the anchor"
+        );
+        // The sides are as thick as the border, and the inside covers the border at the base.
+        let below = side == Side::Bottom;
+        let inside = if below { 40. + 8f32.sqrt() } else { 850. };
+        assert!((shape.fill[0].y - px(inside)).abs() < px(0.01));
+        assert_eq!(
+            shape.fill[shape.fill.len() / 2 - 1].y,
+            if below {
+                origin.y + px(2.)
+            } else {
+                origin.y + own.height
+            }
+        );
+    }
+}
+
+/// The pin is 80 by 30 at 100, `top`. The panel is 60 by 40.
+fn bubble(
+    cx: &mut TestAppContext,
+    top: &Rc<Cell<f32>>,
+    portal: bool,
+    pin_first: bool,
+    pinned: bool,
+) -> (Entity<Bubble>, VisualTestContext) {
+    let scope = root::ContextScope::default();
+    let mount = |app: &mut gpui::App| Bubble::mount(root::BubbleProps::new(), &scope, app);
+    let bubble = cx.update(mount).ok().unwrap();
+    let around = bubble.read_with(cx, |bubble, _| bubble.child_scope());
+    let scope = pin::ContextScope::default().with_shared(around.shared());
+    let pin = cx
+        .update(|app| Pin::mount(pin::PinProps::new(), &scope, app))
+        .ok()
+        .unwrap();
+    let scope = panel::ContextScope::default().with_shared(around.shared());
+    let props = panel::PanelProps {
+        portal,
+        ..Default::default()
+    };
+    let panel = cx
+        .update(|app| Panel::mount(props, &scope, app))
+        .ok()
+        .unwrap();
+    pin.update(cx, |pin, cx| {
+        pin.set_content(|_, _| div().w(px(80.)).h(px(30.)).into_any_element(), cx)
+    });
+    let content = |_: &mut Window, _: &mut gpui::App| {
+        let panel = div().debug_selector(|| "bubble".into());
+        panel.w(px(60.)).h(px(40.)).into_any_element()
+    };
+    panel.update(cx, |panel, cx| panel.set_content(content, cx));
+    let top = top.clone();
+    bubble.update(cx, |bubble, cx| {
+        let draw = move |_: &mut Window, _: &mut gpui::App| {
+            let place = div().absolute().left(px(100.)).top(px(top.get()));
+            let pin = pinned.then(|| place.child(pin.clone()));
+            let page = div().size_full();
+            let page = if pin_first {
+                page.children(pin).child(panel.clone())
+            } else {
+                page.child(panel.clone()).children(pin)
+            };
+            page.into_any_element()
+        };
+        bubble.set_content(draw, cx)
+    });
+    let view = bubble.clone();
+    let window = cx.open_window(size(px(900.), px(600.)), |_, _| Around(view));
+    let ui = VisualTestContext::from_window(window.into(), cx);
+    ui.run_until_parked();
+    (bubble, ui)
+}
+
+struct Around(Entity<Bubble>);
+
+impl Render for Around {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().child(self.0.clone())
+    }
+}
+
+#[gpui::test]
+fn a_panel_follows_a_part_of_its_family(cx: &mut TestAppContext) {
+    for portal in [false, true] {
+        for pin_first in [false, true] {
+            let top = Rc::new(Cell::new(50.));
+            let (bubble, mut ui) = bubble(cx, &top, portal, pin_first, true);
+            let mut place = || {
+                ui.debug_bounds("bubble")
+                    .expect("the panel is drawn")
+                    .origin
+            };
+            assert_eq!(place(), point(px(100.), px(90.)), "{portal} {pin_first}");
+            // The panel hears nothing of this move, and then the room below is too small.
+            for (to, expected) in [(200., 240.), (540., 490.)] {
+                top.set(to);
+                bubble.update(cx, |_, cx| cx.notify());
+                cx.run_until_parked();
+                assert_eq!(
+                    place(),
+                    point(px(100.), px(expected)),
+                    "{portal} {pin_first}"
+                );
+            }
+        }
+        let (_, mut ui) = bubble(cx, &Rc::new(Cell::new(50.)), portal, true, false);
+        let place = ui
+            .debug_bounds("bubble")
+            .expect("the panel is drawn")
+            .origin;
+        assert_eq!(
+            place,
+            point(px(0.), px(0.)),
+            "without a pin it stays in its layout"
+        );
+    }
+}

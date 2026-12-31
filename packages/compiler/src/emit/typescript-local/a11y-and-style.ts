@@ -63,7 +63,11 @@ export function rootA11yFacts(
       if (key === 'hidden') out.push({ name: 'hidden', fn, mode: 'flag' });
     } else if (spec.kind === 'bool-or-enum') {
       const fnType = behaviors.find((behavior) => behavior.binding.id === fn)?.binding.type;
-      out.push({ name: aria, fn, mode: fnType === 'bool' ? 'bool' : 'text' });
+      out.push({
+        name: aria,
+        fn,
+        mode: fnType === 'bool' ? 'bool' : key === 'expanded' ? 'nonempty-text' : 'text',
+      });
     } else if (spec.kind === 'enum') {
       out.push({
         name: aria,

@@ -3,11 +3,12 @@ import {
   alphaOf,
   composedParent,
   createFlatBoxes,
+  isBlurred,
   overlaps,
   signFlatBoxes,
   type OverGlassPolicy,
 } from './flat-boxes';
-import { isGlassLayer } from './glass-layer';
+import { isGlassLayer } from './glass-mark';
 import { readBorderOutline, rectangleInsideBorder } from './border-outline';
 import { TOUCH_LIGHT_MARK } from '@proto.ui/module-feedback/web';
 /** A bounded source is the visible application canvas itself. No DOM capture,
@@ -146,10 +147,10 @@ const holds = (outer: DOMRect, inner: DOMRect) =>
 const clips = (css: CSSStyleDeclaration) =>
   [css.overflowX, css.overflowY].every((value) => ['hidden', 'clip'].includes(value));
 /** Nothing but the box, its place and its opacity decides how the element reaches the screen. */
-const plain = (css: CSSStyleDeclaration) =>
+const plain = (css: CSSStyleDeclaration, mayBlur = false) =>
   (!(css as any).zoom || ['normal', '1'].includes((css as any).zoom)) &&
   (!(css as any).contentVisibility || (css as any).contentVisibility === 'visible') &&
-  (!css.filter || css.filter === 'none') &&
+  (!css.filter || css.filter === 'none' || (mayBlur && isBlurred(css))) &&
   (!css.mixBlendMode || css.mixBlendMode === 'normal') &&
   (!css.clip || css.clip === 'auto') &&
   ['clipPath', 'maskImage', 'webkitMaskImage'].every(
@@ -373,7 +374,7 @@ export function inspectCanvasBackdrop(
   while (current) {
     const css = win.getComputedStyle(current);
     // The part fades as a whole, so its opacity changes nothing about its glass.
-    const larger = plain(css) && enlargement(css);
+    const larger = plain(css, current === host) && enlargement(css);
     if (!larger) return fail('source-compositing-unavailable');
     if (current !== scene?.scope && (current !== host || target === shown))
       scale = [scale[0] * larger[0], scale[1] * larger[1]];

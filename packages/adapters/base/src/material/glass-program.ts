@@ -1,6 +1,8 @@
 import { LIQUID_GLASS_OPTICS as K } from './liquid-glass-optics.generated';
 import { LIQUID_GLASS_SHADER } from './liquid-glass-shader.generated';
 import type { CanvasBackdropFrame } from './source';
+import { arrowCurve, type SurfaceArrow } from '@proto.ui/module-positioning/web';
+import { glassBody } from './glass-outline';
 
 /** One shape over one revision of the source. Lengths are CSS pixels. */
 type GlassVariant = 'regular' | 'clear' | 'frosted' | 'lens';
@@ -16,6 +18,8 @@ export type GlassFrame = Readonly<{
   radius: number;
   /** The corners have the flatter outline of the system, as an element with `corner-shape` has. */
   continuous?: boolean;
+  /** Part of the same outline. The size above then holds the body and the arrow. */
+  arrow?: SurfaceArrow;
   dpr: number;
   /** Pixels of the source per CSS pixel, when it has another resolution than the picture. */
   ratio?: number;
@@ -24,12 +28,28 @@ export type GlassFrame = Readonly<{
   zoom?: number;
   /** The lens reads this many times as far from its middle, so that what it shows looks smaller. */
   view?: readonly [number, number];
-  /** A thin lens bends less, adds no haze and has no dark side of the rim. */
+  /** A thin lens bends less, adds no haze and has the rim of clear glass. */
   thin?: boolean;
+  /** How far a thin lens has come out of its fill, from 0 to 1. It bends and tones by this share. */
+  out?: number;
+  /** A fill over the glass, channels and opacity from 0 to 1. */
+  fill?: readonly [number, number, number, number];
   /** The appearance that is painted. Small glass keeps it and does not turn. */
   scheme: 'light' | 'dark';
   /** Tinted glass is an opaque fill of this colour, channels from 0 to 1. A dark backdrop shades it in the light look. */
   tint?: readonly [number, number, number];
+  /** An outline that is no box. The size above is then that of the drawing, from its left upper corner. */
+  melt?: Readonly<{
+    values: Float32Array;
+    columns: number;
+    rows: number;
+    step: number;
+    /** Middle and size of the panel in the drawing, and its shorter side at rest. */
+    body: readonly [number, number, number, number];
+    rest: number;
+    /** The shadow that the panel has at rest. */
+    shadow: GlassPaint['shadow'];
+  }>;
 }>;
 /** How far around a part its glass reads the backdrop, in px. The lens bends towards the middle. */
 export function glassReach(
@@ -39,7 +59,8 @@ export function glassReach(
   view: readonly [number, number] = [1, 1]
 ): number {
   if (variant === 'lens') {
-    // Only the half-offset rays need a blur margin. The outer rays read sharp.
+    // Only the half-offset rays need a blur margin. The outer rays read sharp, also those of a thin
+    // lens. Its rays lie further apart, but the outermost still end within the margin of the blur.
     const reach = (extent: number, scale: number) => {
       const half = (Math.abs(scale) * extent * K.lensZoom) / 2;
       const split = half * K.lensSplit;
@@ -106,12 +127,15 @@ void main() {
  * without a graphics card would work through both sides of every branch.
  */
 type GlassKind = 'plain' | 'clear' | 'frosted' | 'lens' | 'tinted';
-const glassShader = (kind: GlassKind) => `#version 300 es
+type GlassOutline = 'box' | 'melted' | 'arrowed';
+const glassShader = (kind: GlassKind, outline: GlassOutline) => `#version 300 es
 precision highp float;
 const bool clear = ${kind === 'clear'};
 const bool frosted = ${kind === 'frosted'};
 const bool lens = ${kind === 'lens'};
 const bool tinted = ${kind === 'tinted'};
+const bool melted = ${outline === 'melted'};
+const bool arrowed = ${outline === 'arrowed'};
 ${LIQUID_GLASS_SHADER}
 uniform sampler2D sharp;
 uniform sampler2D blurred;
@@ -125,7 +149,19 @@ uniform float dpr;
 uniform float average;
 uniform bool dark;
 uniform bool thin;
+uniform float bent;
+uniform vec4 fill;
 uniform bool continuous;
+uniform sampler2D melt;
+uniform vec2 cells;
+uniform float cell;
+uniform vec4 body;
+uniform vec4 arrow;
+uniform vec4 arrowSide;
+uniform float arrowTip;
+uniform float rest;
+uniform vec4 shadowColour;
+uniform vec3 throwing;
 uniform vec2 view;
 uniform vec3 tint;
 out vec4 color;
@@ -135,9 +171,14 @@ float between(float value, float low, float high) {
   return clamp((value - low) / (high - low), 0.0, 1.0);
 }
 
+/** The size of the box, without an arrow on it. */
+vec2 boxed() {
+  return arrowed ? body.zw : size;
+}
+
 /** The depth below the edge, and the unit direction inward from there. */
 float edge(vec2 place, out vec2 inward) {
-  vec2 corner = abs(place) - (size * 0.5 - radius);
+  vec2 corner = abs(place) - (boxed() * 0.5 - radius);
   vec2 toward = vec2(place.x < 0.0 ? 1.0 : -1.0, place.y < 0.0 ? 1.0 : -1.0);
   if (corner.x > 0.0 && corner.y > 0.0) {
     inward = toward * normalize(corner);
@@ -147,28 +188,107 @@ float edge(vec2 place, out vec2 inward) {
   return radius - max(corner.x, corner.y);
 }
 
+/** The same for an outline that is given as distances on a grid. */
+float meltEdge(vec2 point, out vec2 inward) {
+  vec2 one = 1.0 / cells;
+  vec2 at = (point / cell + 0.5) * one;
+  vec2 slope = vec2(texture(melt, at + vec2(one.x, 0.0)).r - texture(melt, at - vec2(one.x, 0.0)).r,
+                    texture(melt, at + vec2(0.0, one.y)).r - texture(melt, at - vec2(0.0, one.y)).r);
+  float steep = length(slope);
+  inward = steep > 1e-4 ? -slope / steep : vec2(0.0);
+  // The blur makes the distances shorter where the outline is tight.
+  return -texture(melt, at).r / clamp(steep / (2.0 * cell), 0.4, 1.0);
+}
+
+/** How far the measured outline lies below circular corners, for the edges along x and y. */
+vec2 cornerSink(vec2 place) {
+  if (radius <= 0.0) return vec2(0.0);
+  vec2 room = clamp((boxed() / (2.0 * radius) - 1.0) / (GLASS_CORNER_SINK_AT + GLASS_CORNER_SINK_WIDTH - 1.0), 0.0, 1.0);
+  vec2 end = (boxed() * 0.5 - abs(place)) / radius;
+  vec2 delta = (end - GLASS_CORNER_SINK_AT) / GLASS_CORNER_SINK_WIDTH;
+  vec2 near = max(1.0 - delta * delta, 0.0);
+  return GLASS_CORNER_SINK * radius * room * near * near;
+}
+
 // Use the measured outline for coverage and for each displaced ray.
 float lensEdge(vec2 place, out vec2 inward) {
   float depth = edge(place, inward);
-  if (radius <= 0.0) return depth;
-  vec2 room = clamp((size / (2.0 * radius) - 1.0) / (GLASS_CORNER_SINK_AT + GLASS_CORNER_SINK_WIDTH - 1.0), 0.0, 1.0);
-  vec2 end = (size * 0.5 - abs(place)) / radius;
-  vec2 delta = (end - GLASS_CORNER_SINK_AT) / GLASS_CORNER_SINK_WIDTH;
-  vec2 near = max(1.0 - delta * delta, 0.0);
-  return depth - GLASS_CORNER_SINK * radius * dot(room * near * near, abs(inward.yx));
+  return depth - dot(cornerSink(place), abs(inward.yx));
 }
 
-// The green ray also supplies the unsplit backdrop for the rim.
+/**
+ * The same for the box and its arrow. The uniform is the way out of the box, the middle along the edge
+ * and the distance of the edge from the middle of the box.
+ */
+float arrowEdge(vec2 place, out vec2 inward) {
+  float depth = continuous ? lensEdge(place, inward) : edge(place, inward);
+  vec2 ahead = abs(arrow.yx);
+  float along = dot(place, ahead) - arrow.z;
+  float beyond = dot(place, arrow.xy) - arrow.w;
+  float away = abs(along);
+  float lean = arrowSide.x, slope = arrowSide.y, foot = arrowSide.z, bend = arrowSide.w, tip = arrowTip;
+  // Beside the arrow, or nearer to another edge than to the one that it stands on.
+  if (away >= foot || depth < -beyond - 1.0) return depth;
+  vec2 into;
+  float toe = 2.0 * bend;
+  vec2 fromFoot = vec2(away - foot, beyond - toe);
+  vec2 fromTip = vec2(away, beyond - tip);
+  if (dot(fromFoot, vec2(-slope, lean)) <= 0.0) {
+    float reach = max(length(fromFoot), 1e-6);
+    depth = reach - toe;
+    into = fromFoot / reach;
+  } else if (dot(fromTip, vec2(-slope, lean)) > 0.0) {
+    float reach = max(length(fromTip), 1e-6);
+    depth = bend - reach;
+    into = -fromTip / reach;
+  } else {
+    depth = bend + tip * slope - dot(vec2(away, beyond), vec2(lean, slope));
+    into = -vec2(lean, slope);
+  }
+  // Both sides are as near in the middle, where the direction must not jump from one to the other.
+  into.x *= sign(along) * min(1.0, away / max(depth, 1e-3));
+  if (continuous) depth -= dot(cornerSink(place), ahead) * abs(into.y);
+  inward = into.x * ahead + into.y * arrow.xy;
+  return depth;
+}
+
+// The values of a thin lens lie between those of the held segment and of the held tab.
+float thinSide(float side) {
+  return clamp((side - GLASS_LENS_THIN_SIDE_A) / (GLASS_LENS_THIN_SIDE_B - GLASS_LENS_THIN_SIDE_A), 0.0, 1.0);
+}
+
+// The middle ray also supplies the unsplit backdrop for the rim.
 vec2 lensFrom(vec2 at, float zone, float side) {
   vec2 inward;
   float near = clamp(1.0 - max(lensEdge(at, inward), 0.0) / zone, 0.0, 1.0);
-  float way = (thin ? GLASS_LENS_THIN_REACH : GLASS_LENS_REACH_LENS) * side * (1.0 - sqrt(1.0 - near * near));
-  return (origin + size * 0.5 + (at * vec2(GLASS_LENS_ZOOM, 1.0) + inward * way) * view) / scene;
+  float way = (thin ? mix(GLASS_LENS_THIN_REACH_A, GLASS_LENS_THIN_REACH_B, thinSide(side)) : GLASS_LENS_REACH_LENS * side) * (1.0 - sqrt(1.0 - near * near)) * bent;
+  return (origin + size * 0.5 + (at * vec2(mix(1.0, GLASS_LENS_ZOOM, bent), 1.0) + inward * way) * view) / scene;
+}
+
+/** The sharp backdrop through a thin lens. It parts the light into seven rays. */
+vec3 sevenRays(vec2 place, float inside, float zone, float side) {
+  float grown = thinSide(side);
+  float apart = clamp(2.0 - 2.0 * inside / mix(GLASS_LENS_THIN_SPLIT_FADE_A, GLASS_LENS_THIN_SPLIT_FADE_B, grown), 0.0, 1.0);
+  vec2 split = bent * apart * place.yx * vec2(mix(GLASS_LENS_THIN_SPLIT_ACROSS_A, GLASS_LENS_THIN_SPLIT_ACROSS_B, grown),
+                                       mix(GLASS_LENS_THIN_SPLIT_ALONG_A, GLASS_LENS_THIN_SPLIT_ALONG_B, grown));
+  vec3 total = vec3(GLASS_LENS_THIN_RED_4, GLASS_LENS_THIN_GREEN_4, GLASS_LENS_THIN_RED_4)
+    * textureLod(sharp, lensFrom(place, zone, side), 0.0).rgb;
+  // Red comes mostly from one end, blue from the other, green from the middle.
+  const vec3 SHARES[3] = vec3[3](vec3(GLASS_LENS_THIN_RED_5, GLASS_LENS_THIN_GREEN_3, GLASS_LENS_THIN_RED_3),
+                                 vec3(GLASS_LENS_THIN_RED_6, GLASS_LENS_THIN_GREEN_2, GLASS_LENS_THIN_RED_2),
+                                 vec3(GLASS_LENS_THIN_RED_7, GLASS_LENS_THIN_GREEN_1, GLASS_LENS_THIN_RED_1));
+  for (int i = 0; i < 3; i++) {
+    vec2 away = float(i + 1) * split;
+    total += SHARES[i] * textureLod(sharp, lensFrom(place + away, zone, side), 0.0).rgb
+           + SHARES[i].bgr * textureLod(sharp, lensFrom(place - away, zone, side), 0.0).rgb;
+  }
+  return total;
 }
 
 vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
   float inside = max(depth, 0.0);
-  float zone = (thin ? GLASS_LENS_THIN_ZONE : GLASS_LENS_ZONE_LENS) * side;
+  float grown = thinSide(side);
+  float zone = thin ? mix(GLASS_LENS_THIN_ZONE_A, GLASS_LENS_THIN_ZONE_B, grown) : GLASS_LENS_ZONE_LENS * side;
   float band = clamp(1.0 - inside / zone, 0.0, 1.0);
   vec2 split = GLASS_LENS_SPLIT * pow(band, GLASS_LENS_SPLIT_FALL) * place.yx * size / size.yx;
   vec2 center = lensFrom(place, zone, side);
@@ -183,21 +303,27 @@ vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
                     textureLod(sharp, lensFrom(place - 2.0 * split, zone, side), 0.0).b);
   vec3 fringe = mix(dispersed, (detail + outer) * 0.5, 0.5 * band);
   float softness = clamp(GLASS_LENS_SOFT * (1.0 - inside / (GLASS_LENS_SOFT_ZONE * side)), 0.0, 1.0);
-  vec3 local = mix(detail, fringe, softness);
+  vec3 local = thin ? sevenRays(place, inside, zone, side) : mix(detail, fringe, softness);
   // The box under the inner shade is blurred by a formula: a soft step over the depth, moved where it is round.
   float sigma = GLASS_LENS_INNER_BLUR * side;
   vec2 corner = max(abs(place - vec2(0.0, GLASS_LENS_INNER_DOWN * side)) - (size * 0.5 - radius), 0.0);
   float away = length(corner);
   float under = radius - away - (corner.x > 0.0 ? sigma * sigma / (2.0 * max(away, sigma)) : 0.0);
-  float dim = 1.0 - (thin ? GLASS_LENS_THIN_INNER : GLASS_LENS_INNER) * (1.0 - 1.0 / (1.0 + exp(-1.7 * under / sigma)));
+  float dim = 1.0 - (thin ? mix(GLASS_LENS_THIN_INNER_A, GLASS_LENS_THIN_INNER_B, grown) : GLASS_LENS_INNER) * (1.0 - 1.0 / (1.0 + exp(-1.7 * under / sigma)));
   float near = dot(local, LUMA);
-  vec3 toned = thin ? GLASS_LENS_THIN_GAIN * local
+  vec3 toned = thin ? GLASS_LENS_THIN_LIFT + GLASS_LENS_THIN_GAIN * local
                     : GLASS_LENS_LIFT + GLASS_LENS_LUMA * near + GLASS_LENS_CHROMA * (local - near);
   vec3 glass = dim * clamp(toned, 0.0, 1.0);
 
+  if (thin) {
+    glass = mix(local, glass, bent);
+    glass = clamp(mix(glass, glassRimClear(glass), bent * glassRim(inside, inward, GLASS_RIM_ANGLE)), 0.0, 1.0);
+    return mix(glass, fill.rgb, fill.a);
+  }
+
   float tone = dot(behind, LUMA);
   float facing = -dot(inward, vec2(cos(radians(GLASS_RIM_ANGLE)), sin(radians(GLASS_RIM_ANGLE))));
-  float dark = thin ? 0.0 : clamp(-facing, 0.0, 1.0) * clamp(1.0 - inside / GLASS_LENS_RIM_DARK_WIDTH, 0.0, 1.0);
+  float dark = clamp(-facing, 0.0, 1.0) * clamp(1.0 - inside / GLASS_LENS_RIM_DARK_WIDTH, 0.0, 1.0);
   glass = mix(glass, GLASS_LENS_RIM_DARK_LIFT + GLASS_LENS_RIM_DARK_LUMA * tone + GLASS_LENS_RIM_DARK_GAIN * behind,
               clamp(GLASS_LENS_RIM_DARK * dark, 0.0, 1.0));
   float light = clamp(facing + GLASS_LENS_RIM_SHIFT, 0.0, 1.0) * clamp(1.0 - inside / GLASS_LENS_RIM_LIGHT_WIDTH, 0.0, 1.0);
@@ -208,10 +334,14 @@ vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
 
 void main() {
   vec2 point = vec2(gl_FragCoord.x, pixels.y - gl_FragCoord.y) / pixels * size;
-  vec2 place = point - size * 0.5;
-  float side = min(size.x, size.y);
+  vec4 box = melted || arrowed ? body : vec4(size * 0.5, size);
+  vec2 place = point - box.xy;
+  // A melted body has the look of the panel at rest and the bend of its size now.
+  float side = melted ? rest : min(box.z, box.w);
+  float bent = min(box.z, box.w);
   vec2 inward;
-  float depth = lens || continuous ? lensEdge(place, inward) : edge(place, inward);
+  float depth = melted ? meltEdge(point, inward) : arrowed ? arrowEdge(place, inward)
+                       : lens || continuous ? lensEdge(place, inward) : edge(place, inward);
   float covered = clamp(depth * dpr + 0.5, 0.0, 1.0);
   // Keep all lens fragments on the same sampling path, including the helper
   // lanes that provide derivatives at a partially covered edge.
@@ -220,18 +350,25 @@ void main() {
     return;
   }
 
+  vec4 shade = vec4(0.0);
+  if (melted) {
+    // The shadow of a box is a soft step over the distance to its edge: further down, and wider.
+    float away = texture(melt, ((point - vec2(0.0, throwing.x)) / cell + 0.5) / cells).r - throwing.z;
+    float share = shadowColour.a / (1.0 + exp(1.7 * away / throwing.y));
+    shade = vec4(shadowColour.rgb * share, share) * (1.0 - covered);
+  }
   if (covered <= 0.0) {
-    color = vec4(0.0);
+    color = shade;
     return;
   }
 
   bool small = !frosted && side < GLASS_TURN_SIDE;
-  float zone = min(GLASS_LENS_ZONE_MAX, (clear ? GLASS_LENS_ZONE_CLEAR : GLASS_LENS_ZONE_REGULAR) * side);
-  float reach = min(GLASS_LENS_REACH_MAX, (clear ? GLASS_LENS_REACH_CLEAR : GLASS_LENS_REACH_REGULAR) * side);
+  float zone = min(GLASS_LENS_ZONE_MAX, (clear ? GLASS_LENS_ZONE_CLEAR : GLASS_LENS_ZONE_REGULAR) * bent);
+  float reach = min(GLASS_LENS_REACH_MAX, (clear ? GLASS_LENS_REACH_CLEAR : GLASS_LENS_REACH_REGULAR) * bent);
   float near = clamp(1.0 - max(depth, 0.0) / zone, 0.0, 1.0);
   vec2 direction = inward;
   if (!clear && side >= GLASS_TURN_SIDE) {
-    direction -= GLASS_LENS_PULL * place / (size * 0.5);
+    direction -= GLASS_LENS_PULL * place / (box.zw * 0.5);
     direction /= max(length(direction), 1e-6);
   }
   vec2 from = origin + point;
@@ -281,7 +418,10 @@ void main() {
     color = vec4(clamp(glass, 0.0, 1.0) * covered, covered);
     return;
   }
-  float strength = glassRim(max(depth, 0.0), inward, GLASS_RIM_ANGLE);
+  // Both sides of an arrow have as much light as the edge that it stands on.
+  vec2 lit = arrowed && abs(dot(place, abs(arrow.yx)) - arrow.z) < arrowSide.z && dot(place, arrow.xy) > arrow.w - GLASS_RIM_WIDTH - arrowSide.w
+    ? -arrow.xy : inward;
+  float strength = glassRim(max(depth, 0.0), lit, GLASS_RIM_ANGLE);
   if (strength > 0.0) {
     vec3 light;
     if (tinted) {
@@ -295,7 +435,7 @@ void main() {
     }
     glass = clamp(mix(glass, light, strength), 0.0, 1.0);
   }
-  color = vec4(glass * covered, covered);
+  color = vec4(glass * covered, covered) + shade;
 }`;
 
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
@@ -371,6 +511,36 @@ function smallShadow(scheme: 'light' | 'dark', average: number): number {
   return mix(K.shadowSmallLight, K.shadowSmallLightHigh, between(average, from, to));
 }
 
+/** The shadow of regular glass, by the mean luma under small glass or the wide colour under large. */
+export function regularShadow(
+  scheme: 'light' | 'dark',
+  below: number | readonly number[]
+): NonNullable<GlassPaint['shadow']> {
+  // The blur of a box shadow is twice a sigma, and its spread grows the radius as well.
+  const shape = `0 ${K.shadowDown}px ${2 * K.shadowBlur}px ${K.shadowGrow}px`;
+  if (typeof below === 'number')
+    return { shape, color: [0, 0, 0], alpha: smallShadow(scheme, below) };
+  const [cover, share] =
+    scheme === 'light'
+      ? [K.shadowCoverLight, K.shadowWideLight]
+      : [K.shadowCoverDark, K.shadowWideDark];
+  // `backdrop * (1 - cover) + share * wide` is a colour laid over the backdrop. The colour is the
+  // wide average at the centre of the shape.
+  const [red, green, blue] = below.map((value) => (value * share) / cover);
+  return { shape, color: [red!, green!, blue!], alpha: cover };
+}
+
+/** The shadow of frosted glass and the black of the line of 1 px around it. */
+export function frostedShadow(scheme: 'light' | 'dark') {
+  const dark = scheme === 'dark';
+  const shadow: NonNullable<GlassPaint['shadow']> = {
+    shape: `0 ${K.frostedShadowDown}px ${2 * K.frostedShadowBlur}px`,
+    color: [0, 0, 0],
+    alpha: dark ? K.frostedShadowDark : K.frostedShadowLight,
+  };
+  return { shadow, line: dark ? K.frostedLineDark : K.frostedLineLight };
+}
+
 /**
  * The fill of light tinted regular glass at rest. A dark fill is the tint itself. Small glass fades to
  * the tint over dark backdrops, because it has the dark look there at Apple.
@@ -408,10 +578,23 @@ function sameCrop(a: GlassFrame['source'], b: GlassFrame['source']) {
   return true;
 }
 
+/** The same glass with the size and the place of its body alone. */
+function withoutArrow(frame: GlassFrame, body: ReturnType<typeof glassBody>): GlassFrame {
+  const [x, y, width, height] = frame.bounds;
+  const [across, down] = [width / frame.width, height / frame.height];
+  return {
+    ...frame,
+    width: body.width,
+    height: body.height,
+    bounds: [x + body.left * across, y + body.top * down, body.width * across, body.height * down],
+  };
+}
+
 /** Keep the original texture coordinates and restrict only the fragments the blur writes. */
 function region(frame: GlassFrame, { width, height }: Picture): Region {
   const { variant, bounds, view } = frame;
-  const side = Math.min(frame.width, frame.height);
+  const body = glassBody(frame);
+  const side = Math.min(body.width, body.height);
   const bends = variant !== 'frosted';
   // Refraction points inward on each axis. Only travel beyond half the side can
   // cross the opposite edge. The rim also reads a little way outside the box.
@@ -470,7 +653,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext('webgl2', { antialias: false, depth: false });
   if (!gl) return null;
   const blurring = createProgram(gl, BLUR);
-  const programs = new Map<GlassKind, ReturnType<typeof createProgram>>();
+  const programs = new Map<string, ReturnType<typeof createProgram>>();
   const target = gl.createFramebuffer();
   // Eight bits are enough for the picture, but two rounded passes show as steps in soft colours.
   const fine = Boolean(gl.getExtension('EXT_color_buffer_float'));
@@ -479,6 +662,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
     crop: Layer = {};
   const blurs: Blur[] = [];
   let scratch: Picture | undefined;
+  let melt: WebGLTexture | null = null;
   let samples = new Uint8Array(0);
   const counts = { blurs: 0, paints: 0, extensions: 0 };
 
@@ -551,6 +735,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
     blurs.length = 0;
     for (const entry of [scene.picture, crop.picture, scratch])
       if (entry) gl!.deleteTexture(entry.texture);
+    gl!.deleteTexture(melt);
   }
 
   function upload(frame: GlassFrame['source']) {
@@ -576,7 +761,9 @@ function createRenderer(canvas: HTMLCanvasElement) {
     const index = blurs.findIndex((entry) => entry.layer === layer && entry.key === key);
     // Extensions must use the same kernel as the first region of this rounded key.
     if (index >= 0) sigma = blurs[index]!.sigma;
-    const level = Math.max(0, Math.floor(Math.log2(sigma / 4)));
+    // Half the resolution cannot be told apart from this radius on, a quarter of it from 16 px on.
+    // Clear glass, through which sharp text can be read, keeps all pixels up to 3 pixels per point.
+    const level = Math.max(sigma < 4.3 ? 0 : 1, Math.floor(Math.log2(sigma / 4)));
     const width = Math.max(1, source.width >> level);
     const height = Math.max(1, source.height >> level);
     let entry: Blur;
@@ -640,7 +827,9 @@ function createRenderer(canvas: HTMLCanvasElement) {
       const { width, height, dpr, ratio = dpr, variant, scheme, bounds } = frame;
       if (gl.isContextLost()) throw new Error('webgl2-context-lost');
       const layer = upload(frame.source);
-      const side = Math.min(width, height);
+      const part = glassBody(frame);
+      const side = frame.melt?.rest ?? Math.min(part.width, part.height);
+      const own = frame.arrow ? withoutArrow(frame, part) : frame;
       const [clearGlass, lens] = [variant === 'clear', variant === 'lens'];
       const frosted = variant === 'frosted';
       const plain = clearGlass || lens;
@@ -661,7 +850,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
       const small = !frosted && side < K.turnSide;
       const wide = plain || small ? local : blur(layer, frame, ratio * K.wideBlur * side);
       const shades = tinted && scheme === 'light';
-      const average = shades || (small && !plain && !tinted) ? meanLuma(frame) : 0;
+      const average = shades || (small && !plain && !tinted) ? meanLuma(own) : 0;
       const fill = shades ? shadeTint(frame.tint!, small, average) : frame.tint;
       const sceneWidth = width / bounds[2];
       const sceneHeight = height / bounds[3];
@@ -678,26 +867,9 @@ function createRenderer(canvas: HTMLCanvasElement) {
           alpha: K.lensShadow,
         };
       } else if (frosted) {
-        shadow = {
-          shape: `0 ${K.frostedShadowDown}px ${2 * K.frostedShadowBlur}px`,
-          color: [0, 0, 0],
-          alpha: scheme === 'dark' ? K.frostedShadowDark : K.frostedShadowLight,
-        };
-      } else if (!clearGlass) {
-        // The blur of a box shadow is twice a sigma, and its spread grows the radius as well.
-        const shape = `0 ${K.shadowDown}px ${2 * K.shadowBlur}px ${K.shadowGrow}px`;
-        if (small) shadow = { shape, color: [0, 0, 0], alpha: smallShadow(scheme, average) };
-        else {
-          const [cover, share] =
-            scheme === 'light'
-              ? [K.shadowCoverLight, K.shadowWideLight]
-              : [K.shadowCoverDark, K.shadowWideDark];
-          // `backdrop * (1 - cover) + share * wide` is a colour laid over the backdrop. The colour
-          // is the wide average at the centre of the shape.
-          const [red, green, blue] = centreColour(frame, K.wideBlur * side);
-          const over = share / cover;
-          shadow = { shape, color: [red! * over, green! * over, blue! * over], alpha: cover };
-        }
+        shadow = frostedShadow(scheme).shadow;
+      } else if (!clearGlass && !frame.melt) {
+        shadow = regularShadow(scheme, small ? average : centreColour(own, K.wideBlur * side));
       }
 
       const columns = Math.max(1, Math.round(width * dpr));
@@ -715,8 +887,12 @@ function createRenderer(canvas: HTMLCanvasElement) {
             : fill
               ? 'tinted'
               : 'plain';
-      let glassing = programs.get(kind);
-      if (!glassing) programs.set(kind, (glassing = createProgram(gl, glassShader(kind))));
+      // The code for a melted outline is a program of its own, so that glass at rest never runs it.
+      const outlined = frame.melt ? 'melted' : frame.arrow ? 'arrowed' : 'box';
+      const name = `${kind} ${outlined}`;
+      let glassing = programs.get(name);
+      if (!glassing)
+        programs.set(name, (glassing = createProgram(gl, glassShader(kind, outlined))));
       gl.useProgram(glassing.program);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, local.texture);
@@ -737,17 +913,65 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl.uniform3f(glassing.at('tint'), ...(fill ?? ([0, 0, 0] as const)));
       gl.uniform1i(glassing.at('dark'), scheme === 'dark' ? 1 : 0);
       gl.uniform1i(glassing.at('thin'), frame.thin ? 1 : 0);
+      gl.uniform1f(glassing.at('bent'), frame.out ?? 1);
+      gl.uniform4f(glassing.at('fill'), ...(frame.fill ?? ([0, 0, 0, 0] as const)));
       gl.uniform1i(glassing.at('continuous'), frame.continuous ? 1 : 0);
       gl.uniform2f(glassing.at('view'), ...(frame.view ?? ([1, 1] as const)));
+      if (frame.arrow && !frame.melt) {
+        const { edge, at } = frame.arrow;
+        const { round, tip, sin, cos, foot } = arrowCurve(frame.arrow);
+        const upright = edge === 'top' || edge === 'bottom';
+        const way = edge === 'top' || edge === 'left' ? -1 : 1;
+        const [length, across] = upright ? [part.width, part.height] : [part.height, part.width];
+        const [x, y] = upright ? [0, way] : [way, 0];
+        gl.uniform4f(
+          glassing.at('body'),
+          part.left + part.width / 2,
+          part.top + part.height / 2,
+          part.width,
+          part.height
+        );
+        gl.uniform4f(glassing.at('arrow'), x, y, at - length / 2, across / 2);
+        gl.uniform4f(glassing.at('arrowSide'), sin, cos, foot, round);
+        gl.uniform1f(glassing.at('arrowTip'), tip);
+      }
+      if (frame.melt) {
+        gl.uniform1i(glassing.at('melt'), 3);
+        gl.uniform4f(glassing.at('body'), ...frame.melt.body);
+        gl.uniform1f(glassing.at('rest'), frame.melt.rest);
+        gl.uniform2f(glassing.at('cells'), frame.melt.columns, frame.melt.rows);
+        gl.uniform1f(glassing.at('cell'), frame.melt.step);
+        const { shadow: thrown } = frame.melt;
+        const channels = thrown ? thrown.color.map((channel) => channel / 255) : [0, 0, 0];
+        gl.uniform4f(
+          glassing.at('shadowColour'),
+          ...(channels as [number, number, number]),
+          thrown?.alpha ?? 0
+        );
+        gl.uniform3f(glassing.at('throwing'), K.shadowDown, K.shadowBlur, K.shadowGrow);
+        outline(frame.melt);
+      }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       counts.paints++;
       // In the same task as the draw, while the drawing buffer still holds it.
-      const line = frosted ? (scheme === 'dark' ? K.frostedLineDark : K.frostedLineLight) : 0;
+      const line = frosted ? frostedShadow(scheme).line : 0;
       if (!take) return { image: canvas.toDataURL('image/png'), shadow, line, color: meanColor() };
       take(canvas);
       return { image: null, shadow, line, color: '' };
     },
   };
+
+  /** Half floats, because every device filters those. */
+  function outline({ values, columns, rows }: NonNullable<GlassFrame['melt']>) {
+    gl!.activeTexture(gl!.TEXTURE3);
+    melt ??= gl!.createTexture()!;
+    gl!.bindTexture(gl!.TEXTURE_2D, melt);
+    gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.R16F, columns, rows, 0, gl!.RED, gl!.FLOAT, values);
+    for (const name of [gl!.TEXTURE_WRAP_S, gl!.TEXTURE_WRAP_T])
+      gl!.texParameteri(gl!.TEXTURE_2D, name, gl!.CLAMP_TO_EDGE);
+    for (const name of [gl!.TEXTURE_MIN_FILTER, gl!.TEXTURE_MAG_FILTER])
+      gl!.texParameteri(gl!.TEXTURE_2D, name, gl!.LINEAR);
+  }
 
   /** The mean of nine points well inside the shape that was just drawn. */
   function meanColor() {

@@ -115,17 +115,86 @@ const glassLensRimDarkGain = 1.5872;
 /// gain of its luma
 const glassLensRimDarkLuma = -1.1966;
 
-/// thin lens, of the shorter side: width of the band that bends
-const glassLensThinZone = 0.163;
+/// pt, shorter side of the thin-lens values that end in -a: the held segment
+const glassLensThinSideA = 44.0;
 
-/// thin lens, of the shorter side: shift at the edge
-const glassLensThinReach = 0.267;
+/// pt, shorter side of the thin-lens values that end in -b: the held tab
+const glassLensThinSideB = 73.0;
 
-/// thin lens: gain of the backdrop, without a lift
-const glassLensThinGain = 0.975;
+/// pt, width of the band that bends
+const glassLensThinZoneA = 5.6;
 
-/// thin lens: share of the light lost inside the edge
-const glassLensThinInner = 0.065;
+/// pt
+const glassLensThinZoneB = 6.07;
+
+/// pt, shift at the edge
+const glassLensThinReachA = 6.8;
+
+/// pt
+const glassLensThinReachB = 19.0;
+
+/// of the height above the middle: how far each of the seven rays lies beside the last, to the side
+const glassLensThinSplitAcrossA = 0.041;
+
+/// of the same
+const glassLensThinSplitAcrossB = 0.0593;
+
+/// of the distance from the middle to the side: how far each ray lies above the last
+const glassLensThinSplitAlongA = 0.0;
+
+/// of the same
+const glassLensThinSplitAlongB = 0.0138;
+
+/// pt below the edge where the rays meet; from half of it outwards they are fully apart
+const glassLensThinSplitFadeA = 7.7;
+
+/// pt
+const glassLensThinSplitFadeB = 13.9;
+
+/// level, at every size
+const glassLensThinLift = 0.005;
+
+/// gain of the backdrop, at every size
+const glassLensThinGain = 0.961;
+
+/// share of the light lost inside the edge
+const glassLensThinInnerA = 0.076;
+
+/// share of the light lost inside the edge
+const glassLensThinInnerB = 0.0;
+
+/// share of the first of the seven rays in red; blue has them in the other order
+const glassLensThinRed1 = 0.038;
+
+/// second ray
+const glassLensThinRed2 = 0.044;
+
+/// third ray
+const glassLensThinRed3 = 0.032;
+
+/// middle ray
+const glassLensThinRed4 = 0.346;
+
+/// fifth ray
+const glassLensThinRed5 = 0.128;
+
+/// sixth ray
+const glassLensThinRed6 = 0.196;
+
+/// last ray
+const glassLensThinRed7 = 0.216;
+
+/// share of the first and the last ray in green
+const glassLensThinGreen1 = 0.021;
+
+/// second and sixth ray
+const glassLensThinGreen2 = 0.063;
+
+/// third and fifth ray
+const glassLensThinGreen3 = 0.148;
+
+/// middle ray
+const glassLensThinGreen4 = 0.536;
 
 /// strength of the grey under the lens
 const glassLensShadow = 0.2078;

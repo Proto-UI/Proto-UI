@@ -8,7 +8,7 @@ import {
   type DelayTask,
 } from '@proto.ui/core';
 import { asAccessible, asAxisInput } from '@proto.ui/hooks';
-import { asTransition } from '../tools';
+import { asTransition, coast } from '../tools';
 import {
   TOAST_CONTEXT,
   TOAST_FAMILY,
@@ -687,6 +687,7 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     currentRun = run;
     if (!mounted || !open.get()) return;
     if (sample.phase === 'start') {
+      swiped = true;
       setSwiping(true);
       swipeOffset.set(0, 'reason: toast swipe offset');
       syncPaused();
@@ -710,11 +711,10 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     }
     if (sample.phase === 'end') {
       const active = swiping;
-      const dismiss =
-        active &&
-        currentRun === run &&
-        Number.isFinite(sample.totalDelta) &&
-        sample.totalDelta >= 0.3;
+      const { totalDelta, velocity } = sample;
+      // Far enough, or thrown so that it would come to rest past its middle. A throw back stays.
+      const away = totalDelta >= 0.3 && !(velocity! < 0);
+      const dismiss = active && currentRun === run && (away || coast(totalDelta, velocity) >= 0.5);
       setSwiping(false);
       if (!dismiss) swipeOffset.set(0, 'reason: toast swipe offset');
       syncPaused();
@@ -727,11 +727,22 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     }
   });
 
-  def.event.on('pointer.enter', () => {
+  def.event.on('pointer.enter', (_run, event) => {
     if (!open.get()) return;
     hovered = true;
     syncPaused();
+    // A finger only comes to press or swipe.
+    if (event.pointerType === 'touch') return;
     syncHoveredRegistration(currentRun, true);
+  });
+  let swiped = false;
+  def.event.on('pointer.up', (run, event) => {
+    const taps = event.pointerType === 'touch' && !swiped;
+    swiped = false;
+    if (!taps || !open.get() || expanded.get()) return;
+    run.context.tryUpdate(TOAST_VIEWPORT_CONTEXT, (prev) =>
+      prev.tapped || prev.openIds.length < 2 ? prev : { ...prev, tapped: true }
+    );
   });
   def.event.on('pointer.leave', () => {
     hovered = false;
@@ -739,6 +750,7 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     syncHoveredRegistration(currentRun, false);
   });
   def.event.on('pointer.cancel', () => {
+    swiped = false;
     hovered = false;
     syncPaused();
     syncHoveredRegistration(currentRun, false);

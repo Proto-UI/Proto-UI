@@ -1,16 +1,18 @@
-import { tw, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { asAccessible, asCollectionItem, asTrigger } from '@proto.ui/hooks';
-import type { SearchContext, SearchFamilyEnv } from './family';
+import {
+  asAccessible,
+  asTrigger,
+  tw,
+  type ActionContext,
+  type Definition,
+  type PointerFacts,
+} from '@proto.ui/core/authoring';
+import type { SearchFamilyEnv } from './family';
 import { searchIncludes } from './membership';
-import type * as T from './types';
 
-export function setupSearchItem(
-  def: DefHandle<T.AutocompleteItemProps, T.SearchItemExposes>,
-  env: SearchFamilyEnv
-) {
+export function setupSearchItem(def: Definition, env: SearchFamilyEnv) {
   const {
     slug,
-    mode,
+    isCommand,
     isAutocomplete,
     isCombobox,
     family,
@@ -19,51 +21,76 @@ export function setupSearchItem(
     nextSequence,
     invoke,
   } = env;
-
   const id = `pui-${slug}-option-${nextSequence()}`;
+  def.anatomy.claim(family, { role: 'item' });
   def.anatomy.claim(groupScopeFamily, { role: 'item' });
-  (def.expose.method as (name: string, fn: () => string) => void)('__searchItemId', () => id);
-  asCollectionItem().configure({
-    family,
-    role: 'item',
-    getMeta: (run) => {
-      const p = run.props.get();
-      const text = p.textValue || p.value;
-      const completion = isAutocomplete ? p.completionText || text : text;
-      return {
-        id,
-        value: p.value,
-        text,
-        completion,
-        keywords: p.keywords ?? '',
-        disabled: !!p.disabled,
-      };
-    },
+  const owner = def.context.consume(context);
+  const props = def.props.define({
+    value: { type: 'string', default: '', empty: 'fallback' },
+    textValue: { type: 'string', default: '', empty: 'fallback' },
+    keywords: { type: 'string', default: '', empty: 'fallback' },
+    disabled: { type: 'boolean', default: false, empty: 'fallback' },
   });
-  const propSchema: Record<string, any> = {
-    value: { type: 'string', empty: 'fallback' },
-    textValue: { type: 'string', empty: 'fallback' },
-    keywords: { type: 'string', empty: 'fallback' },
-    disabled: { type: 'boolean', empty: 'fallback' },
+  const completionText = isAutocomplete
+    ? def.props.define({
+        completionText: { type: 'string', default: '', empty: 'fallback' },
+      }).completionText
+    : null;
+  const metadata = (run: ActionContext) => {
+    const value = run.get(props.value);
+    const text = run.get(props.textValue) || value;
+    return {
+      id,
+      value,
+      text,
+      completion: (completionText && run.get(completionText)) || text,
+      keywords: run.get(props.keywords),
+      disabled: run.get(props.disabled),
+    };
   };
-  const propDefaults: Record<string, any> = {
-    value: '',
-    textValue: '',
-    keywords: '',
-    disabled: false,
+  const position = (run: ActionContext, items = run.anatomy.order.partsOf(family, 'item')) => {
+    try {
+      const index = items.indexOfId(run.anatomy.order.idOfSelf(family));
+      const total = items.length;
+      return { index, total, first: index === 0, last: index >= 0 && index === total - 1 };
+    } catch (error) {
+      // 根节点先卸载时，最后一次顺序通知可能晚于当前条目的域失效。
+      if ((error as { code?: string })?.code !== 'ANATOMY_CLAIM_INVALID') throw error;
+      return { index: -1, total: 0, first: false, last: false };
+    }
   };
-  if (isAutocomplete) {
-    propSchema.completionText = { type: 'string', empty: 'fallback' };
-    propDefaults.completionText = '';
-  }
-  def.props.define(propSchema);
-  def.props.setDefaults(propDefaults);
+  const index = def.state.define<number>('collectionIndex', { initialize: () => -1 });
+  const total = def.state.define<number>('collectionTotal', { initialize: () => 0 });
+  const first = def.state.define<boolean>('collectionFirst', { initialize: () => false });
+  const last = def.state.define<boolean>('collectionLast', { initialize: () => false });
+  const place = (run: ActionContext, pos: ReturnType<typeof position>) => {
+    run.set(index, pos.index);
+    run.set(total, pos.total);
+    run.set(first, pos.first);
+    run.set(last, pos.last);
+  };
+  def.lifecycle.onMounted(def.action('syncPosition', (run) => place(run, position(run))));
+  def.anatomy.subscribeParts(family, 'item', (run, items) => place(run, position(run, items)));
+  def.expose.state('collectionIndex', index);
+  def.expose.state('collectionTotal', total);
+  def.expose.state('collectionFirst', first);
+  def.expose.state('collectionLast', last);
+  def.expose.method(
+    '__searchItemId',
+    def.action('itemId', () => id)
+  );
+  def.expose.method('__collectionItem', def.action('metadata', metadata));
+  def.expose.method(
+    'getCollectionItem',
+    def.action('snapshot', (run) => ({ ...metadata(run), ...position(run) }))
+  );
+
   asTrigger();
-  const active = def.state.bool('active', false),
-    selected = def.state.bool('selected', false),
-    visible = def.state.bool('visible', true),
-    hidden = def.state.bool('hidden', false),
-    disabled = def.state.bool('disabled', false);
+  const active = def.state.define<boolean>('active', { initialize: () => false });
+  const selected = def.state.define<boolean>('selected', { initialize: () => false });
+  const visible = def.state.define<boolean>('visible', { initialize: () => true });
+  const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+  const hidden = def.derive('hidden', (read) => !read.get(visible));
   const a11y = asAccessible();
   a11y.id(id);
   a11y.role('option');
@@ -71,77 +98,80 @@ export function setupSearchItem(
   a11y.state('selected', selected);
   a11y.state('disabled', disabled);
   a11y.tree({ hidden });
-  for (const [key, state] of Object.entries({ active, selected, visible, disabled }))
-    def.expose.state(key as 'active', state);
-  def.expose.event('select', { payload: 'json' });
-  const sync = (run: RunHandle<T.AutocompleteItemProps>, ctx: SearchContext) => {
-    const p = run.props.get();
-    const shown = searchIncludes(ctx.visible, id);
-    visible.set(shown, 'reason: search option visibility');
-    hidden.set(!shown, 'reason: search option a11y visibility');
-    disabled.set(ctx.disabled || !!p.disabled, 'reason: search option disabled');
-    active.set(ctx.open && ctx.active === id && !disabled.get(), 'reason: search active option');
-    const itemCompletion = isAutocomplete ? p.completionText || p.textValue || p.value : p.value;
-    selected.set(
-      mode === 'command'
-        ? active.get()
+  def.expose.state('active', active);
+  def.expose.state('selected', selected);
+  def.expose.state('visible', visible);
+  def.expose.state('disabled', disabled);
+  const select = def.expose.event<{ value: string }>('select');
+  const sync = def.action('syncItem', (run) => {
+    const ctx = run.get(owner);
+    const item = metadata(run);
+    run.set(visible, searchIncludes(ctx.visible, id));
+    run.set(disabled, ctx.disabled || item.disabled);
+    run.set(active, ctx.open && ctx.active === id && !run.get(disabled));
+    run.set(
+      selected,
+      isCommand
+        ? run.get(active)
         : isCombobox && ctx.multiple
-          ? searchIncludes(ctx.values, p.value)
+          ? searchIncludes(ctx.values, item.value)
           : isAutocomplete
-            ? ctx.completionTarget === 'token'
-              ? ctx.activeToken === itemCompletion || ctx.value === itemCompletion
-              : ctx.value === itemCompletion
-            : ctx.value === p.value,
-      'reason: search selection'
+            ? (ctx.completionTarget === 'token' && ctx.activeToken === item.completion) ||
+              ctx.value === item.completion
+            : ctx.value === item.value
     );
-  };
-  let mounted = false,
-    viewEpoch = 0;
-  def.context.subscribe(context, sync);
-  def.lifecycle.onMounted((run) => {
-    mounted = true;
-    viewEpoch++;
-    sync(run, run.context.read(context));
-    invoke(run, '__refresh');
   });
-  const retireView = () => {
+  let mounted = false;
+  def.observe(owner, sync);
+  const fields = [
+    props.value,
+    props.textValue,
+    props.keywords,
+    props.disabled,
+    ...(completionText ? [completionText] : []),
+  ] as const;
+  def.observe(fields, sync);
+  const refresh = def.action('refreshItems', (run) => {
+    const roots = run.anatomy.order.partsOf(family, 'root');
+    if (roots.length) roots.at(0).call('__refresh');
+  });
+  def.observe(fields, refresh);
+  def.lifecycle.onMounted(
+    def.action('mountItem', () => {
+      mounted = true;
+    })
+  );
+  def.lifecycle.onMounted(sync);
+  def.lifecycle.onMounted(refresh);
+  const retire = def.action('retireItem', () => {
     mounted = false;
-    viewEpoch++;
-  };
-  def.lifecycle.onUnmounted(retireView);
-  def.lifecycle.onBeforeDispose(retireView);
-  def.props.watchAll((run) => {
-    invoke(run, '__refresh');
-    sync(run, run.context.read(context));
   });
-  def.event.on('pointer.down', (_run, event) => {
-    if (visible.get() && !disabled.get())
-      event.control.requestDefaultActionPrevention({
-        reason: slug + '.retain-input-focus',
-        source: 'base-' + slug + '-item',
-      });
-  });
-  def.event.on('pointer.move', (run, event) => {
-    // Scrolling or resizing can deliver enter without any pointer intent.
-    // Only a known, unpressed mouse movement may take keyboard ownership.
-    if (event.pointerType !== 'mouse' || event.pointerButtons !== 'none') return;
-    if (mounted && visible.get() && !disabled.get() && run.context.read(context).open)
-      invoke(run, '__activate', id);
-  });
-  def.event.on('press.commit', (run) => {
-    if (!mounted) return;
-    const epoch = viewEpoch;
-    if (
-      visible.get() &&
-      !disabled.get() &&
-      invoke(run, 'select', run.props.get().value, 'pointer') &&
-      mounted &&
-      epoch === viewEpoch
-    )
-      run.expose.emit('select', { value: run.props.get().value });
-  });
-  def.rule({
-    when: (w) => w.state(visible).eq(false),
-    intent: (i) => i.feedback.style.use(tw('hidden')),
-  });
+  def.lifecycle.onUnmounted(retire);
+  def.lifecycle.onBeforeDispose(retire);
+  def.event.on(
+    'pointer.down',
+    def.action('retainInputFocus', () => {}),
+    {
+      preventDefault: (read) => read.get(visible) && !read.get(disabled),
+    }
+  );
+  def.event.on(
+    'pointer.move',
+    def.action<[PointerFacts], void>('point', (run, event) => {
+      if (event.pointerType !== 'mouse' || event.pointerButtons !== 'none') return;
+      if (mounted && run.get(visible) && !run.get(disabled) && run.get(owner).open)
+        invoke(run, '__activate', id);
+    })
+  );
+  def.event.on(
+    'press.commit',
+    def.action('commit', (run) => {
+      if (!mounted || !run.get(visible) || run.get(disabled)) return;
+      const value = run.get(props.value);
+      if (invoke(run, 'select', value, 'pointer') === true && run.isCurrentView())
+        run.emit(select, { value: run.get(props.value) });
+    })
+  );
+  def.rule({ when: (read) => read.get(hidden), style: tw('hidden') });
+  return { active, selected, visible, disabled };
 }
