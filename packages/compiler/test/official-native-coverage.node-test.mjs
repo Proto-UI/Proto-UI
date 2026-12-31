@@ -365,6 +365,8 @@ const targets = {
       ...gpui,
       ...gpuiMasks,
       ...gpuiPanels,
+      'base/radio-group/item',
+      'base/radio-group/root',
       'base/select/item',
       'base/select/root',
       'base/select/trigger',
