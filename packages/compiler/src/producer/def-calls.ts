@@ -32,9 +32,11 @@ import {
   DEF_NS,
   NATIVE_CAPS,
   ROVING_MOVES,
+  bindCallArguments,
   fail,
   init,
   literal,
+  paramsOf,
   pick,
   reads,
   rejectAnatomy,
@@ -92,17 +94,28 @@ function defBehavior(
     host.fnOf(a[task ? 2 : 1], site, `producer/${path}`, fnMsg) ??
     fail(`producer/${path}`, site, fnMsg);
   const t0 = path === 'action' && site.typeArguments?.[0];
+  const defaulted = new Set<ts.TypeNode>();
+  if (t0 && ts.isTupleTypeNode(t0)) {
+    // The action context occupies the first runtime argument. Bind the remaining
+    // tuple to actual parameters before deciding which omissions reach the body.
+    bindCallArguments(
+      paramsOf(fn.decl),
+      [undefined, ...t0.elements],
+      (parameter, element) => {
+        if (element && parameter.initializer) defaulted.add(element);
+      },
+      () => {}
+    );
+  }
   const argTypes =
     t0 && ts.isTupleTypeNode(t0)
-      ? t0.elements.map((el, index) => {
+      ? t0.elements.map((el) => {
           const optional = ts.isNamedTupleMember(el)
             ? !!el.questionToken
             : ts.isOptionalTypeNode(el);
           const node = ts.isNamedTupleMember(el) || ts.isOptionalTypeNode(el) ? el.type : el;
           const type = host.lowerType(host.checker.getTypeFromTypeNode(node), el);
-          // The action context precedes the tuple. A default consumes omission at entry,
-          // so the body and native backends still see the declared scalar type.
-          if (!optional || fn.decl.parameters[index + 1]?.initializer) return type;
+          if (!optional || defaulted.has(el)) return type;
           return internOptional(host, type, host.spanOf(el));
         })
       : undefined;

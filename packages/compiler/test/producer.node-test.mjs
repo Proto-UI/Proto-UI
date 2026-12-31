@@ -501,7 +501,7 @@ test('optional action arguments with literal defaults keep their scalar IR types
     `import { definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({ name: 'optional-defaults', setup(def) {
       const open = def.action<[reason?: string, count?: number, force?: boolean], void>(
-        'open', (run, reason = 'programmatic', count = 1, force = false) => {}
+        'open', function (this: void, run, reason = 'programmatic', count = 1, force = false) {}
       );
       def.expose.action('open', open);
       return view => view.el('span', {}, []);
