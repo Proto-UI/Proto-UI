@@ -226,22 +226,12 @@ test('local key.down with preventDefault composes cleanly with boundary escape a
     source: boundaryIr.source,
   });
   const boundaryRust = emitGpui(boundaryIr);
-  const keyDown = boundaryRust.indexOf('on_key_down');
-  const snap = boundaryRust.indexOf('let __pui_close_escape =', keyDown);
-  const prevent = boundaryRust.indexOf('window.prevent_default()', keyDown);
-  const dispatch = boundaryRust.indexOf('p::dispatch_action(', keyDown);
-  const escapeCheck = boundaryRust.indexOf(
-    'ev.keystroke.key == "escape" && __pui_close_escape',
-    keyDown
+  // The layer stack of the window hears Escape, not the key listener of the part.
+  assert.match(
+    boundaryRust,
+    /p::dismissal::dismissible\([\s\S]*escape: self\.[\s\S]*__pui_action_/
   );
-  assert.ok(
-    keyDown >= 0 &&
-      snap > keyDown &&
-      prevent > snap &&
-      dispatch > prevent &&
-      escapeCheck > dispatch,
-    'boundary closeOnEscape snapshot -> preventDefault -> key.down dispatch -> escape dismiss'
-  );
+  assert.doesNotMatch(boundaryRust, /keystroke\.key == "escape"/);
   checkRustfmt(t, 'key_boundary', boundaryRust);
 
   const scopedIr = produce(

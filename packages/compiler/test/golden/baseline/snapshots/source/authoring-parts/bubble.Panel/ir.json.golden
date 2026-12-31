@@ -4,8 +4,8 @@
   "name": "Panel",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-    "start": 576,
-    "end": 1241
+    "start": 596,
+    "end": 1714
   },
   "props": [
     {
@@ -14,8 +14,22 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-        "start": 726,
-        "end": 766
+        "start": 746,
+        "end": 786
+      },
+      "default": {
+        "kind": "bool",
+        "value": true
+      }
+    },
+    {
+      "id": "prop:closable",
+      "name": "closable",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+        "start": 794,
+        "end": 838
       },
       "default": {
         "kind": "bool",
@@ -28,8 +42,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-        "start": 774,
-        "end": 816
+        "start": 846,
+        "end": 888
       },
       "default": {
         "kind": "bool",
@@ -42,8 +56,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-        "start": 824,
-        "end": 910
+        "start": 896,
+        "end": 982
       },
       "default": {
         "kind": "text",
@@ -59,15 +73,30 @@
   ],
   "consumes": [],
   "provides": [],
-  "fields": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_closed:6",
+        "name": "closed",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+          "start": 1269,
+          "end": 1329
+        }
+      },
+      "init": "init_closed:7"
+    }
+  ],
   "signals": [],
   "capabilities": [
     {
       "kind": "anatomy",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-        "start": 637,
-        "end": 681
+        "start": 657,
+        "end": 701
       },
       "inputs": [],
       "meta": {
@@ -79,8 +108,8 @@
       "kind": "overlay",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-        "start": 924,
-        "end": 1016
+        "start": 996,
+        "end": 1088
       },
       "inputs": [
         {
@@ -88,8 +117,8 @@
           "fn": "overlay_open:1",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-            "start": 943,
-            "end": 959
+            "start": 1015,
+            "end": 1031
           }
         },
         {
@@ -97,8 +126,8 @@
           "fn": "overlay_portal:2",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-            "start": 993,
-            "end": 1013
+            "start": 1065,
+            "end": 1085
           }
         }
       ],
@@ -113,8 +142,8 @@
       "kind": "positioning",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-        "start": 1022,
-        "end": 1176
+        "start": 1094,
+        "end": 1248
       },
       "inputs": [
         {
@@ -122,8 +151,8 @@
           "fn": "positioning_placement:3",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-            "start": 1051,
-            "end": 1072
+            "start": 1123,
+            "end": 1144
           }
         },
         {
@@ -131,8 +160,8 @@
           "fn": "positioning_sideOffset:4",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-            "start": 1102,
-            "end": 1116
+            "start": 1174,
+            "end": 1188
           }
         },
         {
@@ -140,8 +169,8 @@
           "fn": "positioning_collisionPadding:5",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-            "start": 1124,
-            "end": 1143
+            "start": 1196,
+            "end": 1215
           }
         }
       ],
@@ -149,6 +178,44 @@
         "align": "start",
         "strategy": "fixed"
       }
+    },
+    {
+      "kind": "boundary",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+        "start": 1375,
+        "end": 1649
+      },
+      "inputs": [
+        {
+          "name": "closeOnEscape",
+          "fn": "boundary_closeOnEscape:10",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+            "start": 1401,
+            "end": 1420
+          }
+        },
+        {
+          "name": "closeOnOutsidePress",
+          "fn": "boundary_closeOnOutsidePress:11",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+            "start": 1428,
+            "end": 1463
+          }
+        },
+        {
+          "name": "closeOnFocusOutside",
+          "fn": "boundary_closeOnFocusOutside:12",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+            "start": 1471,
+            "end": 1497
+          }
+        }
+      ],
+      "callback": "act_dismiss:9"
     }
   ],
   "behaviors": [
@@ -159,8 +226,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-          "start": 949,
-          "end": 959
+          "start": 1021,
+          "end": 1031
         }
       },
       "phase": "pure",
@@ -177,8 +244,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-            "start": 949,
-            "end": 959
+            "start": 1021,
+            "end": 1031
           }
         }
       ]
@@ -190,8 +257,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-          "start": 1001,
-          "end": 1013
+          "start": 1073,
+          "end": 1085
         }
       },
       "phase": "pure",
@@ -208,8 +275,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-            "start": 1001,
-            "end": 1013
+            "start": 1073,
+            "end": 1085
           }
         }
       ]
@@ -221,8 +288,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-          "start": 1062,
-          "end": 1072
+          "start": 1134,
+          "end": 1144
         }
       },
       "phase": "pure",
@@ -239,8 +306,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-            "start": 1062,
-            "end": 1072
+            "start": 1134,
+            "end": 1144
           }
         }
       ]
@@ -252,8 +319,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-          "start": 1114,
-          "end": 1116
+          "start": 1186,
+          "end": 1188
         }
       },
       "phase": "pure",
@@ -270,8 +337,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-            "start": 1114,
-            "end": 1116
+            "start": 1186,
+            "end": 1188
           }
         }
       ],
@@ -284,8 +351,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-          "start": 1142,
-          "end": 1143
+          "start": 1214,
+          "end": 1215
         }
       },
       "phase": "pure",
@@ -302,8 +369,228 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-            "start": 1142,
-            "end": 1143
+            "start": 1214,
+            "end": 1215
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_closed:7",
+        "name": "init_closed",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+          "start": 1318,
+          "end": 1326
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": ""
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+            "start": 1324,
+            "end": 1326
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_closed:8",
+        "name": "proj_closed",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+          "start": 1362,
+          "end": 1368
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_closed:6"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_closed:6"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+            "start": 1362,
+            "end": 1368
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_dismiss:9",
+        "name": "dismiss",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+          "start": 1561,
+          "end": 1633
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_reason",
+          "name": "reason",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+            "start": 1567,
+            "end": 1573
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_closed:6",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "state",
+                "id": "st_closed:6"
+              },
+              "right": {
+                "kind": "ref",
+                "id": "p_0_reason"
+              }
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": " "
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+            "start": 1586,
+            "end": 1633
+          }
+        }
+      ],
+      "dependencies": [
+        "st_closed:6"
+      ]
+    },
+    {
+      "binding": {
+        "id": "boundary_closeOnEscape:10",
+        "name": "boundary_closeOnEscape",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+          "start": 1416,
+          "end": 1420
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": true
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+            "start": 1416,
+            "end": 1420
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "boundary_closeOnOutsidePress:11",
+        "name": "boundary_closeOnOutsidePress",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+          "start": 1449,
+          "end": 1463
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:closable"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:closable"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+            "start": 1449,
+            "end": 1463
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "boundary_closeOnFocusOutside:12",
+        "name": "boundary_closeOnFocusOutside",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+          "start": 1492,
+          "end": 1497
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "bool",
+              "value": false
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+            "start": 1492,
+            "end": 1497
           }
         }
       ],
@@ -312,7 +599,12 @@
   ],
   "tasks": [],
   "created": [],
-  "projections": [],
+  "projections": [
+    {
+      "name": "closed",
+      "fn": "proj_closed:8"
+    }
+  ],
   "actions": [],
   "view": {
     "kind": "element",
@@ -322,15 +614,15 @@
         "kind": "slot",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-          "start": 1219,
-          "end": 1230
+          "start": 1692,
+          "end": 1703
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-      "start": 1199,
-      "end": 1232
+      "start": 1672,
+      "end": 1705
     }
   },
   "families": [
@@ -345,8 +637,8 @@
           "focusSelf": false,
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-            "start": 138,
-            "end": 146
+            "start": 158,
+            "end": 166
           }
         },
         {
@@ -356,8 +648,8 @@
           "focusSelf": false,
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-            "start": 148,
-            "end": 155
+            "start": 168,
+            "end": 175
           }
         },
         {
@@ -367,15 +659,15 @@
           "focusSelf": false,
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-            "start": 157,
-            "end": 166
+            "start": 177,
+            "end": 186
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-        "start": 97,
-        "end": 171
+        "start": 117,
+        "end": 191
       }
     }
   ],

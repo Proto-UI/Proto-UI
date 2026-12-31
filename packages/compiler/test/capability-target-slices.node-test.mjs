@@ -157,7 +157,7 @@ test('target analysis rejects unsupported callbacks and payloads before emission
   selected(edit, 'flutter');
   const boundary = component({ kind: 'boundary', callback: 'onSample' }, ['text']);
   selected(component({ kind: 'boundary', callback: 'onSample' }), 'gpui');
-  missing(boundary, 'gpui', /without a payload/);
+  selected(boundary, 'gpui');
   selected(boundary, 'flutter');
 });
 
@@ -241,7 +241,7 @@ test('capability metadata and target-specific input slices use the same analysis
     inputs: [input('closeOnOutsidePress', 'enabled')],
     callback: 'onSample',
   });
-  missing(outside, 'gpui', /closeOnOutsidePress/);
+  selected(outside, 'gpui');
   selected(outside, 'flutter');
   const escape = component({
     kind: 'boundary',

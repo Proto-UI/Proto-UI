@@ -852,13 +852,16 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     if (root && caps.boundary?.callback) {
       const { callback } = caps.boundary;
       const takes = body.behaviors.find(({ binding }) => binding.id === callback)!.params.length;
-      const reason = rMethod(rPath('reason'), 'clone');
+      const reason = rPath('reason');
       tail = gpuiDismissible(
         b,
         caps,
         tail,
         caps.overlay?.regions ? anatomy.regions(caps.overlay.regions) : [],
         windowListener(takes ? 'reason' : '_', rType('String'), [
+          ...(takes
+            ? [{ kind: 'let' as const, pat: rIdent('reason'), init: rMethod(reason, 'clone') }]
+            : []),
           dispatchEntry(ctx, callback, takes ? [reason] : [], rPath('view')),
         ])
       );

@@ -343,9 +343,8 @@ test('GPUI capability and activation bindings lower natively', async (t) => {
     const rust = emitNative('all-six-capabilities-failing-boundary', ir);
     assert.match(rust, /impl g::EventEmitter<p::SegmentFailure> for DeliveryBadge \{\}/);
     assert.match(rust, /pub fn set_props\([^)]*\) -> ActionOutcome/);
-    assert.match(rust, /node = node\.on_key_down\(cx\.listener\(/);
-    assert.match(rust, /ev: &g::KeyDownEvent/);
-    assert.match(rust, /true && ev\.keystroke\.key == "escape"/);
+    assert.match(rust, /p::dismissal::dismissible\(/);
+    assert.match(rust, /escape: true/);
     assert.match(rust, /if let ActionOutcome::Failed\(f\) = p::dispatch_action\(/);
     assert.match(rust, /cx\.emit\(f\);/);
   }
@@ -385,7 +384,7 @@ test('GPUI capability and activation bindings lower natively', async (t) => {
     const rust = emitNative('nested-activate-and-value-boundary', ir);
     assert.match(rust, /\.role\(g::Role::Button\)/);
     assert.match(rust, /node = p::on_press\(/);
-    assert.match(rust, /if ev\.keystroke\.key == "escape"/);
+    assert.match(rust, /p::dismissal::dismissible\(/);
     assert.match(rust, /p::ValueCompletion::Failed\(f\)/);
   }
 

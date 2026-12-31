@@ -328,6 +328,7 @@ const targets = {
         `${library}/progress/root`,
         `${library}/hover-card/root`,
         `${library}/hover-card/content`,
+        `${library}/tooltip/content`,
         `${library}/toggle-group/root`,
         `${library}/toolbar/root`,
         `${library}/tooltip/group`,

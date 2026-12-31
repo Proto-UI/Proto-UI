@@ -25,7 +25,7 @@ pub struct Boundary {
 pub type Region = Rc<dyn Fn(WindowId, &App) -> Option<Bounds<Pixels>>>;
 
 /// The first of these parts.
-pub fn region<P: 'static>(parts: Option<Entity<Parts<P>>>) -> Region {
+pub fn region<P: Clone + PartialEq + 'static>(parts: Option<Entity<Parts<P>>>) -> Region {
     Rc::new(move |window, app| parts.as_ref()?.read(app).first_surface(window))
 }
 
@@ -59,8 +59,8 @@ impl Global for Stacks {}
 /// The stack of this window. It lives as long as a layer is drawn.
 fn stack(window: &Window, app: &mut App) -> Shared {
     let shown_in = window.window_handle();
-    let known = app.default_global::<Stacks>().0.get(&shown_in.window_id());
-    if let Some(stack) = known.and_then(Weak::upgrade) {
+    let stacks = &app.default_global::<Stacks>().0;
+    if let Some(stack) = stacks.get(&shown_in.window_id()).and_then(Weak::upgrade) {
         return stack;
     }
     let stack = Rc::new_cyclic(|own: &Weak<RefCell<Stack>>| {
@@ -71,13 +71,22 @@ fn stack(window: &Window, app: &mut App) -> Shared {
                 return;
             }
             let Some(stack) = own.upgrade() else { return };
-            let top = stack.borrow().top().filter(|top| top.boundary.escape);
-            if let Some(dismiss) = top.map(|top| top.dismiss.clone()) {
+            let dismiss = {
+                let stack = stack.borrow();
+                let top = stack.top().filter(|top| top.boundary.escape);
+                top.map(|top| top.dismiss.clone())
+            };
+            if let Some(dismiss) = dismiss {
                 app.stop_propagation();
                 dismiss(&"escape".into(), window, app);
             }
         });
-        RefCell::new(Stack { layers: vec![], around: vec![], opened: 0, _keys: keys })
+        RefCell::new(Stack {
+            layers: vec![],
+            around: vec![],
+            opened: 0,
+            _keys: keys,
+        })
     });
     let stacks = &mut app.default_global::<Stacks>().0;
     stacks.retain(|_, stack| stack.strong_count() > 0);
@@ -115,14 +124,20 @@ impl Stack {
         let shown = self.layers.iter().filter(|layer| layer.boundary.shown);
         let mut inside = shown.filter(|layer| self.within(layer, top.owner));
         let hit = inside.any(|layer| {
-            let mut regions = layer.regions.iter().filter_map(|region| region(window, app));
+            let mut regions = layer
+                .regions
+                .iter()
+                .filter_map(|region| region(window, app));
             layer.bounds.contains(&at) || regions.any(|bounds| bounds.contains(&at))
         });
         (!hit).then(|| top.dismiss.clone())
     }
 
     fn show(&mut self, mut layer: Layer) {
-        let known = self.layers.iter_mut().find(|known| known.owner == layer.owner);
+        let known = self
+            .layers
+            .iter_mut()
+            .find(|known| known.owner == layer.owner);
         layer.opened = match &known {
             Some(known) if known.boundary.open || !layer.boundary.open => known.opened,
             _ => {
@@ -177,13 +192,6 @@ impl Drop for Entry {
     }
 }
 
-impl IntoElement for Dismissible {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl Element for Dismissible {
     type RequestLayoutState = (Shared, Option<EntityId>);
     type PrepaintState = ();
@@ -233,7 +241,10 @@ impl Element for Dismissible {
     ) {
         let owner = self.owner;
         window.with_element_state(id.expect("boundary id"), |entry: Option<Entry>, _| {
-            let entry = entry.unwrap_or_else(|| Entry { owner, stack: stack.clone() });
+            let entry = entry.unwrap_or_else(|| Entry {
+                owner,
+                stack: stack.clone(),
+            });
             ((), entry)
         });
         stack.borrow_mut().show(Layer {

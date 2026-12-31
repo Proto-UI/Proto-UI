@@ -4,8 +4,8 @@
   "name": "Pin",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-    "start": 386,
-    "end": 552
+    "start": 406,
+    "end": 572
   },
   "props": [],
   "consumes": [],
@@ -17,8 +17,8 @@
       "kind": "anatomy",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-        "start": 445,
-        "end": 487
+        "start": 465,
+        "end": 507
       },
       "inputs": [],
       "meta": {
@@ -40,15 +40,15 @@
         "kind": "slot",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-          "start": 530,
-          "end": 541
+          "start": 550,
+          "end": 561
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-      "start": 510,
-      "end": 543
+      "start": 530,
+      "end": 563
     }
   },
   "families": [
@@ -63,8 +63,8 @@
           "focusSelf": false,
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-            "start": 138,
-            "end": 146
+            "start": 158,
+            "end": 166
           }
         },
         {
@@ -74,8 +74,8 @@
           "focusSelf": false,
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-            "start": 148,
-            "end": 155
+            "start": 168,
+            "end": 175
           }
         },
         {
@@ -85,15 +85,15 @@
           "focusSelf": false,
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-            "start": 157,
-            "end": 166
+            "start": 177,
+            "end": 186
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
-        "start": 97,
-        "end": 171
+        "start": 117,
+        "end": 191
       }
     }
   ],
