@@ -61,6 +61,9 @@ openQuestions:
 revisions:
   - version: 0.4.0-alpha.0
     change: refined
+    summary: Root and Viewport use the authoring API. The Viewport Context carries heights beside openIds and a duration of -1 for none, Root exposes its toastId, and a swipe is measured by the geometry of the host.
+  - version: 0.4.0-alpha.0
+    change: refined
     summary: The speed at release decides on a swipe with its way.
   - version: 0.4.0-alpha.0
     change: refined

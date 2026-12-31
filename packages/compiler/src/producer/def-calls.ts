@@ -990,6 +990,15 @@ function defViewCapability(
         );
       meta[key] = true;
     }
+    const stacked = val('boundaryStack');
+    if (stacked !== undefined && typeof stacked !== 'boolean')
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'overlay',
+        host.at(o, 'boundaryStack', site),
+        'boundaryStack requires a static boolean.'
+      );
+    if (stacked === false) meta.boundaryStack = false;
     const role = val('layerRole');
     if (role !== undefined)
       meta.layerRole = host.declName(role, host.at(o, 'layerRole', site), 'layerRole');

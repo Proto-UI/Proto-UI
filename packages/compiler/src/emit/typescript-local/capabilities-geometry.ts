@@ -1,4 +1,5 @@
 /** View-geometry followers (presence, geometry, hit/focusEntry, axis, scroll/window) and scroll effects. */
+import { isOverlaySurface } from '../../capabilities.ts';
 import ts from 'typescript';
 import { AUTHORING_MOTION_INPUTS } from '@proto.ui/core/internal';
 import { capabilityOf, type CapabilityUse } from '../../ir.ts';
@@ -290,9 +291,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
   const focusScopeCap = capabilityOf(ir.capabilities, 'focusScope');
   const boundaryCap = capabilityOf(ir.capabilities, 'boundary');
   const viewInputsCap = positioningCap ?? focusScopeCap;
-  const compositeOverlay = Boolean(
-    overlay && (presenceCap || positioningCap || focusScopeCap || boundaryCap)
-  );
+  const compositeOverlay = isOverlaySurface(ir.capabilities);
   const axisCap = capabilityOf(ir.capabilities, 'axis');
   let publishView: ts.Identifier | undefined;
   const rootSyncs: ViewFollower[] = [];
