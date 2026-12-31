@@ -32,7 +32,9 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
     def.feedback.style.use(
       tw(
         MENU,
-        'z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto outline-none'
+        'z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto outline-none',
+        // `duration-150` also gives transitions a length. The place must not move with them.
+        'transition-none origin-[var(--proto-ui-transform-origin)]'
       )
     );
     def.rule({
@@ -52,10 +54,6 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
           w.meta('preference.reducedMotion').eq('no-preference')
         ),
       intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95 duration-100')),
-    });
-    def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
     });
     pointerForm(def, MENU_FINE);
     // The glass draws its own edge. Without it the shape needs a line.

@@ -349,6 +349,8 @@ const gpuiPanels = [
   ...libraries5.flatMap((library) => [
     `${library}/alert-dialog/content`,
     `${library}/dialog/content`,
+    `${library}/drawer/content`,
+    `${library}/drawer/handle`,
   ]),
   'brutalist/command/dialog-content',
   'shadcn/command/dialog-content',
@@ -376,7 +378,6 @@ const targets = {
       ...gpui,
       ...gpuiMasks,
       ...gpuiPanels,
-      ...libraries.flatMap((library) => [`${library}/drawer/content`, `${library}/drawer/handle`]),
       'base/radio-group/item',
       'base/radio-group/root',
       'base/select/item',

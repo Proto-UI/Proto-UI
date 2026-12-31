@@ -4,7 +4,7 @@ mod action_values;
 pub mod anatomy;
 pub mod control_label;
 pub mod dismissal;
-pub mod edge_layout;
+pub mod edge_panel;
 mod focus;
 pub mod glass;
 pub mod input_boundary;

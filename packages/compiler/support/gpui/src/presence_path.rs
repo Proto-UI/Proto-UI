@@ -20,7 +20,7 @@ pub struct End {
     pub opacity: Option<f64>,
     /// From the top of the window, with a share of its height.
     pub top: Option<Length>,
-    /// Across and down, each with a share of the root itself. Nothing where no case holds.
+    /// Across and down, each with a share of the root itself.
     pub translate: Option<[Length; 2]>,
 }
 
@@ -38,11 +38,10 @@ const TRANSLATE: usize = 2;
 
 type Value = [f64; 6];
 
-impl Path {
-    /// Whether it leads anywhere. A phase of one that does not ends at once.
-    fn known(&self) -> bool {
-        self.closed.translate.is_some() == self.entered.translate.is_some()
-    }
+/// The translation of the case that holds, if it has one.
+pub fn case(name: &str, cases: &[(&str, [Length; 2])]) -> Option<[Length; 2]> {
+    let mut cases = cases.iter();
+    cases.find(|(case, _)| *case == name).map(|(_, way)| *way)
 }
 
 impl End {
@@ -144,21 +143,26 @@ impl Way {
         if self.present == Some(present) || ran && interrupt == Interrupt::Wait {
             return;
         }
-        // A root that is not there has gone nowhere: it comes from where its path begins now.
-        if self.present == Some(false) && !ran {
-            self.moves = path.closed.values().map(Move::still);
-        }
         let first = self.present.replace(present).is_none();
-        let target = if present { path.entered } else { path.closed }.values();
-        if !(time > 0. && time.is_finite())
-            || !path.known()
-            || !first && interrupt == Interrupt::Immediate
-        {
+        let (source, target) = if present {
+            (path.closed, path.entered)
+        } else {
+            (path.entered, path.closed)
+        };
+        // A case without a translation has no way from or to it.
+        let known = source.translate.is_some() == target.translate.is_some();
+        let ways = known && (present || !first) && time > 0. && time.is_finite();
+        let (source, target) = (source.values(), target.values());
+        if !ways || !first && interrupt == Interrupt::Immediate {
             self.moves = target.map(Move::still);
             self.runs = None;
             return;
         }
         for (i, way) in self.moves.iter_mut().enumerate() {
+            // The cases can have changed while the root was at rest.
+            if !ran {
+                *way = Move::still(source[i]);
+            }
             *way = way.turn(target[i], way.done(path.curves[i], share));
         }
         self.runs = Some((now, Duration::from_secs_f64(time.min(1e12) / 1000.)));
@@ -189,7 +193,8 @@ impl PathFrame {
         self.until
     }
 
-    /// Takes the opacity over until the root has entered. Then the root has its own again.
+    /// Takes the opacity over until the root has entered. Then the root has its own again, as it
+    /// has its own translation.
     pub fn fade(&self, style: &mut StyleRefinement) {
         if self.opacity.is_some() {
             style.opacity = self.opacity;
@@ -240,7 +245,12 @@ pub fn presence_path(
     }
     let rem = f64::from(window.rem_size());
     let room = f64::from(window.viewport_size().height);
-    let [across, text_across, own_across, down, text_down, own_down] = values[TRANSLATE];
+    let entered = present && !moving;
+    let [across, text_across, own_across, down, text_down, own_down] = if entered {
+        Value::default()
+    } else {
+        values[TRANSLATE]
+    };
     let [px_top, text_top, share_top, ..] = values[TOP];
     PathFrame {
         frame: MotionFrame::at(
@@ -248,7 +258,7 @@ pub fn presence_path(
             [own_across, own_down],
             size,
         ),
-        opacity: (!(present && !moving) && path.closed.opacity.is_some())
+        opacity: (!entered && path.closed.opacity.is_some())
             .then(|| values[OPACITY][0].clamp(0., 1.) as f32),
         top: path
             .closed
@@ -290,6 +300,11 @@ mod tests {
             ((opacity * 100.).round(), way.runs.is_some())
         };
         use Interrupt::*;
+        assert_eq!(
+            look(false, 0, Reverse),
+            (0., false),
+            "closed from the start"
+        );
         assert_eq!(look(true, 0, Reverse), (0., true));
         assert_eq!(look(true, 40, Reverse), (40., true));
         assert_eq!(look(false, 40, Reverse), (40., true));

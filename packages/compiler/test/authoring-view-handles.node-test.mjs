@@ -44,7 +44,7 @@ test('a contact basis handle reaches every target', () => {
   const axis = ir.capabilities.find((cap) => cap.kind === 'axis');
   assert.ok(axis.inputs.some((input) => input.name === 'contactBasis'));
   assert.match(emitReact(ir), /contactBasis:/);
-  assert.match(emitGpui(ir), /cancel_on_extent_change: Some\(/);
+  assert.match(emitGpui(ir), /contact_basis: Some\(p::view_axis::AxisContactBasis::named\(/);
   assert.match(emitFlutter(ir), /contactBasisValue:/);
   axis.policies = { contactBasis: 'preserve-start' };
   assert.throws(() => emitReact(ir), /both static and dynamic contactBasis/);

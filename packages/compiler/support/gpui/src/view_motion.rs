@@ -274,9 +274,9 @@ impl Motion {
 
 /// Where the springs have led the root in this frame.
 pub struct MotionFrame {
-    pub(crate) offset: [f64; 2],
-    pub(crate) slide: [f64; 2],
-    pub(crate) opacity: f32,
+    offset: [f64; 2],
+    slide: [f64; 2],
+    opacity: f32,
     moving: bool,
     size: Rc<Cell<Size<Pixels>>>,
 }

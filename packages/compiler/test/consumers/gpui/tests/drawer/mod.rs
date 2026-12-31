@@ -1,8 +1,8 @@
-//! The official Drawer: its place on an edge, its way in, and a hand that moves it by its handle.
-use generated_gpui_consumer::separate_modules::{DrawerContent, DrawerHandle, DrawerRoot};
+//! The official Drawer: where its panel lies, and how a hand and a spring lead it.
+use generated_gpui_consumer::separate_modules::{DrawerHandle, DrawerRoot, ShadcnDrawerContent};
 use gpui::{
-    AnyView, App, Context, Entity, Modifiers, MouseButton, Pixels, Point, TestAppContext,
-    VisualTestContext, Window, div, point, prelude::*, px, rgb,
+    AnyView, App, Bounds, Context, Entity, Modifiers, MouseButton, Pixels, TestAppContext,
+    VisualTestContext, Window, div, point, prelude::*, px,
 };
 use std::time::Duration;
 
@@ -10,205 +10,179 @@ struct Page(AnyView);
 
 impl Render for Page {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div().pt(px(20.)).pl(px(30.)).child(self.0.clone())
+        div().size_full().pt(px(20.)).child(self.0.clone())
     }
+}
+
+fn wait(ui: &VisualTestContext, ms: u64) {
+    ui.executor().advance_clock(Duration::from_millis(ms));
 }
 
 struct Drawer {
     root: Entity<DrawerRoot::Part>,
-    content: Entity<DrawerContent::Part>,
+    content: Entity<ShadcnDrawerContent::Part>,
 }
 
-fn drawer(side: &str, app: &mut App) -> Drawer {
-    let scope = DrawerRoot::ContextScope::new(|_, _| {});
-    let root = DrawerRoot::Part::mount(Default::default(), &scope, app)
-        .ok()
-        .unwrap();
-    let around = root.read(app).child_scope();
-    let scope = DrawerContent::ContextScope::new(|token, style| {
-        if token == "bg-background" {
-            style.background = Some(rgb(0xff0000).into());
-        }
-    })
-    .with_shared(around.shared());
-    let props = DrawerContent::PartProps {
-        side: Some(Some(side.into())),
-        snapPoints: Some(Some(vec![0.5, 1.])),
-        defaultSnapPoint: Some(Some(0.5)),
-        maxExtent: Some(Some(DrawerContent::PartData3 {
-            unit: "available".into(),
-            value: 1.,
-        })),
-        inset: Some(Some(8.)),
-        ..Default::default()
-    };
-    let content = DrawerContent::Part::mount(props, &scope, app).ok().unwrap();
-    let within = content.read(app).child_scope();
-    let scope = DrawerHandle::ContextScope::new(|_, _| {}).with_shared(within.shared());
-    let handle = DrawerHandle::Part::mount(Default::default(), &scope, app)
-        .ok()
-        .unwrap();
-    handle.update(app, |handle, cx| {
-        let grip = |_: &mut Window, _: &mut App| {
-            let grip = div().debug_selector(|| "grip".into());
-            grip.size(px(20.)).into_any_element()
-        };
-        handle.set_content(grip, cx)
+/// A handle of 20 px at the top of a panel whose content is 100 px high.
+fn drawer(
+    props: ShadcnDrawerContent::PartProps,
+    cx: &mut TestAppContext,
+) -> (Drawer, VisualTestContext) {
+    let (root, content) = cx.update(|app| {
+        let scope = DrawerRoot::ContextScope::new(|_, _| {});
+        let root = DrawerRoot::Part::mount(Default::default(), &scope, app)
+            .ok()
+            .unwrap();
+        let around = root.read(app).child_scope();
+        let scope = ShadcnDrawerContent::ContextScope::new(|_, _| {}).with_shared(around.shared());
+        let content = ShadcnDrawerContent::Part::mount(props, &scope, app)
+            .ok()
+            .unwrap();
+        let around = content.read(app).child_scope();
+        let scope = DrawerHandle::ContextScope::new(|_, _| {}).with_shared(around.shared());
+        let handle = DrawerHandle::Part::mount(Default::default(), &scope, app)
+            .ok()
+            .unwrap();
+        handle.update(app, |handle, cx| {
+            let grip = |_: &mut Window, _: &mut App| {
+                let grip = div().debug_selector(|| "handle".into());
+                grip.h(px(20.)).w_full().into_any_element()
+            };
+            handle.set_content(grip, cx)
+        });
+        content.update(app, |content, cx| {
+            let panel = move |_: &mut Window, _: &mut App| {
+                let panel = div().debug_selector(|| "content".into());
+                let panel = panel.h(px(100.)).child(handle.clone());
+                panel.into_any_element()
+            };
+            content.set_content(panel, cx)
+        });
+        let shown = content.clone();
+        root.update(app, |root, cx| {
+            root.set_content(move |_, _| shown.clone().into_any_element(), cx)
+        });
+        (root, content)
     });
-    content.update(app, |content, cx| {
-        content.set_content(move |_, _| handle.clone().into_any_element(), cx)
+    let view = root.clone().into();
+    let window = cx.add_window(|window, _| {
+        window.activate_window();
+        Page(view)
     });
-    let shown = content.clone();
-    root.update(app, |root, cx| {
-        root.set_content(move |_, _| shown.clone().into_any_element(), cx)
-    });
-    Drawer { root, content }
+    let ui = VisualTestContext::from_window(window.into(), cx);
+    ui.run_until_parked();
+    (Drawer { root, content }, ui)
 }
 
 impl Drawer {
-    fn show(&self, ui: &mut VisualTestContext) {
+    fn open(&self, ui: &mut VisualTestContext) {
         self.root
             .update(ui, |root, cx| root.actions(cx).openDrawer("test".into()));
         ui.run_until_parked();
     }
-
-    fn open(&self, ui: &VisualTestContext) -> bool {
+    fn draw(&self, ui: &mut VisualTestContext) {
+        self.content.update(ui, |_, cx| cx.notify());
+        ui.run_until_parked();
+    }
+    /// Lets the panel come to rest.
+    fn settle(&self, ui: &mut VisualTestContext) {
+        self.draw(ui);
+        wait(ui, 1100);
+        self.draw(ui);
+        self.draw(ui);
+    }
+    fn is_open(&self, ui: &VisualTestContext) -> bool {
         self.root.read_with(ui, |root, _| root.projection().open())
     }
-
-    fn snap_point(&self, ui: &VisualTestContext) -> f64 {
-        self.content
-            .read_with(ui, |content, _| content.projection().snapPoint())
-    }
 }
 
-fn window(side: &str, cx: &mut TestAppContext) -> (Drawer, VisualTestContext) {
-    let drawer = cx.update(|app| drawer(side, app));
-    let page = drawer.root.clone().into();
-    let window = cx.add_window(|window, _| {
-        window.activate_window();
-        Page(page)
-    });
-    let ui = VisualTestContext::from_window(window.into(), cx);
-    ui.run_until_parked();
-    (drawer, ui)
+fn place(ui: &mut VisualTestContext) -> Option<Bounds<Pixels>> {
+    ui.debug_bounds("content")
 }
 
-fn after(ui: &mut VisualTestContext, ms: u64) {
-    ui.executor().advance_clock(Duration::from_millis(ms));
-    ui.update(|window, _| window.refresh());
-    ui.run_until_parked();
+/// The largest height of a panel at the bottom, which leaves 6 rem free.
+fn largest(ui: &mut VisualTestContext) -> Pixels {
+    ui.update(|window, _| window.viewport_size().height - px(96.))
 }
 
-/// The left, the top, the width and the height of the panel, if it is painted.
-fn panel(ui: &mut VisualTestContext) -> Option<[f32; 4]> {
-    let red = rgb(0xff0000).into();
-    let quads = ui.update(|window, _| window.painted_quads());
-    let quad = quads
-        .iter()
-        .find(|quad| quad.background.as_solid() == Some(red))?;
-    let (at, size) = (quad.bounds.origin, quad.bounds.size);
-    let scale = ui.update(|window, _| window.scale_factor());
-    Some([at.x, at.y, size.width, size.height].map(|side| side.as_f32() / scale))
-}
-
-#[track_caller]
-fn near(is: Option<[f32; 4]>, to: [f32; 4]) {
-    let is = is.unwrap();
-    let close = is.iter().zip(to).all(|(is, to)| (is - to).abs() < 1.1);
-    assert!(close, "{is:?} instead of {to:?}");
-}
-
-fn room(ui: &mut VisualTestContext) -> [f32; 2] {
-    let size = ui.update(|window, _| window.viewport_size());
-    [size.width, size.height].map(f32::from)
-}
-
-fn drag(ui: &mut VisualTestContext, from: Point<Pixels>, ways: &[f32]) -> Point<Pixels> {
-    let mut at = from;
-    for way in ways {
-        at = point(from.x, from.y + px(*way));
-        ui.simulate_mouse_move(at, MouseButton::Left, Modifiers::default());
-        after(ui, 100);
-    }
-    at
+/// How much of the largest height the panel shows.
+fn shown(ui: &mut VisualTestContext) -> f32 {
+    let bottom = ui.update(|window, _| window.viewport_size().height);
+    (bottom - place(ui).unwrap().origin.y) / largest(ui)
 }
 
 #[gpui::test]
-fn it_comes_in_from_the_edge_that_it_lies_on(cx: &mut TestAppContext) {
-    for side in ["bottom", "top", "left", "right"] {
-        let (drawer, mut ui) = window(side, cx);
-        assert_eq!(panel(&mut ui), None);
-        drawer.show(&mut ui);
-        let [width, height] = room(&mut ui);
-        let ([x, y, w, h], out) = match side {
-            "bottom" => ([8., height / 2., width - 16., height / 2. - 8.], [0., 1.]),
-            "top" => ([8., 8., width - 16., height / 2. - 8.], [0., -1.]),
-            "left" => ([8., 8., width / 2. - 8., height - 16.], [-1., 0.]),
-            _ => ([width / 2., 8., width / 2. - 8., height - 16.], [1., 0.]),
-        };
-        after(&mut ui, 60);
-        let [left, top, ..] = panel(&mut ui).unwrap();
-        let way = [(left - x) / w * out[0], (top - y) / h * out[1]];
-        assert!(way.iter().any(|way| (0.02..0.98).contains(way)), "{way:?}");
-        after(&mut ui, 1000);
-        near(panel(&mut ui), [x, y, w, h]);
-        ui.update(|window, _| window.remove_window());
-    }
+fn a_panel_slides_in_to_its_edge(cx: &mut TestAppContext) {
+    let (drawer, mut ui) = drawer(Default::default(), cx);
+    assert_eq!(place(&mut ui), None);
+    drawer.open(&mut ui);
+    let room = ui.update(|window, _| window.viewport_size());
+    drawer.draw(&mut ui);
+    let below = place(&mut ui).unwrap().origin.y;
+    assert!(below > room.height - px(100.), "{below}");
+    drawer.settle(&mut ui);
+    let rests = place(&mut ui).unwrap();
+    assert_eq!(rests.origin, point(px(0.), room.height - px(100.)));
+    assert_eq!(rests.size.width, room.width);
+    ui.simulate_keystrokes("escape");
+    drawer.settle(&mut ui);
+    assert_eq!(place(&mut ui), None);
 }
 
 #[gpui::test]
-fn a_hand_moves_it_and_a_spring_ends_the_way(cx: &mut TestAppContext) {
-    let (drawer, mut ui) = window("bottom", cx);
-    drawer.show(&mut ui);
-    after(&mut ui, 1000);
-    let [width, height] = room(&mut ui);
-    let grip = ui.debug_bounds("grip").unwrap().center();
-    ui.simulate_mouse_down(grip, MouseButton::Left, Modifiers::default());
-    let (up, share) = (height * 0.1, 0.6);
-    let at = drag(&mut ui, grip, &[-up]);
-    // It keeps 8 px to the edge at half of the window, and none where it fills it.
-    let gap = 8. * (1. - share) / 0.5;
-    let held = |share: f32, gap: f32| {
-        let size = share * height - gap;
-        [gap, height - gap - size, width - 2. * gap, size]
+fn a_hand_leads_the_panel_and_a_spring_takes_it_on(cx: &mut TestAppContext) {
+    let props = ShadcnDrawerContent::PartProps {
+        snapPoints: Some(Some(vec![0.4, 0.8].into())),
+        ..Default::default()
     };
-    near(panel(&mut ui), held(share, gap));
-    ui.simulate_mouse_up(at, MouseButton::Left, Modifiers::default());
-    after(&mut ui, 60);
-    let [_, top, ..] = panel(&mut ui).unwrap();
-    assert!(top > height * 0.41 && top < height * 0.49, "{top}");
-    after(&mut ui, 2000);
-    near(panel(&mut ui), held(0.5, 8.));
-    assert_eq!(drawer.snap_point(&ui), 0.5);
-
-    ui.simulate_mouse_down(grip, MouseButton::Left, Modifiers::default());
-    let at = drag(&mut ui, grip, &[-up, -height * 0.4]);
-    ui.simulate_mouse_up(at, MouseButton::Left, Modifiers::default());
-    after(&mut ui, 2000);
-    near(panel(&mut ui), [0., 0., width, height]);
-    assert_eq!(drawer.snap_point(&ui), 1.);
-    assert!(drawer.open(&ui));
-}
-
-#[gpui::test]
-fn it_leaves_from_the_hand(cx: &mut TestAppContext) {
-    let (drawer, mut ui) = window("bottom", cx);
-    drawer.show(&mut ui);
-    after(&mut ui, 1000);
-    let [width, height] = room(&mut ui);
-    let grip = ui.debug_bounds("grip").unwrap().center();
-    ui.simulate_mouse_down(grip, MouseButton::Left, Modifiers::default());
-    let at = drag(&mut ui, grip, &[height * 0.1, height * 0.35]);
-    // Below its lowest place it keeps its size and goes beyond the edge.
-    let size = height / 2. - 8.;
-    near(panel(&mut ui), [8., height * 0.85, width - 16., size]);
-    ui.simulate_mouse_up(at, MouseButton::Left, Modifiers::default());
-    ui.run_until_parked();
-    assert!(!drawer.open(&ui));
-    after(&mut ui, 40);
-    let [_, top, ..] = panel(&mut ui).unwrap();
-    assert!(top > height * 0.85 && top < height, "{top}");
-    after(&mut ui, 2000);
-    assert_eq!(panel(&mut ui), None);
+    let (drawer, mut ui) = drawer(props, cx);
+    drawer.open(&mut ui);
+    drawer.settle(&mut ui);
+    let near = |a: f32, b: f32| (a - b).abs() < 2e-3;
+    assert!(near(shown(&mut ui), 0.8), "{}", shown(&mut ui));
+    let room = ui.update(|window, _| window.viewport_size());
+    let largest = largest(&mut ui);
+    let at = |share: f32| point(room.width / 2., room.height - largest * share + px(5.));
+    let left = MouseButton::Left;
+    let keys = Modifiers::default();
+    ui.simulate_mouse_down(at(0.8), left, keys);
+    ui.simulate_mouse_move(at(0.5), left, keys);
+    drawer.draw(&mut ui);
+    assert!(near(shown(&mut ui), 0.5), "{}", shown(&mut ui));
+    // It rests long enough to lose its speed, and goes on to the nearest point.
+    wait(&ui, 120);
+    ui.simulate_mouse_up(at(0.5), left, keys);
+    drawer.draw(&mut ui);
+    wait(&ui, 60);
+    drawer.draw(&mut ui);
+    let way = shown(&mut ui);
+    assert!(way < 0.495 && way > 0.405, "{way}");
+    // A hand on the way has the panel where it is.
+    ui.simulate_mouse_down(at(way), left, keys);
+    drawer.draw(&mut ui);
+    let caught = shown(&mut ui);
+    wait(&ui, 60);
+    drawer.draw(&mut ui);
+    assert!(near(shown(&mut ui), caught), "{caught} {}", shown(&mut ui));
+    ui.simulate_mouse_up(at(way), left, keys);
+    drawer.settle(&mut ui);
+    assert!(near(shown(&mut ui), 0.4), "{}", shown(&mut ui));
+    // Below its lowest point the panel keeps its size and leaves.
+    ui.simulate_mouse_down(at(0.4), left, keys);
+    ui.simulate_mouse_move(at(0.05), left, keys);
+    drawer.draw(&mut ui);
+    assert!(near(shown(&mut ui), 0.05), "{}", shown(&mut ui));
+    assert!(drawer.is_open(&ui));
+    ui.simulate_mouse_up(at(0.05), left, keys);
+    // What the hand has moved out is no part of the way: an eighth of the panel is left to go.
+    for _ in 0..2 {
+        drawer.draw(&mut ui);
+        wait(&ui, 30);
+    }
+    drawer.draw(&mut ui);
+    let last = shown(&mut ui);
+    assert!(last > 0. && last < 0.05, "{last}");
+    drawer.settle(&mut ui);
+    assert!(!drawer.is_open(&ui));
+    assert_eq!(place(&mut ui), None);
 }
