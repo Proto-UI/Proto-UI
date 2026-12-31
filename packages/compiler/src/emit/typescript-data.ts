@@ -320,7 +320,8 @@ export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
         sub.same ||= usage.same;
       }
     };
-    if (dt.kind === 'presence' || dt.kind === 'nullable' || dt.kind === 'open-record') mark(dt.value);
+    if (dt.kind === 'presence' || dt.kind === 'nullable' || dt.kind === 'open-record')
+      mark(dt.value);
     else if (dt.kind === 'record') dt.fields.forEach((f) => mark(f.type));
     else if (dt.kind === 'tagged') {
       dt.cases.forEach((arm) => {

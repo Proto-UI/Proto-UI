@@ -220,13 +220,21 @@ export function lowerBodyExpression(
       }
       if (expr.cap === 'data' && expr.type) {
         const result = lookupDataType(ir.types, expr.type);
-        const domain = result?.kind === 'open-record' ? lookupDataType(ir.types, result.value) : result;
-        if (domain?.kind !== 'dynamic') reject('ir-shape', expr.source ?? ir.source, 'Expected a dynamic domain.');
+        const domain =
+          result?.kind === 'open-record' ? lookupDataType(ir.types, result.value) : result;
+        if (domain?.kind !== 'dynamic')
+          reject('ir-shape', expr.source ?? ir.source, 'Expected a dynamic domain.');
         const origin = f.createStringLiteral(`data.${expr.op}`);
-        const shape = f.createAsExpression(plainNode(domain.shape), f.createTypeReferenceNode('const'));
-        if (expr.op === 'pack') return call(id(data.dynamicSupport('readDynamic')), [args[0]!, origin, shape]);
+        const shape = f.createAsExpression(
+          plainNode(domain.shape),
+          f.createTypeReferenceNode('const')
+        );
+        if (expr.op === 'pack')
+          return call(id(data.dynamicSupport('readDynamic')), [args[0]!, origin, shape]);
         return call(id(data.dynamicSupport('captureRecord')), [
-          args[0] ?? f.createObjectLiteralExpression(), origin, shape,
+          args[0] ?? f.createObjectLiteralExpression(),
+          origin,
+          shape,
           ...(expr.op === 'withKey' ? [f.createArrayLiteralExpression([args[1]!, args[2]!])] : []),
         ]);
       }

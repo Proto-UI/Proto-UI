@@ -248,7 +248,10 @@ export function buildHandleDecls(ctx: FlutterBodyContext): {
     const behavior = body.behaviors.find((b) => b.binding.id === action)!;
     const defaults = behavior.params;
     const syncValue = convention === 'synchronous' && behavior.binding.type !== 'unit';
-    const invoke = call(member(state, a.member), a.params.map((p) => name(p.name)));
+    const invoke = call(
+      member(state, a.member),
+      a.params.map((p) => name(p.name))
+    );
     // Dart takes optional parameters only at the end. A default before a required
     // parameter stays required, so the public order is the authored one.
     const optionalFrom = defaults.findLastIndex((p) => !p.default) + 1;
@@ -262,7 +265,9 @@ export function buildHandleDecls(ctx: FlutterBodyContext): {
       params: a.params.slice(0, optionalFrom),
       ...(optional.length ? { optionalParams: optional } : {}),
       body: [
-        syncValue ? { ...actionGuard, then: [{ kind: 'return', value: { kind: 'null' } }] } : actionGuard,
+        syncValue
+          ? { ...actionGuard, then: [{ kind: 'return', value: { kind: 'null' } }] }
+          : actionGuard,
         {
           kind: 'return',
           value: syncValue

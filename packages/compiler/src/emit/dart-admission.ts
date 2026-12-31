@@ -190,7 +190,8 @@ function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
     if (inner.kind === 'text-list' || inner.kind === 'number-list') return true;
     return inner.kind !== 'presence' || (optional && value(inner.value, false));
   };
-  if (/^(text-literal|text-list|number-list|part|parts|dynamic|open-record)$/.test(dt.kind)) return true;
+  if (/^(text-literal|text-list|number-list|part|parts|dynamic|open-record)$/.test(dt.kind))
+    return true;
   if (dt.kind === 'presence') return value(dt.value, false);
   if (dt.kind === 'record') return dt.fields.every((f) => value(f.type));
   if (dt.kind === 'tagged') {

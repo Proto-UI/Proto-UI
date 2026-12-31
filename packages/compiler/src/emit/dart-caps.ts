@@ -153,7 +153,9 @@ export function lowerCapOpExpr(
   if (e.cap === 'data' && e.op === 'withKey')
     return call(member(sub(e.args[0]!), 'withKey'), e.args.slice(1).map(sub));
   if ((e.cap === 'data' && e.op === 'pack') || (e.cap === 'value' && e.op === 'null'))
-    return call(name(ctx.host.support('ProtoDynamicValue')), [e.args[0] ? sub(e.args[0]) : { kind: 'null' }]);
+    return call(name(ctx.host.support('ProtoDynamicValue')), [
+      e.args[0] ? sub(e.args[0]) : { kind: 'null' },
+    ]);
   if (e.cap === 'clock' && e.op === 'now') return call(name(ctx.host.support('protoNow')));
   if (e.cap === 'text' && e.op === 'contains')
     return call(member(sub(e.args[0]!), 'contains'), [sub(e.args[1]!)]);

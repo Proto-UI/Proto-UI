@@ -151,11 +151,24 @@ export function checkCapOpExpr(
     const branches = typeof shape === 'object' && 'oneOf' in shape ? shape.oneOf : [shape];
     const input = args[0];
     const kind = input && dataTypeOf(state, input)?.kind;
-    const leaf = op === 'value.null' ? 'null' : input === 'bool' ? 'boolean'
-      : input === 'text' || kind === 'text-literal' ? 'string' : input === 'number' ? 'number' : undefined;
+    const leaf =
+      op === 'value.null'
+        ? 'null'
+        : input === 'bool'
+          ? 'boolean'
+          : input === 'text' || kind === 'text-literal'
+            ? 'string'
+            : input === 'number'
+              ? 'number'
+              : undefined;
     const item = kind === 'text-list' ? 'string' : kind === 'number-list' ? 'number' : undefined;
-    if (!branches.some((branch) => branch === leaf ||
-        (item && typeof branch === 'object' && 'list' in branch && branch.list === item)))
+    if (
+      !branches.some(
+        (branch) =>
+          branch === leaf ||
+          (item && typeof branch === 'object' && 'list' in branch && branch.list === item)
+      )
+    )
       return bad('Input is outside the declared dynamic branches.');
     return e.type;
   }

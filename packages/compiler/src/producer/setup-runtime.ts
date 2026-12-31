@@ -336,7 +336,11 @@ export function makeAuthoringLib(host: ProducerHost): object {
     }),
     data: host.run.obj({
       emptyRecord: host.run.fn(() =>
-        fail('producer/data', host.run.site ?? host.entryFile, 'Use data.emptyRecord in a behavior.')
+        fail(
+          'producer/data',
+          host.run.site ?? host.entryFile,
+          'Use data.emptyRecord in a behavior.'
+        )
       ),
       withKey: host.run.fn(() =>
         fail('producer/data', host.run.site ?? host.entryFile, 'Use data.withKey in a behavior.')

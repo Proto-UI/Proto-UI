@@ -51,7 +51,11 @@ export function normalizeDynamicShape(input: unknown, origin: string): DynamicSh
 }
 
 // 在读取时复制一次，再在副本上检查分支，避免联合回溯重复触发 getter。
-export function readDynamic<const S extends DynamicShape>(value: unknown, origin: string, shape: S): Captured<S>;
+export function readDynamic<const S extends DynamicShape>(
+  value: unknown,
+  origin: string,
+  shape: S
+): Captured<S>;
 export function readDynamic(value: unknown, origin: string, shape?: DynamicShape): DynamicValue;
 export function readDynamic(value: unknown, origin: string, shape?: DynamicShape): DynamicValue {
   const visiting = new Set<object>();
@@ -124,7 +128,8 @@ export function captureRecord(
   const keys = [...openKeys(raw)];
   if (keys.length !== Object.getOwnPropertyNames(raw).length) invalid(origin);
   for (const key of keys) {
-    if (!isScalarText(key) || !Object.prototype.propertyIsEnumerable.call(raw, key)) invalid(origin);
+    if (!isScalarText(key) || !Object.prototype.propertyIsEnumerable.call(raw, key))
+      invalid(origin);
     const value = readDynamic(raw[key], `${origin}.${key}`, shape);
     Object.defineProperty(result, key, { value, enumerable: true, configurable: true });
   }

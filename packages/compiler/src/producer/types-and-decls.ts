@@ -126,7 +126,9 @@ function internDynamic(host: ProducerHost, raw: unknown, node: ts.Node): IR.Data
     return fail('producer/value-type', node, String(error));
   }
   return internType(host, `dynamic:${JSON.stringify(shape)}`, () => ({
-    kind: 'dynamic', shape, source: host.spanOf(node),
+    kind: 'dynamic',
+    shape,
+    source: host.spanOf(node),
   }));
 }
 
@@ -161,7 +163,9 @@ export function internOpenRecord(host: ProducerHost, member: ts.Type, node: ts.N
   if (!shape) fail('producer/value-type', node, 'Open records require a portable dynamic value.');
   const value = internDynamic(host, shape, node);
   return internType(host, `open-record:${value}`, () => ({
-    kind: 'open-record', value, source: host.spanOf(node),
+    kind: 'open-record',
+    value,
+    source: host.spanOf(node),
   }));
 }
 
@@ -189,8 +193,12 @@ export function lowerType(
     fail('producer/value-type', node, `${what} ${ch.typeToString(type)}.`);
   if (type.isUnion()) {
     const domain = dynamicDomain(host, type);
-    if (domain && typeof domain === 'object' && 'oneOf' in domain &&
-        domain.oneOf.filter((arm) => arm !== 'null').length > 1)
+    if (
+      domain &&
+      typeof domain === 'object' &&
+      'oneOf' in domain &&
+      domain.oneOf.filter((arm) => arm !== 'null').length > 1
+    )
       return internDynamic(host, domain, node);
   }
   const member = type.getStringIndexType();
@@ -529,14 +537,21 @@ export function familyOf(host: ProducerHost, v: unknown, at: ts.Node): IR.Anatom
           return {
             name: n,
             ...f(d, (x) => {
-              if (k === 'states' && x && typeof x === 'object' && Object.hasOwn(x, 'dynamic') &&
-                  Object.keys(x).length === 1)
+              if (
+                k === 'states' &&
+                x &&
+                typeof x === 'object' &&
+                Object.hasOwn(x, 'dynamic') &&
+                Object.keys(x).length === 1
+              )
                 return internDynamic(
                   host,
                   host.dataOf(pick(x, 'dynamic'), 'Dynamic role state shape', pAt),
                   host.at(x, 'dynamic', pAt)
                 );
-              return scalar.get(x) ?? fail('producer/anatomy', pAt, `Role ${name} needs part scalars.`);
+              return (
+                scalar.get(x) ?? fail('producer/anatomy', pAt, `Role ${name} needs part scalars.`)
+              );
             }),
             source: host.spanOf(pAt),
           };

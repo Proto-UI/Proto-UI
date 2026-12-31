@@ -142,8 +142,7 @@ export function lowerReadValue(
   if (!data) return raw;
   const shapeConst = (shape: unknown) =>
     f.createAsExpression(plainNode(shape), f.createTypeReferenceNode('const'));
-  if (data.kind === 'dynamic')
-    return invoke('readDynamic', [raw, origin, shapeConst(data.shape)]);
+  if (data.kind === 'dynamic') return invoke('readDynamic', [raw, origin, shapeConst(data.shape)]);
   if (data.kind === 'open-record') {
     const member = lookupDataType(ir.types, data.value);
     if (member?.kind !== 'dynamic') throw new TypeError('Expected a dynamic record member.');

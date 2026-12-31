@@ -205,14 +205,18 @@ function emitActionFunction(
     environment = new Map(snapshot),
     result = typeOf(fn.binding.type),
     implicitUnit = reenter && fn.binding.type === 'unit',
-    returnsRecord = synchronousName && lookupDataType(ir.types, fn.binding.type)?.kind === 'open-record',
+    returnsRecord =
+      synchronousName && lookupDataType(ir.types, fn.binding.type)?.kind === 'open-record',
     publicResult = returnsRecord
       ? f.createTypeReferenceNode(ctx.data.dynamicSupport('PublicRecord', true), [result])
       : result,
     dispatchType = synchronousName
       ? fallback !== undefined
         ? publicResult
-        : f.createUnionTypeNode([publicResult, f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)])
+        : f.createUnionTypeNode([
+            publicResult,
+            f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+          ])
       : f.createTypeReferenceNode(actions('ActionDispatch', true), [result]),
     prefix: ts.Statement[] = [],
     actionBody: ts.Statement[] = [];
@@ -363,11 +367,11 @@ function emitActionFunction(
             ...(ctx.host.methodConnected ? [arrow(ctx.host.methodConnected())] : []),
           ]),
     ]);
-    prefix.push(f.createReturnStatement(
-      returnsRecord
-        ? call(id(ctx.data.dynamicSupport('publicRecord')), [outcome])
-        : outcome
-    ));
+    prefix.push(
+      f.createReturnStatement(
+        returnsRecord ? call(id(ctx.data.dynamicSupport('publicRecord')), [outcome]) : outcome
+      )
+    );
   } else if (reenter)
     prefix.push(
       f.createReturnStatement(call(cleanup ? id(cleanup) : actions('dispatchAction'), [owner, run]))

@@ -134,12 +134,18 @@ export function snapshotParams(
     if (branches) {
       out.push({
         kind: 'expr',
-        expr: call(member(env.locals.get(p.id)!, 'checkDomain'), [{
-          kind: 'list',
-          items: branches.map(({ leaf, depth }) => ({
-            kind: 'record', items: [{ kind: 'string', value: leaf }, { kind: 'int', value: depth }],
-          })),
-        }]),
+        expr: call(member(env.locals.get(p.id)!, 'checkDomain'), [
+          {
+            kind: 'list',
+            items: branches.map(({ leaf, depth }) => ({
+              kind: 'record',
+              items: [
+                { kind: 'string', value: leaf },
+                { kind: 'int', value: depth },
+              ],
+            })),
+          },
+        ]),
       });
       continue;
     }

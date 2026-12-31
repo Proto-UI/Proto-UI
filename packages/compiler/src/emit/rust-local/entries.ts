@@ -69,7 +69,10 @@ export function lowerBodyEntries(ctx: BodyLoweringContext) {
         kind: 'array',
         items: branches.map(({ leaf, depth }) => ({
           kind: 'tuple',
-          items: [{ kind: 'str', value: leaf }, { kind: 'int', value: depth }],
+          items: [
+            { kind: 'str', value: leaf },
+            { kind: 'int', value: depth },
+          ],
         })),
       });
       const failure = ctx.flowHost(observed, staged).failure('invalid-dynamic-value', p.source);
@@ -79,8 +82,18 @@ export function lowerBodyEntries(ctx: BodyLoweringContext) {
           kind: 'if',
           cond: { kind: 'unary', op: '!', expr: rMethod(rPath(argument(j)), 'admitted', [domain]) },
           then: {
-            stmts: [{ kind: 'expr', expr: { kind: 'return', value: mode === 'value'
-              ? rCall('p::ValueCompletion::Failed', [failure]) : host.failed(failure) } }],
+            stmts: [
+              {
+                kind: 'expr',
+                expr: {
+                  kind: 'return',
+                  value:
+                    mode === 'value'
+                      ? rCall('p::ValueCompletion::Failed', [failure])
+                      : host.failed(failure),
+                },
+              },
+            ],
           },
         },
       });

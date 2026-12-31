@@ -2,15 +2,25 @@ import { equalValues, isScalarText, isStyleToken } from '@proto.ui/core/value-eq
 import { exportRecord, type DynamicValue } from '@proto.ui/core/dynamic-values';
 export { readDynamic, captureRecord, type DynamicValue } from '@proto.ui/core/dynamic-values';
 
-export const equalDynamic = (left: DynamicValue | Readonly<Record<string, DynamicValue>>,
-  right: DynamicValue | Readonly<Record<string, DynamicValue>>) =>
-  equalValues(left, right, (a, b) => Object.getPrototypeOf(a) === null && Object.getPrototypeOf(b) === null);
+export const equalDynamic = (
+  left: DynamicValue | Readonly<Record<string, DynamicValue>>,
+  right: DynamicValue | Readonly<Record<string, DynamicValue>>
+) =>
+  equalValues(
+    left,
+    right,
+    (a, b) => Object.getPrototypeOf(a) === null && Object.getPrototypeOf(b) === null
+  );
 
 type PublicValue<V> = V extends readonly (infer T)[] ? PublicValue<T>[] : V;
 export type PublicRecord<T> = { -readonly [K in keyof T]: PublicValue<T[K]> };
 
-export function publicRecord<T extends Readonly<Record<string, DynamicValue>>>(value: T): PublicRecord<T>;
-export function publicRecord<T extends Readonly<Record<string, DynamicValue>>>(value: T | undefined): PublicRecord<T> | undefined;
+export function publicRecord<T extends Readonly<Record<string, DynamicValue>>>(
+  value: T
+): PublicRecord<T>;
+export function publicRecord<T extends Readonly<Record<string, DynamicValue>>>(
+  value: T | undefined
+): PublicRecord<T> | undefined;
 export function publicRecord(value: Readonly<Record<string, DynamicValue>> | undefined) {
   return value === undefined ? undefined : exportRecord(value);
 }

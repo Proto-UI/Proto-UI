@@ -494,7 +494,9 @@ const FOCUS_SCOPE_OPS = new Set(
 const loweredOp = (op: string): boolean =>
   hasTsOperation(op) ||
   op === 'view.isCurrent' ||
-  op === 'data.emptyRecord' || op === 'data.withKey' || op === 'data.pack' ||
+  op === 'data.emptyRecord' ||
+  op === 'data.withKey' ||
+  op === 'data.pack' ||
   Object.hasOwn(LIST_SUPPORT, op) ||
   ANATOMY_OPS.has(op) ||
   FOCUS_ROVING_OPS.has(op) ||

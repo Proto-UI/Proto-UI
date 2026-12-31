@@ -192,8 +192,15 @@ export function validateTypesAndExterns(
   for (const family of families.values()) {
     for (const role of family.roles) {
       for (const field of role.states) {
-        if (!['text', 'number', 'bool'].includes(field.type) && dtOf(field.type)?.kind !== 'dynamic')
-          reject('ir-shape', field.source, `Role state ${field.name} requires a scalar or dynamic domain.`);
+        if (
+          !['text', 'number', 'bool'].includes(field.type) &&
+          dtOf(field.type)?.kind !== 'dynamic'
+        )
+          reject(
+            'ir-shape',
+            field.source,
+            `Role state ${field.name} requires a scalar or dynamic domain.`
+          );
       }
     }
   }
