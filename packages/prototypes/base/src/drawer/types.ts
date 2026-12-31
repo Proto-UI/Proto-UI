@@ -107,6 +107,11 @@ export type DrawerContentProps = TransitionProps & {
   dragDismissible?: boolean;
   /** Visible fraction below which a completed drag requests close. Default 0.25. */
   dragDismissThreshold?: number;
+  /**
+   * Room in px to the edge and to both sides. It closes between the lowest snap point and the full
+   * extent. Default 0.
+   */
+  inset?: number;
 };
 
 export type DrawerContentExposes = TransitionExposes & {
@@ -116,6 +121,8 @@ export type DrawerContentExposes = TransitionExposes & {
   dragProgress: ExposeState<number>;
   offsetPercentage: ExposeState<number>;
   extentValid: ExposeState<boolean>;
+  full: ExposeState<boolean>;
+  draggedOut: ExposeState<boolean>;
   requestSnapPoint: ExposeMethod<(value: number, reason?: string) => void>;
   snapPointChange: ExposeEvent<{ snapPoint: number; reason: string }>;
   __onAxisInput: ExposeMethod<(sample: import('@proto.ui/core').AxisInputSample) => void>;
@@ -137,6 +144,8 @@ export type DrawerContentStateHandles = {
   dragProgress: State<number>;
   offsetPercentage: State<number>;
   extentValid: State<boolean>;
+  full: State<boolean>;
+  draggedOut: State<boolean>;
 };
 
 export type DrawerContentAsHookContract = {
@@ -155,6 +164,10 @@ export type DrawerContentHandles = {
     dragProgress: BorrowedStateHandle<number, DrawerContentProps>;
     offsetPercentage: BorrowedStateHandle<number, DrawerContentProps>;
     extentValid: BorrowedStateHandle<boolean, DrawerContentProps>;
+    /** Whether 1 is the snap point next to it, also while it is dragged. */
+    full: BorrowedStateHandle<boolean, DrawerContentProps>;
+    /** The layout carries it out from where a drag has let it go, so nothing else has to. */
+    draggedOut: BorrowedStateHandle<boolean, DrawerContentProps>;
   };
   asTransition: TransitionHandles;
 };

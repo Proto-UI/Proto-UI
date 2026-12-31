@@ -10,6 +10,7 @@ export default definePrototype({
     def.context.provide(LIQUID_GLASS_TABS_LIST_VARIANT, () => ({
       variant: 'default' as const,
       prominence: 'regular' as const,
+      material: 'auto' as const,
     }));
     def.rule({
       when: () => true,

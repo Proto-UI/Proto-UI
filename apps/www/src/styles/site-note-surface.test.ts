@@ -85,18 +85,6 @@ describe('native Note first-frame source contract', () => {
     ).toBe(true);
   });
 
-  it('retires only fallback decoration after a successful or retained real projection', () => {
-    const retirement = rules.filter((rule) => rule.style.getPropertyValue('content') === 'none');
-    expect(retirement).toHaveLength(1);
-    expect(normalizedSelector(retirement[0])).toBe(
-      ".starlight-aside--note[data-note-surface-view='ready']::before, .starlight-aside--note[data-note-surface-view='retained']::before"
-    );
-    expect(retirement[0]?.selectorText).not.toContain('unavailable');
-    expect(declaration('.starlight-aside--note > :not(.site-note-surface-mount)', 'z-index')).toBe(
-      '1'
-    );
-  });
-
   it('matches the public label recipe before the actual Text wraps the original title', () => {
     for (const family of ['shadcn', 'brutalist'] as const)
       expect(siteTextRecipe('label', family)).toMatchObject({

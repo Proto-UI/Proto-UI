@@ -302,7 +302,7 @@ class DuostrapCheckboxRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role", "aria-disabled", "aria-checked", "aria-readonly", "aria-required", "data-pui-a11y-actions"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role", "aria-disabled", "aria-checked", "aria-readonly", "aria-required", "data-pui-a11y-actions"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -419,9 +419,6 @@ class DuostrapCheckboxRoot extends HTMLElement {
                 let pendingEffect: [
                     Data2
                 ] | undefined;
-                let pendingEffect_2: [
-                    Data1
-                ] | undefined;
                 pressed_2 = false;
                 if (disabled || readOnly) {
                     if (!Object.is(pressed, pressed = pressed_2))
@@ -439,7 +436,7 @@ class DuostrapCheckboxRoot extends HTMLElement {
                 if ($inputs.checked.kind === "omitted") {
                     checked_3 = next;
                 }
-                pendingEffect_2 = [Object.freeze({ checked: next, indeterminate: mixed ? false : indeterminate_3 })];
+                const operand = Object.freeze({ checked: next, indeterminate: mixed ? false : indeterminate_3 });
                 const provided = indeterminate;
                 const provided_2 = checked;
                 if (!Object.is(pressed, pressed = pressed_2))
@@ -454,8 +451,8 @@ class DuostrapCheckboxRoot extends HTMLElement {
                     $host.#provider0.publish();
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
                     $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("indeterminateChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
-                }, pendingEffect_2 === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("checkedChange", { detail: pendingEffect_2![0], bubbles: true, cancelable: true }));
+                }, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("checkedChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }
@@ -528,9 +525,6 @@ class DuostrapCheckboxRoot extends HTMLElement {
                 let pendingEffect: [
                     Data2
                 ] | undefined;
-                let pendingEffect_2: [
-                    Data1
-                ] | undefined;
                 pressed_2 = false;
                 if (disabled || readOnly || facts.key === "Enter") {
                     if (!Object.is(pressed, pressed = pressed_2))
@@ -548,7 +542,7 @@ class DuostrapCheckboxRoot extends HTMLElement {
                 if ($inputs.checked.kind === "omitted") {
                     checked_3 = next;
                 }
-                pendingEffect_2 = [Object.freeze({ checked: next, indeterminate: mixed ? false : indeterminate_3 })];
+                const operand = Object.freeze({ checked: next, indeterminate: mixed ? false : indeterminate_3 });
                 const provided = indeterminate;
                 const provided_2 = checked;
                 if (!Object.is(pressed, pressed = pressed_2))
@@ -563,8 +557,8 @@ class DuostrapCheckboxRoot extends HTMLElement {
                     $host.#provider0.publish();
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
                     $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("indeterminateChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
-                }, pendingEffect_2 === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("checkedChange", { detail: pendingEffect_2![0], bubbles: true, cancelable: true }));
+                }, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("checkedChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }
@@ -762,7 +756,7 @@ class DuostrapCheckboxRoot extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes([...$merged.values()].join(" "));
+            this.#hostRoot.attribute("data-pui-style", [...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapCheckboxRoot.styleProjection")?.(Object.freeze({
                 checked: checked,
                 disabled: disabled,
@@ -781,6 +775,7 @@ class DuostrapCheckboxRoot extends HTMLElement {
             this.#hostRoot.attribute("aria-readonly", readOnly ? "true" : "false");
             this.#hostRoot.attribute("aria-required", required ? "true" : "false");
             this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

@@ -5,19 +5,19 @@ import starlight from '@astrojs/starlight';
 import remarkDirective from 'remark-directive';
 import starlightLlmsTxt from 'starlight-llms-txt';
 
-import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rehypeScrollableTables } from './src/utils/rehype-scrollable-tables.js';
 import { rehypeEnhancedImage } from './src/utils/rehype-enhanced-image.js';
 import { whitepaperRedirectFragments } from './src/utils/whitepaper-redirect-fragments.mjs';
 import { remarkConceptDirective } from './src/utils/remark-concept-directive.js';
-import { codeThemes } from './src/components/PrototypePreviewer/code-themes.mjs';
 import { compiledWcPlugin } from './scripts/compiled-wc-plugin.mjs';
 import { runtimeRetryUrlsPlugin } from './scripts/runtime-retry-urls.mjs';
 import { websiteClientChunkIsolation } from './scripts/client-chunk-isolation.mjs';
+import { releaseBuild, tailwind } from './scripts/build-memory.mjs';
 import { previewDelivery } from './scripts/preview-preload.mjs';
-import { siteCopyPlugin } from './src/utils/expressive-code-copy.mjs';
+import { codeTheme, fenceTitle } from './src/components/code/code-theme.mjs';
+import { rehypeCodeBlocks } from './src/components/code/rehype-code-blocks.mjs';
 import { createProtoUiSourcePlugin } from './src/utils/proto-ui-source.mjs';
 
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url));
@@ -71,7 +71,9 @@ function websiteManualChunk(id) {
     return;
   // These two reviewed, idle-until-declared providers belong to the public WC
   // entry. Keep their exact owner chain in the existing site-control bridge.
+  // The mark tells the canvas of a glass part from its content and draws nothing.
   if (
+    modulePath === 'packages/adapters/base/src/material/glass-mark.ts' ||
     modulePath === 'packages/adapters/base/src/material/shader-webgl2.ts' ||
     modulePath === 'packages/adapters/base/src/material/shader-webgl2-host.ts'
   )
@@ -231,26 +233,8 @@ export default defineConfig({
           rawContent: true,
         }),
       ],
-      expressiveCode: {
-        frames: { showCopyToClipboardButton: false },
-        plugins: [siteCopyPlugin()],
-        themes: Object.values(codeThemes),
-        useStarlightUiThemeColors: false,
-        useDarkModeMediaQuery: false,
-        minSyntaxHighlightingColorContrast: 0,
-        styleOverrides: {
-          borderRadius: 'calc(var(--docs-code-radius) - 1px)',
-          borderColor: 'var(--docs-code-border)',
-          codeFontFamily: 'var(--docs-code-font)',
-          codeFontSize: 'var(--docs-code-size)',
-          codeLineHeight: 'var(--docs-code-line-height)',
-          codeBackground: 'var(--docs-code-background)',
-          frames: {
-            editorBackground: 'var(--docs-code-background)',
-            terminalBackground: 'var(--docs-code-background)',
-          },
-        },
-      },
+      // `rehypeCodeBlocks` gives every fence the container of the site.
+      expressiveCode: false,
 
       defaultLocale: 'zh-cn',
       locales: {
@@ -266,7 +250,7 @@ export default defineConfig({
       head: [
         {
           tag: 'style',
-          content: '@layer theme, base, starlight, proto-ui, components, utilities, code-surfaces;',
+          content: '@layer theme, base, starlight, proto-ui, components, utilities, code;',
         },
         // 双 theme-color
         {
@@ -2205,7 +2189,8 @@ export default defineConfig({
   ],
   markdown: {
     remarkPlugins: [remarkDirective, remarkConceptDirective],
-    rehypePlugins: [rehypeEnhancedImage, rehypeScrollableTables],
+    shikiConfig: { theme: codeTheme, transformers: [fenceTitle()] },
+    rehypePlugins: [rehypeCodeBlocks, rehypeEnhancedImage, rehypeScrollableTables],
   },
   vite: {
     build: {
@@ -2231,7 +2216,8 @@ export default defineConfig({
       compiledWcPlugin(),
       runtimeRetryUrlsPlugin(),
       websiteBundleGraphPlugin(),
-      tailwindcss(),
+      tailwind(),
+      releaseBuild(),
     ],
     optimizeDeps: {
       exclude: [

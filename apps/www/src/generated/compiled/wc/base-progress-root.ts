@@ -260,7 +260,7 @@ class BaseProgressRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role", "aria-label", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext"];
+    static observedAttributes = ["class", "role", "aria-label", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -378,18 +378,22 @@ class BaseProgressRoot extends HTMLElement {
             $renderInputs = $owner.read();
             this.#sync?.();
             this.#hostRoot.classes("");
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseProgressRoot.styleProjection")?.(Object.freeze({
-                value: value,
-                percentage: percentage,
-                indeterminate: indeterminate,
-                status: status
-            })));
             this.#hostRoot.attribute("role", "progressbar");
             this.#hostRoot.attribute("aria-label", $renderInputs.ariaLabel || undefined);
             this.#hostRoot.attribute("aria-valuemin", ((v: number) => Number.isFinite(v) ? v : undefined)(valueMin($renderInputs.min)));
             this.#hostRoot.attribute("aria-valuemax", ((v: number) => Number.isFinite(v) ? v : undefined)(valueMax($renderInputs.min, $renderInputs.max)));
             this.#hostRoot.attribute("aria-valuenow", ((v: number) => Number.isFinite(v) ? v : undefined)(indeterminate ? Number.NaN : value));
             this.#hostRoot.attribute("aria-valuetext", valueText($renderInputs.valueText, value, indeterminate) || undefined);
+            this.#hostRoot.styles({
+                ...readCallback(this.#in_styleProjection, "BaseProgressRoot.styleProjection")?.(Object.freeze({
+                    value: value,
+                    percentage: percentage,
+                    indeterminate: indeterminate,
+                    status: status
+                })),
+                "--pui-value": String(value),
+                "--pui-percentage": String(percentage)
+            });
         };
         return this.#view = {
             root: this,

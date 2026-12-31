@@ -31,7 +31,9 @@
         "packages/modules/*/src/web.ts"
       ],
       "@proto.ui/core/authoring": ["packages/core/src/authoring.ts"],
+      "@proto.ui/core/authoring-presence": ["packages/core/src/authoring-presence.ts"],
       "@proto.ui/core/value-equality": ["packages/core/src/value-equality.ts"],
+      "@proto.ui/core/list-hierarchy": ["packages/core/src/list-hierarchy.ts"],
       "@proto.ui/core/internal": ["packages/core/src/internal.ts"],
       "@proto.ui/compiler/support/react": ["packages/compiler/src/support/react/index.ts"],
       "@proto.ui/compiler/support/*": ["packages/compiler/src/support/*.ts"],

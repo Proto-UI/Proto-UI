@@ -3,7 +3,9 @@ import { definePrototype, type Prototype } from '@proto.ui/core';
 import type { RuntimeHost } from '@proto.ui/runtime';
 import { executeWithHost } from '@proto.ui/runtime';
 import { EVENT_GLOBAL_TARGET_CAP, EVENT_ROOT_TARGET_CAP } from '@proto.ui/module-event';
-import { useEscapeKey } from '../src/tools';
+import { definePrototype as defineAuthoringPrototype } from '@proto.ui/core/authoring';
+import { useEscapeKey, useOpenState } from '../src/tools';
+import { useTypeaheadNavigation } from '../src/behaviors';
 
 function createHost() {
   const rootTarget = new EventTarget();
@@ -18,6 +20,10 @@ function createHost() {
     schedule(task) {
       task();
     },
+    scheduleDelay(ms, task) {
+      const timer = setTimeout(task, ms);
+      return { cancel: () => clearTimeout(timer) };
+    },
     onRuntimeReady(wiring) {
       wiring.attach('event', [
         [EVENT_ROOT_TARGET_CAP, () => rootTarget],
@@ -30,6 +36,44 @@ function createHost() {
 }
 
 describe('prototypes/base: useEscapeKey', () => {
+  it('同一 0.4 原型的键盘行为共享 open，实例之间保持独立', async () => {
+    const matches: string[] = [];
+    const proto = defineAuthoringPrototype({
+      name: 'test-keyboard-owner',
+      setup() {
+        const { open } = useOpenState();
+        useEscapeKey({ onEscape: (run) => run.set(open, true) });
+        useTypeaheadNavigation({
+          isEnabled: (run) => run.get(open),
+          getEntries: () => ['alpha', 'beta', 'École', 'Echo'],
+          getCurrentIndex: () => -1,
+          getText: (entry) => entry,
+          onMatch: (run, entry) => {
+            matches.push(entry);
+            run.set(open, false);
+          },
+        });
+        return (r) => r.slot();
+      },
+    });
+    const a = createHost();
+    const b = createHost();
+    const first = executeWithHost(proto, a.host);
+    const second = executeWithHost(proto, b.host);
+    const key = (host: typeof a, key: string) =>
+      host.globalTarget.dispatchEvent(new CustomEvent('key.down', { detail: { key } }));
+    key(a, 'Escape');
+    key(b, 'a');
+    key(a, 'b');
+    key(a, 'a');
+    expect(matches).toEqual(['beta']);
+    key(b, 'Escape');
+    key(b, 'e');
+    expect(matches).toEqual(['beta', 'Echo']);
+    await first.session.dispose();
+    await second.session.dispose();
+  });
+
   it('runs callback on Escape and ignores other keys', () => {
     const calls: string[] = [];
 

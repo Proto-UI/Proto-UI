@@ -97,6 +97,30 @@ test('a preload hint reaching a lazy runtime through a static import is an issue
   assert.match(issues[0], /react \(node_modules\/\.pnpm\/react@19\.0\.0/);
 });
 
+test('a runtime that Rollup removed from the chunk is no document issue', () => {
+  const rootDir = workspace({
+    'en/index.html': '<html><head><script src="/_astro/shell.js"></script></head></html>',
+  });
+  const issues = (info) =>
+    collectWebsiteDocumentIssues({
+      rootDir,
+      graphPath: GRAPH_PATH,
+      graph: {
+        version: 1,
+        chunks: [
+          {
+            ...chunk('_astro/shell.js', { moduleIds: [REACT_MODULE] }),
+            moduleRenderInfo: { [REACT_MODULE]: info },
+          },
+        ],
+      },
+    }).length;
+  const removed = { renderedLength: 0, renderedExports: [], removedExports: ['AdaptToReact'] };
+  assert.equal(issues(removed), 0);
+  assert.equal(issues({ ...removed, renderedExports: ['AdaptToReact'] }), 1);
+  assert.equal(issues({ ...removed, renderedLength: 12 }), 1);
+});
+
 test('a default build must not reference a native preview asset', () => {
   const name = 'en/ui-libraries/liquid-glass/toggle/index.html';
   const html =

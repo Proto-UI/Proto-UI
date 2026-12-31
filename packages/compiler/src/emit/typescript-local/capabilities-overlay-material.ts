@@ -126,6 +126,11 @@ export function setupOverlayAndComposite(
     return { geometry, surface, owner: overlayOwner };
   };
 
+  const layerOptions = (
+    ['modal', 'layerRole', 'availableSpace', 'availableLayout'] as const
+  ).flatMap((key) =>
+    overlay?.meta?.[key] === undefined ? [] : [property(key, plainNode(overlay.meta[key]))]
+  );
   if (overlay && !compositeOverlay) {
     const portalHost = host.portal,
       viewCommit = host.viewCommit;
@@ -160,6 +165,7 @@ export function setupOverlayAndComposite(
           [
             property('open', id(readOpen)),
             property('shown', id(readOpen)),
+            ...layerOptions,
             ...(readPortal ? [property('portal', id(readPortal))] : []),
             ...(readContainer ? [property('container', id(readContainer))] : []),
           ],
@@ -281,6 +287,7 @@ export function setupOverlayAndComposite(
                 property(input.name, readBehavior(ctx, input.fn, snapshot))
               ),
               property('shown', keepsExpr(snapshot)),
+              ...layerOptions,
               ...(positioningCap
                 ? [property('position', capabilityObject(positioningCap, snapshot))]
                 : []),
@@ -493,8 +500,7 @@ export function setupMaterialSurface(ctx: LowerBodyContext, helpers: FollowerHel
     return authored && style;
   };
   const materialReport = helpers.reporter(material.callback);
-  viewGroups.push(
-    exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
+  const attach = [
     variable(current, readOwner()),
     exprStmt(call(member(geometry, 'publishInputs'), [f.createSpreadElement(inputs)])),
     exprStmt(
@@ -507,6 +513,18 @@ export function setupMaterialSurface(ctx: LowerBodyContext, helpers: FollowerHel
         materialReport,
         ...sources(id(current)),
       ])
-    )
+    ),
+  ];
+  // An axis of the same view may have read the inputs at this level already.
+  const readBefore = viewGroups.some(
+    (statement) =>
+      ts.isVariableStatement(statement) &&
+      statement.declarationList.declarations.some(
+        ({ name }) => ts.isIdentifier(name) && name.text === current
+      )
+  );
+  viewGroups.push(
+    exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
+    ...(readBefore ? [block(attach)] : attach)
   );
 }

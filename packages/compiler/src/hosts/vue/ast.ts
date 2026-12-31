@@ -139,6 +139,8 @@ export interface VueHostState {
   emit: ts.Identifier | undefined;
   model: ts.PropertyAssignment | undefined;
   portalSurfaceRef: string | undefined;
+  /** A portalled root takes the caller's class, style and attributes from its placeholder. */
+  portalAttrs: ts.Expression | undefined;
   watchBindRoot: boolean;
   rootSvg: boolean;
   portalOwnerRef: ts.Identifier | undefined;
@@ -233,6 +235,7 @@ export function createVueHostState(
     emit: undefined,
     model: undefined,
     portalSurfaceRef: undefined,
+    portalAttrs: undefined,
     watchBindRoot: false,
     rootSvg: false,
     portalOwnerRef: undefined,

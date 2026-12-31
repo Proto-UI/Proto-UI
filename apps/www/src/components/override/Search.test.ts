@@ -95,12 +95,12 @@ describe('Search public ownership and startup contract', () => {
     expect(
       calls(composition, 'proto').some((call) => {
         const name = call.arguments[0];
-        // The Bootstrap family has a real Dialog content part; the two
+        // Two families have a real Dialog content part; the two
         // Command-Dialog families retain their original specialized part.
         return (
           name &&
           ts.isConditionalExpression(name) &&
-          name.condition.getText() === "family === 'duostrap'" &&
+          name.condition.getText() === "family === 'duostrap' || family === 'liquid-glass'" &&
           ts.isStringLiteralLike(name.whenTrue) &&
           name.whenTrue.text === 'dialog-content' &&
           ts.isStringLiteralLike(name.whenFalse) &&

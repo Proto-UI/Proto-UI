@@ -184,7 +184,7 @@ export function emitOwnedTasks(
                         'constraints',
                         f.createObjectLiteralExpression(fields(alignmentConstraints))
                       ),
-                      ...(offset < args.length
+                      ...(args.length - offset >= 2
                         ? [
                             property(
                               'sizeMatch',
@@ -192,6 +192,7 @@ export function emitOwnedTasks(
                             ),
                           ]
                         : []),
+                      ...(offset < args.length ? [property('inlineStart', args[offset]!)] : []),
                     ],
                     true
                   )

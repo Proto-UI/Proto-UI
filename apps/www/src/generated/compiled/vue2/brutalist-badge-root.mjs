@@ -3,7 +3,7 @@
 import{prevProp,readFallbackEnum,retainInputs,vue2Inputs}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const Vue=runtime;
 return Vue.extend({name:"BrutalistBadgeRoot",props:{tone:null},data(){const $vm=this,$frame=vue2Inputs(Vue,$vm,"tone"),$admitInputs=retainInputs(
 $prev=>({tone:readFallbackEnum($frame.has("tone"),$frame.value.tone,prevProp($prev,"tone"),"accent",["accent","info","danger"])}));return $vm.
-$options.render=h=>{const $renderInputs=$admitInputs();return h("div",{class:["inline-flex w-fit shrink-0 items-center justify-cente\
-r gap-1 whitespace-nowrap rounded-base border-2 border-black px-2.5 py-0.5 font-sans font-medium text-xs",$renderInputs.tone==="acce\
-nt"?"bg-canary text-canary-foreground":$renderInputs.tone==="info"?"bg-sky text-sky-foreground":$renderInputs.tone==="danger"?"bg-co\
-ral text-coral-foreground":""].filter(Boolean).join(" ")},[...$vm.$slots.default??[]])},{}}})}export{bind as default};
+$options.render=h=>{const $renderInputs=$admitInputs();return h("div",{attrs:{"data-pui-style":["inline-flex w-fit shrink-0 items-ce\
+nter justify-center gap-1 whitespace-nowrap rounded-base border-2 border-black px-2.5 py-0.5 font-sans font-medium text-xs",$renderInputs.
+tone==="accent"?"bg-canary text-canary-foreground":$renderInputs.tone==="info"?"bg-sky text-sky-foreground":$renderInputs.tone==="da\
+nger"?"bg-coral text-coral-foreground":""].filter(Boolean).join(" ")}},[...$vm.$slots.default??[]])},{}}})}export{bind as default};

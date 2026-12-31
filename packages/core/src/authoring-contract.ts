@@ -30,7 +30,8 @@ export const AUTHORING_ACCESSIBLE_STATE_SPECS = /* @__PURE__ */ Object.freeze({
   },
   readOnly: { kind: 'boolean' },
   required: { kind: 'boolean' },
-  expanded: { kind: 'boolean' },
+  // '' says nothing: a row without children is neither open nor closed.
+  expanded: { kind: 'bool-or-enum', values: ['true', 'false', ''] as const },
   hasPopup: {
     kind: 'bool-or-enum',
     values: ['false', 'true', 'menu', 'listbox', 'tree', 'grid', 'dialog'] as const,
@@ -58,6 +59,7 @@ export const AUTHORING_ACCESSIBLE_STATE_SPECS = /* @__PURE__ */ Object.freeze({
   valueMin: { kind: 'finite-number' },
   valueMax: { kind: 'finite-number' },
   valueNow: { kind: 'finite-number' },
+  current: { kind: 'text' },
   valueText: { kind: 'text' },
   rowCount: { kind: 'table-count' },
   columnCount: { kind: 'table-count' },
@@ -66,6 +68,8 @@ export const AUTHORING_ACCESSIBLE_STATE_SPECS = /* @__PURE__ */ Object.freeze({
   rowSpan: { kind: 'positive-int' },
   columnSpan: { kind: 'positive-int' },
   level: { kind: 'positive-int' },
+  posInSet: { kind: 'positive-int' },
+  setSize: { kind: 'table-count' },
 } as const);
 
 /** Compiler-facing ARIA attribute names, kept separate so runtime bundles drop them. */
@@ -90,6 +94,7 @@ export const AUTHORING_ACCESSIBLE_ARIA = /* @__PURE__ */ Object.freeze({
   valueMin: 'aria-valuemin',
   valueMax: 'aria-valuemax',
   valueNow: 'aria-valuenow',
+  current: 'aria-current',
   valueText: 'aria-valuetext',
   rowCount: 'aria-rowcount',
   columnCount: 'aria-colcount',
@@ -98,6 +103,8 @@ export const AUTHORING_ACCESSIBLE_ARIA = /* @__PURE__ */ Object.freeze({
   rowSpan: 'aria-rowspan',
   columnSpan: 'aria-colspan',
   level: 'aria-level',
+  posInSet: 'aria-posinset',
+  setSize: 'aria-setsize',
 } as const satisfies Record<string, string> & {
   [K in keyof typeof AUTHORING_ACCESSIBLE_STATE_SPECS]: string;
 });
@@ -223,6 +230,19 @@ export const AUTHORING_MOTION_INPUTS = [
   'growAcross',
   'stretch',
   'hoverLight',
+  'fromAnchor',
+  'offsetX',
+  'offsetY',
+  'slideX',
+  'slideY',
+  'followX',
+  'followY',
+  'sizeDelay',
+  'blur',
+  'fold',
+  'placeResponse',
+  'placeDamping',
+  'laidOut',
 ] as const;
 
 export type AuthoringMotionInput = (typeof AUTHORING_MOTION_INPUTS)[number];
@@ -232,14 +252,21 @@ export function motionInputError(name: AuthoringMotionInput, value: unknown): st
   if (value === undefined && (name === 'response' || name === 'damping')) return 'is required';
   if (typeof value !== 'number') return undefined;
   if (!Number.isFinite(value)) return 'must be a finite number';
-  if (name === 'grow' || name === 'growAcross') return undefined;
-  if (name === 'scale') return value < 0 ? 'must not be negative' : undefined;
+  if (name === 'grow' || name === 'growAcross' || /^(offset|slide)[XY]$/.test(name))
+    return undefined;
+  if (name === 'scale' || name === 'sizeDelay' || name === 'blur')
+    return value < 0 ? 'must not be negative' : undefined;
   if (
     name === 'pull' ||
     name === 'light' ||
     name === 'opacity' ||
+    name === 'fold' ||
     name === 'stretch' ||
-    name === 'hoverLight'
+    name === 'hoverLight' ||
+    name === 'fromAnchor' ||
+    name === 'followX' ||
+    name === 'followY' ||
+    name === 'laidOut'
   )
     return value < 0 || value > 1 ? 'must be from 0 to 1' : undefined;
   return value <= 0 ? 'must be greater than 0' : undefined;
@@ -296,11 +323,11 @@ export const AUTHORING_NAMESPACE_MEMBERS = /* @__PURE__ */ Object.freeze({
     'motion',
     'hitParticipation',
   ] as const,
-  native: ['textControl', 'imageView', 'filePicker'] as const,
+  native: ['link', 'textControl', 'imageView', 'filePicker'] as const,
   anatomy: ['claim', 'subscribeParts'] as const,
   props: ['define'] as const,
   state: ['define'] as const,
-  expose: ['method', 'state', 'action', 'value', 'event', 'controlled'] as const,
+  expose: ['query', 'method', 'state', 'action', 'value', 'event', 'controlled'] as const,
   event: ['on', 'onGlobal'] as const,
   lifecycle: ['onCreated', 'onMounted', 'onUpdated', 'onUnmounted', 'onBeforeDispose'] as const,
   context: ['provide', 'consume', 'consumeOptional'] as const,
@@ -488,6 +515,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
     PartView: ['id', 'get', 'getExpose', 'request', 'call', 'focusSelf'] as const,
     HitParticipationViewHandle: ['configure', 'registerSelfRegion'] as const,
     PresenceConfigurePatch: [
+      'coldEntryPreparation',
       'duration',
       'enterDuration',
       'leaveDuration',
@@ -499,7 +527,15 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
     PresenceOwnerHandle: ['ref', 'onCompletionRequest', 'publish', 'settle', 'isCurrent'] as const,
     PresenceViewHandle: ['controls', 'configure', 'interrupt', 'setPresent', 'owner'] as const,
     ScrollViewHandle: ['request'] as const,
-    OverlayViewHandle: ['openOverlay', 'close', 'toggle', 'isOpen'] as const,
+    OverlayViewHandle: [
+      'afterViewReconciled',
+      'registerInputAnchor',
+      'registerAnchorId',
+      'openOverlay',
+      'close',
+      'toggle',
+      'isOpen',
+    ] as const,
     FocusScopeViewHandle: [
       'activate',
       'deactivate',
@@ -515,8 +551,10 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
     ReadContext: ['get'] as const,
     ActionContextContext: ['read', 'tryRead', 'update', 'tryUpdate'] as const,
     ActionContext: [
+      'captureViewOperation',
       'get',
       'now',
+      'isCurrentView',
       'anatomy',
       'targetAlignment',
       'set',
@@ -554,6 +592,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'utf16Length',
       'sliceUtf16',
       'trim',
+      'lowercase',
       'fold',
       'contains',
       'fromNumber',
@@ -569,6 +608,10 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'concat',
       'retain',
       'withoutAll',
+      'indexOf',
+      'children',
+      'ancestors',
+      'preorder',
     ] as const,
     Renderer: ['decoration', 'get', 'nativeControl', 'svg', 'slot', 'el', 'child'] as const,
     SvgFactories: [

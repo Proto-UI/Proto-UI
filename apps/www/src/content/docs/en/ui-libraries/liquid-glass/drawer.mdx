@@ -29,7 +29,6 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/drawer')}
-  layout="browser"
   initialHost="wc"
   label="Drawer usage example"
 />
@@ -49,9 +48,10 @@ DrawerRoot
         └── DrawerClose
 ```
 
-- `Close` requests glass and shows a soft spot that follows the pointer even on the opaque fallback. Pressing brightens the spot and applies Button’s spring response. Increased contrast and forced colors replace the spot with an outline. `Header` and `Footer` remain structural parts.
+- `Close` is flat and shows a soft spot that follows the pointer. Pressing brightens the spot and applies Button’s spring response. Increased contrast and forced colors replace the spot with an outline. `Header` and `Footer` remain structural parts.
 - **Prominence and fallbacks**: Use `variant="regular" | "prominent"` on `Trigger` and `Close` to separate primary from secondary actions. Pass `material="opaque"` on `Content` or `Trigger` to opt into the solid fallback, which also activates automatically under reduced transparency or unsupported hosts.
-- `Content` slides in and out over 500 ms by default. `Mask` fades with the panel and dims the light theme with 20% black. Reduced motion skips the animation. Pass fractions in `(0, 1]` to `snapPoints` on `Content` to resize the sheet by dragging the handle or pressing the arrow keys.
+- `Content` slides in and out over 500 ms by default. `Mask` fades with the panel and dims the light theme with 20% black. Reduced motion skips the animation. Pass fractions in `(0, 1]` to `snapPoints` on `Content` to resize the sheet by dragging the handle or pressing the arrow keys. A sheet that a drag closes leaves from where it was let go, with the speed of the hand.
+- **Room and fill**: below full height the sheet keeps 8 px to the edge and the sides (`inset`). At full height it touches them, and its glass turns solid.
 - **Held state**: The sheet grows by 0.87 % while a finger holds the sheet or its `Handle`, as Apple's does. Reduced motion stops this.
 
 ## Examples
@@ -126,6 +126,7 @@ Exposes `open`, `snapPoint`, `dragging`, `dragProgress`, `offsetPercentage`, `ex
     },
     { name: 'dragDismissible', type: 'boolean', default: 'true' },
     { name: 'dragDismissThreshold', type: 'number', default: '0.25' },
+    { name: 'inset', type: 'number', default: '8' },
     { name: 'enterDuration', type: 'number', default: '500' },
     { name: 'leaveDuration', type: 'number', default: '500' },
   ]}

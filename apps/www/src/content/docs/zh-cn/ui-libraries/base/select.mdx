@@ -47,7 +47,6 @@ node node_modules/@proto.ui/cli/bin/proto-ui.js init --yes --no-interactive --pr
 
 <CodeExample
   usage={getPrototypeUsage('base/select')}
-  layout="browser"
   initialHost="wc"
   label="Select 用法示例"
 />
@@ -95,7 +94,7 @@ node node_modules/@proto.ui/cli/bin/proto-ui.js init --yes --no-interactive --pr
 
 - **Trigger**：`accessibleLabel`（默认 `''`）。
 - **Value**：`placeholder`（默认 `''`）。
-- **Content**：支持 `Transition` 属性，提供 `position`（默认 `'popper'`）、`side`（默认 `'bottom'`）、`align`（默认 `'center'`）、`sideOffset`（默认 `4`）、`alignOffset`（默认 `0`）、`avoidCollisions`（默认 `true`）、`collisionPadding`（默认 `10`）。
+- **Content**：支持 `Transition` 属性，提供 `position`（`'popper'`、`'item-aligned'` 或 `'auto'`，默认 `'popper'`；`'auto'` 在使用鼠标且部件允许时把选中行放在触发器上）、`side`（默认 `'bottom'`）、`align`（默认 `'center'`）、`sideOffset`（默认 `4`）、`alignOffset`（默认 `0`）、`avoidCollisions`（默认 `true`）、`collisionPadding`（默认 `10`）。
 - **Item**：`disabled`（默认 `false`）、`value`（默认 `''`）、`textValue`（默认 `''`）、`closeOnSelect`（默认跟随 `Root` 设置）。
 - **Group**、**Label**、**Surface**、**ItemText**、**Viewport**、**Separator**：无额外属性。
 

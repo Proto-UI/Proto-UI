@@ -282,6 +282,72 @@ test('planMultiPartSharing hoists shared pure functions once and shares Context 
   }
 });
 
+test('共享枚举保留顺序、字面量类型和各部件独立的非法输入策略', async (t) => {
+  const root = makeWorkspace(t);
+  const choices = [
+    'small',
+    'large',
+    'a,b',
+    'a"b',
+    ...Array.from({ length: 12 }, (_, i) => `variant-${i}`),
+  ];
+  const variants = [choices, [...choices], [...choices].reverse()];
+  const rootNames = variants.map((options, i) => {
+    const fileName = path.join(root, `choice-${i}.proto.ts`);
+    writeFileSync(
+      fileName,
+      `import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({
+        name: 'mp-choice-${i}',
+        setup(def) {
+          const props = def.props.define({
+            mode: { type: 'enum', options: ${JSON.stringify(options)}, default: 'small', ${i === 1 ? "empty: 'fallback'" : ''} },
+            size: { type: 'enum', options: ['s', 'm'], default: 's' },
+          });
+          return (view) => view.el('span', {}, [view.get(props.mode)]);
+        },
+      });`
+    );
+    return fileName;
+  });
+  const program = createProtoProgram({ rootNames, currentDirectory: root });
+  const inputs = rootNames.map((fileName) => {
+    const result = produceComponentIR(program, { fileName });
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    return result;
+  });
+  for (const target of WEB_TARGETS) {
+    const plan = await planMultiPartSharing(inputs, target);
+    assert.equal(plan.modules.length, 1);
+    const [shared] = plan.modules;
+    const exports = loadGenerated(shared.text);
+    const [table] = Object.values(exports);
+    assert.deepEqual(Object.values(exports), [choices]);
+    assert.ok(Object.isFrozen(table));
+    const entries = inputs.map(({ component }, i) => ({
+      name: `choice-${i}`,
+      text: emitTargetSync(target, component, plan.parts[i]),
+    }));
+    assert.ok(!entries[2].text.includes(shared.specifier));
+    for (const { text } of entries.slice(0, 2)) {
+      assert.ok(text.includes(shared.specifier));
+      assert.ok(!text.includes('variant-11'));
+    }
+    typecheckEmittedFiles(t, [...entries, shared], target);
+    if (target === 'react') {
+      const render = (index, mode) => {
+        const mod = loadGenerated(entries[index].text, { [shared.specifier]: exports });
+        return renderToStaticMarkup(React.createElement(Object.values(mod)[0], { mode }));
+      };
+      assert.match(render(0, 'a,b'), /a,b/);
+      assert.throws(() => render(0, 'invalid'), /declared text options/);
+      assert.match(render(1, 'invalid'), /small/);
+    }
+  }
+  const strict = await planMultiPartSharing(inputs, 'react', { minUsers: 3 });
+  assert.equal(strict.modules.length, 0);
+});
+
 test('React multi-part hoisted output is runtime-equivalent and shares Context identity across modules', async (t) => {
   const { produced } = writeFixtureFamily(t);
   const inputs = produced.map((r) => ({

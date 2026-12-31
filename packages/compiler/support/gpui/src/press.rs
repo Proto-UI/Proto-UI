@@ -1,5 +1,26 @@
 //! The portable `press.commit` facts of a GPUI click event.
-use gpui::{ClickEvent, KeyboardButton};
+use gpui::{
+    AccessibleAction, App, ClickEvent, KeyboardButton, StatefulInteractiveElement, TouchClickEvent,
+    Window,
+};
+use std::rc::Rc;
+
+/// Hears a click of the pointer or the keyboard, and one that assistive technology asks for.
+/// Without a listener of its own GPUI plays that request as a mouse press and release, which
+/// also ends a drag that the pointer holds elsewhere.
+pub fn on_press<E: StatefulInteractiveElement>(
+    element: E,
+    listener: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> E {
+    let listener = Rc::new(listener);
+    let requested = listener.clone();
+    element
+        .on_click(move |event, window, cx| listener(event, window, cx))
+        // It carries neither a key nor modifiers, like a tap.
+        .on_a11y_action(AccessibleAction::Click, move |_, window, cx| {
+            requested(&ClickEvent::Touch(TouchClickEvent::default()), window, cx)
+        })
+}
 
 /// The key and modifier facts a `press.commit` listener reads.
 pub struct PressCommitFacts {

@@ -11,7 +11,6 @@ type SwitchExample = {
   readOnly?: boolean;
   controlled?: boolean;
   direction?: 'rtl';
-  draggable?: boolean;
 };
 
 // App composition only: Base remains the sole activation/value owner.
@@ -72,14 +71,12 @@ export const SWITCH_COMPOSITION_CASES: readonly SwitchExample[] = [
     title: 'Draggable switch',
     description: 'Hold and drag the thumb across the track, then release to toggle.',
     checked: false,
-    draggable: true,
   },
   {
     id: 'drag-rtl',
     title: 'السحب الاختياري',
     description: 'اضغط مع الاستمرار واسحب المقبض لتبديل الحالة.',
     checked: false,
-    draggable: true,
     direction: 'rtl',
   },
 ];
@@ -151,7 +148,6 @@ const demo: DemoSpec = {
                 `${entry.id}-control`,
                 {
                   ...(entry.controlled ? { checked: false } : { defaultChecked: entry.checked }),
-                  draggable: entry.draggable ?? false,
                   direction: entry.direction ?? 'ltr',
                 },
                 [atom('switch-thumb', `${entry.id}-thumb`)],

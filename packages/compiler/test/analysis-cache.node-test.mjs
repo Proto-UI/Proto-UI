@@ -148,7 +148,7 @@ test('GPUI re-emission rejects press.start after a cached press.commit on the sa
   const connection = (event) => ({ event, fn: 'noop', source: component.source });
   component.connections = [connection('press.commit')];
   const emitted = emitGpui(component);
-  assert.match(emitted, /node\.on_click\(/);
+  assert.match(emitted, /node = p::on_press\(/);
   assert.equal(emitGpui(component), emitted);
 
   component.connections = [connection('press.start')];
@@ -515,17 +515,17 @@ test('enumerable descriptor changes on cached IR policies cannot return stale ta
   ir.capabilities.push({
     kind: 'positioning',
     inputs: [],
-    policies: { placement: 'top' },
+    policies: { strategy: 'absolute' },
     source: ir.source,
   });
   const policies = ir.capabilities[0].policies;
-  Object.defineProperty(policies, 'placement', { enumerable: false });
+  Object.defineProperty(policies, 'strategy', { enumerable: false });
 
   const hidden = analyzeComponent(ir, 'gpui');
   assert.equal(analyzeComponent(ir, 'gpui'), hidden);
 
   // Only the enumerable flag changes; property names and values stay identical.
-  Object.defineProperty(policies, 'placement', { enumerable: true });
+  Object.defineProperty(policies, 'strategy', { enumerable: true });
   const expectedError = captureThrow(() => analyzeComponent(withFreshRoot(ir), 'gpui'));
   assertDiagnostic(expectedError, { code: expectedError.code, category: expectedError.category });
   assert.throws(

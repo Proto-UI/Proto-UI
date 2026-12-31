@@ -32,7 +32,6 @@ Liquid Glass Dialog 基于 [Base Dialog](../../base/dialog/) 构建，在悬浮�
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/dialog')}
-  layout="browser"
   initialHost="wc"
   label="Liquid Glass Dialog 用法示例"
 />
@@ -52,7 +51,7 @@ LiquidGlassDialogRoot
 ### 材质与交互规范
 
 - 指针在 `Close` 上移动时，柔和的光斑随指针移动。按下时光斑增强，胶囊按钮沿用 Button 的弹簧反馈。玻璃材质回退到不透明填充时仍保留光斑。高对比度和强制颜色模式下改用描边。
-- `Trigger` 支持 `regular` 和 `prominent`。`Close` 还支持红色的 `destructive`，与蓝色的 `prominent` 主操作区分。触控（`coarse`）下面板圆角为 34 px，48 px 高的胶囊按钮距边缘 16 px。精细指针（`fine`）下面板使用 26 px 圆角、紧凑内边距与 13/16 标题正文排版。
+- `Trigger` 支持 `regular` 和 `prominent`。`Close` 还支持 `destructive`：灰底红字，精细指针下是浅红底；`prominent` 主操作是蓝底白字。触控（`coarse`）下面板圆角为 34 px，48 px 高的胶囊按钮距边缘 16 px。精细指针（`fine`）下面板使用 26 px 圆角、紧凑内边距与 13/16 标题正文排版。
 - **按住整板动效**：按住 `Content` 或 `Close` 按钮时，整个玻璃面板作为刚体微膨 1.50%、随拖拽轻跟手（pull 0.45）并在指下点亮光斑；开启减弱动态效果后停止微膨与跟手，仍保留非运动指下光斑。
 - **动态与无障碍回退**：进出场过渡（200 ms / 150 ms）遵循 `prefers-reduced-motion`；禁用态使用不透明的浅色配对；需要强制不透明表面时可设置 `material="opaque"`。
 

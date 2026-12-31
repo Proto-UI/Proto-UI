@@ -105,7 +105,7 @@ mod __pui_generated {
             }
             let label_text = text_1.clone();
             node = node.aria_value(label_text.clone());
-            node = node.on_click(self.control_label.forward());
+            node = self.control_label.on_press(node);
             node = node.child(text_1);
             self.control_label.label(node, true, true, label_text)
         }

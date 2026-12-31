@@ -431,13 +431,11 @@ mod __pui_generated {
         fn __pui_action_16(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
             let mut pending_0 = p::PendingWrite::new(&self.field_0);
             let mut pending_1 = p::PendingWrite::new(&self.field_1);
-            let mut effect_1: Option<()> = None;
-            let mut effect_2: Option<(String,)> = None;
-            effect_1 = Some(());
+            let mut effect_1: Option<(String,)> = None;
             pending_0.write(String::from(self.props.next.as_str()));
             pending_1.write(*pending_1.read() + 1.0);
             if self.props.next.as_str() == self.props.allowed.as_str() {
-                effect_2 = Some((String::from(pending_0.read().as_str()),));
+                effect_1 = Some((String::from(pending_0.read().as_str()),));
             } else {
                 return ActionOutcome::Failed(p::SegmentFailure {
                     reason: "not-allowed",
@@ -460,11 +458,9 @@ mod __pui_generated {
             if changed {
                 cx.notify();
             }
-            if let Some(prepared_3) = effect_1.take() {
-                cx.emit(LedgerSignal::changed(String::from("first")));
-            }
-            if let Some(prepared_4) = effect_2.take() {
-                cx.emit(LedgerSignal::changed(prepared_4.0));
+            cx.emit(LedgerSignal::changed(String::from("first")));
+            if let Some(prepared_2) = effect_1.take() {
+                cx.emit(LedgerSignal::changed(prepared_2.0));
             }
             self.publication.mark(cx, true, Self::__pui_resume);
             ActionOutcome::Committed
@@ -493,20 +489,23 @@ mod __pui_generated {
             let disabled = self.props.locked;
             if !disabled {
                 node = node.tab_index(0);
-                node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
-                    if view.props.locked {
-                        return;
-                    }
-                    p::dispatch_action(
-                        !view.publication.publishing,
-                        view,
-                        cx,
-                        move |__pui_v, __pui_c| {
-                            __pui_v.__pui_submit(LedgerCommand::Action14, __pui_c)
-                        },
-                        |_, _| {},
-                    );
-                }));
+                node = p::on_press(
+                    node,
+                    cx.listener(|view, _: &g::ClickEvent, _, cx| {
+                        if view.props.locked {
+                            return;
+                        }
+                        p::dispatch_action(
+                            !view.publication.publishing,
+                            view,
+                            cx,
+                            move |__pui_v, __pui_c| {
+                                __pui_v.__pui_submit(LedgerCommand::Action14, __pui_c)
+                            },
+                            |_, _| {},
+                        );
+                    }),
+                );
             }
             node = node.child(text_1);
             p::button_availability(node, disabled)

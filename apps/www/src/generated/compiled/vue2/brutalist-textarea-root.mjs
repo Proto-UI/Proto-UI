@@ -81,32 +81,33 @@ observeNativeAction(onEdit($facts))}),$partRelations.attach(void 0,_root,$signal
 activation:!1},(cur,src)=>{!cur()||!$owner.active()||stateCell_2.value["st_disabled:9"]||($focusTarget.focusSelf({reason:src==="poin\
 ter"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(stateCell_2.value["st_disabled:9"]||observeNativeAction(onLabelActivate())))})},
 ()=>observeCallback(retireComposition(dispatchViewCleanup)));return Object.defineProperty($vm,BrutalistTextareaRootKey,{value:{render:h=>{
-const $renderInputs=$owner.read();return h("textarea",{class:mergeTwTokensV0(["flex","min-h-[80px]","w-full","resize-y","rounded-bas\
-e","border-2","border-border","bg-secondary-background","px-3","py-2","font-sans","font-medium","text-sm","text-foreground","placeho\
-lder:text-muted-foreground","outline-none","selection:bg-main","selection:text-main-foreground",...preference_colorScheme.value==="d\
-ark"?["border-foreground"]:[],...stateCell.value["st_focusVisible:16"]?["outline-none","ring-2","ring-ring","ring-offset-2","ring-of\
-fset-background"]:[],...stateCell_2.value["st_disabled:9"]?["cursor-not-allowed","opacity-50"]:[]]).tokens.join(" "),style:readCallback(
-$frame.value.styleProjection,"BrutalistTextareaRoot.styleProjection")?.(Object.freeze({value:stateCell_2.value["st_value:6"],disabled:stateCell_2.
-value["st_disabled:9"],readOnly:stateCell_2.value["st_readOnly:11"],composing:stateCell_2.value["st_composing:13"],focused:stateCell.
-value["st_focused:15"],focusVisible:stateCell.value["st_focusVisible:16"]})),attrs:{tabindex:String(stateCell_2.value["st_disabled:9"]?
--1:0),role:"textbox","aria-label":$renderInputs.ariaLabel||void 0,"aria-disabled":stateCell_2.value["st_disabled:9"]?"true":"false",
-"aria-readonly":stateCell_2.value["st_readOnly:11"]?"true":"false"}},[])},handle:Object.freeze({get value(){return $owner.read(),stateCell_2.
-value["st_value:6"]},get disabled(){return $owner.read(),stateCell_2.value["st_disabled:9"]},get readOnly(){return $owner.read(),stateCell_2.
-value["st_readOnly:11"]},get composing(){return $owner.read(),stateCell_2.value["st_composing:13"]},get focused(){return $owner.read(),
-stateCell.value["st_focused:15"]},get focusVisible(){return $owner.read(),stateCell.value["st_focusVisible:16"]},resetValue(value2){
-return $owner.active()?$nativeControl.resetValue(value2):!1},focusSelf(options){$focusTarget.focusSelf(options)},blurSelf(){$focusTarget.
-blurSelf()}}),created(){$vm.$watch(()=>[$frame.value.preferenceSource],()=>$preferences.update($frame.value.preferenceSource),{immediate:!0}),
-$vm.$watch($readInputs,($after,$before)=>observeCallback(dispatchAction($owner,()=>{const previous=$before.value,previous_2=$before.
-disabled,previous_3=$before.readOnly,changed=!sameData0(previous,$after.value),changed_2=previous_2!==$after.disabled,changed_3=previous_3!==
-$after.readOnly;(changed||changed_2||changed_3)&&observeCallback(syncProps())}))),$vm.$watch(()=>[$owner.read()],()=>{const $inputs=$owner.
-read();$nativeControl.update({value:$inputs.value,defaultValue:$inputs.defaultValue,disabled:stateCell_2.value["st_disabled:9"],readOnly:stateCell_2.
-value["st_readOnly:11"],placeholder:$inputs.placeholder,required:$inputs.required,name:$inputs.name,autoComplete:$inputs.autoComplete,
-minLength:$inputs.minLength,maxLength:$inputs.maxLength,rows:$inputs.rows,wrap:$inputs.wrap})},{immediate:!0}),$vm.$watch(()=>[$owner.
-read().labelledBy,$owner.read().describedBy],()=>$partRelations.sync(void 0,[{kind:"id",attribute:"aria-labelledby",targetId:$owner.
-read().labelledBy,mode:"append"},{kind:"id",attribute:"aria-describedby",targetId:$owner.read().describedBy,mode:"append"}]),{immediate:!0}),
-$vm.$watch(()=>[$frame.value.instanceAssociations,$frame.value.instanceAssociations?.controlLabel],()=>$labelParticipant.update($frame.
-value.instanceAssociations),{immediate:!0})},mounted(){$viewEpoch($vm.$el),observeNativeAction(syncProps())},activated(){$viewEpoch(
-$vm.$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){try{$viewEpoch(null)}finally{$owner.release()}}}}),{}},render(h){return readBrutalistTextareaRootOwner(
-this).render(h)},computed:{handle(){return readBrutalistTextareaRootOwner(this).handle}},created(){readBrutalistTextareaRootOwner(this).
-created()},mounted(){readBrutalistTextareaRootOwner(this).mounted()},activated(){readBrutalistTextareaRootOwner(this).activated()},deactivated(){
-readBrutalistTextareaRootOwner(this).deactivated()},beforeDestroy(){readBrutalistTextareaRootOwner(this).beforeDestroy()}})}export{bind as default};
+const $renderInputs=$owner.read();return h("textarea",{style:readCallback($frame.value.styleProjection,"BrutalistTextareaRoot.styleP\
+rojection")?.(Object.freeze({value:stateCell_2.value["st_value:6"],disabled:stateCell_2.value["st_disabled:9"],readOnly:stateCell_2.
+value["st_readOnly:11"],composing:stateCell_2.value["st_composing:13"],focused:stateCell.value["st_focused:15"],focusVisible:stateCell.
+value["st_focusVisible:16"]})),attrs:{"data-pui-style":mergeTwTokensV0(["flex","min-h-[80px]","w-full","resize-y","rounded-base","bo\
+rder-2","border-border","bg-secondary-background","px-3","py-2","font-sans","font-medium","text-sm","text-foreground","placeholder:t\
+ext-muted-foreground","outline-none","selection:bg-main","selection:text-main-foreground",...preference_colorScheme.value==="dark"?[
+"border-foreground"]:[],...stateCell.value["st_focusVisible:16"]?["outline-none","ring-2","ring-ring","ring-offset-2","ring-offset-b\
+ackground"]:[],...stateCell_2.value["st_disabled:9"]?["cursor-not-allowed","opacity-50"]:[]]).tokens.join(" "),tabindex:String(stateCell_2.
+value["st_disabled:9"]?-1:0),role:"textbox","aria-label":$renderInputs.ariaLabel||void 0,"aria-disabled":stateCell_2.value["st_disab\
+led:9"]?"true":"false","aria-readonly":stateCell_2.value["st_readOnly:11"]?"true":"false"}},[])},handle:Object.freeze({get value(){return $owner.
+read(),stateCell_2.value["st_value:6"]},get disabled(){return $owner.read(),stateCell_2.value["st_disabled:9"]},get readOnly(){return $owner.
+read(),stateCell_2.value["st_readOnly:11"]},get composing(){return $owner.read(),stateCell_2.value["st_composing:13"]},get focused(){
+return $owner.read(),stateCell.value["st_focused:15"]},get focusVisible(){return $owner.read(),stateCell.value["st_focusVisible:16"]},
+resetValue(value2){return $owner.active()?$nativeControl.resetValue(value2):!1},focusSelf(options){$focusTarget.focusSelf(options)},
+blurSelf(){$focusTarget.blurSelf()}}),created(){$vm.$watch(()=>[$frame.value.preferenceSource],()=>$preferences.update($frame.value.
+preferenceSource),{immediate:!0}),$vm.$watch($readInputs,($after,$before)=>observeCallback(dispatchAction($owner,()=>{const previous=$before.
+value,previous_2=$before.disabled,previous_3=$before.readOnly,changed=!sameData0(previous,$after.value),changed_2=previous_2!==$after.
+disabled,changed_3=previous_3!==$after.readOnly;(changed||changed_2||changed_3)&&observeCallback(syncProps())}))),$vm.$watch(()=>[$owner.
+read()],()=>{const $inputs=$owner.read();$nativeControl.update({value:$inputs.value,defaultValue:$inputs.defaultValue,disabled:stateCell_2.
+value["st_disabled:9"],readOnly:stateCell_2.value["st_readOnly:11"],placeholder:$inputs.placeholder,required:$inputs.required,name:$inputs.
+name,autoComplete:$inputs.autoComplete,minLength:$inputs.minLength,maxLength:$inputs.maxLength,rows:$inputs.rows,wrap:$inputs.wrap})},
+{immediate:!0}),$vm.$watch(()=>[$owner.read().labelledBy,$owner.read().describedBy],()=>$partRelations.sync(void 0,[{kind:"id",attribute:"\
+aria-labelledby",targetId:$owner.read().labelledBy,mode:"append"},{kind:"id",attribute:"aria-describedby",targetId:$owner.read().describedBy,
+mode:"append"}]),{immediate:!0}),$vm.$watch(()=>[$frame.value.instanceAssociations,$frame.value.instanceAssociations?.controlLabel],
+()=>$labelParticipant.update($frame.value.instanceAssociations),{immediate:!0})},mounted(){$viewEpoch($vm.$el),observeNativeAction(syncProps())},
+activated(){$viewEpoch($vm.$el)},deactivated(){$viewEpoch(null)},beforeDestroy(){try{$viewEpoch(null)}finally{$owner.release()}}}}),
+{}},render(h){return readBrutalistTextareaRootOwner(this).render(h)},computed:{handle(){return readBrutalistTextareaRootOwner(this).
+handle}},created(){readBrutalistTextareaRootOwner(this).created()},mounted(){readBrutalistTextareaRootOwner(this).mounted()},activated(){
+readBrutalistTextareaRootOwner(this).activated()},deactivated(){readBrutalistTextareaRootOwner(this).deactivated()},beforeDestroy(){
+readBrutalistTextareaRootOwner(this).beforeDestroy()}})}export{bind as default};

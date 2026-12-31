@@ -90,6 +90,8 @@ export function storedCapabilityOp(
       t: 'number',
       owned: true,
     };
+  if (e.cap === 'text' && e.op === 'fold')
+    return { e: rCall('p::fold_text', [str(a[0]!)]), t: 'text', owned: true };
   if (e.cap === 'text' && e.op === 'sliceUtf16')
     return { e: rCall('p::slice_utf16', [str(a[0]!), a[1]!.e, a[2]!.e]), t: 'text', owned: true };
   if (e.cap === 'text' && e.op === 'trim')
@@ -140,6 +142,10 @@ export function storedCapabilityOp(
         t: a[0]!.t,
         owned: true,
       };
+    if (e.op === 'indexOf')
+      return { e: rCall('p::list_index_of', [bor(a[0]!), bor(a[1]!)]), t: 'number', owned: true };
+    if (e.op === 'children' || e.op === 'ancestors' || e.op === 'preorder')
+      return { e: rCall(`p::list_${e.op}`, a.map(bor)), t: a[0]!.t, owned: true };
   }
   if (e.cap === 'clock' && e.op === 'now') {
     const since = rMethod(rCall('::std::time::SystemTime::now'), 'duration_since', [

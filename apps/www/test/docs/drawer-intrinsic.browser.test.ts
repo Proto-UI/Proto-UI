@@ -39,6 +39,10 @@ async function opened(
     await example.scrollIntoViewIfNeeded();
     const trigger = example.locator('[aria-haspopup="dialog"]');
     await trigger.waitFor({ timeout: 45_000 });
+    // An example is inert until the page shows it, and a key pressed before that goes nowhere.
+    await expect
+      .poll(() => trigger.evaluate((node) => node.closest('[inert]') === null), SOON)
+      .toBe(true);
     await trigger.press('Enter');
     const panel = page.getByRole('dialog');
     await panel.waitFor();
@@ -110,7 +114,8 @@ it.each([
       };
       const full = await sizeAfter('End', '100');
       const half = await sizeAfter('Home', '50');
-      expect(Math.abs(full.height - half.height * 2)).toBeLessThanOrEqual(4);
+      // The upper edge, because a panel can keep room below it.
+      expect(Math.abs(full.height - (full.y + full.height - half.y) * 2)).toBeLessThanOrEqual(4);
 
       // A short drag moves the panel with the pointer; letting go near the start brings it back.
       const grip = (await handle.boundingBox())!;

@@ -1,52 +1,164 @@
-import { tw, type RenderFn, type WhenBuilder } from '@proto.ui/core';
 import {
-  defineStyledMenuItemProps,
-  type StyledMenuItemDef,
-  type StyledMenuItemProps,
-  type StyledMenuItemStates,
-} from '@proto.ui/prototypes-base/menu-primitives/styled';
+  tw,
+  type createContextKey,
+  type DefHandle,
+  type ObservedStateHandle,
+  type RunHandle,
+  type State,
+  type WhenBuilder,
+} from '@proto.ui/core';
+import type { StyledMenuItemProps } from '@proto.ui/prototypes-base/menu-primitives/styled';
 import { pointerForm } from './control-profile';
 import { COMMAND_DISABLED_FOCUSABLE, COMMAND_FOCUS_INSET } from './interactive-surface';
-import { renderMenuMark } from './menu-mark';
+import { MENU_ROW_STATE, MENU_TICKS, type MenuTicks } from './menu-family';
 import {
+  MENU_INK_FAINT_FINE,
+  MENU_INK_FINE,
   MENU_INSET,
   MENU_INSET_FINE,
   MENU_INSET_ICON,
   MENU_INSET_ICON_FINE,
   MENU_INSET_TICK,
+  MENU_INSET_TICK_FINE,
+  MENU_INSET_TICK_ICON,
+  MENU_INSET_TICK_ICON_FINE,
   MENU_ROW,
   MENU_ROW_ACTIVE,
   MENU_ROW_ACTIVE_FINE,
+  MENU_ROW_ACTIVE_FINE_STRONG,
   MENU_ROW_FINE,
 } from './overlay-surface';
 
-/** Props and looks of a row, the same in every menu of the family. */
-export function setupMenuRow(
-  def: StyledMenuItemDef,
-  states: StyledMenuItemStates,
-  defaultInset: boolean
-): RenderFn | void {
-  defineStyledMenuItemProps(def, defaultInset);
-  def.feedback.style.use(tw(MENU_ROW));
-  pointerForm(def, MENU_ROW_FINE);
-  if (states.checked) {
-    // The place of the mark is part of the row, so its label always lines up.
-    def.feedback.style.use(tw(MENU_INSET_TICK));
-    pointerForm(def, MENU_INSET_FINE);
-  } else {
+type Def = DefHandle<any, any>;
+type RowStates = {
+  disabled: State<boolean>;
+  focused: State<boolean>;
+  focusVisible: State<boolean>;
+  hovered: State<boolean>;
+  pressed: State<boolean>;
+  highlighted?: State<boolean>;
+};
+type Watched = Extract<State<boolean>, ObservedStateHandle<boolean, any>>;
+type When = (w: WhenBuilder<any>) => ReturnType<WhenBuilder<any>['all']>;
+
+const TICKS = MENU_TICKS as unknown as ReturnType<typeof createContextKey<MenuTicks>>;
+
+/** Lets the rows of a menu panel tell each other whether the panel has a column for ticks. */
+export function setupMenuPanel(def: Def): void {
+  def.context.provide(MENU_TICKS, { rows: 0 });
+}
+
+/** The left padding of a row or label. All of them move together when the menu has a tick. */
+export function setupMenuInset(def: Def): void {
+  const ticks = def.state.bool('tickColumn', false);
+  const follow = (run: RunHandle<any>) => {
+    ticks.set((run.context.tryRead(TICKS)?.rows ?? 0) > 0, 'reason: menu ticks');
+  };
+  def.context.trySubscribe(TICKS, follow);
+  def.lifecycle.onMounted(follow);
+  // One padding at a time: a second one would win over the inset.
+  for (const [tick, inset, touch, fine] of [
+    [false, false, MENU_INSET, MENU_INSET_FINE],
+    [false, true, MENU_INSET_ICON, MENU_INSET_ICON_FINE],
+    [true, false, MENU_INSET_TICK, MENU_INSET_TICK_FINE],
+    [true, true, MENU_INSET_TICK_ICON, MENU_INSET_TICK_ICON_FINE],
+  ] as const) {
+    const applies: When = (w) => w.all(w.state(ticks).eq(tick), w.prop('inset').eq(inset));
+    def.rule({ when: applies, intent: (i) => i.feedback.style.use(tw(touch)) });
     def.rule({
-      when: (w) => w.prop('inset').eq(false),
-      intent: (i) => i.feedback.style.use(tw(MENU_INSET)),
-    });
-    def.rule({
-      when: (w) => w.prop('inset').eq(true),
-      intent: (i) => i.feedback.style.use(tw(MENU_INSET_ICON)),
-    });
-    def.rule({
-      when: (w) => w.all(w.prop('inset').eq(true), w.meta('preference.controlProfile').eq('fine')),
-      intent: (i) => i.feedback.style.use(tw(MENU_INSET_ICON_FINE)),
+      when: (w) => w.all(applies(w), w.meta('preference.controlProfile').eq('fine')),
+      intent: (i) => i.feedback.style.use(tw(fine)),
     });
   }
+}
+
+/**
+ * Size, ink and fill of a row, the same in every menu and in the list of a Select. Opening moves
+ * the focus to a row. Like Apple, a row shows its fill only under the pointer, once the keyboard is
+ * in use, or while its submenu is open. The list of a macOS pop-up button (`marksFocus`) opens with
+ * its current row marked. Returns when the row is the current one.
+ */
+export function setupMenuRowPaint(def: Def, states: RowStates, marksFocus = false): When {
+  const { disabled, focused, focusVisible, hovered, pressed, highlighted } = states;
+  def.feedback.style.use(tw(MENU_ROW));
+  pointerForm(def, MENU_ROW_FINE);
+  const active: When = (w) => {
+    const pointed = w.all(w.state(hovered).eq(true), w.state(focused).eq(true));
+    const held = w.state(pressed).eq(true);
+    const keyboard = w.state(focusVisible).eq(true);
+    const others = [
+      ...(highlighted ? [w.state(highlighted).eq(true)] : []),
+      ...(marksFocus
+        ? [w.all(w.meta('preference.controlProfile').eq('fine'), w.state(focused).eq(true))]
+        : []),
+    ];
+    return w.all(w.state(disabled).eq(false), w.any(pointed, held, keyboard, ...others));
+  };
+  def.rule({ when: active, intent: (i) => i.feedback.style.use(tw(MENU_ROW_ACTIVE)) });
+  return active;
+}
+
+/** What wins over a family colour of the row: macOS inks and blue, the focus ring, disabled. */
+export function finishMenuRowPaint(
+  def: Def,
+  { disabled, focusVisible }: RowStates,
+  active: When,
+  disabledStyle = COMMAND_DISABLED_FOCUSABLE
+): void {
+  const fine = (...more: Array<(w: WhenBuilder<any>) => any>): When => {
+    return (w) =>
+      w.all(w.meta('preference.controlProfile').eq('fine'), ...more.map((part) => part(w)));
+  };
+  // Apple's faint inks and its blue reach only 2:1 to 3:1. A page that asks for contrast, or a
+  // host that cannot tell, keeps the strong ones.
+  const usual = (w: WhenBuilder<any>) => w.meta('preference.contrast').eq('no-preference');
+  const use = (when: When, style: string) =>
+    def.rule({ when, intent: (i) => i.feedback.style.use(tw(style)) });
+  use(fine(usual), MENU_INK_FINE);
+  use(fine(active), MENU_ROW_ACTIVE_FINE_STRONG);
+  use(fine(active, usual), MENU_ROW_ACTIVE_FINE);
+  use((w) => w.state(focusVisible).eq(true) as any, COMMAND_FOCUS_INSET);
+  const off = (w: WhenBuilder<any>) => w.state(disabled).eq(true);
+  use(off as When, disabledStyle);
+  // Only one of the two inks: a rule on a single state would win over the other.
+  use((w) => w.all(off(w), w.not(fine(usual)(w))), 'text-muted-foreground');
+  use(fine(usual, off), MENU_INK_FAINT_FINE);
+}
+
+/** Tells a shortcut in the row, which is a part of its own, when the row is the current one. */
+function tellShortcut(def: Def, states: RowStates): void {
+  const { disabled, focused, focusVisible, hovered, pressed, highlighted } = states;
+  def.context.provide(MENU_ROW_STATE, { current: false });
+  const tell = (run: RunHandle<any>) => {
+    const current =
+      !disabled.get() &&
+      ((hovered.get() && focused.get()) ||
+        pressed.get() ||
+        focusVisible.get() ||
+        highlighted?.get() === true);
+    run.context.update(MENU_ROW_STATE, (last) => (last.current === current ? last : { current }));
+  };
+  for (const state of [disabled, focused, focusVisible, hovered, pressed, highlighted])
+    (state as Watched | undefined)?.watch((run, event) => {
+      if (event.type === 'next') tell(run);
+    });
+  def.lifecycle.onMounted(tell);
+}
+
+/**
+ * Props and looks of a row, the same in every menu of the family. `inset` makes room for an icon.
+ * A tick needs none: it has a column of its own, which moves every row of the panel.
+ */
+export function setupMenuRow(def: DefHandle<StyledMenuItemProps>, states: RowStates): void {
+  def.props.define({
+    inset: { type: 'boolean', empty: 'fallback' },
+    variant: { type: 'enum', empty: 'fallback', options: ['default', 'destructive'] },
+  });
+  def.props.setDefaults({ inset: false, variant: 'default' });
+  const active = setupMenuRowPaint(def, states);
+  setupMenuInset(def);
+  tellShortcut(def, states);
+  const { rule }: Def = def;
   def.rule({
     when: (w) => w.all(w.state(states.disabled).eq(false), w.prop('variant').eq('destructive')),
     intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
@@ -62,35 +174,18 @@ export function setupMenuRow(
       ),
     intent: (i) => i.feedback.style.use(tw('text-destructive-glass')),
   });
-  const { highlighted } = states;
-  // Opening moves focus to the first row. Like Apple, a row shows its fill only under
-  // the pointer, once the keyboard is in use, or while its submenu is open.
-  const activeCond = (w: WhenBuilder<StyledMenuItemProps>) => {
-    const pointed = w.all(w.state(states.hovered).eq(true), w.state(states.focused).eq(true));
-    const held = w.state(states.pressed).eq(true);
-    const keyboard = w.state(states.focusVisible).eq(true);
-    return highlighted
-      ? w.any(pointed, held, keyboard, w.state(highlighted).eq(true))
-      : w.any(pointed, held, keyboard);
-  };
-  def.rule({
-    when: (w) => w.all(w.state(states.disabled).eq(false), activeCond(w)),
-    intent: (i) => i.feedback.style.use(tw(MENU_ROW_ACTIVE)),
-  });
   // The fill takes contrast away, so the strong red comes back on it. That is our
   // choice for contrast; how Apple draws this row is not measured yet.
-  def.rule({
-    when: (w) =>
-      w.all(w.prop('variant').eq('destructive'), w.state(states.disabled).eq(false), activeCond(w)),
+  rule({
+    when: (w) => w.all(w.prop('variant').eq('destructive'), active(w)),
     intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
   });
   // Half the fill lets the strong red reach 4.5:1 for people who ask for contrast.
-  def.rule({
+  rule({
     when: (w) =>
       w.all(
         w.prop('variant').eq('destructive'),
-        w.state(states.disabled).eq(false),
-        activeCond(w),
+        active(w),
         w.meta('preference.contrast').eq('more')
       ),
     intent: (i) => i.feedback.style.use(tw('bg-fill/50')),
@@ -105,22 +200,5 @@ export function setupMenuRow(
       ),
     intent: (i) => i.feedback.style.use(tw('text-secondary-foreground')),
   });
-  def.rule({
-    when: (w) =>
-      w.all(
-        w.state(states.disabled).eq(false),
-        activeCond(w),
-        w.meta('preference.controlProfile').eq('fine')
-      ),
-    intent: (i) => i.feedback.style.use(tw(MENU_ROW_ACTIVE_FINE)),
-  });
-  def.rule({
-    when: (w) => w.state(states.focusVisible).eq(true),
-    intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS_INSET)),
-  });
-  def.rule({
-    when: (w) => w.state(states.disabled).eq(true),
-    intent: (i) => i.feedback.style.use(tw('text-muted-foreground', COMMAND_DISABLED_FOCUSABLE)),
-  });
-  return states.checked ? renderMenuMark(def, states.checked, states.indeterminate) : undefined;
+  finishMenuRowPaint(def, states, active);
 }
