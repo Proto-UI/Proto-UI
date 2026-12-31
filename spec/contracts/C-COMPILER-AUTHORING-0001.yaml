@@ -112,9 +112,11 @@ criteria:
     text: >-
       date.format(civilDate, locale, options) is pure. A valid Gregorian YYYY-MM-DD including years 0000 through 0099 formats at UTC midnight, with en-US as the fallback for an invalid locale. Invalid dates return empty text. DateFormatOptions admits only dateStyle (full, long, medium or short), weekday (long, short or narrow), year and day (numeric or 2-digit), and month (either numeric form or a weekday width). Receivers validate all three operands and reject unknown fields. Targets without localized UTC formatting reject the operation at host lowering.
 
+
   - id: C-COMPILER-AUTHORING-0001-CALLBACKS
     text: >-
       def.callbacks<Args>(name) returns one list per owner and name. During setup, subscribe returns false for a non-function and true for a function, registering each identity once. Later subscription is a phase error. dispatch(run, ...args) evaluates arguments once and invokes subscribers synchronously in registration order with the same ActionContext and arguments, including subscribers registered after the action declaration. Exceptions propagate and abort the current segment. Disposal clears subscriptions. Callback identities never enter State or Context. Targets without callback lowering reject the operation at host lowering.
+
 
   - id: C-COMPILER-AUTHORING-0001-TEXT-SEARCH
     text: >-

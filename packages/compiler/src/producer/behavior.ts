@@ -376,7 +376,9 @@ function lowerCallStmt(
         kind: 'call',
         fn: roving.id,
         effect: 'invoke',
-        args: callExpr.arguments.slice(1).map((arg, index) => lowerExpr(env, arg, roving.payload[index]).expr),
+        args: callExpr.arguments
+          .slice(1)
+          .map((arg, index) => lowerExpr(env, arg, roving.payload[index]).expr),
         source,
       };
     }

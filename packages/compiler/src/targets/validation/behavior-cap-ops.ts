@@ -144,14 +144,21 @@ export function checkCapOpExpr(
     for (const field of options.fields) {
       if (!Object.hasOwn(AUTHORING_DATE_OPTIONS, field.name))
         return bad(`Unknown date option ${field.name}.`);
-      const choices: readonly string[] = AUTHORING_DATE_OPTIONS[field.name as keyof typeof AUTHORING_DATE_OPTIONS];
+      const choices: readonly string[] =
+        AUTHORING_DATE_OPTIONS[field.name as keyof typeof AUTHORING_DATE_OPTIONS];
       const type = dataTypeOf(state, field.type);
-      const value = record.kind === 'record' && record.fields.find((item) => item.name === field.name)?.value;
-      const token = value && value.kind === 'lit' && value.value.kind === 'text'
-        ? value.value.value
-        : type?.kind === 'text-literal' ? type.value : undefined;
-      if (field.type !== 'text' && type?.kind !== 'text-literal') return bad(`Expected text for ${field.name}.`);
-      if (token !== undefined && !choices.includes(token)) return bad(`Invalid ${field.name} option.`);
+      const value =
+        record.kind === 'record' && record.fields.find((item) => item.name === field.name)?.value;
+      const token =
+        value && value.kind === 'lit' && value.value.kind === 'text'
+          ? value.value.value
+          : type?.kind === 'text-literal'
+            ? type.value
+            : undefined;
+      if (field.type !== 'text' && type?.kind !== 'text-literal')
+        return bad(`Expected text for ${field.name}.`);
+      if (token !== undefined && !choices.includes(token))
+        return bad(`Invalid ${field.name} option.`);
     }
     return 'text';
   }

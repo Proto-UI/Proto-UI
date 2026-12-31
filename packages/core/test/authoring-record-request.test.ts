@@ -1,5 +1,10 @@
 import { expect, it } from 'vitest';
-import { date, definePrototype, type ActionContext, type CallbackList } from '@proto.ui/core/authoring';
+import {
+  date,
+  definePrototype,
+  type ActionContext,
+  type CallbackList,
+} from '@proto.ui/core/authoring';
 import { createTestHarness } from './helpers/authoring-harness';
 
 it('isolates optional record inputs and rejects arrays and opaque values', () => {
@@ -105,14 +110,14 @@ it('returns a synchronous request result inside an event and retires the request
   expect(request()).toBe(false);
 });
 
-
 it('formats strict civil days at UTC midnight and falls back for an invalid locale', () => {
   const options = { dateStyle: 'full' } as const;
   for (const day of ['0000-02-29', '0099-01-01', '2000-02-29', '9999-12-31']) {
     const instant = new Date(`${day}T00:00:00Z`);
     for (const locale of ['en-US', 'fr-FR', 'ja-JP', 'bad_locale']) {
       const expected = new Intl.DateTimeFormat(locale === 'bad_locale' ? 'en-US' : locale, {
-        ...options, timeZone: 'UTC',
+        ...options,
+        timeZone: 'UTC',
       }).format(instant);
       expect(date.format(day, locale, options)).toBe(expected);
     }

@@ -171,9 +171,8 @@ export function setupRoot(def: Definition) {
       active: string;
     }>
   >('__authoring_pendingSelection', { initialize: () => ({ kind: 'none' }) });
-  const selectionCaptures = def.callbacks<[Readonly<{ id: number; viewEpoch: number }>]>(
-    'selectionCaptures'
-  );
+  const selectionCaptures =
+    def.callbacks<[Readonly<{ id: number; viewEpoch: number }>]>('selectionCaptures');
   const selectionObservers = def.callbacks<[number]>('selectionObservers');
   const onSelectionRequest = (observe: (run: ActionContext, id: number) => void) =>
     selectionObservers.subscribe(observe);

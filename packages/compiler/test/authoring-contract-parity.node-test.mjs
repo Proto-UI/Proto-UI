@@ -1085,7 +1085,6 @@ test('compiler producer accepts multi-arg tw and trait/anatomy/rule/meta minimal
   assert.deepEqual(condition.body[0].value, { kind: 'state', id: active.binding.id });
 });
 
-
 function produceOperations(setup) {
   const entry = path.join(import.meta.dirname, '__operations.proto.ts');
   const source = `
@@ -1099,7 +1098,8 @@ function produceOperations(setup) {
       },
     });`;
   const program = createProtoProgram({
-    rootNames: [entry], currentDirectory: repoRoot,
+    rootNames: [entry],
+    currentDirectory: repoRoot,
     compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
     sourceOverrides: { [entry]: source },
   });
@@ -1124,10 +1124,16 @@ const callbackSetup = `
   def.lifecycle.onCreated(publish);`;
 
 test('native targets explicitly reject date formatting and callback lists', () => {
-  for (const [setup, operation] of [[formatSetup, 'date.format'], [callbackSetup, 'def.callbacks']]) {
+  for (const [setup, operation] of [
+    [formatSetup, 'date.format'],
+    [callbackSetup, 'def.callbacks'],
+  ]) {
     const component = produceOperations(setup);
     for (const emit of [emitFlutter, emitGpui])
-      assert.throws(() => emit(component), (error) => error.code === 'host-lowering' && error.message.includes(operation));
+      assert.throws(
+        () => emit(component),
+        (error) => error.code === 'host-lowering' && error.message.includes(operation)
+      );
   }
 });
 
@@ -1135,19 +1141,28 @@ test('date.format validates operand count, types and the closed set of date opti
   const component = produceOperations(formatSetup);
   for (const change of [
     (site) => site.args.pop(),
-    (site) => { site.args[0] = { kind: 'lit', value: { kind: 'bool', value: true } }; },
-    (site) => { site.args[2] = site.args[1]; },
+    (site) => {
+      site.args[0] = { kind: 'lit', value: { kind: 'bool', value: true } };
+    },
+    (site) => {
+      site.args[2] = site.args[1];
+    },
     (site, ir) => {
       const record = site.args[2];
       record.fields[0].name = 'timeZone';
       ir.types[Number(record.type.slice(5))].fields[0].name = 'timeZone';
     },
-    (site) => { site.args[2].fields[0].value.value.value = 'huge'; },
+    (site) => {
+      site.args[2].fields[0].value.value.value = 'huge';
+    },
   ]) {
     const ir = structuredClone(component);
     const site = ir.behaviors.find((fn) => fn.binding.name === 'format').body[0].value;
     change(site, ir);
-    assert.throws(() => emitters.react(ir), (error) => error.category === 'invalid-ir');
+    assert.throws(
+      () => emitters.react(ir),
+      (error) => error.category === 'invalid-ir'
+    );
   }
 });
 
@@ -1158,28 +1173,38 @@ test('all Web targets execute UTC formatting and ordered late subscriptions in o
   for (const [target, emit] of Object.entries(emitters)) {
     const compiled = emit(ir);
     typecheckNativeModule([compiled], target);
-    const trace = await inputTraces(browser, target, 'Operations', { compiled }, async ({ target, name }) => {
-      const { createElement, createRoot, flushSync, createApp, nextTick, Vue } = window.consumer;
-      const Part = window.consumer[name];
-      const host = document.body.appendChild(document.createElement('main'));
-      if (target === 'react') {
-        const root = createRoot(host);
-        flushSync(() => root.render(createElement(Part)));
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      } else if (target === 'vue2') {
-        new Vue({ render: (h) => h(Part) }).$mount(host.appendChild(document.createElement('div')));
-        await Vue.nextTick();
-      } else if (target === 'vue3') {
-        createApp(Part).mount(host);
-        await nextTick();
-      } else {
-        customElements.define('test-operations', Part);
-        const el = host.appendChild(document.createElement('test-operations'));
-        await Promise.resolve();
-        return (el.shadowRoot ?? el).textContent;
+    const trace = await inputTraces(
+      browser,
+      target,
+      'Operations',
+      { compiled },
+      async ({ target, name }) => {
+        const { createElement, createRoot, flushSync, createApp, nextTick, Vue } = window.consumer;
+        const Part = window.consumer[name];
+        const host = document.body.appendChild(document.createElement('main'));
+        if (target === 'react') {
+          const root = createRoot(host);
+          flushSync(() => root.render(createElement(Part)));
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve))
+          );
+        } else if (target === 'vue2') {
+          new Vue({ render: (h) => h(Part) }).$mount(
+            host.appendChild(document.createElement('div'))
+          );
+          await Vue.nextTick();
+        } else if (target === 'vue3') {
+          createApp(Part).mount(host);
+          await nextTick();
+        } else {
+          customElements.define('test-operations', Part);
+          const el = host.appendChild(document.createElement('test-operations'));
+          await Promise.resolve();
+          return (el.shadowRoot ?? el).textContent;
+        }
+        return host.textContent;
       }
-      return host.textContent;
-    });
+    );
     const day = 'ThursdayThursday';
     assert.equal(trace.compiled, `${day}${day}!/${day}!`, target);
   }
