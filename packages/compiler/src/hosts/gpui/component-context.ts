@@ -134,7 +134,11 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
           ? {
               doc: 'The text inside can name the root of this part, where nested text must be a `gpui::Text`. Only a plain string can describe it.',
             }
-          : {};
+          : caps.controlLabel?.role === 'label'
+            ? {
+                doc: 'The text inside names the control. Nested text must be a `gpui::Text`, and reaches only a control that comes after the label.',
+              }
+            : {};
   const hasGeometry = Boolean(caps.geometry);
   const hasAxis = Boolean(caps.axis);
   const hasTextControl = Boolean(caps.textControl);
