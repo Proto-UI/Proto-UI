@@ -24,10 +24,10 @@ In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-
 
 | Target | Before migration | Current parts | What the test checks |
 | --- | --: | --: | --- |
-| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 740 / 740 each | Emission and TypeScript checks on generated modules |
-| GPUI | 371 / 708 | 370 / 740 | Standalone source generation |
-| GPUI with shared modules | 426 / 708 | 658 / 740 | Source generation with shared Context and anatomy bindings |
-| Flutter | 619 / 708 | 651 / 740 | Dart source generation |
+| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 745 / 745 each | Emission and TypeScript checks on generated modules |
+| GPUI | 371 / 708 | 370 / 745 | Standalone source generation |
+| GPUI with shared modules | 426 / 708 | 658 / 745 | Source generation with shared Context and anatomy bindings |
+| Flutter | 619 / 708 | 652 / 745 | Dart source generation |
 
 Flutter refuses the Tree Root and Item: it lacks an accessible `invalid`, `posInSet` and `setSize`.
 

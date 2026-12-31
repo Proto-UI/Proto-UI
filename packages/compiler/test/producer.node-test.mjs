@@ -348,10 +348,7 @@ test('Web Components declares inputs for a parts-only provider projection', asyn
   validateComponent(component);
   const generated = emitWebComponents(component);
   assert.match(generated, /const \$owner = new LiveInputs\(/);
-  assert.match(
-    generated,
-    /this\.#provide0 = \(\) => \{[^}]*?\.partsOf\("item"\)\.length/
-  );
+  assert.match(generated, /this\.#provide0 = \(\) => \{[^}]*?\.partsOf\("item"\)\.length/);
   assert.match(
     generated,
     /new ElementProvider\(this, [^,]+, \(\) => \{[\s\S]*?this\.#provide0!\(\)/
