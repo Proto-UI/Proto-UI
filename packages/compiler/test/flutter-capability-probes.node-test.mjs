@@ -586,7 +586,7 @@ test('Flutter lowers axis options and the AxisSample callback record natively', 
   assert.match(dart, /contactBasis: ProtoAxisContactBasis\.preserveStart/);
   assert.match(
     dart,
-    /onSample: \(ProtoAxisSample sample\) \{\s*\w+\(\s*\w+Data\d+\((?:\s*(\w+): sample\.\1,?){20}\s*\),?\s*\);?\s*\}/
+    /onSample: \(ProtoAxisSample sample\) \{\s*\w+\(\s*\w+Data\d+\((?:\s*(\w+): sample\.\1,?){22}\s*\),?\s*\);?\s*\}/
   );
 });
 

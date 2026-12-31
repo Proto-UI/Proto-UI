@@ -951,20 +951,6 @@ void main() {
     expect(contact, [20, 10, 0, 0, 1, 0, 80, 30, 60, 20, 1, 1, 80, 30, 60, 20, 1, 0]);
     expect(pointer, ['touch', 'touch', 'touch']);
 
-    for (final rest in [8, 200]) {
-      speed.clear();
-      Duration at(int ms) => Duration(milliseconds: ms);
-      final thrown = await tester.startGesture(rect.topLeft + const Offset(20, 10));
-      await thrown.moveBy(const Offset(10, 0), timeStamp: at(1400));
-      await thrown.moveBy(const Offset(20, 5), timeStamp: at(1420));
-      await thrown.moveBy(const Offset(20, 5), timeStamp: at(1440));
-      await thrown.up(timeStamp: at(1440 + rest));
-      expect(speed.take(8), everyElement(0));
-      expect(speed.skip(8), everyElement(closeTo(rest == 8 ? 5 : 0, 1e-9)));
-      expect(speed, hasLength(10));
-    }
-    await tester.pump(const Duration(seconds: 1));
-
     for (final list in [phases, reasons, ratioX, ratioY, deltaX, deltaY, totalX, totalY, contact]) {
       list.clear();
     }
@@ -983,6 +969,20 @@ void main() {
     expect(deltaX.map((value) => value.toStringAsFixed(2)), ['0.00', '-0.30', '0.00']);
     expect(totalX.map((value) => value.toStringAsFixed(2)), ['0.00', '-0.30', '-0.30']);
     expect(contact, [20, 10, 0, 0, 2, 0, 80, 10, 60, 0, 2, 0, 80, 10, 60, 0, 2, 0]);
+
+    for (final rest in [8, 200]) {
+      speed.clear();
+      Duration at(int ms) => Duration(milliseconds: ms);
+      final thrown = await tester.startGesture(rtl.topLeft + const Offset(20, 10));
+      await thrown.moveBy(const Offset(10, 0), timeStamp: at(1400));
+      await thrown.moveBy(const Offset(20, 5), timeStamp: at(1420));
+      await thrown.moveBy(const Offset(20, 5), timeStamp: at(1440));
+      await thrown.up(timeStamp: at(1440 + rest));
+      expect(speed.take(8), everyElement(0));
+      expect(speed[8], closeTo(rest == 8 ? -5 : 0, 1e-9));
+      expect(speed[9], closeTo(rest == 8 ? 5 : 0, 1e-9));
+      expect(speed, hasLength(10));
+    }
   });
 
   testWidgets('directional axis rejects cross-axis drags, drags along its axis and leaves press alone', (tester) async {

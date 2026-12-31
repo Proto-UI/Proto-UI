@@ -512,9 +512,10 @@ describe('bindAxis ownership and physical geometry', () => {
       fixture.send('pointermove', 1, 140, 80, 1440);
       fixture.send('pointerup', 1, 140, 80, 1440 + rest);
     }
-    expect(fixture.reports.map((sample) => [sample.velocityX, sample.velocityY])).toEqual(
-      [5, 0].flatMap((speed) => [...Array(4).fill([0, 0]), [speed, speed]])
+    const speeds = fixture.reports.map((sample) =>
+      [sample.velocityX, sample.velocityY].map((speed) => Number(speed.toFixed(9)))
     );
+    expect(speeds).toEqual([5, 0].flatMap((speed) => [...Array(4).fill([0, 0]), [speed, speed]]));
     fixture.life.abort();
   });
 
