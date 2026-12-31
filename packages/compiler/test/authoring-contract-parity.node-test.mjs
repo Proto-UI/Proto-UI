@@ -216,8 +216,8 @@ const sharedHook = defineAsHook({
 
 export const hookModules: readonly {
   readonly id: string;
-  readonly token: { readonly id: string };
-  readonly config: unknown;
+  readonly token: { readonly id: string; readonly __type?: unknown };
+  readonly config: Readonly<unknown>;
 }[] | undefined = sharedHook.modules;
 
 export const ParitySurface = definePrototype({
@@ -551,6 +551,12 @@ export const NativeControlsSurface = definePrototype({
 `;
 
 const NEGATIVE_TYPE_CASES = [
+  {
+    name: 'a plain id does not supply a branded module token',
+    source: `
+      import type { AsHook } from '@proto.ui/core/authoring';
+      const modules: AsHook<void>['modules'] = [{ id: 'test', token: { id: 'test' }, config: {} }];`,
+  },
   {
     name: 'hook module declarations cannot be rewritten by consumers',
     source: `
