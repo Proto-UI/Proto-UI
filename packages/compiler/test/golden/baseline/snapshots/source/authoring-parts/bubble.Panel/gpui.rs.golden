@@ -297,7 +297,8 @@ mod __pui_generated {
             );
             p::positioning::beside(
                 if self.props.portal {
-                    g::deferred(shown).into_any_element()
+                    p::dismissal::in_front(shown, cx.entity_id(), self.props.open, false)
+                        .into_any_element()
                 } else {
                     shown.into_any_element()
                 },

@@ -271,6 +271,14 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
           [body.id]
         );
     }
+    const hit = capabilityOf(body.capabilities, 'hitParticipation');
+    if (hit && !overlay?.meta?.modal)
+      reject(
+        'host-lowering',
+        hit.source,
+        'GPUI: only the root of a modal overlay can let presses through.',
+        [body.id]
+      );
     const scope = capabilityOf(body.capabilities, 'focusScope');
     const refuseScope = (reason: string) =>
       reject('host-lowering', scope!.source, `GPUI: a focus scope ${reason}.`, [body.id]);
