@@ -144,7 +144,8 @@ export function snapshotParams(
 export function lowerDartMethod(
   ctx: DartMethodContext,
   fn: Behavior,
-  mode: 'pure' | 'action' | 'task'
+  mode: 'pure' | 'action' | 'task',
+  synchronous = false
 ): Member {
   const env = emptyEnv(ctx.locals());
   const params = bindParams(ctx, fn, env);
@@ -189,7 +190,11 @@ export function lowerDartMethod(
     kind: 'call',
     fn: member(
       name(ctx.queue.name),
-      ctx.info.partActions.has(fn.binding.id) ? 'runWithParts' : 'run'
+      synchronous
+        ? 'runSynchronous'
+        : ctx.info.partActions.has(fn.binding.id)
+          ? 'runWithParts'
+          : 'run'
     ),
     types: [ret],
     args: [{ kind: 'closure', body: env.out }],

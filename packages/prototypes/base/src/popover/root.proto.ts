@@ -5,19 +5,19 @@ import {
   type AsHook,
   type StateHandle,
 } from '@proto.ui/core/authoring';
+import { asRootLabel } from '../behaviors/root-label.proto';
 import { POPOVER_CONTEXT, POPOVER_FAMILY, type PopoverOpenFocusReason } from './authoring';
 
-export type PopoverRoot = { open: StateHandle<boolean> };
+export type PopoverRoot = { open: StateHandle<boolean>; openSessionId: StateHandle<number> };
 
 export const asPopoverRoot: AsHook<PopoverRoot> = defineAsHook<PopoverRoot>({
   name: 'as-popover-root',
   setup(def) {
     def.anatomy.claim(POPOVER_FAMILY, { role: 'root' });
+    const { disabled, a11yLabel } = asRootLabel();
     const props = def.props.define({
       open: { type: 'boolean', optional: true, empty: 'fallback' },
       defaultOpen: { type: 'boolean', default: false, empty: 'fallback' },
-      disabled: { type: 'boolean', default: false, empty: 'fallback' },
-      a11yLabel: { type: 'string', default: '', empty: 'fallback' },
     });
     const open = def.state.define<boolean>('open', {
       initialize: (read) => {
@@ -42,8 +42,8 @@ export const asPopoverRoot: AsHook<PopoverRoot> = defineAsHook<PopoverRoot>({
     def.context.provide(POPOVER_CONTEXT, (read) => ({
       open: read.get(open),
       openSessionId: read.get(session),
-      disabled: read.get(props.disabled),
-      a11yLabel: read.get(props.a11yLabel),
+      disabled: read.get(disabled),
+      a11yLabel: read.get(a11yLabel),
       requestReason: read.get(requestReason),
       // An owner that opens or closes without a request moves the focus itself.
       focusReason:
@@ -108,30 +108,30 @@ export const asPopoverRoot: AsHook<PopoverRoot> = defineAsHook<PopoverRoot>({
     });
     def.observe(returning, focusTrigger);
     const byMethod = (run: ActionContext, next: boolean, reason: string) => {
-      if (!run.get(props.disabled)) ask(run, next, reason, 'programmatic');
+      if (!run.get(disabled)) ask(run, next, reason, 'programmatic');
     };
     def.expose.state('open', open);
-    def.expose.action('request', request);
+    def.expose.method('request', request);
     def.expose.action('returnFocus', returnFocus);
-    def.expose.action(
+    def.expose.method(
       'openPopover',
       def.action<[reason?: string], void>('openPopover', (run, reason = 'programmatic') =>
         byMethod(run, true, reason)
       )
     );
-    def.expose.action(
+    def.expose.method(
       'close',
       def.action<[reason?: string], void>('close', (run, reason = 'programmatic') =>
         byMethod(run, false, reason)
       )
     );
-    def.expose.action(
+    def.expose.method(
       'toggle',
       def.action<[reason?: string], void>('toggle', (run, reason = 'programmatic') =>
         byMethod(run, !run.get(open), reason)
       )
     );
-    return { open };
+    return { open, openSessionId: session };
   },
 });
 

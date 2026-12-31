@@ -339,6 +339,7 @@ export type HandleValue =
       type: IR.ValueType;
       literals?: readonly string[];
     }
+  | { kind: 'callbacks'; id: string; payload: readonly IR.ValueType[] }
   | { kind: 'action' | 'task'; id: string; payload?: readonly IR.ValueType[] }
   | { kind: 'focus-cmd'; cap: IR.CapabilityUse<'focus'> }
   | { kind: 'blur-cmd'; cap: IR.CapabilityUse<'focus'> }
@@ -416,6 +417,7 @@ export interface CompBuilder {
   props: IR.InputBinding[];
   consumes: IR.ContextRead[];
   provides: IR.ContextProvide[];
+  callbackLists?: Map<string, { handle: object; source: IR.SourceSpan }>;
   actionConsumers?: Map<string, ts.Expression>;
   actionProviders?: Map<string, { binding: IR.Binding; seeds: Set<string>; at: ts.Expression }>;
   fields: IR.InitialField[];

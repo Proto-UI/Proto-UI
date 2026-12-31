@@ -131,30 +131,12 @@ test('GPUI rejects event realizations it does not implement', () => {
       source: boundary.source,
     },
   ];
-  const boundaryOnly = emitGpui(boundary);
-  assert.doesNotMatch(boundaryOnly, /__pui_close_escape/);
-
   boundary.connections = [{ event: 'key.down', fn: 'noop', source: boundary.source }];
-  const checkEscapeOrdering = (rust) => {
-    const keyDown = rust.indexOf('on_key_down');
-    const snap = rust.indexOf('let __pui_close_escape =', keyDown);
-    const dispatch = rust.indexOf('p::dispatch_action(', keyDown);
-    const guard = rust.indexOf('ev.keystroke.key == "escape" && __pui_close_escape', keyDown);
-    assert.ok(
-      keyDown >= 0 && snap > keyDown && snap < dispatch && dispatch < guard,
-      'closeOnEscape must be sampled before key.down actions run'
-    );
-  };
-  const keyedBoundary = emitGpui(boundary);
-  checkEscapeOrdering(keyedBoundary);
-
-  // Negative control: reverting closeOnEscape to post-action evaluation must fail.
-  const mutated = keyedBoundary.replace(/let __pui_close_escape = [^;]+;\s+/, '');
-  assert.notEqual(mutated, keyedBoundary);
-  assert.throws(
-    () => checkEscapeOrdering(mutated),
-    /closeOnEscape must be sampled before key\.down actions run/
-  );
+  const keyed = emitGpui(boundary);
+  // The stack of the window takes Escape before any key listener, and asks what the frame drew.
+  assert.match(keyed, /p::dismissal::dismissible\([\s\S]*escape: true/);
+  assert.match(keyed, /on_key_down/);
+  assert.doesNotMatch(keyed, /"escape"/);
 });
 
 test('GPUI carry bindings do not shadow the continuation parameters they read', () => {

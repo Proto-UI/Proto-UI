@@ -48,6 +48,7 @@ interface WithSource {
 }
 
 export interface DataField extends WithSource {
+  readonly optional?: true;
   readonly name: string;
   readonly type: ValueType;
 }
@@ -60,6 +61,7 @@ export type DataType = WithSource &
     | { kind: 'part' | 'parts'; family: string; role: string }
     | { kind: 'text-list' }
     | { kind: 'number-list' }
+    | { kind: 'nullable'; value: ValueType }
     | { kind: 'presence'; value: ValueType }
     | { kind: 'record'; fields: readonly DataField[] }
     | { kind: 'text-literal'; value: string }
@@ -191,12 +193,23 @@ export type Expr =
   | { kind: 'field'; value: Expr; field: string }
   | { kind: 'tag'; value: Expr; discriminant?: string }
   | { kind: 'hasValue'; value: Expr }
-  | { kind: 'record'; type: DataRef; fields: readonly { name: string; value: Expr }[] }
+  | {
+      kind: 'record';
+      type: DataRef;
+      fields: readonly { name: string; value: Expr; omitAbsent?: true }[];
+    }
   | { kind: 'tagged'; type: DataRef; tag: string; payload: Expr }
   | { kind: 'list'; items: readonly Expr[]; type: ValueType }
   | { kind: 'cond'; test: Expr; then: Expr; else: Expr }
   | { kind: 'call'; fn: string; args: readonly Expr[] }
-  | { kind: 'capOp'; cap: string; op: string; args: readonly Expr[]; source?: SourceSpan };
+  | {
+      kind: 'capOp';
+      cap: string;
+      op: string;
+      type?: DataRef;
+      args: readonly Expr[];
+      source?: SourceSpan;
+    };
 
 export interface MatchArm {
   tag: string;
@@ -263,6 +276,8 @@ export interface Behavior {
 }
 
 export interface NamedBehavior {
+  convention?: 'synchronous';
+  disposed?: unknown;
   name: string;
   fn: string;
 }
@@ -596,10 +611,11 @@ export interface ComponentBody extends WithSource {
   consumes: readonly ContextRead[];
   provides: readonly ContextProvide[];
   fields: readonly InitialField[];
-  signals: readonly Binding[];
+  signals: readonly (Binding & { legacyCopy?: true })[];
   controlled?: readonly ControlledPair[];
   domains?: readonly DomainDeclaration[];
   capabilities: readonly CapabilityUse[];
+  callbackLists?: readonly SourceSpan[];
   behaviors: readonly Behavior[];
   tasks: readonly TaskIR[];
   created: readonly string[];

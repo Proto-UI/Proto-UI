@@ -96,7 +96,13 @@ function lowerObjectLiteralExpr(
   const { host } = env;
   const vt = expected ?? host.lowerType(host.typeOf(expr), expr),
     dt = lookupDataType(host.types, vt);
-  type Entry = { name: string; value: ts.Expression; key?: ts.Expression; field?: TypedExpr };
+  type Entry = {
+    name: string;
+    value: ts.Expression;
+    key?: ts.Expression;
+    field?: TypedExpr;
+    omitAbsent?: true;
+  };
   const entries = expr.properties.flatMap<Entry>((property) => {
     if (ts.isSpreadAssignment(property)) {
       const value = unwrap(property.expression);
@@ -107,8 +113,9 @@ function lowerObjectLiteralExpr(
       if (!local || !record || record.kind !== 'record' || dt?.kind !== 'record')
         fail('producer/object', property, 'A spread requires a local record.');
       const base = lowerExpr(env, value);
-      return record.fields.map(({ name, type }) => ({
+      return record.fields.map(({ name, type, optional }) => ({
         name,
+        omitAbsent: optional,
         value,
         field: env.typed({ kind: 'field', value: base.expr, field: name }, type),
       }));
@@ -152,7 +159,7 @@ function lowerObjectLiteralExpr(
   } else if (dt?.kind === 'record') declared = dt.fields;
   else fail('producer/object', expr, 'Unsupported object literal.');
   const fieldTypes = new Map(declared.map((item) => [item.name, item.type]));
-  for (const item of declared) field(item.name);
+  for (const item of declared) if (!item.optional) field(item.name);
   const evaluated: { node: ts.Expression; expr: IR.Expr; type: IR.ValueType }[] = [];
   const values = new Map<string, number>();
   const evaluate = (node: ts.Expression, type?: IR.ValueType): number => {
@@ -177,7 +184,11 @@ function lowerObjectLiteralExpr(
     if (retained && fieldTypes.has(entry.name)) values.set(entry.name, index);
   }
   const construct = (value: (index: number) => IR.Expr): IR.Expr => {
-    const fields = [...values].map(([name, index]) => ({ name, value: value(index) }));
+    const fields = [...values].map(([name, index]) => ({
+      name,
+      value: value(index),
+      ...(last.get(name)?.omitAbsent ? { omitAbsent: true as const } : {}),
+    }));
     if (dt.kind === 'record') return { kind: 'record', type: vt as IR.DataRef, fields };
     return {
       kind: 'tagged',
@@ -603,6 +614,13 @@ function lowerCallExpr(
         method === 'isActive' ? 'bool' : 'unit'
       );
     }
+    if (host.authName(recv) === 'date' && method === 'format') {
+      checkArguments(expr, 3);
+      const args = expr.arguments.map(
+        (arg, i) => lowerExpr(env, arg, i < 2 ? 'text' : undefined).expr
+      );
+      return capExpr(env, expr, 'date', method, args, 'text');
+    }
     if (host.authName(recv) === 'text') {
       if (
         method === 'lowercase' ||
@@ -687,6 +705,11 @@ function lowerCallExpr(
           }
         }
       }
+      if (method === 'isCurrentView') {
+        checkArguments(expr, 0);
+        env.effectful(expr);
+        return capExpr(env, expr, 'view', 'isCurrent', [], 'bool');
+      }
       if (method === 'now') {
         checkArguments(expr, 0);
         env.effectful(expr);
@@ -765,6 +788,23 @@ export function lowerExpr(
   const lowerStatic = (v: Extract<StaticVal, { kind: 'expr' }>, exp?: IR.ValueType) =>
     host.withEnv(v.env, () => lowerExpr(env, v.node, exp));
 
+  const expectedData = expected && lookupDataType(host.types, expected);
+  if (expectedData?.kind === 'nullable') {
+    if (expr.kind === SK.NullKeyword)
+      return env.typed(
+        {
+          kind: 'capOp',
+          cap: 'value',
+          op: 'null',
+          args: [],
+          type: expected as IR.DataRef,
+          source: host.spanOf(expr),
+        },
+        expected!
+      );
+    if (ts.isObjectLiteralExpression(expr))
+      return lowerObjectLiteralExpr(env, expr, expectedData.value);
+  }
   if (expr.kind === SK.TrueKeyword || expr.kind === SK.FalseKeyword)
     return host.litOf(expr.kind === SK.TrueKeyword)!;
   if (ts.isNumericLiteral(expr)) return host.litOf(Number(expr.text))!;
@@ -821,6 +861,13 @@ export function lowerExpr(
     fail('producer/identifier', expr, `Unresolved ${expr.text}.`);
   }
   if (ts.isBinaryExpression(expr)) {
+    if (expr.operatorToken.kind === SK.QuestionQuestionToken) {
+      const left = lowerExpr(env, expr.left);
+      const data = lookupDataType(host.types, left.type);
+      const result = data?.kind === 'nullable' ? data.value : left.type;
+      const right = lowerExpr(env, expr.right, result);
+      return capExpr(env, expr, 'value', 'coalesce', [left.expr, right.expr], result);
+    }
     const op =
       BIN_OPS[expr.operatorToken.kind] ??
       fail('producer/expr', expr, 'Unsupported binary operator.');

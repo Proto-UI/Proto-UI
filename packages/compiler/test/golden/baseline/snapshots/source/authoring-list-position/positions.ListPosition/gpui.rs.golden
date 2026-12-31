@@ -168,10 +168,8 @@ mod __pui_generated {
                 + " take "
                 + Self::__pui_fn_0(&p::list_append(&p::list_take(&local_1, local_5), &8.0)).as_str()
                 + " twice "
-                + p::format_number(
-                    p::list_concat(&local_1, &p::list_copy(&local_1)).len() as f64,
-                )
-                .as_str()
+                + p::format_number(p::list_concat(&local_1, &p::list_copy(&local_1)).len() as f64)
+                    .as_str()
         }
     }
 
