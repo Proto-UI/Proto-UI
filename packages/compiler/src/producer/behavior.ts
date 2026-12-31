@@ -331,10 +331,13 @@ function lowerCallStmt(
 ): IR.Stmt | undefined {
   const { host, comp, phase, bound } = env;
   const source = host.spanOf(stmtNode);
-  const member = calledMember(callExpr);
+  const callee = unwrap(callExpr.expression);
+  const lookup = ts.isCallExpression(callee) ? calledMember(callee) : undefined;
+  const exposed = lookup?.name.text === 'getExpose' && ts.isCallExpression(callee) ? callee : undefined;
+  const member = exposed ? lookup : calledMember(callExpr);
   if (member) {
     const recv = unwrap(member.expression),
-      m = member.name.text;
+      m = exposed ? 'call' : member.name.text;
     if (m === 'update' && isActionContext(env, recv)) {
       checkArguments(callExpr, 2);
       const { kind, binding } = contextLocation(env, callExpr.arguments[0]!);
@@ -578,8 +581,9 @@ function lowerCallStmt(
             source,
           };
         }
+        if (exposed) checkArguments(exposed,1);
         const actName = env.staticName(
-          callExpr.arguments[0],
+          (exposed ?? callExpr).arguments[0],
           'producer/anatomy',
           callExpr,
           'Anatomy action name must be known at compile time.'
@@ -591,7 +595,7 @@ function lowerCallStmt(
             stmtNode,
             `Unknown action ${actName} on role ${dt.role}.`
           );
-        const offset = m === 'request' ? 2 : 1;
+        const offset = exposed ? 0 : m === 'request' ? 2 : 1;
         if (callExpr.arguments.length - offset !== aSpec.params.length) {
           rejectAnatomy(
             DIAGNOSTIC_CODES.anatomyCall,
