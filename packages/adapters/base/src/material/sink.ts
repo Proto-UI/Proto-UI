@@ -987,8 +987,8 @@ function bindDocument(
     const direct =
       canHoldGlassLayer(host, window!.getComputedStyle(host), admission.hairline) &&
       (layer = layer === undefined ? createGlassLayer(host) : layer);
-    // A see-through fill does not hide the glass. A thin lens then bends as far as it has come out.
-    emerging = !!direct && !!optical.thin && !!veil && veil[3] < 1;
+    // A thin lens does not turn transparent under its fill. It bends as far as it has come out.
+    emerging = !!direct && !!optical.thin && !!veil;
     const covered = painted ? cover.position : filled ? 1 : 0;
     const key = emerging ? `${admission.key} ${covered}` : admission.key;
     // New content can make a part scroll, which would take the canvas along.
