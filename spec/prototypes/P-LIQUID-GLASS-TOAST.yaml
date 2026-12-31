@@ -14,7 +14,7 @@ criteria:
   - id: P-LIQUID-GLASS-TOAST-VISUAL
     text:
       en: >-
-        Root/Viewport/Title/Description/Action/Close preserve announcement, timing, action and dismissal owners; the transient surface keeps its sole candidate until it has left. Root follows Apple notification deck geometry (borderless 26px corners on iOS / 18px corners on macOS `fine` controlProfile, hairline edge only without live glass—never on collapsed behind cards—12px collapsed peel and expanded gap). One root motion (C-FEEDBACK-ROOT-MOTION-0001) paints place, size and opacity of a card, and no style moves it as well. A card comes from beyond its edge of the screen as a narrow, blurred card of full height with the spring of the iOS banner and widens a little later (C-FEEDBACK-ROOT-MOTION-0001-DELAY, C-FEEDBACK-ROOT-MOTION-0001-BLUR), follows a swipe and carries its speed on, gives in to a pull the other way, and leaves by its edge, by the way of the throw, or in its place when it stands behind or above another one. The other cards close up from where they are. With reduced motion a card only fades in, and the others change place at once. Every visible open card (front and stacked behind cards alike, collapsed or expanded) claims `liquid-glass` while overflow cards withdraw it; inner Action/Close capsules are borderless translucent controls with press brightening. Exact functional material clauses remain provisional and governed by the shared V2 material contract.
+        Root/Viewport/Title/Description/Action/Close preserve announcement, timing, action and dismissal owners; the transient surface keeps its sole candidate until it has left. Root follows Apple notification deck geometry (borderless 26px corners on iOS / 18px corners on macOS `fine` controlProfile, hairline edge only without live glass—never on collapsed behind cards—12px collapsed peel and expanded gap). One root motion (C-FEEDBACK-ROOT-MOTION-0001) paints place, size and opacity of a card, and no style moves it as well. A card comes from beyond its edge of the screen as a narrow, blurred card that is a little higher than at rest, with the spring of the iOS banner, widens a little later and then gives the height back; by its edge it leaves narrower, flatter and blurred (C-FEEDBACK-ROOT-MOTION-0001-DELAY, C-FEEDBACK-ROOT-MOTION-0001-BLUR), follows a swipe and carries its speed on, gives in to a pull the other way, and leaves by its edge, by the way of the throw, or in its place when it stands behind or above another one. The other cards close up from where they are. With reduced motion a card only fades in, and the others change place at once. Every visible open card (front and stacked behind cards alike, collapsed or expanded) claims `liquid-glass` while overflow cards withdraw it; inner Action/Close capsules are borderless translucent controls with press brightening. Exact functional material clauses remain provisional and governed by the shared V2 material contract.
 
 
   - id: P-LIQUID-GLASS-TOAST-CLOSURE
@@ -41,6 +41,9 @@ sources:
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: The card comes faster into sight and a little higher than at rest, and leaves flatter and more blurred, measured against three entrances and two exits of the iOS 26.2 banner.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Springs instead of style transitions for place, size and opacity of a card, measured against the iOS 26.2 banner, and its text size, line height and insets.

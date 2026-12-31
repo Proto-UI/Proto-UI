@@ -252,10 +252,12 @@ export function anatomyBody(
     },
     args: [reach(roleOf(family, role)), keyOf(partKey), cx],
   });
-  const sources = (key: string): Expr => ({
+  const sources = (...keys: string[]): Expr => ({
     kind: 'macro',
     path: { segments: [{ name: 'vec' }] },
-    args: b.info.partRelations.filter((relation) => relation.key === key).map(source),
+    args: keys.flatMap((key) =>
+      b.info.partRelations.filter((relation) => relation.key === key).map(source)
+    ),
     brackets: true,
   });
   /** The view as a part of its families, named by other parts of them. */
@@ -267,7 +269,7 @@ export function anatomyBody(
       view
     );
     const related = b.info.partRelations.length
-      ? rCall('ap::related', [part, sources('labelledBy'), sources('describedBy')])
+      ? rCall('ap::related', [part, sources('labelledBy'), sources('describedBy', 'errorMessage')])
       : part;
     const joined = joins.reduce(
       (element, join) =>
@@ -276,7 +278,20 @@ export function anatomyBody(
     );
     return owns.length ? rCall('an::root', [joined, tree]) : joined;
   };
+  const pair = b.info.controlLabel?.pair;
+  const pairRole = pair && roleOf(pair.family, pair.labelRole);
   return {
+    /** The label association that a family makes, found while the view is mounted. */
+    labelPair: pairRole && {
+      name: 'control_label',
+      value: rCall('p::control_label::ControlLabel::of_family', [
+        owns.includes(pairRole)
+          ? rCall('Some', [rBorrow(rPath(pairRole.slot))])
+          : rMethod(nearest(rPath('scope'), pairRole), 'as_ref', []),
+        rStr(pair.targetRole),
+        cx,
+      ]),
+    },
     /** The parts that the travel of an axis goes along, as far as this body stands among them. */
     travel: ({ family, travelRole }: { family: string; travelRole?: string }): Expr | undefined =>
       travelRole === undefined ? undefined : reach(roleOf(family, travelRole)),
