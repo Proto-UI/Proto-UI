@@ -912,7 +912,10 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
           def.rule({ when: active, style: tw('font-bold') });
           def.expose.state('selected', active);
           def.rule({ when: active, style: tw('underline') });
-          def.expose.action('toggle', def.action('toggle', (run) => run.set(active, !run.get(active))));
+          def.expose.action(
+            'toggle',
+            def.action('toggle', (run) => run.set(active, !run.get(active)))
+          );
           return (r) => r.el('div');
         },
       })

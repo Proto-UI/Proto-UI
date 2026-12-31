@@ -2599,7 +2599,10 @@ function createAuthoringOwner(
           const existing = bridgedStates.get(when) as OwnedStateHandle<boolean> | undefined;
           const active = existing ?? def.state.bool(`__authoring_rule_style_${bridgeSeq++}`, false);
           if (typeof when === 'function') {
-            addSync((read) => Boolean(when(read)), (matched) => setCoreState(active, matched));
+            addSync(
+              (read) => Boolean(when(read)),
+              (matched) => setCoreState(active, matched)
+            );
           } else if (!existing) {
             bridgedStates.set(when, active);
             linkBridgedState(when, active, true);

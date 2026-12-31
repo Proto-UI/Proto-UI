@@ -15,7 +15,7 @@ import {
 } from './extensions-item-helpers';
 import type { MenuSubOpenRequest, MenuExtensionFocusReason } from './extensions-types';
 import { menuPanel } from './menu-content';
-import { focused, invoke, parts, type MenuPart } from './parts';
+import { focused, invoke, parts, restoreTrigger, type MenuPart } from './parts';
 
 export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensionsEnv<P>) {
   const subId = `pui-${env.slug}-sub-${env.nextSubSequence()}`;
@@ -155,14 +155,7 @@ export function setupMenuSubTrigger<P extends object>(
   const expanded = def.state.define<boolean>('expanded', { initialize: () => false });
   const sync = def.action('syncTrigger', (run) => {
     const ctx = run.get(item.sub);
-    const wasExpanded = run.get(expanded);
-    const next = ctx.kind === 'some' && ctx.value.open && ctx.value.parentOpen;
-    run.set(expanded, next);
-    // 只有实际收起的触发器接回键盘焦点，面板此时可能已离开视图。
-    if (wasExpanded && !next && ctx.kind === 'some' && ctx.value.parentOpen) {
-      const reason = ctx.value.requestReason;
-      if (reason === 'escape' || reason === 'arrow-left') run.focusSelf({ reason: 'keyboard' });
-    }
+    run.set(expanded, ctx.kind === 'some' && ctx.value.open && ctx.value.parentOpen);
   });
   def.observe(item.sub, sync);
   def.lifecycle.onCreated(sync);
@@ -286,6 +279,17 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
     }
   });
   def.observe(sub, sync);
+  // 等面板提交关闭并停用焦点范围后，再把键盘焦点交还给本层触发器。
+  def.observe(
+    open,
+    def.action('restoreSubTrigger', (run) => {
+      if (run.get(open)) return;
+      const ctx = run.context.tryRead(env.subContext);
+      if (!ctx?.parentOpen || ctx.open) return;
+      if (ctx.requestReason === 'escape' || ctx.requestReason === 'arrow-left')
+        restoreTrigger(run, env.subFamily, 'keyboard');
+    })
+  );
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
   const rows = (run: ActionContext) =>
