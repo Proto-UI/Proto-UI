@@ -741,13 +741,8 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 782;
+const partCount = 786;
 const withoutIR = [
-  // The producer does not lower the closed and entered path of `view.presence` yet.
-  ...['alert-dialog', 'dialog'].flatMap((family) => [
-    `duostrap/${family}/content`,
-    `duostrap/${family}/mask`,
-  ]),
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
   // `hitParticipation.registerSelfRegion`; the producer has no general dynamic

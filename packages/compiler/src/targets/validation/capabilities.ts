@@ -11,6 +11,7 @@ import {
   nativeControlIssue,
   overlayLayoutIssue,
   PREFERENCE_KEYS,
+  presencePathIssue,
 } from '../../capabilities.ts';
 import {
   viewNodes,
@@ -102,6 +103,10 @@ export function validateBodyCapabilities(
       !body.capabilities.some((other) => other.kind === 'motion')
     )
       shapeFail("presence until 'motion' requires def.view.motion.");
+    if (cap.kind === 'presence' && cap.meta?.path) {
+      const issue = presencePathIssue(cap.meta.path as unknown as Raw);
+      if (issue) shapeFail(issue);
+    }
     if (cap.policies)
       for (const [k, v] of Object.entries(cap.policies)) {
         if (!spec.policies?.[k]?.includes?.(v)) shapeFail(`Invalid ${cap.kind} policy ${k}=${v}.`);

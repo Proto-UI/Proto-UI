@@ -22,6 +22,7 @@ import {
   OVERLAY_LAYOUT_INPUTS,
   overlayLayoutIssue,
   PREFERENCE_KEYS,
+  presencePathIssue,
 } from '../capabilities.ts';
 import { defineCallbacks } from './callbacks.ts';
 import { focusScopeViewHandle, overlayViewHandle } from './capabilities.ts';
@@ -1122,7 +1123,22 @@ function defViewCapability(
         : undefined;
     host.lowerCap(comp, 'hitParticipation', site, o, meta);
   } else if (method === 'presence') {
-    const cap = host.lowerCap(comp, 'presence', site, o);
+    const path = Object.fromEntries(
+      ['closed', 'entered', 'easing', 'channelEasing'].flatMap((name) => {
+        const value = (o as Record<string, unknown> | undefined)?.[name];
+        return value === undefined ? [] : [[name, value]];
+      })
+    );
+    const hasPath = Object.keys(path).length > 0;
+    const pathIssue = hasPath ? presencePathIssue(path) : undefined;
+    if (pathIssue) rejectSource(DIAGNOSTIC_CODES.capabilityInput, 'presence-path', site, pathIssue);
+    const cap = host.lowerCap(
+      comp,
+      'presence',
+      site,
+      o,
+      hasPath ? { path: structuredClone(path) as unknown as IR.PresencePath } : undefined
+    );
     const setupOnly = (op: string) => (site: ts.CallExpression) =>
       rejectSource(
         DIAGNOSTIC_CODES.capabilityInput,
