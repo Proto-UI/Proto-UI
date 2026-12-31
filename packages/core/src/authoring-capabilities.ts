@@ -489,6 +489,7 @@ function captureParts(
     inlineTarget: part(request.inlineTarget),
     atStart: request.atStart,
     atEnd: request.atEnd,
+    ...(request.inlineStart && { inlineStart: request.inlineStart }),
     constraints: snapshot(
       request.constraints
     ) as import('./positioning').TargetAlignmentConstraints,

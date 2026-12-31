@@ -441,6 +441,7 @@ export type TargetAlignmentRequest = Readonly<{
   inlineTarget: PartView<{}>;
   atStart: boolean;
   atEnd: boolean;
+  inlineStart?: 'target';
   constraints: TargetAlignmentConstraints;
   sizeMatch?: Readonly<{ reference: PartView<{}>; targets: OrderedParts<{}> }>;
 }>;
@@ -802,6 +803,7 @@ export interface ViewDefinition {
     sideOffset?: NumIn;
     alignOffset?: NumIn;
     avoidCollisions?: BoolIn;
+    overAnchor?: BoolIn;
     collisionPadding?: NumIn;
     /** An arrow of the surface, on its edge towards the anchor. `sideOffset` leaves its room. */
     arrowWidth?: NumIn;
@@ -1189,7 +1191,11 @@ interface CapturedAsHookHandle {
 export declare function defineAsHook<R>(decl: {
   name: string;
   setup: (def: Definition) => R;
-  projectHandle?: (captured: CapturedAsHookHandle, setupResult: R) => R;
+  projectHandle?: (
+    captured: CapturedAsHookHandle,
+    setupResult: R,
+    setPropDefaults: (defaults: Record<string, string | number | boolean>) => void
+  ) => R;
 }): AsHook<R>;
 
 export interface ExposeDefinition {
@@ -1201,7 +1207,12 @@ export interface ExposeDefinition {
     >
   ): void;
   state<V>(name: string, handle: ReadHandle<V>): void;
-  action<Args extends readonly unknown[], Out>(name: string, action: ActionHandle<Args, Out>): void;
+  /** The legacy Runtime projects a synchronous request and reports subscriber errors to its caller. */
+  action<Args extends readonly unknown[], Out>(
+    name: string,
+    action: ActionHandle<Args, Out>,
+    options?: { legacyRequest: true }
+  ): void;
   value<T>(name: string, value: T): void;
   event<P>(name: string): EventHandle<P>;
   controlled<V>(

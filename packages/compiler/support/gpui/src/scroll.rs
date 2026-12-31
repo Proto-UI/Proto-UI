@@ -6,8 +6,9 @@ use std::{
     cell::{Cell, RefCell},
     panic::Location,
     rc::Rc,
-    time::{Duration, Instant},
+    time::Duration,
 };
+use web_time::Instant;
 
 /// How long the offset rests before `scrolling` ends. The Web host waits as long.
 const SCROLL_END: Duration = Duration::from_millis(120);

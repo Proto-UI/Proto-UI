@@ -19,6 +19,7 @@ export interface PositionOptions extends ArrowOptions {
   sideOffset?: number;
   alignOffset?: number;
   avoidCollisions?: boolean;
+  overAnchor?: boolean;
   collisionPadding?: number;
   x?: number;
   y?: number;
@@ -61,7 +62,8 @@ export function measurePosition(
   const {
     align = 'center',
     strategy = 'fixed',
-    sideOffset = 0,
+    sideOffset: gap = 0,
+    overAnchor = false,
     alignOffset = 0,
     collisionPadding = 0,
     avoidCollisions = true,
@@ -74,7 +76,7 @@ export function measurePosition(
       : anchor?.getClientRects().length
         ? anchor.getBoundingClientRect()
         : undefined;
-  if (!a || ![a.right, a.bottom, sideOffset, alignOffset, padding].every(Number.isFinite)) {
+  if (!a || ![a.right, a.bottom, gap, alignOffset, padding].every(Number.isFinite)) {
     drawArrow(root, placement, 0, 0, {});
     return {
       generation,
@@ -88,6 +90,8 @@ export function measurePosition(
       anchored: false,
     };
   }
+  const vertical = placement === 'top' || placement === 'bottom';
+  const sideOffset = overAnchor ? -(vertical ? a.height : a.width) : gap;
   const space = {
     top: a.top - padding - sideOffset,
     bottom: height - a.bottom - padding - sideOffset,
@@ -95,11 +99,10 @@ export function measurePosition(
     right: width - a.right - padding - sideOffset,
   };
   let own = layoutSize(root, bounds);
-  const vertical = placement === 'top' || placement === 'bottom';
   const other = OPPOSITE[placement];
   if (
     avoidCollisions &&
-    space[placement] < (vertical ? own.height : own.width) &&
+    (overAnchor || space[placement] < (vertical ? own.height : own.width)) &&
     space[other] > space[placement]
   )
     placement = other;
@@ -152,7 +155,7 @@ export function measurePosition(
     placement,
     vertical ? a.left + a.width / 2 - x : a.top + a.height / 2 - y,
     vertical ? own.width : own.height,
-    options
+    overAnchor ? {} : options
   );
   root.style.position = strategy;
   if (strategy === 'absolute') {

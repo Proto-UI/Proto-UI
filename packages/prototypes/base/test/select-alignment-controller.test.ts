@@ -1,12 +1,10 @@
-import {
-  definePrototype,
-  type OverlayTargetAlignmentBinding,
-  type RunHandle,
-} from '@proto.ui/core';
+import type { OverlayTargetAlignmentBinding } from '@proto.ui/core';
+import { definePrototype, type TargetAlignmentStatus } from '@proto.ui/core/authoring';
+import { OverlayModuleImpl } from '../../../modules/overlay/src/impl';
+import { SELECT_CONTEXT } from '../src/select/shared';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { afterEach, expect, it } from 'vitest';
+import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import {
-  SELECT_CONTEXT,
   SELECT_FAMILY,
   selectRoot,
   selectTrigger,
@@ -17,59 +15,87 @@ import {
   selectItemText,
 } from '../src/select';
 import { createSelectAlignmentController } from '../src/select/alignment-controller';
-import type { SelectContentProps } from '../src/select/types';
 
 const bindings: OverlayTargetAlignmentBinding[] = [];
 // Preserve withdrawals as well as registrations: replacing a target set must
 // retire the old host lease before submitting the successor.
 const registrations: (OverlayTargetAlignmentBinding | null)[] = [];
 let applied = 0;
-const owner = definePrototype<SelectContentProps>({
+// 只在宿主注册边界截取定位请求，保留真实的 authoring 事务、部件凭据和撤销逻辑。
+beforeEach(() => {
+  vi.spyOn(OverlayModuleImpl.prototype, 'registerTargetAlignment').mockImplementation((binding) => {
+    registrations.push(binding);
+    if (binding) bindings.push(binding);
+  });
+});
+const owner = definePrototype({
   name: 'select-alignment-request-test-owner',
   setup(def) {
-    let currentRun!: RunHandle<SelectContentProps>;
-    def.props.define({
-      position: { type: 'enum', options: ['item-aligned', 'popper'], empty: 'fallback' },
-    });
-    def.props.setDefaults({ position: 'item-aligned' });
     def.anatomy.claim(SELECT_FAMILY, { role: 'content' });
-    const controller = createSelectAlignmentController({
-      overlay: {
-        registerTargetAlignment(binding) {
-          registrations.push(binding);
-          if (binding) bindings.push(binding);
-        },
+    const context = def.context.consumeOptional(SELECT_CONTEXT);
+    const props = def.props.define({
+      position: {
+        type: 'enum',
+        options: ['item-aligned', 'popper'],
+        default: 'item-aligned',
+        empty: 'fallback',
       },
-      changed() {},
-      applied(_run, _row, _current, admission) {
-        // The old-product control has no private acknowledgement argument.
-        if (admission && !admission.accept()) return;
+    });
+    const mounted = def.state.define<boolean>('mounted', { initialize: () => false });
+    const diagnostic = def.state.define<string>('diagnostic', { initialize: () => '' });
+    const controller = createSelectAlignmentController(def, {
+      context,
+      position: props.position,
+      mounted,
+      layerReady: mounted,
+      diagnostic,
+      precise: def.derive<boolean>('precise', () => true),
+      alignmentFull: def.state.define<boolean>('full', { initialize: () => false }),
+      placedBy: def.state.define<string>('placedBy', { initialize: () => 'popper' }),
+      applied() {
         applied++;
-        return true;
       },
     });
-    def.context.subscribe(SELECT_CONTEXT, (run) => controller.reconcile(run));
-    def.props.watch(['position'], (run) => controller.reconcile(run));
-    // Match real Content wiring, rather than manually invoking a replacement.
-    for (const role of ['surface', 'viewport', 'item', 'item-text', 'trigger', 'value']) {
-      def.anatomy.subscribeParts(SELECT_FAMILY, role, (run) => controller.structureChanged(run));
-    }
-    def.lifecycle.onCreated((run) => {
-      currentRun = run;
+    def.view.overlay({ open: true, family: SELECT_FAMILY, trigger: 'trigger', portal: false });
+    def.view.positioning({
+      targetAlignment: def.action<[TargetAlignmentStatus], void>('aligned', (run, status) =>
+        controller.handleAlignmentStatus(run, status)
+      ),
     });
-    def.lifecycle.onMounted((run) => controller.mounted(run));
-    def.lifecycle.onUpdated((run) => controller.updated(run));
-    def.lifecycle.onUnmounted(() => controller.unmounted());
-    def.lifecycle.onBeforeDispose(() => controller.dispose());
-    def.expose.method('setPresent', (present: boolean) => currentRun.lifecycle.setPresent(present));
-    def.expose.method('snapshot', () => ({
-      phase: controller.getPhase(),
-      diagnostic: controller.getDiagnostic(),
-      value: currentRun.context.read(SELECT_CONTEXT).value,
-    }));
-    def.expose.method('deliverFirst', () => bindings[0]?.onAlignment({ status: 'applied' }));
-    def.expose.method('deliverLast', () => bindings.at(-1)?.onAlignment({ status: 'applied' }));
-    return (r) => [r.r.slot()];
+    const presence = def.view.presence({ present: true, mode: 'immediate' });
+    def.observe(
+      [context, props.position],
+      def.action('reconcile', (run) => controller.reconcile(run, false))
+    );
+    const changed = def.action('partsChanged', (run) => {
+      if (run.context.tryRead(SELECT_CONTEXT)) controller.reconcile(run, true);
+    });
+    for (const role of ['surface', 'viewport', 'item', 'item-text', 'trigger', 'value'] as const)
+      def.anatomy.subscribeParts(SELECT_FAMILY, role, changed);
+    def.lifecycle.onMounted(
+      def.action('mount', (run) => {
+        run.set(mounted, true);
+        controller.updated(run);
+      })
+    );
+    def.lifecycle.onUnmounted(
+      def.action('unmount', (run) => {
+        run.set(mounted, false);
+        controller.unmounted(run);
+      })
+    );
+    def.expose.value('setPresent', (present: boolean) => presence.setPresent(present));
+    def.expose.action(
+      'snapshot',
+      def.action('snapshot', (run) => ({
+        phase: run.get(controller.phase),
+        diagnostic: run.get(diagnostic),
+        value: run.context.read(SELECT_CONTEXT).value,
+      }))
+    );
+    def.expose.value('deliverFirst', () => bindings[0]?.onAlignment({ status: 'applied' }));
+    def.expose.value('deliverLast', () => bindings.at(-1)?.onAlignment({ status: 'applied' }));
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 for (const part of [
@@ -94,6 +120,7 @@ afterEach(async () => {
   bindings.length = 0;
   registrations.length = 0;
   applied = 0;
+  vi.restoreAllMocks();
 });
 
 it('rejects an old applied callback after scalar collection revision changes but selected value stays the same', async () => {
