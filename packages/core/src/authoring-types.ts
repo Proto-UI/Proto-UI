@@ -269,6 +269,11 @@ type AuthoringFieldOptions = { empty?: EmptyBehavior };
 
 export type Field =
   | ({
+      type: 'object';
+      optional: true;
+      controlMode?: 'dynamic' | 'fixed-instance';
+    } & AuthoringFieldOptions)
+  | ({
       type: 'string-list';
       default?: readonly string[];
       optional?: false;
@@ -336,6 +341,7 @@ type OptionalPropPolicy = { optional: true; default?: never } & (
 );
 
 type AuthoringPropField =
+  | ({ type: 'object' } & OptionalPropPolicy)
   | {
       type: 'string-list';
       default?: readonly string[];
@@ -439,23 +445,25 @@ type NullableFieldValue<T, F extends Field> = F extends { empty: 'accept' }
                 : T | null
     : T;
 
-type Input<F extends Field> = F extends { type: 'string-list'; optional: true }
-  ? Presence<NullableFieldValue<readonly string[], F>>
-  : F extends { type: 'string-list' }
-    ? NullableFieldValue<readonly string[], F>
-    : F extends { type: 'number-list'; optional: true }
-      ? Presence<NullableFieldValue<readonly number[], F>>
-      : F extends { type: 'number-list' }
-        ? NullableFieldValue<readonly number[], F>
-        : F extends { type: 'enum'; options: readonly (infer V extends string)[] }
-          ? F extends { optional: true }
-            ? Presence<NullableFieldValue<V, F>>
-            : NullableFieldValue<V, F>
-          : F extends { type: PartScalar; optional: true }
-            ? Presence<NullableFieldValue<Scalar[F['type']], F>>
-            : F extends { type: PartScalar }
-              ? NullableFieldValue<Scalar[F['type']], F>
-              : never;
+type Input<F extends Field> = F extends { type: 'object' }
+  ? Presence<NullableFieldValue<Readonly<Record<string, unknown>>, F>>
+  : F extends { type: 'string-list'; optional: true }
+    ? Presence<NullableFieldValue<readonly string[], F>>
+    : F extends { type: 'string-list' }
+      ? NullableFieldValue<readonly string[], F>
+      : F extends { type: 'number-list'; optional: true }
+        ? Presence<NullableFieldValue<readonly number[], F>>
+        : F extends { type: 'number-list' }
+          ? NullableFieldValue<readonly number[], F>
+          : F extends { type: 'enum'; options: readonly (infer V extends string)[] }
+            ? F extends { optional: true }
+              ? Presence<NullableFieldValue<V, F>>
+              : NullableFieldValue<V, F>
+            : F extends { type: PartScalar; optional: true }
+              ? Presence<NullableFieldValue<Scalar[F['type']], F>>
+              : F extends { type: PartScalar }
+                ? NullableFieldValue<Scalar[F['type']], F>
+                : never;
 
 type DataRecord<T extends object> = T extends readonly unknown[] | ((...args: never[]) => unknown)
   ? never
@@ -1056,6 +1064,7 @@ export type AccessibleStateValues = Readonly<{
   expanded: boolean;
   hasPopup: boolean | AccessibleHasPopupValue;
   selected: boolean;
+  current: 'false' | 'true' | 'page' | 'step' | 'location' | 'date' | 'time';
   hidden: boolean;
   invalid: boolean;
   modal: boolean;
@@ -1068,7 +1077,6 @@ export type AccessibleStateValues = Readonly<{
   valueMin: number;
   valueMax: number;
   valueNow: number;
-  current: string;
   valueText: string;
   rowCount: number;
   columnCount: number;
@@ -1086,8 +1094,8 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
   ? ReadHandle<boolean> | ReadHandle<AccessibleCheckedValue>
   : K extends 'hasPopup'
     ? ReadHandle<boolean> | ReadHandle<AccessibleHasPopupValue>
-    : K extends 'orientation'
-      ? ReadHandle<AccessibleOrientationValue | ''>
+    : K extends 'orientation' | 'current'
+      ? ReadHandle<AccessibleStateValues[K] | ''>
       : K extends 'expanded'
         ? ReadHandle<boolean> | ReadHandle<'true' | 'false' | ''>
         : ReadHandle<AccessibleStateValues[K]>;
@@ -1189,7 +1197,7 @@ export interface ExposeDefinition {
   action<A extends readonly unknown[], R>(
     name: string,
     action: ActionHandle<A, R>,
-    options?: { legacyRequest?: true; disposed?: R }
+    options?: { legacyRequest?: true; disposed?: R } | { synchronous: true; disposed: R }
   ): void;
   value<T>(name: string, value: T): void;
   event<T>(name: string): EventHandle<T>;

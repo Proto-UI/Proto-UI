@@ -1,50 +1,62 @@
-import { dateAvailable, parseDate } from './model';
+import { equals, list } from '@proto.ui/core/authoring';
+import { dateAvailable, ordinal } from './civil';
 import type { CalendarRange, CalendarRootProps, CalendarSelectionMode } from './types';
 
 export function isCalendarValues(value: unknown): value is readonly string[] {
-  if (!Array.isArray(value)) return false;
-  for (let index = 0; index < value.length; index++) {
-    if (
-      !Object.hasOwn(value, index) ||
-      typeof value[index] !== 'string' ||
-      !parseDate(value[index])
-    )
-      return false;
+  const input = value ?? {};
+  if (typeof input !== 'object' || !('length' in input)) return false;
+  const length = input.length;
+  if (typeof length !== 'number' || length < 0 || length % 1 !== 0) return false;
+  // 只读取自身的日期项。结构比较还会区分列表和具有相同数字键的记录。
+  const entries: Record<number, unknown> = { ...input };
+  let dates: string[] = [];
+  for (let index = 0; index < length; index++) {
+    const date = entries[index];
+    if (typeof date !== 'string' || ordinal(date) < 0) return false;
+    dates = list.append(dates, date);
   }
-  return true;
+  return equals(value, dates);
 }
 
 export function isCalendarRange(value: unknown): value is CalendarRange {
-  if (
-    !value ||
-    Object.prototype.toString.call(value) !== '[object Object]' ||
-    Object.keys(value).some((key) => key !== 'from' && key !== 'to')
-  )
-    return false;
+  if (typeof value !== 'object' || equals(value, null)) return false;
   const range = value as CalendarRange;
-  return (
-    (range.from === undefined || (typeof range.from === 'string' && !!parseDate(range.from))) &&
-    (range.to === undefined || (typeof range.to === 'string' && !!parseDate(range.to))) &&
-    (!range.to || !!range.from)
-  );
+  const { from, to } = range;
+  if (typeof from !== 'undefined' && ordinal(from) < 0) return false;
+  if (typeof to !== 'undefined' && (typeof from === 'undefined' || ordinal(to) < 0)) return false;
+  const fields = { ...('from' in range ? { from } : {}), ...('to' in range ? { to } : {}) };
+  return equals(value, fields);
 }
 
 export function normalizeCalendarValues(value: readonly string[]): string[] {
-  return [...new Set(value)].sort();
+  const unique = list.unique(value);
+  let sorted: string[] = [];
+  for (let i = 0; i < unique.length; i++) {
+    const date = unique[i];
+    const day = ordinal(date);
+    let index = sorted.length;
+    while (index > 0 && ordinal(sorted[index - 1]) > day) index--;
+    if (index === sorted.length) sorted = list.append(sorted, date);
+    else {
+      const earlier = list.take(sorted, index);
+      sorted = list.concat(list.append(earlier, date), list.withoutAll(sorted, earlier));
+    }
+  }
+  return sorted;
 }
 
 export function normalizeCalendarRange(value: CalendarRange): CalendarRange {
-  if (!value.from) return {};
-  if (!value.to) return { from: value.from };
-  return value.from <= value.to
-    ? { from: value.from, to: value.to }
-    : { from: value.to, to: value.from };
+  const from = value.from ?? '';
+  const to = value.to ?? '';
+  if (from === '') return {};
+  if (to === '') return { from };
+  return ordinal(from) <= ordinal(to) ? { from, to } : { from: to, to: from };
 }
 
 export function calendarRangeNights(range: CalendarRange): number {
-  const from = range.from && parseDate(range.from),
-    to = range.to && parseDate(range.to);
-  return from && to ? (to.getTime() - from.getTime()) / 86_400_000 : 0;
+  const from = ordinal(range.from ?? '');
+  const to = ordinal(range.to ?? '');
+  return from >= 0 && to >= 0 ? to - from : 0;
 }
 
 export function calendarValuesAvailable(
@@ -52,32 +64,36 @@ export function calendarValuesAvailable(
   props: CalendarRootProps,
   allowMinimumProgress = false
 ): boolean {
-  const min = props.minSelected ?? 0,
-    max = props.maxSelected ?? Infinity;
-  return (
-    min <= max &&
-    (allowMinimumProgress || values.length >= min) &&
-    values.length <= max &&
-    values.every((date) => dateAvailable(date, props.min, props.max, props.unavailable))
-  );
+  const min = props.minSelected ?? 0;
+  const max = props.maxSelected ?? Infinity;
+  if (!(min <= max && (allowMinimumProgress || values.length >= min) && values.length <= max))
+    return false;
+  for (let i = 0; i < values.length; i++) {
+    if (!dateAvailable(values[i], props.min, props.max, props.unavailable)) return false;
+  }
+  return true;
 }
 
 export function calendarRangeAvailable(range: CalendarRange, props: CalendarRootProps): boolean {
-  const min = props.minNights ?? 0,
-    max = props.maxNights ?? Infinity;
+  const min = props.minNights ?? 0;
+  const max = props.maxNights ?? Infinity;
   if (!(min <= max)) return false;
-  if (!range.from) return true;
-  if (!dateAvailable(range.from, props.min, props.max, props.unavailable)) return false;
-  if (!range.to) return true;
-  const nights = calendarRangeNights(range);
-  return (
-    dateAvailable(range.to, props.min, props.max, props.unavailable) &&
-    nights >= min &&
-    nights <= max &&
-    !(props.unavailable ?? []).some(
-      (date) => !!parseDate(date) && date >= range.from! && date <= range.to!
-    )
-  );
+  const from = range.from ?? '';
+  const to = range.to ?? '';
+  if (from === '') return true;
+  if (!dateAvailable(from, props.min, props.max, props.unavailable)) return false;
+  if (to === '') return true;
+  if (!dateAvailable(to, props.min, props.max, props.unavailable)) return false;
+  const first = ordinal(from);
+  const last = ordinal(to);
+  const nights = last - first;
+  if (nights < min || nights > max) return false;
+  const unavailable = props.unavailable ?? [];
+  for (let i = 0; i < unavailable.length; i++) {
+    const day = ordinal(unavailable[i]);
+    if (day >= first && day <= last) return false;
+  }
+  return true;
 }
 
 export function calendarSelectionKey(
@@ -85,14 +101,10 @@ export function calendarSelectionKey(
   value: string,
   values: readonly string[],
   range: CalendarRange
-): string {
-  return JSON.stringify(
-    mode === 'multiple'
-      ? [mode, values]
-      : mode === 'range'
-        ? [mode, range.from, range.to]
-        : [mode, value]
-  );
+): string[] {
+  if (mode === 'multiple') return list.concat([mode], values);
+  if (mode === 'range') return [mode, range.from ?? '', range.to ?? ''];
+  return [mode, value];
 }
 
 export function calendarDaySelection(
@@ -102,26 +114,25 @@ export function calendarDaySelection(
   values: readonly string[],
   range: CalendarRange
 ) {
-  const rangeStart = !!date && mode === 'range' && date === range.from;
-  const rangeEnd = !!date && mode === 'range' && date === range.to;
+  const from = range.from ?? '';
+  const to = range.to ?? '';
+  const inRange = date !== '' && mode === 'range';
+  const rangeStart = inRange && date === from;
+  const rangeEnd = inRange && date === to;
+  const day = ordinal(date);
   const rangeMiddle =
-    !!date &&
-    mode === 'range' &&
-    !!range.from &&
-    !!range.to &&
-    date > range.from &&
-    date < range.to;
+    inRange && from !== '' && to !== '' && day > ordinal(from) && day < ordinal(to);
   return {
     selected:
-      !!date &&
+      date !== '' &&
       (mode === 'range'
         ? rangeStart || rangeEnd || rangeMiddle
         : mode === 'multiple'
-          ? values.includes(date)
+          ? list.contains(values, date)
           : date === value),
     rangeStart,
     rangeEnd,
     rangeMiddle,
-    rangePending: rangeStart && !range.to,
+    rangePending: rangeStart && to === '',
   };
 }

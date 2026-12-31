@@ -325,6 +325,12 @@ function defPropsDefine(
       constraints?: unknown;
       empty?: unknown;
     };
+    if (pt === 'object' && optional === true)
+      fail(
+        'producer/record-input',
+        at,
+        'Record inputs require a typed field schema on component targets.'
+      );
     if (!['boolean', 'number', 'string', 'string-list', 'number-list', 'enum'].includes(pt!))
       rejectSource(
         DIAGNOSTIC_CODES.propType,
@@ -470,6 +476,12 @@ function defExpose(
       'expose',
       site,
       `Unknown expose operation ${method}.`
+    );
+  if (method === 'action' && pick(a[2], 'synchronous') === true)
+    fail(
+      'producer/synchronous-action',
+      site,
+      'Synchronous reentrant requests require a synchronous action port.'
     );
   if (method === 'controlled') {
     const pr = host.asHandle(a[0]),

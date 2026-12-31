@@ -169,6 +169,7 @@ import {
 } from './authoring-publication.ts';
 import { tryGetActiveAsHookContext } from './internal/authoring-hook-context.ts';
 import {
+  copyEventData,
   defaultMatchesFieldType,
   isNumberArray,
   isStringArray,
@@ -400,6 +401,7 @@ const bridgedOwners = new WeakMap<
     owner: Installation;
     setDeclaring(next: boolean): void;
     installLifecycle(): void;
+    renderWith: ReturnType<typeof createAuthoringOwner>['renderWith'];
     lifecycleInstalled: boolean;
   }
 >();
@@ -551,6 +553,8 @@ function discoverAuthoringModules(
 export function defineAsHook<T>(declaration: {
   name: string;
   setup(def: Definition): T;
+  /** 包装层沿用 owner 的渲染依赖跟踪，保持原有捕获句柄。 */
+  render?(renderer: Renderer, setupResult: T): AuthoringTemplateNode | null;
   projectHandle?(
     captured: any,
     setupResult: T,
@@ -601,6 +605,7 @@ export function defineAsHook<T>(declaration: {
         owner: created.owner,
         setDeclaring: created.setDeclaring,
         installLifecycle: created.installLifecycle,
+        renderWith: created.renderWith,
         lifecycleInstalled: false,
       };
       bridgedOwners.set(ctx.def, bridge);
@@ -672,6 +677,11 @@ export function defineAsHook<T>(declaration: {
             ? Object.assign(Object.create(null), captured, hookResult)
             : captured
       ) as T;
+      const render = declaration.render;
+      if (render) {
+        const renderWithOwner = bridge.renderWith((r) => render(r, hookResult));
+        Object.assign(merged as object, { render: renderWithOwner });
+      }
       owner.hooks.set(install, merged);
       ctx.rt.recordAsHookResult({
         name: declaration.name,
@@ -741,6 +751,7 @@ type ReactiveSync = {
   compute: (read: ReadContext) => unknown;
   apply: (value: unknown) => void;
   current?: unknown;
+  interrupted?: boolean;
 };
 
 type FocusRuntimeFacade = {
@@ -1157,20 +1168,22 @@ function createAuthoringOwner(
     // Action reads outside a derivation do not contribute to its cached value.
     return writes && track ? read() : view;
   }
+  type RequestDelivery = { legacyRequest: true } | { reactions: Signal[] };
   function runSegment<A extends readonly unknown[], R>(
     shouldEmit: (() => boolean) | undefined,
     action: ActionHandle<A, R>,
     args: A,
     generation = viewGeneration,
-    legacyRequest = false
+    delivery?: RequestDelivery
   ): Outcome {
     if (!alive || generation !== viewGeneration) return { status: 'disposed' };
     const isLifecycleCleanup = cleanup.has(action);
     const tx = segment();
     if (isLifecycleCleanup) lifecycleCleanupDepth++;
     try {
-      const result = actions.get(action)(tx.run, ...args);
-      return alive ? tx.publish(result, shouldEmit, legacyRequest) : { status: 'disposed' };
+      const value = actions.get(action)(tx.run, ...args);
+      if (!alive || generation !== viewGeneration) return { status: 'disposed' };
+      return tx.publish(value, shouldEmit, delivery);
     } finally {
       if (isLifecycleCleanup) lifecycleCleanupDepth--;
       tx.discard();
@@ -1192,7 +1205,8 @@ function createAuthoringOwner(
     value?: unknown,
     initial = false,
     shouldEmit?: () => boolean,
-    contextWrites?: Map<HostKey, unknown>
+    contextWrites?: Map<HostKey, unknown>,
+    reactions = pendingObservers
   ): Outcome {
     if (!alive) return { status: 'disposed' };
     let changed = initial || Boolean(contextWrites?.size);
@@ -1242,12 +1256,13 @@ function createAuthoringOwner(
         } else if (inputChanged) {
           reserve(() => runSegment<[], void>(undefined, observer.signal, []));
         } else {
-          pendingObservers.push(observer.signal);
+          reactions.push(observer.signal);
         }
       }
       observer.last = next;
     }
     const notifications: Effect[] = [];
+    const generation = viewGeneration;
     // An earlier notification may dispose this instance; its modules then take no more writes.
     const notifyModules = (effect: Effect) =>
       notifications.push(() => {
@@ -1272,7 +1287,16 @@ function createAuthoringOwner(
       const next = synced[index];
       if (initial || !unchanged(entry.current, next)) {
         entry.current = next;
-        notifyModules(() => (unchanged(entry.current, next) ? entry.apply(next) : undefined));
+        notifyModules(() => {
+          if (!unchanged(entry.current, next)) return;
+          if (generation !== viewGeneration) {
+            // 保留已计算的基线，避免卸载清理写入内部状态时重放旧视图的通知。
+            entry.interrupted = true;
+            return;
+          }
+          entry.interrupted = false;
+          entry.apply(next);
+        });
       }
     }
     for (const [index, projection] of projections.entries())
@@ -1378,7 +1402,7 @@ function createAuthoringOwner(
           stage(() => runtime.expose.emit(name));
           return;
         }
-        const payload = snapshot(data);
+        const payload = copyEventData(data);
         stage(() => runtime.expose.emit(name, payload));
       },
       start(task, ...args) {
@@ -1404,16 +1428,17 @@ function createAuthoringOwner(
       refs,
       check,
       bindReply,
-      publish(result?: unknown, shouldEmit?: () => boolean, legacyRequest = false) {
+      publish(result?: unknown, shouldEmit?: () => boolean, delivery?: RequestDelivery) {
         check();
         open = false;
         // 旧同步请求先一起发布状态和 Context，提交成功后再交付后续通知。
-        if (legacyRequest) {
+        if (delivery && 'legacyRequest' in delivery) {
           const published = publish(writes, [], result, false, undefined, local?.writes);
           if (!alive || published.status !== 'committed') return published;
           return publish(new Map(), effects, result, false, shouldEmit);
         }
-        return publish(writes, effects, result, false, shouldEmit, local?.writes);
+        const reactions = delivery?.reactions;
+        return publish(writes, effects, result, false, shouldEmit, local?.writes, reactions);
       },
       discard() {
         open = false;
@@ -2927,13 +2952,37 @@ function createAuthoringOwner(
       action<A extends readonly unknown[], R>(
         name: string,
         action: ActionHandle<A, R>,
-        options?: { legacyRequest?: true; disposed?: R }
+        options?: { legacyRequest?: true; disposed?: R } | { synchronous: true; disposed: R }
       ) {
         claimExposeName(name);
-        const legacyRequest = options?.legacyRequest === true;
+        const legacyRequest: RequestDelivery | undefined =
+          options && 'legacyRequest' in options && options.legacyRequest
+            ? { legacyRequest: true }
+            : undefined;
         actions.get(action);
         def.expose.method(name, (...args: A) => {
           if (!alive && options && 'disposed' in options) return options.disposed;
+          // 同步请求需要在外层事件返回前完成，且保留释放后的业务返回值。
+          if (options && 'synchronous' in options) {
+            const generation = viewGeneration;
+            dispatchDepth++;
+            let result: Outcome;
+            try {
+              // 嵌套请求只交付本次提交引起的观察者，不能提前交付外层请求的完成通知。
+              const delivery: RequestDelivery = { reactions: [] };
+              const current = () => alive && generation === viewGeneration;
+              result = runSegment(current, action, snapshot(args) as A, generation, delivery);
+              observeDelivery(result);
+              for (const signal of delivery.reactions) {
+                if (!current()) break;
+                observeDelivery(runSegment<[], void>(current, signal, [], generation, delivery));
+              }
+            } finally {
+              dispatchDepth--;
+            }
+            if (dispatchDepth === 0 && !isActive()) drainObservers();
+            return result.status === 'committed' ? result.value : options.disposed;
+          }
           const captured = snapshot(args) as A;
           const generation = viewGeneration;
           const result = dispatch(() => {
@@ -3149,6 +3198,12 @@ function createAuthoringOwner(
       viewPhase = 'mounting';
       syncConsumed(run);
       if (!alive || generation !== viewGeneration) return;
+      for (const entry of syncs) {
+        if (!entry.interrupted) continue;
+        entry.interrupted = false;
+        entry.apply(entry.current);
+        if (!alive || generation !== viewGeneration) return;
+      }
       viewPhase = 'mounted';
       if (tasks.size) {
         epoch?.abort();

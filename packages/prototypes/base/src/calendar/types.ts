@@ -7,9 +7,8 @@ import type {
   FocusRequestOptions,
   CollectionExposes,
   CollectionItemExposes,
-  AsHookResult,
-  RunHandle,
 } from '@proto.ui/core';
+import type { ActionContext, AsHook, StateHandle } from '@proto.ui/core/authoring';
 export type CalendarSelectionMode = 'single' | 'multiple' | 'range';
 export type CalendarSelectionReason = 'pointer' | 'keyboard' | 'programmatic';
 /** Empty {}, an unfinished { from }, or inclusive ordered { from, to }. */
@@ -50,7 +49,7 @@ export type CalendarSelectionCapture = (
   request: Readonly<{
     id: number;
     viewEpoch: number;
-    context: Pick<RunHandle<CalendarRootProps>['context'], 'read'>;
+    context: Pick<ActionContext['context'], 'read'>;
   }>
 ) => void;
 export type CalendarRootExposes = CollectionExposes & {
@@ -136,9 +135,7 @@ export type CalendarRootAsHookContract = {
     direction: State<string>;
   };
 };
-export type CalendarRootHandles = AsHookResult<CalendarRootProps, CalendarRootAsHookContract> & {
-  registerSelectionCapture(capture: CalendarSelectionCapture): boolean;
-};
+export type CalendarRootHandles = ReturnType<typeof import('./calendar.proto').asCalendarRoot>;
 export type CalendarGridProps = Record<string, never>;
 export type CalendarGridExposes = {};
 export type CalendarRowProps = { index?: number };
@@ -170,3 +167,10 @@ export type CalendarWeekdayExposes = { weekday: ExposeState<number>; label: Expo
 export type CalendarWeekdayAsHookContract = {
   state: { weekday: State<number>; label: State<string>; description: State<string> };
 };
+
+export type CalendarNavigationHook = AsHook<{
+  readonly a11yLabel: StateHandle<string>;
+  getAsHookHandle?(
+    name: 'as-button'
+  ): CalendarNavigationAsHookContract['asHooks']['as-button'] | undefined;
+}>;

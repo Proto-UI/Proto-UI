@@ -287,6 +287,7 @@ type OptionalPropPolicy = { optional: true; default?: never } & (
 );
 
 type PropField =
+  | ({ type: 'object' } & OptionalPropPolicy)
   | {
       type: 'string-list';
       default?: readonly string[];
@@ -365,23 +366,25 @@ type PropField =
       empty: 'fallback';
     }
   | ({ type: 'enum'; options: readonly [string, ...string[]] } & OptionalPropPolicy);
-type PropRead<F extends PropField> = F extends { type: 'string-list'; optional: true }
-  ? Presence<readonly string[]>
-  : F extends { type: 'string-list' }
-    ? readonly string[]
-    : F extends { type: 'number-list'; optional: true }
-      ? Presence<readonly number[]>
-      : F extends { type: 'number-list' }
-        ? readonly number[]
-        : F extends { type: 'enum'; options: readonly (infer K extends string)[] }
-          ? F extends { optional: true }
-            ? Presence<K>
-            : K
-          : F extends { type: PartScalar; optional: true }
-            ? Presence<PropValues[F['type']]>
-            : F extends { type: PartScalar }
-              ? PropValues[F['type']]
-              : never;
+type PropRead<F extends PropField> = F extends { type: 'object' }
+  ? Presence<Readonly<Record<string, unknown>>>
+  : F extends { type: 'string-list'; optional: true }
+    ? Presence<readonly string[]>
+    : F extends { type: 'string-list' }
+      ? readonly string[]
+      : F extends { type: 'number-list'; optional: true }
+        ? Presence<readonly number[]>
+        : F extends { type: 'number-list' }
+          ? readonly number[]
+          : F extends { type: 'enum'; options: readonly (infer K extends string)[] }
+            ? F extends { optional: true }
+              ? Presence<K>
+              : K
+            : F extends { type: PartScalar; optional: true }
+              ? Presence<PropValues[F['type']]>
+              : F extends { type: PartScalar }
+                ? PropValues[F['type']]
+                : never;
 type DataRecord<T extends object> = T extends readonly unknown[] | ((...args: never[]) => unknown)
   ? never
   : T;
@@ -1111,6 +1114,7 @@ export type AccessibleStateValues = Ro<{
   expanded: boolean;
   hasPopup: boolean | AccessibleHasPopupValue;
   selected: boolean;
+  current: 'false' | 'true' | 'page' | 'step' | 'location' | 'date' | 'time';
   hidden: boolean;
   invalid: boolean;
   modal: boolean;
@@ -1123,7 +1127,6 @@ export type AccessibleStateValues = Ro<{
   valueMin: number;
   valueMax: number;
   valueNow: number;
-  current: string;
   valueText: string;
   rowCount: number;
   columnCount: number;
@@ -1140,8 +1143,8 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
   ? ReadHandle<boolean> | ReadHandle<AccessibleCheckedValue>
   : K extends 'hasPopup'
     ? ReadHandle<boolean> | ReadHandle<AccessibleHasPopupValue>
-    : K extends 'orientation'
-      ? ReadHandle<AccessibleOrientationValue | ''>
+    : K extends 'orientation' | 'current'
+      ? ReadHandle<AccessibleStateValues[K] | ''>
       : K extends 'expanded'
         ? ReadHandle<boolean> | ReadHandle<'true' | 'false' | ''>
         : ReadHandle<AccessibleStateValues[K]>;
@@ -1215,6 +1218,7 @@ interface CapturedAsHookHandle {
 export declare function defineAsHook<R>(decl: {
   name: string;
   setup: (def: Definition) => R;
+  render?: (renderer: Renderer, setupResult: R) => TemplateNode | null;
   projectHandle?: (
     captured: CapturedAsHookHandle,
     setupResult: R,
@@ -1236,7 +1240,7 @@ export interface ExposeDefinition {
   action<Args extends readonly unknown[], Out>(
     name: string,
     action: ActionHandle<Args, Out>,
-    options?: { legacyRequest?: true; disposed?: Out }
+    options?: { legacyRequest?: true; disposed?: Out } | { synchronous: true; disposed: Out }
   ): void;
   value<T>(name: string, value: T): void;
   event<P>(name: string): EventHandle<P>;

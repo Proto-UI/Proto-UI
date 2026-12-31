@@ -356,8 +356,21 @@ describe('Calendar inclusive range selection', () => {
     expect(f.day('2026-10-03').getExposes().rangeMiddle.get()).toBe(true);
   });
   it('rejects malformed modes of direct input instead of coercing arbitrary records', async () => {
-    for (const value of [null, {}, ['bad'], ['2026-02-30'], Array(2), [23]])
+    const inherited = Object.setPrototypeOf(Array(1), ['2026-10-01']);
+    for (const value of [
+      null,
+      {},
+      { length: 0 },
+      { 0: '2026-10-01', length: 1 },
+      inherited,
+      ['bad'],
+      ['2026-02-30'],
+      Array(2),
+      [23],
+    ])
       expect(isCalendarValues(value)).toBe(false);
+    expect(isCalendarValues([])).toBe(true);
+    expect(isCalendarValues(Object.freeze(['2026-10-01']))).toBe(true);
     for (const value of [
       null,
       [],
