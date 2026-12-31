@@ -1,0 +1,483 @@
+/** Layers above the page on Flutter: their place, what closes them, their phases and the focus. */
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import test from 'node:test';
+import { compile, official, project } from './fixtures/flutter-parts.mjs';
+
+/** A layer that opens from below its size and leaves when it is still again. */
+const SPRINGS = `
+import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'springs',
+  setup(def) {
+    const { open } = def.props.define({ open: { type: 'boolean', default: false } });
+    const scale = def.derive<number>('scale', (read) => (read.get(open) ? 1 : 0.5));
+    const opacity = def.derive<number>('opacity', (read) => (read.get(open) ? 1 : 0));
+    const response = def.derive<number>('response', () => 0.3);
+    const damping = def.derive<number>('damping', () => 0.8);
+    def.view.overlay({ open });
+    def.view.presence({ present: open, mode: 'transition', until: 'motion' });
+    def.view.motion({ scale, opacity, response, damping });
+    return (view) => view.el('div', {}, [view.slot()]);
+  },
+});
+`;
+
+test('the official Popover stands beside its trigger and closes from the top in the SDK', (t) => {
+  const warnings = [];
+  const probe = path.join(import.meta.dirname, '__flutter_overlay_probe.proto.ts');
+  const run = project(
+    t,
+    'popover',
+    compile(
+      [
+        ['PopoverRoot', official('base/popover/root')],
+        ['PopoverTrigger', official('base/popover/trigger')],
+        ['PopoverContent', official('base/popover/content')],
+        ['Springs', probe],
+      ],
+      { sources: { [probe]: SPRINGS }, onWarning: (warning) => warnings.push(warning.message) }
+    ),
+    `
+const box = Key('box');
+Widget stop(FocusNode node, [Widget child = const SizedBox(width: 30, height: 20)]) =>
+    Focus(focusNode: node, child: child);
+
+void main() {
+  late FocusNode before, first, after;
+  setUp(() {
+    before = FocusNode();
+    first = FocusNode();
+    after = FocusNode();
+  });
+
+  Widget app({
+    Offset at = const Offset(300, 200),
+    String side = 'bottom',
+    String align = 'center',
+    double leave = 100,
+    void Function(String phase)? onPhase,
+    Widget? inner,
+  }) {
+    final content = Column(
+      key: box,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        stop(first),
+        SizedBox(width: 120, height: 40, child: inner),
+      ],
+    );
+    return WidgetsApp(
+      color: const Color(0xFF000000),
+      builder: (_, __) => Overlay(
+        initialEntries: [
+          OverlayEntry(
+            builder: (_) => Stack(
+              children: [
+                Positioned(left: 0, top: 0, child: stop(before)),
+                Positioned(
+                  left: at.dx,
+                  top: at.dy,
+                  child: PopoverRoot(
+                    child: Row(
+                      children: [
+                        const PopoverTrigger(child: SizedBox(width: 60, height: 20)),
+                        PopoverContent(
+                            side: side,
+                            align: align,
+                            enterDuration: 100.0,
+                            leaveDuration: leave,
+                            onBeforeEnter: () => onPhase?.call('entering'),
+                            onAfterEnter: () => onPhase?.call('entered'),
+                            onBeforeLeave: () => onPhase?.call('leaving'),
+                            onAfterLeave: () => onPhase?.call('left'),
+                            child: content,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                Positioned(left: 0, top: 500, child: stop(after)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Finder shown() => find.byKey(box);
+  Future<void> open(WidgetTester tester) async {
+    await tester.tap(find.byType(PopoverTrigger).first);
+    await tester.pumpAndSettle(const Duration(milliseconds: 10));
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump();
+  }
+  Future<void> settle(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump();
+  }
+
+  testWidgets('it stands beside the trigger and keeps inside the page', (tester) async {
+    // The surface is 120 by 60, the trigger 60 by 20, the page 800 by 600.
+    for (final (at, side, align, expected) in [
+      (const Offset(300, 200), 'bottom', 'center', const Offset(270, 224)),
+      (const Offset(300, 200), 'bottom', 'start', const Offset(300, 224)),
+      (const Offset(300, 200), 'top', 'end', const Offset(240, 136)),
+      (const Offset(300, 200), 'right', 'center', const Offset(364, 180)),
+      (const Offset(300, 560), 'bottom', 'center', const Offset(270, 496)),
+      (const Offset(10, 200), 'bottom', 'center', const Offset(8, 224)),
+    ]) {
+      await tester.pumpWidget(app(at: at, side: side, align: align));
+      expect(shown(), findsNothing);
+      await open(tester);
+      expect(tester.getTopLeft(shown()), expected, reason: '\$at \$side \$align');
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
+  testWidgets('it follows the trigger in the same frame', (tester) async {
+    await tester.pumpWidget(app());
+    await open(tester);
+    await tester.pumpWidget(app(at: const Offset(200, 100)));
+    // The entries of an overlay keep their first builder, so move the page itself.
+    final page = tester.getTopLeft(find.byType(PopoverTrigger));
+    expect(tester.getTopLeft(shown()), page + const Offset(-30, 24));
+  });
+
+  testWidgets('it enters and leaves in phases and stays while it leaves', (tester) async {
+    final phases = <String>[];
+    await tester.pumpWidget(app(onPhase: phases.add));
+    await tester.tap(find.byType(PopoverTrigger));
+    await tester.pump();
+    await tester.pump();
+    expect(shown(), findsOneWidget);
+    expect(phases, ['entering']);
+    await settle(tester);
+    expect(phases, ['entering', 'entered']);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(phases.last, 'leaving');
+    expect(shown(), findsOneWidget);
+    await settle(tester);
+    expect(phases, ['entering', 'entered', 'leaving', 'left']);
+    expect(shown(), findsNothing);
+  });
+
+  testWidgets('the focus goes in, and back to the trigger', (tester) async {
+    await tester.pumpWidget(app());
+    await open(tester);
+    expect(first.hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+    expect(
+      tester.state<PopoverTriggerState>(find.byType(PopoverTrigger)).handle.focused,
+      isTrue,
+    );
+  });
+
+  testWidgets('a press outside closes it, one inside does not', (tester) async {
+    await tester.pumpWidget(app());
+    await open(tester);
+    await tester.tapAt(tester.getBottomRight(shown()) - const Offset(5, 5));
+    await settle(tester);
+    expect(shown(), findsOneWidget);
+    await tester.tapAt(const Offset(700, 500));
+    await settle(tester);
+    expect(shown(), findsNothing);
+    // The trigger belongs to the layer: its press toggles once.
+    await open(tester);
+    expect(shown(), findsOneWidget);
+    await tester.tap(find.byType(PopoverTrigger));
+    await settle(tester);
+    expect(shown(), findsNothing);
+  });
+
+  testWidgets('a focus outside closes it', (tester) async {
+    await tester.pumpWidget(app());
+    await open(tester);
+    after.requestFocus();
+    await settle(tester);
+    expect(shown(), findsNothing);
+    expect(after.hasPrimaryFocus, isTrue);
+  });
+
+  testWidgets('only the innermost layer closes', (tester) async {
+    const inside = Key('inside');
+    await tester.pumpWidget(app(
+      inner: const PopoverRoot(
+        child: Row(
+          children: [
+            PopoverTrigger(child: SizedBox(width: 20, height: 20)),
+            PopoverContent(
+              enterDuration: 0.0,
+              leaveDuration: 0.0,
+              child: SizedBox(key: inside, width: 50, height: 300),
+            ),
+          ],
+        ),
+      ),
+    ));
+    await open(tester);
+    await tester.tap(find.byType(PopoverTrigger).last);
+    await settle(tester);
+    expect(find.byKey(inside), findsOneWidget);
+    // This place is outside the outer layer and inside the inner one.
+    await tester.tapAt(tester.getBottomLeft(find.byKey(inside)) + const Offset(5, -5));
+    await settle(tester);
+    expect(find.byKey(inside), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+    expect(find.byKey(inside), findsNothing);
+    expect(shown(), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+    expect(shown(), findsNothing);
+  });
+
+  testWidgets('springs open it from its closed size and keep it until they rest', (tester) async {
+    double opacity() => tester
+        .widget<Opacity>(find.ancestor(of: shown(), matching: find.byType(Opacity)).first)
+        .opacity;
+    Future<void> show(bool open) => tester.pumpWidget(WidgetsApp(
+      color: const Color(0xFF000000),
+      home: Springs(open: open, child: const SizedBox(key: box, width: 40, height: 40)),
+      pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+        settings: settings,
+        pageBuilder: (context, _, __) => builder(context),
+      ),
+    ));
+    await show(false);
+    await tester.pumpAndSettle();
+    expect(shown(), findsNothing);
+    await show(true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(opacity(), allOf(greaterThan(0), lessThan(0.9)));
+    await tester.pumpAndSettle(const Duration(milliseconds: 16));
+    expect(opacity(), 1);
+    await show(false);
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(shown(), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(milliseconds: 16));
+    expect(shown(), findsNothing);
+  });
+}
+`
+  );
+  assert.deepEqual(
+    [...new Set(warnings.map((message) => message.match(/without its (.+?)\./)[1]))],
+    ['accessible hasPopup', 'accessible labelledBy', 'accessible describedBy']
+  );
+  if (!run) return;
+  for (const [from, to, name] of [
+    [
+      'final flips =',
+      'final flips = false &&',
+      'it stands beside the trigger and keeps inside the page',
+    ],
+    [
+      '._opened > top._opened) top',
+      '._opened < top._opened) top',
+      'only the innermost layer closes',
+    ],
+    ['...?widget.regions?.call()', '', 'a press outside closes it, one inside does not'],
+    [
+      '_from = widget.motion;',
+      '_from = null;',
+      'springs open it from its closed size and keep it until they rest',
+    ],
+  ])
+    assert.deepEqual(run.mutant(from, to, 'proto_overlay.dart'), [name]);
+});
+
+test('the official Dialog keeps the page out and gives the focus back in the SDK', (t) => {
+  const run = project(
+    t,
+    'dialog',
+    compile(
+      [
+        ['DialogRoot', official('base/dialog/root')],
+        ['DialogTrigger', official('base/dialog/trigger')],
+        ['DialogMask', official('base/dialog/overlay')],
+        ['DialogContent', official('base/dialog/content')],
+      ],
+      { onWarning() {} }
+    ),
+    `
+const box = Key('box');
+const maskBox = Key('mask');
+
+void main() {
+  late FocusNode before, first, last, after;
+  var pressed = 0, inside = 0;
+  setUp(() {
+    pressed = inside = 0;
+    before = FocusNode();
+    first = FocusNode();
+    last = FocusNode();
+    after = FocusNode();
+  });
+  Widget stop(FocusNode node) =>
+      Focus(focusNode: node, child: const SizedBox(width: 30, height: 20));
+
+  Widget app({bool alert = false, bool passthrough = false, bool panel = true}) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (_, __) => Overlay(
+      initialEntries: [
+        OverlayEntry(
+          builder: (_) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              stop(before),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => pressed++,
+                child: const SizedBox(width: 60, height: 60),
+              ),
+              DialogRoot(
+                alert: alert,
+                child: Column(
+                  children: [
+                    const DialogTrigger(child: SizedBox(width: 60, height: 20)),
+                    if (panel)
+                      DialogContent(
+                        child: Column(
+                          key: box,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            stop(first),
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => inside++,
+                              child: const SizedBox(width: 100, height: 60),
+                            ),
+                            stop(last),
+                          ],
+                        ),
+                      ),
+                    DialogMask(
+                      passthrough: passthrough,
+                      child: const SizedBox.expand(key: maskBox),
+                    ),
+                  ],
+                ),
+              ),
+              stop(after),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Finder shown() => find.byKey(box);
+  Future<void> settle(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
+  }
+  Future<void> open(WidgetTester tester) async {
+    await tester.tap(find.byType(DialogTrigger));
+    await settle(tester);
+  }
+
+  testWidgets('it stands in the middle of the free space, above its mask', (tester) async {
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    tester.view.padding = const FakeViewPadding(top: 120);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app());
+    await open(tester);
+    // The page is 800 by 600, with 40 of bars on top and 200 of keyboard below.
+    expect(tester.getCenter(shown()), const Offset(400, 220));
+    expect(tester.getSize(find.byKey(maskBox)), const Size(800, 600));
+    await tester.tapAt(const Offset(400, 220));
+    await settle(tester);
+    expect(inside, 1);
+    expect(shown(), findsOneWidget);
+  });
+
+  testWidgets('a press on the mask closes it and reaches nothing below', (tester) async {
+    for (final alert in [false, true]) {
+      await tester.pumpWidget(app(alert: alert));
+      await open(tester);
+      await tester.tapAt(const Offset(20, 40));
+      await settle(tester);
+      expect(shown(), alert ? findsOneWidget : findsNothing);
+      expect(pressed, 0);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+    await tester.pumpWidget(app(passthrough: true, panel: false));
+    await open(tester);
+    await tester.tapAt(const Offset(20, 40));
+    expect(pressed, 1);
+  });
+
+  testWidgets('Tab goes round in it, and a focus outside comes back', (tester) async {
+    await tester.pumpWidget(app());
+    before.requestFocus();
+    await open(tester);
+    expect(first.hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(last.hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(first.hasPrimaryFocus, isTrue);
+    after.requestFocus();
+    await tester.pump();
+    await tester.pump();
+    expect(after.hasPrimaryFocus, isFalse);
+    expect(shown(), findsOneWidget);
+  });
+
+  testWidgets('what had the focus gets it back', (tester) async {
+    await tester.pumpWidget(app());
+    before.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    final trigger = FocusManager.instance.primaryFocus;
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(first.hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump();
+    expect(shown(), findsOneWidget, reason: 'it leaves');
+    expect(FocusManager.instance.primaryFocus, same(trigger));
+    await settle(tester);
+    expect(shown(), findsNothing);
+    expect(FocusManager.instance.primaryFocus, same(trigger));
+  });
+}
+`
+  );
+  if (!run) return;
+  for (const [from, to, ...names] of [
+    [
+      'when widget.space',
+      'when !widget.space',
+      'it stands in the middle of the free space, above its mask',
+      'a press on the mask closes it and reaches nothing below',
+    ],
+    [
+      'for (final above in [false, true])',
+      'for (final above in [true, false])',
+      'it stands in the middle of the free space, above its mask',
+    ],
+    [
+      '_scope.hasFocus) return;',
+      '_scope.context != null) return;',
+      'Tab goes round in it, and a focus outside comes back',
+    ],
+    ['!top || !widget.restores', 'top || !widget.restores', 'what had the focus gets it back'],
+  ])
+    assert.deepEqual(run.mutant(from, to, 'proto_overlay.dart'), names);
+});

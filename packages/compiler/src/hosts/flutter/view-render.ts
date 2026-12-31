@@ -15,6 +15,7 @@ import {
   semanticsWidget,
   type FlutterBodyContext,
 } from './ast.ts';
+import { presenceAround } from './view-wrappers.ts';
 
 function renderNativeControlNode(ctx: FlutterBodyContext): Expr {
   const { textCap, textCtrl, host, lowered } = ctx;
@@ -444,7 +445,11 @@ export function createFlutterViewRenderer(
     if (!root || !motion) return tree;
     const args: Arg[] = motion.inputs.map(({ name, fn }) => named(name, lowered.value(fn)));
     const presence = ctx.capOf('presence');
-    if (presence?.mode === 'transition' && presence.policies?.until === 'motion')
+    if (
+      !presenceAround(ctx) &&
+      presence?.mode === 'transition' &&
+      presence.policies?.until === 'motion'
+    )
       args.push(named('present', capInputExpr(lowered, presence, 'present')!));
     const child =
       node.kind !== 'element' && hasTouchLight

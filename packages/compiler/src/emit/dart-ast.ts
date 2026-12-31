@@ -433,8 +433,14 @@ function layout(e0: Expr, indent: number, col: number, tail: number, text = flat
       }
       // A callee can contain a statement closure. Its flat preview is only a width estimate.
       const keyword = e.const ? 'const ' : '';
-      const fn = hasBlock(e.fn) ? layout(e.fn, indent, col + keyword.length, 1) : undefined;
+      let fn = hasBlock(e.fn) ? layout(e.fn, indent, col + keyword.length, 1) : undefined;
       let head = `${keyword}${callHead(e, fn)}(`;
+      // The bracket of a sole list stays on the line of the call.
+      const opens = e.args.length === 1 && e.args[0]!.kind === 'list' ? listHead(e.args[0]) : '';
+      if (blockArgs && !fn && !fits(col, head, opens.length)) {
+        fn = splitCallee(e.fn, indent);
+        head = `${keyword}${callHead(e, fn)}(`;
+      }
       if (e.fn.kind === 'name' && e.fn.types?.length && !fits(col, head, 0)) {
         const types = e.fn.types.map((type) => pad(indent + 2) + printType(type));
         head = `${keyword}${e.fn.name}<\n${types.join(',\n')}\n${pad(indent)}>${typeArguments(e.types)}(`;
@@ -531,6 +537,8 @@ function layout(e0: Expr, indent: number, col: number, tail: number, text = flat
       const width = end < 0 ? preview.length : end;
       const cond = layout(e.cond, indent, col + 4, width + 2, test);
       const from = endColumn(col + 4, cond);
+      if (cond.includes('\n') && !preview.includes('\n'))
+        return `if (${cond})\n${pad(indent + 2)}${layout(e.item, indent + 2, indent + 2, tail)}`;
       return `if (${cond}) ${from === initial ? preview : item(from)}`;
     }
     case 'switchExpr': {
@@ -565,6 +573,17 @@ function splitCond(e: Expr, indent: number, col: number, tail: number): string {
   }
   lines.push(`${pad(inner)}: ${layout(rest, inner + 2, inner + 2, tail)}`);
   return lines.join('\n');
+}
+
+/** A callee such as `find(at)?.rest.call` that is too long: the first call in it splits. */
+function splitCallee(e: Expr, indent: number): string | undefined {
+  if (e.kind === 'member') {
+    const on = splitCallee(e.on, indent);
+    return on && `${on}${e.nullAware ? '?.' : '.'}${e.name}`;
+  }
+  return e.kind === 'call' && e.args.length
+    ? `${callHead(e)}(\n${splitItems(e.args, indent + 2)}${pad(indent)})`
+    : undefined;
 }
 
 /** Closures with statements always print as blocks, and nested conditionals always split. */

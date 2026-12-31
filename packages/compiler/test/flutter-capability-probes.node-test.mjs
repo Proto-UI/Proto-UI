@@ -52,17 +52,6 @@ export default definePrototype({
 });
 `;
 
-const HIT_PROTO = `import { definePrototype } from '@proto.ui/core/authoring';
-
-export default definePrototype({
-  name: 'hit-box',
-  setup(def) {
-    def.view.hitParticipation({ mode: 'passthrough' });
-    return (view) => view.el('div', {}, ['ok']);
-  },
-});
-`;
-
 const TABINDEX_PROTO = `import { definePrototype } from '@proto.ui/core/authoring';
 
 export default definePrototype({
@@ -73,17 +62,11 @@ export default definePrototype({
 });
 `;
 
-test('Flutter target refuses unsupported capabilities and tabIndex instead of silently dropping them', (t) => {
-  for (const [label, ir, message] of [
-    ['view.hitParticipation', produce(t, HIT_PROTO), /hitParticipation/],
-    ['view.tabIndex', produce(t, TABINDEX_PROTO), /tabIndex/i],
-  ]) {
-    assert.throws(
-      () => emitFlutter(ir),
-      (err) => err?.code === 'host-lowering' && message.test(err.message),
-      `emitFlutter should refuse ${label}`
-    );
-  }
+test('Flutter target refuses tabIndex instead of silently dropping it', (t) => {
+  assert.throws(
+    () => emitFlutter(produce(t, TABINDEX_PROTO)),
+    (err) => err?.code === 'host-lowering' && /tabIndex/i.test(err.message)
+  );
 });
 
 test('Flutter rejects invalid capability operations while lowering valid public effects', (t) => {
