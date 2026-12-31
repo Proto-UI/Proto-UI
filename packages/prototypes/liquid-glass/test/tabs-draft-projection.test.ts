@@ -339,7 +339,7 @@ describe('Liquid Glass Tabs draft projection', () => {
     await flush();
     expect(styleContains(indicator, 'bg-bar-selected')).toBe(true);
     expect(b.getAttribute('aria-selected')).toBe('true');
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await new Promise((resolve) => setTimeout(resolve, 280));
     expect(styleContains(indicator, 'bg-foreground/9')).toBe(true);
 
     // It stays lifted under a finger: a bar follows a held drag without a further setting.

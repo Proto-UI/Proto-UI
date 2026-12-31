@@ -910,6 +910,10 @@ export interface ViewDefinition {
    *
    * `fold` is the share of its height, from 0 to 1, that a positioned panel still hides at the side
    * away from its anchor. It follows the spring of the place. The content is not squeezed, only cut.
+   *
+   * `placeResponse` and `placeDamping` are a spring for the place alone; a pair that cannot be used
+   * goes there at once. `laidOut` is 1 where layout already puts the root at its offset and slide:
+   * the host then paints only the way that is left.
    */
   motion(
     options: {
@@ -932,6 +936,9 @@ export interface ViewDefinition {
       sizeDelay?: NumIn;
       blur?: NumIn;
       fold?: NumIn;
+      placeResponse?: NumIn;
+      placeDamping?: NumIn;
+      laidOut?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */

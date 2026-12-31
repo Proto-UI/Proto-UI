@@ -109,7 +109,9 @@ export class RootMotion {
    * else grows in proportion. It multiplies with `scale`. `pull` and `light` are shares from 0 to 1
    * and work while a pointer is down on the root. `opacity` moves with the same spring. `fromAnchor` is
    * 1 while a positioned root stands in the box of its anchor. The offsets and slides move the
-   * painted root and `blur` blurs it. A new size waits `sizeDelay` seconds before its spring leads there.
+   * painted root, on the spring of the place if there is one, and `blur` blurs it. With `laidOut`
+   * layout has that place already and only the way there is painted. A new size waits `sizeDelay`
+   * seconds before its spring leads there.
    *
    * The order is that of AUTHORING_MOTION_INPUTS: compiled parts pass their inputs by position.
    */
@@ -133,7 +135,10 @@ export class RootMotion {
     followY?: number,
     sizeDelay?: number,
     blur?: number,
-    fold?: number
+    fold?: number,
+    placeResponse?: number,
+    placeDamping?: number,
+    laidOut?: number
   ): void {
     return this.#motion.sync(
       scale,
@@ -147,8 +152,11 @@ export class RootMotion {
       stretch,
       hoverLight,
       fromAnchor,
-      { offsetX, offsetY, slideX, slideY, followX, followY, blur, fold },
-      sizeDelay
+      { offsetX, offsetY, slideX, slideY, followX, followY, blur, fold, laidOut },
+      sizeDelay,
+      placeResponse === undefined && placeDamping === undefined
+        ? undefined
+        : { response: placeResponse ?? NaN, damping: placeDamping ?? NaN }
     );
   }
 
@@ -204,6 +212,10 @@ function createMotion() {
   let place: ReturnType<typeof createPlaceMotion> | null = null;
   /** The height of a root that is folded now, without its borders. */
   let foldable = 0;
+  /** Leads the place where the part gives it a spring of its own. An unusable one leads nowhere. */
+  let placeSpring: Spring | undefined;
+  /** Up to when its own spring has led the place. */
+  let placeTime = 0;
   let pullX = STILL;
   let pullY = STILL;
   /** Leads the pull back. */
@@ -259,7 +271,8 @@ function createMotion() {
     hoverLight?: number,
     fromAnchor?: number,
     placeValues?: PlaceValues,
-    sizeDelay = 0
+    sizeDelay = 0,
+    nextPlaceSpring?: Spring
   ): void {
     if ((hoverStrength === undefined) !== (hoverLight === undefined)) {
       // 切换局部光模式时归还旧的文字颜色，并按新模式重新计算光强。
@@ -296,7 +309,8 @@ function createMotion() {
           hoverLight,
           fromAnchor,
           placeValues,
-          sizeDelay
+          sizeDelay,
+          nextPlaceSpring
         );
       return;
     }
@@ -321,10 +335,19 @@ function createMotion() {
     }
     if (!place && placeValues && Object.values(placeValues).some(Number.isFinite))
       place = createPlaceMotion();
+    // A hand sets a new place in almost every frame, so the way up to now counts for the old one.
+    if (placeSpring && place && moves()) leadPlace(view()!.performance.now());
     const moved = place?.aim(placeValues ?? {}, view()?.performance.now() ?? 0) ?? false;
+    const turnedPlace =
+      nextPlaceSpring?.response !== placeSpring?.response ||
+      nextPlaceSpring?.damping !== placeSpring?.damping;
+    if (nextPlaceSpring && !placeSpring) placeTime = view()?.performance.now() ?? 0;
+    placeSpring = nextPlaceSpring;
+    if (placeSpring && !validSpring(placeSpring)) place?.jump();
     if (
       !first &&
       !moved &&
+      !turnedPlace &&
       Object.is(scale, scaleFactor) &&
       Object.is(grow, growth) &&
       Object.is(opacity, targetOpacity) &&
@@ -354,8 +377,17 @@ function createMotion() {
       if (moved) paint();
       return;
     }
+    // Layout has moved the root already, so the way back is due in the same frame.
+    if (moved && (placeValues?.laidOut ?? 0) > 0) paint();
     run();
     time = view()!.performance.now();
+  }
+
+  /** Leads the place on to `now` with its own spring. */
+  function leadPlace(now: number): void {
+    const own = placeSpring && validSpring(placeSpring) ? placeSpring : null;
+    place?.advance(own, Math.max(0, now - placeTime) / 1000, sizeSpring);
+    placeTime = now;
   }
 
   function placed(): boolean {
@@ -669,7 +701,8 @@ function createMotion() {
       state = advanceSpring(state, targetScale, size, seconds - held);
       // Speed stays when the spring changes, so a flick carries on for a moment.
       const spring = activeContact && pullStrength > 0 ? TOUCH.pullSpring : back;
-      place?.advance(sizeSpring, seconds);
+      if (placeSpring) leadPlace(now);
+      else place?.advance(sizeSpring, seconds, sizeSpring);
       pullX = advanceSpring(pullX, lead.x, spring, seconds);
       pullY = advanceSpring(pullY, lead.y, spring, seconds);
     }
