@@ -32,9 +32,10 @@ export const asDialogMask: AsHook<DialogMask> = defineAsHook<DialogMask>({
 
 const dialogMask = definePrototype({
   name: 'base-dialog-mask',
-  setup() {
+  setup(def) {
     asDialogMask();
-    return (r) => r.el('div', { style: tw('fixed inset-0 z-40') }, [r.slot()]);
+    def.rule({ when: () => true, style: tw('fixed inset-0 z-40') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
