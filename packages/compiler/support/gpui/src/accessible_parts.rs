@@ -47,7 +47,7 @@ pub fn source<P: 'static>(key: impl Into<String>) -> Source {
 
 /// `element` as a part that a root can name itself with. Without a root in reach it is plain.
 pub fn part<P: Clone + PartialEq + 'static>(
-    element: impl Element,
+    element: impl IntoElement,
     root: Option<Entity<Parts<P>>>,
     key: impl Into<String>,
     text: &str,
@@ -59,7 +59,7 @@ pub fn part<P: Clone + PartialEq + 'static>(
         text: text.to_owned(),
     };
     Joined {
-        element,
+        element: element.into_element(),
         role: Some(ak::Role::GenericContainer),
         link: Part(root.map(|parts| (parts.read(app).tree().drawn(), held))),
     }
@@ -67,19 +67,28 @@ pub fn part<P: Clone + PartialEq + 'static>(
 
 /// `element` as a root that takes its name and its description from parts inside it.
 pub fn related(
-    element: impl Element,
+    element: impl IntoElement,
     tree: &Tree,
     names: Vec<Source>,
     descriptions: Vec<Source>,
 ) -> impl Element {
     Joined {
-        element,
+        element: element.into_element(),
         role: None,
         link: Root {
             drawn: tree.drawn(),
             names,
             descriptions,
         },
+    }
+}
+
+/// `element` named by the accessible elements directly in it. A label of its own stays.
+pub fn named_by_content(element: impl IntoElement) -> impl Element {
+    Joined {
+        element: element.into_element(),
+        role: None,
+        link: Content,
     }
 }
 
@@ -140,6 +149,16 @@ impl Link for Root {
         let description = text(&self.descriptions);
         if !description.is_empty() {
             node.set_description(description);
+        }
+    }
+}
+
+struct Content;
+
+impl Link for Content {
+    fn end(&mut self, node: &mut ak::Node) {
+        if node.label().is_none() {
+            node.set_labelled_by(node.children().to_vec());
         }
     }
 }
