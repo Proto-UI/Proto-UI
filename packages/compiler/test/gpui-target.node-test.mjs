@@ -1346,6 +1346,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['TabsIndicator', officialPart('base/tabs/indicator')],
     ['TabsList', officialPart('base/tabs/list')],
     ['TabsTrigger', officialPart('base/tabs/trigger')],
+    ['TabsContent', officialPart('base/tabs/content')],
     ['FieldsetRoot', officialPart('base/fieldset/root')],
     ['FieldsetLegend', officialPart('base/fieldset/legend')],
     ['FieldsetDescription', officialPart('base/fieldset/description')],
