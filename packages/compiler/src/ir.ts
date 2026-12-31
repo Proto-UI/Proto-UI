@@ -424,7 +424,7 @@ export interface CapabilityMetaByKind {
       orientationExpose: string;
     };
   };
-  focus: { publish?: string; command?: string; blurCommand?: string };
+  focus: { publish?: string; command?: string; blurCommand?: string; scopeEntry?: true };
   preferences: { publish?: string; items?: { key: string }[] };
   'text-control': { reset?: string; select?: string };
   'file-picker': { reset?: string };

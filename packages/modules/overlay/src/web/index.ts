@@ -234,6 +234,14 @@ function enter(layer: Layer, container = false, last = false, reason?: OverlaySc
   return focusEl((last ? els.at(-1) : els[0]) ?? layer.root, reason);
 }
 
+/** Where the focus goes when a scope opens: to the part that asks for it, else as `enter` does. */
+function enterOpened(layer: Layer, container: boolean, reason?: OverlayScope['reason']) {
+  const asks = container
+    ? undefined
+    : tabbable(layer.root).find((element) => element.getAttribute('data-pui-scope-entry') !== null);
+  return (asks !== undefined && focusEl(asks, reason)) || enter(layer, container, false, reason);
+}
+
 class LayerStack {
   readonly layers: Layer[] = [];
   scheduler?: ReturnType<typeof createZIndexOverlayLayerScheduler>;
@@ -539,7 +547,7 @@ export class OverlaySurface {
     const entry = options?.entry && options.entry !== 'configured' ? options.entry : scope?.entry;
     if (!wasActive && layer.read().scopeOnly) layer.previous = activeEl(layer.owner.ownerDocument);
     if (entry === 'manual') return;
-    enter(layer, entry === 'container', false, options?.reason ?? scope?.reason);
+    enterOpened(layer, entry === 'container', options?.reason ?? scope?.reason);
   }
   deactivateScope(options?: { reason?: OverlayScope['reason']; preventScroll?: boolean }) {
     const wasActive = this.#scopeActive;
@@ -926,7 +934,7 @@ export class OverlaySurface {
           entry !== 'manual' &&
           doc[stackKey]?.focusScope() === this.#layer
         )
-          enter(this.#layer, entry === 'container', false, pending?.reason ?? scope.reason);
+          enterOpened(this.#layer, entry === 'container', pending?.reason ?? scope.reason);
       }
     };
     this.#refresh = update;

@@ -1075,7 +1075,12 @@ export interface Focusable {
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Identity<'focus-command'>;
   readonly blurSelf: Identity<'blur-command'>;
-  configure(options: { disabled: BoolIn; participates?: BoolIn }): void;
+  configure(options: {
+    disabled: BoolIn;
+    participates?: BoolIn;
+    /** A focus scope that enters at its first control enters here instead. */
+    scopeEntry?: boolean;
+  }): void;
   roving(options: { selected?: BoolIn; active?: BoolIn }): void;
 }
 export declare function asFocusable(): Focusable;

@@ -623,6 +623,21 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 anatomy family entry for Base Dialog used by closed-world compiler consumers; the component family is documented at ./dialog (P-BASE-DIALOG).',
         },
+        './alert-dialog/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base AlertDialogRoot and asAlertDialogRoot used by closed-world compiler consumers; the component family is documented at ./alert-dialog (P-BASE-ALERT-DIALOG).',
+        },
+        './alert-dialog/overlay/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base AlertDialogMask and asAlertDialogMask used by closed-world compiler consumers; the component family is documented at ./alert-dialog (P-BASE-ALERT-DIALOG).',
+        },
+        './alert-dialog/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base AlertDialogContent and asAlertDialogContent used by closed-world compiler consumers; the component family is documented at ./alert-dialog (P-BASE-ALERT-DIALOG).',
+        },
         './dialog/root/proto': {
           kind: 'non-component',
           reason:

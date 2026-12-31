@@ -327,6 +327,7 @@ export function wrapFocusAndKeys(
   const participates = capInputExpr(lowered, focusCap, 'participates');
   if (participates)
     args.push(named('skipTraversal', { kind: 'unary', op: '!', expr: participates }));
+  if (focusCap?.meta?.scopeEntry) args.push(named('autofocus', { kind: 'bool', value: true }));
   if (focusNode) args.push(named('focusNode', name(focusNode)));
   if (hasLocalKeys) {
     args.push(

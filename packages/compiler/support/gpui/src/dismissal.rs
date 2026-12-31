@@ -28,7 +28,7 @@ pub struct Boundary {
 /// Where the focus goes when the layer opens.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Entry {
-    /// To the first tab stop, or to the layer when it has none.
+    /// To the part that asks for it, else to the first tab stop, or to the layer when it has none.
     First,
     Container,
 }
@@ -88,6 +88,8 @@ struct Stack {
     focused: Option<FocusHandle>,
     press: Option<Press>,
     areas: HashMap<EntityId, FocusHandle>,
+    /// The parts of a layer that ask for the focus when it opens.
+    entries: HashMap<EntityId, Vec<FocusHandle>>,
     _keys: Subscription,
 }
 
@@ -133,6 +135,7 @@ fn stack(window: &Window, app: &mut App) -> Shared {
             focused: window.focused(app),
             press: None,
             areas: HashMap::new(),
+            entries: HashMap::new(),
             _keys: keys,
         })
     });
@@ -239,9 +242,31 @@ impl Stack {
     }
 }
 
-fn enter(entry: Entry, area: &FocusHandle, window: &mut Window, app: &mut App) {
+/// Asks for the focus when the layer around the view that renders now opens.
+pub fn enter_at(part: &FocusHandle, window: &Window, app: &mut App) {
+    let stack = stack(window, app);
+    let mut stack = stack.borrow_mut();
+    let Some(owner) = stack.around.last().copied() else {
+        return;
+    };
+    let parts = stack.entries.entry(owner).or_default();
+    if !parts.contains(part) {
+        parts.push(part.clone());
+    }
+}
+
+fn enter(
+    entry: Entry,
+    area: &FocusHandle,
+    parts: &[FocusHandle],
+    window: &mut Window,
+    app: &mut App,
+) {
     window.focus(area, app);
     if entry == Entry::First {
+        if let Some(part) = parts.iter().find(|part| area.contains(part, window)) {
+            return window.focus(part, app);
+        }
         window.focus_next(app);
         if !area.contains_focused(window, app) {
             window.focus(area, app);
@@ -301,6 +326,7 @@ impl Drop for Lease {
         let mut stack = self.stack.borrow_mut();
         stack.layers.retain(|layer| layer.owner != self.owner);
         stack.areas.remove(&self.owner);
+        stack.entries.remove(&self.owner);
     }
 }
 
@@ -379,7 +405,10 @@ impl Element for Dismissible {
         });
         if let Some(entry) = self.entry.filter(|_| opens) {
             let area = area.clone();
-            window.defer(app, move |window, app| enter(entry, &area, window, app));
+            let parts = stack.borrow().entries.get(&owner).cloned();
+            window.defer(app, move |window, app| {
+                enter(entry, &area, &parts.unwrap_or_default(), window, app)
+            });
         }
         // One of them answers for the whole stack.
         let answers = {

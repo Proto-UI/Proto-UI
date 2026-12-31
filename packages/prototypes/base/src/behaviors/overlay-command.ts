@@ -23,7 +23,9 @@ export type OverlayCommand = {
  */
 export function setupOverlayCommand(
   def: Definition,
-  familyDisabled: DerivedHandle<boolean>
+  familyDisabled: DerivedHandle<boolean>,
+  /** The overlay gives this command the focus when it opens. */
+  scopeEntry = false
 ): OverlayCommand & {
   /** The part's own input, for a command that asks again after its `click` was heard. */
   disabledInput: PropHandle<boolean>;
@@ -38,7 +40,7 @@ export function setupOverlayCommand(
   const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
   const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
   const focus = asFocusable();
-  focus.configure({ disabled });
+  focus.configure({ disabled, scopeEntry });
 
   const syncDisabled = def.action('syncDisabled', (run) => {
     run.set(disabled, run.get(props.disabled) || run.get(familyDisabled));

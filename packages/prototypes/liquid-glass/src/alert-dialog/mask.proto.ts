@@ -1,27 +1,25 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asAlertDialogMask,
-  type AlertDialogMaskProps,
-  type AlertDialogMaskExposes,
-} from '@proto.ui/prototypes-base/alert-dialog';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { setupAlertDialogMask } from '@proto.ui/prototypes-base/alert-dialog/overlay/proto';
 
-export default definePrototype<AlertDialogMaskProps, AlertDialogMaskExposes>({
+const alertDialogMask = definePrototype({
   name: 'liquid-glass-alert-dialog-mask',
-  modules: asAlertDialogMask.modules,
   setup(def) {
-    const behavior = asAlertDialogMask();
-    const { open } = behavior.stateHandles;
-    def.feedback.style.use(tw('fixed inset-0 z-40 bg-dim'));
+    const { open } = setupAlertDialogMask(def, { enterDuration: 200, leaveDuration: 150 });
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
     def.rule({
-      when: (w) =>
-        w.all(w.state(open).eq(true), w.meta('preference.reducedMotion').eq('no-preference')),
-      intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 duration-200')),
+      when: () => true,
+      style: tw('fixed inset-0 z-40 bg-dim'),
     });
     def.rule({
-      when: (w) =>
-        w.all(w.state(open).eq(false), w.meta('preference.reducedMotion').eq('no-preference')),
-      intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 duration-150')),
+      when: (read) => read.get(open) && read.get(reducedMotion) === 'no-preference',
+      style: tw('animate-in fade-in-0 duration-200'),
     });
-    behavior.asTransition.configure({ enterDuration: 200, leaveDuration: 150 });
+    def.rule({
+      when: (read) => !read.get(open) && read.get(reducedMotion) === 'no-preference',
+      style: tw('animate-out fade-out-0 duration-150'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default alertDialogMask;

@@ -937,7 +937,9 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 0,
-            'props': {},
+            'props': {
+              'a11yLabel': 'AlertDialog',
+            },
             'children': [
               {
                 'kind': 'element',
@@ -965,7 +967,10 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 2,
-                'props': {},
+                'props': {
+                  'enterDuration': 0,
+                  'leaveDuration': 0,
+                },
                 'children': [
                   {
                     'kind': 'element',
