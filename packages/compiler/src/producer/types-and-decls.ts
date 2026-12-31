@@ -527,7 +527,11 @@ export function familyOf(host: ProducerHost, v: unknown, at: ts.Node): IR.Anatom
             ...f(d, (x) => {
               if (k === 'states' && x && typeof x === 'object' && Object.hasOwn(x, 'dynamic') &&
                   Object.keys(x).length === 1)
-                return internDynamic(host, pick(x, 'dynamic'), host.at(x, 'dynamic', pAt));
+                return internDynamic(
+                  host,
+                  host.dataOf(pick(x, 'dynamic'), 'Dynamic role state shape', pAt),
+                  host.at(x, 'dynamic', pAt)
+                );
               return scalar.get(x) ?? fail('producer/anatomy', pAt, `Role ${name} needs part scalars.`);
             }),
             source: host.spanOf(pAt),
