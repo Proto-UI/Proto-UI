@@ -290,6 +290,30 @@ List<T> protoListTake<T>(List<T> values, double count) {
   return limit >= values.length ? List<T>.of(values) : values.sublist(0, limit);
 }
 
+/// Items by position. An index that is not a whole number inside the list names no item.
+T protoListAt<T>(List<T> values, double index, T fallback) =>
+    index >= 0 && index < values.length && _isWholeNumber(index)
+    ? values[index.toInt()]
+    : fallback;
+
+List<T> protoListWith<T>(List<T> values, double index, T value) => [
+  for (var i = 0; i < values.length; i++) i == index ? value : values[i],
+];
+
+List<T> protoListWithoutAt<T>(List<T> values, double index) => [
+  for (var i = 0; i < values.length; i++)
+    if (i != index) values[i],
+];
+
+/// The sum of the first `end` items, added from the first on.
+double protoListSum(List<double> values, double end) {
+  var sum = 0.0;
+  for (var i = 0; i < values.length && i + 1 <= end; i++) {
+    sum += values[i];
+  }
+  return sum;
+}
+
 String protoSliceUtf16(String value, double start, double end) {
   int offset(double n) {
     if (n.isNaN || n <= -value.length) return 0;
@@ -2893,7 +2917,7 @@ final class ProtoAxis extends StatefulWidget {
   final ProtoAxisContactBasis contactBasis;
 
   /// The travel handle, or the parts that the travel goes along, when the axis measures them.
-  final List<BuildContext>? Function()? travel;
+  final List<BuildContext> Function()? travel;
   final void Function(ProtoAxisSample sample) onSample;
   final Widget child;
 
@@ -3119,7 +3143,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     final travel = widget.travel;
     if (travel != null) {
       if (mode == 'both') return null;
-      final parts = travel() ?? const [];
+      final parts = travel();
       if (parts.isEmpty) return null;
       // The middles of the outermost parts, on the screen and in the layout of the root.
       var first = double.infinity;

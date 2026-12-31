@@ -488,6 +488,10 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
 };
 /** List operations that call a function of `support/values`. */
 export const LIST_SUPPORT: Readonly<Record<string, string>> = {
+  'list.at': 'listAt',
+  'list.with': 'listWith',
+  'list.withoutAt': 'listWithoutAt',
+  'list.sum': 'listSum',
   'list.children': 'listChildren',
   'list.ancestors': 'listAncestors',
   'list.preorder': 'listPreorder',

@@ -146,6 +146,22 @@ describe('authoring input and publication boundaries', () => {
     expect(list.indexOf(values, 'z')).toBe(-1);
   });
 
+  it('names items by position and never throws for another index', () => {
+    const sizes = Object.freeze([1.5, 2, 4]);
+    expect(list.at(sizes, -0, 9)).toBe(1.5);
+    expect(list.with(sizes, 2, 7)).toEqual([1.5, 2, 7]);
+    expect(list.withoutAt(['a', 'b'], 0)).toEqual(['b']);
+    for (const index of [-1, 3, 0.5, NaN, Infinity]) {
+      expect(list.at(sizes, index, 9)).toBe(9);
+      expect(list.with(sizes, index, 7)).toEqual(sizes);
+      expect(list.withoutAt(sizes, index)).toEqual(sizes);
+    }
+    expect([-1, 0, 2.7, NaN, Infinity].map((end) => list.sum(sizes, end))).toEqual([
+      0, 0, 3.5, 0, 7.5,
+    ]);
+    expect(Object.is(list.sum([-0], 1), 0)).toBe(true);
+  });
+
   it('follows a hierarchy of two lists and rejects an ambiguous one', () => {
     const keys = ['a', 'c', 'b', 'd'];
     const parents = ['', 'b', 'a', ''];

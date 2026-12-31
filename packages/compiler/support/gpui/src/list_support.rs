@@ -76,6 +76,46 @@ pub fn list_index_of<T: PartialEq<Q>, Q: ?Sized>(values: &[T], item: &Q) -> f64 
         .map_or(-1.0, |index| index as f64)
 }
 
+/// Items by position. An index that is not a whole number inside the list names no item.
+fn place(length: usize, index: f64) -> Option<usize> {
+    (index >= 0.0 && index < length as f64 && index.fract() == 0.0).then_some(index as usize)
+}
+
+pub fn list_at<T: Clone, Q: ?Sized + ToOwned<Owned = T>>(
+    values: &[T],
+    index: f64,
+    fallback: &Q,
+) -> T {
+    place(values.len(), index).map_or_else(|| fallback.to_owned(), |at| values[at].clone())
+}
+
+pub fn list_with<T: Clone, Q: ?Sized + ToOwned<Owned = T>>(
+    values: &[T],
+    index: f64,
+    item: &Q,
+) -> Vec<T> {
+    let mut out = values.to_vec();
+    if let Some(at) = place(values.len(), index) {
+        out[at] = item.to_owned();
+    }
+    out
+}
+
+pub fn list_without_at<T: Clone>(values: &[T], index: f64) -> Vec<T> {
+    let mut out = values.to_vec();
+    if let Some(at) = place(values.len(), index) {
+        out.remove(at);
+    }
+    out
+}
+
+/// The sum of the first `end` items, added from the first on.
+pub fn list_sum(values: &[f64], end: f64) -> f64 {
+    list_take(values, end)
+        .iter()
+        .fold(0.0, |sum, value| sum + value)
+}
+
 /// A hierarchy as two lists: `parents[i]` is the parent of `keys[i]`, or "" at the top level.
 fn parent_at<T: AsRef<str>>(parents: &[T], index: usize) -> &str {
     parents.get(index).map_or("", |parent| parent.as_ref())

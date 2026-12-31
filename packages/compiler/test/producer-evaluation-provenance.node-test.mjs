@@ -395,16 +395,13 @@ test('an unused parameter cannot hide a default triggered by computed undefined'
   rejectsCheckedSource(author(body, helpers), 'producer/parameter-default');
 });
 
-test('numeric rest length is diagnosed at the unsupported property read', () => {
-  const result = produce(
-    author(
-      `(run): number => size(run.now())`,
-      `function size(...items: number[]): number { return items.length; }`
-    )
+test('numeric rest length counts the numbers of the call', async (t) => {
+  const source = author(
+    `(run): number => size(run.now(), 5)`,
+    `function size(...items: number[]): number { return items.length; }`
   );
-  assert.equal(result.status, 'unavailable');
-  assert.equal(result.diagnostics[0].capabilityKey, 'producer/list-length');
-  assert.equal(result.diagnostics[0].location.length, 'items.length'.length);
+  const { ref } = await mount(t, produce(source), { now: () => 1 });
+  assert.deepEqual(ref.current.exercise(), { status: 'committed', value: 2 });
 });
 
 test('specialized helpers cannot discard a void operand or a surplus clock read', () => {
