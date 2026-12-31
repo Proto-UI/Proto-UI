@@ -289,7 +289,13 @@ const CAPABILITY_ROWS = {
   },
   presence: {
     category: 'presentation',
-    inputs: { present: 'bool', duration: 'number', interrupt: 'text' },
+    inputs: {
+      present: 'bool',
+      duration: 'number',
+      interrupt: 'text',
+      closedCase: 'text',
+      enteredCase: 'text',
+    },
     required: ['present'],
     modes: ['transition', 'immediate'],
     policies: { until: ['motion'], interrupt: ['reverse', 'wait', 'immediate'] },
@@ -523,11 +529,17 @@ const isLength = (value: unknown, share: string): boolean =>
   isPlain(value) &&
   Object.keys(value).sort().join() === ['px', 'rootText', share].sort().join() &&
   Object.values(value).every(finite);
+const isTranslation = (value: unknown): boolean =>
+  Array.isArray(value) && value.length === 2 && value.every((axis) => isLength(axis, 'ownBox'));
 const PRESENCE_CHANNELS: Readonly<Record<string, (value: unknown) => boolean>> = {
   opacity: (value) => finite(value) && value >= 0 && value <= 1,
   top: (value) => isLength(value, 'containingBlock'),
   translate: (value) =>
-    Array.isArray(value) && value.length === 2 && value.every((axis) => isLength(axis, 'ownBox')),
+    isPlain(value)
+      ? Object.keys(value).join() === 'cases' &&
+        isPlain(value.cases) &&
+        Object.values(value.cases).every(isTranslation)
+      : isTranslation(value),
 };
 const isEasing = (value: unknown): boolean =>
   Array.isArray(value) &&
@@ -535,8 +547,21 @@ const isEasing = (value: unknown): boolean =>
   value.every(finite) &&
   [value[0], value[2]].every((x) => x >= 0 && x <= 1);
 
-/** What keeps a presence path from compiling, or nothing. */
-export function presencePathIssue(path: object): string | undefined {
+/** The input that picks the translation at each end of a presence path. */
+export const PRESENCE_CASES = { closed: 'closedCase', entered: 'enteredCase' } as const;
+
+/** What keeps a presence path from compiling, or nothing. `inputs` holds the names that are given. */
+export function presencePathIssue(
+  path: object | undefined,
+  inputs: ReadonlySet<string>
+): string | undefined {
+  for (const [end, input] of Object.entries(PRESENCE_CASES)) {
+    const translate = (path as Record<string, { translate?: unknown }> | undefined)?.[end]
+      ?.translate;
+    if (isPlain(translate) !== inputs.has(input))
+      return `The cases of the ${end} translation and the input ${input} need each other.`;
+  }
+  if (!path) return;
   const { closed, entered, easing, channelEasing } = path as Readonly<Record<string, unknown>>;
   if (!isPlain(closed) || !isPlain(entered))
     return 'A presence path needs both `closed` and `entered` as constant records.';

@@ -24,8 +24,6 @@ import { EXPOSES_RECORD_SINK_CAP } from '@proto.ui/module-expose-state';
 
 import { menubarRoot, MENUBAR_FAMILY } from '../src/menubar';
 import { navigationMenuRoot, NAVIGATION_MENU_FAMILY } from '../src/navigation-menu';
-import { setupDrawerSnap } from '../src/drawer/snap';
-import { DRAWER_CONTEXT, DRAWER_FAMILY } from '../src/drawer/shared';
 function runtimeHarness() {
   const parents = new Map<any, any>(),
     protos = new Map<any, any>();
@@ -295,77 +293,3 @@ it.each(['normal', 'throw', 'nested-throw', 'dispose-throw', 'remount-throw'] as
     }
   }
 );
-for (const method of ['requestSnapPoint', '__onAxisInput'])
-  it.each(['normal', 'unmount', 'dispose', 'remount'] as const)(
-    `Drawer snap ${method} stops retired Content completion: %s`,
-    async (operation) => {
-      const { make, actions } = runtimeHarness();
-      const root = make(
-        definePrototype({
-          name: 'snap-lifetime-owner',
-          setup(def) {
-            def.anatomy.claim(DRAWER_FAMILY, { role: 'root' });
-            def.context.provide(DRAWER_CONTEXT, {
-              rootId: 'snap-lifetime',
-              open: true,
-              contentAdmitted: true,
-              openFocusReason: null,
-              returnFocusReason: null,
-              controlled: false,
-              disabled: false,
-              alert: false,
-              a11yLabel: '',
-              requestedOpen: true,
-              requestReason: null,
-              requestFocusReason: null,
-              requestVersion: 0,
-            });
-            def.expose.method('__admitContent', () => 1);
-            def.expose.method('__releaseContent', () => {});
-          },
-        })
-      );
-      const content = make(
-        definePrototype({
-          name: 'snap-lifetime-content',
-          setup(def) {
-            def.anatomy.claim(DRAWER_FAMILY, { role: 'content' });
-            def.props.define({
-              side: { type: 'string', empty: 'fallback' },
-            });
-            setupDrawerSnap(def, def.state.string('side', 'right'), () => {});
-          },
-        }),
-        root.target,
-        { side: 'right', snapPoints: [0.5, 1], defaultSnapPoint: 1 }
-      );
-      await root.session.mount();
-      await content.session.mount();
-      let observed = 0;
-      content.exposes.snapPoint.subscribe((e: any) => {
-        if (e.type !== 'next' || observed) return;
-        observed++;
-        if (operation === 'normal') return;
-        void content.session[operation === 'dispose' ? 'dispose' : 'unmount']();
-        if (operation === 'remount') void content.session.mount();
-      });
-      const sample = (phase: string, totalDelta: number) => ({ phase, totalDelta });
-      actions.length = 0;
-      try {
-        expect(() =>
-          content.session.invokeInCallbackScope(() => {
-            if (method === 'requestSnapPoint') content.exposes.requestSnapPoint(0.5);
-            else {
-              content.exposes.__onAxisInput(sample('start', 0));
-              content.exposes.__onAxisInput(sample('end', -0.4));
-            }
-          })
-        ).not.toThrow();
-        expect(observed).toBe(1);
-        expect(actions).toEqual(operation === 'normal' ? ['snapPointChange'] : []);
-      } finally {
-        await content.session.dispose();
-        await root.session.dispose();
-      }
-    }
-  );

@@ -548,6 +548,31 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base ToastTitle and asToastTitle used by closed-world compiler consumers; the component family is documented at ./toast (P-BASE-TOAST).',
         },
+        './drawer/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Drawer Root used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
+        './drawer/overlay/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Drawer Mask used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
+        './drawer/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Drawer Content used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
+        './drawer/handle/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Drawer Handle used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
+        './drawer/accepted-side/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Drawer AcceptedSide used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
         './drawer/description/proto': {
           kind: 'non-component',
           reason:

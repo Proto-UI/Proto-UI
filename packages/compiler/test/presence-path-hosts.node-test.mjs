@@ -12,6 +12,10 @@ import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 const fixture = new URL('./fixtures/authoring-feedback/feedback.proto.ts.txt', import.meta.url);
 const ends = `closed: { opacity: 0, top: { px: 0, rootText: 0, containingBlock: -0.25 } },
   entered: { opacity: 0.8, top: { px: 0, rootText: 0, containingBlock: 0.1 } },`;
+const place = (px) => `{ px: ${px}, rootText: 0, ownBox: 0 }`;
+const sided = `closed: { opacity: 0, translate: { source: props.side, cases: {
+    left: [${place(-40)}, ${place(0)}], right: [${place(40)}, ${place(0)}] } } },
+  entered: { opacity: 0.8, translate: [${place(0)}, ${place(0)}] },`;
 
 function sheet(path) {
   const file = fileURLToPath(fixture);
@@ -22,7 +26,10 @@ function sheet(path) {
       sourceOverrides: {
         [file]: `import { definePrototype } from '@proto.ui/core/authoring';
           export default definePrototype({ name: 'sheet', setup(def) {
-            const props = def.props.define({ open: { type: 'boolean', default: false } });
+            const props = def.props.define({
+              open: { type: 'boolean', default: false },
+              side: { type: 'string', default: 'right' },
+            });
             def.view.presence({ present: props.open, mode: 'transition', duration: 200, ${path} });
             return view => view.el('div', {}, [view.slot()]);
           } });`,
@@ -90,6 +97,7 @@ async function traceSheet({ target, name }) {
       Number(Number(css.opacity).toFixed(2)),
       Math.round((parseFloat(css.top) / innerHeight) * 1000) / 10,
       Math.round(animations[0].effect.getTiming().duration),
+      ...(css.translate === 'none' ? [] : [Number(/-?[\d.]+(?=px)/.exec(css.translate)?.[0] ?? 0)]),
     ];
   };
   const steps = {};
@@ -173,4 +181,27 @@ test('a presence path the compiler cannot state is refused', () => {
         .join(),
       message
     );
+});
+
+test('a presence path takes the translation that its handle names', async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const produced = sheet(`${sided} easing: [0, 0, 1, 1]`);
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  for (const target of Object.keys(emitters))
+    await t.test(target, async () => {
+      const code = emitters[target](produced.component);
+      typecheckNativeModule(code, target);
+      const traces = await inputTraces(browser, target, 'Sheet', { path: code }, traceSheet);
+      assert.deepEqual(traces.path, {
+        begins: [0, 10, 200, 40],
+        'half-way in': [0.4, 10, 200, 20],
+        'turns back': [0.4, 10, 100, 20],
+        entered: [0.8, 10],
+        'begins to leave': [0.8, 10, 200, 0],
+        'has left': [0, 10, 200, 40],
+        'stays away': 0,
+        'begins again': [0, 10, 200, 40],
+      });
+    });
 });

@@ -390,8 +390,8 @@ The 0.4 authoring surface replaces the setup-time `overlay.configure(patch)` cal
 | `sideOffset` | `view.positioning({ sideOffset })` | Numeric offset resolved by the host positioning provider. |
 | `alignOffset` | `view.positioning({ alignOffset })` | Numeric alignment offset resolved by the host positioning provider. |
 | `anchored` | `view.overlay({ trigger, anchor })` | Anchoring is expressed structurally through the trigger/anchor anatomy role; there is no standalone boolean. |
-| `availableSpace` | none | Available-space projection is owned by the host positioning provider; authors observe samples through `view.positioning({ onSample, targetAlignment })`. |
-| `availableLayout` | none | Provider-owned layout binding; not exposed as a portable author field. |
+| `availableSpace` | `view.overlay({ availableSpace })`, a constant | Fits the layer into the room that the host has. The host measures it; authors observe samples through `view.positioning({ onSample, targetAlignment })`. |
+| `availableLayout` | `view.overlay({ availableSpace: true, availableLayout })` | Extent and place of a panel along one edge. Each value is a constant or a handle. |
 | `strategy` | `view.positioning({ strategy })` | `'fixed'` or `'absolute'` strategy for the positioning provider. |
 | `avoidCollisions` | `view.positioning({ avoidCollisions })` | Collision avoidance policy. |
 | `collisionBoundary` | none (positioning sets `clippingAncestors`) | The 0.4 positioning declaration uses clipping ancestors internally; custom boundary overrides are not exposed. |

@@ -80,7 +80,6 @@ const CONFIG_PATCH_FIELDS = [
   'alignOffset',
   'anchored',
   'availableSpace',
-  'availableLayout',
   'strategy',
   'avoidCollisions',
   'collisionBoundary',
@@ -799,16 +798,6 @@ export class OverlayModuleImpl extends ModuleBase {
 
   configure(patch: OverlayConfigPatch): void {
     this.ensureSetup('overlay.configure');
-
-    const layout = patch.availableLayout ?? this.config.availableLayout;
-    const hasAvailableSpace = patch.availableSpace ?? this.config.availableSpace;
-    if (layout && !hasAvailableSpace)
-      throw new Error('[Overlay] availableLayout requires availableSpace.');
-    if (patch.availableLayout !== undefined) {
-      if (!this.availableSpace?.bindLayout)
-        throw new Error('[Overlay] available layout capability unavailable.');
-      this.availableSpace.bindLayout(patch.availableLayout);
-    }
 
     for (let index = 0; index < CONFIG_PATCH_FIELDS.length; index++) {
       const field = CONFIG_PATCH_FIELDS[index]!;
