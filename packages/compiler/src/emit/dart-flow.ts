@@ -2,7 +2,7 @@
  * Statement, branch, tagged-union match, and task-continuation lowering
  * handlers supplied to the shared `emitFlow` driver for native Dart.
  */
-import type { DataType, Expr as IrExpr, Stmt as IrStmt } from '../ir.ts';
+import { walkStmts, type DataType, type Expr as IrExpr, type Stmt as IrStmt } from '../ir.ts';
 import type { BehaviorFacts } from '../middle.ts';
 import type { Expr, Param, Stmt } from './dart-ast.ts';
 import type { FlowOperations } from './flow.ts';
@@ -160,6 +160,23 @@ export function lowerLeafStmt(
   }
 }
 
+/** Whether printed statements leave the labelled block. */
+const breaksTo = (label: string, node: unknown): boolean => {
+  if (!node || typeof node !== 'object') return false;
+  if ('kind' in node && node.kind === 'break' && 'label' in node && node.label === label)
+    return true;
+  return Object.values(node).some((child) => breaksTo(label, child));
+};
+
+/** What a nested statement may have changed is no longer known after it. */
+function forgetWritten(stmts: readonly IrStmt[], env: DartEnv): void {
+  walkStmts(stmts, (stmt) => {
+    if (stmt.kind === 'set') env.knownBools.delete(stmt.target);
+    // A publication or a wait reads the fields again.
+    else if (stmt.kind === 'commit' || stmt.kind === 'await') env.knownBools.clear();
+  });
+}
+
 export function lowerScopeStmt(
   s: Extract<IrStmt, { kind: 'scope' }>,
   env: DartEnv,
@@ -169,8 +186,16 @@ export function lowerScopeStmt(
   if (!facts.exitedScopes.has(s.label)) return inner(s.body, env);
   const label = env.names.take('scope');
   const out: Stmt[] = [];
-  inner(s.body, forkEnv(env, out, { labels: new Map(env.labels).set(s.label, label) }));
-  env.knownBools.clear();
+  const scope = forkEnv(env, out, { labels: new Map(env.labels).set(s.label, label) });
+  const done = inner(s.body, scope);
+  if (!breaksTo(label, out)) {
+    // The exits stood in arms that a known value left out.
+    env.out.push(...out);
+    env.knownBools.clear();
+    for (const [id, value] of scope.knownBools) env.knownBools.set(id, value);
+    return done;
+  }
+  forgetWritten(s.body, env);
   env.out.push({ kind: 'block', label, body: out });
   return false;
 }
@@ -218,7 +243,7 @@ export function lowerUnionMatch(
     if (!ends) done = false;
     return { type: ctx.data.variant(t, c.tag), body: inner.out };
   });
-  env.knownBools.clear();
+  forgetWritten([s], env);
   env.out.push({ kind: 'switch', subject, cases });
   return done;
 }
@@ -241,7 +266,7 @@ export function lowerBranchStmt(
     const cond = ctx.expr(s.test, env);
     const [then, left] = sub(s.then, ctx.narrow(s.test, true, env));
     const [other, right] = sub(s.else, ctx.narrow(s.test, false, env));
-    env.knownBools.clear();
+    forgetWritten([s], env);
     env.out.push({
       kind: 'if',
       cond,
@@ -266,7 +291,7 @@ export function lowerBranchStmt(
   if (s.value.kind === 'ref') inner.promoted.add(s.value.id);
   const [some, left] = sub(present?.body ?? [], inner);
   const [none, right] = sub(absent?.body ?? [], env);
-  env.knownBools.clear();
+  forgetWritten([s], env);
   // What follows an arm that ends knows that the value is there.
   if (right && !left && s.value.kind === 'ref') env.promoted.add(s.value.id);
   env.out.push(

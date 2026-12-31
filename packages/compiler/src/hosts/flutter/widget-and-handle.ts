@@ -184,6 +184,7 @@ export function buildHandleDecls(ctx: FlutterBodyContext): {
 } {
   const { body, joined, retiring, focusCommand, blurCommand, focusNode, syncFocus, lowered } = ctx;
   const { type } = lowered;
+  const { sharedData } = ctx.lib;
   // Handle: projections, then actions, guarded by the State's lifetime.
   const seen = new Map<string, { source: SourceSpan; bindings: string[] }>();
   const roleMembers = new Set(
@@ -248,10 +249,12 @@ export function buildHandleDecls(ctx: FlutterBodyContext): {
     const defaults = body.behaviors.find((b) => b.binding.id === action)!.params;
     // Dart takes optional parameters only at the end. A default before a required
     // parameter stays required, so the public order is the authored one.
-    const optionalFrom = defaults.findLastIndex((p) => !p.default) + 1;
-    const optional = a.params
-      .slice(optionalFrom)
-      .map((p, i) => ({ ...p, default: lowered.literal(defaults[optionalFrom + i]!.default!) }));
+    const optionalFrom =
+      defaults.findLastIndex((p) => !p.default && sharedData.data(p.type)?.kind !== 'optional') + 1;
+    const optional = a.params.slice(optionalFrom).map((p, i) => {
+      const value = defaults[optionalFrom + i]!.default;
+      return value ? { ...p, default: lowered.literal(value) } : p;
+    });
     handleMembers.push({
       kind: 'method',
       ret: a.ret,

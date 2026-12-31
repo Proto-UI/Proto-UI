@@ -1097,3 +1097,199 @@ void main() {
 `
   );
 });
+
+test('the official Radio Group asks its root before a choice changes in the SDK', async (t) => {
+  const warnings = [];
+  const run = project(
+    t,
+    'radio',
+    compile(
+      [
+        ['Radios', official('base/radio-group/root')],
+        ['RadioItem', official('base/radio-group/item')],
+      ],
+      { onWarning: ({ message }) => warnings.push(message) }
+    ),
+    `
+void main() {
+  late FocusNode before;
+  late List<String> log;
+  late bool shown;
+  setUp(() {
+    before = FocusNode();
+    log = [];
+    shown = true;
+  });
+  tearDown(() => before.dispose());
+
+  Widget radios({String? value, bool readOnly = false, void Function()? onChange}) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (_, __) => Column(
+      children: [
+        Focus(focusNode: before, child: const Text('before')),
+        Radios(
+          value: value,
+          defaultValue: 'a',
+          readOnly: readOnly,
+          a11yLabel: 'Size',
+          onValueChange: (change) {
+            log.add('change \${change.value}');
+            onChange?.call();
+          },
+          child: Column(
+            children: [
+              for (final each in shown ? ['a', 'b', 'c', 'd'] : ['a'])
+                RadioItem(
+                  value: each,
+                  disabled: each == 'c',
+                  onSelect: (choice) => log.add('select \${choice.value}'),
+                  child: Text('radio $each'),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+  String checked(WidgetTester tester) => tester
+      .stateList<RadioItemState>(find.byType(RadioItem))
+      .where((state) => state.handle.checked)
+      .map((state) => state.widget.value)
+      .join();
+  Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyEvent(key);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a press selects, and the item hears that the root accepted it', (tester) async {
+    await tester.pumpWidget(radios());
+    await tester.pumpAndSettle();
+    expect(checked(tester), 'a');
+    await tester.tap(find.text('radio b'));
+    await tester.pumpAndSettle();
+    expect(checked(tester), 'b');
+    expect(log, ['change b', 'select b']);
+    await tester.tap(find.text('radio b'));
+    await tester.tap(find.text('radio c'));
+    await tester.pumpAndSettle();
+    expect(checked(tester), 'b');
+    expect(log, ['change b', 'select b']);
+  });
+  testWidgets('a root that refuses gives the item nothing to report', (tester) async {
+    await tester.pumpWidget(radios(readOnly: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('radio b'));
+    await tester.pumpAndSettle();
+    expect(checked(tester), 'a');
+    expect(log, isEmpty);
+  });
+  testWidgets('an owner keeps its value', (tester) async {
+    await tester.pumpWidget(radios(value: 'a'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('radio b'));
+    await tester.pumpAndSettle();
+    expect(checked(tester), 'a');
+    expect(log, ['change b', 'select b']);
+  });
+  testWidgets('arrow keys move the choice past a disabled item', (tester) async {
+    await tester.pumpWidget(radios());
+    await tester.pumpAndSettle();
+    before.requestFocus();
+    await tester.pump();
+    await press(tester, LogicalKeyboardKey.tab);
+    expect(log, isEmpty);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(checked(tester), 'd');
+    expect(log, ['change b', 'select b', 'change d', 'select d']);
+  });
+  testWidgets('a caller moves the focus, with a request or without, and no choice changes', (tester) async {
+    await tester.pumpWidget(radios());
+    final items = tester.stateList<RadioItemState>(find.byType(RadioItem)).toList();
+    before.requestFocus();
+    await tester.pump();
+    items[1].handle.focusSelf(const RadioItemData8(reason: 'programmatic', preventScroll: true));
+    await tester.pump();
+    expect(items[1].handle.focused, isTrue);
+    items[0].handle.focusSelf();
+    await tester.pump();
+    expect(items[0].handle.focused, isTrue);
+    items[2].handle.focusSelf();
+    await tester.pump();
+    expect(items[0].handle.focused, isTrue);
+    expect(log, isEmpty);
+  });
+
+  testWidgets('the semantics tree has one group with its choices', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(radios());
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.byType(RadioItem).first),
+      isSemantics(
+        label: 'radio a',
+        isChecked: true,
+        hasCheckedState: true,
+        isInMutuallyExclusiveGroup: true,
+        isEnabled: true,
+        hasEnabledState: true,
+      ),
+    );
+    final group = tester.getSemantics(find.byType(Radios)).getSemanticsData();
+    expect(group.role, SemanticsRole.radioGroup);
+    expect(group.label, 'Size');
+    semantics.dispose();
+  });
+
+  final parts = ProtoParts<Object>();
+  final self = Object();
+  final part = Object();
+  final actions = ProtoActionDispatcher(() => true);
+  void ask(ProtoActionDispatch<bool> Function() answer) => protoRequest<Object, bool>(
+    self,
+    part,
+    (_) => answer(),
+    ok: (value) => log.add('ok $value'),
+    invalid: () => log.add('invalid'),
+    cancelled: () => log.add('cancelled'),
+  );
+  testWidgets('a part that is gone, or goes, says so; an asker that left hears nothing', (tester) async {
+    await tester.pumpWidget(const SizedBox());
+    final at = tester.element(find.byType(SizedBox));
+    parts.join(at, self);
+    ask(() => actions.run(() => true));
+    expect(log, isEmpty);
+    await tester.pump();
+    expect(log, ['invalid']);
+    parts.join(at, part);
+    ask(() => actions.run(() => true));
+    expect(log, ['invalid']);
+    await tester.pump();
+    expect(log, ['invalid', 'ok true']);
+    ask(() => actions.run(() => true));
+    parts.leave(part);
+    await tester.pump();
+    expect(log, ['invalid', 'ok true', 'cancelled']);
+    parts.join(at, part);
+    ask(() => actions.run(() => true));
+    parts.leave(self);
+    await tester.pump();
+    expect(log, ['invalid', 'ok true', 'cancelled']);
+  });
+}
+`,
+    {},
+    ["import 'dart:ui' show SemanticsRole;", "import 'package:ledger_probe/proto_support.dart';"]
+  );
+  assert.deepEqual(
+    warnings.map((text) => /without its (.*?)\./.exec(text)[1]),
+    ['focusSelf preventScroll']
+  );
+  if (!run) return;
+  const answers = 'a part that is gone, or goes, says so; an asker that left hears nothing';
+  assert.deepEqual(run.mutant('completed when _isMounted(part):', 'completed:'), [answers]);
+  assert.deepEqual(
+    run.mutant('    if (!_isMounted(self)) return;\n    final errors', '    final errors'),
+    [answers]
+  );
+});

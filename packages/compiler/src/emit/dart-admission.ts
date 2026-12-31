@@ -63,6 +63,7 @@ const OPERATIONS = new Set([
 const EFFECTS = new Set([
   'anatomy.call',
   'anatomy.focusSelf',
+  'anatomy.request',
   'focus.focusSelf',
   'focusRoving.focusFirst',
   'focusRoving.focusLast',
@@ -192,7 +193,7 @@ function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
     return inner.kind !== 'presence' || (optional && value(inner.value, false));
   };
   if (/^(text-literal|text-list|number-list|part|parts)$/.test(dt.kind)) return true;
-  if (dt.kind === 'presence') return value(dt.value, false);
+  if (dt.kind === 'presence' || dt.kind === 'optional') return value(dt.value, false);
   if (dt.kind === 'record') return dt.fields.every((f) => value(f.type));
   if (dt.kind === 'tagged') {
     return dt.cases.every((c) => value(c.payload));

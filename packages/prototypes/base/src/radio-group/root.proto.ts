@@ -293,7 +293,6 @@ export function setupRadioGroupRoot(def: Definition, binding?: RadioFieldBinding
     syncPolicyIn(run);
     sampleFocus(run);
   });
-  const updatedAction = def.action('updatedRadioGroupRoot', refresh);
   const retireLocal = (run: ActionContext) => {
     cancelReports(run);
     run.set(mounted, false);
@@ -339,7 +338,8 @@ export function setupRadioGroupRoot(def: Definition, binding?: RadioFieldBinding
     def.action<[], void>('focusSelected', () => roving.focusSelected())
   );
   def.expose.action('focusSelf', focusSelfAction);
-  def.expose.action('__collectionRefresh', def.action('refreshRadioGroup', refresh));
+  const refreshAction = def.action('refreshRadioGroup', refresh);
+  def.expose.action('__collectionRefresh', refreshAction);
   def.expose.action(
     'getCollectionCount',
     def.action(
@@ -382,11 +382,10 @@ export function setupRadioGroupRoot(def: Definition, binding?: RadioFieldBinding
 
   def.lifecycle.onCreated(initAction);
   def.lifecycle.onMounted(mountedAction);
-  def.lifecycle.onUpdated(updatedAction);
   def.lifecycle.onUnmounted(unmountedAction);
   def.lifecycle.onBeforeDispose(disposeAction);
 
-  def.anatomy.subscribeParts(RADIO_GROUP_FAMILY, 'item', updatedAction);
+  def.anatomy.subscribeParts(RADIO_GROUP_FAMILY, 'item', refreshAction);
 
   const syncPolicyAction = def.action('syncPolicy', (run) => syncPolicyIn(run));
   const syncOwnerAction = def.action('syncOwner', (run) => syncOwnerIn(run));

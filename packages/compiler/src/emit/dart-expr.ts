@@ -43,6 +43,7 @@ export interface DartExprContext {
   locals(): NameAllocator;
   markCasts(): void;
   markTaskRequested(fnId: string): void;
+  markActionRequested(fnId: string): void;
 }
 
 export interface DartExprLowerer {
@@ -188,6 +189,7 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
     sameHelper: ctx.sameHelper,
     methodName: ctx.methodName,
     locals: ctx.locals,
+    markActionRequested: ctx.markActionRequested,
     markTaskRequested: ctx.markTaskRequested,
     expr: (e, env) => expr(e, env),
     typeOf,

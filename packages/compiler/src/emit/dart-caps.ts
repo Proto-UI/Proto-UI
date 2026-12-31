@@ -18,6 +18,8 @@ import type { DartData } from './dart-data.ts';
 import { dartMemberName } from './dart-names.ts';
 import { bin, call, forkEnv, member, name, type DartEnv, type DartHost } from './dart-values.ts';
 
+type CommitCall = Extract<CommitEffect, { kind: 'call' }>;
+
 export interface DartCapsContext {
   readonly unit: LoweredUnit;
   readonly body: ComponentBody;
@@ -29,6 +31,7 @@ export interface DartCapsContext {
   methodName(id: string): string;
   locals(): NameAllocator;
   markTaskRequested(fnId: string): void;
+  markActionRequested(fnId: string): void;
   expr(e: IrExpr, env: DartEnv | undefined): Expr;
   typeOf(e: IrExpr, env: DartEnv | undefined): ValueType | undefined;
   constBool(e: IrExpr, env: DartEnv | undefined): boolean | undefined;
@@ -244,6 +247,42 @@ export function lowerAwaitOperation(
   );
 }
 
+/** Asks another part, and runs the action that takes its answer. */
+function requestPart(ctx: DartCapsContext, effect: CommitCall, on: Expr, env: DartEnv): Expr {
+  const joined = ctx.body.capabilities.find((cap) => cap.kind === 'anatomy' && cap.meta?.role)!;
+  const [, action, ...args] = effect.args;
+  ctx.markActionRequested(effect.fn);
+  const answer = ctx.body.behaviors.find((fn) => fn.binding.id === effect.fn)!.params[0]!.type;
+  const { cases } = ctx.dataOf(answer) as Extract<DataType, { kind: 'tagged' }>;
+  const answered = (tag: string, value?: Expr): Expr => ({
+    kind: 'closure',
+    params: value ? [{ name: 'value' }] : [],
+    body: call(name(ctx.methodName(effect.fn)), [
+      call(name(ctx.data.variant(answer, tag).name), [
+        call(
+          name(ctx.type(cases.find((each) => each.tag === tag)!.payload).name),
+          value ? [{ kind: 'named', name: 'value', value }] : []
+        ),
+      ]),
+    ]),
+  });
+  return call(name(ctx.host.support('protoRequest')), [
+    ctx.host.self!((joined.meta as { family: string }).family),
+    on,
+    {
+      kind: 'closure',
+      params: [{ name: 'part' }],
+      body: call(
+        member(name('part'), dartMemberName(textOf(action))),
+        args.map((arg) => ctx.expr(arg, env))
+      ),
+    },
+    { kind: 'named', name: 'ok', value: answered('ok', name('value')) },
+    { kind: 'named', name: 'invalid', value: answered('invalid') },
+    { kind: 'named', name: 'cancelled', value: answered('cancelled') },
+  ]);
+}
+
 /** One committed effect through the dispatcher; a guarded one only when its slot was filled. */
 export function deliverCommitEffect(
   ctx: DartCapsContext,
@@ -287,6 +326,8 @@ export function deliverCommitEffect(
     if (effect.effect === 'cap' && effect.cap === 'anatomy' && ctx.host.scheduleEffect) {
       const [part, detail, ...args] = effect.args;
       const on = ctx.expr(part!, innerEnv);
+      if (effect.op === 'request')
+        return ctx.host.scheduleEffect(requestPart(ctx, effect, on, innerEnv));
       if (effect.op === 'call')
         return ctx.host.scheduleEffect(
           call(
