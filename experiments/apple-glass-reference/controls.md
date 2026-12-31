@@ -615,6 +615,7 @@ Later the same change was filmed at a tenth of its speed, with a second pair of 
 | Blur of the rows, on the screen | sigma 2.6 pt at 100 ms, 1.1 pt at 167 ms, 0.6 pt at 200 ms, not seen from 250 ms | not measured |
 | Strength of the ink of the rows | 0.5 at 100 ms, 0.8 at 133 and 167 ms, 0.9 from 200 ms | not measured |
 
+- **Fill of the drop**: the glass is not clear from its first frame. Until 33 ms the drop has one even colour, in light near white, (240, 236, 240) over the lines and (248, 236, 253) over the wallpaper, in dark (62, 53, 59) and (41, 29, 50). That is about the mean of what the glass shows later at this place, 0.55 of the way to white in light and 0.15 to black in dark. Over a black field the light glass has 224 at 50 ms, 213 at 67, 207 at 100 and 200 at rest, so the fill has 0.5, 0.3 and 0.15 of its strength left. Proto UI had 204 at 50 ms without it and has 221 now.
 - **Outline**: the edge is the zero line of the distances to both pieces together, blurred with that sigma. This model follows the edge in the film by 0.2 to 0.6 pt, and by up to 2 pt before 70 ms.
 - **Place**: the lower edge of the menu ends at the lower edge of the button. The button was just below the middle of the screen; that the menu takes the side with more room is a guess from that.
 - **Ours**: the size is off by up to 3 pt, the place by up to 5 pt while it opens and 9 pt while it closes (`packages/modules/feedback/test/anchor-morph.test.ts`).
