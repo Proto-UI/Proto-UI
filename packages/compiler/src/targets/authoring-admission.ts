@@ -1,5 +1,6 @@
 import type { ComponentBody } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
+import { focusRequestTypes } from '../semantic/focus-requests.ts';
 import { reject } from './validate.ts';
 
 export function admitAuthoringOperations(
@@ -7,7 +8,9 @@ export function admitAuthoringOperations(
   bodies: readonly ComponentBody[],
   target: 'Flutter' | 'GPUI'
 ): void {
-  for (const type of unit.ir.types) {
+  const requests = focusRequestTypes(unit, bodies);
+  for (const [i, type] of unit.ir.types.entries()) {
+    if (requests.has(`data:${i}`)) continue;
     if (type.kind === 'optional')
       reject(
         'host-lowering',

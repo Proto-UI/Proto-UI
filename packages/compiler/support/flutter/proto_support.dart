@@ -509,6 +509,44 @@ int _partSerial = 0;
 String _partIdentity<T extends Object>(T part) =>
     _partIds[part] ??= 'pui-part-${++_partSerial}';
 
+/// In how many families a part is mounted.
+final Expando<int> _memberships = Expando<int>('proto.memberships');
+bool _isMounted(Object part) => (_memberships[part] ?? 0) > 0;
+
+/// Runs [ask] on [part] and gives its answer to [self], after the effects of both. It is [invalid]
+/// to ask a part that is not mounted, and [cancelled] says that the part left before it answered.
+/// A [self] that is no longer mounted gets no answer.
+void protoRequest<P extends Object, T>(
+  Object self,
+  P part,
+  ProtoActionDispatch<T> Function(P part) ask, {
+  required void Function(T value) ok,
+  required void Function() invalid,
+  required void Function() cancelled,
+}) {
+  void answer(void Function() body) {
+    if (!_isMounted(self)) return;
+    final errors = <FlutterErrorDetails>[];
+    protoCleanup(body, errors);
+    protoReportErrors(errors);
+  }
+
+  if (!_isMounted(self)) return;
+  if (!_isMounted(part)) return scheduleMicrotask(() => answer(invalid));
+  ask(part).completion.then((outcome) {
+    switch (outcome.status) {
+      case ProtoActionStatus.completed when _isMounted(part):
+        answer(() => ok(outcome.value as T));
+      case ProtoActionStatus.completed || ProtoActionStatus.ownerEnded:
+        answer(cancelled);
+      // The part that was asked has reported its own failure.
+      case ProtoActionStatus.failed ||
+          ProtoActionStatus.effectFailed ||
+          ProtoActionStatus.defect:
+    }
+  });
+}
+
 /// The mounted parts that hold one role under one family root.
 final class ProtoParts<T extends Object> {
   static int _families = 0;
@@ -518,9 +556,18 @@ final class ProtoParts<T extends Object> {
   Map<String, int>? _keys;
 
   /// [key] is the accessibility key while the part shows in the semantics tree.
-  void join(BuildContext at, T part, {String? Function()? key}) =>
-      _members[part] = (at: at, key: key);
-  void leave(T part) => _members.remove(part);
+  void join(BuildContext at, T part, {String? Function()? key}) {
+    if (!_members.containsKey(part)) {
+      _memberships[part] = (_memberships[part] ?? 0) + 1;
+    }
+    _members[part] = (at: at, key: key);
+  }
+
+  void leave(T part) {
+    if (_members.remove(part) != null) {
+      _memberships[part] = _memberships[part]! - 1;
+    }
+  }
 
   /// The stable identity of a joined [part], or empty when it is not mounted here.
   String idOfSelf(T part) {
@@ -2594,6 +2641,15 @@ final class ControlLabelRef {
     for (final target in _targets) target.markNeedsSemanticsUpdate();
   }
 }
+
+final _labelPairs = Expando<Map<(String, String), ControlLabelRef>>();
+
+/// The association that one root of a family makes between its label and its
+/// target.
+ControlLabelRef? protoLabelPair(Object? parts, String label, String target) =>
+    parts == null
+    ? null
+    : (_labelPairs[parts] ??= {})[(label, target)] ??= ControlLabelRef();
 
 final class ProtoControlLabel extends SingleChildRenderObjectWidget {
   const ProtoControlLabel({

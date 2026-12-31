@@ -170,12 +170,6 @@ function setupRadioGroupItem(def: Definition) {
     syncCollection(run);
     refreshRoot(run);
   });
-  const updatedAction = def.action('updatedRadioItem', (run) => {
-    run.set(active, true);
-    sync(run, readGroup(run));
-    syncCollection(run);
-  });
-
   const resetCollection = (run: ActionContext) => {
     run.set(collectionIndex, -1);
     run.set(collectionTotal, 0);
@@ -200,7 +194,6 @@ function setupRadioGroupItem(def: Definition) {
 
   def.lifecycle.onCreated(initAction);
   def.lifecycle.onMounted(mountedAction);
-  def.lifecycle.onUpdated(updatedAction);
   def.lifecycle.onUnmounted(unmountedAction);
   def.lifecycle.onBeforeDispose(disposeAction);
 

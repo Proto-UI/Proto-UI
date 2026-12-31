@@ -125,6 +125,10 @@ export function lowerDartBody(
   const requested = new Set<string>();
   const actionIds = new Set<string>();
   const taskIds = new Set<string>();
+  const markActionRequested = (fnId: string) => {
+    actionIds.add(fnId);
+    requested.add(fnId);
+  };
   const markTaskRequested = (fnId: string) => {
     taskIds.add(fnId);
     requested.add(fnId);
@@ -152,6 +156,7 @@ export function lowerDartBody(
     markCasts: () => {
       casts = true;
     },
+    markActionRequested,
     markTaskRequested,
   });
 
@@ -169,8 +174,7 @@ export function lowerDartBody(
     return call(on(methodName(id)), args);
   };
   const actionCall = (id: string): Expr => {
-    actionIds.add(id);
-    requested.add(id);
+    markActionRequested(id);
     return call(name(methodName(id)));
   };
 

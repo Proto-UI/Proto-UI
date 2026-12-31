@@ -3,6 +3,8 @@
  * controlled inputs and explicit segment commits precede shared host facts,
  * observer/publication plans, task continuations and native move analysis.
  */
+import { foldConstantHelpers } from './middle/constants.ts';
+import { dynamicPairs, type DynamicPair } from './middle/controlled-pairs.ts';
 import { planComponentPasses, type CheckedComponent, type PassTrace } from './passes.ts';
 import {
   TARGET_DESCRIPTIONS,
@@ -124,7 +126,6 @@ export interface TaskPlan {
   /** Static publication selection for each commit on the realized IR. */
   publicationIndex: ReadonlyMap<Stmt, number>;
 }
-type DynamicPair = ControlledPair & { local: string };
 export interface InputPublication {
   /** Supplied inputs update these locals in declaration order. Withdrawal retains them. */
   controlled: readonly DynamicPair[];
@@ -470,9 +471,6 @@ export function factsRead(
 }
 
 export { expandActionHelpers } from './segments.ts';
-
-const dynamicPairs = (body: ComponentBody): readonly DynamicPair[] =>
-  body.controlled?.filter((pair): pair is DynamicPair => pair.local !== undefined) ?? [];
 
 /** Normalize controlled prop modes and lower dynamic controlled local state initializers. */
 export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
@@ -1114,6 +1112,26 @@ function dropUnusedFacts(
             warn('focusSelf preventScroll', reason, stmt.source);
         });
     }
+    let requests = 0;
+    const plainRequests = (stmts: readonly Stmt[]): Stmt[] =>
+      stmts.map((stmt): Stmt => {
+        if (stmt.kind === 'if')
+          return { ...stmt, then: plainRequests(stmt.then), else: plainRequests(stmt.else) };
+        if (stmt.kind === 'match')
+          return {
+            ...stmt,
+            cases: stmt.cases.map((arm) => ({ ...arm, body: plainRequests(arm.body) })),
+          };
+        if (stmt.kind !== 'call' || stmt.cap !== 'focus' || stmt.op !== 'focusSelf') return stmt;
+        if (!stmt.args[0] || stmt.args[0].kind === 'lit') return stmt;
+        requests++;
+        if (reason) warn('focusSelf preventScroll', reason, stmt.source);
+        return { ...stmt, args: [] };
+      });
+    const takesPlain = focus.role !== 'unsupported' && focus.plainRequests;
+    const behaviors = takesPlain
+      ? body.behaviors.map((fn) => ({ ...fn, body: plainRequests(fn.body) }))
+      : body.behaviors;
     // Several rules can ask for the same glass. One warning per part says it.
     const told = new Set<string>();
     const warnGlass = (fact: string, reason: string, source: SourceSpan) => {
@@ -1209,12 +1227,13 @@ function dropUnusedFacts(
       return { ...cap, inputs, meta };
     });
     if (
+      !requests &&
       capabilities.length === body.capabilities.length &&
       capabilities.every((cap, index) => cap === body.capabilities[index])
     )
       return body;
     changed = true;
-    return { ...body, capabilities };
+    return { ...body, behaviors: requests ? behaviors : body.behaviors, capabilities };
   };
   const trimmed = { ...trim(ir), components: ir.components.map(trim) };
   return changed ? trimmed : ir;
@@ -1232,7 +1251,7 @@ const lowerForTarget = planComponentPasses<LoweringContext>([
     requires: ['semantic'],
     produces: 'domains',
     run: ({ ir }, { description, warnings }) =>
-      lowerDomains(dropUnusedFacts(ir, description, warnings)),
+      foldConstantHelpers(lowerDomains(dropUnusedFacts(ir, description, warnings))),
   },
   {
     id: 'expression-occurrences',
