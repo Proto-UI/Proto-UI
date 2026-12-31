@@ -83,8 +83,16 @@ export function defineTextEdits(def: Definition, editor: TextEditor): TextEdits 
       if (waited.kind === 'ok' && task.get(focusRequest).id === id) task.set(completed, id);
     }
   );
+  // 订阅者可在禁用通知中同步更新策略。观察者执行后，新的禁用请求直接失效。
+  const settledDisabled = def.state.define<boolean>('__authoring_textDisabledSettled', {
+    initialize: () => false,
+  });
+  def.observe(
+    editor.disabled,
+    def.action('settleTextDisabled', (run) => run.set(settledDisabled, run.get(editor.disabled)))
+  );
   const focusSelf = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
-    if (!run.get(mounted)) return;
+    if (!run.get(mounted) || (run.get(editor.disabled) && run.get(settledDisabled))) return;
     const id = run.get(focusRequest).id + 1;
     run.set<FocusRequest>(focusRequest, typeof options === 'undefined' ? { id } : { id, options });
   });
