@@ -17,7 +17,7 @@ import {
 } from '@proto.ui/prototypes-base/toast';
 import { EDGE } from '../overlay-surface';
 import { TYPE_BODY, TYPE_FINE_BODY } from '../type-scale';
-import { watchToastPlace, type ToastFacts } from './motion';
+import { TALL_MS, watchToastPlace, type ToastFacts } from './motion';
 
 export type LiquidGlassToastMaterial = 'auto' | 'opaque';
 export type LiquidGlassToastProminence = 'regular' | 'prominent' | 'destructive';
@@ -125,6 +125,7 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
 
     // One spring owner paints the place, size and opacity of the card. Style rules have no part in it.
     let moves = false;
+    let tall: DelayTask | null = null;
     const place = watchToastPlace(
       [
         state.open,
@@ -152,6 +153,7 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
           size: state.cardHeight.get(),
           moves,
           enters: transition.transitionState.get() !== 'entered',
+          tall: !!tall,
         };
       },
       def.feedback.motion.declareRoot()
@@ -167,7 +169,16 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
       };
       readMotion();
       readDirection(run);
+      tall?.cancel();
+      tall = delay(TALL_MS, () => {
+        tall = null;
+        place.sync();
+      });
       place.enter();
+    });
+    def.lifecycle.onUnmounted(() => {
+      tall?.cancel();
+      tall = null;
     });
 
     // Borderless Apple notification banner: iOS uses generous 26px corners and
