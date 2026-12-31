@@ -264,7 +264,12 @@ const gpui = {
       entry: ['first', 'selected', 'active', 'manual'],
     },
   },
-  focusEntry: missing('There is no descendant-first focus entry binding.'),
+  // A region that takes the focus for itself only when nothing in it is a stop.
+  focusEntry: {
+    ...translated('Pass the focus of a key on to the first stop in the region.'),
+    inputs: ['disabled'],
+    policies: { strategy: ['descendant-first'], fallback: ['self'] },
+  },
   accessible: {
     ...native,
     inputs: [
@@ -273,8 +278,10 @@ const gpui = {
       'disabled',
       'checked',
       'level',
+      'posInSet',
       'readOnly',
       'required',
+      'invalid',
       'expanded',
       'hasPopup',
       'selected',
@@ -291,6 +298,17 @@ const gpui = {
       'valueMax',
       'valueNow',
       'valueText',
+    ],
+    unexpressed: [
+      {
+        input: 'setSize',
+        reason:
+          'AccessKit reads the size of a set from an element around the set, not from its members.',
+      },
+      {
+        relation: 'controls',
+        reason: 'GPUI gives no part the identity of another one, which AccessKit relates parts by.',
+      },
     ],
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
     metadataValues: { role: Object.keys(GPUI_ROLES) },
@@ -358,6 +376,9 @@ const flutter = {
       { input: 'sizeDelay', reason: 'Flutter starts the spring of the size at once.' },
       { input: 'blur', reason: 'Flutter keeps the root sharp while it moves.' },
       { input: 'fold', reason: 'Flutter shows a panel at its full height while it opens.' },
+      { input: 'placeResponse', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'placeDamping', reason: 'Flutter keeps the root at the place of its layout.' },
+      { input: 'laidOut', reason: 'Flutter shows the root at its new place at once.' },
     ],
   },
   hitParticipation: missing('There is no declarative hit participation binding.'),

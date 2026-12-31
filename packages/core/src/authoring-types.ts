@@ -518,6 +518,7 @@ export interface ActionContextContext {
 export interface ActionContext extends ReadContext {
   captureViewOperation(): { isCurrent(): boolean };
   targetAlignment(request: TargetAlignmentRequest | null): void;
+  isCurrentView(): boolean;
   now(): number;
   readonly anatomy: { readonly order: AnatomyOrder };
   readonly context: ActionContextContext;
@@ -667,7 +668,11 @@ export interface PresenceViewHandle {
 }
 
 export interface ScrollViewHandle {
-  request(request: ScrollSurfaceRequest): ScrollSurfaceRequestOutcome;
+  request(
+    request:
+      | ScrollSurfaceRequest
+      | { kind: 'reveal'; axis: 'vertical'; family: CoreAnatomyFamily; part: PartView<{}> }
+  ): ScrollSurfaceRequestOutcome;
 }
 export type { MaterialCandidate, MaterialIntent, MaterialSourceRequest };
 export type MaterialBackend = 'self-optical' | 'system-native' | 'browser-compositor';
@@ -910,6 +915,10 @@ export interface ViewDefinition {
    *
    * `fold` is the share of its height, from 0 to 1, that a positioned panel still hides at the side
    * away from its anchor. It follows the spring of the place. The content is not squeezed, only cut.
+   *
+   * `placeResponse` and `placeDamping` are a spring for the place alone; a pair that cannot be used
+   * goes there at once. `laidOut` is 1 where layout already puts the root at its offset and slide:
+   * the host then paints only the way that is left.
    */
   motion(
     options: {
@@ -932,6 +941,9 @@ export interface ViewDefinition {
       sizeDelay?: NumIn;
       blur?: NumIn;
       fold?: NumIn;
+      placeResponse?: NumIn;
+      placeDamping?: NumIn;
+      laidOut?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */
@@ -1092,7 +1104,13 @@ export interface Accessible {
   state<K extends AccessibleStateKey>(
     key: K,
     value: AccessibleStateHandle<K>,
-    options?: K extends 'valueMin' | 'valueMax' | 'valueNow' | 'valueText' | 'orientation'
+    options?: K extends
+      | 'valueMin'
+      | 'valueMax'
+      | 'valueNow'
+      | 'valueText'
+      | 'orientation'
+      | 'multiSelectable'
       ? { when: ReadHandle<boolean> }
       : never
   ): void;
@@ -1161,6 +1179,7 @@ export interface AsHook<T> extends Handle<'as-hook'> {
 
 export interface ExposeDefinition {
   query<T>(name: string, compute: (read: ReadContext) => T): void;
+  method<A extends readonly unknown[], R>(name: string, command: ActionHandle<A, R>): void;
   method(
     name: string,
     command: Handle<'focus-command' | 'blur-command' | 'file-reset' | 'text-reset' | 'text-select'>
@@ -1256,7 +1275,7 @@ export interface ContextDefinition {
     compute: (read: ReadContext) => T,
     options?: { selfRead?: boolean }
   ): void;
-  consume<T>(key: ContextKey<T>): ConsumedContext<T>;
+  consume<T>(key: ContextKey<T>, options?: { synchronous: boolean }): ConsumedContext<T>;
   consumeOptional<T>(key: ContextKey<T>): ConsumedContext<Option<T>>;
 }
 

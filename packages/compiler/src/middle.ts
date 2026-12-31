@@ -434,12 +434,16 @@ export function factsRead(
   { event, fn, response }: EventConnection
 ): ReadonlySet<string> {
   const read = new Set<string>();
-  for (const id of [fn, ...(response ? [response.when] : [])]) {
+  const seen = new Set<string>();
+  /** What the behavior reads of the record in its parameter at `index`. */
+  const follow = (id: string, index: number): void => {
     const behavior = body.behaviors.find((candidate) => candidate.binding.id === id);
-    const param = behavior?.params[0]?.id;
+    const param = behavior?.params[index]?.id;
+    if (!param || seen.has(param)) return;
+    seen.add(param);
     const visit = (node: unknown): void => {
       if (!node || typeof node !== 'object') return;
-      const { kind, id, field, value } = node as Partial<Record<string, unknown>>;
+      const { kind, id, field, value, fn, args } = node as Partial<Record<string, unknown>>;
       if (
         kind === 'field' &&
         (value as Expr).kind === 'ref' &&
@@ -449,10 +453,16 @@ export function factsRead(
       // The record leaves the behavior whole.
       else if (kind === 'ref' && id === param)
         for (const name of Object.keys(inputFields(event) ?? {})) read.add(name);
+      else if (kind === 'call' && body.behaviors.some(({ binding }) => binding.id === fn))
+        (args as readonly Expr[]).forEach((arg, at) =>
+          arg.kind === 'ref' && arg.id === param ? follow(fn as string, at) : visit(arg)
+        );
       else Object.values(node).forEach(visit);
     };
-    if (param) visit(behavior!.body);
-  }
+    visit(behavior!.body);
+  };
+  follow(fn, 0);
+  if (response) follow(response.when, 0);
   return read;
 }
 

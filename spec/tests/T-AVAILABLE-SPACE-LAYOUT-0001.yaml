@@ -22,6 +22,10 @@ cases:
     title: A released target goes on with the speed of the hand and comes to rest on its spring
     covers: [C-AVAILABLE-SPACE-LAYOUT-0001-SETTLE]
     expectation: speed-handover-drawn-progress-while-moving-and-immediate-settlement-for-reduced-motion
+  - id: T-AVAILABLE-SPACE-LAYOUT-0001-CASE-INSET
+    title: Room around the target is part of its extent and closes up to the full one
+    covers: [C-AVAILABLE-SPACE-LAYOUT-0001-INSET]
+    expectation: unchanged-inner-edge-even-closing-intrinsic-room-and-full-displacement-behind-the-edge
 implementations:
   - id: available-layout-pure-model
     kind: runtime-test
@@ -45,6 +49,7 @@ implementations:
         T-AVAILABLE-SPACE-LAYOUT-0001-CASE-LEASE,
         T-AVAILABLE-SPACE-LAYOUT-0001-CASE-SAFETY,
         T-AVAILABLE-SPACE-LAYOUT-0001-CASE-SETTLE,
+        T-AVAILABLE-SPACE-LAYOUT-0001-CASE-INSET,
       ]
     notes:
       - Happy DOM CSSOM and synthetic region observations establish owned projection and refusal, not native intrinsic geometry, scrolling or complete accessibility recovery.
@@ -61,4 +66,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Add the case of a target that settles on a spring.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Add the case of room around the target.
 tags: [test, layout, extent, lifecycle]

@@ -62,8 +62,11 @@ describe.each(STYLE_CSS_LANES)('$target edge motion', ({ render, target }) => {
       expect(frames).toContain('offset-anchor: var(--pui-slide-anchor');
       expect(frames).not.toMatch(/(?:translate|transform|scale):/);
     }
-    for (const anchor of ['0 -100%', '0 100%', '100% 0', '-100% 0'])
-      expect(css).toContain(`--pui-slide-anchor: ${anchor};`);
+    // The box goes on past the room that its layout keeps to the edge.
+    for (const anchor of ['0 calc(-100% - $)', '0 calc(100% + $)', 'calc(100% + $) 0'])
+      expect(css).toContain(
+        `--pui-slide-anchor: ${anchor.replace('$', 'var(--pui-slide-gap, 0px)')};`
+      );
     expect(css).toContain('transition-property: translate, width, height;');
     expect(css).toContain('--pui-animation-duration: 500ms;');
     expect(render(['duration-500'])).not.toContain('@keyframes pui-slide');

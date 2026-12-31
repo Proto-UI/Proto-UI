@@ -50,6 +50,7 @@ import {
   gpuiElementRole,
   gpuiManagesFocus,
   gpuiNamedByContent,
+  gpuiNamesItself,
   gpuiNeedsStatefulId,
   gpuiPortal,
   gpuiPositioned,
@@ -231,6 +232,16 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               rPath('window'),
               cx,
               rPath('Self::__pui_focus_changed'),
+            ])
+          ),
+        ]
+      : []),
+    ...(caps.focusEntry
+      ? [
+          stmt(
+            rMethod(rField(selfPath, 'focus_entry'), 'watch', [
+              rBorrow(rField(selfPath, 'focus_handle')),
+              cx,
             ])
           ),
         ]
@@ -764,7 +775,15 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         })
       );
     else lines.push(...drawn);
-    const plain = wrapGpuiElement(b, root, disabledFn, clicks.length > 0, caps, association?.wrap);
+    const plain = wrapGpuiElement(
+      b,
+      root,
+      disabledFn,
+      clicks.length > 0,
+      caps,
+      gpuiNamesItself(el, root, role, caps),
+      association?.wrap
+    );
     let tail = plain;
     /** A window listener on the view, which stops listening while it is unavailable. */
     const windowListener = (event: string, eventType: Type, run: Stmt[] | Expr): Expr => {
@@ -924,14 +943,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     : [];
 
   const joined = b.parts.joins.length > 0 || b.parts.owns.length > 0;
-  const axisRegions = caps.axis?.regions;
-  const axisTravel = axisRegions?.travelRole
-    ? b.parts.owns.find(
-        (role) => role.family === axisRegions.family && role.role === axisRegions.travelRole
-      )
-    : undefined;
-  if (axisRegions?.travelRole && !axisTravel)
-    throw new Error(`GPUI internal error: no part role ${axisRegions.travelRole} for the axis.`);
+  const axisTravel = caps.axis?.regions && anatomy.travel(caps.axis.regions);
   const rovingWrapped = Boolean(caps.roving) || Boolean(caps.rovingMember);
   const hosted =
     cleanup ||
@@ -955,7 +967,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           rMethod(cx, 'weak_entity'),
           rMethod(cx, 'entity_id'),
           rPath('Self::__pui_axis_sample'),
-          rMethod(rField(selfPath, axisTravel.slot), 'clone'),
+          axisTravel,
         ]);
       } else {
         wrapped = rCall('p::view_axis::view_axis', [

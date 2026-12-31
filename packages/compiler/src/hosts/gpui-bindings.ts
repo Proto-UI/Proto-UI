@@ -94,6 +94,7 @@ export const gpuiManagesFocus = (root: boolean, caps: GpuiCapabilities): boolean
     caps.focusParticipates ||
     caps.focusPublish ||
     caps.focusHeld ||
+    caps.focusEntry ||
     caps.rovingMember ||
     caps.textControl ||
     caps.media?.kind === 'file-picker'
@@ -205,6 +206,15 @@ export const gpuiHostFields = (caps: GpuiCapabilities) => [
         },
       ]
     : []),
+  ...(caps.focusEntry
+    ? [
+        {
+          name: 'focus_entry',
+          type: rType('p::FocusEntry'),
+          value: rCall('p::FocusEntry::default'),
+        },
+      ]
+    : []),
   ...(caps.preferences
     ? [
         {
@@ -263,6 +273,8 @@ interface GpuiCapabilities {
   /** The view holds the handle of a root that the author gave none. GPUI would keep that one with
    * the press, which an inactive window makes it forget. */
   readonly focusHeld: boolean;
+  /** The root takes the focus of the keyboard for the first stop in it. */
+  readonly focusEntry: boolean;
   /** While this value holds, the root is neither a tab stop nor focusable. */
   readonly focusDisabled: string | undefined;
   readonly focusParticipates: string | undefined;
@@ -285,11 +297,13 @@ interface GpuiCapabilities {
   readonly accessiblePressed: string | undefined;
   readonly accessibleChecked: string | undefined;
   readonly accessibleLevel: string | undefined;
+  readonly accessiblePosition: string | undefined;
   readonly accessibleSelected: string | undefined;
   readonly accessibleMultiSelectable: string | undefined;
   readonly accessibleDisabled: string | undefined;
   readonly accessibleReadOnly: string | undefined;
   readonly accessibleRequired: string | undefined;
+  readonly accessibleInvalid: string | undefined;
   readonly accessibleExpanded: string | undefined;
   readonly accessibleHasPopup: string | undefined;
   readonly accessibleAutoComplete: string | undefined;
@@ -307,6 +321,8 @@ interface GpuiCapabilities {
   readonly hidden: string | undefined;
   /** Each of these takes the focus away. */
   readonly focusBlocks: readonly string[];
+  /** An action of the part focuses the part itself. */
+  readonly focusesSelf: boolean;
   readonly styleRules: readonly { readonly when: string; readonly style: string }[];
   /** Exposed number projection whose `--pui-percentage` paints pure percentage width. */
   readonly percentageWidthFn: string | undefined;
@@ -451,12 +467,17 @@ export function resolveGpuiCapabilities(
     (body.view.kind === 'element' ? body.view.disabled : undefined) ??
     capInput(accessible, 'disabled');
   const controlDisabled = capInput(textControlCap ?? picker, 'disabled');
-  const focusDisabled = focusHeld ? rootDisabled : (capInput(focus, 'disabled') ?? controlDisabled);
+  const entry = capabilityOf(body.capabilities, 'focusEntry');
+  const focusDisabled = focusHeld
+    ? rootDisabled
+    : (capInput(focus ?? entry, 'disabled') ?? controlDisabled);
   const hidden = capInput(accessible, 'hidden');
   return {
     media: picker ?? capabilityOf(body.capabilities, 'image-view'),
-    focus: focusHeld || Boolean(textControlCap ?? picker) || info.realizations.has('focus'),
+    focus:
+      focusHeld || Boolean(entry ?? textControlCap ?? picker) || info.realizations.has('focus'),
     focusHeld,
+    focusEntry: entry !== undefined,
     focusDisabled,
     focusParticipates: capInput(focus, 'participates'),
     focusPublish: focus?.meta?.publish,
@@ -473,11 +494,13 @@ export function resolveGpuiCapabilities(
     accessiblePressed: capInput(accessible, 'pressed'),
     accessibleChecked: capInput(accessible, 'checked'),
     accessibleLevel: capInput(accessible, 'level'),
+    accessiblePosition: capInput(accessible, 'posInSet'),
     accessibleSelected: capInput(accessible, 'selected'),
     accessibleMultiSelectable: capInput(accessible, 'multiSelectable'),
     accessibleDisabled: capInput(accessible, 'disabled'),
     accessibleReadOnly: capInput(accessible, 'readOnly'),
     accessibleRequired: capInput(accessible, 'required'),
+    accessibleInvalid: capInput(accessible, 'invalid'),
     accessibleExpanded: capInput(accessible, 'expanded'),
     accessibleHasPopup: capInput(accessible, 'hasPopup'),
     accessibleAutoComplete: capInput(accessible, 'autocomplete'),
@@ -497,6 +520,7 @@ export function resolveGpuiCapabilities(
     accessibleValueText: capInput(accessible, 'valueText'),
     treeHidden: capInput(accessible, 'treeHidden'),
     hidden,
+    focusesSelf: [...info.behaviors.values()].some(({ capOps }) => capOps.has('focus.focusSelf')),
     focusBlocks: [
       ...new Set([focusDisabled, controlDisabled, hidden].filter((fn) => fn !== undefined)),
     ],
@@ -1100,15 +1124,30 @@ export const gpuiElementRole = (
   return presentsLabel(caps.controlLabel, false) ? 'Label' : 'Group';
 };
 
+/** Whether the root names itself with the accessible elements in it, because a slot's text is only
+ * known to the application and AccessKit takes no name of this role from its content. */
+export const gpuiNamesItself = (
+  view: HtmlView,
+  root: boolean,
+  role: ReturnType<typeof gpuiElementRole>,
+  caps: GpuiCapabilities
+): boolean =>
+  root &&
+  hasSlot(view) &&
+  !caps.accessibleName &&
+  (role === 'Switch' ||
+    (role !== undefined &&
+      caps.accessible?.meta?.nameFromContent === true &&
+      !gpuiNamedByDescendants(view, role)));
+
 /** Whether the text a caller puts in the slot names an element around it. */
 export const gpuiSlotNames = (body: ComponentBody, caps: GpuiCapabilities): boolean => {
   const presses = (body.connections ?? []).filter((c) => !c.scope && c.event === 'press.commit');
   return [...viewNodes(body.view)].some((view) => {
+    if (view.kind !== 'element') return false;
     const root = view === body.view;
-    return (
-      view.kind === 'element' &&
-      gpuiNamedByDescendants(view, gpuiElementRole(view, root, root ? presses : [], caps))
-    );
+    const role = gpuiElementRole(view, root, root ? presses : [], caps);
+    return gpuiNamedByDescendants(view, role) || gpuiNamesItself(view, root, role, caps);
   });
 };
 
@@ -1120,6 +1159,7 @@ export const gpuiNamedByContent = (
   caps: GpuiCapabilities
 ): boolean =>
   !gpuiNamedByDescendants(el, role) &&
+  !gpuiNamesItself(el, root, role, caps) &&
   (role === 'Button' ||
     (root && role !== undefined && caps.accessible?.meta?.nameFromContent === true));
 
@@ -1534,19 +1574,29 @@ function applyGpuiAccessible(
       setNode(rMethod(node, 'aria_selected', [b.value(caps.accessibleSelected, 'self').e]))
     );
   }
-  if (root && caps.accessibleLevel) {
-    lines.push(
-      setNode(
-        rMethod(node, 'aria_level', [
-          {
-            kind: 'cast',
-            expr: b.value(caps.accessibleLevel, 'self').e,
-            to: rType('usize'),
-          },
-        ])
-      )
-    );
-  }
+  // AccessKit counts both from zero, and an author from one.
+  if (root)
+    for (const [set, fn] of [
+      ['aria_level', caps.accessibleLevel],
+      ['aria_position_in_set', caps.accessiblePosition],
+    ] as const)
+      if (fn)
+        lines.push(
+          setNode(
+            rMethod(node, set, [
+              {
+                kind: 'cast',
+                expr: {
+                  kind: 'binary',
+                  op: '-',
+                  left: b.value(fn, 'self').e,
+                  right: { kind: 'float', value: 1 },
+                },
+                to: rType('usize'),
+              },
+            ])
+          )
+        );
   if (root && caps.accessibleExpanded) {
     const expanded = (value: Expr) => setNode(rMethod(node, 'aria_expanded', [value]));
     const type = b.body.behaviors.find((fn) => fn.binding.id === caps.accessibleExpanded)?.binding
@@ -2082,6 +2132,7 @@ export function wrapGpuiElement(
   disabledFn: string | undefined,
   pressable: boolean,
   caps: GpuiCapabilities,
+  namesItself: boolean,
   present: (available: Expr) => Expr = (available) => available
 ): Expr {
   let announced: Expr = root && caps.material ? glassElement(b, caps.material) : node;
@@ -2092,6 +2143,7 @@ export function wrapGpuiElement(
       rPath('window'),
       gpuiCx,
     ]);
+  if (namesItself) announced = rCall('ap::named_by_content', [announced]);
   if (root && caps.accessibleBusy)
     announced = rCall('p::accessible_busy', [announced, b.value(caps.accessibleBusy, 'self').e]);
   if (root && caps.accessibleReadOnly)
@@ -2103,6 +2155,11 @@ export function wrapGpuiElement(
     announced = rCall('p::accessible_required', [
       announced,
       b.value(caps.accessibleRequired, 'self').e,
+    ]);
+  if (root && caps.accessibleInvalid)
+    announced = rCall('p::accessible_invalid', [
+      announced,
+      b.value(caps.accessibleInvalid, 'self').e,
     ]);
   if (root && caps.accessibleLive)
     announced = rCall('p::accessible_live', [announced, rPath('__pui_live')]);
@@ -2145,11 +2202,15 @@ export function gpuiMotionStmt(b: RustBody, caps: GpuiCapabilities): Stmt[] {
     kind: 'array',
     items: [read(`${name}X`, 0), read(`${name}Y`, 0)],
   });
+  const says = (name: string): boolean => Boolean(capInput(motion, name));
+  const ownWay = says('placeResponse') || says('placeDamping') || says('laidOut');
+  const spring = (name: string, shared: string): Expr =>
+    says('placeResponse') || says('placeDamping') ? read(name, 0) : read(shared, 1);
   return [
     {
       kind: 'let',
       pat: rIdent('__pui_motion'),
-      init: rCall('p::view_motion::view_motion', [
+      init: rCall(`p::view_motion::view_motion${ownWay ? '_on_way' : ''}`, [
         rMethod(gpuiCx, 'entity_id'),
         {
           kind: 'struct',
@@ -2163,6 +2224,27 @@ export function gpuiMotionStmt(b: RustBody, caps: GpuiCapabilities): Stmt[] {
             { name: 'opacity', value: read('opacity', 1) },
           ],
         },
+        ...(ownWay
+          ? [
+              {
+                kind: 'struct' as const,
+                path: path('p::view_motion::Way'),
+                fields: [
+                  {
+                    name: 'spring',
+                    value: {
+                      kind: 'array' as const,
+                      items: [
+                        spring('placeResponse', 'response'),
+                        spring('placeDamping', 'damping'),
+                      ],
+                    },
+                  },
+                  { name: 'laid_out', value: read('laidOut', 0) },
+                ],
+              },
+            ]
+          : []),
         rPath('window'),
         gpuiCx,
       ]),

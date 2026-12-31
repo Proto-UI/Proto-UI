@@ -250,7 +250,7 @@ export function anatomyBody(
         segments: [{ name: 'ap' }, { name: 'source', args: [rType(roleOf(family, role).part)] }],
       },
     },
-    args: [keyOf(partKey)],
+    args: [reach(roleOf(family, role)), keyOf(partKey), cx],
   });
   const sources = (key: string): Expr => ({
     kind: 'macro',
@@ -258,7 +258,7 @@ export function anatomyBody(
     args: b.info.partRelations.filter((relation) => relation.key === key).map(source),
     brackets: true,
   });
-  /** The view as a part of its families, and as the root that its own parts name. */
+  /** The view as a part of its families, named by other parts of them. */
   const wrap = (view: Expr): Expr => {
     const tree = rBorrow(rField(self, 'tree'));
     const text = rBorrow(rPath('part_text'));
@@ -267,7 +267,7 @@ export function anatomyBody(
       view
     );
     const related = b.info.partRelations.length
-      ? rCall('ap::related', [part, tree, sources('labelledBy'), sources('describedBy')])
+      ? rCall('ap::related', [part, sources('labelledBy'), sources('describedBy')])
       : part;
     const joined = joins.reduce(
       (element, join) =>
@@ -277,6 +277,9 @@ export function anatomyBody(
     return owns.length ? rCall('an::root', [joined, tree]) : joined;
   };
   return {
+    /** The parts that the travel of an axis goes along, as far as this body stands among them. */
+    travel: ({ family, travelRole }: { family: string; travelRole?: string }): Expr | undefined =>
+      travelRole === undefined ? undefined : reach(roleOf(family, travelRole)),
     fields: [
       ...(waits ? [{ name: 'after_frame', type: rType('an::AfterFrame') }] : []),
       ...(owns.length ? [{ name: 'tree', type: rType('an::Tree') }] : []),

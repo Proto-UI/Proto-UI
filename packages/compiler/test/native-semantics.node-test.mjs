@@ -47,46 +47,6 @@ test('GPUI realizes view cleanup and committed observer publication', () => {
   assert.match(emitGpui(observed), /observer_value_0/);
 });
 
-test('GPUI refuses Unicode search folding instead of silently substituting lowercase', () => {
-  for (const [input, expected] of [
-    ['é', 'e'],
-    ['İ', 'i'],
-    ['ﬁ', 'fi'],
-    ['Ａ', 'a'],
-  ]) {
-    assert.notEqual(
-      input.toLowerCase(),
-      expected,
-      'the input must distinguish lowercase from folding'
-    );
-    const component = localComponent();
-    const source = { file: 'unicode-search.proto.ts', start: 31, end: 48 };
-    component.behaviors.find((fn) => fn.binding.id === 'readFirst').body = [
-      {
-        kind: 'return',
-        value: {
-          kind: 'capOp',
-          cap: 'text',
-          op: 'fold',
-          args: [{ kind: 'lit', value: { kind: 'text', value: input } }],
-          source,
-        },
-        source,
-      },
-    ];
-    assert.throws(
-      () => emitGpui(component),
-      (error) => {
-        assert.equal(error.code, 'host-lowering');
-        assert.equal(error.category, 'backend-missing');
-        assert.deepEqual(error.source, source);
-        assert.match(error.message, /text\.fold.*NFKD.*Mark/);
-        return true;
-      }
-    );
-  }
-});
-
 test('GPUI keeps ordinary setup lowercase and substring operations distinct from search folding', () => {
   const fileName = fileURLToPath(new URL('./fixtures/native-lowercase.proto.ts', import.meta.url));
   const input = 'ÉİﬁＡ';

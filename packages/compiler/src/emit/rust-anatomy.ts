@@ -30,6 +30,7 @@ export const ANATOMY_LOOKUPS = new Set([
   'partsOf',
   'length',
   'at',
+  'step',
   'get',
   'values',
   'where',
@@ -39,6 +40,7 @@ export const ANATOMY_LOOKUPS = new Set([
   'idOfSelf',
   'partId',
   'indexOfId',
+  'matchPrefix',
 ]);
 
 /** One role whose parts register, with the states a registered part publishes. */
@@ -196,7 +198,8 @@ export function rustPartRoles(unit: LoweredUnit, shared?: SharedModules): RustPa
             op === 'values' ||
             op === 'where' ||
             op === 'whereIn' ||
-            op === 'indexOfState') &&
+            op === 'indexOfState' ||
+            op === 'matchPrefix') &&
           state?.kind === 'lit' &&
           state.value.kind === 'text'
             ? [state.value.value]
@@ -404,6 +407,20 @@ export function rustLookups(
         t: 'number',
         owned: true,
       };
+    if (e.op === 'step')
+      return {
+        e: orFail(
+          rCall('an::step', [
+            rMethod(list.e, 'len'),
+            ...e.args.slice(1).map((arg) => x.expr(arg, env).e),
+          ]),
+          'next',
+          rPath('next'),
+          'invalid-anatomy-step'
+        ),
+        t: 'number',
+        owned: true,
+      };
     if (e.op === 'at')
       return {
         e: orFail(
@@ -430,6 +447,24 @@ export function rustLookups(
             t: state.type,
             owned: false,
           };
+    }
+    if (e.op === 'matchPrefix') {
+      const label = rMethod(projected(state.field), 'as_str');
+      return {
+        e: orFail(
+          rCall('an::match_prefix', [
+            x.bor(list),
+            { kind: 'closure', params: [{ pat: rIdent('part') }], body: label },
+            x.bor(x.expr(e.args[2]!, env)),
+            x.expr(e.args[3]!, env).e,
+          ]),
+          'found',
+          rPath('found'),
+          'invalid-anatomy-step'
+        ),
+        t: 'number',
+        owned: true,
+      };
     }
     if (e.op === 'whereIn') {
       const wanted = x.expr(e.args[2]!, env);

@@ -1011,10 +1011,6 @@
       "transition-duration": "100ms",
       "--pui-animation-duration": "100ms"
     },
-    "duration-120": {
-      "transition-duration": "120ms",
-      "--pui-animation-duration": "120ms"
-    },
     "duration-150": {
       "transition-duration": "150ms",
       "--pui-animation-duration": "150ms"
@@ -3402,25 +3398,25 @@
       "height": "3.125rem"
     },
     "slide-in-from-bottom": {
-      "--pui-slide-anchor": "0 -100%"
+      "--pui-slide-anchor": "0 calc(-100% - var(--pui-slide-gap, 0px))"
     },
     "slide-in-from-bottom-2": {
       "--pui-translate-y": "0.5rem"
     },
     "slide-in-from-left": {
-      "--pui-slide-anchor": "100% 0"
+      "--pui-slide-anchor": "calc(100% + var(--pui-slide-gap, 0px)) 0"
     },
     "slide-in-from-left-2": {
       "--pui-translate-x": "-0.5rem"
     },
     "slide-in-from-right": {
-      "--pui-slide-anchor": "-100% 0"
+      "--pui-slide-anchor": "calc(-100% - var(--pui-slide-gap, 0px)) 0"
     },
     "slide-in-from-right-2": {
       "--pui-translate-x": "0.5rem"
     },
     "slide-in-from-top": {
-      "--pui-slide-anchor": "0 100%"
+      "--pui-slide-anchor": "0 calc(100% + var(--pui-slide-gap, 0px))"
     },
     "slide-in-from-top-2": {
       "--pui-translate-y": "-0.5rem"
@@ -5581,7 +5577,6 @@
     "border-b-transparent",
     "duration-0",
     "duration-100",
-    "duration-120",
     "duration-150",
     "duration-200",
     "duration-300",

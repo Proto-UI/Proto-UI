@@ -45,6 +45,11 @@ export function validAvailableLayout(value: unknown): value is AvailableLayoutSn
     validLength(value.minimum) &&
     validLength(value.maximum) &&
     ratio(value.displacement) &&
+    (value.inset == null ||
+      (record(value.inset) &&
+        finite(value.inset.size) &&
+        value.inset.size >= 0 &&
+        ratio(value.inset.until))) &&
     (value.settle == null || validSpring(value.settle))
   );
 }
@@ -63,9 +68,12 @@ export function readAvailableLayout(
       ? { unit: read(binding.maximum.unit), value: read(binding.maximum.value) }
       : { unit: 'available', value: 1 },
     displacement: binding.displacement ? binding.displacement.get() : 0,
+    inset: binding.inset
+      ? { size: read(binding.inset.size), until: read(binding.inset.until) }
+      : null,
     settle:
       binding.settle && read(binding.settle.when)
-        ? { response: binding.settle.response, damping: binding.settle.damping }
+        ? { response: binding.settle.response, damping: read(binding.settle.damping) }
         : null,
   };
   const enabled = read(binding.enabled ?? true);
@@ -85,9 +93,19 @@ export function availableLayoutStates(binding: AvailableLayoutBinding): State<un
     binding.maximum?.unit,
     binding.maximum?.value,
     binding.displacement,
+    binding.inset?.size,
+    binding.inset?.until,
     binding.settle?.when,
+    binding.settle?.damping,
   ];
   return [...new Set(values.filter(isAvailableLayoutState))];
+}
+/** The room that is left around a panel at this fraction. */
+export function insetAt({ inset, extent }: AvailableLayoutSnapshot, fraction: number): number {
+  if (!inset) return 0;
+  if (extent === 'intrinsic') return inset.size;
+  if (fraction >= 1) return 0;
+  return inset.size * Math.min(1, (1 - fraction) / (1 - inset.until));
 }
 function length(value: AvailableLayoutLength, available: number, rootText: number): number {
   switch (value.unit) {

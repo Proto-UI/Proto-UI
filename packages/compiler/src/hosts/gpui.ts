@@ -187,6 +187,8 @@ export const gpuiHost: RustHost = {
   cancelTask: (taskIndex) =>
     stmt(rMethod(rField(selfPath, `owned_task_${taskIndex}`), 'defer_cancel', [cx])),
   capEffect: (cap, op, args) => {
+    if (cap === 'focus' && op === 'focusSelf')
+      return stmt(rMethod(selfPath, '__pui_focus_self', [cx]));
     const names: Record<string, string> = {
       focusFirst: 'roving_focus_first',
       focusLast: 'roving_focus_last',

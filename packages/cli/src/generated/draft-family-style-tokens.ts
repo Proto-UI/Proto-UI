@@ -1244,7 +1244,6 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'direction-rtl',
     'duration-0',
     'duration-100',
-    'duration-120',
     'duration-150',
     'duration-200',
     'duration-300',

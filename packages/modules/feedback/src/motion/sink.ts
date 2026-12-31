@@ -50,6 +50,11 @@ export type RootMotionValues = Readonly<{
   blur?: number;
   /** Share of its height that a panel hides at the side away from its anchor. */
   fold?: number;
+  /** A spring for the place alone. Without it the place follows that of the size. */
+  placeResponse?: number;
+  placeDamping?: number;
+  /** Above 0 where layout already puts the root at its offset and slide. */
+  laidOut?: number;
   /** Opacity of the root, from 0 to 1. It moves with reduced motion too. */
   opacity?: number;
   response: number;
