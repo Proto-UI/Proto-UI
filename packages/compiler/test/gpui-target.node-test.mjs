@@ -1371,10 +1371,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['PopoverTrigger', officialPart('base/popover/trigger')],
     ['PopoverContent', officialPart('base/popover/content')],
     ['SliderRoot', officialPart('base/slider/root')],
-<<<<<<< HEAD
     ['SelectableRow', officialPart('base/selectable-row/root')],
-=======
->>>>>>> origin/main
     ['GlassSliderTrack', officialPart('liquid-glass/slider/track')],
     ['ProgressRoot', officialPart('base/progress/root')],
     ['ProgressLabel', officialPart('base/progress/label')],
@@ -1740,10 +1737,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test popover::the_focus_goes_in_and_comes_back \.\.\. ok\r?$/m,
     /^test popover::a_focus_elsewhere_closes_and_stays_there \.\.\. ok\r?$/m,
     /^test popover::a_press_closes_once \.\.\. ok\r?$/m,
-<<<<<<< HEAD
     /^test selectable_row::a_double_click_activates_once \.\.\. ok\r?$/m,
-=======
->>>>>>> origin/main
     /^test decoration::the_rail_reaches_past_its_track_and_moves_no_content \.\.\. ok\r?$/m,
     /^test positioning::a_panel_stands_beside_its_anchor_and_flips_or_stays_inside_at_the_edges \.\.\. ok\r?$/m,
     /^test positioning::the_arrow_points_at_the_anchor_or_stays_away_from_the_corners \.\.\. ok\r?$/m,
