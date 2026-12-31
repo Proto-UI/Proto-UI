@@ -850,8 +850,7 @@ export const asFieldRoot: AsHook<FieldRootHookResult> = defineAsHook<FieldRootHo
 
 export default definePrototype({
   name: 'base-field-root',
-  setup(def) {
-    const result = setupFieldRoot(def);
-    return result.render;
+  setup() {
+    return asFieldRoot().render;
   },
 });

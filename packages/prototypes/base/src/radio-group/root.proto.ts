@@ -211,8 +211,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
       const parts = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'item');
       for (let index = 0; index < parts.length; index += 1) {
         const part = parts.at(index);
-        const read = part.getExpose('focused') as { get?: () => boolean } | null | undefined;
-        if (read?.get?.() ?? false) return true;
+        if (part.get('focused')) return true;
       }
       return false;
     } catch (error) {

@@ -102,10 +102,10 @@ function setupRadioGroupItem(def: Definition) {
     }
   };
 
-  // Root 会在 Item 通知期间同步回读，查询不能排入该 Item 的动作队列。
-  def.expose.query('__collectionItem', (read) =>
-    read.get(active) ? { value: read.get(props.value), disabled: read.get(props.disabled) } : undefined
-  );
+  // 在 Item 动作内也能同步读取原始策略，组的禁用状态由 Root 单独合成。
+  def.expose.state('__collectionValue', props.value);
+  def.expose.state('__collectionDisabled', props.disabled);
+  def.expose.state('__collectionActive', active);
 
   const syncContextAction = def.action('syncRadioItemContext', (run) => {
     sync(run, readGroup(run));

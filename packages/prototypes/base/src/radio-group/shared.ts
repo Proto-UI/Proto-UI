@@ -77,10 +77,12 @@ export function getRadioGroupItems(run: ActionContext): readonly RadioGroupItemS
     let items: RadioGroupItemSnapshot[] = [];
     for (let index = 0; index < parts.length; index += 1) {
       const part = parts.at(index);
-      const read = part.getExpose<() => { value: string; disabled: boolean } | undefined>('__collectionItem');
-      if (typeof read !== 'function') continue;
-      const facts = read();
-      if (typeof facts !== 'undefined') items = [...items, { instanceId: part.id(), ...facts }];
+      if (!part.get('__collectionActive')) continue;
+      items = [...items, {
+        instanceId: part.id(),
+        value: part.get('__collectionValue'),
+        disabled: part.get('__collectionDisabled'),
+      }];
     }
     return items;
   } catch (error) {

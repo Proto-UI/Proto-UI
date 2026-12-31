@@ -1,6 +1,7 @@
 import {
   asAccessible,
   defineAsHook,
+  definePrototype,
   type ActionContext,
   type AsHook,
   type ConsumedContext,
@@ -384,3 +385,11 @@ export const asOptionalFieldControl: AsHook<ProjectedBinding> = defineAsHook<Pro
 });
 
 export type { FieldControlBindingStates };
+
+export default definePrototype({
+  name: 'base-field-control-binding',
+  setup() {
+    asFieldControl();
+    return (renderer) => renderer.slot();
+  },
+});
