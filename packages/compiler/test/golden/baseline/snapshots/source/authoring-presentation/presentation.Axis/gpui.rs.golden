@@ -103,6 +103,7 @@ mod __pui_generated {
                 read_only: false,
                 direction_rtl: false,
                 vertical: None,
+                contact_basis: None,
                 epoch: None,
             });
             Self {
@@ -180,6 +181,7 @@ mod __pui_generated {
                 read_only: false,
                 direction_rtl: false,
                 vertical: None,
+                contact_basis: None,
                 epoch: None,
             });
         }
@@ -237,6 +239,7 @@ mod __pui_generated {
                 read_only: false,
                 direction_rtl: false,
                 vertical: None,
+                contact_basis: None,
                 epoch: None,
             };
             self.view_axis.publish(__pui_axis_options);

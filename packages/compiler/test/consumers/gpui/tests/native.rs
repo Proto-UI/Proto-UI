@@ -9,6 +9,7 @@ mod context_source;
 mod control_label;
 mod controlled_source;
 mod dialog;
+mod drawer;
 mod direct_pair;
 mod equals_parity;
 mod fallback_probe;
