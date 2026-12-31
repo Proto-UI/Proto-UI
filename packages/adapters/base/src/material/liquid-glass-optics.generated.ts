@@ -101,14 +101,10 @@ export const LIQUID_GLASS_OPTICS = {
   lensThinSplitFadeA: 7.7,
   /** pt */
   lensThinSplitFadeB: 13.9,
-  /** level */
-  lensThinLiftA: 0.005,
-  /** level */
-  lensThinLiftB: 0.04,
-  /** gain of the backdrop */
-  lensThinGainA: 0.961,
-  /** gain of the backdrop */
-  lensThinGainB: 0.935,
+  /** level, at every size */
+  lensThinLift: 0.005,
+  /** gain of the backdrop, at every size */
+  lensThinGain: 0.961,
   /** share of the light lost inside the edge */
   lensThinInnerA: 0.076,
   /** share of the light lost inside the edge */
