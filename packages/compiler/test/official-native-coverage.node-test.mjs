@@ -844,7 +844,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 806;
+const partCount = 814;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
@@ -859,6 +859,29 @@ const withUnresolvedNames = [
   'shadcn/src/number-field/step-visual.ts',
   'shadcn/src/style-scope/context.ts',
 ];
+
+/** The exported prototypes of a file that its default export does not already give. */
+function namedPrototypes(checker, source) {
+  const entries = checker.getExportsOfModule(checker.getSymbolAtLocation(source));
+  const target = (entry) =>
+    entry.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(entry) : entry;
+  const main = entries.find((entry) => entry.name === 'default');
+  const given = main && target(main);
+  return entries
+    .filter((entry) => {
+      const declaration = entry.valueDeclaration;
+      return (
+        entry !== main &&
+        target(entry) !== given &&
+        declaration?.getSourceFile() === source &&
+        ts.isVariableDeclaration(declaration) &&
+        declaration.initializer &&
+        ts.isCallExpression(declaration.initializer) &&
+        declaration.initializer.expression.getText() === 'definePrototype'
+      );
+    })
+    .map((entry) => entry.name);
+}
 
 test('official parts compile and type-check, or carry a source-bound diagnostic', async (t) => {
   const sources = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) =>
@@ -908,11 +931,18 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       .replaceAll(path.sep, '/')
       .replace('/src/', '/')
       .replace('.proto.ts', '');
-    const produced = produceComponentIR(program, { fileName, publicName: 'Part' });
-    if (produced.status === 'produced') {
-      assert.deepEqual(produced.diagnostics, [], id);
-      components.set(id, produced.component);
-    } else withoutComponent.push(id);
+    // The default export of a file, and its named prototypes as `file#name`.
+    for (const exportName of [
+      undefined,
+      ...namedPrototypes(checker, program.getSourceFile(fileName)),
+    ]) {
+      const part = exportName ? `${id}#${exportName}` : id;
+      const produced = produceComponentIR(program, { fileName, exportName, publicName: 'Part' });
+      if (produced.status === 'produced') {
+        assert.deepEqual(produced.diagnostics, [], part);
+        components.set(part, produced.component);
+      } else withoutComponent.push(part);
+    }
   }
   assert.deepEqual(withoutComponent.sort(), withoutIR);
   // A part that stops importing the authoring entry would leave the lists without a failure.

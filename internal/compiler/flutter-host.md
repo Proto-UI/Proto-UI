@@ -53,6 +53,16 @@ Inputs change during a build, while parts still move. An action that reads or ca
 
 - `host:dblclick` prints `ProtoDoublePress`. It stands outside the gesture arena, so a single press never waits for a second one.
 
+## Values and dates
+
+- `null` and an omitted field both print as a nullable Dart type. `??` stays `??`.
+- `date.format` prints `protoFormatDate` from `proto_text.dart`. It writes English by itself. The hook `protoDateFormat` adds the languages of the application.
+- A method with a result returns `ProtoActionDispatch<T>`. After the part has left, its outcome is `ended`.
+- `run.isCurrentView()` is `mounted`.
+- Flutter tells no `current` item, so an accessible `current` leaves a warning. A `grid` is a table: its cells need a row, and a row needs the table around it.
+
+[SDK test](../../packages/compiler/test/flutter-calendar.node-test.mjs)
+
 ## Size and focus of a view
 
 - `def.view.geometry` prints `ProtoGeometry`. It measures after the frame that draws a request, and again when the size changes. Requests that one frame overtakes are not told.
