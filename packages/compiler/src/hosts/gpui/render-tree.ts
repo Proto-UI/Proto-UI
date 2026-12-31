@@ -48,6 +48,7 @@ import {
   gpuiClicks,
   gpuiClosure as closure,
   gpuiDisabledFn,
+  gpuiDoublePress,
   gpuiElementRole,
   gpuiManagesFocus,
   gpuiNamedByContent,
@@ -511,14 +512,16 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         const bindings = clicks.map((fnId, k) =>
           pressCommitBinding(b, fnId, rPath('ev'), `__pui_press_${k}`)
         );
+        const doubled = gpuiDoublePress(body, root, (fn) => dispatchEntry(ctx, fn, []));
         const listener: Expr = {
           kind: 'closure',
           params: [
             { pat: rIdent('view') },
             {
-              pat: bindings.some((binding) => binding.args.length)
-                ? rIdent('ev')
-                : { kind: 'wild' },
+              pat:
+                doubled.length || bindings.some((binding) => binding.args.length)
+                  ? rIdent('ev')
+                  : { kind: 'wild' },
               type: { kind: 'ref', to: rType('g::ClickEvent') },
             },
             { pat: { kind: 'wild' } },
@@ -533,6 +536,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
                   ...bindings[k]!.stmts,
                   dispatchEntry(ctx, fnId, bindings[k]!.args),
                 ]),
+                ...doubled,
               ],
             },
           },

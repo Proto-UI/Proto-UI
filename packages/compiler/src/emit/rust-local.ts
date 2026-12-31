@@ -37,8 +37,7 @@ import {
   GPUI_CAPABILITIES,
   GPUI_CAP_OPS,
   GPUI_GLOBAL_POINTER_EVENTS,
-  GPUI_KEY_EVENTS,
-  GPUI_POINTER_EVENTS,
+  GPUI_LOCAL_EVENTS,
   GPUI_PRESS_EVENTS,
   GPUI_PART_COMMANDS,
   GPUI_ROVING_CAP_OPS,
@@ -120,7 +119,7 @@ function supportsRustConnection(
       return false;
   } else if (GPUI_PRESS_EVENTS.has(connection.event)) {
     if (connection.event !== 'press.commit' && connection.payload) return false;
-  } else if (!GPUI_POINTER_EVENTS.has(connection.event) && !GPUI_KEY_EVENTS.has(connection.event)) {
+  } else if (!GPUI_LOCAL_EVENTS.has(connection.event)) {
     return false;
   }
   if (connection.payload !== undefined) {
