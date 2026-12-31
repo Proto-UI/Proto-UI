@@ -665,7 +665,7 @@ const targets = {
       ...flutterPanels.flatMap((part) => [`${part} describedBy`, `${part} labelledBy`]),
       ...libraries5.map((library) => `${library}/hover-card/content portal`),
       'base/toast/viewport portal',
-      'base/radio-group/item focusSelf preventScroll',
+      'base/radio-group/item focusSelf',
       ...['duostrap', 'liquid-glass'].flatMap((library) =>
         ['arrowHeight', 'arrowPadding', 'arrowWidth'].map(
           (input) => `${library}/popover/content ${input}`
