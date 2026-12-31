@@ -722,6 +722,11 @@ const withoutIR = [
   'shadcn/switch/root',
 ].sort();
 const withUnresolvedNames = [
+  // Legacy Field control binding reached through the hook-only RadioGroup bridge;
+  // Field control binding itself migrates in the follow-up slice.
+  'base/src/field/control-binding.proto.ts',
+  'base/src/field/radio-group-setup.proto.ts',
+  'base/src/field/shared.ts',
   'duostrap/src/form/action-visual.ts',
   'liquid-glass/src/content-action.ts',
   'shadcn/src/form/action-visual.ts',

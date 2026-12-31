@@ -1375,6 +1375,7 @@
     "src/field/error.proto.ts",
     "src/field/index.ts",
     "src/field/label.proto.ts",
+    "src/field/radio-group-setup.proto.ts",
     "src/field/radio-group.proto.ts",
     "src/field/root.proto.ts",
     "src/field/select-trigger.proto.ts",
