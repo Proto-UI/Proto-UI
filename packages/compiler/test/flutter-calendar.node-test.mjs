@@ -1,8 +1,33 @@
 /** A whole Calendar on Flutter: its month, selection, keys and the words of its dates. */
+import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compile, official, project } from './fixtures/flutter-parts.mjs';
 
 const parts = official('base/calendar/calendar');
+
+/** What the platform writes in English for the forms of a date that a calendar uses. */
+const englishDates = ['2026-10-05', '0999-01-31'].flatMap((civil) =>
+  [
+    {},
+    { dateStyle: 'full' },
+    { dateStyle: 'long' },
+    { dateStyle: 'medium' },
+    { dateStyle: 'short' },
+    { weekday: 'short' },
+    { day: '2-digit' },
+    { month: 'long', year: 'numeric' },
+    { month: 'narrow', year: '2-digit' },
+    { month: 'short', day: 'numeric' },
+    { weekday: 'long', month: 'numeric', day: 'numeric' },
+    { weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit' },
+  ].map((options) => {
+    const text = new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(
+      new Date(`${civil}T00:00:00Z`)
+    );
+    const fields = Object.entries(options).map(([name, value]) => `${name}: '${value}'`);
+    return `('${civil}', ProtoDateOptions(${fields.join(', ')}), '${text}')`;
+  })
+);
 
 test('a Calendar of compiled parts selects days and turns months, on Flutter', async (t) => {
   const warnings = [];
@@ -26,10 +51,9 @@ test('a Calendar of compiled parts selects days and turns months, on Flutter', a
     `
 void main() {
   final month = GlobalKey<MonthState>();
-  Widget page(Widget Function(List<Widget>) root, {TextDirection text = TextDirection.ltr}) =>
-      Directionality(
-        textDirection: text,
-        child: root([
+  Widget page(Widget Function(List<Widget>) root) => WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (_, __) => root([
           const MonthName(),
           const LaterMonth(child: Text('later')),
           MonthGrid(
@@ -91,6 +115,8 @@ void main() {
     expect(day(tester, '2026-10-30').handle.selected, isTrue);
     expect(values, ['2026-10-30']);
 
+    day(tester, '2026-10-30').handle.focusSelf();
+    await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     expect(months, ['2026-11']);
@@ -156,6 +182,15 @@ void main() {
     expect(month.currentState!.handle.selectedCount, 1);
   });
 
+  test('English dates are those of the web', () {
+    for (final (civil, options, text) in const [
+      ${englishDates.join(',\n      ')},
+    ]) {
+      expect(protoFormatDate(civil, 'en-US', options), text);
+    }
+    expect(protoFormatDate('2026-02-30', 'en-US', const ProtoDateOptions()), '');
+  });
+
   testWidgets('the application writes other languages', (tester) async {
     final semantics = tester.ensureSemantics();
     protoDateFormat = (date, locale, options) =>
@@ -168,10 +203,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('2026年10月'), findsWidgets);
-    expect(
-      tester.getSemantics(at(tester, '2026-10-05')),
-      isSemantics(role: SemanticsRole.cell, label: '2026年10月full\\n5'),
-    );
+    final cell = tester.getSemantics(at(tester, '2026-10-05'));
+    expect(cell.role, SemanticsRole.cell);
+    expect(cell.label, '2026年10月full\\n5');
     semantics.dispose();
   });
 }
@@ -180,4 +214,14 @@ void main() {
     ["import 'package:ledger_probe/proto_text.dart';"]
   );
   if (!run) return;
+  assert.deepEqual(
+    run.failing({
+      'monthday.dart': dart['monthday.dart'].replace('!unavailable.contains(start)', 'true'),
+    }),
+    ['a press selects, and the keys move over the edge of the month']
+  );
+  assert.deepEqual(
+    run.mutant('protoDateFormat?.call(date, locale, options) ??', '', 'proto_text.dart'),
+    ['the application writes other languages']
+  );
 });
