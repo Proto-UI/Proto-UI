@@ -1,0 +1,86 @@
+import { type ActionDispatch, type ActionResult, actionValue, committed, deferAction, dispatchAction, disposed, runSynchronous, sendSignals } from "@proto.ui/compiler/support/actions";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type PublicRecord, captureRecord, publicRecord, readCallback, readDynamic, readText } from "@proto.ui/compiler/support/values";
+import { type Ref, createElement, forwardRef, useRef, useState } from "react";
+export interface ChoicesProps {
+    readonly className?: string;
+    readonly onChanged?: (value: Data1) => void;
+    readonly ref?: Ref<ChoicesHandle>;
+}
+type Data0 = boolean | null | number | string | readonly number[] | readonly string[];
+type Data1 = Readonly<Record<string, Data0>>;
+function init_values(): Data1 {
+    return captureRecord({}, "data.emptyRecord", { oneOf: ["boolean", "null", "number", "string", { list: "number" }, { list: "string" }] } as const);
+}
+export interface ChoicesProjection {
+}
+export interface ChoicesHandle extends ChoicesProjection {
+    put(key: string, value: Data0): ActionDispatch<void>;
+    read(): PublicRecord<Data1> | undefined;
+    clear(): PublicRecord<Data1> | undefined;
+}
+const Choices = forwardRef<ChoicesHandle, ChoicesProps>((props, ref) => {
+    const $owner = useRetainedInputs({
+        $signal_changed: readCallback(props.onChanged, "Choices.onChanged")
+    });
+    const [values, set_values] = useState<Data1>(() => init_values());
+    const valuesRef = useRef(values);
+    function put(key: string, value: Data0): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(key, "Choices.put.key");
+        value = readDynamic(value, "Choices.put.value", { oneOf: ["boolean", "null", "number", "string", { list: "number" }, { list: "string" }] } as const);
+        return dispatchAction($owner, () => {
+            let values_2: Data1 = valuesRef.current;
+            const next = captureRecord(values_2, "data.withKey", { oneOf: ["boolean", "null", "number", "string", { list: "number" }, { list: "string" }] } as const, [key, value]);
+            values_2 = next;
+            const operand = next;
+            set_values(valuesRef.current = values_2);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_changed?.(operand);
+            });
+        });
+    }
+    function read(): ActionDispatch<Data1> {
+        if (!$owner.active())
+            return disposed;
+        const $run = (): ActionResult<Data1> => {
+            const operand = valuesRef.current;
+            return actionValue(committed, operand);
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    function $method_read(): PublicRecord<Data1> | undefined {
+        if (!$owner.active())
+            return undefined;
+        return publicRecord(runSynchronous($owner, (): ActionResult<Data1> => {
+            const operand = valuesRef.current;
+            return actionValue(committed, operand);
+        }));
+    }
+    function clear(): ActionDispatch<Data1> {
+        return dispatchAction($owner, (): ActionResult<Data1> => {
+            const operand = captureRecord({}, "data.emptyRecord", { oneOf: ["boolean", "null", "number", "string", { list: "number" }, { list: "string" }] } as const);
+            return actionValue(committed, operand);
+        });
+    }
+    function $method_clear(): PublicRecord<Data1> | undefined {
+        if (!$owner.active())
+            return undefined;
+        return publicRecord(runSynchronous($owner, (): ActionResult<Data1> => {
+            const operand = captureRecord({}, "data.emptyRecord", { oneOf: ["boolean", "null", "number", "string", { list: "number" }, { list: "string" }] } as const);
+            return actionValue(committed, operand);
+        }));
+    }
+    const $handle = useRef<ChoicesHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        put: put,
+        read: $method_read,
+        clear: $method_clear
+    }), [$owner], createElement("div", {
+        className: props.className
+    }));
+});
+export { Choices };

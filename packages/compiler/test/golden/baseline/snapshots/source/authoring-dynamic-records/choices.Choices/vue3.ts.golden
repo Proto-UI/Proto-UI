@@ -1,0 +1,84 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, dispatchAction, disposed, runSynchronous, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type PublicRecord, captureRecord, publicRecord, readDynamic, readText } from "@proto.ui/compiler/support/values";
+import { defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
+type Data0 = boolean | null | number | string | readonly number[] | readonly string[];
+type Data1 = Readonly<Record<string, Data0>>;
+function init_values(): Data1 {
+    return captureRecord({}, "data.emptyRecord", { oneOf: ["boolean", "null", "number", "string", { list: "number" }, { list: "string" }] } as const);
+}
+export interface ChoicesProjection {
+}
+export interface ChoicesHandle extends ChoicesProjection {
+    put(key: string, value: Data0): ActionDispatch<void>;
+    read(): PublicRecord<Data1> | undefined;
+    clear(): PublicRecord<Data1> | undefined;
+}
+const Choices = defineComponent({
+    name: "Choices",
+    emits: {
+        changed: (_v: Data1) => true
+    },
+    setup(_props, { emit: $emit, expose: $expose }) {
+        const $owner = new LiveInputs(() => undefined);
+        const values = shallowRef<Data1>(init_values());
+        function put(key: string, value: Data0): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(key, "Choices.put.key");
+            value = readDynamic(value, "Choices.put.value", { oneOf: ["boolean", "null", "number", "string", { list: "number" }, { list: "string" }] } as const);
+            return dispatchAction($owner, () => {
+                let values_2: Data1 = values.value;
+                const next = captureRecord(values_2, "data.withKey", { oneOf: ["boolean", "null", "number", "string", { list: "number" }, { list: "string" }] } as const, [key, value]);
+                values_2 = next;
+                const operand = next;
+                values.value = values_2;
+                return sendSignals($owner, () => {
+                    $emit("changed", operand);
+                });
+            });
+        }
+        function read(): ActionDispatch<Data1> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<Data1> => {
+                const operand = values.value;
+                return actionValue(committed, operand);
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        function $method_read(): PublicRecord<Data1> | undefined {
+            if (!$owner.active())
+                return undefined;
+            return publicRecord(runSynchronous($owner, (): ActionResult<Data1> => {
+                const operand = values.value;
+                return actionValue(committed, operand);
+            }));
+        }
+        function clear(): ActionDispatch<Data1> {
+            return dispatchAction($owner, (): ActionResult<Data1> => {
+                const operand = captureRecord({}, "data.emptyRecord", { oneOf: ["boolean", "null", "number", "string", { list: "number" }, { list: "string" }] } as const);
+                return actionValue(committed, operand);
+            });
+        }
+        function $method_clear(): PublicRecord<Data1> | undefined {
+            if (!$owner.active())
+                return undefined;
+            return publicRecord(runSynchronous($owner, (): ActionResult<Data1> => {
+                const operand = captureRecord({}, "data.emptyRecord", { oneOf: ["boolean", "null", "number", "string", { list: "number" }, { list: "string" }] } as const);
+                return actionValue(committed, operand);
+            }));
+        }
+        onBeforeUnmount(() => {
+            $owner.release();
+        });
+        $expose({
+            put: put,
+            read: $method_read,
+            clear: $method_clear
+        });
+        return () => h("div", null, []);
+    }
+});
+export { Choices };

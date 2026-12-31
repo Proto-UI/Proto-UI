@@ -1,0 +1,195 @@
+{
+  "version": 6,
+  "id": "Choices",
+  "name": "Choices",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+    "start": 362,
+    "end": 613
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_value:1",
+        "name": "value",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+          "start": 473,
+          "end": 534
+        }
+      },
+      "init": "init_value:2"
+    }
+  ],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "anatomy",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+        "start": 412,
+        "end": 455
+      },
+      "inputs": [],
+      "meta": {
+        "family": "fam:0",
+        "role": "root"
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_value:2",
+        "name": "init_value",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+          "start": 521,
+          "end": 531
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "capOp",
+            "cap": "value",
+            "op": "null",
+            "args": [],
+            "type": "data:0",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+              "start": 527,
+              "end": 531
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+            "start": 527,
+            "end": 531
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_value:3",
+        "name": "proj_value",
+        "type": "data:0",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+          "start": 564,
+          "end": 569
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_value:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_value:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+            "start": 564,
+            "end": 569
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "value",
+      "fn": "proj_value:3"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+      "start": 588,
+      "end": 607
+    }
+  },
+  "families": [
+    {
+      "id": "fam:0",
+      "debugName": "Choices",
+      "roles": [
+        {
+          "name": "root",
+          "states": [
+            {
+              "name": "value",
+              "type": "data:0",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+                "start": 226,
+                "end": 336
+              }
+            }
+          ],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+            "start": 208,
+            "end": 340
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+        "start": 166,
+        "end": 345
+      }
+    }
+  ],
+  "types": [
+    {
+      "kind": "dynamic",
+      "shape": {
+        "oneOf": [
+          "boolean",
+          "null",
+          "number",
+          "string",
+          {
+            "list": "number"
+          },
+          {
+            "list": "string"
+          }
+        ]
+      },
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+        "start": 235,
+        "end": 334
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

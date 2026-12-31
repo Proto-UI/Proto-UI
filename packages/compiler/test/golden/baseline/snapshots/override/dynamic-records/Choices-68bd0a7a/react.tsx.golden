@@ -1,0 +1,50 @@
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createContext, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
+interface ChoicesParts {
+    readonly root: {
+        readonly value: () => Data0;
+    };
+}
+const ChoicesDomain = createContext<PartScope<ChoicesParts> | undefined>(undefined);
+export interface ChoicesProps {
+    readonly className?: string;
+    readonly styleProjection?: (projection: ChoicesProjection) => CSSProperties;
+    readonly ref?: Ref<ChoicesHandle>;
+}
+type Data0 = boolean | null | number | string | readonly number[] | readonly string[];
+function init_value(): Data0 {
+    return null;
+}
+export interface ChoicesProjection {
+    readonly value: Data0;
+}
+export interface ChoicesHandle extends ChoicesProjection {
+}
+const Choices = forwardRef<ChoicesHandle, ChoicesProps>((props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $part_fam_0.attach(_root, $signal, { value: () => value });
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const [$part_fam_0] = useState(() => new PartParticipant<ChoicesParts, "root">("root", true));
+    const $owner = useRetainedInputs(undefined);
+    const [value] = useState<Data0>(() => init_value());
+    const $handle = useRef<ChoicesHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get value(): Data0 {
+            $owner.read();
+            return value;
+        }
+    }), [$owner], createElement(ChoicesDomain.Provider, {
+        value: $part_fam_0
+    }, createElement("div", {
+        ref: $bindView,
+        className: props.className,
+        style: readCallback(props.styleProjection, "Choices.styleProjection")?.(Object.freeze({
+            value: value
+        }))
+    })));
+});
+export { Choices };

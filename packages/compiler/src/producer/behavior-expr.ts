@@ -158,18 +158,22 @@ function lowerObjectLiteralExpr(
     if (payload?.kind !== 'record') fail('producer/object', expr, 'Unsupported tagged payload.');
     declared = payload.fields;
   } else if (dt?.kind === 'record') declared = dt.fields;
+  else if (dt?.kind === 'open-record') declared = [];
   else fail('producer/object', expr, 'Unsupported object literal.');
   const fieldTypes = new Map(declared.map((item) => [item.name, item.type]));
   for (const item of declared) if (!item.optional) field(item.name);
   const evaluated: { node: ts.Expression; expr: IR.Expr; type: IR.ValueType }[] = [];
   const values = new Map<string, number>();
+  const openEntries: { keyIndex?: number; name: string; value: number }[] = [];
   const evaluate = (node: ts.Expression, type?: IR.ValueType): number => {
     const value = lowerExpr(env, node, type);
     return evaluated.push({ node, ...value }) - 1;
   };
   // Type projection and last-key selection happen only after every original key/value is lowered.
   for (const entry of entries) {
-    if (entry.key) evaluate(entry.key);
+    const keyIndex = entry.key
+      ? evaluate(entry.key, dt.kind === 'open-record' ? 'text' : undefined)
+      : undefined;
     const retained = last.get(entry.name) === entry;
     if (entry.field) {
       if (retained && fieldTypes.has(entry.name))
@@ -178,13 +182,38 @@ function lowerObjectLiteralExpr(
     }
     const index = evaluate(
       entry.value,
-      retained
-        ? (fieldTypes.get(entry.name) ?? (entry.name === discriminant ? 'text' : undefined))
-        : undefined
+      dt.kind === 'open-record'
+        ? dt.value
+        : retained
+          ? (fieldTypes.get(entry.name) ?? (entry.name === discriminant ? 'text' : undefined))
+          : undefined
     );
     if (retained && fieldTypes.has(entry.name)) values.set(entry.name, index);
+    if (dt.kind === 'open-record') openEntries.push({ keyIndex, name: entry.name, value: index });
   }
   const construct = (value: (index: number) => IR.Expr): IR.Expr => {
+    if (dt.kind === 'open-record') {
+      let acc: IR.Expr = {
+        kind: 'capOp',
+        cap: 'data',
+        op: 'emptyRecord',
+        type: vt as IR.DataRef,
+        args: [],
+        source: host.spanOf(expr),
+      };
+      for (const item of openEntries) {
+        const key = item.keyIndex !== undefined ? value(item.keyIndex) : env.text(item.name);
+        acc = {
+          kind: 'capOp',
+          cap: 'data',
+          op: 'withKey',
+          type: vt as IR.DataRef,
+          args: [acc, key, value(item.value)],
+          source: host.spanOf(expr),
+        };
+      }
+      return acc;
+    }
     const fields = [...values].map(([name, index]) => ({
       name,
       value: value(index),
@@ -413,7 +442,11 @@ function lowerPartsMethodCall(
     const state = env.namedState(dt, expr);
     const type = state.type ?? env.unknownState(expr, state.name);
     if (lookupDataType(host.types, type)?.kind === 'dynamic')
-      fail('producer/type', expr, `OrderedParts.${method} requires a scalar state, got ${state.name}.`);
+      fail(
+        'producer/type',
+        expr,
+        `OrderedParts.${method} requires a scalar state, got ${state.name}.`
+      );
     const val = lowerExpr(env, expr.arguments[1]!, type);
     return capExpr(
       env,
@@ -631,20 +664,40 @@ function lowerCallExpr(
         const record = lowerExpr(env, expr.arguments[0]!, hint);
         const domain = lookupDataType(host.types, record.type);
         if (domain?.kind !== 'open-record' || (hint && record.type !== hint))
-          fail('producer/data', expr, 'withKey requires an open record of the declared value type.');
+          fail(
+            'producer/data',
+            expr,
+            'withKey requires an open record of the declared value type.'
+          );
         type = record.type;
-        args.push(record.expr, lowerExpr(env, expr.arguments[1]!, 'text').expr,
-          lowerExpr(env, expr.arguments[2]!, domain.value).expr);
+        args.push(
+          record.expr,
+          lowerExpr(env, expr.arguments[1]!, 'text').expr,
+          lowerExpr(env, expr.arguments[2]!, domain.value).expr
+        );
       } else if (!type) {
         const context = host.checker.getContextualType(expr);
         if (!context?.getStringIndexType())
-          fail('producer/data', expr, 'emptyRecord requires a value type or an open record context.');
+          fail(
+            'producer/data',
+            expr,
+            'emptyRecord requires a value type or an open record context.'
+          );
         type = host.lowerType(context, expr);
       }
       if (!type || lookupDataType(host.types, type)?.kind !== 'open-record')
         fail('producer/data', expr, 'Expected an open record result.');
-      return env.typed({kind: 'capOp', cap: 'data', op: method, args, type: type as IR.DataRef,
-        source: host.spanOf(expr)}, type);
+      return env.typed(
+        {
+          kind: 'capOp',
+          cap: 'data',
+          op: method,
+          args,
+          type: type as IR.DataRef,
+          source: host.spanOf(expr),
+        },
+        type
+      );
     }
     if (host.authName(recv) === 'date' && method === 'format') {
       checkArguments(expr, 3);
@@ -824,10 +877,17 @@ export function lowerExpr(
   if (expected && expectedData?.kind === 'dynamic') {
     const value = expr.kind === SK.NullKeyword ? undefined : lowerExpr(env, expr);
     if (value?.type === expected) return value;
-    return env.typed({
-      kind: 'capOp', cap: value ? 'data' : 'value', op: value ? 'pack' : 'null',
-      args: value ? [value.expr] : [], type: expected as IR.DataRef, source: host.spanOf(expr),
-    }, expected);
+    return env.typed(
+      {
+        kind: 'capOp',
+        cap: value ? 'data' : 'value',
+        op: value ? 'pack' : 'null',
+        args: value ? [value.expr] : [],
+        type: expected as IR.DataRef,
+        source: host.spanOf(expr),
+      },
+      expected
+    );
   }
   if (expectedData?.kind === 'nullable') {
     if (expr.kind === SK.NullKeyword)

@@ -1,0 +1,323 @@
+{
+  "version": 6,
+  "id": "Choices",
+  "name": "Choices",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+    "start": 191,
+    "end": 925
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_values:1",
+        "name": "values",
+        "type": "data:1",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+          "start": 262,
+          "end": 346
+        }
+      },
+      "init": "init_values:2"
+    }
+  ],
+  "signals": [
+    {
+      "id": "ev_changed:3",
+      "name": "changed",
+      "type": "data:1",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+        "start": 368,
+        "end": 403
+      }
+    }
+  ],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_values:2",
+        "name": "init_values",
+        "type": "data:1",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+          "start": 311,
+          "end": 343
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "capOp",
+            "cap": "data",
+            "op": "emptyRecord",
+            "args": [],
+            "type": "data:1",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+              "start": 317,
+              "end": 343
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+            "start": 317,
+            "end": 343
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_put:4",
+        "name": "put",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+          "start": 463,
+          "end": 613
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_key",
+          "name": "key",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+            "start": 469,
+            "end": 472
+          }
+        },
+        {
+          "id": "p_1_value",
+          "name": "value",
+          "type": "data:0",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+            "start": 474,
+            "end": 479
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_next:5",
+            "name": "next",
+            "type": "data:1",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+              "start": 498,
+              "end": 546
+            }
+          },
+          "value": {
+            "kind": "capOp",
+            "cap": "data",
+            "op": "withKey",
+            "args": [
+              {
+                "kind": "state",
+                "id": "st_values:1"
+              },
+              {
+                "kind": "ref",
+                "id": "p_0_key"
+              },
+              {
+                "kind": "ref",
+                "id": "p_1_value"
+              }
+            ],
+            "type": "data:1",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+              "start": 505,
+              "end": 546
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+            "start": 492,
+            "end": 547
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_values:1",
+          "value": {
+            "kind": "ref",
+            "id": "v_next:5"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+            "start": 554,
+            "end": 576
+          }
+        },
+        {
+          "kind": "emit",
+          "target": "ev_changed:3",
+          "value": {
+            "kind": "ref",
+            "id": "v_next:5"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+            "start": 583,
+            "end": 607
+          }
+        }
+      ],
+      "dependencies": [
+        "st_values:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_read:6",
+        "name": "read",
+        "type": "data:1",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+          "start": 664,
+          "end": 688
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_values:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+            "start": 673,
+            "end": 688
+          }
+        }
+      ],
+      "dependencies": [
+        "st_values:1"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_clear:7",
+        "name": "clear",
+        "type": "data:1",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+          "start": 741,
+          "end": 765
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "capOp",
+            "cap": "data",
+            "op": "emptyRecord",
+            "args": [],
+            "type": "data:1",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+              "start": 747,
+              "end": 765
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+            "start": 747,
+            "end": 765
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [
+    {
+      "name": "put",
+      "fn": "act_put:4"
+    },
+    {
+      "name": "read",
+      "fn": "act_read:6",
+      "convention": "synchronous"
+    },
+    {
+      "name": "clear",
+      "fn": "act_clear:7",
+      "convention": "synchronous"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+      "start": 897,
+      "end": 916
+    }
+  },
+  "types": [
+    {
+      "kind": "dynamic",
+      "shape": {
+        "oneOf": [
+          "boolean",
+          "null",
+          "number",
+          "string",
+          {
+            "list": "number"
+          },
+          {
+            "list": "string"
+          }
+        ]
+      },
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+        "start": 262,
+        "end": 346
+      }
+    },
+    {
+      "kind": "open-record",
+      "value": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+        "start": 262,
+        "end": 346
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

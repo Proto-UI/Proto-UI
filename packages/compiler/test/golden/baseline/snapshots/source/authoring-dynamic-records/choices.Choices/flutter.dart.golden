@@ -1,0 +1,104 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class Choices extends StatefulWidget {
+  const Choices({super.key, this.onChanged});
+
+  final ValueChanged<ProtoOpenRecord>? onChanged;
+
+  @override
+  State<Choices> createState() => ChoicesState();
+}
+
+class ChoicesState extends State<Choices> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
+  late final ChoicesHandle handle = ChoicesHandle._(this);
+  late ProtoOpenRecord _values;
+
+  @override
+  void initState() {
+    super.initState();
+    _values = _init_values();
+  }
+
+  @override
+  void dispose() {
+    _actions.dispose();
+    super.dispose();
+  }
+
+  ProtoOpenRecord _init_values() {
+    return ProtoOpenRecord();
+  }
+
+  ProtoActionDispatch<void> _put(String key, ProtoDynamicValue value) {
+    value.checkDomain([
+      ('boolean', 0),
+      ('null', 0),
+      ('number', 0),
+      ('string', 0),
+      ('number', 1),
+      ('string', 1),
+    ]);
+    return _actions.run<void>(() {
+      var values = _values;
+      final next = values.withKey(key, value);
+      values = next;
+      final operand = next;
+      _values = values;
+      _actions.effect(() {
+        widget.onChanged?.call(operand);
+      });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<ProtoOpenRecord> _sync_read() {
+    return _actions.runSynchronous<ProtoOpenRecord>(() {
+      final operand = _values;
+      return operand;
+    });
+  }
+
+  ProtoActionDispatch<ProtoOpenRecord> _sync_clear() {
+    return _actions.runSynchronous<ProtoOpenRecord>(() {
+      final operand = ProtoOpenRecord();
+      return operand;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.shrink();
+  }
+}
+
+class ChoicesHandle {
+  ChoicesHandle._(this._state);
+
+  final ChoicesState _state;
+
+  ProtoActionDispatch<void> put(String key, ProtoDynamicValue value) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._put(key, value);
+  }
+
+  ProtoOpenRecord? read() {
+    if (!_state.mounted) {
+      return null;
+    }
+    return protoSyncValue(() => _state._sync_read());
+  }
+
+  ProtoOpenRecord? clear() {
+    if (!_state.mounted) {
+      return null;
+    }
+    return protoSyncValue(() => _state._sync_clear());
+  }
+}

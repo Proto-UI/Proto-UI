@@ -1,0 +1,162 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, dispatchAction, disposed, runSynchronous, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type PublicRecord, captureRecord, publicRecord, readDynamic, readText } from "@proto.ui/compiler/support/values";
+interface ChoicesEvents {
+    readonly changed: globalThis.CustomEvent<Data1>;
+}
+type ChoicesKey = keyof ChoicesEvents | keyof globalThis.HTMLElementEventMap;
+interface Choices {
+    addEventListener<K extends ChoicesKey>(type: K, listener: ((this: Choices, event: (K extends keyof ChoicesEvents ? ChoicesEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof ChoicesEvents ? ChoicesEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener<K extends string>(type: K extends ChoicesKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    addEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.AddEventListenerOptions): void;
+    removeEventListener<K extends ChoicesKey>(type: K, listener: ((this: Choices, event: (K extends keyof ChoicesEvents ? ChoicesEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void) | {
+        readonly handleEvent: (event: (K extends keyof ChoicesEvents ? ChoicesEvents[K] : never) | (K extends keyof globalThis.HTMLElementEventMap ? globalThis.HTMLElementEventMap[K] : never)) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener<K extends string>(type: K extends ChoicesKey ? never : K, listener: globalThis.EventListenerOrEventListenerObject | null, options?: boolean | globalThis.EventListenerOptions): void;
+    removeEventListener(type: string, listener: globalThis.EventListener | {
+        readonly handleEvent: (event: globalThis.Event) => void;
+    } | null, options?: boolean | globalThis.EventListenerOptions): void;
+}
+type Data0 = boolean | null | number | string | readonly number[] | readonly string[];
+type Data1 = Readonly<Record<string, Data0>>;
+function init_values(): Data1 {
+    return captureRecord({}, "data.emptyRecord", { oneOf: ["boolean", "null", "number", "string", { list: "number" }, { list: "string" }] } as const);
+}
+export interface ChoicesProjection {
+}
+export interface ChoicesHandle extends ChoicesProjection {
+    put(key: string, value: Data0): ActionDispatch<void>;
+    read(): PublicRecord<Data1> | undefined;
+    clear(): PublicRecord<Data1> | undefined;
+}
+type ChoicesView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+    readonly handle: ChoicesHandle;
+};
+class Choices extends HTMLElement {
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: ChoicesView | undefined;
+    #open(): ChoicesView {
+        const $host = this;
+        const $owner = new LiveInputs(() => undefined);
+        let values: Data1 = init_values();
+        function put(key: string, value: Data0): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(key, "Choices.put.key");
+            value = readDynamic(value, "Choices.put.value", { oneOf: ["boolean", "null", "number", "string", { list: "number" }, { list: "string" }] } as const);
+            return dispatchAction($owner, () => {
+                let values_2: Data1 = values;
+                const next = captureRecord(values_2, "data.withKey", { oneOf: ["boolean", "null", "number", "string", { list: "number" }, { list: "string" }] } as const, [key, value]);
+                values_2 = next;
+                const operand = next;
+                if (!Object.is(values, values = values_2))
+                    $invalidate();
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: operand, bubbles: true, cancelable: true }));
+                });
+            });
+        }
+        function read(): ActionDispatch<Data1> {
+            if (!$owner.active())
+                return disposed;
+            const $run = (): ActionResult<Data1> => {
+                const operand = values;
+                return actionValue(committed, operand);
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        function $method_read(): PublicRecord<Data1> | undefined {
+            if (!$owner.active())
+                return undefined;
+            return publicRecord(runSynchronous($owner, (): ActionResult<Data1> => {
+                const operand = values;
+                return actionValue(committed, operand);
+            }));
+        }
+        function clear(): ActionDispatch<Data1> {
+            return dispatchAction($owner, (): ActionResult<Data1> => {
+                const operand = captureRecord({}, "data.emptyRecord", { oneOf: ["boolean", "null", "number", "string", { list: "number" }, { list: "string" }] } as const);
+                return actionValue(committed, operand);
+            });
+        }
+        function $method_clear(): PublicRecord<Data1> | undefined {
+            if (!$owner.active())
+                return undefined;
+            return publicRecord(runSynchronous($owner, (): ActionResult<Data1> => {
+                const operand = captureRecord({}, "data.emptyRecord", { oneOf: ["boolean", "null", "number", "string", { list: "number" }, { list: "string" }] } as const);
+                return actionValue(committed, operand);
+            }));
+        }
+        const _root = this.ownerDocument.createElement("div");
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        const $render = () => {
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                put: put,
+                read: $method_read,
+                clear: $method_clear
+            })
+        };
+    }
+    put(...args: Parameters<ChoicesHandle["put"]>) {
+        return (this.#view ?? this.#open()).handle.put(...args);
+    }
+    read(...args: Parameters<ChoicesHandle["read"]>) {
+        return (this.#view ?? this.#open()).handle.read(...args);
+    }
+    clear(...args: Parameters<ChoicesHandle["clear"]>) {
+        return (this.#view ?? this.#open()).handle.clear(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
+}
+export { Choices };

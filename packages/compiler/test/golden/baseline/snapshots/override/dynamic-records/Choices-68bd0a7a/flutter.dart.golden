@@ -1,0 +1,43 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class Choices extends StatefulWidget {
+  const Choices({super.key});
+
+  @override
+  State<Choices> createState() => ChoicesState();
+}
+
+class ChoicesState extends State<Choices> {
+  late final ChoicesHandle handle = ChoicesHandle._(this);
+  late final ProtoDynamicValue _value;
+
+  @override
+  void initState() {
+    super.initState();
+    _value = _init_value();
+  }
+
+  ProtoDynamicValue _init_value() {
+    return ProtoDynamicValue(null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox.shrink();
+  }
+}
+
+class ChoicesHandle {
+  ChoicesHandle._(this._state);
+
+  final ChoicesState _state;
+
+  ProtoDynamicValue get value {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._value;
+  }
+}

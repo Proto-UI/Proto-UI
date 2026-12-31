@@ -1,0 +1,227 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+    pub type ChoicesData0 = p::DynamicValue;
+    pub type ChoicesData1 = p::OpenRecord;
+
+    #[derive(Clone, Debug)]
+    pub struct ChoicesProps {}
+
+    impl ChoicesProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for ChoicesProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ChoicesProjection {}
+
+    impl ChoicesProjection {}
+
+    #[derive(Clone, Debug)]
+    pub enum ChoicesSignal {
+        changed(ChoicesData1),
+    }
+
+    impl g::EventEmitter<ChoicesSignal> for Choices {}
+    impl g::EventEmitter<p::SegmentFailure> for Choices {}
+
+    pub struct Choices {
+        props: ChoicesProps,
+        style_projection: Option<Box<dyn Fn(&ChoicesProjection, &mut Sty)>>,
+        field_0: ChoicesData1,
+        publication: p::PublicationQueue<ChoicesCommand>,
+    }
+
+    pub struct ChoicesActions<'a, 'app> {
+        owner: &'a mut Choices,
+        cx: &'a mut Cx<'app, Choices>,
+    }
+
+    impl ChoicesActions<'_, '_> {
+        pub fn put(&mut self, arg_0: String, arg_1: ChoicesData0) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(ChoicesCommand::Action1(arg_0, arg_1), __pui_c)
+                },
+                |f, c| c.emit(f),
+            )
+        }
+
+        pub fn read(&mut self) -> p::ValueCompletion<ChoicesData1> {
+            self.owner.__pui_value_2(self.cx)
+        }
+
+        pub fn clear(&mut self) -> p::ValueCompletion<ChoicesData1> {
+            self.owner.__pui_value_3(self.cx)
+        }
+    }
+
+    enum ChoicesCommand {
+        Props(ChoicesProps),
+        Action1(String, ChoicesData0),
+        Value2(p::ValueReply<ChoicesData1>),
+        Value3(p::ValueReply<ChoicesData1>),
+    }
+
+    impl Choices {
+        pub fn new(props: ChoicesProps) -> Self {
+            let field_0 = p::OpenRecord::default();
+            Self {
+                props,
+                style_projection: None,
+                field_0,
+                publication: p::PublicationQueue::new(),
+            }
+        }
+
+        pub fn with_style_projection(
+            mut self,
+            s: impl Fn(&ChoicesProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.style_projection = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> ChoicesProjection {
+            ChoicesProjection {}
+        }
+
+        pub fn set_props(&mut self, props: ChoicesProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(ChoicesCommand::Props(props), cx)
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> ChoicesActions<'a, 'app> {
+            ChoicesActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: ChoicesCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                if let ActionOutcome::Failed(f) = self.__pui_run(cmd, cx) {
+                    cx.emit(f);
+                    self.publication.mark(cx, false, Self::__pui_resume);
+                }
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: ChoicesCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                ChoicesCommand::Props(props) => {
+                    self.props = props;
+                    ActionOutcome::Committed
+                }
+                ChoicesCommand::Action1(arg_0, arg_1) => self.__pui_action_1(cx, arg_0, arg_1),
+                ChoicesCommand::Value2(reply) => {
+                    reply.complete(self.__pui_value_2(cx));
+                    ActionOutcome::Committed
+                }
+                ChoicesCommand::Value3(reply) => {
+                    reply.complete(self.__pui_value_3(cx));
+                    ActionOutcome::Committed
+                }
+            }
+        }
+
+        fn __pui_action_1(
+            &mut self,
+            cx: &mut Cx<Self>,
+            arg_0: String,
+            arg_1: ChoicesData0,
+        ) -> ActionOutcome {
+            if !arg_1.admitted(&[
+                ("boolean", 0),
+                ("null", 0),
+                ("number", 0),
+                ("string", 0),
+                ("number", 1),
+                ("string", 1),
+            ]) {
+                return ActionOutcome::Failed(p::SegmentFailure {
+                    reason: "invalid-dynamic-value",
+                    file:
+                        "packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt",
+                    start: 474,
+                    end: 479,
+                });
+            }
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let local_1: ChoicesData1 = pending_0.read().with_key(arg_0.as_str(), (&arg_1).clone());
+            pending_0.write((&local_1).clone());
+            let local_2: ChoicesData1 = local_1;
+            if let Some(next) = pending_0.finish() {
+                self.field_0 = next;
+            }
+            p::begin_delivery(cx);
+            cx.emit(ChoicesSignal::changed(local_2));
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_value_2(&mut self, cx: &mut Cx<Self>) -> p::ValueCompletion<ChoicesData1> {
+            let local_1: ChoicesData1 = (&self.field_0).clone();
+            p::ValueCompletion::Committed(local_1)
+        }
+
+        fn __pui_value_3(&mut self, cx: &mut Cx<Self>) -> p::ValueCompletion<ChoicesData1> {
+            let local_1: ChoicesData1 = p::OpenRecord::default();
+            p::ValueCompletion::Committed(local_1)
+        }
+    }
+
+    impl g::Render for Choices {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let mut node = g::div();
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

@@ -212,7 +212,9 @@ final class ProtoDynamicValue {
   @override
   int get hashCode {
     final item = value;
-    return item is List<ProtoDynamicValue> ? Object.hashAll(item) : item.hashCode;
+    return item is List<ProtoDynamicValue>
+        ? Object.hashAll(item)
+        : item.hashCode;
   }
 }
 

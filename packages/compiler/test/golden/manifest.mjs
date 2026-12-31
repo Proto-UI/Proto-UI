@@ -4314,4 +4314,24 @@ export const MANIFEST = [
     module: 'vue-backend-programs.ts',
     export: 'orderedSignalLedger',
   },
+  {
+    'id': 'source/authoring-dynamic-records/choices.Choices',
+    'kind': 'source',
+    'origin': 'dynamic-records.node-test.mjs, gpui-target.node-test.mjs',
+    'entry': 'packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt',
+    'project': 'packages/compiler/test/fixtures/authoring-dynamic-records/tsconfig.json',
+    'publicName': 'Choices',
+    'exportName': 'default',
+  },
+  {
+    'id': 'override/dynamic-records/Choices-68bd0a7a',
+    'kind': 'source',
+    'origin': 'dynamic-records.node-test.mjs',
+    'entry': 'packages/compiler/test/fixtures/authoring-dynamic-records/choices.proto.ts.txt',
+    'project': 'packages/compiler/test/fixtures/authoring-dynamic-records/tsconfig.json',
+    'source':
+      "import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';\ntype Choice = string | number | boolean | string[] | number[] | null;\nconst family = createAnatomyFamily('Choices', { roles: { root: { states: { value: { dynamic: { oneOf: ['string', 'boolean', { list: 'number' }, 'number', { list: 'string' }, 'null'] } } } } } });\nexport default definePrototype({ name: 'choices', setup(def) {\n  def.anatomy.claim(family, { role: 'root' });\n  const value = def.state.define<Choice>('value', { initialize: () => null });\n  def.expose.state('value', value);\n  return (r) => r.el('div', {}, []);\n} });\n",
+    'publicName': 'Choices',
+    'exportName': 'default',
+  },
 ];
