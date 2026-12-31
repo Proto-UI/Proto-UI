@@ -558,7 +558,7 @@ These three use springs of the system, and their constants can be read from the 
 | Alert | close | 0.275 / 1.00 | only the opacity, 1 to 0; the size stays |
 | Sheet, medium | both | 0.344 / 1.00 | the middle moves down by 450 pt, out of the screen and back; no fade, no change of size |
 
-- **Popover with an arrow**: the button stays where it is and does not turn into the panel. The height of 203 has the arrow in it. Only the height of the box changes, the width stays 300, so the arrow keeps its shape.
+- **Popover with an arrow**: the button stays where it is and does not turn into the panel. The height of 203 has the arrow in it. Only the height of the box changes, the width stays 300, so the arrow keeps its shape. Without the arrow the box grows from 87.5 to 190.5; Proto UI hides 54 % of the height at first, for a panel of any height.
 - **Sheet**: Apple stores the spring as mass 3, stiffness 1000, damping 500 for 0.5 s. On the screen it moves like 0.344 / 1. The sheet comes from 8 pt further left. The radius of its upper corners goes from 33.3 to 41.5 with the same spring.
 - **Darkened page**: alert and sheet lay black over the page, 20 % in light and 48 % in dark, with the spring of the panel. No popover darkens the page.
 - **Content and glass**: the content moves and fades with its panel. It has no blur or delay of its own.
@@ -615,7 +615,8 @@ Later the same change was filmed at a tenth of its speed, with a second pair of 
 - **Place**: the lower edge of the menu ends at the lower edge of the button. The button was just below the middle of the screen; that the menu takes the side with more room is a guess from that.
 - **Ours**: the size is off by up to 3 pt, the place by up to 5 pt while it opens and 9 pt while it closes (`packages/modules/feedback/test/anchor-morph.test.ts`).
 - **Bent rows**: near the edge a place shows the rows from further in, by `reach * (1 - sqrt(1 - near²))`, where `near` goes from 0 at the inner side of the band to 1 at the edge. Letters are pulled to the edge and appear a second time there, turned over. They have no colour fringes. The width of the band is Apple's own number from the layers. The reach is not: 28 pt was chosen from 20, 28, 36 and 60 by the look of the film, less when the band is narrower than that.
-- **Open differences**: Apple's label stays in the drop for about 50 ms, ours fades with the button. At 33 ms our drop is wider at its foot. At 67 ms our rows are paler.
+- **First moments**: Apple's first picture is already on the way, and the label stays in the drop, blurred, for about 40 ms. Ours does both.
+- **Open differences**: At 33 ms our drop is wider at its foot. At 67 ms our rows are paler.
 
 #### With "reduce motion"
 

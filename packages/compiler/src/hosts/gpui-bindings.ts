@@ -1808,12 +1808,30 @@ export function applyGpuiPreChildCapabilities(
   return lines;
 }
 
+/** The outcome of an action whose value nobody takes. */
+export const gpuiValueRun = (value: Expr): Expr => ({
+  kind: 'if',
+  cond: {
+    kind: 'let',
+    pat: {
+      kind: 'tupleStruct',
+      path: path('p::ValueCompletion::Failed'),
+      items: [rIdent('f')],
+    },
+    expr: value,
+  },
+  then: { stmts: [], tail: rCall('ActionOutcome::Failed', [rPath('f')]) },
+  else: { stmts: [], tail: rPath('ActionOutcome::Committed') },
+});
+
 /** One delivered entry on `owner`: runs immediately, or queues after an active delivery. */
 export function dispatchGpuiEntry(
   b: RustBody,
   fnId: string,
   owner: Expr = rPath('view'),
-  args: Expr[] = []
+  args: Expr[] = [],
+  /** A command of another part already waited for its place in the delivery in progress. */
+  now = false
 ): Stmt {
   const e = b.entry(fnId);
   const v = rPath('__pui_v'),
@@ -1840,22 +1858,11 @@ export function dispatchGpuiEntry(
       ? queued
         ? enqueue(v, variant(`Action${e.index}`, args), c)
         : rMethod(v, `__pui_action_${e.index}`, [c, ...args])
-      : {
-          kind: 'if',
-          cond: {
-            kind: 'let',
-            pat: {
-              kind: 'tupleStruct',
-              path: path('p::ValueCompletion::Failed'),
-              items: [rIdent('f')],
-            },
-            expr: rMethod(v, `__pui_value_${e.index}`, [c, ...args]),
-          },
-          then: { stmts: [], tail: rCall('ActionOutcome::Failed', [rPath('f')]) },
-          else: { stmts: [], tail: rPath('ActionOutcome::Committed') },
-        };
+      : now && queued
+        ? enqueue(v, variant(`Called${e.index}`, args), c)
+        : gpuiValueRun(rMethod(v, `__pui_value_${e.index}`, [c, ...args]));
   const call = rCall('p::dispatch_action', [
-    idle(owner),
+    now ? { kind: 'bool', value: false } : idle(owner),
     owner,
     gpuiCx,
     gpuiClosure(['__pui_v', '__pui_c'], run, true),
