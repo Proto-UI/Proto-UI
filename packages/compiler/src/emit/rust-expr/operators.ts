@@ -1,7 +1,8 @@
 /** Unary/binary operator and capability-operation expression lowering to Rust. */
 import type { BinOp, Expr, ValueType } from '../../ir.ts';
+import { LIST_OPERATIONS } from '../../ir.ts';
 import type { Expr as R } from '../rust-ast.ts';
-import { rBin, rCall, rMethod, rPath, rType } from '../rust-data.ts';
+import { rBin, rBorrow, rCall, rMethod, rPath, rType } from '../rust-data.ts';
 import type { RustEnv, RustExprs, Val } from '../rust-expr.ts';
 
 const OPS: Partial<Record<BinOp, Extract<R, { kind: 'binary' }>['op']>> = {
@@ -99,53 +100,20 @@ export function storedCapabilityOp(
   if (e.cap === 'text' && e.op === 'fromNumber')
     return { e: rCall('p::format_number', [a[0]!.e]), t: 'text', owned: true };
   if (e.cap === 'list') {
-    if (e.op === 'contains')
-      return { e: rCall('p::list_contains', [bor(a[0]!), bor(a[1]!)]), t: 'bool', owned: true };
-    if (e.op === 'copy') return { e: rCall('p::list_copy', [bor(a[0]!)]), t: a[0]!.t, owned: true };
-    if (e.op === 'unique')
-      return { e: rCall('p::list_unique', [bor(a[0]!)]), t: a[0]!.t, owned: true };
-    if (e.op === 'without')
-      return {
-        e: rCall('p::list_without', [bor(a[0]!), bor(a[1]!)]),
-        t: a[0]!.t,
-        owned: true,
-      };
-    if (e.op === 'append')
-      return {
-        e: rCall('p::list_append', [bor(a[0]!), bor(a[1]!)]),
-        t: a[0]!.t,
-        owned: true,
-      };
     if (e.op === 'length')
       return {
         e: { kind: 'cast', expr: rMethod(a[0]!.e, 'len'), to: rType('f64') },
         t: 'number',
         owned: true,
       };
-    if (e.op === 'take')
-      return { e: rCall('p::list_take', [bor(a[0]!), a[1]!.e]), t: a[0]!.t, owned: true };
-    if (e.op === 'concat')
-      return {
-        e: rCall('p::list_concat', [bor(a[0]!), bor(a[1]!)]),
-        t: a[0]!.t,
-        owned: true,
-      };
-    if (e.op === 'retain')
-      return {
-        e: rCall('p::list_retain', [bor(a[0]!), bor(a[1]!)]),
-        t: a[0]!.t,
-        owned: true,
-      };
-    if (e.op === 'withoutAll')
-      return {
-        e: rCall('p::list_without_all', [bor(a[0]!), bor(a[1]!)]),
-        t: a[0]!.t,
-        owned: true,
-      };
-    if (e.op === 'indexOf')
-      return { e: rCall('p::list_index_of', [bor(a[0]!), bor(a[1]!)]), t: 'number', owned: true };
-    if (e.op === 'children' || e.op === 'ancestors' || e.op === 'preorder')
-      return { e: rCall(`p::list_${e.op}`, a.map(bor)), t: a[0]!.t, owned: true };
+    const { args, gives } = LIST_OPERATIONS[e.op]!;
+    const values = a.map((value, index) => {
+      if (args[index] === 'number') return value.e;
+      return args[index] === 'item' && value.t === 'number' ? rBorrow(value.e) : bor(value);
+    });
+    const name = e.op.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+    const t = gives === 'list' ? a[0]!.t : gives === 'item' ? a[args.indexOf('item')]!.t : gives;
+    return { e: rCall(`p::list_${name}`, values), t, owned: true };
   }
   if (e.cap === 'clock' && e.op === 'now') {
     const since = rMethod(rCall('::std::time::SystemTime::now'), 'duration_since', [

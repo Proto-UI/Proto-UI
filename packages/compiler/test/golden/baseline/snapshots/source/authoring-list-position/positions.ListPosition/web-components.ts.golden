@@ -1,0 +1,209 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { listAt, listSum, listWith, listWithoutAt, readCallback, readEnum, readNumber, readNumberList, readTextList } from "@proto.ui/compiler/support/values";
+type ListPositionKind = ("given" | "negative" | "nan");
+type Data0 = readonly number[];
+type Data1 = readonly string[];
+function numbers(values_2: Data0): string {
+    return String(values_2.length) + "(" + String(listAt(values_2, 0, -1)) + " " + String(listAt(values_2, 1, -1)) + " " + String(listAt(values_2, 2, -1)) + ")";
+}
+function names(values_2: Data1): string {
+    return String(values_2.length) + "(" + listAt(values_2, 0, "") + " " + listAt(values_2, 1, "") + " " + listAt(values_2, 2, "") + ")";
+}
+function report(values_2: Data0, labels_2: Data1, index_2: number, zero_2: number, kind_2: string): string {
+    const values_3 = values_2;
+    const labels_3 = labels_2;
+    const zero_3 = zero_2;
+    const kind_3 = kind_2;
+    const index_3 = kind_3 === "nan" ? zero_3 / zero_3 : kind_3 === "negative" ? -index_2 : index_2;
+    return String(listAt(values_3, index_3, 9)) + " " + listAt(labels_3, index_3, "none") + " with " + numbers(listWith(values_3, index_3, 7)) + names(listWith(labels_3, index_3, "z")) + " without " + numbers(listWithoutAt(values_3, index_3)) + names(listWithoutAt(labels_3, index_3)) + " sum " + String(listSum(values_3, index_3)) + " take " + numbers([...values_3.slice(0, Math.max(0, Math.trunc(index_3))), 8]) + " twice " + String([...values_3, ...[...values_3]].length);
+}
+export interface ListPositionProjection {
+    readonly report: string;
+}
+export interface ListPositionHandle extends ListPositionProjection {
+}
+type ListPositionView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+    readonly handle: ListPositionHandle;
+};
+class ListPosition extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["values", "labels", "index", "zero", "kind", "styleProjection"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_values: Data0 | undefined;
+    get values(): Data0 | undefined {
+        return this.#in_values;
+    }
+    set values(value: Data0 | undefined) {
+        this.#in_values = value;
+        this.#invalidate?.();
+    }
+    #in_labels: Data1 | undefined;
+    get labels(): Data1 | undefined {
+        return this.#in_labels;
+    }
+    set labels(value: Data1 | undefined) {
+        this.#in_labels = value;
+        this.#invalidate?.();
+    }
+    #in_index: number | undefined;
+    get index(): number | undefined {
+        return this.#in_index;
+    }
+    set index(value: number | undefined) {
+        this.#in_index = value;
+        this.#invalidate?.();
+    }
+    #in_zero: number | undefined;
+    get zero(): number | undefined {
+        return this.#in_zero;
+    }
+    set zero(value: number | undefined) {
+        this.#in_zero = value;
+        this.#invalidate?.();
+    }
+    #in_kind: ListPositionKind | undefined;
+    get kind(): ListPositionKind | undefined {
+        return this.#in_kind;
+    }
+    set kind(value: ListPositionKind | undefined) {
+        this.#in_kind = value;
+        this.#invalidate?.();
+    }
+    #in_styleProjection: ((projection: ListPositionProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: ListPositionProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
+    }
+    set styleProjection(value: ((projection: ListPositionProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
+        this.#invalidate?.();
+    }
+    setProps($nextProps: Partial<{
+        values: Data0 | undefined;
+        labels: Data1 | undefined;
+        index: number | undefined;
+        zero: number | undefined;
+        kind: ListPositionKind | undefined;
+        styleProjection: ((projection: ListPositionProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "values"))
+            this.values = $nextProps["values"] as Data0 | undefined;
+        else if (this.#in_values !== undefined) {
+            this.#in_values = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "labels"))
+            this.labels = $nextProps["labels"] as Data1 | undefined;
+        else if (this.#in_labels !== undefined) {
+            this.#in_labels = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "index"))
+            this.index = $nextProps["index"] as number | undefined;
+        else if (this.#in_index !== undefined) {
+            this.#in_index = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "zero"))
+            this.zero = $nextProps["zero"] as number | undefined;
+        else if (this.#in_zero !== undefined) {
+            this.#in_zero = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "kind"))
+            this.kind = $nextProps["kind"] as ListPositionKind | undefined;
+        else if (this.#in_kind !== undefined) {
+            this.#in_kind = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: ListPositionProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
+            this.#invalidate?.();
+        }
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: ListPositionView | undefined;
+    #open(): ListPositionView {
+        const $owner = new LiveInputs(() => ({
+            values: this.#in_values as unknown === undefined ? Object.freeze([]) : readNumberList(this.#in_values, "ListPosition.values"),
+            labels: this.#in_labels as unknown === undefined ? Object.freeze([]) : readTextList(this.#in_labels, "ListPosition.labels"),
+            index: this.#in_index as unknown === undefined ? 0 : readNumber(this.#in_index, "ListPosition.index"),
+            zero: this.#in_zero as unknown === undefined ? 0 : readNumber(this.#in_zero, "ListPosition.zero"),
+            kind: this.#in_kind as unknown === undefined ? "given" : readEnum(this.#in_kind, ["given", "negative", "nan"], "ListPosition.kind")
+        }));
+        $owner.read();
+        const _root = this.ownerDocument.createElement("span");
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "ListPosition.styleProjection")?.(Object.freeze({
+                report: report($renderInputs.values, $renderInputs.labels, $renderInputs.index, $renderInputs.zero, $renderInputs.kind)
+            })));
+            text.data = report($renderInputs.values, $renderInputs.labels, $renderInputs.index, $renderInputs.zero, $renderInputs.kind);
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get report(): string {
+                    const $inputs = $owner.read();
+                    return report($inputs.values, $inputs.labels, $inputs.index, $inputs.zero, $inputs.kind);
+                }
+            })
+        };
+    }
+    get report() {
+        return (this.#view ?? this.#open()).handle.report;
+    }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
+}
+export { ListPosition };
