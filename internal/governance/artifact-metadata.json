@@ -830,6 +830,7 @@
       "id": "compiler-root-gpui-fixture-modules",
       "paths": [
         "packages/compiler/test/fixtures/gpui-consumer.mjs",
+        "packages/compiler/test/fixtures/gpui-native-cases.mjs",
         "packages/compiler/test/fixtures/gpui-longitudinal.rs",
         "packages/compiler/test/fixtures/gpui-segments.rs",
         "packages/compiler/test/fixtures/gpui-v6-programs.ts"

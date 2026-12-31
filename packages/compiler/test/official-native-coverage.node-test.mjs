@@ -184,6 +184,7 @@ const gpui = [
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
     (library) => `${library}/accordion/heading`
   ),
+  ...libraries5.map((library) => `${library}/scroll-area/viewport`),
   'base/scroll-area/root',
   'base/scroll-area/scrollbar',
   'base/scroll-area/thumb',

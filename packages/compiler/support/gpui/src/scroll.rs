@@ -1,6 +1,7 @@
 //! Scroll sampling, anchor and position binding, and the scroll keys for Proto UI GPUI components.
 //! Binds a real GPUI `ScrollHandle` to committed scroll inputs without owning the
 //! component's logical lifetime or scheduling Proto actions directly.
+use crate::scroll_chrome::Chrome;
 use gpui::{accesskit as ak, *};
 use std::{
     cell::{Cell, RefCell},
@@ -125,6 +126,8 @@ struct State {
     scrolling: bool,
     /// When the surface last moved. A scroll ends this long after it, not after its first move.
     moved_at: Option<Instant>,
+    /// The scrollbars that show where the surface is.
+    chrome: Option<Chrome>,
 }
 
 impl State {
@@ -153,6 +156,7 @@ impl State {
             last_point: None,
             scrolling: false,
             moved_at: None,
+            chrome: None,
         }
     }
 
@@ -312,6 +316,21 @@ impl ProtoScrollHandle {
 
     pub fn optional_child<E>(&mut self, site: usize, child: Option<E>) -> Option<E> {
         child.map(|child| self.child(site, child))
+    }
+
+    pub(crate) fn gpui_handle(&self) -> ScrollHandle {
+        self.state.borrow().scroll.clone()
+    }
+
+    /// Whether a view still shows the surface.
+    pub(crate) fn is_shown(&self) -> bool {
+        let state = self.state.borrow();
+        !state.disposed && !state.detached
+    }
+
+    /// The scrollbars follow the surface from now on.
+    pub(crate) fn lead(&self, chrome: &Chrome) {
+        self.state.borrow_mut().chrome = Some(chrome.clone());
     }
 
     fn is_live(&self, generation: u64) -> bool {
@@ -495,6 +514,10 @@ fn report<T: 'static, R: Report>(
         scroll.dispose();
         return;
     };
+    let chrome = scroll.state.borrow().chrome.clone();
+    if let Some(chrome) = chrome {
+        chrome.sync(app);
+    }
     let was_scrolling = scroll.state.borrow().scrolling;
     let (sample, moved) = R::observe(scroll, generation, app.background_executor().now());
     let started = !was_scrolling && scroll.state.borrow().scrolling;
