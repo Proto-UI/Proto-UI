@@ -29,8 +29,9 @@ interface Base_selectParts {
         readonly __recordFocusHandoff: () => void;
         readonly __retireFocusHandoff: (a0: number, a1: string, a2: boolean, a3: string) => void;
         readonly __pointerMove: (a0: string) => void;
-        readonly __flushEvents: (a0: string, a1: number, a2: number, a3: boolean, a4: string, a5: number) => void;
-        readonly __afterValueEvent: (a0: number, a1: number, a2: boolean, a3: string, a4: number) => void;
+        readonly __flushEvents: (a0: string, a1: number, a2: number, a3: boolean, a4: string) => void;
+        readonly __afterValueEvent: (a0: number, a1: number, a2: boolean, a3: string) => void;
+        readonly __flushNotifications: () => void;
         readonly commit: (a0: string) => ActionDispatch<boolean>;
     };
     readonly trigger: {
