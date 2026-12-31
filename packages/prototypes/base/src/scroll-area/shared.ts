@@ -17,4 +17,5 @@ export const SCROLL_AREA_FAMILY = createAnatomyFamily('base-scroll-area', {
     },
     thumb: {},
   },
+  scrollbars: { scrollbar: 'scrollbar', thumb: 'thumb', orientation: 'orientation' },
 });

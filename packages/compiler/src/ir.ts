@@ -373,6 +373,8 @@ export interface AnatomyFamilyIR extends WithSource {
   debugName: string;
   roles: readonly AnatomyRole[];
   relations?: readonly AnatomyRelationIR[];
+  /** The roles that draw the scrollbars of a surface, and the state with their orientation. */
+  scrollbars?: { scrollbar: string; thumb: string; orientation: string };
 }
 
 export interface PropFn extends WithSource {

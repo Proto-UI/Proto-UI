@@ -62,6 +62,7 @@ export interface FlutterImportFlags {
   usesGlass: boolean;
   usesText: boolean;
   usesOverlay: boolean;
+  usesScroll: boolean;
   usesMaterial: boolean;
   usesServices: boolean;
   usesGestures: boolean;
@@ -177,6 +178,7 @@ export interface FlutterBodyContext {
   readonly host: DartHost;
   readonly lowered: DartBody;
   capOf<K extends CapabilityKind>(kind: K): CapabilityUse<K> | undefined;
+  familyParts(id: string): Expr;
   familyParts(id: string): Expr;
   roleParts(id: string, role: string): Expr;
 }

@@ -105,6 +105,19 @@ The target description lists each such fact with the one role that works without
 - A request that fails is reported in the part that asked.
 - A label and a target of one family pair through their nearest root. The root's parts object holds the reference, so such a part has no `associations` input.
 
+## Scroll
+
+A surface with one axis is a `SingleChildScrollView`. One with `mode: 'both'` imports `proto_scroll.dart`, which an application adds beside `proto_support.dart`.
+
+- `ProtoScroll` moves its content any way with one drag. The content is as wide as the surface, or as its widest unbreakable part. A child that builds itself for its width, such as a `LayoutBuilder`, takes the width of the surface.
+- The style of the part lies around the surface and does not scroll.
+- Arrow keys, Page Up, Page Down, Home and End move the surface while it has the focus itself, by the steps of GPUI. A field inside keeps its keys.
+- `scrolling` ends 120 ms after the last movement, as on the Web and GPUI.
+- `createAnatomyFamily({ scrollbars })` names the parts that draw the scrollbars. Each part is generated alone, so its library states its place as a fact of the family, with no search at run time.
+- A thumb is as long as the share that shows, at least 18 pixels. It keeps the point where it was taken, and is gone when there is nothing to scroll.
+- A scrollbar leaves the corner to the other one: `var(--proto-ui-scroll-track-end-inset,0px)` reaches the resolver of the application as the measured thickness.
+- Without `chrome`, or with `projection: 'system'`, the platform shows its own scrollbars. `position` and `preserveAnchor` are refused.
+
 ## Overlays
 
 A part with an overlay imports `proto_overlay.dart`, which an application adds beside `proto_support.dart`. Its content is laid out after the page, so it stands beside its trigger in the same frame in which the trigger moves. It keeps its place in the widget tree: theme, scopes and the parts of its family reach it as before.

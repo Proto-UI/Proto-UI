@@ -43,8 +43,6 @@ test('scroll facts cannot be written by authored actions', () => {
 test('dual-axis declarations reject malformed chrome, single-axis inputs and incomplete facts', () => {
   assert.throws(() => component('base/illegal-single-chrome'), /scroll.chrome requires mode both/);
   const ir = component(ids[0]);
-  for (const emit of [emitGpui, emitFlutter])
-    assert.throws(() => emit(ir), { code: 'host-lowering' });
   for (const edit of [
     (cap) => {
       cap.meta.chrome.scope = 'missing';
