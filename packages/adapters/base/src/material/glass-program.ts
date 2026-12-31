@@ -30,6 +30,10 @@ export type GlassFrame = Readonly<{
   view?: readonly [number, number];
   /** A thin lens bends less, adds no haze and has the rim of clear glass. */
   thin?: boolean;
+  /** How far a thin lens has come out of its fill, from 0 to 1. It bends and tones by this share. */
+  out?: number;
+  /** A fill over the glass, channels and opacity from 0 to 1. */
+  fill?: readonly [number, number, number, number];
   /** The appearance that is painted. Small glass keeps it and does not turn. */
   scheme: 'light' | 'dark';
   /** Tinted glass is an opaque fill of this colour, channels from 0 to 1. A dark backdrop shades it in the light look. */
@@ -145,6 +149,8 @@ uniform float dpr;
 uniform float average;
 uniform bool dark;
 uniform bool thin;
+uniform float bent;
+uniform vec4 fill;
 uniform bool continuous;
 uniform sampler2D melt;
 uniform vec2 cells;
@@ -255,15 +261,15 @@ float thinSide(float side) {
 vec2 lensFrom(vec2 at, float zone, float side) {
   vec2 inward;
   float near = clamp(1.0 - max(lensEdge(at, inward), 0.0) / zone, 0.0, 1.0);
-  float way = (thin ? mix(GLASS_LENS_THIN_REACH_A, GLASS_LENS_THIN_REACH_B, thinSide(side)) : GLASS_LENS_REACH_LENS * side) * (1.0 - sqrt(1.0 - near * near));
-  return (origin + size * 0.5 + (at * vec2(GLASS_LENS_ZOOM, 1.0) + inward * way) * view) / scene;
+  float way = (thin ? mix(GLASS_LENS_THIN_REACH_A, GLASS_LENS_THIN_REACH_B, thinSide(side)) : GLASS_LENS_REACH_LENS * side) * (1.0 - sqrt(1.0 - near * near)) * bent;
+  return (origin + size * 0.5 + (at * vec2(mix(1.0, GLASS_LENS_ZOOM, bent), 1.0) + inward * way) * view) / scene;
 }
 
 /** The sharp backdrop through a thin lens. It parts the light into seven rays. */
 vec3 sevenRays(vec2 place, float inside, float zone, float side) {
   float grown = thinSide(side);
   float apart = clamp(2.0 - 2.0 * inside / mix(GLASS_LENS_THIN_SPLIT_FADE_A, GLASS_LENS_THIN_SPLIT_FADE_B, grown), 0.0, 1.0);
-  vec2 split = apart * place.yx * vec2(mix(GLASS_LENS_THIN_SPLIT_ACROSS_A, GLASS_LENS_THIN_SPLIT_ACROSS_B, grown),
+  vec2 split = bent * apart * place.yx * vec2(mix(GLASS_LENS_THIN_SPLIT_ACROSS_A, GLASS_LENS_THIN_SPLIT_ACROSS_B, grown),
                                        mix(GLASS_LENS_THIN_SPLIT_ALONG_A, GLASS_LENS_THIN_SPLIT_ALONG_B, grown));
   vec3 total = vec3(GLASS_LENS_THIN_RED_4, GLASS_LENS_THIN_GREEN_4, GLASS_LENS_THIN_RED_4)
     * textureLod(sharp, lensFrom(place, zone, side), 0.0).rgb;
@@ -309,7 +315,11 @@ vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
                     : GLASS_LENS_LIFT + GLASS_LENS_LUMA * near + GLASS_LENS_CHROMA * (local - near);
   vec3 glass = dim * clamp(toned, 0.0, 1.0);
 
-  if (thin) return clamp(mix(glass, glassRimClear(glass), glassRim(inside, inward, GLASS_RIM_ANGLE)), 0.0, 1.0);
+  if (thin) {
+    glass = mix(local, glass, bent);
+    glass = clamp(mix(glass, glassRimClear(glass), bent * glassRim(inside, inward, GLASS_RIM_ANGLE)), 0.0, 1.0);
+    return mix(glass, fill.rgb, fill.a);
+  }
 
   float tone = dot(behind, LUMA);
   float facing = -dot(inward, vec2(cos(radians(GLASS_RIM_ANGLE)), sin(radians(GLASS_RIM_ANGLE))));
@@ -899,6 +909,8 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl.uniform3f(glassing.at('tint'), ...(fill ?? ([0, 0, 0] as const)));
       gl.uniform1i(glassing.at('dark'), scheme === 'dark' ? 1 : 0);
       gl.uniform1i(glassing.at('thin'), frame.thin ? 1 : 0);
+      gl.uniform1f(glassing.at('bent'), frame.out ?? 1);
+      gl.uniform4f(glassing.at('fill'), ...(frame.fill ?? ([0, 0, 0, 0] as const)));
       gl.uniform1i(glassing.at('continuous'), frame.continuous ? 1 : 0);
       gl.uniform2f(glassing.at('view'), ...(frame.view ?? ([1, 1] as const)));
       if (frame.arrow && !frame.melt) {

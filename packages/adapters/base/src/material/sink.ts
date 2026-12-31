@@ -98,9 +98,12 @@ function lensView(
   if (candidate?.intent !== 'liquid-glass' || !candidate.minify) return undefined;
   const { x, y, rest } = candidate.minify;
   const growth = (size - 1) / (1 / rest - 1);
-  // A thin lens begins with the picture as it is and shrinks it as it grows.
-  if (candidate.thickness)
-    return [1 / (1 - (1 - x) * Math.min(1, growth)), 1 / (1 - (1 - y) * Math.min(1, growth))];
+  // A thin lens begins with the picture as it is and shrinks it as it grows. In Apple's slow film of
+  // a tab the picture is still at its smallest while the lens loses its first quarter of growth.
+  if (candidate.thickness) {
+    const share = Math.min(1, Math.max(0, growth) / 0.75);
+    return [1 / (1 - (1 - x) * share), 1 / (1 - (1 - y) * share)];
+  }
   // Fitted to seven pictures of Apple's switch: the height follows the growth, the width half of it.
   const tall = Math.min(1, Math.max(0.25, y * growth));
   return [1 / (1 - ((1 - x) / (1 - y)) * (1 - tall)), 1 / tall];
@@ -287,6 +290,8 @@ function bindDocument(
   let under: readonly Element[] = [];
   /** How much of the style fill lies over the glass. */
   let cover: SpringState = { position: 0, velocity: 0 };
+  /** The picture holds the fill, so each step of the fade needs a new one. */
+  let emerging = false;
   let fading: { to: 0 | 1; spring: Spring; since: number; frame: number } | null = null;
   /** The glass that nobody asks for any more, until the fill covers it. */
   let leaving: LiquidGlass | null = null;
@@ -454,9 +459,11 @@ function bindDocument(
     const recolouring =
       host.hasAttribute(TOUCH_LIGHT_MARK) ||
       running().some((animation) => (animation as CSSTransition).transitionProperty === 'color');
+    // Glass that leaves already has the text colour of the style that comes after it.
     if (
       !forced &&
       !recolouring &&
+      !leaving &&
       !text?.every((value, i) => Math.abs(value - foreground[i]!) <= 1 / 255)
     )
       return { kind: 'ordinary', reason: 'external-foreground-mismatch', passing: true };
@@ -720,7 +727,9 @@ function bindDocument(
   function install(
     admission: Extract<Admission, { kind: 'glass' }>,
     paint: GlassPaint,
-    image: Picture | null
+    image: Picture | null,
+    /** The picture holds the fill and changes with it, so nothing here fades. */
+    filled = false
   ) {
     shadow = paint.shadow;
     const { veil } = admission;
@@ -742,9 +751,11 @@ function bindDocument(
       // The fill lies under the canvas, which fades. At the edge it must be gone with the fade.
       own(
         'background-color',
-        veil ? `rgb(${r} ${g} ${b} / calc(${solid} * min(1, 1000 * var(${COVER}))))` : 'transparent'
+        veil && !filled
+          ? `rgb(${r} ${g} ${b} / calc(${solid} * min(1, 1000 * var(${COVER}))))`
+          : 'transparent'
       );
-      layer!.show(css, veil ? `calc(1 - var(${COVER}))` : '1');
+      layer!.show(css, veil && !filled ? `calc(1 - var(${COVER}))` : '1');
     } else {
       layer?.remove();
       own(
@@ -837,6 +848,8 @@ function bindDocument(
     const mine = host.getAttribute('style') === ownStyle;
     own(COVER, String(cover.position));
     if (mine) remember();
+    // The next picture has the fill of this moment.
+    if (emerging) refresh();
     bendLabels();
     if (!there) {
       fading = { to, spring, since: now, frame: window!.requestAnimationFrame(step) };
@@ -950,8 +963,12 @@ function bindDocument(
     const direct =
       canHoldGlassLayer(host, window!.getComputedStyle(host), admission.hairline) &&
       (layer = layer === undefined ? createGlassLayer(host) : layer);
+    // A see-through fill does not hide the glass. A thin lens then bends as far as it has come out.
+    emerging = !!direct && !!optical.thin && !!veil && veil[3] < 1;
+    const covered = painted ? cover.position : 1;
+    const key = emerging ? `${admission.key} ${covered}` : admission.key;
     // New content can make a part scroll, which would take the canvas along.
-    if (painted?.key === admission.key && (direct || painted.image !== layer?.canvas)) {
+    if (painted?.key === key && (direct || painted.image !== layer?.canvas)) {
       resume();
       if (pending !== painted) pending = null;
       return bendLabels();
@@ -960,18 +977,24 @@ function bindDocument(
     if (pending?.look === admission.look) return;
     let paint: GlassPaint;
     try {
-      paint = program.render(withFlatBoxes(admission), direct ? direct.draw : undefined);
+      const flat = withFlatBoxes(admission);
+      paint = program.render(
+        emerging
+          ? { ...flat, out: 1 - covered, fill: [veil![0], veil![1], veil![2], veil![3] * covered] }
+          : flat,
+        direct ? direct.draw : undefined
+      );
     } catch (error) {
       pending = null;
       return refuse(error instanceof Error ? error.message : 'optical-render-failed');
     }
     resume();
-    const { look, colors, key } = admission;
+    const { look, colors } = admission;
     if (direct) {
       if (!painted) cover = { position: admission.veil ? 1 : 0, velocity: 0 };
       pending = null;
       painted = { look, colors, key, image: direct.canvas };
-      install(admission, paint, direct.canvas);
+      install(admission, paint, direct.canvas, emerging);
       bendLabels();
       return fade();
     }
