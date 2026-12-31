@@ -17,15 +17,11 @@ cases:
   - id: T-COMPILER-AUTHORING-0001-CASE-DATE
     title: UTC civil dates and closed formatting options
     covers: [C-COMPILER-AUTHORING-0001-DATE]
-    expectation: >-
-      Compare leap days, early years and malformed input across setup and Web behavior. An invalid locale produces the en-US value. Reject unknown option names in IR and report missing native lowering.
-
+    expectation: Compare leap days, early years and malformed input across setup and Web behavior. An invalid locale produces the en-US value. Reject unknown option names in IR and report missing native lowering.
   - id: T-COMPILER-AUTHORING-0001-CASE-CALLBACKS
     title: Ordered setup subscriptions use the current action segment
     covers: [C-COMPILER-AUTHORING-0001-CALLBACKS]
-    expectation: >-
-      Declare dispatch before subscription. Register a writer twice and then a reader. The reader sees one pending write. A throwing callback aborts publication. Verify owner isolation, late subscription failure, disposal and native rejection.
-
+    expectation: Declare dispatch before subscription. Register a writer twice and then a reader. The reader sees one pending write. A throwing callback aborts publication. Verify owner isolation, late subscription failure, disposal and native rejection.
   - id: T-COMPILER-AUTHORING-0001-CASE-TARGET-ALIGNMENT
     title: Target alignment follows the submitting view and current anatomy members
     covers: [C-COMPILER-AUTHORING-0001-POSITIONING, C-COMPILER-AUTHORING-0001-OVERLAY]
