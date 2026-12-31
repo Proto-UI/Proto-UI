@@ -49,6 +49,22 @@ const flutterOverlays = [
   'shadcn/command/dialog-mask',
   'shadcn/dialog/overlay',
 ];
+// The parts of a month and of a date field that a file exports by name, and their roots.
+const calendarTexts = [
+  ...['Grid', 'Heading', 'Row', 'Weekday'].map((part) => `base/calendar/calendar#calendar${part}`),
+  'base/date-picker/date-picker#datePickerValue',
+];
+const calendarOwners = [
+  'base/calendar/calendar',
+  'base/calendar/calendar#calendarDay',
+  'base/date-picker/date-picker',
+  'base/date-picker/date-picker#datePickerDay',
+  'base/date-picker/date-picker#datePickerTrigger',
+];
+const calendarCurrent = [
+  'base/calendar/calendar#calendarDay current',
+  'base/date-picker/date-picker#datePickerDay current',
+];
 const checkboxGroupParts = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap(
   (library) => [`${library}/checkbox-group/all`, `${library}/checkbox-group/item`]
 );
@@ -159,6 +175,7 @@ const both = [
   ),
 ];
 const gpui = [
+  ...calendarTexts,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/alert-dialog/root`,
     `${library}/dialog/root`,
@@ -332,7 +349,12 @@ const gpuiRelationWarnings = libraries
       'tree/item setSize',
     ].map((warning) => `${library}/${warning}`)
   )
-  .concat('base/field/select-trigger controls', 'base/select/trigger controls');
+  .concat(
+    'base/date-picker/date-picker#datePickerTrigger controls',
+    ...calendarCurrent,
+    'base/field/select-trigger controls',
+    'base/select/trigger controls'
+  );
 
 const gpuiMasks = [
   ...['base', 'brutalist', 'shadcn'].map((library) => `${library}/dialog/overlay`),
@@ -379,6 +401,7 @@ const targets = {
       ...gpui,
       ...gpuiMasks,
       ...gpuiPanels,
+      ...calendarOwners,
       'base/radio-group/item',
       'base/radio-group/root',
       'base/select/item',
@@ -495,6 +518,8 @@ const targets = {
   flutter: {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     compiles: [
+      ...calendarTexts,
+      ...calendarOwners,
       ...libraries.map((library) => `${library}/drawer/handle`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/drawer/content`
@@ -685,6 +710,9 @@ const targets = {
       ]),
     ],
     warns: [
+      ...calendarCurrent,
+      'base/calendar/calendar#calendarGrid multiSelectable',
+      'base/date-picker/date-picker#datePickerTrigger hasPopup',
       ...flutterPanels.flatMap((part) => [`${part} describedBy`, `${part} labelledBy`]),
       ...libraries5.map((library) => `${library}/hover-card/content portal`),
       'base/toast/viewport portal',
