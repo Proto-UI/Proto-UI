@@ -43,11 +43,30 @@ function projectDrawerContentHandle(
   const dragProgress = result.getState?.('dragProgress');
   const offsetPercentage = result.getState?.('offsetPercentage');
   const extentValid = result.getState?.('extentValid');
-  if (!snapPoint || !dragging || !dragProgress || !offsetPercentage || !extentValid)
+  const full = result.getState?.('full');
+  const draggedOut = result.getState?.('draggedOut');
+  if (
+    !snapPoint ||
+    !dragging ||
+    !dragProgress ||
+    !offsetPercentage ||
+    !extentValid ||
+    !full ||
+    !draggedOut
+  )
     throw new Error('[as-drawer-content] missing snap handles.');
   return {
     acceptedSide: observeDrawerSide(side),
-    stateHandles: { open, snapPoint, dragging, dragProgress, offsetPercentage, extentValid },
+    stateHandles: {
+      open,
+      snapPoint,
+      dragging,
+      dragProgress,
+      offsetPercentage,
+      extentValid,
+      full,
+      draggedOut,
+    },
     asTransition,
   };
 }

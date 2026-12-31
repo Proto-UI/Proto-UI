@@ -120,6 +120,9 @@ revisions:
     change: revised
     summary: A thin lens under a see-through fill loses its bend while the fill comes back, instead of turning transparent, and its picture is smallest from three quarters of the growth on. This follows Apple's slow film of a tab.
   - version: 0.4.0-alpha.0
+    change: revised
+    summary: Let the style fill also fade over glass that the compositor of the host draws, and only from a fill that was on the screen.
+  - version: 0.4.0-alpha.0
     change: extended
     summary: A host may paint a part by itself from the merged style, the slot and the active candidates, so that compiled parts and Adapter parts share one executor and one decision.
   - version: 0.4.0-alpha.0

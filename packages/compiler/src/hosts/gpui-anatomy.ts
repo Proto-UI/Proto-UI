@@ -277,6 +277,9 @@ export function anatomyBody(
     return owns.length ? rCall('an::root', [joined, tree]) : joined;
   };
   return {
+    /** The parts that the travel of an axis goes along, as far as this body stands among them. */
+    travel: ({ family, travelRole }: { family: string; travelRole?: string }): Expr | undefined =>
+      travelRole === undefined ? undefined : reach(roleOf(family, travelRole)),
     fields: [
       ...(waits ? [{ name: 'after_frame', type: rType('an::AfterFrame') }] : []),
       ...(owns.length ? [{ name: 'tree', type: rType('an::Tree') }] : []),

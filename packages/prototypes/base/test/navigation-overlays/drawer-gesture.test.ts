@@ -140,6 +140,7 @@ describe.each(families.map((family) => [family.drawerContent.name, family] as co
         const p = fixture({ side, defaultSnapPoint: 0.5 }, {}, family);
         await flush();
         const styles = p.content.getAttribute('data-pui-style') ?? '';
+        const room = family.drawerContent.name.startsWith('liquid-glass') ? 8 : 0;
         // Scroll owns actual policy; authored overflow tokens no longer carry it.
         expect(p.content.style.overflowY).toBe('auto');
         expect(p.content.style.overflowX).toBe('hidden');
@@ -149,17 +150,17 @@ describe.each(families.map((family) => [family.drawerContent.name, family] as co
         expect(styles).not.toContain('translate-x-[calc(var(--pui-offset-percentage)');
         if (side === 'top' || side === 'bottom') {
           const cap = family === shadcn || family === brutalist ? 704 : 800;
-          expect(p.content.style.maxHeight).toBe(`${cap}px`);
-          expect(p.content.style.height).toBe(`${cap * 0.5}px`);
+          expect(p.content.style.maxHeight).toBe(`${cap - room}px`);
+          expect(p.content.style.height).toBe(`${cap * 0.5 - room}px`);
           expect(styles).not.toContain('0.85');
           expect(styles).not.toContain('--proto-ui-available-region');
         } else {
-          expect(p.content.style.maxWidth).toBe('320px');
-          expect(p.content.style.width).toBe('160px');
-          expect(p.content.style.height).toBe('800px');
+          expect(p.content.style.maxWidth).toBe(`${320 - room}px`);
+          expect(p.content.style.width).toBe(`${160 - room}px`);
+          expect(p.content.style.height).toBe(`${800 - 2 * room}px`);
           expect(p.content.style.left).toBe(side === 'left' ? '0px' : '390px');
           expect(p.content.style.getPropertyValue('translate')).toBe(
-            side === 'left' ? '0px 0px' : '-100% 0px'
+            side === 'left' ? `${room}px 0px` : room ? 'calc(-100% + -8px + 0rem) 0px' : '-100% 0px'
           );
           expect(styles).not.toContain('--proto-ui-available-region');
         }

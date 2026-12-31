@@ -53,6 +53,8 @@ export function createLayoutSettle(
       time = Math.max(time, now);
       for (const axis of axes)
         state[axis] = advanceSpring(state[axis], target[axis], spring, seconds);
+      // Behind its edge there is nothing to see of a swing, and it must not come back from there.
+      if (state.displacement.position >= 1) state.displacement = { position: 1, velocity: 0 };
       if (!moves() || axes.every((axis) => isAtRest(state[axis], target![axis], AT_REST)))
         rest(target);
       else run();

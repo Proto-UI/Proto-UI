@@ -52,6 +52,11 @@ export type WebMaterialOptions = {
   preferences?: WebMaterialPreferences;
 };
 
+const rgbOf = (color: readonly number[]) =>
+  color
+    .slice(0, 3)
+    .map((part) => Math.round(part * 255))
+    .join(' ');
 const PROFILE = 'liquid-glass-scene';
 type LiquidGlass = Extract<MaterialCandidate, { intent: 'liquid-glass' }>;
 const COVER = '--pui-glass-cover';
@@ -235,6 +240,7 @@ type Admission =
       colors: string;
       key: string;
       hairline: boolean;
+      veil: ReturnType<typeof resolveRestFill>;
       notes: readonly string[];
     }>
   | Readonly<{
@@ -290,8 +296,10 @@ function bindDocument(
   let under: readonly Element[] = [];
   /** How much of the style fill lies over the glass. */
   let cover: SpringState = { position: 0, velocity: 0 };
-  /** The picture holds the fill, so each step of the fade needs a new one. */
+  /** The picture holds the fill, so each step of the fade needs a new one and nothing else fades. */
   let emerging = false;
+  /** Whether the part has shown its own fill since it was last hidden. */
+  let filled = true;
   let fading: { to: 0 | 1; spring: Spring; since: number; frame: number } | null = null;
   /** The glass that nobody asks for any more, until the fill covers it. */
   let leaving: LiquidGlass | null = null;
@@ -532,7 +540,6 @@ function bindDocument(
       candidate?.intent === 'liquid-glass' &&
       (variant === 'regular' || variant === 'frosted') &&
       !tinted &&
-      !candidate.fade &&
       !candidate.minify;
     const live = !place.valid && round && plainGlass && seesLiveBackdrop(host, place.reason);
     const refusal =
@@ -604,6 +611,7 @@ function bindDocument(
         colors,
         key: look,
         hairline: tokens.includes('border-border'),
+        veil: glass?.fade ? (resolveRestFill(restTokens, palette.colors) ?? fill) : null,
         notes: policy.diagnostics,
       };
     }
@@ -681,6 +689,18 @@ function bindDocument(
     report('materialNotes', `picture-held ${reason}`);
     return true;
   }
+  /** Notes whether the fill gets on the screen. A panel that opens asks for its glass before that. */
+  function see() {
+    const visible = () => host.checkVisibility?.() ?? true;
+    filled &&= visible();
+    if (filled) return;
+    const next = (then: () => void) => window!.requestAnimationFrame(then);
+    next(() =>
+      next(() => {
+        if (current() && last && !last.material.candidates.length) filled = visible();
+      })
+    );
+  }
   function ordinary(reason?: string) {
     pending = null;
     settle();
@@ -727,14 +747,12 @@ function bindDocument(
   function install(
     admission: Extract<Admission, { kind: 'glass' }>,
     paint: GlassPaint,
-    image: Picture | null,
-    /** The picture holds the fill and changes with it, so nothing here fades. */
-    filled = false
+    image: Picture | null
   ) {
     shadow = paint.shadow;
     const { veil } = admission;
     if (veil) own(COVER, String(cover.position));
-    const [r, g, b] = (veil ?? []).map((part) => Math.round(part * 255));
+    const rgb = veil && rgbOf(veil);
     const solid = veil?.[3] ?? 1;
     if (owned.has('backdrop-filter')) own('backdrop-filter', 'none');
     const direct = image && image === layer?.canvas;
@@ -751,18 +769,17 @@ function bindDocument(
       // The fill lies under the canvas, which fades. At the edge it must be gone with the fade.
       own(
         'background-color',
-        veil && !filled
-          ? `rgb(${r} ${g} ${b} / calc(${solid} * min(1, 1000 * var(${COVER}))))`
+        veil && !emerging
+          ? `rgb(${rgb} / calc(${solid} * min(1, 1000 * var(${COVER}))))`
           : 'transparent'
       );
-      layer!.show(css, veil && !filled ? `calc(1 - var(${COVER}))` : '1');
+      layer!.show(css, veil && !emerging ? `calc(1 - var(${COVER}))` : '1');
     } else {
       layer?.remove();
       own(
         'background-image',
-        (veil
-          ? `linear-gradient(rgb(${r} ${g} ${b} / calc(${solid} * var(${COVER}))) 0 0), `
-          : '') + `url("${paint.image}")`
+        (veil ? `linear-gradient(rgb(${rgb} / calc(${solid} * var(${COVER}))) 0 0), ` : '') +
+          `url("${paint.image}")`
       );
       // A see-through fill hides nothing, so the mean colour would flash under it.
       const bare = image || (solid < 1 && cover.position === 1);
@@ -868,8 +885,10 @@ function bindDocument(
     if (painted?.key === admission.key) return;
     const { look, colors, key, shape, fill } = admission;
     const known = painted?.colors === colors;
+    const { veil } = admission;
+    if (!veil) cover = { position: 0, velocity: 0 };
+    else if (!painted) cover = { position: filled ? 1 : 0, velocity: 0 };
     painted = { look, colors, key };
-    cover = { position: 0, velocity: 0 };
     bend = null;
     labels?.clear();
     layer?.remove();
@@ -877,7 +896,11 @@ function bindDocument(
     setGlassFill(host, { color: rgbaCss(fill), tinted: false });
     own('backdrop-filter', liveGlassFilter(document, shape));
     own('background-image', 'none');
-    own('background-color', 'transparent');
+    if (veil) own(COVER, String(cover.position));
+    own(
+      'background-color',
+      veil ? `rgb(${rgbOf(veil)} / calc(${veil[3]} * var(${COVER})))` : 'transparent'
+    );
     // Nobody can say what colour is behind the part, so its shadow is that over a middle grey, or the
     // one that it had when a script could still see the backdrop.
     const small = Math.min(shape.width, shape.height) < K.turnSide;
@@ -902,6 +925,7 @@ function bindDocument(
     report('materialSource', admission.reason);
     report('materialSourceRevision', undefined);
     report('materialFrame', String(++paints));
+    fade();
   }
 
   /** Draws what lies between the scene and the part into the picture that the glass reads. */
@@ -965,7 +989,7 @@ function bindDocument(
       (layer = layer === undefined ? createGlassLayer(host) : layer);
     // A see-through fill does not hide the glass. A thin lens then bends as far as it has come out.
     emerging = !!direct && !!optical.thin && !!veil && veil[3] < 1;
-    const covered = painted ? cover.position : 1;
+    const covered = painted ? cover.position : filled ? 1 : 0;
     const key = emerging ? `${admission.key} ${covered}` : admission.key;
     // New content can make a part scroll, which would take the canvas along.
     if (painted?.key === key && (direct || painted.image !== layer?.canvas)) {
@@ -991,10 +1015,10 @@ function bindDocument(
     resume();
     const { look, colors } = admission;
     if (direct) {
-      if (!painted) cover = { position: admission.veil ? 1 : 0, velocity: 0 };
+      if (!painted) cover = { position: admission.veil && filled ? 1 : 0, velocity: 0 };
       pending = null;
       painted = { look, colors, key, image: direct.canvas };
-      install(admission, paint, direct.canvas, emerging);
+      install(admission, paint, direct.canvas);
       bendLabels();
       return fade();
     }
@@ -1006,7 +1030,7 @@ function bindDocument(
     // The first one has none before it, and one of another look has the wrong colours for the label:
     // such a picture is set at once, over the colour of the glass.
     if (painted?.look !== look) {
-      if (!painted) cover = { position: admission.veil ? 1 : 0, velocity: 0 };
+      if (!painted) cover = { position: admission.veil && filled ? 1 : 0, velocity: 0 };
       painted = ticket;
       install(admission, paint, null);
     }
@@ -1190,6 +1214,7 @@ function bindDocument(
           if (borrowed) refresh();
         }
       });
+      if (!lit) see();
       if (lit) leaving = null;
       else if (painted && before?.intent === 'liquid-glass' && before.fade) leaving = before;
       last = frame;
