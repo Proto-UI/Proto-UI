@@ -240,6 +240,9 @@ export const AUTHORING_MOTION_INPUTS = [
   'sizeDelay',
   'blur',
   'fold',
+  'placeResponse',
+  'placeDamping',
+  'laidOut',
 ] as const;
 
 export type AuthoringMotionInput = (typeof AUTHORING_MOTION_INPUTS)[number];
@@ -262,7 +265,8 @@ export function motionInputError(name: AuthoringMotionInput, value: unknown): st
     name === 'hoverLight' ||
     name === 'fromAnchor' ||
     name === 'followX' ||
-    name === 'followY'
+    name === 'followY' ||
+    name === 'laidOut'
   )
     return value < 0 || value > 1 ? 'must be from 0 to 1' : undefined;
   return value <= 0 ? 'must be greater than 0' : undefined;

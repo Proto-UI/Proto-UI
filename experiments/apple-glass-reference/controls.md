@@ -411,14 +411,14 @@ A touched tab bar lifts its selected part to clear glass, and this lens moves to
 - **Content**: icons and labels grow by 1.16 in all three tabs, and only the lens shows the grown ones.
 - **Tap**: a tap is enough to lift the lens. It is largest after 0.2–0.25 s and has lost half of the growth after 0.33 s, also on the tab that is already selected.
 - **Place under a resting finger**: the lens is exactly under the finger, counted in the bar. The held bar is 5.5 % wider and moved by its pull, so on the screen the lens is up to 6 pt further out than the finger.
-- **Place during a drag**: the lens repeats the way of the finger 0.054 s later, through one low pass of 0.049 s. So it is about 0.1 s behind at a steady speed. Largest error: 4.8 pt in the fit, 3.6 pt in the others.
+- **Place during a drag**: the lens repeats the way of the finger 0.054 s later, through one low pass of 0.049 s. So it is about 0.1 s behind at a steady speed. Largest error: 4.8 pt in the fit, 3.6 pt in the others. The spring of a tap, 0.37 / 0.90, led by the finger says the same without a new number: 1.5 pt of typical error over the slow and middle drags.
 - **Release in motion**: the spring takes over the place and the speed of the lens. Largest error 2.5 pt, but 6.6 pt after the quickest drag, 172 pt in 0.2 s.
 - **Which tab**: the one nearest to the lens. Released at 0.4 and 1.45 of the way it went back, at 0.6 and 1.55 it went on. The speed did not carry it further: a quick drag of 0.3 s that ended in the middle between tab 2 and 3 went back to tab 2, because the lens was still behind the finger.
 - **Stretch in a drag**: the rule of the dragged knob above also holds here, with the same numbers. In the 10 drags σ reaches 0.196. The typical error is 0.01–0.02, the largest 0.058, and 0.109 after the quickest drag.
 - **The area does not stay the same here**: when the lens is long and flat, it loses area, up to 12 %. At 1.14 of the width it has 0.77 of the height, where the rule expects 0.88. When it is short and tall, the area stays within 3 %.
 - **Stretch on a tap**: no formula. The width goes from 0.85 to 1.21 and the height from 0.71 to 1.11, and two taps in the same direction begin with opposite signs. The simulator lost up to 0.2 s of frames at the start of a tap.
 
-**Ours.** Place, size, delay in a drag and the growth of the labels follow the table.
+**Ours.** Place, size and the growth of the labels follow the table. One spring leads the lens to a tab and behind the finger, and another takes its place and speed over at the lift.
 
 **Over `refraction.png`** (set `tabs`, light and dark, run 52692843168), at the same time steps as ours:
 
@@ -437,7 +437,9 @@ A touched tab bar lifts its selected part to clear glass, and this lens moves to
 - The labels end with the bar: its own edge mirrors none of them.
 - Ours draws a label that the lens touches 1.16 times as large and shrinks its part outside again, so the letters inside stay sharp.
 - The light on a held bar lifts black icons from 18 to 30 levels in Apple's film and from 0 to 27 in ours.
-- At both ends our lens is up to 4 pt further in, and it does not take over the speed at the release.
+- On one time axis with Apple, our lens is off by this much during the drag, typical and largest: tab 1 to 3 slowly 0.9 and 2.6 pt, tab 1 to 1.4 0.4 and 1.5, tab 3 to 1.6 1.9 and 4.2, tab 3 to 1 in 0.4 s 3.4 and 13.5, tab 1 to 3 in 0.2 s 5.3 and 13.8. The large ones last a few frames.
+- The simulator answers a touch and a lift about 60 to 80 ms late, and ours does not copy that. Shifted by 60 ms, the place after a lift is within 1.1 pt of Apple's in the slow drags, and the width within 2.3.
+- Still different: our lens does not stretch in a quick drag. After a quick drag that ends between two tabs, ours takes the tab nearest to the hand, Apple's the one nearest to the lens.
 
 ### Light
 
