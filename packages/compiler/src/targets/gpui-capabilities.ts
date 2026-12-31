@@ -76,6 +76,7 @@ export const GPUI_ROVING_CAP_OPS: ReadonlySet<string> = new Set([
 export const GPUI_PART_COMMANDS: ReadonlySet<string> = new Set([
   'anatomy.call',
   'anatomy.focusSelf',
+  'anatomy.request',
   'focus.focusSelf',
 ]);
 

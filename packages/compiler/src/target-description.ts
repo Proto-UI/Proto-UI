@@ -138,6 +138,7 @@ const gpui = {
       'anchorWidth',
       'anchorHeight',
       'sideOffset',
+      'overAnchor',
       'alignOffset',
       'avoidCollisions',
       'collisionPadding',
@@ -158,7 +159,7 @@ const gpui = {
   boundary: {
     ...native,
     inputs: ['closeOnEscape', 'closeOnOutsidePress', 'closeOnFocusOutside'],
-    metadata: [],
+    metadata: ['observation'],
     callback: 'declared',
   },
   // GPUI shows a focus ring after a key and hides it after a press, which is what `reason` asks.

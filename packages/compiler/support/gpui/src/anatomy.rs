@@ -11,7 +11,10 @@
 //!   part it drew is known, in the old order and inside its old bounds. Otherwise the next frame
 //!   draws all parts, and until then the old order stands.
 //! - Each window has its own places. Windows follow in the order in which they first drew a part.
-use crate::{accessible_parts::Drawn, control_label::ControlLabelRef};
+use crate::{
+    SegmentFailure, ValueCompletion, ValueReply, accessible_parts::Drawn,
+    action_values::value_reply, control_label::ControlLabelRef,
+};
 use gpui::{accesskit as ak, *};
 use std::{
     any::TypeId,
@@ -607,6 +610,58 @@ pub fn call<V: 'static, C: 'static>(
             from.is_none_or(|from| from.read_with(app, |view, _| live(view)).unwrap_or(false));
         if stands {
             receive(command, app);
+        }
+    });
+}
+
+/// What a request to another part came to.
+pub enum Answer<T> {
+    Ok(T),
+    /// The part was not there to be asked.
+    Invalid,
+    /// The part left before it could answer.
+    Cancelled,
+}
+
+/// Delivers a request like a command and hands its answer to `answered`, after the effects of the
+/// part that was asked. A view that retired gets no answer. It reports a failure of the other part.
+pub fn request<V: EventEmitter<SegmentFailure>, C: 'static, T: Clone + 'static>(
+    view: &V,
+    cx: &mut Context<V>,
+    target: &Target<C>,
+    command: impl FnOnce(ValueReply<T>) -> C + 'static,
+    live: fn(&V) -> bool,
+    answered: fn(&mut V, Answer<T>, &mut Context<V>),
+) {
+    if !live(view) {
+        return;
+    }
+    let from = cx.weak_entity();
+    let receive = target.receive.clone();
+    let deliver = move |completion, absent, app: &mut App| {
+        let _ = from.update(app, |view, cx| match completion {
+            _ if !live(view) => {}
+            ValueCompletion::Committed(value) => answered(view, Answer::Ok(value), cx),
+            ValueCompletion::Disposed => answered(view, absent, cx),
+            ValueCompletion::Failed(failure) => cx.emit(failure),
+        });
+    };
+    let from = cx.weak_entity();
+    cx.defer(move |app| {
+        if !from.read_with(app, |view, _| live(view)).unwrap_or(false) {
+            return;
+        }
+        let (reply, receipt) = value_reply();
+        receive(command(reply), app);
+        match receipt.outcome() {
+            Some(completion) => app.defer(move |app| deliver(completion, Answer::Invalid, app)),
+            None => {
+                let answer = async move |app: &mut AsyncApp| {
+                    let completion = receipt.await;
+                    app.update(|app| deliver(completion, Answer::Cancelled, app));
+                };
+                app.spawn(answer).detach();
+            }
         }
     });
 }

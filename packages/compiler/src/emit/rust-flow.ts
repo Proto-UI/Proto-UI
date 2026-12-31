@@ -30,7 +30,8 @@ import type {
   RustTaskJoin,
 } from './rust-flow/types.ts';
 
-export type FlowMode = 'pure' | 'direct' | 'value' | 'task';
+/** `lookup`: a pure helper that looks up parts, so it can fail. */
+export type FlowMode = 'pure' | 'lookup' | 'direct' | 'value' | 'task';
 
 export interface RustTaskSegment {
   name: string;
@@ -80,7 +81,9 @@ export interface RustFlowHost {
     op: string,
     action: string,
     args: readonly ((type: ValueType) => Expr)[],
-    fresh: () => string
+    fresh: () => string,
+    /** The action that takes the answer of a request. */
+    reply?: string
   ): Stmt[];
   /** Deliver a committed capability call after commit. */
   capEffect?(cap: string, op: string, args: readonly Expr[]): Stmt;
@@ -211,6 +214,7 @@ export function rustFlow(
 ) {
   const outcome = (mode: FlowMode, value: Expr | undefined, failed = false): Expr => {
     if (mode === 'pure') return value ?? { kind: 'tuple', items: [] };
+    if (mode === 'lookup') return rCall(failed ? 'Err' : 'Ok', [value!]);
     if (mode === 'task') return failed ? host.task!.fail(value!) : host.task!.complete(value);
     if (mode === 'value')
       return rCall(`p::ValueCompletion::${failed ? 'Failed' : 'Committed'}`, [
@@ -220,6 +224,25 @@ export function rustFlow(
   };
   const failAs = (mode: FlowMode) => (reason: string, source: IrStmt['source']) =>
     outcome(mode, host.failure(reason, source), true);
+  const foundAs =
+    (mode: FlowMode) =>
+    (result: Expr): Expr =>
+      mode === 'lookup'
+        ? { kind: 'try', expr: result }
+        : {
+            kind: 'match',
+            on: result,
+            arms: [
+              {
+                pat: { kind: 'tupleStruct', path: path('Ok'), items: [rIdent('found')] },
+                body: rPath('found'),
+              },
+              {
+                pat: { kind: 'tupleStruct', path: path('Err'), items: [rIdent('failure')] },
+                body: { kind: 'return', value: outcome(mode, rPath('failure'), true) },
+              },
+            ],
+          };
   const captureType = (cap: RustTaskCapture): Type =>
     cap.kind === 'local'
       ? types.type(cap.type)
@@ -241,6 +264,7 @@ export function rustFlow(
       host,
       facts,
       failAs,
+      foundAs,
       finishBlock,
     });
   const deps: FlowLoweringDeps = {
@@ -293,7 +317,7 @@ export function rustFlow(
       discriminants: new Map<string, RustPath>(env.discriminants),
       lastUse: facts.lastUse,
       mode,
-      ...(mode === 'pure' ? {} : { fail: failAs(mode) }),
+      ...(mode === 'pure' ? {} : { fail: failAs(mode), found: foundAs(mode) }),
       out,
       seq: { n: 0 },
       labels: new Map(),
