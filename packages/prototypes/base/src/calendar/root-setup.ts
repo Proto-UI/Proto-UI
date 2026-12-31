@@ -211,8 +211,8 @@ export function setupRoot(def: Definition) {
       selectionRequestId: run.get(selectionId),
       selectionCommit: old.selectionCommit,
       month: run.get(month),
-      previousMonth: text.sliceUtf16(addMonths(`${run.get(month)}-01`, -1), 0, 7),
-      nextMonth: text.sliceUtf16(addMonths(`${run.get(month)}-01`, 1), 0, 7),
+      previousMonth: text.sliceUtf16(addMonths(run.get(month) + '-01', -1), 0, 7),
+      nextMonth: text.sliceUtf16(addMonths(run.get(month) + '-01', 1), 0, 7),
       min: p.min ?? '',
       max: p.max ?? '',
       unavailable: [...(p.unavailable ?? [])],
@@ -326,11 +326,11 @@ export function setupRoot(def: Definition) {
     }
     run.set(snapshot, next);
   };
-  const requestMonth = (run: ActionContext, next: string, navigationDate?: string) => {
-    if (!run.get(activeView) || run.get(disabledProp) || ordinal(`${next}-01`) < 0) return false;
+  const requestMonth = (run: ActionContext, next: string, navigationDate = '') => {
+    if (!run.get(activeView) || run.get(disabledProp) || ordinal(next + '-01') < 0) return false;
     const c = run.get(snapshot);
     const validNavigation =
-      typeof navigationDate === 'string' &&
+      navigationDate !== '' &&
       text.sliceUtf16(navigationDate, 0, 7) === next &&
       dateAvailable(navigationDate, c.min, c.max, c.unavailable);
     if (validNavigation) {
@@ -379,7 +379,7 @@ export function setupRoot(def: Definition) {
       return false;
     const id = run.get(selectionId) + 1;
     selectionCaptures.dispatch(run, { id, viewEpoch: epoch });
-    if (!run.get(activeView) || run.get(viewEpoch) !== epoch || run.get(selectionId) + 1 !== id)
+    if (!run.isCurrentView() || !run.get(activeView) || run.get(viewEpoch) !== epoch || run.get(selectionId) + 1 !== id)
       return false;
     selectionObservers.dispatch(run, id);
     run.set(selectionId, id);
@@ -483,9 +483,9 @@ export function setupRoot(def: Definition) {
             (c.range.from ?? '') === '' || (c.range.to ?? '') !== ''
               ? { from: next }
               : normalizeCalendarRange({ from: c.range.from, to: next });
-          return requestSelection(run, c.value, [...c.values], nextRange, reason, next);
+          return requestSelection(run, c.value, list.copy(c.values), nextRange, reason, next);
         }
-        return requestSelection(run, next, [...c.values], c.range, reason, next);
+        return requestSelection(run, next, list.copy(c.values), c.range, reason, next);
       }
     )
   );
