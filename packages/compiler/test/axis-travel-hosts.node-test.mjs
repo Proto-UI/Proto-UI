@@ -227,13 +227,10 @@ test('a directional axis drags the thumb and leaves the press alone', async (t) 
 
 test('an axis whose options the printer cannot combine is rejected', () => {
   for (const [axis, reason] of [
+    [`mode: 'horizontal', family, inputRole: 'thumb'`, /an axis that listens to another part/],
     [
-      `mode: 'horizontal', family, inputRole: 'thumb'`,
-      /an axis that listens to or measures another part/,
-    ],
-    [
-      `mode: 'horizontal', family, geometryRole: 'thumb'`,
-      /an axis that listens to or measures another part/,
+      `mode: 'horizontal', family, geometryRole: 'thumb', travelRole: 'thumb'`,
+      /an axis that measures another part and the travel in it/,
     ],
     [`mode: 'both', activation: 'directional'`, /an axis policy for one axis on both/],
   ])

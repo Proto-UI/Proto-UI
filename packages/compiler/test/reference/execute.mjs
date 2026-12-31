@@ -81,6 +81,17 @@ const resolveFallbackProp = (prop, present, raw, previous) => {
     }
     return Object.freeze(out);
   }
+  if (prop.kind === 'record') {
+    if (typeof raw !== 'object' || Array.isArray(raw)) return retained;
+    const type = { text: 'string', bool: 'boolean', number: 'number' };
+    const fits = prop.fields.every((field) =>
+      Object.hasOwn(raw, field.name)
+        ? typeof raw[field.name] === type[field.type]
+        : field.optional === true
+    );
+    const known = Object.keys(raw).every((key) => prop.fields.some(({ name }) => name === key));
+    return fits && known ? Object.freeze({ ...raw }) : retained;
+  }
   return retained;
 };
 const resolveOptionalFallback = (prop, present, raw, previous) => {
