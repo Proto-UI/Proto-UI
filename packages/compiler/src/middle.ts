@@ -1267,8 +1267,8 @@ const lowerForTarget = planComponentPasses<LoweringContext>([
     id: 'action-expansion',
     requires: ['occurrences'],
     produces: 'expanded',
-    run: ({ ir, expressionTypes }) =>
-      foldConstantArguments(expandActionHelpers(ir, expressionTypes)),
+    run: ({ ir, expressionTypes }, { description }) =>
+      foldConstantArguments(expandActionHelpers(ir, expressionTypes), description.actionsKeepView),
   },
   {
     id: 'controlled-inputs',

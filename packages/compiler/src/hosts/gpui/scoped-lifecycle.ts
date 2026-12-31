@@ -542,36 +542,47 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
               ...b.tasks.map((t) =>
                 stmt(rMethod(rField(selfPath, `owned_task_${t.index}`), 'retire', [cx]))
               ),
-              {
-                kind: 'let',
-                pat: tuplePat(rIdent('cleanup'), rIdent('discarded')),
-                type: {
-                  kind: 'tuple',
-                  items: [
-                    rType('::std::collections::VecDeque', [rType('_')]),
-                    rType('::std::collections::VecDeque', [rType('_')]),
-                  ],
-                },
-                init: rMethod(
-                  rMethod(queueField(selfPath), 'drain', [
-                    { kind: 'path', path: { segments: [{ name: '..' }] } },
-                  ]),
-                  'partition',
-                  [
-                    closure(['command'], {
-                      kind: 'macro',
-                      path: path('matches'),
-                      args: [
-                        rPath('command'),
-                        [...new Set(b.unmounted.map((e) => e.index))]
-                          .map((i): Expr => rPath(`${N}Command::Unmounted${i}`))
-                          .reduce((l, r) => ({ kind: 'binary', op: '|', left: l, right: r })),
-                      ],
-                    }),
+              // Only the hooks of a leaving view still run.
+              ...(b.unmounted.length
+                ? [
+                    {
+                      kind: 'let' as const,
+                      pat: tuplePat(rIdent('cleanup'), rIdent('discarded')),
+                      type: {
+                        kind: 'tuple' as const,
+                        items: [
+                          rType('::std::collections::VecDeque', [rType('_')]),
+                          rType('::std::collections::VecDeque', [rType('_')]),
+                        ],
+                      },
+                      init: rMethod(
+                        rMethod(queueField(selfPath), 'drain', [
+                          { kind: 'path', path: { segments: [{ name: '..' }] } },
+                        ]),
+                        'partition',
+                        [
+                          closure(['command'], {
+                            kind: 'macro',
+                            path: path('matches'),
+                            args: [
+                              rPath('command'),
+                              [...new Set(b.unmounted.map((e) => e.index))]
+                                .map((i): Expr => rPath(`${N}Command::Unmounted${i}`))
+                                .reduce((l, r) => ({ kind: 'binary', op: '|', left: l, right: r })),
+                            ],
+                          }),
+                        ]
+                      ),
+                    },
+                    assign(queueField(selfPath), rPath('cleanup')),
                   ]
-                ),
-              },
-              assign(queueField(selfPath), rPath('cleanup')),
+                : [
+                    {
+                      kind: 'let' as const,
+                      pat: rIdent('discarded'),
+                      init: rCall('::std::mem::take', [mutBorrow(queueField(selfPath))]),
+                    },
+                  ]),
               stmt(rCall('p::release_after_update', [cx, rPath('discarded')])),
               {
                 kind: 'let',

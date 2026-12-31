@@ -645,6 +645,8 @@ export interface TargetDescription {
   readonly slotRootOwner?: true;
   /** The component is an element of its own, which a root that adds nothing to it becomes. */
   readonly hostRoot?: true;
+  /** A view leaves between two updates of the host, so never while one of its actions runs. */
+  readonly actionsKeepView?: true;
   /** Host-level props accepted on every element-rooted component and merged into its root. */
   readonly rootProps?: readonly RootHostProp[];
   readonly realizations: Realizations;
@@ -722,6 +724,7 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
   }),
   gpui: describe({
     name: 'gpui',
+    actionsKeepView: true,
     composedRootInput: 'native',
     realizations: gpui,
     language: 'rust',
