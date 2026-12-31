@@ -206,6 +206,7 @@ const gpui = {
     inputs: ['present', 'duration', 'interrupt'],
     modes: ['transition', 'immediate'],
     policies: { until: ['motion'], interrupt: ['reverse', 'wait', 'immediate'] },
+    metadata: [],
     callback: 'declared',
   },
   material: {
@@ -380,6 +381,7 @@ const flutter = {
   window: missing('There is no keyed viewport materializer.'),
   presence: {
     ...emulated('Retain the child while the exit transition runs.'),
+    metadata: [],
     callback: 'none',
   },
   material: {
