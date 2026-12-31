@@ -341,6 +341,7 @@ export const AUTHORING_TRAIT_EXPORTS = [
 export const AUTHORING_PORTABLE_VALUE_EXPORTS = [
   'tw',
   'equals',
+  'data',
   'text',
   'list',
   'createContextKey',
@@ -371,6 +372,8 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'Result',
   'StyleTokens',
   'OwnedDecorationTarget',
+  'DataOperations',
+  'DataShape',
   'TextOperations',
   'ListOperations',
   'PropHandle',
@@ -583,6 +586,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'action',
     ] as const,
     ControlLabel: ['label', 'target'] as const,
+    DataOperations: ['admit'] as const,
     TextOperations: [
       'utf16Length',
       'sliceUtf16',

@@ -25,6 +25,18 @@ export type Result<V, E> = Ro<
 export interface StyleTokens extends Identity<'style-tokens'> {}
 export declare function tw(tokens: string, ...more: string[]): StyleTokens;
 export declare function equals<V>(left: V, right: V): boolean;
+type DataFields = { readonly [name: string]: DataShape | { readonly optional: DataShape } };
+export type DataShape =
+  | 'null' | 'boolean' | 'string' | 'number'
+  | { readonly list: DataShape }
+  | { readonly record: DataFields }
+  | { readonly plain: DataFields }
+  | { readonly oneOf: readonly DataShape[] }
+  | { readonly enum: readonly string[] };
+export interface DataOperations {
+  admit<T = unknown>(value: unknown, shape: DataShape): T | undefined;
+}
+export declare const data: DataOperations;
 export interface TextOperations {
   utf16Length(value: string): number;
   sliceUtf16(value: string, start: number, end: number): string;

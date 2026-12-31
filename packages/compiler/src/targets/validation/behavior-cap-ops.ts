@@ -36,6 +36,8 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'text.sliceUtf16': 3,
   'text.trim': 1,
   'text.lowercase': 1,
+  'data.admit': 2,
+  'data.accepted': 1,
   'text.fold': 1,
   'text.contains': 2,
   'text.fromNumber': 1,
@@ -161,6 +163,15 @@ export function checkCapOpExpr(
       if (args.length) bad('expects no arguments.');
     } else bad('no result type.');
     return 'unit';
+  }
+  if (op === 'data.admit') {
+    if (state.context.partTypes.has(args[0]!)) return bad('Expected a data operand.');
+    const shape = text(1);
+    return typeOfData(state, 'admission', source, (type) => type.shape === shape);
+  }
+  if (op === 'data.accepted') {
+    if (dataTypeOf(state, args[0])?.kind !== 'admission') return bad('Expected a data.admit result.');
+    return 'bool';
   }
   if (e.cap === 'list') {
     const listType = args[0]!;

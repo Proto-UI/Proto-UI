@@ -169,6 +169,8 @@ function dataTypeNode(ctx: DataContext, data: DataType): ts.TypeNode | undefined
     case 'parts':
       // Anatomy projections belong to the host API and have no data alias.
       return undefined;
+    case 'admission':
+      return tsFactory.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword);
     case 'text-list':
       return scalarType('tokens');
     case 'number-list':

@@ -138,6 +138,8 @@ import {
   defineAsHook,
   definePrototype,
   delay,
+  data,
+  type DataShape,
   equals,
   text,
   tw,
@@ -214,6 +216,8 @@ const sharedHook = defineAsHook({
   },
 });
 
+export const schema: DataShape = { plain: { flag: { optional: 'boolean' } } };
+export const admitted: { flag?: boolean } | undefined = data.admit<{ flag?: boolean }>({}, schema);
 export const hookModules: readonly {
   readonly id: string;
   readonly token: { readonly id: string; readonly __type?: unknown };
@@ -919,6 +923,10 @@ const NEGATIVE_TYPE_CASES = [
         return (r) => r.el('div');
       } });
     `,
+  },
+  {
+    name: 'rejects optional outside a field',
+    source: `import { data } from '@proto.ui/core/authoring'; data.admit(1, { optional: 'number' });`,
   },
   {
     name: 'rejects text as a UTF-16 selection offset',

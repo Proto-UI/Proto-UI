@@ -141,6 +141,7 @@ import type {
   ScrollSurfaceFacts,
   DualAxisScrollOptions,
   StateHandle,
+  DataOperations,
   TextOperations,
   ListOperations,
   ViewDefinition,
@@ -278,6 +279,8 @@ export type {
   StyleTokens,
   TableCoordinates,
   TextEditFacts,
+  DataShape,
+  DataOperations,
   TextOperations,
   ListOperations,
   TextSelectionFacts,
@@ -295,6 +298,7 @@ export {
   type TaskHandle,
   type Result,
 } from './authoring-task.ts';
+import { admitData } from './data-admission.ts';
 import { listAncestors, listChildren, listPreorder } from './list-hierarchy.ts';
 export { InputRejection } from './authoring-input.ts';
 export { tw } from './spec/feedback/style.ts';
@@ -302,6 +306,7 @@ export type { SvgFactories, SvgTemplateNode as SvgNode } from './spec/template';
 export type { OwnedDecorationTarget } from './spec/feedback/style';
 export type { Prototype } from './prototype';
 
+export const data: DataOperations = /* @__PURE__ */ Object.freeze({ admit: admitData });
 export const text: TextOperations = /* @__PURE__ */ Object.freeze({
   utf16Length: (value: string) => value.length,
   sliceUtf16: (value: string, start: number, end: number) =>

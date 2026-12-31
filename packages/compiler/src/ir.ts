@@ -58,6 +58,7 @@ export interface TaggedCase extends WithSource {
 export type DataType = WithSource &
   (
     | { kind: 'part' | 'parts'; family: string; role: string }
+    | { kind: 'admission'; shape: string }
     | { kind: 'text-list' }
     | { kind: 'number-list' }
     | { kind: 'presence'; value: ValueType }

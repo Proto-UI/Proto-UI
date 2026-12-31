@@ -2,6 +2,8 @@
  * Expression lowering for behavior bodies (literals, accessors, data literals, built-ins, anatomy queries, and helper calls).
  */
 import ts from 'typescript';
+import { staticDataShape } from './data-shape.ts';
+import { internAdmission } from './types-and-decls.ts';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import { contextLocation, isActionContext } from './action-context.ts';
 import { isCanonicalTsPath, PRELUDE_PATH, staticPropertyName, unwrap } from '../frontend.ts';
@@ -603,6 +605,13 @@ function lowerCallExpr(
         method === 'isActive' ? 'bool' : 'unit'
       );
     }
+    if (host.authName(recv) === 'data' && method === 'admit') {
+      checkArguments(expr, 2);
+      const shape = staticDataShape(host, expr.arguments[1]!);
+      const input = lowerExpr(env, expr.arguments[0]!);
+      return capExpr(env, expr, 'data', 'admit', [input.expr, host.litOf(shape)!.expr],
+        internAdmission(host, shape, host.spanOf(expr)));
+    }
     if (host.authName(recv) === 'text') {
       if (
         method === 'lowercase' ||
@@ -835,8 +844,13 @@ export function lowerExpr(
     const op =
       BIN_OPS[expr.operatorToken.kind] ??
       fail('producer/expr', expr, 'Unsupported binary operator.');
-    const left = lowerExpr(env, expr.left),
-      right = lowerExpr(env, expr.right);
+    const left = lowerExpr(env, expr.left);
+    if ((op === 'eq' || op === 'neq') && lookupDataType(host.types, left.type)?.kind === 'admission' &&
+        ts.isIdentifier(expr.right) && expr.right.text === 'undefined' && host.typeOf(expr.right).flags & TF.Undefined) {
+      const ok = capExpr(env, expr, 'data', 'accepted', [left.expr], 'bool');
+      return op === 'neq' ? ok : env.typed({ kind: 'unary', op: 'not', value: ok.expr }, 'bool');
+    }
+    const right = lowerExpr(env, expr.right);
     const fop: IR.BinOp =
       op === 'add' && (left.type === 'text' || right.type === 'text') ? 'concat' : op;
     return env.typed(

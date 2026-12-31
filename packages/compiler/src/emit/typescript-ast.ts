@@ -395,6 +395,7 @@ const filterTextList =
 // All Web targets have these operations. Each operand occurs once, in source order.
 const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Expression> = {
   'clock.now': () => call(member(identifier('performance'), 'now')),
+  'data.accepted': ([value]) => f.createStrictInequality(value!, identifier('undefined')),
   'text.contains': ([value, query]) => call(member(value!, 'includes'), [query!]),
   'text.utf16Length': ([value]) => member(value!, 'length'),
   'text.trim': ([value]) => call(member(value!, 'trim')),

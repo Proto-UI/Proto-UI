@@ -492,6 +492,7 @@ const FOCUS_SCOPE_OPS = new Set(
 );
 
 const loweredOp = (op: string): boolean =>
+  op === 'data.admit' ||
   hasTsOperation(op) ||
   Object.hasOwn(LIST_SUPPORT, op) ||
   ANATOMY_OPS.has(op) ||

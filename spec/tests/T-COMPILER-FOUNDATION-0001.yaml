@@ -126,6 +126,13 @@ cases:
       A portaled surface reads the nearest logical provider, resolves its trigger and flips near the viewport edge. Tab wraps in a trapped dialog. Its nested portaled popover accepts pointer and focus input and closes first on Escape, returning focus to the inner opener. A second Escape restores the external opener. A physical outside press and its default focus move dismiss one layer. A disabled opener falls back to the active parent scope. Closing, replacement and unmount retire listeners and portal nodes. Both receivers reject malformed regions, policies, coordinates and callback bindings.
 
 
+  - id: T-COMPILER-FOUNDATION-0001-CASE-DATA-ADMISSION
+    title: Admit external data once and preserve getter failures
+    covers: [C-COMPILER-AUTHORING-0001-DATA-ADMISSION]
+    expectation: >-
+      Compare core and Web on sparse and frozen arrays, inherited indices, mixed branches, invalid scalars, null prototypes, symbols, hidden names, deleted fields and reentrant or throwing getters. Check producer and IR rejection of invalid shapes, type-check all four Web outputs, and require explicit native host diagnostics.
+
+
   - id: T-COMPILER-FOUNDATION-0001-CASE-TEXT-SEARCH
     title: Match accents and compatibility characters across query changes
     covers: [C-COMPILER-AUTHORING-0001-TEXT-SEARCH]
