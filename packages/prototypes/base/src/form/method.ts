@@ -13,7 +13,8 @@ export function invokeRootAction(invoke: RootRunner, failureMessage: string): bo
   try {
     result = invoke();
   } catch (error) {
-    if (error instanceof Error && error.message === '[Authoring] expired action segment') return false;
+    if (error instanceof Error && error.message === '[Authoring] expired action segment')
+      return false;
     throw error;
   }
   if (typeof result === 'boolean') return result;

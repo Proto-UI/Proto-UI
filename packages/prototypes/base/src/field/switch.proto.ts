@@ -168,7 +168,11 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
   const notifyFieldChange = (run: ActionContext, requireChangeFrom?: boolean) => {
     if (!live || !active) return;
     const baseline =
-      typeof requireChangeFrom === 'undefined' ? 'always' : requireChangeFrom ? 'checked' : 'unchecked';
+      typeof requireChangeFrom === 'undefined'
+        ? 'always'
+        : requireChangeFrom
+          ? 'checked'
+          : 'unchecked';
     run.start(reportTask, baseline);
   };
 
@@ -247,15 +251,32 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
   });
 
   type Phase =
-    | "idle" | "activate" | "toggle" | "settle" | "emit" | "report"
-    | "dragPress" | "dragPreview" | "dragEnd"
-    | "reset" | "resetProgress" | "resetReport" | "ownerProgress" | "ownerReport";
-  const phase = def.state.define<Phase>("__authoring_switchPhase", { initialize: () => "idle" });
-  const intent = def.state.define<number>("__authoring_switchIntent", { initialize: () => 0 });
-  const operation = def.state.define<number>("__authoring_switchOperation", { initialize: () => 0 });
-  const proposed = def.state.define<boolean>("__authoring_switchProposed", { initialize: () => false });
-  const firstDelta = def.state.define<number>("__authoring_switchFirstDelta", { initialize: () => 0 });
-  const checkedChange = def.expose.event<{ checked: boolean }>("checkedChange");
+    | 'idle'
+    | 'activate'
+    | 'toggle'
+    | 'settle'
+    | 'emit'
+    | 'report'
+    | 'dragPress'
+    | 'dragPreview'
+    | 'dragEnd'
+    | 'reset'
+    | 'resetProgress'
+    | 'resetReport'
+    | 'ownerProgress'
+    | 'ownerReport';
+  const phase = def.state.define<Phase>('__authoring_switchPhase', { initialize: () => 'idle' });
+  const intent = def.state.define<number>('__authoring_switchIntent', { initialize: () => 0 });
+  const operation = def.state.define<number>('__authoring_switchOperation', {
+    initialize: () => 0,
+  });
+  const proposed = def.state.define<boolean>('__authoring_switchProposed', {
+    initialize: () => false,
+  });
+  const firstDelta = def.state.define<number>('__authoring_switchFirstDelta', {
+    initialize: () => 0,
+  });
+  const checkedChange = def.expose.event<{ checked: boolean }>('checkedChange');
 
   const requestCheckedIn = (run: ActionContext, next: boolean) => {
     if (run.get(disabled) || readOnlyOf(run) || next === run.get(checked)) return;
@@ -266,13 +287,13 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
       run.set(checkedLocal, next);
       knownChecked = next;
     }
-    run.set(phase, "settle");
+    run.set(phase, 'settle');
   };
-  const activateAction = def.action<[], void>("switchActivate", (run) => {
+  const activateAction = def.action<[], void>('switchActivate', (run) => {
     if (!live || !active) return;
     run.set(intent, ++intentEpoch);
     run.set(pressed, false);
-    run.set(phase, "activate");
+    run.set(phase, 'activate');
   });
 
   const applyDelta = (run: ActionContext, delta: number, end: boolean) => {
@@ -285,13 +306,13 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
       settleProgress(run);
       run.set(proposed, progress >= 0.5);
       run.set(operation, interactionEpoch);
-      run.set(phase, "dragEnd");
+      run.set(phase, 'dragEnd');
     } else if (run.get(dragging)) run.set(percentage, progress * 100);
     else settleProgress(run);
   };
-  const onAxisAction = def.action<[AxisSample], void>("switchAxis", (run, sample) => {
+  const onAxisAction = def.action<[AxisSample], void>('switchAxis', (run, sample) => {
     if (!live || !active) return;
-    if (sample.phase === "cancel") {
+    if (sample.phase === 'cancel') {
       interactionEpoch++;
       accepted = false;
       run.set(hovered, false);
@@ -300,7 +321,7 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
       settleProgress(run);
       return;
     }
-    if (sample.phase === "start") {
+    if (sample.phase === 'start') {
       if (run.get(disabled) || readOnlyOf(run) || !run.get(draggable)) return;
       intentEpoch++;
       run.set(operation, ++interactionEpoch);
@@ -312,87 +333,95 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
       invalidatePreviewIn(run, true);
       return;
     }
-    if (sample.phase === "start") {
+    if (sample.phase === 'start') {
       run.set(firstDelta, sample.totalX);
       run.set(dragging, true);
-      run.set(phase, "dragPress");
-    } else applyDelta(run, sample.totalX, sample.phase === "end");
+      run.set(phase, 'dragPress');
+    } else applyDelta(run, sample.totalX, sample.phase === 'end');
   });
 
-  const resetAction = def.action<[], boolean>("resetValue", (run) => {
+  const resetAction = def.action<[], boolean>('resetValue', (run) => {
     if (!active || !live) return false;
     run.set(intent, ++intentEpoch);
     cancelReportTasks(run);
     invalidatePreviewIn(run, false);
-    run.set(phase, "reset");
+    run.set(phase, 'reset');
     return true;
   });
 
   // 交互提交后再推进下一步。owner 的同步回写可以终止提案，但仍需报告最终值。
-  const advance = def.action("advanceSwitch", (run) => {
+  const advance = def.action('advanceSwitch', (run) => {
     const current = run.get(phase);
-    if (current === "idle") return;
-    run.set(phase, "idle");
+    if (current === 'idle') return;
+    run.set(phase, 'idle');
     if (!live || !active) return;
     const sameIntent = run.get(intent) === intentEpoch;
     const sameOperation = run.get(operation) === interactionEpoch;
-    if (current === "dragPress" || current === "dragPreview") {
+    if (current === 'dragPress' || current === 'dragPreview') {
       if (!accepted || !sameOperation || run.get(disabled)) return;
-      if (current === "dragPress") {
+      if (current === 'dragPress') {
         run.set(pressed, true);
-        run.set(phase, "dragPreview");
+        run.set(phase, 'dragPreview');
       } else applyDelta(run, run.get(firstDelta), false);
       return;
     }
-    if (current === "dragEnd") {
+    if (current === 'dragEnd') {
       if (sameOperation) requestCheckedIn(run, run.get(proposed));
       return;
     }
-    if (current === "report") {
-      if (sameIntent && sameOperation && !run.get(disabled) && !readOnlyOf(run)) settleProgress(run);
+    if (current === 'report') {
+      if (sameIntent && sameOperation && !run.get(disabled) && !readOnlyOf(run))
+        settleProgress(run);
       const before = !run.get(proposed);
       const view = viewEpoch;
       if (run.get(checked) !== before) {
-        reportField(run, "sync");
+        reportField(run, 'sync');
         if (live && active && viewEpoch === view) notifyFieldChange(run);
       } else if (controlled) notifyFieldChange(run, before);
       return;
     }
     if (!sameIntent) return;
-    if (current === "activate") {
+    if (current === 'activate') {
       settleProgress(run);
-      run.set(phase, "toggle");
-    } else if (current === "toggle") {
+      run.set(phase, 'toggle');
+    } else if (current === 'toggle') {
       if (run.get(disabled) || readOnlyOf(run)) return;
       if (accepted) invalidatePreviewIn(run, true);
       requestCheckedIn(run, !run.get(checked));
-    } else if (current === "reset") {
+    } else if (current === 'reset') {
       run.set(operation, interactionEpoch);
       if (!controlled) {
         run.set(checkedLocal, initialChecked);
         knownChecked = initialChecked;
       }
-      run.set(phase, "resetProgress");
+      run.set(phase, 'resetProgress');
     } else if (sameOperation) {
-      if (current === "settle" || current === "emit") {
+      if (current === 'settle' || current === 'emit') {
         if (run.get(disabled) || readOnlyOf(run)) return;
-        if (current === "settle") {
+        if (current === 'settle') {
           settleProgress(run);
-          run.set(phase, "emit");
+          run.set(phase, 'emit');
         } else {
           run.emit(checkedChange, { checked: run.get(proposed) });
-          run.set(phase, "report");
+          run.set(phase, 'report');
         }
-      } else if (current === "resetProgress" || current === "ownerProgress") {
+      } else if (current === 'resetProgress' || current === 'ownerProgress') {
         settleProgress(run);
-        run.set(phase, current === "resetProgress" ? "resetReport" : "ownerReport");
+        run.set(phase, current === 'resetProgress' ? 'resetReport' : 'ownerReport');
       } else {
         const owner = intentEpoch;
         const epoch = interactionEpoch;
-        reportField(run, "sync");
-        if (current === "resetReport" && controlled && live && active && owner === intentEpoch && epoch === interactionEpoch) {
+        reportField(run, 'sync');
+        if (
+          current === 'resetReport' &&
+          controlled &&
+          live &&
+          active &&
+          owner === intentEpoch &&
+          epoch === interactionEpoch
+        ) {
           run.emit(checkedChange, { checked: initialChecked });
-          run.set(phase, "ownerProgress");
+          run.set(phase, 'ownerProgress');
         }
       }
     }
@@ -455,7 +484,6 @@ function setupFieldSwitch(def: Definition): SwitchHookResult {
     if (!active) return;
     reportField(run, Boolean(run.get(focusable.focused)) ? 'sync' : 'blur');
   });
-
 
   def.context.provide(
     SWITCH_CONTEXT,

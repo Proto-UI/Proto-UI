@@ -63,7 +63,8 @@ export function registerRadioGroupCoordinator(
 ): () => void {
   RADIO_GROUP_COORDINATORS.set(key, coordinator);
   return () => {
-    if (Object.is(RADIO_GROUP_COORDINATORS.get(key), coordinator)) RADIO_GROUP_COORDINATORS.delete(key);
+    if (Object.is(RADIO_GROUP_COORDINATORS.get(key), coordinator))
+      RADIO_GROUP_COORDINATORS.delete(key);
   };
 }
 

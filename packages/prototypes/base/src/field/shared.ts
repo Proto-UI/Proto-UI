@@ -6,11 +6,7 @@ import {
   FIELD_FAMILY,
   type FieldFeedback,
 } from './authoring';
-import type {
-  FieldControlReport,
-  FieldValue,
-  FieldValiditySnapshot,
-} from './types';
+import type { FieldControlReport, FieldValue, FieldValiditySnapshot } from './types';
 export { FIELD_FAMILY };
 export type FieldContext = FieldValiditySnapshot &
   Pick<FieldFeedback, 'disabled' | 'readOnly' | 'errorMessage'> & {
@@ -95,17 +91,22 @@ export function normalizeFieldControlReport(input: unknown): FieldControlReport 
   if (
     !isFieldRecord(input) ||
     !Object.hasOwn(input, 'value') ||
-    hasUnexpectedKeys(Object.keys(input), ['value', 'initialValue', 'focused', 'composing', 'reason'])
+    hasUnexpectedKeys(Object.keys(input), [
+      'value',
+      'initialValue',
+      'focused',
+      'composing',
+      'reason',
+    ])
   )
     return undefined;
   const value = normalizeFieldValue(input.value);
   if (typeof value === 'undefined') return undefined;
-  const rawInitialValue = Object.hasOwn(input, 'initialValue')
-    ? input.initialValue
-    : undefined;
+  const rawInitialValue = Object.hasOwn(input, 'initialValue') ? input.initialValue : undefined;
   const initialValue =
     typeof rawInitialValue === 'undefined' ? undefined : normalizeFieldValue(rawInitialValue);
-  if (typeof rawInitialValue !== 'undefined' && typeof initialValue === 'undefined') return undefined;
+  if (typeof rawInitialValue !== 'undefined' && typeof initialValue === 'undefined')
+    return undefined;
   const focused = Object.hasOwn(input, 'focused') ? input.focused : undefined;
   const composing = Object.hasOwn(input, 'composing') ? input.composing : undefined;
   const reason = Object.hasOwn(input, 'reason') ? input.reason : undefined;

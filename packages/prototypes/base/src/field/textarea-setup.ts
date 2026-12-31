@@ -122,8 +122,16 @@ export function setupTextareaRoot(
   }
 
   const edits = defineTextEdits(def, {
-    value, initialValue, creationControlled, valueProp: props.value, composing,
-    focused: focusable.focused, disabled, readOnly, binding, multiline: true,
+    value,
+    initialValue,
+    creationControlled,
+    valueProp: props.value,
+    composing,
+    focused: focusable.focused,
+    disabled,
+    readOnly,
+    binding,
+    multiline: true,
   });
   let mounted = false;
   let pendingFocus: { options?: FocusRequestOptions } | undefined;
@@ -233,7 +241,9 @@ export function setupTextareaRoot(
       props.ariaLabel,
       props.labelledBy,
       props.describedBy,
-      ...(typeof localPolicy !== 'undefined' ? [localPolicy.disabled, localPolicy.readOnly, localPolicy.required] : []),
+      ...(typeof localPolicy !== 'undefined'
+        ? [localPolicy.disabled, localPolicy.readOnly, localPolicy.required]
+        : []),
     ],
     syncAction
   );
@@ -247,7 +257,11 @@ export function setupTextareaRoot(
       syncIn(run, true);
     })
   );
-  def.lifecycle.onMounted(def.action('mountTextFocus', () => { mounted = true; }));
+  def.lifecycle.onMounted(
+    def.action('mountTextFocus', () => {
+      mounted = true;
+    })
+  );
   const retireFocus = def.action('retireTextFocus', () => {
     mounted = false;
     pendingFocus = undefined;

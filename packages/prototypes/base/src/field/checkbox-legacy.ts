@@ -114,18 +114,30 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
     disabled: read.get(disabled),
   }));
 
-  const active = def.state.define<boolean>('__authoring_checkboxActive', { initialize: () => false });
-  const mounted = def.state.define<boolean>('__authoring_checkboxMounted', { initialize: () => false });
+  const active = def.state.define<boolean>('__authoring_checkboxActive', {
+    initialize: () => false,
+  });
+  const mounted = def.state.define<boolean>('__authoring_checkboxMounted', {
+    initialize: () => false,
+  });
   const initialChecked = def.state.define<boolean>('__authoring_checkboxInitialChecked', {
     initialize: (read) => read.get(checkedLocal),
   });
   const initialIndeterminate = def.state.define<boolean>('__authoring_checkboxInitialMixed', {
     initialize: (read) => read.get(indeterminateLocal),
   });
-  const lastDisabled = def.state.define<boolean>('__authoring_checkboxLastDisabled', { initialize: () => false });
-  const lastReadOnly = def.state.define<boolean>('__authoring_checkboxLastReadOnly', { initialize: () => false });
-  const ownerAtStart = def.state.define<number>('__authoring_checkboxOwner', { initialize: () => 0 });
-  const before = def.state.define<boolean>('__authoring_checkboxBefore', { initialize: () => false });
+  const lastDisabled = def.state.define<boolean>('__authoring_checkboxLastDisabled', {
+    initialize: () => false,
+  });
+  const lastReadOnly = def.state.define<boolean>('__authoring_checkboxLastReadOnly', {
+    initialize: () => false,
+  });
+  const ownerAtStart = def.state.define<number>('__authoring_checkboxOwner', {
+    initialize: () => 0,
+  });
+  const before = def.state.define<boolean>('__authoring_checkboxBefore', {
+    initialize: () => false,
+  });
   const mixed = def.state.define<boolean>('__authoring_checkboxMixed', { initialize: () => false });
   const readOnlyOf = (run: ActionContext) => run.get(readOnly);
 

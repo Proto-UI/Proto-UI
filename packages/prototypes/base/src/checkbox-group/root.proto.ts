@@ -326,7 +326,12 @@ function setupCheckboxGroupRoot(def: Definition) {
   def.expose.action(
     '__itemsChanged',
     def.action<[string?, string?, boolean?], void>('__itemsChanged', (run, id, key, off) => {
-      if (typeof id === 'string' && id !== '' && typeof key === 'string' && typeof off === 'boolean')
+      if (
+        typeof id === 'string' &&
+        id !== '' &&
+        typeof key === 'string' &&
+        typeof off === 'boolean'
+      )
         itemFacts.set(id, { value: key, disabled: off });
       else itemFacts = new Map<string, ItemFacts>();
       publish(run);
@@ -344,7 +349,10 @@ function setupCheckboxGroupRoot(def: Definition) {
         matched = true;
       }
       if (!matched) return false;
-      return request(run, list.contains(value, key) ? list.without(value, key) : list.append(value, key));
+      return request(
+        run,
+        list.contains(value, key) ? list.without(value, key) : list.append(value, key)
+      );
     })
   );
   def.expose.action(
@@ -360,7 +368,9 @@ function setupCheckboxGroupRoot(def: Definition) {
       }
       return request(
         run,
-        run.get(checked) ? list.withoutAll(value, enabled) : normalizeSelection(list.concat(value, enabled))
+        run.get(checked)
+          ? list.withoutAll(value, enabled)
+          : normalizeSelection(list.concat(value, enabled))
       );
     })
   );

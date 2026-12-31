@@ -75,12 +75,15 @@ export function defineTextEdits(def: Definition, editor: TextEditor): TextEdits 
   });
   const report = (run: ActionContext, reason: EditReason | 'sync' | 'blur') => {
     if (typeof editor.binding === 'undefined') return;
-    editor.binding.report({
-      value: run.get(editor.value),
-      focused: run.get(editor.focused),
-      composing: run.get(editor.composing),
-      reason,
-    }, run);
+    editor.binding.report(
+      {
+        value: run.get(editor.value),
+        focused: run.get(editor.focused),
+        composing: run.get(editor.composing),
+        reason,
+      },
+      run
+    );
   };
 
   // 受控编辑等待外层提交。任务只保存通知原因，实际值在通知时重新读取。
@@ -96,20 +99,30 @@ export function defineTextEdits(def: Definition, editor: TextEditor): TextEdits 
     run.cancel(notify);
     run.set(deferred, '');
   };
-  def.observe(ready, def.action('reportTextEdit', (run) => {
-    const reason = run.get(deferred);
-    if (reason === '' || !run.get(mounted)) return;
-    run.set(deferred, '');
-    report(run, reason);
-  }));
+  def.observe(
+    ready,
+    def.action('reportTextEdit', (run) => {
+      const reason = run.get(deferred);
+      if (reason === '' || !run.get(mounted)) return;
+      run.set(deferred, '');
+      report(run, reason);
+    })
+  );
 
   const updateValue = (run: ActionContext, candidate: string) => {
-    if (!run.get(editor.creationControlled) && !run.get(editor.readOnly) && !run.get(editor.disabled))
+    if (
+      !run.get(editor.creationControlled) &&
+      !run.get(editor.readOnly) &&
+      !run.get(editor.disabled)
+    )
       run.set(editor.value, candidate);
   };
   const emitReset = (run: ActionContext) => {
     run.emit(valueChange, {
-      value: run.get(editor.initialValue), composing: false, data: null, inputType: null,
+      value: run.get(editor.initialValue),
+      composing: false,
+      data: null,
+      inputType: null,
     });
   };
   const advance = def.action('advanceTextEdit', (run) => {
@@ -129,8 +142,10 @@ export function defineTextEdits(def: Definition, editor: TextEditor): TextEdits 
     } else if (current === 'emitInput' || current === 'emitChange') {
       if (current === 'emitInput') {
         run.emit(valueChange, {
-          value: facts.value, composing: facts.composing,
-          data: optionText(facts.data), inputType: optionText(facts.inputType),
+          value: facts.value,
+          composing: facts.composing,
+          data: optionText(facts.data),
+          inputType: optionText(facts.inputType),
         });
       } else run.emit(change, { value: facts.value });
       run.set(phase, editor.multiline ? 'notify' : 'settleValue');
@@ -150,7 +165,8 @@ export function defineTextEdits(def: Definition, editor: TextEditor): TextEdits 
       run.emit(compositionEnd, { value: facts.value, data: optionText(facts.data) });
       run.set(phase, 'notify');
     } else if (current === 'resetValue') {
-      if (editor.multiline || !run.get(editor.creationControlled)) run.set(editor.value, facts.value);
+      if (editor.multiline || !run.get(editor.creationControlled))
+        run.set(editor.value, facts.value);
       run.set(phase, 'resetComposition');
     } else if (current === 'resetComposition') {
       if (!editor.multiline) run.set(editor.composing, false);
@@ -162,8 +178,11 @@ export function defineTextEdits(def: Definition, editor: TextEditor): TextEdits 
     } else {
       run.set(pending, { kind: 'none' });
       if (typeof editor.binding === 'undefined') return;
-      const reason = facts.type === 'input' ? 'input' : facts.type === 'change' ? 'change' : 'compositionend';
-      const controlled = editor.multiline ? run.get(editor.creationControlled) : run.get(editor.valueProp).kind === 'present';
+      const reason =
+        facts.type === 'input' ? 'input' : facts.type === 'change' ? 'change' : 'compositionend';
+      const controlled = editor.multiline
+        ? run.get(editor.creationControlled)
+        : run.get(editor.valueProp).kind === 'present';
       if (controlled) {
         run.set(deferred, reason);
         run.start(notify);
@@ -185,7 +204,8 @@ export function defineTextEdits(def: Definition, editor: TextEditor): TextEdits 
     if (facts.type === 'reset') {
       cancelReport(run);
       if (editor.multiline) run.set(editor.composing, false);
-      else if (run.get(editor.creationControlled) && run.get(editor.valueProp).kind === 'present') emitReset(run);
+      else if (run.get(editor.creationControlled) && run.get(editor.valueProp).kind === 'present')
+        emitReset(run);
       run.set(phase, 'resetValue');
     } else if (facts.type === 'compositionStart') {
       cancelReport(run);
@@ -199,13 +219,15 @@ export function defineTextEdits(def: Definition, editor: TextEditor): TextEdits 
       run.set(phase, facts.type === 'input' ? 'inputComposition' : 'emitChange');
     }
   });
-  def.lifecycle.onMounted(def.action('mountTextEditor', (run) => {
-    run.set(mounted, true);
-    if (editor.multiline) {
-      run.set(editor.composing, false);
-      run.set(phase, 'mount');
-    }
-  }));
+  def.lifecycle.onMounted(
+    def.action('mountTextEditor', (run) => {
+      run.set(mounted, true);
+      if (editor.multiline) {
+        run.set(editor.composing, false);
+        run.set(phase, 'mount');
+      }
+    })
+  );
   const retire = def.action('retireTextEditor', (run) => {
     cancelReport(run);
     run.set(mounted, false);

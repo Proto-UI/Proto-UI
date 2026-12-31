@@ -66,8 +66,12 @@ function setupRadioGroupItem(def: Definition) {
   const collectionFirst = def.state.define<boolean>('collectionFirst', { initialize: () => false });
   const collectionLast = def.state.define<boolean>('collectionLast', { initialize: () => false });
 
-  const active = def.state.define<boolean>('__authoring_radioItemActive', { initialize: () => false });
-  const viewEpoch = def.state.define<number>('__authoring_radioItemViewEpoch', { initialize: () => 0 });
+  const active = def.state.define<boolean>('__authoring_radioItemActive', {
+    initialize: () => false,
+  });
+  const viewEpoch = def.state.define<number>('__authoring_radioItemViewEpoch', {
+    initialize: () => 0,
+  });
 
   const focus = asFocusable();
   focus.configure({ disabled });
@@ -89,7 +93,8 @@ function setupRadioGroupItem(def: Definition) {
     const effectiveDisabled = groupValue.disabled || ownDisabled;
     const instanceId = radioGroupItemId(run);
     const nextChecked = instanceId !== '' && groupValue.selectedItemId === instanceId;
-    const current = instanceId !== '' && !effectiveDisabled && groupValue.currentItemId === instanceId;
+    const current =
+      instanceId !== '' && !effectiveDisabled && groupValue.currentItemId === instanceId;
     run.set(disabled, effectiveDisabled);
     run.set(checked, nextChecked);
     run.set(rovingActive, current);
@@ -230,7 +235,11 @@ function setupRadioGroupItem(def: Definition) {
     notifyRadioGroupFocus(run, currentGroup.value);
     if (!run.get(focus.focused) || run.get(disabled)) return;
     const instanceId = setCurrent(run);
-    if ((typeof currentGroup.readOnly === 'boolean' && currentGroup.readOnly) || currentGroup.currentItemId === instanceId) return;
+    if (
+      (typeof currentGroup.readOnly === 'boolean' && currentGroup.readOnly) ||
+      currentGroup.currentItemId === instanceId
+    )
+      return;
     requestSelection(run);
   });
   def.observe(focus.focused, onFocus);

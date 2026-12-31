@@ -8,7 +8,11 @@ import {
   type Option,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import { FIELD_CONTEXT as AUTHORING_FIELD_CONTEXT, FIELD_FAMILY, type FieldFeedback } from './authoring';
+import {
+  FIELD_CONTEXT as AUTHORING_FIELD_CONTEXT,
+  FIELD_FAMILY,
+  type FieldFeedback,
+} from './authoring';
 import {
   copyFieldValue,
   fieldRootMethodFrom,
@@ -41,7 +45,10 @@ type AuthoringBinding = {
 // 原生 owner 直接读取 authoringState，外层 hook 的 state 由捕获阶段投影为借用句柄。
 type ProjectedBinding = FieldControlBindingHandles & AuthoringBinding;
 
-function setup(def: Definition, optional = false): AuthoringBinding & {
+function setup(
+  def: Definition,
+  optional = false
+): AuthoringBinding & {
   state: AuthoringBinding['authoringState'];
   __bindDispatch(dispatch: Dispatch): void;
 } & AuthoringBinding['authoringState'] {
@@ -98,13 +105,16 @@ function setup(def: Definition, optional = false): AuthoringBinding & {
     const revision = ++syncRevision;
     const parent = run.get(context);
     if (parent.kind === 'some') rejectFieldDuplicatesFrom(run, 'control');
-    const ctx = parent.kind === 'some' ? parent.value : {
-      disabled: false,
-      readOnly: false,
-      required: false,
-      invalid: false,
-      pending: false,
-    };
+    const ctx =
+      parent.kind === 'some'
+        ? parent.value
+        : {
+            disabled: false,
+            readOnly: false,
+            required: false,
+            invalid: false,
+            pending: false,
+          };
     lastProps = {
       disabled: run.get(props.disabled),
       readOnly: run.get(props.readOnly),
@@ -169,11 +179,7 @@ function setup(def: Definition, optional = false): AuthoringBinding & {
       // Editing policy does not extend a composition that has already ended.
       // Retire only that lifecycle fact; keep the canonical value/baseline and
       // do not turn a rejected edit into automatic onChange validation.
-      if (
-        reason === 'compositionend' &&
-        !normalized.composing &&
-        report.composing
-      ) {
+      if (reason === 'compositionend' && !normalized.composing && report.composing) {
         report = { ...report, composing: false };
         notify(run, 'sync');
       }
@@ -289,9 +295,18 @@ function setup(def: Definition, optional = false): AuthoringBinding & {
   const readPolicy = (run: ActionContext) => {
     const parent = run.get(context);
     return {
-      disabled: (parent.kind === 'some' && parent.value.disabled) || run.get(props.disabled) || controlPolicy.disabled,
-      readOnly: (parent.kind === 'some' && parent.value.readOnly) || run.get(props.readOnly) || controlPolicy.readOnly,
-      required: (parent.kind === 'some' && parent.value.required) || run.get(props.required) || controlPolicy.required,
+      disabled:
+        (parent.kind === 'some' && parent.value.disabled) ||
+        run.get(props.disabled) ||
+        controlPolicy.disabled,
+      readOnly:
+        (parent.kind === 'some' && parent.value.readOnly) ||
+        run.get(props.readOnly) ||
+        controlPolicy.readOnly,
+      required:
+        (parent.kind === 'some' && parent.value.required) ||
+        run.get(props.required) ||
+        controlPolicy.required,
     };
   };
   return {
@@ -307,7 +322,12 @@ function setup(def: Definition, optional = false): AuthoringBinding & {
     setPolicy,
     readPolicy,
     resetText() {
-      return active && typeof nativeReset === 'function' && typeof report.initialValue === 'string' && nativeReset(report.initialValue);
+      return (
+        active &&
+        typeof nativeReset === 'function' &&
+        typeof report.initialValue === 'string' &&
+        nativeReset(report.initialValue)
+      );
     },
     textSubmitEligible() {
       return active && report.focused && !report.composing;
@@ -350,19 +370,17 @@ function project(captured: any, result: any = null): ProjectedBinding {
 }
 
 /** Generic atom: author explicitly bridges the control's canonical value and effective policy. */
-export const asFieldControl: AsHook<ProjectedBinding> =
-  defineAsHook<ProjectedBinding>({
-    name: 'as-field-control',
-    setup: (def) => setup(def, false) as unknown as ProjectedBinding,
-    projectHandle: project,
-  });
+export const asFieldControl: AsHook<ProjectedBinding> = defineAsHook<ProjectedBinding>({
+  name: 'as-field-control',
+  setup: (def) => setup(def, false) as unknown as ProjectedBinding,
+  projectHandle: project,
+});
 
 /** The same canonical bridge with an optional parent Field; standalone controls retain their own policy. */
-export const asOptionalFieldControl: AsHook<ProjectedBinding> =
-  defineAsHook<ProjectedBinding>({
-    name: 'as-optional-field-control',
-    setup: (def) => setup(def, true) as unknown as ProjectedBinding,
-    projectHandle: project,
-  });
+export const asOptionalFieldControl: AsHook<ProjectedBinding> = defineAsHook<ProjectedBinding>({
+  name: 'as-optional-field-control',
+  setup: (def) => setup(def, true) as unknown as ProjectedBinding,
+  projectHandle: project,
+});
 
 export type { FieldControlBindingStates };

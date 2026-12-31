@@ -344,7 +344,10 @@ function setupFieldRoot(def: Definition) {
     }
     previousRequired = required;
     const disabled =
-      p.disabled || (typeof snapshot !== 'undefined' && snapshot.disabled) || fieldsetDisabled || formDisabled;
+      p.disabled ||
+      (typeof snapshot !== 'undefined' && snapshot.disabled) ||
+      fieldsetDisabled ||
+      formDisabled;
     const readOnly = p.readOnly || (typeof snapshot !== 'undefined' && snapshot.readOnly);
     if (previousDisabled !== disabled || previousReadOnly !== readOnly) invalidate();
     const composing = typeof snapshot !== 'undefined' && snapshot.composing;
@@ -372,7 +375,9 @@ function setupFieldRoot(def: Definition) {
       errors,
       flags: activeFlags,
       errorMessage:
-        errorMessage !== '' ? errorMessage : joinMessages(activeFlags.map((flag) => messages[flag])),
+        errorMessage !== ''
+          ? errorMessage
+          : joinMessages(activeFlags.map((flag) => messages[flag])),
       pending: waiting,
       touched,
       dirty: typeof snapshot !== 'undefined' && !equals(snapshot.value, snapshot.initialValue),
@@ -632,7 +637,8 @@ function setupFieldRoot(def: Definition) {
   const focusControl = (options?: unknown): boolean => {
     refreshControlSync();
     publishFromRaw();
-    if (!runtimeActive || !mounted || canonical.disabled || typeof controlCache === 'undefined') return false;
+    if (!runtimeActive || !mounted || canonical.disabled || typeof controlCache === 'undefined')
+      return false;
     return runAction((run) => {
       const parts = run.anatomy.order.partsOf(FIELD_FAMILY, 'control');
       if (parts.length !== 1) return false;

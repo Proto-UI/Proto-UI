@@ -98,8 +98,16 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
   accessible.name(ariaLabel);
 
   const edits = defineTextEdits(def, {
-    value, initialValue, creationControlled, valueProp: props.value, composing,
-    focused: focusable.focused, disabled, readOnly, binding, multiline: false,
+    value,
+    initialValue,
+    creationControlled,
+    valueProp: props.value,
+    composing,
+    focused: focusable.focused,
+    disabled,
+    readOnly,
+    binding,
+    multiline: false,
   });
   let mounted = false;
   let pendingFocus: { options?: FocusRequestOptions } | undefined;
@@ -206,7 +214,11 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
       syncIn(run);
     })
   );
-  def.lifecycle.onMounted(def.action('mountTextFocus', () => { mounted = true; }));
+  def.lifecycle.onMounted(
+    def.action('mountTextFocus', () => {
+      mounted = true;
+    })
+  );
   const retireFocus = def.action('retireTextFocus', () => {
     mounted = false;
     pendingFocus = undefined;
