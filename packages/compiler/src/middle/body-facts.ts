@@ -221,3 +221,9 @@ export function endsUnseen(
   }
   return true;
 }
+
+/** Whether the part, or a native control in it, can hold the focus. */
+export const holdsFocus = (body: ComponentBody): boolean =>
+  body.capabilities.some(({ kind }) =>
+    ['focus', 'focusEntry', 'focusRoving', 'text-control'].includes(kind)
+  );

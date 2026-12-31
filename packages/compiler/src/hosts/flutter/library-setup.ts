@@ -143,6 +143,7 @@ export function setupFlutterLibrary(
     usesSupport: false,
     usesGlass: false,
     usesText: false,
+    usesOverlay: false,
     usesMaterial: false,
     usesServices: false,
     usesGestures: false,
@@ -151,6 +152,7 @@ export function setupFlutterLibrary(
   };
   const useSupport = (n: string) => {
     if (n === 'protoFoldText' || n === 'protoPartsMatchPrefix') flags.usesText = true;
+    else if (OVERLAY_SUPPORT.has(n)) flags.usesOverlay = true;
     else flags.usesSupport = true;
     return n;
   };
@@ -192,6 +194,16 @@ export function setupFlutterLibrary(
   };
 }
 
+/** What `proto_overlay.dart` declares. An application adds that file only when a part needs it. */
+const OVERLAY_SUPPORT = new Set([
+  'ProtoLayer',
+  'ProtoLayerFocus',
+  'ProtoOverlay',
+  'ProtoPosition',
+  'ProtoPresence',
+  'ProtoPresenceSample',
+]);
+
 export function buildFlutterLibrary(
   setup: FlutterLibrarySetup,
   bodyDecls: Decl[],
@@ -229,6 +241,7 @@ export function buildFlutterLibrary(
         ? [{ uri: 'package:flutter/widgets.dart', ...(prefix ? { as: prefix } : {}) }]
         : []),
       ...(flags.usesSupport ? [{ uri: support }] : []),
+      ...(flags.usesOverlay ? [{ uri: beside('proto_overlay.dart') }] : []),
       ...(flags.usesText ? [{ uri: beside('proto_text.dart') }] : []),
       ...(flags.usesGlass ? [{ uri: beside('proto_glass.dart') }] : []),
       ...declarations.imports(),

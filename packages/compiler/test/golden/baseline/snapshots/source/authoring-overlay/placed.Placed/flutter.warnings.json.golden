@@ -1,0 +1,22 @@
+[
+  {
+    "code": "host-unexpressed",
+    "category": "host-limit",
+    "message": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt:720-740: flutter compiles this part without its portal. A Flutter overlay keeps its place in the tree and shows on top."
+  },
+  {
+    "code": "host-unexpressed",
+    "category": "host-limit",
+    "message": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt:984-998: flutter compiles this part without its arrowWidth. The application resolves the fill that a Flutter arrow would continue."
+  },
+  {
+    "code": "host-unexpressed",
+    "category": "host-limit",
+    "message": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt:1006-1021: flutter compiles this part without its arrowHeight. The application resolves the fill that a Flutter arrow would continue."
+  },
+  {
+    "code": "host-unexpressed",
+    "category": "host-limit",
+    "message": "packages/compiler/test/fixtures/authoring-overlay/placed.proto.ts.txt:1029-1044: flutter compiles this part without its arrowPadding. The application resolves the fill that a Flutter arrow would continue."
+  }
+]

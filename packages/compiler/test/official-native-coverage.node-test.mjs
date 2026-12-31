@@ -20,6 +20,31 @@ import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const prototypes = path.join(root, 'packages/prototypes');
+const libraries5 = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'];
+const flutterPanels = [
+  ...libraries5.flatMap((library) => [
+    `${library}/date-picker/content`,
+    `${library}/popover/content`,
+  ]),
+  ...libraries5
+    .filter((library) => library !== 'duostrap')
+    .flatMap((library) => [`${library}/alert-dialog/content`, `${library}/dialog/content`]),
+  'brutalist/command/dialog-content',
+  'shadcn/command/dialog-content',
+];
+const flutterOverlays = [
+  ...flutterPanels,
+  'base/alert-dialog/overlay',
+  'base/dialog/overlay',
+  'base/drawer/overlay',
+  'brutalist/alert-dialog/mask',
+  'brutalist/dialog/overlay',
+  'liquid-glass/alert-dialog/mask',
+  'liquid-glass/dialog/mask',
+  'shadcn/alert-dialog/mask',
+  'shadcn/command/dialog-mask',
+  'shadcn/dialog/overlay',
+];
 const checkboxGroupParts = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap(
   (library) => [`${library}/checkbox-group/all`, `${library}/checkbox-group/item`]
 );
@@ -440,6 +465,8 @@ const targets = {
         `${library}/tree/root`,
         `${library}/tree/toggle`,
       ]),
+      ...flutterOverlays,
+      'base/toast/viewport',
       ...searchGroups,
       ...both,
       ...checkboxGroupParts,
@@ -606,6 +633,17 @@ const targets = {
       ]),
     ],
     warns: [
+      ...flutterPanels.flatMap((part) => [`${part} describedBy`, `${part} labelledBy`]),
+      ...libraries5.map((library) => `${library}/hover-card/content portal`),
+      'base/toast/viewport portal',
+      ...['duostrap', 'liquid-glass'].flatMap((library) =>
+        ['arrowHeight', 'arrowPadding', 'arrowWidth'].map(
+          (input) => `${library}/popover/content ${input}`
+        )
+      ),
+      'liquid-glass/popover/content arrowRadius',
+      'liquid-glass/popover/content fold',
+      'liquid-glass/date-picker/content fold',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/tree/group labelledBy`,
         `${library}/tree/root tree`,
