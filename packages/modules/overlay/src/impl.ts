@@ -89,6 +89,7 @@ const CONFIG_PATCH_FIELDS = [
   'overAnchor',
   'x',
   'y',
+  'atPoint',
   'anchorWidth',
   'anchorHeight',
   'arrowWidth',
@@ -271,7 +272,6 @@ export class OverlayModuleImpl extends ModuleBase {
   private anchorPart: AnatomyPartView | null = null;
   private readonly targetAlignment: OverlayTargetAlignment;
   private readonly sizeMatch: OverlaySizeMatch;
-  private inputAnchor: import('@proto.ui/core').InputOriginAnchor | null = null;
   private layerLease: HostResourceLease | null = null;
   private modalLease: HostResourceLease | null = null;
   private readonly boundaryDisposers: Record<
@@ -845,6 +845,7 @@ export class OverlayModuleImpl extends ModuleBase {
       'overAnchor',
       'x',
       'y',
+      'atPoint',
       'anchorWidth',
       'anchorHeight',
       'arrowWidth',
@@ -943,9 +944,9 @@ export class OverlayModuleImpl extends ModuleBase {
       return;
     }
     const alignment = this.targetAlignment.resolve();
-    const point = this.config.x !== undefined && this.config.y !== undefined;
+    const { x, y, atPoint } = this.config;
+    const point = atPoint !== false && x !== undefined && y !== undefined;
     const anchor =
-      this.inputAnchor ??
       this.resolveAnchorTarget() ??
       alignment?.targetAlignment.blockReference ??
       (point ? availableTarget : undefined);
@@ -1018,12 +1019,6 @@ export class OverlayModuleImpl extends ModuleBase {
     if (this.viewActive) this.reconcileViewResourcesAfterCallback();
   }
 
-  registerInputAnchor(anchor: import('@proto.ui/core').InputOriginAnchor | null): void {
-    if (this.inputAnchor === anchor) return;
-    this.inputAnchor = anchor;
-    if (this.viewActive) this.reconcileViewResourcesAfterCallback();
-  }
-
   registerAnchorPart(part: AnatomyPartView): void {
     this.anchorPart = part;
     this.syncAnchorPartRegistration();
@@ -1080,7 +1075,6 @@ export class OverlayModuleImpl extends ModuleBase {
     setAvailableLayout: (layout) => this.setAvailableLayout(layout),
     registerTrigger: (target: unknown) => this.registerTrigger(target),
     registerAnchor: (target: unknown) => this.registerAnchor(target),
-    registerInputAnchor: (anchor) => this.registerInputAnchor(anchor),
     registerAnchorPart: (part: AnatomyPartView) => this.registerAnchorPart(part),
     registerContent: (target: unknown) => this.registerContent(target),
     registerTargetAlignment: (binding) => this.registerTargetAlignment(binding),

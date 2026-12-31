@@ -55,6 +55,8 @@ pub struct Position {
     /// The top left corner of the anchor, in window coordinates. Without a size it is a point.
     pub x: f64,
     pub y: f64,
+    /// Whether that point is the anchor, and not the part that `beside` finds.
+    pub at_point: bool,
     pub anchor_width: f64,
     pub anchor_height: f64,
     pub side_offset: f64,
@@ -398,14 +400,16 @@ impl Element for Positioned {
         window: &mut Window,
         app: &mut App,
     ) -> Self::PrepaintState {
-        let anchor = self.find(window, app);
+        let anchor = (!self.position.at_point)
+            .then(|| self.find(window, app))
+            .flatten();
         if let Some(anchor) = anchor {
             self.position.x = anchor.left().as_f32() as f64;
             self.position.y = anchor.top().as_f32() as f64;
             self.position.anchor_width = anchor.size.width.as_f32() as f64;
             self.position.anchor_height = anchor.size.height.as_f32() as f64;
         }
-        let missing = self.anchor.is_some() && anchor.is_none();
+        let missing = !self.position.at_point && self.anchor.is_some() && anchor.is_none();
         let place = (!missing)
             .then(|| self.position.place(bounds.size, window.viewport_size()))
             .flatten();

@@ -898,6 +898,7 @@ export function gpuiPositioned(
         { name: 'align', value: choice('Align', 'align', 'center') },
         { name: 'x', value: input('x', zero) },
         { name: 'y', value: input('y', zero) },
+        { name: 'at_point', value: input('atPoint', rBool(Boolean(capInput(use, 'x')))) },
         { name: 'anchor_width', value: input('anchorWidth', zero) },
         { name: 'anchor_height', value: input('anchorHeight', zero) },
         { name: 'side_offset', value: input('sideOffset', zero) },

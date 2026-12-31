@@ -1,4 +1,3 @@
-import type { InputOriginAnchor } from '@proto.ui/core';
 import { requestMenu } from '../menu-primitives/action-menu';
 import { createAnatomyFamily, createContextKey } from '@proto.ui/core/authoring';
 import { createMenuExtensions } from '../menu-primitives/extensions';
@@ -11,12 +10,20 @@ export type ContextMenuOpenRequest = Readonly<{
   reason: string;
   focusReason: ContextMenuFocusReason | null;
   entry?: 'first' | 'last' | null;
-  inputAnchor?: InputOriginAnchor | null;
+  /** The point of the viewport where the request was made. */
+  x?: number;
+  y?: number;
+  /** `false` opens the menu at its trigger, though there is a point. */
+  atPoint?: boolean;
 }>;
 
 export type ContextMenuContextValue = {
   rootId: string;
-  inputAnchorVersion: number;
+  x: number;
+  y: number;
+  atPoint: boolean;
+  /** Counts the requests that move the menu. */
+  pointVersion: number;
   open: boolean;
   controlled: boolean;
   disabled: boolean;

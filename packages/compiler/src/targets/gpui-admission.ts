@@ -280,7 +280,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       refuseScope('stands on a root that does not take the focus itself');
     if (
       place &&
-      !(capInput(place, 'x') && capInput(place, 'y')) &&
+      !(capInput(place, 'x') && capInput(place, 'y') && !capInput(place, 'atPoint')) &&
       !(regions?.anchor ?? regions?.trigger)
     )
       reject(

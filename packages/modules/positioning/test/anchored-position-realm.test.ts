@@ -127,5 +127,10 @@ it.each([
       x: left,
       y: top,
     });
+    // Without the point and without another anchor there is no place.
+    const off = { ...options, atPoint: false };
+    expect(measurePosition(frame as unknown as LayoutFrame, undefined, off)).toMatchObject({
+      anchored: false,
+    });
   }
 );

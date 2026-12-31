@@ -55,6 +55,8 @@ export type OverlayConfigPatch = Readonly<{
   /** With `y`, a point of the viewport that takes the place of the anchor. */
   x?: number;
   y?: number;
+  /** `false` leaves the point out, so the anchor part counts. */
+  atPoint?: boolean;
   anchorWidth?: number;
   anchorHeight?: number;
   arrowWidth?: number;
@@ -93,6 +95,8 @@ export type OverlayConfig = Readonly<{
   overAnchor: boolean;
   x?: number;
   y?: number;
+  /** `false` leaves the point out, so the anchor part counts. */
+  atPoint?: boolean;
   anchorWidth?: number;
   anchorHeight?: number;
   arrowWidth?: number;
@@ -123,6 +127,7 @@ export type OverlayPositionPatch = Readonly<
     | 'overAnchor'
     | 'x'
     | 'y'
+    | 'atPoint'
     | 'anchorWidth'
     | 'anchorHeight'
     | 'arrowWidth'
@@ -201,7 +206,6 @@ export interface OverlayModuleHandle<P extends PropsBaseType = PropsBaseType> {
   registerTrigger(target: unknown): void;
   registerAnchor(target: unknown): void;
   /** Position only; existing anatomy still owns dismissal and focus restoration. */
-  registerInputAnchor(anchor: import('./context-menu-input').InputOriginAnchor | null): void;
   registerAnchorPart(part: AnatomyPartView): void;
   registerContent(target: unknown): void;
   registerTargetAlignment(binding: OverlayTargetAlignmentBinding | null): void;

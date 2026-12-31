@@ -139,6 +139,7 @@ mod __pui_generated {
                     align: p::positioning::Align::named(self.props.align.as_str()),
                     x: self.props.x,
                     y: self.props.y,
+                    at_point: true,
                     anchor_width: self.props.width,
                     anchor_height: self.props.height,
                     side_offset: 10.0,

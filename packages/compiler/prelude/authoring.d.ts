@@ -794,7 +794,6 @@ export type FocusScopeActivationOptions = FocusRequestOptions &
   Readonly<{ entry?: 'configured' | 'manual' }>;
 export interface OverlayViewHandle {
   afterViewReconciled(callback: () => void): () => void;
-  registerInputAnchor(anchor: object | null): void;
   registerAnchorId(id: string | null): void;
   openOverlay(reason?: string): void;
   close(reason?: string): void;
@@ -814,7 +813,9 @@ export interface FocusScopeViewHandle {
 }
 export type ContextMenuInputIntent = Readonly<{
   origin: 'pointer' | 'keyboard' | 'long-press';
-  anchor: object;
+  /** A point of the viewport: the press, or the lower left corner of the part for the keyboard. */
+  x: number;
+  y: number;
 }>;
 export type ContextMenuInputOptions<R extends PartRoles = PartRoles> = Readonly<{
   anatomy: AnatomyFamily<R>;
@@ -909,6 +910,8 @@ export interface ViewDefinition {
     /** With `y`, a point of the viewport that takes the place of the anchor. */
     x?: NumIn;
     y?: NumIn;
+    /** With `x` and `y`: whether that point is the anchor (the default) or the part of the overlay. */
+    atPoint?: BoolIn;
     /** With `x` and `y`, the size of an anchor whose top left corner is that point. */
     anchorWidth?: NumIn;
     anchorHeight?: NumIn;

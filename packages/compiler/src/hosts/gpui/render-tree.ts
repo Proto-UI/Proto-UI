@@ -935,7 +935,8 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
 
   const joined = b.parts.joins.length > 0 || b.parts.owns.length > 0;
   const axisTravel = caps.axis?.regions && anatomy.travel(caps.axis.regions);
-  const regions = capInput(caps.positioning, 'x') ? undefined : caps.overlay?.regions;
+  const pointed = capInput(caps.positioning, 'x') && !capInput(caps.positioning, 'atPoint');
+  const regions = pointed ? undefined : caps.overlay?.regions;
   const anchor = regions && anatomy.anchor(regions);
   const rovingWrapped = Boolean(caps.roving) || Boolean(caps.rovingMember);
   const hosted =

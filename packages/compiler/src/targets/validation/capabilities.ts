@@ -138,16 +138,16 @@ export function validateBodyCapabilities(
         const intent = dtOf(action.params[0]?.type);
         const fields = intent?.kind === 'record' ? intent.fields : undefined;
         const origin = fields?.find((field) => field.name === 'origin');
-        const anchor = fields?.find((field) => field.name === 'anchor');
+        const point = fields?.filter((field) => field.name === 'x' || field.name === 'y');
         if (
           action.params.length !== 1 ||
           action.binding.type !== 'bool' ||
           !fields ||
-          fields.length !== 2 ||
+          fields.length !== 3 ||
           !origin ||
           !(isText(origin.type) || dtOf(origin.type)?.kind === 'text-literal') ||
-          !anchor ||
-          dtOf(anchor.type)?.kind !== 'record'
+          point?.length !== 2 ||
+          point.some((field) => field.type !== 'number')
         )
           fail('type-mismatch', cap.source, 'Invalid contextMenuInput callback type.');
       }

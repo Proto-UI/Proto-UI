@@ -554,7 +554,6 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
     ScrollViewHandle: ['request'] as const,
     OverlayViewHandle: [
       'afterViewReconciled',
-      'registerInputAnchor',
       'registerAnchorId',
       'openOverlay',
       'close',
