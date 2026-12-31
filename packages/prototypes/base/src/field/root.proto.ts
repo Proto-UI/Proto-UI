@@ -1,5 +1,5 @@
 import { FORM_CONTEXT } from '../form/shared';
-import { invokeRootAction, type RootOperation, type RootRunner } from '../form/method';
+import { invokeRootAction, type RootRunner } from '../form/method';
 import { FIELDSET_CONTEXT } from '../fieldset/shared';
 import {
   defineAsHook,
@@ -9,6 +9,7 @@ import {
   type ActionContext,
   type AsHook,
   type Definition,
+  type FocusRequestOptions,
   type Option,
   type Renderer,
   type StateHandle,
@@ -216,7 +217,7 @@ function setupFieldRoot(def: Definition) {
   let previousComposing = false;
   let previousRequired: boolean | undefined;
   let publicationDepth = 0;
-  let afterPublication: (() => void) | null = null;
+  let afterPublication: FieldOperation | undefined;
   let currentContext: FieldContext = { ...initialContext };
   let canonical: Record<StateKey, boolean> = {
     invalid: false,
@@ -235,8 +236,12 @@ function setupFieldRoot(def: Definition) {
   let formDisabled = false;
   let fieldsetDisabled = false;
   let controlCache: ControlInfo | undefined;
-  let invokeRun: RootRunner | undefined;
-  const opQueue: RootOperation[] = [];
+  type FieldOperation =
+    | { kind: "refresh" | "sync" | "reset" }
+    | { kind: "focus"; options?: FocusRequestOptions }
+    | { kind: "validity"; payload: FieldValiditySnapshot }
+    | { kind: "request"; generation: number; payload: FieldValidationRequest };
+  let invokeRun: RootRunner<FieldOperation> | undefined;
 
   def.context.provide(FIELD_CONTEXT, () => currentContext);
 
@@ -416,30 +421,42 @@ function setupFieldRoot(def: Definition) {
     }
   };
 
-  const runner = def.action('__fieldRun', (run) => {
-    const op = opQueue.shift();
-    if (typeof op !== 'function') return undefined;
-    return op(run);
+  const runner = def.action<[FieldOperation], boolean>("__fieldRun", (run, operation) => {
+    if (operation.kind === "refresh") refreshControlFrom(run);
+    else if (operation.kind === "sync") syncIntoRun(run);
+    else if (operation.kind === "validity") {
+      if (runtimeActive) run.emit(validityChangeEvent, operation.payload);
+    } else if (operation.kind === "request") {
+      if (
+        runtimeActive &&
+        runtimeGeneration === operation.generation &&
+        typeof pending !== "undefined" &&
+        pending.requestId === operation.payload.requestId
+      ) run.emit(validationRequestEvent, operation.payload);
+    } else if (operation.kind === "reset" || operation.kind === "focus") {
+      const parts = run.anatomy.order.partsOf(FIELD_FAMILY, "control");
+      if (parts.length !== 1) return false;
+      const part = parts.at(0);
+      if (operation.kind === "reset") {
+        const reset = part.getExpose<() => void>("resetValue");
+        if (typeof reset !== "function") return false;
+        reset();
+      } else {
+        const focus = part.getExpose<(opts?: FocusRequestOptions) => void>("focusSelf");
+        if (typeof focus !== "function") return false;
+        if (typeof operation.options === "undefined") focus();
+        else focus(operation.options);
+      }
+    } else return false;
+    return true;
   });
-  def.expose.action('__fieldRun', runner);
+  def.expose.action("__fieldRun", runner);
 
-  const runAction = (op: RootOperation): boolean => {
-    if (typeof invokeRun !== 'function') return false;
-    opQueue.push(op);
-    return invokeRootAction(invokeRun, 'Field Root action failed.');
-  };
+  const runAction = (operation: FieldOperation): boolean =>
+    invokeRootAction(invokeRun, operation, "Field Root action failed.");
 
   const refreshControlSync = (): void => {
-    runAction((run) => {
-      refreshControlFrom(run);
-    });
-  };
-
-  const scheduleEmit = (guard: () => boolean, emit: (run: ActionContext) => void): void => {
-    runAction((run) => {
-      if (!guard()) return;
-      emit(run);
-    });
+    runAction({ kind: "refresh" });
   };
 
   const publishInAction = (run: ActionContext): void => {
@@ -451,15 +468,13 @@ function setupFieldRoot(def: Definition) {
     publicationDepth++;
     try {
       publishCurrent();
-      runAction((run) => {
-        syncIntoRun(run);
-      });
+      runAction({ kind: "sync" });
     } finally {
       publicationDepth--;
       if (publicationDepth === 0) {
         const notify = afterPublication;
-        afterPublication = null;
-        notify?.();
+        afterPublication = undefined;
+        if (typeof notify !== "undefined") runAction(notify);
       }
     }
   };
@@ -474,12 +489,7 @@ function setupFieldRoot(def: Definition) {
       status,
       pending: false,
     };
-    scheduleEmit(
-      () => runtimeActive,
-      (run) => {
-        run.emit(validityChangeEvent, payload);
-      }
-    );
+    runAction({ kind: "validity", payload });
   };
 
   const validate = (reason: FieldValidationReason = 'manual'): string | null => {
@@ -509,23 +519,11 @@ function setupFieldRoot(def: Definition) {
       const request = { requestId, revision, source: found.source };
       pending = request;
       status = 'unvalidated';
-      const emit = () => {
-        scheduleEmit(
-          () =>
-            runtimeActive &&
-            runtimeGeneration === generation &&
-            typeof pending !== 'undefined' &&
-            pending.requestId === request.requestId,
-          (run) => {
-            run.emit(validationRequestEvent, {
-              requestId,
-              value: copyFieldValue(value),
-              reason,
-            });
-          }
-        );
+      afterPublication = {
+        kind: "request",
+        generation,
+        payload: { requestId, value: copyFieldValue(value), reason },
       };
-      afterPublication = emit;
       publishFromRaw();
       return requestId;
     }
@@ -561,13 +559,7 @@ function setupFieldRoot(def: Definition) {
   const resetControlValue = (): boolean => {
     refreshControlSync();
     if (!runtimeActive) return false;
-    return runAction((run) => {
-      const parts = run.anatomy.order.partsOf(FIELD_FAMILY, 'control');
-      const reset = parts.length > 0 ? parts.at(0).getExpose('resetValue') : undefined;
-      if (typeof reset !== 'function') return false;
-      (reset as () => void)();
-      return true;
-    });
+    return runAction({ kind: "reset" });
   };
 
   const resolveValidation = (requestId: string, result: FieldValidationResult): boolean => {
@@ -634,20 +626,12 @@ function setupFieldRoot(def: Definition) {
     publishFromRaw();
   };
 
-  const focusControl = (options?: unknown): boolean => {
+  const focusControl = (options?: FocusRequestOptions): boolean => {
     refreshControlSync();
     publishFromRaw();
     if (!runtimeActive || !mounted || canonical.disabled || typeof controlCache === 'undefined')
       return false;
-    return runAction((run) => {
-      const parts = run.anatomy.order.partsOf(FIELD_FAMILY, 'control');
-      if (parts.length !== 1) return false;
-      const focus = parts.at(0).getExpose('focusSelf');
-      if (typeof focus !== 'function') return false;
-      if (typeof options === 'undefined') (focus as () => void)();
-      else (focus as (opts: unknown) => void)(options);
-      return true;
-    });
+    return runAction(typeof options === "undefined" ? { kind: "focus" } : { kind: "focus", options });
   };
 
   const fieldNotify = (reason: string): void => {
@@ -738,7 +722,7 @@ function setupFieldRoot(def: Definition) {
       const rootParts = run.anatomy.order.partsOf(FIELD_FAMILY, 'root');
       if (rootParts.length === 1) {
         rootId = rootParts.at(0).id();
-        const runFn = rootParts.at(0).getExpose<RootRunner>('__fieldRun');
+        const runFn = rootParts.at(0).getExpose<RootRunner<FieldOperation>>('__fieldRun');
         if (typeof runFn === 'function') invokeRun = runFn;
       }
       propsMirror = readPropsFrom(run);

@@ -2,16 +2,20 @@ import type { ActionContext, OrderedParts } from '@proto.ui/core/authoring';
 import { FORM_FAMILY } from './shared';
 
 // expose.action 直接返回已提交的布尔值。无返回值、排队和退役时保留调度状态。
-export type RootOperation = (run: ActionContext) => boolean | void;
-export type RootRunner = () =>
+export type RootRunner<Operation> = (operation: Operation) =>
   | boolean
   | { status: 'committed' | 'queued' | 'disposed' }
   | { status: 'effect-failed'; errors: readonly unknown[] };
 
-export function invokeRootAction(invoke: RootRunner, failureMessage: string): boolean {
+export function invokeRootAction<Operation>(
+  invoke: RootRunner<Operation> | undefined,
+  operation: Operation,
+  failureMessage: string
+): boolean {
+  if (typeof invoke !== 'function') return false;
   let result;
   try {
-    result = invoke();
+    result = invoke(operation);
   } catch (error) {
     if (error instanceof Error && error.message === '[Authoring] expired action segment')
       return false;
