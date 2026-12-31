@@ -4,6 +4,14 @@ import commandEmptyProto from './empty.proto';
 import commandGroupProto from './group.proto';
 import commandLabelProto from './label.proto';
 import commandSeparatorProto from './separator.proto';
+import commandDialogContentProto from './dialog-content.proto';
+import commandDialogMaskProto from './dialog-mask.proto';
+import type { DialogMaskExposes } from '@proto.ui/prototypes-base/dialog';
+import type {
+  CommandDialogContentExposes,
+  CommandDialogContentProps,
+  CommandDialogMaskProps,
+} from './types';
 import {
   type ShadcnSearchGroupProps,
   type ShadcnSearchLabelProps,
@@ -47,11 +55,17 @@ export type {
 } from '../search-extensions';
 export { commandInputWrapper } from './input-wrapper.proto';
 
-export { default as commandDialogContent } from './dialog-content.proto';
+export const commandDialogContent: Prototype<
+  CommandDialogContentProps,
+  CommandDialogContentExposes
+> = commandDialogContentProto as unknown as Prototype<
+  CommandDialogContentProps,
+  CommandDialogContentExposes
+>;
+export const commandDialogMask: Prototype<CommandDialogMaskProps, DialogMaskExposes> =
+  commandDialogMaskProto as unknown as Prototype<CommandDialogMaskProps, DialogMaskExposes>;
 export type {
   CommandDialogContentProps,
   CommandDialogContentExposes,
-} from './dialog-content.proto';
-
-export { default as commandDialogMask } from './dialog-mask.proto';
-export type { CommandDialogMaskProps } from './dialog-mask.proto';
+  CommandDialogMaskProps,
+} from './types';

@@ -10,6 +10,7 @@ import { AUTHORING_DECLARATIONS, createProtoProgram } from '@proto.ui/compiler/f
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { walkStmts } from '@proto.ui/compiler/ir';
 import { targetDeclarationModule } from '@proto.ui/compiler/target-dispatch';
+import { emitFlutter } from '@proto.ui/compiler/targets/flutter';
 import { emitGpui, emitGpuiDeclaration } from '@proto.ui/compiler/targets/gpui';
 import {
   C45_RULES_V1,
@@ -32,11 +33,12 @@ import {
   authoredKeyedTaskSource,
   authoredPairSource,
   authoredBubble,
+  authoredWatcher,
   authoredCaption,
   authoredParts,
   authoredRovingSource,
   authoredScrollSources,
-  authoredSelector,
+  authoredRequests,
   authoredSource,
   authoredSyncRetirementSource,
   authoredTaskPolicySource,
@@ -1321,7 +1323,7 @@ test('external Rust consumer renders and interacts with generated views in headl
   );
   // An owner and its choices ask each other for actions and the focus.
   const [group, choice, selector] = ['Group', 'Choice', 'default'].map((name) => {
-    const produced = authoredSelector(name);
+    const produced = authoredRequests(name);
     assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
     return produced.component;
   });
@@ -1354,6 +1356,9 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['List', authoredParts('List')],
     ...['Frame', 'Caption', 'Entry'].map((name) => [name, authoredCaption(name)]),
     ...['Bubble', 'Pin', 'Panel'].map((name) => [name, authoredBubble(name)]),
+    ['Watcher', authoredWatcher()],
+    ['SelectRoot', officialPart('base/select/root')],
+    ['SelectItem', officialPart('base/select/item')],
     ['CollapsibleRoot', officialPart('base/collapsible/root')],
     ['CollapsibleContent', officialPart('base/collapsible/content')],
     ['TabsRoot', officialPart('base/tabs/root')],
@@ -1632,6 +1637,7 @@ test('external Rust consumer renders and interacts with generated views in headl
         'a_command_follows_the_event_before_it_and_skips_a_disabled_focus',
         'a_choice_takes_the_focus_itself_unless_it_is_disabled',
         'a_part_that_retires_first_neither_asks_nor_answers',
+        'a_request_brings_back_the_value_of_the_action_or_says_that_the_part_was_gone',
       ].map((name) => new RegExp(`^test part_commands::${form}::${name} \\.\\.\\. ok\\r?$`, 'm'))
     ),
     /^test separate_modules::a_reader_follows_the_owner_that_another_file_holds \.\.\. ok\r?$/m,
@@ -1737,9 +1743,12 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test popover::the_focus_goes_in_and_comes_back \.\.\. ok\r?$/m,
     /^test popover::a_focus_elsewhere_closes_and_stays_there \.\.\. ok\r?$/m,
     /^test popover::a_press_closes_once \.\.\. ok\r?$/m,
+    /^test focus_watch::the_root_hears_of_each_focus_that_goes_elsewhere \.\.\. ok\r?$/m,
+    /^test select::a_pressed_item_asks_the_root_and_takes_its_answer \.\.\. ok\r?$/m,
     /^test selectable_row::a_double_click_activates_once \.\.\. ok\r?$/m,
     /^test decoration::the_rail_reaches_past_its_track_and_moves_no_content \.\.\. ok\r?$/m,
     /^test positioning::a_panel_stands_beside_its_anchor_and_flips_or_stays_inside_at_the_edges \.\.\. ok\r?$/m,
+    /^test positioning::a_surface_over_its_anchor_starts_at_the_edge_with_more_room \.\.\. ok\r?$/m,
     /^test positioning::the_arrow_points_at_the_anchor_or_stays_away_from_the_corners \.\.\. ok\r?$/m,
     /^test view_axis::both_axis_captured_drag_matches_canonical_ratios_deltas_and_outside_bounds_capture \.\.\. ok\r?$/m,
     /^test view_axis::the_innermost_gesture_takes_the_mouse_and_a_lost_release_ends_it \.\.\. ok\r?$/m,
@@ -1828,4 +1837,29 @@ test('external Rust consumer renders and interacts with generated views in headl
   assert.deepEqual(packageSources(resolved, 'gpui'), [sdkSource]);
   t.diagnostic(`Resolved GPUI: ${sdkSource}#gpui@${gpuiVersion}`);
   if (!retainedRoot) rmSync(crate, { recursive: true });
+});
+
+test('an action before disposal is refused as soon as something outside the part can see it', () => {
+  const ir = structuredClone(authoredWatcher().component);
+  const count = ir.behaviors.find(({ binding }) => binding.name === 'count');
+  ir.beforeDispose = [count.binding.id];
+  ir.capabilities = ir.capabilities.filter(({ kind }) => kind !== 'boundary');
+  const onWarning = () => {};
+  const shared = new Map(ir.families.map(({ id }) => [id, 'super::family']));
+  for (const emit of [emitGpui, emitFlutter]) assert.ok(emit(ir, { onWarning, shared }));
+
+  const told = { ...count.binding, id: 'told', name: 'told', type: 'number' };
+  ir.signals = [...ir.signals, told];
+  count.body = [
+    { kind: 'emit', target: 'told', value: { kind: 'state', id: ir.fields.at(-1).binding.id } },
+  ].map((stmt) => ({ ...stmt, source: count.binding.source }));
+  for (const [name, emit] of [
+    ['GPUI', emitGpui],
+    ['Flutter', emitFlutter],
+  ])
+    assert.throws(() => emit(ir, { onWarning, shared }), {
+      code: 'host-lowering',
+      message: new RegExp(`${name} does not lower def\\.lifecycle\\.onBeforeDispose yet`),
+      source: count.binding.source,
+    });
 });

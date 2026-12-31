@@ -25,6 +25,7 @@ import {
 import { ANATOMY_LOOKUPS } from '../emit/rust-anatomy.ts';
 import { capInput } from '../hosts/gpui-bindings.ts';
 import { factsRead, type LoweredUnit } from '../middle.ts';
+import { endsUnseen } from '../middle/body-facts.ts';
 import type { SharedModules } from '../shared-declarations.ts';
 import { boundaryAliases, publicIdent, validateGpuiNames } from '../emit/rust-names.ts';
 import {
@@ -240,6 +241,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       ['onBeforeDispose', body.beforeDispose ?? []],
     ] as const)
       for (const id of keys) {
+        if (kind === 'onBeforeDispose' && endsUnseen(unit.bodies.get(body.id)!, id)) continue;
         const fn = body.behaviors.find((item) => item.binding.id === id);
         reject(
           'host-lowering',
@@ -589,11 +591,19 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
   }
   for (const body of bodies) {
     const facts = unit.bodies.get(body.id)!.behaviors;
+    /** Whether only actions and tasks run `fn`, themselves or through their helpers. */
+    const runs = (fn: (typeof body.behaviors)[number]): boolean => {
+      if (fn.phase !== 'pure') return fn.phase !== 'init';
+      const callers = body.behaviors.filter(
+        (other) => other !== fn && facts.get(other.binding.id)?.calls.has(fn.binding.id)
+      );
+      return callers.length > 0 && callers.every(runs);
+    };
     for (const fn of body.behaviors) {
       for (const site of facts.get(fn.binding.id)?.capOpSites ?? []) {
         if (GPUI_CAP_OPS.has(`${site.cap}.${site.op}`)) continue;
         if (site.cap === 'anatomy' && ANATOMY_LOOKUPS.has(site.op)) {
-          if (fn.phase === 'action' || fn.phase === 'task') continue;
+          if (runs(fn)) continue;
           reject(
             'host-lowering',
             site.source ?? body.source,

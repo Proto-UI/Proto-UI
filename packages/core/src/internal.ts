@@ -6,6 +6,7 @@ export {
   createFallbackPresenceOwner,
   createFeedbackPresenceOwner,
   createPresence,
+  followPath,
   whenSettled,
   type PresencePhase,
   type PresenceScheduler,

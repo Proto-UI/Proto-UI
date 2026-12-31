@@ -10,6 +10,7 @@ import {
   type Stmt,
   type ValueType,
 } from '../ir.ts';
+import type { BodyAnalysis } from '../middle.ts';
 
 export interface ObserverPlan {
   observers: readonly ChangeObserver[];
@@ -197,4 +198,26 @@ export function liveStorage(
     if (!changed) break;
   }
   return { liveFields, liveLocals };
+}
+
+/**
+ * Whether a last action before the end only changes the part itself, and what observes the change
+ * does too. The part is gone then, so nothing can tell whether the action ran.
+ */
+export function endsUnseen(
+  { behaviors, observers }: Pick<BodyAnalysis, 'behaviors' | 'observers'>,
+  action: string
+): boolean {
+  const run = new Set([action]);
+  // Set iteration also visits what is added here.
+  for (const id of run) {
+    const facts = behaviors.get(id);
+    // A derived value has no effects.
+    if (!facts) continue;
+    const { calls, writes, emits, starts, capOps } = facts;
+    if (emits.size || starts.size || capOps.size) return false;
+    for (const called of calls) run.add(called);
+    for (const { fn } of affectedObservers(observers, [...writes])) run.add(fn);
+  }
+  return true;
 }

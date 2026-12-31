@@ -130,6 +130,9 @@ const both = [
   ),
 ];
 const gpui = [
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+    (library) => `${library}/dialog/root`
+  ),
   'shadcn/select/surface',
   ...both,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -313,6 +316,8 @@ const targets = {
     warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
     compiles: [
       ...gpui,
+      'base/select/item',
+      'base/select/root',
       'base/select/trigger',
       'base/number-field/label',
       'base/field/select-trigger',
@@ -497,6 +502,7 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/popover/root`
       ),
+      ...commandLibraries.map((library) => `${library}/dialog/root`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/checkbox/indicator`,
         `${library}/image/root`,
@@ -713,8 +719,11 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 749;
+const partCount = 765;
 const withoutIR = [
+  // The producer does not lower the closed and entered path of `view.presence` yet.
+  'duostrap/dialog/content',
+  'duostrap/dialog/mask',
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
   // `hitParticipation.registerSelfRegion`; the producer has no general dynamic

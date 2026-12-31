@@ -365,7 +365,7 @@ describe('documentation image viewer PUI integration', () => {
     expect(document.querySelector('[data-docs-image-zoom]')).toBeNull();
     root.getExposes?.().close('test.close');
     await settle();
-    content.getExposes?.().complete();
+    await vi.waitFor(() => expect(content.getExposes?.().transitionState.get()).toBe('closed'));
     await settle();
     expect(root.getExposes?.().open.get()).toBe(false);
     expect(document.activeElement).toBe(trigger);

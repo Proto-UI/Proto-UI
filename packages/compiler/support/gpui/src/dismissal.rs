@@ -416,3 +416,92 @@ impl Element for Dismissible {
         self.element.paint(window, app);
     }
 }
+
+/// `element`, the root of a view, which tells when the focus of its window goes to another place.
+/// It is on no stack: a press or a key closes nothing.
+pub fn focus_outside<E: IntoElement>(
+    element: E,
+    report: impl Fn(&(), &mut Window, &mut App) + 'static,
+) -> impl IntoElement {
+    let element = element.into_element();
+    Observed {
+        id: element.id().expect("boundary id"),
+        element: element.into_any_element(),
+        report: Rc::new(report),
+    }
+}
+
+struct Observed {
+    id: ElementId,
+    element: AnyElement,
+    report: Rc<dyn Fn(&(), &mut Window, &mut App)>,
+}
+
+/// Where the focus was in the last frame, and the area that is not outside.
+#[derive(Clone)]
+struct Seen {
+    area: FocusHandle,
+    focused: Rc<RefCell<Option<FocusHandle>>>,
+}
+
+impl Element for Observed {
+    type RequestLayoutState = ();
+    type PrepaintState = Seen;
+    fn id(&self) -> Option<ElementId> {
+        Some(self.id.clone())
+    }
+    fn source_location(&self) -> Option<&'static Location<'static>> {
+        None
+    }
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        app: &mut App,
+    ) -> (LayoutId, ()) {
+        (self.element.request_layout(window, app), ())
+    }
+    fn prepaint(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        window: &mut Window,
+        app: &mut App,
+    ) -> Seen {
+        let seen = window.with_element_state(id.expect("boundary id"), |seen, window| {
+            let seen: Seen = seen.unwrap_or_else(|| Seen {
+                area: app.focus_handle(),
+                focused: Rc::new(RefCell::new(window.focused(app))),
+            });
+            (seen.clone(), seen)
+        });
+        window.set_focus_handle(&seen.area, app);
+        self.element.prepaint(window, app);
+        seen
+    }
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        seen: &mut Seen,
+        window: &mut Window,
+        app: &mut App,
+    ) {
+        self.element.paint(window, app);
+        let (seen, report) = (seen.clone(), self.report.clone());
+        // The areas of this frame are known when it is drawn.
+        window.defer(app, move |window, app| {
+            let focused = window.focused(app);
+            let before = seen.focused.replace(focused.clone());
+            if focused.is_some() && before != focused && !seen.area.contains_focused(window, app) {
+                report(&(), window, app);
+            }
+        });
+    }
+}
+

@@ -139,6 +139,10 @@ describe('Dialog and Popover reparent, disconnect, and mask behavior', () => {
     setElementProps(pRootDisabled, { defaultOpen: true, disabled: true });
     pRootEnabled.append(pTrigger, pClose);
     // The trigger names a panel that is in the page.
+    const dContent = track(document.createElement(dialog.dialogContent.name));
+    // Focus that entered the dialog would close the popover.
+    setElementProps(dContent, { focusEntry: 'manual' });
+    dRootDisabled.append(dContent);
     pRootDisabled.append(track(document.createElement(popover.popoverContent.name)));
 
     document.body.append(dRootEnabled, dRootDisabled, pRootEnabled, pRootDisabled);
@@ -232,10 +236,10 @@ describe('Dialog and Popover reparent, disconnect, and mask behavior', () => {
   it('Dialog Mask registers portable self hit-participation region without run.host', async () => {
     const protos = new Map<symbol, any>();
     const noParent = { current: null as symbol | null };
-    const synced: Array<readonly { role?: string; mode?: string; meta?: unknown }[]> = [];
+    const synced: Array<readonly { role?: string; mode?: string }[]> = [];
     const bridge: HitParticipationHostBridge = {
       sync({ regions }) {
-        synced.push(regions.map((r) => ({ role: r.role, mode: r.mode, meta: r.meta })));
+        synced.push(regions.map((r) => ({ role: r.role, mode: r.mode })));
       },
     };
     const root = createRuntimeTreeNode(dialog.dialogRoot, { defaultOpen: true }, noParent, protos);
@@ -253,16 +257,12 @@ describe('Dialog and Popover reparent, disconnect, and mask behavior', () => {
       await mask.session.mount();
       await flush();
 
-      expect(synced.at(-1)).toEqual([
-        { role: 'mask', mode: 'participating', meta: { overlayKind: 'dialog-mask' } },
-      ]);
+      expect(synced.at(-1)).toEqual([{ role: 'mask', mode: 'participating' }]);
 
       mask.setProps({ passthrough: true });
       await flush();
 
-      expect(synced.at(-1)).toEqual([
-        { role: 'mask', mode: 'passthrough', meta: { overlayKind: 'dialog-mask' } },
-      ]);
+      expect(synced.at(-1)).toEqual([{ role: 'mask', mode: 'passthrough' }]);
     } finally {
       await Promise.all([mask.session.dispose(), root.session.dispose()]);
     }
