@@ -110,18 +110,15 @@ export const asDialogContent: AsHook<DialogContent> = defineAsHook<DialogContent
 
 const dialogContent = definePrototype({
   name: 'base-dialog-content',
-  setup() {
+  setup(def) {
     asDialogContent();
-    return (r) =>
-      r.el(
-        'div',
-        {
-          style: tw(
-            'fixed z-50 left-[var(--proto-ui-available-region-center-x,50%)] top-[var(--proto-ui-available-region-center-y,50%)] max-w-[var(--proto-ui-available-region-width,100%)] max-h-[var(--proto-ui-available-region-height,100%)] overflow-y-auto -translate-x-1/2 -translate-y-1/2'
-          ),
-        },
-        [r.slot()]
-      );
+    def.rule({
+      when: () => true,
+      style: tw(
+        'fixed z-50 left-[var(--proto-ui-available-region-center-x,50%)] top-[var(--proto-ui-available-region-center-y,50%)] max-w-[var(--proto-ui-available-region-width,100%)] max-h-[var(--proto-ui-available-region-height,100%)] overflow-y-auto -translate-x-1/2 -translate-y-1/2'
+      ),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
