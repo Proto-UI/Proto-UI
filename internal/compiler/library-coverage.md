@@ -18,18 +18,18 @@ The [official gap map](prototype-03-gap-map.md#source-and-public-exports) counts
 
 Five probes generated without warnings on every target. GPUI reported `host-unexpressed` for Liquid Glass Button. The inventory verified zero native builds and zero independent traces.
 
-The [official part test](../../packages/compiler/test/official-native-coverage.node-test.mjs) checks a different population. The [Checkbox Group migration](prototype-03-gap-map.md#migration-by-source-file) adds eight parts. Each new Item and All emits on the four Web targets and Flutter. GPUI still reports a source-bound `host-lowering` diagnostic for those parts.
+The [official part test](../../packages/compiler/test/official-native-coverage.node-test.mjs) checks a different population. The [Checkbox Group migration](prototype-03-gap-map.md#migration-by-source-file) adds eight parts. Each new Item and All emits on the four Web targets and Flutter. GPUI still refuses them with `host-lowering`.
 
 In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-timing) also generates Hover Card Root, Toggle Group Root, Toolbar Root and Tooltip Group. [Flutter](flutter-host.md#names-and-focus) gains Checkbox Group Item and All, Combobox Chips and Virtual List Content.
 
 | Target | Before migration | Current parts | What the test checks |
 | --- | --: | --: | --- |
-| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 740 / 740 each | Emission and TypeScript checks on generated modules |
-| GPUI | 371 / 708 | 370 / 740 | Standalone source generation |
-| GPUI with shared modules | 426 / 708 | 448 / 740 | Source generation with shared Context and anatomy bindings |
-| Flutter | 619 / 708 | 651 / 740 | Dart source generation |
+| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 745 / 745 each | Emission and TypeScript checks on generated modules |
+| GPUI | 371 / 708 | 370 / 745 | Standalone source generation |
+| GPUI with shared modules | 426 / 708 | 674 / 745 | Source generation with shared Context and anatomy bindings |
+| Flutter | 619 / 708 | 652 / 745 | Dart source generation |
 
-The native targets refuse the Tree Root and Item: they lack an accessible `invalid`, `posInSet` and `setSize`.
+Flutter refuses the Tree Root and Item: it lacks an accessible `invalid`, `posInSet` and `setSize`.
 
 Both GPUI rows describe the same target under different bindings. For every rejection the test requires a diagnostic tied to the source. Record native builds and interaction traces separately for each public identity.
 
@@ -91,7 +91,7 @@ An accessible relation such as `controls` or `labelledBy` names another part of 
 
 ### Parts on GPUI
 
-GPUI registers a part only if a module looks up its role, and keeps the parts in tree order. [The GPUI host](gpui-host.md) states when lookups run and what diagnoses.
+[The GPUI host](gpui-host.md) states which parts register, when lookups run and what diagnoses, and how a part [commands another](gpui-host.md#commands-to-other-parts).
 
 ## Native controls and owned timeouts
 
@@ -188,7 +188,7 @@ A hidden part sets the `hidden` attribute with `aria-hidden`, so it needs no sty
 | Local key facts | Every fact except `code`, which diagnoses when read. | Every fact |
 | `press.cancel`, `pointer.cancel` | A release outside the root, an inactive window and a GPUI drag cancel a press. A drag also cancels the pointer. A window-global `pointer.cancel` diagnoses. | `Listener.onPointerCancel` and the press recognizer |
 | `def.meta.preference` | `reducedMotion` is GPUI's own switch. `colorScheme` is the window's appearance. The others stay `unknown`. | `reducedMotion`, `contrast` and `colorScheme` from `MediaQuery`. The others stay `unknown`. |
-| Accessible `controls` between parts | Diagnoses | `Semantics.controlsNodes` names each target while exactly one part shows with its key. |
+| Accessible `controls` between parts | Warns; the part compiles without it | `Semantics.controlsNodes` names each target while exactly one part shows with its key. |
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
 | Accessible `orientation` | AccessKit's orientation | A `tablist` compiles without it and [warns](flutter-host.md#facts-that-only-warn); any other role diagnoses. |
 | `labelledBy`, `describedBy` | [Read from the parts](gpui-host.md#names-from-other-parts) inside a family's root | A `tabpanel` compiles without it and warns; any other role diagnoses. |
