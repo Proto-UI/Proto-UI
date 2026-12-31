@@ -76,6 +76,8 @@ export interface CapabilityTargetBinding {
    * `labels` over a lens stay as they are.
    */
   unexpressedGlass?: Readonly<Partial<Record<'lens' | 'fade' | 'labels', string>>>;
+  /** Why the host lines up no target, so that each request is answered with `unsupported-host`. */
+  unexpressedAlignment?: string;
   modes?: readonly string[];
   policies?: Readonly<Record<string, readonly string[]>>;
   metadata?: readonly string[];
@@ -458,6 +460,7 @@ export type CapabilitySlice<K extends CapabilityKind> = {
   readonly unexpressedGlass?: K extends 'material-rule'
     ? CapabilityTargetBinding['unexpressedGlass']
     : never;
+  readonly unexpressedAlignment?: K extends 'positioning' ? string : never;
   readonly modes?: Row<K> extends { modes: readonly (infer M)[] } ? readonly M[] : never;
   readonly policies?: Row<K> extends { policies: infer P extends Record<string, readonly string[]> }
     ? { readonly [N in keyof P]?: readonly P[N][number][] }

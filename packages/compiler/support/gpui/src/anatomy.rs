@@ -170,6 +170,8 @@ fn places(steps: &[Step], joined: impl Fn(EntityId) -> bool) -> Vec<(EntityId, B
 
 struct Member {
     bounds: Bounds<Pixels>,
+    /// The path of the part's element, which names each view it is drawn in.
+    path: GlobalElementId,
     mounts: Rc<Cell<usize>>,
     /// The place of the part among the focus handles, when somebody watches the focus.
     area: Option<FocusHandle>,
@@ -187,6 +189,7 @@ struct Shown {
 /// The identity belongs to the GPUI entity, including its generation, never its place.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Snapshot<P> {
+    owner: EntityId,
     id: SharedString,
     pub state: P,
 }
@@ -194,6 +197,10 @@ pub struct Snapshot<P> {
 impl<P> Snapshot<P> {
     pub fn id(&self) -> String {
         self.id.to_string()
+    }
+
+    pub fn owner(&self) -> EntityId {
+        self.owner
     }
 }
 
@@ -288,6 +295,21 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         self.list.get_or_init(|| list().collect()).clone()
     }
 
+    /// The parts that are drawn in another part of the family, in their order.
+    pub fn within(&self, ancestor: EntityId) -> Rc<[Snapshot<P>]> {
+        let above = ElementId::View(ancestor);
+        let inside = |part: &&EntityId| {
+            let mut shown = self.windows.iter();
+            **part != ancestor
+                && shown.any(|shown| {
+                    let member = shown.members.get(*part);
+                    member.is_some_and(|member| member.path.contains(&above))
+                })
+        };
+        let inside = self.order.iter().filter(inside);
+        inside.map(|part| self.states[part].clone()).collect()
+    }
+
     /// The first and the last part below this root with a drawn place in `window`, with their
     /// bounds. Both are the same where there is one.
     pub fn end_surfaces(&self, window: WindowId) -> Option<[(EntityId, Bounds<Pixels>); 2]> {
@@ -379,11 +401,13 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         owner: EntityId,
         window: WindowId,
         bounds: Bounds<Pixels>,
+        path: &GlobalElementId,
         state: P,
         cx: &mut Context<Self>,
     ) -> (Rc<Cell<usize>>, Option<FocusHandle>) {
         self.tree.record(window, Step::Drawn(owner, bounds));
         self.states.entry(owner).or_insert_with(|| Snapshot {
+            owner,
             id: format!("pui-part-{owner}").into(),
             state,
         });
@@ -406,9 +430,11 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         };
         let member = shown.members.entry(owner).or_insert_with(|| Member {
             bounds,
+            path: path.clone(),
             mounts: Rc::default(),
             area: None,
         });
+        member.path = path.clone();
         if self.watches_focus && member.area.is_none() {
             member.area = Some(cx.focus_handle());
         }
@@ -822,16 +848,17 @@ impl<P: Clone + PartialEq + 'static> Watch for Option<Part<P>> {
     ) {
         let Some(part) = self else { return };
         let state = part.state.take().expect("an element is prepainted once");
+        let path = id.expect("part id");
         let (owner, shown) = (part.owner, window.window_handle().window_id());
         let join = |parts: &mut Parts<P>, cx: &mut Context<Parts<P>>| {
-            parts.join(owner, shown, bounds, state, cx)
+            parts.join(owner, shown, bounds, path, state, cx)
         };
         let (mounts, area) = part.parts.update(app, join);
         // What is focusable in the part, or the part itself, takes this place too.
         if let Some(area) = area {
             window.set_focus_handle(&area, app);
         }
-        window.with_element_state(id.expect("part id"), |lease: Option<Lease<P>>, _| {
+        window.with_element_state(path, |lease: Option<Lease<P>>, _| {
             let lease = lease.filter(|lease| Rc::ptr_eq(&lease.mounts, &mounts));
             let lease = lease.unwrap_or_else(|| {
                 mounts.set(mounts.get() + 1);
