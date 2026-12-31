@@ -8,7 +8,11 @@ import alertDialogCancelProto, {
 import alertDialogTriggerProto, {
   asAlertDialogTrigger as asAlertDialogTriggerProto,
 } from './trigger.proto';
-import alertDialogRoot from './root.proto';
+import alertDialogRootProto, { asAlertDialogRoot as asAlertDialogRootProto } from './root.proto';
+import alertDialogMaskProto, { asAlertDialogMask as asAlertDialogMaskProto } from './overlay.proto';
+import alertDialogContentProto, {
+  asAlertDialogContent as asAlertDialogContentProto,
+} from './content.proto';
 import alertDialogTitleProto, {
   asAlertDialogTitle as asAlertDialogTitleProto,
 } from './title.proto';
@@ -16,6 +20,15 @@ import alertDialogDescriptionProto, {
   asAlertDialogDescription as asAlertDialogDescriptionProto,
 } from './description.proto';
 import type {
+  AlertDialogContentAsHookContract,
+  AlertDialogContentExposes,
+  AlertDialogContentProps,
+  AlertDialogMaskAsHookContract,
+  AlertDialogMaskExposes,
+  AlertDialogMaskProps,
+  AlertDialogRootAsHookContract,
+  AlertDialogRootExposes,
+  AlertDialogRootProps,
   AlertDialogTriggerAsHookContract,
   AlertDialogTriggerProps,
   AlertDialogTriggerExposes,
@@ -39,14 +52,12 @@ export type {
   AlertDialogCancelProps,
   AlertDialogContentAsHookContract,
   AlertDialogContentExposes,
-  AlertDialogContentHandles,
   AlertDialogContentProps,
   AlertDialogDescriptionAsHookContract,
   AlertDialogDescriptionExposes,
   AlertDialogDescriptionProps,
   AlertDialogMaskAsHookContract,
   AlertDialogMaskExposes,
-  AlertDialogMaskHandles,
   AlertDialogMaskProps,
   AlertDialogRootAsHookContract,
   AlertDialogRootExposes,
@@ -58,10 +69,20 @@ export type {
   AlertDialogTriggerExposes,
   AlertDialogTriggerProps,
 } from './types';
-export type { AlertDialogContextValue } from './shared';
+export type { AlertDialogContextValue } from './authoring';
 
-export { ALERT_DIALOG_CONTEXT, ALERT_DIALOG_FAMILY } from './shared';
-export { asAlertDialogRoot, default as alertDialogRoot } from './root.proto';
+export { ALERT_DIALOG_CONTEXT, ALERT_DIALOG_FAMILY } from './authoring';
+export const asAlertDialogRoot: AsHookCaller<
+  AlertDialogRootProps,
+  AlertDialogRootExposes,
+  AlertDialogRootAsHookContract
+> = asAlertDialogRootProto as unknown as AsHookCaller<
+  AlertDialogRootProps,
+  AlertDialogRootExposes,
+  AlertDialogRootAsHookContract
+>;
+export const alertDialogRoot: Prototype<AlertDialogRootProps, AlertDialogRootExposes> =
+  alertDialogRootProto as Prototype<AlertDialogRootProps, AlertDialogRootExposes>;
 export const asAlertDialogTrigger = asAlertDialogTriggerProto as unknown as AsHookCaller<
   AlertDialogTriggerProps,
   AlertDialogTriggerExposes,
@@ -71,8 +92,28 @@ export const alertDialogTrigger = alertDialogTriggerProto as Prototype<
   AlertDialogTriggerProps,
   AlertDialogTriggerExposes
 >;
-export { asAlertDialogMask, default as alertDialogMask } from './overlay.proto';
-export { asAlertDialogContent, default as alertDialogContent } from './content.proto';
+export const asAlertDialogMask: AsHookCaller<
+  AlertDialogMaskProps,
+  AlertDialogMaskExposes,
+  AlertDialogMaskAsHookContract
+> = asAlertDialogMaskProto as unknown as AsHookCaller<
+  AlertDialogMaskProps,
+  AlertDialogMaskExposes,
+  AlertDialogMaskAsHookContract
+>;
+export const alertDialogMask: Prototype<AlertDialogMaskProps, AlertDialogMaskExposes> =
+  alertDialogMaskProto as Prototype<AlertDialogMaskProps, AlertDialogMaskExposes>;
+export const asAlertDialogContent: AsHookCaller<
+  AlertDialogContentProps,
+  AlertDialogContentExposes,
+  AlertDialogContentAsHookContract
+> = asAlertDialogContentProto as unknown as AsHookCaller<
+  AlertDialogContentProps,
+  AlertDialogContentExposes,
+  AlertDialogContentAsHookContract
+>;
+export const alertDialogContent: Prototype<AlertDialogContentProps, AlertDialogContentExposes> =
+  alertDialogContentProto as Prototype<AlertDialogContentProps, AlertDialogContentExposes>;
 export const asAlertDialogTitle: AsHookCaller<
   AlertDialogTitleProps,
   AlertDialogTitleExposes,

@@ -1,5 +1,7 @@
 //! The official Popover: where its focus goes, and what closes it.
-use generated_gpui_consumer::separate_modules::{PopoverContent, PopoverRoot, PopoverTrigger};
+use generated_gpui_consumer::separate_modules::{
+    AlertDialogCancel, PopoverContent, PopoverRoot, PopoverTrigger,
+};
 use gpui::{
     AnyView, Context, Entity, FocusHandle, Modifiers, TestAppContext, VisualTestContext, Window,
     div, point, prelude::*, px,
@@ -17,6 +19,7 @@ impl Render for Page {
 /// The trigger is at 100, 50. A stop is on the page at 400, 50, and one is in the content.
 struct Popover {
     trigger: Entity<PopoverTrigger::Part>,
+    content: Entity<PopoverContent::Part>,
     page: FocusHandle,
     inner: FocusHandle,
     /// Every request of a new state: whether open, and its reason.
@@ -59,13 +62,13 @@ fn popover(cx: &mut TestAppContext, stop: bool) -> (Popover, VisualTestContext) 
         };
         content.set_content(panel, cx)
     });
-    let (shown, focusable) = (trigger.clone(), page.clone());
+    let (shown, panel, focusable) = (trigger.clone(), content.clone(), page.clone());
     root.update(cx, |root, cx| {
         let draw = move |_: &mut Window, _: &mut gpui::App| {
             let at = |x: f32| div().absolute().left(px(x)).top(px(50.));
             let field = at(400.).size(px(20.)).track_focus(&focusable);
             let page = div().size_full().child(at(100.).child(shown.clone()));
-            page.child(field).child(content.clone()).into_any_element()
+            page.child(field).child(panel.clone()).into_any_element()
         };
         root.set_content(draw, cx)
     });
@@ -77,6 +80,7 @@ fn popover(cx: &mut TestAppContext, stop: bool) -> (Popover, VisualTestContext) 
     ui.run_until_parked();
     let parts = Popover {
         trigger,
+        content,
         page,
         inner,
         asked,
@@ -115,6 +119,30 @@ fn the_focus_goes_in_and_comes_back(cx: &mut TestAppContext) {
     ui.executor().advance_clock(Duration::from_secs(1));
     ui.run_until_parked();
     assert_eq!(ui.debug_bounds("panel"), None);
+}
+
+#[gpui::test]
+fn the_focus_goes_to_the_part_that_asks_for_it(cx: &mut TestAppContext) {
+    let (parts, mut ui) = popover(cx, true);
+    let scope = AlertDialogCancel::ContextScope::new(|_, _| {});
+    let mount =
+        |app: &mut gpui::App| AlertDialogCancel::Part::mount(Default::default(), &scope, app);
+    let cancel = ui.update(|_, app| mount(app)).ok().unwrap();
+    let (first, asks) = (parts.inner.clone(), cancel.clone());
+    parts.content.update(&mut ui, |content, cx| {
+        let panel = move |_: &mut Window, _: &mut gpui::App| {
+            let field = div().size(px(20.)).track_focus(&first);
+            div().child(field).child(asks.clone()).into_any_element()
+        };
+        content.set_content(panel, cx)
+    });
+    parts.press(&mut ui, 120.);
+    let has_focus =
+        |ui: &VisualTestContext| cancel.read_with(ui, |part, _| part.projection().focused());
+    assert!(has_focus(&ui));
+    ui.simulate_keystrokes("escape");
+    ui.run_until_parked();
+    assert!(parts.trigger_has_focus(&ui) && !has_focus(&ui));
 }
 
 #[gpui::test]

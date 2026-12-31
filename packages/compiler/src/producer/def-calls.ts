@@ -19,6 +19,7 @@ import {
 import {
   CAPABILITY_REGISTRY,
   materialError,
+  OVERLAY_LAYOUT_INPUTS,
   overlayLayoutIssue,
   PREFERENCE_KEYS,
 } from '../capabilities.ts';
@@ -41,6 +42,7 @@ import {
   reads,
   rejectAnatomy,
   rejectSource,
+  type CapabilityEntry,
   type CompBuilder,
   type Made,
   type ProducerHost,
@@ -916,6 +918,40 @@ function defScrollSurface(
   });
 }
 
+/** The entries of the authored `availableLayout` record under the names of their inputs. */
+function layoutEntries(host: ProducerHost, options: unknown, site: ts.Node): CapabilityEntry[] {
+  const layout = pick(options, 'availableLayout');
+  if (layout === undefined) return [];
+  const at = host.at(options, 'availableLayout', site);
+  const paths = Object.entries(OVERLAY_LAYOUT_INPUTS) as [string, readonly [string, string?]][];
+  const what = 'availableLayout';
+  host.setupOptions(layout, [...new Set(paths.map(([, [key]]) => key))], at, what, false);
+  return paths.flatMap(([name, [key, inner]]): CapabilityEntry[] => {
+    let record: unknown = layout,
+      leaf = key;
+    if (inner !== undefined) {
+      record = pick(layout, key);
+      if (record === undefined) return [];
+      const inners = paths.flatMap(([, path]) => (path[0] === key ? [path[1]!] : []));
+      host.setupOptions(record, inners, host.at(layout, key, at), `${what}.${key}`, false);
+      leaf = inner;
+    }
+    const node = host.at(record, leaf, at);
+    const value = pick(record, leaf);
+    if (typeof value === 'number') {
+      const share = ['fraction', 'displacement', 'until'].includes(leaf);
+      if (!Number.isFinite(value) || value < 0 || (share && value > 1))
+        rejectSource(
+          DIAGNOSTIC_CODES.capabilityInput,
+          'overlay',
+          node,
+          `Invalid availableLayout ${leaf} ${value}.`
+        );
+    }
+    return [[name, value, node]];
+  });
+}
+
 function defViewCapability(
   host: ProducerHost,
   comp: CompBuilder,
@@ -957,25 +993,22 @@ function defViewCapability(
     const role = val('layerRole');
     if (role !== undefined)
       meta.layerRole = host.declName(role, host.at(o, 'layerRole', site), 'layerRole');
-    const layout = val('availableLayout');
-    if (layout !== undefined) {
-      const issue = overlayLayoutIssue(layout, meta.availableSpace);
-      if (issue)
-        rejectSource(
-          DIAGNOSTIC_CODES.capabilityInput,
-          'overlay',
-          host.at(o, 'availableLayout', site),
-          issue
-        );
-      meta.availableLayout = layout as typeof meta.availableLayout;
-    }
     const cap = host.lowerCap(
       comp,
       'overlay',
       site,
       o,
-      Object.keys(meta).length ? meta : undefined
+      Object.keys(meta).length ? meta : undefined,
+      layoutEntries(host, o, site)
     );
+    const issue = overlayLayoutIssue(cap);
+    if (issue)
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'overlay',
+        host.at(o, 'availableLayout', site),
+        issue
+      );
     return overlayViewHandle(host, cap);
   } else if (method === 'focusScope') {
     const cap = host.lowerCap(comp, 'focusScope', site, o);

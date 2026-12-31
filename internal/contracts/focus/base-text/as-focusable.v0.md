@@ -52,6 +52,7 @@ Setup-configurable fields include:
 - `autoFocus`
 - `disabled`
 - `navParticipation`
+- `scopeEntry`: a focus scope that enters at its first control enters here instead
 - `meta`
 
 Any field that must become init-required in the future must be represented by a distinct privileged asHook contract, not by adding parameters back to `asFocusable()`.

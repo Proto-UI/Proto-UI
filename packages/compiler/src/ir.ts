@@ -424,7 +424,7 @@ export interface CapabilityMetaByKind {
       orientationExpose: string;
     };
   };
-  focus: { publish?: string; command?: string; blurCommand?: string };
+  focus: { publish?: string; command?: string; blurCommand?: string; scopeEntry?: true };
   preferences: { publish?: string; items?: { key: string }[] };
   'text-control': { reset?: string; select?: string };
   'file-picker': { reset?: string };
@@ -435,11 +435,6 @@ export interface CapabilityMetaByKind {
     modal?: boolean;
     layerRole?: string;
     availableSpace?: boolean;
-    availableLayout?: {
-      edge: 'top' | 'right' | 'bottom' | 'left';
-      extent: 'intrinsic' | 'fraction';
-      fraction?: number;
-    };
   };
   contextMenuInput: { regions?: { family: string; inputRole: string } };
   axis: {

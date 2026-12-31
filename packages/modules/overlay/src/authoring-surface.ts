@@ -1,5 +1,6 @@
 import {
   type AnatomyPartView,
+  type AvailableLayoutFrame,
   type FocusEntryHandle,
   type FocusableHandle,
   type FocusRequestOptions,
@@ -32,6 +33,7 @@ import type {
   AuthoringLayerOptions as Options,
 } from '@proto.ui/core/internal';
 import type { PropsBaseType } from '@proto.ui/types';
+import { readAvailableLayout } from '@proto.ui/module-positioning';
 import type { OverlayPort } from './types';
 
 type OverlayHost = AuthoringLayerHost & {
@@ -278,8 +280,45 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         portal,
         restore: 'none',
         entry: 'manual',
-        ...defined({ modal, layerRole, availableSpace, availableLayout, boundaryStack }),
+        ...defined({ modal, layerRole, availableSpace, boundaryStack }),
       });
+      if (availableLayout) {
+        const { edge, extent, minimum, maximum, inset, settle } = availableLayout;
+        let shown = '';
+        host.sync(
+          (read) => {
+            const of = <T extends string | number | boolean>(input: InputVal<T>) =>
+              host.resolve(read, input);
+            const length = (value: NonNullable<typeof minimum>) => ({
+              unit: of(value.unit),
+              value: of(value.value),
+            });
+            return readAvailableLayout({
+              edge: of(edge),
+              extent: of(extent),
+              fraction: of(availableLayout.fraction ?? 1),
+              displacement: of(availableLayout.displacement ?? 0),
+              ...(minimum && { minimum: length(minimum) }),
+              ...(maximum && { maximum: length(maximum) }),
+              ...(inset && { inset: { size: of(inset.size), until: of(inset.until) } }),
+              ...(settle && {
+                settle: {
+                  when: of(settle.when),
+                  response: of(settle.response),
+                  damping: of(settle.damping),
+                },
+              }),
+            });
+          },
+          (next) => {
+            // The frame is a new object each time.
+            const key = JSON.stringify(next);
+            if (key === shown) return;
+            shown = key;
+            overlay.setAvailableLayout(next as AvailableLayoutFrame);
+          }
+        );
+      }
       if (presence) port.markPresenceBound();
       const { family } = options;
       const role = options.anchor ?? options.trigger;

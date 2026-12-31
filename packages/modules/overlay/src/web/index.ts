@@ -95,10 +95,7 @@ export interface OverlayLayerInputs {
   modal?: boolean;
   layerRole?: string;
   availableSpace?: boolean;
-  availableLayout?: Pick<
-    import('@proto.ui/core').AvailableLayoutBinding,
-    'edge' | 'extent' | 'fraction'
-  >;
+  availableLayout?: import('@proto.ui/core').AvailableLayoutBinding;
   portal?: boolean;
   container?: string;
   scope?: OverlayScope;
@@ -230,6 +227,14 @@ function tabbable(root: HTMLElement) {
 function enter(layer: Layer, container = false, last = false, reason?: OverlayScope['reason']) {
   const els = container ? [] : tabbable(layer.root);
   return focusEl((last ? els.at(-1) : els[0]) ?? layer.root, reason);
+}
+
+/** Where the focus goes when a scope opens: to the part that asks for it, else as `enter` does. */
+function enterOpened(layer: Layer, container: boolean, reason?: OverlayScope['reason']) {
+  const asks = container
+    ? undefined
+    : tabbable(layer.root).find((element) => element.getAttribute('data-pui-scope-entry') !== null);
+  return (asks !== undefined && focusEl(asks, reason)) || enter(layer, container, false, reason);
 }
 
 class LayerStack {
@@ -523,7 +528,7 @@ export class OverlaySurface {
     const entry = options?.entry && options.entry !== 'configured' ? options.entry : scope?.entry;
     if (!wasActive && layer.read().scopeOnly) layer.previous = activeEl(layer.owner.ownerDocument);
     if (entry === 'manual') return;
-    enter(layer, entry === 'container', false, options?.reason ?? scope?.reason);
+    enterOpened(layer, entry === 'container', options?.reason ?? scope?.reason);
   }
   deactivateScope(options?: { reason?: OverlayScope['reason']; preventScroll?: boolean }) {
     const wasActive = this.#scopeActive;
@@ -727,6 +732,8 @@ export class OverlaySurface {
     let activeWin: Document['defaultView'] = null;
     let anchor: HTMLElement | undefined;
     let entering = false;
+    let space: ReturnType<ReturnType<typeof createWebAvailableSpaceHost>['attach']> | undefined;
+    let shownLayout: string | undefined;
     let observer: ResizeObserver | undefined;
     let scrollFrame: number | undefined;
     let scrollFrameWin: Document['defaultView'] = null;
@@ -847,7 +854,8 @@ export class OverlaySurface {
             })
           : undefined;
         modal?.lock();
-        const space = inputs.availableSpace
+        shownLayout = JSON.stringify(inputs.availableLayout);
+        space = inputs.availableSpace
           ? createWebAvailableSpaceHost().attach({
               target: root,
               boundary: 'root-content',
@@ -858,6 +866,7 @@ export class OverlaySurface {
         this.#stop = (restore) => {
           this.#stop = this.#layer = undefined;
           space?.dispose();
+          space = undefined;
           releaseLayer?.();
           modal?.unlock();
           alignment?.clear();
@@ -872,6 +881,11 @@ export class OverlaySurface {
           if (inputs.position) styleNames.forEach((k, i) => root.style.setProperty(k, styles[i]!));
           stack.remove(layer, restore);
         };
+      }
+      const layout = inputs.availableLayout && JSON.stringify(inputs.availableLayout);
+      if (layout !== shownLayout && inputs.availableLayout) {
+        shownLayout = layout;
+        space?.updateLayout?.(readAvailableLayout(inputs.availableLayout));
       }
       if (alignment?.active) {
         last = undefined;
@@ -910,7 +924,7 @@ export class OverlaySurface {
           entry !== 'manual' &&
           doc[stackKey]?.focusScope() === this.#layer
         )
-          enter(this.#layer, entry === 'container', false, pending?.reason ?? scope.reason);
+          enterOpened(this.#layer, entry === 'container', pending?.reason ?? scope.reason);
       }
     };
     this.#refresh = update;
