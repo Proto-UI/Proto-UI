@@ -7,6 +7,7 @@ import {
   validateNumberListConstraintsSpec,
 } from '@proto.ui/core/internal';
 import { isScalarText } from '@proto.ui/core/value-equality';
+import { normalizeDynamicShape } from '@proto.ui/core/dynamic-values';
 import { PREFERENCE_KEYS } from '../../capabilities.ts';
 import {
   bitsToNumber,
@@ -121,11 +122,28 @@ export function validateTypesAndExterns(
         'text-literal',
         'text-list',
         'number-list',
+        'dynamic',
+        'open-record',
         'part',
         'parts',
       ].includes(dt.kind)
     )
       reject('ir-shape', dt.source, `Unknown data type ${dt.kind}.`);
+    if (dt.kind === 'dynamic') {
+      let canonical;
+      try {
+        canonical = normalizeDynamicShape(dt.shape, 'dynamic');
+      } catch (error) {
+        return reject('ir-shape', dt.source, String(error));
+      }
+      if (JSON.stringify(canonical) !== JSON.stringify(dt.shape))
+        reject('ir-shape', dt.source, 'Dynamic shape must be normalized.');
+    }
+    if (dt.kind === 'open-record') {
+      checkPrior(dt.value, i, dt.source);
+      if (dtOf(dt.value)?.kind !== 'dynamic')
+        reject('ir-shape', dt.source, 'Open record requires a dynamic value domain.');
+    }
     if (dt.kind === 'text-literal' && !isScalarText(dt.value))
       reject('ir-shape', dt.source, 'Invalid text literal type.');
     let containsPart = dt.kind === 'part' || dt.kind === 'parts';

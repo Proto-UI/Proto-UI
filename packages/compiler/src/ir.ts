@@ -61,6 +61,8 @@ export type DataType = WithSource &
     | { kind: 'part' | 'parts'; family: string; role: string }
     | { kind: 'text-list' }
     | { kind: 'number-list' }
+    | { kind: 'dynamic'; shape: import('@proto.ui/core/authoring').DynamicShape }
+    | { kind: 'open-record'; value: DataRef }
     | { kind: 'nullable'; value: ValueType }
     | { kind: 'presence'; value: ValueType }
     | { kind: 'record'; fields: readonly DataField[] }

@@ -35,7 +35,9 @@ export function sharedDeclaration(
     const data = lookupDataType(ir.types, type);
     if (!data) return type;
     let copy: DataType;
-    if (data.kind === 'presence') copy = { ...data, value: move(data.value) };
+    if (data.kind === 'presence' || data.kind === 'nullable')
+      copy = { ...data, value: move(data.value) };
+    else if (data.kind === 'open-record') copy = { ...data, value: move(data.value) };
     else if (data.kind === 'record') copy = { ...data, fields: data.fields.map(moveField) };
     else if (data.kind === 'tagged')
       copy = {

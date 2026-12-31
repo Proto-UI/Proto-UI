@@ -334,6 +334,14 @@ export function makeAuthoringLib(host: ProducerHost): object {
       host.run.watch(o, host.run.site, false);
       return o;
     }),
+    data: host.run.obj({
+      emptyRecord: host.run.fn(() =>
+        fail('producer/data', host.run.site ?? host.entryFile, 'Use data.emptyRecord in a behavior.')
+      ),
+      withKey: host.run.fn(() =>
+        fail('producer/data', host.run.site ?? host.entryFile, 'Use data.withKey in a behavior.')
+      ),
+    }),
     date: host.run.obj({
       format: host.run.fn((value: unknown, locale: unknown, options: unknown) =>
         date.format(textOf(host, value), textOf(host, locale), options as DateFormatOptions)

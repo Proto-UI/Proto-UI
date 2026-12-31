@@ -33,6 +33,9 @@ export type ExprTypeEvaluator = (e: Expr, scope: BehaviorScope, src: SourceSpan)
 
 const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'value.null': 0,
+  'data.emptyRecord': 0,
+  'data.withKey': 3,
+  'data.pack': 1,
   'date.format': 3,
   ...Object.fromEntries(
     Object.entries(LIST_OPERATIONS).map(([op, { args }]) => [`list.${op}`, args.length])
@@ -134,9 +137,26 @@ export function checkCapOpExpr(
     takes(1, result);
     return result;
   }
-  if (op === 'value.null') {
-    if (!e.type || dataTypeOf(state, e.type)?.kind !== 'nullable')
-      return bad('Expected a nullable type.');
+  if (op === 'data.emptyRecord' || op === 'data.withKey') {
+    const record = e.type && dataTypeOf(state, e.type);
+    if (!e.type || record?.kind !== 'open-record') return bad('Expected an open record type.');
+    if (op === 'data.withKey') takes(0, e.type, 'text', record.value);
+    return e.type;
+  }
+  if (op === 'value.null' || op === 'data.pack') {
+    const target = e.type && dataTypeOf(state, e.type);
+    if (op === 'value.null' && e.type && target?.kind === 'nullable') return e.type;
+    if (!e.type || target?.kind !== 'dynamic') return bad('Expected a nullable or dynamic type.');
+    const shape = target.shape;
+    const branches = typeof shape === 'object' && 'oneOf' in shape ? shape.oneOf : [shape];
+    const input = args[0];
+    const kind = input && dataTypeOf(state, input)?.kind;
+    const leaf = op === 'value.null' ? 'null' : input === 'bool' ? 'boolean'
+      : input === 'text' || kind === 'text-literal' ? 'string' : input === 'number' ? 'number' : undefined;
+    const item = kind === 'text-list' ? 'string' : kind === 'number-list' ? 'number' : undefined;
+    if (!branches.some((branch) => branch === leaf ||
+        (item && typeof branch === 'object' && 'list' in branch && branch.list === item)))
+      return bad('Input is outside the declared dynamic branches.');
     return e.type;
   }
   if (op === 'date.format') {

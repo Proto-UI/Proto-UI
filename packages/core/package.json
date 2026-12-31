@@ -42,6 +42,11 @@
       "import": "./dist/value-equality.js",
       "default": "./dist/value-equality.js"
     },
+    "./dynamic-values": {
+      "types": "./dist/dynamic-values.d.ts",
+      "import": "./dist/dynamic-values.js",
+      "default": "./dist/dynamic-values.js"
+    },
     "./list-hierarchy": {
       "types": "./dist/list-hierarchy.d.ts",
       "import": "./dist/list-hierarchy.js",

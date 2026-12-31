@@ -2,6 +2,8 @@
  * Type lowering, IR type interning, and module-level declaration lowering (context keys, externs, anatomy families).
  */
 import ts from 'typescript';
+import type { DynamicShape } from '@proto.ui/core/authoring';
+import { normalizeDynamicShape } from '@proto.ui/core/dynamic-values';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import { isAuthHandle } from '../frontend.ts';
 import { PROTO_TARGETS } from '../ir.ts';
@@ -116,6 +118,53 @@ function internNullable(
   return internType(host, `nullable:${value}`, () => ({ kind: 'nullable', value, source }));
 }
 
+function internDynamic(host: ProducerHost, raw: unknown, node: ts.Node): IR.DataRef {
+  let shape: DynamicShape;
+  try {
+    shape = normalizeDynamicShape(raw, 'dynamic');
+  } catch (error) {
+    return fail('producer/value-type', node, String(error));
+  }
+  return internType(host, `dynamic:${JSON.stringify(shape)}`, () => ({
+    kind: 'dynamic', shape, source: host.spanOf(node),
+  }));
+}
+
+// Union branches describe whole lists. A list of mixed elements would be a wider domain.
+function dynamicDomain(host: ProducerHost, type: ts.Type): DynamicShape | undefined {
+  const branch = (item: ts.Type, active: Set<ts.Type>): DynamicShape | undefined => {
+    if (item.flags & TF.Null) return 'null';
+    if (item.flags & TF.Boolean) return 'boolean';
+    if (item.flags & TF.String) return 'string';
+    if (item.flags & TF.Number) return 'number';
+    if (!host.checker.isArrayType(item) || active.has(item)) return undefined;
+    const [element] = host.checker.getTypeArguments(item as ts.TypeReference);
+    const inner = element && branch(element, active.add(item));
+    return inner && { list: inner };
+  };
+  if (!type.isUnion() || type.flags & TF.Boolean) return branch(type, new Set());
+  const choices: DynamicShape[] = [];
+  const booleans = type.types.filter((arm) => arm.flags & TF.BooleanLiteral);
+  if (booleans.length === 1) return undefined;
+  if (booleans.length === 2) choices.push('boolean');
+  for (const arm of type.types) {
+    if (arm.flags & TF.BooleanLiteral) continue;
+    const value = branch(arm, new Set());
+    if (!value) return undefined;
+    choices.push(value);
+  }
+  return { oneOf: choices };
+}
+
+export function internOpenRecord(host: ProducerHost, member: ts.Type, node: ts.Node): IR.DataRef {
+  const shape = dynamicDomain(host, member);
+  if (!shape) fail('producer/value-type', node, 'Open records require a portable dynamic value.');
+  const value = internDynamic(host, shape, node);
+  return internType(host, `open-record:${value}`, () => ({
+    kind: 'open-record', value, source: host.spanOf(node),
+  }));
+}
+
 export function lowerType(
   host: ProducerHost,
   type: ts.Type,
@@ -138,6 +187,19 @@ export function lowerType(
   };
   const bad = (what: string): never =>
     fail('producer/value-type', node, `${what} ${ch.typeToString(type)}.`);
+  if (type.isUnion()) {
+    const domain = dynamicDomain(host, type);
+    if (domain && typeof domain === 'object' && 'oneOf' in domain &&
+        domain.oneOf.filter((arm) => arm !== 'null').length > 1)
+      return internDynamic(host, domain, node);
+  }
+  const member = type.getStringIndexType();
+  if (member) {
+    if (type.isClass() || type.getProperties().length || type.getCallSignatures().length ||
+        type.getConstructSignatures().length || type.getNumberIndexType() || isAuthHandle(type, ch))
+      return bad('Unsupported open record');
+    return internOpenRecord(host, member, node);
+  }
   if (type.isUnion() && type.types.some((t) => t.flags & TF.Null)) {
     const base = lowerType(host, ch.getNonNullableType(type), node, widen, active);
     return internNullable(host, base, sp());
@@ -462,11 +524,12 @@ export function familyOf(host: ProducerHost, v: unknown, at: ts.Node): IR.Anatom
           const pAt = host.at(pick(ro, k), n, call);
           return {
             name: n,
-            ...f(
-              d,
-              (x) =>
-                scalar.get(x) ?? fail('producer/anatomy', pAt, `Role ${name} needs part scalars.`)
-            ),
+            ...f(d, (x) => {
+              if (k === 'states' && x && typeof x === 'object' && Object.hasOwn(x, 'dynamic') &&
+                  Object.keys(x).length === 1)
+                return internDynamic(host, pick(x, 'dynamic'), host.at(x, 'dynamic', pAt));
+              return scalar.get(x) ?? fail('producer/anatomy', pAt, `Role ${name} needs part scalars.`);
+            }),
             source: host.spanOf(pAt),
           };
         });

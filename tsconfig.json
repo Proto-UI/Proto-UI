@@ -6,6 +6,7 @@
       "@proto.ui/core/authoring": ["packages/core/src/authoring.ts"],
       "@proto.ui/core/authoring-presence": ["packages/core/src/authoring-presence.ts"],
       "@proto.ui/core/value-equality": ["packages/core/src/value-equality.ts"],
+      "@proto.ui/core/dynamic-values": ["packages/core/src/dynamic-values.ts"],
       "@proto.ui/core/list-hierarchy": ["packages/core/src/list-hierarchy.ts"],
       "@proto.ui/core/list-position": ["packages/core/src/list-position.ts"],
       "@proto.ui/core/internal": ["packages/core/src/internal.ts"],

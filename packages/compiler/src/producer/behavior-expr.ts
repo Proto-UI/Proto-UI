@@ -4,6 +4,7 @@
 import ts from 'typescript';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import { contextLocation, isActionContext } from './action-context.ts';
+import { internOpenRecord } from './types-and-decls.ts';
 import { isCanonicalTsPath, PRELUDE_PATH, staticPropertyName, unwrap } from '../frontend.ts';
 import { LIST_OPERATIONS, listItemType, lookupDataType } from '../ir.ts';
 import type * as IR from '../ir.ts';
@@ -614,6 +615,35 @@ function lowerCallExpr(
         method === 'isActive' ? 'bool' : 'unit'
       );
     }
+    if (host.authName(recv) === 'data' && (method === 'emptyRecord' || method === 'withKey')) {
+      checkArguments(expr, method === 'emptyRecord' ? 0 : 3);
+      const explicit = expr.typeArguments?.[0];
+      const hint = explicit
+        ? internOpenRecord(host, host.checker.getTypeFromTypeNode(explicit), explicit)
+        : expected && lookupDataType(host.types, expected)?.kind === 'open-record'
+          ? expected
+          : undefined;
+      const args: IR.Expr[] = [];
+      let type = hint;
+      if (method === 'withKey') {
+        const record = lowerExpr(env, expr.arguments[0]!, hint);
+        const domain = lookupDataType(host.types, record.type);
+        if (domain?.kind !== 'open-record' || (hint && record.type !== hint))
+          fail('producer/data', expr, 'withKey requires an open record of the declared value type.');
+        type = record.type;
+        args.push(record.expr, lowerExpr(env, expr.arguments[1]!, 'text').expr,
+          lowerExpr(env, expr.arguments[2]!, domain.value).expr);
+      } else if (!type) {
+        const context = host.checker.getContextualType(expr);
+        if (!context?.getStringIndexType())
+          fail('producer/data', expr, 'emptyRecord requires a value type or an open record context.');
+        type = host.lowerType(context, expr);
+      }
+      if (!type || lookupDataType(host.types, type)?.kind !== 'open-record')
+        fail('producer/data', expr, 'Expected an open record result.');
+      return env.typed({kind: 'capOp', cap: 'data', op: method, args, type: type as IR.DataRef,
+        source: host.spanOf(expr)}, type);
+    }
     if (host.authName(recv) === 'date' && method === 'format') {
       checkArguments(expr, 3);
       const args = expr.arguments.map(
@@ -789,6 +819,14 @@ export function lowerExpr(
     host.withEnv(v.env, () => lowerExpr(env, v.node, exp));
 
   const expectedData = expected && lookupDataType(host.types, expected);
+  if (expected && expectedData?.kind === 'dynamic') {
+    const value = expr.kind === SK.NullKeyword ? undefined : lowerExpr(env, expr);
+    if (value?.type === expected) return value;
+    return env.typed({
+      kind: 'capOp', cap: value ? 'data' : 'value', op: value ? 'pack' : 'null',
+      args: value ? [value.expr] : [], type: expected as IR.DataRef, source: host.spanOf(expr),
+    }, expected);
+  }
   if (expectedData?.kind === 'nullable') {
     if (expr.kind === SK.NullKeyword)
       return env.typed(
