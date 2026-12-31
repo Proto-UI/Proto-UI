@@ -3,6 +3,7 @@
  */
 import ts from 'typescript';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
+import { contextLocation, isActionContext } from './action-context.ts';
 import { isCanonicalTsPath, PRELUDE_PATH, staticPropertyName, unwrap } from '../frontend.ts';
 import { LIST_ARGUMENTS, lookupDataType } from '../ir.ts';
 import type * as IR from '../ir.ts';
@@ -28,6 +29,7 @@ import {
 export interface LocalBinding {
   id: string;
   type: IR.ValueType;
+  provider?: true;
   discAlias?: { srcId: string; srcType: IR.ValueType; disc: string };
 }
 
@@ -94,11 +96,22 @@ function lowerObjectLiteralExpr(
   const { host } = env;
   const vt = expected ?? host.lowerType(host.typeOf(expr), expr),
     dt = lookupDataType(host.types, vt);
-  const entries = expr.properties.flatMap((property) => {
-    // A literal empty spread evaluates no keys or values. Other spreads need their own lowering.
+  type Entry = { name: string; value: ts.Expression; key?: ts.Expression; field?: TypedExpr };
+  const entries = expr.properties.flatMap<Entry>((property) => {
     if (ts.isSpreadAssignment(property)) {
       const value = unwrap(property.expression);
       if (ts.isObjectLiteralExpression(value) && value.properties.length === 0) return [];
+      // Only project already evaluated records. A call or getter must never run once per field.
+      const local = ts.isIdentifier(value) && env.locals.get(host.symOf(value)!);
+      const record = local && lookupDataType(host.types, local.type);
+      if (!local || !record || record.kind !== 'record' || dt?.kind !== 'record')
+        fail('producer/object', property, 'A spread requires a local record.');
+      const base = lowerExpr(env, value);
+      return record.fields.map(({ name, type }) => ({
+        name,
+        value,
+        field: env.typed({ kind: 'field', value: base.expr, field: name }, type),
+      }));
     }
     if (!ts.isPropertyAssignment(property) && !ts.isShorthandPropertyAssignment(property))
       fail('producer/object', property, 'The compiler cannot read this entry of a data literal.');
@@ -150,6 +163,11 @@ function lowerObjectLiteralExpr(
   for (const entry of entries) {
     if (entry.key) evaluate(entry.key);
     const retained = last.get(entry.name) === entry;
+    if (entry.field) {
+      if (retained && fieldTypes.has(entry.name))
+        values.set(entry.name, evaluated.push({ node: entry.value, ...entry.field }) - 1);
+      continue;
+    }
     const index = evaluate(
       entry.value,
       retained
@@ -535,6 +553,12 @@ function lowerCallExpr(
   if (member) {
     const recv = unwrap(member.expression),
       method = member.name.text;
+    if (method === 'read' && isActionContext(env, recv)) {
+      checkArguments(expr, 1);
+      const { kind, binding } = contextLocation(env, expr.arguments[0]!);
+      deps.add(binding.id);
+      return env.typed({ kind, id: binding.id }, binding.type);
+    }
     const recvHandle = host.lookupHandle(comp, recv, bound);
     if (recvHandle?.kind === 'presence-view' && method === 'owner')
       rejectSource(
@@ -581,6 +605,7 @@ function lowerCallExpr(
     }
     if (host.authName(recv) === 'text') {
       if (
+        method === 'lowercase' ||
         method === 'fold' ||
         method === 'contains' ||
         method === 'trim' ||
@@ -776,7 +801,8 @@ export function lowerExpr(
     const sym = host.symOf(expr);
     if (sym) {
       const local = locals.get(sym);
-      if (local) return env.typed({ kind: 'ref', id: local.id }, local.type);
+      if (local)
+        return env.typed({ kind: local.provider ? 'state' : 'ref', id: local.id }, local.type);
       const lit = host.litOf(host.valueAt(comp, expr, bound), expected);
       if (lit) return lit;
       const sv = host.staticEnv.get(sym);

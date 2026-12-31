@@ -52,7 +52,7 @@ async function buildBundle() {
   return outputFiles[0]!.text;
 }
 
-it('reuses Popover glass across spring open/close without per-frame WebGL recapture and keeps translucency when overflowing canvas edges', async () => {
+it('draws Popover glass at most once per frame while the panel grows and keeps translucency when overflowing canvas edges', async () => {
   const script = await buildBundle();
   const browser = await launchBrowser();
   try {
@@ -112,6 +112,12 @@ it('reuses Popover glass across spring open/close without per-frame WebGL recapt
     const beforeOpen = await page.evaluate(() => (window as any).__inspectGlass().paints as number);
     const scales = await page.evaluateHandle(() => {
       const values = new Set<number>();
+      (window as any).__frames = 0;
+      const count = () => {
+        (window as any).__frames++;
+        requestAnimationFrame(count);
+      };
+      count();
       const sample = () => {
         const panel = document.querySelector('liquid-glass-popover-content');
         const scale = panel ? Number(getComputedStyle(panel).scale) : 0;
@@ -131,24 +137,46 @@ it('reuses Popover glass across spring open/close without per-frame WebGL recapt
       const host = document.querySelector<HTMLElement>('liquid-glass-popover-content')!;
       return {
         paints: (window as any).__inspectGlass().paints as number,
+        frames: (window as any).__frames as number,
         quality: host.dataset.materialQuality,
         reason: host.dataset.materialReason,
+        arrow: {
+          border: host.style.borderTopWidth,
+          margin: host.style.marginTop,
+          parts: host.querySelectorAll('[data-pui-arrow]').length,
+          shadow:
+            getComputedStyle(host).boxShadow.replace(
+              /rgba\(0, 0, 0, 0\) 0px 0px 0px 0px(, )?/g,
+              ''
+            ) || 'none',
+        },
       };
     });
     expect(afterOpen.quality).toBe('self-optical');
     expect(afterOpen.reason).toBe('rendered');
-    // 整个弹簧复用同一张光学图，允许首次定位和材质变更触发重绘。
-    expect(afterOpen.paints - beforeOpen).toBeLessThanOrEqual(4);
+    // The glass reaches to the tip of the arrow, and no second element draws one.
+    expect(afterOpen.arrow).toEqual({ border: '13px', margin: '-13px', parts: 0, shadow: 'none' });
+    // 面板的高度随弹簧增长，所以每帧最多画一次，另外允许首次定位和材质变更触发重绘。
+    expect(afterOpen.paints - beforeOpen).toBeLessThanOrEqual(afterOpen.frames + 4);
+    // 停下之后不再重绘。
+    await page.waitForTimeout(300);
+    const atRest = await page.evaluate(() => (window as any).__inspectGlass().paints as number);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as any).__inspectGlass().paints)).toBe(atRest);
     const decoded = await readGlass();
     expect(decoded.painted).toBeGreaterThan(1000);
     expect(decoded.distinctColors).toBeGreaterThan(12);
 
-    // 收起期间也不应随缩放逐帧重绘。
-    const beforeClose = afterOpen.paints;
+    // 收起时同样每帧最多画一次。
+    const beforeClose = atRest;
+    await page.evaluate(() => ((window as any).__frames = 0));
     await page.keyboard.press('Escape');
     await content.waitFor({ state: 'hidden' });
-    const afterClose = await page.evaluate(() => (window as any).__inspectGlass().paints as number);
-    expect(afterClose - beforeClose).toBeLessThanOrEqual(2);
+    const afterClose = await page.evaluate(() => ({
+      paints: (window as any).__inspectGlass().paints as number,
+      frames: (window as any).__frames as number,
+    }));
+    expect(afterClose.paints - beforeClose).toBeLessThanOrEqual(afterClose.frames + 2);
 
     // 完整画布边缘的左右对齐和上方翻转都继续使用自绘玻璃。
     for (const scenario of [

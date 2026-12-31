@@ -3,13 +3,14 @@
 const held = new WeakMap<object, unknown>();
 
 if ('happyDOM' in globalThis) {
+  // A form or a select is a proxy that does not list this key, so a plain node tells it.
+  const key = Object.getOwnPropertySymbols(document.createElement('div')).find(
+    ({ description }) => description === 'mutationListeners'
+  );
+  if (!key) throw new Error('happy-dom keeps its observers in another place now.');
   const { observe } = MutationObserver.prototype;
   MutationObserver.prototype.observe = function (target, options) {
     observe.call(this, target, options);
-    const key = Object.getOwnPropertySymbols(target).find(
-      ({ description }) => description === 'mutationListeners'
-    );
-    if (!key) throw new Error('happy-dom keeps its observers in another place now.');
     type Observed = Record<symbol, { callback: WeakRef<object> }[]>;
     for (const listener of (target as unknown as Observed)[key]!)
       held.set(listener, listener.callback.deref());

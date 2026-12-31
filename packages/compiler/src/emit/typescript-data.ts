@@ -2,6 +2,7 @@
 import ts from 'typescript';
 import type { NumberConstraints, NumberListConstraints } from '@proto.ui/core/internal';
 import {
+  bitsToNumber,
   lookupDataType,
   type ComponentIR,
   type DataField,
@@ -103,6 +104,16 @@ export function lowerCheckedEquality(
   left: ts.Expression,
   right: ts.Expression
 ): ts.Expression {
+  // TypeScript rejects disjoint literal comparisons after inlining. Keep the
+  // ordinary equality emission for matching literals, including signed zero.
+  if (expr.left.kind === 'lit' && expr.right.kind === 'lit') {
+    const a = expr.left.value;
+    const b = expr.right.value;
+    if (a.kind === 'number' && b.kind === 'number' && bitsToNumber(a.bits) !== bitsToNumber(b.bits))
+      return f.createFalse();
+    if (a.kind === 'text' && b.kind === 'text' && a.value !== b.value) return f.createFalse();
+    if (a.kind === 'bool' && b.kind === 'bool' && a.value !== b.value) return f.createFalse();
+  }
   const tag =
     expr.left.kind === 'tag' ? expr.left : expr.right.kind === 'tag' ? expr.right : undefined;
   const literal = tag === expr.left ? expr.right : expr.left;

@@ -24,6 +24,7 @@ export const WEB_COMPONENT_GLOBALS = [
 
 /** Attributes whose value can be undefined at run time, which removes them. */
 export const WITHDRAWABLE: ReadonlySet<string> = new Set([
+  'id',
   'aria-rowcount',
   'aria-colcount',
   'aria-rowindex',

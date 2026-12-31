@@ -15,7 +15,12 @@ import {
   type NumberConstraints,
   type NumberListConstraints,
 } from '@proto.ui/core/internal';
-import { CAPABILITY_REGISTRY, materialError, PREFERENCE_KEYS } from '../capabilities.ts';
+import {
+  CAPABILITY_REGISTRY,
+  materialError,
+  overlayLayoutIssue,
+  PREFERENCE_KEYS,
+} from '../capabilities.ts';
 import { focusScopeViewHandle, overlayViewHandle } from './capabilities.ts';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import { SCROLL_FACTS, INPUT_EVENTS, inputFields, lookupDataType } from '../ir.ts';
@@ -168,9 +173,7 @@ function defRule(
       rAt,
       'A style rule needs a target declared by its owner.'
     );
-  const whenFn =
-      host.optFn(r, 'when', site) ?? fail('producer/rule', rAt, 'A rule needs a when function.'),
-    wid = comp.nextId('rule_when');
+  const condition = host.asHandle(pick(r, 'when'));
   if (style !== undefined && mv !== undefined)
     rejectSource(
       DIAGNOSTIC_CODES.ruleTarget,
@@ -197,7 +200,15 @@ function defRule(
       rAt,
       'A rule needs a style or a material candidate.'
     );
-  host.lowerFn(comp, wid, 'when', 'pure', whenFn, 'bool');
+  let wid: string;
+  if (style !== undefined && condition.kind === 'state' && condition.type === 'bool') {
+    wid = host.readOf(comp, 'rule_when', condition, 'bool', init(host.at(r, 'when', site)));
+  } else {
+    const whenFn =
+      host.optFn(r, 'when', site) ?? fail('producer/rule', rAt, 'Expected a rule predicate.');
+    wid = comp.nextId('rule_when');
+    host.lowerFn(comp, wid, 'when', 'pure', whenFn, 'bool');
+  }
   const when: IR.CapabilityProp = { name: 'when', fn: wid, source: host.spanOf(rAt) };
   comp.capabilities.push(
     style !== undefined
@@ -848,12 +859,41 @@ function defViewCapability(
         if (role !== undefined) named[key] = host.declName(role, host.at(o, key, site), key);
       }
     }
+    const meta: IR.CapabilityMetaByKind['overlay'] = {};
+    if (named) meta.regions = named as { family: string };
+    for (const key of ['modal', 'availableSpace'] as const) {
+      const flag = val(key);
+      if (flag === undefined || flag === false) continue;
+      if (flag !== true)
+        rejectSource(
+          DIAGNOSTIC_CODES.capabilityInput,
+          'overlay',
+          host.at(o, key, site),
+          `${key} requires a static boolean.`
+        );
+      meta[key] = true;
+    }
+    const role = val('layerRole');
+    if (role !== undefined)
+      meta.layerRole = host.declName(role, host.at(o, 'layerRole', site), 'layerRole');
+    const layout = val('availableLayout');
+    if (layout !== undefined) {
+      const issue = overlayLayoutIssue(layout, meta.availableSpace);
+      if (issue)
+        rejectSource(
+          DIAGNOSTIC_CODES.capabilityInput,
+          'overlay',
+          host.at(o, 'availableLayout', site),
+          issue
+        );
+      meta.availableLayout = layout as typeof meta.availableLayout;
+    }
     const cap = host.lowerCap(
       comp,
       'overlay',
       site,
       o,
-      named && { regions: named as { family: string } }
+      Object.keys(meta).length ? meta : undefined
     );
     return overlayViewHandle(host, cap);
   } else if (method === 'focusScope') {

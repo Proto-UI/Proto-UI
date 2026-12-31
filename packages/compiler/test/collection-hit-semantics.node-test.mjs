@@ -249,7 +249,7 @@ export const TreeRoot = definePrototype({
         run.set(focusedLabel, '');
         return;
       }
-      if (enabled.indexOfId(run.get(focusedId)) < 0) {
+      if (run.get(focusedId) !== '' && enabled.indexOfId(run.get(focusedId)) < 0) {
         const first = enabled.at(0);
         run.set(focusedId, first.id());
         run.set(focusedLabel, first.get('label'));

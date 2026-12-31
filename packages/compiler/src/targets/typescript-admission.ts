@@ -185,6 +185,7 @@ const SURFACE = ['presence', 'positioning', 'focusScope', 'boundary'] as const;
 const SURFACE_ROOT: readonly CapabilityKind[] = [
   'overlay',
   ...SURFACE,
+  'focusRoving',
   'anatomy',
   'hitParticipation',
   'motion',
@@ -349,6 +350,7 @@ function capabilityBlocker(
           use.mode === 'both' &&
           (activation === 'directional' ||
             contactBasis === 'cancel-on-extent-change' ||
+            use.inputs.some((input) => input.name === 'contactBasis') ||
             regions?.travelRole)
         )
           return 'an axis policy for one axis on both';

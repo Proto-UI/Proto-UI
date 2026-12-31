@@ -1,5 +1,5 @@
 import type { InputOriginAnchor } from '@proto.ui/core';
-import { runAllSteps } from '@proto.ui/core/internal';
+import { createInputOriginAnchor, runAllSteps } from '@proto.ui/core/internal';
 import type { VirtualElement } from '@floating-ui/dom';
 
 export type WebInputOriginReference = Readonly<{
@@ -15,7 +15,7 @@ export function createWebInputOriginAnchor(
   element: HTMLElement,
   point?: { x: number; y: number }
 ): { anchor: InputOriginAnchor; dispose(): void } {
-  const anchor = Object.freeze(Object.create(null)) as InputOriginAnchor;
+  const anchor = createInputOriginAnchor();
   let live = true;
   const listeners = new Set<() => void>();
   // Copy primitives before creating the closure; never retain a native input event.

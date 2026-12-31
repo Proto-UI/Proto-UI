@@ -1,4 +1,4 @@
-import { drawArrow, type ArrowOptions } from './surface-arrow';
+import { arrowRoom, drawArrow, surfaceRest, type ArrowOptions } from './surface-arrow';
 import type { LayoutFrame, ViewStamp } from './view-geometry';
 
 export type OverlayPlacement = 'top' | 'right' | 'bottom' | 'left';
@@ -19,6 +19,7 @@ export interface PositionOptions extends ArrowOptions {
   sideOffset?: number;
   alignOffset?: number;
   avoidCollisions?: boolean;
+  overAnchor?: boolean;
   collisionPadding?: number;
   x?: number;
   y?: number;
@@ -29,13 +30,17 @@ export interface PositionOptions extends ArrowOptions {
 const OPPOSITE = { top: 'bottom', right: 'left', bottom: 'top', left: 'right' } as const;
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max));
 
-/** The size without a transform, such as the scale of an entrance. A close box keeps its fraction. */
+/**
+ * The size without a transform, such as the scale of an entrance, and without the arrow, but with
+ * what a motion hides of it. A close box keeps its fraction.
+ */
 function layoutSize(root: HTMLElement, box: { width: number; height: number }) {
   const size = (drawn: number, laidOut: number) =>
     laidOut && Math.abs(drawn - laidOut) >= 1 ? laidOut : drawn;
+  const room = surfaceRest(root);
   return {
-    width: size(box.width, root.offsetWidth),
-    height: size(box.height, root.offsetHeight),
+    width: size(box.width, root.offsetWidth) - room.width,
+    height: size(box.height, root.offsetHeight) - room.height,
   };
 }
 
@@ -57,7 +62,8 @@ export function measurePosition(
   const {
     align = 'center',
     strategy = 'fixed',
-    sideOffset = 0,
+    sideOffset: gap = 0,
+    overAnchor = false,
     alignOffset = 0,
     collisionPadding = 0,
     avoidCollisions = true,
@@ -70,7 +76,7 @@ export function measurePosition(
       : anchor?.getClientRects().length
         ? anchor.getBoundingClientRect()
         : undefined;
-  if (!a || ![a.right, a.bottom, sideOffset, alignOffset, padding].every(Number.isFinite)) {
+  if (!a || ![a.right, a.bottom, gap, alignOffset, padding].every(Number.isFinite)) {
     drawArrow(root, placement, 0, 0, {});
     return {
       generation,
@@ -84,6 +90,8 @@ export function measurePosition(
       anchored: false,
     };
   }
+  const vertical = placement === 'top' || placement === 'bottom';
+  const sideOffset = overAnchor ? -(vertical ? a.height : a.width) : gap;
   const space = {
     top: a.top - padding - sideOffset,
     bottom: height - a.bottom - padding - sideOffset,
@@ -91,11 +99,10 @@ export function measurePosition(
     right: width - a.right - padding - sideOffset,
   };
   let own = layoutSize(root, bounds);
-  const vertical = placement === 'top' || placement === 'bottom';
   const other = OPPOSITE[placement];
   if (
     avoidCollisions &&
-    space[placement] < (vertical ? own.height : own.width) &&
+    (overAnchor || space[placement] < (vertical ? own.height : own.width)) &&
     space[other] > space[placement]
   )
     placement = other;
@@ -111,12 +118,13 @@ export function measurePosition(
     }
     return changed;
   };
+  const room = arrowRoom(root);
   if (
     project({
       'anchor-width': `${a.width}px`,
       'anchor-height': `${a.height}px`,
-      'available-width': `${availableWidth}px`,
-      'available-height': `${availableHeight}px`,
+      'available-width': `${availableWidth + room.width}px`,
+      'available-height': `${availableHeight + room.height}px`,
     })
   )
     own = layoutSize(root, root.getBoundingClientRect());
@@ -147,7 +155,7 @@ export function measurePosition(
     placement,
     vertical ? a.left + a.width / 2 - x : a.top + a.height / 2 - y,
     vertical ? own.width : own.height,
-    options
+    overAnchor ? {} : options
   );
   root.style.position = strategy;
   if (strategy === 'absolute') {

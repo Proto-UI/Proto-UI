@@ -1,4 +1,4 @@
-import { webMotionScales } from '@proto.ui/module-base';
+import { webFolds, webMotionBoxes, webMotionScales } from '@proto.ui/module-base';
 import { TOUCH, advanceSpring, isAtRest, touchBack, touchGive, touchPull } from '@proto.ui/core';
 import type { Spring, SpringState } from '@proto.ui/core';
 import { anchorOf, openAnchorMorph, overlayStyle, type AnchorMorphView } from './anchor-morph-view';
@@ -6,7 +6,7 @@ import { createPlaceMotion, type PlaceValues } from './place-motion';
 import { createTouchLight, readTouchLook, showTouchLight, watchGlassFill } from './touch-light';
 
 type StyledElement = Element & { style: CSSStyleDeclaration };
-type Owned = 'scale' | 'translate' | 'color' | 'opacity' | 'filter';
+type Owned = 'scale' | 'translate' | 'color' | 'opacity' | 'filter' | 'height' | 'margin-top';
 type Point = Readonly<{ x: number; y: number }>;
 type Contact = {
   readonly id: number;
@@ -34,6 +34,8 @@ const stillAt = (position: number): SpringState => ({ position, velocity: 0 });
 const STILL = stillAt(0);
 /** Frames until a panel that nobody places opens without coming out of its anchor. */
 const WAITS = 12;
+/** A busy page starts a morph late rather than in the middle, in seconds. */
+const MOST_OWED = 2 / 60;
 const validSpring = ({ response, damping }: Spring) =>
   Number.isFinite(response) && response > 0 && Number.isFinite(damping) && damping > 0;
 /** Whether a finger that moves by `way` on this axis would scroll something around the element. */
@@ -130,7 +132,8 @@ export class RootMotion {
     followX?: number,
     followY?: number,
     sizeDelay?: number,
-    blur?: number
+    blur?: number,
+    fold?: number
   ): void {
     return this.#motion.sync(
       scale,
@@ -144,7 +147,7 @@ export class RootMotion {
       stretch,
       hoverLight,
       fromAnchor,
-      { offsetX, offsetY, slideX, slideY, followX, followY, blur },
+      { offsetX, offsetY, slideX, slideY, followX, followY, blur, fold },
       sizeDelay
     );
   }
@@ -199,6 +202,8 @@ function createMotion() {
   /** What the part asked for after the pointer had left it. */
   let deferredSync: (() => void) | null = null;
   let place: ReturnType<typeof createPlaceMotion> | null = null;
+  /** The height of a root that is folded now, without its borders. */
+  let foldable = 0;
   let pullX = STILL;
   let pullY = STILL;
   /** Leads the pull back. */
@@ -210,6 +215,8 @@ function createMotion() {
   let veil: ReturnType<typeof overlayStyle> | null = null;
   /** Frames that a morph still waits for its root to be placed. */
   let waits = 0;
+  /** Seconds since a morph was asked for that it has not drawn yet. */
+  let owed = 0;
   const touchLight = createTouchLight();
   /** Place of the spot in layout px, kept while the light fades. */
   let spot: Point = { x: 0, y: 0 };
@@ -306,7 +313,10 @@ function createMotion() {
     inAnchor = stands;
     if (turned && element) {
       if (morph) morph.turn(!stands);
-      else if (moves()) waits = WAITS;
+      else if (moves()) {
+        waits = WAITS;
+        owed = 0;
+      }
       run();
     }
     if (!place && placeValues && Object.values(placeValues).some(Number.isFinite))
@@ -689,6 +699,7 @@ function createMotion() {
   function morphs(seconds: number): boolean {
     if (!morph) {
       waits--;
+      owed += seconds;
       const root = element! as unknown as HTMLElement;
       // The first frames can belong to the layout, and a closed panel has nothing to show.
       if (!root.offsetWidth || view()!.getComputedStyle(root).visibility === 'hidden')
@@ -702,7 +713,8 @@ function createMotion() {
       fadeState = stillAt(1);
       state = stillAt(targetScale);
       paint();
-      // Setting up the drawing is no part of the way.
+      // The first picture is already on the way. Setting up the drawing is no part of the way.
+      morph.advance(sizeSpring, Math.min(owed, MOST_OWED));
       time = view()!.performance.now();
       return true;
     }
@@ -757,6 +769,8 @@ function createMotion() {
     const dy = pullY.position;
     const away = place?.moved ? place.place(dimensions()) : ORIGIN;
     const blur = place?.blur ?? 0;
+    // What has faded out is measured anew when it comes back.
+    const fold = place && fadeState.position > 0 && moves() ? place.fold : 0;
     const lit = touchLight.on;
     // Consume any authored changes before writing the motion's own inline styles.
     const changed = !!colors?.takeRecords().length;
@@ -770,12 +784,14 @@ function createMotion() {
       stretch === STILL &&
       !lit &&
       fade === 1 &&
-      blur === 0
+      blur === 0 &&
+      fold === 0
     )
       return restore();
     if (fade !== 1 || applied.has('opacity')) write('opacity', String(short(fade)));
     if (blur) write('filter', `blur(${short(blur)}px)`);
-    else giveBackFilter();
+    else giveBack('filter');
+    foldTo(fold);
     if (!applied.has('scale')) readPlace();
     // The body stretches along the pull and gives way across it. Its area stays the same.
     const { x: wide, y: tall } = lean;
@@ -805,6 +821,7 @@ function createMotion() {
         `${shift(ownX, (1 - across) * x + dx + away.x)} ${shift(ownY, (1 - down) * y + dy + away.y)}`
       );
     }
+    if (element) webMotionBoxes.set(element, { across, down, x: dx + away.x, y: dy + away.y });
     if (
       element &&
       placement.translate === 'none' &&
@@ -963,18 +980,49 @@ function createMotion() {
   }
 
   /** A blur of nothing would still make the browser filter the root. */
-  function giveBackFilter(): void {
-    const claim = applied.get('filter');
+  function giveBack(name: Owned): void {
+    const claim = applied.get(name);
     if (!claim) return;
-    if (element!.style.getPropertyValue('filter') === claim.written) put('filter', claim.baseline);
-    applied.delete('filter');
+    if (element!.style.getPropertyValue(name) === claim.written) put(name, claim.baseline);
+    applied.delete(name);
+  }
+
+  /** Hides a share of the height at the side away from the anchor, where the root is placed above or below it. */
+  function foldTo(share: number): void {
+    const root = element as unknown as HTMLElement;
+    if (!share) {
+      if (!foldable) return;
+      foldable = 0;
+      webFolds.delete(root);
+      giveBack('height');
+      return giveBack('margin-top');
+    }
+    foldable ||= root.clientHeight || 0;
+    const css = view()!.getComputedStyle(root);
+    const origin = parseFloat(css.transformOrigin.split(' ')[1] ?? '');
+    // The origin is at the edge that stands at the anchor.
+    const below = origin < 1;
+    if (!foldable || !(below || origin > root.offsetHeight - 1)) return;
+    const hidden = short(share * foldable);
+    webFolds.set(root, hidden);
+    const sum = (...names: string[]) =>
+      names.reduce((all, name) => all + (parseFloat(css.getPropertyValue(name)) || 0), 0);
+    const around =
+      css.boxSizing === 'border-box'
+        ? sum('border-top-width', 'border-bottom-width')
+        : -sum('padding-top', 'padding-bottom');
+    write('height', `${short(foldable - hidden + around)}px`);
+    if (!below) write('margin-top', `${hidden}px`);
   }
 
   function restore(): void {
     if (element) {
       webMotionScales.delete(element);
+      webFolds.delete(element);
+      webMotionBoxes.delete(element);
       pulled.delete(element);
     }
+    foldable = 0;
     for (const [name, { baseline, written }] of applied)
       if (element!.style.getPropertyValue(name) === written) put(name, baseline);
     applied.clear();

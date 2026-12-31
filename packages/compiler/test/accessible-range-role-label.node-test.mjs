@@ -421,6 +421,55 @@ const ARCHETYPES = {
   `,
 };
 
+test('conditional range inputs withdraw and restore current facts across hosts', async () => {
+  const source = `
+    import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'conditional-range',
+      setup(def) {
+        const props = def.props.define({
+          active: { type: 'boolean', default: true },
+          value: { type: 'number', default: 0 },
+          axis: { type: 'enum', options: ['vertical', 'horizontal'], default: 'vertical' },
+        });
+        const a11y = asAccessible();
+        a11y.state('valueMin', props.value, { when: props.active });
+        a11y.state('valueMax', props.value, { when: props.active });
+        a11y.state('valueNow', props.value, { when: props.active });
+        a11y.state('orientation', props.axis, { when: props.active });
+        return (r) => r.el('div');
+      },
+    });
+  `;
+  const ir = produce(source, 'ConditionalRange');
+  for (const [target, emit] of Object.entries(WEB_EMITTERS)) {
+    const view = await mountCompiled(target, emit(ir), 'ConditionalRange');
+    try {
+      const facts = () =>
+        ['valuemin', 'valuemax', 'valuenow', 'orientation'].map((name) =>
+          view.rootEl().getAttribute(`aria-${name}`)
+        );
+      assert.deepEqual(facts(), ['0', '0', '0', 'vertical'], target);
+      await view.setProps({ active: false, value: 5, axis: 'horizontal' });
+      assert.deepEqual(facts(), [null, null, null, null], target);
+      await view.setProps({ active: true });
+      assert.deepEqual(facts(), ['5', '5', '5', 'horizontal'], target);
+    } finally {
+      await view.dispose();
+    }
+  }
+  assert.match(emitGpui(ir), /is_finite\(\)/);
+  const dart = emitFlutter(ir, { onWarning() {} });
+  assert.match(dart, /minValue:.*\.isFinite/);
+  assert.match(dart, /maxValue:.*\.isFinite/);
+  for (const invalid of ['props.value', 'true']) {
+    const result = produce(source.replace('when: props.active', `when: ${invalid}`), 'BadGuard', {
+      expectProduced: false,
+    });
+    assert.equal(result.status, 'unavailable');
+  }
+});
+
 const irs = Object.fromEntries(
   Object.entries(ARCHETYPES).map(([name, source]) => [name, produce(source, name)])
 );

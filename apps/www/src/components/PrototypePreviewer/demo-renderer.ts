@@ -159,11 +159,12 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
     // demo therefore needs neither an adapter module nor a prototype lookup.
     const ids = new Set<string>();
     collectPrototypeIds(opt.demo.root, ids);
+    const inScene = !!findPreviewMaterialProvider(opt.host);
     const plan = await planCompiledHosts(
       opt.runtime,
       [...ids],
       opt.demo.root,
-      !!findPreviewMaterialProvider(opt.host),
+      inScene,
       opt.engine === 'adapter'
     );
     if (!ownsLease(opt, lease)) return abandonLease(lease);
@@ -214,12 +215,14 @@ export async function renderDemo(opt: DemoRenderOptions): Promise<DemoRenderResu
       // Binding downloaded artifacts to this framework instance is the compile
       // boundary; report it before awaiting so the stage covers the real work.
       syncStage();
-      const [compiled, material] = await Promise.all([
-        plan.load(runtime, dom),
-        // The Adapter path stays unloaded unless this composition owns an
-        // Adapter host; a compiled-only composition downloads no Adapter code.
-        hasAdaptStage ? import('./preview-material-sink') : undefined,
-      ]);
+      // Only a scene and an Adapter host draw glass, so no other composition downloads it.
+      const material =
+        hasAdaptStage || inScene ? await import('./preview-material-sink') : undefined;
+      const compiled = await plan.load(
+        runtime,
+        dom,
+        inScene ? material?.previewMaterialProvider : undefined
+      );
       syncStage();
       return {
         compiled,

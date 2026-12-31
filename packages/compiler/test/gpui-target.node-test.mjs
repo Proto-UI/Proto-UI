@@ -34,6 +34,7 @@ import {
   authoredParts,
   authoredRovingSource,
   authoredScrollSources,
+  authoredSelector,
   authoredSource,
   authoredSyncRetirementSource,
   authoredTaskPolicySource,
@@ -1306,6 +1307,32 @@ test('external Rust consumer renders and interacts with generated views in headl
       .join('\n'),
     { flag: 'wx' }
   );
+  // An owner and its choices ask each other for actions and the focus.
+  const [group, choice, selector] = ['Group', 'Choice', 'default'].map((name) => {
+    const produced = authoredSelector(name);
+    assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+    return produced.component;
+  });
+  const commands = {
+    family: group.families[0].id,
+    selection: group.keys[0].binding.id,
+  };
+  const commandModules = new Map(
+    Object.entries(commands).map(([name, id]) => [id, `crate::part_commands::${name}`])
+  );
+  writeFileSync(
+    join(crate, 'src', 'part_commands.rs'),
+    Object.entries({
+      family: emitGpuiDeclaration(choice, commands.family),
+      selection: emitGpuiDeclaration(choice, commands.selection),
+      group_part: emitGpui(group, { shared: commandModules }),
+      choice_part: emitGpui(choice, { shared: commandModules }),
+      selector: emitGpui(selector),
+    })
+      .map(([name, code]) => `pub mod ${name} {\n${code}\n}\n`)
+      .join('\n'),
+    { flag: 'wx' }
+  );
   // One file per component and per shared declaration, named as the project build names them.
   const separate = join(crate, 'src', 'separate_modules');
   const separateFiles = new Map();
@@ -1560,6 +1587,13 @@ test('external Rust consumer renders and interacts with generated views in headl
       'a_geometry_sample_and_a_literal_state_follow_the_parts_of_the_frame',
       'a_part_that_is_a_button_reads_its_place_on_focus_and_keeps_it_through_a_press',
     ].map((name) => new RegExp(`^test ordered_parts::places::${name} \\.\\.\\. ok\\r?$`, 'm')),
+    ...['separate_modules', 'one_module'].flatMap((form) =>
+      [
+        'a_key_reaches_the_owner_which_marks_and_focuses_the_next_choice',
+        'a_command_follows_the_event_before_it_and_skips_a_disabled_focus',
+        'a_part_that_retires_first_neither_asks_nor_answers',
+      ].map((name) => new RegExp(`^test part_commands::${form}::${name} \\.\\.\\. ok\\r?$`, 'm'))
+    ),
     /^test separate_modules::a_reader_follows_the_owner_that_another_file_holds \.\.\. ok\r?$/m,
     ...[
       'a_fieldset_takes_its_name_and_description_from_its_parts',

@@ -30,7 +30,7 @@ Change a number only with a new capture, and write down which one.
 | Segmented control | track 32, selected part 28, inset 2; track `#808088` at 13 % light, `#767683` at 24 % dark; selected white, dark `#c1c1cc` at 47 % |
 | Checkbox | 14, 16 or 18; radius 4, 5 or 6; no border; off `#e6e6e6`, dark `#343434`; on `#0077f9`, dark `#077dff` |
 | Menu | 250 wide, radius 32, rows 42 |
-| Popover | opened from a toolbar button: 300 wide, radius 34, no arrow, a card with radius 26 lies 16 from the edge; with an arrow the radius is 27; its shadow is wider and darker than that of a menu |
+| Popover | opened from a toolbar button: 300 wide, radius 34, no arrow, a card with radius 26 lies 16 from the edge; with an arrow the radius is 27, and the arrow is 25.7 wide between its straight sides and 12.5 high, with a tip of radius 3 and a foot of 6 to 9, 1 from the button; both of its sides have as much light at the edge as a straight edge; its shadow is wider and darker than that of a menu |
 | Alert | 320 wide, radius 34; title 17 semibold and text 15, both left, 30 from the edge; flat grey buttons 48 high in medium weight, 16 from the edge, 8 apart; a delete button has red text on the same grey |
 | Sheet | 8 from the edges; radius 37 at the top, 40 at the bottom |
 | Text field on its own, as in an alert | capsule 48 high, radius 24, text 17 and 15 from the edge, no border; fill `#767680` at 12 %, dark 24 %; no ring on focus, only the caret; disabled looks the same |
@@ -112,7 +112,7 @@ A Toggle in the form of a button (iOS set `styles`, page `toggles`) has the size
 | Their colours | all `#767680` at 12 %, the main one too; Delete has red text | main blue, Cancel grey, Delete `#f5c3c4` with `#ff383c`, dark `#4f2020` with `#f01e14` |
 | Dialog with actions | a popover at its source, 240 wide, buttons 208 × 48, title centred; no Cancel, the page is not darkened | looks like an alert with a centred title; has Cancel |
 | Sheet | half height: glass, 8 from the edges; full height: solid page colour, 47 from the top. X and blue tick, both round and 44 wide, title between them | solid, radius about 24, title above, bar below with Cancel and the blue button at the end, 24 high |
-| Popover with a form | card inside, 16 from the edge; from a toolbar button without an arrow | an arrow, fields without a card, 16 inside |
+| Popover with a form | card inside, 16 from the edge; from a toolbar button without an arrow | an arrow 25 wide and 11 high with sides of 45° and a tip of radius 4, 2 from the button; corners of 20; fields without a card, 16 inside |
 | Menu | see [Menu rows](#menu-rows) | rows 24, 5 above and below, one column of icons, tick in front of the icon, blue under the pointer |
 | Tooltip | does not exist | 18 high, square corners, small text, no glass |
 
@@ -558,7 +558,7 @@ These three use springs of the system, and their constants can be read from the 
 | Alert | close | 0.275 / 1.00 | only the opacity, 1 to 0; the size stays |
 | Sheet, medium | both | 0.344 / 1.00 | the middle moves down by 450 pt, out of the screen and back; no fade, no change of size |
 
-- **Popover with an arrow**: the button stays where it is and does not turn into the panel. The height of 203 has the arrow in it. Only the height of the box changes, the width stays 300, so the arrow keeps its shape.
+- **Popover with an arrow**: the button stays where it is and does not turn into the panel. The height of 203 has the arrow in it. Only the height of the box changes, the width stays 300, so the arrow keeps its shape. Without the arrow the box grows from 87.5 to 190.5; Proto UI hides 54 % of the height at first, for a panel of any height.
 - **Sheet**: Apple stores the spring as mass 3, stiffness 1000, damping 500 for 0.5 s. On the screen it moves like 0.344 / 1. The sheet comes from 8 pt further left. The radius of its upper corners goes from 33.3 to 41.5 with the same spring.
 - **Darkened page**: alert and sheet lay black over the page, 20 % in light and 48 % in dark, with the spring of the panel. No popover darkens the page.
 - **Content and glass**: the content moves and fades with its panel. It has no blur or delay of its own.
@@ -615,7 +615,8 @@ Later the same change was filmed at a tenth of its speed, with a second pair of 
 - **Place**: the lower edge of the menu ends at the lower edge of the button. The button was just below the middle of the screen; that the menu takes the side with more room is a guess from that.
 - **Ours**: the size is off by up to 3 pt, the place by up to 5 pt while it opens and 9 pt while it closes (`packages/modules/feedback/test/anchor-morph.test.ts`).
 - **Bent rows**: near the edge a place shows the rows from further in, by `reach * (1 - sqrt(1 - near²))`, where `near` goes from 0 at the inner side of the band to 1 at the edge. Letters are pulled to the edge and appear a second time there, turned over. They have no colour fringes. The width of the band is Apple's own number from the layers. The reach is not: 28 pt was chosen from 20, 28, 36 and 60 by the look of the film, less when the band is narrower than that.
-- **Open differences**: Apple's label stays in the drop for about 50 ms, ours fades with the button. At 33 ms our drop is wider at its foot. At 67 ms our rows are paler.
+- **First moments**: Apple's first picture is already on the way, and the label stays in the drop, blurred, for about 40 ms. Ours does both.
+- **Open differences**: At 33 ms our drop is wider at its foot. At 67 ms our rows are paler.
 
 #### With "reduce motion"
 

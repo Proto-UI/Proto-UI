@@ -59,6 +59,7 @@ export const AUTHORING_ACCESSIBLE_STATE_SPECS = /* @__PURE__ */ Object.freeze({
   valueMin: { kind: 'finite-number' },
   valueMax: { kind: 'finite-number' },
   valueNow: { kind: 'finite-number' },
+  current: { kind: 'text' },
   valueText: { kind: 'text' },
   rowCount: { kind: 'table-count' },
   columnCount: { kind: 'table-count' },
@@ -93,6 +94,7 @@ export const AUTHORING_ACCESSIBLE_ARIA = /* @__PURE__ */ Object.freeze({
   valueMin: 'aria-valuemin',
   valueMax: 'aria-valuemax',
   valueNow: 'aria-valuenow',
+  current: 'aria-current',
   valueText: 'aria-valuetext',
   rowCount: 'aria-rowcount',
   columnCount: 'aria-colcount',
@@ -237,6 +239,7 @@ export const AUTHORING_MOTION_INPUTS = [
   'followY',
   'sizeDelay',
   'blur',
+  'fold',
 ] as const;
 
 export type AuthoringMotionInput = (typeof AUTHORING_MOTION_INPUTS)[number];
@@ -254,6 +257,7 @@ export function motionInputError(name: AuthoringMotionInput, value: unknown): st
     name === 'pull' ||
     name === 'light' ||
     name === 'opacity' ||
+    name === 'fold' ||
     name === 'stretch' ||
     name === 'hoverLight' ||
     name === 'fromAnchor' ||
@@ -315,11 +319,11 @@ export const AUTHORING_NAMESPACE_MEMBERS = /* @__PURE__ */ Object.freeze({
     'motion',
     'hitParticipation',
   ] as const,
-  native: ['textControl', 'imageView', 'filePicker'] as const,
+  native: ['link', 'textControl', 'imageView', 'filePicker'] as const,
   anatomy: ['claim', 'subscribeParts'] as const,
   props: ['define'] as const,
   state: ['define'] as const,
-  expose: ['method', 'state', 'action', 'value', 'event', 'controlled'] as const,
+  expose: ['query', 'method', 'state', 'action', 'value', 'event', 'controlled'] as const,
   event: ['on', 'onGlobal'] as const,
   lifecycle: ['onCreated', 'onMounted', 'onUpdated', 'onUnmounted', 'onBeforeDispose'] as const,
   context: ['provide', 'consume', 'consumeOptional'] as const,
@@ -507,6 +511,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
     PartView: ['id', 'get', 'getExpose', 'request', 'call', 'focusSelf'] as const,
     HitParticipationViewHandle: ['configure', 'registerSelfRegion'] as const,
     PresenceConfigurePatch: [
+      'coldEntryPreparation',
       'duration',
       'enterDuration',
       'leaveDuration',
@@ -518,7 +523,15 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
     PresenceOwnerHandle: ['ref', 'onCompletionRequest', 'publish', 'settle', 'isCurrent'] as const,
     PresenceViewHandle: ['controls', 'configure', 'interrupt', 'setPresent', 'owner'] as const,
     ScrollViewHandle: ['request'] as const,
-    OverlayViewHandle: ['openOverlay', 'close', 'toggle', 'isOpen'] as const,
+    OverlayViewHandle: [
+      'afterViewReconciled',
+      'registerInputAnchor',
+      'registerAnchorId',
+      'openOverlay',
+      'close',
+      'toggle',
+      'isOpen',
+    ] as const,
     FocusScopeViewHandle: [
       'activate',
       'deactivate',
@@ -534,6 +547,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
     ReadContext: ['get'] as const,
     ActionContextContext: ['read', 'tryRead', 'update', 'tryUpdate'] as const,
     ActionContext: [
+      'captureViewOperation',
       'get',
       'now',
       'anatomy',
@@ -573,6 +587,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'utf16Length',
       'sliceUtf16',
       'trim',
+      'lowercase',
       'fold',
       'contains',
       'fromNumber',

@@ -143,6 +143,7 @@ const gpui = {
       'collisionPadding',
       'arrowWidth',
       'arrowHeight',
+      'arrowRadius',
       'arrowPadding',
     ],
     // The place follows the window in every frame, which is `fixed`.
@@ -212,6 +213,7 @@ const gpui = {
       { input: 'hoverLight', reason: 'GPUI keeps the fill under the pointer.' },
       { input: 'fromAnchor', reason: 'GPUI shows a panel at its own place.' },
       { input: 'blur', reason: 'GPUI keeps the root sharp while it moves.' },
+      { input: 'fold', reason: GPUI_KEEPS_SIZE },
     ],
   },
   hitParticipation: missing('There is no declarative hit participation binding.'),
@@ -355,6 +357,7 @@ const flutter = {
       { input: 'followY', reason: 'Flutter keeps the root at the place of its layout.' },
       { input: 'sizeDelay', reason: 'Flutter starts the spring of the size at once.' },
       { input: 'blur', reason: 'Flutter keeps the root sharp while it moves.' },
+      { input: 'fold', reason: 'Flutter shows a panel at its full height while it opens.' },
     ],
   },
   hitParticipation: missing('There is no declarative hit participation binding.'),
