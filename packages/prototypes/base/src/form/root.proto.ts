@@ -16,8 +16,8 @@ import {
 } from '@proto.ui/core/authoring';
 import { FORM_CONTEXT, FORM_FAMILY, type FormFieldSnapshot } from './shared';
 import type { FormValues } from './types';
+import { invokeRootAction, type RootOperation, type RootRunner } from './method';
 
-type FormOp = (run: ActionContext) => unknown;
 type FieldEntry = { part: PartView<{}>; snapshot: FormFieldSnapshot };
 type Submission = { names: string[]; values: FormValues };
 
@@ -62,8 +62,8 @@ function setupFormRoot(def: Definition) {
   let pendingVal = false;
   let submittedVal = false;
   let labelVal = '';
-  let invokeRun: (() => unknown) | null = null;
-  const opQueue: FormOp[] = [];
+  let invokeRun: RootRunner | undefined;
+  const opQueue: RootOperation[] = [];
   const stageSignal = def.state.define<number>('__authoring_formStage', {
     initialize: () => 0,
   });
@@ -87,33 +87,15 @@ function setupFormRoot(def: Definition) {
 
   const runner = def.action('__formRun', (run) => {
     const op = opQueue.shift();
-    if (!op) return undefined;
+    if (typeof op !== 'function') return undefined;
     return op(run);
   });
   def.expose.action('__formRun', runner);
 
-  const runAction = (op: FormOp): { queued: boolean; value?: unknown } => {
-    if (!invokeRun) return { queued: false, value: undefined };
-    opQueue.push((run) => ({ __formResult: true, value: op(run) }));
-    let result: any;
-    try {
-      result = invokeRun();
-    } catch (error) {
-      if (error instanceof Error && error.message === '[Authoring] expired action segment')
-        return { queued: false };
-      throw error;
-    }
-    if (result && result.__formResult) return { queued: false, value: result.value };
-    if (result && result.status === 'queued') return { queued: true };
-    if (result && result.status === 'effect-failed') {
-      const errors = result.errors ?? [];
-      if (errors.length === 1) throw errors[0];
-      throw new AggregateError(errors, 'Form Root action failed.');
-    }
-    if (result && result.status === 'disposed') return { queued: false };
-    if (result && typeof result === 'object' && result.status === 'committed')
-      return { queued: false, value: result.value };
-    return { queued: false, value: result };
+  const runAction = (op: RootOperation): boolean => {
+    if (typeof invokeRun !== 'function') return false;
+    opQueue.push(op);
+    return invokeRootAction(invokeRun, 'Form Root action failed.');
   };
 
   const partsFrom = (run: ActionContext): OrderedParts<{}> | undefined => {
@@ -307,11 +289,11 @@ function setupFormRoot(def: Definition) {
       if (synchronous) next = action;
       else stage(run, action);
     };
-    let next: FormOp | undefined = (run) => {
+    let next: RootOperation | undefined = (run) => {
       accepted = requestSubmitIn(run, afterCommit);
     };
     while (typeof next === 'function' && runtimeActive) {
-      const current: FormOp = next;
+      const current: RootOperation = next;
       next = undefined;
       runAction(current);
     }
@@ -344,7 +326,7 @@ function setupFormRoot(def: Definition) {
   };
   const requestReset = (): boolean => {
     if (!runtimeActive) return false;
-    const result = runAction((run) => {
+    return runAction((run) => {
       if (!runtimeActive) return false;
       const epoch = viewEpoch;
       const isCurrent = () => runtimeActive && viewEpoch === epoch;
@@ -370,7 +352,6 @@ function setupFormRoot(def: Definition) {
       run.emit(resetEvent, {});
       return complete;
     });
-    return typeof result.value === 'boolean' && result.value;
   };
   const getValues = (): FormValues => {
     if (!runtimeActive) return Object.create(null) as FormValues;
@@ -395,8 +376,8 @@ function setupFormRoot(def: Definition) {
     viewEpoch++;
     const rootParts = run.anatomy.order.partsOf(FORM_FAMILY, 'root');
     if (rootParts.length === 1) {
-      const runFn = rootParts.at(0).getExpose('__formRun');
-      if (typeof runFn === 'function') invokeRun = runFn as () => unknown;
+      const runFn = rootParts.at(0).getExpose<RootRunner>('__formRun');
+      if (typeof runFn === 'function') invokeRun = runFn;
     }
     disabledVal = run.get(props.disabled) === true;
     labelVal = run.get(props.ariaLabel);

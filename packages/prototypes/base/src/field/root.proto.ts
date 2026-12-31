@@ -1,4 +1,5 @@
 import { FORM_CONTEXT } from '../form/shared';
+import { invokeRootAction, type RootOperation, type RootRunner } from '../form/method';
 import { FIELDSET_CONTEXT } from '../fieldset/shared';
 import {
   defineAsHook,
@@ -234,8 +235,8 @@ function setupFieldRoot(def: Definition) {
   let formDisabled = false;
   let fieldsetDisabled = false;
   let controlCache: ControlInfo | undefined;
-  let invokeRun: (() => unknown) | null = null;
-  const opQueue: Array<(run: ActionContext) => unknown> = [];
+  let invokeRun: RootRunner | undefined;
+  const opQueue: RootOperation[] = [];
 
   def.context.provide(FIELD_CONTEXT, () => currentContext);
 
@@ -412,32 +413,15 @@ function setupFieldRoot(def: Definition) {
 
   const runner = def.action('__fieldRun', (run) => {
     const op = opQueue.shift();
-    if (!op) return undefined;
+    if (typeof op !== 'function') return undefined;
     return op(run);
   });
   def.expose.action('__fieldRun', runner);
 
-  const runAction = (op: (run: ActionContext) => unknown): { queued: boolean; value?: unknown } => {
-    if (typeof invokeRun !== 'function') return { queued: true };
+  const runAction = (op: RootOperation): boolean => {
+    if (typeof invokeRun !== 'function') return false;
     opQueue.push(op);
-    let result: any;
-    try {
-      result = invokeRun();
-    } catch (error) {
-      if (error instanceof Error && error.message === '[Authoring] expired action segment')
-        return { queued: false };
-      throw error;
-    }
-    if (result && result.status === 'queued') return { queued: true };
-    if (result && result.status === 'effect-failed') {
-      const errors = result.errors ?? [];
-      if (errors.length === 1) throw errors[0];
-      throw new AggregateError(errors, 'Field Root action failed.');
-    }
-    if (result && result.status === 'disposed') return { queued: false };
-    if (result && typeof result === 'object' && result.status === 'committed')
-      return { queued: false, value: result.value };
-    return { queued: false, value: result };
+    return invokeRootAction(invokeRun, 'Field Root action failed.');
   };
 
   const refreshControlSync = (): void => {
@@ -572,14 +556,13 @@ function setupFieldRoot(def: Definition) {
   const resetControlValue = (): boolean => {
     refreshControlSync();
     if (!runtimeActive) return false;
-    const result = runAction((run) => {
+    return runAction((run) => {
       const parts = run.anatomy.order.partsOf(FIELD_FAMILY, 'control');
       const reset = parts.length > 0 ? parts.at(0).getExpose('resetValue') : undefined;
       if (typeof reset !== 'function') return false;
       (reset as () => void)();
       return true;
     });
-    return typeof result.value === 'boolean' && result.value;
   };
 
   const resolveValidation = (requestId: string, result: FieldValidationResult): boolean => {
@@ -650,7 +633,7 @@ function setupFieldRoot(def: Definition) {
     refreshControlSync();
     publishFromRaw();
     if (!runtimeActive || !mounted || canonical.disabled || typeof controlCache === 'undefined') return false;
-    const result = runAction((run) => {
+    return runAction((run) => {
       const parts = run.anatomy.order.partsOf(FIELD_FAMILY, 'control');
       if (parts.length !== 1) return false;
       const focus = parts.at(0).getExpose('focusSelf');
@@ -659,7 +642,6 @@ function setupFieldRoot(def: Definition) {
       else (focus as (opts: unknown) => void)(options);
       return true;
     });
-    return typeof result.value === 'boolean' && result.value;
   };
 
   const fieldNotify = (reason: string): void => {
@@ -750,8 +732,8 @@ function setupFieldRoot(def: Definition) {
       const rootParts = run.anatomy.order.partsOf(FIELD_FAMILY, 'root');
       if (rootParts.length === 1) {
         rootId = rootParts.at(0).id();
-        const runFn = rootParts.at(0).getExpose('__fieldRun');
-        if (typeof runFn === 'function') invokeRun = runFn as () => unknown;
+        const runFn = rootParts.at(0).getExpose<RootRunner>('__fieldRun');
+        if (typeof runFn === 'function') invokeRun = runFn;
       }
       propsMirror = readPropsFrom(run);
       const ctx = readContextDisabled(run);

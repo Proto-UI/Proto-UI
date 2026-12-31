@@ -8,7 +8,7 @@ export function groupRequest(run: ActionContext, method: string, ...args: unknow
   try {
     const roots = run.anatomy.order.partsOf(CHECKBOX_GROUP_FAMILY, 'root');
     if (roots.length === 0) return false;
-    const fn = roots.at(0).getExpose(method);
+    const fn = roots.at(0).getExpose<(...values: unknown[]) => unknown>(method);
     return typeof fn === 'function' ? fn(...args) : false;
   } catch (error) {
     const code = (error as { code?: unknown })?.code;

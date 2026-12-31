@@ -212,7 +212,7 @@ function setup(def: Definition, optional = false): AuthoringBinding & {
     return true;
   };
   const setPolicy = (next: Partial<Policy>, providedRun?: ActionContext): boolean => {
-    if (next === null || typeof next !== 'object') return false;
+    if (typeof next !== 'object' || Object.is(next, null)) return false;
     const { disabled = false, readOnly = false, required = false } = next;
     if (
       typeof disabled !== 'boolean' ||

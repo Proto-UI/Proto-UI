@@ -38,9 +38,9 @@ function readRootPart(run: ActionContext): PartLike | null {
 export function requestRadioGroupValue(run: ActionContext, value: string): boolean {
   try {
     const request = readRootPart(run)?.getExpose('requestValue');
-    return typeof request === 'function'
-      ? (request as (value: string) => unknown)(value) === true
-      : false;
+    if (typeof request !== 'function') return false;
+    const result = request(value);
+    return typeof result === 'boolean' && result;
   } catch (error) {
     const code = (error as { code?: unknown })?.code;
     if (typeof code === 'string' && code === 'CONTEXT_DISCONNECTED') return false;
@@ -67,33 +67,23 @@ export function registerRadioGroupCoordinator(
   };
 }
 
-function findRadioGroupCoordinator(run: ActionContext): RadioGroupCoordinator | null {
+function findRadioGroupCoordinator(run: ActionContext): RadioGroupCoordinator | undefined {
   const key = readRootPart(run)?.getExpose('value');
-  return typeof key === 'object' && key !== null ? (RADIO_GROUP_COORDINATORS.get(key) ?? null) : null;
+  if (typeof key !== 'object' || Object.is(key, null)) return undefined;
+  return RADIO_GROUP_COORDINATORS.get(key!);
 }
 
 export function registerRadioGroupItem(run: ActionContext, facts: RadioGroupItemSnapshot): void {
   const coordinator = findRadioGroupCoordinator(run);
-  if (coordinator === null) return;
-  try {
-    const partId = run.anatomy.order.idOfSelf(RADIO_GROUP_FAMILY);
-    if (partId !== '') coordinator.setItem(partId, facts);
-  } catch (error) {
-    const code = (error as { code?: unknown })?.code;
-    if (typeof code !== 'string' || code !== 'ANATOMY_CLAIM_INVALID') throw error;
-  }
+  if (typeof coordinator === 'undefined') return;
+  if (facts.instanceId !== '') coordinator.setItem(facts.instanceId, facts);
 }
 
 export function unregisterRadioGroupItem(run: ActionContext): void {
   const coordinator = findRadioGroupCoordinator(run);
-  if (coordinator === null) return;
-  try {
-    const partId = run.anatomy.order.idOfSelf(RADIO_GROUP_FAMILY);
-    if (partId !== '') coordinator.deleteItem(partId);
-  } catch (error) {
-    const code = (error as { code?: unknown })?.code;
-    if (typeof code !== 'string' || code !== 'ANATOMY_CLAIM_INVALID') throw error;
-  }
+  if (typeof coordinator === 'undefined') return;
+  const partId = radioGroupItemId(run);
+  if (partId !== '') coordinator.deleteItem(partId);
 }
 
 export function setRadioGroupCurrentItem(run: ActionContext, itemId: string): void {
@@ -117,11 +107,14 @@ export function notifyRadioGroupItemsChanged(run: ActionContext, value: string):
   requestRadioGroupValue(run, value);
 }
 
-let nextRadioGroupItemId = 0;
-
-export function createRadioGroupItemId(): string {
-  nextRadioGroupItemId += 1;
-  return `pui-radio-group-item-${nextRadioGroupItemId}`;
+export function radioGroupItemId(run: ActionContext): string {
+  try {
+    return run.anatomy.order.idOfSelf(RADIO_GROUP_FAMILY);
+  } catch (error) {
+    const code = (error as { code?: unknown })?.code;
+    if (typeof code === 'string' && code === 'ANATOMY_CLAIM_INVALID') return '';
+    throw error;
+  }
 }
 
 export function getRadioGroupItems(run: ActionContext): readonly RadioGroupItemSnapshot[] {

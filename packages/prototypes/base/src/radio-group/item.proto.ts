@@ -17,7 +17,7 @@ import {
   type StateHandle,
 } from '@proto.ui/core/authoring';
 import {
-  createRadioGroupItemId,
+  radioGroupItemId,
   notifyRadioGroupFocus,
   notifyRadioGroupItemsChanged,
   RADIO_GROUP_CONTEXT,
@@ -66,7 +66,6 @@ function setupRadioGroupItem(def: Definition) {
   const collectionFirst = def.state.define<boolean>('collectionFirst', { initialize: () => false });
   const collectionLast = def.state.define<boolean>('collectionLast', { initialize: () => false });
 
-  const instanceId = createRadioGroupItemId();
   const active = def.state.define<boolean>('__authoring_radioItemActive', { initialize: () => false });
   const viewEpoch = def.state.define<number>('__authoring_radioItemViewEpoch', { initialize: () => 0 });
 
@@ -88,8 +87,9 @@ function setupRadioGroupItem(def: Definition) {
   const sync = (run: ActionContext, groupValue: RadioGroupContextValue) => {
     const ownDisabled = run.get(props.disabled);
     const effectiveDisabled = groupValue.disabled || ownDisabled;
-    const nextChecked = groupValue.selectedItemId === instanceId;
-    const current = !effectiveDisabled && groupValue.currentItemId === instanceId;
+    const instanceId = radioGroupItemId(run);
+    const nextChecked = instanceId !== '' && groupValue.selectedItemId === instanceId;
+    const current = instanceId !== '' && !effectiveDisabled && groupValue.currentItemId === instanceId;
     run.set(disabled, effectiveDisabled);
     run.set(checked, nextChecked);
     run.set(rovingActive, current);
@@ -143,7 +143,9 @@ function setupRadioGroupItem(def: Definition) {
   });
 
   const setCurrent = (run: ActionContext) => {
-    setRadioGroupCurrentItem(run, instanceId);
+    const instanceId = radioGroupItemId(run);
+    if (instanceId !== '') setRadioGroupCurrentItem(run, instanceId);
+    return instanceId;
   };
 
   const select = def.expose.event<{ value: string }>('select');
@@ -227,7 +229,7 @@ function setupRadioGroupItem(def: Definition) {
     const currentGroup = readGroup(run);
     notifyRadioGroupFocus(run, currentGroup.value);
     if (!run.get(focus.focused) || run.get(disabled)) return;
-    setCurrent(run);
+    const instanceId = setCurrent(run);
     if ((typeof currentGroup.readOnly === 'boolean' && currentGroup.readOnly) || currentGroup.currentItemId === instanceId) return;
     requestSelection(run);
   });

@@ -1,6 +1,27 @@
 import type { ActionContext, OrderedParts } from '@proto.ui/core/authoring';
 import { FORM_FAMILY } from './shared';
 
+// expose.action 直接返回已提交的布尔值。无返回值、排队和退役时保留调度状态。
+export type RootOperation = (run: ActionContext) => boolean | void;
+export type RootRunner = () =>
+  | boolean
+  | { status: 'committed' | 'queued' | 'disposed' }
+  | { status: 'effect-failed'; errors: readonly unknown[] };
+
+export function invokeRootAction(invoke: RootRunner, failureMessage: string): boolean {
+  let result;
+  try {
+    result = invoke();
+  } catch (error) {
+    if (error instanceof Error && error.message === '[Authoring] expired action segment') return false;
+    throw error;
+  }
+  if (typeof result === 'boolean') return result;
+  if (result.status !== 'effect-failed') return false;
+  if (result.errors.length === 1) throw result.errors[0];
+  throw new AggregateError(result.errors, failureMessage);
+}
+
 export function notifyFormFieldChanged(run: ActionContext): void {
   let parts: OrderedParts<{}>;
   try {

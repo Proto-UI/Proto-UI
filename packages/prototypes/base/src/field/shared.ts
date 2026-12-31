@@ -67,7 +67,7 @@ export function normalizeFieldValue(value: unknown): FieldValue | undefined {
 }
 
 export function copyFieldValue(value: FieldValue): FieldValue {
-  if (typeof value !== 'object' || value === null) return value;
+  if (!isFieldArray(value)) return value;
   return value.map((item) => item) as string[] | number[];
 }
 
@@ -93,24 +93,22 @@ function isReportReason(value: unknown): value is FieldControlReport['reason'] {
 /** Capture and validate the whole external report before touching retained facts. */
 export function normalizeFieldControlReport(input: unknown): FieldControlReport | undefined {
   if (
-    typeof input !== 'object' ||
-    input === null ||
+    !isFieldRecord(input) ||
     !Object.hasOwn(input, 'value') ||
     hasUnexpectedKeys(Object.keys(input), ['value', 'initialValue', 'focused', 'composing', 'reason'])
   )
     return undefined;
-  const candidate = input as Record<string, unknown>;
-  const value = normalizeFieldValue(candidate.value);
+  const value = normalizeFieldValue(input.value);
   if (typeof value === 'undefined') return undefined;
-  const rawInitialValue = Object.hasOwn(candidate, 'initialValue')
-    ? candidate.initialValue
+  const rawInitialValue = Object.hasOwn(input, 'initialValue')
+    ? input.initialValue
     : undefined;
   const initialValue =
     typeof rawInitialValue === 'undefined' ? undefined : normalizeFieldValue(rawInitialValue);
   if (typeof rawInitialValue !== 'undefined' && typeof initialValue === 'undefined') return undefined;
-  const focused = Object.hasOwn(candidate, 'focused') ? candidate.focused : undefined;
-  const composing = Object.hasOwn(candidate, 'composing') ? candidate.composing : undefined;
-  const reason = Object.hasOwn(candidate, 'reason') ? candidate.reason : undefined;
+  const focused = Object.hasOwn(input, 'focused') ? input.focused : undefined;
+  const composing = Object.hasOwn(input, 'composing') ? input.composing : undefined;
+  const reason = Object.hasOwn(input, 'reason') ? input.reason : undefined;
   if (
     (typeof focused !== 'undefined' && typeof focused !== 'boolean') ||
     (typeof composing !== 'undefined' && typeof composing !== 'boolean') ||
@@ -127,6 +125,10 @@ export function normalizeFieldControlReport(input: unknown): FieldControlReport 
   };
 }
 
+function isFieldRecord(input: unknown): input is Record<string, unknown> {
+  return typeof input === 'object' && !Object.is(input, null);
+}
+
 function isPlainResult(input: object): boolean {
   const prototype = Object.getPrototypeOf(input);
   return Object.is(prototype, Object.prototype) || Object.is(prototype, null);
@@ -137,18 +139,16 @@ export function normalizeFieldValidationResult(
   input: unknown
 ): { invalid: boolean; errors: string[] } | undefined {
   if (
-    typeof input !== 'object' ||
-    input === null ||
+    !isFieldRecord(input) ||
     !isPlainResult(input) ||
     !Object.hasOwn(input, 'invalid') ||
     Object.getOwnPropertySymbols(input).length > 0 ||
     hasUnexpectedKeys(Object.getOwnPropertyNames(input), ['invalid', 'errors'])
   )
     return undefined;
-  const candidate = input as Record<string, unknown>;
-  const invalid = candidate.invalid;
+  const invalid = input.invalid;
   if (typeof invalid !== 'boolean') return undefined;
-  const rawErrors = Object.hasOwn(candidate, 'errors') ? candidate.errors : undefined;
+  const rawErrors = Object.hasOwn(input, 'errors') ? input.errors : undefined;
   const errors = typeof rawErrors === 'undefined' ? [] : normalizeFieldList(rawErrors, true);
   return typeof errors === 'undefined' ? undefined : { invalid, errors };
 }
@@ -157,7 +157,7 @@ export function isFilled(value: FieldValue): boolean {
   if (typeof value === 'string') return value !== '';
   if (typeof value === 'boolean') return value;
   if (typeof value === 'number') return true;
-  return value !== null && value.length > 0;
+  return isFieldArray(value) && value.length > 0;
 }
 export const copyValidity = (value: FieldValiditySnapshot): FieldValiditySnapshot => ({
   status: value.status,

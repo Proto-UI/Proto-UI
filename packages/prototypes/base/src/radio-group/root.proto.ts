@@ -128,8 +128,8 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     try {
       const roots = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'root');
       const key = roots.length > 0 ? roots.at(0).getExpose('value') : undefined;
-      if (typeof key === 'object' && key !== null) {
-        unregisterCoordinator = registerRadioGroupCoordinator(key, {
+      if (typeof key === 'object' && !Object.is(key, null)) {
+        unregisterCoordinator = registerRadioGroupCoordinator(key!, {
           setCurrent: (id) => {
             requestedCurrentItemId = id;
           },
