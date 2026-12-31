@@ -37,7 +37,7 @@ function dispatchControl(ports: ControlPorts, operation: Operation): boolean {
   const result = ports.__fieldDispatch(operation);
   if (typeof result === 'boolean') return result;
   const status = (result as { status?: unknown })?.status;
-  return typeof status === 'string' && status === 'queued';
+  return typeof status === 'string' && (status === 'queued' || status === 'committed');
 }
 
 // 外部载荷先准入再进入动作快照。读取 getter 时的新报告优先。

@@ -2021,6 +2021,10 @@ it('原生 authoring action 内的 Field 报告和策略请求均保留到执行
           results.push(binding.setPolicy({ required: true }));
         })
       );
+      def.expose.method(
+        'replacePolicy',
+        def.action('replacePolicy', (run) => binding.setPolicy({ readOnly: true }, run))
+      );
       return () => null;
     },
   });
@@ -2035,6 +2039,12 @@ it('原生 authoring action 内的 Field 报告和策略请求均保留到执行
       value: 'updated',
       initialValue: 'initial',
       required: true,
+    });
+    expect(control.session.invokeInCallbackScope(() => control.exposes.replacePolicy())).toBe(true);
+    expect(control.exposes.__fieldSnapshot()).toMatchObject({
+      disabled: false,
+      readOnly: true,
+      required: false,
     });
   } finally {
     await control.session.dispose();
