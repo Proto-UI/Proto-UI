@@ -47,46 +47,6 @@ test('GPUI realizes view cleanup and committed observer publication', () => {
   assert.match(emitGpui(observed), /observer_value_0/);
 });
 
-test('GPUI refuses Unicode search folding instead of silently substituting lowercase', () => {
-  for (const [input, expected] of [
-    ['é', 'e'],
-    ['İ', 'i'],
-    ['ﬁ', 'fi'],
-    ['Ａ', 'a'],
-  ]) {
-    assert.notEqual(
-      input.toLowerCase(),
-      expected,
-      'the input must distinguish lowercase from folding'
-    );
-    const component = localComponent();
-    const source = { file: 'unicode-search.proto.ts', start: 31, end: 48 };
-    component.behaviors.find((fn) => fn.binding.id === 'readFirst').body = [
-      {
-        kind: 'return',
-        value: {
-          kind: 'capOp',
-          cap: 'text',
-          op: 'fold',
-          args: [{ kind: 'lit', value: { kind: 'text', value: input } }],
-          source,
-        },
-        source,
-      },
-    ];
-    assert.throws(
-      () => emitGpui(component),
-      (error) => {
-        assert.equal(error.code, 'host-lowering');
-        assert.equal(error.category, 'backend-missing');
-        assert.deepEqual(error.source, source);
-        assert.match(error.message, /text\.fold.*NFKD.*Mark/);
-        return true;
-      }
-    );
-  }
-});
-
 test('GPUI keeps ordinary setup lowercase and substring operations distinct from search folding', () => {
   const fileName = fileURLToPath(new URL('./fixtures/native-lowercase.proto.ts', import.meta.url));
   const input = 'ÉİﬁＡ';
@@ -130,7 +90,7 @@ test('GPUI rejects event realizations it does not implement', () => {
   }
   const supported = localComponent();
   supported.connections = [{ event: 'press.commit', fn: 'noop', source: supported.source }];
-  assert.match(emitGpui(supported), /node\.on_click\(/);
+  assert.match(emitGpui(supported), /node = p::on_press\(/);
   for (const [event, listener] of [
     ['key.up', 'on_key_up'],
     ['pointer.down', 'on_any_mouse_down'],
@@ -555,4 +515,64 @@ fn main() {
   assert.equal(compiled.status, 0, compiled.stderr);
   const executed = spawnSync(binary, [], { encoding: 'utf8' });
   assert.equal(executed.status, 0, executed.stderr);
+});
+
+test('GPUI prints the view of a component once, whether it stays or leaves', () => {
+  const fileName = fileURLToPath(new URL('./fixtures/native-press.proto.ts', import.meta.url));
+  const program = createProtoProgram({
+    rootNames: [fileName],
+    sourceOverrides: {
+      [fileName]: `
+      import { definePrototype, tw } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'press-area', setup(def) {
+        const hovered = def.state.define('hovered', { initialize: () => false });
+        const enter = def.action('enter', (run) => { run.set(hovered, true); });
+        const leave = def.action('leave', (run) => { run.set(hovered, false); });
+        def.event.on('pointer.enter', enter);
+        def.event.on('pointer.leave', leave);
+        def.lifecycle.onUnmounted(leave);
+        def.rule({ when: (read) => read.get(hovered), style: tw('opacity-50') });
+        return (renderer) => renderer.el('div', {}, [renderer.slot()]);
+      } });
+    `,
+    },
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+  });
+  const result = produceComponentIR(program, { fileName, publicName: 'PressArea' });
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const rust = emitGpui(result.component);
+  assert.match(rust, /if self\.retired \|\| self\.ending \{\s*view\.into_any_element\(\)/);
+  assert.equal(rust.match(/input_boundary::pointer_boundary\(/g).length, 1);
+});
+
+test('GPUI keeps a control out of the tab order without taking its focus away', () => {
+  const fileName = fileURLToPath(new URL('./fixtures/native-tab-order.proto.ts', import.meta.url));
+  const source = (roving) => `
+    import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'tab-order', setup(def) {
+      const props = def.props.define({
+        tabStop: { type: 'boolean', default: true },
+        disabled: { type: 'boolean', default: false },
+      });
+      const focus = asFocusable();
+      focus.configure({ disabled: props.disabled, participates: props.tabStop });
+      ${roving ? 'focus.roving({ active: true });' : ''}
+      return (renderer) => renderer.el('div', {}, [renderer.slot()]);
+    } });
+  `;
+  const produce = (roving) => {
+    const program = createProtoProgram({
+      rootNames: [fileName],
+      sourceOverrides: { [fileName]: source(roving) },
+      compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    });
+    const result = produceComponentIR(program, { fileName, publicName: 'TabOrder' });
+    assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+    return result.component;
+  };
+  assert.match(
+    emitGpui(produce(false)),
+    /track_focus\(\s*&self\.focus_handle\.clone\(\)\.tab_stop\(self\.props\.tabStop\)/
+  );
+  assert.throws(() => emitGpui(produce(true)), /roving group alone decides/);
 });

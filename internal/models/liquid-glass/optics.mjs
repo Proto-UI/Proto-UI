@@ -24,6 +24,16 @@ function table(name, position) {
 
 /** Everything that depends only on the variant and the shorter side. */
 export function measures(variant, side) {
+  if (variant === 'frosted') {
+    const [blur, down] = [3 * k['frosted-shadow-blur'], k['frosted-shadow-down']];
+    return {
+      zone: 0,
+      reach: 0,
+      blur: k['blur-frosted'],
+      wideBlur: k['wide-blur'] * side,
+      outside: { top: blur - down, side: blur, bottom: blur + down },
+    };
+  }
   return {
     zone: Math.min(k['lens-zone-max'], k[`lens-zone-${variant}`] * side),
     reach: Math.min(k['lens-reach-max'], k[`lens-reach-${variant}`] * side),
@@ -71,6 +81,7 @@ export function sink({ width, height, radius }, place, inward) {
 
 /** How far inside, along the inward direction, the blurred backdrop is read at `depth` below the edge. */
 export function shift({ zone, reach }, depth) {
+  if (!reach) return 0;
   const near = clamp(1 - depth / zone);
   return reach * (1 - Math.sqrt(1 - near * near));
 }
@@ -117,27 +128,53 @@ export function lensEdge(size, place) {
   return { depth: depth - sink(size, place, inward), ...inward };
 }
 
+/** The colour of seven rays, from -3 to 3: red mostly from one end, blue from the other, green from the middle. */
+function sevenRays(read) {
+  const total = [0, 0, 0];
+  for (let ray = -3; ray <= 3; ray++) {
+    const [red, green, blue] = read(ray);
+    total[0] += k[`lens-thin-red-${4 + ray}`] * red;
+    total[1] += k[`lens-thin-green-${4 - Math.abs(ray)}`] * green;
+    total[2] += k[`lens-thin-red-${4 - ray}`] * blue;
+  }
+  return total;
+}
+
 /**
  * The lens: glass of a control under a finger. The backdrop stays sharp and is bent only at the edge,
  * where red and blue part. `sharp` and `soft` give the backdrop and its blur at a place, which counts
  * from the centre of the shape. `view` is how many times as far it reads across and down, which makes
- * the backdrop look smaller. The look is the same in both schemes, and the rim is part of it.
+ * the backdrop look smaller. The look is the same in both schemes, and the rim is part of it. A
+ * `thin` lens bends in a narrower band, adds no haze and has the rim of clear glass. It parts the
+ * light into seven rays, whose shares give red, green and blue, where the thick lens has three. `out`
+ * is how far a thin lens has come out of its fill: at 0 it shows the backdrop as it is.
  */
-export function lens(size, place, sharp, soft, view = [1, 1]) {
+export function lens(size, place, sharp, soft, { view = [1, 1], thin = false, out = 1 } = {}) {
   const side = Math.min(size.width, size.height);
-  const sizes = measures('lens', side);
+  const grown = clamp(
+    (side - k['lens-thin-side-a']) / (k['lens-thin-side-b'] - k['lens-thin-side-a'])
+  );
+  const ofThin = (name) => mix(k[`lens-thin-${name}-a`], k[`lens-thin-${name}-b`], grown);
+  const sizes = thin ? { zone: ofThin('zone'), reach: ofThin('reach') } : measures('lens', side);
+  const [lift, ofLuma, ofChroma] = thin
+    ? [k['lens-thin-lift'], k['lens-thin-gain'], k['lens-thin-gain']]
+    : [k['lens-lift'], k['lens-luma'], k['lens-chroma']];
   const { depth, ...inward } = lensEdge(size, place);
   const inside = Math.max(depth, 0);
   const band = clamp(1 - inside / sizes.zone);
   const split = k['lens-split'] * band ** k['lens-split-fall'];
+  const apart = clamp(2 - (2 * inside) / ofThin('split-fade'));
+  const [across, along] = thin
+    ? [out * apart * ofThin('split-across'), out * apart * ofThin('split-along')]
+    : [(split * size.width) / size.height, (split * size.height) / size.width];
   const from = (part) => {
-    const at = {
-      x: place.x + (part * split * place.y * size.width) / size.height,
-      y: place.y + (part * split * place.x * size.height) / size.width,
-    };
+    const at = { x: place.x + part * across * place.y, y: place.y + part * along * place.x };
     const { depth: below, ...to } = lensEdge(size, at);
-    const way = shift(sizes, Math.max(below, 0));
-    return [(at.x * k['lens-zoom'] + to.x * way) * view[0], (at.y + to.y * way) * view[1]];
+    const way = shift(sizes, Math.max(below, 0)) * out;
+    return [
+      (at.x * mix(1, k['lens-zoom'], out) + to.x * way) * view[0],
+      (at.y + to.y * way) * view[1],
+    ];
   };
   const [x, y] = from(0);
   const behind = soft(x, y);
@@ -145,21 +182,25 @@ export function lens(size, place, sharp, soft, view = [1, 1]) {
   const softness = clamp(k['lens-soft'] * (1 - inside / (k['lens-soft-zone'] * side)));
   // One sharp ray across the centre prevents spurious colour on fine lines.
   // At the rim, include both ends of each channel footprint around its soft sample.
-  const local = [1, 0, -1].map((part, channel) => {
+  const few = [1, 0, -1].map((part, channel) => {
     const middle = part ? soft(...from(part))[channel] : behind[channel];
     const outer = part ? sharp(...from(2 * part))[channel] : detail[channel];
     const fringe = mix(middle, (detail[channel] + outer) / 2, band / 2);
     return mix(detail[channel], fringe, softness);
   });
+  const local = thin ? sevenRays((ray) => sharp(...from(ray))) : few;
   const near = luma(local);
   const dim =
     1 -
-    k['lens-inner'] *
+    (thin ? ofThin('inner') : k['lens-inner']) *
       (1 - softBox(size, place, k['lens-inner-blur'] * side, k['lens-inner-down'] * side));
   let glass = local.map(
-    (channel) =>
-      clamp(k['lens-lift'] + k['lens-luma'] * near + k['lens-chroma'] * (channel - near)) * dim
+    (channel) => clamp(lift + ofLuma * near + ofChroma * (channel - near)) * dim
   );
+  if (thin) {
+    glass = glass.map((channel, index) => mix(local[index], channel, out));
+    return withRim({ variant: 'clear' }, glass, { local: glass }, out * rim(inside, inward));
+  }
   const turn = (k['rim-angle'] * Math.PI) / 180;
   const facing = -(inward.x * Math.cos(turn) + inward.y * Math.sin(turn));
   for (const [name, faces] of [
@@ -185,13 +226,14 @@ export function turns(scheme, side, average) {
 
 /**
  * Colour inside the shape, before the rim. `local` is the blurred backdrop at
- * the shifted place, `wide` the wide average at the place itself.
+ * the shifted place, `wide` the wide average at the place itself. Frosted glass has the tone of
+ * large glass at every size and never turns.
  */
 export function colour({ variant, scheme, side, average }, local, wide) {
   if (variant === 'clear')
     return local.map((channel) => clamp(k['clear-lift'] + k['clear-gain'] * channel));
   const near = luma(local);
-  if (side < k['turn-side']) {
+  if (variant !== 'frosted' && side < k['turn-side']) {
     const look = turns(scheme, side, average) === (scheme === 'light') ? 'dark' : 'light';
     const gain =
       look === 'light' ? k['small-luma-light'] : k['small-luma-dark-black'] * (1 - average);
@@ -268,6 +310,24 @@ export function withRim({ variant, look }, colour, { local, outside }, strength)
     );
   }
   return colour.map((channel, index) => clamp(mix(channel, Math.min(light[index], 1), strength)));
+}
+
+/** Frosted glass has no light from one side: the outermost pt is one even line of its own colour. */
+export function withLine(look, colour, depth) {
+  if (depth >= k['rim-width']) return colour;
+  const of = (name) => k[`frosted-rim-${look}-${name}`];
+  const near = luma(colour);
+  const tone = of('lift') + of('luma') * near;
+  return colour.map((channel) => clamp(tone + of('chroma') * (channel - near)));
+}
+
+/**
+ * Backdrop outside frosted glass. `cover` is the shape moved down and blurred, `line` how much of the
+ * pixel lies within 1 pt of the edge.
+ */
+export function frostedShadow(look, backdrop, cover, line) {
+  const rest = (1 - k[`frosted-shadow-${look}`] * cover) * (1 - k[`frosted-line-${look}`] * line);
+  return backdrop.map((channel) => channel * rest);
 }
 
 /** How much black small glass lays over the backdrop under full shadow. */

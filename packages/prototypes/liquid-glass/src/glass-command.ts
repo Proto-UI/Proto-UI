@@ -5,7 +5,7 @@ import {
   type RunHandle,
   type State,
 } from '@proto.ui/core';
-import { FINE_SIZES } from './button-sizes';
+import { FINE_SIZES, SIZES } from './button-sizes';
 import { pointerForm } from './control-profile';
 import { HELD_GROWTH, PRESS, RELEASE } from './held-button';
 import { COMMAND_DISABLED_FOCUSABLE, COMMAND_FOCUS } from './interactive-surface';
@@ -18,8 +18,6 @@ import {
   FILL_PROMINENT,
   FILL_PROMINENT_STRONG,
   FILL_REGULAR,
-  PANEL_COMMAND,
-  PANEL_COMMAND_FINE,
   GLASS_COMMAND,
 } from './overlay-surface';
 
@@ -35,11 +33,6 @@ const GLASS: Record<CommandRole, { fill: string; strong: string }> = {
   prominent: { fill: FILL_PROMINENT, strong: FILL_PROMINENT_STRONG },
   destructive: { fill: FILL_DESTRUCTIVE, strong: FILL_DESTRUCTIVE_STRONG },
 };
-const PANEL_FILL = {
-  regular: { fill: 'bg-border text-foreground', strong: 'bg-border text-foreground' },
-  prominent: { fill: 'bg-primary text-black', strong: FILL_PROMINENT_STRONG },
-  destructive: { fill: 'bg-destructive text-black', strong: FILL_DESTRUCTIVE_STRONG },
-};
 
 /** The glass draws its own edge. Without it the shape needs a line. */
 function setupEdge(def: DefHandle<any, any>) {
@@ -53,7 +46,7 @@ function setupEdge(def: DefHandle<any, any>) {
   });
 }
 
-/** Edge for more contrast, and the choice of the role: shared by triggers and panel commands. */
+/** Edge for more contrast, and the choice of the role. */
 function setupRole(
   def: DefHandle<any, any>,
   prop: 'prominence' | 'variant',
@@ -89,7 +82,9 @@ export function setupGlassCommand(
   roles: readonly CommandRole[] = ['regular', 'prominent']
 ): void {
   def.feedback.style.use(tw(GLASS_COMMAND, 'shrink-0'));
-  pointerForm(def, FINE_SIZES.lg);
+  // As high as a Button beside it.
+  def.feedback.style.use(tw(SIZES.default));
+  pointerForm(def, FINE_SIZES.default);
   if (prop) {
     setupRole(def, prop, roles, GLASS);
     def.props.define({
@@ -172,80 +167,4 @@ export function setupGlassCommand(
   disabled.watch((run, event) => {
     if (event.type === 'next' && event.next) hold(run, false);
   });
-}
-
-/** 面板内的操作沿用 Base 的 pressed 和 disabled 状态，面板继续独立处理整体微膨。 */
-export function setupPanelCommand(
-  def: DefHandle<any, any>,
-  { pressed, disabled, focusVisible }: Required<GlassCommandState>,
-  {
-    prop,
-    roles = ['regular', 'prominent'],
-  }: {
-    prop: 'prominence' | 'variant';
-    roles?: readonly CommandRole[];
-  }
-): void {
-  // 白色面板上的透明玻璃没有提亮空间。中性着色给光斑留出可见的亮度差。
-  def.feedback.style.use(tw(PANEL_COMMAND));
-  pointerForm(def, PANEL_COMMAND_FINE);
-  setupRole(def, prop, roles, PANEL_FILL);
-  def.rule({
-    when: (w) => w.state(focusVisible).eq(true),
-    intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
-  });
-  def.rule({
-    when: (w) => w.state(disabled).eq(true),
-    intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED_FOCUSABLE, FILL_DISABLED)),
-  });
-  def.feedback.material.declare({
-    version: 2,
-    shape: { kind: 'rounded-rect', geometry: 'style' },
-    source: { kind: 'in-app-backdrop' },
-    fallback: { fill: 'style', foreground: 'style' },
-  });
-  for (const down of [false, true]) {
-    def.rule({
-      when: (w) => w.all(w.state(disabled).eq(false), w.state(pressed).eq(down)),
-      intent: (i) =>
-        i.feedback.material.use({
-          intent: 'liquid-glass',
-          variant: 'regular',
-          tint: 'style-fill',
-          deformation: { kind: 'press', phase: down ? 'pressed' : 'rest', contact: 'pointer' },
-        }),
-    });
-  }
-
-  const move = def.feedback.motion.declareRoot();
-  let refresh = () => {};
-  def.meta?.subscribe(
-    ['preference.reducedMotion', 'preference.contrast', 'preference.forcedColors'],
-    () => refresh()
-  );
-  def.lifecycle.onCreated((run) => {
-    refresh = () => {
-      const enabled = !disabled.get();
-      const held = enabled && pressed.get();
-      const lit =
-        enabled &&
-        run.meta?.get('preference.contrast') !== 'more' &&
-        run.meta?.get('preference.forcedColors') !== 'active';
-      move({
-        grow:
-          held && run.meta?.get('preference.reducedMotion') === 'no-preference' ? HELD_GROWTH : 0,
-        ...(held ? PRESS : RELEASE),
-        pull: held ? 1 : 0,
-        light: lit && held ? 0.7 : 0,
-        hoverLight: lit ? 0.4 : 0,
-      });
-    };
-    refresh();
-  });
-  def.lifecycle.onMounted(() => refresh());
-  for (const state of [pressed, disabled]) {
-    state.watch((_run, event) => {
-      if (event.type === 'next') refresh();
-    });
-  }
 }

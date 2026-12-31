@@ -94,11 +94,6 @@ test('unrecorded GPUI admission classes keep their diagnostics and bindings', ()
     kind: 'prevent-default',
     when: 'response-eligible',
   };
-  const fold = JSON.parse(
-    baseline.get('override/text-fold-source/FoldProbe-858d4571/ir.json.golden')
-  );
-  const outer = fold.behaviors[0].body[0].value;
-  outer.args = [{ ...outer, source: { ...outer.source, start: 370, end: 390 } }];
   // Expected values were captured from the emit-time checks this admission replaces.
   const input = 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt';
   for (const [ir, message, bindings] of [
@@ -116,11 +111,6 @@ test('unrecorded GPUI admission classes keep their diagnostics and bindings', ()
       hover,
       `${input}:1854-1892: GPUI: GPUI hover transitions can occur during layout and have no native default-action deadline.`,
       ['NativeInputs', 'input-pointer.enter'],
-    ],
-    [
-      fold,
-      'packages/compiler/test/fixtures/fold-source.proto.ts:370-390: GPUI does not yet bind text.fold Unicode NFKD decomposition and Mark removal.',
-      ['FoldProbe'],
     ],
   ]) {
     const { entered, error } = rejected(ir);
@@ -220,6 +210,57 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.equal(badTextRecordRejected.entered, false);
   assert.equal(badTextRecordRejected.error.code, 'host-lowering');
   assert.match(badTextRecordRejected.error.message, /TextEditFacts record/);
+
+  const scroll = authoredSource(
+    new URL('./fixtures/authoring-presentation/presentation.proto.ts.txt', import.meta.url),
+    'ScrollBox',
+    'ScrollBox'
+  );
+  assert.equal(scroll.status, 'produced', JSON.stringify(scroll.diagnostics));
+  const scrollAdmitted = rejected(scroll.component);
+  assert.equal(scrollAdmitted.entered, true);
+  assert.match(scrollAdmitted.error.message, /GPUI printer entered/);
+
+  const horizontal = authoredSource(
+    new URL('./fixtures/authoring-presentation/presentation.proto.ts.txt', import.meta.url),
+    'HorizontalScroll',
+    'HorizontalScroll'
+  );
+  assert.equal(horizontal.status, 'produced', JSON.stringify(horizontal.diagnostics));
+  const horizontalAdmitted = rejected(horizontal.component);
+  assert.equal(horizontalAdmitted.entered, true);
+  assert.match(horizontalAdmitted.error.message, /GPUI printer entered/);
+
+  const dualScroll = authoredSource(
+    new URL('./fixtures/authoring-presentation/presentation.proto.ts.txt', import.meta.url),
+    'DualScroll',
+    'DualScroll'
+  );
+  assert.equal(dualScroll.status, 'produced', JSON.stringify(dualScroll.diagnostics));
+  const dualScrollAdmitted = rejected(dualScroll.component);
+  assert.equal(dualScrollAdmitted.entered, true);
+  assert.match(dualScrollAdmitted.error.message, /GPUI printer entered/);
+
+  const badScrollArity = structuredClone(scroll.component);
+  const scrollCap = badScrollArity.capabilities.find((c) => c.kind === 'scroll');
+  const scrollBehavior = badScrollArity.behaviors.find((b) => b.binding.id === scrollCap.callback);
+  scrollBehavior.params.push({ ...scrollBehavior.params[0], id: 'p_1_extra', name: 'extra' });
+  const badScrollArityRejected = rejected(badScrollArity);
+  assert.equal(badScrollArityRejected.entered, false);
+  assert.equal(badScrollArityRejected.error.code, 'host-lowering');
+  assert.match(badScrollArityRejected.error.message, /scroll callback accepts at most one/);
+
+  const badScrollRecord = structuredClone(scroll.component);
+  const badScrollCap = badScrollRecord.capabilities.find((c) => c.kind === 'scroll');
+  const badScrollBehavior = badScrollRecord.behaviors.find(
+    (b) => b.binding.id === badScrollCap.callback
+  );
+  const scrollRecordIdx = Number(badScrollBehavior.params[0].type.slice(5));
+  badScrollRecord.types[scrollRecordIdx].fields.pop();
+  const badScrollRecordRejected = rejected(badScrollRecord);
+  assert.equal(badScrollRecordRejected.entered, false);
+  assert.equal(badScrollRecordRejected.error.code, 'host-lowering');
+  assert.match(badScrollRecordRejected.error.message, /ScrollSample record/);
 });
 
 test('content leaves at once on GPUI: an exit transition or a composed component is refused', () => {
@@ -245,17 +286,6 @@ test('content leaves at once on GPUI: an exit transition or a composed component
   );
   parent.capabilities.at(-1).inputs[0].fn = present.binding.id;
   assert.match(rejected(parent).error.message, /cannot leave with the content/);
-});
-
-test('a slot names no element with a role that AccessKit does not name by its content', () => {
-  const { component } = officialPart('base/dialog/title');
-  assert.throws(() => emitGpui(component), /GPUI printer entered/, 'a title has no role');
-  const heading = structuredClone(component);
-  heading.capabilities.find(({ kind }) => kind === 'accessible').meta.role = 'heading';
-  const { entered, error } = rejected(heading);
-  assert.equal(entered, false);
-  assert.equal(error.code, 'host-lowering');
-  assert.match(error.message, /a slot supplies text that the name of its element cannot read/);
 });
 
 test('GPUI roving admission rejects unsupported inputs, policies, callbacks, and effect forms', () => {

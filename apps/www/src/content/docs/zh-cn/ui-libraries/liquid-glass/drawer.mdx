@@ -29,7 +29,6 @@ Liquid Glass Drawer 可从屏幕四边滑入。宿主提供可读取的应用背
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/drawer')}
-  layout="browser"
   initialHost="wc"
   label="Drawer 用法示例"
 />
@@ -49,9 +48,10 @@ DrawerRoot
         └── DrawerClose
 ```
 
-- `Close` 请求玻璃材质，回退到不透明填充时仍有跟随指针的柔和光斑。按下时光斑增强，按钮沿用 Button 的弹簧反馈。高对比度和强制颜色模式下改用描边。`Header` 和 `Footer` 只负责布局。
+- `Close` 是平面按钮，有跟随指针的柔和光斑。按下时光斑增强，按钮沿用 Button 的弹簧反馈。高对比度和强制颜色模式下改用描边。`Header` 和 `Footer` 只负责布局。
 - `Trigger` 与 `Close` 支持用 `variant="regular" | "prominent"` 区分主次操作。为 `Content` 或 `Trigger` 传入 `material="opaque"` 可指定不透明外观。开启降低透明度或宿主无法提供可用背景时，组件也会回退到不透明外观。
-- `Content` 默认用 500 ms 滑入或滑出，`Mask` 同步淡入淡出。浅色主题下遮罩为 20% 黑色。开启减弱动态效果后跳过动画。将 `(0, 1]` 内的比例数组传给 `snapPoints` 即可拖动抓手或用方向键切换档位。
+- `Content` 默认用 500 ms 滑入或滑出，`Mask` 同步淡入淡出。浅色主题下遮罩为 20% 黑色。开启减弱动态效果后跳过动画。将 `(0, 1]` 内的比例数组传给 `snapPoints` 即可拖动抓手或用方向键切换档位。拖动关闭时，面板从松手处带着手的速度离开。
+- **留白与填充**：未到全高时，面板距边缘和两侧 8 px（`inset`）。全高时贴边，玻璃变为不透明。
 - **按住状态**：手指按住面板或 `Handle` 抓手时，面板放大 0.87%，与 Apple 一致。开启减弱动态效果后不放大。
 
 ## 示例
@@ -125,6 +125,7 @@ DrawerRoot
     },
     { name: 'dragDismissible', type: 'boolean', default: 'true' },
     { name: 'dragDismissThreshold', type: 'number', default: '0.25' },
+    { name: 'inset', type: 'number', default: '8' },
     { name: 'enterDuration', type: 'number', default: '500' },
     { name: 'leaveDuration', type: 'number', default: '500' },
   ]}

@@ -95,6 +95,20 @@ export function bindStyleProjection(
     : call(valuesSupport(state, 'readCallback'), [raw, f.createStringLiteral(origin)]);
 }
 
+/** An element that draws its root as a child takes the caller's classes for that root here. */
+export function bindSurfaceClass(state: WcHostState): ts.Expression {
+  const raw = registerInput(state, {
+    name: 'surfaceClass',
+    optional: true,
+    type: f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
+  });
+  return f.createBinaryExpression(
+    raw,
+    ts.SyntaxKind.QuestionQuestionToken,
+    f.createStringLiteral('')
+  );
+}
+
 export function bindSlot(state: WcHostState, attributes?: Attributes): ts.Identifier {
   const handle = f.createIdentifier('slot');
   state.slotNodes.add(handle);

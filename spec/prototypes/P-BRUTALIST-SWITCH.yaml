@@ -25,11 +25,11 @@ criteria:
     since: 0.3.0-alpha.1
     text:
       en: >-
-        This family temporarily accepts draggable only as false or omitted. A runtime true value is invalid and resolves to the inherited false fallback, without changing checked, tap, keyboard, focus or disabled ownership. Its fixed zero-padding Root content interval does not match the source-defined 1.25rem Thumb travel, so it must not admit directional preview or release requests until one declared endpoint range governs both input normalization and direct presentation. This is an explicit unsupported extension, not completed drag support; dimensions, padding and checked endpoints remain unchanged.
+        This family temporarily accepts draggable only as false or omitted. A runtime true value is invalid and resolves to the family default false, which replaces the inherited default true, without changing checked, tap, keyboard, focus or disabled ownership. Its fixed zero-padding Root content interval does not match the source-defined 1.25rem Thumb travel, so it must not admit directional preview or release requests until one declared endpoint range governs both input normalization and direct presentation. This is an explicit unsupported extension, not completed drag support; dimensions, padding and checked endpoints remain unchanged.
 
 
       zh-CN: >-
-        此 family 暂时仅接受 draggable 为 false 或省略。运行时 true 属于无效值，回退到继承的 false；checked、tap、键盘、focus 与 disabled 的 owner 不变。零 padding Root 的 content 区间不等于来源定义的 1.25rem Thumb 行程，在同一显式端点区间能够同时约束输入归一化和直接展示之前，不准入方向拖动预览或松手请求。这是明确不支持的扩展，不代表完成拖动；尺寸、padding 与 checked 端点保持不变。
+        此 family 暂时仅接受 draggable 为 false 或省略。运行时 true 属于无效值，回退到此 family 的默认值 false（替代继承的默认值 true）；checked、tap、键盘、focus 与 disabled 的 owner 不变。零 padding Root 的 content 区间不等于来源定义的 1.25rem Thumb 行程，在同一显式端点区间能够同时约束输入归一化和直接展示之前，不准入方向拖动预览或松手请求。这是明确不支持的扩展，不代表完成拖动；尺寸、padding 与 checked 端点保持不变。
 
 
   - id: P-BRUTALIST-SWITCH-ENTRY

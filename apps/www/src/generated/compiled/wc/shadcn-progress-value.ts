@@ -76,7 +76,7 @@ class ShadcnProgressValue extends HTMLElement {
                 this.#open();
             return this.#anatomyProvide0!();
         });
-        upgradeProperties(this, ["styleProfile", "styleProjection"]);
+        upgradeProperties(this, ["styleProfile", "styleProjection", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #in_styleProfile: ShadcnProgressValueStyleProfile | undefined;
@@ -96,9 +96,18 @@ class ShadcnProgressValue extends HTMLElement {
         this.#in_styleProjection = value;
         this.#invalidate?.();
     }
+    #in_surfaceClass: string | undefined;
+    get surfaceClass(): string | undefined {
+        return this.#in_surfaceClass;
+    }
+    set surfaceClass(value: string | undefined) {
+        this.#in_surfaceClass = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         styleProfile: ShadcnProgressValueStyleProfile | undefined;
         styleProjection: ((projection: ShadcnProgressValueProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        surfaceClass: string | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "styleProfile"))
             this.styleProfile = $nextProps["styleProfile"] as ShadcnProgressValueStyleProfile | undefined;
@@ -111,6 +120,12 @@ class ShadcnProgressValue extends HTMLElement {
             this.styleProjection = $nextProps["styleProjection"] as ((projection: ShadcnProgressValueProjection) => Partial<CSSStyleDeclaration>) | undefined;
         else if (this.#in_styleProjection !== undefined) {
             this.#in_styleProjection = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceClass"))
+            this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
+        else if (this.#in_surfaceClass !== undefined) {
+            this.#in_surfaceClass = undefined;
             this.#invalidate?.();
         }
     }
@@ -214,7 +229,8 @@ class ShadcnProgressValue extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
-            _root.className = ["ms-auto tabular-nums text-muted-foreground", $s === "lyra" || $s === "mira" ? "text-xs" : "", $s === "mira" ? "leading-relaxed" : $s !== "lyra" ? "text-sm" : ""].filter(Boolean).join(" ");
+            _root.setAttribute("data-pui-style", String(["ms-auto tabular-nums text-muted-foreground", $s === "lyra" || $s === "mira" ? "text-xs" : "", $s === "mira" ? "leading-relaxed" : $s !== "lyra" ? "text-sm" : ""].filter(Boolean).join(" ")));
+            _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "ShadcnProgressValue.styleProjection")?.(Object.freeze({
                 value: value,
@@ -222,6 +238,8 @@ class ShadcnProgressValue extends HTMLElement {
                 indeterminate: indeterminate,
                 status: status
             })));
+            _root.style.setProperty("--pui-value", String(value));
+            _root.style.setProperty("--pui-percentage", String(percentage));
             _root.setAttribute("aria-hidden", true ? "true" : "false");
             text.data = valueText;
         };

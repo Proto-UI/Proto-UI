@@ -1,3 +1,9 @@
+use icu_normalizer::DecomposingNormalizerBorrowed;
+use icu_properties::{
+    props::{GeneralCategory, GeneralCategoryGroup},
+    CodePointMapData,
+};
+
 // Byte offset and whether the boundary splits the non-BMP scalar at that byte.
 // Negative indices walk back from the end, so a short suffix stays cheap.
 fn utf16_boundary(value: &str, index: f64) -> (usize, bool) {
@@ -19,6 +25,16 @@ fn utf16_boundary(value: &str, index: f64) -> (usize, bool) {
         }
         (value.len(), false)
     }
+}
+
+/// The text without case, accents and compatibility forms, as a search compares it.
+pub fn fold_text(value: &str) -> String {
+    let category = CodePointMapData::<GeneralCategory>::new();
+    DecomposingNormalizerBorrowed::new_nfkd()
+        .normalize_iter(value.chars())
+        .filter(|c| !GeneralCategoryGroup::Mark.contains(category.get(*c)))
+        .collect::<String>()
+        .to_lowercase()
 }
 
 pub fn slice_utf16(value: &str, start: f64, end: f64) -> String {

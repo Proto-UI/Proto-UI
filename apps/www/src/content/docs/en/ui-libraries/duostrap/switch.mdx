@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Duostrap Switch is a design-language extension that adapts classic beveled gradients and inset track depth into a `Root` / `Thumb` anatomy while inheriting Base Switch keyboard semantics, RTL mirroring, and optional pointer dragging.
+Duostrap Switch is a design-language extension that adapts classic beveled gradients and inset track depth into a `Root` / `Thumb` anatomy while inheriting Base Switch keyboard semantics, RTL mirroring, and pointer dragging.
 
 ## Preview
 
@@ -33,7 +33,6 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 <CodeExample
   usage={getPrototypeUsage('duostrap/switch')}
-  layout="browser"
   initialHost="wc"
   label="Duostrap Switch usage example"
 />
@@ -85,7 +84,7 @@ The following props and events belong to `Root` (`Thumb` has no props):
     { name: 'checked', type: 'boolean | undefined', default: 'uncontrolled' },
     { name: 'defaultChecked', type: 'boolean', default: 'false' },
     { name: 'disabled', type: 'boolean', default: 'false' },
-    { name: 'draggable', type: 'boolean', default: 'false' },
+    { name: 'draggable', type: 'boolean', default: 'true' },
     { name: 'direction', type: "'ltr' | 'rtl'", default: "'ltr'" },
     { name: 'checkedChange', type: 'event ({ checked: boolean })', default: '—' },
     { name: 'focusSelf', type: 'method (options?: FocusRequestOptions) => void', default: '—' },

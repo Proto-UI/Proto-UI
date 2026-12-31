@@ -150,8 +150,10 @@ const selectContent = definePrototype<ShadcnSelectContentProps, ShadcnSelectCont
         );
       }
     };
-    def.lifecycle.onUpdated(() => {
+    def.lifecycle.onMounted(() => {
       compositionCommitted = true;
+    });
+    def.lifecycle.onUpdated(() => {
       validateComposition();
     });
     def.lifecycle.onUnmounted(() => {

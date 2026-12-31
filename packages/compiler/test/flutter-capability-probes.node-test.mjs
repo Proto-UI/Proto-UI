@@ -276,7 +276,7 @@ test('Flutter lowers polite live, value range, and switch toggled natively and f
   assert.deepEqual(progressWarnings, []);
   assert.match(
     progressDart,
-    /Semantics\([\s\S]*?SemanticsRole\.progressBar[\s\S]*?minValue:\s*widget\.min\.toString\(\)[\s\S]*?maxValue:\s*widget\.max\.toString\(\)[\s\S]*?value:\s*\w+\.isFinite\s*\?\s*\w+\.toString\(\)\s*:\s*null/
+    /Semantics\([\s\S]*?SemanticsRole\.progressBar[\s\S]*?minValue:\s*widget\.min\.isFinite\s*\?\s*widget\.min\.toString\(\)\s*:\s*null[\s\S]*?maxValue:\s*widget\.max\.isFinite\s*\?\s*widget\.max\.toString\(\)\s*:\s*null[\s\S]*?value:\s*\w+\.isFinite\s*\?\s*\w+\.toString\(\)\s*:\s*null/
   );
 
   // Meter has no SemanticsRole: warn host-limit and still lower its numeric range.
@@ -292,7 +292,10 @@ test('Flutter lowers polite live, value range, and switch toggled natively and f
   assert.deepEqual(meterWarnings, [
     'flutter compiles this part without its accessible meter role. Flutter Semantics has no meter role.',
   ]);
-  assert.match(meterDart, /minValue:\s*widget\.min\.toString\(\)/);
+  assert.match(
+    meterDart,
+    /minValue:\s*\(?widget\.min\.isFinite\s*\?\s*widget\.min\.toString\(\)\s*:\s*null/
+  );
   assert.doesNotMatch(meterDart, /SemanticsRole/);
 
   // Switch role emits toggled from checked (never checked/mixed) plus enabled and onTap.
@@ -583,7 +586,7 @@ test('Flutter lowers axis options and the AxisSample callback record natively', 
   assert.match(dart, /contactBasis: ProtoAxisContactBasis\.preserveStart/);
   assert.match(
     dart,
-    /onSample: \(ProtoAxisSample sample\) \{\s*\w+\(\s*\w+Data\d+\(\s*deltaX: sample\.deltaX,\s*deltaY: sample\.deltaY,\s*generation: sample\.generation,\s*phase: sample\.phase,\s*ratioX: sample\.ratioX,\s*ratioY: sample\.ratioY,\s*reason: sample\.reason,\s*revision: sample\.revision,\s*totalX: sample\.totalX,\s*totalY: sample\.totalY,?\s*\),?\s*\);?\s*\}/
+    /onSample: \(ProtoAxisSample sample\) \{\s*\w+\(\s*\w+Data\d+\((?:\s*(\w+): sample\.\1,?){20}\s*\),?\s*\);?\s*\}/
   );
 });
 
@@ -607,7 +610,7 @@ test('Flutter directional axis suppresses pointer press, honors travel, and leav
   );
   assert.match(dart, /activation: ProtoAxisActivation\.directional/);
   assert.match(dart, /contactBasis: ProtoAxisContactBasis\.cancelOnExtentChange/);
-  assert.match(dart, /travel: \(\) => [^\n]*\.onlyContext\(\)/);
+  assert.match(dart, /travel: \(\) => [^\n]*\.contexts\(\)/);
   assert.match(dart, /onSample: \(ProtoAxisSample sample\) \{\s*\w+\(\s*\w+Data\d+\(/);
   assert.match(dart, /if \(!_axis\.pressSuppressed\)/);
   const semantics = dart.match(/Semantics\([\s\S]*?child:/)?.[0] ?? '';
@@ -806,6 +809,7 @@ export default definePrototype({
     def.expose.state('last', last);
     def.expose.state('lastType', lastType);
     def.expose.method('resetValue', control.resetValue);
+    def.expose.method('select', control.setSelection);
     return (r) => r.nativeControl();
   },
 });
@@ -815,6 +819,7 @@ test('Flutter part identity, maxLength and text controller honor the editing con
   const component = produce(t, EDIT_PROBE_PROTO, 'EditProbe');
   const emitted = emitFlutter(component, { onWarning: () => {} });
   assert.match(emitted, /bool resetValue\(\[String\? value\]\)/);
+  assert.match(emitted, /bool select\(double anchor, double focus\)/);
   const env = sdk(t);
   if (!env) return;
   writeFileSync(path.join(env.dir, 'lib/edit_probe.dart'), emitted);
@@ -957,8 +962,33 @@ void main() {
     expect(uncontrolled.resetValue('explicit'), isTrue);
     expect(uncontrolled.value.text, 'explicit');
     expect(uncontrolledEvents, ['reset', 'reset']);
+    expect(uncontrolled.setSelection(5, 1), isTrue);
+    expect(uncontrolled.selection, const TextSelection(baseOffset: 5, extentOffset: 1));
+    expect(uncontrolled.setSelection(-1, 2), isFalse);
+    expect(uncontrolled.setSelection(0, double.nan), isFalse);
+    expect(uncontrolled.setSelection(0, 99), isTrue);
+    expect(uncontrolled.selection, const TextSelection(baseOffset: 0, extentOffset: 8));
+    expect(uncontrolledEvents, ['reset', 'reset', 'selectionChange', 'selectionChange']);
     controlled.dispose();
     uncontrolled.dispose();
+  });
+
+  test('a selection made while an edit is reported is reported after it', () {
+    final events = <String>[];
+    late final ProtoTextController c;
+    c = ProtoTextController(defaultValue: '')
+      ..listen((type, value, composing, data, inputType, selection) {
+        events.add([type, value, selection?.start, selection?.end].join(' '));
+        if (type == 'input') expect(c.setSelection(0, 2), isTrue);
+      });
+    c.value = const TextEditingValue(
+      text: 'ab',
+      selection: TextSelection.collapsed(offset: 2),
+    );
+    expect(events, ['input ab 2.0 2.0', 'selectionChange ab 0.0 2.0']);
+    expect(c.setSelection(0, 2), isTrue);
+    expect(events, hasLength(2));
+    c.dispose();
   });
 
   Widget wrap(Widget child) => MaterialApp(home: Scaffold(body: child));

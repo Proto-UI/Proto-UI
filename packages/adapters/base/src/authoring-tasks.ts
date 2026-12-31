@@ -11,7 +11,8 @@ import type * as TS from 'typescript';
  * composed with `yield*` when every reference to it is an owned `await` or
  * `return` call. Its awaits and `task.await` commands then share the callback's
  * scheduler segment instead of losing ownership across native Promise
- * reactions. Helpers with any other reference stay native and keep their
+ * reactions. Helpers with any other reference, and those whose parameters or
+ * `try` blocks would settle at another time, stay native and keep their
  * original Promise semantics.
  */
 export function authoringTasks(
@@ -73,10 +74,16 @@ export function authoringTasks(
       return current;
     }
 
-    function isAsyncNonGenerator(node: HelperNode): boolean {
+    function canLower(node: HelperNode): boolean {
       const async = node.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword);
       const asterisk = (node as { asteriskToken?: TS.Node }).asteriskToken;
-      return async === true && asterisk === undefined;
+      if (async !== true || asterisk !== undefined) return false;
+      // The inner name of a function expression is a second reference to the helper.
+      if (ts.isFunctionExpression(node) && node.name) return false;
+      // An async function rejects when a default or a pattern throws. A generator throws at the call.
+      return node.parameters.every(
+        (parameter) => ts.isIdentifier(parameter.name) && !parameter.initializer
+      );
     }
 
     function checkArrowCaptures(callback: TS.ArrowFunction) {
@@ -122,7 +129,7 @@ export function authoringTasks(
       };
       const walk = (node: TS.Node): void => {
         if (ts.isFunctionDeclaration(node)) {
-          if (isAsyncNonGenerator(node) && node.body) {
+          if (canLower(node) && node.body) {
             add(node, node.name ?? node);
             walk(node.body);
           }
@@ -130,10 +137,7 @@ export function authoringTasks(
         }
         if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
           const init = unwrapNode(node.initializer);
-          if (
-            (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) &&
-            isAsyncNonGenerator(init)
-          ) {
+          if ((ts.isArrowFunction(init) || ts.isFunctionExpression(init)) && canLower(init)) {
             add(init, node.name);
             walk(init.body);
             return;
@@ -154,8 +158,11 @@ export function authoringTasks(
       const parent = outer.parent;
       if (!parent) return false;
       if (ts.isAwaitExpression(parent) && parent.expression === outer) return true;
-      if (ts.isReturnStatement(parent) && parent.expression === outer) return true;
-      return false;
+      if (!ts.isReturnStatement(parent) || parent.expression !== outer) return false;
+      // A returned Promise settles after `catch` and `finally`. A `yield*` would settle inside them.
+      for (let node = parent.parent; node && !ts.isFunctionLike(node); node = node.parent)
+        if (ts.isTryStatement(node)) return false;
+      return true;
     }
 
     function computeLowered(
@@ -179,7 +186,10 @@ export function authoringTasks(
           return;
         }
         if (ts.isIdentifier(node)) {
-          const symbol = checker.getSymbolAtLocation(node);
+          // In `{ helper }` the location names the property, and the value is the helper.
+          const symbol = ts.isShorthandPropertyAssignment(node.parent)
+            ? checker.getShorthandAssignmentValueSymbol(node.parent)
+            : checker.getSymbolAtLocation(node);
           const candidate = symbol ? candidates.get(symbol) : undefined;
           if (symbol && candidate && node !== candidate.nameNode) {
             const list = references.get(symbol) ?? [];
@@ -197,8 +207,7 @@ export function authoringTasks(
 
       const lowered = new Set<TS.Symbol>();
       for (const candidate of candidates.values()) {
-        if ((references.get(candidate.symbol)?.length ?? 0) > 0)
-          lowered.add(candidate.symbol);
+        if ((references.get(candidate.symbol)?.length ?? 0) > 0) lowered.add(candidate.symbol);
       }
       let changed = true;
       while (changed) {
@@ -296,8 +305,7 @@ export function authoringTasks(
       visit = (node: TS.Node): TS.VisitResult<TS.Node> => {
         if (ts.isFunctionLike(node)) {
           const candidate = byNode.get(node);
-          if (candidate && lowered.has(candidate.symbol))
-            return lowerHelperNode(candidate.node);
+          if (candidate && lowered.has(candidate.symbol)) return lowerHelperNode(candidate.node);
           // Nested helpers outside the owned set retain their native calls and Promise reactions.
           return node;
         }
@@ -317,15 +325,11 @@ export function authoringTasks(
         if (ts.isAwaitExpression(node)) {
           const inner = unwrapNode(node.expression);
           if (ts.isCallExpression(inner) && loweredHelperCall(inner)) {
-            const call = lowerHelperCall(inner);
             const delegated = f.createYieldExpression(
               f.createToken(ts.SyntaxKind.AsteriskToken),
-              call
+              operator('delegate', [lowerHelperCall(inner)])
             );
-            return f.createYieldExpression(
-              undefined,
-              operator('suspend', [execution, delegated])
-            );
+            return f.createYieldExpression(undefined, operator('suspend', [execution, delegated]));
           }
           const operand = ts.visitNode(node.expression, visit, ts.isExpression);
           if (!operand)

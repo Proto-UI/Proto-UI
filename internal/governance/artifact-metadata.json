@@ -949,6 +949,16 @@
       "deletable": false,
       "requiresBrowser": true,
       "generatorInput": false,
+      "id": "website-browser-page-fixture-tabs-drag",
+      "pathPrefixes": ["apps/www/test/fixtures/tabs-drag/"],
+      "behavior": "Standalone Vite HTML/TypeScript browser fixture page (index.html, main.ts, vite.config.ts) serving as an isolated page host for the Tabs drag test with a real pointer."
+    },
+    {
+      "productLayer": "docs-site",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
       "id": "website-browser-page-fixture-template-style",
       "pathPrefixes": ["apps/www/test/fixtures/template-style/"],
       "behavior": "Standalone Vite HTML/TypeScript browser fixture page (env.d.ts, index.html, main.ts, ownership.ts, tokens.ts, vite.config.ts) serving as an isolated page host for template style projection and CSS application tests."

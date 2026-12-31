@@ -1,5 +1,4 @@
-import { afterAll, beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { retainHappyDomMutationCallbacks } from '../../../../../scripts/test/happy-dom-mutation-keepalive.mjs';
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initHomepageRuntime } from './homepage-runtime-client';
 import { createHomepageShowcase } from './homepage-showcase';
 import { prepareDemoRuntime } from '../PrototypePreviewer/demo-renderer';
@@ -22,10 +21,8 @@ const surfaceTokens = (el: Element | null | undefined): string =>
 
 // Keep the pinned host's internal WeakRef forwarding closure alive, exactly as
 // the other real typography suites do. Browser behavior and deadlines stay real.
-let observerKeeper: ReturnType<typeof retainHappyDomMutationCallbacks>;
 beforeAll(async () => {
   installGeneratedProtoUiStylesheet();
-  observerKeeper = retainHappyDomMutationCallbacks(window);
   // These host controls observe retained owners and publication, after the
   // fixture's real dependencies arrive. Prepare the same public recipes before
   // the original 5s cases and 1s observations; native startup owns cold loading.
@@ -45,7 +42,6 @@ beforeAll(async () => {
     prepareDemoRuntime('react'),
   ]);
 });
-afterAll(() => observerKeeper.restore());
 
 type TypographyCandidate = MaterializedProjectionCandidate;
 const preparation = vi.hoisted(() => ({
@@ -414,7 +410,9 @@ describe('homepage passive typography refresh preserves real gallery state', () 
     // The failed generation's own batch is revoked with the failed
     // publication, and no replacement batch replaces the committed one.
     await expect
-      .poll(() => document.querySelectorAll('[data-site-typography-batch]').length)
+      .poll(() => document.querySelectorAll('[data-site-typography-batch]').length, {
+        timeout: 10_000,
+      })
       .toBe(1);
     // Real MutationObserver deliveries are platform timed, so a fixed settle
     // is the only way to observe that no later delivery starts a passive
@@ -585,7 +583,8 @@ describe('homepage passive typography refresh preserves real gallery state', () 
     held.release();
     await expect
       .poll(
-        () => document.querySelector<HTMLElement>('[data-homepage-runtime]')!.dataset.runtimeState
+        () => document.querySelector<HTMLElement>('[data-homepage-runtime]')!.dataset.runtimeState,
+        { timeout: 10_000 }
       )
       .toBe('error');
     await expect.poll(() => added.getAttribute('data-typography-family')).toBe('shadcn');

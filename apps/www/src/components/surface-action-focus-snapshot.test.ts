@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { snapshotStartupStyle, codeStartupPaintCss } from './site-startup-paint';
+import { surfaceRoot } from '@proto.ui/prototypes-shadcn/surface';
+import { createStyleSnapshotter } from './snapshot-prototype-style';
+
+const snapshotStyle = createStyleSnapshotter({ 'shadcn-surface': surfaceRoot });
 
 // Real Surface setup and Rule compilation, not a mocked tw/feedback collector.
 // These snapshots are style-only evidence, not native focus or browser acceptance.
 describe('Surface action focus map consumer sync', () => {
   it('mounts the default passive Surface even when action rules are inactive', async () => {
-    const tokens = await snapshotStartupStyle('shadcn-surface', {});
+    const tokens = await snapshotStyle('shadcn-surface', {});
     expect(tokens.length).toBeGreaterThan(0);
     expect(tokens).not.toContain('[object');
     expect(tokens).not.toContain('Object]');
@@ -14,11 +17,11 @@ describe('Surface action focus map consumer sync', () => {
 
   for (const actionProfile of ['rhea', 'luma'] as const) {
     it(`${actionProfile} uses the named focus recipe only for observed focus`, async () => {
-      const rest = await snapshotStartupStyle('shadcn-surface', {
+      const rest = await snapshotStyle('shadcn-surface', {
         actionProfile,
         focusVisible: false,
       });
-      const focused = await snapshotStartupStyle('shadcn-surface', {
+      const focused = await snapshotStyle('shadcn-surface', {
         actionProfile,
         focusVisible: true,
       });
@@ -38,7 +41,7 @@ describe('Surface action focus map consumer sync', () => {
   }
 
   it('preserves the ordinary non-action focus recipe', async () => {
-    const focused = await snapshotStartupStyle('shadcn-surface', {
+    const focused = await snapshotStyle('shadcn-surface', {
       actionProfile: 'none',
       focusVisible: true,
     });
@@ -47,12 +50,5 @@ describe('Surface action focus map consumer sync', () => {
     }
     expect(focused).not.toContain('ring-3');
     expect(focused).not.toContain('ring-ring/50');
-  });
-
-  it('generates the shared documentation startup stylesheet through actual Surface setup', async () => {
-    const css = await codeStartupPaintCss();
-    expect(css).toContain("data-site-code-surface='frame'");
-    expect(css).toContain("data-site-code-surface='toolbar'");
-    expect(css).not.toContain('[object');
   });
 });

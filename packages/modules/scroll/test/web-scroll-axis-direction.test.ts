@@ -49,6 +49,11 @@ const sample = (x: number): MoveGestureSample => ({
   position: { x, y: 0 },
   delta: { x: 0, y: 0 },
   totalDelta: { x: 0, y: 0 },
+  pressCount: 1,
+  altKey: false,
+  ctrlKey: false,
+  metaKey: false,
+  shiftKey: false,
   timestamp: 0,
 });
 

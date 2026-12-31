@@ -21,6 +21,7 @@ import { renderDemo } from './demo-renderer';
 import { loadPrototypes } from './prototype-modules';
 import { registerPrototype } from './registry';
 import type { DemoRenderResult, DemoRuntimeApi, DemoSetupContext } from './demo-types';
+import { styleTokens } from '../../../test/helpers/style-tokens';
 
 const prototypeId = 'test-demo-expose-events';
 registerPrototype(
@@ -505,7 +506,7 @@ it.each(['brutalist', 'shadcn'] as const)(
     expect(root).toBeInstanceOf(family === 'brutalist' ? BrutalistCardRoot : ShadcnCardRoot);
     if (family === 'shadcn') expect(ctx.refs.scope).toBeInstanceOf(ShadcnStyleScope);
     const regular = family === 'brutalist' ? 'px-6' : 'px-5';
-    await vi.waitFor(() => expect(content.classList.contains(regular)).toBe(true));
+    await vi.waitFor(() => expect(styleTokens(content).includes(regular)).toBe(true));
     // Request the product's own key. Two same-target responders can both
     // deliver an initial value even when one stopped DOM propagation.
     expect(density).toBeDefined();
@@ -513,20 +514,20 @@ it.each(['brutalist', 'shadcn'] as const)(
     const unsubscribe = requestContext(content, density!, (read) => sizes.push(read()));
     expect(sizes).toEqual(['default']);
     ctx.api.setProps('card', { size: 'sm' });
-    await vi.waitFor(() => expect(content.classList.contains('px-4')).toBe(true));
+    await vi.waitFor(() => expect(styleTokens(content).includes('px-4')).toBe(true));
     expect(sizes).toEqual(['default', 'sm']);
     unsubscribe!();
     content.remove();
-    await vi.waitFor(() => expect(content.classList.contains('px-4')).toBe(false));
+    await vi.waitFor(() => expect(styleTokens(content).includes('px-4')).toBe(false));
     ctx.api.setProps('card', { size: 'default' });
     await Promise.resolve();
     expect(sizes).toEqual(['default', 'sm']);
-    expect(content.classList.contains(regular)).toBe(false);
+    expect(styleTokens(content).includes(regular)).toBe(false);
     root.append(content);
-    await vi.waitFor(() => expect(content.classList.contains(regular)).toBe(true));
+    await vi.waitFor(() => expect(styleTokens(content).includes(regular)).toBe(true));
     if (family === 'shadcn') {
       ctx.api.setProps('scope', { styleProfile: 'luma' });
-      await vi.waitFor(() => expect(content.classList.contains('px-6')).toBe(true));
+      await vi.waitFor(() => expect(styleTokens(content).includes('px-6')).toBe(true));
     }
     await rendered.destroy();
     expect(content.isConnected).toBe(false);
@@ -588,13 +589,13 @@ it.each([true, false])('嵌套的 Card 和 Input 继承同一主题，含 Adapte
   const input = ctx.refs.input!;
   const editor = input.querySelector('input');
   expect(editor).toBeTruthy();
-  await vi.waitFor(() => expect(content.classList.contains('px-5')).toBe(true));
+  await vi.waitFor(() => expect(styleTokens(content).includes('px-5')).toBe(true));
   ctx.api.setProps('outer', { styleProfile: 'luma' });
-  await vi.waitFor(() => expect(content.classList.contains('px-6')).toBe(true));
+  await vi.waitFor(() => expect(styleTokens(content).includes('px-6')).toBe(true));
   ctx.api.setProps('inner', { styleProfile: 'rhea' });
-  await vi.waitFor(() => expect(content.classList.contains('px-5')).toBe(true));
+  await vi.waitFor(() => expect(styleTokens(content).includes('px-5')).toBe(true));
   ctx.api.setProps('card', { size: 'sm' });
-  await vi.waitFor(() => expect(content.classList.contains('px-4')).toBe(true));
+  await vi.waitFor(() => expect(styleTokens(content).includes('px-4')).toBe(true));
   expect(ctx.refs.input).toBe(input);
   expect(input.querySelector('input')).toBe(editor);
   expect(input.isConnected).toBe(true);

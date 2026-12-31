@@ -102,7 +102,10 @@ export async function compileExpectedOutputs() {
     const produced = produceEntry(standalone ? isolatedProgram : program, entry);
     if (REQUIRED_WC_LINKS.has(entry)) linked.push({ entry, ...produced });
     const ir = produced.component;
-    const emitted = emitWebComponents(ir, { componentName: entry.componentName });
+    const emitted = emitWebComponents(ir, {
+      componentName: entry.componentName,
+      styleTokens: 'attribute',
+    });
     const disk = 'surface' in entry;
     if (disk) outputs.set(`${entry.id}.ts`, printHeader(entry) + emitted);
     // 已有的 Tabs Content 和光学 Surface 由消费方连同完整的展示策略注册。
@@ -255,7 +258,11 @@ export async function planWebsiteComponents(watchFile, standaloneId, publish) {
         { pureFunctions: false, minUsers: 1 }
       );
       for (const module of plan.modules) publish(module);
-      return emitWebComponents(component, { componentName: entry.componentName, ...plan.parts[0] });
+      return emitWebComponents(component, {
+        componentName: entry.componentName,
+        styleTokens: 'attribute',
+        ...plan.parts[0],
+      });
     });
   }
   // Share source analysis and watch coverage, but only emit this independent
@@ -266,7 +273,10 @@ export async function planWebsiteComponents(watchFile, standaloneId, publish) {
       throw new Error(`Missing shared declarations for ${standalone.id}`);
     }
     parts.set(standalone.id, () =>
-      emitWebComponents(component, { componentName: standalone.componentName })
+      emitWebComponents(component, {
+        componentName: standalone.componentName,
+        styleTokens: 'attribute',
+      })
     );
   }
   return parts;

@@ -7,6 +7,7 @@ import type {
 import type { A11yPartRelationTarget, AccessibleHandle } from './a11y';
 import type { AnatomyPartView } from './anatomy';
 import type { AxisInputHandle, AxisInputSample } from './axis-input';
+import type { AxisSample } from './authoring-types';
 import type { BoundaryHandle } from './boundary';
 import type { ControlLabelFacade, ControlLabelAnatomyPair } from './control-label';
 import type {
@@ -36,7 +37,7 @@ import {
   type Prototype,
   type PrototypeModuleDeclaration,
 } from './prototype.ts';
-import type { ObservedStateHandle } from './state';
+import type { ObservedStateHandle, OwnedStateHandle } from './state';
 import {
   CONTEXT_ENVELOPE,
   CONTEXT_MISSING,
@@ -160,6 +161,7 @@ import {
   createQueue,
   deliver,
   observeDelivery,
+  throwLegacyDeliveryError,
   unchanged,
   type Changes,
   type Effect,
@@ -293,6 +295,7 @@ export {
   type TaskHandle,
   type Result,
 } from './authoring-task.ts';
+import { listAncestors, listChildren, listPreorder } from './list-hierarchy.ts';
 export { InputRejection } from './authoring-input.ts';
 export { tw } from './spec/feedback/style.ts';
 export type { SvgFactories, SvgTemplateNode as SvgNode } from './spec/template';
@@ -304,6 +307,7 @@ export const text: TextOperations = /* @__PURE__ */ Object.freeze({
   sliceUtf16: (value: string, start: number, end: number) =>
     value.slice(start, end).replace(/[\uD800-\uDFFF]/gu, '\uFFFD'),
   trim: (value: string) => value.trim(),
+  lowercase: (value: string) => value.toLowerCase(),
   fold: (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase(),
   contains: (value: string, query: string) => value.includes(query),
   fromNumber: (value: number) => {
@@ -332,6 +336,10 @@ export const list: ListOperations = /* @__PURE__ */ Object.freeze({
     const drop = new Set(blocked);
     return values.filter((value) => !drop.has(value));
   },
+  indexOf: (values: readonly string[], item: string) => values.indexOf(item),
+  children: listChildren,
+  ancestors: listAncestors,
+  preorder: listPreorder,
 });
 
 const COMPUTING = /* @__PURE__ */ Symbol();
@@ -458,6 +466,10 @@ const TEXT_CONTROL_MULTILINE_MODULE_DECLARATION: PrototypeModuleDeclaration<{
   engine: 'host',
 });
 
+const NATIVE_LINK_MODULE_DECLARATION = declareModule(
+  moduleDeclaration('@proto.ui/native-link/declaration'),
+  { navigation: 'native' as const }
+);
 let probingModules: Set<PrototypeModuleDeclaration> | null = null;
 const probeStub: any = new Proxy(() => probeStub, {
   get(_target, prop) {
@@ -475,6 +487,11 @@ const probeDef: Definition = new Proxy(probeStub, {
     if (prop === 'native') {
       return new Proxy(probeStub, {
         get(_t, nativeProp) {
+          if (nativeProp === 'link')
+            return () => {
+              probingModules?.add(NATIVE_LINK_MODULE_DECLARATION);
+              return probeStub;
+            };
           if (nativeProp === 'imageView') {
             return () => {
               probingModules?.add(IMAGE_VIEW_MODULE_DECLARATION);
@@ -534,7 +551,11 @@ function discoverAuthoringModules(
 export function defineAsHook<T>(declaration: {
   name: string;
   setup(def: Definition): T;
-  projectHandle?(captured: any, setupResult: T): T;
+  projectHandle?(
+    captured: any,
+    setupResult: T,
+    setPropDefaults: (defaults: Record<string, string | number | boolean>) => void
+  ): T;
 }): AsHook<T> {
   const discoveredModules = discoverAuthoringModules(declaration.setup);
   function install(): T {
@@ -636,7 +657,9 @@ export function defineAsHook<T>(declaration: {
           : {}),
       };
       reg.state.result = captured;
-      const projected = declaration.projectHandle?.(captured, hookResult);
+      const projected = declaration.projectHandle?.(captured, hookResult, (defaults) =>
+        ctx.def.props.setDefaults(defaults)
+      );
       const merged = (
         projected && typeof projected === 'object'
           ? declaration.projectHandle &&
@@ -708,7 +731,12 @@ type AnyRead = WatchedHandle | ReadHandle<unknown>;
 type TaskLifetime = Pick<TaskGroup<[], void>, 'bindView' | 'dispose'>;
 type Signal = ActionHandle<[], void>;
 type Projection = ReturnType<typeof createProjection>;
-type Provider = { key: HostKey; compute: (read: ReadContext) => unknown; current?: unknown };
+type Provider = {
+  key: HostKey;
+  compute: (read: ReadContext) => unknown;
+  projection?: unknown;
+  current?: unknown;
+};
 type ReactiveSync = {
   compute: (read: ReadContext) => unknown;
   apply: (value: unknown) => void;
@@ -725,6 +753,7 @@ type TriggerRuntimeFacade = { apply(): void };
 type OverlayRuntimeFacade = {
   createLayer(host: AuthoringLayerHost): AuthoringLayer;
 };
+type AxisMode = 'horizontal' | 'vertical' | 'both';
 type AxisRuntimeFacade = { declare<P extends PropsBaseType = PropsBaseType>(): AxisInputHandle<P> };
 
 type RuleMetaRuntimeFacade = { get(key: string): unknown };
@@ -786,6 +815,9 @@ function createAuthoringOwner(
   const preferences = new Map<AuthoringPreferenceKey, PreferenceHandle>();
   const coreFocusStates = new Set<object>();
   const bridgedStates = new Map<object, unknown>();
+  const styleConditions = new Set<object>();
+  /** Reads each fact again when setup ends, since a later configuration changes it in silence. */
+  const facts: (() => void)[] = [];
   let installedFocusable: FocusableHandle<PropsBaseType> | undefined;
   let focusDisabled = false;
   const claimedRoles = new Map<object, string>();
@@ -802,6 +834,7 @@ function createAuthoringOwner(
   let nativeControlHosted = false;
   let bridgeSeq = 0;
   const pendingObservers: Signal[] = [];
+  let methodObservers: Signal[] | undefined;
   let lifecycleCleanupDepth = 0;
   const { dispatch: rawDispatch, enqueue, reserve, isActive } = createQueue();
   let dispatchDepth = 0;
@@ -813,8 +846,28 @@ function createAuthoringOwner(
       throw error;
     }
   }
+  // 同步方法独占本轮队列。嵌套方法和受控输入确认只交付自己的观察者，
+  // 不能提前执行外层尚未完成事件交付的观察者。
+  function runSynchronous(next: () => Outcome): Outcome {
+    const outer = methodObservers;
+    const observers: Signal[] = [];
+    const generation = viewGeneration;
+    methodObservers = observers;
+    try {
+      const result = next();
+      if (result.status === 'committed') {
+        for (const signal of observers) {
+          if (!alive || generation !== viewGeneration) break;
+          observeDelivery(runSegment<[], void>(undefined, signal, []));
+        }
+      }
+      return result;
+    } finally {
+      methodObservers = outer;
+    }
+  }
   function dispatch(next: () => Outcome) {
-    if (bridged && isActive()) return next();
+    if (bridged && isActive() && !methodObservers) return next();
     const queued = isActive();
     const runNext =
       queued && invokeInCallbackScope
@@ -986,6 +1039,8 @@ function createAuthoringOwner(
     );
   }
   function checkConstrainedStateValue(state: object, value: unknown): void {
+    if (styleConditions.has(state) && typeof value !== 'boolean')
+      throw new TypeError('[Authoring] style rule state must be boolean');
     const entry = stateConstraints.get(state);
     if (!entry) return;
     if (Array.isArray(value)) {
@@ -1106,14 +1161,16 @@ function createAuthoringOwner(
     shouldEmit: (() => boolean) | undefined,
     action: ActionHandle<A, R>,
     args: A,
-    generation = viewGeneration
+    generation = viewGeneration,
+    legacyRequest = false
   ): Outcome {
     if (!alive || generation !== viewGeneration) return { status: 'disposed' };
     const isLifecycleCleanup = cleanup.has(action);
     const tx = segment();
     if (isLifecycleCleanup) lifecycleCleanupDepth++;
     try {
-      return tx.publish(actions.get(action)(tx.run, ...args), shouldEmit);
+      const result = actions.get(action)(tx.run, ...args);
+      return alive ? tx.publish(result, shouldEmit, legacyRequest) : { status: 'disposed' };
     } finally {
       if (isLifecycleCleanup) lifecycleCleanupDepth--;
       tx.discard();
@@ -1134,10 +1191,11 @@ function createAuthoringOwner(
     effects: Effect[],
     value?: unknown,
     initial = false,
-    shouldEmit?: () => boolean
+    shouldEmit?: () => boolean,
+    contextWrites?: Map<HostKey, unknown>
   ): Outcome {
     if (!alive) return { status: 'disposed' };
-    let changed = initial;
+    let changed = initial || Boolean(contextWrites?.size);
     let inputChanged = false;
     let needsRender = !hasRendered && !bridged;
     for (const [key, next] of writes) {
@@ -1179,6 +1237,8 @@ function createAuthoringOwner(
         if (focusObservation) {
           if (!deferredFocusObservers.includes(observer.signal))
             deferredFocusObservers.push(observer.signal);
+        } else if (methodObservers) {
+          methodObservers.push(observer.signal);
         } else if (inputChanged) {
           reserve(() => runSegment<[], void>(undefined, observer.signal, []));
         } else {
@@ -1195,14 +1255,18 @@ function createAuthoringOwner(
       });
     if (bridged) notifications.push(...effectItems);
     for (const [index, provider] of providers.entries()) {
-      const next = provided[index];
-      if (!unchanged(provider.current, next)) {
-        provider.current = next;
-        notifyModules(() => {
-          if (!unchanged(provider.current, next)) return;
-          runtime.context.update(provider.key, wrapProvidedContext(next));
-        });
-      }
+      // An explicit replacement lasts until the reactive projection itself changes.
+      const projection = provided[index];
+      const changedProjection = !unchanged(provider.projection, projection);
+      if (!changedProjection && !contextWrites?.has(provider.key)) continue;
+      provider.projection = projection;
+      const next = changedProjection ? projection : contextWrites!.get(provider.key);
+      // A descendant may have replaced the host value since our last publication.
+      provider.current = next;
+      notifyModules(() => {
+        if (!unchanged(provider.current, next)) return;
+        runtime.context.update(provider.key, wrapProvidedContext(next));
+      });
     }
     for (const [index, entry] of syncs.entries()) {
       const next = synced[index];
@@ -1219,6 +1283,12 @@ function createAuthoringOwner(
   }
 
   function segment() {
+    const local = providers.length
+      ? {
+          owns: (key: HostKey) => providers.some((provider) => provider.key === key),
+          writes: new Map<HostKey, unknown>(),
+        }
+      : undefined;
     const writes: Changes = new Map();
     const effects: Effect[] = [];
     let open = true;
@@ -1271,13 +1341,21 @@ function createAuthoringOwner(
       check,
     });
     const run: ActionContext = {
+      captureViewOperation() {
+        check();
+        const operation = runtime.lifecycle.captureViewOperation();
+        return createHandle({
+          isCurrent: () => isCurrentView() && operation?.isCurrent() === true,
+        });
+      },
       get: read.get,
+      isCurrentView: () => open && isCurrentView(),
       now() {
         check();
         return performance.now();
       },
       anatomy: Object.freeze({ order: anatomyOrder }),
-      context: contextTracker.actionContext(() => runtime.context as never, check),
+      context: contextTracker.actionContext(() => runtime.context as never, check, local),
       targetAlignment(request) {
         check();
         if (!refs) throw new TypeError('[Authoring] positioning.targetAlignment required');
@@ -1326,10 +1404,16 @@ function createAuthoringOwner(
       refs,
       check,
       bindReply,
-      publish(result?: unknown, shouldEmit?: () => boolean) {
+      publish(result?: unknown, shouldEmit?: () => boolean, legacyRequest = false) {
         check();
         open = false;
-        return publish(writes, effects, result, false, shouldEmit);
+        // 旧同步请求先一起发布状态和 Context，提交成功后再交付后续通知。
+        if (legacyRequest) {
+          const published = publish(writes, [], result, false, undefined, local?.writes);
+          if (!alive || published.status !== 'committed') return published;
+          return publish(new Map(), effects, result, false, shouldEmit);
+        }
+        return publish(writes, effects, result, false, shouldEmit, local?.writes);
       },
       discard() {
         open = false;
@@ -1452,7 +1536,8 @@ function createAuthoringOwner(
   function consumeContext<T>(
     key: ContextKey<T>,
     optional: boolean,
-    op: string
+    op: string,
+    synchronous = false
   ): ConsumedContext<T> {
     ensureSetup(op);
     assertContextKey(key, op);
@@ -1462,7 +1547,9 @@ function createAuthoringOwner(
     const off = def.context.trySubscribeAncestor(key, (run) => {
       if (!alive) return;
       const next = readConsumed(key, optional, run);
-      observeDelivery(dispatch(() => publish(new Map([[field, next]]), [])));
+      const project = () => publish(new Map([[field, next]]), []);
+      // 同步部件方法允许调用方在返回前读取新的投射，观察者仍走原有队列。
+      observeDelivery(synchronous && isActive() ? project() : dispatch(project));
     });
     if (typeof off === 'function') disposers.push(off);
     return field;
@@ -1562,6 +1649,7 @@ function createAuthoringOwner(
     cells.set(handle, state?.get() ?? false);
     if (state) {
       bridgedStates.set(handle, state);
+      facts.push(() => cells.set(handle, state.get()));
       disposers.push(
         state.watch((_run, event) => {
           if (alive && event.type === 'next')
@@ -1762,7 +1850,11 @@ function createAuthoringOwner(
           mode: spec.mode,
         });
       },
-      state(key: AccessibleStateKey, value: ReadHandle<unknown>) {
+      state(
+        key: AccessibleStateKey,
+        value: ReadHandle<unknown>,
+        options?: { when: ReadHandle<boolean> }
+      ) {
         ensureSetup('asAccessible.state');
         if (typeof key !== 'string' || !Object.hasOwn(AUTHORING_ACCESSIBLE_STATE_SPECS, key)) {
           throw new TypeError(`[Authoring] unsupported asAccessible().state key: ${String(key)}`);
@@ -1776,10 +1868,32 @@ function createAuthoringOwner(
             `[Authoring] asAccessible().state(${JSON.stringify(stateKey)}) requires an owned read handle`
           );
         }
-        declaredAccessibleStates.add(stateKey);
         const spec = AUTHORING_ACCESSIBLE_STATE_SPECS[stateKey];
-        const compute = (read: ReadContext) =>
-          projectAccessibleStateValue(stateKey, read.get(value));
+        const when = options?.when;
+        if (options !== undefined) {
+          if (
+            spec.kind !== 'finite-number' &&
+            spec.kind !== 'text' &&
+            key !== 'orientation' &&
+            key !== 'multiSelectable'
+          )
+            throw new TypeError(`[Authoring] accessible.state(${key}) cannot be conditional`);
+          if (!isOwnedReadHandle(when))
+            throw new TypeError('[Authoring] accessible.state when requires an owned read handle');
+        }
+        declaredAccessibleStates.add(stateKey);
+        const enabled = (read: ReadContext) => {
+          const active = when ? read.get(when) : true;
+          if (typeof active !== 'boolean')
+            throw new TypeError('[Authoring] accessible.state when requires a boolean');
+          return active;
+        };
+        // 布尔状态的 false 是有效值，撤下该属性必须通过独立的条件句柄。
+        const guardedBoolean = when && spec.kind === 'boolean';
+        const compute = (read: ReadContext) => {
+          if (!guardedBoolean && !enabled(read)) return '';
+          return projectAccessibleStateValue(stateKey, read.get(value));
+        };
         const createBridge = () => {
           if (!a11y) return;
           const name = () => `__authoring_a11y_${stateKey}_${bridgeSeq++}`;
@@ -1795,7 +1909,16 @@ function createAuthoringOwner(
           return def.state?.numberDiscrete?.(name(), 0);
         };
         const bridge = createBridge();
-        if (bridge) a11y?.state<boolean | string | number>(stateKey, bridge);
+        const guard = guardedBoolean
+          ? def.state?.bool?.(`__authoring_a11y_when_${bridgeSeq++}`, false)
+          : undefined;
+        if (guard) addSync(enabled, (next) => setCoreState(guard, next));
+        if (bridge)
+          a11y?.state<boolean | string | number>(
+            stateKey,
+            bridge,
+            guard ? { when: guard } : undefined
+          );
         addSync(compute, (next) => {
           if (bridge) setCoreState(bridge, next);
         });
@@ -2106,24 +2229,36 @@ function createAuthoringOwner(
           });
         }
         // The axis of the configuration in force, which is also the axis of its samples.
-        let horizontal = options.mode !== 'vertical';
+        let mode = isCoreHandle(options.mode) ? 'horizontal' : (options.mode as AxisMode);
+        let last: AxisSample | undefined;
         let axisSessionEpoch = 0;
         axis.on((_run, sample) => {
           if (!alive) return;
           if (sample.phase === 'start' || sample.phase === 'cancel') axisSessionEpoch++;
-          const isCancel = sample.phase === 'cancel';
-          const normalized = Object.freeze({
-            generation: 0,
-            revision: 0,
-            phase: sample.phase,
-            reason: isCancel ? sample.reason : '',
-            ratioX: !isCancel && horizontal ? sample.position : 0,
-            ratioY: !isCancel && !horizontal ? sample.position : 0,
-            deltaX: !isCancel && horizontal ? sample.delta : 0,
-            deltaY: !isCancel && !horizontal ? sample.delta : 0,
-            totalX: !isCancel && horizontal ? sample.totalDelta : 0,
-            totalY: !isCancel && !horizontal ? sample.totalDelta : 0,
-          });
+          let normalized: AxisSample;
+          if (sample.phase === 'cancel') {
+            // A host cancels only a contact that it started.
+            if (!last) return;
+            const { reason } = sample;
+            normalized = Object.freeze({ ...last, phase: 'cancel', reason, deltaX: 0, deltaY: 0 });
+          } else {
+            const along = mode === 'vertical' ? undefined : sample;
+            const across = mode === 'vertical' ? sample : sample.cross;
+            normalized = Object.freeze({
+              generation: 0,
+              revision: 0,
+              phase: sample.phase,
+              reason: '',
+              ratioX: along?.position ?? 0,
+              ratioY: across?.position ?? 0,
+              deltaX: along?.delta ?? 0,
+              deltaY: across?.delta ?? 0,
+              totalX: along?.totalDelta ?? 0,
+              totalY: across?.totalDelta ?? 0,
+              ...sample.contact,
+            });
+          }
+          last = normalized;
           if (sample.phase === 'end') {
             const sessionAtEnd = axisSessionEpoch;
             observeDelivery(
@@ -2136,12 +2271,10 @@ function createAuthoringOwner(
         let lastEpoch: number | undefined;
         addSync(
           (read) => ({
-            axis: (resolveInput(read, options.mode) === 'vertical' ? 'vertical' : 'horizontal') as
-              | 'horizontal'
-              | 'vertical',
+            axis: resolveInput(read, options.mode) as AxisMode,
             direction: resolveInput(read, options.direction ?? 'ltr') as 'ltr' | 'rtl',
             activation: options.activation ?? 'immediate',
-            contactBasis: options.contactBasis ?? 'preserve-start',
+            contactBasis: resolveInput(read, options.contactBasis ?? 'preserve-start'),
             disabled: Boolean(resolveInput(read, options.disabled ?? false)),
             readOnly: Boolean(resolveInput(read, options.readOnly ?? false)),
             reverse: Boolean(resolveInput(read, options.reverse ?? false)),
@@ -2149,7 +2282,7 @@ function createAuthoringOwner(
           }),
           (next) => {
             const { epoch, ...cfg } = next as {
-              axis: 'horizontal' | 'vertical';
+              axis: AxisMode;
               direction: 'ltr' | 'rtl';
               activation: 'immediate' | 'directional';
               contactBasis: 'preserve-start' | 'cancel-on-extent-change';
@@ -2161,11 +2294,10 @@ function createAuthoringOwner(
             const epochChanged = lastEpoch !== undefined && epoch !== lastEpoch;
             lastEpoch = epoch;
             if (epochChanged) axis.sync({ disabled: true });
-            const nextHorizontal = cfg.axis === 'horizontal';
-            if (nextHorizontal !== horizontal) {
+            if (cfg.axis !== mode) {
               // A gesture on the old axis ends before samples describe the new one.
               axis.sync({ disabled: true });
-              horizontal = nextHorizontal;
+              mode = cfg.axis;
             }
             axis.sync({ ...cfg, disabled: !alive || cfg.disabled });
           }
@@ -2230,6 +2362,28 @@ function createAuthoringOwner(
       },
     },
     native: {
+      link(options) {
+        claimSingletonCap('native.link');
+        const handle = (
+          facades['native-link'] as
+            | { declare(): import('./native-link').NativeLinkHandle }
+            | undefined
+        )?.declare();
+        if (!handle) return;
+        const { onNavigate } = options;
+        handle.on('navigate', (_run, event) => {
+          if (alive) observeDelivery(submit(onNavigate, event));
+        });
+        addSync(
+          (read) => ({
+            href: String(resolveInput(read, options.href)),
+            target: String(resolveInput(read, options.target)),
+            rel: String(resolveInput(read, options.rel)),
+            disabled: Boolean(resolveInput(read, options.disabled)),
+          }),
+          (next) => handle.sync(next as import('./native-link').NativeLinkConfig)
+        );
+      },
       textControl(options) {
         claimNativeControl('text-control');
         if (!options || (options.lineMode !== 'single' && options.lineMode !== 'multiline'))
@@ -2274,7 +2428,11 @@ function createAuthoringOwner(
           }
           return accepted;
         });
-        if (!handle) return Object.freeze({ resetValue });
+        const setSelection = make<Handle<'text-select'>>();
+        commands.set(setSelection, (anchor?: unknown, focus?: unknown) =>
+          handle ? handle.setSelection(anchor as number, focus as number) : false
+        );
+        if (!handle) return Object.freeze({ resetValue, setSelection });
         nativeControlHosted = true;
         if (options.onEdit) {
           const onEdit = options.onEdit;
@@ -2327,7 +2485,7 @@ function createAuthoringOwner(
           },
           (patch) => handle.sync(patch as Parameters<TextControlHandle['sync']>[0])
         );
-        return Object.freeze({ resetValue });
+        return Object.freeze({ resetValue, setSelection });
       },
       imageView(options) {
         claimNativeControl('image-view');
@@ -2473,8 +2631,8 @@ function createAuthoringOwner(
     },
     rule(spec) {
       ensureSetup('rule');
-      if (!spec || typeof spec.when !== 'function')
-        throw new TypeError('[Authoring] rule requires a when predicate');
+      if (!spec) throw new TypeError('[Authoring] rule requires a condition');
+      const { when } = spec;
       const hasStyle = 'style' in spec && spec.style !== undefined;
       const hasMaterial = 'material' in spec && spec.material !== undefined;
       if (hasStyle === hasMaterial)
@@ -2484,27 +2642,38 @@ function createAuthoringOwner(
       if (hasStyle) {
         const style = spec.style as StyleHandle;
         const copied: StyleHandle = { kind: style.kind, tokens: [...style.tokens] };
-        if (spec.when.length === 0) {
-          if (Boolean(spec.when(undefined as never))) {
+        if (typeof when !== 'function') {
+          if (!initializers.has(when))
+            throw new TypeError('[Authoring] style rule requires an owned state or predicate');
+          styleConditions.add(when);
+        } else if (when.length === 0) {
+          if (Boolean(when(undefined as never))) {
             if (target) def.feedback.style.to(target).use(copied);
             else def.feedback?.style?.use?.(copied);
           }
-        } else if (def.state?.bool && def.rule) {
-          const active = def.state.bool(`__authoring_rule_style_${bridgeSeq++}`, false);
+          return;
+        }
+        if (def.state?.bool && def.rule) {
+          const existing = bridgedStates.get(when) as OwnedStateHandle<boolean> | undefined;
+          const active = existing ?? def.state.bool(`__authoring_rule_style_${bridgeSeq++}`, false);
+          if (typeof when === 'function') {
+            addSync(
+              (read) => Boolean(when(read)),
+              (matched) => setCoreState(active, matched)
+            );
+          } else if (!existing) {
+            bridgedStates.set(when, active);
+            linkBridgedState(when, active, true);
+          }
           def.rule({
             when: (w) => w.state(active).eq(true),
             intent: (i) =>
               target ? i.feedback.style.to(target).use(copied) : i.feedback.style.use(copied),
           });
-          addSync(
-            (read) => Boolean(spec.when(read)),
-            (matched) => {
-              if (typeof statePort?.set === 'function') statePort.set(active, Boolean(matched));
-              else active.set(Boolean(matched));
-            }
-          );
         }
       } else {
+        if (typeof when !== 'function')
+          throw new TypeError('[Authoring] material rule requires a predicate');
         if (!declaredCaps.has('material'))
           throw new Error('[Authoring] material rules require def.view.material()');
         const candidate = snapshotMaterialCandidate(
@@ -2546,7 +2715,7 @@ function createAuthoringOwner(
               }
             );
           }
-          materialRuleSyncs.push({ when: spec.when, active });
+          materialRuleSyncs.push({ when, active });
         }
       }
     },
@@ -2695,15 +2864,16 @@ function createAuthoringOwner(
       return key;
     },
     context: {
-      provide(key, compute) {
+      provide(key, compute, options) {
         ensureSetup('context.provide');
         assertContextKey(key, 'context.provide');
         def.context.provide(key, { [CONTEXT_ENVELOPE]: 1 });
+        if (options?.selfRead) def.context.subscribe(key, () => {});
         contextTracker.track(key);
         providers.push({ key, compute });
       },
-      consume<T>(key: ContextKey<T>) {
-        return consumeContext(key, false, 'context.consume');
+      consume<T>(key: ContextKey<T>, options?: { synchronous: boolean }) {
+        return consumeContext(key, false, 'context.consume', options?.synchronous);
       },
       consumeOptional<T>(key: ContextKey<T>) {
         return consumeContext(key, true, 'context.consumeOptional') as ConsumedContext<Option<T>>;
@@ -2724,29 +2894,59 @@ function createAuthoringOwner(
       return task.handle;
     },
     expose: {
-      method(name, command) {
+      query(name, compute) {
+        claimExposeName(name);
+        def.expose.method(name, () =>
+          alive ? compute(readView(undefined, () => alive)) : undefined
+        );
+      },
+      method(name: string, command: Handle<string>) {
         claimExposeName(name);
         const invoke = commands.get(command);
-        if (!invoke) throw new TypeError('[Authoring] expected an owned command handle');
+        if (!invoke) {
+          const action = command as ActionHandle<unknown[], unknown>;
+          actions.get(action);
+          def.expose.method(name, (...args: unknown[]) => {
+            if (!alive) return;
+            const call = () =>
+              runSynchronous(() => {
+                const captured = args.map((arg) => (arg === undefined ? arg : snapshot(arg)));
+                return runSegment(undefined, action, captured);
+              });
+            const result = isActive() ? call() : dispatch(call);
+            if (result.status === 'effect-failed') throw result.errors[0];
+            if (result.status === 'committed') return result.value;
+          });
+          return;
+        }
         if (exposedCommands.has(command))
           throw new Error('[Authoring] command handle already exposed');
         exposedCommands.add(command);
         def.expose.method(name, (...args: unknown[]) => (alive ? invoke(...args) : undefined));
       },
-      action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>) {
+      action<A extends readonly unknown[], R>(
+        name: string,
+        action: ActionHandle<A, R>,
+        options?: { legacyRequest?: true; disposed?: R }
+      ) {
         claimExposeName(name);
+        const legacyRequest = options?.legacyRequest === true;
         actions.get(action);
         def.expose.method(name, (...args: A) => {
+          if (!alive && options && 'disposed' in options) return options.disposed;
           const captured = snapshot(args) as A;
           const generation = viewGeneration;
           const result = dispatch(() => {
-            if (!requestNames?.has(name)) return runSegment(undefined, action, captured);
+            if (!requestNames?.has(name))
+              return runSegment(undefined, action, captured, viewGeneration, legacyRequest);
             if (generation !== viewGeneration) return { status: 'disposed' };
             const outcome = runSegment(undefined, action, captured);
             return outcome.status === 'committed' && (!alive || generation !== viewGeneration)
               ? { status: 'disposed' }
               : outcome;
           });
+          if (legacyRequest && result.status === 'effect-failed')
+            throwLegacyDeliveryError(result.errors);
           // Disposal during delivery retires later work, but the action already committed.
           if (result.status !== 'committed') return result;
           return result.value !== undefined ? result.value : result;
@@ -2774,6 +2974,7 @@ function createAuthoringOwner(
           const coreState = createCoreState(name, handle);
           if (coreState) {
             def.expose.state(name, coreState as never);
+            if (initializers.has(handle)) bridgedStates.set(handle, coreState);
             linkBridgedState(handle, coreState, initializers.has(handle));
             return;
           }
@@ -2890,7 +3091,8 @@ function createAuthoringOwner(
         if (!reportInputRejection(error)) throw error;
         return;
       }
-      observeDelivery(dispatch(() => publish(next, [])));
+      const accept = () => publish(next, []);
+      observeDelivery(methodObservers ? runSynchronous(accept) : dispatch(accept));
     });
     def.lifecycle.onCreated((run) => {
       declaring = false;
@@ -2918,6 +3120,7 @@ function createAuthoringOwner(
       for (const [key, handle] of preferences) {
         writes.set(handle, readPreferenceValue(key, run));
       }
+      for (const refresh of facts) refresh();
       let initializing = true;
       const read = readView(writes, () => initializing);
       try {

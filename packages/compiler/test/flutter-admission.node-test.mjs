@@ -52,7 +52,11 @@ const rejected = (ir, overrideBindings) => {
   const before = trap.calls;
   const bindings = overrideBindings ?? externBindings(ir, 'flutter');
   try {
-    emitFlutter(ir, Object.keys(bindings).length ? { bindings } : {});
+    // A part can warn before it is refused; only the refusal is the subject here.
+    emitFlutter(ir, {
+      onWarning() {},
+      ...(Object.keys(bindings).length ? { bindings } : {}),
+    });
   } catch (error) {
     return { entered: trap.calls > before, error };
   }

@@ -552,18 +552,21 @@ mod __pui_generated {
                 a(&self.projection(), node.style());
             }
             node = node.tab_index(0);
-            node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
-                if view.retired {
-                    return;
-                }
-                p::dispatch_action(
-                    !view.retired,
-                    view,
-                    cx,
-                    move |__pui_v, __pui_c| __pui_v.__pui_action_1(__pui_c),
-                    |_, _| {},
-                );
-            }));
+            node = p::on_press(
+                node,
+                cx.listener(|view, _: &g::ClickEvent, _, cx| {
+                    if view.retired {
+                        return;
+                    }
+                    p::dispatch_action(
+                        !view.retired,
+                        view,
+                        cx,
+                        move |__pui_v, __pui_c| __pui_v.__pui_action_1(__pui_c),
+                        |_, _| {},
+                    );
+                }),
+            );
             node = node.child(text_1);
             node
         }

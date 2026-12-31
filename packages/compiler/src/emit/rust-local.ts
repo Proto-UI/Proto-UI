@@ -2,6 +2,7 @@
  * units share data types and compose keyed child components through a host's scoped lifecycle;
  * a serialized body runs its entries behind the host's publication queue. Behaviors and data stay
  * plain Rust while the host binds the lowered pieces to its framework. */
+import { isAxisSampleRecord } from '../targets/axis-sample.ts';
 import {
   componentBodies,
   inputFields,
@@ -26,6 +27,7 @@ import { rustShared, type RustShared } from './rust-shared.ts';
 import {
   ANATOMY_LOOKUPS,
   privatePartItems,
+  rustBodyParts,
   rustPartRoles,
   type RustBodyParts,
   type RustPartRole,
@@ -38,9 +40,11 @@ import {
   GPUI_KEY_EVENTS,
   GPUI_POINTER_EVENTS,
   GPUI_PRESS_EVENTS,
+  GPUI_PART_COMMANDS,
   GPUI_ROVING_CAP_OPS,
-  isGpuiAxisSampleRecord,
   isGpuiGeometrySampleRecord,
+  isGpuiScrollSampleRecord,
+  isGpuiMediaCallback,
   isGpuiTextEditFactsRecord,
 } from '../targets/gpui-capabilities.ts';
 import type { Receiver, RustAction, RustEntry, RustTaskInfo } from './rust-local/types.ts';
@@ -56,6 +60,7 @@ import { createBodyStorageHooks } from './rust-local/hooks.ts';
 const OPERATIONS = new Set([
   ...GPUI_CAP_OPS,
   ...GPUI_ROVING_CAP_OPS,
+  ...GPUI_PART_COMMANDS,
   ...[...ANATOMY_LOOKUPS].map((op) => `anatomy.${op}`),
 ]);
 
@@ -70,7 +75,14 @@ function supportsRustAxisCallback(ir: ComponentIR, fn: Behavior | undefined): bo
   if (!fn) return false;
   if (fn.params.length === 0) return true;
   if (fn.params.length !== 1) return false;
-  return isGpuiAxisSampleRecord(ir.types, fn.params[0]!.type);
+  return isAxisSampleRecord(ir.types, fn.params[0]!.type);
+}
+
+function supportsRustScrollCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
+  if (!fn) return false;
+  if (fn.params.length === 0) return true;
+  if (fn.params.length !== 1) return false;
+  return isGpuiScrollSampleRecord(ir.types, fn.params[0]!.type);
 }
 
 function supportsRustTextControlCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
@@ -105,9 +117,16 @@ function supportsRustCapability(
       supportsRustAxisCallback(ir, fn) &&
       !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
     );
+  if (c.kind === 'image-view' || c.kind === 'file-picker')
+    return Boolean(fn && isGpuiMediaCallback(ir.types, c.kind, fn, info.serialized));
   if (c.kind === 'text-control')
     return (
       supportsRustTextControlCallback(ir, fn) &&
+      !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
+    );
+  if (c.kind === 'scroll')
+    return (
+      supportsRustScrollCallback(ir, fn) &&
       !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
     );
   return false;
@@ -162,7 +181,14 @@ function supportsRustConnection(
 }
 
 /** Capabilities a root mounted without the scoped lifecycle can carry. */
-const ROOTED_CAPABILITIES = new Set(['geometry', 'axis', 'accessible', 'control-label', 'anatomy']);
+const ROOTED_CAPABILITIES = new Set([
+  'geometry',
+  'axis',
+  'scroll',
+  'accessible',
+  'control-label',
+  'anatomy',
+]);
 
 /**
  * How the unit's views are constructed. `plain` takes its props and host closures directly.
@@ -264,7 +290,9 @@ export function supportsRustModule(unit: LoweredUnit, shared?: SharedModules): b
       const sites = new Set(facts.capOpSites.map((site) => `${site.cap}.${site.op}`));
       return (
         (fn.phase === 'action' || fn.phase === 'task') &&
-        capOps.every((op) => sites.has(op) || GPUI_ROVING_CAP_OPS.has(op))
+        capOps.every(
+          (op) => sites.has(op) || GPUI_ROVING_CAP_OPS.has(op) || GPUI_PART_COMMANDS.has(op)
+        )
       );
     });
   });
@@ -374,7 +402,9 @@ export interface RustHost {
     publishes: boolean,
     geometry?: boolean,
     axis?: boolean,
-    textControl?: boolean
+    textControl?: boolean,
+    scroll?: boolean,
+    media?: boolean
   ): Stmt | Stmt[];
   /** Statements opening and closing one delivered publication of a serialized body. */
   delivery(): [open: Stmt[], close: Stmt[]];
@@ -393,6 +423,8 @@ export interface RustHost {
   startTask?(taskIndex: number, entryMethod: string, args: readonly Expr[]): Stmt;
   cancelTask?(taskIndex: number): Stmt;
   capEffect?(cap: string, op: string, args: readonly Expr[]): Stmt;
+  /** Delivery of a command to the part behind `target`, after the effects before it. */
+  callPart?(target: Expr, command: Expr): Stmt;
   taskComplete?(value?: Expr): Expr;
   taskFail?(failure: Expr): Expr;
   taskAwait?(

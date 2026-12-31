@@ -103,7 +103,7 @@ stateCell_2.value["st_value:6"]},get disabled(){return $owner.read(),stateCell_2
 read(),stateCell_2.value["st_readOnly:11"]},get composing(){return $owner.read(),stateCell_2.value["st_composing:13"]},get focused(){
 return $owner.read(),stateCell.value["st_focused:15"]},get focusVisible(){return $owner.read(),stateCell.value["st_focusVisible:16"]},
 resetValue(value2){return $owner.active()?$nativeControl.resetValue(value2):!1},focusSelf(options){$focusTarget.focusSelf(options)},
-blurSelf(){$focusTarget.blurSelf()}}),()=>{const $renderInputs=$owner.read();return h("textarea",{ref:$bindView,class:mergeTwTokensV0(
+blurSelf(){$focusTarget.blurSelf()}}),()=>{const $renderInputs=$owner.read();return h("textarea",{ref:$bindView,"data-pui-style":mergeTwTokensV0(
 ["flex","min-h-[80px]","w-full","resize-y","rounded-base","border-2","border-border","bg-secondary-background","px-3","py-2","font-s\
 ans","font-medium","text-sm","text-foreground","placeholder:text-muted-foreground","outline-none","selection:bg-main","selection:tex\
 t-main-foreground",...preference_colorScheme.value==="dark"?["border-foreground"]:[],...stateCell.value["st_focusVisible:16"]?["outl\

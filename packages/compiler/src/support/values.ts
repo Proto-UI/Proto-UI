@@ -1,4 +1,5 @@
 import { isScalarText, isStyleToken } from '@proto.ui/core/value-equality';
+export { listAncestors, listChildren, listPreorder } from '@proto.ui/core/list-hierarchy';
 
 export class HostValueError extends TypeError {
   readonly code = 'invalid-host-value';

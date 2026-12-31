@@ -59,10 +59,6 @@ test('pointer contact is an actual router-owned leaf with no optical dependency'
   assert.doesNotMatch(contact, /^\s*import\b|\bimport\s*\(|\bfrom\s*['"]/m);
 });
 
-const RECONCILED_DEMO_FACADES = [
-  'apps/www/src/pages/en/test/liquid-glass-portal.astro?astro&type=script&index=0&lang.ts',
-];
-
 function graphFixture() {
   return {
     version: 1,
@@ -149,15 +145,6 @@ function graphFixture() {
           'packages/adapters/vue2/src/index.ts',
         ],
       }),
-      ...RECONCILED_DEMO_FACADES.map((facadeModuleId, index) =>
-        chunk(`_astro/reconciled-demo-${index}.js`, {
-          isEntry: true,
-          facadeModuleId,
-          imports: ['_astro/wc-host.js'],
-          dynamicImports: ['_astro/react.js', '_astro/vue.js', '_astro/vue2.js'],
-          moduleIds: [facadeModuleId.split('?', 1)[0]],
-        })
-      ),
     ],
   };
 }
@@ -170,37 +157,11 @@ test('accepts module-proven demo runtimes isolated from shell static closures', 
   });
 });
 
-for (const facade of RECONCILED_DEMO_FACADES) {
-  test(`reviewed demo ${facade} retains lazy framework acquisition`, () => {
-    const graph = graphFixture();
-    assert.deepEqual(collectWebsiteProductionBundleIssues({ graph }), []);
-    const entry = graph.chunks.find((candidate) => candidate.facadeModuleId === facade);
-    entry.imports.push('_astro/react.js');
-    assert.ok(
-      collectWebsiteProductionBundleIssues({ graph }).some(
-        (issue) => issue.includes(facade) && issue.includes('statically includes the react Adapter')
-      )
-    );
-  });
-  test(`reviewed demo ${facade} does not admit an adjacent facade`, () => {
-    const graph = graphFixture();
-    const entry = graph.chunks.find((candidate) => candidate.facadeModuleId === facade);
-    const unknown = facade.replace('.astro?', '-unreviewed.astro?');
-    entry.facadeModuleId = unknown;
-    assert.ok(
-      collectWebsiteProductionBundleIssues({ graph }).some(
-        (issue) => issue.includes(unknown) && issue.includes('dynamically reaches forbidden')
-      )
-    );
-  });
-}
-
 test('requires every approved demonstration facade in the production graph', () => {
   for (const facadeModuleId of [
     PREVIEWER_FACADE,
     PREVIEWER_CLIENT_FACADE,
     STYLE_ISOLATION_FACADE,
-    ...RECONCILED_DEMO_FACADES,
   ]) {
     const graph = graphFixture();
     graph.chunks = graph.chunks.filter((candidate) => candidate.facadeModuleId !== facadeModuleId);
@@ -262,29 +223,21 @@ test('rejects runtime chunks that are not dynamically reachable from a route dem
 
 test('rejects a graph without route-owned Web Component host provenance', () => {
   const graph = graphFixture();
-  for (const route of [
-    '_astro/home-demo.js',
-    '_astro/liquid-library-card.js',
-    ...RECONCILED_DEMO_FACADES.map((_, index) => `_astro/reconciled-demo-${index}.js`),
-  ]) {
+  for (const route of ['_astro/home-demo.js', '_astro/liquid-library-card.js']) {
     const entry = graph.chunks.find((candidate) => candidate.fileName === route);
     entry.imports = entry.imports.filter((fileName) => fileName !== '_astro/wc-host.js');
   }
 
   assert.ok(
     collectWebsiteProductionBundleIssues({ graph }).includes(
-      'production bundle graph has no route-owned demonstration entry with static module-level evidence for both the reviewed Web Component facade registry and Web Component Adapter'
+      'production bundle graph has no route-owned demonstration entry that holds the reviewed Web Component facade registry and reaches the Web Component Adapter'
     )
   );
 });
 
 test('does not mistake an orphaned WC runtime for primary host provenance', () => {
   const graph = graphFixture();
-  for (const route of [
-    '_astro/home-demo.js',
-    '_astro/liquid-library-card.js',
-    ...RECONCILED_DEMO_FACADES.map((_, index) => `_astro/reconciled-demo-${index}.js`),
-  ]) {
+  for (const route of ['_astro/home-demo.js', '_astro/liquid-library-card.js']) {
     const entry = graph.chunks.find((candidate) => candidate.fileName === route);
     entry.imports = entry.imports.filter((fileName) => fileName !== '_astro/wc-host.js');
   }
@@ -301,7 +254,7 @@ test('does not mistake an orphaned WC runtime for primary host provenance', () =
 
   assert.ok(
     collectWebsiteProductionBundleIssues({ graph }).some((issue) =>
-      issue.includes('no route-owned demonstration entry with static module-level evidence')
+      issue.includes('no route-owned demonstration entry that holds the reviewed')
     )
   );
 });
@@ -343,7 +296,7 @@ test('requires registry and Adapter provenance in the same route-owned demo clos
 
   assert.ok(
     collectWebsiteProductionBundleIssues({ graph }).some((issue) =>
-      issue.includes('no route-owned demonstration entry with static module-level evidence')
+      issue.includes('no route-owned demonstration entry that holds the reviewed')
     )
   );
 });
@@ -1013,7 +966,6 @@ const siteOwners = [
   ['Homepage/HomepageRuntime.astro', 'Homepage/homepage-runtime-client.ts'],
   ['override/Header.astro', 'site-header-surface.ts'],
   ['override/Search.astro', 'site-search-commands.ts'],
-  ['SiteCopyBootstrap.astro', 'site-copy-client.ts'],
   ['SiteTypographyBootstrap.astro', 'site-typography-client.ts'],
 ];
 for (const [entry, owner] of siteOwners) {
@@ -1358,7 +1310,7 @@ for (const [entry, owner] of siteOwners) {
       );
     });
   }
-  if (entry === 'SiteCopyBootstrap.astro' || entry === 'SiteTypographyBootstrap.astro') {
+  if (entry === 'SiteTypographyBootstrap.astro') {
     test(`site runtime dynamic closure: ${entry} accepts exact owner and renderer`, () => {
       const { graph } = dynamicSiteGraph();
       assert.deepEqual(collectWebsiteProductionBundleIssues({ graph }), []);
@@ -1904,15 +1856,18 @@ const regroupMaterial = vm.runInNewContext(
   `(${chunkFunction.getText(configSource).replace(materialBoundary.getText(configSource), '')})`,
   { normalizedBundleModuleId: (id) => id }
 );
+const bridgedMaterial = [
+  ...reviewedShaderProviders,
+  'packages/adapters/base/src/material/glass-mark.ts',
+];
 const optionalMaterialSources = fs
   .readdirSync(path.join(repositoryRoot, 'packages/adapters/base/src/material'))
   .filter((name) => name.endsWith('.ts'))
   .map((name) => `packages/adapters/base/src/material/${name}`)
   .filter(
-    (moduleId) =>
-      !reviewedShaderProviders.includes(moduleId) && moduleId !== reviewedControlStaticAdapter
+    (moduleId) => !bridgedMaterial.includes(moduleId) && moduleId !== reviewedControlStaticAdapter
   );
-for (const moduleId of reviewedShaderProviders) {
+for (const moduleId of bridgedMaterial) {
   test(`manual chunk binds the reviewed default shader provider: ${moduleId}`, () => {
     assert.equal(classifyChunk(moduleId), 'site-shadcn-controls');
     assert.equal(classifyChunk(`${moduleId}?used`), 'site-shadcn-controls');

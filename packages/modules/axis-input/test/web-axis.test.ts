@@ -1095,8 +1095,12 @@ describe('bindAxis direction and readOnly', () => {
     );
     return {
       reports,
-      send(type: string, clientX: number, clientY: number) {
-        const event = new MouseEvent(type, { clientX, clientY, button: 0 });
+      resize(width: number) {
+        root.style.width = `${width}px`;
+        bounds.width = width;
+      },
+      send(type: string, clientX: number, clientY: number, keys = {}) {
+        const event = new MouseEvent(type, { clientX, clientY, button: 0, ...keys });
         Object.assign(event, { pointerId: 1, isPrimary: true });
         root.dispatchEvent(event);
       },
@@ -1118,6 +1122,20 @@ describe('bindAxis direction and readOnly', () => {
     ]);
   });
 
+  it('gives the contact in pixels of the region, whichever way the axis counts', () => {
+    const { reports, send, end } = contact('horizontal', () => ({ reverse: true }));
+    send('pointerdown', 20, 20);
+    send('pointerup', 20, 20);
+    send('pointerdown', 22, 20);
+    send('pointermove', 32, 15, { altKey: true });
+    end();
+    expect(reports.slice(1, 4)).toMatchObject([
+      { phase: 'end', pressCount: 1 },
+      { phase: 'start', x: 22, y: 20, distanceX: 0, pressCount: 2, altKey: false },
+      { phase: 'move', x: 32, y: 15, distanceX: 10, distanceY: -5, pressCount: 2, altKey: true },
+    ]);
+  });
+
   it('ignores direction on a vertical axis', () => {
     let direction = 'ltr';
     const { reports, send, end } = contact('vertical', () => ({ direction }));
@@ -1126,6 +1144,28 @@ describe('bindAxis direction and readOnly', () => {
     send('pointermove', 30, 30);
     end();
     expect(reports.slice(0, 2)).toMatchObject([{ phase: 'start' }, { phase: 'move', ratioY: 0.3 }]);
+  });
+
+  it('cancels once when a live contact basis changes and measures the next contact', () => {
+    let contactBasis = 'preserve-start';
+    const { reports, send, end, resize } = contact('horizontal', () => ({ contactBasis }));
+    resize(100);
+    send('pointerdown', 20, 20);
+    send('pointermove', 25, 20);
+    contactBasis = 'cancel-on-extent-change';
+    send('pointermove', 30, 20);
+    send('pointerup', 30, 20);
+    send('pointerdown', 20, 20);
+    resize(120);
+    send('pointerup', 30, 20);
+    end();
+    expect(reports).toMatchObject([
+      { phase: 'start' },
+      { phase: 'move' },
+      { phase: 'cancel', reason: 'configuration-changed' },
+      { phase: 'start' },
+      { phase: 'cancel', reason: 'basis-changed' },
+    ]);
   });
 
   it('cancels a held gesture when its epoch changes', () => {

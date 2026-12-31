@@ -6,7 +6,6 @@ import { RUNTIME_TEST_INCLUDES } from './runtime-inventory.mjs';
 export const READY_ROUTES = Object.freeze([
   '/en/test/style-isolation/',
   '/en/test/liquid-glass-state-controls/',
-  '/en/test/liquid-glass-portal/',
   '/en/ui-libraries/liquid-glass/slider/',
   '/en/ui-libraries/shadcn/select/',
   '/en/ui-libraries/brutalist/components/button/',
@@ -31,6 +30,7 @@ export const BROWSER_SUITES = Object.freeze([
   'packages/adapters/web-component/test/native-text-width.browser.test.ts',
   'packages/prototypes/liquid-glass/test/button-drag.browser.test.ts',
   'packages/prototypes/liquid-glass/test/popover-material.browser.test.ts',
+  'packages/prototypes/liquid-glass/test/select-over-control.browser.test.ts',
   'packages/prototypes/liquid-glass/test/slider-motion.browser.test.ts',
   'packages/prototypes/liquid-glass/test/toggle.browser.test.ts',
   'packages/prototypes/shadcn/test/drawer-presence.browser.test.ts',
@@ -40,7 +40,11 @@ export const BROWSER_SUITES = Object.freeze([
   'packages/prototypes/base/test/dropdown-submenu.browser.test.ts',
   'packages/prototypes/base/test/toast-pointer.browser.test.ts',
   'packages/adapters/base/test/focus-intent-retries.browser.test.ts',
+  'packages/adapters/base/test/content-lens.browser.test.ts',
+  'packages/adapters/base/test/glass-layer.browser.test.ts',
   'packages/adapters/base/test/glass-program.browser.test.ts',
+  'packages/adapters/base/test/live-glass.browser.test.ts',
+  'packages/adapters/base/test/lens-labels.browser.test.ts',
   'packages/adapters/base/test/web-material-flat-boxes.browser.test.ts',
   'packages/adapters/base/test/web-material-motion.browser.test.ts',
   'packages/adapters/web-component/test/focus-entry-potential-dependencies.browser.test.ts',
@@ -56,6 +60,7 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/preferences.browser.test.ts',
   'apps/www/test/button-view-lifetime.browser.test.ts',
   'apps/www/test/radio-group-entry.browser.test.ts',
+  'apps/www/test/tabs-drag.browser.test.ts',
   'apps/www/test/tree-navigation.browser.test.ts',
   'apps/www/test/virtual-list-resize.browser.test.ts',
   'apps/workspace/test/lifecycle.browser.test.ts',
@@ -79,7 +84,7 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/overlay-scrollbar-geometry.browser.test.ts',
   'apps/www/test/docs/overlay-portal-direction.browser.test.ts',
   'apps/www/test/docs/prototype-projection-scope.browser.test.ts',
-  'apps/www/test/docs/demo-liquid-glass-portal.browser.test.ts',
+  'apps/www/test/docs/preview-stage.browser.test.ts',
   'apps/www/test/docs/demo-liquid-glass-slider.browser.test.ts',
   'apps/www/test/docs/demo-resizable.browser.test.ts',
   'packages/adapters/web-component/test/keyed-meta-sources.browser.test.ts',
@@ -238,7 +243,7 @@ export function assertBrowserInventory(
 // file is not a terminal sample; failed terminal files are costs, not passes.
 export const BROWSER_SUITE_WEIGHT_SECONDS = Object.freeze({
   'apps/www/src/components/documentation-image-preview.browser.test.ts': 90,
-  'apps/www/test/docs/demo-liquid-glass-portal.browser.test.ts': 176,
+  'apps/www/test/docs/preview-stage.browser.test.ts': 60,
   'apps/www/test/docs/demo-liquid-glass-slider.browser.test.ts': 40,
   'apps/www/test/docs/demo-prototype-style-closure.browser.test.ts': 29,
   'apps/www/test/docs/demo-select-first-paint.browser.test.ts': 12,
@@ -246,8 +251,15 @@ export const BROWSER_SUITE_WEIGHT_SECONDS = Object.freeze({
   'apps/www/test/docs/scroll-end-follow.browser.test.ts': 5,
   'apps/www/test/component-consumer-repairs.browser.test.ts': 22,
   'apps/www/test/radio-group-entry.browser.test.ts': 8,
+  'apps/www/test/tabs-drag.browser.test.ts': 37,
   'apps/www/test/virtual-list-resize.browser.test.ts': 1,
   'packages/prototypes/base/test/async-region.browser.test.ts': 3,
+  // Hosted job 163312069828 of 2026-12-30.
+  'packages/adapters/base/test/content-lens.browser.test.ts': 1,
+  'packages/adapters/base/test/glass-layer.browser.test.ts': 1,
+  'packages/adapters/base/test/glass-program.browser.test.ts': 70,
+  'packages/adapters/base/test/lens-labels.browser.test.ts': 3,
+  'packages/adapters/base/test/web-material-flat-boxes.browser.test.ts': 16,
 });
 
 export function validateBrowserCostEvidence(evidence) {
@@ -301,8 +313,9 @@ for (const file of [
 const estimatedSuiteReserves = {
   'apps/www/test/docs/demo-families.browser.test.ts': 400,
   'apps/www/test/docs/site-journeys.browser.test.ts': 330,
-  'apps/www/test/docs/demo-shadcn-toast-position.browser.test.ts': 220,
+  'apps/www/test/docs/demo-shadcn-toast-position.browser.test.ts': 300,
   'packages/adapters/base/test/focus-intent-retries.browser.test.ts': 130,
+  'packages/adapters/base/test/live-glass.browser.test.ts': 80,
   'packages/adapters/web-component/test/keyed-meta-sources.browser.test.ts': 10,
   'packages/adapters/web-component/test/shadow-adoption-portal.browser.test.ts': 20,
   'packages/adapters/web-component/test/shadow-focus-eligibility.browser.test.ts': 40,

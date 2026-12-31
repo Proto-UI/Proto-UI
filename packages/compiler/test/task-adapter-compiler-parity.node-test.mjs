@@ -769,3 +769,77 @@ export default definePrototype({
     await unit.dispose();
   }
 });
+
+test('lowered React Adapter leaves a nested async helper with its Promise semantics', async () => {
+  const createReactAdapter = await loadCreateReactAdapter();
+  const deps = {
+    '@proto.ui/core/authoring': coreAuthoring,
+    '@proto.ui/core/internal': coreInternal,
+  };
+  const run = async (name, body, read = 'log') => {
+    const source = `import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'bf3-${name}',
+  setup(def) {
+    const log = def.state.define<string>('log', { initialize: () => '' });
+    const work = def.task<[], string>('work', { policy: 'latest' }, async (task) => {${body}});
+    const seen = def.state.define<string>('seen', { initialize: () => '' });
+    def.observe([log], def.action('see', (run) => run.set(seen, run.get(seen) + ';' + run.get(log))));
+    def.expose.state('log', ${read});
+    def.expose.action('start', def.action('start', (run) => run.start(work)));
+    return (view) => view.el('span', {}, [view.get(log)]);
+  },
+});
+`;
+    const lowered = evalCommonJs(lowerSourceWithAuthoringTasks(source), deps).default;
+    const runtime = createAdapterRuntime(name, lowered, createReactAdapter);
+    const unit = await runtime.mount(createLoader());
+    try {
+      await runtime.act(() => unit.call('start'));
+      return unit.log();
+    } finally {
+      await unit.dispose();
+    }
+  };
+  assert.deepEqual(
+    {
+      recursion: await run(
+        'recursion',
+        `const h = async function recur(n: number): Promise<string> {
+           return n === 0 ? 'done' : await recur(n - 1);
+         };
+         const out = await h(2); task.set(log, out); return out;`
+      ),
+      saved: await run(
+        'saved',
+        `async function h(): Promise<string> { return 'saved'; }
+         const kept = { h }; await h();
+         const out = await kept.h(); task.set(log, String(out)); return out;`
+      ),
+      'write before a throw': await run(
+        'throw',
+        `async function h(): Promise<string> { throw new Error('bad'); }
+         task.set(log, 'loading');
+         try { return await h(); } catch { task.set(log, 'caught'); return ''; }`,
+        'seen'
+      ),
+      'return inside try': await run(
+        'adopt',
+        `const order: string[] = [];
+         async function h(): Promise<string> {
+           await Promise.resolve(); order.push('helper'); return order.join();
+         }
+         async function g(): Promise<string> {
+           try { return h(); } finally { order.push('finally'); }
+         }
+         const out = await g(); task.set(log, out); return out;`
+      ),
+    },
+    {
+      recursion: 'done',
+      saved: 'saved',
+      'write before a throw': ';loading;caught',
+      'return inside try': 'finally,helper',
+    }
+  );
+});

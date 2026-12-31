@@ -57,7 +57,10 @@ describe('Switch shared style profile', () => {
       root.click();
       await settle();
       expect(root.getExposes().checked.get()).toBe(true);
-      expect(styleContains(thumb, 'translate-x-[calc(100%_-_4px)]')).toBe(true);
+      expect(
+        styleContains(thumb, 'translate-x-[calc((100%_-_4px)*var(--pui-percentage)/100)]')
+      ).toBe(true);
+      expect(thumb.style.getPropertyValue('--pui-percentage')).toBe('100');
       const changes: unknown[] = [];
       root.addEventListener('checkedChange', (e: any) => changes.push(e.detail));
       for (const profile of ['new-york-v4', 'rhea', 'new-york-v4']) {
@@ -69,7 +72,9 @@ describe('Switch shared style profile', () => {
         expect(
           styleContains(
             thumb,
-            profile === 'rhea' ? 'translate-x-[calc(100%_-_4px)]' : 'translate-x-[calc(100%_-_2px)]'
+            profile === 'rhea'
+              ? 'translate-x-[calc((100%_-_4px)*var(--pui-percentage)/100)]'
+              : 'translate-x-[calc((100%_-_2px)*var(--pui-percentage)/100)]'
           )
         ).toBe(true);
         expect(root.hasAttribute('data-pui-static-hit')).toBe(profile === 'rhea');
@@ -199,5 +204,5 @@ it('rejects an unknown Switch style before claiming a profile', () => {
         ]);
       },
     })
-  ).toThrow(/Unsupported|Unknown/);
+  ).toThrow(/styleProfile: expected enum/);
 });

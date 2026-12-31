@@ -11,6 +11,7 @@ import {
 import { ShadcnButton } from '../generated/compiled/wc/shadcn-button';
 import { BrutalistButton } from '../generated/compiled/wc/brutalist-button';
 import { DuostrapButton } from '../generated/compiled/wc/duostrap-button';
+import { styleTokens } from '../../test/helpers/style-tokens';
 
 async function settle() {
   await Promise.resolve();
@@ -215,7 +216,7 @@ describe('site Shadcn control bridge', () => {
     expect(button).toBeInstanceOf(ShadcnButton);
     expect(button.getAttribute('role')).toBe('button');
     expect((button as unknown as { variant?: string }).variant).toBe('ghost');
-    expect(button.className).toContain('bg-transparent');
+    expect(styleTokens(button).join(' ')).toContain('bg-transparent');
   });
 
   it.each([
@@ -289,11 +290,11 @@ describe('site family projections', () => {
     expect(button).toBeInstanceOf(BrutalistButton);
     expect(button.getAttribute('role')).toBe('button');
     expect(button.dataset.siteControlFamily).toBe('brutalist');
-    expect(button.className).toContain('border-2');
-    expect(button.className).toContain('rounded-base');
-    expect(button.className).toContain('bg-secondary-background');
-    expect(button.className).toContain('border-black');
-    expect(button.className).not.toContain('rounded-md');
+    expect(styleTokens(button).join(' ')).toContain('border-2');
+    expect(styleTokens(button).join(' ')).toContain('rounded-base');
+    expect(styleTokens(button).join(' ')).toContain('bg-secondary-background');
+    expect(styleTokens(button).join(' ')).toContain('border-black');
+    expect(styleTokens(button).join(' ')).not.toContain('rounded-md');
   });
 
   it('keeps Brutalist Select semantics, selected label and portal theme together', async () => {
@@ -504,7 +505,7 @@ it('maps a legacy ghost alias to the existing public Brutalist surface variant',
   document.body.replaceChildren(header);
   initSiteShadcnControls(document);
   await settle();
-  const tokens = button.className.split(/\s+/);
+  const tokens = styleTokens(button);
   expect(button.getAttribute('role')).toBe('button');
   expect(tokens).toContain('border-black');
   expect(tokens).toContain('bg-secondary-background');
@@ -519,7 +520,7 @@ it('retains the Bootstrap theme command intent when its public size has normaliz
   await settle();
   const button = document.querySelector<HTMLElement>('wc-site-duostrap-button')!;
   expect(button).toBeInstanceOf(DuostrapButton);
-  const tokens = button.className.split(' ');
+  const tokens = styleTokens(button);
   expect(button.getAttribute('role')).toBe('button');
   expect(tokens).toContain('bg-transparent');
   expect(tokens).toContain('text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]');
@@ -529,7 +530,7 @@ it('retains the Bootstrap theme command intent when its public size has normaliz
   initSiteShadcnControls(document);
   await settle();
   expect(document.querySelector('wc-site-duostrap-button')).toBe(identity);
-  expect(button.className.split(' ')).toEqual(tokens);
+  expect(styleTokens(button)).toEqual(tokens);
 });
 
 it.each(['react', 'vue', 'vue2'])(
