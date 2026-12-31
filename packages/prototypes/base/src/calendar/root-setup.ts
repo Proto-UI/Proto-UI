@@ -85,14 +85,15 @@ export function setupRoot(def: Definition) {
   );
   const { disabled: disabledProp, a11yLabel } = asRootLabel();
   const limit = { integer: true, min: 0, max: 9007199254740991 };
+  const rangeFields = { from: { type: 'string', optional: true }, to: { type: 'string', optional: true } } as const;
   const props = def.props.define({
     mode: { type: 'enum', options: ['single', 'multiple', 'range'], default: 'single' },
     value: { type: 'string', optional: true },
     defaultValue: { type: 'string', default: '' },
     values: { type: 'string-list', optional: true },
     defaultValues: { type: 'string-list', default: [] },
-    range: { type: 'object', optional: true },
-    defaultRange: { type: 'object', optional: true },
+    range: { type: 'object', optional: true, fields: rangeFields },
+    defaultRange: { type: 'object', optional: true, fields: rangeFields },
     minSelected: { type: 'number', constraints: limit, default: 0 },
     maxSelected: { type: 'number', constraints: limit, optional: true },
     minNights: { type: 'number', constraints: limit, default: 0 },
