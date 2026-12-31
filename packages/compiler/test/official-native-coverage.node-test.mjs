@@ -381,6 +381,7 @@ const targets = {
   flutter: {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     compiles: [
+      'base/select/trigger',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/tree/group`,
         `${library}/tree/toggle`,
@@ -556,6 +557,7 @@ const targets = {
         `${library}/textarea/root wrap`,
       ]),
       ...alertDialogTriggers.map((id) => `${id} hasPopup`),
+      'base/select/trigger hasPopup',
       'liquid-glass/alert-dialog/action hoverLight',
       'liquid-glass/alert-dialog/cancel hoverLight',
       ...tooltipTriggers.map((id) => `${id} describedBy`),
@@ -665,7 +667,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 740;
+const partCount = 745;
 const withoutIR = [
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
