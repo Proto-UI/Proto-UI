@@ -30,7 +30,7 @@ function setupFormField(def: Definition) {
     inheritedRaw.resetValidation();
     return true;
   };
-  def.expose.value('__formReset', formReset);
+  def.expose.method('__formReset', def.action('resetFormField', formReset));
   const snapshot = def.action('readFormField', (run) => {
     const snap = inheritedRaw.getFormSnapshot();
     return {

@@ -1,5 +1,4 @@
 import { FORM_CONTEXT } from '../form/shared';
-import { invokeRootAction, type RootRunner } from '../form/method';
 import { FIELDSET_CONTEXT } from '../fieldset/shared';
 import {
   defineAsHook,
@@ -235,7 +234,8 @@ function setupFieldRoot(def: Definition) {
     | { kind: 'focus'; options?: FocusRequestOptions }
     | { kind: 'validity'; payload: FieldValiditySnapshot }
     | { kind: 'request'; generation: number; payload: FieldValidationRequest };
-  let invokeRun: RootRunner<FieldOperation> | undefined;
+  type FieldRunner = (operation: FieldOperation) => boolean | undefined;
+  let invokeRun: FieldRunner | undefined;
 
   def.context.provide(FIELD_CONTEXT, () => currentContext);
 
@@ -443,9 +443,13 @@ function setupFieldRoot(def: Definition) {
     } else return false;
     return true;
   });
-  def.expose.action('__fieldRun', runner, { legacyRequest: true });
+  def.expose.method('__fieldRun', runner);
 
-  const runAction = (operation: FieldOperation): boolean => invokeRootAction(invokeRun, operation);
+  const runAction = (operation: FieldOperation): boolean => {
+    if (typeof invokeRun !== 'function') return false;
+    const result = invokeRun(operation);
+    return typeof result === 'boolean' && result;
+  };
 
   const refreshControlSync = (): void => {
     runAction({ kind: 'refresh' });
@@ -645,13 +649,13 @@ function setupFieldRoot(def: Definition) {
       validate(reason === 'blur' ? 'blur' : 'change');
   };
 
-  def.expose.value('validate', validate);
-  def.expose.value('getValidity', getValidity);
+  def.expose.method('validate', def.action<[FieldValidationReason?], string | null>('validate', (_run, reason) => validate(reason)));
+  def.expose.method('getValidity', def.action('getValidity', getValidity));
   def.expose.value('resolveValidation', resolveValidation);
-  def.expose.value('cancelValidation', cancelValidation);
-  def.expose.value('resetValidation', resetValidation);
-  def.expose.value('focusControl', focusControl);
-  def.expose.value('__fieldNotify', fieldNotify);
+  def.expose.method('cancelValidation', def.action('cancelValidation', cancelValidation));
+  def.expose.method('resetValidation', def.action('resetValidation', resetValidation));
+  def.expose.method('focusControl', def.action<[FocusRequestOptions?], boolean>('focusControl', (_run, options) => focusControl(options)));
+  def.expose.method('__fieldNotify', def.action<[string], void>('notifyField', (_run, reason) => fieldNotify(reason)));
 
   const syncFromContext = def.action('syncFieldContext', (run) => {
     const next = readContextDisabled(run);
@@ -716,7 +720,7 @@ function setupFieldRoot(def: Definition) {
       const rootParts = run.anatomy.order.partsOf(FIELD_FAMILY, 'root');
       if (rootParts.length === 1) {
         rootId = rootParts.at(0).id();
-        const runFn = rootParts.at(0).getExpose<RootRunner<FieldOperation>>('__fieldRun');
+        const runFn = rootParts.at(0).getExpose<FieldRunner>('__fieldRun');
         if (typeof runFn === 'function') invokeRun = runFn;
       }
       propsMirror = readPropsFrom(run);

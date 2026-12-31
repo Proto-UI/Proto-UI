@@ -16,9 +16,7 @@ import {
 } from '@proto.ui/core/authoring';
 import { FORM_CONTEXT, FORM_FAMILY, type FormFieldSnapshot } from './shared';
 import type { FormValues } from './types';
-import { invokeRootAction, type RootRunner } from './method';
 
-type FormOperation = { kind: 'cancel' };
 type SubmissionStage =
   | { kind: 'idle' }
   | { kind: 'begin' }
@@ -70,18 +68,17 @@ function setupFormRoot(def: Definition) {
   const sequence = def.state.define<number>('__authoring_formSequence', { initialize: () => 0 });
   const stage = def.state.define<{
     generation: number;
-    automatic: boolean;
     step: SubmissionStage;
   }>('__authoring_formStage', {
-    initialize: () => ({ generation: 0, automatic: false, step: { kind: 'idle' } }),
+    initialize: () => ({ generation: 0, step: { kind: 'idle' } }),
   });
-  const rootFrom = (run: ActionContext) => {
+  // 校验抛错会撤销当前事务的写入，清理 pending 必须单独提交。
+  const cancelFailed = (run: ActionContext, generation: number) => {
+    if (!run.isCurrentView() || run.get(stage).generation !== generation) return;
     const roots = run.anatomy.order.partsOf(FORM_FAMILY, 'root');
-    return roots.length === 1 ? roots.at(0) : undefined;
-  };
-  const runAction = (run: ActionContext, operation: FormOperation): boolean => {
-    const invoke = rootFrom(run)?.getExpose<RootRunner<FormOperation>>('__formRun');
-    return invokeRootAction(invoke, operation);
+    if (roots.length !== 1) return;
+    const cancelSubmit = roots.at(0).getExpose<() => void>('cancelSubmit');
+    if (typeof cancelSubmit === 'function') cancelSubmit();
   };
   const partsFrom = (run: ActionContext): OrderedParts<{}> | undefined => {
     try {
@@ -147,14 +144,14 @@ function setupFormRoot(def: Definition) {
 
   const cancel = (run: ActionContext) => {
     const generation = run.get(stage).generation + 1;
-    run.set(stage, { generation, automatic: false, step: { kind: 'idle' } });
+    run.set(stage, { generation, step: { kind: 'idle' } });
     run.set(pendingState, false);
   };
   const beginSubmission = (run: ActionContext): boolean => {
     if (!run.get(mounted) || run.get(disabledState)) return false;
     const generation = run.get(stage).generation + 1;
     run.set(pendingState, false);
-    run.set(stage, { generation, automatic: true, step: { kind: 'begin' } });
+    run.set(stage, { generation, step: { kind: 'begin' } });
     return true;
   };
   const isCurrent = (run: ActionContext, generation: number): boolean =>
@@ -162,7 +159,6 @@ function setupFormRoot(def: Definition) {
   const finish = (
     run: ActionContext,
     generation: number,
-    automatic: boolean,
     id: number,
     submission: StoredSubmission
   ): boolean => {
@@ -179,7 +175,7 @@ function setupFormRoot(def: Definition) {
       const entry = entries[i]!;
       const field = entry.snapshot;
       if (field.validity.pending) {
-        run.set(stage, { generation, automatic: false, step: { kind: 'waiting', id, submission } });
+        run.set(stage, { generation, step: { kind: 'waiting', id, submission } });
         return false;
       }
       if (!field.available || field.validity.status !== 'valid' || field.validity.invalid) {
@@ -192,14 +188,14 @@ function setupFormRoot(def: Definition) {
       names.length > 0
         ? { kind: 'invalid', names, target }
         : { kind: 'ready', id, values: validated.values };
-    run.set(stage, { generation, automatic, step });
+    run.set(stage, { generation, step });
     return true;
   };
   const advance = (run: ActionContext, generation: number): boolean => {
     if (!run.get(mounted) || run.get(disabledState)) return false;
     const current = run.get(stage);
     if (current.generation !== generation) return false;
-    const { step, automatic } = current;
+    const step = current.step;
     if (step.kind === 'begin') {
       const id = run.get(sequence) + 1;
       const submission = submissionFrom(entriesFrom(run).map((entry) => entry.snapshot));
@@ -207,7 +203,7 @@ function setupFormRoot(def: Definition) {
       run.set(sequence, id);
       run.set(submittedState, false);
       run.set(pendingState, true);
-      run.set(stage, { generation, automatic, step: { kind: 'validate', id, submission } });
+      run.set(stage, { generation, step: { kind: 'validate', id, submission } });
       return true;
     }
     if (step.kind === 'validate') {
@@ -221,9 +217,9 @@ function setupFormRoot(def: Definition) {
           if (typeof validate === 'function') validate('manual');
           if (!run.isCurrentView() || !isCurrent(run, generation)) return false;
         }
-        return finish(run, generation, automatic, step.id, step.submission);
+        return finish(run, generation, step.id, step.submission);
       } catch (error) {
-        if (run.isCurrentView() && isCurrent(run, generation)) runAction(run, { kind: 'cancel' });
+        cancelFailed(run, generation);
         throw error;
       }
     }
@@ -231,18 +227,17 @@ function setupFormRoot(def: Definition) {
       run.set(submittedState, true);
       run.set(stage, {
         generation,
-        automatic,
         step: { kind: 'submit', id: step.id, values: step.values },
       });
       return true;
     }
     if (step.kind === 'invalid') {
-      run.set(stage, { generation, automatic, step: { kind: 'focus', target: step.target } });
+      run.set(stage, { generation, step: { kind: 'focus', target: step.target } });
       run.emit(invalidEvent, { names: step.names });
       return true;
     }
     if (step.kind === 'submit' || step.kind === 'focus') {
-      run.set(stage, { generation, automatic: false, step: { kind: 'idle' } });
+      run.set(stage, { generation, step: { kind: 'idle' } });
       if (step.kind === 'submit') {
         run.emit(submitEvent, { values: step.values, submissionId: step.id });
       } else {
@@ -262,26 +257,20 @@ function setupFormRoot(def: Definition) {
     stage,
     def.action('advanceFormSubmission', (run) => {
       const current = run.get(stage);
-      if (current.automatic) advance(run, current.generation);
+      if (current.step.kind !== 'idle' && current.step.kind !== 'waiting') advance(run, current.generation);
     })
   );
-  const runner = def.action<[FormOperation], boolean>('__formRun', (run) => {
-    cancel(run);
-    return true;
-  });
-  def.expose.method('__formRun', runner);
   const fieldChanged = def.action('formFieldChanged', (run) => {
     if (!run.get(mounted)) return;
     refreshFields(run);
-      const current = run.get(stage);
-      if (current.step.kind === 'waiting') {
-            try {
-          finish(run, current.generation, true, current.step.id, current.step.submission);
-        } catch (error) {
-          if (run.isCurrentView() && isCurrent(run, current.generation)) runAction(run, { kind: 'cancel' });
-          throw error;
-        }
-      }
+    const current = run.get(stage);
+    if (current.step.kind !== 'waiting') return;
+    try {
+      finish(run, current.generation, current.step.id, current.step.submission);
+    } catch (error) {
+      cancelFailed(run, current.generation);
+      throw error;
+    }
   });
   const resetFields = (run: ActionContext, resetValues: boolean): boolean => {
     if (!run.get(mounted) && run.get(epoch) !== 0) return false;
