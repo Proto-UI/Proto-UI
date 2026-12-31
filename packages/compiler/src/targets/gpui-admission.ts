@@ -22,6 +22,7 @@ import {
   type ValueType,
   type ViewNode,
 } from '../ir.ts';
+import { pureReturnExpr } from '../middle/style-rules.ts';
 import { ANATOMY_LOOKUPS } from '../emit/rust-anatomy.ts';
 import { capInput } from '../hosts/gpui-bindings.ts';
 import { factsRead, type LoweredUnit } from '../middle.ts';
@@ -254,7 +255,6 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       const joined = body.capabilities.some(
         (cap) => cap.kind === 'anatomy' && cap.meta?.family === regions.family
       );
-      const dismissed = capabilityOf(body.capabilities, 'boundary');
       if (!joined)
         reject(
           'host-lowering',
@@ -262,15 +262,17 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
           'GPUI: overlay regions require a family the root joins.',
           [body.id]
         );
-      // Its trigger would have to count as inside, and nothing on this host does that yet.
-      if (dismissed)
-        reject(
-          'host-lowering',
-          dismissed.source,
-          'GPUI: a boundary does not know the regions of its overlay yet.',
-          [body.id]
-        );
     }
+    const boundary = capabilityOf(body.capabilities, 'boundary');
+    const leaves = boundary && capInput(boundary, 'closeOnFocusOutside');
+    const never = pureReturnExpr(body.behaviors.find(({ binding }) => binding.id === leaves));
+    if (leaves && !(never?.kind === 'lit' && never.value.kind === 'bool' && !never.value.value))
+      reject(
+        'host-lowering',
+        boundary.source,
+        'GPUI: a boundary does not hear yet that the focus left it.',
+        [body.id]
+      );
     if (
       place &&
       !(capInput(place, 'x') && capInput(place, 'y')) &&

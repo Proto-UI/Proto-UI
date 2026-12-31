@@ -53,7 +53,9 @@ import {
   gpuiNamedByContent,
   gpuiNamesItself,
   gpuiNeedsStatefulId,
+  gpuiDismissible,
   gpuiPortal,
+  gpuiPortalled,
   gpuiPositioned,
   gpuiPreferenceStmts,
   gpuiPresenceStmt,
@@ -437,7 +439,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             },
           },
         ]);
-      if (localKeyDowns.length && !(!scoped && caps.boundary?.callback))
+      if (localKeyDowns.length)
         inputs.push(
           setNode(
             rMethod(node, 'on_key_down', [
@@ -476,19 +478,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     };
     lines.push(...applyGpuiPreChildCapabilities(b, el, root, label, caps, scoped, `${id}/style`));
     if (!scoped) {
-      lines.push(
-        ...bindGpuiElementEvents(
-          b,
-          el,
-          root,
-          button,
-          disabledFn,
-          clicks,
-          caps,
-          localKeyDowns,
-          (conns) => eventStatements(ctx, 'key.down', conns)
-        )
-      );
+      lines.push(...bindGpuiElementEvents(b, el, root, button, disabledFn, clicks, caps));
       lines.push(...pointerInputs());
     } else {
       // A button is focusable and commits on click unless its disabled value holds, which the
@@ -859,7 +849,21 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           eventStatements(ctx, 'key.down', globalKeys, undefined, true)
         ),
       ]);
-    if (tail !== plain && caps.overlay?.portal) {
+    if (root && caps.boundary?.callback) {
+      const { callback } = caps.boundary;
+      const takes = body.behaviors.find(({ binding }) => binding.id === callback)!.params.length;
+      const reason = rMethod(rPath('reason'), 'clone');
+      tail = gpuiDismissible(
+        b,
+        caps,
+        tail,
+        caps.overlay?.regions ? anatomy.regions(caps.overlay.regions) : [],
+        windowListener(takes ? 'reason' : '_', rType('String'), [
+          dispatchEntry(ctx, callback, takes ? [reason] : [], rPath('view')),
+        ])
+      );
+    }
+    if (tail !== plain && gpuiPortalled(caps)) {
       lines.push({ kind: 'let', pat: rIdent('shown'), init: tail });
       tail = rPath('shown');
     }
