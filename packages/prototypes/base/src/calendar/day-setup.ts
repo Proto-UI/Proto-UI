@@ -14,7 +14,7 @@ import {
   type Renderer,
 } from '@proto.ui/core/authoring';
 import { addDays, addMonths, dateAvailable, monthDays, ordinal, truncate } from './civil';
-import { calendarDateLabel } from './model';
+import { calendarDateLabel } from './labels';
 import { calendarDaySelection } from './selection';
 import { CALENDAR_CONTEXT, CALENDAR_FAMILY, initial } from './shared';
 import type { CalendarContext } from './shared';

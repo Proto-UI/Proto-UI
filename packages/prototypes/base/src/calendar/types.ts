@@ -8,7 +8,7 @@ import type {
   CollectionExposes,
   CollectionItemExposes,
 } from '@proto.ui/core';
-import type { ActionContext, AsHook, StateHandle } from '@proto.ui/core/authoring';
+import type { AsHook, ReadContext, StateHandle } from '@proto.ui/core/authoring';
 export type CalendarSelectionMode = 'single' | 'multiple' | 'range';
 export type CalendarSelectionReason = 'pointer' | 'keyboard' | 'programmatic';
 /** Empty {}, an unfinished { from }, or inclusive ordered { from, to }. */
@@ -44,13 +44,10 @@ export interface CalendarRootProps {
   locale?: string;
   direction?: 'ltr' | 'rtl';
 }
-/** Read during capture only; no effects or retained callback RunHandle. */
+/** 只在当前请求捕获期间读取已声明的句柄。 */
 export type CalendarSelectionCapture = (
-  request: Readonly<{
-    id: number;
-    viewEpoch: number;
-    context: Pick<ActionContext['context'], 'read'>;
-  }>
+  read: ReadContext,
+  request: Readonly<{ id: number; viewEpoch: number }>
 ) => void;
 export type CalendarRootExposes = CollectionExposes & {
   value: ExposeState<string>;

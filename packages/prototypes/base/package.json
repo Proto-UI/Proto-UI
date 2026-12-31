@@ -1245,6 +1245,8 @@
     "src/calendar/civil.ts",
     "src/calendar/day-setup.ts",
     "src/calendar/index.ts",
+    "src/calendar/host-date.ts",
+    "src/calendar/labels.ts",
     "src/calendar/model.ts",
     "src/calendar/navigation-setup.ts",
     "src/calendar/next.proto.ts",

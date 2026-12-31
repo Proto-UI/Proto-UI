@@ -171,25 +171,14 @@ export function setupRoot(def: Definition) {
       active: string;
     }>
   >('__authoring_pendingSelection', { initialize: () => ({ kind: 'none' }) });
-  // 只在 setup 期登记。外部订阅者仅能读取上下文，组合部件在同一事务中记录会话。
-  let selectionCaptures: readonly CalendarSelectionCapture[] = [];
-  let selectionObservers: readonly ((run: ActionContext, id: number) => void)[] = [];
-  const releaseCaptures = def.action('releaseCaptures', () => {
-    selectionCaptures = [];
-    selectionObservers = [];
-  });
-  const onSelectionRequest = (observe: (run: ActionContext, id: number) => void) => {
-    if (selectionObservers.includes(observe)) return;
-    def.lifecycle.onBeforeDispose(releaseCaptures);
-    selectionObservers = [...selectionObservers, observe];
-  };
-  const registerSelectionCapture = (capture: CalendarSelectionCapture) => {
-    if (typeof capture !== 'function') return false;
-    if (selectionCaptures.includes(capture)) return true;
-    def.lifecycle.onBeforeDispose(releaseCaptures);
-    selectionCaptures = [...selectionCaptures, capture];
-    return true;
-  };
+  const selectionCaptures = def.callbacks<[Readonly<{ id: number; viewEpoch: number }>]>(
+    'selectionCaptures'
+  );
+  const selectionObservers = def.callbacks<[number]>('selectionObservers');
+  const onSelectionRequest = (observe: (run: ActionContext, id: number) => void) =>
+    selectionObservers.subscribe(observe);
+  const registerSelectionCapture = (capture: CalendarSelectionCapture) =>
+    selectionCaptures.subscribe(capture);
   def.expose.value('registerSelectionCapture', registerSelectionCapture);
   def.expose.action(
     'getValues',
@@ -389,6 +378,11 @@ export function setupRoot(def: Definition) {
     )
       return false;
     const id = run.get(selectionId) + 1;
+    const operation = run.captureViewOperation();
+    selectionCaptures.dispatch(run, { id, viewEpoch: epoch });
+    if (!operation.isCurrent() || run.get(viewEpoch) !== epoch || run.get(selectionId) + 1 !== id)
+      return false;
+    selectionObservers.dispatch(run, id);
     run.set(selectionId, id);
     run.set(pendingSelection, {
       kind: 'some',
@@ -410,10 +404,6 @@ export function setupRoot(def: Definition) {
       },
     });
     run.set(pendingNavigation, { kind: 'none' });
-    for (let i = 0; i < selectionObservers.length; i++) selectionObservers[i](run, id);
-    for (let i = 0; i < selectionCaptures.length; i++) {
-      selectionCaptures[i]({ id, viewEpoch: epoch, context: { read: run.context.read } });
-    }
     run.set(snapshot, { ...c, selectionRequestId: id });
     return true;
   };

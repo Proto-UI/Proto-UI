@@ -1,5 +1,5 @@
 import { asAccessible, tw, type Definition } from '@proto.ui/core/authoring';
-import { calendarDateLabel, calendarWeekdayInfo } from './model';
+import { calendarDateLabel, calendarWeekdayInfo } from './labels';
 import { CALENDAR_CONTEXT, CALENDAR_FAMILY } from './shared';
 
 export function setupGrid(def: Definition) {
