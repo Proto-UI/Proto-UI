@@ -50,6 +50,34 @@ const component = createParts(['base/button/focus-retained-visibility'], {
     'r.get(props.active) ? [r.decoration(second)] : []'
   ),
   'base/live-forged': decorationSource.replace('r.decoration(second)', 'r.decoration({} as never)'),
+  'base/live-focus-request': `
+    import { asFocusable, createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
+    const family = createAnatomyFamily('live-focus-request', { roles: { root: { focusSelf: true } } });
+    export default definePrototype({
+      name: 'live-focus-request',
+      setup(def) {
+        def.anatomy.claim(family, { role: 'root' });
+        const focus = asFocusable();
+        def.expose.method('focusSelf', focus.focusSelf);
+        const scroll = def.state.define<boolean>('scroll', { initialize: () => false });
+        def.expose.action('request', def.action<[boolean, boolean, boolean], void>('request', (run, part, pointer, prevent) => {
+          run.set(scroll, prevent);
+          const reason = pointer ? 'pointer' : 'keyboard';
+          if (part) {
+            const options = { reason, preventScroll: run.get(scroll) } as const;
+            run.anatomy.order.partsOf(family, 'root').at(0).focusSelf(options);
+          } else {
+            run.focusSelf({ reason, preventScroll: run.get(scroll) });
+          }
+          run.set(scroll, !prevent);
+        }));
+        def.expose.action('reasonOnly', def.action<[boolean], void>('reasonOnly', (run, pointer) => {
+          run.focusSelf({ reason: pointer ? 'pointer' : 'programmatic' });
+        }));
+        return (r) => r.el('button', {}, []);
+      },
+    });
+  `,
   'base/live-focus-blur': `
     import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
 
@@ -196,6 +224,42 @@ test('focus actions move Web focus and report distinct native limits', async () 
       assert.deepEqual(isFocused(), [false, false], `${target} blurSelf`);
     }
     await mounted.dispose();
+  }
+});
+
+test('自身和部件聚焦在调用时取得原因与滚动选项，提交时各交付一次', async () => {
+  const ir = component('base/live-focus-request');
+  for (const emit of [emitGpui, emitFlutter]) {
+    assert.throws(() => emit(ir), { code: 'host-lowering', category: 'backend-missing', message: /dynamic focusSelf options/ });
+  }
+  for (const [target, emit] of Object.entries(webEmitters)) {
+    typecheckNativeModule(emit(ir), target);
+    const mounted = await mount(target, { name: 'part', use: loadCompiled(target, ir).Part });
+    try {
+      const root = mounted.host.querySelector('button');
+      const handle = mounted.handle('part');
+      const received = [];
+      const focus = root.focus.bind(root);
+      root.focus = (options) => {
+        received.push(options);
+        focus(options);
+      };
+      for (const part of [false, true]) {
+        await mounted.run(() => handle.request(part, true, false));
+        await mounted.run(() => handle.blurSelf());
+        await mounted.run(() => handle.request(part, false, true));
+        await mounted.run(() => handle.blurSelf());
+        await mounted.run(() => handle.reasonOnly(true));
+        await mounted.run(() => handle.blurSelf());
+        assert.deepEqual(received.splice(0), [
+          { preventScroll: false, focusVisible: false },
+          { preventScroll: true },
+          { focusVisible: false },
+        ], target);
+      }
+    } finally {
+      await mounted.dispose();
+    }
   }
 });
 

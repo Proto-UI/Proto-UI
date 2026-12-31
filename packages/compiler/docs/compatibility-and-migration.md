@@ -39,6 +39,8 @@ Portable `.proto.ts` modules compile under a closed-world TypeScript program (`n
 
 The four Web targets emit the descriptor as a literal and use the shared reader. A compiled admission result is local to the behavior. Flutter and GPUI report a `host-lowering` diagnostic for `data.admit`.
 
+`run.focusSelf(options)` and `part.focusSelf(options)` accept call-time records on all four Web targets. The action captures `reason` and `preventScroll` once and delivers the request after commit. Flutter and GPUI report `host-lowering` for dynamic requests. Static requests retain each target's existing focus behavior.
+
 ### Explicit Rejection Boundaries
 
 The compiler rejects invalid or legacy source fail-closed with located diagnostics instead of guessing defaults or dropping declarations:

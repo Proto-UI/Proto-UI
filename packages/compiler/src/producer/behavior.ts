@@ -278,13 +278,32 @@ function lowerAwait(env: BehaviorEnv, aw: ts.AwaitExpression, target?: ts.Identi
   };
 }
 
-/** The request a focusSelf call carries, as the text a host reads. */
+/** Preserve literal metadata for static hosts. All other requests are evaluated once,
+ * after the receiver, by the same segment machinery as ordinary part arguments. */
 function focusRequest(env: BehaviorEnv, argument?: ts.Expression): IR.Expr[] {
-  if (!argument) return [];
-  const o = env.host.known(argument, 'The focus request') as
-    | { reason?: string; preventScroll?: boolean }
-    | undefined;
-  return o ? [env.text(JSON.stringify({ reason: o.reason, preventScroll: o.preventScroll }))] : [];
+  const { host, comp, bound } = env;
+  if (!argument || host.nil(unwrap(argument))) return [];
+  const arg = unwrap(argument);
+  const literal = ts.isObjectLiteralExpression(arg) && arg.properties.every((p) =>
+    ts.isPropertyAssignment(p) && !ts.isComputedPropertyName(p.name) &&
+    (readString(p.initializer) !== undefined || readBool(p.initializer) !== undefined || host.nil(unwrap(p.initializer)))
+  );
+  if (literal || host.refOf(comp, arg, bound)?.kind === 'value') {
+    const o = host.known(argument, 'The focus request') as
+      | { reason?: string; preventScroll?: boolean }
+      | undefined;
+    return o ? [env.text(JSON.stringify({ reason: o.reason, preventScroll: o.preventScroll }))] : [];
+  }
+  if (!ts.isObjectLiteralExpression(arg)) return [lowerExpr(env, argument).expr];
+  // Project only request fields while retaining evaluation of computed and overwritten entries.
+  const fields: IR.DataField[] = [];
+  for (const prop of arg.properties) {
+    if (ts.isSpreadAssignment(prop)) return [lowerExpr(env, argument).expr];
+    const name = host.keyOf(prop.name);
+    if ((name === 'reason' || name === 'preventScroll') && !fields.some((f) => f.name === name))
+      fields.push({ name, type: name === 'reason' ? 'text' : 'bool', source: host.spanOf(prop) });
+  }
+  return [lowerExpr(env, arg, host.internRecord(fields, host.spanOf(arg))).expr];
 }
 
 /** Keep opaque leases out of ordinary data snapshots. The IR carries typed operands. */
@@ -524,35 +543,20 @@ function lowerCallStmt(
       if (dt?.kind === 'part') {
         if (m === 'focusSelf') {
           checkArguments(callExpr, 0, 1);
-          const argument = callExpr.arguments[0],
-            request = focusRequest(env, argument);
-          // The request is serialized for the host, but constructing it still runs at this call.
-          // Captured data was evaluated by setup; ordinary locals lower to their existing reference.
-          const receiver =
-            argument &&
-            !host.nil(unwrap(argument)) &&
-            host.refOf(comp, argument, bound)?.kind !== 'value'
-              ? env.evaluatedCall(
-                  'focus_value',
-                  'focusValue',
-                  callExpr,
-                  base.type,
-                  [
-                    { node: recv, ...base },
-                    {
-                      node: argument,
-                      ...lowerExpr(
-                        env,
-                        argument,
-                        ts.isObjectLiteralExpression(unwrap(argument))
-                          ? host.internRecord([], host.spanOf(argument))
-                          : undefined
-                      ),
-                    },
-                  ],
-                  (value) => value(0)
-                ).expr
-              : base.expr;
+          const argument = callExpr.arguments[0];
+          const request = focusRequest(env, argument);
+          // Static metadata replaces the argument. Retain its construction after the receiver.
+          // A dynamic record already has its own operand and must never be evaluated twice.
+          const receiver = argument && request[0]?.kind === 'lit' && host.refOf(comp, argument, bound)?.kind !== 'value'
+            ? env.evaluatedCall(
+                'focus_value', 'focusValue', callExpr, base.type,
+                [
+                  { node: recv, ...base },
+                  { node: argument, ...lowerExpr(env, argument, host.internRecord([], host.spanOf(argument))) },
+                ],
+                (value) => value(0)
+              ).expr
+            : base.expr;
           return {
             kind: 'call',
             fn: 'anatomy.focusSelf',

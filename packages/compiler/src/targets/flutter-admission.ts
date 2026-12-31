@@ -252,6 +252,11 @@ export function admitFlutter(
         if (stmt.kind !== 'commit') return;
         for (const effect of stmt.effects) {
           if (effect.kind !== 'call' || effect.effect !== 'cap') continue;
+          if (effect.op === 'focusSelf') {
+            const options = effect.args[effect.cap === 'anatomy' ? 1 : 0];
+            if (options && options.kind !== 'lit')
+              reject('host-lowering', effect.source, 'Flutter cannot deliver dynamic focusSelf options.', [body.id, fn.binding.id]);
+          }
           if (
             effect.cap === 'focus' &&
             effect.op === 'focusSelf' &&

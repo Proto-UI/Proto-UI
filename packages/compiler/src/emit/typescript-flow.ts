@@ -63,6 +63,7 @@ export interface TsDelivery {
   partView(): ts.Expression;
   owner: ts.Expression;
   support(name: string): ts.Expression;
+  focusOptions(value: ts.Expression): ts.Expression;
   input?: ts.ParameterDeclaration;
   signal(target: string, value: () => ts.Expression): ts.Expression;
   task(
@@ -159,6 +160,12 @@ function lowerTsDelivery(
   resumable: boolean,
   sourceView: ts.Expression | undefined
 ): ts.Expression {
+  const focusArgs = (options?: Expr): ts.Expression[] => {
+    if (!options) return [];
+    if (options.kind === 'lit' && options.value.kind === 'text')
+      return [plainNode(JSON.parse(options.value.value))];
+    return [binding.focusOptions(ex(options))];
+  };
   const operation = (effect: CommitEffect): ts.Expression => {
     if (effect.kind === 'emit') return binding.signal(effect.target, () => ex(effect.value));
     if (effect.effect !== 'cap')
@@ -177,8 +184,8 @@ function lowerTsDelivery(
       if (!sourceView) reject('ir-shape', effect.source, 'Missing anatomy owner view.');
       const deliver = (op: ts.Expression) =>
         f.createLogicalAnd(f.createStrictEquality(sourceView, binding.partView()), op);
-      if (!name) return deliver(call(member(part, 'focusSelf')));
-      if (name.kind !== 'lit' || name.value.kind !== 'text')
+      if (effect.op === 'focusSelf') return deliver(call(member(part, 'focusSelf'), focusArgs(name)));
+      if (name?.kind !== 'lit' || name.value.kind !== 'text')
         reject('host-lowering', effect.source, 'Expected static anatomy operation metadata.');
       if (effect.op === 'request') {
         if (!binding.request)
@@ -187,29 +194,14 @@ function lowerTsDelivery(
           binding.request(sourceView, ex(receiver!), name.value.value, args.map(ex), effect.fn)
         );
       }
-      return deliver(
-        effect.op === 'focusSelf'
-          ? call(member(part, 'focusSelf'), [plainNode(JSON.parse(name.value.value))])
-          : call(member(part, name.value.value), args.map(ex))
-      );
-    }
-    if (effect.cap === 'focus' && effect.op === 'focusSelf') {
-      if (!binding.capability)
-        reject('host-lowering', effect.source, `Cannot deliver ${effect.cap}.${effect.op}.`);
-      const [raw] = effect.args;
-      if (!raw) return binding.capability('focus', 'focusSelf', [], scope);
-      if (raw.kind !== 'lit' || raw.value.kind !== 'text')
-        reject('host-lowering', effect.source, 'Expected static focusSelf options metadata.');
-      return binding.capability(
-        'focus',
-        'focusSelf',
-        [plainNode(JSON.parse(raw.value.value))],
-        scope
-      );
+      return deliver(call(member(part, name.value.value), args.map(ex)));
     }
     if (!binding.capability)
       reject('host-lowering', effect.source, `Cannot deliver ${effect.cap}.${effect.op}.`);
-    return binding.capability(effect.cap!, effect.op, effect.args.map(ex), scope);
+    const args = effect.cap === 'focus' && effect.op === 'focusSelf'
+      ? focusArgs(effect.args[0])
+      : effect.args.map(ex);
+    return binding.capability(effect.cap!, effect.op, args, scope);
   };
   const callbacks = effects.map((effect) => {
     const params = effect.kind === 'emit' && binding.input ? [binding.input] : [];

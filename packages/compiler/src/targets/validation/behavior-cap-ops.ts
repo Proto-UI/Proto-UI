@@ -302,13 +302,17 @@ export function checkCapOpExpr(
   return 'number';
 }
 
-/** Both focusSelf commands carry static request metadata through segment realization. */
+/** Static requests carry literal metadata. Dynamic requests are checked segment operands. */
 function checkFocusOptions(
   state: BehaviorCheckState,
   value: Expr,
   type: ValueType,
   source: SourceSpan
 ): void {
+  if (state.context.recordFields.has(type)) {
+    checkScopeOptionRecord(state, value, type, source, 'focusSelf', FOCUS_REQUEST_FIELDS);
+    return;
+  }
   requireAssignable(state, value, type, 'text', source, 'Focus options');
   if (value.kind !== 'lit' || value.value.kind !== 'text')
     state.fail('ir-shape', source, 'focusSelf options require literal JSON text.');
@@ -376,6 +380,10 @@ function checkScopeOptionRecord(
 }
 
 const FOCUS_REASON_CHOICES = ['programmatic', 'keyboard', 'pointer'] as const;
+const FOCUS_REQUEST_FIELDS = {
+  reason: { type: 'text', choices: FOCUS_REASON_CHOICES },
+  preventScroll: { type: 'bool' },
+} as const;
 
 function checkFocusScopeOptions(
   state: BehaviorCheckState,
@@ -386,8 +394,7 @@ function checkFocusScopeOptions(
   const fields = state.context.recordFields.get(type);
   if (!fields) state.fail('type-mismatch', source, 'focusScope options require a record.');
   const spec: Record<string, ScopeOptionSpec> = {
-    reason: { type: 'text', choices: FOCUS_REASON_CHOICES },
-    preventScroll: { type: 'bool' },
+    ...FOCUS_REQUEST_FIELDS,
     entry: { type: 'text', choices: ['first', 'container', 'manual', 'configured'] },
     restore: { type: 'text', choices: ['trigger', 'previous', 'none'] },
     trap: { type: 'bool' },

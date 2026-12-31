@@ -98,7 +98,7 @@ cases:
         C-COMPILER-FOUNDATION-0001-NATIVE,
       ]
     expectation: >-
-      A Button and its inner Toggle reuse the same hook. Aliases install each hook once per owner. Tab and focusSelf reach one inner surface. Each member handles one activation for a completed gesture. A click on the outer box leaves both counts unchanged. The current Label names the actual surface and requests its target's existing action. Rebinding or removing the Label withdraws the old relation. Disabled targets keep their names and reject activation. Deactivating an ordered style rule restores the previous active contribution. An unimplemented target capability reports the declaration's source and owner.
+      A Button and its inner Toggle reuse the same hook. Aliases install each hook once per owner. Tab and focusSelf reach one inner surface. Self and part focus requests capture the reason and scroll policy at the call, including explicit false, before later state writes. Invalid request fields fail validation. Each member handles one activation for a completed gesture. A click on the outer box leaves both counts unchanged. The current Label names the actual surface and requests its target's existing action. Rebinding or removing the Label withdraws the old relation. Disabled targets keep their names and reject activation. Deactivating an ordered style rule restores the previous active contribution. An unimplemented target capability reports the declaration's source and owner.
 
 
   - id: T-COMPILER-FOUNDATION-0001-CASE-ANATOMY
@@ -892,4 +892,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Exercise data admission in core, the producer, IR validation and target emission.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Exercise self and part focus requests with call-time options.
 tags: [compiler, language, foundation, conformance, transaction, async, context]
