@@ -436,7 +436,8 @@ A touched tab bar lifts its selected part to clear glass, and this lens moves to
 - They are blurred by 0.5 pt in ours. That is by eye: less gives stepped edges, and the 0.8 pt of an earlier fit hid the colours. In the letter T at 1830 ms the spread of the colour is 14 to 20 levels in Apple's film, 6 to 18 in ours and was 3 to 13. The mean error fell from 17 and 18 to 15 and 17 at the right end, but rose from 22 and 20 to 26 and 23 at the left, where the bent T has another shape.
 - The labels end with the bar: its own edge mirrors none of them.
 - Ours draws a label that the lens touches 1.16 times as large and shrinks its part outside again, so the letters inside stay sharp.
-- The light on a held bar lifts black icons from 18 to 30 levels in Apple's film and from 0 to 27 in ours. - On one time axis with Apple, our lens is off by this much during the drag, typical and largest: tab 1 to 3 slowly 0.9 and 2.6 pt, tab 1 to 1.4 0.4 and 1.5, tab 3 to 1.6 1.9 and 4.2, tab 3 to 1 in 0.4 s 3.4 and 13.5, tab 1 to 3 in 0.2 s 5.3 and 13.8. The large ones last a few frames.
+- The light on a held bar lifts black icons from 18 to 30 levels in Apple's film and from 0 to 27 in ours.
+- On one time axis with Apple, our lens is off by this much during the drag, typical and largest: tab 1 to 3 slowly 0.9 and 2.6 pt, tab 1 to 1.4 0.4 and 1.5, tab 3 to 1.6 1.9 and 4.2, tab 3 to 1 in 0.4 s 3.4 and 13.5, tab 1 to 3 in 0.2 s 5.3 and 13.8. The large ones last a few frames.
 - The simulator answers a touch and a lift about 60 to 80 ms late, and ours does not copy that. Shifted by 60 ms, the place after a lift is within 1.1 pt of Apple's in the slow drags, and the width within 2.3.
 - Still different: our lens does not stretch in a quick drag. After a quick drag that ends between two tabs, ours takes the tab nearest to the hand, Apple's the one nearest to the lens.
 
