@@ -38,6 +38,8 @@ declare global {
   const Object: {
     assign(error: Error, fields: { code: string }): Error & { code: string };
     is(left: unknown, right: unknown): boolean;
+    // SetupRun freezes declaration records in its own realm before IR capture.
+    freeze<T extends object>(value: T): Readonly<T>;
   };
   function Boolean(value?: unknown): boolean;
   // setup 可按键连接句柄。运行期表达式仍需通过 producer 的独立检查。
