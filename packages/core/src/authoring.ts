@@ -1356,8 +1356,7 @@ function createAuthoringOwner(
     // children served from cache. No per-derivation transitive copies.
     const dependencies = derivations.size ? new Set<object>() : undefined;
     const read = readView(writes, () => open && alive, { track: dependencies });
-    // Only part commands depend on the initiating view. An earlier public
-    // listener may synchronously detach and reattach the same instance.
+    // 部件命令与同步方法的通知绑定发起视图。普通 action 的事件属于实例。
     const generation = viewGeneration;
     const isCurrentView = () => alive && generation === viewGeneration;
     const stagePart = (effect: Effect) =>
@@ -1427,13 +1426,14 @@ function createAuthoringOwner(
         check();
         const name = events.get(event);
         if (name === undefined) throw new TypeError('[Authoring] foreign event');
+        const stageEvent = methodObservers ? stagePart : stage;
         if (data === undefined) {
-          stage(() => runtime.expose.emit(name));
+          stageEvent(() => runtime.expose.emit(name));
           return;
         }
         const captured = snapshot(data);
         const payload = legacyEvents.has(event) ? structuredClone(captured) : captured;
-        stage(() => runtime.expose.emit(name, payload));
+        stageEvent(() => runtime.expose.emit(name, payload));
       },
       start(task, ...args) {
         groups.get(task).start(stage, snapshot(args) as typeof args);
@@ -3002,6 +3002,8 @@ function createAuthoringOwner(
           const retired = () => (fallback === undefined ? undefined : structuredClone(fallback));
           def.expose.method(name, (...args: unknown[]) => {
             if (!alive) return retired();
+            // 首次挂载前提交的实例请求不属于可退役的视图。
+            const created = viewPhase === 'detached' && viewGeneration === 0;
             const call = () =>
               runSynchronous(() => {
                 const captured = args.map((arg) => (arg === undefined ? arg : snapshot(arg)));
@@ -3009,7 +3011,7 @@ function createAuthoringOwner(
               });
             const result = isActive() ? call() : dispatch(call);
             if (result.status === 'effect-failed') throw result.errors[0];
-            return result.status === 'committed' && (alive || fallback === undefined)
+            return result.status === 'committed' && (alive || created || fallback === undefined)
               ? result.value
               : retired();
           });

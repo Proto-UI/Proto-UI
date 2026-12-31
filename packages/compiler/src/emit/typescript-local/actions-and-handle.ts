@@ -294,7 +294,8 @@ function emitActionFunction(
           ),
         ]
       : params;
-  if (facts.capOpSites.some((op) => op.cap === 'view' && op.op === 'isCurrent')) {
+  const guardEvents = synchronousName && facts.emits.size > 0;
+  if (guardEvents || facts.capOpSites.some((op) => op.cap === 'view' && op.op === 'isCurrent')) {
     const generation = scope.take('$generation');
     const epoch = () =>
       ctx.host.anatomy?.connectionEpoch
@@ -306,7 +307,13 @@ function emitActionFunction(
       f.createStrictEquality(id(generation), epoch())
     );
   }
-  emitActionBodyStatements(ctx, options, {
+  const delivery = options.delivery;
+  const currentView = ctx.currentView;
+  const guarded: TsDelivery = guardEvents && currentView ? {
+    ...delivery,
+    signal: (target, value) => f.createLogicalAnd(currentView, delivery.signal(target, value)),
+  } : delivery;
+  emitActionBodyStatements(ctx, { ...options, delivery: guarded }, {
     fn,
     facts,
     environment,

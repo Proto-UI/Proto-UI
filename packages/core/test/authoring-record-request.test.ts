@@ -269,3 +269,34 @@ it('returns fresh method fallbacks during disposal and on later calls', () => {
   expect(read()).toEqual({ items: [] });
   expect(alternate()).toEqual({ items: ['other'] });
 });
+
+
+it.each(['created', 'mounted', 'remount'] as const)('bounds method delivery to the initiating phase: %s', (phase) => {
+  const part = definePrototype({
+    name: 'method-lifetime',
+    setup(def) {
+      const first = def.expose.event<void>('first');
+      const second = def.expose.event<void>('second');
+      def.expose.method('finish', def.action<[], boolean>('finish', (run) => {
+        run.emit(first, undefined);
+        run.emit(second, undefined);
+        return true;
+      }), { disposed: false });
+      return (r) => r.slot();
+    },
+  });
+  const trace: string[] = [];
+  const harness = createTestHarness({ emit(name) {
+    trace.push(name);
+    if (phase === 'remount') {
+      view.unmount();
+      view.remount();
+    } else view.dispose();
+  }});
+  const view = harness.mount(part, phase !== 'created');
+  const finish = harness.exposes.get('finish') as () => boolean;
+  expect(finish()).toBe(phase !== 'mounted');
+  expect(trace).toEqual(['first']);
+  if (phase === 'remount') view.dispose();
+  expect(finish()).toBe(false);
+});
