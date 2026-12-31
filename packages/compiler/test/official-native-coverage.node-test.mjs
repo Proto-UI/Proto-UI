@@ -346,6 +346,7 @@ const targets = {
       'base/field/select-trigger',
       'base/toast/root',
       'base/toast/viewport',
+      ...libraries.map((library) => `${library}/drawer/root`),
       'liquid-glass/slider/thumb',
       'liquid-glass/slider/track',
       'liquid-glass/tabs/indicator',
@@ -535,6 +536,7 @@ const targets = {
       ...commandLibraries.flatMap((library) => [
         `${library}/alert-dialog/root`,
         `${library}/dialog/root`,
+        `${library}/drawer/root`,
       ]),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/checkbox/indicator`,
@@ -717,11 +719,17 @@ const targets = {
     ],
   },
 };
+// A Web module has no contact of another part yet, and no scroll surface next to an Anatomy role.
+const webRejects = {
+  'host-lowering': libraries
+    .flatMap((library) => [`${library}/drawer/content`, `${library}/drawer/handle`])
+    .sort(),
+};
 const webTargets = {
-  react: { emit: emitReact, rejects: {} },
-  vue3: { emit: emitVue3, rejects: {} },
-  vue2: { emit: emitVue2, rejects: {} },
-  'web-components': { emit: emitWebComponents, rejects: {} },
+  react: { emit: emitReact, rejects: webRejects },
+  vue3: { emit: emitVue3, rejects: webRejects },
+  vue2: { emit: emitVue2, rejects: webRejects },
+  'web-components': { emit: emitWebComponents, rejects: webRejects },
 };
 const customElementLifecycle = new Set([
   'constructor',
@@ -763,7 +771,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 786;
+const partCount = 806;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

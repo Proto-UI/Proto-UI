@@ -19,6 +19,8 @@ export type OverlayRoot = {
   requestReason: StateHandle<string>;
   focusReason: StateHandle<OverlayFocusReason>;
   openByMethod: ActionHandle<[reason?: string], void>;
+  /** Requests `open` for a part of the root's own family. */
+  ask(run: ActionContext, open: boolean, reason: string, source: OverlayFocusReason): void;
 };
 
 /**
@@ -107,5 +109,5 @@ export function setupOverlayRoot(def: Definition): OverlayRoot {
     'openByMethod',
     (run, reason = 'programmatic') => byMethod(run, true, reason)
   );
-  return { disabled, a11yLabel, open, openSessionId, requestReason, focusReason, openByMethod };
+  return { disabled, a11yLabel, open, openSessionId, requestReason, focusReason, openByMethod, ask };
 }

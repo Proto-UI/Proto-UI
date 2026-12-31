@@ -27,7 +27,7 @@ sources:
   - path: packages/prototypes/shadcn/src/drawer/content.proto.ts
   - path: packages/prototypes/shadcn/src/drawer/mask.proto.ts
   - path: packages/prototypes/base/src/drawer/content.proto.ts
-  - path: packages/prototypes/base/src/drawer/snap.ts
+  - path: packages/prototypes/base/src/drawer/timing.ts
   - path: packages/prototypes/base/src/drawer/overlay.proto.ts
   - path: packages/prototypes/shadcn/test/drawer-presence-presentation.test.ts
   - path: packages/prototypes/shadcn/test/drawer-presence.browser.test.ts

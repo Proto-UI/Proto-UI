@@ -257,6 +257,21 @@
       "@proto.ui/prototypes-base/toast/title/proto": [
         "packages/prototypes/base/src/toast/title.proto.ts"
       ],
+      "@proto.ui/prototypes-base/drawer/root/proto": [
+        "packages/prototypes/base/src/drawer/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/overlay/proto": [
+        "packages/prototypes/base/src/drawer/overlay.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/content/proto": [
+        "packages/prototypes/base/src/drawer/content.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/handle/proto": [
+        "packages/prototypes/base/src/drawer/handle.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/accepted-side/proto": [
+        "packages/prototypes/base/src/drawer/accepted-side.proto.ts"
+      ],
       "@proto.ui/prototypes-base/drawer/description/proto": [
         "packages/prototypes/base/src/drawer/description.proto.ts"
       ],

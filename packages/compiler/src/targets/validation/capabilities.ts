@@ -103,8 +103,9 @@ export function validateBodyCapabilities(
       !body.capabilities.some((other) => other.kind === 'motion')
     )
       shapeFail("presence until 'motion' requires def.view.motion.");
-    if (cap.kind === 'presence' && cap.meta?.path) {
-      const issue = presencePathIssue(cap.meta.path);
+    if (cap.kind === 'presence') {
+      const given = new Set(cap.inputs.map(({ name }) => name));
+      const issue = presencePathIssue(cap.meta?.path, given);
       if (issue) shapeFail(issue);
     }
     if (cap.policies)
