@@ -25,10 +25,11 @@ function property({ name, type, value, optional, dynamic }) {
     value === undefined
       ? 'None'
       : literal(optional ? { kind: 'presence', of: inner } : type, value);
-  if (!dynamic) return `${name}: ${optional ? `Some(${own})` : own}`;
+  // A raw name is the same name, also when it is a word of Rust such as `loop`.
+  if (!dynamic) return `r#${name}: ${optional ? `Some(${own})` : own}`;
   const read = `${READ[inner.kind]}(values, "${name}")`;
   const current = wrap ? `${read}.unwrap_or(${own})` : `${read}.flatten().unwrap_or(${own})`;
-  return `${name}: ${optional ? `Some(${current})` : current}`;
+  return `r#${name}: ${optional ? `Some(${current})` : current}`;
 }
 
 function detail(type, value) {
