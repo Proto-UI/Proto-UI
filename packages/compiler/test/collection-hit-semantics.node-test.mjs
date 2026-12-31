@@ -1025,7 +1025,7 @@ test('FR-4 negative diagnostics: invalid hitParticipation modes, invalid anatomy
   ]) {
     assert.throws(
       () => emit(hitOnlyIr, { componentName: 'HitOnlyNonWeb' }),
-      (err) => err?.code === 'host-lowering' && /hitParticipation/.test(err.message),
+      (err) => err?.code === 'host-lowering' && /let presses through|hitParticipation/.test(err.message),
       `${name} should fail closed on hitParticipation`
     );
   }

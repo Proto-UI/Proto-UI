@@ -126,7 +126,11 @@ const webWithRenderer = {
 } as const satisfies TargetCapabilities;
 
 const gpui = {
-  overlay: { ...native, inputs: ['open', 'portal'], metadata: ['regions', 'boundaryStack'] },
+  overlay: {
+    ...native,
+    inputs: ['open', 'portal'],
+    metadata: ['regions', 'boundaryStack', 'modal', 'availableSpace', 'layerRole'],
+  },
   contextMenuInput: missing('There is no context-menu input recognition.'),
   positioning: {
     ...native,
@@ -165,10 +169,10 @@ const gpui = {
   // GPUI shows a focus ring after a key and hides it after a press, which is what `reason` asks.
   focusScope: {
     ...native,
-    inputs: ['reason'],
+    inputs: ['entry', 'trap', 'loop', 'reason'],
     policies: {
       entry: ['first', 'container', 'manual'],
-      restore: ['none'],
+      restore: ['none', 'previous'],
       reason: ['programmatic', 'keyboard', 'pointer'],
     },
   },
@@ -231,7 +235,7 @@ const gpui = {
       { input: 'fold', reason: GPUI_KEEPS_SIZE },
     ],
   },
-  hitParticipation: missing('There is no declarative hit participation binding.'),
+  hitParticipation: { ...native, inputs: ['mode', 'role'], metadata: ['debugLabel'] },
   'text-control': {
     ...native,
     inputs: [

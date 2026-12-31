@@ -125,18 +125,9 @@ impl Position {
             }
         };
         let (x, y) = match side {
-            Side::Top => (
-                along(left, across, width, room_x),
-                top - height - offset,
-            ),
-            Side::Bottom => (
-                along(left, across, width, room_x),
-                bottom + offset,
-            ),
-            Side::Left => (
-                left - width - offset,
-                along(top, down, height, room_y),
-            ),
+            Side::Top => (along(left, across, width, room_x), top - height - offset),
+            Side::Bottom => (along(left, across, width, room_x), bottom + offset),
+            Side::Left => (left - width - offset, along(top, down, height, room_y)),
             Side::Right => (right + offset, along(top, down, height, room_y)),
         };
         Some((point(px(x as f32), px(y as f32)), side))
@@ -153,8 +144,8 @@ pub struct Arrow {
     /// The least distance from the arrow to the ends of the edge.
     pub padding: f64,
     pub surface: Surface,
-    /// Whether the surface is drawn after the rest of the window.
-    pub deferred: bool,
+    /// The view of the surface, when it is drawn above the rest of the window.
+    pub layer: Option<EntityId>,
 }
 
 /// The colours of a surface, which its arrow continues.
@@ -420,14 +411,15 @@ impl Element for Positioned {
         let Some(shape) = arrow.shape(&self.position, side, bounds, window.rem_size()) else {
             return (anchor, None);
         };
-        if !arrow.deferred {
+        let Some(layer) = arrow.layer else {
             return (anchor, Some((arrow, shape)));
-        }
+        };
         // The surface waits for its turn, so its arrow waits behind it.
         let draw = move |_, _, window: &mut Window, _: &mut App| arrow.paint(&shape, window);
         let mut drawing = canvas(|_, _, _| (), draw).into_any_element();
         drawing.layout_as_root(AvailableSpace::min_size(), window, app);
-        window.defer_draw(drawing, origin, 0, None);
+        let priority = crate::dismissal::priority(layer, window, app);
+        window.defer_draw(drawing, origin, priority, None);
         (anchor, None)
     }
 
@@ -450,5 +442,81 @@ impl Element for Positioned {
             let window = window.window_handle();
             app.defer(move |app| drop(window.update(app, |_, window, _| window.refresh())));
         }
+    }
+}
+
+/// `element` in a frame of the size of the window, whatever is around it: in its middle, or, for one
+/// that covers the page, from its top left corner.
+pub fn framed(element: impl IntoElement, centered: bool) -> impl IntoElement {
+    Framed {
+        element: element.into_any_element(),
+        centered,
+    }
+}
+
+struct Framed {
+    element: AnyElement,
+    centered: bool,
+}
+
+impl Element for Framed {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        app: &mut App,
+    ) -> (LayoutId, ()) {
+        let child = self.element.request_layout(window, app);
+        let room = window.viewport_size();
+        let mut style = Style {
+            position: gpui::Position::Absolute,
+            size: size(room.width.into(), room.height.into()),
+            ..Style::default()
+        };
+        if self.centered {
+            style.display = Display::Flex;
+            style.align_items = Some(AlignItems::Center);
+            style.justify_content = Some(JustifyContent::Center);
+        }
+        (window.request_layout(style, [child], app), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut (),
+        window: &mut Window,
+        app: &mut App,
+    ) {
+        window.with_element_offset(-bounds.origin, |window| {
+            self.element.prepaint(window, app);
+        });
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut (),
+        window: &mut Window,
+        app: &mut App,
+    ) {
+        self.element.paint(window, app);
     }
 }
