@@ -171,13 +171,18 @@ test('开放记录在状态、事件和同步方法中共用同一个规范化�
 });
 
 test('动态角色声明只能读取结构相同的暴露状态', () => {
-  const role = (shape, exposed) => compile(`
+  const role = (shape, exposed) =>
+    authoredSource(entry, 'Choices', 'default', () => `
+    import { createAnatomyFamily, data, definePrototype } from '@proto.ui/core/authoring';
+    type Choice = string | number | boolean | string[] | number[] | null;
     const family = createAnatomyFamily('Choices', { roles: {
       root: { states: { value: { dynamic: ${shape} } } },
     } });
-    def.anatomy.claim(family, { role: 'root' });
-    ${exposed}
-  `);
+    export default definePrototype({ name: 'choices', setup(def) {
+      def.anatomy.claim(family, { role: 'root' });
+      ${exposed}
+      return (r) => r.el('div', {}, []);
+    }});`);
   const domain = `{ oneOf: ['string', 'boolean', {list:'number'}, 'number', {list:'string'}, 'null'] }`;
   const expose = `const value = def.state.define<Choice>('value', { initialize: () => null });
     def.expose.state('value', value);`;
