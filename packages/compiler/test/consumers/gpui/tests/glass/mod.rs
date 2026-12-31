@@ -776,7 +776,9 @@ fn the_edge_of_glass_takes_the_place_of_the_neutral_line() {
         (|part| styled(part, &["line"]), &[], &[40.]),
         (|part| styled(part, &["line", "other"]), &[], &[40.]),
         (
-            |part| styled(part, &["same"]).child(styled(div().size(px(10.)), &["line"])),
+            |part| {
+                styled(part, &["same"]).child(styled(div().size(px(10.)).rounded_full(), &["line"]))
+            },
             &[10., 40.],
             &[10., 40.],
         ),
