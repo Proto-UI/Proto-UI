@@ -2,6 +2,7 @@
  * Flutter admission: Dart surface, extern-binding, topology, capability-operation, and
  * view-node decisions taken over the analyzed unit before the Dart printer runs.
  */
+import { nativePresencePathIssue } from './native-presence-path.ts';
 import {
   capabilityOf,
   componentBodies,
@@ -489,6 +490,9 @@ export function admitFlutter(
         'Flutter: positioning needs an overlay and an anchor: x and y in the window, or a part of its family.',
         [body.id]
       );
+    const presence = capabilityOf(body.capabilities, 'presence');
+    const pathIssue = presence?.meta?.path && nativePresencePathIssue(presence.meta.path);
+    if (pathIssue) reject('host-lowering', presence!.source, `Flutter ${pathIssue}.`, [body.id]);
     const axis = capabilityOf(body.capabilities, 'axis');
     if (axis) {
       const root = body.view.kind === 'element' ? body.view : undefined;

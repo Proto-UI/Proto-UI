@@ -8,6 +8,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -246,13 +248,43 @@ final class ProtoPresenceSample {
   final String phase;
 }
 
+/// A length of a path: a number of pixels and a [share] of the box that it refers to.
+@immutable
+final class ProtoPathLength {
+  const ProtoPathLength(this.pixels, this.share);
+  final double pixels, share;
+}
+
+/// One channel of a path: where it is before the content enters, where it is then, and its easing.
+@immutable
+final class ProtoPathChannel<T> {
+  const ProtoPathChannel(this.closed, this.entered, this.curve);
+  final T closed, entered;
+  final Curve curve;
+}
+
+/// The way of a root between closed and entered.
+///
+/// The root's own style is where the way ends, so [opacity] and [top] count from the entered end.
+/// [left] and [down], a translation, add to the place of the root. [top] has shares of the page,
+/// a translation has shares of the root.
+@immutable
+final class ProtoPresencePath {
+  const ProtoPresencePath({this.opacity, this.top, this.left, this.down});
+  final ProtoPathChannel<double>? opacity;
+  final ProtoPathChannel<ProtoPathLength>? top, left, down;
+}
+
 /// How long a root keeps its content while it leaves. A phase begins after the frame that asked for
-/// it, and ends after [milliseconds] or, without them, when the springs of the root rest.
+/// it. It ends after [milliseconds], at the end of the [path], or, without either, when the springs
+/// of the root rest.
 final class ProtoPresence extends StatefulWidget {
   const ProtoPresence({
     super.key,
     required this.present,
     this.milliseconds,
+    this.path,
+    this.interrupt = 'reverse',
     this.motion,
     this.onSample,
     required this.builder,
@@ -260,6 +292,12 @@ final class ProtoPresence extends StatefulWidget {
 
   final bool present;
   final double? milliseconds;
+
+  /// A [ProtoPresenceMove] around the root shows it.
+  final ProtoPresencePath? path;
+
+  /// What a new target does with the phase that runs: `reverse`, `wait` or `immediate`.
+  final String interrupt;
 
   /// Where the springs of the root would rest now. The root enters from where they were while it
   /// was not there.
@@ -271,7 +309,8 @@ final class ProtoPresence extends StatefulWidget {
   State<ProtoPresence> createState() => _ProtoPresenceState();
 }
 
-final class _ProtoPresenceState extends State<ProtoPresence> {
+final class _ProtoPresenceState extends State<ProtoPresence>
+    with SingleTickerProviderStateMixin {
   static int _generations = 0;
   final int _generation = ++_generations;
   int _revision = 0;
@@ -280,6 +319,10 @@ final class _ProtoPresenceState extends State<ProtoPresence> {
   bool _moving = false;
   Timer? _end;
   ProtoMotionTargets? _from;
+  final _moves = _PathMoves();
+  late final Ticker _ticker = createTicker((elapsed) {
+    if (_moves.advance(elapsed)) _finish();
+  });
 
   bool get _there => widget.present || _phase != 'absent';
 
@@ -298,6 +341,8 @@ final class _ProtoPresenceState extends State<ProtoPresence> {
   @override
   void dispose() {
     _end?.cancel();
+    _ticker.dispose();
+    _moves.dispose();
     super.dispose();
   }
 
@@ -307,18 +352,53 @@ final class _ProtoPresenceState extends State<ProtoPresence> {
   void _commit() {
     if (!mounted || _target == widget.present) return;
     final first = _target == null;
+    final passing = _phase == 'mounting' || _phase == 'unmounting';
+    // The end of the phase asks again.
+    if (passing && widget.interrupt == 'wait') return;
     final present = _target = widget.present;
-    _end?.cancel();
-    final time = widget.milliseconds;
-    final lasts = time == null || time.isFinite && time >= 0;
-    if (!lasts || first && !present) return _enter(_settled);
+    _stop();
+    final immediate = !first && widget.interrupt == 'immediate';
+    if (!_lasts || first && !present || immediate) return _enter(_settled);
     _enter(present ? 'mounting' : 'unmounting');
-    if (time == null) {
-      _restAfterFrame();
-    } else {
-      _end = Timer(protoTransitionDuration(time), () => _enter(_settled));
+    final time = widget.milliseconds;
+    if (time == null) return _restAfterFrame();
+    var lasts = protoTransitionDuration(time);
+    if (widget.path case final path?) {
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+        lasts = Duration.zero;
+      }
+      _moves.begin(path, lasts, entering: present);
+      if (lasts > Duration.zero) {
+        _ticker.start();
+        // A page that draws no frames still ends it.
+        lasts = lasts * 2 + const Duration(seconds: 1);
+      }
     }
+    _end = Timer(lasts, _finish);
   }
+
+  bool get _lasts {
+    final time = widget.milliseconds;
+    return time == null || time.isFinite && time >= 0;
+  }
+
+  void _stop() {
+    _end?.cancel();
+    _ticker.stop();
+  }
+
+  void _finish() {
+    _stop();
+    _enter(_settled);
+    if (_target != widget.present) _commit();
+  }
+
+  /// Where the root is on its path, or null for where its style puts it.
+  List<double>? get _pathAt => switch (_phase) {
+    'mounting' || 'unmounting' => _moves.at,
+    'absent' when _target == false && _lasts => _PathMoves.closed,
+    _ => null,
+  };
 
   String get _settled => _target! ? 'present' : 'absent';
 
@@ -326,7 +406,10 @@ final class _ProtoPresenceState extends State<ProtoPresence> {
   void _restAfterFrame() {
     WidgetsBinding.instance
       ..addPostFrameCallback((_) {
-        if (mounted && !_moving && _target == widget.present) _rest();
+        final waits = widget.interrupt == 'wait';
+        if (mounted && !_moving && (waits || _target == widget.present)) {
+          _rest();
+        }
       })
       ..scheduleFrame();
   }
@@ -335,7 +418,7 @@ final class _ProtoPresenceState extends State<ProtoPresence> {
     if (_target != null &&
         _phase == (_target! ? 'mounting' : 'unmounting') &&
         widget.milliseconds == null) {
-      _enter(_settled);
+      _finish();
     }
   }
 
@@ -345,6 +428,7 @@ final class _ProtoPresenceState extends State<ProtoPresence> {
       _phase = phase;
       if (phase == 'absent') _moving = false;
     });
+    _moves.moved();
     widget.onSample?.call(
       ProtoPresenceSample(
         _generation.toDouble(),
@@ -370,6 +454,167 @@ final class _ProtoPresenceState extends State<ProtoPresence> {
       child: widget.builder(_there),
     );
   }
+}
+
+/// How far one channel is on its way: 0 is closed, 1 is entered.
+final class _PathMove {
+  _PathMove(this.from, this.to, this.start, this.factor, this.curve);
+  final double from, to;
+
+  /// Where this way began before it was turned back, so that a second turn is as short.
+  final double start;
+  final double factor;
+  final Curve curve;
+  double done = 0;
+
+  double get at => from + (to - from) * curve.transform(done);
+}
+
+/// The channels of a path, in the order opacity, top, left and down.
+final class _PathMoves extends ChangeNotifier {
+  static const closed = [0.0, 0.0, 0.0, 0.0];
+  final _moves = List<_PathMove?>.filled(4, null);
+  Duration _lasts = Duration.zero;
+
+  List<double> get at => [for (final move in _moves) move?.at ?? 1];
+
+  /// A change of mind goes back from where a channel is, in the time that it needed to get there.
+  void begin(ProtoPresencePath path, Duration lasts, {required bool entering}) {
+    _lasts = lasts;
+    final to = entering ? 1.0 : 0.0;
+    final channels = [path.opacity, path.top, path.left, path.down];
+    for (final (index, channel) in channels.indexed) {
+      final last = _moves[index];
+      if (channel == null) continue;
+      var from = 1 - to, start = from, factor = 1.0;
+      if (last != null && last.done < 1) {
+        start = from = last.at;
+        if (last.start == to) {
+          final spent = last.curve.transform(last.done) * last.factor;
+          factor = math.min(1, (spent + 1 - last.factor).abs());
+          start = last.to;
+        }
+      }
+      _moves[index] = _PathMove(from, to, start, factor, channel.curve)
+        ..done = lasts > Duration.zero ? 0 : 1;
+    }
+    notifyListeners();
+  }
+
+  /// Whether every channel is where it goes.
+  bool advance(Duration elapsed) {
+    var ends = true;
+    for (final move in _moves.nonNulls) {
+      final time = _lasts.inMicroseconds * move.factor;
+      move.done = time > 0 ? math.min(1, elapsed.inMicroseconds / time) : 1;
+      ends = ends && move.done == 1;
+    }
+    notifyListeners();
+    return ends;
+  }
+
+  void moved() => notifyListeners();
+}
+
+/// Shows the root where the path of the [ProtoPresence] around it leads it. It moves no layout.
+final class ProtoPresenceMove extends SingleChildRenderObjectWidget {
+  const ProtoPresenceMove({super.key, required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _PresenceMoveBox(
+    context.findAncestorStateOfType<_ProtoPresenceState>()!,
+    Overlay.maybeOf(context)?.context,
+  );
+}
+
+final class _PresenceMoveBox extends RenderProxyBox {
+  _PresenceMoveBox(this._presence, this._page);
+  final _ProtoPresenceState _presence;
+  final BuildContext? _page;
+
+  @override
+  bool get alwaysNeedsCompositing => child != null;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _presence._moves.addListener(_moved);
+  }
+
+  @override
+  void detach() {
+    _presence._moves.removeListener(_moved);
+    super.detach();
+  }
+
+  void _moved() {
+    markNeedsPaint();
+    markNeedsSemanticsUpdate();
+  }
+
+  Offset get _offset {
+    final path = _presence.widget.path;
+    final at = _presence._pathAt;
+    if (path == null || at == null) return Offset.zero;
+    double way(
+      ProtoPathChannel<ProtoPathLength>? channel,
+      double at,
+      double box, {
+      bool fromEntered = false,
+    }) {
+      if (channel == null) return 0;
+      final ProtoPathChannel(:closed, :entered) = channel;
+      final end = fromEntered ? at - 1 : at;
+      final share = closed.share * (1 - at) + entered.share * end;
+      return closed.pixels * (1 - at) + entered.pixels * end + share * box;
+    }
+
+    final page = _page == null ? size : (_boxOf(_page) ?? this).size;
+    return Offset(
+      way(path.left, at[2], size.width),
+      way(path.top, at[1], page.height, fromEntered: true) +
+          way(path.down, at[3], size.height),
+    );
+  }
+
+  double get _opacity {
+    final channel = _presence.widget.path?.opacity;
+    final at = _presence._pathAt;
+    if (channel == null || at == null) return 1;
+    final ProtoPathChannel(:closed, :entered) = channel;
+    return ((closed + (entered - closed) * at[0]) / entered).clamp(0.0, 1.0);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final alpha = (_opacity * 255).round();
+    if (alpha == 0) return;
+    layer = context.pushOpacity(
+      offset + _offset,
+      alpha,
+      super.paint,
+      oldLayer: layer as OpacityLayer?,
+    );
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    final Offset(:dx, :dy) = _offset;
+    transform.translateByDouble(dx, dy, 0, 1);
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      hitTestChildren(result, position: position);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      result.addWithPaintOffset(
+        offset: _offset,
+        position: position,
+        hitTest: (result, position) =>
+            super.hitTestChildren(result, position: position),
+      );
 }
 
 /// A visible layer: what closes it, and where the focus goes when it opens.

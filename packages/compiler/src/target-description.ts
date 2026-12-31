@@ -440,7 +440,7 @@ const flutter = {
   window: missing('There is no keyed viewport materializer.'),
   presence: {
     ...emulated('Retain the child while the exit transition runs.'),
-    metadata: [],
+    metadata: ['path'],
     callback: 'declared',
   },
   material: {

@@ -1,5 +1,14 @@
 /** Flutter capability wrappers, root tree finishing, and build() method assembly. */
-import { lookupDataType, type CapabilityUse, type ComponentBody, type ViewNode } from '../../ir.ts';
+import {
+  lookupDataType,
+  type CapabilityUse,
+  type ComponentBody,
+  type PresenceEndpoint,
+  type PresenceLength,
+  type PresencePath,
+  type PresenceTranslation,
+  type ViewNode,
+} from '../../ir.ts';
 import { NameAllocator } from '../../emit/names.ts';
 import { CLASS_RESERVED, LOCAL_RESERVED } from '../../emit/dart-names.ts';
 import type { Arg, Expr, Member, Stmt } from '../../emit/dart-ast.ts';
@@ -382,7 +391,13 @@ function sampleClosure(ctx: FlutterBodyContext, callback: string, type: string):
 /** A presence that tells its phases, or that keeps an overlay, stands around the whole view. */
 export const presenceAround = (ctx: FlutterBodyContext): CapabilityUse<'presence'> | undefined => {
   const presence = ctx.capOf('presence');
-  return presence?.callback || ctx.overlayCap ? presence : undefined;
+  const { interrupt } = presence?.policies ?? {};
+  const turns =
+    !presence?.inputs.some(({ name }) => name === 'interrupt') &&
+    (interrupt ?? 'reverse') === 'reverse';
+  return presence?.callback || presence?.meta?.path || ctx.overlayCap || !turns
+    ? presence
+    : undefined;
 };
 
 /** Whether the layer is open. One that leaves is not. */
@@ -449,6 +464,42 @@ function overlayWidget(ctx: FlutterBodyContext, shown: Expr, tree: Expr): Expr {
   return call(name(host.support('ProtoOverlay')), [...args, named('child', tree)]);
 }
 
+function presencePath(ctx: FlutterBodyContext, path: PresencePath): Expr {
+  const { host } = ctx;
+  const { closed, entered, easing = [0.2, 0, 0, 1], channelEasing } = path;
+  const double = (value: number): Expr => ({ kind: 'double', value });
+  const length = ({ px, ownBox, containingBlock }: PresenceLength) =>
+    call(name(host.support('ProtoPathLength')), [
+      double(px),
+      double(ownBox ?? containingBlock ?? 0),
+    ]);
+  const channel = (of: keyof PresenceEndpoint, from: Expr, to: Expr) =>
+    call(name(host.support('ProtoPathChannel')), [
+      from,
+      to,
+      call(name(ctx.lib.fw('Cubic')), (channelEasing?.[of] ?? easing).map(double)),
+    ]);
+  const [from, to] = [closed.translate, entered.translate] as (PresenceTranslation | undefined)[];
+  return {
+    kind: 'call',
+    const: true,
+    fn: name(host.support('ProtoPresencePath')),
+    args: [
+      ...(closed.opacity === undefined
+        ? []
+        : [named('opacity', channel('opacity', double(closed.opacity), double(entered.opacity!)))]),
+      ...(closed.top
+        ? [named('top', channel('top', length(closed.top), length(entered.top!)))]
+        : []),
+      ...(from && to
+        ? (['left', 'down'] as const).map((axis, index) =>
+            named(axis, channel('translate', length(from[index]!), length(to[index]!)))
+          )
+        : []),
+    ],
+  };
+}
+
 function presenceWidget(
   ctx: FlutterBodyContext,
   cap: CapabilityUse<'presence'>,
@@ -462,11 +513,18 @@ function presenceWidget(
   });
   const untilRest = cap.mode === 'transition' && cap.policies?.until === 'motion';
   const duration = cap.mode === 'immediate' ? undefined : capInputExpr(lowered, cap, 'duration');
+  const interrupt =
+    capInputExpr(lowered, cap, 'interrupt') ??
+    (cap.policies?.interrupt && { kind: 'string', value: cap.policies.interrupt });
   return call(name(host.support('ProtoPresence')), [
     named('present', capInputExpr(lowered, cap, 'present') ?? { kind: 'bool', value: true }),
     ...(untilRest
       ? []
       : [named('milliseconds', duration ?? { kind: 'double' as const, value: -1 })]),
+    ...(cap.meta?.path ? [named('path', presencePath(ctx, cap.meta.path))] : []),
+    ...(interrupt && !(interrupt.kind === 'string' && interrupt.value === 'reverse')
+      ? [named('interrupt', interrupt)]
+      : []),
     ...(motion ? [named('motion', call(name(host.support('ProtoMotionTargets')), targets))] : []),
     ...(cap.callback
       ? [named('onSample', sampleClosure(ctx, cap.callback, 'ProtoPresenceSample'))]
@@ -643,6 +701,8 @@ export function finishFlutterViewTree(
   if (ctx.capOf('accessible')?.meta?.role === 'tab')
     tree = call(name(fw('MergeSemantics')), [named('child', tree)]);
   const presence = presenceAround(ctx);
+  if (presence?.meta?.path)
+    tree = call(name(ctx.host.support('ProtoPresenceMove')), [named('child', tree)]);
   if (!presence)
     return overlayCap
       ? overlayWidget(

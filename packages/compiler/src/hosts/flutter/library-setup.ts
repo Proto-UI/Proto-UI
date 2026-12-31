@@ -199,8 +199,12 @@ const OVERLAY_SUPPORT = new Set([
   'ProtoLayer',
   'ProtoLayerFocus',
   'ProtoOverlay',
+  'ProtoPathChannel',
+  'ProtoPathLength',
   'ProtoPosition',
   'ProtoPresence',
+  'ProtoPresenceMove',
+  'ProtoPresencePath',
   'ProtoPresenceSample',
 ]);
 
