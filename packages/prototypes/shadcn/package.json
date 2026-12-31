@@ -455,6 +455,7 @@
     "src/dialog/header.proto.ts",
     "src/dialog/index.ts",
     "src/dialog/overlay.proto.ts",
+    "src/dialog/paint.ts",
     "src/dialog/preset.ts",
     "src/dialog/recipes.ts",
     "src/dialog/root.proto.ts",

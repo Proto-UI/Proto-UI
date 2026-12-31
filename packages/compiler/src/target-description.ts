@@ -138,6 +138,7 @@ const gpui = {
       'anchorWidth',
       'anchorHeight',
       'sideOffset',
+      'overAnchor',
       'alignOffset',
       'avoidCollisions',
       'collisionPadding',
@@ -158,7 +159,7 @@ const gpui = {
   boundary: {
     ...native,
     inputs: ['closeOnEscape', 'closeOnOutsidePress', 'closeOnFocusOutside'],
-    metadata: [],
+    metadata: ['observation'],
     callback: 'declared',
   },
   // GPUI shows a focus ring after a key and hides it after a press, which is what `reason` asks.
@@ -267,7 +268,7 @@ const gpui = {
   focus: {
     ...native,
     inputs: ['disabled', 'participates', 'selected', 'active'],
-    metadata: ['publish', 'command', 'blurCommand'],
+    metadata: ['publish', 'command', 'blurCommand', 'scopeEntry'],
   },
   focusRoving: {
     ...translated('Coordinate ordered focus members and keyboard navigation.'),
@@ -316,6 +317,10 @@ const gpui = {
     ],
     unexpressed: [
       {
+        input: 'id',
+        reason: 'GPUI relates parts by no id, so the id of an element names nothing.',
+      },
+      {
         input: 'setSize',
         reason:
           'AccessKit reads the size of a set from an element around the set, not from its members.',
@@ -339,7 +344,13 @@ const gpui = {
     ...translated('Resolve the authored tokens against the element style.'),
     roots: ['element', 'native-control'],
   },
-  'material-rule': translated('Choose the one glass whose condition holds in this frame.'),
+  'material-rule': {
+    ...translated('Choose the one glass whose condition holds in this frame.'),
+    unexpressedGlass: {
+      lens: 'GPUI glass cannot see the track or bar under a held control, which keeps its fill.',
+      fade: 'GPUI changes between glass and the fill at once.',
+    },
+  },
 } as const satisfies TargetCapabilities;
 
 const FLUTTER_NO_ORIENTATION = 'Flutter Semantics has no orientation property.';
@@ -430,7 +441,7 @@ const flutter = {
     ...native,
     unexpressedPreventScroll: 'Flutter FocusNode has no preventScroll option.',
     inputs: ['disabled', 'participates', 'selected', 'active'],
-    metadata: ['publish', 'command', 'blurCommand'],
+    metadata: ['publish', 'command', 'blurCommand', 'scopeEntry'],
   },
   focusRoving: {
     ...translated('Compute the tab stop of a group from the focus tree.'),

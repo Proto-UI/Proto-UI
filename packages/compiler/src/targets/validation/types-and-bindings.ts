@@ -6,6 +6,7 @@ import {
   validateNumberConstraintsSpec,
   validateNumberListConstraintsSpec,
 } from '@proto.ui/core/internal';
+import { decodeDataShape } from '../../ir/data-shape.ts';
 import { isScalarText } from '@proto.ui/core/value-equality';
 import { PREFERENCE_KEYS } from '../../capabilities.ts';
 import {
@@ -116,8 +117,10 @@ export function validateTypesAndExterns(
       ![
         'presence',
         'nullable',
+        'optional',
         'record',
         'tagged',
+        'admission',
         'text-literal',
         'text-list',
         'number-list',
@@ -128,8 +131,13 @@ export function validateTypesAndExterns(
       reject('ir-shape', dt.source, `Unknown data type ${dt.kind}.`);
     if (dt.kind === 'text-literal' && !isScalarText(dt.value))
       reject('ir-shape', dt.source, 'Invalid text literal type.');
-    let containsPart = dt.kind === 'part' || dt.kind === 'parts';
-    if (dt.kind === 'presence' || dt.kind === 'nullable') {
+    if (dt.kind === 'admission')
+      decodeDataShape(dt.shape, (message) =>
+        reject('ir-shape', dt.source, `data.admit: ${message}`)
+      );
+    // An admission is a local result, never a transportable binding.
+    let containsPart = dt.kind === 'part' || dt.kind === 'parts' || dt.kind === 'admission';
+    if (dt.kind === 'presence' || dt.kind === 'nullable' || dt.kind === 'optional') {
       checkPrior(dt.value, i, dt.source);
       containsPart = partTypes.has(dt.value);
     } else if (dt.kind === 'record') {

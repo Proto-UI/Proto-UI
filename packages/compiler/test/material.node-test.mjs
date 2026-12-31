@@ -435,14 +435,6 @@ test('native targets diagnose unsupported material slices and preserve supported
   for (const [kind, change, pattern] of [
     ['material-rule', (cap) => (cap.meta.candidate = { intent: 'adaptive-blur' }), /blur/],
     [
-      'material-rule',
-      (cap) => {
-        const spring = { response: 0.5, damping: 0.7 };
-        cap.meta.candidate = { intent: 'liquid-glass', fade: { in: spring, out: spring } };
-      },
-      /fade/,
-    ],
-    [
       'material',
       (cap) => (cap.meta = { material: { source: { kind: 'behind-window' } } }),
       /behind the window/,
@@ -460,6 +452,25 @@ test('native targets diagnose unsupported material slices and preserve supported
         return true;
       }
     );
+  }
+  // A fade happens at once there, and a lens would see nothing: both leave a warning.
+  for (const [reason, change] of [
+    [
+      'glass fade',
+      (candidate) => {
+        const spring = { response: 0.5, damping: 0.7 };
+        candidate.fade = { in: spring, out: spring };
+      },
+    ],
+    ['lens glass', (candidate) => (candidate.variant = 'lens')],
+  ]) {
+    const lesser = structuredClone(glassOnly);
+    const rules = lesser.capabilities.filter((c) => c.kind === 'material-rule');
+    for (const rule of rules) change(rule.meta.candidate);
+    const warnings = [];
+    const module = emitGpui(lesser, { onWarning: (warning) => warnings.push(warning.message) });
+    assert.equal(warnings.filter((message) => message.includes(reason)).length, 1);
+    assert.equal(/p::glass::glass\(/.test(module), reason === 'glass fade');
   }
   // Both can still realize the preference-only slice; the full material/observer
   // component above must fail explicitly instead of dropping those declarations.

@@ -276,6 +276,8 @@ interface GpuiCapabilities {
   readonly focusHeld: boolean;
   /** The root takes the focus of the keyboard for the first stop in it. */
   readonly focusEntry: boolean;
+  /** Whether the focus goes to this root when the layer around it opens. */
+  readonly focusScopeEntry: boolean;
   /** While this value holds, the root is neither a tab stop nor focusable. */
   readonly focusDisabled: string | undefined;
   readonly focusParticipates: string | undefined;
@@ -501,6 +503,7 @@ export function resolveGpuiCapabilities(
     focusEntry: entry !== undefined,
     focusDisabled,
     focusParticipates: capInput(focus, 'participates'),
+    focusScopeEntry: focus?.meta?.scopeEntry === true,
     focusPublish: focus?.meta?.publish,
     focusCommand: focus?.meta?.command,
     focusBlurCommand: focus?.meta?.blurCommand,
@@ -883,6 +886,7 @@ export function gpuiPositioned(
         { name: 'anchor_width', value: input('anchorWidth', zero) },
         { name: 'anchor_height', value: input('anchorHeight', zero) },
         { name: 'side_offset', value: input('sideOffset', zero) },
+        { name: 'over_anchor', value: input('overAnchor', rBool(false)) },
         { name: 'align_offset', value: input('alignOffset', zero) },
         { name: 'avoid_collisions', value: input('avoidCollisions', rBool(true)) },
         { name: 'collision_padding', value: input('collisionPadding', zero) },
@@ -1257,6 +1261,25 @@ export function pressCommitBinding(
     ],
   };
 }
+
+/** What follows the press of a second click: it commits a press too, before the pair is reported. */
+export const gpuiDoublePress = (
+  body: ComponentBody,
+  root: boolean,
+  dispatch: (fn: string) => Stmt
+): Stmt[] => {
+  const doubles = (root ? (body.connections ?? []) : []).filter((c) => c.event === 'host:dblclick');
+  const count = rMethod(rPath('ev'), 'click_count');
+  return doubles.length
+    ? [
+        gpuiStmt({
+          kind: 'if',
+          cond: rBin('==', count, { kind: 'int', value: 2 }),
+          then: { stmts: doubles.map(({ fn }) => dispatch(fn)) },
+        }),
+      ]
+    : [];
+};
 
 export function gpuiActivationSurface(
   el: HtmlView,
@@ -1867,21 +1890,28 @@ export function applyGpuiPreChildCapabilities(
   if (root && caps.focus) {
     // GPUI reads the tab order of a tracked handle from the handle and not from the element.
     const handle = rField(self, 'focus_handle');
-    const focusable = setNode(
-      rMethod(node, 'track_focus', [
-        rBorrow(
-          managed && (el.tabIndex || participates) ? tabStop(rMethod(handle, 'clone')) : handle
-        ),
-      ])
-    );
+    const focusable = [
+      setNode(
+        rMethod(node, 'track_focus', [
+          rBorrow(
+            managed && (el.tabIndex || participates) ? tabStop(rMethod(handle, 'clone')) : handle
+          ),
+        ])
+      ),
+      ...(caps.focusScopeEntry
+        ? [gpuiStmt(rCall('p::dismissal::enter_at', [rBorrow(handle), rPath('window'), gpuiCx]))]
+        : []),
+    ];
     lines.push(
-      caps.focusDisabled
-        ? gpuiStmt({
-            kind: 'if',
-            cond: { kind: 'unary', op: '!', expr: b.value(caps.focusDisabled, 'self').e },
-            then: { stmts: [focusable] },
-          })
-        : focusable
+      ...(caps.focusDisabled
+        ? [
+            gpuiStmt({
+              kind: 'if',
+              cond: { kind: 'unary', op: '!', expr: b.value(caps.focusDisabled, 'self').e },
+              then: { stmts: focusable },
+            }),
+          ]
+        : focusable)
     );
   }
   if (root && focusEntry(caps) !== 'manual')
@@ -2016,6 +2046,9 @@ export function bindGpuiElementEvents(
   if (button && !el.tabIndex && !gpuiManagesFocus(root, caps))
     inputs.push(setNode(rMethod(node, 'tab_index', [{ kind: 'int', value: 0 }])));
   if (clicks.length) {
+    const doubled = gpuiDoublePress(b.body, root, (fn) =>
+      dispatchGpuiEntry(b, fn, rPath('view'), [])
+    );
     const bindings = clicks.map((fnId, i) =>
       pressCommitBinding(b, fnId, rPath('ev'), `__pui_press_${i}`)
     );
@@ -2024,7 +2057,10 @@ export function bindGpuiElementEvents(
       params: [
         { pat: rIdent('view') },
         {
-          pat: bindings.some((binding) => binding.args.length) ? rIdent('ev') : { kind: 'wild' },
+          pat:
+            doubled.length || bindings.some((binding) => binding.args.length)
+              ? rIdent('ev')
+              : { kind: 'wild' },
           type: { kind: 'ref', to: rType('g::ClickEvent') },
         },
         { pat: { kind: 'wild' } },
@@ -2039,6 +2075,7 @@ export function bindGpuiElementEvents(
               ...bindings[i]!.stmts,
               dispatchGpuiEntry(b, fnId, rPath('view'), bindings[i]!.args),
             ]),
+            ...doubled,
           ],
         },
       },

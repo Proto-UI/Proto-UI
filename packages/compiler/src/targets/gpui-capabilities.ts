@@ -76,6 +76,7 @@ export const GPUI_ROVING_CAP_OPS: ReadonlySet<string> = new Set([
 export const GPUI_PART_COMMANDS: ReadonlySet<string> = new Set([
   'anatomy.call',
   'anatomy.focusSelf',
+  'anatomy.request',
   'focus.focusSelf',
 ]);
 
@@ -106,6 +107,7 @@ export const GPUI_LOCAL_EVENTS: ReadonlySet<string> = new Set([
   ...GPUI_PRESS_EVENTS,
   ...GPUI_KEY_EVENTS,
   ...GPUI_POINTER_EVENTS,
+  'host:dblclick',
 ]);
 
 const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {

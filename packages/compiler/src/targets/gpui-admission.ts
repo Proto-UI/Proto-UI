@@ -25,6 +25,7 @@ import {
 import { ANATOMY_LOOKUPS } from '../emit/rust-anatomy.ts';
 import { capInput } from '../hosts/gpui-bindings.ts';
 import { factsRead, type LoweredUnit } from '../middle.ts';
+import { endsUnseen } from '../middle/body-facts.ts';
 import type { SharedModules } from '../shared-declarations.ts';
 import { boundaryAliases, publicIdent, validateGpuiNames } from '../emit/rust-names.ts';
 import {
@@ -142,6 +143,11 @@ function connectionReason(body: ComponentBody, connection: EventConnection) {
   if (scope && !GPUI_GLOBAL_POINTER_EVENTS.has(event) && event !== 'key.down')
     return `Window-global ${event} routing is not implemented.`;
   if (!GPUI_LOCAL_EVENTS.has(event)) return `The native ${event} lifecycle is not implemented.`;
+  if (
+    event === 'host:dblclick' &&
+    !body.connections?.some((c) => !c.scope && c.event === 'press.commit')
+  )
+    return 'GPUI counts the clicks of a press, so host:dblclick needs a press.commit beside it.';
   if (payload && event.startsWith('key.')) {
     const read = factsRead(body, connection);
     if (read.has('code'))
@@ -235,6 +241,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       ['onBeforeDispose', body.beforeDispose ?? []],
     ] as const)
       for (const id of keys) {
+        if (kind === 'onBeforeDispose' && endsUnseen(unit.bodies.get(body.id)!, id)) continue;
         const fn = body.behaviors.find((item) => item.binding.id === id);
         reject(
           'host-lowering',
@@ -382,11 +389,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
             ? 'a scene that the application states has no name, so no part can ask for one by name.'
             : candidate?.intent === 'adaptive-blur'
               ? 'GPUI gives no part the pixels behind it to blur, and glass is no substitute.'
-              : candidate?.fade
-                ? 'glass and the fill of the style cannot fade into each other yet.'
-                : candidate?.variant === 'lens'
-                  ? 'the lens of a held control is not drawn yet.'
-                  : undefined;
+              : undefined;
       if (reason) reject('host-lowering', cap.source, `GPUI: ${reason}`, [body.id]);
     }
     const role = accessible?.inputs.find((input) => input.name === 'role');
@@ -588,11 +591,19 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
   }
   for (const body of bodies) {
     const facts = unit.bodies.get(body.id)!.behaviors;
+    /** Whether only actions and tasks run `fn`, themselves or through their helpers. */
+    const runs = (fn: (typeof body.behaviors)[number]): boolean => {
+      if (fn.phase !== 'pure') return fn.phase !== 'init';
+      const callers = body.behaviors.filter(
+        (other) => other !== fn && facts.get(other.binding.id)?.calls.has(fn.binding.id)
+      );
+      return callers.length > 0 && callers.every(runs);
+    };
     for (const fn of body.behaviors) {
       for (const site of facts.get(fn.binding.id)?.capOpSites ?? []) {
         if (GPUI_CAP_OPS.has(`${site.cap}.${site.op}`)) continue;
         if (site.cap === 'anatomy' && ANATOMY_LOOKUPS.has(site.op)) {
-          if (fn.phase === 'action' || fn.phase === 'task') continue;
+          if (runs(fn)) continue;
           reject(
             'host-lowering',
             site.source ?? body.source,
@@ -613,6 +624,16 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
           if (effect.kind !== 'call' || effect.effect !== 'cap') continue;
           const cap = effect.cap ?? '';
           const op = effect.op ?? effect.fn;
+          if (op === 'focusSelf') {
+            const options = effect.args[cap === 'anatomy' ? 1 : 0];
+            if (options && options.kind !== 'lit')
+              reject(
+                'host-lowering',
+                effect.source,
+                'GPUI cannot deliver dynamic focusSelf options.',
+                [body.id, fn.binding.id]
+              );
+          }
           if (GPUI_PART_COMMANDS.has(`${cap}.${op}`)) continue;
           if (
             cap === 'focusRoving' &&

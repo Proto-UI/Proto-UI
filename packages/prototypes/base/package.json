@@ -102,6 +102,42 @@
       "import": "./dist/dialog/authoring.js",
       "default": "./dist/dialog/authoring.js"
     },
+    "./alert-dialog/root/proto": {
+      "proto": "./src/alert-dialog/root.proto.ts",
+      "types": "./dist/alert-dialog/root.proto.d.ts",
+      "import": "./dist/alert-dialog/root.proto.js",
+      "default": "./dist/alert-dialog/root.proto.js"
+    },
+    "./alert-dialog/overlay/proto": {
+      "proto": "./src/alert-dialog/overlay.proto.ts",
+      "types": "./dist/alert-dialog/overlay.proto.d.ts",
+      "import": "./dist/alert-dialog/overlay.proto.js",
+      "default": "./dist/alert-dialog/overlay.proto.js"
+    },
+    "./alert-dialog/content/proto": {
+      "proto": "./src/alert-dialog/content.proto.ts",
+      "types": "./dist/alert-dialog/content.proto.d.ts",
+      "import": "./dist/alert-dialog/content.proto.js",
+      "default": "./dist/alert-dialog/content.proto.js"
+    },
+    "./dialog/root/proto": {
+      "proto": "./src/dialog/root.proto.ts",
+      "types": "./dist/dialog/root.proto.d.ts",
+      "import": "./dist/dialog/root.proto.js",
+      "default": "./dist/dialog/root.proto.js"
+    },
+    "./dialog/overlay/proto": {
+      "proto": "./src/dialog/overlay.proto.ts",
+      "types": "./dist/dialog/overlay.proto.d.ts",
+      "import": "./dist/dialog/overlay.proto.js",
+      "default": "./dist/dialog/overlay.proto.js"
+    },
+    "./dialog/content/proto": {
+      "proto": "./src/dialog/content.proto.ts",
+      "types": "./dist/dialog/content.proto.d.ts",
+      "import": "./dist/dialog/content.proto.js",
+      "default": "./dist/dialog/content.proto.js"
+    },
     "./dialog/title/proto": {
       "proto": "./src/dialog/title.proto.ts",
       "types": "./dist/dialog/title.proto.d.ts",
@@ -1213,7 +1249,6 @@
     "src/alert-dialog/index.ts",
     "src/alert-dialog/overlay.proto.ts",
     "src/alert-dialog/root.proto.ts",
-    "src/alert-dialog/shared.ts",
     "src/alert-dialog/title.proto.ts",
     "src/alert-dialog/trigger.proto.ts",
     "src/alert-dialog/types.ts",
@@ -1230,8 +1265,10 @@
     "src/behaviors/command-substrate.ts",
     "src/behaviors/disclosure-content.ts",
     "src/behaviors/index.ts",
+    "src/behaviors/modal-mask.ts",
     "src/behaviors/overlay-command.ts",
     "src/behaviors/overlay-presence.ts",
+    "src/behaviors/overlay-root.ts",
     "src/behaviors/root-label.proto.ts",
     "src/behaviors/use-typeahead-navigation.ts",
     "src/button/button.proto.ts",
@@ -1244,8 +1281,8 @@
     "src/calendar/caption.proto.ts",
     "src/calendar/civil.ts",
     "src/calendar/day-setup.ts",
-    "src/calendar/index.ts",
     "src/calendar/host-date.ts",
+    "src/calendar/index.ts",
     "src/calendar/labels.ts",
     "src/calendar/model.ts",
     "src/calendar/navigation-setup.ts",
@@ -1327,7 +1364,6 @@
     "src/dialog/index.ts",
     "src/dialog/overlay.proto.ts",
     "src/dialog/root.proto.ts",
-    "src/dialog/shared.ts",
     "src/dialog/title.proto.ts",
     "src/dialog/trigger.proto.ts",
     "src/dialog/types.ts",
@@ -1375,6 +1411,7 @@
     "src/field/error.proto.ts",
     "src/field/index.ts",
     "src/field/label.proto.ts",
+    "src/field/radio-group-setup.ts",
     "src/field/radio-group.proto.ts",
     "src/field/root.proto.ts",
     "src/field/select-trigger.proto.ts",
@@ -1408,6 +1445,7 @@
     "src/image/index.ts",
     "src/image/root.proto.ts",
     "src/image/types.ts",
+    "src/input-otp/authoring-context.ts",
     "src/input-otp/authoring.ts",
     "src/input-otp/control.proto.ts",
     "src/input-otp/index.ts",
@@ -1458,6 +1496,7 @@
     "src/native-file-input/root.proto.ts",
     "src/native-file-input/types.ts",
     "src/navigation-menu/index.ts",
+    "src/number-field/authoring-context.ts",
     "src/number-field/authoring.ts",
     "src/number-field/control.proto.ts",
     "src/number-field/decrement.proto.ts",

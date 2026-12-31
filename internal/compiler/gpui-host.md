@@ -34,7 +34,8 @@ Where a role is looked up, the root owns one GPUI entity with that role's parts.
 - An event that the target emits comes after what the first commit still has to deliver. On the Web it comes at once.
 - A part that retired before the delivery asks for nothing more, except from its own `onUnmounted`. A target that retired, or that no longer has a drawn place under the root, ignores the command.
 - `focusSelf()` focuses the target in the window that shows it, and so does a part that asks for its own focus. A disabled target ignores it. GPUI never scrolls to a focused view, so `preventScroll` changes nothing.
-- A role gets this entry only if it declares an action without a result or `focusSelf`. In a private family it holds only what the module asks for.
+- `request(name, reply, ...args)` is delivered like `call`. The reply runs in the part that asked, with `ok` and the value, or `invalid` when the target was gone. `cancelled` means that it retired before it answered. If its action fails, the part that asked reports the failure and gets no reply.
+- A role gets this entry only if it declares an action or `focusSelf`. In a private family it holds only what the module asks for.
 
 [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/part_commands/mod.rs)
 
@@ -57,8 +58,7 @@ The file is a Rust module, such as `LEVEL_1a2b3c4d.rs`. Declare it beside its us
 GPUI reports `host-lowering` at the source of:
 
 - a lookup in a private family without both the root and the role in its module
-- a lookup outside an action or task
-- a request that waits for another part's answer
+- a lookup outside an action, a task or a helper that only they use
 - one record, tagged or literal type that two shared declarations carry, because each module declares its own
 - one `shared` path for two declarations of a component
 
@@ -150,17 +150,26 @@ Input on GPUI differs from the Web targets in these ways:
 - **Speed at release (approximated).** GPUI input has no time stamps, so `velocityX` and `velocityY` use the time at which the window receives an event. After a stall of the UI thread waiting movements arrive together, and the speed of that throw is wrong; it is 0 when they arrive within 8 ms.
 - **Refused presses.** `axis_handle().admit(..)` lets the host refuse a press while the event is still on its way, so that a finger on empty ground scrolls instead.
 - **Positioning.** `view.positioning` places the surface in prepaint by the rule of the Web, with an arrow in its colours. The anchor is the point `x`, `y` of the window, or a box there with `anchorWidth` and `anchorHeight`. `onSample` and `targetAlignment` are refused. The available size is not published, so a surface that must scroll needs its own height.
+- **Over the anchor.** `overAnchor` starts the surface at the edge of the anchor, on the side with more room, and draws no arrow.
 - **Anchor part.** Without `x` and `y` the anchor is the first part of the overlay's `anchor` role, or else of its `trigger` role. Its place comes from the frame that is being drawn. If the anchor is drawn after the surface, the surface is one frame late. Without such a part it stays in its layout.
 - **`boundary`.** `dismissal.rs` keeps one stack of open layers per window. Escape and a press outside ask only the layer opened last, or its innermost open child, even when nothing has the focus.
 - **Inside a layer.** A press is inside when it falls in the rectangle of the content, of one of its regions, or of a layer drawn in it. It is a test of rectangles, not of shapes.
 - **Escape stops there.** GPUI has no default to prevent, so other key listeners of the window do not hear an Escape that closed a layer.
 - **Portal.** A content with regions of its family is deferred, unless `portal` says otherwise.
 - **Focus outside.** After a frame that moved the focus, the top layer closes when the focus is not in it, in one of its regions or in a layer of it. A press that closed a layer, or that began under another one, has had its answer.
+- **Focus elsewhere.** `boundary({ onFocusOutside })` on a root that is no layer runs after each frame that moved the focus to another place outside it. It is not on the stack, so a press or a key closes nothing. A window without a focus reports nothing.
 - **Global cancel.** `def.event.onGlobal('pointer.cancel', …)` runs once when a drag takes a pressed pointer anywhere in the window. GPUI reports no other lost pointer.
 - **Decorations.** `def.declareDecoration` becomes an empty `div` with the rules of its target. It has no listener, so a press goes through it, and it is not in the accessibility tree.
+- **Held knobs.** A knob that turns into a lens while it is held keeps its fill on GPUI, with the warning `lens glass`: GPUI glass sees only the scene that the app states, not the track under the knob. A glass `fade` happens at once, with the warning `glass fade`.
+- **Double click.** `host:dblclick` runs after the press of the second click. GPUI counts clicks on a press only, so the part also needs a `press.commit`.
+- **Element ids.** An accessible `id` names nothing on GPUI and leaves a warning.
 - **`focusScope`.** When the layer opens, the focus goes to its first tab stop, or to the content. GPUI itself shows a ring after a key and none after a press, so `reason` changes nothing. `trap`, `loop` and `restore` other than `none` are refused, and so is a scope without a boundary on the same root.
 - **Axis limits.** `travelRole` measures parts of the family from any of its parts. Outside its family such an axis takes no drag. The input and the geometry belong to the part itself. Multi-touch pointer-ID leases are refused.
 - **Directional gestures.** A directional gesture follows the mouse only: GPUI offers a finger before its direction is known, and taking it would lose taps and scrolling.
+
+## Before disposal
+
+`onBeforeDispose` compiles when its action only changes the part's own state: the part is gone then, so the action is left out. An action that emits, starts a task or uses a capability is refused, and so is `onUpdated`. Flutter follows the same rule.
 
 ## Observers
 

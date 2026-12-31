@@ -38,8 +38,9 @@ const SELECT_FAMILY_SPEC = {
         __recordFocusHandoff: [],
         __retireFocusHandoff: ['number', 'string', 'boolean', 'string'],
         __pointerMove: ['string'],
-        __flushEvents: ['string', 'number', 'number', 'boolean', 'string', 'number'],
-        __afterValueEvent: ['number', 'number', 'boolean', 'string', 'number'],
+        __flushEvents: ['string', 'number', 'number', 'boolean', 'string'],
+        __afterValueEvent: ['number', 'number', 'boolean', 'string'],
+        __flushNotifications: [],
       },
     },
     trigger: {

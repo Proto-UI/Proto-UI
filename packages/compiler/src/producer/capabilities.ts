@@ -322,7 +322,7 @@ function traitFocus(
     configure: m('configure', 1, (s, o) => {
       host.setupOptions(
         o,
-        ['disabled', 'participates'],
+        ['disabled', 'participates', 'scopeEntry'],
         s.arguments[0] ?? s,
         'focus.configure',
         false
@@ -341,6 +341,13 @@ function traitFocus(
           source
         );
       }
+      const scopeEntry = pick(o, 'scopeEntry');
+      if (scopeEntry !== undefined && typeof scopeEntry !== 'boolean')
+        badTrait(
+          init(host.at(o, 'scopeEntry', s)),
+          'focus.configure.scopeEntry requires a constant boolean.'
+        );
+      if (scopeEntry) (cap.meta ??= {}).scopeEntry = true;
     }),
     roving: m('roving', 1, (s, o) => {
       host.setupOptions(o, ['selected', 'active'], s.arguments[0] ?? s, 'focus.roving', false);

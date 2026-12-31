@@ -1,263 +1,127 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PUI_VIEW_DETACHED_ATTR } from '@proto.ui/adapter-base';
-import { definePrototype } from '@proto.ui/core';
-
 import {
-  DIALOG_CONTEXT,
   dialogContent,
   dialogMask,
-  type DialogContextValue,
+  dialogRoot,
+  type DialogRootProps,
 } from '../../../prototypes/base/src/dialog';
-import { createMountedVueAdapter, createMountedVueAdapterWithOptions, flushVue } from './utils/vue';
+import { createVueAdapter } from '../src/adapt';
+import { flushVue, VueAny } from './utils/vue';
 
-function dialogContext(open: boolean): DialogContextValue {
+type Part = typeof dialogContent | typeof dialogMask;
+
+/** One part of a dialog in its real root. */
+async function mountPart(
+  part: Part,
+  {
+    root: rootProps = { defaultOpen: true },
+    props = {},
+    options = {},
+  }: {
+    root?: DialogRootProps;
+    props?: Record<string, unknown>;
+    options?: Record<string, unknown>;
+  } = {}
+) {
+  const adapt = createVueAdapter(VueAny);
+  const Root = adapt(dialogRoot);
+  const PartView = adapt(part, options);
+  const root = VueAny.ref();
+  const view = VueAny.ref();
+  const host = document.createElement('div');
+  document.body.append(host);
+  const app = VueAny.createApp({
+    render: () =>
+      VueAny.h(Root, { ref: root, ...rootProps }, () =>
+        VueAny.h(PartView, { ref: view, class: 'dialog-part', ...props }, () => 'Dialog part')
+      ),
+  });
+  app.mount(host);
+  const settle = async () => {
+    for (let turn = 0; turn < 4; turn++) await flushVue();
+  };
+  await settle();
   return {
-    rootId: 'vue-adapter-dialog',
-    open,
-    openFocusReason: null,
-    returnFocusReason: null,
-    controlled: false,
-    disabled: false,
-    alert: false,
-    a11yLabel: '',
-    requestedOpen: open,
-    requestReason: null,
-    requestFocusReason: null,
-    requestVersion: 0,
+    host,
+    root: root.value.getExposes(),
+    exposes: view.value.getExposes(),
+    element: () => document.querySelector<HTMLElement>('.dialog-part'),
+    settle,
+    unmount() {
+      app.unmount();
+      host.remove();
+    },
   };
 }
 
-// Observe the actual first view epoch. A Teleport destination can commit before
-// its projected view mounts; a fixed number of Promise ticks is not that event.
-function observeFirstViewMount() {
-  let signal!: () => void;
-  const mounted = new Promise<void>((resolve) => {
-    signal = resolve;
-  });
-  return { mounted, observe: () => signal() };
-}
-
 describe('adapter-vue: dialog integration', () => {
-  it('renders dialog content when open and hides it when closed', async () => {
-    const firstView = observeFirstViewMount();
-    const proto = definePrototype({
-      name: 'vue-dialog-content-open-close',
-      setup(def) {
-        def.context.provide(DIALOG_CONTEXT, dialogContext(true));
-        dialogContent.setup(def);
-        def.lifecycle.onMounted(firstView.observe);
-        return (r) => [r.el('div', 'hello')];
-      },
-    });
-
-    const mounted = createMountedVueAdapter(proto as any, { appear: false });
-    await firstView.mounted;
-    await flushVue();
-
+  it('keeps the content while it leaves, and brings its view back when it opens again', async () => {
+    const dialog = await mountPart(dialogContent, { props: { leaveDuration: 20 } });
     try {
-      const exposes = mounted.vm.getExposes();
-      expect(exposes.transitionState?.get?.()).toBe('entering');
+      expect(dialog.exposes.transitionState.get()).toBe('entered');
+      expect(dialog.element()!.getAttribute('data-transition-state')).toBe('entered');
 
-      mounted.vm.invokeInCallbackScope(() => {
-        mounted.vm.getExposes().controls.leave();
-      });
-      mounted.vm.update?.();
-      await flushVue();
+      dialog.root.close();
+      await dialog.settle();
+      expect(dialog.exposes.transitionState.get()).toBe('leaving');
+      expect(document.body.textContent).toContain('Dialog part');
 
-      expect(exposes.transitionState?.get?.()).toBe('leaving');
+      await vi.waitFor(() => expect(dialog.exposes.transitionState.get()).toBe('closed'));
+      expect(dialog.element()!.hasAttribute(PUI_VIEW_DETACHED_ATTR)).toBe(true);
+
+      dialog.root.openDialog();
+      await dialog.settle();
+      expect(dialog.element()!.hasAttribute(PUI_VIEW_DETACHED_ATTR)).toBe(false);
+      expect(dialog.element()!.getAttribute('data-transition-state')).toBe('entering');
+      expect(dialog.exposes.transitionState.get()).toBe('entering');
     } finally {
-      mounted.unmount();
-    }
-  });
-
-  it('shows transition attributes on host element', async () => {
-    const firstView = observeFirstViewMount();
-    const proto = definePrototype({
-      name: 'vue-dialog-transition-attrs',
-      setup(def) {
-        def.context.provide(DIALOG_CONTEXT, dialogContext(true));
-        dialogContent.setup(def);
-        def.lifecycle.onMounted(firstView.observe);
-        return (r) => [r.el('div')];
-      },
-    });
-
-    const mounted = createMountedVueAdapter(proto as any, { appear: false });
-    await firstView.mounted;
-    await flushVue();
-
-    try {
-      const exposes = mounted.vm.getExposes();
-      const state = exposes.transitionState?.get?.();
-
-      expect(['entering', 'entered']).toContain(state ?? 'entering');
-
-      const layeredHost = document.body.querySelector('[data-transition-state]');
-      expect(layeredHost).not.toBeNull();
-    } finally {
-      mounted.unmount();
+      dialog.unmount();
     }
   });
 
   it('keeps a closed dialog mask detached', async () => {
-    const proto = definePrototype({
-      name: 'vue-dialog-mask-transition',
-      setup(def) {
-        def.context.provide(DIALOG_CONTEXT, dialogContext(false));
-        dialogMask.setup(def);
-        return (r) => [r.el('div')];
-      },
-    });
-
-    const mounted = createMountedVueAdapter(proto as any, {});
-    await flushVue();
-
+    const dialog = await mountPart(dialogMask, { root: {} });
     try {
-      const host = mounted.host;
-      const mask = host.querySelector('div');
-      expect(mask).not.toBeNull();
-      expect(mask?.hasAttribute(PUI_VIEW_DETACHED_ATTR)).toBe(true);
-
-      const exposes = mounted.vm.getExposes();
-      expect(exposes.transitionState?.get?.()).toBe('closed');
+      expect(dialog.element()!.hasAttribute(PUI_VIEW_DETACHED_ATTR)).toBe(true);
+      expect(dialog.exposes.transitionState.get()).toBe('closed');
     } finally {
-      mounted.unmount();
-    }
-  });
-
-  it('reattaches a portaled dialog view after transition-driven detach', async () => {
-    const firstView = observeFirstViewMount();
-    const proto = definePrototype({
-      name: 'vue-dialog-portaled-rematerialization',
-      setup(def) {
-        def.context.provide(DIALOG_CONTEXT, dialogContext(true));
-        dialogContent.setup(def);
-        def.lifecycle.onMounted(firstView.observe);
-        return (r) => [r.el('div', 'portaled dialog epoch')];
-      },
-    });
-
-    const mounted = createMountedVueAdapter(proto as any, { appear: false });
-    await firstView.mounted;
-    await flushVue();
-
-    try {
-      const controls = mounted.vm.getExposes().controls;
-
-      mounted.vm.invokeInCallbackScope(() => controls.complete());
-      mounted.vm.update?.();
-      await flushVue();
-      mounted.vm.invokeInCallbackScope(() => controls.leave());
-      mounted.vm.update?.();
-      await flushVue();
-      mounted.vm.invokeInCallbackScope(() => controls.complete());
-      mounted.vm.update?.();
-      await flushVue();
-      await flushVue();
-
-      expect(document.body.textContent).not.toContain('portaled dialog epoch');
-
-      mounted.vm.invokeInCallbackScope(() => controls.enter());
-      mounted.vm.update?.();
-      await flushVue();
-      await flushVue();
-
-      const rematerialized = Array.from(
-        document.body.querySelectorAll('[data-transition-state]')
-      ).find((element) => element.textContent?.includes('portaled dialog epoch'));
-      expect(rematerialized?.getAttribute('data-transition-state')).toBe('entering');
-      expect(mounted.vm.getExposes().transitionState?.get?.()).toBe('entering');
-    } finally {
-      mounted.unmount();
+      dialog.unmount();
     }
   });
 
   it('supports adapter overlayLayer base z-index configuration', async () => {
-    const firstView = observeFirstViewMount();
-    const proto = definePrototype({
-      name: 'vue-dialog-layer-base',
-      setup(def) {
-        def.context.provide(DIALOG_CONTEXT, dialogContext(true));
-        dialogContent.setup(def);
-        def.lifecycle.onMounted(firstView.observe);
-        return (r) => [r.el('div', 'hello')];
-      },
+    const dialog = await mountPart(dialogContent, {
+      options: { overlayLayer: { baseZIndex: 7100 } },
     });
-
-    const mounted = createMountedVueAdapterWithOptions(
-      proto as any,
-      {
-        overlayLayer: { baseZIndex: 7100 },
-      },
-      {}
-    );
-    await firstView.mounted;
-    await flushVue();
-
     try {
-      // 由于 Teleport 可能导致 initSession 重入，sequence 会累加；
-      // 这里只验证语义层级生效，不依赖精确序号。
-      const host = document.body.querySelector('[style*="z-index"]') as HTMLElement | null;
-      expect(host).not.toBeNull();
-      const zIndex = parseInt(host?.style.zIndex ?? '0', 10);
-      expect(zIndex).toBeGreaterThanOrEqual(8110);
+      // A Teleport can start the session again, so only the layer is exact, not its sequence.
+      expect(parseInt(dialog.element()!.style.zIndex, 10)).toBeGreaterThanOrEqual(8110);
     } finally {
-      mounted.unmount();
+      dialog.unmount();
     }
   });
 
-  it('routes global outside pointerdown through the adapter and closes dialog content', async () => {
-    const firstView = observeFirstViewMount();
-    const proto = definePrototype({
-      name: 'vue-dialog-outside-pointerdown',
-      setup(def) {
-        def.context.provide(DIALOG_CONTEXT, dialogContext(true));
-        dialogContent.setup(def);
-        def.lifecycle.onMounted(firstView.observe);
-        return (r) => [r.el('div', 'hello')];
-      },
-    });
-
-    const mounted = createMountedVueAdapter(proto as any, { appear: false });
-    await firstView.mounted;
-    await flushVue();
-
+  it('closes the dialog when a press lands outside its content', async () => {
+    const dialog = await mountPart(dialogContent);
     try {
-      expect(mounted.vm.getExposes().open?.get?.()).toBe(true);
+      expect(dialog.exposes.open.get()).toBe(true);
 
       document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-      mounted.vm.update?.();
-      await flushVue();
-
-      expect(mounted.vm.getExposes().open?.get?.()).toBe(false);
+      await dialog.settle();
+      expect(dialog.root.open.get()).toBe(false);
+      expect(dialog.exposes.open.get()).toBe(false);
     } finally {
-      mounted.unmount();
+      dialog.unmount();
     }
   });
 
-  it('projects dialog mask passthrough to host pointer-events without affecting transition state', async () => {
-    const firstView = observeFirstViewMount();
-    const proto = definePrototype({
-      name: 'vue-dialog-mask-passthrough',
-      setup(def) {
-        def.context.provide(DIALOG_CONTEXT, dialogContext(true));
-        dialogMask.setup(def);
-        def.lifecycle.onMounted(firstView.observe);
-        return (r) => [r.el('div')];
-      },
-    });
-
-    const mounted = createMountedVueAdapter(proto as any, { passthrough: true });
-    await firstView.mounted;
-    await flushVue();
-
+  it('lets presses through a mask with passthrough', async () => {
+    const dialog = await mountPart(dialogMask, { props: { passthrough: true } });
     try {
-      const host = document.body.querySelector(
-        '[style*="pointer-events: none"]'
-      ) as HTMLElement | null;
-      expect(host).not.toBeNull();
+      expect(dialog.element()!.style.pointerEvents).toBe('none');
     } finally {
-      mounted.unmount();
+      dialog.unmount();
     }
   });
 });

@@ -672,8 +672,14 @@ function createMotion() {
     if ((morph || waits > 0) && morphs(seconds)) return void run(false);
     const lead = moves() ? displacement() : null;
     // 同一帧的位移合并估速。下一帧没有移动时目标自动归零，按住不动也能回弹。
-    if (travel !== 0 || stretch !== STILL) {
-      const velocity = activeContact ? travel / Math.max(seconds, 1 / 120) : 0;
+    const led = stretchStrength > 0 && placeSpring && place && !place.rests(dimensions());
+    if (led || travel !== 0 || stretch !== STILL) {
+      // A part whose place has a spring of its own lags behind the hand and shows its own speed.
+      const velocity = led
+        ? place!.speed(dimensions())
+        : activeContact
+          ? travel / Math.max(seconds, 1 / 120)
+          : 0;
       travel = 0;
       const target = stretchStrength * 0.5 * Math.tanh(velocity / 865);
       if (lead) {

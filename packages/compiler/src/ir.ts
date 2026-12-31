@@ -59,9 +59,11 @@ export interface TaggedCase extends WithSource {
 export type DataType = WithSource &
   (
     | { kind: 'part' | 'parts'; family: string; role: string }
+    | { kind: 'admission'; shape: string }
     | { kind: 'text-list' }
     | { kind: 'number-list' }
     | { kind: 'nullable'; value: ValueType }
+    | { kind: 'optional'; value: ValueType }
     | { kind: 'presence'; value: ValueType }
     | { kind: 'record'; fields: readonly DataField[] }
     | { kind: 'text-literal'; value: string }
@@ -422,7 +424,7 @@ export interface CapabilityMetaByKind {
       orientationExpose: string;
     };
   };
-  focus: { publish?: string; command?: string; blurCommand?: string };
+  focus: { publish?: string; command?: string; blurCommand?: string; scopeEntry?: true };
   preferences: { publish?: string; items?: { key: string }[] };
   'text-control': { reset?: string; select?: string };
   'file-picker': { reset?: string };

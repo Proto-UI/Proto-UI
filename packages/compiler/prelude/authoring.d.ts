@@ -7,7 +7,7 @@ declare const taskCommand: unique symbol;
 
 type Ro<T> = { readonly [K in keyof T]: T[K] };
 type Identity<K extends string> = Ro<{ [kind]: K }>;
-type TypedHandle<K extends string, V> = Identity<K> & Ro<{ [valueType]: V }>;
+export type TypedHandle<K extends string, V> = Identity<K> & Ro<{ [valueType]: V }>;
 type Invariant<V> = (value: V) => V;
 type Operation<K extends string, Args extends readonly unknown[], Out> = TypedHandle<K, Out> &
   Ro<{ [inputType]: Invariant<Args> }>;
@@ -25,6 +25,21 @@ export type Result<V, E> = Ro<
 export interface StyleTokens extends Identity<'style-tokens'> {}
 export declare function tw(tokens: string, ...more: string[]): StyleTokens;
 export declare function equals<V>(left: V, right: V): boolean;
+type DataFields = { readonly [name: string]: DataShape | { readonly optional: DataShape } };
+export type DataShape =
+  | 'null'
+  | 'boolean'
+  | 'string'
+  | 'number'
+  | { readonly list: DataShape }
+  | { readonly record: DataFields }
+  | { readonly plain: DataFields }
+  | { readonly oneOf: readonly DataShape[] }
+  | { readonly enum: readonly string[] };
+export interface DataOperations {
+  admit<T = unknown>(value: unknown, shape: DataShape): T | undefined;
+}
+export declare const data: DataOperations;
 export type DateFormatOptions = Ro<{
   dateStyle?: 'full' | 'long' | 'medium' | 'short';
   weekday?: 'long' | 'short' | 'narrow';
@@ -436,10 +451,12 @@ type DataRecord<T extends object> = T extends readonly unknown[] | ((...args: ne
   ? never
   : T;
 
+export type Props<S> = {
+  readonly [K in keyof S]: S[K] extends PropField ? PropHandle<PropRead<S[K]>> : never;
+};
+
 export interface PropsDefinition {
-  define<const X extends object & { [F in keyof X]: PropField }>(
-    spec: X & DataRecord<X>
-  ): { readonly [F in keyof X]: PropHandle<PropRead<X[F]>> };
+  define<const X extends object & { [F in keyof X]: PropField }>(spec: X & DataRecord<X>): Props<X>;
 }
 export interface ReadContext {
   get<V extends PropValues[PartScalar] | readonly number[] | readonly string[]>(
@@ -664,16 +681,20 @@ export interface PresenceOwnerHandle {
   settle(outcome: PresentationOutcome): void;
   isCurrent(receipt: PresentationReceipt): boolean;
 }
+type PresentationChannel = 'translate' | 'opacity' | 'top' | 'blockSize';
+export type PresencePath = {
+  closed: PresenceEndpoint;
+  entered: PresenceEndpoint;
+  easing?: PresentationEasing;
+  channelEasing?: Readonly<Partial<Record<PresentationChannel, PresentationEasing>>>;
+};
 export type PresenceConfigurePatch = {
   coldEntryPreparation?: boolean;
   duration?: NumIn;
   enterDuration?: NumIn;
   leaveDuration?: NumIn;
   interrupt?: InputVal<PresenceInterrupt>;
-  easing?: PresentationEasing;
-  closed?: PresenceEndpoint;
-  entered?: PresenceEndpoint;
-};
+} & Partial<PresencePath>;
 export interface PresenceViewHandle {
   readonly controls: Readonly<{
     capturePreparation(): (() => void) | null;
@@ -946,17 +967,16 @@ export interface ViewDefinition {
     limit?: NumIn;
     onSample?: Handler<WindowSample>;
   }): void;
-  presence(options: {
-    present: BoolIn;
-    mode?: 'immediate' | 'transition';
-    duration?: NumIn;
-    until?: 'motion';
-    easing?: PresentationEasing;
-    closed?: PresenceEndpoint;
-    entered?: PresenceEndpoint;
-    interrupt?: InputVal<PresenceInterrupt>;
-    onSample?: Handler<PresenceSample>;
-  }): PresenceViewHandle;
+  presence(
+    options: {
+      present: BoolIn;
+      mode?: 'immediate' | 'transition';
+      duration?: NumIn;
+      until?: 'motion';
+      interrupt?: InputVal<PresenceInterrupt>;
+      onSample?: Handler<PresenceSample>;
+    } & Partial<PresencePath>
+  ): PresenceViewHandle;
   material(options: {
     source: MaterialSourceRequest;
     content?: 'follows-glass';
@@ -1055,7 +1075,12 @@ export interface Focusable {
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Identity<'focus-command'>;
   readonly blurSelf: Identity<'blur-command'>;
-  configure(options: { disabled: BoolIn; participates?: BoolIn }): void;
+  configure(options: {
+    disabled: BoolIn;
+    participates?: BoolIn;
+    /** A focus scope that enters at its first control enters here instead. */
+    scopeEntry?: boolean;
+  }): void;
   roving(options: { selected?: BoolIn; active?: BoolIn }): void;
 }
 export declare function asFocusable(): Focusable;
@@ -1254,10 +1279,18 @@ export interface ControlLabel {
   target<R extends PartRoles>(action: ActionHandle<[], void>, pair?: LabelPair<R>): void;
 }
 export declare function asControlLabel(): ControlLabel;
+declare const moduleDeclarationTokenBrand: unique symbol;
+type HookModuleDeclaration = Ro<{
+  id: string;
+  token: Ro<{ id: string; __type?: unknown; [moduleDeclarationTokenBrand]: true }>;
+  config: Ro<unknown>;
+}>;
 export interface AsHook<R> extends Identity<'as-hook'> {
   (): R;
   readonly kind: 'asHook';
   readonly definition: Ro<{ name: string }>;
+  /** Declaration metadata forwarded by a prototype that installs this hook. */
+  readonly modules?: readonly HookModuleDeclaration[];
 }
 interface CapturedAsHookHandle {
   readonly stateHandles?: Ro<Record<string, unknown>>;

@@ -35,6 +35,7 @@ import type {
   PresentationOwnerRef,
   PresentationReceipt,
   PresenceEndpoint,
+  PresencePresentationDeclaration,
 } from './presence-presentation';
 import type { ScrollSurfaceRequest, ScrollSurfaceRequestOutcome } from './scroll';
 import type { BorrowedStateHandle, ObservedStateHandle } from './state';
@@ -62,6 +63,20 @@ export type ReadValue<T> = T extends Handle<string> | ((...args: never[]) => unk
 export type Presence<T> = Readonly<{ kind: 'present'; value: T } | { kind: 'omitted' }>;
 export type Option<T> = Readonly<{ kind: 'some'; value: ReadValue<T> } | { kind: 'none' }>;
 export type StyleTokens = StyleHandle;
+type DataFields = { readonly [name: string]: DataShape | { readonly optional: DataShape } };
+export type DataShape =
+  | 'null'
+  | 'boolean'
+  | 'string'
+  | 'number'
+  | { readonly list: DataShape }
+  | { readonly record: DataFields }
+  | { readonly plain: DataFields }
+  | { readonly oneOf: readonly DataShape[] }
+  | { readonly enum: readonly string[] };
+export interface DataOperations {
+  admit<T = unknown>(value: unknown, shape: DataShape): T | undefined;
+}
 export type DateFormatOptions = Readonly<{
   dateStyle?: 'full' | 'long' | 'medium' | 'short';
   weekday?: 'long' | 'short' | 'narrow';
@@ -697,16 +712,22 @@ export interface PresenceOwnerHandle {
   isCurrent(receipt: PresentationReceipt): boolean;
 }
 
+/** Where a view comes from and where it goes. A change of `present` turns back from where it is. */
+export type PresencePath = {
+  closed: PresenceEndpoint;
+  entered: PresenceEndpoint;
+  easing?: PresentationEasing;
+  /** A channel that moves differently from the others, which follow `easing`. */
+  channelEasing?: PresencePresentationDeclaration['channelEasing'];
+};
+
 export type PresenceConfigurePatch = {
   coldEntryPreparation?: boolean;
   duration?: NumIn;
   enterDuration?: NumIn;
   leaveDuration?: NumIn;
   interrupt?: InputVal<PresenceInterrupt>;
-  easing?: PresentationEasing;
-  closed?: PresenceEndpoint;
-  entered?: PresenceEndpoint;
-};
+} & Partial<PresencePath>;
 
 export interface PresenceViewHandle {
   readonly controls: Readonly<{
@@ -926,17 +947,16 @@ export interface ViewDefinition {
    * `until: 'motion'`, when `def.view.motion` of the same part has come to rest. `onSample` gives
    * each phase, so a part can put it in a state for its styles and its motion.
    */
-  presence(options: {
-    present: BoolIn;
-    mode?: 'immediate' | 'transition';
-    duration?: NumIn;
-    until?: 'motion';
-    easing?: PresentationEasing;
-    closed?: PresenceEndpoint;
-    entered?: PresenceEndpoint;
-    interrupt?: InputVal<PresenceInterrupt>;
-    onSample?: Handler<PresenceSample>;
-  }): PresenceViewHandle;
+  presence(
+    options: {
+      present: BoolIn;
+      mode?: 'immediate' | 'transition';
+      duration?: NumIn;
+      until?: 'motion';
+      interrupt?: InputVal<PresenceInterrupt>;
+      onSample?: Handler<PresenceSample>;
+    } & Partial<PresencePath>
+  ): PresenceViewHandle;
   material(options: {
     source: MaterialSourceRequest;
     content?: MaterialSlot['content'];
@@ -1085,7 +1105,12 @@ export interface Focusable {
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Handle<'focus-command'>;
   readonly blurSelf: Handle<'blur-command'>;
-  configure(options: { disabled: BoolIn; participates?: BoolIn }): void;
+  configure(options: {
+    disabled: BoolIn;
+    participates?: BoolIn;
+    /** A focus scope that enters at its first control enters here instead. */
+    scopeEntry?: boolean;
+  }): void;
   roving(options: {
     selected?: boolean | ReadHandle<boolean>;
     active?: boolean | ReadHandle<boolean>;
