@@ -264,6 +264,14 @@ export const authoredWatcher = () =>
       )
   );
 
+/** What the native consumer joins from separate files, by the names of the modules. */
+export const authoredSeparately = () => [
+  ...['Frame', 'Caption', 'Entry'].map((name) => [name, authoredCaption(name)]),
+  ...['Bubble', 'Pin', 'Panel'].map((name) => [name, authoredBubble(name)]),
+  ['Watcher', authoredWatcher()],
+  ['MenuRegion', authoredMenuRegion()],
+];
+
 /** The selector whose owner also asks a choice for an answer. */
 export const authoredRequests = (name) =>
   compileSource(

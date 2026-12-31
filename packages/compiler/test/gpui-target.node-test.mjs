@@ -37,10 +37,8 @@ import {
   authoredHostBinding,
   authoredKeyedTaskSource,
   authoredPairSource,
-  authoredBubble,
+  authoredSeparately,
   authoredWatcher,
-  authoredMenuRegion,
-  authoredCaption,
   authoredParts,
   authoredRovingSource,
   authoredScrollSources,
@@ -1360,10 +1358,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['LevelOwner', authoredContextSource()],
     ['LevelReader', authoredContextSource('LevelReader', 'LevelReader')],
     ['List', authoredParts('List')],
-    ...['Frame', 'Caption', 'Entry'].map((name) => [name, authoredCaption(name)]),
-    ...['Bubble', 'Pin', 'Panel'].map((name) => [name, authoredBubble(name)]),
-    ['Watcher', authoredWatcher()],
-    ['MenuRegion', authoredMenuRegion()],
+    ...authoredSeparately(),
     ...Object.entries(GPUI_SEPARATE_PARTS).flatMap(([family, roles]) =>
       roles.map((role) => [
         `-${family}-${role}`.replace(/-(\w)/g, (_, letter) => letter.toUpperCase()),
