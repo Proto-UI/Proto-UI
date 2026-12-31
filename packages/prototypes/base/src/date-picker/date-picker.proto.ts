@@ -4,7 +4,7 @@ import { renderDay } from '../calendar/day-setup';
 import { CALENDAR_CONTEXT } from '../calendar/shared';
 import { asPopoverRoot } from '../popover/root.proto';
 import { asPopoverTrigger } from '../popover/trigger.proto';
-import { POPOVER_CONTEXT, POPOVER_FAMILY } from '../popover/authoring';
+import { POPOVER_FAMILY } from '../popover/authoring';
 
 export const asDatePickerRoot = defineAsHook({
   name: 'as-date-picker-root',
@@ -19,11 +19,10 @@ export const asDatePickerRoot = defineAsHook({
       { initialize: () => ({ kind: 'none' }) }
     );
     calendar.onSelectionRequest((run, id) => {
-      const popup = run.context.read(POPOVER_CONTEXT);
-      if (run.get(mounted) && popup.open) {
+      if (run.get(mounted) && run.get(popover.open)) {
         run.set(requestSession, {
           kind: 'some',
-          value: { id, openSessionId: popup.openSessionId },
+          value: { id, openSessionId: run.get(popover.openSessionId) },
         });
       } else run.set(requestSession, { kind: 'none' });
     });
@@ -43,14 +42,13 @@ export const asDatePickerRoot = defineAsHook({
         const session = run.get(requestSession);
         if (session.kind === 'none' || completion.id !== session.value.id) return;
         run.set(requestSession, { kind: 'none' });
-        const popup = run.context.read(POPOVER_CONTEXT);
         if (
           !run.get(mounted) ||
-          session.value.openSessionId !== popup.openSessionId ||
+          session.value.openSessionId !== run.get(popover.openSessionId) ||
           !completion.complete ||
           next.disabled ||
           next.readOnly ||
-          !popup.open
+          !run.get(popover.open)
         )
           return;
         const roots = run.anatomy.order.partsOf(POPOVER_FAMILY, 'root');

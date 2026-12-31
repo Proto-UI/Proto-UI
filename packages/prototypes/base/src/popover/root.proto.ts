@@ -8,7 +8,7 @@ import {
 import { asRootLabel } from '../behaviors/root-label.proto';
 import { POPOVER_CONTEXT, POPOVER_FAMILY, type PopoverOpenFocusReason } from './authoring';
 
-export type PopoverRoot = { open: StateHandle<boolean> };
+export type PopoverRoot = { open: StateHandle<boolean>; openSessionId: StateHandle<number> };
 
 export const asPopoverRoot: AsHook<PopoverRoot> = defineAsHook<PopoverRoot>({
   name: 'as-popover-root',
@@ -131,7 +131,7 @@ export const asPopoverRoot: AsHook<PopoverRoot> = defineAsHook<PopoverRoot>({
         byMethod(run, !run.get(open), reason)
       )
     );
-    return { open };
+    return { open, openSessionId: session };
   },
 });
 
