@@ -65,11 +65,10 @@ function setupFormRoot(def: Definition) {
     submitted: read.get(submittedState),
   }));
 
-  type FormView = {
-    mounted: boolean;
-    invoke: RootRunner<FormOperation, boolean | number> | undefined;
-  };
-  let view: FormView | undefined;
+  const mounted = def.state.define<boolean>('__authoring_formMounted', { initialize: () => false });
+  // 创建后首次挂载前允许 reset。退役后即使同一实例重新挂载，旧遍历也必须停止。
+  const epoch = def.state.define<number>('__authoring_formEpoch', { initialize: () => 0 });
+  def.expose.query('__formEpoch', (read) => read.get(epoch));
   const sequence = def.state.define<number>('__authoring_formSequence', { initialize: () => 0 });
   const stage = def.state.define<{
     generation: number;
@@ -78,8 +77,22 @@ function setupFormRoot(def: Definition) {
   }>('__authoring_formStage', {
     initialize: () => ({ generation: 0, automatic: false, step: { kind: 'idle' } }),
   });
-  const runAction = (operation: FormOperation): boolean | number =>
-    invokeRootAction(view?.invoke, operation);
+  const rootFrom = (run: ActionContext) => {
+    const roots = run.anatomy.order.partsOf(FORM_FAMILY, 'root');
+    return roots.length === 1 ? roots.at(0) : undefined;
+  };
+  const runAction = (run: ActionContext, operation: FormOperation): boolean | number => {
+    const invoke = rootFrom(run)?.getExpose<RootRunner<FormOperation, boolean | number>>('__formRun');
+    return invokeRootAction(invoke, operation);
+  };
+  const ownView = (run: ActionContext) => {
+    const current = rootFrom(run)?.getExpose<() => number | undefined>('__formEpoch');
+    const generation = run.get(epoch);
+    return () => {
+      const latest = current?.();
+      return typeof latest === 'number' && latest === generation;
+    };
+  };
 
   const partsFrom = (run: ActionContext): OrderedParts<{}> | undefined => {
     try {
@@ -149,14 +162,14 @@ function setupFormRoot(def: Definition) {
     run.set(pendingState, false);
   };
   const beginSubmission = (run: ActionContext, automatic: boolean): number | false => {
-    if (typeof view === 'undefined' || !view.mounted || run.get(disabledState)) return false;
+    if (!run.get(mounted) || run.get(disabledState)) return false;
     const generation = run.get(stage).generation + 1;
     run.set(pendingState, false);
     run.set(stage, { generation, automatic, step: { kind: 'begin' } });
     return generation;
   };
   const isCurrent = (run: ActionContext, generation: number): boolean =>
-    typeof view !== 'undefined' && generation === run.get(stage).generation;
+    generation === run.get(stage).generation;
   const finish = (
     run: ActionContext,
     generation: number,
@@ -164,9 +177,10 @@ function setupFormRoot(def: Definition) {
     id: number,
     submission: StoredSubmission
   ): boolean => {
+    const owned = ownView(run);
     const entries = entriesFrom(run);
     const validated = submissionFrom(entries.map((entry) => entry.snapshot));
-    if (!isCurrent(run, generation)) return false;
+    if (!owned() || !isCurrent(run, generation)) return false;
     if (!equals<StoredSubmission>(validated, submission)) {
       cancel(run);
       return false;
@@ -194,14 +208,15 @@ function setupFormRoot(def: Definition) {
     return true;
   };
   const advance = (run: ActionContext, generation: number): boolean => {
-    if (typeof view === 'undefined' || !view.mounted) return false;
+    if (!run.get(mounted)) return false;
     const current = run.get(stage);
     if (current.generation !== generation) return false;
+    const owned = ownView(run);
     const { step, automatic } = current;
     if (step.kind === 'begin') {
       const id = run.get(sequence) + 1;
       const submission = submissionFrom(entriesFrom(run).map((entry) => entry.snapshot));
-      if (!isCurrent(run, generation)) return false;
+      if (!owned() || !isCurrent(run, generation)) return false;
       run.set(sequence, id);
       run.set(submittedState, false);
       run.set(pendingState, true);
@@ -217,11 +232,11 @@ function setupFormRoot(def: Definition) {
           if (typeof snapshot !== 'undefined' && snapshot.disabled) continue;
           const validate = part.getExpose<(reason: string) => void>('validate');
           if (typeof validate === 'function') validate('manual');
-          if (!isCurrent(run, generation)) return false;
+          if (!owned() || !isCurrent(run, generation)) return false;
         }
         return finish(run, generation, automatic, step.id, step.submission);
       } catch (error) {
-        if (isCurrent(run, generation)) runAction({ kind: 'cancel' });
+        if (owned() && isCurrent(run, generation)) runAction(run, { kind: 'cancel' });
         throw error;
       }
     }
@@ -264,18 +279,19 @@ function setupFormRoot(def: Definition) {
     })
   );
   const runner = def.action<[FormOperation], boolean | number>('__formRun', (run, operation) => {
-    if (typeof view === 'undefined') return false;
+    if (!run.get(mounted) && run.get(epoch) !== 0) return false;
     if (operation.kind === 'submit') return beginSubmission(run, false);
     if (operation.kind === 'advance') return advance(run, operation.generation);
     if (operation.kind === 'changed') {
-      if (!view.mounted) return false;
+      if (!run.get(mounted)) return false;
       refreshFields(run);
       const current = run.get(stage);
       if (current.step.kind === 'waiting') {
+        const owned = ownView(run);
         try {
           finish(run, current.generation, true, current.step.id, current.step.submission);
         } catch (error) {
-          if (isCurrent(run, current.generation)) runAction({ kind: 'cancel' });
+          if (owned() && isCurrent(run, current.generation)) runAction(run, { kind: 'cancel' });
           throw error;
         }
       }
@@ -283,7 +299,7 @@ function setupFormRoot(def: Definition) {
     }
     cancel(run);
     if (operation.kind === 'cancel') return true;
-    const owner = view;
+    const owned = ownView(run);
     let complete = true;
     const parts = partsFrom(run);
     for (let i = 0; typeof parts !== 'undefined' && i < parts.length; i++) {
@@ -295,41 +311,43 @@ function setupFormRoot(def: Definition) {
         const reset = part.getExpose<() => void>('resetValidation');
         if (typeof reset === 'function') reset();
       }
-      if (!Object.is(view, owner)) return false;
+      if (!owned()) return false;
     }
     run.set(submittedState, false);
     if (operation.kind === 'reset') run.emit(resetEvent, {});
     return complete;
   });
   def.expose.action('__formRun', runner, { legacyRequest: true });
-  const requestSubmit = (): boolean => {
-    if (typeof view === 'undefined' || !view.mounted) return false;
-    const generation = runAction({ kind: 'submit' });
+  const requestSubmit = def.action<[], boolean>('requestSubmit', (run) => {
+    if (!run.get(mounted)) return false;
+    const owned = ownView(run);
+    const generation = runAction(run, { kind: 'submit' });
     if (typeof generation !== 'number') return false;
     // 嵌套请求在监听器返回前完成。旧请求只推进属于自己的阶段。
-    while (typeof view !== 'undefined') {
-      const advanced = runAction({ kind: 'advance', generation });
+    while (owned()) {
+      const advanced = runAction(run, { kind: 'advance', generation });
       if (typeof advanced !== 'boolean' || !advanced) break;
     }
     return true;
-  };
-  const fieldChanged = (): void => {
-    if (typeof view !== 'undefined' && view.mounted) runAction({ kind: 'changed' });
-  };
+  });
+  const fieldChanged = def.action('formFieldChanged', (run) => {
+    if (run.get(mounted)) runAction(run, { kind: 'changed' });
+  });
   const getValues = def.action('getValues', (run): FormValues => {
-    const fields = typeof view !== 'undefined' && view.mounted ? entriesFrom(run) : [];
+    const fields = run.get(mounted) ? entriesFrom(run) : [];
     return submissionFrom(fields.map((entry) => entry.snapshot)).values;
   });
-  const cancelSubmit = (): void => {
-    runAction({ kind: 'cancel' });
-  };
-  const resetValidation = (): void => {
-    runAction({ kind: 'resetValidation' });
-  };
-  const requestReset = (): boolean => {
-    const result = runAction({ kind: 'reset' });
+  const cancelSubmit = def.action('cancelSubmit', (run) => {
+    runAction(run, { kind: 'cancel' });
+  });
+  const resetValidation = def.action('resetValidation', (run) => {
+    runAction(run, { kind: 'resetValidation' });
+  });
+  const requestReset = def.action<[], boolean>('requestReset', (run) => {
+    if (!run.get(mounted) && run.get(epoch) !== 0) return false;
+    const result = runAction(run, { kind: 'reset' });
     return typeof result === 'boolean' && result;
-  };
+  });
   const sync = (run: ActionContext) => {
     const disabled = run.get(props.disabled);
     run.set(disabledState, disabled);
@@ -337,35 +355,31 @@ function setupFormRoot(def: Definition) {
     if (disabled) cancel(run);
   };
   const syncProps = def.action('syncFormProps', sync);
-  const openView = (run: ActionContext, mounted: boolean) => {
-    const roots = run.anatomy.order.partsOf(FORM_FAMILY, 'root');
-    const invoke =
-      roots.length === 1
-        ? roots.at(0).getExpose<RootRunner<FormOperation, boolean | number>>('__formRun')
-        : undefined;
-    view = { mounted, invoke };
-    if (mounted) refreshFields(run);
+  const created = def.action('formRootCreated', sync);
+  const mountedAction = def.action('formRootMounted', (run) => {
+    run.set(mounted, true);
+    run.set(epoch, run.get(epoch) + 1);
+    refreshFields(run);
     sync(run);
-  };
-  const created = def.action('formRootCreated', (run) => openView(run, false));
-  const mountedAction = def.action('formRootMounted', (run) => openView(run, true));
+  });
   const retire = def.action('formRootRetired', (run) => {
-    view = undefined;
+    run.set(mounted, false);
+    run.set(epoch, run.get(epoch) + 1);
     run.set(implicitEligible, false);
     cancel(run);
   });
   const fieldsChanged = def.action('formFieldsChanged', (run) => {
-    if (typeof view !== 'undefined' && view.mounted) refreshFields(run);
+    if (run.get(mounted)) refreshFields(run);
     const step = run.get(stage).step;
     if (step.kind === 'validate' || step.kind === 'waiting') cancel(run);
   });
 
-  def.expose.value('__fieldChanged', fieldChanged);
+  def.expose.action('__fieldChanged', fieldChanged, { legacyRequest: true });
   def.expose.action('getValues', getValues, { legacyRequest: true });
-  def.expose.value('cancelSubmit', cancelSubmit);
-  def.expose.value('requestSubmit', requestSubmit);
-  def.expose.value('resetValidation', resetValidation);
-  def.expose.value('requestReset', requestReset);
+  def.expose.action('cancelSubmit', cancelSubmit, { legacyRequest: true });
+  def.expose.action('requestSubmit', requestSubmit, { legacyRequest: true, disposed: false });
+  def.expose.action('resetValidation', resetValidation, { legacyRequest: true });
+  def.expose.action('requestReset', requestReset, { legacyRequest: true, disposed: false });
 
   const onKeyDown = def.action<[KeyFacts], void>('formKeyDown', (run, event) => {
     if (

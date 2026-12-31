@@ -17,7 +17,6 @@ import {
   getRadioGroupItems,
   RADIO_GROUP_CONTEXT,
   RADIO_GROUP_FAMILY,
-  registerRadioGroupCoordinator,
   type RadioGroupContextValue,
   type RadioGroupItemSnapshot,
 } from './shared';
@@ -118,35 +117,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   let reportEpoch = 0;
   let reportBefore: string | undefined;
   let initialValue = '';
-  let currentPreferenceId = '';
-  let requestedCurrentItemId: string | undefined;
-
-  let itemFacts = new Map<string, RadioGroupItemSnapshot | undefined>();
-  let unregisterCoordinator: (() => void) | null = null;
-  const registerCoordinator = (run: ActionContext) => {
-    unregisterCoordinator?.();
-    try {
-      const roots = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'root');
-      const key = roots.length > 0 ? roots.at(0).getExpose('value') : undefined;
-      if (typeof key === 'object' && !Object.is(key, null)) {
-        unregisterCoordinator = registerRadioGroupCoordinator(key!, {
-          setCurrent: (id) => {
-            requestedCurrentItemId = id;
-          },
-          setItem: (partId, facts) => {
-            itemFacts.set(partId, facts);
-          },
-          deleteItem: (partId) => {
-            itemFacts.set(partId, undefined);
-          },
-          getItem: (partId) => itemFacts.get(partId),
-        });
-      }
-    } catch (error) {
-      const code = (error as { code?: unknown })?.code;
-      if (typeof code !== 'string' || code !== 'ANATOMY_CLAIM_INVALID') throw error;
-    }
-  };
+  const currentPreferenceId = def.state.define<string>('__authoring_radioCurrent', { initialize: () => '' });
 
   const live = (view: number, operation: number) =>
     active && viewEpoch === view && operationEpoch === operation;
@@ -284,9 +255,9 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     const resolved = resolveItems(
       items,
       run.get(value),
-      typeof preferred === 'string' ? preferred : currentPreferenceId
+      typeof preferred === 'string' ? preferred : run.get(currentPreferenceId)
     );
-    currentPreferenceId = resolved.preferred;
+    run.set(currentPreferenceId, resolved.preferred);
     run.set(contextControlled, run.get(props.value).kind === 'present');
     run.set(contextSelected, resolved.selected);
     run.set(contextCurrent, run.get(disabled) ? '' : resolved.current);
@@ -300,10 +271,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     const startOperation = operationEpoch;
     const owner = valueOwnerEpoch;
     const wasNoop = nextValue === run.get(value);
-    const preferred = requestedCurrentItemId;
-    requestedCurrentItemId = undefined;
-    // Current-item focus remains independent of value policy, including readonly.
-    if (!publish(run, preferred)) return false;
+    if (!publish(run)) return false;
     sampleFocus(run);
     // Focus observers can retire this owner or commit a newer controlled value.
     // A no-op coordination call must never become a value proposal afterward.
@@ -398,14 +366,12 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     const provided = run.get(props.value);
     initialValue = provided.kind === 'present' ? provided.value : run.get(props.defaultValue);
     run.set(value, initialValue);
-    registerCoordinator(run);
     syncPolicyIn(run);
   });
 
   const mountedAction = def.action('mountedRadioGroupRoot', (run) => {
     active = true;
     mounted = true;
-    registerCoordinator(run);
     syncOwnerIn(run);
     if (!active || !mounted) return;
     syncPolicyIn(run);
@@ -423,14 +389,11 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
     viewEpoch++;
     mounted = false;
     active = false;
-    requestedCurrentItemId = undefined;
-    unregisterCoordinator?.();
-    unregisterCoordinator = null;
-    itemFacts = new Map<string, RadioGroupItemSnapshot | undefined>();
   };
 
   const unmountedAction = def.action('unmountedRadioGroupRoot', (run) => {
     retireLocal();
+    run.set(currentPreferenceId, '');
     run.set(focused, false);
   });
   const disposeAction = def.action('disposeRadioGroupRoot', () => {
@@ -449,6 +412,12 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
       FIELD_LABEL_PAIR
     );
 
+  def.expose.action(
+    '__collectionSetCurrent',
+    def.action<[string], void>('setRadioCurrent', (run, id) => {
+      if (active && mounted && publish(run, id)) sampleFocus(run);
+    })
+  );
   def.expose.action('requestValue', requestValueAction);
   def.expose.action('resetValue', resetValueAction);
   def.expose.action(
@@ -496,15 +465,8 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
   def.lifecycle.onUnmounted(unmountedAction);
   def.lifecycle.onBeforeDispose(disposeAction);
 
-  def.anatomy.subscribeParts(RADIO_GROUP_FAMILY, 'item', (run, parts) => {
+  def.anatomy.subscribeParts(RADIO_GROUP_FAMILY, 'item', (run) => {
     if (!active) return;
-    const retained = new Map<string, RadioGroupItemSnapshot | undefined>();
-    for (let i = 0; i < parts.length; i++) {
-      const id = parts.at(i).id();
-      const facts = itemFacts.get(id);
-      if (typeof facts !== 'undefined') retained.set(id, facts);
-    }
-    itemFacts = retained;
     publish(run);
     sampleFocus(run);
   });

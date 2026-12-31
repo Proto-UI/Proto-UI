@@ -1,4 +1,4 @@
-import type { ActionContext, OrderedParts } from '@proto.ui/core/authoring';
+import { data, type ActionContext, type OrderedParts } from '@proto.ui/core/authoring';
 import type { ContextKey } from '@proto.ui/types';
 import {
   FIELD_CONTEXT as AUTHORING_FIELD_CONTEXT,
@@ -26,141 +26,47 @@ export const EMPTY_VALIDITY: FieldValiditySnapshot = {
   flags: [],
   errors: [],
 };
-function isFieldArray(value: unknown): value is readonly unknown[] {
-  return Array.isArray(value);
-}
-
-// 外部 getter 可能在读取期间删除后续属性，每次读取都重新检查所有权。
-function ownField<T extends object>(input: T, name: keyof T): unknown {
-  return Object.hasOwn(input, name) ? input[name] : undefined;
-}
-
-function finiteNumber(value: unknown): value is number {
-  return typeof value === 'number' && value > -Infinity && value < Infinity;
-}
-
-// 仅按自有索引读取一次，不能跳过空位或调用外部迭代器。
-function normalizeFieldList(value: unknown, stringsOnly: true): string[] | undefined;
-function normalizeFieldList(value: unknown, stringsOnly: false): string[] | number[] | undefined;
-function normalizeFieldList(value: unknown, stringsOnly: boolean): string[] | number[] | undefined {
-  if (!isFieldArray(value)) return undefined;
-  const strings: string[] = [];
-  const numbers: number[] = [];
-  const length = value.length;
-  for (let i = 0; i < length; i++) {
-    const item = ownField(value, i);
-    if (typeof item === 'string') {
-      if (numbers.length !== 0) return undefined;
-      strings.push(item);
-    } else {
-      if (stringsOnly || strings.length !== 0 || !finiteNumber(item)) return undefined;
-      numbers.push(item);
-    }
-  }
-  return numbers.length > 0 ? numbers : strings;
-}
+const FIELD_VALUE_SHAPE = {
+  oneOf: ['null', 'boolean', 'string', 'number', { list: { oneOf: ['string', 'number'] } }],
+} as const;
 
 export function normalizeFieldValue(value: unknown): FieldValue | undefined {
-  if (Object.is(value, null)) return null;
-  if (typeof value === 'string' || typeof value === 'boolean' || finiteNumber(value)) return value;
-  return normalizeFieldList(value, false);
+  return data.admit<FieldValue>(value, FIELD_VALUE_SHAPE);
 }
 
 export function copyFieldValue(value: FieldValue): FieldValue {
-  if (!isFieldArray(value)) return value;
-  return value.map((item) => item) as string[] | number[];
+  const copy = normalizeFieldValue(value);
+  if (typeof copy === 'undefined') throw new Error('Invalid Field value');
+  return copy;
 }
 
-function hasUnexpectedKeys(keys: string[], allowed: string[]): boolean {
-  for (let i = 0; i < keys.length; i++) {
-    if (!allowed.includes(keys[i]!)) return true;
-  }
-  return false;
-}
-
-function isReportReason(value: unknown): value is FieldControlReport['reason'] {
-  if (typeof value === 'undefined') return true;
-  if (typeof value !== 'string') return false;
-  return (
-    value === 'sync' ||
-    value === 'input' ||
-    value === 'change' ||
-    value === 'blur' ||
-    value === 'compositionend'
-  );
-}
-
-/** Capture and validate the whole external report before touching retained facts. */
 export function normalizeFieldControlReport(input: unknown): FieldControlReport | undefined {
-  if (
-    !isFieldRecord(input) ||
-    hasUnexpectedKeys(Object.keys(input), [
-      'value',
-      'initialValue',
-      'focused',
-      'composing',
-      'reason',
-    ])
-  )
-    return undefined;
-  const value = normalizeFieldValue(ownField(input, 'value'));
-  if (typeof value === 'undefined') return undefined;
-  const rawInitialValue = ownField(input, 'initialValue');
-  const initialValue =
-    typeof rawInitialValue === 'undefined' ? undefined : normalizeFieldValue(rawInitialValue);
-  if (typeof rawInitialValue !== 'undefined' && typeof initialValue === 'undefined')
-    return undefined;
-  const focused = ownField(input, 'focused');
-  const composing = ownField(input, 'composing');
-  const reason = ownField(input, 'reason');
-  if (
-    (typeof focused !== 'undefined' && typeof focused !== 'boolean') ||
-    (typeof composing !== 'undefined' && typeof composing !== 'boolean') ||
-    !isReportReason(reason)
-  )
-    return undefined;
-  // action 快照只接受数据。可选字段没有值时让它保持缺省。
-  return {
-    value,
-    ...(typeof initialValue !== 'undefined' ? { initialValue } : {}),
-    ...(typeof focused !== 'undefined' ? { focused } : {}),
-    ...(typeof composing !== 'undefined' ? { composing } : {}),
-    ...(typeof reason !== 'undefined' ? { reason } : {}),
-  };
+  return data.admit<FieldControlReport>(input, {
+    record: {
+      value: FIELD_VALUE_SHAPE,
+      initialValue: { optional: FIELD_VALUE_SHAPE },
+      focused: { optional: 'boolean' },
+      composing: { optional: 'boolean' },
+      reason: { optional: { enum: ['sync', 'input', 'change', 'blur', 'compositionend'] } },
+    },
+  });
 }
 
-function isFieldRecord(input: unknown): input is Record<string, unknown> {
-  return typeof input === 'object' && !Object.is(input, null);
-}
-
-function isPlainResult(input: object): boolean {
-  const prototype = Object.getPrototypeOf(input);
-  return Object.is(prototype, Object.prototype) || Object.is(prototype, null);
-}
-
-/** Invalid arrays are rejected even when invalid=false would not display errors. */
 export function normalizeFieldValidationResult(
   input: unknown
 ): { invalid: boolean; errors: string[] } | undefined {
-  if (
-    !isFieldRecord(input) ||
-    !isPlainResult(input) ||
-    Object.getOwnPropertySymbols(input).length > 0 ||
-    hasUnexpectedKeys(Object.getOwnPropertyNames(input), ['invalid', 'errors'])
-  )
-    return undefined;
-  const invalid = ownField(input, 'invalid');
-  if (typeof invalid !== 'boolean') return undefined;
-  const rawErrors = ownField(input, 'errors');
-  const errors = typeof rawErrors === 'undefined' ? [] : normalizeFieldList(rawErrors, true);
-  return typeof errors === 'undefined' ? undefined : { invalid, errors };
+  const result = data.admit<{ invalid: boolean; errors?: string[] }>(input, {
+    plain: { invalid: 'boolean', errors: { optional: { list: 'string' } } },
+  });
+  if (typeof result === 'undefined') return undefined;
+  return { errors: [], ...result };
 }
 
 export function isFilled(value: FieldValue): boolean {
   if (typeof value === 'string') return value !== '';
   if (typeof value === 'boolean') return value;
   if (typeof value === 'number') return true;
-  return isFieldArray(value) && value.length > 0;
+  return !Object.is(value, null) && value!.length > 0;
 }
 export const copyValidity = (value: FieldValiditySnapshot): FieldValiditySnapshot => ({
   status: value.status,

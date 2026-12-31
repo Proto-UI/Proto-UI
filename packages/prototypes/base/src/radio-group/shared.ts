@@ -48,59 +48,12 @@ export function requestRadioGroupValue(run: ActionContext, value: string): boole
   }
 }
 
-export type RadioGroupCoordinator = Readonly<{
-  setCurrent(itemId: string): void;
-  setItem(partId: string, facts: RadioGroupItemSnapshot): void;
-  deleteItem(partId: string): void;
-  getItem(partId: string): RadioGroupItemSnapshot | undefined;
-}>;
-
-const RADIO_GROUP_COORDINATORS = new WeakMap<object, RadioGroupCoordinator>();
-
-export function registerRadioGroupCoordinator(
-  key: object,
-  coordinator: RadioGroupCoordinator
-): () => void {
-  RADIO_GROUP_COORDINATORS.set(key, coordinator);
-  return () => {
-    if (Object.is(RADIO_GROUP_COORDINATORS.get(key), coordinator))
-      RADIO_GROUP_COORDINATORS.delete(key);
-  };
-}
-
-function findRadioGroupCoordinator(run: ActionContext): RadioGroupCoordinator | undefined {
-  const key = readRootPart(run)?.getExpose('value');
-  if (typeof key !== 'object' || Object.is(key, null)) return undefined;
-  return RADIO_GROUP_COORDINATORS.get(key!);
-}
-
-export function registerRadioGroupItem(run: ActionContext, facts: RadioGroupItemSnapshot): void {
-  const coordinator = findRadioGroupCoordinator(run);
-  if (typeof coordinator === 'undefined') return;
-  if (facts.instanceId !== '') coordinator.setItem(facts.instanceId, facts);
-}
-
-export function unregisterRadioGroupItem(run: ActionContext): void {
-  const coordinator = findRadioGroupCoordinator(run);
-  if (typeof coordinator === 'undefined') return;
-  const partId = radioGroupItemId(run);
-  if (partId !== '') coordinator.deleteItem(partId);
-}
-
 export function setRadioGroupCurrentItem(run: ActionContext, itemId: string): void {
-  findRadioGroupCoordinator(run)?.setCurrent(itemId);
-  let value = '';
-  try {
-    value = run.context.read(RADIO_GROUP_CONTEXT).value;
-  } catch {
-    return;
-  }
-  requestRadioGroupValue(run, value);
+  const setCurrent = readRootPart(run)?.getExpose('__collectionSetCurrent');
+  if (typeof setCurrent === 'function') setCurrent(itemId);
 }
 
 export function notifyRadioGroupFocus(run: ActionContext, value: string): void {
-  // The public no-op value request enters the Root callback scope. Never
-  // mutate another instance through an unbound function in a module WeakMap.
   requestRadioGroupValue(run, value);
 }
 
@@ -119,13 +72,15 @@ export function radioGroupItemId(run: ActionContext): string {
 }
 
 export function getRadioGroupItems(run: ActionContext): readonly RadioGroupItemSnapshot[] {
-  const coordinator = findRadioGroupCoordinator(run);
   try {
     const parts = run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'item');
     let items: RadioGroupItemSnapshot[] = [];
     for (let index = 0; index < parts.length; index += 1) {
-      const facts = coordinator?.getItem(parts.at(index).id());
-      if (typeof facts !== 'undefined') items = [...items, facts];
+      const part = parts.at(index);
+      const read = part.getExpose<() => { value: string; disabled: boolean } | undefined>('__collectionItem');
+      if (typeof read !== 'function') continue;
+      const facts = read();
+      if (typeof facts !== 'undefined') items = [...items, { instanceId: part.id(), ...facts }];
     }
     return items;
   } catch (error) {

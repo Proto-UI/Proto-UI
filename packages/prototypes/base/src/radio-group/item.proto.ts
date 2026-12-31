@@ -23,10 +23,8 @@ import {
   RADIO_GROUP_CONTEXT,
   RADIO_GROUP_FAMILY,
   RADIO_GROUP_ITEM_CONTEXT,
-  registerRadioGroupItem,
   requestRadioGroupValue,
   setRadioGroupCurrentItem,
-  unregisterRadioGroupItem,
   type RadioGroupContextValue,
 } from './shared';
 
@@ -102,12 +100,12 @@ function setupRadioGroupItem(def: Definition) {
       run.set(hovered, false);
       run.set(pressed, false);
     }
-    registerRadioGroupItem(run, {
-      instanceId,
-      value: run.get(props.value),
-      disabled: ownDisabled,
-    });
   };
+
+  // Root 会在 Item 通知期间同步回读，查询不能排入该 Item 的动作队列。
+  def.expose.query('__collectionItem', (read) =>
+    read.get(active) ? { value: read.get(props.value), disabled: read.get(props.disabled) } : undefined
+  );
 
   const syncContextAction = def.action('syncRadioItemContext', (run) => {
     sync(run, readGroup(run));
@@ -214,11 +212,9 @@ function setupRadioGroupItem(def: Definition) {
     run.set(hovered, false);
     run.set(pressed, false);
     resetCollection(run);
-    unregisterRadioGroupItem(run);
     retireLocal(run);
   });
   const disposeAction = def.action('disposeRadioItem', (run) => {
-    unregisterRadioGroupItem(run);
     retireLocal(run);
   });
 
