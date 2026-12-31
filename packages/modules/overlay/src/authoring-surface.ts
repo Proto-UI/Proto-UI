@@ -182,7 +182,17 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     keepView();
     if (next) enter();
   };
+  let anchorById: ((id: string | null) => void) | undefined;
   const overlayHandle: OverlayViewHandle = Object.freeze({
+    afterViewReconciled(callback: () => void) {
+      return overlay.afterViewReconciled(callback);
+    },
+    registerInputAnchor(anchor: object | null) {
+      overlay.registerInputAnchor(anchor as Parameters<typeof overlay.registerInputAnchor>[0]);
+    },
+    registerAnchorId(id: string | null) {
+      anchorById?.(id);
+    },
     openOverlay(reason = 'programmatic') {
       setOpen(true, reason);
     },
@@ -231,12 +241,12 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     overlay(options: Options<'overlay'>) {
       layered = true;
       const portal = given(options.portal, (next) => overlay.setPortal(next)) ?? true;
-      const { modal, layerRole, availableSpace, availableLayout } = options;
+      const { modal, layerRole, availableSpace, availableLayout, boundaryStack } = options;
       overlay.configure({
         portal,
         restore: 'none',
         entry: 'manual',
-        ...defined({ modal, layerRole, availableSpace, availableLayout }),
+        ...defined({ modal, layerRole, availableSpace, availableLayout, boundaryStack }),
       });
       if (presence) port.markPresenceBound();
       const { family } = options;
@@ -244,10 +254,31 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       if (role !== undefined) {
         if (!family || !host.hasRole(family, role))
           throw new TypeError(`[Authoring] view.overlay unknown anatomy role ${String(role)}`);
+        let selectedId: string | null | undefined;
         const anchor = (part: AnatomyPartView | undefined) =>
           part ? overlay.registerAnchorPart(part) : overlay.registerAnchor(null);
-        def.anatomy?.subscribeParts(family, role, (_run, parts) => anchor(parts[0]));
-        def.lifecycle.onMounted?.((run) => anchor(run.anatomy.partsOf(family, role)[0]));
+        let candidates: readonly AnatomyPartView[] = [];
+        const pick = () =>
+          anchor(
+            selectedId === undefined
+              ? candidates[0]
+              : candidates.find((part) => part.id === selectedId)
+          );
+        const refresh = (parts: readonly AnatomyPartView[]) => {
+          candidates = parts;
+          pick();
+        };
+        anchorById = (id) => {
+          selectedId = id;
+          pick();
+        };
+        def.anatomy?.subscribeParts(family, role, (_run, parts) => refresh(parts));
+        def.lifecycle.onMounted?.((run) =>
+          refresh(run.anatomy.partsOf(family, role, { missing: 'empty' }))
+        );
+        def.lifecycle.onUnmounted(() => {
+          candidates = [];
+        });
       }
       def.lifecycle.onMounted?.((run) => {
         const target = (run as { host?: { get?(): unknown } }).host?.get?.();
@@ -283,6 +314,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         'alignOffset',
         'avoidCollisions',
         'overAnchor',
+        'excludeAnchorTranslation',
         'collisionPadding',
         'x',
         'y',
@@ -396,6 +428,9 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         styleDispose = undefined;
       });
     },
+    capturePreparation() {
+      return requirePresence('capturePreparation').capturePreparation();
+    },
     presenceControl(action) {
       const current = requirePresence(action);
       if (action === 'enter') current.setTarget(true);
@@ -405,6 +440,8 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     presenceConfigure(patch: PresenceConfigurePatch) {
       if (disposed) throw new Error('[Authoring] view.presence configure after dispose');
       const current = requirePresence('configure');
+      if (patch.coldEntryPreparation !== undefined)
+        current.configure({ coldEntryPreparation: patch.coldEntryPreparation });
       if (patch.duration !== undefined) presenceConfig.duration = patch.duration;
       if (patch.enterDuration !== undefined) presenceConfig.enterDuration = patch.enterDuration;
       if (patch.leaveDuration !== undefined) presenceConfig.leaveDuration = patch.leaveDuration;

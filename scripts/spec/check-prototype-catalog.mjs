@@ -6,6 +6,7 @@ import ts from 'typescript';
 import { parse as parseYaml } from 'yaml';
 
 import { mapWithConcurrency } from './bounded-map.mjs';
+import { factoryCalls, protocolFactories, resolveFactoryDeclarations } from './protocol-factories.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PROTOTYPES_ROOT = path.join(REPO_ROOT, 'packages/prototypes');
@@ -127,7 +128,15 @@ async function inspectSource(file) {
     ts.forEachChild(node, (child) => visit(child, childFunctionDepth));
   }
   visit(sourceFile);
-  return { file: relative(file), concrete, dynamicDeclarations, topLevelDynamicDeclarations };
+  return {
+    file: relative(file),
+    source: file,
+    factories: protocolFactories(sourceFile, (callee) => declarationKind(callee, bindings)),
+    calls: factoryCalls(sourceFile),
+    concrete,
+    dynamicDeclarations,
+    topLevelDynamicDeclarations,
+  };
 }
 
 async function loadYamlEntities(directory) {
@@ -195,6 +204,7 @@ const sourceFiles = (
   )
 ).flat();
 const inspections = await mapWithConcurrency(sourceFiles, 8, inspectSource);
+resolveFactoryDeclarations(inspections);
 const concreteFiles = inspections.filter((inspection) => inspection.concrete.length > 0);
 const protoFiles = inspections.filter((inspection) => PROTO_SOURCE_EXTENSION.test(inspection.file));
 const errors = [];

@@ -266,6 +266,65 @@ it('keeps a committed result when its subscriber disposes the owner before reent
   expect(set(3)).toEqual({ status: 'disposed' });
 });
 
+it('reads the current publication synchronously and honors a disposed command fallback', () => {
+  const node = mount(
+    definePrototype({
+      name: 'read-current-publication',
+      setup(def) {
+        const value = def.state.define<number>('value', { initialize: () => 0 });
+        def.expose.state('value', value);
+        def.expose.query('current', (read) => read.get(value));
+        def.expose.action(
+          'activate',
+          def.action('activate', (run) => {
+            run.set(value, 1);
+            return true;
+          }),
+          { disposed: false }
+        );
+        return (r) => r.el('div');
+      },
+    })
+  );
+  const seen: unknown[] = [];
+  node.exposedValues.value.subscribe((event) => {
+    if (event.type === 'next') seen.push(node.exposedMethods.current());
+  });
+  expect(node.exposedMethods.activate()).toBe(true);
+  expect(seen).toEqual([1]);
+  node.dispose();
+  expect(node.exposedMethods.activate()).toBe(false);
+  expect(node.exposedMethods.current()).toBeUndefined();
+});
+
+it('abandons pending state when an action disposes its own owner before publication', () => {
+  let retire: () => void;
+  const node = mount(
+    definePrototype({
+      name: 'dispose-before-publication',
+      setup(def) {
+        const value = def.state.define<number>('value', { initialize: () => 0 });
+        def.expose.state('value', value);
+        def.expose.action(
+          'retire',
+          def.action('retire', (run) => {
+            run.set(value, 1);
+            retire();
+          })
+        );
+        return (r) => r.el('div');
+      },
+    })
+  );
+  retire = node.dispose;
+  const seen: unknown[] = [];
+  node.exposedValues.value.subscribe((event) => {
+    if (event.type === 'next') seen.push(event.next);
+  });
+  expect(node.exposedMethods.retire()).toEqual({ status: 'disposed' });
+  expect(seen).toEqual([]);
+});
+
 it('snapshots exposed action arguments before a queued reentrant call executes', () => {
   const Counter = definePrototype({
     name: 'exposed-action-arg-snapshot',
