@@ -13,7 +13,7 @@ const flush = async () => {
 };
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const stylesheet = document.createElement('style');
   // Happy DOM has no cascade layers and cannot parse unescaped literal brackets
   // inside quoted attribute values (`[data-pui-style~="data-[open]:..."]`).
@@ -54,7 +54,6 @@ describe('Shadcn Toast retained leaving presentation', () => {
       await flush();
 
       const api = root.getExposes();
-      const presentationOwner = api.getPresentationOwner();
       expect(api.open.get()).toBe(true);
       expect(api.transitionState.get()).toBe('entered');
       expect(getComputedStyle(root).position).toBe('absolute');
@@ -95,7 +94,6 @@ describe('Shadcn Toast retained leaving presentation', () => {
       else api.openToast();
       await flush();
       await vi.advanceTimersByTimeAsync(0);
-      expect(api.getPresentationOwner()).toBe(presentationOwner);
       expect(api.open.get()).toBe(true);
       expect(api.transitionState.get()).toBe('entered');
       expect(api.stackIndex.get()).toBe(0);

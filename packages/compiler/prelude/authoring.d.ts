@@ -862,6 +862,19 @@ export type HitParticipationViewHandle = Readonly<{
 }>;
 export declare function asFocusScope(options: FocusScopeOptions): FocusScopeViewHandle;
 
+type AvailableLayoutUnit = 'logical' | 'root-text' | 'available' | 'available-minus-root-text';
+type AvailableLayoutLengthOptions = { unit: InputVal<AvailableLayoutUnit>; value: NumIn };
+export type AvailableLayoutOptions = {
+  edge: InputVal<'top' | 'right' | 'bottom' | 'left'>;
+  extent: InputVal<'intrinsic' | 'fraction'>;
+  fraction?: NumIn;
+  minimum?: AvailableLayoutLengthOptions;
+  maximum?: AvailableLayoutLengthOptions;
+  displacement?: NumIn;
+  inset?: { size: NumIn; until: NumIn };
+  settle?: { when: BoolIn; response: NumIn; damping: NumIn };
+};
+
 export interface ViewDefinition {
   overlay<R extends PartRoles>(options: {
     open: BoolIn;
@@ -871,11 +884,7 @@ export interface ViewDefinition {
     modal?: boolean;
     layerRole?: string;
     availableSpace?: boolean;
-    availableLayout?: {
-      edge: 'top' | 'right' | 'bottom' | 'left';
-      extent: 'intrinsic' | 'fraction';
-      fraction?: number;
-    };
+    availableLayout?: AvailableLayoutOptions;
     family?: AnatomyFamily<R>;
     trigger?: keyof R & string;
     anchor?: keyof R & string;
@@ -1075,7 +1084,12 @@ export interface Focusable {
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Identity<'focus-command'>;
   readonly blurSelf: Identity<'blur-command'>;
-  configure(options: { disabled: BoolIn; participates?: BoolIn }): void;
+  configure(options: {
+    disabled: BoolIn;
+    participates?: BoolIn;
+    /** A focus scope that enters at its first control enters here instead. */
+    scopeEntry?: boolean;
+  }): void;
   roving(options: { selected?: BoolIn; active?: BoolIn }): void;
 }
 export declare function asFocusable(): Focusable;

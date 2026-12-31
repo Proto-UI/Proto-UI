@@ -15,7 +15,7 @@ import {
   type ViewNode,
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
-import { endsUnseen } from '../middle/body-facts.ts';
+import { endsUnseen, holdsFocus } from '../middle/body-facts.ts';
 import type { SharedModules } from '../shared-declarations.ts';
 import { isOwnStyleVariable, refuseStyleVariables } from '../style-variables.ts';
 import { planSvg, type SvgDrawing } from '../svg-drawing.ts';
@@ -196,11 +196,14 @@ export function admitFlutter(
           [body.id, connection.fn]
         );
       }
-      if (connection.response && !connection.event.startsWith('key.')) {
+      // A Flutter press moves the focus only to what it hits.
+      const keepsFocus =
+        connection.event === 'pointer.down' && !connection.scope && !holdsFocus(body);
+      if (connection.response && !keepsFocus && !connection.event.startsWith('key.')) {
         reject(
           'host-lowering',
           connection.source,
-          'Flutter prevents the default of a key event only.',
+          'Flutter prevents the default of a key event, and of a press on a part without focus.',
           [body.id, connection.fn]
         );
       }

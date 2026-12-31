@@ -352,7 +352,7 @@ export function setupDrawerSnap(
         ? Math.max(0, Math.min(ceiling, configured))
         : Math.min(ceiling, 0.25);
     // The speed at release decides with the place: a short flick goes on to where it would rest.
-    const rest = coast(next, sample.velocity && sample.velocity * size, COAST_SECONDS);
+    const rest = coast(next, (sample.velocity ?? 0) * size, COAST_SECONDS);
     if (run.props.get().dragDismissible !== false && rest < threshold) {
       // 请求会同步触发 Root、Handle 和视图回调，必须先保留预览。
       retainingDismissal = true;

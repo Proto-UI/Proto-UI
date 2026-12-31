@@ -199,6 +199,7 @@ export type {
   ActionContext,
   ActionContextContext,
   ActionHandle,
+  AvailableLayoutOptions,
   PresenceConfigurePatch,
   PresenceInterrupt,
   PresenceOwnerHandle,
@@ -962,6 +963,11 @@ function createAuthoringOwner(
     } finally {
       methodObservers = outer;
     }
+  }
+  /** A preference changes outside any callback, and what follows it can show or hide the view. */
+  function fromHost(work: () => void) {
+    if (invokeInCallbackScope && !isActive()) invokeInCallbackScope(work);
+    else work();
   }
   function dispatch(next: () => Outcome) {
     if (bridged && isActive() && !methodObservers) return next();
@@ -1824,11 +1830,13 @@ function createAuthoringOwner(
       configure(options: {
         disabled: boolean | ReadHandle<boolean>;
         participates?: boolean | ReadHandle<boolean>;
+        scopeEntry?: boolean;
       }) {
         ensureSetup('asFocusable.configure');
         if (!options || !Object.hasOwn(options, 'disabled'))
           throw new TypeError('[Authoring] asFocusable().configure requires { disabled }');
         syncOption(0, options.participates);
+        if (options.scopeEntry) focusable?.configure({ scopeEntry: true });
         addSync(
           (read) => Boolean(resolveInput(read, options.disabled)),
           (disabled) => {
@@ -2155,13 +2163,18 @@ function createAuthoringOwner(
             !focusDisabled &&
             !(request && typeof request.isCurrent === 'function' && !request.isCurrent());
           if (!isCurrent()) return;
-          if (installedFocusable && !focusDisabled) {
-            installedFocusable.focusSelf({
-              reason: request?.source === 'pointer' ? 'pointer' : 'programmatic',
-            });
-          }
-          if (!isCurrent()) return;
-          observeDelivery(submitWithGuard(isCurrent, actionHandle));
+          // The focus and the action are one step: what reacts to the focus sees what the action did.
+          observeDelivery(
+            dispatch(() => {
+              if (installedFocusable && !focusDisabled) {
+                installedFocusable.focusSelf({
+                  reason: request?.source === 'pointer' ? 'pointer' : 'programmatic',
+                });
+              }
+              if (!isCurrent()) return { status: 'committed', value: undefined };
+              return runSegment<[], void>(isCurrent, actionHandle, []);
+            })
+          );
         }, pair);
       },
     });
@@ -2766,9 +2779,11 @@ function createAuthoringOwner(
           disposers.push(
             def.meta.subscribe([key], () => {
               if (!alive || !runtime) return;
-              observeDelivery(
-                dispatch(() =>
-                  publish(new Map([[handle as object, readPreferenceValue(key, runtime)]]), [])
+              fromHost(() =>
+                observeDelivery(
+                  dispatch(() =>
+                    publish(new Map([[handle as object, readPreferenceValue(key, runtime)]]), [])
+                  )
                 )
               );
             })
@@ -3370,7 +3385,7 @@ function createAuthoringOwner(
           if (!writes.size) return undefined;
           samplingPreferences = true;
           try {
-            observeDelivery(dispatch(() => publish(writes, [])));
+            fromHost(() => observeDelivery(dispatch(() => publish(writes, []))));
           } finally {
             samplingPreferences = false;
           }

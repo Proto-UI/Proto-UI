@@ -86,7 +86,9 @@ A part with an overlay imports `proto_overlay.dart`, which an application adds b
 
 - `ProtoOverlay` places the content by the rules of the Web host: side, alignment, offsets, flip and shift at the edge of the page.
 - `ProtoLayer` closes the layer that opened last, by Escape, by a press outside or by a focus outside, and tells the reason. A key that closes a layer reaches no other listener.
-- `ProtoLayerFocus` takes the focus when the layer opens. The author returns it.
+- `availableSpace` centres the content between the bars of the screen and the keyboard. A `*-content` layer shows above the mask that opens with it.
+- A `modal` layer takes every press and wheel turn on it. `hitParticipation` in the mode `passthrough` lets them through.
+- `ProtoLayerFocus` takes the focus when the layer opens. `trap` brings back a focus that lands outside, `loop` joins the ends for Tab, and `restore: 'previous'` returns the focus as the layer begins to leave.
 - `ProtoPresence` keeps the content while it leaves and reports each phase. Without a duration it waits until the springs rest.
 
 Positioning without an overlay or without an anchor is refused. `portal` and the arrow inputs are warnings: a Flutter overlay always shows on top, and only the application knows the fill that an arrow would continue.

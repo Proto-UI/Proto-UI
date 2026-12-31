@@ -17,8 +17,8 @@ criteria:
       zh-CN: 特权 requestStyleReevaluation port 共用 Rule 既有 evaluator，按声明顺序以完整当前 default Plan 替换唯一 Feedback runtime contribution，保留 rollback、patch/suppress 与已安装 extension 行为。不得追加仅 dark 的贡献或创建第二个执行器。
   - id: C-RULE-COLOR-SCHEME-0001-B
     text:
-      en: An environment request uses already accepted Props and current State/Context inputs. It does not itself sync host Props, consume or dispatch Props watches, enter author callback scope, write Props/State, issue Expose commands, or request Proto structural rendering. An inactive or terminal driver does not apply; existing explicit evaluate disposal behavior remains unchanged.
-      zh-CN: 环境请求使用已接纳的 Props 与当前 State/Context 输入。入口自身不 sync host Props、不 consume/dispatch Props watch、不进入 author callback scope、不写 Props/State、不发 Expose command，也不请求 Proto structural render。inactive 或 terminal driver 不 apply；既有显式 evaluate 的 disposed 行为保持不变。
+      en: An environment request uses already accepted Props and current State/Context inputs. It does not itself sync host Props, consume or dispatch Props watches, enter author callback scope, write Props/State, issue Expose commands, or request Proto structural rendering. An instance whose own authoring reads a preference publishes the new value in a callback of that instance, because what follows can show or hide its view; that callback accepts host Props and runs Props watches like every other callback. An inactive or terminal driver does not apply; existing explicit evaluate disposal behavior remains unchanged.
+      zh-CN: 环境请求使用已接纳的 Props 与当前 State/Context 输入。入口自身不 sync host Props、不 consume/dispatch Props watch、不进入 author callback scope、不写 Props/State、不发 Expose command，也不请求 Proto structural render。若实例自身的 authoring 读取偏好，则在该实例的 callback 中发布新值，因为其后续可能显示或隐藏视图；该 callback 与其他 callback 一样接纳 host Props 并执行 Props watch。inactive 或 terminal driver 不 apply；既有显式 evaluate 的 disposed 行为保持不变。
   - id: C-RULE-COLOR-SCHEME-0001-C
     text:
       en: Only an alive logical instance whose authored Rule IR references meta:colorScheme may hold a lease, after the mounted Rule driver is ready. Eligibility uses authored dependencies even when a downstream extension lowers a Rule. The source getter must be the exact current RULE_META_GET_CAP function; absent or mismatched pairs retain sampled behavior without a lease.
@@ -39,8 +39,8 @@ criteria:
 
   - id: C-RULE-COLOR-SCHEME-0001-F
     text:
-      en: Within one loaded adapter-base module, subscriptions share one service-owned root observer and color-scheme MQL listener per Document. The first subscriber connects them and the last release disconnects them. Only class/data-theme and that MQL are observed; asynchronous batches notify each active lease at most once when the final effective value changes, and released or obsolete queued work cannot notify. Without Document or MutationObserver no active source is supplied; without MQL root markers remain observable with the existing fallback.
-      zh-CN: 同一个已加载 adapter-base 模块内，每个 Document 的订阅共享一组 service-owned root observer 与 color-scheme MQL listener。首订阅连接、末释放拆除。仅观察 class/data-theme 与该 MQL；异步批次仅在最终有效值改变时对每个活动租约最多通知一次，已释放或过期排队工作不得通知。无 Document 或 MutationObserver 时不提供活动 source；无 MQL 时仍观察 root marker 并保留既有 fallback。
+      en: Within one loaded adapter-base module, subscriptions share one service-owned root observer and color-scheme MQL listener per Document. The first subscriber connects them and the last release disconnects them. Only class/data-theme and that MQL are observed; asynchronous batches notify each active lease at most once when the final effective value changes, and released or obsolete work cannot notify. The notification happens in the observing callback itself, so the Rules follow before another observer of the same change measures the page. Without Document or MutationObserver no active source is supplied; without MQL root markers remain observable with the existing fallback.
+      zh-CN: 同一个已加载 adapter-base 模块内，每个 Document 的订阅共享一组 service-owned root observer 与 color-scheme MQL listener。首订阅连接、末释放拆除。仅观察 class/data-theme 与该 MQL；异步批次仅在最终有效值改变时对每个活动租约最多通知一次，已释放或过期工作不得通知。通知在观察回调内直接发出，使 Rule 先于同一变更的其他观察者测量页面之前更新。无 Document 或 MutationObserver 时不提供活动 source；无 MQL 时仍观察 root marker 并保留既有 fallback。
   - id: C-RULE-COLOR-SCHEME-0001-G
     text:
       en: Each official Web Adapter creates one default getter/source pair per adapted type and passes those exact objects through owner and view wiring. An explicit custom getMeta keeps its existing sampled path and is not paired with the default source. This adds no App-facing source option or generic subscribe(key) API.
@@ -102,6 +102,9 @@ sources:
   - path: packages/adapters/base/src/platform/web-preferences.ts
   - path: https://github.com/Proto-UI/Proto-UI/blob/67fd94f58372cf35fa929f24ef731416b5817e31/packages/compiler/src/native-rule-meta.ts
 revisions:
+  - version: 0.4.0
+    change: revised
+    summary: A theme change notifies in the observing callback, and authoring that reads a preference publishes it in a callback of its instance.
   - version: 0.3.0-alpha.2
     change: revised
     summary: Adds a direct React DOM source implementation of the bounded default-document lease without lifecycle promotion or broader host equivalence.

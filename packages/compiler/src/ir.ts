@@ -424,7 +424,7 @@ export interface CapabilityMetaByKind {
       orientationExpose: string;
     };
   };
-  focus: { publish?: string; command?: string; blurCommand?: string };
+  focus: { publish?: string; command?: string; blurCommand?: string; scopeEntry?: true };
   preferences: { publish?: string; items?: { key: string }[] };
   'text-control': { reset?: string; select?: string };
   'file-picker': { reset?: string };
@@ -433,13 +433,10 @@ export interface CapabilityMetaByKind {
   overlay: {
     regions?: { family: string; trigger?: string; anchor?: string };
     modal?: boolean;
+    /** `false` keeps a passive layer out of the arbitration of outside presses and focus. */
+    boundaryStack?: false;
     layerRole?: string;
     availableSpace?: boolean;
-    availableLayout?: {
-      edge: 'top' | 'right' | 'bottom' | 'left';
-      extent: 'intrinsic' | 'fraction';
-      fraction?: number;
-    };
   };
   contextMenuInput: { regions?: { family: string; inputRole: string } };
   axis: {

@@ -126,7 +126,7 @@ const webWithRenderer = {
 } as const satisfies TargetCapabilities;
 
 const gpui = {
-  overlay: { ...native, inputs: ['open', 'portal'], metadata: ['regions'] },
+  overlay: { ...native, inputs: ['open', 'portal'], metadata: ['regions', 'boundaryStack'] },
   contextMenuInput: missing('There is no context-menu input recognition.'),
   positioning: {
     ...native,
@@ -203,9 +203,9 @@ const gpui = {
   // clock here.
   presence: {
     ...native,
-    inputs: ['present', 'duration'],
+    inputs: ['present', 'duration', 'interrupt'],
     modes: ['transition', 'immediate'],
-    policies: { until: ['motion'] },
+    policies: { until: ['motion'], interrupt: ['reverse', 'wait', 'immediate'] },
     callback: 'declared',
   },
   material: {
@@ -268,7 +268,7 @@ const gpui = {
   focus: {
     ...native,
     inputs: ['disabled', 'participates', 'selected', 'active'],
-    metadata: ['publish', 'command', 'blurCommand'],
+    metadata: ['publish', 'command', 'blurCommand', 'scopeEntry'],
   },
   focusRoving: {
     ...translated('Coordinate ordered focus members and keyboard navigation.'),
@@ -363,7 +363,7 @@ const flutter = {
   overlay: {
     ...native,
     inputs: ['open'],
-    metadata: ['regions', 'modal', 'availableSpace', 'layerRole'],
+    metadata: ['regions', 'boundaryStack', 'modal', 'availableSpace', 'layerRole'],
     unexpressed: [
       {
         input: 'portal',
@@ -496,7 +496,7 @@ const flutter = {
     ...native,
     unexpressedPreventScroll: 'Flutter FocusNode has no preventScroll option.',
     inputs: ['disabled', 'participates', 'selected', 'active'],
-    metadata: ['publish', 'command', 'blurCommand'],
+    metadata: ['publish', 'command', 'blurCommand', 'scopeEntry'],
   },
   focusRoving: {
     ...translated('Compute the tab stop of a group from the focus tree.'),

@@ -42,6 +42,9 @@ export function pointerFact(
   ]);
 }
 
+const readsPayload = (ctx: FlutterBodyContext, { fn }: EventConnection): boolean =>
+  ctx.body.behaviors.find((behavior) => behavior.binding.id === fn)!.params.length > 0;
+
 export function invokeConns(
   ctx: FlutterBodyContext,
   list: readonly EventConnection[],
@@ -51,7 +54,9 @@ export function invokeConns(
     kind: 'expr',
     expr: call(
       ctx.lowered.entry(conn.fn),
-      conn.payload && eventExpr ? [pointerFact(ctx, conn.payload, eventExpr)] : []
+      conn.payload && eventExpr && readsPayload(ctx, conn)
+        ? [pointerFact(ctx, conn.payload, eventExpr)]
+        : []
     ),
   }));
 }
@@ -251,7 +256,7 @@ export function wrapLocalEvents(
     pairs.flatMap(([event, prop]) => {
       const list = localConnections.filter((conn) => conn.event === event);
       if (!list.length) return [];
-      const hasPayload = list.some((conn) => conn.payload);
+      const hasPayload = list.some((conn) => conn.payload && readsPayload(ctx, conn));
       const paramName = hasPayload ? 'e' : '_';
       return [
         named(prop, {
@@ -327,6 +332,7 @@ export function wrapFocusAndKeys(
   const participates = capInputExpr(lowered, focusCap, 'participates');
   if (participates)
     args.push(named('skipTraversal', { kind: 'unary', op: '!', expr: participates }));
+  if (focusCap?.meta?.scopeEntry) args.push(named('autofocus', { kind: 'bool', value: true }));
   if (focusNode) args.push(named('focusNode', name(focusNode)));
   if (hasLocalKeys) {
     args.push(

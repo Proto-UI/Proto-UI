@@ -1,6 +1,10 @@
 /** Standalone overlay, composite overlay portal, and material surface lowering. */
 import ts from 'typescript';
-import { CAPABILITY_REGISTRY, portableMaterialSlot } from '../../capabilities.ts';
+import {
+  CAPABILITY_REGISTRY,
+  OVERLAY_LAYOUT_INPUTS,
+  portableMaterialSlot,
+} from '../../capabilities.ts';
 import type { CapabilityUse } from '../../ir.ts';
 import { reject } from '../../targets/validate.ts';
 import {
@@ -67,8 +71,9 @@ export function setupOverlayAndComposite(
           const value = readBehavior(ctx, input.fn, environment);
           // Context-backed focus reasons reach the IR as text. Check the policy
           // domain before passing the snapshot to the native focus scope.
+          const { policies } = CAPABILITY_REGISTRY[cap.kind];
           const options =
-            cap.kind === 'focusScope' && CAPABILITY_REGISTRY.focusScope.policies?.[input.name];
+            (cap.kind === 'focusScope' || cap.kind === 'overlay') && policies?.[input.name];
           return property(
             input.name,
             options
@@ -126,11 +131,31 @@ export function setupOverlayAndComposite(
     return { geometry, surface, owner: overlayOwner };
   };
 
-  const layerOptions = (
-    ['modal', 'layerRole', 'availableSpace', 'availableLayout'] as const
-  ).flatMap((key) =>
-    overlay?.meta?.[key] === undefined ? [] : [property(key, plainNode(overlay.meta[key]))]
+  const layerOptions = (['modal', 'boundaryStack', 'layerRole', 'availableSpace'] as const).flatMap(
+    (key) =>
+      overlay?.meta?.[key] === undefined ? [] : [property(key, plainNode(overlay.meta[key]))]
   );
+  const layoutPaths: Readonly<Record<string, readonly [string, string?]>> = OVERLAY_LAYOUT_INPUTS;
+  /** The authored layout record again, from the inputs that it was lowered to. */
+  const layoutOption = (use: CapabilityUse<'overlay'>): ts.PropertyAssignment[] => {
+    const record: ts.PropertyAssignment[] = [];
+    const inner = new Map<string, ts.PropertyAssignment[]>();
+    const { inputs, policies } = use;
+    const layout = capabilityObject(
+      { ...use, inputs: inputs.filter(({ name }) => Object.hasOwn(layoutPaths, name)), policies },
+      snapshot
+    );
+    for (const entry of layout.properties as ts.NodeArray<ts.PropertyAssignment>) {
+      const [key, leaf] = layoutPaths[(entry.name as ts.Identifier).text]!;
+      if (leaf === undefined) record.push(property(key, entry.initializer));
+      else inner.set(key, [...(inner.get(key) ?? []), property(leaf, entry.initializer)]);
+    }
+    for (const [key, entries] of inner)
+      record.push(property(key, f.createObjectLiteralExpression(entries, true)));
+    return record.length
+      ? [property('availableLayout', f.createObjectLiteralExpression(record, true))]
+      : [];
+  };
   if (overlay && !compositeOverlay) {
     const portalHost = host.portal,
       viewCommit = host.viewCommit;
@@ -166,6 +191,7 @@ export function setupOverlayAndComposite(
             property('open', id(readOpen)),
             property('shown', id(readOpen)),
             ...layerOptions,
+            ...layoutOption(overlay),
             ...(readPortal ? [property('portal', id(readPortal))] : []),
             ...(readContainer ? [property('container', id(readContainer))] : []),
           ],
@@ -284,11 +310,12 @@ export function setupOverlayAndComposite(
         f.createReturnStatement(
           f.createObjectLiteralExpression(
             [
-              ...overlay.inputs.map((input) =>
-                property(input.name, readBehavior(ctx, input.fn, snapshot))
-              ),
+              ...overlay.inputs
+                .filter(({ name }) => !Object.hasOwn(layoutPaths, name))
+                .map((input) => property(input.name, readBehavior(ctx, input.fn, snapshot))),
               property('shown', keepsExpr(snapshot)),
               ...layerOptions,
+              ...layoutOption(overlay),
               ...(positioningCap
                 ? [property('position', capabilityObject(positioningCap, snapshot))]
                 : []),

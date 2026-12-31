@@ -1,5 +1,10 @@
 import type { Prototype } from '@proto.ui/core';
 import type {
+  AlertDialogContentExposes,
+  AlertDialogMaskExposes,
+  AlertDialogMaskProps,
+  AlertDialogRootExposes,
+  AlertDialogRootProps,
   AlertDialogTriggerExposes,
   AlertDialogActionExposes,
   AlertDialogCancelExposes,
@@ -9,22 +14,33 @@ import type {
   AlertDialogTitleExposes,
   AlertDialogTitleProps,
 } from '@proto.ui/prototypes-base/alert-dialog';
+import alertDialogRootProto from './root.proto';
+import alertDialogMaskProto from './mask.proto';
+import alertDialogContentProto from './content.proto';
 import alertDialogTriggerProto from './trigger.proto';
 import alertDialogActionProto from './action.proto';
 import alertDialogCancelProto from './cancel.proto';
 import type {
   LiquidGlassAlertDialogTriggerProps,
   LiquidGlassAlertDialogActionProps,
+  LiquidGlassAlertDialogContentProps,
 } from './types';
 import alertDialogTitleProto from './title.proto';
 import alertDialogDescriptionProto from './description.proto';
 
-export { default as alertDialogRoot } from './root.proto';
+export const alertDialogRoot: Prototype<AlertDialogRootProps, AlertDialogRootExposes> =
+  alertDialogRootProto as Prototype<AlertDialogRootProps, AlertDialogRootExposes>;
 export const alertDialogTrigger = alertDialogTriggerProto as Prototype<
   LiquidGlassAlertDialogTriggerProps,
   AlertDialogTriggerExposes
 >;
-export { default as alertDialogContent } from './content.proto';
+export const alertDialogContent: Prototype<
+  LiquidGlassAlertDialogContentProps,
+  AlertDialogContentExposes
+> = alertDialogContentProto as Prototype<
+  LiquidGlassAlertDialogContentProps,
+  AlertDialogContentExposes
+>;
 export const alertDialogTitle: Prototype<AlertDialogTitleProps, AlertDialogTitleExposes> =
   alertDialogTitleProto as Prototype<AlertDialogTitleProps, AlertDialogTitleExposes>;
 export const alertDialogDescription: Prototype<
@@ -42,8 +58,9 @@ export const alertDialogAction = alertDialogActionProto as Prototype<
   LiquidGlassAlertDialogActionProps,
   AlertDialogActionExposes
 >;
-export { default as alertDialogMask } from './mask.proto';
-export { default } from './root.proto';
+export const alertDialogMask: Prototype<AlertDialogMaskProps, AlertDialogMaskExposes> =
+  alertDialogMaskProto as Prototype<AlertDialogMaskProps, AlertDialogMaskExposes>;
+export default alertDialogRoot;
 export type {
   LiquidGlassAlertDialogMaterial,
   LiquidGlassAlertDialogSize,

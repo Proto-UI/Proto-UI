@@ -18,6 +18,8 @@ pub struct Boundary {
     pub open: bool,
     /// Whether it is visible. A layer that leaves still is, but nothing closes it again.
     pub shown: bool,
+    /// Whether it takes part in presses and focus outside. A passive layer leaves them to the one below.
+    pub stacked: bool,
     pub escape: bool,
     pub outside_press: bool,
     pub outside_focus: bool,
@@ -26,7 +28,7 @@ pub struct Boundary {
 /// Where the focus goes when the layer opens.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Entry {
-    /// To the first tab stop, or to the layer when it has none.
+    /// To the part that asks for it, else to the first tab stop, or to the layer when it has none.
     First,
     Container,
 }
@@ -86,6 +88,8 @@ struct Stack {
     focused: Option<FocusHandle>,
     press: Option<Press>,
     areas: HashMap<EntityId, FocusHandle>,
+    /// The parts of a layer that ask for the focus when it opens.
+    entries: HashMap<EntityId, Vec<FocusHandle>>,
     _keys: Subscription,
 }
 
@@ -115,7 +119,8 @@ fn stack(window: &Window, app: &mut App) -> Shared {
             }
             let dismiss = {
                 let stack = stack.borrow();
-                let top = stack.top().filter(|top| top.boundary.escape);
+                let top = stack.top(|layer| layer.stacked || layer.escape);
+                let top = top.filter(|top| top.boundary.escape);
                 top.map(|top| top.dismiss.clone())
             };
             if let Some(dismiss) = dismiss {
@@ -130,6 +135,7 @@ fn stack(window: &Window, app: &mut App) -> Shared {
             focused: window.focused(app),
             press: None,
             areas: HashMap::new(),
+            entries: HashMap::new(),
             _keys: keys,
         })
     });
@@ -140,10 +146,11 @@ fn stack(window: &Window, app: &mut App) -> Shared {
 }
 
 impl Stack {
-    /// The open layer that opened last, below no other open one.
-    fn top(&self) -> Option<&Layer> {
+    /// The open layer that opened last, below no other open one, of those that `takes` admits.
+    fn top(&self, takes: impl Fn(&Boundary) -> bool) -> Option<&Layer> {
         let last = |parent: Option<EntityId>| {
             let open = self.layers.iter().filter(|layer| layer.boundary.open);
+            let open = open.filter(|layer| takes(&layer.boundary));
             open.filter(|layer| parent.is_none() || layer.parent == parent)
                 .max_by_key(|layer| layer.opened)
         };
@@ -172,7 +179,7 @@ impl Stack {
 
     /// What a press at this place closes.
     fn pressed(&mut self, at: Point<Pixels>, window: WindowId, app: &App) -> Option<Dismiss> {
-        let top = self.top();
+        let top = self.top(|layer| layer.stacked);
         let owner = top.map(|top| top.owner);
         let dismiss = top.filter(|top| top.boundary.outside_press).filter(|top| {
             !self.inside(top, |layer| {
@@ -200,7 +207,8 @@ impl Stack {
             press => press.as_ref().map(|press| Press { ..*press }),
         };
         self.focused.as_ref().filter(|_| moved)?;
-        let top = self.top().filter(|top| top.boundary.outside_focus)?;
+        let top = self.top(|layer| layer.stacked);
+        let top = top.filter(|top| top.boundary.outside_focus)?;
         // A press that closed a layer, or that began under another one, has had its answer.
         if press.is_some_and(|press| press.owner != Some(top.owner) || press.dismissed) {
             return None;
@@ -234,9 +242,31 @@ impl Stack {
     }
 }
 
-fn enter(entry: Entry, area: &FocusHandle, window: &mut Window, app: &mut App) {
+/// Asks for the focus when the layer around the view that renders now opens.
+pub fn enter_at(part: &FocusHandle, window: &Window, app: &mut App) {
+    let stack = stack(window, app);
+    let mut stack = stack.borrow_mut();
+    let Some(owner) = stack.around.last().copied() else {
+        return;
+    };
+    let parts = stack.entries.entry(owner).or_default();
+    if !parts.contains(part) {
+        parts.push(part.clone());
+    }
+}
+
+fn enter(
+    entry: Entry,
+    area: &FocusHandle,
+    parts: &[FocusHandle],
+    window: &mut Window,
+    app: &mut App,
+) {
     window.focus(area, app);
     if entry == Entry::First {
+        if let Some(part) = parts.iter().find(|part| area.contains(part, window)) {
+            return window.focus(part, app);
+        }
         window.focus_next(app);
         if !area.contains_focused(window, app) {
             window.focus(area, app);
@@ -296,6 +326,7 @@ impl Drop for Lease {
         let mut stack = self.stack.borrow_mut();
         stack.layers.retain(|layer| layer.owner != self.owner);
         stack.areas.remove(&self.owner);
+        stack.entries.remove(&self.owner);
     }
 }
 
@@ -374,7 +405,10 @@ impl Element for Dismissible {
         });
         if let Some(entry) = self.entry.filter(|_| opens) {
             let area = area.clone();
-            window.defer(app, move |window, app| enter(entry, &area, window, app));
+            let parts = stack.borrow().entries.get(&owner).cloned();
+            window.defer(app, move |window, app| {
+                enter(entry, &area, &parts.unwrap_or_default(), window, app)
+            });
         }
         // One of them answers for the whole stack.
         let answers = {

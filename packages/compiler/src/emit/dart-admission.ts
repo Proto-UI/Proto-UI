@@ -12,6 +12,7 @@ import {
   type ValueType,
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
+import { holdsFocus } from '../middle/body-facts.ts';
 
 const SCALARS = new Set<ValueType>(['bool', 'number', 'text']);
 
@@ -137,10 +138,10 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     const connectionAdmitted = (c: NonNullable<ComponentBody['connections']>[number]): boolean => {
       if (c.scope && !FLUTTER_GLOBAL_EVENTS.has(c.event)) return false;
       if (KEY_EVENTS.has(c.event)) return paramCountOf(c.fn) <= (c.payload ? 1 : 0);
-      if (c.response) return false;
+      if (c.response && (c.event !== 'pointer.down' || holdsFocus(body))) return false;
       return (
         (LOCAL_PRESS_EVENTS.has(c.event) || POINTER_EVENTS.has(c.event)) &&
-        paramCountOf(c.fn) === (c.payload ? 1 : 0)
+        paramCountOf(c.fn) <= (c.payload ? 1 : 0)
       );
     };
     const hasNativeControl = Boolean(

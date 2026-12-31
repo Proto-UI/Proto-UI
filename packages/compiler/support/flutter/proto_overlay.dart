@@ -380,6 +380,7 @@ final class ProtoLayer extends StatefulWidget {
   const ProtoLayer({
     super.key,
     this.open = true,
+    this.passive = false,
     this.escape = false,
     this.outsidePress = false,
     this.outsideFocus = false,
@@ -390,6 +391,9 @@ final class ProtoLayer extends StatefulWidget {
 
   /// A layer that leaves is still visible, and nothing closes it again.
   final bool open;
+
+  /// Whether a press and a focus pass it by. It still takes Escape when it asks for it.
+  final bool passive;
   final bool escape, outsidePress, outsideFocus;
   final List<BuildContext> Function()? regions;
   final void Function(String reason)? onDismiss;
@@ -473,24 +477,13 @@ abstract final class _Layers {
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_pointer);
   }
 
-  /// The open layer that opened last, below no other open one.
-  static _ProtoLayerState? get _top {
-    _ProtoLayerState? last(_ProtoLayerState? parent) {
-      _ProtoLayerState? found;
-      for (final layer in _shown) {
-        if (!layer.widget.open || parent != null && layer._parent != parent) {
-          continue;
-        }
-        if (found == null || layer._opened > found._opened) found = layer;
-      }
-      return found;
-    }
-
-    var top = last(null);
-    while (top != null) {
-      final inner = last(top);
-      if (inner == null) break;
-      top = inner;
+  /// The open layer that opened last.
+  static _ProtoLayerState? _top({bool escape = false}) {
+    _ProtoLayerState? top;
+    for (final layer in _shown) {
+      final asked = layer.widget;
+      if (!asked.open || asked.passive && !(escape && asked.escape)) continue;
+      if (top == null || layer._opened > top._opened) top = layer;
     }
     return top;
   }
@@ -503,7 +496,7 @@ abstract final class _Layers {
   static bool _key(KeyEvent event) {
     if (event is! KeyDownEvent) return false;
     _press = null;
-    final top = _top;
+    final top = _top(escape: true);
     if (event.logicalKey != LogicalKeyboardKey.escape ||
         top == null ||
         !top.widget.escape) {
@@ -519,7 +512,7 @@ abstract final class _Layers {
       return;
     }
     if (event is! PointerDownEvent) return;
-    final top = _top;
+    final top = _top();
     final dismiss =
         top != null &&
         top.widget.outsidePress &&
@@ -534,7 +527,7 @@ abstract final class _Layers {
     _focus = focus;
     // A scope holds the focus when no control has it.
     if (focus == null || focus is FocusScopeNode) return;
-    final top = _top;
+    final top = _top();
     if (top == null || !top.widget.outsideFocus) return;
     // A press that closed a layer, or that began under another one, has had its answer.
     if (_press case final press?

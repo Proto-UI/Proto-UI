@@ -77,7 +77,8 @@ criteria:
       en: Canonical anatomy roles, cardinalities, and contains relations must be defined by the top-level anatomy field.
 sources:
   - path: packages/prototypes/base/src/dialog/root.proto.ts
-  - path: packages/prototypes/base/src/dialog/shared.ts
+  - path: packages/prototypes/base/src/dialog/authoring.ts
+  - path: packages/prototypes/base/src/behaviors/overlay-root.ts
   - path: packages/prototypes/base/test/dialog.test.ts
   - path: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
     label: WAI-ARIA APG Dialog Modal Pattern

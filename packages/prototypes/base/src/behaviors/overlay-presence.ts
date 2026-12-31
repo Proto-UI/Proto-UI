@@ -1,8 +1,10 @@
 import type {
   Definition,
   DerivedHandle,
+  PresenceInterrupt,
   PresencePath,
   PresenceSample,
+  PropHandle,
   StateHandle,
 } from '@proto.ui/core/authoring';
 import type { TransitionState } from '../transition/types';
@@ -23,11 +25,18 @@ export type OverlayPresence = {
   isPresent: DerivedHandle<boolean>;
 };
 
-/** Keeps the view of an overlay while it leaves, and tells its host how far it is. */
+/**
+ * Keeps the view of an overlay while it leaves, and tells its host how far it is.
+ *
+ * With `zeroLengthPhases` a length of 0 still has its phase, for one turn of the host. A click on a
+ * part of the view then still has its target. Without it, the view comes and goes at once.
+ */
 export function setupOverlayPresence(
   def: Definition,
-  open: DerivedHandle<boolean>,
-  timing: OverlayTiming
+  open: DerivedHandle<boolean> | StateHandle<boolean>,
+  timing: OverlayTiming,
+  interrupt: PresenceInterrupt | PropHandle<PresenceInterrupt> = 'reverse',
+  zeroLengthPhases: boolean = false
 ): OverlayPresence {
   const props = def.props.define({
     appear: { type: 'boolean', default: false, empty: 'fallback' },
@@ -89,17 +98,25 @@ export function setupOverlayPresence(
       enterDuration: { type: 'number', default: timing.enterDuration, empty: 'fallback' },
       leaveDuration: { type: 'number', default: timing.leaveDuration, empty: 'fallback' },
     });
-    const duration = def.derive<number>('phaseDuration', (read) => {
-      if (read.get(still)) return -1;
-      const ms = read.get(open) ? read.get(lengths.enterDuration) : read.get(lengths.leaveDuration);
-      return ms <= 0 ? -1 : ms;
-    });
+    const duration = zeroLengthPhases
+      ? def.derive<number>('phaseDuration', (read) => {
+          if (read.get(still)) return -1;
+          return read.get(open) ? read.get(lengths.enterDuration) : read.get(lengths.leaveDuration);
+        })
+      : def.derive<number>('phaseDuration', (read) => {
+          if (read.get(still)) return -1;
+          const ms = read.get(open)
+            ? read.get(lengths.enterDuration)
+            : read.get(lengths.leaveDuration);
+          return ms <= 0 ? -1 : ms;
+        });
     def.lifecycle.onUnmounted(resetOnUnmount);
     def.view.presence({
       present: open,
       mode: 'transition',
       duration,
       ...timing.path,
+      interrupt,
       onSample: sample,
     });
   }

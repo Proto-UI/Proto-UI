@@ -558,6 +558,9 @@ function applyFlutterCapabilityWrapper(
       const roles = at ? [at.trigger, at.anchor].filter((role) => role !== undefined) : [];
       state.tree = call(name(host.support('ProtoLayer')), [
         ...layerOpen(ctx),
+        ...(ctx.overlayCap?.meta?.boundaryStack === false
+          ? [named('passive', { kind: 'bool', value: true })]
+          : []),
         ...Object.entries(inputs).flatMap(([input, value]) => (value ? [named(input, value)] : [])),
         ...(at && roles.length ? [named('regions', partContexts(ctx, at.family, roles))] : []),
         ...(cb

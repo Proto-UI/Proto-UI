@@ -281,7 +281,11 @@ void main() {
       'final flips = false &&',
       'it stands beside the trigger and keeps inside the page',
     ],
-    ['._opened > found', '._opened < found', 'only the innermost layer closes'],
+    [
+      '._opened > top._opened) top',
+      '._opened < top._opened) top',
+      'only the innermost layer closes',
+    ],
     ['...?widget.regions?.call()', '', 'a press outside closes it, one inside does not'],
     [
       '_from = widget.motion;',
@@ -290,4 +294,190 @@ void main() {
     ],
   ])
     assert.deepEqual(run.mutant(from, to, 'proto_overlay.dart'), [name]);
+});
+
+test('the official Dialog keeps the page out and gives the focus back in the SDK', (t) => {
+  const run = project(
+    t,
+    'dialog',
+    compile(
+      [
+        ['DialogRoot', official('base/dialog/root')],
+        ['DialogTrigger', official('base/dialog/trigger')],
+        ['DialogMask', official('base/dialog/overlay')],
+        ['DialogContent', official('base/dialog/content')],
+      ],
+      { onWarning() {} }
+    ),
+    `
+const box = Key('box');
+const maskBox = Key('mask');
+
+void main() {
+  late FocusNode before, first, last, after;
+  var pressed = 0, inside = 0;
+  setUp(() {
+    pressed = inside = 0;
+    before = FocusNode();
+    first = FocusNode();
+    last = FocusNode();
+    after = FocusNode();
+  });
+  Widget stop(FocusNode node) =>
+      Focus(focusNode: node, child: const SizedBox(width: 30, height: 20));
+
+  Widget app({bool alert = false, bool passthrough = false, bool panel = true}) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (_, __) => Overlay(
+      initialEntries: [
+        OverlayEntry(
+          builder: (_) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              stop(before),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => pressed++,
+                child: const SizedBox(width: 60, height: 60),
+              ),
+              DialogRoot(
+                alert: alert,
+                child: Column(
+                  children: [
+                    const DialogTrigger(child: SizedBox(width: 60, height: 20)),
+                    if (panel)
+                      DialogContent(
+                        child: Column(
+                          key: box,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            stop(first),
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => inside++,
+                              child: const SizedBox(width: 100, height: 60),
+                            ),
+                            stop(last),
+                          ],
+                        ),
+                      ),
+                    DialogMask(
+                      passthrough: passthrough,
+                      child: const SizedBox.expand(key: maskBox),
+                    ),
+                  ],
+                ),
+              ),
+              stop(after),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Finder shown() => find.byKey(box);
+  Future<void> settle(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
+  }
+  Future<void> open(WidgetTester tester) async {
+    await tester.tap(find.byType(DialogTrigger));
+    await settle(tester);
+  }
+
+  testWidgets('it stands in the middle of the free space, above its mask', (tester) async {
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    tester.view.padding = const FakeViewPadding(top: 120);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app());
+    await open(tester);
+    // The page is 800 by 600, with 40 of bars on top and 200 of keyboard below.
+    expect(tester.getCenter(shown()), const Offset(400, 220));
+    expect(tester.getSize(find.byKey(maskBox)), const Size(800, 600));
+    await tester.tapAt(const Offset(400, 220));
+    await settle(tester);
+    expect(inside, 1);
+    expect(shown(), findsOneWidget);
+  });
+
+  testWidgets('a press on the mask closes it and reaches nothing below', (tester) async {
+    for (final alert in [false, true]) {
+      await tester.pumpWidget(app(alert: alert));
+      await open(tester);
+      await tester.tapAt(const Offset(20, 40));
+      await settle(tester);
+      expect(shown(), alert ? findsOneWidget : findsNothing);
+      expect(pressed, 0);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+    await tester.pumpWidget(app(passthrough: true, panel: false));
+    await open(tester);
+    await tester.tapAt(const Offset(20, 40));
+    expect(pressed, 1);
+  });
+
+  testWidgets('Tab goes round in it, and a focus outside comes back', (tester) async {
+    await tester.pumpWidget(app());
+    before.requestFocus();
+    await open(tester);
+    expect(first.hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(last.hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(first.hasPrimaryFocus, isTrue);
+    after.requestFocus();
+    await tester.pump();
+    await tester.pump();
+    expect(after.hasPrimaryFocus, isFalse);
+    expect(shown(), findsOneWidget);
+  });
+
+  testWidgets('what had the focus gets it back', (tester) async {
+    await tester.pumpWidget(app());
+    before.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    final trigger = FocusManager.instance.primaryFocus;
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(first.hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump();
+    expect(shown(), findsOneWidget, reason: 'it leaves');
+    expect(FocusManager.instance.primaryFocus, same(trigger));
+    await settle(tester);
+    expect(shown(), findsNothing);
+    expect(FocusManager.instance.primaryFocus, same(trigger));
+  });
+}
+`
+  );
+  if (!run) return;
+  for (const [from, to, ...names] of [
+    [
+      'when widget.space',
+      'when !widget.space',
+      'it stands in the middle of the free space, above its mask',
+      'a press on the mask closes it and reaches nothing below',
+    ],
+    [
+      'for (final above in [false, true])',
+      'for (final above in [true, false])',
+      'it stands in the middle of the free space, above its mask',
+    ],
+    [
+      '_scope.hasFocus) return;',
+      '_scope.context != null) return;',
+      'Tab goes round in it, and a focus outside comes back',
+    ],
+    ['!top || !widget.restores', 'top || !widget.restores', 'what had the focus gets it back'],
+  ])
+    assert.deepEqual(run.mutant(from, to, 'proto_overlay.dart'), names);
 });
