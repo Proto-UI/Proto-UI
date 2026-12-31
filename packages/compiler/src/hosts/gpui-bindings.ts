@@ -1258,6 +1258,25 @@ export function pressCommitBinding(
   };
 }
 
+/** What follows the press of a second click: it commits a press too, before the pair is reported. */
+export const gpuiDoublePress = (
+  body: ComponentBody,
+  root: boolean,
+  dispatch: (fn: string) => Stmt
+): Stmt[] => {
+  const doubles = (root ? (body.connections ?? []) : []).filter((c) => c.event === 'host:dblclick');
+  const count = rMethod(rPath('ev'), 'click_count');
+  return doubles.length
+    ? [
+        gpuiStmt({
+          kind: 'if',
+          cond: rBin('==', count, { kind: 'int', value: 2 }),
+          then: { stmts: doubles.map(({ fn }) => dispatch(fn)) },
+        }),
+      ]
+    : [];
+};
+
 export function gpuiActivationSurface(
   el: HtmlView,
   root: boolean,
@@ -2016,6 +2035,9 @@ export function bindGpuiElementEvents(
   if (button && !el.tabIndex && !gpuiManagesFocus(root, caps))
     inputs.push(setNode(rMethod(node, 'tab_index', [{ kind: 'int', value: 0 }])));
   if (clicks.length) {
+    const doubled = gpuiDoublePress(b.body, root, (fn) =>
+      dispatchGpuiEntry(b, fn, rPath('view'), [])
+    );
     const bindings = clicks.map((fnId, i) =>
       pressCommitBinding(b, fnId, rPath('ev'), `__pui_press_${i}`)
     );
@@ -2024,7 +2046,10 @@ export function bindGpuiElementEvents(
       params: [
         { pat: rIdent('view') },
         {
-          pat: bindings.some((binding) => binding.args.length) ? rIdent('ev') : { kind: 'wild' },
+          pat:
+            doubled.length || bindings.some((binding) => binding.args.length)
+              ? rIdent('ev')
+              : { kind: 'wild' },
           type: { kind: 'ref', to: rType('g::ClickEvent') },
         },
         { pat: { kind: 'wild' } },
@@ -2039,6 +2064,7 @@ export function bindGpuiElementEvents(
               ...bindings[i]!.stmts,
               dispatchGpuiEntry(b, fnId, rPath('view'), bindings[i]!.args),
             ]),
+            ...doubled,
           ],
         },
       },
