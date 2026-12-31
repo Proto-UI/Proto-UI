@@ -232,7 +232,7 @@ function setupRadioGroupItem(def: Definition) {
     if (!run.get(focus.focused) || run.get(disabled)) return;
     const instanceId = setCurrent(run);
     if (
-      (typeof currentGroup.readOnly === 'boolean' && currentGroup.readOnly) ||
+      currentGroup.readOnly ||
       currentGroup.currentItemId === instanceId
     )
       return;

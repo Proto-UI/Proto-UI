@@ -401,7 +401,7 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
   def.expose.state('focused', focusable.focused);
   def.expose.state('focusVisible', focusable.focusVisible);
   def.expose.action('focusSelf', focusSelfAction);
-  def.expose.action('resetValue', resetAction);
+  def.expose.method('resetValue', resetAction);
   accessible.action('activate', activateAction);
 
   return {

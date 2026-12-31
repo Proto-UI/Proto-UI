@@ -9,7 +9,7 @@ export type RadioGroupContextValue = {
   value: string;
   controlled: boolean;
   disabled: boolean;
-  readOnly?: boolean;
+  readOnly: boolean;
   selectedItemId: string;
   currentItemId: string;
 };

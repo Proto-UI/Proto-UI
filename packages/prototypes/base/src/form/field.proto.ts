@@ -31,20 +31,18 @@ function setupFormField(def: Definition) {
     return true;
   };
   def.expose.value('__formReset', formReset);
-  const snapshot = (name: string) => {
+  const snapshot = def.action('readFormField', (run) => {
     const snap = inheritedRaw.getFormSnapshot();
     return {
-      name,
+      name: run.get(props.name),
       value: copyFieldValue(snap.value),
       disabled: inheritedRaw.getStateValue('disabled'),
       available: inheritedRaw.isMounted() && snap.active,
       implicitSubmit: snap.implicitSubmit,
       validity: snap.validity,
     };
-  };
-  def.expose.state('__collectionName', props.name);
-  def.expose.value('__collectionSnapshot', snapshot);
-  def.expose.action('__formField', def.action('readFormField', (run) => snapshot(run.get(props.name))));
+  });
+  def.expose.method('__formField', snapshot);
 
   def.observe(
     [
