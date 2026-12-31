@@ -144,18 +144,23 @@ export type DynamicShape =
   | { readonly oneOf: readonly DynamicShape[] };
 export interface DataOperations {
   emptyRecord<V>(): Readonly<Record<string, V>>;
-  withKey<V>(record: Readonly<Record<string, V>>, key: string, value: V): Readonly<Record<string, V>>;
+  withKey<V>(
+    record: Readonly<Record<string, V>>,
+    key: string,
+    value: V
+  ): Readonly<Record<string, V>>;
 }
 export declare const data: DataOperations;
-type ShapeValue<S> = S extends PartScalar
-  ? PropValues[S]
-  : S extends 'null'
-    ? null
-    : S extends { readonly list: infer E }
-      ? readonly ShapeValue<E>[]
-      : S extends { readonly oneOf: readonly (infer B)[] }
-        ? ShapeValue<B>
-        : never;
+type ShapeValue<S, Depth extends unknown[] = []> = S extends { readonly list: infer E }
+  ? ShapeValue<E, [...Depth, unknown]>
+  : S extends { readonly oneOf: readonly (infer B)[] }
+    ? ShapeValue<B, Depth>
+    : S extends PartScalar | 'null'
+      ? ShapeLists<S extends PartScalar ? PropValues[S] : null, Depth>
+      : never;
+type ShapeLists<T, Depth> = Depth extends [unknown, ...infer Rest]
+  ? ShapeLists<readonly T[], Rest>
+  : T;
 type PartStateValue<S> = S extends { readonly dynamic: infer D } ? ShapeValue<D> : ShapeValue<S>;
 export type PartRequestResult<T extends PropValues[PartScalar]> = Ro<
   { kind: 'ok'; value: T } | { kind: 'invalid' } | { kind: 'cancelled' }

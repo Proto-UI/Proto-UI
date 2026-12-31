@@ -45,6 +45,7 @@ cases:
     expectation: >-
       Exercise each scalar and homogeneous list branch through a part state, event and method. Verify stable replacement, integer-like and special keys, null prototypes, mutable independent returns, immutable internal captures and structural equality of signed zeros. Reject ambiguous empty records, mismatched role states, invalid shapes, invalid text, non-finite numbers, mixed lists, cycles and opaque values at the appropriate source or host boundary.
 
+
   - id: T-COMPILER-FOUNDATION-0001-CASE-TEXT
     title: Unicode text differs deliberately from ECMAScript code-unit strings
     covers: [C-COMPILER-FOUNDATION-0001-TEXT]
@@ -361,15 +362,7 @@ cases:
         C-COMPILER-FOUNDATION-0001-LIFETIME,
       ]
     expectation: >-
-      Each generated panel publishes loading before its loader observes the request.
-      A provider change leaves that request alive. Its completion reports the captured and current
-      selections as stale. A reload can succeed or publish a typed business error.
-      A superseded request cannot overwrite a newer result. A cancellable transport is withdrawn.
-      An uncancellable transport actually returns after cancellation. A late completion after cancellation
-      or owner retirement cannot change the cancelled panel or its replacement.
-      Compare the panel, label and request history with independent expectations at each checkpoint.
-      Inverting the selection guard after await must first diverge on the stale completion on each host,
-      even if all mutated traces agree.
+      Each generated panel publishes loading before its loader observes the request. A provider change leaves that request alive. Its completion reports the captured and current selections as stale. A reload can succeed or publish a typed business error. A superseded request cannot overwrite a newer result. A cancellable transport is withdrawn. An uncancellable transport actually returns after cancellation. A late completion after cancellation or owner retirement cannot change the cancelled panel or its replacement. Compare the panel, label and request history with independent expectations at each checkpoint. Inverting the selection guard after await must first diverge on the stale completion on each host, even if all mutated traces agree.
 
 
 implementations:

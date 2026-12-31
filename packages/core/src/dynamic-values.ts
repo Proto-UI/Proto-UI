@@ -10,9 +10,12 @@ function invalid(origin: string): never {
 }
 
 function plain(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || !value || Array.isArray(value) || isCoreHandle(value)) return false;
+  if (typeof value !== 'object' || !value || Array.isArray(value) || isCoreHandle(value))
+    return false;
   const proto = Object.getPrototypeOf(value);
-  return (proto === null || proto === Object.prototype) && !Object.getOwnPropertySymbols(value).length;
+  return (
+    (proto === null || proto === Object.prototype) && !Object.getOwnPropertySymbols(value).length
+  );
 }
 
 // 将列表内的联合分配到列表外，确保一个列表只能选中同一个分支。
@@ -94,29 +97,42 @@ export function openKeys(record: object): readonly string[] {
   return order.get(record) ?? Object.keys(record);
 }
 
-export function captureRecord(raw: unknown, origin: string, shape?: DynamicShape,
-  entry?: readonly [string, unknown]): Readonly<Record<string, DynamicValue>> {
+export function captureRecord(
+  raw: unknown,
+  origin: string,
+  shape?: DynamicShape,
+  entry?: readonly [string, unknown]
+): Readonly<Record<string, DynamicValue>> {
   if (!plain(raw)) invalid(origin);
   const result = Object.create(null) as Record<string, DynamicValue>;
   const keys = [...openKeys(raw)];
   if (keys.length !== Object.getOwnPropertyNames(raw).length) invalid(origin);
-  if (entry && !Object.hasOwn(raw, entry[0])) keys.push(entry[0]);
   for (const key of keys) {
-    if (!isScalarText(key)) invalid(origin);
-    const replacing = entry && entry[0] === key;
-    if (!replacing && !Object.prototype.propertyIsEnumerable.call(raw, key)) invalid(origin);
-    const value = readDynamic(replacing ? entry[1] : raw[key], `${origin}.${key}`, shape);
+    if (!isScalarText(key) || !Object.prototype.propertyIsEnumerable.call(raw, key)) invalid(origin);
+    const value = readDynamic(raw[key], `${origin}.${key}`, shape);
+    Object.defineProperty(result, key, { value, enumerable: true, configurable: true });
+  }
+  if (entry) {
+    const [key, input] = entry;
+    if (!isScalarText(key)) invalid(`${origin}.key`);
+    if (!keys.includes(key)) keys.push(key);
+    const value = readDynamic(input, `${origin}.${key}`, shape);
     Object.defineProperty(result, key, { value, enumerable: true });
   }
   order.set(result, Object.freeze(keys));
   return Object.freeze(result);
 }
 
-export function exportRecord(record: Readonly<Record<string, DynamicValue>>): Record<string, DynamicValue> {
+export function exportRecord(
+  record: Readonly<Record<string, DynamicValue>>
+): Record<string, DynamicValue> {
   const result = Object.create(null) as Record<string, DynamicValue>;
   for (const key of openKeys(record)) {
     Object.defineProperty(result, key, {
-      value: structuredClone(record[key]), enumerable: true, writable: true, configurable: true,
+      value: structuredClone(record[key]),
+      enumerable: true,
+      writable: true,
+      configurable: true,
     });
   }
   return result;

@@ -60,7 +60,11 @@ function validateRoleSpec(roleName: string, raw: unknown): RoleSpec {
       throw new TypeError(`[Authoring] anatomy role ${roleName}.states must be a plain record`);
     states = Object.create(null) as NonNullable<PartRole['states']>;
     for (const [key, scalar] of Object.entries(statesRaw)) {
-      if (isPlainRecord(scalar) && Object.hasOwn(scalar, 'dynamic') && Reflect.ownKeys(scalar).length === 1) {
+      if (
+        isPlainRecord(scalar) &&
+        Object.hasOwn(scalar, 'dynamic') &&
+        Reflect.ownKeys(scalar).length === 1
+      ) {
         const dynamic = normalizeDynamicShape(scalar.dynamic, `${roleName}.states.${key}.dynamic`);
         states[key] = Object.freeze({ dynamic });
         continue;

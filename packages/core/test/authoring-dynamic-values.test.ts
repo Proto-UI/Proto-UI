@@ -2,7 +2,13 @@ import { expect, expectTypeOf, it } from 'vitest';
 import { createAnatomyFamily, data, equals } from '../src/authoring';
 import { createAnatomyOrder } from '../src/authoring-capabilities';
 import { snapshot } from '../src/authoring-values';
-import { captureRecord, exportRecord, normalizeDynamicShape, openKeys, readDynamic } from '../src/dynamic-values';
+import {
+  captureRecord,
+  exportRecord,
+  normalizeDynamicShape,
+  openKeys,
+  readDynamic,
+} from '../src/dynamic-values';
 
 const choice = {
   oneOf: ['null', 'boolean', 'string', 'number', { list: 'string' }, { list: 'number' }],
@@ -21,7 +27,9 @@ it('动态状态按角色声明读取只读值，且不会重复读取同一数�
   const order = createAnatomyOrder({
     getAnatomy: () => ({ order: { partsOf: () => [part] } }) as never,
     check() {},
-    stage() { throw new Error('unexpected delivery'); },
+    stage() {
+      throw new Error('unexpected delivery');
+    },
     isCleanup: () => false,
     claimedRoles: new Map([[family, 'root']]),
     bindReply: () => () => {},
@@ -43,17 +51,48 @@ it('动态状态按角色声明读取只读值，且不会重复读取同一数�
 
 it('非法分支和数据在进入状态前被拒绝', () => {
   for (const branch of [{ enum: ['a'] }, { plain: {} }, { record: {} }, { oneOf: [] }, 'date']) {
-    expect(() => normalizeDynamicShape({ oneOf: ['null', branch] }, 'shape')).toThrow(/shape.oneOf\[1\]/);
+    expect(() => normalizeDynamicShape({ oneOf: ['null', branch] }, 'shape')).toThrow(
+      /shape.oneOf\[1\]/
+    );
   }
   const cyclic: unknown[] = [];
   cyclic.push(cyclic);
-  for (const value of [NaN, Infinity, -Infinity, [Infinity], [1, 'a'], Array(2), '\ud800', ['\udfff'], cyclic, family, () => 0, new Date(), undefined]) {
+  for (const value of [
+    NaN,
+    Infinity,
+    -Infinity,
+    [Infinity],
+    [1, 'a'],
+    Array(2),
+    '\ud800',
+    ['\udfff'],
+    cyclic,
+    family,
+    () => 0,
+    new Date(),
+    undefined,
+  ]) {
     expect(() => readDynamic(value, 'input', choice)).toThrow(/input/);
     expect(() => captureRecord({ nested: value }, 'payload', choice)).toThrow(/nested/);
   }
   expect(() => captureRecord(new Date(), 'payload', choice)).toThrow(/payload/);
   expect(() => captureRecord(family, 'payload', choice)).toThrow(/payload/);
   expect(() => data.withKey({}, '\ud800', true)).toThrow(/key/);
+  expect(() => data.withKey({ stale: Infinity }, 'stale', 1)).toThrow(/stale/);
+  const marker = new Error('read');
+  const raw = Object.defineProperty({}, 'name', {
+    enumerable: true,
+    get() {
+      throw marker;
+    },
+  });
+  let thrown: unknown;
+  try {
+    data.withKey(raw, 'name', 'new');
+  } catch (error) {
+    thrown = error;
+  }
+  expect(thrown).toBe(marker);
 });
 
 it('按首次插入排序，特殊键与整数键保留自有属性，导出副本可独立修改', () => {
