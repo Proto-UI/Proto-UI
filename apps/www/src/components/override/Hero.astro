@@ -1,18 +1,25 @@
 ---
-import { builtTargetsFor } from '../PrototypePreviewer/built-targets';
+import { nativeTargetsFor } from '../PrototypePreviewer/built-targets';
 import HomeActions from '../Homepage/HomeActions.astro';
 import { PAGE_TITLE_ID } from '../../constants';
 
 const { data } = Astro.locals.starlightRoute.entry;
 const { title = data.title, tagline, actions = [] } = data.hero || {};
 const locale = Astro.locals.starlightRoute.locale;
-const nativeReady = builtTargetsFor('toggle').length === 2;
-const visibleActions = nativeReady ? [...actions, {
-  text: locale === 'zh-cn' ? '体验 Flutter 和 GPUI' : 'Try Flutter and GPUI',
-  link: `/${locale}/ui-libraries/liquid-glass/toggle/#wasm-preview`,
-  variant: 'minimal' as const,
-  icon: 'arrow-right',
-}] : actions;
+const nativeReady = Object.values(nativeTargetsFor('demo-liquid-glass-toggle-targets')).every(
+  (state) => state === true
+);
+const visibleActions = nativeReady
+  ? [
+      ...actions,
+      {
+        text: locale === 'zh-cn' ? '体验 Flutter 和 GPUI' : 'Try Flutter and GPUI',
+        link: `/${locale}/ui-libraries/liquid-glass/toggle/#wasm-preview`,
+        variant: 'minimal' as const,
+        icon: 'arrow-right',
+      },
+    ]
+  : actions;
 const whitepaperHref =
   locale && locale !== 'root' ? `/${locale}/whitepaper/0-preface/` : '/whitepaper/0-preface/';
 const whitepaperLabel =

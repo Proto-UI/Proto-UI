@@ -56,6 +56,7 @@
     "./target-description": "./src/target-description.ts",
     "./target-dispatch": "./src/target-dispatch.ts",
     "./multi-part": "./src/multi-part.ts",
+    "./native-style": "./src/targets/native-style.ts",
     "./targets/validate": "./src/targets/validate.ts",
     "./targets/extern-bindings": "./src/targets/extern-bindings.ts",
     "./targets/react": "./src/targets/react.ts",

@@ -200,6 +200,13 @@ fn a_changing_role_and_the_facts_gpui_cannot_build_reach_the_node(cx: &mut TestA
     });
     let node = skeleton.update_in(cx, |view, window, cx| accessible(view.render(window, cx)));
     assert!(node.is_hidden());
+    // Without a node of its own, a box could not take its content away from a screen reader.
+    let page_box = |status, hidden| proto_ui_gpui_support::page_box(div(), "box", status, hidden);
+    let node = accessible(page_box(true, true));
+    assert_eq!((node.role(), node.is_hidden()), (Role::Group, true));
+    let node = accessible(page_box(true, false));
+    assert_eq!((node.role(), node.is_hidden()), (Role::Status, false));
+    assert_eq!(page_box(false, false).a11y_role(), None);
 }
 
 #[gpui::test]

@@ -32,6 +32,7 @@ const DIAGNOSTIC_CATEGORIES: Readonly<Record<string, DiagnosticCategory>> = {
   'extern-unbound': 'extern-unbound',
   'host-name': 'backend-missing',
   'host-lowering': 'backend-missing',
+  'style-token': 'backend-missing',
   'child-parent-topology': 'backend-missing',
   [HOST_UNEXPRESSED.code]: HOST_UNEXPRESSED.category,
 };

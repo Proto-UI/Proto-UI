@@ -5,24 +5,27 @@ import {
   cpSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { emitGpui } from '@proto.ui/compiler/targets/gpui';
-import { liquidGlassComponents } from '../component.mjs';
+import { basename, join, resolve } from 'node:path';
+import { root } from '../catalog.mjs';
+import { buildPage, planTarget, printSummary, writeFiles } from '../generate.mjs';
+import { nativeFonts } from '../styles.mjs';
 import { writeNotices } from './notices.mjs';
+import { printGpuiDemos } from './print.mjs';
 
 const here = import.meta.dirname;
 const www = resolve(here, '../../..');
-const root = resolve(www, '../..');
 const target = resolve(
   process.env.CARGO_TARGET_DIR ?? join(www, 'node_modules/.cache/gpui-preview')
 );
 const out = join(www, 'public/native-preview/gpui');
-const components = liquidGlassComponents();
+const { plan, files, modules, inventory } = await planTarget('gpui', 'rs');
+printSummary('gpui', inventory);
 const cwd = mkdtempSync(join(tmpdir(), 'proto-ui-gpui-'));
 try {
   // Start from the repo's dependency versions. Cargo updates only this private workspace's lock.
@@ -33,17 +36,26 @@ try {
   cpSync(join(support, 'src'), join(cwd, 'support/src'), { recursive: true });
   copyFileSync(join(support, 'Cargo.toml'), join(cwd, 'support/Cargo.toml'));
   mkdirSync(join(cwd, 'src'));
-  copyFileSync(join(here, 'lib.rs'), join(cwd, 'src/lib.rs'));
-  copyFileSync(
-    join(www, 'src/styles/assets/font/geist/Geist-Variable.ttf'),
-    join(cwd, 'src/Geist.ttf')
+  for (const file of ['lib.rs', 'host.rs']) copyFileSync(join(here, file), join(cwd, 'src', file));
+  const fonts = [
+    ...readdirSync(join(here, 'fonts')).map((name) => join(here, 'fonts', name)),
+    ...nativeFonts.flatMap(({ files }) =>
+      files.flatMap(({ file, weight }) => (weight ? file : []))
+    ),
+  ];
+  for (const file of fonts) copyFileSync(file, join(cwd, 'src', basename(file)));
+  writeFileSync(
+    join(cwd, 'src/fonts.rs'),
+    `pub const FONTS: &[&[u8]] = &[${fonts.map((file) => `include_bytes!("${basename(file)}")`).join(', ')}];\n`
   );
-  for (const [name, component] of Object.entries(components)) {
-    const source = emitGpui(component, {
-      onWarning: ({ message }) => console.warn(`${name}: ${message}`),
-    });
-    writeFileSync(join(cwd, 'src', `${name}.rs`), source);
-  }
+  writeFiles(join(cwd, 'src/parts'), {
+    ...files,
+    // The shared modules name each other and the parts name them, all as `super::`.
+    'mod.rs': Object.keys(files)
+      .map((file) => `pub mod ${file.slice(0, -'.rs'.length)};\n`)
+      .join(''),
+  });
+  writeFileSync(join(cwd, 'src/demos.rs'), printGpuiDemos(plan, modules));
 
   const triple = 'wasm32-unknown-unknown';
   const release = process.argv.includes('--debug') ? [] : ['--release'];
@@ -75,7 +87,8 @@ try {
     throw new Error('Invalid GPUI WebAssembly');
   copyFileSync(join(here, 'index.html'), join(dist, 'index.html'));
   writeNotices(cwd, triple, root, dist);
-  writeFileSync(join(dist, 'components.json'), JSON.stringify(Object.keys(components)));
+  await buildPage(dist, plan);
+  writeFileSync(join(dist, 'demos.json'), JSON.stringify(inventory));
   rmSync(out, { recursive: true, force: true });
   cpSync(dist, out, { recursive: true });
 } finally {

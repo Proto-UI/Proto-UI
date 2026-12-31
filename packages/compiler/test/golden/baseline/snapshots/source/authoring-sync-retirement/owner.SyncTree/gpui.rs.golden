@@ -698,12 +698,16 @@ mod __pui_generated {
             let text_3 = Str::from((*self.context_0.read()).as_str());
             let text_4 = Str::from("/");
             let text_5 = Str::from((*self.context_1.read()).as_str());
-            let mut node = g::div().flex().flex_row();
+            let mut node = g::div();
             p::style_tokens(
                 &["sync-leaf"],
                 self.scope.resolve_token.as_deref(),
                 node.style(),
             );
+            node.style().display.get_or_insert(g::Display::Flex);
+            node.style()
+                .flex_direction
+                .get_or_insert(g::FlexDirection::Row);
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }

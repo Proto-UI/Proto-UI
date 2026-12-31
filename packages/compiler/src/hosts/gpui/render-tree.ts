@@ -59,7 +59,9 @@ import {
   gpuiSurfaceStmts,
   pressCommitBinding,
   wrapGpuiElement,
+  gpuiHasTokens,
   gpuiHasTransition,
+  gpuiIsRow,
   gpuiMotionStmt,
 } from '../gpui-bindings.ts';
 import { focusTarget, presentControlLabel, presentsLabel } from '../gpui-control-label.ts';
@@ -96,12 +98,23 @@ const svgHtmlView = (source: SourceSpan): HtmlView => ({
   source,
 });
 
-function svgGeometry(ctx: GpuiComponentContext, view: SvgView): Expr {
+/** The part of the box around a drawing that one constant attribute of its root takes. */
+function svgShare({ b }: GpuiComponentContext, { name, fn }: SvgView['attributes'][number]) {
+  if (name !== 'width' && name !== 'height') return undefined;
+  const { e } = b.value(fn, 'self');
+  const share = e.kind === 'str' ? /^([\d.]+)%$/.exec(e.value)?.[1] : undefined;
+  return share === undefined ? undefined : Number(share) / 100;
+}
+
+function svgGeometry(ctx: GpuiComponentContext, view: SvgView, root = false): Expr {
   let out: Expr = rCall('p::SvgBuilder::new', [rStr(view.tag)]);
   for (const attribute of view.attributes) {
     out = rMethod(out, 'attr', [
       rStr(svgAttributeName(attribute.name)),
-      ctx.b.value(attribute.fn, 'self').e,
+      // `svgBox` has the size, and the drawing fills it.
+      root && svgShare(ctx, attribute) !== undefined
+        ? rStr('100%')
+        : ctx.b.value(attribute.fn, 'self').e,
     ]);
   }
   for (const child of view.children) {
@@ -140,8 +153,20 @@ function svgChoice(ctx: GpuiComponentContext, view: GeometryChoice): Expr {
 }
 
 function svgElement(ctx: GpuiComponentContext, view: SvgView | GeometryChoice): Expr {
-  const geometry = view.kind === 'svg' ? svgGeometry(ctx, view) : svgChoice(ctx, view);
+  const geometry = view.kind === 'svg' ? svgGeometry(ctx, view, true) : svgChoice(ctx, view);
   return rMethod(geometry, 'build');
+}
+
+/** An icon with a share as its size needs a box with that size, because the share is of its box. */
+function svgBox(ctx: GpuiComponentContext, view: SvgView, box: Expr): Expr {
+  for (const attribute of view.attributes) {
+    const share = svgShare(ctx, attribute);
+    if (share !== undefined)
+      box = rMethod(box, attribute.name === 'width' ? 'w' : 'h', [
+        rCall('g::relative', [{ kind: 'float', value: share }]),
+      ]);
+  }
+  return box;
 }
 
 /** Build `impl g::Render for <N>` and the component's view element tree. */
@@ -381,7 +406,9 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     if (!inButton) labels.length = named;
     const before: Stmt[] = [];
     let base: Expr = rCall('g::div');
-    if (el.tag === 'span' || el.tag === 'i') base = rMethod(rMethod(base, 'flex'), 'flex_row');
+    if (svgView) base = svgBox(ctx, svgView, base);
+    if (gpuiIsRow(el) && !gpuiHasTokens(el, root, caps))
+      base = rMethod(rMethod(base, 'flex'), 'flex_row');
     if (gpuiNeedsStatefulId(el, root, presses, caps) || pointerConnections.length > 0 || wrapped) {
       base = rMethod(base, 'id', [
         { kind: 'tuple', items: [x.text(id), rMethod(cx, 'entity_id')] },

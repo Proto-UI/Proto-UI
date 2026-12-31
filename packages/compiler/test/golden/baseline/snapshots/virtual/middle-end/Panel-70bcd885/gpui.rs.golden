@@ -152,8 +152,12 @@ mod __pui_generated {
                 },
                 self.props.fallback.as_str(),
             ));
-            let mut node = g::div().flex().flex_row();
+            let mut node = g::div();
             (self.resolve_token)("chip", node.style());
+            node.style().display.get_or_insert(g::Display::Flex);
+            node.style()
+                .flex_direction
+                .get_or_insert(g::FlexDirection::Row);
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }

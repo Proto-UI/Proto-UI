@@ -147,17 +147,25 @@ mod __pui_generated {
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
             let text_2 = Str::from(self.props.label.as_str());
-            let mut node = g::div().flex().flex_row();
+            let mut node = g::div();
             let tokens = Self::__pui_fn_0(self.props.tone.as_str());
             for t in tokens.iter() {
                 (self.resolve_token)(t.as_str(), node.style());
             }
+            node.style().display.get_or_insert(g::Display::Flex);
+            node.style()
+                .flex_direction
+                .get_or_insert(g::FlexDirection::Row);
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
             node = node.child({
-                let mut node = g::div().flex().flex_row();
+                let mut node = g::div();
                 (self.resolve_token)("shenko-status-dot", node.style());
+                node.style().display.get_or_insert(g::Display::Flex);
+                node.style()
+                    .flex_direction
+                    .get_or_insert(g::FlexDirection::Row);
                 node
             });
             node = node.child(g::Text::new(

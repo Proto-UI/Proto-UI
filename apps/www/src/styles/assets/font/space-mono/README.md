@@ -13,4 +13,6 @@ Code font of the Brutalist pages. Its heavy, even strokes fit DM Sans and the 2p
 | `SpaceMono-700-latin.woff2` | 17284 | `271ed97e8756a0589252fd3c9e9bfd678972137d5b590c857c667ea2460eeceb` |
 | `SpaceMono-700-latin-ext.woff2` | 14560 | `862ddff0ade0118136a1fe088ecfaed6fa91022863e5df3a390f6b353c3b254a` |
 
+The native previews contain `SpaceMono-400-latin.ttf` (43852 bytes, SHA-256 `6ee3b76d1e67a81a471d0ff9ca01a164637cce45c47a4273293f27e50d451319`) and `SpaceMono-700-latin.ttf` (43792 bytes, SHA-256 `6895387efaed73f6dd014642c9c92fecf3cef66050c2cf6388b07a93674f09c1`). They are the `latin` files, which fontTools saved as TrueType, because the native engines read no WOFF2.
+
 The family has two weights. Text of weight 500 uses 400, and 600 uses 700.

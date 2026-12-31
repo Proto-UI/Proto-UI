@@ -2,7 +2,7 @@
 import type { ComponentIR } from '../ir.ts';
 import type { EmittedArtifact, SourceMapEmitOptions } from '../sourcemap.ts';
 import { analyzeComponent } from '../middle.ts';
-import { printItems, printItemsWithOrigins } from '../emit/rust-ast.ts';
+import { printItems, printItemsWithOrigins, type Item } from '../emit/rust-ast.ts';
 import { lowerRustModule, supportsRustModule } from '../emit/rust-local.ts';
 import type { SharedModules } from '../shared-declarations.ts';
 import { gpuiHost, lowerGpuiDeclaration } from '../hosts/gpui.ts';
@@ -77,6 +77,52 @@ export function emitGpuiDeclaration(ir: ComponentIR, id: string): string {
 
 export function emitGpui(authored: ComponentIR, options: EmitGpuiOptions = {}): string {
   return printItems(lowerGpuiItems(authored, options));
+}
+
+/** What an application calls to put a component in a window. */
+export interface GpuiConstruction {
+  /** `mount` takes the properties, a `ContextScope` and the application. `new` takes the properties
+   * and then what `takes` names. */
+  readonly entry: 'mount' | 'new';
+  readonly takes: readonly string[];
+  /** The closures that the view accepts: `style_projection`, `content`. `new` has `with_` in front
+   * of them and `mount` has `set_`. */
+  readonly accepts: readonly string[];
+}
+
+function constructionOf(items: readonly Item[], name: string): GpuiConstruction {
+  const functions = (function* visit(list: readonly Item[]): Generator<Item & { kind: 'fn' }> {
+    for (const item of list) {
+      if (item.kind === 'mod') yield* visit(item.items ?? []);
+      if (item.kind !== 'impl' || item.trait || item.self.kind !== 'path') continue;
+      if (item.self.path.segments.at(-1)?.name !== name) continue;
+      for (const member of item.items) if (member.kind === 'fn') yield member;
+    }
+  })(items);
+  const methods = [...functions];
+  const entry = methods.some((method) => method.name === 'mount') ? 'mount' : 'new';
+  const prefix = entry === 'new' ? 'with_' : 'set_';
+  const { params = [] } = methods.find((method) => method.name === entry) ?? {};
+  return {
+    entry,
+    takes: params
+      .slice(1)
+      .flatMap((param) =>
+        param.kind === 'param' && param.pat.kind === 'ident' ? [param.pat.name] : []
+      ),
+    accepts: ['style_projection', 'content'].filter((closure) =>
+      methods.some((method) => method.name === prefix + closure)
+    ),
+  };
+}
+
+/** The Rust source of a component, with the way to construct it. */
+export function emitGpuiPart(
+  authored: ComponentIR,
+  options: EmitGpuiOptions = {}
+): { source: string; construction: GpuiConstruction } {
+  const items = lowerGpuiItems(authored, options);
+  return { source: printItems(items), construction: constructionOf(items, authored.name) };
 }
 
 /** Emit GPUI Rust source alongside its Source Map v3 and authored origin mapping table. */

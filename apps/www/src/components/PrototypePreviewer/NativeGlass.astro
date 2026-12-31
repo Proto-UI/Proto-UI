@@ -1,14 +1,16 @@
 ---
-import { builtTargetsFor } from './built-targets';
+import { nativeTargetsFor } from './built-targets';
 import PrototypePreviewer from './PrototypePreviewer.astro';
-import { nativeNames, type NativeComponent } from './native-targets';
+import { nativeNames, nativeTargets } from './native-targets';
 
 interface Props {
-  component: NativeComponent;
+  component: 'button' | 'toggle';
 }
 
 const { component } = Astro.props;
-const built = builtTargetsFor(component);
+const demoId = `demo-liquid-glass-${component}-targets`;
+const states = nativeTargetsFor(demoId);
+const built = nativeTargets.filter((target) => states[target] === true);
 const control = component === 'button' ? 'Button' : 'Toggle';
 const zh = Astro.url.pathname.startsWith('/zh-cn/');
 const nativeList = built.map((target) => nativeNames[target]);
@@ -19,8 +21,7 @@ const names = zh
   : nativeList.length > 1
     ? `${nativeList.slice(0, -1).join(', ')} and ${nativeList.at(-1)}`
     : (nativeList[0] ?? '');
-const introZh =
-  nativeList.length > 1 ? `在 Web 框架、${names} 中` : `在 Web 框架和 ${names} 中`;
+const introZh = nativeList.length > 1 ? `在 Web 框架、${names} 中` : `在 Web 框架和 ${names} 中`;
 const introEn =
   nativeList.length > 1
     ? `Compare the same ${control} across Web frameworks, ${names}.`
@@ -36,9 +37,9 @@ const introEn =
           : `${introEn} The browser downloads each WebAssembly engine only when selected. Switching frameworks resets the example.`}
       </p>
       <PrototypePreviewer
-        demoId={`demo-liquid-glass-${component}-targets`}
+        demoId={demoId}
         codePanel={false}
-        native={{ component, targets: built }}
+        native={{ component: demoId, targets: built }}
       />
     </div>
   )

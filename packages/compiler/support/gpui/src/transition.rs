@@ -268,12 +268,22 @@ fn mix_shadows(from: &[BoxShadow], to: &[BoxShadow], t: f32) -> Vec<BoxShadow> {
         inset: other.inset,
     };
     let pixels = |a: Pixels, b: Pixels| px(mix(a.into(), b.into(), t));
-    (0..from.len().max(to.len()))
+    // The layers of a ring are the last two, so the lists have their ends in common.
+    let count = from.len().max(to.len());
+    let layer = |list: &[BoxShadow], index: usize| {
+        (index + list.len())
+            .checked_sub(count)
+            .map(|at| list[at].clone())
+    };
+    (0..count)
         .map(|index| {
-            let (a, b) = match (from.get(index), to.get(index)) {
-                (Some(a), Some(b)) if a.inset == b.inset => (a.clone(), b.clone()),
-                (_, Some(b)) => (missing(b), b.clone()),
-                (Some(a), None) => (a.clone(), missing(a)),
+            let (a, b) = match (layer(from, index), layer(to, index)) {
+                (Some(a), Some(b)) if a.inset == b.inset => (a, b),
+                (_, Some(b)) => (missing(&b), b),
+                (Some(a), None) => {
+                    let none = missing(&a);
+                    (a, none)
+                }
                 (None, None) => unreachable!("the index is below one of the lengths"),
             };
             BoxShadow {

@@ -4,6 +4,11 @@
   "testSuffix": ".node-test.mjs",
   "selected": [
     {
+      "file": "packages/compiler/test/native-style.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR test: style tokens lower to typed native records, and a token without a native form is refused at its place."
+    },
+    {
       "file": "packages/compiler/test/canonical-order-property.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core test: locale-independent UTF-16 configuration and closure digest ordering."
