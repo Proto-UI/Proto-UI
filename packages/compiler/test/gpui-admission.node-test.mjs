@@ -399,3 +399,37 @@ test('shared GPUI capability and event tables match target description and stay 
     [...GPUI_PRESS_EVENTS, ...GPUI_KEY_EVENTS, ...GPUI_POINTER_EVENTS, 'host:dblclick'].sort()
   );
 });
+
+test('GPUI takes a presence path that has a time of its own and a window to stand in', () => {
+  const { component } = officialPart('duostrap/dialog/mask');
+  const change = (edit) => {
+    const ir = structuredClone(component);
+    edit(
+      ir,
+      ir.capabilities.find(({ kind }) => kind === 'presence')
+    );
+    return rejected(ir);
+  };
+  for (const [edit, reason] of [
+    [
+      (ir, use) => {
+        const { fn, source } = use.inputs[1];
+        const inputs = ['response', 'damping'].map((name) => ({ name, fn, source }));
+        ir.capabilities.push({ kind: 'motion', source, inputs });
+        use.policies.until = 'motion';
+        use.inputs.pop();
+      },
+      /a presence path ends by its own time/,
+    ],
+    [
+      (_, { meta: { path } }) =>
+        (path.closed.top = path.entered.top = { px: 0, rootText: 0, containingBlock: 0 }),
+      /a presence path moves the top of a layer that stands in the window/,
+    ],
+  ]) {
+    const { entered, error } = change(edit);
+    assert.equal(entered, false);
+    assert.equal(error.code, 'host-lowering', error.message);
+    assert.match(error.message, reason);
+  }
+});

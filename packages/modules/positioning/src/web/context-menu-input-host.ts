@@ -1,7 +1,6 @@
 import { runAllSteps } from '@proto.ui/core/internal';
 import type { ContextMenuInputIntent, DelayTask } from '@proto.ui/core';
 import type { ContextMenuInputHost } from '../caps';
-import { createWebInputOriginAnchor } from './input-origin-anchor';
 import { isHtmlElement } from './target-alignment-host';
 
 const acceptedEvents = new WeakSet<Event>();
@@ -28,7 +27,6 @@ export function createWebContextMenuInputHost(): ContextMenuInputHost {
       let pendingTask: DelayTask | null = null;
       let suppressionTask: DelayTask | null = null;
       let suppression: { id: number | null; click: boolean; context: boolean } | null = null;
-      let activeAnchor: ReturnType<typeof createWebInputOriginAnchor> | null = null;
       let observer: MutationObserver | null = null;
       const live = () => {
         refreshDocument();
@@ -50,13 +48,11 @@ export function createWebContextMenuInputHost(): ContextMenuInputHost {
         revision++;
         const previousPending = pendingTask;
         const previousSuppression = suppressionTask;
-        const anchor = activeAnchor;
         const previousObserver = observer;
         pending = null;
         pendingTask = null;
         suppression = null;
         suppressionTask = null;
-        activeAnchor = null;
         observer = null;
         // Cancel/invalidation callbacks may reenter and acquire fresh resources.
         // Clear only the captured generation before invoking those callbacks.
@@ -64,7 +60,6 @@ export function createWebContextMenuInputHost(): ContextMenuInputHost {
           () => previousObserver?.disconnect(),
           () => previousPending?.cancel(),
           () => previousSuppression?.cancel(),
-          () => anchor?.dispose(),
         ]);
       };
       const observeDetach = () => {
@@ -93,22 +88,14 @@ export function createWebContextMenuInputHost(): ContextMenuInputHost {
         origin: ContextMenuInputIntent['origin'],
         point?: { x: number; y: number }
       ): boolean => {
-        if (!live() || (point && (!Number.isFinite(point.x) || !Number.isFinite(point.y))))
-          return false;
+        if (!live()) return false;
+        const box = point ? undefined : target.getBoundingClientRect();
+        const { x, y } = point ?? { x: box!.left, y: box!.bottom };
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
         const version = ++revision;
-        const anchor = createWebInputOriginAnchor(target, point);
         observeDetach();
-        let accepted = false;
-        try {
-          accepted = binding.onIntent(Object.freeze({ origin, anchor: anchor.anchor }));
-        } finally {
-          if (accepted && live() && version === revision) {
-            const previous = activeAnchor;
-            activeAnchor = anchor;
-            previous?.dispose();
-          } else anchor.dispose();
-        }
-        return accepted && live() && version === revision && activeAnchor === anchor;
+        // An intent that the callback overtook or whose input it ended is not taken.
+        return binding.onIntent(Object.freeze({ origin, x, y })) && live() && version === revision;
       };
       const prevent = (event: Event) => {
         if (event.cancelable) event.preventDefault();
@@ -231,7 +218,7 @@ export function createWebContextMenuInputHost(): ContextMenuInputHost {
       const refreshDocument = () => {
         if (disposed || target.ownerDocument === doc) return;
         // Adoption retains element identity, but cancels the old document's
-        // contact/anchor ownership before acquiring its new event environment.
+        // contact ownership before acquiring its new event environment.
         detachDocument();
         doc = target.ownerDocument;
         win = doc.defaultView;

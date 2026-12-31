@@ -475,9 +475,21 @@ function overlayWidget(ctx: FlutterBodyContext, shown: Expr, tree: Expr): Expr {
   const args = [named('open', shown)];
   if (positioning) {
     const at = overlayCap!.meta?.regions;
-    const own = capInputExpr(lowered, positioning, 'x');
-    const role = own ? undefined : (at?.anchor ?? at?.trigger);
-    if (at && role) args.push(named('anchors', partContexts(ctx, at.family, [role])));
+    const point = capInputExpr(lowered, positioning, 'x')
+      ? (capInputExpr(lowered, positioning, 'atPoint') ?? { kind: 'bool', value: true })
+      : ({ kind: 'bool', value: false } as const);
+    const role = at?.anchor ?? at?.trigger;
+    if (at && role && !(point.kind === 'bool' && point.value)) {
+      const parts = partContexts(ctx, at.family, [role]);
+      args.push(
+        named(
+          'anchors',
+          point.kind === 'bool'
+            ? parts
+            : { kind: 'cond', test: point, then: { kind: 'null' }, else: parts }
+        )
+      );
+    }
     const policies = positioning.policies ?? {};
     args.push(
       named(

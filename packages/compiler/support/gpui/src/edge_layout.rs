@@ -348,6 +348,20 @@ impl EdgeFrame {
         style.max_size = sizes(length(most), across);
     }
 
+    /// How much of the panel the layout has moved out, across and down.
+    pub fn outward(&self) -> [f64; 2] {
+        let out = if self.edge.trailing() {
+            self.displacement
+        } else {
+            -self.displacement
+        };
+        if self.edge.sideways() {
+            [out, 0.]
+        } else {
+            [0., out]
+        }
+    }
+
     /// Puts the panel on its edge of the window, whatever is around it.
     pub fn place(self, element: impl IntoElement) -> impl IntoElement {
         Panel {

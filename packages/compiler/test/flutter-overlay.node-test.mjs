@@ -1,5 +1,6 @@
 /** Layers above the page on Flutter: their place, what closes them, their phases and the focus. */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { compile, official, project } from './fixtures/flutter-parts.mjs';
@@ -621,4 +622,67 @@ void main() {
     ],
   ])
     assert.deepEqual(run.mutant(from, to, 'proto_overlay.dart'), names);
+});
+
+test('a layer stands at a point or at its part, and changes between them, in the SDK', (t) => {
+  const file = path.join(import.meta.dirname, '__flutter_bubble_probe.proto.ts');
+  const source = path.join(import.meta.dirname, 'fixtures/authoring-parts/bubble.proto.ts.txt');
+  const run = project(
+    t,
+    'point',
+    compile(
+      [
+        ['BubbleRoot', file, 'Bubble'],
+        ['Pin', file, 'Pin'],
+        ['Panel', file, 'Panel'],
+      ],
+      { sources: { [file]: readFileSync(source, 'utf8') }, onWarning: () => {} }
+    ),
+    `
+void main() {
+  testWidgets('the point holds only while it is asked for', (tester) async {
+    for (final atPoint in [false, true, false]) {
+      await tester.pumpWidget(WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (_, __) => Overlay(initialEntries: [
+          OverlayEntry(
+            builder: (_) => ValueListenableBuilder(
+              valueListenable: at,
+              builder: (_, value, __) => Align(
+                alignment: Alignment.topLeft,
+                child: BubbleRoot(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Pin(child: SizedBox(width: 60, height: 20)),
+                      Panel(
+                        open: true, x: 300, y: 200, atPoint: value,
+                        child: const SizedBox(key: box, width: 60, height: 40),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ]),
+      ));
+      at.value = atPoint;
+      await tester.pump();
+      await tester.pump();
+      expect(tester.getTopLeft(find.byKey(box)), atPoint ? const Offset(300, 210) : const Offset(4, 30));
+    }
+  });
+}
+
+const box = Key('box');
+final at = ValueNotifier(false);
+`
+  );
+  if (run)
+    assert.deepEqual(
+      run.mutant('return widget.position!.anchor;', 'return null;', 'proto_overlay.dart'),
+      ['the point holds only while it is asked for']
+    );
 });

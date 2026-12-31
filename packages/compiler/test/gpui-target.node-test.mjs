@@ -45,7 +45,6 @@ import {
   authoredUtf16OrderSource,
   officialPart,
 } from './fixtures/authoring-source.mjs';
-import { authoredPath } from './fixtures/presence-paths.mjs';
 import { listPosition, listPositionRust } from './fixtures/list-position.mjs';
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
@@ -1358,7 +1357,6 @@ test('external Rust consumer renders and interacts with generated views in headl
     ...['Frame', 'Caption', 'Entry'].map((name) => [name, authoredCaption(name)]),
     ...['Bubble', 'Pin', 'Panel'].map((name) => [name, authoredBubble(name)]),
     ['Watcher', authoredWatcher()],
-    ...['Falls', 'Slides'].map((name) => [name, authoredPath(name)]),
     ['SelectRoot', officialPart('base/select/root')],
     ['SelectItem', officialPart('base/select/item')],
     ['RadioRoot', officialPart('base/radio-group/root')],
@@ -1395,6 +1393,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['DrawerRoot', officialPart('base/drawer/root')],
     ['DrawerHandle', officialPart('base/drawer/handle')],
     ['DrawerContent', officialPart('brutalist/drawer/content')],
+    ['DuostrapDialogContent', officialPart('duostrap/dialog/content')],
     ['TreeRoot', officialPart('base/tree/root')],
     ['TreeItem', officialPart('base/tree/item')],
     ['SwitchRoot', officialPart('base/switch/root')],
@@ -1746,7 +1745,6 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test handwritten_baseline::gpui_generated_and_handwritten_empty_views_mount_and_render_identically \.\.\. ok\r?$/m,
     /^test handwritten_baseline::gpui_generated_and_handwritten_readonly_badge_match_independent_trace \.\.\. ok\r?$/m,
     /^test view_presence::content_stays_until_its_phase_is_over \.\.\. ok\r?$/m,
-    /^test view_presence::a_root_follows_its_path_and_turns_back_on_it \.\.\. ok\r?$/m,
     /^test view_presence::a_new_target_waits_for_the_phase_or_ends_it \.\.\. ok\r?$/m,
     /^test view_presence::a_hover_card_opens_beside_its_trigger_and_leaves_after_its_time \.\.\. ok\r?$/m,
     /^test view_geometry::exact_revision_returns_real_laid_out_gpui_bounds_after_frame_commit \.\.\. ok\r?$/m,
@@ -1766,6 +1764,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test drawer::it_comes_in_from_the_edge_that_it_lies_on \.\.\. ok\r?$/m,
     /^test drawer::a_hand_moves_it_and_a_spring_ends_the_way \.\.\. ok\r?$/m,
     /^test drawer::it_leaves_from_the_hand \.\.\. ok\r?$/m,
+    /^test dialog::a_panel_follows_its_path_and_goes_back \.\.\. ok\r?$/m,
     /^test popover::the_focus_goes_in_and_comes_back \.\.\. ok\r?$/m,
     /^test popover::the_focus_goes_to_the_part_that_asks_for_it \.\.\. ok\r?$/m,
     /^test popover::a_focus_elsewhere_closes_and_stays_there \.\.\. ok\r?$/m,

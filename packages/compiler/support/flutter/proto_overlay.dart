@@ -375,6 +375,15 @@ final class _EdgePanelState extends State<_EdgePanel>
   @override
   double get gap => widget.panel._gap(_shares.value.fraction);
 
+  /// How much of the panel the layout has moved out.
+  Offset get outward {
+    final ProtoEdgePanel(:_trailing, :_sideways) = widget.panel;
+    final out = _trailing
+        ? _shares.value.displacement
+        : -_shares.value.displacement;
+    return _sideways ? Offset(out, 0) : Offset(0, out);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -859,13 +868,15 @@ final class ProtoPresenceMove extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) => _PresenceMoveBox(
     context.findAncestorStateOfType<_ProtoPresenceState>()!,
+    context.findAncestorStateOfType<_EdgePanelState>(),
     Overlay.maybeOf(context)?.context,
   );
 }
 
 final class _PresenceMoveBox extends RenderProxyBox {
-  _PresenceMoveBox(this._presence, this._page);
+  _PresenceMoveBox(this._presence, this._edge, this._page);
   final _ProtoPresenceState _presence;
+  final _EdgePanelState? _edge;
   final BuildContext? _page;
 
   @override
@@ -905,10 +916,14 @@ final class _PresenceMoveBox extends RenderProxyBox {
       return closed.pixels * (1 - at) + entered.pixels * end + share * box;
     }
 
+    // What the layout has moved out already is no part of the way in the same direction.
+    double past(double way, double gone) =>
+        way * gone > 0 ? way * math.max(0, 1 - gone.abs()) : way;
+    final gone = _edge?.outward ?? Offset.zero;
     final (from, to) = (path.translate?.closed, path.translate?.entered);
     final page = _page == null ? size : (_boxOf(_page) ?? this).size;
     return Offset(
-      way(from?.left, to?.left, at[2], size.width),
+      past(way(from?.left, to?.left, at[2], size.width), gone.dx),
       way(
             path.top?.closed,
             path.top?.entered,
@@ -916,7 +931,7 @@ final class _PresenceMoveBox extends RenderProxyBox {
             page.height,
             fromEntered: true,
           ) +
-          way(from?.down, to?.down, at[2], size.height),
+          past(way(from?.down, to?.down, at[2], size.height), gone.dy),
     );
   }
 

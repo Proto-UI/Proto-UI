@@ -1,4 +1,5 @@
 /** The official Drawer on Flutter: its place on an edge, its way in, and a hand that moves it. */
+import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compile, official, project } from './fixtures/flutter-parts.mjs';
 
@@ -17,16 +18,20 @@ test('the official Drawer lies on its edge and follows a hand in the SDK', (t) =
     `
 const grip = Key('grip');
 final start = DateTime(2020);
+// An overlay keeps its first builder.
+final opened = ValueNotifier<bool?>(null);
 
 void main() {
-  Widget app(bool? open, {String side = 'bottom'}) => MediaQuery(
+  Widget app({String side = 'bottom'}) => MediaQuery(
     data: const MediaQueryData(size: Size(800, 600)),
     child: Directionality(
       textDirection: TextDirection.ltr,
       child: Overlay(
         initialEntries: [
           OverlayEntry(
-            builder: (_) => DrawerRoot(
+            builder: (_) => ValueListenableBuilder(
+              valueListenable: opened,
+              builder: (_, open, __) => DrawerRoot(
               open: open,
               defaultOpen: true,
               child: DrawerContent(
@@ -37,6 +42,7 @@ void main() {
                 inset: 8.0,
                 child: const DrawerHandle(child: SizedBox.square(key: grip, dimension: 20)),
               ),
+            ),
             ),
           ),
         ],
@@ -66,8 +72,10 @@ void main() {
       ('left', const Rect.fromLTWH(8, 8, 392, 584), const Offset(-1, 0)),
       ('right', const Rect.fromLTWH(400, 8, 392, 584), const Offset(1, 0)),
     ]) {
-      await tester.pumpWidget(app(false, side: side));
-      await tester.pumpWidget(app(true, side: side));
+      opened.value = false;
+      await tester.pumpWidget(app(side: side));
+      opened.value = true;
+      await tester.pump();
       await tester.pump();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
@@ -94,7 +102,8 @@ void main() {
       hand.up(timeStamp: tester.binding.clock.now().difference(start));
 
   testWidgets('a hand moves it and a spring ends the way', (tester) async {
-    await tester.pumpWidget(app(true));
+    opened.value = true;
+    await tester.pumpWidget(app());
     await rest(tester);
     // It keeps 8 px to the edge at half of the page, and 6.4 px at 0.6 of it.
     var hand = await hold(tester, [-60]);
@@ -114,7 +123,8 @@ void main() {
   });
 
   testWidgets('it leaves from the hand', (tester) async {
-    await tester.pumpWidget(app(null));
+    opened.value = null;
+    await tester.pumpWidget(app());
     await rest(tester);
     final hand = await hold(tester, [60, 210]);
     // Below its lowest place it keeps its size and goes beyond the edge.
@@ -133,4 +143,13 @@ void main() {
     ["import 'package:flutter/gestures.dart';", "import 'package:ledger_probe/proto_overlay.dart';"]
   );
   if (!run) return;
+  for (const [from, to, name] of [
+    ['way * gone > 0 ?', 'false ?', 'it leaves from the hand'],
+    [
+      'shown * gap - displacement * own',
+      '-displacement * own',
+      'it comes in from the edge that it lies on',
+    ],
+  ])
+    assert.deepEqual(run.mutant(from, to, 'proto_overlay.dart'), [name]);
 });

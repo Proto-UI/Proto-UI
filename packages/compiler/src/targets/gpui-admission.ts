@@ -5,7 +5,6 @@
  * connections, pressed role and view nodes, then capability operations, then the Rust
  * spelling of every authored name the printers expose.
  */
-import { nativePresencePathIssue } from './native-presence-path.ts';
 import { isAxisSampleRecord } from './axis-sample.ts';
 import {
   capabilityOf,
@@ -290,7 +289,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       refuseScope('stands on a root that does not take the focus itself');
     if (
       place &&
-      !(capInput(place, 'x') && capInput(place, 'y')) &&
+      !(capInput(place, 'x') && capInput(place, 'y') && !capInput(place, 'atPoint')) &&
       !(regions?.anchor ?? regions?.trigger)
     )
       reject(
@@ -562,13 +561,16 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
     // The view owns its composed children, so they would keep their state while they are absent.
     const presence = capabilityOf(body.capabilities, 'presence');
     admitSample(presence, 'PresenceSample', isGpuiPresenceSampleRecord);
-    const path = presence?.meta?.path;
-    const pathIssue =
-      path &&
-      (capabilityOf(body.capabilities, 'motion')
-        ? 'leads a root along a path or with springs, not both'
-        : nativePresencePathIssue(path));
-    if (pathIssue) reject('host-lowering', presence.source, `GPUI ${pathIssue}.`, [body.id]);
+    const way = presence?.meta?.path;
+    const refuseWay = (reason: string) =>
+      reject('host-lowering', presence!.source, `GPUI: a presence path ${reason}.`, [body.id]);
+    if (way && presence!.policies?.until === 'motion')
+      refuseWay('ends by its own time, not with the springs of the root');
+    if (
+      way?.closed.top &&
+      (!overlay?.meta?.availableSpace || capabilityOf(body.capabilities, 'positioning'))
+    )
+      refuseWay('moves the top of a layer that stands in the window, as a dialog does');
     const composed = presence && [...viewNodes(body.view)].find((node) => node.kind === 'child');
     if (composed)
       reject(

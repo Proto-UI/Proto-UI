@@ -35,6 +35,10 @@ fn drawer(side: &str, app: &mut App) -> Drawer {
         side: Some(Some(side.into())),
         snapPoints: Some(Some(vec![0.5, 1.])),
         defaultSnapPoint: Some(Some(0.5)),
+        maxExtent: Some(Some(DrawerContent::PartData3 {
+            unit: "available".into(),
+            value: 1.,
+        })),
         inset: Some(Some(8.)),
         ..Default::default()
     };
@@ -105,7 +109,7 @@ fn panel(ui: &mut VisualTestContext) -> Option<[f32; 4]> {
         .find(|quad| quad.background.as_solid() == Some(red))?;
     let (at, size) = (quad.bounds.origin, quad.bounds.size);
     let scale = ui.update(|window, _| window.scale_factor());
-    Some([at.x, at.y, size.width, size.height].map(|side| f32::from(side) / scale))
+    Some([at.x, at.y, size.width, size.height].map(|side| side.as_f32() / scale))
 }
 
 #[track_caller]

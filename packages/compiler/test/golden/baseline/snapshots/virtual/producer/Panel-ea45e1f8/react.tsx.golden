@@ -5,6 +5,6 @@ export interface PanelProps {
 function Panel(props: PanelProps) {
     return createElement("span", {
         className: props.className
-    }, -1 + -1 === -2 ? "matched" : "wrong", true ? "on" : "off", false ? "on" : "off", true ? "on" : "off", true ? "on" : "off", true ? "on" : "off");
+    }, -1 + -1 === -2 ? "matched" : "wrong", "on", "off", "on", "on", "on");
 }
 export { Panel };

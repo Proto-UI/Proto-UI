@@ -400,7 +400,8 @@ export const ParitySurface = definePrototype({
     focusScopeView.focusSelected();
     const menuIntent = def.action<[ContextMenuInputIntent], boolean>('menuIntent', (_run, intent) => {
       void intent.origin;
-      void intent.anchor;
+      const _point: number = intent.x + intent.y;
+      void _point;
       return true;
     });
     const _menuOptionsType: ContextMenuInputOptions | null = null;

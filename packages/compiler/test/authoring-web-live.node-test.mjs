@@ -280,13 +280,11 @@ test('focus actions move Web focus and report distinct native limits', async () 
 
 test('自身和部件聚焦在调用时取得原因与滚动选项，提交时各交付一次', async () => {
   const ir = component('base/live-focus-request');
-  for (const emit of [emitGpui, emitFlutter]) {
-    assert.throws(() => emit(ir), {
-      code: 'host-lowering',
-      category: 'backend-missing',
-      message: /dynamic focusSelf options/,
-    });
-  }
+  assert.throws(() => emitGpui(ir), {
+    code: 'host-lowering',
+    message: /dynamic focusSelf options/,
+  });
+  assert.throws(() => emitFlutter(ir), { code: 'host-unexpressed', message: /preventScroll/ });
   for (const [target, emit] of Object.entries(webEmitters)) {
     typecheckNativeModule(emit(ir), target);
     const mounted = await mount(target, { name: 'part', use: loadCompiled(target, ir).Part });
@@ -327,13 +325,8 @@ test('可省略整个聚焦请求，显式传入时校验每个字段', async ()
   const action = ir.actions.find((item) => item.name === 'request');
   const argument = ir.behaviors.find((fn) => fn.binding.id === action.fn).params[0];
   assert.equal(ir.types[Number(argument.type.slice(5))].kind, 'optional');
-  for (const emit of [emitGpui, emitFlutter]) {
-    assert.throws(() => emit(ir), {
-      code: 'host-lowering',
-      category: 'backend-missing',
-      message: /optional record fields|optional action arguments/,
-    });
-  }
+  assert.doesNotThrow(() => emitGpui(ir));
+  assert.throws(() => emitFlutter(ir), { code: 'host-unexpressed', message: /preventScroll/ });
   for (const [target, emit] of Object.entries(webEmitters)) {
     typecheckNativeModule(emit(ir), target);
     const mounted = await mount(target, { name: 'part', use: loadCompiled(target, ir).Part });

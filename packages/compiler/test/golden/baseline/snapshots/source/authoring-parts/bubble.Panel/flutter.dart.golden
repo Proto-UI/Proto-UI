@@ -22,6 +22,9 @@ class Panel extends StatefulWidget {
     this.closable = true,
     this.portal = true,
     this.side = 'bottom',
+    this.x = 0.0,
+    this.y = 0.0,
+    this.atPoint = false,
     this.child,
   });
 
@@ -29,6 +32,9 @@ class Panel extends StatefulWidget {
   final bool closable;
   final bool portal;
   final String side;
+  final double x;
+  final double y;
+  final bool atPoint;
   final Widget? child;
 
   @override
@@ -64,11 +70,14 @@ class PanelState extends State<Panel> {
   Widget build(BuildContext context) {
     return ProtoOverlay(
       open: widget.open,
-      anchors: () =>
-          _bubble.maybeParts?.pin.contexts() ?? const <BuildContext>[],
+      anchors: widget.atPoint
+          ? null
+          : () => _bubble.maybeParts?.pin.contexts() ?? const <BuildContext>[],
       position: ProtoPosition(
         side: widget.side,
         align: 'start',
+        x: widget.x,
+        y: widget.y,
         sideOffset: 10.0,
         collisionPadding: 4.0,
       ),

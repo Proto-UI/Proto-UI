@@ -282,14 +282,25 @@ pub struct MotionFrame {
 }
 
 impl MotionFrame {
-    /// A root that is where its own style puts it.
-    pub(crate) fn resting() -> Self {
+    /// A root at a place that something else than springs gives it.
+    pub(crate) fn at(offset: [f64; 2], slide: [f64; 2], size: Rc<Cell<Size<Pixels>>>) -> Self {
         Self {
-            offset: [0.; 2],
-            slide: [0.; 2],
+            offset,
+            slide,
             opacity: 1.,
             moving: false,
-            size: Rc::default(),
+            size,
+        }
+    }
+
+    /// Shortens the way along each axis by the share that something else has gone in its direction.
+    pub(crate) fn yield_to(&mut self, outward: [f64; 2]) {
+        for (axis, gone) in outward.into_iter().enumerate() {
+            for way in [&mut self.offset[axis], &mut self.slide[axis]] {
+                if *way * gone > 0. {
+                    *way *= 1. - gone.abs().min(1.);
+                }
+            }
         }
     }
 

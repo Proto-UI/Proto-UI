@@ -2,7 +2,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativ
 import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
-import { readBool, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
+import { readBool, readCallback, readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { type CSSProperties, type InjectionKey, type PropType, Teleport, defineComponent, h, inject, mergeProps, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, provide, shallowRef, watch } from "vue";
 interface BubbleParts {
@@ -35,6 +35,18 @@ const Panel = defineComponent({
             type: String as unknown as PropType<"top" | "right" | "bottom" | "left">,
             default: "bottom"
         },
+        x: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        y: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        atPoint: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
         styleProjection: {
             type: null as unknown as PropType<(projection: PanelProjection) => CSSProperties>,
             default: undefined
@@ -50,7 +62,10 @@ const Panel = defineComponent({
             open: props.open as unknown === undefined ? true : readBool(props.open, "Panel.open"),
             closable: props.closable as unknown === undefined ? true : readBool(props.closable, "Panel.closable"),
             portal: props.portal as unknown === undefined ? true : readBool(props.portal, "Panel.portal"),
-            side: props.side as unknown === undefined ? "bottom" : readEnum(props.side, ["top", "right", "bottom", "left"], "Panel.side")
+            side: props.side as unknown === undefined ? "bottom" : readEnum(props.side, ["top", "right", "bottom", "left"], "Panel.side"),
+            x: props.x as unknown === undefined ? 0 : readNumber(props.x, "Panel.x"),
+            y: props.y as unknown === undefined ? 0 : readNumber(props.y, "Panel.y"),
+            atPoint: props.atPoint as unknown === undefined ? false : readBool(props.atPoint, "Panel.atPoint")
         }));
         const $initialInputs = $owner.read();
         const closed = shallowRef<string>("");
@@ -59,13 +74,13 @@ const Panel = defineComponent({
         const $portalOwner = shallowRef<HTMLElement>();
         function $publishView(): void {
             const $inputs = $owner.read();
-            $geometry.publishInputs($inputs.open, $inputs.portal, $inputs.side, 10, 4, true, $inputs.closable, false);
+            $geometry.publishInputs($inputs.open, $inputs.portal, $inputs.side, 10, 4, $inputs.x, $inputs.y, $inputs.atPoint, true, $inputs.closable, false);
         }
         const $commitView = () => {
             $overlay.project();
             $geometry.commitRender($rendered, $publishView);
         };
-        $geometry.publishInputs($initialInputs.open, $initialInputs.portal, $initialInputs.side, 10, 4, true, $initialInputs.closable, false);
+        $geometry.publishInputs($initialInputs.open, $initialInputs.portal, $initialInputs.side, 10, 4, $initialInputs.x, $initialInputs.y, $initialInputs.atPoint, true, $initialInputs.closable, false);
         function dismiss(reason: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
@@ -91,6 +106,9 @@ const Panel = defineComponent({
                         placement: $inputs.side,
                         sideOffset: 10,
                         collisionPadding: 4,
+                        x: $inputs.x,
+                        y: $inputs.y,
+                        atPoint: $inputs.atPoint,
                         align: "start",
                         strategy: "fixed"
                     },
@@ -174,7 +192,7 @@ const Panel = defineComponent({
         return () => {
             $needsNativeCommit = true;
             const $renderInputs = $owner.read();
-            $rendered = [$renderInputs.open, $renderInputs.portal, $renderInputs.side, 10, 4, true, $renderInputs.closable, false];
+            $rendered = [$renderInputs.open, $renderInputs.portal, $renderInputs.side, 10, 4, $renderInputs.x, $renderInputs.y, $renderInputs.atPoint, true, $renderInputs.closable, false];
             $geometry.land();
             return h("span", {
                 ref: $portalOwner,

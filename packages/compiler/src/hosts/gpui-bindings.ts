@@ -14,14 +14,14 @@ import {
   viewNodes,
   walkReachable,
   type CapabilityUse,
+  type PresenceEndpoint,
+  type PresenceLength,
+  type PresencePath,
   type ComponentBody,
   type EventConnection,
   type HtmlView,
   type MaterialCandidate,
   type MaterialSlot,
-  type PresenceEndpoint,
-  type PresenceLength,
-  type PresencePath,
   type PresenceTranslation,
 } from '../ir.ts';
 import type { BodyAnalysis, ControlLabelFact } from '../middle.ts';
@@ -371,7 +371,6 @@ interface GpuiCapabilities {
         /** Without one, and without `motion`, a phase ends as soon as it begins. */
         readonly duration?: string;
         readonly motion: boolean;
-        /** The way there and back. Its place in a frame is printed as that of the springs. */
         readonly path?: PresencePath;
         readonly use: CapabilityUse<'presence'>;
         readonly callback?: string;
@@ -1005,6 +1004,7 @@ export function gpuiPositioned(
         { name: 'align', value: choice('Align', 'align', 'center') },
         { name: 'x', value: input('x', zero) },
         { name: 'y', value: input('y', zero) },
+        { name: 'at_point', value: input('atPoint', rBool(Boolean(capInput(use, 'x')))) },
         { name: 'anchor_width', value: input('anchorWidth', zero) },
         { name: 'anchor_height', value: input('anchorHeight', zero) },
         { name: 'side_offset', value: input('sideOffset', zero) },
@@ -1991,10 +1991,7 @@ export function applyGpuiPreChildCapabilities(
         ])
       )
     );
-  if (
-    root &&
-    (capInput(caps.motion, 'opacity') || caps.presence?.path?.closed.opacity !== undefined)
-  )
+  if (root && capInput(caps.motion, 'opacity'))
     lines.push(gpuiStmt(rMethod(rPath('__pui_motion'), 'fade', [rMethod(node, 'style')])));
   // The wrapper of the view gives it its place.
   if (root && caps.positioning) lines.push(setNode(rMethod(node, 'absolute')));
@@ -2002,6 +1999,11 @@ export function applyGpuiPreChildCapabilities(
     lines.push(setNode(rMethod(rMethod(node, 'absolute'), 'inset_0')));
   if (root && caps.overlay?.centered)
     lines.push(setNode(rMethod(rMethod(node, 'relative'), 'inset_auto')));
+  const way = root ? caps.presence?.path?.closed : undefined;
+  if (way?.opacity !== undefined)
+    lines.push(gpuiStmt(rMethod(rPath('__pui_path'), 'fade', [rMethod(node, 'style')])));
+  if (way?.top)
+    lines.push(gpuiStmt(rMethod(rPath('__pui_path'), 'stand', [rMethod(node, 'style')])));
   const tabIndex = rPath('tab_index');
   // Out of the tab order, a root still takes the focus from a press or a command.
   const participates =
@@ -2501,67 +2503,61 @@ export function gpuiMotionStmt(b: RustBody, caps: GpuiCapabilities): Stmt[] {
   ];
 }
 
-/** Whether something leads the root away from where its style puts it. */
-export const gpuiMoves = ({ motion, presence }: GpuiCapabilities): boolean =>
-  Boolean(motion || presence?.path);
-
-/** A number of authored data. */
-const rNum = (value: number): Expr =>
+const float = (value: number): Expr =>
   value < 0
     ? { kind: 'unary', op: '-', expr: { kind: 'float', value: -value } }
     : { kind: 'float', value };
+const floats = (values: readonly number[]): Expr => ({ kind: 'array', items: values.map(float) });
 
-function presencePath(
+function gpuiPresencePath(
   b: RustBody,
   use: CapabilityUse<'presence'>,
-  { closed, entered, easing = [0.2, 0, 0, 1], channelEasing }: PresencePath
+  { closed, entered, easing, channelEasing }: PresencePath
 ): Expr {
-  const list = (items: Expr[]): Expr => ({ kind: 'array', items });
-  const length = ({ px, ownBox, containingBlock }: PresenceLength) =>
-    list([rNum(px), rNum(ownBox ?? containingBlock ?? 0)]);
-  const channel = (name: keyof PresenceEndpoint, from: Expr, to: Expr) => ({
-    name,
-    value: rCall('Some', [
-      {
-        kind: 'struct' as const,
-        path: path('p::presence_path::Channel'),
-        fields: [
-          { name: 'closed', value: from },
-          { name: 'entered', value: to },
-          { name: 'easing', value: list((channelEasing?.[name] ?? easing).map((n) => rNum(n))) },
-        ],
-      },
-    ]),
-  });
-  const none = (name: keyof PresenceEndpoint) => ({ name, value: rPath('None') });
-  const translation = (end: 'closed' | 'entered'): Expr => {
-    const { translate } = end === 'closed' ? closed : entered;
-    const lengths = (of: PresenceTranslation) => rCall('Some', [list(of.map(length))]);
-    if (!translate) return rPath('None');
+  const length = (value: PresenceLength): Expr =>
+    floats([value.px, value.rootText, value.ownBox ?? value.containingBlock ?? 0]);
+  const some = (value: Expr | undefined): Expr => (value ? rCall('Some', [value]) : rPath('None'));
+  const translation = (name: 'closed' | 'entered'): Expr => {
+    const { translate } = name === 'closed' ? closed : entered;
+    const lengths = (of: PresenceTranslation) => some({ kind: 'array', items: of.map(length) });
+    if (!translate) return some(undefined);
     if (!('cases' in translate)) return lengths(translate);
     return {
       kind: 'match',
-      on: gpuiText(b, capInput(use, PRESENCE_CASES[end])!, true),
+      on: gpuiText(b, capInput(use, PRESENCE_CASES[name])!, true),
       arms: [
-        ...Object.entries(translate.cases).map(([name, of]) => ({
-          pat: { kind: 'lit' as const, value: { kind: 'str' as const, value: name } },
+        ...Object.entries(translate.cases).map(([value, of]) => ({
+          pat: { kind: 'lit' as const, value: { kind: 'str' as const, value } },
           body: lengths(of),
         })),
-        { pat: { kind: 'wild' as const }, body: rPath('None') },
+        { pat: { kind: 'wild' as const }, body: some(undefined) },
       ],
     };
   };
+  const end = (name: 'closed' | 'entered'): Expr => {
+    const { opacity, top } = name === 'closed' ? closed : entered;
+    return {
+      kind: 'struct',
+      path: path('p::presence_path::End'),
+      fields: [
+        { name: 'opacity', value: some(opacity === undefined ? undefined : float(opacity)) },
+        { name: 'top', value: some(top && length(top)) },
+        { name: 'translate', value: translation(name) },
+      ],
+    };
+  };
+  const curve = (channel: keyof PresenceEndpoint): Expr =>
+    floats(channelEasing?.[channel] ?? easing ?? [0.2, 0, 0, 1]);
   return {
     kind: 'struct',
     path: path('p::presence_path::Path'),
     fields: [
-      closed.opacity === undefined
-        ? none('opacity')
-        : channel('opacity', rNum(closed.opacity), rNum(entered.opacity!)),
-      closed.top ? channel('top', length(closed.top), length(entered.top!)) : none('top'),
-      closed.translate
-        ? channel('translate', translation('closed'), translation('entered'))
-        : none('translate'),
+      { name: 'closed', value: end('closed') },
+      { name: 'entered', value: end('entered') },
+      {
+        name: 'curves',
+        value: { kind: 'array', items: [curve('opacity'), curve('top'), curve('translate')] },
+      },
     ],
   };
 }
@@ -2569,7 +2565,7 @@ function presencePath(
 /** Whether the content is there in this frame. It has to follow the motion, which can end a phase. */
 export function gpuiPresenceStmt(b: RustBody, { presence }: GpuiCapabilities): Stmt[] {
   if (!presence) return [];
-  const { duration, motion, callback } = presence;
+  const { duration, motion, callback, path: way } = presence;
   const interrupt = gpuiChoice(
     b,
     presence.use,
@@ -2577,38 +2573,39 @@ export function gpuiPresenceStmt(b: RustBody, { presence }: GpuiCapabilities): S
     'p::view_presence::Interrupt',
     'reverse'
   );
-  const report = callback ? rCall('Some', [rPath('Self::__pui_presence_sample')]) : rPath('None');
-  if (presence.path)
-    return [
-      {
-        kind: 'let',
-        pat: { kind: 'tuple', items: [rIdent('__pui_present'), rIdent('__pui_motion')] },
-        init: rCall('p::view_presence::view_presence_along', [
-          rMethod(gpuiCx, 'weak_entity'),
-          b.value(presence.present, 'self').e,
-          duration ? b.value(duration, 'self').e : rNum(-1),
-          interrupt,
-          presencePath(b, presence.use, presence.path),
-          report,
-          rPath('window'),
-          gpuiCx,
-        ]),
-      },
-    ];
   return [
+    ...(way
+      ? [
+          {
+            kind: 'let' as const,
+            pat: rIdent('__pui_path'),
+            init: rCall('p::presence_path::presence_path', [
+              rMethod(gpuiCx, 'entity_id'),
+              b.value(presence.present, 'self').e,
+              duration ? b.value(duration, 'self').e : float(-1),
+              interrupt,
+              gpuiPresencePath(b, presence.use, way),
+              rPath('window'),
+              gpuiCx,
+            ]),
+          },
+        ]
+      : []),
     {
       kind: 'let',
       pat: rIdent('__pui_present'),
       init: rCall('p::view_presence::view_presence', [
         rMethod(gpuiCx, 'weak_entity'),
         b.value(presence.present, 'self').e,
-        motion
-          ? rCall('p::view_presence::Until::Rest', [rMethod(rPath('__pui_motion'), 'moving')])
-          : duration
-            ? rCall('p::view_presence::Until::Time', [b.value(duration, 'self').e])
-            : rPath('p::view_presence::Until::Now'),
+        way
+          ? rMethod(rPath('__pui_path'), 'until')
+          : motion
+            ? rCall('p::view_presence::Until::Rest', [rMethod(rPath('__pui_motion'), 'moving')])
+            : duration
+              ? rCall('p::view_presence::Until::Time', [b.value(duration, 'self').e])
+              : rPath('p::view_presence::Until::Now'),
         interrupt,
-        report,
+        callback ? rCall('Some', [rPath('Self::__pui_presence_sample')]) : rPath('None'),
         rPath('window'),
         gpuiCx,
       ]),

@@ -332,9 +332,13 @@ const gpuiRelationWarnings = libraries
 
 const gpuiMasks = [
   ...['base', 'brutalist', 'shadcn'].map((library) => `${library}/dialog/overlay`),
-  ...['brutalist', 'liquid-glass', 'shadcn'].map((library) => `${library}/alert-dialog/mask`),
+  ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/alert-dialog/mask`,
+    `${library}/drawer/mask`,
+  ]),
   'base/alert-dialog/overlay',
   'base/drawer/overlay',
+  'duostrap/dialog/mask',
   'liquid-glass/dialog/mask',
   ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/drawer/mask`),
   'duostrap/alert-dialog/mask',
@@ -672,7 +676,7 @@ const targets = {
       ...flutterPanels.flatMap((part) => [`${part} describedBy`, `${part} labelledBy`]),
       ...libraries5.map((library) => `${library}/hover-card/content portal`),
       'base/toast/viewport portal',
-      'base/radio-group/item focusSelf preventScroll',
+      'base/radio-group/item focusSelf',
       ...['duostrap', 'liquid-glass'].flatMap((library) =>
         ['arrowHeight', 'arrowPadding', 'arrowWidth'].map(
           (input) => `${library}/popover/content ${input}`

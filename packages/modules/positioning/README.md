@@ -14,7 +14,7 @@ Only the current computation of a live lease publishes coordinates, size variabl
 
 ### ContextMenu input origin
 
-`asContextMenuInput()` binds to the instance's anatomy role and emits `pointer`, `keyboard`, or `long-press` intents with an opaque `InputOriginAnchor` passed to `overlay.registerInputAnchor()`. Web adapters recognize right-click, Menu/Shift+F10, and 600ms primary touch/pen hold without exposing raw coordinates or DOM events into portable state.
+`asContextMenuInput()` binds to the instance's anatomy role and emits `pointer`, `keyboard`, or `long-press` intents with a point of the viewport, `x` and `y`: the press, or the lower left corner of the part for the keyboard. A prototype keeps it in State and gives it to `def.view.positioning`; `atPoint` chooses between that point and the anchor part. Web adapters recognize right-click, Menu/Shift+F10, and 600ms primary touch/pen hold. No DOM event reaches the prototype.
 
 ## Install
 

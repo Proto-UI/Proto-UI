@@ -3,10 +3,6 @@
 //! A render states whether the content should be there and when a phase ends. The clock lives in the
 //! element state of the component, so it stops, and forgets its phase, as soon as the window no
 //! longer draws the component. A phase begins after the frame that asked for it, as on the Web.
-use crate::{
-    presence_path::{Moves, Path},
-    view_motion::MotionFrame,
-};
 use gpui::*;
 use std::{
     sync::atomic::{AtomicU64, Ordering},
@@ -42,17 +38,6 @@ pub enum Interrupt {
     Immediate,
 }
 
-impl Until {
-    /// Whether a phase takes any time.
-    fn lasts(self) -> bool {
-        match self {
-            Self::Now => false,
-            Self::Time(time) => time.is_finite() && time >= 0.,
-            Self::Rest(_) => true,
-        }
-    }
-}
-
 impl Interrupt {
     pub fn named(name: &str) -> Self {
         match name {
@@ -73,7 +58,6 @@ struct Presence {
     target: Option<bool>,
     /// The end of the running phase. Without it the clock stops.
     end: Option<Task<()>>,
-    moves: Moves,
 }
 
 type Report<T> = fn(&mut T, &mut Context<T>, PresenceSample);
@@ -87,7 +71,6 @@ impl Presence {
             phase: "absent",
             target: None,
             end: None,
-            moves: Moves::default(),
         }
     }
 
@@ -117,13 +100,11 @@ impl Presence {
         drop(told);
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn commit<T: 'static>(
         this: &Entity<Self>,
         present: bool,
         until: Until,
         interrupt: Interrupt,
-        path: Option<&Path>,
         owner: WeakEntity<T>,
         report: Option<Report<T>>,
         app: &mut App,
@@ -158,19 +139,18 @@ impl Presence {
             this.target = Some(present);
             this.end = None;
         });
-        if !until.lasts() || first && !present || !first && interrupt == Interrupt::Immediate {
+        let lasts = match until {
+            Until::Now => false,
+            Until::Time(time) => time.is_finite() && time >= 0.,
+            Until::Rest(_) => true,
+        };
+        if !lasts || first && !present || !first && interrupt == Interrupt::Immediate {
             return Self::enter(this, settled, &owner, report, app);
         }
         Self::enter(this, passing, &owner, report, app);
         let Until::Time(time) = until else { return };
-        let still = app.reduce_motion();
         this.update(app, |this, cx| {
-            let mut time = Duration::from_secs_f64(time.min(LONGEST) / 1000.);
-            if let Some(path) = path {
-                let lasts = if still { Duration::ZERO } else { time };
-                let now = cx.background_executor().now();
-                time = this.moves.begin(path, present, lasts, now);
-            }
+            let time = Duration::from_secs_f64(time.min(LONGEST) / 1000.);
             let wait = cx.background_executor().timer(time);
             this.end = Some(cx.spawn(async move |this, cx| {
                 wait.await;
@@ -195,73 +175,14 @@ pub fn view_presence<T: 'static>(
     window: &mut Window,
     cx: &mut App,
 ) -> bool {
-    show(owner, present, until, interrupt, None, report, window, cx).0
-}
-
-/// As `view_presence` for a root that comes and goes along `path`, with its place in this frame.
-#[allow(clippy::too_many_arguments)]
-pub fn view_presence_along<T: 'static>(
-    owner: WeakEntity<T>,
-    present: bool,
-    milliseconds: f64,
-    interrupt: Interrupt,
-    path: Path,
-    report: Option<Report<T>>,
-    window: &mut Window,
-    cx: &mut App,
-) -> (bool, MotionFrame) {
-    let until = Until::Time(milliseconds);
-    let (there, at) = show(
-        owner,
-        present,
-        until,
-        interrupt,
-        Some(path),
-        report,
-        window,
-        cx,
-    );
-    let (path, at) = at.unwrap_or((path, None));
-    (there, path.frame(at, window.viewport_size()))
-}
-
-/// Whether the content is there, and how far each channel of the path is while it is on its way.
-#[allow(clippy::too_many_arguments)]
-fn show<T: 'static>(
-    owner: WeakEntity<T>,
-    present: bool,
-    until: Until,
-    interrupt: Interrupt,
-    path: Option<Path>,
-    report: Option<Report<T>>,
-    window: &mut Window,
-    cx: &mut App,
-) -> (bool, Option<(Path, Option<[f64; 3]>)>) {
     let id = ("proto-view-presence", owner.entity_id());
     let presence = window.use_keyed_state(id, cx, |_, _| Presence::new());
-    let (phase, moves) = {
-        let presence = presence.read(cx);
-        let now = cx.background_executor().now();
-        let moves = &presence.moves;
-        let moves = path.map(|path| (moves.path.unwrap_or(path), Some(moves.at(now))));
-        (presence.phase, moves)
-    };
-    let at = match phase {
-        "mounting" | "unmounting" => moves,
-        "absent" if until.lasts() => path.map(|path| (path, Some([0.; 3]))),
-        _ => None,
-    };
-    if moves.is_some() && phase.ends_with("mounting") {
-        window.request_animation_frame();
-    }
+    let there = present || presence.read(cx).phase != "absent";
     let presence = presence.downgrade();
     window.defer(cx, move |_, app| {
         if let Some(presence) = presence.upgrade() {
-            let path = path.as_ref();
-            Presence::commit(
-                &presence, present, until, interrupt, path, owner, report, app,
-            );
+            Presence::commit(&presence, present, until, interrupt, owner, report, app);
         }
     });
-    (present || phase != "absent", at)
+    there
 }

@@ -78,9 +78,13 @@ While `present` is false, a root with immediate `def.view.presence` stays and it
 
 A `transition` keeps the content until its phase is over: after `duration`, or with `until: 'motion'` in the first later frame at rest. A phase begins after the frame that asked for it, and `onSample` hears it. The clock stops when the window no longer draws the component, without another sample. A composed component inside a root that leaves, at once or later, reports `host-lowering`: the generated view would hold its state while it is absent.
 
-With a `closed` and an `entered` end, `view_presence_along` also returns the place of the root in this frame (`presence_path.rs`). The way is relative to the root's own style, which is its entered end. A root that turns back starts from where it is and takes the time that its way took.
+A `path` leads the root from `closed` to `entered` in the time of the phase, on its own curves. A change of mind goes back from where the root is, in the time that it needed to get there. Until the root has entered, the opacity of the path replaces that of the style. With reduced motion the root is there at once. A path is refused:
 
-What Flutter and GPUI cannot follow is a `host-lowering` diagnostic: an entered opacity of zero, a length in root text sizes, a translation chosen by a state, and on GPUI a path beside `def.view.motion`.
+- together with `until: 'motion'`
+- with `cases` of a translation
+- with `top` on a layer that does not stand in the window through `availableSpace`
+
+[Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/dialog/mod.rs)
 
 ## Names from other parts
 
@@ -155,7 +159,7 @@ Input on GPUI differs from the Web targets in these ways:
 - **Refused presses.** `axis_handle().admit(..)` lets the host refuse a press while the event is still on its way, so that a finger on empty ground scrolls instead.
 - **Positioning.** `view.positioning` places the surface in prepaint by the rule of the Web, with an arrow in its colours. The anchor is the point `x`, `y` of the window, or a box there with `anchorWidth` and `anchorHeight`. `onSample` and `targetAlignment` are refused. The available size is not published, so a surface that must scroll needs its own height.
 - **Over the anchor.** `overAnchor` starts the surface at the edge of the anchor, on the side with more room, and draws no arrow.
-- **Anchor part.** Without `x` and `y` the anchor is the first part of the overlay's `anchor` role, or else of its `trigger` role. Its place comes from the frame that is being drawn. If the anchor is drawn after the surface, the surface is one frame late. Without such a part it stays in its layout.
+- **Anchor part.** Without `x` and `y`, or with `atPoint` false, the anchor is the first part of the overlay's `anchor` role, or else of its `trigger` role. Its place comes from the frame that is being drawn. If the anchor is drawn after the surface, the surface is one frame late. Without such a part it stays in its layout.
 - **`boundary`.** `dismissal.rs` keeps one stack of open layers per window. Escape and a press outside ask only the layer opened last, or its innermost open child, even when nothing has the focus.
 - **Inside a layer.** A press is inside when it falls in the rectangle of the content, of one of its regions, or of a layer drawn in it. It is a test of rectangles, not of shapes.
 - **Escape stops there.** GPUI has no default to prevent, so other key listeners of the window do not hear an Escape that closed a layer.

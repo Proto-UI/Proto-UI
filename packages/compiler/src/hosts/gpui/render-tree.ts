@@ -61,7 +61,6 @@ import {
   gpuiPositioned,
   gpuiPreferenceStmts,
   gpuiEdgeStmts,
-  gpuiMoves,
   gpuiPresenceStmt,
   gpuiRovingConfigExpr,
   gpuiSurfaceStmts,
@@ -938,11 +937,19 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
   const joined = b.parts.joins.length > 0 || b.parts.owns.length > 0;
   const axisTravel =
     caps.axis?.regions && (anatomy.region(caps.axis.regions) ?? anatomy.travel(caps.axis.regions));
-  const regions = capInput(caps.positioning, 'x') ? undefined : caps.overlay?.regions;
+  const pointed = capInput(caps.positioning, 'x') && !capInput(caps.positioning, 'atPoint');
+  const regions = pointed ? undefined : caps.overlay?.regions;
   const anchor = regions && anatomy.anchor(regions);
   const rovingWrapped = Boolean(caps.roving) || Boolean(caps.rovingMember);
   const hosted =
-    cleanup || gpuiMoves(caps) || hasGeometry || hasAxis || hasScroll || joined || rovingWrapped;
+    cleanup ||
+    Boolean(caps.motion) ||
+    Boolean(caps.presence?.path?.closed.translate) ||
+    hasGeometry ||
+    hasAxis ||
+    hasScroll ||
+    joined ||
+    rovingWrapped;
   // Both branches below take the one view that was built.
   const shared = scoped && hosted && root.tail!.kind !== 'path';
   const view = shared ? rPath('view') : root.tail!;
@@ -970,7 +977,15 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         ]);
       }
     }
-    if (gpuiMoves(caps)) wrapped = rMethod(rPath('__pui_motion'), 'place', [wrapped]);
+    if (caps.motion) wrapped = rMethod(rPath('__pui_motion'), 'place', [wrapped]);
+    if (caps.presence?.path?.closed.translate)
+      wrapped = rMethod(
+        caps.overlay?.layout
+          ? rMethod(rPath('__pui_path'), 'past', [rMethod(rPath('__pui_edge'), 'outward')])
+          : rPath('__pui_path'),
+        'place',
+        [wrapped]
+      );
     if (caps.geometry) {
       const { callback } = caps.geometry;
       const wrap =
@@ -1051,7 +1066,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               hostStmts.length ||
               anatomy.drawn.length ||
               gpuiHasTransition(body, caps) ||
-              gpuiMoves(caps) ||
+              caps.motion ||
               caps.presence ||
               caps.overlay?.layout ||
               rovingWrapped

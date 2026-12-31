@@ -91,7 +91,7 @@ The target description lists each such fact with the one role that works without
 
 A part with an overlay imports `proto_overlay.dart`, which an application adds beside `proto_support.dart`. Its content is laid out after the page, so it stands beside its trigger in the same frame in which the trigger moves. It keeps its place in the widget tree: theme, scopes and the parts of its family reach it as before.
 
-- `ProtoOverlay` places the content by the rules of the Web host: side, alignment, offsets, flip and shift at the edge of the page.
+- `ProtoOverlay` places the content by the rules of the Web host: side, alignment, offsets, flip and shift at the edge of the page. `atPoint` chooses between the point and the part.
 - `ProtoLayer` closes the layer that opened last, by Escape, by a press outside or by a focus outside, and tells the reason. A key that closes a layer reaches no other listener.
 - `availableSpace` centres the content between the bars of the screen and the keyboard. A `*-content` layer shows above the mask that opens with it.
 - A `modal` layer takes every press and wheel turn on it. `hitParticipation` in the mode `passthrough` lets them through.
