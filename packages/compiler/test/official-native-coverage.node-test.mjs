@@ -695,8 +695,6 @@ function shadowedPlatformMembers(code) {
 /** Update this with the number of official parts that use the authoring entry. */
 const partCount = 747;
 const withoutIR = [
-  'liquid-glass/held-bar',
-  'liquid-glass/held-panel',
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
   // `hitParticipation.registerSelfRegion`; the producer has no general dynamic
@@ -730,7 +728,7 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
     return file;
   });
   assert.deepEqual([...new Set(unresolved)].sort(), withUnresolvedNames);
-  // Hook-only modules still participate in source analysis, but have no component to emit.
+  // Hook-only modules participate in source analysis and produce no component IR.
   const checker = program.getTypeChecker();
   const files = sources.filter((fileName) => {
     const source = program.getSourceFile(fileName);
