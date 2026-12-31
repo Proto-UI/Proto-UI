@@ -786,6 +786,24 @@ export function buildFacadeAccessorMethods(ctx: GpuiComponentContext): Item[] {
         tail: focusBlocks(ctx).reduce((left, right) => rBin('||', left, right)),
       })
     );
+  if (ctx.caps.focusesSelf)
+    methods.push(
+      fn('__pui_focus_self', [selfRef(), param('cx', cxType)], undefined, {
+        stmts: [
+          ...(ctx.caps.focusBlocks.length
+            ? [
+                { kind: 'let' as const, pat: rIdent('view'), init: selfPath },
+                stmt({
+                  kind: 'if',
+                  cond: focusBlocks(ctx).reduce((left, right) => rBin('||', left, right)),
+                  then: { stmts: [returnStmt()] },
+                }),
+              ]
+            : []),
+          stmt(rCall('p::focus_self', [rBorrow(rField(selfPath, 'focus_handle')), rPath('cx')])),
+        ],
+      })
+    );
   if (facade)
     methods.push(
       pubFn(
