@@ -25,6 +25,7 @@ import {
   normalizeFieldValidationResult,
   rejectFieldDuplicatesFrom,
   type FieldContext,
+  type FieldControlSnapshot,
 } from './shared';
 import type {
   FieldValue,
@@ -56,16 +57,7 @@ type StateKey =
 
 type ControlInfo = {
   source: string;
-  snapshot: {
-    value: FieldValue;
-    initialValue: FieldValue;
-    focused: boolean;
-    composing: boolean;
-    disabled: boolean;
-    readOnly: boolean;
-    required: boolean;
-    active: boolean;
-  };
+  snapshot: FieldControlSnapshot;
   implicitSubmit: boolean;
 };
 
@@ -264,7 +256,7 @@ function setupFieldRoot(def: Definition) {
       }
       const part = parts.at(0);
       const read = part.getExpose<
-        (() => ControlInfo['snapshot']) | { get(): ControlInfo['snapshot'] }
+        (() => FieldControlSnapshot) | { get(): FieldControlSnapshot }
       >('__fieldSnapshot');
       const snapshot = typeof read === 'function' ? read() : read?.get?.();
       if (typeof snapshot === 'undefined' || !snapshot.active) {
