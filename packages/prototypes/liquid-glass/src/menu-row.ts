@@ -3,20 +3,14 @@ import {
   type createContextKey,
   type DefHandle,
   type ObservedStateHandle,
-  type RenderFn,
   type RunHandle,
   type State,
   type WhenBuilder,
 } from '@proto.ui/core';
-import {
-  defineStyledMenuItemProps,
-  type StyledMenuItemDef,
-  type StyledMenuItemStates,
-} from '@proto.ui/prototypes-base/menu-primitives/styled';
+import type { StyledMenuItemProps } from '@proto.ui/prototypes-base/menu-primitives/styled';
 import { pointerForm } from './control-profile';
 import { COMMAND_DISABLED_FOCUSABLE, COMMAND_FOCUS_INSET } from './interactive-surface';
 import { MENU_ROW_STATE, MENU_TICKS, type MenuTicks } from './menu-family';
-import { renderMenuMark } from './menu-mark';
 import {
   MENU_INK_FAINT_FINE,
   MENU_INK_FINE,
@@ -36,10 +30,14 @@ import {
 } from './overlay-surface';
 
 type Def = DefHandle<any, any>;
-type RowStates = Pick<
-  StyledMenuItemStates,
-  'disabled' | 'focused' | 'focusVisible' | 'hovered' | 'pressed' | 'highlighted'
->;
+type RowStates = {
+  disabled: State<boolean>;
+  focused: State<boolean>;
+  focusVisible: State<boolean>;
+  hovered: State<boolean>;
+  pressed: State<boolean>;
+  highlighted?: State<boolean>;
+};
 type Watched = Extract<State<boolean>, ObservedStateHandle<boolean, any>>;
 type When = (w: WhenBuilder<any>) => ReturnType<WhenBuilder<any>['all']>;
 
@@ -72,15 +70,6 @@ export function setupMenuInset(def: Def): void {
       intent: (i) => i.feedback.style.use(tw(fine)),
     });
   }
-}
-
-/** A row that can carry a tick keeps the column open for the whole panel while it is there. */
-function keepTickColumn(def: Def): void {
-  const count = (by: number) => (run: RunHandle<any>) => {
-    if (run.context.tryRead(TICKS)) run.context.update(TICKS, ({ rows }) => ({ rows: rows + by }));
-  };
-  def.lifecycle.onMounted(count(1));
-  def.lifecycle.onUnmounted(count(-1));
 }
 
 /**
@@ -156,16 +145,18 @@ function tellShortcut(def: Def, states: RowStates): void {
   def.lifecycle.onMounted(tell);
 }
 
-/** Props and looks of a row, the same in every menu of the family. */
-export function setupMenuRow(
-  def: StyledMenuItemDef,
-  states: StyledMenuItemStates,
-  defaultInset: boolean
-): RenderFn | void {
-  defineStyledMenuItemProps(def, defaultInset);
+/**
+ * Props and looks of a row, the same in every menu of the family. `inset` makes room for an icon.
+ * A tick needs none: it has a column of its own, which moves every row of the panel.
+ */
+export function setupMenuRow(def: DefHandle<StyledMenuItemProps>, states: RowStates): void {
+  def.props.define({
+    inset: { type: 'boolean', empty: 'fallback' },
+    variant: { type: 'enum', empty: 'fallback', options: ['default', 'destructive'] },
+  });
+  def.props.setDefaults({ inset: false, variant: 'default' });
   const active = setupMenuRowPaint(def, states);
   setupMenuInset(def);
-  if (states.checked) keepTickColumn(def);
   tellShortcut(def, states);
   const { rule }: Def = def;
   def.rule({
@@ -210,5 +201,4 @@ export function setupMenuRow(
     intent: (i) => i.feedback.style.use(tw('text-secondary-foreground')),
   });
   finishMenuRowPaint(def, states, active);
-  return states.checked ? renderMenuMark(def, states.checked, states.indeterminate) : undefined;
 }

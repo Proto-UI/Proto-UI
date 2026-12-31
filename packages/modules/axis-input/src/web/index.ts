@@ -8,7 +8,10 @@ import {
   type PointerOwnership,
 } from '@proto.ui/module-base/web/pointer-ownership';
 
+import type { AxisContactFacts } from '@proto.ui/core';
 import { axisGeometry, recognizeAxisDirection, sameExtent, type AxisGeometry } from './geometry';
+import { sameAxisTargets } from '../policy';
+import { createPressCounter, pressKeys } from './press';
 
 export * from './geometry';
 export * from '../policy';
@@ -17,7 +20,7 @@ export * from './web-move-click-arbitration';
 export * from './pointer-sample';
 export * from './dom';
 
-export interface AxisSample {
+export type AxisSample = AxisContactFacts & {
   readonly generation: number;
   readonly revision: number;
   readonly phase: 'start' | 'move' | 'end' | 'cancel';
@@ -28,7 +31,7 @@ export interface AxisSample {
   readonly deltaY: number;
   readonly totalX: number;
   readonly totalY: number;
-}
+};
 export interface AxisLayoutFrame {
   readonly generation: number;
   readonly revision: number;
@@ -49,7 +52,7 @@ export interface AxisPolicy {
   /** `directional` leaves the contact alone until it has moved along the axis. One axis only. */
   readonly activation?: 'immediate' | 'directional';
   readonly contactBasis?: 'preserve-start' | 'cancel-on-extent-change';
-  /** The handle that travels inside the root. A gesture needs exactly one. One axis only. */
+  /** The handle that travels inside the root, or the parts it goes along. One axis only. */
   readonly travel?: () => readonly HTMLElement[];
 }
 
@@ -71,6 +74,7 @@ export function bindAxis(
     disabled?: boolean;
     readOnly?: boolean;
     direction?: string;
+    contactBasis?: string;
     /** A new value ends the current gesture. */
     epoch?: number;
   },
@@ -94,9 +98,11 @@ export function bindAxis(
     inputDocument: Document | undefined;
     geometryDocument: Document | undefined;
   };
-  type Measured = AxisGeometry & { travel: HTMLElement | undefined };
+  type Measured = AxisGeometry & { travel: readonly HTMLElement[] | undefined };
   type Contact = {
     id: number;
+    /** The top left corner of the region, whatever part of it the travel takes. */
+    corner: { left: number; top: number };
     lease: PointerOwnership;
     bounds: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
     measured: Measured | undefined;
@@ -115,34 +121,45 @@ export function bindAxis(
     readonly mode: string;
     readonly flip: number;
     readonly epoch: number | undefined;
+    readonly contactBasis: string;
   };
   const config = () => {
-    const { mode = fixedMode, reverse = false, disabled, readOnly, direction, epoch } = options();
+    const inputs = options();
+    const { mode = fixedMode, reverse = false, disabled, readOnly, direction, epoch } = inputs;
     const flipX = reverse !== (mode !== 'vertical' && direction === 'rtl');
-    const policy: Policy = { mode, flip: (flipX ? FLIP_X : 0) | (reverse ? FLIP_Y : 0), epoch };
+    const policy: Policy = {
+      mode,
+      flip: (flipX ? FLIP_X : 0) | (reverse ? FLIP_Y : 0),
+      epoch,
+      contactBasis: inputs.contactBasis ?? contactBasis ?? 'preserve-start',
+    };
     return { disabled: disabled || readOnly, policy };
   };
   const samePolicy = (a: Policy, b: Policy) =>
-    a.mode === b.mode && a.flip === b.flip && Object.is(a.epoch, b.epoch);
+    a.mode === b.mode &&
+    a.flip === b.flip &&
+    a.contactBasis === b.contactBasis &&
+    Object.is(a.epoch, b.epoch);
   /** The travel and basis of a contact, or undefined where the handle or its box is unusable. */
-  const measure = (mode: string): Measured | undefined => {
+  const measure = ({ mode, contactBasis }: Policy): Measured | undefined => {
     const handles = travel?.();
-    if (handles && handles.length !== 1) return;
+    if (handles && !handles.length) return;
     const facts = axisGeometry(
       root,
       { axis: mode === 'vertical' ? 'vertical' : 'horizontal', contactBasis },
-      handles?.[0]
+      handles
     );
-    return facts ? { ...facts, travel: handles?.[0] } : undefined;
+    return facts ? { ...facts, travel: handles } : undefined;
   };
-  const measures = travel !== undefined || contactBasis === 'cancel-on-extent-change';
-  const basisFailure = (measured: Measured, mode: string) => {
-    const now = measure(mode);
+  const basisFailure = (measured: Measured, policy: Policy) => {
+    const now = measure(policy);
     if (!now) return 'invalid-geometry';
-    if (now.travel !== measured.travel) return 'target-replaced';
-    if (now.basisSpan !== undefined && !sameExtent(now.basisSpan, measured.basisSpan!))
+    if (!sameAxisTargets(now.travel, measured.travel)) return 'target-replaced';
+    const error = (now.basisError ?? 0) + (measured.basisError ?? 0);
+    if (now.basisSpan !== undefined && !sameExtent(now.basisSpan, measured.basisSpan!, error))
       return 'basis-changed';
   };
+  const countPress = createPressCounter();
   let pending: Pending | undefined;
   let contact: Contact | undefined;
   let releasing = false;
@@ -295,7 +312,8 @@ export function bindAxis(
       const box = identity.root ? identity.root.getBoundingClientRect() : frame.bounds;
       const { mode } = policy;
       const horizontal = mode !== 'vertical';
-      const measured = measures ? measure(mode) : undefined;
+      const measures = travel !== undefined || policy.contactBasis === 'cancel-on-extent-change';
+      const measured = measures ? measure(policy) : undefined;
       if (measures && !measured) return;
       const b = { left: box.left, top: box.top, width: box.width, height: box.height };
       if (measured && horizontal) [b.left, b.width] = [measured.origin, measured.span];
@@ -323,6 +341,12 @@ export function bindAxis(
         deltaY: 0,
         totalX: 0,
         totalY: 0,
+        x: x - box.left,
+        y: y - box.top,
+        distanceX: 0,
+        distanceY: 0,
+        ...countPress(event),
+        ...pressKeys(event),
       };
       if (!pendingIsLive(attempt)) return;
       const open = () => {
@@ -338,11 +362,12 @@ export function bindAxis(
           return;
         }
         if (!validAttempt(attempt, identity, policy, inputDocument, geometryDocument)) return;
-        if (measured && basisFailure(measured, mode)) return;
+        if (measured && basisFailure(measured, policy)) return;
         if (!directional && !consumePointerEvent(lease, event)) return;
         contact = {
           id: attempt.id,
           lease,
+          corner: { left: box.left, top: box.top },
           bounds: b,
           measured,
           generation: identity.generation,
@@ -487,7 +512,7 @@ export function bindAxis(
       if (contact !== held) return;
     }
     const { mode } = held.policy;
-    const failure = held.measured && basisFailure(held.measured, mode);
+    const failure = held.measured && basisFailure(held.measured, held.policy);
     if (contact !== held) return;
     if (failure) {
       cancel(failure, held);
@@ -508,6 +533,13 @@ export function bindAxis(
       deltaY: mode === 'horizontal' ? 0 : (sign(FLIP_Y) * (y - held.y)) / b.height,
       totalX: mode === 'vertical' ? 0 : (sign(FLIP_X) * (x - held.firstX)) / b.width,
       totalY: mode === 'horizontal' ? 0 : (sign(FLIP_Y) * (y - held.firstY)) / b.height,
+      x: x - held.corner.left,
+      y: y - held.corner.top,
+      distanceX: x - held.firstX,
+      distanceY: y - held.firstY,
+      pointerType: held.last.pointerType,
+      pressCount: held.last.pressCount,
+      ...pressKeys(event),
     };
     held.x = x;
     held.y = y;

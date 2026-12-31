@@ -1,9 +1,11 @@
 import ObjectiveC
 import SwiftUI
 import UIKit
+import UserNotifications
 
 // The system's own panels, for films of how they open and close. PanelsTouch.swift touches them.
 // Launch arguments of Motion.swift: -page panels -panel popover|popover-arrow|menu|picker-form|picker-button|alert|sheet
+// or sheets (medium and large, with a second one on top; -second medium|large) or banner (a notification)
 // -parts PANELS -backdrop wallpaper (without it the picture "refraction").
 
 /// Writes down every layer of every window when something about it changes, and every animation that runs on it.
@@ -166,10 +168,43 @@ import UIKit
   }
 }
 
+/// Asks for notifications and posts one for each press. The system draws them outside of the app.
+struct Banners: View {
+  final class Shown: NSObject, UNUserNotificationCenterDelegate {
+    func userNotificationCenter(_: UNUserNotificationCenter, willPresent _: UNNotification) async
+      -> UNNotificationPresentationOptions { [.banner, .list] }
+  }
+  @State private var shown = Shown()
+  @State private var count = 0
+
+  var body: some View {
+    VStack(spacing: 40) {
+      Button("Ask") {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) { granted, _ in
+          Task { @MainActor in Log.add("granted", "\(granted)") }
+        }
+      }
+      Button("Post") {
+        count += 1
+        let content = UNMutableNotificationContent()
+        content.title = "Message \(count)"
+        content.body = count % 2 == 0 ? "Short text" : "A longer text that needs a second line of the banner to be shown"
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "\(count)", content: content, trigger: nil))
+        Log.add("post", "\(count)")
+      }
+    }
+    .buttonStyle(.glass).controlSize(.large)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background { Wallpaper(dark: UserDefaults.standard.string(forKey: "scheme") == "dark") }
+    .onAppear { UNUserNotificationCenter.current().delegate = shown }
+  }
+}
+
 /// One button that opens one panel, over the background that every target shares.
 struct Panels: View {
   private let kind = UserDefaults.standard.string(forKey: "panel") ?? "popover"
   @State private var open = false
+  @State private var second = false
   @State private var on = true
   @State private var size = 1
   @State private var fruit = "Banana"
@@ -239,6 +274,21 @@ struct Panels: View {
           form.navigationTitle("New Event").navigationBarTitleDisplayMode(.inline)
         }
         .presentationDetents([.medium])
+      }
+    case "sheets":
+      opener.sheet(isPresented: shows("sheets")) {
+        NavigationStack {
+          VStack { form; Button("More") { second = true }.padding(30) }
+            .navigationTitle("First").navigationBarTitleDisplayMode(.inline)
+        }
+        .presentationDetents([.medium, .large])
+        .sheet(isPresented: $second) {
+          NavigationStack {
+            Button("Back") { second = false }
+              .navigationTitle("Second").navigationBarTitleDisplayMode(.inline)
+          }
+          .presentationDetents(UserDefaults.standard.string(forKey: "second") == "large" ? [.large] : [.medium, .large])
+        }
       }
     default:
       Color.clear

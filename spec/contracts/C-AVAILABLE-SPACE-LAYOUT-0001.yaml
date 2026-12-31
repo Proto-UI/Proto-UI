@@ -25,6 +25,14 @@ criteria:
     text:
       en: The resting border box attaches to the declared available-region edge. Displacement is a separate finite fraction in [0,1], directed outward along that edge and relative to the target's own resting extent; zero restores rest. Displacement cannot resize content, change intrinsic sizing or overwrite independently owned transform effects. The host must preserve the normalization agreement with the target used by Axis Input; unsupported transformed composition is explicitly unsupported rather than silently mixing physical and logical spans. The binding does not own overflow, scrolling, snapping, dismissal, focus or accessibility role.
       zh-CN: resting border box 贴靠声明的 available-region edge。位移是单独的 [0,1] 有限 fraction，沿该 edge 向外、相对 target 自身 resting extent，zero 恢复 rest。位移不得缩放内容、改变 intrinsic sizing 或覆盖独立拥有的 transform effect。host 必须保持与 Axis Input 所用 target 的归一化一致；未支持的 transformed composition 须明确 unsupported，不得混用 physical 与 logical span。绑定不拥有 overflow、滚动、snap、关闭、焦点或 accessibility role。
+  - id: C-AVAILABLE-SPACE-LAYOUT-0001-INSET
+    text:
+      en: A binding may ask for room in px, finite and not below zero, between the target and its edge and between it and both sides. Extent and displacement count from the edge, so the edge that faces the content stays where it is without the room, and a hand is followed one to one. Up to the fraction `until` the room is whole; from there it closes evenly and is gone at fraction 1. An intrinsic extent keeps it. A target that is displaced by all of its extent is behind its edge.
+      zh-CN: 绑定可声明 target 与自身 edge 及两侧之间的留白，单位 px，为不小于零的有限值。extent 与位移都从 edge 起算，因此朝向内容的一边不因留白改变位置，拖动仍一比一跟手。fraction 不超过 `until` 时留白完整，此后均匀收起，到 1 时消失。intrinsic extent 始终保留。位移满时 target 完全移出 edge。
+  - id: C-AVAILABLE-SPACE-LAYOUT-0001-SETTLE
+    text:
+      en: A binding may name a spring with response and damping, both finite and above zero, and a condition for it. While the condition holds, a new fraction or displacement is reached on that spring from what is drawn now, with the speed that the values had over their last 80 ms, or with none when they rested longer. Otherwise a new value is there at once. A target never leaves its edge inward. While it is on its way, Axis Input learns the drawn progress, so a new contact finds the target where it is. With reduced or unknown motion and in a hidden view it settles at once.
+      zh-CN: 绑定可声明一个弹簧（response 与 damping，均为大于零的有限值）及其生效条件。条件成立时，新的 fraction 或 displacement 从当前画面出发沿弹簧到达，并继承最近 80 ms 的速度，静止更久则没有初速度；否则新值立即生效。target 不会离开自己的 edge 向内移动。途中 Axis Input 会得到当前绘制进度，因此新的接触从实际位置接管。偏好为减少或未知动态效果、或视图隐藏时立即到位。
   - id: C-AVAILABLE-SPACE-LAYOUT-0001-LIFETIME
     text:
       en: Binding observation belongs to the live available-space lease. Same-target updates preserve logical ownership and apply current State values; target/capability/view replacement, detach and disposal release subscriptions and projections before replay on a new lease. Old callbacks or reentrant measurement cannot revive a revoked target. Cleanup restores only still-owned host properties and preserves host-authored baselines and later host writes. Web realization may own the independent translate property, not transform; a later external translate writer supersedes that projection and is retained across subsequent State refreshes and cleanup rather than overwritten; that field stays relinquished for the remainder of the lease. Independent displacement updates do not redefine the resting constraints. An absent or disabled layout binding preserves the original available-space-only behavior. Initial declaration validates all fields even when disabled. Runtime reads every source first and propagates reading errors; a valid false enabled value then disables projection even if another runtime value is temporarily invalid. An invalid enabled value withdraws projection.
@@ -46,6 +54,7 @@ sources:
   - path: packages/core/src/positioning.ts
   - path: packages/modules/positioning/src/impl.ts
   - path: packages/modules/positioning/src/web/available-space-host.ts
+  - path: packages/modules/positioning/src/web/layout-settle.ts
 openQuestions:
   - id: C-AVAILABLE-SPACE-LAYOUT-0001-Q-ADMISSION
     question: Which independent source, intrinsic-layout, native host, transformed-composition and Compiler evidence admits this capability beyond its bounded draft realization?
@@ -57,4 +66,10 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Accept an ancestor with paint containment as the screen of the target.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Let a new extent or displacement settle on a spring that takes over the speed of a hand.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Let a target keep room to its edge and its sides, and read the damping of the spring from a State.
 tags: [layout, available-space, extent, positioning]

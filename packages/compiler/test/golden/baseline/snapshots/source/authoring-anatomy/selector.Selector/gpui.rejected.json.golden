@@ -1,5 +1,0 @@
-{
-  "code": "host-lowering",
-  "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt:1534-1600: GPUI does not implement anatomy.call."
-}

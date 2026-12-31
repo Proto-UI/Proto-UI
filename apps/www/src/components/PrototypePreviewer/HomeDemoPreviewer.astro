@@ -29,6 +29,15 @@ const copy =
         noScript: '这些交互示例需要 JavaScript。',
         documentation: '阅读组件文档',
       };
+// Heights of the live cards in rem, one list for each authored column. The skeleton
+// lays them out with the live stage's own rules, so both have the same outline.
+const skeletonColumns = [
+  [23.375, 26.25, 33.5],
+  [30.75, 30.375, 21.75],
+  [27.5, 27.75, 27.625],
+  [22.875, 21.5, 24, 14],
+  [21.875, 20.625, 17.25, 20.75],
+];
 const projectionOwner = `${id}-projection-${Math.random().toString(36).slice(2)}`;
 ---
 
@@ -52,8 +61,8 @@ const projectionOwner = `${id}-projection-${Math.random().toString(36).slice(2)}
       {
         ['left', 'right'].map((side) => (
           <div class:list={['home-demo-previewer__rail', `home-demo-previewer__rail--${side}`]}>
-            {[0, 1, 2, 3].map((index) => (
-              <HomepageGhostCard emittedStyles={emittedStyles} tall={index === 1 || index === 3} />
+            {[21, 29, 24, 27].map((height) => (
+              <HomepageGhostCard emittedStyles={emittedStyles} height={height} />
             ))}
           </div>
         ))
@@ -67,14 +76,17 @@ const projectionOwner = `${id}-projection-${Math.random().toString(36).slice(2)}
     </p>
   </noscript>
   <div class="home-demo-previewer__skeleton" data-home-demo-skeleton aria-hidden="true" inert>
-    {
-      [0, 1, 2, 3, 4].map((col) => (
-        <div class="home-demo-previewer__skeleton-col">
-          <HomepageGhostCard emittedStyles={emittedStyles} tall={col % 2 === 1} />
-          <HomepageGhostCard emittedStyles={emittedStyles} tall={col % 2 === 0} />
-        </div>
-      ))
-    }
+    <div class="home-gallery__stage">
+      {
+        skeletonColumns.map((heights) =>
+          heights.map((height, index) => (
+            <div class:list={['home-gallery__item', { 'home-gallery__item--column': index === 0 }]}>
+              <HomepageGhostCard emittedStyles={emittedStyles} height={height} />
+            </div>
+          ))
+        )
+      }
+    </div>
   </div>
   <div id={`${id}-demos`} class="home-demo-previewer__host" data-home-demo-host aria-busy="true">
   </div>
@@ -205,48 +217,22 @@ const projectionOwner = `${id}-projection-${Math.random().toString(36).slice(2)}
     min-height: 0;
   }
   .home-demo-previewer__skeleton {
-    display: grid;
-    grid-template-columns: repeat(1, minmax(0, 1fr));
-    gap: var(--homepage-gallery-column-gap);
-    width: 100%;
+    container-type: inline-size;
+    /* The attribution line of the live gallery stands below its stage. */
+    padding-block-end: calc(2.25rem + 1lh);
+    font-size: var(--sl-text-sm, 0.875rem);
     color: var(--color-muted-foreground);
     opacity: 0.45;
     pointer-events: none;
     user-select: none;
-    mask-image: linear-gradient(to bottom, black, black 72%, transparent 100%);
+    mask-image: linear-gradient(
+      to top,
+      transparent calc(2.25rem + 1lh),
+      black calc(2.25rem + 1lh + var(--homepage-gallery-fade))
+    );
   }
-  .home-demo-previewer__skeleton-col {
-    display: grid;
-    align-content: start;
-    gap: var(--homepage-gallery-row-gap);
-    min-width: 0;
-  }
-  .home-demo-previewer__skeleton-col:nth-child(n + 2) {
-    display: none;
-  }
-  @media (min-width: 48rem) {
-    .home-demo-previewer__skeleton {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .home-demo-previewer__skeleton-col:nth-child(2) {
-      display: grid;
-    }
-  }
-  @media (min-width: 72rem) {
-    .home-demo-previewer__skeleton {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .home-demo-previewer__skeleton-col:nth-child(3) {
-      display: grid;
-    }
-  }
-  @media (min-width: 96rem) {
-    .home-demo-previewer__skeleton {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-    }
-    .home-demo-previewer__skeleton-col:nth-child(n + 4) {
-      display: grid;
-    }
+  .home-gallery__item--column {
+    break-before: var(--homepage-gallery-wide-break, auto);
   }
   /* Ghost cards cover cold acquisition only. A committed gallery stays usable
      during a switch, with the existing regional cancel/retry controls. */
@@ -548,8 +534,7 @@ const projectionOwner = `${id}-projection-${Math.random().toString(36).slice(2)}
     min-width: 0;
   }
   .home-demo-previewer :global([data-projection-family='brutalist'] .home-gallery__chart-label) {
-    font-family:
-      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+    font-family: var(--font-mono, monospace);
     font-weight: 700;
     letter-spacing: 0.02em;
     color: var(--pui-foreground, #000000);
@@ -742,6 +727,14 @@ const projectionOwner = `${id}-projection-${Math.random().toString(36).slice(2)}
       width: var(--homepage-gallery-mini-width);
       columns: var(--homepage-gallery-wide-columns);
       zoom: var(--homepage-gallery-scale, 1);
+    }
+    /* The same overview before scripts run. The arctangent turns the ratio of
+       two lengths into a number. A link to the gallery opens it at full size. */
+    .home-demo-previewer:not(:target) .home-demo-previewer__skeleton .home-gallery__stage {
+      --homepage-gallery-wide-break: column;
+      width: 90rem;
+      columns: var(--homepage-gallery-wide-columns);
+      zoom: tan(atan2(100cqi, 90rem));
     }
   }
   @media (max-width: 639px) {

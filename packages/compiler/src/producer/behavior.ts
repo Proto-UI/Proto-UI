@@ -3,6 +3,7 @@
  */
 import ts from 'typescript';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
+import { contextLocation, isActionContext } from './action-context.ts';
 import { isAuthHandle, unwrap } from '../frontend.ts';
 import { alignmentFields, alignmentConstraints, alignmentSize, lookupDataType } from '../ir.ts';
 import type * as IR from '../ir.ts';
@@ -289,7 +290,11 @@ function focusRequest(env: BehaviorEnv, argument?: ts.Expression): IR.Expr[] {
 /** Keep opaque leases out of ordinary data snapshots. The IR carries typed operands. */
 function alignmentArguments(env: BehaviorEnv, node: ts.Expression): IR.Expr[] {
   if (unwrap(node).kind === SK.NullKeyword) return [];
-  function fields(value: ts.Expression, names: readonly string[], optional?: string) {
+  function fields(
+    value: ts.Expression,
+    names: readonly string[],
+    optional: readonly string[] = []
+  ) {
     const obj = unwrap(value);
     if (!ts.isObjectLiteralExpression(obj))
       fail('producer/positioning', value, 'Expected an inline target alignment object.');
@@ -298,22 +303,24 @@ function alignmentArguments(env: BehaviorEnv, node: ts.Expression): IR.Expr[] {
       if (!ts.isPropertyAssignment(p) && !ts.isShorthandPropertyAssignment(p))
         fail('producer/positioning', p, 'Expected a target field.');
       const name = env.host.keyOf(p.name);
-      if (!name || result.has(name) || (!names.includes(name) && name !== optional))
+      if (!name || result.has(name) || (!names.includes(name) && !optional.includes(name)))
         fail('producer/positioning', p, 'Unexpected target field.');
       result.set(name, ts.isPropertyAssignment(p) ? p.initializer : p.name);
     }
     const get = (key: string) =>
       result.get(key) ?? fail('producer/positioning', obj, `Missing ${key}.`);
-    return { get, optional: optional && result.get(optional) };
+    return { get, optional: (key: string) => result.get(key) };
   }
-  const request = fields(node, [...alignmentFields, 'constraints'], 'sizeMatch');
+  const request = fields(node, [...alignmentFields, 'constraints'], ['sizeMatch', 'inlineStart']);
   const constraints = fields(request.get('constraints'), alignmentConstraints);
   const values = [
     ...alignmentFields.map(request.get),
     ...alignmentConstraints.map(constraints.get),
   ];
-  if (request.optional)
-    values.push(...alignmentSize.map(fields(request.optional, alignmentSize).get));
+  const size = request.optional('sizeMatch');
+  const inline = request.optional('inlineStart');
+  if (size) values.push(...alignmentSize.map(fields(size, alignmentSize).get));
+  if (inline) values.push(inline);
   return values.map((value) => lowerExpr(env, value).expr);
 }
 
@@ -328,6 +335,37 @@ function lowerCallStmt(
   if (member) {
     const recv = unwrap(member.expression),
       m = member.name.text;
+    if (m === 'update' && isActionContext(env, recv)) {
+      checkArguments(callExpr, 2);
+      const { kind, binding } = contextLocation(env, callExpr.arguments[0]!);
+      if (kind !== 'state')
+        fail('producer/context', callExpr, 'Updating an ancestor provider requires host support.');
+      const next = unwrap(callExpr.arguments[1]!);
+      const update = (value: IR.Expr): IR.Stmt => ({
+        kind: 'set',
+        target: binding.id,
+        value,
+        source,
+      });
+      if (!ts.isArrowFunction(next) && !ts.isFunctionExpression(next))
+        return update(lowerExpr(env, next, binding.type).expr);
+      const [param, extra] = paramsOf(next);
+      const body = ts.isBlock(next.body) ? next.body.statements[0] : next.body;
+      const result = body && ts.isReturnStatement(body) ? body.expression : body;
+      if (
+        extra ||
+        (param && (!ts.isIdentifier(param.name) || param.initializer || param.dotDotDotToken)) ||
+        (ts.isBlock(next.body) && next.body.statements.length !== 1) ||
+        !result ||
+        !ts.isExpression(result)
+      )
+        fail('producer/context', next, 'The updater must return a single expression.');
+      if (!param) return update(lowerExpr(env, result, binding.type).expr);
+      const locals = new Map(env.locals);
+      locals.set(host.symOf(param.name)!, { id: binding.id, type: binding.type, provider: true });
+      env.deps.add(binding.id);
+      return update(lowerExpr({ ...env, locals }, result, binding.type).expr);
+    }
     const roving = host.lookupHandle(comp, recv, bound);
     if (roving?.kind === 'focus-roving') {
       if (m !== 'configure' && !ROVING_MOVES.includes(m)) return undefined;
@@ -894,7 +932,7 @@ export function lowerBody(
       lowerBody(host, comp, id, name, phase, source, retType, { ...opts, env: undefined })
     );
   const deps = new Set<string>(),
-    params: IR.Binding[] = [];
+    params: IR.Parameter[] = [];
   const locals = new Map<ts.Symbol, LocalBinding>();
   const ctxSyms = new Set<ts.Symbol>(opts.ctxSyms),
     bound = new Map<ts.Symbol, HandleValue>(opts.bound);
@@ -907,7 +945,7 @@ export function lowerBody(
     if (ctxSyms.has(sym)) continue;
     if (bound.has(sym)) continue;
     const vt = opts.argTypes?.[params.length] ?? host.lowerType(host.typeOf(param), param);
-    const binding: IR.Binding = {
+    const binding: IR.Parameter = {
       id: `p_${params.length}_${param.name.text}`,
       name: param.name.text,
       type: vt,
@@ -1030,6 +1068,27 @@ export function lowerBody(
     lowerHelperCall: (callExpr, callee, rt, helperPhase) =>
       lowerHelperCallImpl(env, callExpr, callee, rt, helperPhase),
   };
+
+  if (opts.entry)
+    for (const { initializer } of source.parameters) {
+      if (!initializer) continue;
+      const parameter = params.find((item) => {
+        const { start, end } = host.spanOf(initializer.parent);
+        return item.source.start === start && item.source.end === end;
+      });
+      const value = lowerExpr(env, initializer, parameter?.type).expr;
+      if (
+        !parameter ||
+        value.kind !== 'lit' ||
+        !['bool', 'number', 'text'].includes(parameter.type)
+      )
+        fail(
+          'producer/parameter-default',
+          initializer,
+          'A default of an action is a literal text, number or boolean.'
+        );
+      parameter.default = value.value;
+    }
 
   const body = ts.isBlock(source.body)
     ? lowerStmts(env, source.body.statements, retType)

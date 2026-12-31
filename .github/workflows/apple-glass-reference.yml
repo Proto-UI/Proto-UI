@@ -23,7 +23,9 @@ on:
             matrix,
             styles,
             panels,
+            sheets,
             droplets,
+            tabs,
             probe-all,
             probe-ios,
             probe-ipados,
@@ -76,7 +78,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     env:
-      PAGES: ${{ inputs.set == 'popup' && 'pointed pointed-plain sections sections-plain' || inputs.pages }}
+      PAGES: ${{ inputs.set == 'popup' && 'pointed pointed-plain sections sections-plain pointed-busy short-busy sections-busy popover-busy' || inputs.pages }}
       SYSTEM: ${{ matrix.system }}
     steps:
       - uses: actions/checkout@v4

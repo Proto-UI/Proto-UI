@@ -120,17 +120,17 @@ export function sourceFile(statements: readonly ts.Statement[], fileName: string
 }
 export const printFile = (file: ts.SourceFile): string => plainPrinter.printFile(file);
 
-/** Print a separate directive so the mapped program stays byte-for-byte unchanged. */
-export function printSourceMapDirective(url: string): string {
+/** Print `//` lines on their own. `printFile` drops comments, so a file header goes through here. */
+export function printLineComments(lines: readonly string[]): string {
   const anchor = f.createNotEmittedStatement(f.createEmptyStatement());
-  ts.addSyntheticLeadingComment(
-    anchor,
-    ts.SyntaxKind.SingleLineCommentTrivia,
-    `# sourceMappingURL=${url}`,
-    true
-  );
-  return printer.printFile(sourceFile([anchor], 'source-map.ts'));
+  for (const line of lines)
+    ts.addSyntheticLeadingComment(anchor, ts.SyntaxKind.SingleLineCommentTrivia, line, true);
+  return printer.printFile(sourceFile([anchor], 'comments.ts'));
 }
+
+/** Print a separate directive so the mapped program stays byte-for-byte unchanged. */
+export const printSourceMapDirective = (url: string): string =>
+  printLineComments([`# sourceMappingURL=${url}`]);
 
 /**
  * Print a synthetic TypeScript SourceFile and emit a standard Source Map v3
@@ -446,6 +446,7 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
       f.createRegularExpressionLiteral('/[\\uD800-\\uDFFF]/gu'),
       f.createStringLiteral('\uFFFD'),
     ]),
+  'text.lowercase': ([value]) => call(member(value!, 'toLowerCase')),
   'text.fold': ([value]) => {
     const normalized = call(member(value!, 'normalize'), [f.createStringLiteral('NFKD')]);
     const stripped = call(member(normalized, 'replace'), [
@@ -526,6 +527,13 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
     f.createArrayLiteralExpression([f.createSpreadElement(left!), f.createSpreadElement(right!)]),
   'list.retain': filterTextList(true),
   'list.withoutAll': filterTextList(false),
+  'list.indexOf': ([values, item]) => call(member(values!, 'indexOf'), [item!]),
+};
+/** List operations that call a function of `support/values`. */
+export const LIST_SUPPORT: Readonly<Record<string, string>> = {
+  'list.children': 'listChildren',
+  'list.ancestors': 'listAncestors',
+  'list.preorder': 'listPreorder',
 };
 export const hasTsOperation = (operation: string) => Object.hasOwn(expressions, operation);
 

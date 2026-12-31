@@ -1,169 +1,158 @@
-import type { DefHandle, RunHandle } from '@proto.ui/core';
-import { asAccessible, asFocusable, asTextControl } from '@proto.ui/hooks';
-import type { SearchContext, SearchFamilyEnv } from './family';
-import type * as T from './types';
+import {
+  asAccessible,
+  asFocusable,
+  type Definition,
+  type Focusable,
+  type KeyFacts,
+  type StateHandle,
+  type TextEditFacts,
+} from '@proto.ui/core/authoring';
+import type { SearchFamilyEnv } from './family';
 
-export function setupTextTarget<
-  P extends T.SearchInputProps & { rows?: number; wrap?: 'soft' | 'hard' },
->(def: DefHandle<P, T.SearchInputExposes>, env: SearchFamilyEnv, lineMode: 'single' | 'multiline') {
-  const { slug, inline, isAutocomplete, isCombobox, family, context, invoke } = env;
+// Written out, so that the declarations of the packages that export a hook can name it.
+export interface SearchTextTarget {
+  readonly disabled: StateHandle<boolean>;
+  readonly composing: StateHandle<boolean>;
+  readonly focused: Focusable['focused'];
+  readonly focusVisible: Focusable['focusVisible'];
+}
 
+export function setupTextTarget(
+  def: Definition,
+  env: SearchFamilyEnv,
+  lineMode: 'single' | 'multiline'
+): SearchTextTarget {
+  const { inline, isAutocomplete, isCombobox, family, context, invoke } = env;
+  const multiline = lineMode === 'multiline';
   def.anatomy.claim(family, { role: 'input' });
-  const propSchema: Record<string, any> = {
-    placeholder: { type: 'string', empty: 'fallback' },
-    a11yLabel: { type: 'string', empty: 'fallback' },
-    name: { type: 'string', empty: 'fallback' },
-  };
-  const propDefaults: Record<string, any> = { placeholder: '', a11yLabel: '', name: '' };
-  if (lineMode === 'multiline') {
-    propSchema.rows = { type: 'number', empty: 'fallback' };
-    propSchema.wrap = { type: 'enum', empty: 'fallback', options: ['soft', 'hard'] };
-    propDefaults.rows = 0;
-    propDefaults.wrap = 'soft';
-  }
-  def.props.define(propSchema as any);
-  def.props.setDefaults(propDefaults as any);
-  const control =
-    lineMode === 'multiline' ? asTextControl<P, 'multiline'>() : asTextControl<P, 'single'>();
-  const focus = asFocusable<P>();
-  focus.configure({ disabled: false });
-  const disabled = def.state.bool('disabled', false),
-    readOnly = def.state.bool('readOnly', false),
-    composing = def.state.bool('composing', false),
-    expanded = def.state.bool('expanded', inline),
-    label = def.state.string('label', ''),
-    controls = def.state.string('controls', ''),
-    active = def.state.string('activeDescendant', ''),
-    autocomplete = def.state.string('autocomplete', 'list');
+  const props = def.props.define({
+    placeholder: { type: 'string', default: '', empty: 'fallback' },
+    a11yLabel: { type: 'string', default: '', empty: 'fallback' },
+    name: { type: 'string', default: '', empty: 'fallback' },
+  });
+  const textarea = multiline
+    ? def.props.define({
+        rows: { type: 'number', default: 0, empty: 'fallback' },
+        wrap: { type: 'enum', options: ['soft', 'hard'], default: 'soft', empty: 'fallback' },
+      })
+    : null;
+  // 键盘回调里再次导航时，调用方会在当前事件返回前读取活动项。
+  const owner = def.context.consume(context, { synchronous: true });
+  const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+  const readOnly = def.state.define<boolean>('readOnly', { initialize: () => false });
+  const composing = def.state.define<boolean>('composing', { initialize: () => false });
+  const expanded = def.state.define<boolean>('expanded', { initialize: () => inline });
+  const hasActive = def.state.define<boolean>('hasActive', { initialize: () => false });
+  const canRemove = def.state.define<boolean>('canRemove', { initialize: () => false });
+  const sync = def.action('syncEditor', (run) => {
+    const ctx = run.get(owner);
+    run.set(disabled, ctx.disabled);
+    run.set(readOnly, ctx.readOnly);
+    if (ctx.disabled || ctx.readOnly) run.set(composing, false);
+    run.set(expanded, ctx.open);
+    run.set(hasActive, ctx.active !== '');
+    run.set(canRemove, isCombobox && ctx.multiple && ctx.query === '' && ctx.values.length > 0);
+  });
+  def.observe(owner, sync);
+  def.lifecycle.onCreated(sync);
+  def.lifecycle.onUnmounted(def.action('resetComposition', (run) => run.set(composing, false)));
+  const focus = asFocusable();
+  focus.configure({ disabled });
   const a11y = asAccessible();
   a11y.role('combobox');
-  a11y.name(label);
+  a11y.name(def.derive('label', (read) => read.get(props.a11yLabel) || read.get(owner).label));
   a11y.state('disabled', disabled);
   a11y.state('readOnly', readOnly);
   a11y.state('expanded', expanded);
-  a11y.state('autocomplete', autocomplete);
-  a11y.relation('controls', { target: controls });
-  a11y.relation('activeDescendant', { target: active });
+  a11y.state(
+    'autocomplete',
+    def.derive('autocomplete', (read) => read.get(owner).completionMode)
+  );
+  a11y.relation('controls', {
+    target: def.derive('controls', (read) => read.get(owner).id + '-content'),
+  });
+  a11y.relation('activeDescendant', {
+    target: def.derive('activeDescendant', (read) =>
+      read.get(owner).open ? read.get(owner).active : ''
+    ),
+  });
   def.expose.state('disabled', disabled);
   def.expose.state('focused', focus.focused);
   def.expose.state('focusVisible', focus.focusVisible);
   def.expose.state('composing', composing);
-  def.expose.method('focusSelf', (options) => {
-    if (!disabled.get()) focus.focusSelf(options);
-  });
-  const sync = (run: RunHandle<P>, ctx: SearchContext) => {
-    const p = run.props.get();
-    disabled.set(ctx.disabled, 'reason: search input disabled');
-    readOnly.set(ctx.readOnly, 'reason: search input readonly');
-    if (ctx.disabled || ctx.readOnly)
-      composing.set(false, 'reason: search input composition reset');
-    expanded.set(ctx.open, 'reason: search expanded');
-    controls.set(ctx.id + '-content', 'reason: search controls');
-    active.set(ctx.open ? ctx.active : '', 'reason: search active descendant');
-    autocomplete.set(ctx.completionMode, 'reason: search autocomplete mode');
-    label.set(p.a11yLabel || ctx.label, 'reason: search input name');
-    focus.setDisabled(ctx.disabled);
-    const common = {
-      valueMode: 'controlled' as const,
-      value: ctx.displayQuery,
-      disabled: ctx.disabled,
-      readOnly: ctx.readOnly,
-      placeholder: p.placeholder ?? '',
-      name: p.name ?? '',
-      autoComplete: 'off',
-      inputMode: lineMode === 'multiline' ? ('text' as const) : ('search' as const),
-    };
-    if (lineMode === 'multiline') {
-      (control as ReturnType<typeof asTextControl<P, 'multiline'>>).sync({
-        ...common,
-        ...(typeof p.rows === 'number' && p.rows > 0 ? { rows: p.rows } : {}),
-        wrap: p.wrap ?? 'soft',
-      });
-    } else {
-      (control as ReturnType<typeof asTextControl<P, 'single'>>).sync(common);
+  def.expose.method('focusSelf', focus.focusSelf);
+  const onEdit = def.action<[TextEditFacts], void>('edit', (run, event) => {
+    const selection = event.selection.kind === 'some' ? event.selection.value : null;
+    if (event.type === 'compositionStart') run.set(composing, true);
+    if (event.type === 'input' || event.type === 'compositionEnd') {
+      const editing = event.type === 'input' && event.composing;
+      run.set(composing, editing);
+      invoke(run, 'setInputValue', event.value, editing, selection);
     }
+    if (
+      event.type === 'selectionChange' &&
+      isAutocomplete &&
+      !run.get(composing) &&
+      !run.get(disabled) &&
+      !run.get(readOnly)
+    ) {
+      invoke(run, '__syncSelection', event.value, selection);
+    }
+  });
+  def.native.textControl({
+    lineMode,
+    value: def.derive('displayQuery', (read) => read.get(owner).displayQuery),
+    disabled,
+    readOnly,
+    placeholder: props.placeholder,
+    name: props.name,
+    autoComplete: 'off',
+    inputMode: multiline ? 'text' : 'search',
+    ...(textarea && {
+      wrap: textarea.wrap,
+      rows: def.derive('rows', (read) => {
+        const rows = read.get(textarea.rows);
+        return rows > 0 ? rows : 2;
+      }),
+    }),
+    onEdit,
+  });
+  const direction = (key: string, open: boolean, active: boolean) => {
+    if (multiline && !open) return '';
+    if (key === 'ArrowDown') return 'next';
+    if (key === 'ArrowUp') return 'prev';
+    if (key === 'Home' && open) return 'first';
+    if (key === 'End' && open) return 'last';
+    if (key === 'Enter' && (!multiline || active)) return 'commit';
+    if (key === 'Escape' && open) return 'escape';
+    return '';
   };
-  def.context.subscribe(context, sync);
-  def.lifecycle.onCreated((run) => sync(run, run.context.read(context)));
-  def.lifecycle.onUnmounted(() => composing.set(false, 'reason: search input unmounted'));
-  def.props.watchAll((run) => sync(run, run.context.read(context)));
-  control.on('input', (run, event) => {
-    composing.set(event.composing, 'reason: search input composition');
-    invoke(run, 'setInputValue', event.value, event.composing, event.selection ?? null);
-  });
-  control.on('selectionchange', (run, event) => {
-    if (isAutocomplete && !composing.get() && !disabled.get() && !readOnly.get()) {
-      invoke(run, '__syncSelection', event.value, event.selection ?? null);
-    }
-  });
-  control.on('compositionstart', () => composing.set(true, 'reason: search IME start'));
-  control.on('compositionend', (run, event) => {
-    composing.set(false, 'reason: search IME end');
-    invoke(run, 'setInputValue', event.value, false, event.selection ?? null);
-  });
-  def.event.on('key.down', (run, event) => {
-    if (!focus.focused.get() || disabled.get() || readOnly.get() || composing.get()) return;
-    const key = event.key;
-    if (key === 'Tab') {
-      if (!inline) invoke(run, 'close');
-      return;
-    }
-    if (isCombobox && key === 'Backspace') {
-      const ctx = run.context.read(context);
-      if (ctx.multiple && ctx.query === '' && ctx.values.length > 0) {
-        event.control.requestDefaultActionPrevention({
-          reason: slug + '.backspace-chip',
-          source: 'base-' + slug + '-input',
-        });
-        invoke(run, 'removeValue', ctx.values[ctx.values.length - 1], 'backspace');
+  def.event.on(
+    'key.down',
+    def.action<[KeyFacts], void>('keyDown', (run, event) => {
+      if (!run.get(focus.focused) || run.get(disabled) || run.get(readOnly) || run.get(composing))
+        return;
+      if (event.key === 'Tab') {
+        if (!inline) invoke(run, 'close');
         return;
       }
+      if (event.key === 'Backspace' && run.get(canRemove)) {
+        const values = run.get(owner).values;
+        invoke(run, 'removeValue', values[values.length - 1], 'backspace');
+        return;
+      }
+      const move = direction(event.key, run.get(expanded), run.get(hasActive));
+      if (move) invoke(run, '__navigate', move);
+    }),
+    {
+      preventDefault: (read, event) =>
+        read.get(focus.focused) &&
+        !read.get(disabled) &&
+        !read.get(readOnly) &&
+        !read.get(composing) &&
+        ((event.key === 'Backspace' && read.get(canRemove)) ||
+          direction(event.key, read.get(expanded), read.get(hasActive)) !== ''),
     }
-    if (lineMode === 'multiline') {
-      if (!expanded.get()) return;
-      const ctx = run.context.read(context);
-      const direction =
-        key === 'ArrowDown'
-          ? 'next'
-          : key === 'ArrowUp'
-            ? 'prev'
-            : key === 'Home'
-              ? 'first'
-              : key === 'End'
-                ? 'last'
-                : key === 'Enter' && ctx.active
-                  ? 'commit'
-                  : key === 'Escape'
-                    ? 'escape'
-                    : '';
-      if (!direction) return;
-      event.control.requestDefaultActionPrevention({
-        reason: slug + '.keyboard',
-        source: 'base-' + slug + '-textarea',
-      });
-      invoke(run, '__navigate', direction);
-      return;
-    }
-    const direction =
-      key === 'ArrowDown'
-        ? 'next'
-        : key === 'ArrowUp'
-          ? 'prev'
-          : key === 'Home' && expanded.get()
-            ? 'first'
-            : key === 'End' && expanded.get()
-              ? 'last'
-              : key === 'Enter'
-                ? 'commit'
-                : key === 'Escape' && expanded.get()
-                  ? 'escape'
-                  : '';
-    if (!direction) return;
-    event.control.requestDefaultActionPrevention({
-      reason: slug + '.keyboard',
-      source: 'base-' + slug + '-input',
-    });
-    invoke(run, '__navigate', direction);
-  });
-  return () => null;
+  );
+  return { disabled, composing, focused: focus.focused, focusVisible: focus.focusVisible };
 }

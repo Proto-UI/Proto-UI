@@ -112,6 +112,51 @@ it.each([
   90_000
 );
 
+it('centers the Brutalist Checkbox glyph inside its 20px framed box', async () => {
+  await example('brutalist/components/checkbox', 'vue', async (page, host) => {
+    const checkbox = host.getByRole('checkbox').first();
+    await checkbox.waitFor();
+    await checkbox.click();
+    await expect.poll(() => checkbox.getAttribute('aria-checked'), SOON).toBe('true');
+    const geometry = await checkbox.evaluate((node) => {
+      const rect = (el: Element | null | undefined) => {
+        if (!el) return null;
+        const box = el.getBoundingClientRect();
+        return [box.x, box.y, box.width, box.height];
+      };
+      const indicator = node.querySelector(':scope > div');
+      const svg = node.querySelector('svg');
+      const path = svg?.querySelector('path');
+      const bbox = path instanceof SVGGraphicsElement ? path.getBBox() : null;
+      return {
+        root: rect(node),
+        indicator: rect(indicator),
+        svg: rect(svg),
+        path: bbox ? [bbox.x, bbox.y, bbox.width, bbox.height] : null,
+      };
+    });
+    const [rx, ry, rw, rh] = geometry.root!;
+    expect(rw).toBeCloseTo(20, 0);
+    expect(rh).toBeCloseTo(20, 0);
+    // The 16px indicator fills the 16px content box inside the 2px frame and is
+    // centered on both axes.
+    const [ix, iy, iw, ih] = geometry.indicator!;
+    expect(iw).toBeCloseTo(16, 0);
+    expect(ih).toBeCloseTo(16, 0);
+    expect(ix - rx).toBeCloseTo(2, 0);
+    expect(iy - ry).toBeCloseTo(2, 0);
+    const [sx, sy, sw, sh] = geometry.svg!;
+    expect(sw).toBeCloseTo(16, 0);
+    expect(sh).toBeCloseTo(16, 0);
+    expect(sx - rx).toBeCloseTo(2, 0);
+    expect(sy - ry).toBeCloseTo(2, 0);
+    // The check path sits around the 12,12 center of the 24x24 viewBox.
+    const [px, py, pw, ph] = geometry.path!;
+    expect(Math.abs(px + pw / 2 - 12)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(py + ph / 2 - 12)).toBeLessThanOrEqual(1);
+  });
+}, 90_000);
+
 it('chooses an option of a Select by keyboard and returns to it', async () => {
   await example('shadcn/select', 'vue2', async (page, host) => {
     const trigger = host.getByRole('combobox').first();
@@ -379,6 +424,7 @@ it('operates and names a control through its separate Label', async () => {
 
 it('shows the full Web Components adapt label inside the progress card', async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await context.addInitScript(() => localStorage.setItem('preview-engine', 'adapter'));
   const page = await context.newPage();
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));

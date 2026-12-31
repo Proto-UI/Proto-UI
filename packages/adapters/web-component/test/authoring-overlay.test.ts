@@ -199,6 +199,8 @@ it('asks its owner for each dismissal and stays open until the owner closes it',
   expect(asked).toHaveLength(4);
   await view.set({ open: false });
   await vi.waitFor(() => expect(phases.at(-1)).toBe('absent'));
+  // Nobody can see or reach a closed layer.
+  await vi.waitFor(() => expect(view.layer.hasAttribute('data-pui-view-detached')).toBe(true));
   escape(view.outside);
   await flush();
   expect(asked).toHaveLength(4);
@@ -206,6 +208,7 @@ it('asks its owner for each dismissal and stays open until the owner closes it',
 
 it('moves the focus in once for each opening, with the given reason', async () => {
   const view = await fixture();
+  expect(view.layer.hasAttribute('data-pui-view-detached')).toBe(true);
   const focus = vi.spyOn(view.inside, 'focus');
   await view.set({ open: true, by: 'pointer' });
   await vi.waitFor(() => expect(document.activeElement).toBe(view.inside));

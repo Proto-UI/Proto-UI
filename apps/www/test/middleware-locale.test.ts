@@ -192,6 +192,8 @@ describe('WikiTerm.astro inline behavior and CSS contract', () => {
   });
 
   function mountWikiTerm() {
+    // Happy DOM replaces an element that it upgrades, so its listeners would be lost.
+    register(BaseButton);
     document.body.innerHTML = `
       <span
         class="wiki-term"
@@ -222,7 +224,6 @@ describe('WikiTerm.astro inline behavior and CSS contract', () => {
       else delete (document as unknown as Record<string, unknown>).currentScript;
     }
 
-    register(BaseButton);
     const copy = root.querySelector<BaseButton>('.wiki-term__copy')!;
     return { root, trigger, card, copy };
   }

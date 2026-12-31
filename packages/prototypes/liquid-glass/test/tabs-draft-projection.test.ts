@@ -50,8 +50,8 @@ function make(options: { orientation?: 'horizontal' | 'vertical'; value?: string
   a.textContent = 'Account';
   b.textContent = 'Password';
   content.textContent = 'Panel';
-  list.append(a, b);
-  root.append(list, indicator, content);
+  list.append(indicator, a, b);
+  root.append(list, content);
   document.body.append(root);
   return { root, list, a, b, content, indicator };
 }
@@ -77,7 +77,7 @@ describe('Liquid Glass Tabs draft projection', () => {
     expect(indicator.getAttribute('role')).toBeNull();
     expect(Object.hasOwn(exposes, 'focusSelf')).toBe(false);
     expect(Object.hasOwn(exposes, 'valueChange')).toBe(false);
-    expect(indicator.getAttribute('data-pui-style') ?? '').toBe('');
+    expect(indicator.getAttribute('data-pui-style')).toBe('hidden');
 
     a.focus();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
@@ -324,21 +324,37 @@ describe('Liquid Glass Tabs draft projection', () => {
     expect(styleContains(a, 'border-primary')).toBe(true);
   });
 
-  it('draws the bar on the List and follows the selection on its Triggers', async () => {
-    const { root, list, a, b } = make();
+  it('draws the bar on the List and marks the tab with the Indicator, or on its Trigger without one', async () => {
+    const { root, list, a, b, indicator } = make();
     setElementProps(list, { variant: 'bar', prominence: 'prominent' });
     await flush();
     expect(styleContains(list, 'rounded-full')).toBe(true);
     expect(styleContains(list, 'bg-secondary')).toBe(true);
     expect(styleContains(a, 'h-[54px]')).toBe(true);
-    expect(styleContains(a, 'bg-foreground/7')).toBe(true);
-    expect(styleContains(b, 'bg-foreground/7')).toBe(false);
+    expect(styleContains(indicator, 'bg-foreground/9')).toBe(true);
+    expect(styleContains(a, 'bg-foreground/9')).toBe(false);
 
+    // A tap is enough to lift the lens. Its fill is opaque meanwhile, so that it can become glass.
     b.click();
     await flush();
-    expect(styleContains(a, 'bg-foreground/7')).toBe(false);
-    expect(styleContains(b, 'bg-foreground/7')).toBe(true);
+    expect(styleContains(indicator, 'bg-bar-selected')).toBe(true);
     expect(b.getAttribute('aria-selected')).toBe('true');
+    await new Promise((resolve) => setTimeout(resolve, 280));
+    expect(styleContains(indicator, 'bg-foreground/9')).toBe(true);
+
+    // It stays lifted under a finger: a bar follows a held drag without a further setting.
+    const pointer = { bubbles: true, pointerId: 1, isPrimary: true, button: 0 };
+    a.dispatchEvent(new PointerEvent('pointerdown', pointer));
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(styleContains(indicator, 'bg-bar-selected')).toBe(true);
+    window.dispatchEvent(new PointerEvent('pointercancel', pointer));
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    expect(styleContains(indicator, 'bg-foreground/9')).toBe(true);
+
+    indicator.remove();
+    await flush();
+    expect(styleContains(b, 'bg-foreground/9')).toBe(true);
+    expect(styleContains(a, 'bg-foreground/9')).toBe(false);
 
     setElementProps(list, { variant: 'default' });
     await flush();

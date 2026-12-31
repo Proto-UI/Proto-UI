@@ -57,7 +57,7 @@ it('shows a held knob as glass on the page and in a card, and as a plain knob ov
                 requestAnimationFrame(() =>
                   resolve([
                     `${element.dataset.materialQuality} ${element.dataset.materialReason}`,
-                    element.style.backgroundImage,
+                    element.querySelector<HTMLCanvasElement>(':scope > canvas')?.toDataURL() ?? '',
                   ])
                 )
               )

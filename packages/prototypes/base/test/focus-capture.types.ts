@@ -49,8 +49,6 @@ function publicFocusCaptures() {
     toggleGroupItemFocusVisible: Base.asToggleGroupItem().getState?.('focusVisible'),
     tooltipTriggerFocused: Base.asTooltipTrigger().getState?.('focused'),
     tooltipTriggerFocusVisible: Base.asTooltipTrigger().getState?.('focusVisible'),
-    treeItemFocused: Base.asTreeItem().getState?.('focused'),
-    treeItemFocusVisible: Base.asTreeItem().getState?.('focusVisible'),
     selectTriggerFocused: Base.asSelectTrigger().getState?.('focused'),
     selectTriggerFocusVisible: Base.asSelectTrigger().getState?.('focusVisible'),
     selectItemFocused: Base.asSelectItem().getState?.('focused'),

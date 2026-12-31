@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SlotProjector } from '../src/slot-projector';
+import { drawArrow } from '../../../modules/positioning/src/web/surface-arrow';
 import { createOwnedVisualSurface, isOwnedVisualNode } from '../src/visual-surface';
 
 describe('slot pool and private visual ownership', () => {
@@ -43,5 +44,15 @@ describe('slot pool and private visual ownership', () => {
     expect(host.childNodes).toHaveLength(0);
     expect(author.parentNode).toBeNull();
     expect(oldVisual.parentNode).toBeNull();
+  });
+
+  it('leaves the arrow of a surface out of the slot', () => {
+    const host = document.createElement('div');
+    const author = document.createElement('span');
+    host.append(author);
+    drawArrow(host, 'bottom', 50, 100, { arrowWidth: 20, arrowHeight: 10 });
+    expect(host.children.length).toBeGreaterThan(1);
+    const projector = new SlotProjector(host);
+    expect(projector.collectSlotPoolBeforeCommit()).toEqual([author]);
   });
 });

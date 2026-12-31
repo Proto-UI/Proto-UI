@@ -65,7 +65,7 @@
   }
 
   main[data-pagefind-body] h1 {
-    @apply scroll-m-20 text-[2rem] leading-[2.5rem] font-semibold tracking-tight md:text-[2.25rem] md:leading-[2.75rem];
+    @apply scroll-m-20 text-[2rem] leading-[2.5rem] md:text-[2.25rem] md:leading-[2.75rem];
   }
 
   /* Native document owners retain a matching no-script size and line box.
@@ -87,7 +87,19 @@
   }
 
   main[data-pagefind-body] h2 {
-    @apply scroll-m-20 text-2xl leading-tight font-semibold tracking-tight;
+    @apply scroll-m-20 text-2xl leading-tight;
+  }
+
+  main[data-pagefind-body] :is(h1, h2, h3, h4) {
+    font-weight: var(--site-heading-weight, 600);
+  }
+
+  main[data-pagefind-body] h4 {
+    font-weight: var(--site-subheading-weight, 600);
+  }
+
+  main[data-pagefind-body] :is(h1, h2) {
+    letter-spacing: var(--site-heading-tracking, -0.025em);
   }
 
   main[data-pagefind-body] .sl-heading-wrapper {
@@ -121,11 +133,11 @@
   }
 
   main[data-pagefind-body] h3 {
-    @apply scroll-m-20 text-xl leading-snug font-semibold tracking-tight;
+    @apply scroll-m-20 text-xl leading-snug;
   }
 
   main[data-pagefind-body] h4 {
-    @apply scroll-m-20 text-lg leading-snug font-semibold tracking-tight;
+    @apply scroll-m-20 text-lg leading-snug;
   }
 
   main[data-pagefind-body] p {
@@ -395,7 +407,19 @@
 
   /* 仅对行内 code 应用样式，排除 pre>code 代码块（如 Shiki 高亮），避免暗色模式下黑色矩形 */
   main[data-pagefind-body] :not(pre) > code {
-    @apply bg-muted relative rounded-sm px-[0.25rem] py-[0.1rem] font-mono text-sm font-normal;
+    @apply bg-muted relative rounded-sm px-[0.25rem] py-[0.1rem] font-mono text-[0.875em] font-normal;
+  }
+
+  main[data-pagefind-body] :is(h1, h2, h3, h4) {
+    font-weight: var(--site-heading-weight, 600);
+  }
+
+  main[data-pagefind-body] h4 {
+    font-weight: var(--site-subheading-weight, 600);
+  }
+
+  main[data-pagefind-body] :is(h1, h2) {
+    letter-spacing: var(--site-heading-tracking, -0.025em);
   }
 
   main[data-pagefind-body] .sl-heading-wrapper {

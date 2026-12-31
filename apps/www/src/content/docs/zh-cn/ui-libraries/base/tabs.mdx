@@ -28,7 +28,6 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <CodeExample
   usage={getPrototypeUsage('base/tabs')}
-  layout="browser"
   initialHost="wc"
   label="Tabs 用法示例"
 />
@@ -63,7 +62,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 ### 其他部件属性
 
-- **List**：`orientation`（默认 `'horizontal'`）、`loop`（默认 `false`）、`a11yLabel`（默认 `''`）。
+- **List**：`orientation`（默认 `'horizontal'`）、`loop`（默认 `false`）、`draggable`（默认 `false`）、`direction`（`'ltr'` 或 `'rtl'`，默认 `'ltr'`）、`a11yLabel`（默认 `''`）。开启 `draggable` 且列表中有一个 `Indicator` 时，指示标记会移到按下的触发器，并跟随按住拖动，且按下改为松手时才选中；松手时标记所在的触发器被选中一次。触发器必须等宽。
 - **Trigger**：`value`（默认 `''`）、`disabled`（默认 `false`）。
 - **Content**：`value`（默认 `''`）、`keepMounted`（默认 `false`）。
 - **Indicator**：无额外属性。

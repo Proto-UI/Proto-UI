@@ -4,7 +4,12 @@ import {
   type ActionContext,
   type AsHook,
 } from '@proto.ui/core/authoring';
-import { TABS_AUTHORING_CONTEXT, TABS_FAMILY } from './shared';
+import {
+  TABS_AUTHORING_CONTEXT,
+  TABS_FAMILY,
+  TABS_HOLD_CONTEXT,
+  type TabsDirection,
+} from './shared';
 import type { TabsIndicatorHookResult } from './types';
 
 /**
@@ -25,41 +30,63 @@ export const asTabsIndicator: AsHook<TabsIndicatorHookResult> =
       const extent = def.state.define<number>('extent', { initialize: () => 0 });
       const placed = def.state.define<boolean>('placed', { initialize: () => false });
       const moved = def.state.define<boolean>('moved', { initialize: () => false });
+      const held = def.state.define<boolean>('held', { initialize: () => false });
+      const dragging = def.state.define<boolean>('dragging', { initialize: () => false });
+      const direction = def.state.define<TabsDirection>('direction', { initialize: () => 'ltr' });
       const context = def.context.consume(TABS_AUTHORING_CONTEXT);
+      const hand = def.context.consumeOptional(TABS_HOLD_CONTEXT);
 
-      const put = (run: ActionContext) => {
-        const triggers = run.anatomy.order.partsOf(TABS_FAMILY, 'trigger');
-        const index = triggers.indexOfState('value', run.get(value));
-        if (index < 0) return;
-        run.set(extent, 100 / triggers.length);
-        run.set(offset, (100 * index) / triggers.length);
+      // Kept here, because a hand may let go while the list is taken away and has no parts any more.
+      const index = def.state.define<number>('index', { initialize: () => -1 });
+      const count = def.state.define<number>('count', { initialize: () => 0 });
+      /** Where the mark goes next. `arrive` puts it there. */
+      const aim = def.state.define<number>('aim', { initialize: () => 0 });
+
+      const show = (run: ActionContext, chosen: boolean) => {
+        const hold = run.get(hand);
+        const drags = hold.kind === 'some' && hold.value.dragging;
+        const found = run.get(index) >= 0;
+        // Its first place, and a new one after triggers came or went, is no way that it goes.
+        const goes = found && run.get(placed) && chosen && !drags;
+        const turns = goes !== run.get(moved) || drags !== run.get(dragging);
+        run.set(moved, goes);
+        run.set(dragging, drags);
+        run.set(held, hold.kind === 'some' && hold.value.held);
+        run.set(direction, hold.kind === 'some' ? hold.value.direction : 'ltr');
+        run.set(placed, found);
+        if (!found) return;
+        const at = hold.kind === 'some' && hold.value.held ? hold.value.place : run.get(index);
+        run.set(extent, 100 / run.get(count));
+        run.set(aim, (100 * at) / run.get(count));
+        // The skin has to know how the mark goes before it learns where to. `arrive` tells it that.
+        if (!turns) run.set(offset, run.get(aim));
       };
-      const place = (run: ActionContext, chosen: boolean) => {
+      const arrive = def.action('arrive', (run) => run.set(offset, run.get(aim)));
+      def.observe([moved, dragging], arrive);
+      const select = (run: ActionContext, chosen: boolean) => {
         const next = run.get(context);
+        const turned = next.value !== run.get(value);
         run.set(value, next.value);
         run.set(activeValue, next.activeValue);
         run.set(orientation, next.orientation);
-        const found =
-          next.value !== '' &&
-          run.anatomy.order.partsOf(TABS_FAMILY, 'trigger').indexOfState('value', next.value) >= 0;
-        // Its first place, and a new one after triggers came or went, is no way that it goes.
-        const goes = found && run.get(placed) && chosen;
-        const turns = goes !== run.get(moved);
-        run.set(moved, goes);
-        run.set(placed, found);
-        // The skin has to know how the mark goes before it learns where to. `arrive` tells it that.
-        if (!turns) put(run);
+        const triggers = run.anatomy.order.partsOf(TABS_FAMILY, 'trigger');
+        const at = next.value === '' ? -1 : triggers.indexOfState('value', next.value);
+        // A move of the focus alone must not stop the mark on its way.
+        if (!turned && at === run.get(index) && triggers.length === run.get(count)) return;
+        run.set(count, triggers.length);
+        run.set(index, at);
+        show(run, chosen && turned);
       };
-      const arrive = def.action('arrive', (run) => put(run));
-      def.observe(moved, arrive);
-      const follow = def.action('followSelection', (run) => place(run, true));
+      const follow = def.action('followSelection', (run) => select(run, true));
       def.observe(context, follow);
-      const settle = def.action('settle', (run) => place(run, false));
+      const followHand = def.action('followHand', (run) => show(run, true));
+      def.observe(hand, followHand);
+      const settle = def.action('settle', (run) => select(run, false));
       def.lifecycle.onCreated(settle);
       def.anatomy.subscribeParts(TABS_FAMILY, 'trigger', (run, triggers) => {
-        // Without triggers there is nowhere to go, also while the list is taken away.
-        if (triggers.length === 0) run.set(placed, false);
-        else place(run, false);
+        run.set(count, triggers.length);
+        run.set(index, triggers.indexOfState('value', run.get(value)));
+        show(run, false);
       });
 
       def.expose.state('value', value);
@@ -68,7 +95,19 @@ export const asTabsIndicator: AsHook<TabsIndicatorHookResult> =
       def.expose.state('offset', offset);
       def.expose.state('extent', extent);
       def.expose.state('placed', placed);
-      return { value, activeValue, orientation, offset, extent, placed, moved };
+      def.expose.state('dragging', dragging);
+      return {
+        value,
+        activeValue,
+        orientation,
+        offset,
+        extent,
+        placed,
+        moved,
+        held,
+        dragging,
+        direction,
+      };
     },
   });
 

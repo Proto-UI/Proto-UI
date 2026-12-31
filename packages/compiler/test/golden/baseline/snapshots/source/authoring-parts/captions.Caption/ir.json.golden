@@ -1,0 +1,197 @@
+{
+  "version": 6,
+  "id": "Caption",
+  "name": "Caption",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+    "start": 530,
+    "end": 917
+  },
+  "props": [
+    {
+      "id": "prop:active",
+      "name": "active",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+        "start": 676,
+        "end": 718
+      },
+      "default": {
+        "kind": "bool",
+        "value": true
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "anatomy",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+        "start": 592,
+        "end": 637
+      },
+      "inputs": [],
+      "meta": {
+        "family": "fam:0",
+        "role": "caption"
+      }
+    },
+    {
+      "kind": "accessible",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+        "start": 727,
+        "end": 741
+      },
+      "inputs": [],
+      "meta": {
+        "parts": [
+          {
+            "family": "fam:0",
+            "role": "caption",
+            "key": "caption"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "control-label",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+        "start": 779,
+        "end": 795
+      },
+      "inputs": [
+        {
+          "name": "activation",
+          "fn": "label_activation:1",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+            "start": 831,
+            "end": 843
+          }
+        }
+      ],
+      "meta": {
+        "pair": {
+          "family": "fam:0",
+          "labelRole": "caption",
+          "targetRole": "entry"
+        },
+        "kind": "label",
+        "naming": false
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "label_activation:1",
+        "name": "label_activation",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+          "start": 831,
+          "end": 843
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:active"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:active"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+            "start": 831,
+            "end": 843
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "slot",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+          "start": 895,
+          "end": 906
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+      "start": 875,
+      "end": 908
+    }
+  },
+  "families": [
+    {
+      "id": "fam:0",
+      "debugName": "Frame",
+      "roles": [
+        {
+          "name": "root",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+            "start": 190,
+            "end": 198
+          }
+        },
+        {
+          "name": "caption",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+            "start": 200,
+            "end": 211
+          }
+        },
+        {
+          "name": "entry",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+            "start": 213,
+            "end": 222
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+        "start": 150,
+        "end": 227
+      }
+    }
+  ],
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

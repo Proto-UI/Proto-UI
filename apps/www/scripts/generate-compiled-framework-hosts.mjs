@@ -334,6 +334,8 @@ export async function compileFrameworkHosts() {
         code = emit(ir, {
           ...plan.parts[i],
           componentName,
+          // The site has the style sheet of the Adapters, where the caller's own classes win.
+          styleTokens: 'attribute',
           onWarning(w) {
             throw new Error(`${id}: ${JSON.stringify(w)}`);
           },
@@ -367,6 +369,8 @@ export async function compileFrameworkHosts() {
         facts: ir.projections.map((p) => p.name),
         events: ir.signals.map((s) => s.name),
         associations: code.includes('instanceAssociations'),
+        ...(code.includes('materialProvider') ? { material: true } : {}),
+        ...(ir.view.kind === 'slot' ? { fragment: true } : {}),
       };
       (independent.has(id) ? registries : extensions)[host].push(
         `  ['${id}', { ...${JSON.stringify(meta)}, load: () => import('./${id}.mjs') }],`

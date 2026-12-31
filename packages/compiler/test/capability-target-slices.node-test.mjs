@@ -121,14 +121,9 @@ test('target analysis checks supplied capability inputs and policies', () => {
     'gpui'
   );
   missing(
-    component({ kind: 'positioning', inputs: [input('sideOffset', 'offset')] }),
+    component({ kind: 'positioning', policies: { strategy: 'absolute' } }),
     'gpui',
-    /positioning input sideOffset/
-  );
-  missing(
-    component({ kind: 'positioning', policies: { placement: 'top' } }),
-    'gpui',
-    /placement=top/
+    /strategy=absolute/
   );
   selected(
     component({
@@ -137,6 +132,14 @@ test('target analysis checks supplied capability inputs and policies', () => {
       policies: { placement: 'top' },
     }),
     'react'
+  );
+  selected(
+    component({
+      kind: 'positioning',
+      inputs: [input('sideOffset', 'offset'), input('arrowWidth', 'offset')],
+      policies: { placement: 'top' },
+    }),
+    'gpui'
   );
 });
 
@@ -340,8 +343,7 @@ test('style rules require a root that receives the selected host style binding',
       view: { ...ir.view, tag: 'native-control', source: viewSource },
       capabilities: [{ ...control, source: viewSource }, ...ir.capabilities],
     };
-    for (const target of [...web, 'flutter', ...(control.kind === 'text-control' ? ['gpui'] : [])])
-      styled(native, target);
+    for (const target of [...web, 'flutter', 'gpui']) styled(native, target);
     const plain = { ...native, capabilities: native.capabilities.slice(0, 1) };
     const facts = selected(plain, 'flutter');
     assert.equal(facts.realizations.get(control.kind).role, flutterRole);
@@ -392,16 +394,17 @@ test('authored viewport options reserve the renderer only on hosts with a render
     );
   }
   const scroll = ir.capabilities.find((cap) => cap.kind === 'scroll');
-  for (const [target, detail] of [
-    ['gpui', /scroll sampling/],
-    ['flutter', /scroll input preserveAnchor/],
+  const windowCap = ir.capabilities.find((cap) => cap.kind === 'window');
+  for (const [target, capability, detail] of [
+    ['gpui', windowCap, /keyed viewport materializer/],
+    ['flutter', scroll, /scroll input preserveAnchor/],
   ]) {
     assert.throws(
       () => analyzeComponent(ir, target),
       (error) => {
         assert.equal(error.category, 'backend-missing');
-        assert.deepEqual(error.source, scroll.source);
-        assert.deepEqual(error.bindings, [ir.id, scroll.callback]);
+        assert.deepEqual(error.source, capability.source);
+        assert.deepEqual(error.bindings, [ir.id, capability.callback]);
         assert.match(error.message, detail);
         return true;
       }
@@ -410,13 +413,17 @@ test('authored viewport options reserve the renderer only on hosts with a render
 });
 
 test('portable capability inputs retain group and data-type constraints', () => {
-  for (const name of ['x', 'y']) {
+  for (const [name, issue] of [
+    ['x', /requires inputs x, y together/],
+    ['y', /requires inputs x, y together/],
+    ['anchorWidth', /anchorWidth requires input x/],
+  ]) {
     const ir = component({ kind: 'positioning', inputs: [input(name, 'offset')] });
     assert.throws(
       () => validateComponent(ir),
       (error) => {
         assert.equal(error.category, 'invalid-ir');
-        assert.match(error.message, /requires inputs x, y together/);
+        assert.match(error.message, issue);
         return true;
       }
     );
