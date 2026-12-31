@@ -3,10 +3,11 @@ import {
   defineAsHook,
   type ActionContext,
   type AsHook,
+  type ConsumedContext,
   type Definition,
   type Option,
 } from '@proto.ui/core/authoring';
-import { FIELD_CONTEXT as AUTHORING_FIELD_CONTEXT, FIELD_FAMILY } from './authoring';
+import { FIELD_CONTEXT as AUTHORING_FIELD_CONTEXT, FIELD_FAMILY, type FieldFeedback } from './authoring';
 import {
   copyFieldValue,
   fieldRootMethodFrom,
@@ -20,13 +21,7 @@ import type {
   FieldControlReport,
 } from './types';
 
-type FieldContextValue = {
-  disabled: boolean;
-  readOnly: boolean;
-  required: boolean;
-  invalid: boolean;
-  pending: boolean;
-};
+export type FieldContextHandle = ConsumedContext<Option<FieldFeedback>>;
 
 function setup(def: Definition, optional = false): Record<string, unknown> {
   def.anatomy.claim(FIELD_FAMILY, { role: 'control' });
@@ -46,7 +41,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   def.expose.state('fieldRequired', fieldRequired);
   def.expose.state('invalid', invalid);
   def.expose.state('pending', pending);
-  const context = def.context.consumeOptional(AUTHORING_FIELD_CONTEXT as never);
+  const context: FieldContextHandle = def.context.consumeOptional(AUTHORING_FIELD_CONTEXT);
   const a11y = asAccessible();
   a11y.part(FIELD_FAMILY, { key: 'control' });
   a11y.state('disabled', fieldDisabled);
@@ -78,12 +73,10 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   let lastProps = { disabled: false, readOnly: false, required: false };
   let syncRevision = 0;
 
-  const parentContext = (run: ActionContext) =>
-    run.get(context as never) as unknown as Option<FieldContextValue>;
 
   const sync = (run: ActionContext): boolean => {
     const revision = ++syncRevision;
-    const parent = parentContext(run);
+    const parent = run.get(context);
     if (parent.kind === 'some') rejectFieldDuplicatesFrom(run, 'control');
     const ctx = parent.kind === 'some' ? parent.value : {
       disabled: false,
@@ -112,7 +105,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
   };
 
   const notify = (run: ActionContext, reason: string) => {
-    if (optional && parentContext(run).kind === 'none') return;
+    if (optional && run.get(context).kind === 'none') return;
     fieldRootMethodFrom(run, '__fieldNotify')?.(reason);
   };
 
@@ -277,7 +270,7 @@ function setup(def: Definition, optional = false): Record<string, unknown> {
     })
   );
   const readPolicy = (run: ActionContext) => {
-    const parent = parentContext(run);
+    const parent = run.get(context);
     return {
       disabled: (parent.kind === 'some' && parent.value.disabled) || run.get(props.disabled) || controlPolicy.disabled,
       readOnly: (parent.kind === 'some' && parent.value.readOnly) || run.get(props.readOnly) || controlPolicy.readOnly,

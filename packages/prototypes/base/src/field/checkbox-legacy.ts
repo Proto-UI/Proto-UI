@@ -14,7 +14,7 @@ import {
   type Renderer,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import { asOptionalFieldControl } from './control-binding.proto';
+import { asOptionalFieldControl, type FieldContextHandle } from './control-binding.proto';
 import { FIELD_LABEL_PAIR } from './shared';
 import { CHECKBOX_CONTEXT, CHECKBOX_FAMILY } from '../checkbox/shared';
 
@@ -27,7 +27,7 @@ type Binding = {
     pending: StateHandle<boolean>;
   };
   authoringState?: Binding['state'];
-  fieldContext: unknown;
+  fieldContext: FieldContextHandle;
   report: (
     next: {
       value: boolean;
@@ -170,8 +170,7 @@ export function setupCheckboxRoot(def: Definition): CheckboxHookResult {
 
   const available = (run: ActionContext) => {
     if (!run.get(active) || !run.get(mounted)) return false;
-    const consumed = run.get(binding.fieldContext as never) as { kind: 'some' | 'none' };
-    return consumed.kind === 'some';
+    return run.get(binding.fieldContext).kind === 'some';
   };
 
   const reportPending = def.state.define<boolean>('__authoring_checkboxReportPending', {

@@ -11,7 +11,7 @@ import {
   type Renderer,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import { asOptionalFieldControl } from '../field/control-binding.proto';
+import { asOptionalFieldControl, type FieldContextHandle } from '../field/control-binding.proto';
 import { FIELD_LABEL_PAIR } from '../field/shared';
 import {
   getRadioGroupItems,
@@ -44,7 +44,7 @@ type BindingHandles = {
     fieldDisabled: StateHandle<boolean>;
     fieldReadOnly: StateHandle<boolean>;
   };
-  fieldContext: unknown;
+  fieldContext: FieldContextHandle;
   report: (
     report: {
       value: string;
@@ -190,8 +190,7 @@ export function setupRadioGroupRoot(def: Definition, fieldBinding = false) {
 
   const available = (run: ActionContext) => {
     if (!fieldBinding || !active || !mounted || typeof binding!.fieldContext === 'undefined') return false;
-    const consumed = run.get(binding!.fieldContext as never) as { kind: 'some' | 'none' };
-    return consumed.kind === 'some';
+    return run.get(binding!.fieldContext).kind === 'some';
   };
 
   const reportField = (run: ActionContext, reason: 'sync' | 'change' | 'blur' = 'sync') => {

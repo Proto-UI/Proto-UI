@@ -15,7 +15,7 @@ import {
   type StateHandle,
   type TextEditFacts,
 } from '@proto.ui/core/authoring';
-import { asFieldControl } from './control-binding.proto';
+import { asFieldControl, type FieldContextHandle } from './control-binding.proto';
 import { FIELD_LABEL_PAIR } from './shared';
 import { createControlledEditReport } from './controlled-edit-report';
 import type {
@@ -35,7 +35,7 @@ type Binding = {
   };
   authoringState?: Binding['state'];
   resetText(value: string): boolean;
-  fieldContext: unknown;
+  fieldContext: FieldContextHandle;
   report: (next: FieldControlReport, run?: ActionContext) => boolean;
   setPolicy: (
     policy: { disabled?: boolean; readOnly?: boolean; required?: boolean },
@@ -423,10 +423,7 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
   const syncIn = (run: ActionContext) => {
     const revision = ++syncRevision;
     const policy = binding.readPolicy(run);
-    const context = run.get(binding.fieldContext as never) as Option<{
-      minLength: number;
-      maxLength: number;
-    }>;
+    const context = run.get(binding.fieldContext);
     const nextMin = context.kind === 'some' ? context.value.minLength : -1;
     const nextMax = context.kind === 'some' ? context.value.maxLength : -1;
     const nextDisabled = policy.disabled;
@@ -475,7 +472,7 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
     ] as never,
     syncAction
   );
-  def.observe(binding.fieldContext as never, syncAction);
+  def.observe(binding.fieldContext, syncAction);
   def.lifecycle.onCreated(
     def.action('createdFieldControl', (run) => {
       resetBaseline = run.get(initialValue);
