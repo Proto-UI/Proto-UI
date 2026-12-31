@@ -1,10 +1,8 @@
+import { markGlassLayer } from './glass-mark';
 import { glassOutline, type GlassShape } from './glass-outline';
 import type { GlassPaint } from './glass-program';
 
-const layers = new WeakSet<Node>();
-
-/** A canvas that shows the glass of its parent. It is no content of the part, for nobody. */
-export const isGlassLayer = (node: Node): boolean => layers.has(node);
+export { isGlassLayer } from './glass-mark';
 
 /** Elements that show no children. */
 const LEAVES = 'input, textarea, select, img, video, audio, canvas, iframe, object, embed, hr, br';
@@ -48,7 +46,7 @@ export function createGlassLayer(host: HTMLElement) {
   const canvas = host.ownerDocument.createElement('canvas');
   const context = canvas.getContext('2d');
   if (!context) return null;
-  layers.add(canvas);
+  markGlassLayer(canvas);
   canvas.setAttribute('aria-hidden', 'true');
   canvas.dataset.puiGlassLayer = '';
   // A framework that replaces all of the content also drops the layer. It is back before the next paint.
