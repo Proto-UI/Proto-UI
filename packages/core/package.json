@@ -52,6 +52,11 @@
       "import": "./dist/list-hierarchy.js",
       "default": "./dist/list-hierarchy.js"
     },
+    "./list-position": {
+      "types": "./dist/list-position.d.ts",
+      "import": "./dist/list-position.js",
+      "default": "./dist/list-position.js"
+    },
     "./internal": {
       "types": "./dist/internal.d.ts",
       "import": "./dist/internal.js",

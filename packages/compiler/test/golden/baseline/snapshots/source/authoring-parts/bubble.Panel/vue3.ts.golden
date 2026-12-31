@@ -1,0 +1,156 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
+import { readBool, readEnum } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { type InjectionKey, type PropType, Teleport, defineComponent, h, inject, mergeProps, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, provide, shallowRef, watch } from "vue";
+interface BubbleParts {
+    readonly root: {};
+    readonly pin: {};
+    readonly panel: {};
+}
+const BubbleDomain: InjectionKey<PartScope<BubbleParts> | undefined> = Symbol("BubbleDomain");
+const Panel = defineComponent({
+    name: "Panel",
+    props: {
+        open: {
+            type: null as unknown as PropType<boolean>,
+            default: true
+        },
+        portal: {
+            type: null as unknown as PropType<boolean>,
+            default: true
+        },
+        side: {
+            type: String as unknown as PropType<"top" | "right" | "bottom" | "left">,
+            default: "bottom"
+        }
+    },
+    inheritAttrs: false,
+    setup(props, { slots: $slots, attrs: $attrs }) {
+        let $rendered: readonly unknown[];
+        const $part_fam_0 = new PartParticipant<BubbleParts, "panel">("panel", false);
+        const $inj_part_fam_0 = inject(BubbleDomain, undefined);
+        $part_fam_0.bind($inj_part_fam_0);
+        const $owner = new LiveInputs(() => ({
+            open: props.open as unknown === undefined ? true : readBool(props.open, "Panel.open"),
+            portal: props.portal as unknown === undefined ? true : readBool(props.portal, "Panel.portal"),
+            side: props.side as unknown === undefined ? "bottom" : readEnum(props.side, ["top", "right", "bottom", "left"], "Panel.side")
+        }));
+        const $initialInputs = $owner.read();
+        const $geometry = new ViewGeometry();
+        const $overlay = new OverlaySurface();
+        const $portalOwner = shallowRef<HTMLElement>();
+        const $commitView = () => {
+            $overlay.project();
+            $geometry.commitRender($rendered);
+        };
+        $geometry.publishInputs($initialInputs.open, $initialInputs.portal, $initialInputs.side, 10, 4);
+        provide(BubbleDomain, $part_fam_0);
+        let $needsNativeCommit = false;
+        let $mountedRoot: HTMLElement | null = null;
+        let $mountedOwner: HTMLElement | null = null;
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $geometry.attach(_root, $signal, undefined);
+            $overlay.attach($geometry, _root, $portalOwner.value as HTMLElement, $signal, () => {
+                const $inputs = $owner.read();
+                return {
+                    open: $inputs.open,
+                    portal: $inputs.portal,
+                    shown: $inputs.open,
+                    position: {
+                        placement: $inputs.side,
+                        sideOffset: 10,
+                        collisionPadding: 4,
+                        align: "start",
+                        strategy: "fixed"
+                    }
+                };
+            }, {
+                trigger: () => {
+                    return $part_fam_0.domain ? $part_fam_0.domain.surfacesOf("pin") : [];
+                }
+            }, undefined, undefined);
+            $part_fam_0.attach(_root, $signal, {});
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        watch($bindView, ($el, $prev) => {
+            if ($el && (!$prev || $el !== $prev)) {
+                if ($el && $portalOwner.value && ($el !== $mountedRoot || $portalOwner.value !== $mountedOwner)) {
+                    $needsNativeCommit = false;
+                    $viewEpoch($el);
+                    $commitView();
+                    $mountedRoot = $el;
+                    $mountedOwner = $portalOwner.value;
+                }
+            }
+        }, {
+            flush: "post"
+        });
+        watch($portalOwner, ($owner_2, $previousOwner) => {
+            if ($owner_2 && $owner_2 !== $previousOwner) {
+                if ($bindView.value && $owner_2 && ($bindView.value !== $mountedRoot || $owner_2 !== $mountedOwner)) {
+                    $needsNativeCommit = false;
+                    $viewEpoch($bindView.value);
+                    $commitView();
+                    $mountedRoot = $bindView.value;
+                    $mountedOwner = $owner_2;
+                }
+            }
+        }, {
+            flush: "post"
+        });
+        onMounted(() => {
+            ;
+        });
+        onUpdated(() => {
+            if ($needsNativeCommit && $mountedRoot && $bindView.value === $mountedRoot && $mountedOwner && $portalOwner.value === $mountedOwner) {
+                $needsNativeCommit = false;
+                $commitView();
+            }
+        });
+        onActivated(() => {
+            if ($bindView.value && $portalOwner.value && ($bindView.value !== $mountedRoot || $portalOwner.value !== $mountedOwner)) {
+                $needsNativeCommit = false;
+                $viewEpoch($bindView.value);
+                $commitView();
+                $mountedRoot = $bindView.value;
+                $mountedOwner = $portalOwner.value;
+            }
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+            $mountedRoot = null;
+            $mountedOwner = null;
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+            $mountedRoot = null;
+            $mountedOwner = null;
+        });
+        return () => {
+            $needsNativeCommit = true;
+            const $renderInputs = $owner.read();
+            $rendered = [$renderInputs.open, $renderInputs.portal, $renderInputs.side, 10, 4];
+            $geometry.land();
+            return h("span", {
+                ref: $portalOwner,
+                style: {
+                    display: "contents"
+                }
+            }, $portalOwner.value ? [(() => {
+                    const $portalTarget = $overlay.target($portalOwner.value);
+                    if (!$portalTarget.parentNode)
+                        $portalOwner.value.append($portalTarget);
+                    return h(Teleport, {
+                        to: $portalTarget
+                    }, [h("div", mergeProps({
+                            ref: $bindView
+                        }, $attrs), [...($overlay.isOpen($renderInputs.open) ? [...$slots.default?.() ?? []] : [])])]);
+                })()] : []);
+        };
+    }
+});
+export { Panel };

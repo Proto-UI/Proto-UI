@@ -111,7 +111,7 @@ export interface MaterialGeometryHost {
 }
 
 export { RootMotion } from './root-motion';
-export type { MorphField, MorphShape } from './anchor-morph';
+export { meltOutline, type MorphField, type MorphShape } from './anchor-morph';
 export { offerMorphPaint, type MorphPainter, type MorphStage } from './anchor-morph-view';
 export { TOUCH_LIGHT_MARK, setGlassFill, shownTouchLight } from './touch-light';
 export { transparencyUnreportable } from './preference-support';

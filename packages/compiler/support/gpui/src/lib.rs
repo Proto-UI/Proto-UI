@@ -29,13 +29,14 @@ pub mod view_axis;
 pub mod view_epoch;
 pub mod view_geometry;
 pub mod view_motion;
+pub mod view_presence;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
 pub use focus::{focus_self, FocusEntry, FocusEvents};
 pub use key::portable_key;
 pub use list_support::{
-    list_ancestors, list_append, list_children, list_concat, list_contains, list_copy,
-    list_index_of, list_preorder, list_retain, list_take, list_unique, list_without,
-    list_without_all,
+    list_ancestors, list_append, list_at, list_children, list_concat, list_contains, list_copy,
+    list_index_of, list_preorder, list_retain, list_sum, list_take, list_unique, list_with,
+    list_without, list_without_all, list_without_at,
 };
 pub use number_format::format_number;
 pub use preferences::{reduced_motion, ColorScheme};

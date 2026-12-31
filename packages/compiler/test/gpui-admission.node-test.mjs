@@ -263,28 +263,19 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.match(badScrollRecordRejected.error.message, /ScrollSample record/);
 });
 
-test('content leaves at once on GPUI: an exit transition or a composed component is refused', () => {
-  const presence = ({ capabilities }) => capabilities.find(({ kind }) => kind === 'presence');
-  const { component } = officialPart('base/collapsible/content');
-  const shared = new Map(
-    [...(component.families ?? []), ...component.keys.map(({ binding }) => binding)].map(
-      ({ id }, index) => [id, `super::shared_${index}`]
-    )
-  );
-  assert.throws(() => emitGpui(component, { shared }), /GPUI printer entered/);
-  const leaving = structuredClone(component);
-  presence(leaving).mode = 'transition';
-  const refused = rejected(leaving, { shared });
-  assert.equal(refused.entered, false);
-  assert.equal(refused.error.code, 'host-lowering');
-  assert.deepEqual(refused.error.source, presence(leaving).source);
-
+test('GPUI refuses a composed component that leaves with the content', () => {
   const parent = JSON.parse(baseline.get('source/authoring-shelf/shelf.Shelf/ir.json.golden'));
-  parent.capabilities.push(structuredClone(presence(component)));
   const present = parent.behaviors.find(
     ({ phase, binding }) => phase === 'pure' && binding.type === 'bool'
   );
-  parent.capabilities.at(-1).inputs[0].fn = present.binding.id;
+  const { source } = parent.view;
+  const input = (name) => ({ name, fn: present.binding.id, source });
+  parent.capabilities.push({
+    kind: 'presence',
+    mode: 'transition',
+    source,
+    inputs: [input('present')],
+  });
   assert.match(rejected(parent).error.message, /cannot leave with the content/);
 });
 

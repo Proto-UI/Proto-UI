@@ -29,7 +29,7 @@ Portable `.proto.ts` modules compile under a closed-world TypeScript program (`n
 ### Portable Surface
 
 - **16 portable value exports**: `tw`, `equals`, `text`, `list`, `data`, `createContextKey`, `createAnatomyFamily`, `declareExtern`, `delay`, `asFocusScope`, `asFocusable`, `asAccessible`, `asTrigger`, `asControlLabel`, `defineAsHook`, `definePrototype`.
-- **Portable namespace operations**: `data.admit` for checking and copying external values against a static shape, `text.fromNumber`, and `list.contains` / `list.unique` / `list.without` / `list.append` / `list.take` for ordered string lists.
+- **Portable namespace operations** include `data.admit` for checking and copying external values against a static shape and `text.fromNumber` for formatting numbers. `list.contains`, `list.unique` and `list.without` operate on ordered string lists. `list.copy`, `list.append`, `list.take`, `list.concat`, `list.length`, `list.at`, `list.with` and `list.withoutAt` accept both string and number lists. `list.sum` takes a number list.
 - **3 host-only exports** (valid in host bootstrap code, rejected inside portable `.proto.ts`): `bindAuthoring`, `bindTaskExtern`, `InputRejection`.
 - **`Definition` namespaces**: `view`, `native`, `anatomy`, `props`, `state`, `expose`, `event`, `lifecycle`, `context`, `meta`.
 - **`Definition` methods**: `rule`, `observe`, `derive`, `action`, `task`.

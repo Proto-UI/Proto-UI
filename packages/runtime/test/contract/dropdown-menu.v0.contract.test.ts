@@ -94,7 +94,7 @@ function createDropdownRuntimeTree(options?: {
         signal?.done();
       },
       schedule(task) {
-        scheduled.push(task);
+        task();
       },
       scheduleDelay(_durationMs, task) {
         let active = true;
@@ -263,6 +263,8 @@ describe('runtime contract: dropdown-menu (v0)', () => {
     expect(rootExposes.open.get()).toBe(false);
     expect(itemAExposes.active.get()).toBe(false);
     expect(itemBExposes.active.get()).toBe(false);
+    // A host takes the focus away from a part that it hides.
+    tree.itemB.target.dispatch('host:blur');
 
     tree.root.applyRawProps({ open: true });
     tree.execs.root.controller.applyRawProps({ open: true } as any);

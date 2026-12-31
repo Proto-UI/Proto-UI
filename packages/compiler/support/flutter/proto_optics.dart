@@ -151,17 +151,11 @@ const glassLensThinSplitFadeA = 7.7;
 /// pt
 const glassLensThinSplitFadeB = 13.9;
 
-/// level
-const glassLensThinLiftA = 0.005;
+/// level, at every size
+const glassLensThinLift = 0.005;
 
-/// level
-const glassLensThinLiftB = 0.04;
-
-/// gain of the backdrop
-const glassLensThinGainA = 0.961;
-
-/// gain of the backdrop
-const glassLensThinGainB = 0.935;
+/// gain of the backdrop, at every size
+const glassLensThinGain = 0.961;
 
 /// share of the light lost inside the edge
 const glassLensThinInnerA = 0.076;

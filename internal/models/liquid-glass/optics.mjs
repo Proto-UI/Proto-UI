@@ -157,7 +157,7 @@ export function lens(size, place, sharp, soft, { view = [1, 1], thin = false, ou
   const ofThin = (name) => mix(k[`lens-thin-${name}-a`], k[`lens-thin-${name}-b`], grown);
   const sizes = thin ? { zone: ofThin('zone'), reach: ofThin('reach') } : measures('lens', side);
   const [lift, ofLuma, ofChroma] = thin
-    ? [ofThin('lift'), ofThin('gain'), ofThin('gain')]
+    ? [k['lens-thin-lift'], k['lens-thin-gain'], k['lens-thin-gain']]
     : [k['lens-lift'], k['lens-luma'], k['lens-chroma']];
   const { depth, ...inward } = lensEdge(size, place);
   const inside = Math.max(depth, 0);

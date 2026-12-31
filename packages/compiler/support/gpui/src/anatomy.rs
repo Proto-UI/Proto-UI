@@ -282,6 +282,22 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         Some([end(first), end(last)])
     }
 
+    /// Where the first part is in `window`: in the frame that is being drawn, as soon as it has its
+    /// place there, and otherwise where the last frame drew it.
+    pub fn first_surface(&self, window: WindowId) -> Option<Bounds<Pixels>> {
+        let shown = self.windows.iter().find(|shown| shown.window == window)?;
+        let place =
+            |part: &(&EntityId, &Member)| self.places.get(part.0).map_or(usize::MAX, |at| *at);
+        let (first, member) = shown.members.iter().min_by_key(place)?;
+        let traces = self.tree.traces.borrow();
+        let steps = traces.get(&window).map_or(&[][..], |trace| &trace.steps);
+        let drawn = steps.iter().rev().find_map(|step| match step {
+            Step::Drawn(part, bounds) if part == first => Some(*bounds),
+            _ => None,
+        });
+        Some(drawn.unwrap_or(member.bounds))
+    }
+
     pub fn index_of(&self, owner: EntityId) -> f64 {
         self.places.get(&owner).map_or(-1., |index| *index as f64)
     }

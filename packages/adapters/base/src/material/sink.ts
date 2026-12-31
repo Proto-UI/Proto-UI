@@ -6,7 +6,12 @@ import {
   type Rgba as OpaqueRgba,
 } from '@proto.ui/module-feedback/internal/shared-policy';
 import { LIQUID_GLASS_OPTICS as K } from './liquid-glass-optics.generated';
-import { TOUCH_LIGHT_MARK, offerMorphPaint, setGlassFill } from '@proto.ui/module-feedback/web';
+import {
+  TOUCH_LIGHT_MARK,
+  meltOutline,
+  offerMorphPaint,
+  setGlassFill,
+} from '@proto.ui/module-feedback/web';
 import type {
   MorphField,
   MorphPainter,
@@ -60,6 +65,26 @@ const rgbOf = (color: readonly number[]) =>
 const PROFILE = 'liquid-glass-scene';
 type LiquidGlass = Extract<MaterialCandidate, { intent: 'liquid-glass' }>;
 const COVER = '--pui-glass-cover';
+/** The fill of a fresh drop: this share of the way from the mean of its glass to white or black, as on iOS 26.2. */
+const FRESH = { light: { share: 0.55, end: 1 }, dark: { share: 0.15, end: 0 } };
+/** Mean colour of the solid pixels in a square of a drawing. */
+function meanColour(context: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  const side = Math.max(1, Math.round(size));
+  const { data } = context.getImageData(
+    Math.round(x - side / 2),
+    Math.round(y - side / 2),
+    side,
+    side
+  );
+  const sum = [0, 0, 0];
+  let count = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3]! < 250) continue;
+    count++;
+    for (let part = 0; part < 3; part++) sum[part]! += data[i + part]! / 255;
+  }
+  return count ? sum.map((part) => part / count) : null;
+}
 /** Less than one step of an 8 bit colour. */
 const COVERED = 0.003;
 /** How long the last picture outlives the glass, in ms. A reason that is still there then lasts. */
@@ -259,8 +284,8 @@ type Admission =
       /** The style fill, if it fades over the glass. */
       veil: ReturnType<typeof resolveRestFill>;
       notes: readonly string[];
-      /** The colour and the growth under the lens of what it bends over it, if it does. */
-      labels: Readonly<{ ink: string; grow: number }> | null;
+      /** The colour and the growth under the lens of what it bends over it, if it does, and the share of its full size at rest. */
+      labels: Readonly<{ ink: string; grow: number; rest: number }> | null;
     }>;
 
 function bindDocument(
@@ -319,7 +344,8 @@ function bindDocument(
   let shadow: GlassPaint['shadow'] = null;
   /** What lies over this lens, and how it shows it. */
   let labels: LensLabels | null | undefined;
-  let bend: { radius: number; ink: string; grow: number; veil: boolean } | null = null;
+  let bend: { radius: number; ink: string; grow: number; rest: number; veil: boolean } | null =
+    null;
 
   const owned = new Map<string, { before: [string, string]; applied: [string, string] }>();
   const reported = new Map<string, { before?: string; applied?: string }>();
@@ -340,10 +366,11 @@ function bindDocument(
   /** Shows what lies over the lens as the lens bends it. It grows with the glass that comes out. */
   function bendLabels() {
     if (!bend || !labels || !painted) return;
-    const { radius, ink, grow, veil } = bend;
+    const { radius, ink, grow, rest, veil } = bend;
     labels.update({
       lens: host.getBoundingClientRect(),
       radius,
+      full: host.offsetHeight / rest,
       grow,
       share: veil ? 1 - cover.position : 1,
       ink,
@@ -659,7 +686,9 @@ function bindDocument(
       // The rim takes the place of the neutral hairline that separates the opaque fallback.
       hairline: tokens.includes('border-border'),
       notes: policy.diagnostics,
-      labels: glass.labels ? { ink: rgbaCss(foreground), grow: glass.labels.grow } : null,
+      labels: glass.labels
+        ? { ink: rgbaCss(foreground), grow: glass.labels.grow, rest: glass.minify?.rest ?? 1 }
+        : null,
       veil: glass.fade ? (resolveRestFill(restTokens, palette.colors) ?? fill) : null,
     };
   }
@@ -1123,6 +1152,18 @@ function bindDocument(
     element.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
     holder.append(element);
     if (lens) holder.append(lens.element);
+    // Before it is glass, the drop shows only the mean of what the glass would show.
+    let fresh: string | null | undefined;
+    const freshFill = (panel: MorphShape['panel']) => {
+      const mean = meanColour(
+        context,
+        (panel.x + panel.width / 2 - area.x) * dpr,
+        (panel.y + panel.height / 2 - area.y) * dpr,
+        Math.min(panel.width, panel.height, 48) * dpr
+      );
+      const { share, end } = FRESH[still.scheme];
+      return mean && `rgb(${rgbOf(mean.map((part) => part + (end - part) * share))})`;
+    };
     melting = true;
     // The part is cut, faded and blurred on its way, so its own layer cannot carry the body.
     layer?.hide(true);
@@ -1130,7 +1171,8 @@ function bindDocument(
       element: holder,
       bend: (field, shape, at) =>
         lens && shape.bend > 0.5 ? lens.bend(bendAtOutline(field, shape, at)) : null,
-      paint({ values, columns, rows, step }, { panel }) {
+      paint(field, { panel, fill }) {
+        const { values, columns, rows, step } = field;
         if (!program.ready) return;
         try {
           const picture: GlassFrame = {
@@ -1157,6 +1199,19 @@ function bindDocument(
           program.render(picture, (drawn) => {
             context.globalCompositeOperation = 'copy';
             context.drawImage(drawn, 0, 0, element.width, element.height);
+            if (fill < 0.01) return;
+            if (fresh === undefined) fresh = freshFill(panel);
+            if (!fresh) return;
+            // Only the body, because the drawing holds the shadow as well.
+            const middle = { x: panel.x + panel.width / 2, y: panel.y + panel.height / 2 };
+            context.beginPath();
+            for (const { x, y } of meltOutline(field, middle))
+              context.lineTo((x - area.x) * dpr, (y - area.y) * dpr);
+            context.globalCompositeOperation = 'source-atop';
+            context.globalAlpha = fill;
+            context.fillStyle = fresh;
+            context.fill();
+            context.globalAlpha = 1;
           });
         } catch {
           // The last drawing stays until the picture at rest takes over.

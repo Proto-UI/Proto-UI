@@ -317,7 +317,7 @@ Measured on 40 drags on the iOS 26.2 simulator in two recordings, and fitted on 
 
 The typical error (root mean square) is 0.005, or 0.3 pt. The end of the blue fill stays in the middle of the knob, sharp, and only its edge bends the picture.
 
-In a segmented control the glass passes over the labels. The selected label is medium (UIKit states 0.23), the others are regular (0), all at 13 pt. Letters are bent and split into colours only in the outermost part of the glass.
+In a segmented control the glass passes over the labels. The selected label is medium (UIKit states 0.23), the others are regular (0), all at 13 pt. Letters are bent and split into colours only in the outermost part of the glass. They keep their size, unlike those of a tab bar. When the glass is half over the T of "Two" (part 20 of the matrix, 0.49 s after the touch, lens in the middle at 132 pt), the T is a short dark dash that rises to the right, and "wo" outside is not bent. The label under the lens turns medium during the drag; ours does so at the lift.
 
 Apple states the same in words: sliders "now preserve momentum and stretch when they are moved" ([Build a UIKit app with the new design](https://developer.apple.com/videos/play/wwdc2025/284/)).
 
@@ -366,10 +366,21 @@ The held segment and the held tab are a thinner glass than the knobs. The number
 | --- | --- | --- | --- |
 | Band that bends | 0.195 of the shorter side | 5.6 pt | 6.1 pt |
 | Shift at the edge | 0.486 of the shorter side | 8.3 pt | 21 pt |
-| Colour inside | lifted by 0.098, gain 0.87 | lifted by 0.005, gain 0.961 | lifted by 0.04, gain 0.935 |
+| Colour inside | lifted by 0.098, gain 0.87 | lifted by 0.005, gain 0.961 | the same |
 | Light lost inside the edge | 11 % | 7.6 % | none |
 | Rim line | one light and one dark side | as clear glass | as clear glass |
 | What it shows | slider full size, switch 0.88 wide and 0.77 high | 0.965 wide and 0.81 high | 0.96 wide and 0.888 high |
+
+**The tone inside is one rule for both sizes.** It was read at the edge of the held tab, over photographs (part 21 of the matrix). The light around the finger is brightest at the finger and falls off over the bar, so the bar beside the lens cannot simply stand for the bar under it. In every scene, that light was fitted as a smooth function of the distance to the finger, together with the step from outside to deep inside the lens. The error is that of the step, in levels of 255:
+
+|  | Scenes | Lift 0.04, gain 0.935 (before) | Lift 0.005, gain 0.961 | No tone at all |
+| --- | --- | --- | --- | --- |
+| Open, typical (rms) | 28 | 10.1 | 8.4 | 10.2 |
+| Open, median | 28 | 6.6 | 2.8 | 4.7 |
+| Blind, typical (rms) | 16 | 5.6 | 4.0 | 5.4 |
+| Blind, median | 16 | 4.2 | 2.8 | 4.2 |
+
+The blind frames were scored once, after the rule was fixed. The gain is almost all in dark, where the lens was too bright: 6.9 before and 4.3 now, against 3.9 and 3.6 in light. The mean error of single pixels does not change (2.82 before and now), because the texture of the photographs is most of it. A free fit of the open frames gives gain 0.954 and lift 0.003.
 
 **The colours are seven rays**, k = −3 to 3, not three. Ray k reads at `x + k·f·sx·y` and `y + k·f·sy·x` from the middle of the lens. For the tab sx is 0.059 and sy 0.014, for the segment 0.041 and 0.
 
@@ -434,7 +445,7 @@ A touched tab bar lifts its selected part to clear glass, and this lens moves to
 - The blue of the selected tab is (0, 110, 229) in light and (67, 210, 252) in dark. Over a plain page it was #007ef5 and #1bacff, so it depends on what lies behind.
 - **Labels under the lens**: blue inside its outline, black or white outside. At its round ends they come from further in, over the outer 12.9 pt and by up to 15.7 pt: `15.7 · (1 − (1 − t^1.62)^(1/1.62))`, with `t` from 0 to 1 at the edge. This is fitted to the icons and letters at both ends of the frames at 900 and 1830 ms, light and dark; the squared error of the coverage is 0.049 without a bend, 0.041 with that of the page, 0.021 with our earlier 13 pt and 0.017 now.
 - The ends of the lens keep this shape while it grows. Ours drew the bend for the resting mark and stretched it with the lens, which took the arc off the star. At equal places of the lens the mean error at the ends is now 12.9 to 13.7 levels; it was 13.1 to 14.8.
-- Their colours part as those of the page do, sideways in proportion to the height above the middle. Ours draws one ray for each colour, at the middle of its share of the seven: 0.057 of the height for red and blue.
+- Their colours part as those of the page do, sideways in proportion to the height above the middle. Ours draws three rays, one for the middle and one for the three on each side, and gives each colour its share of all three. One ray for each colour, as before, made a rainbow of a thin stroke at the end, where Apple's is almost black. In light and dark at 900, 1633 and 1833 ms the mean error at the ends of the lens fell from 12.2 to 11.4 levels, most in dark (15.5 to 13.5 and 13.7 to 11.3), and rose nowhere.
 - They are blurred by 0.5 pt in ours. That is by eye: less gives stepped edges, and the 0.8 pt of an earlier fit hid the colours. In the letter T at 1830 ms the spread of the colour is 14 to 20 levels in Apple's film, 6 to 18 in ours and was 3 to 13. The mean error fell from 17 and 18 to 15 and 17 at the right end, but rose from 22 and 20 to 26 and 23 at the left, where the bent T has another shape.
 - The labels end with the bar: its own edge mirrors none of them.
 - Ours draws a label that the lens touches 1.16 times as large and shrinks its part outside again, so the letters inside stay sharp.
@@ -615,6 +626,7 @@ Later the same change was filmed at a tenth of its speed, with a second pair of 
 | Blur of the rows, on the screen | sigma 2.6 pt at 100 ms, 1.1 pt at 167 ms, 0.6 pt at 200 ms, not seen from 250 ms | not measured |
 | Strength of the ink of the rows | 0.5 at 100 ms, 0.8 at 133 and 167 ms, 0.9 from 200 ms | not measured |
 
+- **Fill of the drop**: the glass is not clear from its first frame. Until 33 ms the drop has one even colour, in light near white, (240, 236, 240) over the lines and (248, 236, 253) over the wallpaper, in dark (62, 53, 59) and (41, 29, 50). That is about the mean of what the glass shows later at this place, 0.55 of the way to white in light and 0.15 to black in dark. Over a black field the light glass has 224 at 50 ms, 213 at 67, 207 at 100 and 200 at rest, so the fill has 0.5, 0.3 and 0.15 of its strength left. Proto UI had 204 at 50 ms without it and has 221 now.
 - **Outline**: the edge is the zero line of the distances to both pieces together, blurred with that sigma. This model follows the edge in the film by 0.2 to 0.6 pt, and by up to 2 pt before 70 ms.
 - **Place**: the lower edge of the menu ends at the lower edge of the button. The button was just below the middle of the screen; that the menu takes the side with more room is a guess from that.
 - **Ours**: the size is off by up to 3 pt, the place by up to 5 pt while it opens and 9 pt while it closes (`packages/modules/feedback/test/anchor-morph.test.ts`).

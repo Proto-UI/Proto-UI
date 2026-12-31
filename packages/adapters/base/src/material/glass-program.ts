@@ -311,7 +311,7 @@ vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
   float under = radius - away - (corner.x > 0.0 ? sigma * sigma / (2.0 * max(away, sigma)) : 0.0);
   float dim = 1.0 - (thin ? mix(GLASS_LENS_THIN_INNER_A, GLASS_LENS_THIN_INNER_B, grown) : GLASS_LENS_INNER) * (1.0 - 1.0 / (1.0 + exp(-1.7 * under / sigma)));
   float near = dot(local, LUMA);
-  vec3 toned = thin ? mix(GLASS_LENS_THIN_LIFT_A, GLASS_LENS_THIN_LIFT_B, grown) + mix(GLASS_LENS_THIN_GAIN_A, GLASS_LENS_THIN_GAIN_B, grown) * local
+  vec3 toned = thin ? GLASS_LENS_THIN_LIFT + GLASS_LENS_THIN_GAIN * local
                     : GLASS_LENS_LIFT + GLASS_LENS_LUMA * near + GLASS_LENS_CHROMA * (local - near);
   vec3 glass = dim * clamp(toned, 0.0, 1.0);
 
@@ -753,6 +753,10 @@ function createRenderer(canvas: HTMLCanvasElement) {
   /** Each sigma keeps up to eight computed rectangles, then finishes the whole texture. */
   function blur(layer: Layer, frame: GlassFrame, sigma: number): Picture {
     const source = layer.picture!;
+    // A growing part slides sigma through a continuous range; quantising to
+    // 0.25 px keeps the 8-entry LRU from churning on every spring frame.
+    // The backdrop blur is invisible at this step, and both blurs share it.
+    sigma = Math.round(sigma * 4) / 4;
     const key = sigma.toFixed(2);
     const index = blurs.findIndex((entry) => entry.layer === layer && entry.key === key);
     // Extensions must use the same kernel as the first region of this rounded key.

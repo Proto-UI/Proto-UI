@@ -235,6 +235,9 @@ export function authoredParts(name) {
 export const authoredCaption = (name) =>
   compileSource(new URL('./authoring-parts/captions.proto.ts.txt', import.meta.url), name, name);
 
+export const authoredBubble = (name) =>
+  compileSource(new URL('./authoring-parts/bubble.proto.ts.txt', import.meta.url), name, name);
+
 export function authoredSelector(name) {
   return compileSource(
     new URL('./authoring-anatomy/selector.proto.ts.txt', import.meta.url),

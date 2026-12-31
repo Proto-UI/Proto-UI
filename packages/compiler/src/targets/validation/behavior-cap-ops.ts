@@ -3,7 +3,7 @@
  * for Component IR behaviors.
  */
 import { CAPABILITY_REGISTRY } from '../../capabilities.ts';
-import { LIST_ARGUMENTS } from '../../ir.ts';
+import { LIST_OPERATIONS, listItemType } from '../../ir.ts';
 import type { DataType, Expr, SourceSpan, Stmt, ValueType } from '../../ir.ts';
 import {
   checkArity,
@@ -31,6 +31,9 @@ const FOCUS_MOVES: readonly string[] = [
 export type ExprTypeEvaluator = (e: Expr, scope: BehaviorScope, src: SourceSpan) => ValueType;
 
 const CAP_OP_ARITY: Readonly<Record<string, number>> = {
+  ...Object.fromEntries(
+    Object.entries(LIST_OPERATIONS).map(([op, { args }]) => [`list.${op}`, args.length])
+  ),
   'clock.now': 0,
   'text.utf16Length': 1,
   'text.sliceUtf16': 3,
@@ -41,20 +44,6 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'text.fold': 1,
   'text.contains': 2,
   'text.fromNumber': 1,
-  'list.contains': 2,
-  'list.copy': 1,
-  'list.unique': 1,
-  'list.without': 2,
-  'list.append': 2,
-  'list.take': 2,
-  'list.length': 1,
-  'list.concat': 2,
-  'list.retain': 2,
-  'list.withoutAll': 2,
-  'list.indexOf': 2,
-  'list.children': 3,
-  'list.ancestors': 3,
-  'list.preorder': 3,
   'anatomy.partsOf': 2,
   'anatomy.descendantsOf': 3,
   'anatomy.indexOfSelf': 1,
@@ -175,21 +164,18 @@ export function checkCapOpExpr(
     return 'bool';
   }
   if (e.cap === 'list') {
+    const operation = LIST_OPERATIONS[e.op]!;
     const listType = args[0]!;
-    const dt = dataTypeOf(state, listType);
-    if (dt?.kind !== 'text-list')
-      return state.fail('type-mismatch', source, `${op} requires a text list.`);
-    if (e.op === 'length') return 'number';
-    const lists = LIST_ARGUMENTS[e.op] ?? 1;
-    if (args.slice(1, lists).some((type) => dataTypeOf(state, type)?.kind !== 'text-list'))
-      return state.fail('type-mismatch', source, `${op} requires a text list.`);
-    if (lists === args.length && lists > 1) return listType;
-    const item = 'text';
-    if (e.op === 'contains' || e.op === 'without' || e.op === 'append' || e.op === 'indexOf')
-      takes(1, item);
-    if (e.op === 'children' || e.op === 'ancestors') takes(2, item);
-    if (e.op === 'take') takes(1, 'number');
-    return e.op === 'contains' ? 'bool' : e.op === 'indexOf' ? 'number' : listType;
+    const item = listItemType(operation, dataTypeOf(state, listType));
+    if (!item) return state.fail('type-mismatch', source, `${op} does not take this list.`);
+    takes(
+      1,
+      ...operation.args
+        .slice(1)
+        .map((kind) => (kind === 'list' ? listType : kind === 'item' ? item : 'number'))
+    );
+    const { gives } = operation;
+    return gives === 'list' ? listType : gives === 'item' ? item : gives;
   }
   if (e.cap === 'text') {
     if (e.op === 'fromNumber') {

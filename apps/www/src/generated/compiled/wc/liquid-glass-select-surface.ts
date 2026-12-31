@@ -79,7 +79,6 @@ interface Base_selectParts {
         readonly effectiveTextValue: () => string;
         readonly effectiveDisabled: () => boolean;
         readonly snapshotEntry: () => string;
-        readonly textCount: () => number;
         readonly alignmentEntry: () => string;
         readonly collectionIndex: () => number;
         readonly collectionTotal: () => number;

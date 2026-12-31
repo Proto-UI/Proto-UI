@@ -208,6 +208,17 @@ return { ...r };`)
     ).toEqual(['ring-black']);
   });
 
+  it('keeps the captured states of a projection that watches one of them', async () => {
+    const watching = (call: string) =>
+      projectedTokens(`const state = r.getState?.('beta'); ${call} return { ...r };`);
+    const kept = ['data-[alpha]:ring-black', 'ring-black'];
+    expect(await watching('state.watch((run) => { run.update(); });')).toEqual(kept);
+    // A watcher from elsewhere may run while it is built, and another call may change the capture.
+    expect(await watching('state.watch(makeWatcher(r));')).toEqual(['ring-black']);
+    expect(await watching('state.set(true);')).toEqual(['ring-black']);
+    expect(await watching('other.watch(() => {});')).toEqual(['ring-black']);
+  });
+
   it('retains a proven first-parameter capture field binding', async () => {
     expect(
       await projectedTokens('return { stateHandles };', { parameters: '{ stateHandles }' })
