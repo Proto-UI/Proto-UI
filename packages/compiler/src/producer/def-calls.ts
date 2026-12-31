@@ -304,13 +304,14 @@ function defPropsDefine(
       source = host.spanOf(at);
     host.setupOptions(
       pv,
-      ['type', 'optional', 'controlMode', 'default', 'options', 'constraints', 'empty'],
+      ['type', 'optional', 'controlMode', 'default', 'options', 'constraints', 'empty', 'fields'],
       at,
       `Prop ${name}`,
       false
     );
     const {
       type: pt,
+      fields,
       optional,
       controlMode: cm,
       default: d,
@@ -319,6 +320,7 @@ function defPropsDefine(
       empty: rawEmpty,
     } = host.dataOf(pv, `Prop ${name}`, at) as {
       type?: string;
+      fields?: Record<string, { type: string; optional?: boolean }>;
       optional?: boolean;
       controlMode?: IR.InputBinding['controlMode'];
       default?: unknown;
@@ -326,13 +328,14 @@ function defPropsDefine(
       constraints?: unknown;
       empty?: unknown;
     };
-    if (pt === 'object' && optional === true)
+    if (fields !== undefined && pt !== 'object') badProp(at, 'Only record inputs declare fields.');
+    if (pt === 'object' && (optional !== true || !fields || typeof fields !== 'object' || Array.isArray(fields)))
       fail(
         'producer/record-input',
         at,
         'Record inputs require a typed field schema on component targets.'
       );
-    if (!['boolean', 'number', 'string', 'string-list', 'number-list', 'enum'].includes(pt!))
+    if (!['boolean', 'number', 'string', 'string-list', 'number-list', 'enum', 'object'].includes(pt!))
       rejectSource(
         DIAGNOSTIC_CODES.propType,
         'props',
@@ -427,6 +430,19 @@ function defPropsDefine(
             : pt === 'number-list'
               ? host.internNumberList(source)
               : 'text';
+    if (pt === 'object' && fields) {
+      vt = host.internRecord(Object.keys(fields).sort().map((key): IR.DataField => {
+        const field = fields[key]!;
+        if (!field || (field.optional !== undefined && typeof field.optional !== 'boolean') ||
+          Object.keys(field).some((k) => k !== 'type' && k !== 'optional'))
+          badProp(at, `Invalid field ${name}.${key}.`);
+        const type = field.type === 'boolean' ? 'bool' : field.type === 'number' ? 'number'
+          : field.type === 'string' ? 'text' : field.type === 'string-list' ? host.internTextList(source)
+          : field.type === 'number-list' ? host.internNumberList(source)
+          : badProp(at, `Invalid field type for ${name}.${key}.`);
+        return { name: key, type, source, ...(field.optional ? { optional: true } : {}) };
+      }), source);
+    }
     const options = pt === 'enum' ? o : undefined;
     if (optional) vt = host.internPresence(vt, source);
     if (pt === 'string-list' && d !== undefined && !isTextList)

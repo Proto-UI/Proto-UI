@@ -2799,6 +2799,18 @@ function createAuthoringOwner(
           if (spec.optional && 'default' in spec && spec.default !== undefined)
             throw new TypeError(`[Authoring] Optional prop ${name} cannot declare a default`);
           let normalizedSpec: Field = spec;
+          if (spec.type === 'object' && spec.fields !== undefined) {
+            const schema = snapshot(spec.fields) as typeof spec.fields;
+            if (!schema || typeof schema !== 'object' || Array.isArray(schema))
+              throw new TypeError(`[Authoring] invalid fields for ${name}`);
+            for (const [key, field] of Object.entries(schema)) {
+              if (!field || !['boolean', 'string', 'number', 'string-list', 'number-list'].includes(field.type) ||
+                (field.optional !== undefined && typeof field.optional !== 'boolean') ||
+                Object.keys(field).some((k) => k !== 'type' && k !== 'optional'))
+                throw new TypeError(`[Authoring] invalid field ${name}.${key}`);
+            }
+            normalizedSpec = { ...spec, fields: schema };
+          }
           if ('constraints' in spec && spec.constraints !== undefined) {
             if (spec.type !== 'number' && spec.type !== 'number-list') {
               throw new TypeError(

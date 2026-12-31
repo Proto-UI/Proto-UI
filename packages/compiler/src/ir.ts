@@ -48,6 +48,7 @@ interface WithSource {
 }
 
 export interface DataField extends WithSource {
+  readonly optional?: true;
   readonly name: string;
   readonly type: ValueType;
 }
@@ -60,6 +61,7 @@ export type DataType = WithSource &
     | { kind: 'part' | 'parts'; family: string; role: string }
     | { kind: 'text-list' }
     | { kind: 'number-list' }
+    | { kind: 'nullable'; value: ValueType }
     | { kind: 'presence'; value: ValueType }
     | { kind: 'record'; fields: readonly DataField[] }
     | { kind: 'text-literal'; value: string }
@@ -163,7 +165,7 @@ export type Expr =
   | { kind: 'list'; items: readonly Expr[]; type: ValueType }
   | { kind: 'cond'; test: Expr; then: Expr; else: Expr }
   | { kind: 'call'; fn: string; args: readonly Expr[] }
-  | { kind: 'capOp'; cap: string; op: string; args: readonly Expr[]; source?: SourceSpan };
+  | { kind: 'capOp'; cap: string; op: string; type?: DataRef; args: readonly Expr[]; source?: SourceSpan };
 
 export interface MatchArm {
   tag: string;

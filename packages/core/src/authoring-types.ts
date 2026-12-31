@@ -284,6 +284,7 @@ type AuthoringFieldOptions = { empty?: EmptyBehavior };
 export type Field =
   | ({
       type: 'object';
+      fields?: RecordSchema;
       optional: true;
       controlMode?: 'dynamic' | 'fixed-instance';
     } & AuthoringFieldOptions)
@@ -348,6 +349,16 @@ export type Field =
     }[Exclude<PartScalar, 'number'>] &
       AuthoringFieldOptions);
 
+type RecordField = { type: PartScalar | 'string-list' | 'number-list'; optional?: boolean };
+type RecordSchema = Readonly<Record<string, RecordField>>;
+type RecordValue<F extends RecordField> = F['type'] extends PartScalar
+  ? Scalar[F['type']]
+  : F['type'] extends 'string-list' ? readonly string[] : readonly number[];
+type RecordInput<F> = F extends { fields: infer S extends RecordSchema }
+  ? { readonly [K in keyof S as S[K] extends { optional: true } ? never : K]: RecordValue<S[K]> } &
+    { readonly [K in keyof S as S[K] extends { optional: true } ? K : never]?: RecordValue<S[K]> }
+  : Readonly<Record<string, unknown>>;
+
 /** Presence fixes the owner of a fixed-instance prop, so such a prop cannot recover from empty input. */
 type OptionalPropPolicy = { optional: true; default?: never } & (
   | { controlMode?: 'fixed-instance' | 'dynamic'; empty?: never }
@@ -355,7 +366,7 @@ type OptionalPropPolicy = { optional: true; default?: never } & (
 );
 
 type AuthoringPropField =
-  | ({ type: 'object' } & OptionalPropPolicy)
+  | ({ type: 'object'; fields?: RecordSchema } & OptionalPropPolicy)
   | {
       type: 'string-list';
       default?: readonly string[];
@@ -460,7 +471,7 @@ type NullableFieldValue<T, F extends Field> = F extends { empty: 'accept' }
     : T;
 
 type Input<F extends Field> = F extends { type: 'object' }
-  ? Presence<NullableFieldValue<Readonly<Record<string, unknown>>, F>>
+  ? Presence<NullableFieldValue<RecordInput<F>, F>>
   : F extends { type: 'string-list'; optional: true }
     ? Presence<NullableFieldValue<readonly string[], F>>
     : F extends { type: 'string-list' }

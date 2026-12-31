@@ -87,8 +87,18 @@ export function inputValue(
       if (typeof candidate !== 'object' || Array.isArray(candidate))
         throw new InputRejection(key, 'expected a record');
       try {
-        return presentValue(snapshot(candidate));
-      } catch {
+        const value = snapshot(candidate) as Record<string, unknown>;
+        if (spec.fields) {
+          for (const [field, rule] of Object.entries(spec.fields)) {
+            if (rule.optional && !Object.hasOwn(value, field)) continue;
+            inputValue(field, { type: rule.type } as Field, value);
+          }
+          for (const field of Object.keys(value))
+            if (!Object.hasOwn(spec.fields, field)) throw new InputRejection(key, `unknown field ${field}`);
+        }
+        return presentValue(value);
+      } catch (error) {
+        if (error instanceof InputRejection) throw error;
         throw new InputRejection(key, 'expected a data record');
       }
     }

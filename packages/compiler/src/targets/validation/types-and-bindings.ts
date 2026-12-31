@@ -115,6 +115,7 @@ export function validateTypesAndExterns(
     if (
       ![
         'presence',
+        'nullable',
         'record',
         'tagged',
         'text-literal',
@@ -128,7 +129,7 @@ export function validateTypesAndExterns(
     if (dt.kind === 'text-literal' && !isScalarText(dt.value))
       reject('ir-shape', dt.source, 'Invalid text literal type.');
     let containsPart = dt.kind === 'part' || dt.kind === 'parts';
-    if (dt.kind === 'presence') {
+    if (dt.kind === 'presence' || dt.kind === 'nullable') {
       checkPrior(dt.value, i, dt.source);
       containsPart = partTypes.has(dt.value);
     } else if (dt.kind === 'record') {
@@ -137,6 +138,7 @@ export function validateTypesAndExterns(
         if (!isScalarText(f.name)) reject('ir-shape', f.source, 'Invalid record field name.');
         if (fields.has(f.name)) reject('ir-shape', dt.source, `Duplicate field ${f.name}.`);
         checkPrior(f.type, i, f.source);
+        if (f.optional !== undefined && f.optional !== true) reject('ir-shape', f.source, 'Invalid optional field.');
         fields.set(f.name, f.type);
         containsPart ||= partTypes.has(f.type);
       }

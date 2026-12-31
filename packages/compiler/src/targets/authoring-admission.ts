@@ -7,6 +7,10 @@ export function admitAuthoringOperations(
   bodies: readonly ComponentBody[],
   target: 'Flutter' | 'GPUI'
 ): void {
+  for (const type of unit.ir.types) {
+    if (type.kind === 'nullable' || (type.kind === 'record' && type.fields.some((field) => field.optional)))
+      reject('host-lowering', type.source, `${target} does not support nullable values or optional record fields.`, [unit.ir.id]);
+  }
   for (const body of bodies) {
     const subscription = body.callbackLists?.[0];
     if (subscription)

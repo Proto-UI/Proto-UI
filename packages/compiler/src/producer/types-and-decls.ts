@@ -36,7 +36,7 @@ export function internRecord(
   source: IR.SourceSpan
 ): IR.DataRef {
   let key = 'rec:';
-  for (const field of fields) key += keyPart(field.name) + keyPart(field.type);
+  for (const field of fields) key += keyPart(field.name) + keyPart(field.type) + (field.optional ? '?' : '!');
   return internType(host, key, () => ({ kind: 'record', fields, source }));
 }
 
@@ -93,17 +93,21 @@ function lowerObjectFields(
     .getPropertiesOfType(type)
     .filter((prop) => prop.name !== skipName)
     .sort((a, b) => (a.name < b.name ? -1 : 1))
-    .map((prop) => ({
-      name: prop.name,
-      type: lowerType(
-        host,
-        host.checker.getTypeOfSymbolAtLocation(prop, node),
-        node,
-        false,
-        active
-      ),
-      source: host.spanOf(node),
-    }));
+    .map((prop): IR.DataField => {
+      const field = host.checker.getTypeOfSymbolAtLocation(prop, node);
+      const optional = (prop.flags & ts.SymbolFlags.Optional) !== 0 ||
+        (field.isUnion() && field.types.some((t) => t.flags & TF.Undefined));
+      const base = optional ? host.checker.getNonNullableType(field) : field;
+      let value = lowerType(host, base, node, false, active);
+      const source = host.spanOf(node);
+      if (optional && field.isUnion() && field.types.some((t) => t.flags & TF.Null))
+        value = internNullable(host, value, source);
+      return { name: prop.name, type: value, source, ...(optional ? { optional: true } : {}) };
+    });
+}
+
+function internNullable(host: ProducerHost, value: IR.ValueType, source: IR.SourceSpan): IR.DataRef {
+  return internType(host, `nullable:${value}`, () => ({ kind: 'nullable', value, source }));
 }
 
 export function lowerType(
@@ -128,6 +132,10 @@ export function lowerType(
   };
   const bad = (what: string): never =>
     fail('producer/value-type', node, `${what} ${ch.typeToString(type)}.`);
+  if (type.isUnion() && type.types.some((t) => t.flags & TF.Null)) {
+    const base = lowerType(host, ch.getNonNullableType(type), node, widen, active);
+    return internNullable(host, base, sp());
+  }
   if (type.flags & (TF.Void | TF.Undefined)) return 'unit';
   if (
     type.flags & TF.Boolean ||
@@ -153,7 +161,7 @@ export function lowerType(
     const tupleNumbers =
       ch.isTupleType(type) && args.length > 0 && args.every((item) => item.flags & TF.Number);
     if (
-      (elem && elem.flags & TF.String) ||
+      (elem && (elem.flags & TF.StringLike || (elem.isUnion() && elem.types.every((t) => t.flags & TF.StringLike)))) ||
       (ch.isTupleType(type) && args.length > 0 && args.every((item) => item.flags & TF.StringLike))
     )
       return internTextList(host, sp());

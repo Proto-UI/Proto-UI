@@ -152,7 +152,7 @@ function lowerObjectLiteralExpr(
   } else if (dt?.kind === 'record') declared = dt.fields;
   else fail('producer/object', expr, 'Unsupported object literal.');
   const fieldTypes = new Map(declared.map((item) => [item.name, item.type]));
-  for (const item of declared) field(item.name);
+  for (const item of declared) if (!item.optional) field(item.name);
   const evaluated: { node: ts.Expression; expr: IR.Expr; type: IR.ValueType }[] = [];
   const values = new Map<string, number>();
   const evaluate = (node: ts.Expression, type?: IR.ValueType): number => {
@@ -783,6 +783,12 @@ export function lowerExpr(
   const lowerStatic = (v: Extract<StaticVal, { kind: 'expr' }>, exp?: IR.ValueType) =>
     host.withEnv(v.env, () => lowerExpr(env, v.node, exp));
 
+  const expectedData = expected && lookupDataType(host.types, expected);
+  if (expectedData?.kind === 'nullable') {
+    if (expr.kind === SK.NullKeyword)
+      return env.typed({ kind: 'capOp', cap: 'value', op: 'null', args: [], type: expected as IR.DataRef, source: host.spanOf(expr) }, expected!);
+    if (ts.isObjectLiteralExpression(expr)) return lowerObjectLiteralExpr(env, expr, expectedData.value);
+  }
   if (expr.kind === SK.TrueKeyword || expr.kind === SK.FalseKeyword)
     return host.litOf(expr.kind === SK.TrueKeyword)!;
   if (ts.isNumericLiteral(expr)) return host.litOf(Number(expr.text))!;

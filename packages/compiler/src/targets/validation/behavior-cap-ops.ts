@@ -32,6 +32,7 @@ const FOCUS_MOVES: readonly string[] = [
 export type ExprTypeEvaluator = (e: Expr, scope: BehaviorScope, src: SourceSpan) => ValueType;
 
 const CAP_OP_ARITY: Readonly<Record<string, number>> = {
+  'value.null': 0,
   'date.format': 3,
   'clock.now': 0,
   'text.utf16Length': 1,
@@ -136,6 +137,10 @@ export function checkCapOpExpr(
         `${op} argument ${first + i}`
       )
     );
+  if (op === 'value.null') {
+    if (!e.type || dataTypeOf(state, e.type)?.kind !== 'nullable') return bad('Expected a nullable type.');
+    return e.type;
+  }
   if (op === 'date.format') {
     takes(0, 'text', 'text');
     const options = dataTypeOf(state, args[2]!);

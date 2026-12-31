@@ -120,7 +120,9 @@ function inferExprType(
     if (!Array.isArray(ownField(e, 'fields')))
       state.fail('ir-shape', src, 'Record construction requires a field list.');
     const fields = state.context.recordFields.get(e.type);
-    if (!fields || fields.size !== e.fields.length)
+    const shape = dataTypeOf(state, e.type);
+    if (!fields || shape?.kind !== 'record' || fields.size < e.fields.length ||
+      shape.fields.filter((f) => !f.optional).length > e.fields.length)
       state.fail('type-mismatch', src, 'Record field count mismatch.');
     const seen = new Set<string>();
     for (let i = 0; i < e.fields.length; i++) {
@@ -132,6 +134,8 @@ function inferExprType(
       seen.add(field.name);
       requireExprType(state, field.value, expected, scope, src, `Record field ${field.name}`);
     }
+    if (shape.fields.some((f) => !f.optional && !seen.has(f.name)))
+      state.fail('type-mismatch', src, 'Record field count mismatch.');
     return e.type;
   }
   if (e.kind === 'capOp')

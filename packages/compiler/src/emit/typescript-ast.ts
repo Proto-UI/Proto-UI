@@ -246,11 +246,11 @@ export function withStyleVariables(
     ],
   ];
 }
-export const readonlyField = (name: string, type: ts.TypeNode): ts.PropertySignature =>
+export const readonlyField = (name: string, type: ts.TypeNode, optional = false): ts.PropertySignature =>
   f.createPropertySignature(
     [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
     propertyName(name),
-    undefined,
+    optional ? f.createToken(ts.SyntaxKind.QuestionToken) : undefined,
     type
   );
 export const textType = (value: string): ts.LiteralTypeNode =>
@@ -466,6 +466,7 @@ function formatCivilDate(args: readonly ts.Expression[]): ts.Expression {
 // All Web targets have these operations. Each operand occurs once, in source order.
 const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Expression> = {
   'date.format': formatCivilDate,
+  'value.null': () => f.createNull(),
   'clock.now': () => call(member(identifier('performance'), 'now')),
   'text.contains': ([value, query]) => call(member(value!, 'includes'), [query!]),
   'text.utf16Length': ([value]) => member(value!, 'length'),
