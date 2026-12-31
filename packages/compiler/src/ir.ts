@@ -433,6 +433,8 @@ export interface CapabilityMetaByKind {
   overlay: {
     regions?: { family: string; trigger?: string; anchor?: string };
     modal?: boolean;
+    /** `false` keeps a passive layer out of the arbitration of outside presses and focus. */
+    boundaryStack?: false;
     layerRole?: string;
     availableSpace?: boolean;
   };

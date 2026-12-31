@@ -131,8 +131,9 @@ export function setupOverlayAndComposite(
     return { geometry, surface, owner: overlayOwner };
   };
 
-  const layerOptions = (['modal', 'layerRole', 'availableSpace'] as const).flatMap((key) =>
-    overlay?.meta?.[key] === undefined ? [] : [property(key, plainNode(overlay.meta[key]))]
+  const layerOptions = (['modal', 'boundaryStack', 'layerRole', 'availableSpace'] as const).flatMap(
+    (key) =>
+      overlay?.meta?.[key] === undefined ? [] : [property(key, plainNode(overlay.meta[key]))]
   );
   const layoutPaths: Readonly<Record<string, readonly [string, string?]>> = OVERLAY_LAYOUT_INPUTS;
   /** The authored layout record again, from the inputs that it was lowered to. */

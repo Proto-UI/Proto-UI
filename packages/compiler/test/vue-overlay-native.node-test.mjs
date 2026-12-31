@@ -418,8 +418,8 @@ test('overlay admission follows TargetDescription realizations and fails closed'
 
     assert.equal(
       localModuleBlocker(analyzeComponent(multiCap, target)),
-      'overlay with accessible on one root',
-      `${target} rejects extra capabilities`
+      undefined,
+      `${target} carries an accessible role on the root of an overlay`
     );
   }
 

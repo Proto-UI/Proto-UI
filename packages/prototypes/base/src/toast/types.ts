@@ -72,7 +72,10 @@ export interface ToastRootProps extends TransitionProps {
   hideOverflow?: boolean;
 }
 
-export type ToastRootExposes = TransitionExposes & {
+export type ToastRootExposes = Pick<
+  TransitionExposes,
+  'beforeEnter' | 'afterEnter' | 'beforeLeave' | 'afterLeave' | 'transitionState' | 'isPresent'
+> & {
   __setFocused: ExposeMethod<(id: string, focused: boolean) => void>;
   open: ExposeState<boolean>;
   paused: ExposeState<boolean>;
@@ -120,7 +123,7 @@ export type ToastRootAsHookContract = {
     limited: State<boolean>;
   };
   asHooks: {
-    asTransition: TransitionHandles;
+    asTransition: Pick<TransitionHandles, 'configure' | 'transitionState' | 'isPresent'>;
   };
 };
 

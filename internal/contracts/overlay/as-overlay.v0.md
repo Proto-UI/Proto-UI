@@ -384,7 +384,7 @@ The 0.4 authoring surface replaces the setup-time `overlay.configure(patch)` cal
 | `closeOnFocusOutside` | `view.boundary({ closeOnFocusOutside, onDismiss })` (or `onFocusOutside`) | Focus-outside consumes a host-proven `focus.move` observation without moving focus. |
 | `closeOnAnchorPress` | none | 0.4 has no generic anchor-press dismissal; the trigger/anchor action decides explicitly (for example by calling `overlay.close()`). |
 | `closeOnTriggerPress` | none | 0.4 has no generic trigger-press dismissal; trigger actions own toggle/close requests. |
-| `boundaryStack` | `view.boundary(...)` participation | Dismiss policy participates in Boundary outside arbitration while logically open; there is no separate boolean switch. |
+| `boundaryStack` | `view.overlay({ boundaryStack })`, a constant | `false` keeps a passive layer out of Boundary outside arbitration while it is open. Without it a layer takes part. Dismissal itself stays with `view.boundary(...)`. |
 | `placement` | `view.positioning({ placement })` | Placement policy is declared separately from overlay lifecycle. |
 | `align` | `view.positioning({ align })` | Alignment policy is declared separately from overlay lifecycle. |
 | `sideOffset` | `view.positioning({ sideOffset })` | Numeric offset resolved by the host positioning provider. |

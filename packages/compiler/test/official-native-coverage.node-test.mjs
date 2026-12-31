@@ -322,6 +322,8 @@ const targets = {
       'base/select/trigger',
       'base/number-field/label',
       'base/field/select-trigger',
+      'base/toast/root',
+      'base/toast/viewport',
       'liquid-glass/slider/thumb',
       'liquid-glass/slider/track',
       'liquid-glass/tabs/indicator',
@@ -739,7 +741,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 780;
+const partCount = 782;
 const withoutIR = [
   // The producer does not lower the closed and entered path of `view.presence` yet.
   ...['alert-dialog', 'dialog'].flatMap((family) => [

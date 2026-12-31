@@ -442,10 +442,15 @@ function applyFlutterCapabilityWrapper(
             ),
           }
         : { kind: 'closure', params: [{ name: '_' }], body: [] };
+      const passive = ctx.overlayCap?.meta?.boundaryStack === false;
       state.tree = call(name(fw('TapRegion')), [
         named(
           'onTapOutside',
-          outside ? { kind: 'cond', test: outside, then: invoke, else: { kind: 'null' } } : invoke
+          passive
+            ? { kind: 'null' }
+            : outside
+              ? { kind: 'cond', test: outside, then: invoke, else: { kind: 'null' } }
+              : invoke
         ),
         named('child', state.tree),
       ]);
