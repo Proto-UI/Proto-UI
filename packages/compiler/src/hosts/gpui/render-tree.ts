@@ -312,7 +312,10 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     const cancels = rootConnections.filter((c) => !c.scope && c.event === 'press.cancel');
     const pointerCancels = pointerConnections.filter((c) => c.event === 'pointer.cancel');
     const globalKeys = rootConnections.filter((c) => c.scope && c.event === 'key.down');
-    const wrapped = cancels.length > 0 || globalKeys.length > 0;
+    const wrapped =
+      cancels.length > 0 ||
+      globalKeys.length > 0 ||
+      globalPointers.some((c) => c.event === 'pointer.cancel');
     const button = gpuiActivationSurface(el, root, presses, caps);
     const role = gpuiElementRole(el, root, presses, caps);
     const namedByContent = gpuiNamedByContent(el, root, role, caps);

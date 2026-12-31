@@ -82,7 +82,6 @@ test('GPUI rejects event realizations it does not implement', () => {
     { event: 'press.cancel', scope: 'global' },
     { event: 'key.up', scope: 'global' },
     { event: 'pointer.leave', scope: 'global' },
-    { event: 'pointer.cancel', scope: 'global' },
   ]) {
     const component = localComponent();
     component.connections = [{ ...connection, fn: 'noop', source: component.source }];
@@ -100,7 +99,7 @@ test('GPUI rejects event realizations it does not implement', () => {
     supported.connections = [{ event, fn: 'noop', source: supported.source }];
     assert.ok(emitGpui(supported).includes(listener));
   }
-  for (const event of ['pointer.down', 'pointer.move', 'pointer.up']) {
+  for (const event of ['pointer.down', 'pointer.move', 'pointer.up', 'pointer.cancel']) {
     supported.connections = [{ event, scope: 'global', fn: 'noop', source: supported.source }];
     assert.match(emitGpui(supported), /global_pointer_input/);
   }
