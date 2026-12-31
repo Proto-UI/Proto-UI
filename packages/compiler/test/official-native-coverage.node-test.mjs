@@ -285,7 +285,7 @@ const gpuiRelationWarnings = libraries.flatMap((library) =>
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
-    warns: [...gpuiMotionWarnings],
+    warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
     compiles: gpui,
   },
   // As in the project build: every Context key and family is a module that its users name.

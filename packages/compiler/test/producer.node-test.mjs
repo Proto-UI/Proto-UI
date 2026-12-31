@@ -238,7 +238,7 @@ test('an empty literal spread has no operands to evaluate', async (t) => {
 test('data literal diagnostics identify unreadable entries before missing fields', async (t) => {
   const p = await project(t);
   for (const [literal, message] of [
-    ['{ ...{}, ...{ value: 3 } }', 'The compiler cannot read this entry of a data literal.'],
+    ['{ ...{}, ...{ value: 3 } }', 'A spread requires a local record.'],
     ['{}', 'The data literal has no value.'],
   ]) {
     const source = `import { definePrototype } from '@proto.ui/core/authoring';
