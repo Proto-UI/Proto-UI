@@ -443,6 +443,8 @@ export interface CompBuilder {
   hooks?: Map<string, { caller: object; installed: boolean; result?: unknown }>;
   env: Map<ts.Symbol, HandleValue>;
   helperCache: WeakMap<object, Map<IR.ValueType, string>>;
+  /** Helpers with handles of the caller bound into them, by their source and then their text. */
+  specialized: WeakMap<object, Map<string, IR.Behavior>>;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
   traits?: Map<string, unknown>;
 }
