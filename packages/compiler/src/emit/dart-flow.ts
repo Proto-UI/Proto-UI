@@ -267,13 +267,19 @@ export function lowerBranchStmt(
   const [some, left] = sub(present?.body ?? [], inner);
   const [none, right] = sub(absent?.body ?? [], env);
   env.knownBools.clear();
-  env.out.push({
-    kind: 'if',
-    cond: bind ? subject : isNull(subject, true),
-    bind,
-    then: some,
-    ...(none.length ? { else: none } : {}),
-  });
+  // What follows an arm that ends knows that the value is there.
+  if (right && !left && s.value.kind === 'ref') env.promoted.add(s.value.id);
+  env.out.push(
+    !bind && !some.length && none.length
+      ? { kind: 'if', cond: isNull(subject, false), then: none }
+      : {
+          kind: 'if',
+          cond: bind ? subject : isNull(subject, true),
+          bind,
+          then: some,
+          ...(none.length ? { else: none } : {}),
+        }
+  );
   return left && right;
 }
 

@@ -61,6 +61,7 @@ export interface FlutterImportFlags {
   usesSupport: boolean;
   usesGlass: boolean;
   usesText: boolean;
+  usesOverlay: boolean;
   usesMaterial: boolean;
   usesServices: boolean;
   usesGestures: boolean;
@@ -157,7 +158,6 @@ export interface FlutterBodyContext {
   readonly globalViewId: string;
   readonly globalAttached: string;
   readonly detachInputs: string;
-  readonly overlayCtrl: string;
   readonly axisCtrl: string;
   readonly textCtrl: string;
   readonly focusNode: string;

@@ -327,7 +327,6 @@ export function appendCapabilityFields(
   const {
     focusCap,
     textCap,
-    overlayCtrl,
     axisCtrl,
     textCtrl,
     focusNode,
@@ -338,14 +337,6 @@ export function appendCapabilityFields(
     lowered,
   } = ctx;
   const { fw } = ctx.lib;
-  if (overlayCtrl)
-    stateMembers.push({
-      kind: 'field',
-      final: true,
-      type: { name: fw('OverlayPortalController') },
-      name: overlayCtrl,
-      init: call(name(fw('OverlayPortalController'))),
-    });
   if (axisCtrl)
     stateMembers.push({
       kind: 'field',

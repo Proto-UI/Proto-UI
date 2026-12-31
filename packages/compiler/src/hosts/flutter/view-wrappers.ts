@@ -268,6 +268,13 @@ function wrapAccessibleCapability(
     );
   if (args.length || !hidden)
     state.tree = call(name(fw('Semantics')), [...args, named('child', state.tree)]);
+  // Assistive technology does not reach what was painted before a modal layer.
+  const modal = capInputExpr(lowered, cap, 'modal');
+  if (modal && !(modal.kind === 'bool' && !modal.value))
+    state.tree = call(name(fw('BlockSemantics')), [
+      named('blocking', modal),
+      named('child', state.tree),
+    ]);
   if (hidden)
     state.tree = call(name(fw('ExcludeSemantics')), [
       named('excluding', hidden),
@@ -311,56 +318,157 @@ function wrapAxisCapability(
     )
   );
   const regions = cap.meta?.regions;
-  if (regions?.travelRole) {
-    const parts = ctx.roleParts(regions.family, regions.travelRole);
-    const contexts = call(member(parts, 'contexts'));
-    // Only the root of the family always has the parts.
-    const orphan = parts.kind === 'member' && parts.nullAware;
-    args.push(
-      named('travel', {
-        kind: 'arrow',
-        value: orphan
-          ? bin('??', contexts, {
-              kind: 'list',
-              const: true,
-              type: { name: ctx.lib.fw('BuildContext') },
-              items: [],
-            })
-          : contexts,
-      })
-    );
-  }
-  const cb = body.behaviors.find((behavior) => behavior.binding.id === cap.callback);
-  if (!cb) throw new Error(`Flutter internal error: missing axis callback ${cap.callback}.`);
-  const sampleType = { name: host.support('ProtoAxisSample') };
-  if (cb.params.length === 0) {
-    args.push(
-      named('onSample', {
-        kind: 'closure',
-        params: [{ name: '_', type: sampleType }],
-        body: [{ kind: 'expr', expr: call(lowered.entry(cb.binding.id)) }],
-      })
-    );
-  } else {
-    const paramType = cb.params[0]!.type;
-    const record = lookupDataType(ctx.lib.unit.ir.types, paramType);
-    if (!record || record.kind !== 'record')
-      throw new Error('Flutter internal error: axis callback parameter is not a record.');
-    const payload = lowered.type(paramType);
-    const value = call(
-      name(payload.name),
-      record.fields.map((field) => named(field.name, member(name('sample'), field.name)))
-    );
-    args.push(
-      named('onSample', {
-        kind: 'closure',
-        params: [{ name: 'sample', type: sampleType }],
-        body: [{ kind: 'expr', expr: call(lowered.entry(cb.binding.id), [value]) }],
-      })
-    );
-  }
+  if (regions?.travelRole)
+    args.push(named('travel', partContexts(ctx, regions.family, [regions.travelRole])));
+  args.push(named('onSample', sampleClosure(ctx, cap.callback!, 'ProtoAxisSample')));
   args.push(named('child', state.tree));
   state.tree = call(name(host.support('ProtoAxis')), args);
+}
+
+/** Reads the mounted parts of these roles when it is called. */
+function partContexts(ctx: FlutterBodyContext, family: string, roles: readonly string[]): Expr {
+  const lists = roles.map((role): Expr => {
+    const parts = ctx.roleParts(family, role);
+    const contexts = call(member(parts, 'contexts'));
+    // Only the root of the family always has the parts.
+    return parts.kind === 'member' && parts.nullAware
+      ? bin('??', contexts, {
+          kind: 'list',
+          const: true,
+          type: { name: ctx.lib.fw('BuildContext') },
+          items: [],
+        })
+      : contexts;
+  });
+  return {
+    kind: 'arrow',
+    value:
+      lists.length === 1
+        ? lists[0]!
+        : { kind: 'list', items: lists.map((expr) => ({ kind: 'spread', expr })) },
+  };
+}
+
+/** Hands a sample of the support library to an action, as the record that the action takes. */
+function sampleClosure(ctx: FlutterBodyContext, callback: string, type: string): Expr {
+  const { body, host, lowered } = ctx;
+  const cb = body.behaviors.find((behavior) => behavior.binding.id === callback);
+  if (!cb) throw new Error(`Flutter internal error: missing sample callback ${callback}.`);
+  const sampleType = { name: host.support(type) };
+  const [param] = cb.params;
+  const record = param && lookupDataType(ctx.lib.unit.ir.types, param.type);
+  if (param && record?.kind !== 'record')
+    throw new Error('Flutter internal error: a sample callback parameter is not a record.');
+  const args =
+    param && record?.kind === 'record'
+      ? [
+          call(
+            name(lowered.type(param.type).name),
+            record.fields.map((field) => named(field.name, member(name('sample'), field.name)))
+          ),
+        ]
+      : [];
+  return {
+    kind: 'closure',
+    params: [{ name: param ? 'sample' : '_', type: sampleType }],
+    body: [{ kind: 'expr', expr: call(lowered.entry(callback), args) }],
+  };
+}
+
+/** A presence that tells its phases, or that keeps an overlay, stands around the whole view. */
+export const presenceAround = (ctx: FlutterBodyContext): CapabilityUse<'presence'> | undefined => {
+  const presence = ctx.capOf('presence');
+  return presence?.callback || ctx.overlayCap ? presence : undefined;
+};
+
+/** Whether the layer is open. One that leaves is not. */
+const layerOpen = (ctx: FlutterBodyContext): Arg[] => {
+  const open =
+    capInputExpr(ctx.lowered, ctx.overlayCap, 'open') ??
+    capInputExpr(ctx.lowered, ctx.capOf('presence'), 'present');
+  return open && !(open.kind === 'bool' && open.value) ? [named('open', open)] : [];
+};
+
+const POSITION_INPUTS = {
+  placement: 'side',
+  align: 'align',
+  x: 'x',
+  y: 'y',
+  anchorWidth: 'anchorWidth',
+  anchorHeight: 'anchorHeight',
+  sideOffset: 'sideOffset',
+  overAnchor: 'overAnchor',
+  alignOffset: 'alignOffset',
+  avoidCollisions: 'avoidCollisions',
+  collisionPadding: 'collisionPadding',
+} as const;
+
+function entryArgs(
+  lowered: FlutterBodyContext['lowered'],
+  cap: CapabilityUse<'focusScope'>
+): Arg[] {
+  const chosen = capInputExpr(lowered, cap, 'entry');
+  if (chosen) return [named('entry', chosen)];
+  const { entry } = cap.policies ?? {};
+  return entry && entry !== 'first' ? [named('entry', { kind: 'string', value: entry })] : [];
+}
+
+function overlayWidget(ctx: FlutterBodyContext, shown: Expr, tree: Expr): Expr {
+  const { overlayCap, host, lowered } = ctx;
+  const positioning = ctx.capOf('positioning');
+  const args = [named('open', shown)];
+  if (positioning) {
+    const at = overlayCap!.meta?.regions;
+    const own = capInputExpr(lowered, positioning, 'x');
+    const role = own ? undefined : (at?.anchor ?? at?.trigger);
+    if (at && role) args.push(named('anchors', partContexts(ctx, at.family, [role])));
+    const policies = positioning.policies ?? {};
+    args.push(
+      named(
+        'position',
+        call(
+          name(host.support('ProtoPosition')),
+          Object.entries(POSITION_INPUTS).flatMap(([input, field]) => {
+            const fixed = (policies as Record<string, string | undefined>)[input];
+            const value =
+              capInputExpr(lowered, positioning, input) ??
+              (fixed ? ({ kind: 'string', value: fixed } as const) : undefined);
+            return value ? [named(field, value)] : [];
+          })
+        )
+      )
+    );
+  } else if (overlayCap?.meta?.availableSpace)
+    args.push(named('space', { kind: 'bool', value: true }));
+  if (overlayCap?.meta?.layerRole?.endsWith('-content'))
+    args.push(named('above', { kind: 'bool', value: true }));
+  return call(name(host.support('ProtoOverlay')), [...args, named('child', tree)]);
+}
+
+function presenceWidget(
+  ctx: FlutterBodyContext,
+  cap: CapabilityUse<'presence'>,
+  inner: (there: Expr) => Expr
+): Expr {
+  const { host, lowered } = ctx;
+  const motion = ctx.capOf('motion');
+  const targets = ['scale', 'grow', 'growAcross', 'opacity'].flatMap((input) => {
+    const value = capInputExpr(lowered, motion, input);
+    return value ? [named(input, value)] : [];
+  });
+  const untilRest = cap.mode === 'transition' && cap.policies?.until === 'motion';
+  const duration = cap.mode === 'immediate' ? undefined : capInputExpr(lowered, cap, 'duration');
+  return call(name(host.support('ProtoPresence')), [
+    named('present', capInputExpr(lowered, cap, 'present') ?? { kind: 'bool', value: true }),
+    ...(untilRest
+      ? []
+      : [named('milliseconds', duration ?? { kind: 'double' as const, value: -1 })]),
+    ...(motion ? [named('motion', call(name(host.support('ProtoMotionTargets')), targets))] : []),
+    ...(cap.callback
+      ? [named('onSample', sampleClosure(ctx, cap.callback, 'ProtoPresenceSample'))]
+      : []),
+    named('builder', { kind: 'closure', params: [{ name: 'there' }], body: inner(name('there')) }),
+  ]);
 }
 
 function applyFlutterCapabilityWrapper(
@@ -381,6 +489,7 @@ function applyFlutterCapabilityWrapper(
       ]);
       break;
     case 'presence':
+      if (presenceAround(ctx)) break;
       if (cap.mode === 'immediate') {
         state.tree = {
           kind: 'cond',
@@ -425,33 +534,52 @@ function applyFlutterCapabilityWrapper(
       break;
     }
     case 'focusScope':
-      state.tree = call(name(fw('FocusScope')), [named('child', state.tree)]);
+      state.tree = call(name(host.support('ProtoLayerFocus')), [
+        ...layerOpen(ctx),
+        ...entryArgs(lowered, cap),
+        ...(['trap', 'loop'] as const).flatMap((input) => {
+          const value = capInputExpr(lowered, cap, input);
+          return value ? [named(input, value)] : [];
+        }),
+        ...(cap.policies?.restore === 'previous'
+          ? [named('restores', { kind: 'bool', value: true })]
+          : []),
+        named('child', state.tree),
+      ]);
       break;
     case 'boundary': {
-      const outside = capInputExpr(lowered, cap, 'closeOnOutsidePress');
-      const cb = cap.callback
-        ? body.behaviors.find((behavior) => behavior.binding.id === cap.callback)
-        : undefined;
-      const invoke: Expr = cb
-        ? {
-            kind: 'closure',
-            params: [{ name: '_' }],
-            body: call(
-              lowered.entry(cb.binding.id),
-              cb.params.length ? [{ kind: 'string', value: 'outside.press' }] : []
-            ),
-          }
-        : { kind: 'closure', params: [{ name: '_' }], body: [] };
-      const passive = ctx.overlayCap?.meta?.boundaryStack === false;
-      state.tree = call(name(fw('TapRegion')), [
-        named(
-          'onTapOutside',
-          passive
-            ? { kind: 'null' }
-            : outside
-              ? { kind: 'cond', test: outside, then: invoke, else: { kind: 'null' } }
-              : invoke
-        ),
+      const cb = body.behaviors.find((behavior) => behavior.binding.id === cap.callback);
+      const inputs = {
+        escape: capInputExpr(lowered, cap, 'closeOnEscape'),
+        outsidePress: capInputExpr(lowered, cap, 'closeOnOutsidePress'),
+        outsideFocus: capInputExpr(lowered, cap, 'closeOnFocusOutside'),
+      };
+      const at = ctx.overlayCap?.meta?.regions;
+      const roles = at ? [at.trigger, at.anchor].filter((role) => role !== undefined) : [];
+      state.tree = call(name(host.support('ProtoLayer')), [
+        ...layerOpen(ctx),
+        ...(ctx.overlayCap?.meta?.boundaryStack === false
+          ? [named('passive', { kind: 'bool', value: true })]
+          : []),
+        ...Object.entries(inputs).flatMap(([input, value]) => (value ? [named(input, value)] : [])),
+        ...(at && roles.length ? [named('regions', partContexts(ctx, at.family, roles))] : []),
+        ...(cb
+          ? [
+              named('onDismiss', {
+                kind: 'closure' as const,
+                params: [{ name: cb.params.length ? 'reason' : '_' }],
+                body: [
+                  {
+                    kind: 'expr' as const,
+                    expr: call(
+                      lowered.entry(cb.binding.id),
+                      cb.params.length ? [name('reason')] : []
+                    ),
+                  },
+                ],
+              }),
+            ]
+          : []),
         named('child', state.tree),
       ]);
       break;
@@ -470,9 +598,26 @@ export function applyFlutterCapabilityWrappers(
   const entryAt = wrappers.findIndex((cap) => cap.kind === 'focusEntry');
   if (accessibleAt >= 0 && entryAt > accessibleAt)
     wrappers.splice(accessibleAt, 0, ...wrappers.splice(entryAt, 1));
+  // A modal layer covers the page, and a press or a wheel on it reaches nothing behind it.
+  if (ctx.overlayCap?.meta?.modal)
+    state.tree = call(name(ctx.lib.fw('Listener')), [
+      named('behavior', member(name(ctx.lib.fw('HitTestBehavior')), 'opaque')),
+      named('child', state.tree),
+    ]);
   for (const cap of wrappers) {
     applyFlutterCapabilityWrapper(ctx, cap, state);
   }
+  const mode = capInputExpr(ctx.lowered, ctx.capOf('hitParticipation'), 'mode');
+  if (mode && !(mode.kind === 'string' && mode.value === 'participating'))
+    state.tree = call(name(ctx.lib.fw('IgnorePointer')), [
+      named('ignoring', {
+        kind: 'binary',
+        op: '==',
+        left: mode,
+        right: { kind: 'string', value: 'passthrough' },
+      }),
+      named('child', state.tree),
+    ]);
 }
 
 export function finishFlutterViewTree(
@@ -481,7 +626,7 @@ export function finishFlutterViewTree(
   root: Extract<ViewNode, { kind: 'element' }> | undefined,
   local: { readonly pressGroups: Parameters<typeof wrapFocusAndKeys>[3] }
 ): Expr {
-  const { body, overlayCtrl } = ctx;
+  const { body, lowered, overlayCap } = ctx;
   const { admitted, fw, shrink } = ctx.lib;
   if (
     body.view.kind === 'svg' &&
@@ -493,14 +638,20 @@ export function finishFlutterViewTree(
   // Focus, press and label of a tab belong to the one node its tab bar holds.
   if (ctx.capOf('accessible')?.meta?.role === 'tab')
     tree = call(name(fw('MergeSemantics')), [named('child', tree)]);
-  const buildTree: Expr = overlayCtrl
-    ? call(name(fw('OverlayPortal')), [
-        named('controller', name(overlayCtrl)),
-        named('overlayChildBuilder', { kind: 'closure', params: [{ name: '_' }], body: tree }),
-        named('child', shrink),
-      ])
-    : tree;
-  return buildTree;
+  const presence = presenceAround(ctx);
+  if (!presence)
+    return overlayCap
+      ? overlayWidget(
+          ctx,
+          capInputExpr(lowered, overlayCap, 'open') ?? { kind: 'bool', value: false },
+          tree
+        )
+      : tree;
+  return presenceWidget(ctx, presence, (there) =>
+    overlayCap
+      ? overlayWidget(ctx, there, tree)
+      : { kind: 'cond', test: there, then: tree, else: shrink }
+  );
 }
 
 /** Zero-argument generated helpers and cheap widget reads that a build evaluates many times. */

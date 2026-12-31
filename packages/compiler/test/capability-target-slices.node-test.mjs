@@ -147,7 +147,7 @@ test('target analysis rejects unsupported callbacks and payloads before emission
   const callback = component({ kind: 'positioning', callback: 'onSample' });
   selected(component({ kind: 'positioning' }), 'gpui');
   missing(callback, 'gpui', /positioning callbacks/);
-  missing(callback, 'flutter', /capability positioning/);
+  missing(callback, 'flutter', /positioning callbacks/);
   selected(callback, 'vue3');
   const edit = component({ kind: 'text-control', callback: 'onSample' });
   edit.view.tag = 'native-control';
@@ -248,7 +248,7 @@ test('capability metadata and target-specific input slices use the same analysis
     inputs: [input('closeOnEscape', 'enabled')],
     callback: 'onSample',
   });
-  missing(escape, 'flutter', /closeOnEscape/);
+  selected(escape, 'flutter');
   selected(escape, 'gpui');
 });
 
@@ -264,12 +264,10 @@ test('pruning a Flutter relation retains non-enumerable accessible metadata', ()
   assert.match(warnings[0].message, /accessible describedBy/);
 });
 
-test('Flutter does not accept scroll, portal, control or accessibility options that it ignores', () => {
+test('Flutter does not accept scroll, container, control or accessibility options that it ignores', () => {
   for (const declaration of [
-    { kind: 'positioning', inputs: [input('x', 'offset'), input('y', 'offset')] },
     { kind: 'scroll', inputs: [input('position', 'offset')] },
     { kind: 'scroll', inputs: [input('preserveAnchor', 'enabled')] },
-    { kind: 'overlay', inputs: [input('open', 'enabled'), input('portal', 'enabled')] },
     { kind: 'overlay', inputs: [input('open', 'enabled'), input('container', 'label')] },
     { kind: 'accessible', meta: { role: 'radio' } },
   ]) {
