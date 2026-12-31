@@ -118,18 +118,14 @@ function setupFormRoot(def: Definition) {
   };
   const submissionFrom = (snapshot: FormFieldSnapshot[]): Submission => {
     let names: string[] = [];
-    const result: FormValues = Object.create(null);
+    let result: FormValues = { __proto__: null };
     for (let i = 0; i < snapshot.length; i++) {
       const s = snapshot[i]!;
       if (s.name === '' || !s.available || s.disabled) continue;
       if (list.contains(names, s.name)) throw new Error('FORM_DUPLICATE_NAME: ' + s.name);
       names = list.append(names, s.name);
-      Object.defineProperty(result, s.name, {
-        value: s.value,
-        enumerable: true,
-        writable: true,
-        configurable: true,
-      });
+      // 字面量指定空原型，计算属性始终写入自有数据，包括名为 __proto__ 的字段。
+      result = { __proto__: null, ...result, [s.name]: s.value };
     }
     return { names, values: result };
   };
