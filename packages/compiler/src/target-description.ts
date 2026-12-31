@@ -155,7 +155,12 @@ const gpui = {
     metadata: [],
     callback: 'none',
   },
-  boundary: { ...native, inputs: ['closeOnEscape'], metadata: [], callback: 'nullary' },
+  boundary: {
+    ...native,
+    inputs: ['closeOnEscape', 'closeOnOutsidePress', 'closeOnFocusOutside'],
+    metadata: [],
+    callback: 'declared',
+  },
   focusScope: missing('Focus tracking does not implement scoped entry or restoration.'),
   geometry: {
     ...native,
