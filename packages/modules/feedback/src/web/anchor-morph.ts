@@ -20,6 +20,8 @@ export type MorphShape = Readonly<{
   ink: number;
   /** Width of the band at the edge in which the glass bends the content, in px. */
   bend: number;
+  /** How much the plain fill covers the glass. A drop that has just opened is nearly solid. */
+  fill: number;
 }>;
 
 /** Share of the shorter side of the control that the panel starts with. */
@@ -173,6 +175,7 @@ export function createAnchorMorph() {
           : HAZE * clamp(1 - p),
         ink: clamp(p) * (1 - 0.35 * clamp(bend.position)),
         bend: mix(...BEND, clamp(p)) * clamp(bend.position),
+        fill: clamp(fresh.position) ** 2,
         panel: around(
           middleX(anchor) + way.x * place.position,
           middleY(anchor) + way.y * place.position,
