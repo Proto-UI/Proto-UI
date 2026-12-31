@@ -557,6 +557,7 @@ class A11yModuleImpl extends ModuleBase {
   private applyProjection(): void {
     this.refreshParts();
     this.projectSnapshot();
+    this.reportAlertWithoutDescription();
   }
 
   private projectSnapshot(): void {
@@ -570,17 +571,16 @@ class A11yModuleImpl extends ModuleBase {
       projector.reactivate?.();
       this.projectorNeedsActivation = false;
     }
-    const snapshot = this.getSnapshot();
-    projector(snapshot);
+    projector(this.getSnapshot());
     this.projectionActive = true;
     this.retireReplacedProjectors();
-    this.reportAlertWithoutDescription(snapshot);
   }
 
   /** People who cannot see an alert dialog hear its description, so one without it says nothing. */
-  private reportAlertWithoutDescription(snapshot: A11ySemanticObjectSnapshot): void {
+  private reportAlertWithoutDescription(): void {
     if (this.mountPhase !== 'mounted') return;
-    const missing = snapshot.role === 'alertdialog' && !this.isDescribed(snapshot);
+    const role = isState(this.ir.role) ? this.ir.role.get() : this.ir.role;
+    const missing = role === 'alertdialog' && !this.isDescribed(this.getSnapshot());
     if (missing && !this.alertReported)
       console.warn(
         `[A11y] ${this.prototypeName}: an alert dialog needs a description with its message.`
