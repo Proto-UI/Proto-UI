@@ -19,12 +19,12 @@ criteria:
       zh-CN: 已有 Drawer anatomy 数量与包含约束在每个逻辑 Root 内适用。不同视觉 family 可在同一 owner 下组合；嵌套 Root 不共享 header 或 footer 成员。owner dispose 释放子实例与成员；被动部件不暴露可写或留存 State handle。
   - id: C-DRAWER-STRUCTURE-0001-DIRECTION
     text:
-      en: Content asHook returns a frozen acceptedSide observation of its existing accepted drawerSide with read and observe only; it is not a Rule State token. It never exposes set, setDefault, raw capture access or mutable Context. Initial unadmitted Content retains the existing bottom default, and invalid updates retain the last accepted side together with the existing admission behavior.
-      zh-CN: Content asHook 将已有已接受 drawerSide 投影为仅含 read 与 observe 的冻结观察对象，并非 Rule State token。不提供 set、setDefault、原始 capture 或可写 Context。初始未准入 Content 保留已有 bottom 默认值；非法更新保留最后已接受方向及现有准入行为。
+      en: Content publishes the side that it has accepted, or an empty value before it can be laid out. An invalid update keeps the last accepted side together with the existing admission behavior.
+      zh-CN: Content 发布已接受的方向，可布局之前为空值。非法更新保留最后已接受方向及现有准入行为。
   - id: C-DRAWER-STRUCTURE-0001-OBSERVATION
     text:
-      en: The separate asDrawerAcceptedSide helper observes only the nearest logical Drawer Root's Content through a private scalar presentation Context whose Root ID must match the nearest Drawer Root Context. Missing or retired Content projects null, never an outer Root's Content. The existing Context API owns subscriptions and provider rebinding; the helper gates projection during view detach and terminal disposal, and resynchronizes on remount. Only an admitted accepted Content publishes a direction; otherwise the descendant projection is null. Its frozen read/observe facade is idempotent within setup, is observation-only and cannot change Content acceptance; observe registration is setup-only. Base Header and Footer remain passive and do not compose this helper themselves.
-      zh-CN: 独立 asDrawerAcceptedSide helper 仅经私有标量呈现 Context 观察最近逻辑 Drawer Root 的 Content，呈现 Root ID 必须与最近 Drawer Root Context 匹配。缺失或退役 Content 投影 null，绝不借用外层 Root 的 Content。已有 Context API 负责订阅及 provider 重绑定；helper 在 view detach 与最终 dispose 期间阻断投影并于 remount 重新同步。只有已准入且已接受的 Content 发布方向，否则子部件观察为 null。冻结 read/observe facade 在 setup 内幂等，只读且不能改变 Content 准入；observe 仅在 setup 注册。Base Header 与 Footer 仍被动，不自行组合此 helper。
+      en: The asDrawerAcceptedSide hook gives a derived value with the side of the nearest Content, or an empty value where there is none. Root shadows the Context of an outer Drawer, so a part never reads the Content of an outer Root. The Context API owns subscriptions and provider rebinding. The value cannot be written and does not change what Content accepts. Base Header and Footer stay passive and do not use it.
+      zh-CN: asDrawerAcceptedSide hook 给出派生值：最近 Content 的方向，没有时为空值。Root 遮蔽外层 Drawer 的 Context，因此部件绝不读取外层 Root 的 Content。Context API 负责订阅及 provider 重绑定。该值不可写，也不改变 Content 的接受结果。Base Header/Footer 保持被动，不使用它。
   - id: C-DRAWER-STRUCTURE-0001-FAMILY
     text:
       en: Shadcn Header composes Base Header and the accepted-side observation, owning flex flex-col gap-0.5 p-4 and center alignment for accepted top/bottom directions; left/right or missing Content inherit alignment. Shadcn Footer retains mt-[auto] flex flex-col gap-2 p-4. Family-local presentation State may mirror the observation for rules but does not mutate Base authority. Responsive md alignment/gap, directional edge paint, decorative Indicator and upstream extent migration remain separate unimplemented slices; no full New York parity is certified.
@@ -50,6 +50,9 @@ openQuestions:
     question: Which native adapter evidence establishes preserved slot composition and owner isolation beyond the logical and Web Component tests?
     blocks: [activation:C-DRAWER-STRUCTURE-0001]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The accepted side is a derived value of the 0.4 authoring API instead of a frozen read and observe facade.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Define passive Base Header and Footer and the isolated New York Footer recipe without changing existing consumers.

@@ -29,9 +29,10 @@ export const asAlertDialogMask: AsHook<AlertDialogMask> = defineAsHook<AlertDial
 
 const alertDialogMask = definePrototype({
   name: 'base-alert-dialog-mask',
-  setup() {
+  setup(def) {
     asAlertDialogMask();
-    return (r) => r.el('div', { style: tw('fixed inset-0') }, [r.slot()]);
+    def.rule({ when: () => true, style: tw('fixed inset-0') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

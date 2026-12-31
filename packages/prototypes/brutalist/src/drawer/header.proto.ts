@@ -1,11 +1,12 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { asDrawerHeader, drawerHeaderSide } from '@proto.ui/prototypes-base/drawer/header/proto';
+import { asDrawerAcceptedSide } from '@proto.ui/prototypes-base/drawer/accepted-side/proto';
+import { asDrawerHeader } from '@proto.ui/prototypes-base/drawer/header/proto';
 
 const drawerHeader = definePrototype({
   name: 'brutalist-drawer-header',
   setup(def) {
     asDrawerHeader();
-    const side = drawerHeaderSide(def);
+    const { side } = asDrawerAcceptedSide();
     def.rule({ when: () => true, style: tw('flex flex-col gap-1.5 font-sans') });
     def.rule({
       when: (read) => read.get(side) === 'top' || read.get(side) === 'bottom',
