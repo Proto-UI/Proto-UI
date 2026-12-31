@@ -150,9 +150,12 @@ export interface ControlLabelFact {
   readonly text: readonly Extract<ViewNode, { kind: 'text' }>[];
   /** The first view node whose text another component or the caller supplies. */
   readonly opaqueText?: ViewNode;
-  /** The first descendant, or own press input, that takes a press before the label would. */
+  /** The own press input, and the first descendant the body draws, that take a press before the
+   * label would. */
   readonly ownPress?: SourceSpan;
   readonly nestedPress?: SourceSpan;
+  /** The two roles of a family that pair without a reference. */
+  readonly pair?: NonNullable<NonNullable<CapabilityUse<'control-label'>['meta']>['pair']>;
 }
 
 function controlLabelFact(body: ComponentBody): ControlLabelFact | undefined {
@@ -167,6 +170,9 @@ function controlLabelFact(body: ComponentBody): ControlLabelFact | undefined {
   };
   const nodes = [...viewNodes(body.view)];
   const root = body.view.kind === 'element' ? body.view : undefined;
+  const pressed = (node: ViewNode) =>
+    node.kind === 'element' &&
+    (Boolean(node.activate) || node.tag === 'button' || node.tag === 'native-control');
   return {
     source: cap.source,
     role: label ? 'label' : 'target',
@@ -183,14 +189,8 @@ function controlLabelFact(body: ComponentBody): ControlLabelFact | undefined {
             body.connections?.find((use) => !use.scope && use.event.startsWith('press.')) ??
             body.capabilities?.find((use) => use.kind === 'accessible' && use.callback)
           )?.source,
-    nestedPress: nodes.find(
-      (node) =>
-        node !== root &&
-        (node.kind === 'child' ||
-          node.kind === 'slot' ||
-          (node.kind === 'element' &&
-            (Boolean(node.activate) || node.tag === 'button' || node.tag === 'native-control')))
-    )?.source,
+    nestedPress: nodes.find((node) => node !== root && pressed(node))?.source,
+    ...(cap.meta?.pair && { pair: cap.meta.pair }),
   };
 }
 
@@ -370,7 +370,10 @@ function readRoles(
     const own = (family: string | undefined) =>
       body.capabilities.find((cap) => cap.kind === 'anatomy' && cap.meta?.family === family)?.meta;
     for (const cap of body.capabilities) {
-      if (cap.kind === 'anatomy')
+      if (cap.kind === 'control-label') {
+        const pair = cap.meta?.pair;
+        read(pair?.family, pair?.labelRole);
+      } else if (cap.kind === 'anatomy')
         for (const sub of cap.meta?.subscriptions ?? []) read(cap.meta?.family, sub.role);
       else if (cap.kind === 'overlay' || cap.kind === 'axis' || cap.kind === 'contextMenuInput') {
         const { family, ...regions } = cap.meta?.regions ?? {};

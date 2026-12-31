@@ -1,7 +1,10 @@
 //! Components from separate files reach each other's Context through the modules that the
 //! project build writes for shared declarations.
 use generated_gpui_consumer::separate_modules::{
+    Caption::{self as caption, Caption, CaptionProps},
     CollapsibleContent, CollapsibleRoot,
+    Entry::{self as entry, Entry, EntryProps},
+    Frame::{self as frame, Frame, FrameProps},
     LevelOwner::{self as owner, LevelOwner, LevelOwnerProps},
     LevelReader::{self as reader, LevelReader, LevelReaderProps},
     List::{self as list, List, ListProps},
@@ -409,6 +412,94 @@ fn the_tab_key_enters_a_panel_at_its_first_stop(cx: &mut TestAppContext) {
     let [first, second, last] = [Some(1), Some(2), Some(3)];
     assert_eq!(way("tab", 5), [first, second, None, last, Some(0)]);
     assert_eq!(way("shift-tab", 5), [last, None, second, first, Some(0)]);
+}
+
+struct Forms(Vec<gpui::AnyView>);
+impl Render for Forms {
+    fn render(&mut self, _: &mut Window, _: &mut gpui::Context<Self>) -> impl IntoElement {
+        div().children(self.0.clone())
+    }
+}
+
+/// Two frames stand in one page. Each caption is 100 wide, and the left half holds a control.
+#[gpui::test]
+fn a_caption_enters_the_entry_of_its_own_frame(cx: &mut TestAppContext) {
+    let mut frames = Vec::new();
+    let mut parts = Vec::new();
+    for _ in 0..2 {
+        let frame = cx
+            .update(|app| {
+                Frame::mount(FrameProps::new(), &frame::ContextScope::new(|_, _| ()), app)
+            })
+            .ok()
+            .unwrap();
+        let around = frame.read_with(cx, |frame, _| frame.child_scope());
+        let scope = caption::ContextScope::new(|_, _| ()).with_shared(around.shared());
+        let caption = cx
+            .update(|app| Caption::mount(CaptionProps::new(), &scope, app))
+            .ok()
+            .unwrap();
+        let scope = entry::ContextScope::new(|_, _| ()).with_shared(around.shared());
+        let entry = cx
+            .update(|app| Entry::mount(EntryProps::new(), &scope, app))
+            .ok()
+            .unwrap();
+        let control = cx.update(|app| app.focus_handle());
+        caption.update(cx, |caption, cx| {
+            caption.set_style_projection(sized(100.), cx);
+            caption.set_content(
+                move |_, _| {
+                    div()
+                        .size_full()
+                        .child(div().w(px(50.)).h_full().track_focus(&control))
+                        .into_any_element()
+                },
+                cx,
+            )
+        });
+        let inside = (caption.clone(), entry.clone());
+        frame.update(cx, |frame, cx| {
+            frame.set_content(
+                move |_, _| {
+                    div()
+                        .child(inside.0.clone())
+                        .child(inside.1.clone())
+                        .into_any_element()
+                },
+                cx,
+            )
+        });
+        frames.push(frame.clone().into());
+        parts.push((frame, caption, entry, around));
+    }
+    let window = cx.add_window(|_, _| Forms(frames));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.update(|window, _| window.activate_window());
+    ui.run_until_parked();
+    let click = |ui: &mut VisualTestContext, x: f32, y: f32| {
+        let at = point(px(x), px(y));
+        ui.simulate_mouse_move(at, None, Modifiers::default());
+        ui.simulate_click(at, Modifiers::default());
+        ui.run_until_parked();
+        [0, 1].map(|index: usize| {
+            parts[index].2.read_with(ui, |entry, _| {
+                (entry.projection().calls(), entry.projection().focused())
+            })
+        })
+    };
+    assert_eq!(click(&mut ui, 75., 5.), [(1., true), (0., false)]);
+    assert_eq!(
+        click(&mut ui, 25., 5.),
+        [(1., false), (0., false)],
+        "the control in it"
+    );
+    assert_eq!(click(&mut ui, 75., 25.), [(1., false), (1., true)]);
+    parts[1].1.update(&mut ui, |caption, cx| {
+        let mut props = CaptionProps::new();
+        props.active = false;
+        caption.set_props(props, cx)
+    });
+    assert_eq!(click(&mut ui, 75., 25.), [(1., false), (1., true)], "off");
 }
 
 struct Page(Entity<CollapsibleContent::Part>);
