@@ -164,10 +164,14 @@ test('a view follows its presence path and turns back from where it is', async (
         'begins again': [0, -25, 200],
       });
     });
-  for (const emit of [emitGpui, emitFlutter]) emit(produced.component);
+  emitFlutter(produced.component);
+  assert.throws(
+    () => emitGpui(produced.component),
+    /moves the top of a layer that stands in the window/
+  );
 });
 
-test('a native target refuses a path that it cannot follow', () => {
+test('Flutter refuses a path that it cannot follow', () => {
   const slide = '{ px: 0, rootText: 1, ownBox: 0 }';
   for (const [path, message] of [
     ['closed: { opacity: 1 }, entered: { opacity: 0 }', /no path to an invisible root/],
@@ -178,7 +182,7 @@ test('a native target refuses a path that it cannot follow', () => {
   ]) {
     const { component, diagnostics } = sheet(path);
     assert.ok(component, JSON.stringify(diagnostics));
-    for (const emit of [emitGpui, emitFlutter]) assert.throws(() => emit(component), message);
+    assert.throws(() => emitFlutter(component), message);
   }
 });
 

@@ -2,7 +2,6 @@
  * Flutter admission: Dart surface, extern-binding, topology, capability-operation, and
  * view-node decisions taken over the analyzed unit before the Dart printer runs.
  */
-import { nativePresencePathIssue } from './native-presence-path.ts';
 import {
   capabilityOf,
   componentBodies,
@@ -14,6 +13,8 @@ import {
   type SvgView,
   type ValueType,
   type ViewNode,
+  type PresenceLength,
+  type PresencePath,
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import { endsUnseen, holdsFocus } from '../middle/body-facts.ts';
@@ -86,6 +87,20 @@ export function checkFlutterTopology(body: ComponentBody): void {
     walkChildren(node.children, parentId);
   }
   walk(body.view);
+}
+
+/** What Flutter cannot do with a presence path, or nothing. */
+function presencePathIssue(path: PresencePath): string | undefined {
+  const { closed, entered } = path;
+  if (entered.opacity === 0) return 'has no path to an invisible root';
+  const lengths: PresenceLength[] = [];
+  for (const { top, translate } of [closed, entered]) {
+    if (top) lengths.push(top);
+    if (!translate) continue;
+    if ('cases' in translate) lengths.push(...Object.values(translate.cases).flat());
+    else lengths.push(...translate);
+  }
+  if (lengths.some(({ rootText }) => rootText)) return 'has no root text size for a path';
 }
 
 export function admitFlutter(
@@ -487,7 +502,7 @@ export function admitFlutter(
         [body.id]
       );
     const presence = capabilityOf(body.capabilities, 'presence');
-    const pathIssue = presence?.meta?.path && nativePresencePathIssue(presence.meta.path);
+    const pathIssue = presence?.meta?.path && presencePathIssue(presence.meta.path);
     if (pathIssue) reject('host-lowering', presence!.source, `Flutter ${pathIssue}.`, [body.id]);
     const axis = capabilityOf(body.capabilities, 'axis');
     if (axis) {
