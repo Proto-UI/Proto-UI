@@ -6,7 +6,6 @@ import {
   type ActionContext,
   type TemplateNode,
   type Definition,
-  type FocusRequestOptions,
   type Renderer,
   type StateHandle,
 } from '@proto.ui/core/authoring';
@@ -102,15 +101,8 @@ export function setupTextareaRoot(
   const requiredState = def.state.define<boolean>('__authoring_required', {
     initialize: () => false,
   });
-  const focusDisabled = def.state.define<boolean>('__authoring_focusDisabled', {
-    initialize: () => false,
-  });
-  const focusSignal = def.state.define<number>('__authoring_fieldTextareaFocus', {
-    initialize: () => 0,
-  });
-
   const focusable = asFocusable();
-  focusable.configure({ disabled: focusDisabled });
+  focusable.configure({ disabled });
 
   accessible.role('textbox');
   accessible.name(ariaLabel);
@@ -120,6 +112,15 @@ export function setupTextareaRoot(
     accessible.relation('labelledBy', { target: labelledBy });
     accessible.relation('describedBy', { target: describedBy });
   }
+
+  const readPolicy = (run: ActionContext) => {
+    if (typeof binding !== 'undefined') return binding.readPolicy(run);
+    return {
+      disabled: run.get(localPolicy!.disabled),
+      readOnly: run.get(localPolicy!.readOnly),
+      required: run.get(localPolicy!.required),
+    };
+  };
 
   const edits = defineTextEdits(def, {
     value,
@@ -131,53 +132,8 @@ export function setupTextareaRoot(
     disabled,
     readOnly,
     binding,
+    readPolicy,
     multiline: true,
-  });
-  let mounted = false;
-  let pendingFocus: { options?: FocusRequestOptions } | undefined;
-
-  const readPolicy = (run: ActionContext) => {
-    if (typeof binding !== 'undefined') return binding.readPolicy(run);
-    return {
-      disabled: run.get(localPolicy!.disabled),
-      readOnly: run.get(localPolicy!.readOnly),
-      required: run.get(localPolicy!.required),
-    };
-  };
-
-  const processFocus = def.action('fieldTextareaFocus', (run) => {
-    const pending = pendingFocus;
-    if (typeof pending === 'undefined') return;
-    if (!mounted) {
-      pendingFocus = undefined;
-      return;
-    }
-    if (readPolicy(run).disabled) {
-      queueMicrotask(() => {
-        if (Object.is(pendingFocus, pending)) pendingFocus = undefined;
-      });
-      return;
-    }
-    pendingFocus = undefined;
-    run.focusSelf(pending.options);
-  });
-  def.observe(focusSignal, processFocus);
-  const retryFocus = def.action('fieldTextareaRetryFocus', (run) => {
-    const pending = pendingFocus;
-    if (typeof pending === 'undefined') return;
-    if (!mounted) {
-      pendingFocus = undefined;
-      return;
-    }
-    if (run.get(focusDisabled) || readPolicy(run).disabled) return;
-    pendingFocus = undefined;
-    run.focusSelf(pending.options);
-  });
-  def.observe(focusDisabled, retryFocus);
-
-  const focusSelfAction = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
-    pendingFocus = { options };
-    run.set(focusSignal, (run.get(focusSignal) as number) + 1);
   });
 
   const native = def.native.textControl({
@@ -214,7 +170,6 @@ export function setupTextareaRoot(
     run.set(disabled, nextDisabled);
     run.set(readOnly, nextReadOnly);
     run.set(requiredState, nextRequired);
-    run.set(focusDisabled, nextDisabled);
     run.set(ariaLabel, run.get(props.ariaLabel));
     run.set(labelledBy, run.get(props.labelledBy));
     run.set(describedBy, run.get(props.describedBy));
@@ -257,17 +212,6 @@ export function setupTextareaRoot(
       syncIn(run, true);
     })
   );
-  def.lifecycle.onMounted(
-    def.action('mountTextFocus', () => {
-      mounted = true;
-    })
-  );
-  const retireFocus = def.action('retireTextFocus', () => {
-    mounted = false;
-    pendingFocus = undefined;
-  });
-  def.lifecycle.onUnmounted(retireFocus);
-  def.lifecycle.onBeforeDispose(retireFocus);
   def.observe(
     focusable.focused,
     def.action('reportTextFocus', (run) => {
@@ -286,7 +230,7 @@ export function setupTextareaRoot(
   def.expose.state('focused', focusable.focused);
   def.expose.state('focusVisible', focusable.focusVisible);
   def.expose.state('composing', composing);
-  def.expose.action('focusSelf', focusSelfAction);
+  def.expose.action('focusSelf', edits.focusSelf);
   def.expose.method('blurSelf', focusable.blurSelf);
   if (typeof binding !== 'undefined') {
     def.expose.method('__fieldNativeReset', native.resetValue);
@@ -300,7 +244,7 @@ export function setupTextareaRoot(
     composing,
     focused: focusable.focused,
     focusVisible: focusable.focusVisible,
-    focusSelf: focusSelfAction,
+    focusSelf: edits.focusSelf,
     blurSelf: focusable.blurSelf,
     resetValue: native.resetValue,
     render: (renderer) => renderer.nativeControl(),

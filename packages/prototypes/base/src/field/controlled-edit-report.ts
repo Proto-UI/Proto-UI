@@ -3,6 +3,7 @@ import {
   type ActionContext,
   type ActionHandle,
   type Definition,
+  type FocusRequestOptions,
   type Option,
   type Presence,
   type PropHandle,
@@ -44,11 +45,13 @@ type TextEditor = {
   disabled: StateHandle<boolean>;
   readOnly: StateHandle<boolean>;
   multiline: boolean;
+  readPolicy(run: ActionContext): { disabled: boolean };
   binding?: { report(next: FieldControlReport, run: ActionContext): boolean };
 };
 
 type TextEdits = {
   onEdit: ActionHandle<[TextEditFacts], void>;
+  focusSelf: ActionHandle<[FocusRequestOptions?], void>;
   cancelReport(run: ActionContext): void;
   report(run: ActionContext, reason: 'sync' | 'blur'): void;
 };
@@ -69,6 +72,29 @@ export function defineTextEdits(def: Definition, editor: TextEditor): TextEdits 
     initialize: () => ({ kind: 'none' }),
   });
   const mounted = def.state.define<boolean>('__authoring_textMounted', { initialize: () => false });
+  const focusSignal = def.state.define<number>('__authoring_textFocus', { initialize: () => 0 });
+  let pendingFocus: { options?: FocusRequestOptions } | undefined;
+  const focusSelf = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
+    if (!run.get(mounted)) return;
+    pendingFocus = { options };
+    run.set(focusSignal, run.get(focusSignal) + 1);
+  });
+  def.observe(
+    [focusSignal, editor.disabled],
+    def.action('applyTextFocus', (run) => {
+      const request = pendingFocus;
+      if (typeof request === 'undefined' || !run.get(mounted)) return;
+      if (run.get(editor.disabled) || editor.readPolicy(run).disabled) {
+        // 只允许同一轮重入策略更新重试，后续启用控件不能恢复旧焦点请求。
+        queueMicrotask(() => {
+          if (Object.is(pendingFocus, request)) pendingFocus = undefined;
+        });
+        return;
+      }
+      pendingFocus = undefined;
+      run.focusSelf(request.options);
+    })
+  );
   const ready = def.state.define<number>('__authoring_textReportReady', { initialize: () => 0 });
   const deferred = def.state.define<EditReason | ''>('__authoring_textReportReason', {
     initialize: () => '',
@@ -230,6 +256,7 @@ export function defineTextEdits(def: Definition, editor: TextEditor): TextEdits 
   );
   const retire = def.action('retireTextEditor', (run) => {
     cancelReport(run);
+    pendingFocus = undefined;
     run.set(mounted, false);
     run.set(phase, 'idle');
     run.set(pending, { kind: 'none' });
@@ -237,5 +264,5 @@ export function defineTextEdits(def: Definition, editor: TextEditor): TextEdits 
   });
   def.lifecycle.onUnmounted(retire);
   def.lifecycle.onBeforeDispose(retire);
-  return { onEdit, cancelReport, report };
+  return { onEdit, focusSelf, cancelReport, report };
 }

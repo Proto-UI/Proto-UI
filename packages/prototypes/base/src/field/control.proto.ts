@@ -9,7 +9,6 @@ import {
   type AsHook,
   type TemplateNode,
   type Definition,
-  type FocusRequestOptions,
   type Renderer,
   type StateHandle,
 } from '@proto.ui/core/authoring';
@@ -84,15 +83,8 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
   const requiredState = def.state.define<boolean>('__authoring_required', {
     initialize: () => false,
   });
-  const focusDisabled = def.state.define<boolean>('__authoring_focusDisabled', {
-    initialize: () => false,
-  });
-  const focusSignal = def.state.define<number>('__authoring_fieldControlFocus', {
-    initialize: () => 0,
-  });
-
   const focusable = asFocusable();
-  focusable.configure({ disabled: focusDisabled });
+  focusable.configure({ disabled });
 
   accessible.role('textbox');
   accessible.name(ariaLabel);
@@ -107,44 +99,8 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
     disabled,
     readOnly,
     binding,
+    readPolicy: binding.readPolicy,
     multiline: false,
-  });
-  let mounted = false;
-  let pendingFocus: { options?: FocusRequestOptions } | undefined;
-
-  const processFocus = def.action('fieldControlFocus', (run) => {
-    const pending = pendingFocus;
-    if (typeof pending === 'undefined') return;
-    if (!mounted) {
-      pendingFocus = undefined;
-      return;
-    }
-    if (binding.readPolicy(run).disabled) {
-      queueMicrotask(() => {
-        if (Object.is(pendingFocus, pending)) pendingFocus = undefined;
-      });
-      return;
-    }
-    pendingFocus = undefined;
-    run.focusSelf(pending.options);
-  });
-  def.observe(focusSignal, processFocus);
-  const retryFocus = def.action('fieldControlRetryFocus', (run) => {
-    const pending = pendingFocus;
-    if (typeof pending === 'undefined') return;
-    if (!mounted) {
-      pendingFocus = undefined;
-      return;
-    }
-    if (run.get(focusDisabled) || binding.readPolicy(run).disabled) return;
-    pendingFocus = undefined;
-    run.focusSelf(pending.options);
-  });
-  def.observe(focusDisabled, retryFocus);
-
-  const focusSelfAction = def.action<[FocusRequestOptions?], void>('focusSelf', (run, options) => {
-    pendingFocus = { options };
-    run.set(focusSignal, (run.get(focusSignal) as number) + 1);
   });
 
   const native = def.native.textControl({
@@ -179,7 +135,6 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
     run.set(disabled, nextDisabled);
     run.set(readOnly, nextReadOnly);
     run.set(requiredState, policy.required);
-    run.set(focusDisabled, nextDisabled);
     run.set(ariaLabel, run.get(props.ariaLabel));
     run.set(minLength, nextMin);
     run.set(maxLength, nextMax);
@@ -214,17 +169,6 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
       syncIn(run);
     })
   );
-  def.lifecycle.onMounted(
-    def.action('mountTextFocus', () => {
-      mounted = true;
-    })
-  );
-  const retireFocus = def.action('retireTextFocus', () => {
-    mounted = false;
-    pendingFocus = undefined;
-  });
-  def.lifecycle.onUnmounted(retireFocus);
-  def.lifecycle.onBeforeDispose(retireFocus);
   def.observe(
     focusable.focused,
     def.action('reportTextFocus', (run) => {
@@ -244,7 +188,7 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
   def.expose.state('focusVisible', focusable.focusVisible);
   def.expose.state('composing', composing);
   def.expose.state('required', bindingState.fieldRequired);
-  def.expose.action('focusSelf', focusSelfAction);
+  def.expose.action('focusSelf', edits.focusSelf);
   def.expose.method('blurSelf', focusable.blurSelf);
   def.expose.method('__fieldNativeReset', native.resetValue);
   def.expose.value('resetValue', binding.resetText);
@@ -257,7 +201,7 @@ function setupFieldControl(def: Definition): FieldControlHookResult {
     composing,
     focused: focusable.focused,
     focusVisible: focusable.focusVisible,
-    focusSelf: focusSelfAction,
+    focusSelf: edits.focusSelf,
     blurSelf: focusable.blurSelf,
     resetValue: native.resetValue,
     render: (renderer) => renderer.nativeControl(),
