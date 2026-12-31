@@ -28,11 +28,14 @@ Portable `.proto.ts` modules compile under a closed-world TypeScript program (`n
 
 ### Portable Surface
 
-- **15 portable value exports**: `tw`, `equals`, `text`, `list`, `createContextKey`, `createAnatomyFamily`, `declareExtern`, `delay`, `asFocusScope`, `asFocusable`, `asAccessible`, `asTrigger`, `asControlLabel`, `defineAsHook`, `definePrototype`.
+- **16 portable value exports**: `tw`, `equals`, `date`, `text`, `list`, `createContextKey`, `createAnatomyFamily`, `declareExtern`, `delay`, `asFocusScope`, `asFocusable`, `asAccessible`, `asTrigger`, `asControlLabel`, `defineAsHook`, `definePrototype`.
 - **Portable namespace operations**: `text.fromNumber`, and `list.contains` / `list.unique` / `list.without` / `list.append` / `list.take` for ordered string lists.
 - **3 host-only exports** (valid in host bootstrap code, rejected inside portable `.proto.ts`): `bindAuthoring`, `bindTaskExtern`, `InputRejection`.
 - **`Definition` namespaces**: `view`, `native`, `anatomy`, `props`, `state`, `expose`, `event`, `lifecycle`, `context`, `meta`.
-- **`Definition` methods**: `rule`, `observe`, `derive`, `action`, `task`.
+- `Definition` provides `declareDecoration`, `rule`, `observe`, `derive`, `action`, `task` and `callbacks`.
+- `date.format(civilDate, locale, options)` formats a valid Gregorian `YYYY-MM-DD` at UTC midnight. Invalid dates produce empty text. An invalid locale falls back to `en-US`. The supported options are `dateStyle`, `weekday`, `year`, `month` and `day`.
+- `def.callbacks<Args>(name)` shares a callback list within an owner. Subscribe during setup. `dispatch(run, ...args)` invokes each distinct function synchronously in registration order in the current action, including functions registered after the action declaration. A thrown error aborts the segment. Disposal releases all subscriptions.
+- React, Vue 3, Vue 2 and Web Components lower both operations. Flutter and GPUI report `host-lowering` for these capabilities.
 - **Portable view nodes**: HTML elements (`span`, `i`, `section`, `div`, `button`, plus `native-control` exclusively via `renderer.nativeControl()`), SVG geometry (`svg`, `g`, `path`, `circle`, `rect`, `line`, `polyline`, `ellipse`, `polygon`), `renderer.slot()`, and `renderer.child()`.
 
 ### Explicit Rejection Boundaries
