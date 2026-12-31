@@ -375,6 +375,9 @@ function readRoles(
       if (cap.kind === 'control-label') {
         const pair = cap.meta?.pair;
         read(pair?.family, pair?.labelRole);
+      } else if (cap.kind === 'scroll') {
+        const { family, scrollbarRole, thumbRole } = cap.meta?.chrome ?? {};
+        for (const role of [scrollbarRole, thumbRole]) read(family, role);
       } else if (cap.kind === 'anatomy')
         for (const sub of cap.meta?.subscriptions ?? []) read(cap.meta?.family, sub.role);
       else if (cap.kind === 'overlay' || cap.kind === 'axis' || cap.kind === 'contextMenuInput') {

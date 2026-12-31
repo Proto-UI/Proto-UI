@@ -14,6 +14,7 @@
 use crate::{
     SegmentFailure, ValueCompletion, ValueReply, accessible_parts::Drawn,
     action_values::value_reply, control_label::ControlLabelRef,
+    scroll_chrome::{Chrome, Fit, Fitted},
 };
 use gpui::{accesskit as ak, *};
 use std::{
@@ -49,6 +50,7 @@ pub struct Tree {
     traces: Rc<RefCell<HashMap<WindowId, Trace>>>,
     held: Rc<Cell<usize>>,
     drawn: Drawn,
+    chrome: Chrome,
     /// One label association per label role and target role.
     labels: Rc<RefCell<HashMap<(TypeId, &'static str), ControlLabelRef>>>,
 }
@@ -81,6 +83,10 @@ impl Tree {
 
     pub(crate) fn drawn(&self) -> Drawn {
         self.drawn.clone()
+    }
+
+    pub(crate) fn chrome(&self) -> Chrome {
+        self.chrome.clone()
     }
 
     fn record(&self, window: WindowId, step: Step) {
@@ -270,6 +276,10 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
 
     pub(crate) fn tree(&self) -> &Tree {
         &self.tree
+    }
+
+    pub(crate) fn members(&self) -> impl Iterator<Item = EntityId> + '_ {
+        self.states.keys().copied()
     }
 
     /// The current parts. The list keeps its values when parts change later.
@@ -759,6 +769,10 @@ trait Watch: 'static {
     ) {
     }
     fn drawn(&self, _: &Window) {}
+    /// The scrollbars that this part belongs to, with the part and how the frame fits it.
+    fn chrome(&self, _: &App) -> Option<(Chrome, EntityId, Fit)> {
+        None
+    }
 }
 
 struct Root(Tree);
@@ -786,6 +800,12 @@ struct Part<P: Clone + PartialEq + 'static> {
 impl<P: Clone + PartialEq + 'static> Watch for Option<Part<P>> {
     fn id(&self) -> Option<ElementId> {
         self.as_ref().map(|part| ("proto-part", part.owner).into())
+    }
+    fn chrome(&self, app: &App) -> Option<(Chrome, EntityId, Fit)> {
+        let part = self.as_ref()?;
+        let chrome = &part.parts.read(app).tree.chrome;
+        let fit = chrome.fit(part.state.as_ref()?)?;
+        Some((chrome.clone(), part.owner, fit))
     }
     fn laid(&self, window: &Window, app: &App) {
         if let Some(part) = self {
@@ -826,14 +846,23 @@ impl<P: Clone + PartialEq + 'static> Watch for Option<Part<P>> {
     }
 }
 
+/// A part that belongs to scrollbars, with the layout and the place of its own element.
+struct Placed {
+    chrome: Chrome,
+    part: EntityId,
+    fit: Fit,
+    inner: LayoutId,
+    bounds: Bounds<Pixels>,
+}
+
 struct Watched<E, W> {
     element: E,
     watch: W,
 }
 
 impl<E: Element, W: Watch> Element for Watched<E, W> {
-    type RequestLayoutState = E::RequestLayoutState;
-    type PrepaintState = E::PrepaintState;
+    type RequestLayoutState = (E::RequestLayoutState, Option<Placed>);
+    type PrepaintState = Option<(E::PrepaintState, Option<(Fitted, Hitbox)>)>;
 
     fn id(&self) -> Option<ElementId> {
         self.watch.id().or_else(|| self.element.id())
@@ -852,7 +881,9 @@ impl<E: Element, W: Watch> Element for Watched<E, W> {
         prepaint: &mut Self::PrepaintState,
         builder: &mut A11ySubtreeBuilder,
     ) {
-        self.element.a11y_synthetic_children(prepaint, builder);
+        if let Some((prepaint, _)) = prepaint {
+            self.element.a11y_synthetic_children(prepaint, builder);
+        }
     }
 
     fn request_layout(
@@ -863,7 +894,30 @@ impl<E: Element, W: Watch> Element for Watched<E, W> {
         app: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
         self.watch.laid(window, app);
-        self.element.request_layout(id, inspector, window, app)
+        let (inner, layout) = self.element.request_layout(id, inspector, window, app);
+        let Some((chrome, part, fit)) = self.watch.chrome(app) else {
+            return (inner, (layout, None));
+        };
+        let mut style = Style::default();
+        let outer = match fit {
+            Fit::Track { .. } => inner,
+            Fit::Hidden => {
+                style.display = Display::None;
+                window.request_layout(style, None, app)
+            }
+            Fit::Thumb => {
+                style.size = size(relative(1.).into(), relative(1.).into());
+                window.request_layout(style, None, app)
+            }
+        };
+        let placed = Placed {
+            chrome,
+            part,
+            fit,
+            inner,
+            bounds: Bounds::default(),
+        };
+        (outer, (layout, Some(placed)))
     }
 
     fn prepaint(
@@ -876,11 +930,36 @@ impl<E: Element, W: Watch> Element for Watched<E, W> {
         app: &mut App,
     ) -> Self::PrepaintState {
         self.watch.drawing(id, bounds, window, app);
-        let state = self
-            .element
-            .prepaint(id, inspector, bounds, layout, window, app);
-        self.watch.drawn(window);
-        state
+        let (layout, placed) = layout;
+        let element = &mut self.element;
+        let Some(placed) = placed else {
+            let state = element.prepaint(id, inspector, bounds, layout, window, app);
+            self.watch.drawn(window);
+            return Some((state, None));
+        };
+        match placed.fit {
+            Fit::Hidden => None,
+            Fit::Track { across } => {
+                let (chrome, part) = (placed.chrome.clone(), placed.part);
+                let state = chrome.track(part, across, bounds, app, |bounds, app| {
+                    placed.bounds = bounds;
+                    element.prepaint(id, inspector, bounds, layout, window, app)
+                });
+                Some((state, None))
+            }
+            Fit::Thumb => {
+                let fitted = placed.chrome.thumb(placed.part, bounds)?;
+                let Bounds { origin, size } = fitted.bounds;
+                window.compute_layout(placed.inner, size.map(AvailableSpace::Definite), app);
+                let state = window.with_absolute_element_offset(origin, |window| {
+                    let bounds = window.layout_bounds(placed.inner);
+                    placed.bounds = bounds;
+                    element.prepaint(id, inspector, bounds, layout, window, app)
+                });
+                let hitbox = window.insert_hitbox(fitted.bounds, HitboxBehavior::Normal);
+                Some((state, Some((fitted, hitbox))))
+            }
+        }
     }
 
     fn paint(
@@ -893,6 +972,17 @@ impl<E: Element, W: Watch> Element for Watched<E, W> {
         window: &mut Window,
         app: &mut App,
     ) {
+        let Some((prepaint, thumb)) = prepaint else {
+            return;
+        };
+        let (layout, placed) = layout;
+        let mut bounds = bounds;
+        if let Some(placed) = placed {
+            bounds = placed.bounds;
+            if let Some((fitted, hitbox)) = thumb.take() {
+                placed.chrome.listen(placed.part, fitted, hitbox, window);
+            }
+        }
         self.element
             .paint(id, inspector, bounds, layout, prepaint, window, app);
     }

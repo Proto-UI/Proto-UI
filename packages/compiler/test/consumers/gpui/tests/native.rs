@@ -42,6 +42,7 @@ mod resumed_failure;
 mod roving_focus;
 mod scoped_mount;
 mod scroll;
+mod scroll_area;
 mod separate_modules;
 mod slot_content;
 mod staged_failure;
