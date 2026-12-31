@@ -1,8 +1,11 @@
 use generated_gpui_consumer::lifecycle_probe::{
-    ContextScope, LifecycleProbe, LifecycleProbeProps, LifecycleProbeSignal, LEVEL,
+    ContextScope, LEVEL, LifecycleProbe, LifecycleProbeProps, LifecycleProbeSignal,
 };
-use gpui::{div, prelude::*, AnyView, Entity, TestAppContext, Window, WindowHandle};
-use proto_ui_gpui_support::ActionOutcome;
+use gpui::{AnyView, Entity, TestAppContext, Window, WindowHandle, div, prelude::*};
+use proto_ui_gpui_support::{
+    ActionOutcome,
+    view_epoch::{ViewEpoch, view_epoch_with_hooks},
+};
 use std::{cell::RefCell, rc::Rc};
 
 struct Surface {
@@ -116,8 +119,8 @@ fn keyed_retirement_runs_cleanup_after_parent_effects_before_withdrawing_context
     cx: &mut TestAppContext,
 ) {
     use generated_gpui_consumer::lifecycle_tree::{
-        ContextScope, LifecycleProbe, LifecycleProbeSignal, LifecycleTree, LifecycleTreeProps,
-        LifecycleTreeSignal, LEVEL,
+        ContextScope, LEVEL, LifecycleProbe, LifecycleProbeSignal, LifecycleTree,
+        LifecycleTreeProps, LifecycleTreeSignal,
     };
     let children = Rc::new(RefCell::new(Vec::new()));
     let births = children.clone();
@@ -195,4 +198,54 @@ fn keyed_retirement_runs_cleanup_after_parent_effects_before_withdrawing_context
         log.borrow().is_empty(),
         "outgoing frame release cannot run cleanup twice"
     );
+}
+
+struct Hooked {
+    epoch: ViewEpoch,
+    heard: Vec<&'static str>,
+}
+
+impl Render for Hooked {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        view_epoch_with_hooks(
+            div().size_full(),
+            self.epoch.clone(),
+            cx.entity(),
+            |view, _| view.heard.push("unmounted"),
+            Some(|view, _| view.heard.push("mounted")),
+            Some(|view, _| view.heard.push("updated")),
+        )
+    }
+}
+
+#[gpui::test]
+fn a_view_hears_of_each_frame_that_it_asked_for(cx: &mut TestAppContext) {
+    let owner = cx.new(|_| Hooked {
+        epoch: ViewEpoch::default(),
+        heard: Vec::new(),
+    });
+    let view: AnyView = owner.clone().into();
+    let window = cx.add_window(|_, _| Surface {
+        view: Some(view.clone()),
+        hidden: false,
+        slot: "left",
+    });
+    let heard = |cx: &mut TestAppContext| {
+        cx.run_until_parked();
+        owner.update(cx, |owner, _| std::mem::take(&mut owner.heard))
+    };
+    assert_eq!(heard(cx), ["mounted"]);
+    // Two changes before a frame are one update.
+    cx.update(|app| {
+        owner.update(app, |_, cx| cx.notify());
+        owner.update(app, |_, cx| cx.notify());
+    });
+    assert_eq!(heard(cx), ["updated"]);
+    place(window, cx, Some(view.clone()), false, "left");
+    assert!(heard(cx).is_empty(), "a frame that another view asked for");
+    place(window, cx, None, false, "left");
+    assert_eq!(heard(cx), ["unmounted"]);
+    owner.update(cx, |_, cx| cx.notify());
+    place(window, cx, Some(view), false, "left");
+    assert_eq!(heard(cx), ["mounted"], "it begins anew");
 }
