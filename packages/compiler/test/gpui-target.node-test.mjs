@@ -1658,6 +1658,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test utf16_order::string_relations_order_by_utf16_code_unit_like_javascript \.\.\. ok\r?$/m,
     /^test literal_values::a_literal_type_reaches_states_events_context_and_results \.\.\. ok\r?$/m,
     /^test bidi_text::bidi_controls_in_authored_text_compile_and_render_unchanged \.\.\. ok\r?$/m,
+    /^test bidi_text::a_search_ignores_case_width_ligatures_and_accents \.\.\. ok\r?$/m,
     /^test direct_pair::superseded_second_read_cannot_publish_its_prefix_on_the_same_reader \.\.\. ok\r?$/m,
     /^test pair_source::two_file_awaits_publish_each_stage_and_read_current_context \.\.\. ok\r?$/m,
     /^test pair_source::ending_the_owner_during_the_second_await_isolates_its_replacement \.\.\. ok\r?$/m,

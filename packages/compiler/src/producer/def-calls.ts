@@ -173,9 +173,7 @@ function defRule(
       rAt,
       'A style rule needs a target declared by its owner.'
     );
-  const whenFn =
-      host.optFn(r, 'when', site) ?? fail('producer/rule', rAt, 'A rule needs a when function.'),
-    wid = comp.nextId('rule_when');
+  const condition = host.asHandle(pick(r, 'when'));
   if (style !== undefined && mv !== undefined)
     rejectSource(
       DIAGNOSTIC_CODES.ruleTarget,
@@ -202,7 +200,15 @@ function defRule(
       rAt,
       'A rule needs a style or a material candidate.'
     );
-  host.lowerFn(comp, wid, 'when', 'pure', whenFn, 'bool');
+  let wid: string;
+  if (style !== undefined && condition.kind === 'state' && condition.type === 'bool') {
+    wid = host.readOf(comp, 'rule_when', condition, 'bool', init(host.at(r, 'when', site)));
+  } else {
+    const whenFn =
+      host.optFn(r, 'when', site) ?? fail('producer/rule', rAt, 'Expected a rule predicate.');
+    wid = comp.nextId('rule_when');
+    host.lowerFn(comp, wid, 'when', 'pure', whenFn, 'bool');
+  }
   const when: IR.CapabilityProp = { name: 'when', fn: wid, source: host.spanOf(rAt) };
   comp.capabilities.push(
     style !== undefined

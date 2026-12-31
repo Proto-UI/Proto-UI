@@ -698,7 +698,12 @@ export function lowerDomView(
             ),
           ])
         );
-      else if (key === 'tabIndex' || key === 'role' || /^(aria|data-pui)-/.test(key))
+      else if (
+        key === 'tabIndex' ||
+        key === 'role' ||
+        key === 'id' ||
+        /^(aria|data-pui)-/.test(key)
+      )
         patch.push(write('attribute', [f.createStringLiteral(key.toLowerCase()), value]));
       else refuseWc(`the ${key} attribute on a root that is the element`);
     // Without a class rule, the root still needs its default display.

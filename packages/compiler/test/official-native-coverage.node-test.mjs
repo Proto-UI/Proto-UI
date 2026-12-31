@@ -275,17 +275,19 @@ const gpuiOwners = [
   'popover',
 ].map((family) => `${family}/trigger`);
 // GPUI names no element for another one, and AccessKit reads the size of a set from its container.
-const gpuiRelationWarnings = libraries.flatMap((library) =>
-  [
-    ...[...gpuiOwners, 'tabs/trigger', 'tree/item'].map((part) => `${part} controls`),
-    'tree/item setSize',
-  ].map((warning) => `${library}/${warning}`)
-);
+const gpuiRelationWarnings = libraries
+  .flatMap((library) =>
+    [
+      ...[...gpuiOwners, 'tabs/trigger', 'tree/item'].map((part) => `${part} controls`),
+      'tree/item setSize',
+    ].map((warning) => `${library}/${warning}`)
+  )
+  .concat('base/field/select-trigger controls', 'base/select/trigger controls');
 
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
-    warns: [...gpuiMotionWarnings],
+    warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
     compiles: gpui,
   },
   // As in the project build: every Context key and family is a module that its users name.
@@ -387,6 +389,7 @@ const targets = {
   flutter: {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     compiles: [
+      'base/select/trigger',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/tree/group`,
         `${library}/tree/toggle`,
@@ -562,6 +565,7 @@ const targets = {
         `${library}/textarea/root wrap`,
       ]),
       ...alertDialogTriggers.map((id) => `${id} hasPopup`),
+      'base/select/trigger hasPopup',
       'liquid-glass/alert-dialog/action hoverLight',
       'liquid-glass/alert-dialog/cancel hoverLight',
       ...tooltipTriggers.map((id) => `${id} describedBy`),
@@ -671,7 +675,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 740;
+const partCount = 745;
 const withoutIR = [
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
