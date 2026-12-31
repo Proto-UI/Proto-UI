@@ -833,6 +833,8 @@ type ReactiveSync = {
   apply: (value: unknown) => void;
   current?: unknown;
   interrupted?: boolean;
+  /** Applying it can release the view as part of this very publication, as presence does. */
+  movesView?: boolean;
 };
 
 type FocusRuntimeFacade = {
@@ -1165,8 +1167,12 @@ function createAuthoringOwner(
       `[Authoring] state ${entry.name}: constrained state requires a finite number or numeric list`
     );
   }
-  function addSync(compute: (read: ReadContext) => unknown, apply: (value: unknown) => void): void {
-    syncs.push({ compute, apply });
+  function addSync(
+    compute: (read: ReadContext) => unknown,
+    apply: (value: unknown) => void,
+    movesView = false
+  ): void {
+    syncs.push({ compute, apply, movesView });
   }
   function isOwnedReadHandle(value: unknown): value is ReadHandle<unknown> {
     if (typeof value !== 'object' || value === null) return false;
@@ -1351,7 +1357,7 @@ function createAuthoringOwner(
       observer.last = next;
     }
     const notifications: Effect[] = [];
-    const generation = viewGeneration;
+    let generation = viewGeneration;
     // An earlier notification may dispose this instance; its modules then take no more writes.
     const notifyModules = (effect: Effect) =>
       notifications.push(() => {
@@ -1385,6 +1391,8 @@ function createAuthoringOwner(
           }
           entry.interrupted = false;
           entry.apply(next);
+          // The instance lives on without that view, and its public states stay true.
+          if (entry.movesView) generation = viewGeneration;
         });
       }
     }
@@ -2173,7 +2181,8 @@ function createAuthoringOwner(
         Object.hasOwn(getAnatomyRoles(family as never) ?? {}, role),
       resolve: resolveInput as never,
       read: () => readView(),
-      sync: addSync,
+      sync: (compute: (read: ReadContext) => unknown, apply: (value: unknown) => void) =>
+        addSync(compute, apply, true),
       preference: definition.meta.preference,
       run: () => runtime,
       withdrawAlignment: () => alignment?.withdraw(),
