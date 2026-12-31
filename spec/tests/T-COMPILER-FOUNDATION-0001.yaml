@@ -373,6 +373,14 @@ cases:
 
 
 implementations:
+  - id: web-action-options
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/authoring-web-live.node-test.mjs
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-ACTION-OPTIONS]
+    notes:
+      - Chromium calls the compiled action on React, Vue 2, Vue 3 and Web Components.
   - id: react-gpui-tabs-replay
     kind: runtime-test
     status: active
