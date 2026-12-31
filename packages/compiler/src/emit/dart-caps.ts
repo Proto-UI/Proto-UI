@@ -162,6 +162,21 @@ export function lowerCapOpExpr(
 ): Expr {
   const sub = (x: IrExpr) => ctx.expr(x, env);
   if (e.cap === 'clock' && e.op === 'now') return call(name(ctx.host.support('protoNow')));
+  if (e.cap === 'value')
+    return e.op === 'null' ? { kind: 'null' } : bin('??', sub(e.args[0]!), sub(e.args[1]!));
+  if (e.cap === 'view' && e.op === 'isCurrent') return ctx.host.alive();
+  if (e.cap === 'date') {
+    const options = e.args[2]!;
+    if (options.kind !== 'record') throw new Error('date options reached Dart lowering unstated');
+    return call(name(ctx.host.support('protoFormatDate')), [
+      sub(e.args[0]!),
+      sub(e.args[1]!),
+      call(
+        name(ctx.host.support('ProtoDateOptions')),
+        options.fields.map((f) => ({ kind: 'named', name: f.name, value: sub(f.value) }))
+      ),
+    ]);
+  }
   if (e.cap === 'text' && e.op === 'contains')
     return call(member(sub(e.args[0]!), 'contains'), [sub(e.args[1]!)]);
   if (e.cap === 'text' && e.op === 'utf16Length')

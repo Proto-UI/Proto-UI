@@ -308,15 +308,17 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
       case 'list': {
         const isNumberList = dataOf(e.type)?.kind === 'number-list';
         const elemType = { name: isNumberList ? 'double' : 'String' };
-        return e.items.length
-          ? {
-              kind: 'call',
-              fn: member({ kind: 'name', name: 'List', types: [elemType] }, 'unmodifiable'),
-              args: [{ kind: 'list', type: elemType, items: e.items.map(sub) }],
-            }
-          : isNumberList
-            ? { kind: 'list', const: true, type: elemType, items: [] }
-            : strings([]);
+        return e.items.length && e.items.every((item) => item.kind === 'lit')
+          ? { kind: 'list', const: true, type: elemType, items: e.items.map(sub) }
+          : e.items.length
+            ? {
+                kind: 'call',
+                fn: member({ kind: 'name', name: 'List', types: [elemType] }, 'unmodifiable'),
+                args: [{ kind: 'list', type: elemType, items: e.items.map(sub) }],
+              }
+            : isNumberList
+              ? { kind: 'list', const: true, type: elemType, items: [] }
+              : strings([]);
       }
       case 'cond': {
         // Dart reports the arm a constant test never takes as dead code.

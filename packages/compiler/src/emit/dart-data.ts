@@ -10,7 +10,10 @@ import type { Class, Decl, Expr, Fn, Member, Param, Type } from './dart-ast.ts';
 import { checkDartName, CLASS_RESERVED, DATA_MEMBERS } from './dart-names.ts';
 
 type Tagged = Extract<DataType, { kind: 'tagged' }>;
-type Presence = Extract<DataType, { kind: 'presence' }>;
+type Presence = Extract<DataType, { kind: 'presence' | 'nullable' }>;
+/** A value that Dart spells as a nullable type. */
+const isAbsentable = (dt: DataType | undefined): dt is Presence =>
+  dt?.kind === 'presence' || dt?.kind === 'nullable';
 type RecordType = Extract<DataType, { kind: 'record' }>;
 
 const name = (n: string): Expr => ({ kind: 'name', name: n });
@@ -34,7 +37,7 @@ export class DartData {
   readonly #variants = new Map<string, string>();
   readonly #used = new Set<number>();
   readonly #top: NameAllocator;
-  readonly #same = new Map<ValueType, string>();
+  readonly #same = new Map<ValueType | `${ValueType}?`, string>();
   readonly #sameDecls: Fn[] = [];
   readonly #scalar: (t: ValueType) => Type;
   readonly #support: (n: string) => string;
@@ -80,14 +83,14 @@ export class DartData {
     if (t === 'tokens') return 'req';
     const dt = this.data(t);
     if (dt?.kind === 'text-list' || dt?.kind === 'number-list') return 'req';
-    if (dt?.kind === 'presence' && this.listKind(dt.value) === 'req') return 'opt';
+    if (isAbsentable(dt) && this.listKind(dt.value) === 'req') return 'opt';
     return null;
   }
 
   /** Dart element type for a list type (`String` or `double`). */
   listElementType(t: ValueType | undefined): Type {
     const dt = this.data(t);
-    const inner = dt?.kind === 'presence' ? this.data(dt.value) : dt;
+    const inner = isAbsentable(dt) ? this.data(dt.value) : dt;
     return { name: inner?.kind === 'number-list' ? 'double' : 'String' };
   }
 
@@ -97,7 +100,7 @@ export class DartData {
     if (!dt) return this.#scalar(t);
     if (dt.kind === 'part') return this.#foreign.part!(dt);
     if (dt.kind === 'parts') return { name: 'List', args: [this.#foreign.part!(dt)] };
-    if (dt.kind === 'presence' || dt.kind === 'optional')
+    if (dt.kind === 'presence' || dt.kind === 'optional' || dt.kind === 'nullable')
       return { ...this.type(dt.value), nullable: true };
     if (dt.kind === 'text-list') return { name: 'List', args: [{ name: 'String' }] };
     if (dt.kind === 'number-list') return { name: 'List', args: [{ name: 'double' }] };
@@ -129,18 +132,40 @@ export class DartData {
     if (!dt || dt.kind === 'text-literal') return this.#support('sameValue');
     if (dt.kind === 'text-list') return this.#support('sameTokens');
     if (dt.kind === 'number-list') return this.#sameNumberListHelper(t);
-    if (dt.kind === 'presence') {
-      if (dt.value === 'number') return this.#support('sameOptNumber');
-      const innerDt = this.data(dt.value);
-      if (dt.value === 'tokens' || innerDt?.kind === 'text-list')
-        return this.#support('sameTokens');
-      if (innerDt?.kind === 'number-list') return this.#sameHelper(t, dt);
-      if (dt.value === 'bool' || dt.value === 'text' || innerDt?.kind === 'text-literal')
-        return this.#support('sameValue');
-      return this.#sameHelper(t, dt);
-    }
+    if (isAbsentable(dt)) return this.#sameAbsentable(dt.value);
     if (dt.kind === 'record' || dt.kind === 'tagged') return this.#sameHelper(t, dt);
     return this.#support('sameValue');
+  }
+
+  /** `same` for a value of type `t` that may be absent. */
+  #sameAbsentable(t: ValueType): string {
+    if (t === 'number') return this.#support('sameOptNumber');
+    const dt = this.data(t);
+    if (t === 'tokens' || dt?.kind === 'text-list') return this.#support('sameTokens');
+    if (!dt || dt.kind === 'text-literal') return this.#support('sameValue');
+    const existing = this.#same.get(`${t}?`);
+    if (existing) return existing;
+    const helper = this.#top.take(`same${this.#root}Data${index(t)}OrNull`);
+    this.#same.set(`${t}?`, helper);
+    const left = name('left');
+    const right = name('right');
+    const none: Expr = { kind: 'null' };
+    const some = (value: Expr): Expr => ({ kind: 'binary', op: '!=', left: value, right: none });
+    const type = { ...this.type(t), nullable: true };
+    this.#sameDecls.push({
+      kind: 'fn',
+      ret: { name: 'bool' },
+      name: helper,
+      params: [
+        { name: 'left', type },
+        { name: 'right', type },
+      ],
+      body: or(
+        and(eq(left, none), eq(right, none)),
+        and(and(some(left), some(right)), call(name(this.same(t)), [left, right]))
+      ),
+    });
+    return helper;
   }
 
   #sameNumberListHelper(t: ValueType): string {
@@ -184,7 +209,7 @@ export class DartData {
     return helper;
   }
 
-  #sameHelper(t: ValueType, dt: Presence | RecordType | Tagged): string {
+  #sameHelper(t: ValueType, dt: RecordType | Tagged): string {
     const existing = this.#same.get(t);
     if (existing) return existing;
     const helper = this.#top.take(`same${this.#root}Data${index(t)}`);
@@ -192,21 +217,12 @@ export class DartData {
     const left = name('left');
     const right = name('right');
     let body: Expr;
-    if (dt.kind === 'presence') {
-      const inner = this.same(dt.value);
-      body = or(
-        and(eq(left, { kind: 'null' }), eq(right, { kind: 'null' })),
-        and(
-          and(
-            { kind: 'binary', op: '!=', left, right: { kind: 'null' } },
-            { kind: 'binary', op: '!=', left: right, right: { kind: 'null' } }
-          ),
-          call(name(inner), [left, right])
-        )
-      );
-    } else if (dt.kind === 'record') {
+    if (dt.kind === 'record') {
       const terms = dt.fields.map((field) =>
-        call(name(this.same(field.type)), [member(left, field.name), member(right, field.name)])
+        call(name(field.optional ? this.#sameAbsentable(field.type) : this.same(field.type)), [
+          member(left, field.name),
+          member(right, field.name),
+        ])
       );
       body = terms.length
         ? terms.slice(1).reduce((acc, term) => and(acc, term), terms[0]!)
@@ -258,6 +274,9 @@ export class DartData {
   decls(): Decl[] {
     const out: Decl[] = [];
     const self = (field: string) => (field === 'other' ? member(name('this'), field) : name(field));
+    /** `listKind` of a field, which may be left out. */
+    const listOf = (f: { type: ValueType; optional?: true }) =>
+      this.listKind(f.type) && (f.optional ? 'opt' : this.listKind(f.type));
     // A list field compares and hashes its items.
     const equal = (field: string, t: ValueType): Expr =>
       this.listKind(t)
@@ -268,7 +287,7 @@ export class DartData {
           }
         : eq(self(field), member(name('other'), field));
     // `-0.0 == 0.0`, so both must hash alike.
-    const hashed = (field: string, t: ValueType): Expr =>
+    const hashed = (field: string, t: ValueType, list: 'req' | 'opt' | null): Expr =>
       t === 'number'
         ? {
             kind: 'cond',
@@ -276,9 +295,9 @@ export class DartData {
             then: { kind: 'double', value: 0 },
             else: name(field),
           }
-        : this.listKind(t) === 'req'
+        : list === 'req'
           ? { kind: 'call', fn: member(name('Object'), 'hashAll'), args: [name(field)] }
-          : this.listKind(t) === 'opt'
+          : list === 'opt'
             ? {
                 kind: 'cond',
                 test: eq(name(field), { kind: 'null' }),
@@ -342,7 +361,7 @@ export class DartData {
           name: 'hashCode',
           body: hash(
             cls,
-            fields.map((f) => hashed(f.name, f.type))
+            fields.map((f) => hashed(f.name, f.type, listOf(f)))
           ),
         },
       ],
@@ -361,7 +380,7 @@ export class DartData {
             named: dt.fields.map((f) => ({
               name: f.name,
               ...(this.listKind(f.type)
-                ? { type: this.type(f.type) }
+                ? { type: { ...this.type(f.type), ...(f.optional ? { nullable: true } : {}) } }
                 : { formal: 'this' as const }),
               required: !f.optional && this.data(f.type)?.kind !== 'presence',
             })),
@@ -379,7 +398,7 @@ export class DartData {
                 return {
                   field: f.name,
                   value:
-                    this.listKind(f.type) === 'opt'
+                    listOf(f) === 'opt'
                       ? {
                           kind: 'cond',
                           test: eq(name(f.name), { kind: 'null' }),

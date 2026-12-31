@@ -1,4 +1,4 @@
-import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, inputGeneration, runSynchronous } from "@proto.ui/compiler/support/actions";
 import { PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import Vue, { type CreateElement, type VNode } from "vue";
@@ -8,10 +8,16 @@ interface FrameParts {
     readonly entry: {};
 }
 const FrameDomain = Symbol("FrameDomain");
+export interface FrameProjection {
+}
+export interface FrameHandle extends FrameProjection {
+    shown(): boolean;
+}
 const FrameKey = Symbol();
 const readFrameOwner = (vm: object) => (vm as {
     [FrameKey]: {
         readonly render: (h: CreateElement) => VNode;
+        readonly handle: FrameHandle;
         readonly provide: () => Record<PropertyKey, unknown>;
         readonly mounted: () => void;
         readonly activated: () => void;
@@ -25,6 +31,22 @@ const Frame = Vue.extend({
         const $vm = this;
         const $part_fam_0 = new PartParticipant<FrameParts, "root">("root", true);
         const $owner = new LiveInputs(() => undefined);
+        function shown(): ActionDispatch<boolean> {
+            const $generation = inputGeneration($owner);
+            return dispatchAction($owner, (): ActionResult<boolean> => {
+                const operand = $owner.active() && $generation === inputGeneration($owner);
+                return actionValue(committed, operand);
+            });
+        }
+        function $method_shown(): boolean {
+            if (!$owner.active())
+                return false;
+            const $generation = inputGeneration($owner);
+            return runSynchronous($owner, (): ActionResult<boolean> => {
+                const operand = $owner.active() && $generation === inputGeneration($owner);
+                return actionValue(committed, operand);
+            }, () => (false));
+        }
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $part_fam_0.attach(_root, $signal, {});
         });
@@ -36,6 +58,9 @@ const Frame = Vue.extend({
                         [FrameDomain]: $part_fam_0
                     };
                 },
+                handle: Object.freeze({
+                    shown: $method_shown
+                }),
                 mounted() {
                     $viewEpoch($vm.$el);
                 },
@@ -55,6 +80,11 @@ const Frame = Vue.extend({
     },
     render(h: CreateElement): VNode {
         return readFrameOwner(this).render(h);
+    },
+    computed: {
+        handle(): FrameHandle {
+            return readFrameOwner(this).handle;
+        }
     },
     provide(): Record<PropertyKey, unknown> {
         return readFrameOwner(this).provide();

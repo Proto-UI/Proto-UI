@@ -121,7 +121,7 @@ criteria:
     text: A synchronous action method returns its committed value and throws the first delivery error. Failure or disposal before commit returns the declared disposed fallback or undefined when omitted. Disposal during delivery of a mounted method overrides a committed result only if a fallback is declared. An instance request committed before first mount retains its result. Withdrawal ends pending notifications of the initiating synchronous method, including when the instance remounts. Ordinary action events retain their instance lifetime. Each fallback record or list is a fresh deep copy. Reentrant methods execute immediately and leave queued ordinary actions to the outermost dispatch. Events normally deliver frozen snapshots. An event declared with legacyCopy true delivers an isolated mutable copy.
   - id: C-COMPILER-AUTHORING-0001-DATE
     text: >-
-      date.format(civilDate, locale, options) is pure. A valid Gregorian YYYY-MM-DD including years 0000 through 0099 formats at UTC midnight, with en-US as the fallback for an invalid locale. Invalid dates return empty text. DateFormatOptions admits only dateStyle (full, long, medium or short), weekday (long, short or narrow), year and day (numeric or 2-digit), and month (either numeric form or a weekday width). Receivers validate all three operands and reject unknown fields. Targets without localized UTC formatting reject the operation at host lowering.
+      date.format(civilDate, locale, options) is pure. A valid Gregorian YYYY-MM-DD including years 0000 through 0099 formats at UTC midnight, with en-US as the fallback for an invalid locale. Invalid dates return empty text. DateFormatOptions admits only dateStyle (full, long, medium or short), weekday (long, short or narrow), year and day (numeric or 2-digit), and month (either numeric form or a weekday width). Receivers validate all three operands and reject unknown fields. A native target without localized formatting writes en-US itself and takes every other locale from a writer that the application installs; a locale that the writer declines is written in en-US. It rejects options that are not written in the call, a weekday with a month or year but no day, and a day with a year but no month. Other targets without localized UTC formatting reject the operation at host lowering.
 
 
   - id: C-COMPILER-AUTHORING-0001-CALLBACKS
@@ -297,4 +297,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Capture call-time focus requests for the current view and ordered parts.
+  - version: 0.4.0
+    change: revised
+    summary: Admit localized date text on native targets, with en-US built in and other locales from a writer of the application.
 tags: [compiler, authoring, language, migration, controlled, context, async]

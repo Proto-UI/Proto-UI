@@ -215,13 +215,13 @@ export function authoredRovingSource(name = 'RovingList', publicName = name) {
 }
 
 /** The part of an official library, with the project that its package uses. */
-export function officialPart(id) {
+export function officialPart(id, exportName) {
   const file = resolve(root, `packages/prototypes/${id.replace('/', '/src/')}.proto.ts`);
   const program = createProtoProgram({
     rootNames: [file],
     project: resolve(root, 'tsconfig.json'),
   });
-  return produceComponentIR(program, { fileName: file, publicName: 'Part' });
+  return produceComponentIR(program, { fileName: file, exportName, publicName: 'Part' });
 }
 
 /** The default export is the component that holds the list and a row in one module. */

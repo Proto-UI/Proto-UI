@@ -57,6 +57,7 @@ export const GPUI_NATIVE_CASES = [
     'a_region_inside_takes_the_request_or_leaves_it_to_the_one_around_it',
     'a_long_press_asks_and_brings_no_click',
   ].map((name) => new RegExp(`^test context_menu::${name} \\.\\.\\. ok\\r?$`, 'm')),
+  /^test separate_modules::a_part_without_hooks_knows_whether_it_is_shown \.\.\. ok\r?$/m,
   /^test separate_modules::a_reader_follows_the_owner_that_another_file_holds \.\.\. ok\r?$/m,
   ...[
     'a_fieldset_takes_its_name_and_description_from_its_parts',
@@ -174,6 +175,11 @@ export const GPUI_NATIVE_CASES = [
   /^test popover::a_focus_elsewhere_closes_and_stays_there \.\.\. ok\r?$/m,
   /^test popover::a_press_closes_once \.\.\. ok\r?$/m,
   /^test focus_watch::the_root_hears_of_each_focus_that_goes_elsewhere \.\.\. ok\r?$/m,
+  /^test calendar::a_press_selects_and_the_keys_move_over_the_edge_of_the_month \.\.\. ok\r?$/m,
+  /^test calendar::a_range_is_open_until_its_other_end_is_chosen \.\.\. ok\r?$/m,
+  /^test calendar::a_month_without_a_view_takes_no_request \.\.\. ok\r?$/m,
+  /^test calendar::an_owner_that_keeps_its_values_vetoes_a_day \.\.\. ok\r?$/m,
+  /^test calendar::the_application_writes_other_languages \.\.\. ok\r?$/m,
   /^test radio_group::a_pressed_item_asks_the_root_and_takes_its_answer \.\.\. ok\r?$/m,
   /^test select::a_pressed_item_asks_the_root_and_takes_its_answer \.\.\. ok\r?$/m,
   /^test selectable_row::a_double_click_activates_once \.\.\. ok\r?$/m,
@@ -250,6 +256,7 @@ export const GPUI_UNEXPRESSED = {
   PopoverTrigger: ['accessible controls'],
   DialogTrigger: ['accessible controls'],
   DrawerHandle: ['accessible controls'],
+  MonthDay: ['accessible current'],
   SelectTrigger: ['accessible controls'],
   SelectContent: ['accessible id', 'target alignment'],
 };

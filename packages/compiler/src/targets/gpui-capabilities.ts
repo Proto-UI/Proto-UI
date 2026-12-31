@@ -63,6 +63,10 @@ export const GPUI_CAP_OPS: ReadonlySet<string> = new Set([
   'list.ancestors',
   'list.preorder',
   'clock.now',
+  'date.format',
+  'value.null',
+  'value.coalesce',
+  'view.isCurrent',
 ]);
 
 /** Roving capability calls delivered as committed effects with a native GPUI binding. */

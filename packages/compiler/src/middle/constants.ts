@@ -17,6 +17,19 @@ import { dynamicPairs } from './controlled-pairs.ts';
 const readsParts = (expr: Expr): boolean =>
   expr.kind === 'capOp' || childExprs(expr).some(readsParts);
 
+/** The kind that a local value has when the test holds, or fails: `value.kind === 'present'`. */
+function kindTest(test: Expr, holds = true): { id: string; kind: string; is: boolean } | undefined {
+  if (test.kind === 'unary' && test.op === 'not') return kindTest(test.value, !holds);
+  if (test.kind !== 'bin' || (test.op !== 'eq' && test.op !== 'neq')) return undefined;
+  const { left, right } = test;
+  return left.kind === 'tag' &&
+    left.value.kind === 'ref' &&
+    right.kind === 'lit' &&
+    right.value.kind === 'text'
+    ? { id: left.value.id, kind: right.value.value, is: (test.op === 'eq') === holds }
+    : undefined;
+}
+
 /** Whether no path leads past the statements. */
 const ends = (stmts: readonly Stmt[]): boolean => {
   const last = stmts.at(-1);
@@ -44,12 +57,27 @@ function foldBehaviors(
 ): ComponentBody {
   // A local that turned out constant is gone: each reader has its value.
   const locals = new Map<string, boolean>();
-  const known = (expr: Expr): boolean | undefined =>
+  // The kinds of local values that the tests around a place have settled.
+  const kinds = new Map<string, string>();
+  const known = (expr: Expr): boolean | undefined => {
+    const test = kindTest(expr);
+    const kind = test && kinds.get(test.id);
+    return kind === undefined ? constant(expr) : (kind === test!.kind) === test!.is;
+  };
+  const constant = (expr: Expr): boolean | undefined =>
     expr.kind === 'ref' && locals.has(expr.id)
       ? locals.get(expr.id)
       : expr.kind === 'call' && !expr.args.some(readsParts)
         ? constants.get(expr.fn)
         : staticConstBool(expr);
+  const within = <T>(test: Expr, holds: boolean, work: () => T): T => {
+    const fact = kindTest(test, holds);
+    if (!fact?.is || kinds.has(fact.id)) return work();
+    kinds.set(fact.id, fact.kind);
+    const result = work();
+    kinds.delete(fact.id);
+    return result;
+  };
   const fold = (original: Expr): Expr => {
     const expr = mapExpr(original, fold);
     if (expr.kind === 'cond') {
@@ -65,7 +93,7 @@ function foldBehaviors(
       if (right !== undefined && !readsParts(expr.left)) return expr.right;
       return expr;
     }
-    const value = expr.kind === 'call' || expr.kind === 'ref' ? known(expr) : undefined;
+    const value = /^(call|ref|bin)$/.test(expr.kind) ? known(expr) : undefined;
     return value === undefined ? expr : { kind: 'lit', value: { kind: 'bool', value } };
   };
   const statements = (stmts: readonly Stmt[]): Stmt[] => {
@@ -78,8 +106,8 @@ function foldBehaviors(
           out.push({
             ...stmt,
             test,
-            then: statements(stmt.then),
-            else: statements(stmt.else),
+            then: within(test, true, () => statements(stmt.then)),
+            else: within(test, false, () => statements(stmt.else)),
           });
           continue;
         }

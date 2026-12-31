@@ -1,6 +1,6 @@
 import { defineAsHook, definePrototype } from '@proto.ui/core/authoring';
 import { setupRoot } from './root-setup';
-import { renderDay, setupDay } from './day-setup';
+import { setupDay } from './day-setup';
 import { setupGrid, setupHeading, setupRow, setupWeekday } from './parts-setup';
 
 export const asCalendarRoot = defineAsHook({ name: 'as-calendar-root', setup: setupRoot });
@@ -15,13 +15,13 @@ const calendarRoot = definePrototype({
 export const asCalendarDay = defineAsHook({
   name: 'as-calendar-day',
   setup: setupDay,
-  render: (r, day) => renderDay(r, day),
+  render: (r, day) => r.el('div', {}, [r.get(day.dayNumber)]),
 });
 export const calendarDay = definePrototype({
   name: 'base-calendar-day',
   setup() {
     const day = asCalendarDay();
-    return (r) => renderDay(r, day);
+    return (r) => r.el('div', {}, [r.get(day.dayNumber)]);
   },
 });
 
@@ -41,14 +41,14 @@ export const calendarGrid = definePrototype({
   name: 'base-calendar-grid',
   setup() {
     asCalendarGrid();
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 export const calendarRow = definePrototype({
   name: 'base-calendar-row',
   setup() {
     asCalendarRow();
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 export const calendarHeading = definePrototype({
