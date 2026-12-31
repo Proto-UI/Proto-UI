@@ -26,7 +26,7 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
     const behavior = asContextMenuContent();
     asHeldMenu();
     setupMenuPanel(def);
-    behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 100 });
+    def.props.setDefaults({ appear: true, enterDuration: 150, leaveDuration: 100 });
     const { open } = behavior.stateHandles;
 
     def.feedback.style.use(
@@ -39,7 +39,7 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
       when: (w) =>
         w.all(
           w.state(open).eq(true),
-          w.state(behavior.asTransition.transitionState).eq('entering'),
+          w.state(behavior.stateHandles.transitionState).eq('entering'),
           w.meta('preference.reducedMotion').eq('no-preference')
         ),
       intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95 duration-150')),
@@ -48,7 +48,7 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
       when: (w) =>
         w.all(
           w.state(open).eq(false),
-          w.state(behavior.asTransition.transitionState).eq('leaving'),
+          w.state(behavior.stateHandles.transitionState).eq('leaving'),
           w.meta('preference.reducedMotion').eq('no-preference')
         ),
       intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95 duration-100')),

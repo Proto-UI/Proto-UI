@@ -6,7 +6,7 @@ import type {
   State,
   FocusRequestOptions,
 } from '@proto.ui/core';
-import type { TransitionProps, TransitionExposes } from '../transition/types';
+import type { PresenceProps, PresenceExposes } from '../transition/types';
 export interface MenuRootProps {
   value?: string;
   defaultValue?: string;
@@ -43,12 +43,12 @@ export type MenuTriggerAsHookContract = {
     focusVisible: ObservedStateHandle<boolean, MenuTriggerProps>;
   };
 };
-export type MenuContentProps = TransitionProps & {
+export type MenuContentProps = PresenceProps & {
   value: string;
   sideOffset?: number;
   a11yLabel?: string;
 };
-export type MenuContentExposes = TransitionExposes & {
+export type MenuContentExposes = PresenceExposes & {
   open: ExposeState<boolean>;
   focusFirst: ExposeMethod<() => void>;
   focusLast: ExposeMethod<() => void>;

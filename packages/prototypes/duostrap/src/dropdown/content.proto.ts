@@ -9,7 +9,6 @@ export default definePrototype<DropdownContentProps, DropdownContentExposes>({
   modules: asDropdownContent.modules,
   setup(def) {
     const behavior = asDropdownContent();
-    behavior.asTransition.configure({ enterDuration: 0, leaveDuration: 0 });
     def.props.setDefaults({ align: 'start', sideOffset: 2 });
     def.feedback.style.use(
       tw(

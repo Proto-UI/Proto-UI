@@ -14,7 +14,7 @@ import type {
   CollectionItemSnapshotExposed as CollectionItemSnapshot,
 } from '@proto.ui/core';
 import type { ContextMenuFocusReason, ContextMenuOpenRequest } from './shared';
-import type { TransitionExposes, TransitionHandles, TransitionProps } from '../transition/types';
+import type { PresenceExposes, PresenceProps, TransitionState } from '../transition/types';
 
 export interface ContextMenuRootProps {
   open?: boolean;
@@ -70,7 +70,7 @@ export type ContextMenuCommandStateHandles = {
 
 export type ContextMenuTriggerAsHookContract = { state: ContextMenuCommandStateHandles };
 
-export type ContextMenuContentProps = TransitionProps & {
+export type ContextMenuContentProps = PresenceProps & {
   side?: 'top' | 'right' | 'bottom' | 'left';
   align?: 'start' | 'center' | 'end';
   sideOffset?: number;
@@ -81,7 +81,7 @@ export type ContextMenuContentProps = TransitionProps & {
   excludeAnchorTranslation?: boolean;
 };
 
-export type ContextMenuContentExposes = TransitionExposes & {
+export type ContextMenuContentExposes = PresenceExposes & {
   open: ExposeState<boolean>;
   focusFirst: ExposeMethod<() => void>;
   focusLast: ExposeMethod<() => void>;
@@ -89,14 +89,20 @@ export type ContextMenuContentExposes = TransitionExposes & {
   focusPrev: ExposeMethod<() => void>;
 };
 
-export type ContextMenuContentStateHandles = { open: State<boolean> };
+export type ContextMenuContentStateHandles = {
+  open: State<boolean>;
+  transitionState: State<TransitionState>;
+  isPresent: State<boolean>;
+};
 export type ContextMenuContentAsHookContract = {
   state: ContextMenuContentStateHandles;
-  asHooks: { asTransition: TransitionHandles };
 };
 export type ContextMenuContentHandles = {
-  stateHandles: { open: BorrowedStateHandle<boolean, ContextMenuContentProps> };
-  asTransition: TransitionHandles;
+  stateHandles: {
+    open: BorrowedStateHandle<boolean, ContextMenuContentProps>;
+    transitionState: BorrowedStateHandle<TransitionState, ContextMenuContentProps>;
+    isPresent: BorrowedStateHandle<boolean, ContextMenuContentProps>;
+  };
 };
 
 export interface ContextMenuItemProps {

@@ -11,7 +11,7 @@ const dropdownContent = definePrototype<ShadcnDropdownContentProps, ShadcnDropdo
     // P-SHADCN-DROPDOWN-MENU-CONTENT-CURRENT-BASE-DEVIATIONS
     const dropdown = asDropdownContent();
     // P-SHADCN-DROPDOWN-MENU-CONTENT-TRANSITION
-    dropdown.asTransition.configure({ enterDuration: 100, leaveDuration: 100 });
+    def.props.setDefaults({ appear: true, enterDuration: 100, leaveDuration: 100 });
     const { open } = dropdown.stateHandles;
     setupMenuSurface(def, 'dropdown');
     setupMenuOpenPaint(def, open, true);

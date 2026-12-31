@@ -7,27 +7,18 @@ import {
   type KeyFacts,
   type OverlayViewHandle,
   type ReadHandle,
+  type StateHandle,
 } from '@proto.ui/core/authoring';
-import { createBehaviorInstaller } from '../behaviors/behavior-installer';
 import { useTypeaheadNavigation } from '../behaviors/use-typeahead-navigation';
-import { menuPresence, type MenuPresence } from './menu-presence';
+import type { OverlayPresence } from '../behaviors/overlay-presence';
+import { menuPresence } from './menu-presence';
 import { requestMenu, type ActionMenu, type MenuFacts } from './action-menu';
 import { focused, invoke, parts, restoreTrigger, type MenuFamily } from './parts';
-
-// 旧包装层按 asTransition 读取本面板的过渡捕获，原生调用保留声明句柄。
-const installTransition = createBehaviorInstaller<MenuPresence>(
-  'asTransition',
-  (captured, installed) => ({
-    ...installed,
-    transitionState: captured.getState?.('transitionState'),
-    isPresent: captured.getState?.('isPresent'),
-  })
-);
 
 export function menuPanel(
   def: Definition,
   family: MenuFamily,
-  open: ReadHandle<boolean>,
+  open: StateHandle<boolean>,
   options: {
     side: 'bottom' | 'right';
     align: 'center' | 'start';
@@ -36,7 +27,7 @@ export function menuPanel(
     outside: boolean;
     point?: { x: ReadHandle<number>; y: ReadHandle<number>; atPoint: ReadHandle<boolean> };
   }
-): { roving: FocusRoving; overlay: OverlayViewHandle; presence: MenuPresence } {
+): { roving: FocusRoving; overlay: OverlayViewHandle; presence: OverlayPresence } {
   const props = def.props.define({
     side: {
       type: 'enum',
@@ -108,14 +99,14 @@ export function menuPanel(
     onDismiss: def.action('dismiss', options.dismiss),
   });
   def.view.focusScope({ entry: 'manual', restore: 'none' });
-  const presence = installTransition((owner) => menuPresence(owner, open));
+  const presence = menuPresence(def, open);
   return { roving, overlay, presence };
 }
 
 export function setupMenuContent(
   def: Definition,
   menu: ActionMenu
-): { open: ReadHandle<boolean>; asTransition: MenuPresence } {
+): OverlayPresence & { open: StateHandle<boolean> } {
   def.anatomy.claim(menu.family, { role: 'content' });
   const parent = menu.context.consume(def);
   const open = def.state.define<boolean>('open', {
@@ -189,15 +180,16 @@ export function setupMenuContent(
     if (row !== undefined) invoke(row.part, 'focusSelf', options);
     else roving.focusFirst(options);
   }
-  let version = -1;
-  let handBack: MenuFacts['requestFocusReason'] = null;
+  const version = def.state.define<number>('enteredVersion', { initialize: () => -1 });
+  // Where the focus goes back to the trigger from, or empty when it stays.
+  const handBack = def.state.define<string>('handBack', { initialize: () => '' });
   const sync = (run: ActionContext, mount = false) => {
     const ctx = menu.context.read(run);
     const wasOpen = run.get(open);
     run.set(open, ctx?.open === true);
     if (ctx === null) return;
-    const changed = version !== (ctx.pointVersion ?? 0);
-    version = ctx.pointVersion ?? 0;
+    const changed = run.get(version) !== (ctx.pointVersion ?? 0);
+    run.set(version, ctx.pointVersion ?? 0);
     if (ctx.open) {
       run.set(point.x, ctx.x ?? 0);
       run.set(point.y, ctx.y ?? 0);
@@ -208,16 +200,18 @@ export function setupMenuContent(
       (ctx.requestReason === 'escape' ||
         (ctx.requestReason === 'item.select' && parts(run, menu.family, 'item').some(focused)))
     ) {
-      handBack = ctx.requestFocusReason ?? 'programmatic';
+      run.set(handBack, ctx.requestFocusReason ?? 'programmatic');
     }
   };
   // 等面板提交关闭并停用焦点范围后，再把焦点交还给触发器。
   def.observe(
     open,
     def.action('restoreTrigger', (run) => {
-      const reason = handBack;
-      handBack = null;
-      if (reason !== null && !run.get(open)) restoreTrigger(run, menu.family, reason);
+      const reason = run.get(handBack);
+      if (reason === '') return;
+      run.set(handBack, '');
+      if (!run.get(open))
+        restoreTrigger(run, menu.family, reason as 'keyboard' | 'pointer' | 'programmatic');
     })
   );
   def.observe(
@@ -232,5 +226,5 @@ export function setupMenuContent(
         dismiss(run, 'tab');
     })
   );
-  return { open, asTransition: presence };
+  return { open, ...presence };
 }
