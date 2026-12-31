@@ -256,7 +256,12 @@ export interface RustBodyParts {
     role: RustPartRole;
     states: readonly { field: string; type: ValueType; fn: string }[];
     /** The action behind each variant of the role's commands. */
-    actions: readonly { variant: string; params: readonly ValueType[]; fn: string }[];
+    actions: readonly {
+      variant: string;
+      params: readonly ValueType[];
+      fn: string;
+      synchronous: boolean;
+    }[];
   }[];
   readonly watches: readonly { role: RustPartRole; fn: string }[];
 }
@@ -279,11 +284,15 @@ export function rustBodyParts(body: ComponentBody, roles: readonly RustPartRole[
           type,
           fn: body.projections.find((projection) => projection.name === name)!.fn,
         })),
-        actions: (role.commands?.actions ?? []).map(({ name, variant, params }) => ({
-          variant,
-          params,
-          fn: body.actions.find((action) => action.name === name)!.fn,
-        })),
+        actions: (role.commands?.actions ?? []).map(({ name, variant, params }) => {
+          const action = body.actions.find((entry) => entry.name === name)!;
+          return {
+            variant,
+            params,
+            fn: action.fn,
+            synchronous: action.convention === 'synchronous',
+          };
+        }),
       }))
     ),
     watches: claims.flatMap((claim) =>

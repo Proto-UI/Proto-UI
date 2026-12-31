@@ -68,6 +68,7 @@ import {
 import {
   AUTHORING_ACCESSIBLE_ROLES,
   AUTHORING_ACCESSIBLE_STATE_SPECS,
+  AUTHORING_DATE_OPTIONS,
   AUTHORING_PREFERENCE_KEYS,
   AUTHORING_PROP_EMPTY_MODES,
   type AuthoringAccessibleRoleValue,
@@ -141,6 +142,9 @@ import type {
   ScrollSurfaceFacts,
   DualAxisScrollOptions,
   StateHandle,
+  DateOperations,
+  DateFormatOptions,
+  CallbackList,
   TextOperations,
   ListOperations,
   ViewDefinition,
@@ -278,6 +282,9 @@ export type {
   StyleTokens,
   TableCoordinates,
   TextEditFacts,
+  DateOperations,
+  DateFormatOptions,
+  CallbackList,
   TextOperations,
   ListOperations,
   TextSelectionFacts,
@@ -302,6 +309,30 @@ export { tw } from './spec/feedback/style.ts';
 export type { SvgFactories, SvgTemplateNode as SvgNode } from './spec/template';
 export type { OwnedDecorationTarget } from './spec/feedback/style';
 export type { Prototype } from './prototype';
+
+export const date: DateOperations = /* @__PURE__ */ Object.freeze({
+  format(civilDate: string, locale: string, options: DateFormatOptions) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(civilDate)) return '';
+    const instant = new Date(`${civilDate}T00:00:00.000Z`);
+    if (Number.isNaN(instant.getTime()) || !instant.toISOString().startsWith(civilDate)) return '';
+    const fields = { ...options };
+    for (const key of Object.keys(fields)) {
+      if (!Object.hasOwn(AUTHORING_DATE_OPTIONS, key))
+        throw new TypeError(`[Authoring] unknown date option ${key}`);
+      const name = key as keyof DateFormatOptions;
+      const choices: readonly string[] = AUTHORING_DATE_OPTIONS[name];
+      if (!choices.includes(fields[name]!))
+        throw new TypeError(`[Authoring] invalid date option ${key}`);
+    }
+    const format = (language: string) =>
+      new Intl.DateTimeFormat(language, { ...fields, timeZone: 'UTC' }).format(instant);
+    try {
+      return format(locale);
+    } catch {
+      return format('en-US');
+    }
+  },
+});
 
 export const text: TextOperations = /* @__PURE__ */ Object.freeze({
   utf16Length: (value: string) => value.length,
@@ -405,6 +436,7 @@ const bridgedOwners = new WeakMap<
     owner: Installation;
     setDeclaring(next: boolean): void;
     installLifecycle(): void;
+    renderWith: ReturnType<typeof createAuthoringOwner>['renderWith'];
     lifecycleInstalled: boolean;
   }
 >();
@@ -556,6 +588,8 @@ function discoverAuthoringModules(
 export function defineAsHook<T>(declaration: {
   name: string;
   setup(def: Definition): T;
+  /** 包装层沿用 owner 的渲染依赖跟踪，保持原有捕获句柄。 */
+  render?(renderer: Renderer, setupResult: T): AuthoringTemplateNode | null;
   projectHandle?(
     captured: any,
     setupResult: T,
@@ -606,6 +640,7 @@ export function defineAsHook<T>(declaration: {
         owner: created.owner,
         setDeclaring: created.setDeclaring,
         installLifecycle: created.installLifecycle,
+        renderWith: created.renderWith,
         lifecycleInstalled: false,
       };
       bridgedOwners.set(ctx.def, bridge);
@@ -677,6 +712,11 @@ export function defineAsHook<T>(declaration: {
             ? Object.assign(Object.create(null), captured, hookResult)
             : captured
       ) as T;
+      const render = declaration.render;
+      if (render) {
+        const renderWithOwner = bridge.renderWith((r) => render(r, hookResult));
+        Object.assign(merged as object, { render: renderWithOwner });
+      }
       owner.hooks.set(install, merged);
       ctx.rt.recordAsHookResult({
         name: declaration.name,
@@ -746,6 +786,7 @@ type ReactiveSync = {
   compute: (read: ReadContext) => unknown;
   apply: (value: unknown) => void;
   current?: unknown;
+  interrupted?: boolean;
 };
 
 type FocusRuntimeFacade = {
@@ -797,6 +838,7 @@ function createAuthoringOwner(
   const derivations = new Map<object, (read: ReadContext) => unknown>();
   const actions = bindings('action', new WeakMap<Handle<'action'>, object>());
   const events = new Map<object, string>();
+  const legacyEvents = new WeakSet<object>();
   const projections: Projection[] = [];
   const providers: Provider[] = [];
   const syncs: ReactiveSync[] = [];
@@ -1253,6 +1295,7 @@ function createAuthoringOwner(
       observer.last = next;
     }
     const notifications: Effect[] = [];
+    const generation = viewGeneration;
     // An earlier notification may dispose this instance; its modules then take no more writes.
     const notifyModules = (effect: Effect) =>
       notifications.push(() => {
@@ -1277,7 +1320,16 @@ function createAuthoringOwner(
       const next = synced[index];
       if (initial || !unchanged(entry.current, next)) {
         entry.current = next;
-        notifyModules(() => (unchanged(entry.current, next) ? entry.apply(next) : undefined));
+        notifyModules(() => {
+          if (!unchanged(entry.current, next)) return;
+          if (generation !== viewGeneration) {
+            // 保留已计算的基线，避免卸载清理写入内部状态时重放旧视图的通知。
+            entry.interrupted = true;
+            return;
+          }
+          entry.interrupted = false;
+          entry.apply(next);
+        });
       }
     }
     for (const [index, projection] of projections.entries())
@@ -1308,8 +1360,7 @@ function createAuthoringOwner(
     // children served from cache. No per-derivation transitive copies.
     const dependencies = derivations.size ? new Set<object>() : undefined;
     const read = readView(writes, () => open && alive, { track: dependencies });
-    // Only part commands depend on the initiating view. An earlier public
-    // listener may synchronously detach and reattach the same instance.
+    // 部件命令与同步方法的通知绑定发起视图。普通 action 的事件属于实例。
     const generation = viewGeneration;
     const isCurrentView = () => alive && generation === viewGeneration;
     const stagePart = (effect: Effect) =>
@@ -1379,12 +1430,14 @@ function createAuthoringOwner(
         check();
         const name = events.get(event);
         if (name === undefined) throw new TypeError('[Authoring] foreign event');
+        const stageEvent = methodObservers ? stagePart : stage;
         if (data === undefined) {
-          stage(() => runtime.expose.emit(name));
+          stageEvent(() => runtime.expose.emit(name));
           return;
         }
-        const payload = snapshot(data);
-        stage(() => runtime.expose.emit(name, payload));
+        const captured = snapshot(data);
+        const payload = legacyEvents.has(event) ? structuredClone(captured) : captured;
+        stageEvent(() => runtime.expose.emit(name, payload));
       },
       start(task, ...args) {
         groups.get(task).start(stage, snapshot(args) as typeof args);
@@ -2098,7 +2151,28 @@ function createAuthoringOwner(
     (sample, onSample) => alive && observeDelivery(submit(onSample, sample)),
     () => viewPhase === 'mounted'
   );
+  const callbackLists = new Map<string, CallbackList<readonly unknown[]>>();
   const definition: Definition = {
+    callbacks<Args extends readonly unknown[]>(name: string): CallbackList<Args> {
+      ensureSetup('callbacks');
+      const existing = callbackLists.get(name);
+      if (existing) return existing as CallbackList<Args>;
+      const subscribers = new Set<(run: ActionContext, ...args: Args) => void>();
+      const channel: CallbackList<Args> = {
+        subscribe(callback) {
+          ensureSetup('callbacks.subscribe');
+          if (typeof callback !== 'function') return false;
+          subscribers.add(callback);
+          return true;
+        },
+        dispatch(run, ...args) {
+          for (const callback of subscribers) callback(run, ...args);
+        },
+      };
+      callbackLists.set(name, channel as CallbackList<readonly unknown[]>);
+      disposers.push(() => subscribers.clear());
+      return channel;
+    },
     declareDecoration() {
       ensureSetup('declareDecoration');
       const target = def.feedback.style.declareDecoration();
@@ -2734,6 +2808,23 @@ function createAuthoringOwner(
           if (spec.optional && 'default' in spec && spec.default !== undefined)
             throw new TypeError(`[Authoring] Optional prop ${name} cannot declare a default`);
           let normalizedSpec: Field = spec;
+          if (spec.type === 'object' && spec.fields !== undefined) {
+            const schema = snapshot(spec.fields) as typeof spec.fields;
+            if (!schema || typeof schema !== 'object' || Array.isArray(schema))
+              throw new TypeError(`[Authoring] invalid fields for ${name}`);
+            for (const [key, field] of Object.entries(schema)) {
+              if (
+                !field ||
+                !['boolean', 'string', 'number', 'string-list', 'number-list'].includes(
+                  field.type
+                ) ||
+                (field.optional !== undefined && typeof field.optional !== 'boolean') ||
+                Object.keys(field).some((k) => k !== 'type' && k !== 'optional')
+              )
+                throw new TypeError(`[Authoring] invalid field ${name}.${key}`);
+            }
+            normalizedSpec = { ...spec, fields: schema };
+          }
           if ('constraints' in spec && spec.constraints !== undefined) {
             if (spec.type !== 'number' && spec.type !== 'number-list') {
               throw new TypeError(
@@ -2907,14 +2998,18 @@ function createAuthoringOwner(
           alive ? compute(readView(undefined, () => alive)) : undefined
         );
       },
-      method(name: string, command: Handle<string>) {
+      method(name: string, command: Handle<string>, options?: { disposed?: unknown }) {
         claimExposeName(name);
         const invoke = commands.get(command);
         if (!invoke) {
           const action = command as ActionHandle<unknown[], unknown>;
           actions.get(action);
+          const fallback = options?.disposed === undefined ? undefined : snapshot(options.disposed);
+          const retired = () => (fallback === undefined ? undefined : structuredClone(fallback));
           def.expose.method(name, (...args: unknown[]) => {
-            if (!alive) return;
+            if (!alive) return retired();
+            // 首次挂载前提交的实例请求不属于可退役的视图。
+            const created = viewPhase === 'detached' && viewGeneration === 0;
             const call = () =>
               runSynchronous(() => {
                 const captured = args.map((arg) => (arg === undefined ? arg : snapshot(arg)));
@@ -2922,7 +3017,9 @@ function createAuthoringOwner(
               });
             const result = isActive() ? call() : dispatch(call);
             if (result.status === 'effect-failed') throw result.errors[0];
-            if (result.status === 'committed') return result.value;
+            return result.status === 'committed' && (alive || created || fallback === undefined)
+              ? result.value
+              : retired();
           });
           return;
         }
@@ -2963,10 +3060,11 @@ function createAuthoringOwner(
         claimExposeName(name);
         def.expose.value(name, value);
       },
-      event<T>(name: string) {
+      event<T>(name: string, options?: { legacyCopy: true }) {
         claimExposeName(name);
         const event = make<EventHandle<T>>();
         events.set(event, name);
+        if (options?.legacyCopy) legacyEvents.add(event);
         def.expose.event(name, { payload: 'json', options: { delivery: 'propagate' } });
         return event;
       },
@@ -3156,6 +3254,12 @@ function createAuthoringOwner(
       viewPhase = 'mounting';
       syncConsumed(run);
       if (!alive || generation !== viewGeneration) return;
+      for (const entry of syncs) {
+        if (!entry.interrupted) continue;
+        entry.interrupted = false;
+        entry.apply(entry.current);
+        if (!alive || generation !== viewGeneration) return;
+      }
       viewPhase = 'mounted';
       if (tasks.size) {
         epoch?.abort();

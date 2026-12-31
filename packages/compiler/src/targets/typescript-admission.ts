@@ -493,6 +493,7 @@ const FOCUS_SCOPE_OPS = new Set(
 
 const loweredOp = (op: string): boolean =>
   hasTsOperation(op) ||
+  op === 'view.isCurrent' ||
   Object.hasOwn(LIST_SUPPORT, op) ||
   ANATOMY_OPS.has(op) ||
   FOCUS_ROVING_OPS.has(op) ||
