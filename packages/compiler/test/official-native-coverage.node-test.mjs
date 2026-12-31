@@ -712,14 +712,14 @@ const withUnresolvedNames = [
 ];
 
 test('official parts compile and type-check, or carry a source-bound diagnostic', async (t) => {
-  const files = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) =>
+  const sources = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) =>
     readdirSync(path.join(prototypes, library, 'src'), { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile() && entry.name.endsWith('.proto.ts'))
       .map((entry) => path.join(entry.parentPath, entry.name))
       .filter((file) => readFileSync(file, 'utf8').includes('@proto.ui/core/authoring'))
   );
   const program = createProtoProgram({
-    rootNames: files,
+    rootNames: sources,
     project: path.join(root, 'tsconfig.json'),
   });
   const unresolved = analyzeProtoProgram(program).diagnostics.map(({ location, code, message }) => {
@@ -730,6 +730,27 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
     return file;
   });
   assert.deepEqual([...new Set(unresolved)].sort(), withUnresolvedNames);
+  // Hook-only modules still participate in source analysis, but have no component to emit.
+  const checker = program.getTypeChecker();
+  const files = sources.filter((fileName) => {
+    const source = program.getSourceFile(fileName);
+    const module = checker.getSymbolAtLocation(source);
+    assert.ok(module, fileName);
+    if (checker.getExportsOfModule(module).some((entry) => entry.name === 'default')) return true;
+    const declarations = new Set();
+    const visit = (node) => {
+      if (ts.isCallExpression(node)) {
+        let symbol = checker.getSymbolAtLocation(node.expression);
+        if (symbol?.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+        if (symbol) declarations.add(symbol.name);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+    assert.ok(declarations.has('defineAsHook'), `Missing default part or hook in ${fileName}`);
+    assert.ok(!declarations.has('definePrototype'), `Missing default prototype in ${fileName}`);
+    return false;
+  });
   const components = new Map();
   const withoutComponent = [];
   for (const fileName of files) {
