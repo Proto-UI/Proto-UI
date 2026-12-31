@@ -63,6 +63,20 @@ export type ReadValue<T> = T extends Handle<string> | ((...args: never[]) => unk
 export type Presence<T> = Readonly<{ kind: 'present'; value: T } | { kind: 'omitted' }>;
 export type Option<T> = Readonly<{ kind: 'some'; value: ReadValue<T> } | { kind: 'none' }>;
 export type StyleTokens = StyleHandle;
+type DataFields = { readonly [name: string]: DataShape | { readonly optional: DataShape } };
+export type DataShape =
+  | 'null'
+  | 'boolean'
+  | 'string'
+  | 'number'
+  | { readonly list: DataShape }
+  | { readonly record: DataFields }
+  | { readonly plain: DataFields }
+  | { readonly oneOf: readonly DataShape[] }
+  | { readonly enum: readonly string[] };
+export interface DataOperations {
+  admit<T = unknown>(value: unknown, shape: DataShape): T | undefined;
+}
 export type DateFormatOptions = Readonly<{
   dateStyle?: 'full' | 'long' | 'medium' | 'short';
   weekday?: 'long' | 'short' | 'narrow';

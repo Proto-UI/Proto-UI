@@ -719,7 +719,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 765;
+const partCount = 767;
 const withoutIR = [
   // The producer does not lower the closed and entered path of `view.presence` yet.
   'duostrap/dialog/content',
