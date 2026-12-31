@@ -227,7 +227,7 @@ pub fn presence_path(
     window: &mut Window,
     cx: &mut App,
 ) -> PathFrame {
-    let now = Instant::now();
+    let now = cx.background_executor().now();
     let lasts = time.is_finite() && time >= 0.;
     let time = if cx.reduce_motion() { 0. } else { time };
     let way = window.use_keyed_state(("proto-presence-path", owner), cx, |_, _| Way::new(&path));

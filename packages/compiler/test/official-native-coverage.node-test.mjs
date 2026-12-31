@@ -29,6 +29,8 @@ const flutterPanels = [
   ...libraries5.flatMap((library) => [
     `${library}/alert-dialog/content`,
     `${library}/dialog/content`,
+    `${library}/drawer/content`,
+    `${library}/drawer/handle`,
   ]),
   'brutalist/command/dialog-content',
   'shadcn/command/dialog-content',
@@ -340,9 +342,6 @@ const gpuiMasks = [
   'base/drawer/overlay',
   'duostrap/dialog/mask',
   'liquid-glass/dialog/mask',
-  ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/drawer/mask`),
-  'duostrap/alert-dialog/mask',
-  'duostrap/dialog/mask',
   'shadcn/command/dialog-mask',
 ];
 const gpuiPanels = [
@@ -492,6 +491,8 @@ const targets = {
   flutter: {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     compiles: [
+      ...libraries.map((library) => `${library}/drawer/handle`),
+      ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/drawer/content`),
       'base/radio-group/item',
       'base/radio-group/root',
       'base/select/item',
