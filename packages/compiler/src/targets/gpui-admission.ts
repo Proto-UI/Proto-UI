@@ -252,6 +252,21 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       ]);
     const roving = capabilityOf(body.capabilities, 'focusRoving');
     const focus = capabilityOf(body.capabilities, 'focus');
+    const entry = capabilityOf(body.capabilities, 'focusEntry');
+    if (entry?.policies?.strategy !== 'descendant-first' && entry)
+      reject(
+        'host-lowering',
+        entry.source,
+        'GPUI: focusEntry without descendant-first is an ordinary tab stop. Use focus.',
+        [body.id]
+      );
+    if (entry && (focus || roving))
+      reject(
+        'host-lowering',
+        entry.source,
+        'GPUI: focusEntry on a root that is already a tab stop.',
+        [body.id]
+      );
     if (roving) {
       for (const input of roving.inputs) {
         if (input.name === 'selectOnFocus')

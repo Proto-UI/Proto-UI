@@ -5,11 +5,11 @@ use generated_gpui_consumer::separate_modules::{
     LevelOwner::{self as owner, LevelOwner, LevelOwnerProps},
     LevelReader::{self as reader, LevelReader, LevelReaderProps},
     List::{self as list, List, ListProps},
-    SwitchRoot, SwitchThumb, TabsIndicator, TabsList, TabsRoot, TabsTrigger,
+    SwitchRoot, SwitchThumb, TabsContent, TabsIndicator, TabsList, TabsRoot, TabsTrigger,
 };
 use gpui::{
-    AppContext, Entity, Modifiers, MouseButton, Render, StyleRefinement, TestAppContext,
-    VisualTestContext, Window, div, point, prelude::*, px,
+    AppContext, Entity, FocusHandle, KeyBinding, Modifiers, MouseButton, Render, StyleRefinement,
+    TestAppContext, VisualTestContext, Window, div, point, prelude::*, px,
 };
 use std::{cell::Cell, rc::Rc};
 
@@ -318,6 +318,97 @@ fn a_drag_along_the_tabs_list_chooses_the_trigger_under_the_hand(cx: &mut TestAp
         ),
         "c"
     );
+}
+
+gpui::actions!(panels, [Next, Previous]);
+struct Panels {
+    panels: [Entity<TabsContent::Part>; 2],
+    ends: [FocusHandle; 2],
+}
+impl Render for Panels {
+    fn render(&mut self, _: &mut Window, _: &mut gpui::Context<Self>) -> impl IntoElement {
+        div()
+            .on_action(|_: &Next, window, app| window.focus_next(app))
+            .on_action(|_: &Previous, window, app| window.focus_prev(app))
+            .child(div().track_focus(&self.ends[0]))
+            .children(self.panels.clone())
+            .child(div().track_focus(&self.ends[1]))
+    }
+}
+
+/// The first panel has two stops, the second none, so only the second is a stop itself.
+#[gpui::test]
+fn the_tab_key_enters_a_panel_at_its_first_stop(cx: &mut TestAppContext) {
+    let stop = |cx: &mut TestAppContext| cx.update(|app| app.focus_handle().tab_stop(true));
+    let inner = [stop(cx), stop(cx)];
+    let ends = [stop(cx), stop(cx)];
+    let mut roots = Vec::new();
+    let panels = [true, false].map(|full| {
+        let props = TabsRoot::PartProps {
+            defaultValue: "a".into(),
+            ..Default::default()
+        };
+        let root = cx
+            .update(|app| {
+                TabsRoot::Part::mount(props, &TabsRoot::ContextScope::new(|_, _| ()), app)
+            })
+            .ok()
+            .unwrap();
+        let around = root.read_with(cx, |root, _| root.child_scope());
+        let scope = TabsContent::ContextScope::new(|_, _| ()).with_shared(around.shared());
+        let props = TabsContent::PartProps {
+            value: "a".into(),
+            ..Default::default()
+        };
+        let panel = cx
+            .update(|app| TabsContent::Part::mount(props, &scope, app))
+            .ok()
+            .unwrap();
+        roots.push((root, around));
+        if full {
+            let inner = inner.clone();
+            panel.update(cx, |panel, cx| {
+                panel.set_content(
+                    move |_, _| {
+                        div()
+                            .children(inner.iter().map(|stop| div().track_focus(stop)))
+                            .into_any_element()
+                    },
+                    cx,
+                )
+            });
+        }
+        panel
+    });
+    cx.update(|app| {
+        app.bind_keys([
+            KeyBinding::new("tab", Next, None),
+            KeyBinding::new("shift-tab", Previous, None),
+        ])
+    });
+    let window = cx.add_window({
+        let ends = ends.clone();
+        |_, _| Panels { panels, ends }
+    });
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.update(|window, app| {
+        window.activate_window();
+        window.focus(&ends[0], app);
+    });
+    ui.run_until_parked();
+    let known = [&ends[0], &inner[0], &inner[1], &ends[1]];
+    let mut way = |key: &str, count: usize| {
+        (0..count)
+            .map(|_| {
+                ui.simulate_keystrokes(key);
+                ui.update(|window, _| known.iter().position(|stop| stop.is_focused(window)))
+            })
+            .collect::<Vec<_>>()
+    };
+    // `None` is the empty panel.
+    let [first, second, last] = [Some(1), Some(2), Some(3)];
+    assert_eq!(way("tab", 5), [first, second, None, last, Some(0)]);
+    assert_eq!(way("shift-tab", 5), [last, None, second, first, Some(0)]);
 }
 
 struct Page(Entity<CollapsibleContent::Part>);

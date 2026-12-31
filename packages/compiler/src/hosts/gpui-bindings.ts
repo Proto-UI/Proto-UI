@@ -94,6 +94,7 @@ export const gpuiManagesFocus = (root: boolean, caps: GpuiCapabilities): boolean
     caps.focusParticipates ||
     caps.focusPublish ||
     caps.focusHeld ||
+    caps.focusEntry ||
     caps.rovingMember ||
     caps.textControl ||
     caps.media?.kind === 'file-picker'
@@ -205,6 +206,15 @@ export const gpuiHostFields = (caps: GpuiCapabilities) => [
         },
       ]
     : []),
+  ...(caps.focusEntry
+    ? [
+        {
+          name: 'focus_entry',
+          type: rType('p::FocusEntry'),
+          value: rCall('p::FocusEntry::default'),
+        },
+      ]
+    : []),
   ...(caps.preferences
     ? [
         {
@@ -263,6 +273,8 @@ interface GpuiCapabilities {
   /** The view holds the handle of a root that the author gave none. GPUI would keep that one with
    * the press, which an inactive window makes it forget. */
   readonly focusHeld: boolean;
+  /** The root takes the focus of the keyboard for the first stop in it. */
+  readonly focusEntry: boolean;
   /** While this value holds, the root is neither a tab stop nor focusable. */
   readonly focusDisabled: string | undefined;
   readonly focusParticipates: string | undefined;
@@ -455,12 +467,17 @@ export function resolveGpuiCapabilities(
     (body.view.kind === 'element' ? body.view.disabled : undefined) ??
     capInput(accessible, 'disabled');
   const controlDisabled = capInput(textControlCap ?? picker, 'disabled');
-  const focusDisabled = focusHeld ? rootDisabled : (capInput(focus, 'disabled') ?? controlDisabled);
+  const entry = capabilityOf(body.capabilities, 'focusEntry');
+  const focusDisabled = focusHeld
+    ? rootDisabled
+    : (capInput(focus ?? entry, 'disabled') ?? controlDisabled);
   const hidden = capInput(accessible, 'hidden');
   return {
     media: picker ?? capabilityOf(body.capabilities, 'image-view'),
-    focus: focusHeld || Boolean(textControlCap ?? picker) || info.realizations.has('focus'),
+    focus:
+      focusHeld || Boolean(entry ?? textControlCap ?? picker) || info.realizations.has('focus'),
     focusHeld,
+    focusEntry: entry !== undefined,
     focusDisabled,
     focusParticipates: capInput(focus, 'participates'),
     focusPublish: focus?.meta?.publish,
