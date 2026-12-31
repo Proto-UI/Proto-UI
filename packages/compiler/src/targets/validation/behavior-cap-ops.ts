@@ -170,7 +170,8 @@ export function checkCapOpExpr(
     return typeOfData(state, 'admission', source, (type) => type.shape === shape);
   }
   if (op === 'data.accepted') {
-    if (dataTypeOf(state, args[0])?.kind !== 'admission') return bad('Expected a data.admit result.');
+    if (dataTypeOf(state, args[0])?.kind !== 'admission')
+      return bad('Expected a data.admit result.');
     return 'bool';
   }
   if (e.cap === 'list') {

@@ -64,7 +64,10 @@ export type Option<T> = Readonly<{ kind: 'some'; value: ReadValue<T> } | { kind:
 export type StyleTokens = StyleHandle;
 type DataFields = { readonly [name: string]: DataShape | { readonly optional: DataShape } };
 export type DataShape =
-  | 'null' | 'boolean' | 'string' | 'number'
+  | 'null'
+  | 'boolean'
+  | 'string'
+  | 'number'
   | { readonly list: DataShape }
   | { readonly record: DataFields }
   | { readonly plain: DataFields }

@@ -609,8 +609,14 @@ function lowerCallExpr(
       checkArguments(expr, 2);
       const shape = staticDataShape(host, expr.arguments[1]!);
       const input = lowerExpr(env, expr.arguments[0]!);
-      return capExpr(env, expr, 'data', 'admit', [input.expr, host.litOf(shape)!.expr],
-        internAdmission(host, shape, host.spanOf(expr)));
+      return capExpr(
+        env,
+        expr,
+        'data',
+        'admit',
+        [input.expr, host.litOf(shape)!.expr],
+        internAdmission(host, shape, host.spanOf(expr))
+      );
     }
     if (host.authName(recv) === 'text') {
       if (
@@ -846,8 +852,12 @@ export function lowerExpr(
       fail('producer/expr', expr, 'Unsupported binary operator.');
     const lhs = unwrap(expr.left);
     const rhs = unwrap(expr.right);
-    const checkingAdmission = ts.isTypeOfExpression(lhs) && ts.isStringLiteralLike(rhs) && rhs.text === 'undefined' &&
-      (expr.operatorToken.kind === SK.EqualsEqualsEqualsToken || expr.operatorToken.kind === SK.ExclamationEqualsEqualsToken);
+    const checkingAdmission =
+      ts.isTypeOfExpression(lhs) &&
+      ts.isStringLiteralLike(rhs) &&
+      rhs.text === 'undefined' &&
+      (expr.operatorToken.kind === SK.EqualsEqualsEqualsToken ||
+        expr.operatorToken.kind === SK.ExclamationEqualsEqualsToken);
     if (checkingAdmission) {
       const result = lowerExpr(env, lhs.expression);
       if (lookupDataType(host.types, result.type)?.kind !== 'admission')

@@ -130,7 +130,9 @@ export function validateTypesAndExterns(
     if (dt.kind === 'text-literal' && !isScalarText(dt.value))
       reject('ir-shape', dt.source, 'Invalid text literal type.');
     if (dt.kind === 'admission')
-      decodeDataShape(dt.shape, (message) => reject('ir-shape', dt.source, `data.admit: ${message}`));
+      decodeDataShape(dt.shape, (message) =>
+        reject('ir-shape', dt.source, `data.admit: ${message}`)
+      );
     // An admission is a local result, never a transportable binding.
     let containsPart = dt.kind === 'part' || dt.kind === 'parts' || dt.kind === 'admission';
     if (dt.kind === 'presence') {

@@ -18,7 +18,8 @@ export function admitData<T = unknown>(value: unknown, shape: DataShape): T | un
 function readData(value: unknown, shape: DataShape): unknown {
   if (shape === 'null') return value === null ? null : undefined;
   if (shape === 'string') return isScalarText(value) ? value : undefined;
-  if (shape === 'number') return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+  if (shape === 'number')
+    return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
   if (shape === 'boolean') return typeof value === 'boolean' ? value : undefined;
   if ('enum' in shape) return isScalarText(value) && shape.enum.includes(value) ? value : undefined;
   if ('oneOf' in shape) return branch(value, shape.oneOf)?.[1];
@@ -64,7 +65,12 @@ function readData(value: unknown, shape: DataShape): unknown {
     if (raw === undefined && optional) continue;
     const result = readData(raw, optional ? field.optional : field);
     if (result === undefined) return undefined;
-    Object.defineProperty(copy, key, { value: result, enumerable: true, writable: true, configurable: true });
+    Object.defineProperty(copy, key, {
+      value: result,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
   }
   return copy;
 }

@@ -334,7 +334,9 @@ export function makeAuthoringLib(host: ProducerHost): object {
       return o;
     }),
     data: host.run.obj({
-      admit: host.run.fn(() => fail('producer/data', host.run.site ?? host.entryFile, 'Use data.admit in a behavior.')),
+      admit: host.run.fn(() =>
+        fail('producer/data', host.run.site ?? host.entryFile, 'Use data.admit in a behavior.')
+      ),
     }),
     text: host.run.obj({
       utf16Length: host.run.fn((v: unknown) => textOf(host, v).length),

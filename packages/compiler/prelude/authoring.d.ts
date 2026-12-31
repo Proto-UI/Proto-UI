@@ -27,7 +27,10 @@ export declare function tw(tokens: string, ...more: string[]): StyleTokens;
 export declare function equals<V>(left: V, right: V): boolean;
 type DataFields = { readonly [name: string]: DataShape | { readonly optional: DataShape } };
 export type DataShape =
-  | 'null' | 'boolean' | 'string' | 'number'
+  | 'null'
+  | 'boolean'
+  | 'string'
+  | 'number'
   | { readonly list: DataShape }
   | { readonly record: DataFields }
   | { readonly plain: DataFields }

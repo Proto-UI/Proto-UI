@@ -15,19 +15,30 @@ export function staticDataShape(host: ProducerHost, source: ts.Expression): stri
     if (ts.isObjectLiteralExpression(node)) {
       const result: Record<string, unknown> = Object.create(null);
       for (const prop of node.properties) {
-        if (!ts.isPropertyAssignment(prop) && !ts.isShorthandPropertyAssignment(prop)) return bad(prop);
+        if (!ts.isPropertyAssignment(prop) && !ts.isShorthandPropertyAssignment(prop))
+          return bad(prop);
         const key = host.keyOf(prop.name);
-        if (typeof key !== 'string' || Object.hasOwn(result, key) ||
-          (key === '__proto__' && !ts.isComputedPropertyName(prop.name))) return bad(prop);
+        if (
+          typeof key !== 'string' ||
+          Object.hasOwn(result, key) ||
+          (key === '__proto__' && !ts.isComputedPropertyName(prop.name))
+        )
+          return bad(prop);
         result[key] = read(ts.isPropertyAssignment(prop) ? prop.initializer : prop.name);
       }
       return result;
     }
     if (ts.isIdentifier(node)) {
       const decl = host.symOf(node)?.valueDeclaration;
-      if (decl && ts.isVariableDeclaration(decl) && ts.isVariableDeclarationList(decl.parent) &&
-        (decl.parent.flags & ts.NodeFlags.Const) && ts.isSourceFile(decl.parent.parent.parent) &&
-        decl.initializer && !active.has(decl)) {
+      if (
+        decl &&
+        ts.isVariableDeclaration(decl) &&
+        ts.isVariableDeclarationList(decl.parent) &&
+        decl.parent.flags & ts.NodeFlags.Const &&
+        ts.isSourceFile(decl.parent.parent.parent) &&
+        decl.initializer &&
+        !active.has(decl)
+      ) {
         active.add(decl);
         const value = read(decl.initializer);
         active.delete(decl);
