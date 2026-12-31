@@ -9,6 +9,7 @@ import {
 } from '@proto.ui/module-base/web/pointer-ownership';
 
 import type { AxisContactFacts } from '@proto.ui/core';
+import { webEdgeLayouts } from '@proto.ui/module-base';
 import { axisGeometry, recognizeAxisDirection, sameExtent, type AxisGeometry } from './geometry';
 import { sameAxisTargets } from '../policy';
 import { createPressCounter, pressKeys } from './press';
@@ -36,6 +37,8 @@ export type AxisSample = AxisContactFacts & {
   /** Only at `end`, in `totalX` and `totalY` per second. */
   readonly velocityX: number;
   readonly velocityY: number;
+  /** Only at `start`: the drawn share of a panel whose edge layout settles, otherwise -1. */
+  readonly layoutProgress: number;
 };
 export interface AxisLayoutFrame {
   readonly generation: number;
@@ -110,6 +113,8 @@ export function bindAxis(
     corner: { left: number; top: number };
     lease: PointerOwnership;
     bounds: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>;
+    /** The px between a panel and its edge, which belong to the way along the axis. */
+    gap: number;
     measured: Measured | undefined;
     generation: number;
     inputDocument: Document;
@@ -212,7 +217,7 @@ export function bindAxis(
   };
   const cancel = (reason: string, held = contact) => {
     if (!held || !release(held)) return;
-    report({ ...held.last, phase: 'cancel', reason, deltaX: 0, deltaY: 0 });
+    report({ ...held.last, phase: 'cancel', reason, deltaX: 0, deltaY: 0, layoutProgress: -1 });
   };
   const retireInvalidPending = (attempt: Pending) => {
     const geometryRoot = attempt.frame?.root;
@@ -335,6 +340,7 @@ export function bindAxis(
 
       const x = event.clientX;
       const y = event.clientY;
+      const edge = identity.root && webEdgeLayouts.get(identity.root);
       const ratio = (pos: number, axis: number) =>
         Math.max(0, Math.min(1, policy.flip & axis ? 1 - pos : pos));
       const facts: AxisSample = {
@@ -350,6 +356,7 @@ export function bindAxis(
         totalY: 0,
         velocityX: 0,
         velocityY: 0,
+        layoutProgress: edge?.progress() ?? -1,
         x: x - box.left,
         y: y - box.top,
         distanceX: 0,
@@ -378,6 +385,7 @@ export function bindAxis(
           lease,
           corner: { left: box.left, top: box.top },
           bounds: b,
+          gap: travel || mode === 'both' ? 0 : (edge?.gap() ?? 0),
           measured,
           generation: identity.generation,
           inputDocument,
@@ -533,8 +541,10 @@ export function bindAxis(
     const sign = (axis: number) => (policy.flip & axis ? -1 : 1);
     const ratio = (pos: number, axis: number) =>
       Math.max(0, Math.min(1, policy.flip & axis ? 1 - pos : pos));
-    const totalX = mode === 'vertical' ? 0 : (sign(FLIP_X) * (x - held.firstX)) / b.width;
-    const totalY = mode === 'horizontal' ? 0 : (sign(FLIP_Y) * (y - held.firstY)) / b.height;
+    const width = b.width + held.gap;
+    const height = b.height + held.gap;
+    const totalX = mode === 'vertical' ? 0 : (sign(FLIP_X) * (x - held.firstX)) / width;
+    const totalY = mode === 'horizontal' ? 0 : (sign(FLIP_Y) * (y - held.firstY)) / height;
     const at = event.timeStamp;
     const ends = phase === 'end';
     if (!ends) {
@@ -548,12 +558,13 @@ export function bindAxis(
       reason: '',
       ratioX: mode === 'vertical' ? 0 : ratio((x - b.left) / b.width, FLIP_X),
       ratioY: mode === 'horizontal' ? 0 : ratio((y - b.top) / b.height, FLIP_Y),
-      deltaX: mode === 'vertical' ? 0 : (sign(FLIP_X) * (x - held.x)) / b.width,
-      deltaY: mode === 'horizontal' ? 0 : (sign(FLIP_Y) * (y - held.y)) / b.height,
+      deltaX: mode === 'vertical' ? 0 : (sign(FLIP_X) * (x - held.x)) / width,
+      deltaY: mode === 'horizontal' ? 0 : (sign(FLIP_Y) * (y - held.y)) / height,
       totalX,
       totalY,
       velocityX: ends ? speedAt(held.traceX, at, totalX) : 0,
       velocityY: ends ? speedAt(held.traceY, at, totalY) : 0,
+      layoutProgress: -1,
       x: x - held.corner.left,
       y: y - held.corner.top,
       distanceX: x - held.firstX,

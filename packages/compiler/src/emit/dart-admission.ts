@@ -21,6 +21,7 @@ const OPERATIONS = new Set([
   'text.utf16Length',
   'text.sliceUtf16',
   'text.trim',
+  'text.fold',
   'text.fromNumber',
   'list.contains',
   'list.copy',
@@ -53,6 +54,7 @@ const OPERATIONS = new Set([
   'anatomy.indexOfSelf',
   'anatomy.idOfSelf',
   'anatomy.step',
+  'anatomy.matchPrefix',
   'anatomy.values',
 ]);
 

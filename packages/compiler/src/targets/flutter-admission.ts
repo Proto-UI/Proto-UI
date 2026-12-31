@@ -245,10 +245,8 @@ export function admitFlutter(
         if (supportsDartOperation(site.cap, site.op)) continue;
         reject(
           'host-lowering',
-          site.cap === 'text' && site.op === 'fold' ? body.source : (site.source ?? body.source),
-          site.cap === 'text' && site.op === 'fold'
-            ? 'Flutter does not yet bind Unicode NFKD folding and Mark removal.'
-            : `Unsupported Flutter capability operation ${site.cap}.${site.op}.`,
+          site.source ?? body.source,
+          `Unsupported Flutter capability operation ${site.cap}.${site.op}.`,
           [body.id]
         );
       }

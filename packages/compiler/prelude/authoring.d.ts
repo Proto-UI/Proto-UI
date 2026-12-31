@@ -595,6 +595,11 @@ export type AxisSample = Stamped<{
   /** Only at `end`: the speed of the last 80 ms, in `totalX` per second. 0 after a rest. */
   velocityX: number;
   velocityY: number;
+  /**
+   * Only at `start`, of a panel that the contact catches while its edge layout settles: the
+   * share that is drawn, from 0 to 1. -1 when nothing is on its way.
+   */
+  layoutProgress: number;
   x: number;
   y: number;
   distanceX: number;
@@ -654,12 +659,6 @@ type ContainingBlockLength = Readonly<{
   containingBlock: number;
 }>;
 type PresenceTranslation = readonly [AffineLength, AffineLength];
-type PresenceEndpoint = Readonly<{
-  translate?: PresenceTranslation;
-  opacity?: number;
-  top?: ContainingBlockLength;
-  blockSize?: number | 'intrinsic';
-}>;
 type PresentationOwnerRef = Readonly<{ readonly __presentationOwnerRef: true }>;
 type PresentationOutcome = string;
 type PresentationReceipt = Readonly<{ readonly outcome: PresentationOutcome }>;
@@ -682,9 +681,21 @@ export interface PresenceOwnerHandle {
   isCurrent(receipt: PresentationReceipt): boolean;
 }
 type PresentationChannel = 'translate' | 'opacity' | 'top' | 'blockSize';
+/** One end of the path. `cases` holds a translation for each value of `source`. */
+export type PresencePathEnd = Readonly<{
+  translate?:
+    | PresenceTranslation
+    | Readonly<{
+        source: ReadHandle<string>;
+        cases: Readonly<Record<string, PresenceTranslation>>;
+      }>;
+  opacity?: number;
+  top?: ContainingBlockLength;
+  blockSize?: number | 'intrinsic';
+}>;
 export type PresencePath = {
-  closed: PresenceEndpoint;
-  entered: PresenceEndpoint;
+  closed: PresencePathEnd;
+  entered: PresencePathEnd;
   easing?: PresentationEasing;
   channelEasing?: Readonly<Partial<Record<PresentationChannel, PresentationEasing>>>;
 };

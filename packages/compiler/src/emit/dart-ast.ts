@@ -365,25 +365,35 @@ const endColumn = (col: number, text: string) => {
 const blockArg = (a: Arg) => hasBlock(argValue(a));
 
 /** `target.first(…).last()` on one line per call: a last call without arguments cannot split. A
- * getter after a call takes a line too; those before the first call stay with the target. */
+ * getter after a call takes a line too; those before the first call stay with the target. A target
+ * that is a call itself splits its own arguments instead, and the rest follows its end. */
 function chain(e: Expr, indent: number, tail: number) {
   const links: string[] = [];
+  let rest = '';
   let getters: string[] = [];
   let on: Expr = e;
   let target: Expr = e;
   for (;;) {
     if (on.kind === 'member' && !on.nullAware) {
       getters.unshift(`\n${pad(indent + 4)}.${on.name}`);
+      rest = `.${on.name}${rest}`;
       on = on.on;
     } else if (on.kind === 'call' && on.fn.kind === 'member' && !on.fn.nullAware && !on.const) {
-      links.unshift(`\n${pad(indent + 4)}.${flatCall(on, on.fn.name)}`, ...getters);
+      const call = `.${flatCall(on, on.fn.name)}`;
+      const name: Expr = { kind: 'name', name: `.${on.fn.name}` };
+      const link = fits(indent + 4, call, tail)
+        ? call
+        : layout({ ...on, fn: name }, indent + 4, indent + 4, tail);
+      links.unshift(`\n${pad(indent + 4)}${link}`, ...getters);
+      rest = `${call}${rest}`;
       getters = [];
       target = on = operand(on.fn.on, 15);
     } else break;
   }
-  return links.length > 1 && links.every((link) => link.length - 1 + tail <= WIDTH)
-    ? `${flat(target)}${links.join('')}`
-    : undefined;
+  if (rest && on.kind === 'call' && on.args.length && fits(indent + 1, rest, tail))
+    return `${layout(on, indent, WIDTH, 0)}${rest}`;
+  const short = (link: string) => link.split('\n').every((line) => line.length + tail <= WIDTH);
+  return links.length > 1 && links.every(short) ? `${flat(target)}${links.join('')}` : undefined;
 }
 
 /**
@@ -775,7 +785,7 @@ function printConstructor(owner: string, m: Constructor, indent: number): string
       const lead = n ? pad(col) : first;
       const at = (n ? col : first.length) + i.field.length + 3;
       const last = n === m.inits!.length - 1;
-      return `${lead}${i.field} = ${layout(i.value, col, at, 1)}${last ? ';' : ','}\n`;
+      return `${lead}${i.field} =${assigned(i.value, col, at, 1)}${last ? ';' : ','}\n`;
     });
   if (!params.split)
     return `${p}${head}${params.text}\n${initLines(`${pad(indent + 2)}: `, indent + 4).join('')}`;

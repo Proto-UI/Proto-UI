@@ -435,6 +435,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'PresenceInterrupt',
   'PresenceOwnerHandle',
   'PresencePath',
+  'PresencePathEnd',
   'PresenceViewHandle',
   'ScrollViewHandle',
   'TaskContext',

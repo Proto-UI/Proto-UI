@@ -60,6 +60,7 @@ export const UNRESERVED = new Set([
 export interface FlutterImportFlags {
   usesSupport: boolean;
   usesGlass: boolean;
+  usesText: boolean;
   usesMaterial: boolean;
   usesServices: boolean;
   usesGestures: boolean;
