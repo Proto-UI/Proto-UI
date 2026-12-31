@@ -305,6 +305,7 @@ const targets = {
     compiles: [
       ...gpui,
       'base/select/trigger',
+      'base/field/select-trigger',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/slider/root`
       ),
@@ -376,6 +377,7 @@ const targets = {
           ...gpuiOwners,
           'checkbox-group/all',
           'checkbox-group/item',
+          'field/label',
           'tabs/content',
           'tabs/list',
           'tooltip/trigger',
