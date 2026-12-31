@@ -57,6 +57,11 @@ fn public_actions_preserve_scalar_text_record_and_early_return_values(cx: &mut T
                 .push((*old, owner.read(app).projection().current()));
             let result = owner.update(app, |owner, cx| owner.actions(cx).increment(10.));
             *completion.borrow_mut() = Some(queued(result));
+            let result = owner.update(app, |o, cx| o.actions(cx).adjust(4.));
+            assert!(matches!(result, ActionOutcome::Committed));
+            assert_eq!(owner.read(app).projection().current(), 7.);
+            let result = owner.update(app, |o, cx| o.actions(cx).adjust(-4.));
+            assert!(matches!(result, ActionOutcome::Committed));
         })
     });
     let immediate = committed(owner.update(cx, |owner, cx| owner.actions(cx).announce(2.)));

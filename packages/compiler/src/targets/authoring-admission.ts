@@ -28,12 +28,12 @@ export function admitAuthoringOperations(
         `${target} does not support mutable legacy event copies.`,
         [body.id, event.id]
       );
-    const method = body.actions.find((item) => item.convention === 'synchronous');
+    const method = body.actions.find((item) => item.convention === 'synchronous' && body.behaviors.find(fn => fn.binding.id === item.fn)?.binding.type !== 'unit');
     if (method)
       reject(
         'host-lowering',
         body.behaviors.find((fn) => fn.binding.id === method.fn)?.binding.source ?? body.source,
-        `${target} does not support synchronous action methods.`,
+        `${target} does not support synchronous action methods with return values.`,
         [body.id, method.fn]
       );
     const subscription = body.callbackLists?.[0];

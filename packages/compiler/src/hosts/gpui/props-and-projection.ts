@@ -420,7 +420,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
           ...b.actions.map((a) => {
             const ps = [selfRef(true), ...a.params];
             if (a.type === 'unit') {
-              const run = queued
+              const run = queued && !a.synchronous
                 ? enqueue(rPath('__pui_v'), variant(`Action${a.index}`, a.args), rPath('__pui_c'))
                 : rMethod(rPath('__pui_v'), `__pui_action_${a.index}`, [
                     rPath('__pui_c'),
@@ -429,7 +429,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
               return pubFn(a.name, ps, outcome, {
                 stmts: [],
                 tail: rCall('p::dispatch_action', [
-                  scoped
+                  a.synchronous ? { kind: 'bool', value: false } : scoped
                     ? queued
                       ? {
                           kind: 'binary',

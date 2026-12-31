@@ -74,7 +74,7 @@ export function lowerBodyEntries(ctx: BodyLoweringContext) {
       body: finishBlock([...prev, ...stmts], terminal ? undefined : host.committed()),
     };
   };
-  const actions = body.actions.map((a, i): RustAction => ({ name: actionIds[i]!, ...entry(a.fn) }));
+  const actions = body.actions.map((a, i): RustAction => ({ name: actionIds[i]!, synchronous: a.convention === 'synchronous', ...entry(a.fn) }));
   for (const c of body.connections ?? []) entry(c.fn);
   for (const cap of body.capabilities) capabilityActionIds(cap).forEach(entry);
   for (const node of viewNodes(body.view))
