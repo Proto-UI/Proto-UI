@@ -4,8 +4,8 @@
   "name": "Selector",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-    "start": 5624,
-    "end": 5925
+    "start": 5722,
+    "end": 6023
   },
   "props": [],
   "consumes": [],
@@ -21,8 +21,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-          "start": 5763,
-          "end": 5770
+          "start": 5861,
+          "end": 5868
         }
       },
       "phase": "pure",
@@ -39,8 +39,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-            "start": 5763,
-            "end": 5770
+            "start": 5861,
+            "end": 5868
           }
         }
       ],
@@ -53,8 +53,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-          "start": 5820,
-          "end": 5828
+          "start": 5918,
+          "end": 5926
         }
       },
       "phase": "pure",
@@ -71,8 +71,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-            "start": 5820,
-            "end": 5828
+            "start": 5918,
+            "end": 5926
           }
         }
       ],
@@ -85,8 +85,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-          "start": 5881,
-          "end": 5892
+          "start": 5979,
+          "end": 5990
         }
       },
       "phase": "pure",
@@ -103,8 +103,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-            "start": 5881,
-            "end": 5892
+            "start": 5979,
+            "end": 5990
           }
         }
       ],
@@ -126,8 +126,8 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-          "start": 5738,
-          "end": 5784
+          "start": 5836,
+          "end": 5882
         }
       },
       {
@@ -137,8 +137,8 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-          "start": 5794,
-          "end": 5842
+          "start": 5892,
+          "end": 5940
         }
       },
       {
@@ -148,15 +148,15 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-          "start": 5852,
-          "end": 5906
+          "start": 5950,
+          "end": 6004
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-      "start": 5709,
-      "end": 5916
+      "start": 5807,
+      "end": 6014
     }
   },
   "families": [
@@ -313,8 +313,8 @@
           "type": "bool",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-            "start": 4794,
-            "end": 4809
+            "start": 4892,
+            "end": 4907
           }
         },
         {
@@ -322,8 +322,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-            "start": 4794,
-            "end": 4809
+            "start": 4892,
+            "end": 4907
           }
         },
         {
@@ -331,8 +331,8 @@
           "type": "bool",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-            "start": 4794,
-            "end": 4809
+            "start": 4892,
+            "end": 4907
           }
         },
         {
@@ -340,8 +340,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-            "start": 4794,
-            "end": 4809
+            "start": 4892,
+            "end": 4907
           }
         },
         {
@@ -349,8 +349,8 @@
           "type": "bool",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-            "start": 4794,
-            "end": 4809
+            "start": 4892,
+            "end": 4907
           }
         },
         {
@@ -358,8 +358,8 @@
           "type": "bool",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-            "start": 4794,
-            "end": 4809
+            "start": 4892,
+            "end": 4907
           }
         },
         {
@@ -367,15 +367,15 @@
           "type": "bool",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-            "start": 4794,
-            "end": 4809
+            "start": 4892,
+            "end": 4907
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-        "start": 4794,
-        "end": 4809
+        "start": 4892,
+        "end": 4907
       }
     }
   ],
@@ -1925,7 +1925,7 @@
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
         "start": 3186,
-        "end": 5344
+        "end": 5442
       },
       "props": [
         {
@@ -2417,13 +2417,51 @@
         },
         {
           "binding": {
-            "id": "proj_marks:14",
+            "id": "act_take:14",
+            "name": "take",
+            "type": "unit",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+              "start": 4452,
+              "end": 4497
+            }
+          },
+          "phase": "action",
+          "params": [],
+          "body": [
+            {
+              "kind": "call",
+              "fn": "focus.focusSelf",
+              "effect": "cap",
+              "cap": "focus",
+              "op": "focusSelf",
+              "args": [
+                {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "{\"reason\":\"pointer\"}"
+                  }
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
+                "start": 4461,
+                "end": 4497
+              }
+            }
+          ],
+          "dependencies": []
+        },
+        {
+          "binding": {
+            "id": "proj_marks:15",
             "name": "proj_marks",
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-              "start": 4433,
-              "end": 4438
+              "start": 4531,
+              "end": 4536
             }
           },
           "phase": "pure",
@@ -2440,21 +2478,21 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-                "start": 4433,
-                "end": 4438
+                "start": 4531,
+                "end": 4536
               }
             }
           ]
         },
         {
           "binding": {
-            "id": "proj_index:15",
+            "id": "proj_index:16",
             "name": "proj_index",
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-              "start": 4471,
-              "end": 4476
+              "start": 4569,
+              "end": 4574
             }
           },
           "phase": "pure",
@@ -2471,21 +2509,21 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-                "start": 4471,
-                "end": 4476
+                "start": 4569,
+                "end": 4574
               }
             }
           ]
         },
         {
           "binding": {
-            "id": "proj_label:16",
+            "id": "proj_label:17",
             "name": "proj_label",
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-              "start": 4509,
-              "end": 4520
+              "start": 4607,
+              "end": 4618
             }
           },
           "phase": "pure",
@@ -2502,21 +2540,21 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-                "start": 4509,
-                "end": 4520
+                "start": 4607,
+                "end": 4618
               }
             }
           ]
         },
         {
           "binding": {
-            "id": "proj_disabled:17",
+            "id": "proj_disabled:18",
             "name": "proj_disabled",
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-              "start": 4556,
-              "end": 4570
+              "start": 4654,
+              "end": 4668
             }
           },
           "phase": "pure",
@@ -2533,21 +2571,21 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-                "start": 4556,
-                "end": 4570
+                "start": 4654,
+                "end": 4668
               }
             }
           ]
         },
         {
           "binding": {
-            "id": "act_update:18",
+            "id": "act_update:19",
             "name": "update",
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-              "start": 4613,
-              "end": 4702
+              "start": 4711,
+              "end": 4800
             }
           },
           "phase": "action",
@@ -2587,8 +2625,8 @@
                       ],
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-                        "start": 4630,
-                        "end": 4671
+                        "start": 4728,
+                        "end": 4769
                       }
                     },
                     {
@@ -2601,8 +2639,8 @@
                   ],
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-                    "start": 4630,
-                    "end": 4677
+                    "start": 4728,
+                    "end": 4775
                   }
                 },
                 {
@@ -2615,8 +2653,8 @@
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-                "start": 4630,
-                "end": 4696
+                "start": 4728,
+                "end": 4794
               }
             }
           ],
@@ -2624,13 +2662,13 @@
         },
         {
           "binding": {
-            "id": "obs_0:19",
+            "id": "obs_0:20",
             "name": "obs_0",
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-              "start": 4721,
-              "end": 4735
+              "start": 4819,
+              "end": 4833
             }
           },
           "phase": "pure",
@@ -2647,21 +2685,21 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-                "start": 4721,
-                "end": 4735
+                "start": 4819,
+                "end": 4833
               }
             }
           ]
         },
         {
           "binding": {
-            "id": "act_keydown:20",
+            "id": "act_keydown:21",
             "name": "keydown",
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-              "start": 4788,
-              "end": 5060
+              "start": 4886,
+              "end": 5158
             }
           },
           "phase": "action",
@@ -2672,8 +2710,8 @@
               "type": "data:5",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-                "start": 4794,
-                "end": 4809
+                "start": 4892,
+                "end": 4907
               }
             }
           ],
@@ -2807,8 +2845,8 @@
                           ],
                           "source": {
                             "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-                            "start": 4978,
-                            "end": 5019
+                            "start": 5076,
+                            "end": 5117
                           }
                         },
                         {
@@ -2821,8 +2859,8 @@
                       ],
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-                        "start": 4978,
-                        "end": 5025
+                        "start": 5076,
+                        "end": 5123
                       }
                     },
                     {
@@ -2843,16 +2881,16 @@
                   ],
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-                    "start": 4978,
-                    "end": 5054
+                    "start": 5076,
+                    "end": 5152
                   }
                 }
               ],
               "else": [],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-                "start": 4822,
-                "end": 5054
+                "start": 4920,
+                "end": 5152
               }
             }
           ],
@@ -2860,13 +2898,13 @@
         },
         {
           "binding": {
-            "id": "text:21",
+            "id": "text:22",
             "name": "text",
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-              "start": 5305,
-              "end": 5326
+              "start": 5403,
+              "end": 5424
             }
           },
           "phase": "pure",
@@ -2880,8 +2918,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-                "start": 5305,
-                "end": 5326
+                "start": 5403,
+                "end": 5424
               }
             }
           ],
@@ -2891,13 +2929,13 @@
         },
         {
           "binding": {
-            "id": "disabled:22",
+            "id": "disabled:23",
             "name": "disabled",
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-              "start": 5259,
-              "end": 5283
+              "start": 5357,
+              "end": 5381
             }
           },
           "phase": "pure",
@@ -2911,8 +2949,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-                "start": 5259,
-                "end": 5283
+                "start": 5357,
+                "end": 5381
               }
             }
           ],
@@ -2922,13 +2960,13 @@
         },
         {
           "binding": {
-            "id": "tabIndex:23",
+            "id": "tabIndex:24",
             "name": "tabIndex",
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-              "start": 5186,
-              "end": 5237
+              "start": 5284,
+              "end": 5335
             }
           },
           "phase": "pure",
@@ -2968,8 +3006,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-                "start": 5186,
-                "end": 5237
+                "start": 5284,
+                "end": 5335
               }
             }
           ],
@@ -2986,13 +3024,13 @@
       "observers": [
         {
           "watched": [
-            "obs_0:19"
+            "obs_0:20"
           ],
-          "fn": "act_update:18",
+          "fn": "act_update:19",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-            "start": 4709,
-            "end": 4744
+            "start": 4807,
+            "end": 4842
           }
         }
       ],
@@ -3000,30 +3038,30 @@
         {
           "event": "key.down",
           "payload": "data:5",
-          "fn": "act_keydown:20",
+          "fn": "act_keydown:21",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-            "start": 5067,
-            "end": 5100
+            "start": 5165,
+            "end": 5198
           }
         }
       ],
       "projections": [
         {
           "name": "marks",
-          "fn": "proj_marks:14"
+          "fn": "proj_marks:15"
         },
         {
           "name": "index",
-          "fn": "proj_index:15"
+          "fn": "proj_index:16"
         },
         {
           "name": "label",
-          "fn": "proj_label:16"
+          "fn": "proj_label:17"
         },
         {
           "name": "disabled",
-          "fn": "proj_disabled:17"
+          "fn": "proj_disabled:18"
         }
       ],
       "actions": [
@@ -3034,6 +3072,10 @@
         {
           "name": "mark",
           "fn": "act_mark:7"
+        },
+        {
+          "name": "take",
+          "fn": "act_take:14"
         }
       ],
       "view": {
@@ -3042,21 +3084,21 @@
         "children": [
           {
             "kind": "text",
-            "value": "text:21",
+            "value": "text:22",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-              "start": 5305,
-              "end": 5326
+              "start": 5403,
+              "end": 5424
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-          "start": 5129,
-          "end": 5335
+          "start": 5227,
+          "end": 5433
         },
-        "disabled": "disabled:22",
-        "tabIndex": "tabIndex:23"
+        "disabled": "disabled:23",
+        "tabIndex": "tabIndex:24"
       }
     },
     {
@@ -3064,8 +3106,8 @@
       "name": "Indicator",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-        "start": 5371,
-        "end": 5607
+        "start": 5469,
+        "end": 5705
       },
       "props": [],
       "consumes": [
@@ -3077,8 +3119,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-              "start": 5506,
-              "end": 5536
+              "start": 5604,
+              "end": 5634
             }
           }
         }
@@ -3091,8 +3133,8 @@
           "kind": "anatomy",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-            "start": 5437,
-            "end": 5485
+            "start": 5535,
+            "end": 5583
           },
           "inputs": [],
           "meta": {
@@ -3109,8 +3151,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-              "start": 5580,
-              "end": 5596
+              "start": 5678,
+              "end": 5694
             }
           },
           "phase": "pure",
@@ -3124,8 +3166,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-                "start": 5580,
-                "end": 5596
+                "start": 5678,
+                "end": 5694
               }
             }
           ],
@@ -3147,15 +3189,15 @@
             "value": "text:2",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-              "start": 5580,
-              "end": 5596
+              "start": 5678,
+              "end": 5694
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-anatomy/selector.proto.ts.txt",
-          "start": 5559,
-          "end": 5598
+          "start": 5657,
+          "end": 5696
         }
       }
     }

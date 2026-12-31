@@ -309,6 +309,8 @@ interface GpuiCapabilities {
   readonly hidden: string | undefined;
   /** Each of these takes the focus away. */
   readonly focusBlocks: readonly string[];
+  /** An action of the part focuses the part itself. */
+  readonly focusesSelf: boolean;
   readonly styleRules: readonly { readonly when: string; readonly style: string }[];
   /** Exposed number projection whose `--pui-percentage` paints pure percentage width. */
   readonly percentageWidthFn: string | undefined;
@@ -501,6 +503,7 @@ export function resolveGpuiCapabilities(
     accessibleValueText: capInput(accessible, 'valueText'),
     treeHidden: capInput(accessible, 'treeHidden'),
     hidden,
+    focusesSelf: [...info.behaviors.values()].some(({ capOps }) => capOps.has('focus.focusSelf')),
     focusBlocks: [
       ...new Set([focusDisabled, controlDisabled, hidden].filter((fn) => fn !== undefined)),
     ],
@@ -2168,11 +2171,15 @@ export function gpuiMotionStmt(b: RustBody, caps: GpuiCapabilities): Stmt[] {
     kind: 'array',
     items: [read(`${name}X`, 0), read(`${name}Y`, 0)],
   });
+  const says = (name: string): boolean => Boolean(capInput(motion, name));
+  const ownWay = says('placeResponse') || says('placeDamping') || says('laidOut');
+  const spring = (name: string, shared: string): Expr =>
+    says('placeResponse') || says('placeDamping') ? read(name, 0) : read(shared, 1);
   return [
     {
       kind: 'let',
       pat: rIdent('__pui_motion'),
-      init: rCall('p::view_motion::view_motion', [
+      init: rCall(`p::view_motion::view_motion${ownWay ? '_on_way' : ''}`, [
         rMethod(gpuiCx, 'entity_id'),
         {
           kind: 'struct',
@@ -2186,6 +2193,27 @@ export function gpuiMotionStmt(b: RustBody, caps: GpuiCapabilities): Stmt[] {
             { name: 'opacity', value: read('opacity', 1) },
           ],
         },
+        ...(ownWay
+          ? [
+              {
+                kind: 'struct' as const,
+                path: path('p::view_motion::Way'),
+                fields: [
+                  {
+                    name: 'spring',
+                    value: {
+                      kind: 'array' as const,
+                      items: [
+                        spring('placeResponse', 'response'),
+                        spring('placeDamping', 'damping'),
+                      ],
+                    },
+                  },
+                  { name: 'laid_out', value: read('laidOut', 0) },
+                ],
+              },
+            ]
+          : []),
         rPath('window'),
         gpuiCx,
       ]),

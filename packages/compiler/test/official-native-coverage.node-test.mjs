@@ -304,6 +304,7 @@ const targets = {
     warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
     compiles: [
       ...gpui,
+      'base/select/trigger',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/slider/root`
       ),
@@ -371,12 +372,24 @@ const targets = {
         ].map((part) => `${library}/${part}`)
       ),
       ...libraries.flatMap((library) =>
-        [...gpuiOwners, 'tree/item', 'tree/root'].map((part) => `${library}/${part}`)
+        [
+          ...gpuiOwners,
+          'checkbox-group/all',
+          'checkbox-group/item',
+          'tooltip/trigger',
+          'tree/group',
+          'tree/item',
+          'tree/root',
+        ].map((part) => `${library}/${part}`)
       ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/tabs/trigger`
       ),
-      ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/slider/track`),
+      ...['base', 'liquid-glass', 'shadcn'].map((library) => `${library}/accordion/content`),
+      ...['base', 'brutalist', 'duostrap'].flatMap((library) => [
+        `${library}/slider/thumb`,
+        `${library}/slider/track`,
+      ]),
       ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/dialog/close-icon`),
     ],
   },
@@ -600,7 +613,9 @@ const targets = {
       ),
       ...[
         'liquid-glass/dropdown/trigger hasPopup',
-        'liquid-glass/tabs/indicator stretch',
+        ...['laidOut', 'offsetX', 'placeDamping', 'placeResponse', 'slideX', 'stretch'].map(
+          (input) => `liquid-glass/tabs/indicator ${input}`
+        ),
         'liquid-glass/tabs/list orientation',
       ],
       ...['base', 'liquid-glass', 'shadcn'].map(

@@ -2,6 +2,15 @@
 use gpui::*;
 use std::{cell::Cell, rc::Rc};
 
+/// Focuses the view in the window that shows it. An action also runs without a window, and GPUI
+/// lends the one that is handling an event to nobody else until the event is over.
+pub fn focus_self<T: 'static>(handle: &FocusHandle, cx: &mut Context<T>) {
+    let (view, handle) = (cx.entity_id(), handle.clone());
+    cx.defer(move |app| {
+        app.with_window(view, |window, app| window.focus(&handle, app));
+    });
+}
+
 /// The owner's focus listeners. They need a window, so the first render in each one adds them.
 /// A view that two windows show at once publishes only the focus of the window drawn last.
 #[derive(Default)]

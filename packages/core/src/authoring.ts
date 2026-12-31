@@ -839,6 +839,7 @@ function createAuthoringOwner(
   let nativeControlHosted = false;
   let bridgeSeq = 0;
   const pendingObservers: Signal[] = [];
+  let methodObservers: Signal[] | undefined;
   let lifecycleCleanupDepth = 0;
   const { dispatch: rawDispatch, enqueue, reserve, isActive } = createQueue();
   let dispatchDepth = 0;
@@ -850,8 +851,28 @@ function createAuthoringOwner(
       throw error;
     }
   }
+  // 同步方法独占本轮队列。嵌套方法和受控输入确认只交付自己的观察者，
+  // 不能提前执行外层尚未完成事件交付的观察者。
+  function runSynchronous(next: () => Outcome): Outcome {
+    const outer = methodObservers;
+    const observers: Signal[] = [];
+    const generation = viewGeneration;
+    methodObservers = observers;
+    try {
+      const result = next();
+      if (result.status === 'committed') {
+        for (const signal of observers) {
+          if (!alive || generation !== viewGeneration) break;
+          observeDelivery(runSegment<[], void>(undefined, signal, []));
+        }
+      }
+      return result;
+    } finally {
+      methodObservers = outer;
+    }
+  }
   function dispatch(next: () => Outcome) {
-    if (bridged && isActive()) return next();
+    if (bridged && isActive() && !methodObservers) return next();
     const queued = isActive();
     const runNext =
       queued && invokeInCallbackScope
@@ -1221,6 +1242,8 @@ function createAuthoringOwner(
         if (focusObservation) {
           if (!deferredFocusObservers.includes(observer.signal))
             deferredFocusObservers.push(observer.signal);
+        } else if (methodObservers) {
+          methodObservers.push(observer.signal);
         } else if (inputChanged) {
           reserve(() => runSegment<[], void>(undefined, observer.signal, []));
         } else {
@@ -1331,6 +1354,7 @@ function createAuthoringOwner(
         });
       },
       get: read.get,
+      isCurrentView: () => open && isCurrentView(),
       now() {
         check();
         return performance.now();
@@ -1517,7 +1541,8 @@ function createAuthoringOwner(
   function consumeContext<T>(
     key: ContextKey<T>,
     optional: boolean,
-    op: string
+    op: string,
+    synchronous = false
   ): ConsumedContext<T> {
     ensureSetup(op);
     assertContextKey(key, op);
@@ -1527,7 +1552,9 @@ function createAuthoringOwner(
     const off = def.context.trySubscribeAncestor(key, (run) => {
       if (!alive) return;
       const next = readConsumed(key, optional, run);
-      observeDelivery(dispatch(() => publish(new Map([[field, next]]), [])));
+      const project = () => publish(new Map([[field, next]]), []);
+      // 同步部件方法允许调用方在返回前读取新的投射，观察者仍走原有队列。
+      observeDelivery(synchronous && isActive() ? project() : dispatch(project));
     });
     if (typeof off === 'function') disposers.push(off);
     return field;
@@ -1849,19 +1876,27 @@ function createAuthoringOwner(
         const spec = AUTHORING_ACCESSIBLE_STATE_SPECS[stateKey];
         const when = options?.when;
         if (options !== undefined) {
-          if (spec.kind !== 'finite-number' && spec.kind !== 'text' && key !== 'orientation')
+          if (
+            spec.kind !== 'finite-number' &&
+            spec.kind !== 'text' &&
+            key !== 'orientation' &&
+            key !== 'multiSelectable'
+          )
             throw new TypeError(`[Authoring] accessible.state(${key}) cannot be conditional`);
           if (!isOwnedReadHandle(when))
             throw new TypeError('[Authoring] accessible.state when requires an owned read handle');
         }
         declaredAccessibleStates.add(stateKey);
+        const enabled = (read: ReadContext) => {
+          const active = when ? read.get(when) : true;
+          if (typeof active !== 'boolean')
+            throw new TypeError('[Authoring] accessible.state when requires a boolean');
+          return active;
+        };
+        // 布尔状态的 false 是有效值，撤下该属性必须通过独立的条件句柄。
+        const guardedBoolean = when && spec.kind === 'boolean';
         const compute = (read: ReadContext) => {
-          if (when) {
-            const active = read.get(when);
-            if (typeof active !== 'boolean')
-              throw new TypeError('[Authoring] accessible.state when requires a boolean');
-            if (!active) return '';
-          }
+          if (!guardedBoolean && !enabled(read)) return '';
           return projectAccessibleStateValue(stateKey, read.get(value));
         };
         const createBridge = () => {
@@ -1879,7 +1914,16 @@ function createAuthoringOwner(
           return def.state?.numberDiscrete?.(name(), 0);
         };
         const bridge = createBridge();
-        if (bridge) a11y?.state<boolean | string | number>(stateKey, bridge);
+        const guard = guardedBoolean
+          ? def.state?.bool?.(`__authoring_a11y_when_${bridgeSeq++}`, false)
+          : undefined;
+        if (guard) addSync(enabled, (next) => setCoreState(guard, next));
+        if (bridge)
+          a11y?.state<boolean | string | number>(
+            stateKey,
+            bridge,
+            guard ? { when: guard } : undefined
+          );
         addSync(compute, (next) => {
           if (bridge) setCoreState(bridge, next);
         });
@@ -2833,8 +2877,8 @@ function createAuthoringOwner(
         contextTracker.track(key);
         providers.push({ key, compute });
       },
-      consume<T>(key: ContextKey<T>) {
-        return consumeContext(key, false, 'context.consume');
+      consume<T>(key: ContextKey<T>, options?: { synchronous: boolean }) {
+        return consumeContext(key, false, 'context.consume', options?.synchronous);
       },
       consumeOptional<T>(key: ContextKey<T>) {
         return consumeContext(key, true, 'context.consumeOptional') as ConsumedContext<Option<T>>;
@@ -2861,10 +2905,25 @@ function createAuthoringOwner(
           alive ? compute(readView(undefined, () => alive)) : undefined
         );
       },
-      method(name, command) {
+      method(name: string, command: Handle<string>) {
         claimExposeName(name);
         const invoke = commands.get(command);
-        if (!invoke) throw new TypeError('[Authoring] expected an owned command handle');
+        if (!invoke) {
+          const action = command as ActionHandle<unknown[], unknown>;
+          actions.get(action);
+          def.expose.method(name, (...args: unknown[]) => {
+            if (!alive) return;
+            const call = () =>
+              runSynchronous(() => {
+                const captured = args.map((arg) => (arg === undefined ? arg : snapshot(arg)));
+                return runSegment(undefined, action, captured);
+              });
+            const result = isActive() ? call() : dispatch(call);
+            if (result.status === 'effect-failed') throw result.errors[0];
+            if (result.status === 'committed') return result.value;
+          });
+          return;
+        }
         if (exposedCommands.has(command))
           throw new Error('[Authoring] command handle already exposed');
         exposedCommands.add(command);
@@ -3037,7 +3096,8 @@ function createAuthoringOwner(
         if (!reportInputRejection(error)) throw error;
         return;
       }
-      observeDelivery(dispatch(() => publish(next, [])));
+      const accept = () => publish(next, []);
+      observeDelivery(methodObservers ? runSynchronous(accept) : dispatch(accept));
     });
     def.lifecycle.onCreated((run) => {
       declaring = false;

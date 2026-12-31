@@ -33,7 +33,7 @@ Where a role is looked up, the root owns one GPUI entity with that role's parts.
 - The target runs its action before the next queued action of the part that asked.
 - An event that the target emits comes after what the first commit still has to deliver. On the Web it comes at once.
 - A part that retired before the delivery asks for nothing more, except from its own `onUnmounted`. A target that retired, or that no longer has a drawn place under the root, ignores the command.
-- `focusSelf()` focuses the target in the window that shows it. A disabled target ignores it. GPUI never scrolls to a focused view, so `preventScroll` changes nothing.
+- `focusSelf()` focuses the target in the window that shows it, and so does a part that asks for its own focus. A disabled target ignores it. GPUI never scrolls to a focused view, so `preventScroll` changes nothing.
 - A role gets this entry only if it declares an action without a result or `focusSelf`. In a private family it holds only what the module asks for.
 
 [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/part_commands/mod.rs)
@@ -81,9 +81,9 @@ An exit transition reports `host-lowering`, because GPUI has no element that sta
 
 ## Names from other parts
 
-A root takes the name of its `labelledBy` parts and the description of its `describedBy` parts from what is drawn inside it. As on the Web, a key that two parts have names nothing. The name covers all text in the part. The description covers the part's own text and a bare string in its slot, because AccessKit hands on a description only as text. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/accessible_parts/mod.rs)
+A part takes its name from its `labelledBy` parts and its description from its `describedBy` parts, once they are drawn in the same frame. As on the Web, a key that two parts have names nothing. The name covers all text in the part. The description covers the part's own text and a bare string in its slot, because AccessKit hands on a description only as text. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/accessible_parts/mod.rs)
 
-A part names nothing in a frame that reuses its cached view, because GPUI leaves that view out of the accessibility tree. The same holds for a part in deferred content, which is drawn after its root. The root then keeps its own name.
+A part that is drawn later, as the deferred content of a Tooltip trigger is, gives the text that it had in the frame before. When that text has changed, the reader asks for one more frame. A cached view also asks for one, because GPUI leaves a reused view out of the accessibility tree. Until then the reader keeps its own name.
 
 A part compiles without its `controls` relation and without the size of its set, each with a `host-unexpressed` warning:
 
@@ -92,7 +92,7 @@ A part compiles without its `controls` relation and without the size of its set,
 
 AccessKit counts levels and places from zero, so the compiler subtracts one from `level` and `posInSet`.
 
-除下述文本控件的 ID 引用外，GPUI 对其他关系、非部件目标，以及由非家族根部件发起的名称和描述关系报告诊断。
+除下述文本控件的 ID 引用外，GPUI 对其他关系和非部件目标报告诊断。
 
 ## Text controls
 

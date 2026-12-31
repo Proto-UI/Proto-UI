@@ -101,8 +101,9 @@ fn a_fieldset_takes_its_name_and_description_from_its_parts(cx: &mut TestAppCont
     });
     let (node, texts) = show(parts);
     assert_eq!((&node["label"], texts.len()), (&Value::Null, 1));
+    // The root misses its legend in such a frame and asks for one that draws it.
     let (node, texts) = frame(&mut ui, &root, "Group");
-    assert_eq!((&node["label"], texts.len()), (&json!("Own"), 0));
+    assert_eq!((&node["label"], texts.len()), (&Value::Null, 1));
 }
 
 #[gpui::test]
@@ -195,6 +196,7 @@ struct Panel {
     root: Seen,
     part: Seen,
     tab: Seen,
+    words: &'static str,
 }
 /// Nobody states a scheme here, so the glass asks for no picture.
 fn no_model(_: &glass::Input) -> glass::Picture {
@@ -213,17 +215,20 @@ impl Render for Panel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let text = |name: &'static str| Text::new(SharedString::from(name).into(), name.into());
         let heading = div().id("heading").child(text("Two")).child(div().child(text("words")));
-        let part = ap::part(heading, Some(self.headings.clone()), "title", "", cx);
+        let part = ap::part(heading, Some(self.headings.clone()), "title", self.words, cx);
         let tab = div().id("tab").role(gpui::Role::Tab).child(div().child(text("One")));
         let tab = Reads { element: ap::named_by_content(tab), names: self.tab.clone() };
+        let early = div().id("early").role(gpui::Role::Button);
+        let early = ap::related(early, Vec::new(), vec![ap::source(Some(self.headings.clone()), "title", cx)]);
         let root = div()
             .id("panel")
             .role(gpui::Role::Group)
+            .child(early)
             .child(Reads { element: part, names: self.part.clone() })
             .child(tab);
-        let names = vec![ap::source::<Heading>("title")];
+        let names = vec![ap::source(Some(self.headings.clone()), "title", cx)];
         let root = glass::glass(root, SLOT, [(true, GLASS)], self.kept.clone(), no_model);
-        let root = ap::related(root, &self.tree, names, Vec::new());
+        let root = ap::related(root, names, Vec::new());
         let root = an::root(Reads { element: root, names: self.root.clone() }, &self.tree);
         glass::scene(glass::Source::color([0.5; 3]), root)
     }
@@ -236,7 +241,7 @@ fn a_glass_root_points_at_the_accessible_text_inside_its_part(cx: &mut TestAppCo
     let window = cx.add_window(move |_, cx| {
         let tree = an::Tree::default();
         let headings = cx.new(|_| an::Parts::new(&tree));
-        Panel { tree, headings, kept: Default::default(), root: shown.0, part: shown.1, tab: shown.2 }
+        Panel { tree, headings, kept: Default::default(), root: shown.0, part: shown.1, tab: shown.2, words: "Two words" }
     });
     let mut ui = VisualTestContext::from_window(window.into(), cx);
     ui.simulate_accessibility_activation();
@@ -247,6 +252,18 @@ fn a_glass_root_points_at_the_accessible_text_inside_its_part(cx: &mut TestAppCo
     assert_eq!((names.len(), names), (2, texts));
     let (names, texts) = tab.take().unwrap();
     assert_eq!((names.len(), names), (1, texts), "AccessKit names no tab by its content");
+
+    let described = |ui: &mut VisualTestContext| {
+        ui.run_until_parked();
+        let tree = ui.update(|window, _| window.debug_a11y_tree_json()).unwrap();
+        ["Two words", "Three"].map(|text| tree.contains(&format!("\"description\": \"{text}\"")))
+    };
+    assert_eq!(described(&mut ui), [true, false], "a part describes the one that is drawn before it");
+    let _ = window.update(&mut ui, |panel, _, cx| {
+        panel.words = "Three";
+        cx.notify();
+    });
+    assert_eq!(described(&mut ui), [false, true]);
 }
 
 /// AccessKit counts from zero, and the author of a tree from one. A letter finds the next item.
