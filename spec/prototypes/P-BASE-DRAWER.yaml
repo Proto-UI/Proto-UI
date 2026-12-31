@@ -17,8 +17,12 @@ criteria:
       en: Draft admission requires exact-head browser/native evidence and independent review.
   - id: P-BASE-DRAWER-RELEASE
     text:
-      zh-CN: 手势跟随期间不插值。松手时按速度推算静止位置，再据此关闭或选择最近档位。恢复静止位置、切换档位和受控拒绝从当前预览沿 iOS sheet 的弹簧（0.344 / 1.00）带着手的速度到达实际选中值。低于最低档位时整块面板沿自己的边移出，不再缩小。再次按下从当前显示进度接管。拖关获准后保留预览，离场只走剩余距离，隐藏后清理。减少动态效果时立即恢复。
-      en: Track without interpolation. The place where the speed at release would bring the panel decides between dismissal and the nearest snap point. Settle a release, snap change or controlled refusal from the preview to the accepted selection on the spring of the iOS sheet (0.344 / 1.00), with the speed of the hand. Below the lowest snap point the panel leaves by its edge in one piece and does not shrink. A new contact takes over at displayed progress. Retain an accepted drag dismissal preview until hidden and animate only the remaining exit distance. Reduced motion settles immediately.
+      zh-CN: 手势跟随期间不插值。松手时按速度推算静止位置，再据此关闭或选择最近档位。恢复静止位置、切换档位和受控拒绝从当前预览沿 iOS sheet 的弹簧（0.344 / 1.00）带着手的速度到达实际选中值。低于最低档位时整块面板沿自己的边移出，不再缩小。再次按下从当前显示进度接管。拖关获准后从松手位置带着手的速度沿弹簧（0.344 / 0.80）移出，不再叠加其他滑出动画（`draggedOut`），隐藏后清理。减少动态效果时立即恢复。
+      en: Track without interpolation. The place where the speed at release would bring the panel decides between dismissal and the nearest snap point. Settle a release, snap change or controlled refusal from the preview to the accepted selection on the spring of the iOS sheet (0.344 / 1.00), with the speed of the hand. Below the lowest snap point the panel leaves by its edge in one piece and does not shrink. A new contact takes over at displayed progress. After an accepted drag dismissal the layout carries the panel out from where it was let go, with the speed of the hand and a spring of 0.344 / 0.80; `draggedOut` tells a style to add no way out of its own. It is cleared once hidden. Reduced motion settles immediately.
+  - id: P-BASE-DRAWER-INSET
+    text:
+      zh-CN: '`inset` 是面板与自身边缘及两侧之间的留白，默认 0，在最低档位与全尺寸之间均匀收起。`full` 表示离当前位置最近的档位是 1，拖动中也更新。'
+      en: '`inset` is the room to the edge and to both sides, 0 by default. It closes evenly between the lowest snap point and the full extent. `full` says that 1 is the snap point next to the panel, also during a drag.'
 dependsOn:
   contracts:
     - { id: C-AXIS-INPUT-VELOCITY-0001, since: 0.4.0-alpha.0 }
@@ -37,6 +41,9 @@ openQuestions:
     blocks:
       - activation:P-BASE-DRAWER
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Leave from the hand on a spring, room to the edges, and the states `full` and `draggedOut`.
   - version: 0.4.0-alpha.0
     change: refined
     summary: The speed at release decides on a drag with its way.
