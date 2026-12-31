@@ -224,7 +224,7 @@ export const gpuiHost: RustHost = {
               kind: 'block',
               block: {
                 stmts: [
-                  { kind: 'let', pat: rIdent('ms'), init: args[0]! },
+                  { kind: 'let', pat: rIdent('ms'), type: rType('f64'), init: args[0]! },
                   {
                     kind: 'let',
                     pat: rIdent('bg'),

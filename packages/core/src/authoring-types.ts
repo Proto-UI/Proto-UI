@@ -946,7 +946,7 @@ export interface ViewDefinition {
       laidOut?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
-      /** `growAcross` is for the shorter side, which else grows in proportion. */
+      /** `growAcross` is for the shorter side, which else grows in proportion. It also works beside a `grow` of 0. */
       | { grow: NumIn; growAcross?: NumIn; scale?: undefined }
     )
   ): void;

@@ -1121,7 +1121,10 @@ export const gpuiElementRole = (
   // An association names or presents its root, so that root needs a role like any accessible fact.
   if (!root || !caps.controlLabel || caps.accessible?.meta?.role || (role && role !== 'Group'))
     return role;
-  return presentsLabel(caps.controlLabel, false) ? 'Label' : 'Group';
+  // What a slot shows has text elements of its own, so the label around it repeats none.
+  return presentsLabel(caps.controlLabel, false) && !caps.controlLabel.opaqueText
+    ? 'Label'
+    : 'Group';
 };
 
 /** Whether the root names itself with the accessible elements in it, because a slot's text is only
