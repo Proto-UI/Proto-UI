@@ -378,9 +378,8 @@ export function setupRoot(def: Definition) {
     )
       return false;
     const id = run.get(selectionId) + 1;
-    const operation = run.captureViewOperation();
     selectionCaptures.dispatch(run, { id, viewEpoch: epoch });
-    if (!operation.isCurrent() || run.get(viewEpoch) !== epoch || run.get(selectionId) + 1 !== id)
+    if (!run.get(activeView) || run.get(viewEpoch) !== epoch || run.get(selectionId) + 1 !== id)
       return false;
     selectionObservers.dispatch(run, id);
     run.set(selectionId, id);
