@@ -54,12 +54,6 @@
       "import": "./dist/collapsible/content.proto.js",
       "default": "./dist/collapsible/content.proto.js"
     },
-    "./behaviors": {
-      "proto": "./src/behaviors/index.ts",
-      "types": "./dist/behaviors/index.d.ts",
-      "import": "./dist/behaviors/index.js",
-      "default": "./dist/behaviors/index.js"
-    },
     "./button": {
       "proto": "./src/button/index.ts",
       "types": "./dist/button/index.d.ts",
@@ -1294,7 +1288,6 @@
     "src/behaviors/behavior-installer.ts",
     "src/behaviors/command-substrate.ts",
     "src/behaviors/disclosure-content.ts",
-    "src/behaviors/index.ts",
     "src/behaviors/modal-mask.ts",
     "src/behaviors/overlay-command.ts",
     "src/behaviors/overlay-presence.ts",

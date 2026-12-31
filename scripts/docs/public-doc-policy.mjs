@@ -45,10 +45,6 @@ export const publicDocPolicy = {
           kind: 'library-root',
           reason: 'The root export aggregates the documented component families.',
         },
-        './behaviors': {
-          kind: 'non-component',
-          reason: 'Reusable behavior hooks are authoring utilities, not a component family.',
-        },
         './tools': {
           kind: 'non-component',
           reason: 'Prototype authoring tools are utilities, not a component family.',
