@@ -23,6 +23,7 @@ import {
   createFallbackPresenceOwner,
   createFeedbackPresenceOwner,
   createPresence,
+  createPresencePathEnds,
   followPath,
   whenSettled,
 } from '@proto.ui/core/internal';
@@ -82,6 +83,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     return presence;
   };
   let declaration: Parameters<typeof createFeedbackPresenceOwner>[0] | undefined;
+  const pathEnds = createPresencePathEnds(host);
   const applyStylePresence = () => {
     const style = def.feedback?.style?.presence;
     if (!declaration || !style) return;
@@ -91,8 +93,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     styleDispose = style(
       snapshotPresencePresentation({
         owner: declaration.ref,
-        closed,
-        entered,
+        ...pathEnds({ closed, entered }),
         easing: presenceConfig.easing ?? [0.2, 0, 0, 1],
         ...(presenceConfig.channelEasing ? { channelEasing: presenceConfig.channelEasing } : {}),
       })
