@@ -87,9 +87,8 @@ function setupAlertDialogContent(
   let logicalRun: any = null;
   let mountedRun: any = null;
   let currentContext: AlertDialogContextValue | null = null;
-  let warnedMissingAlertDescription = false;
 
-  const hasLivePart = (run: any, role: 'title' | 'description'): boolean => {
+  const hasLivePart = (run: any, role: 'title'): boolean => {
     try {
       return run.anatomy.has(ALERT_DIALOG_FAMILY, role);
     } catch (error) {
@@ -100,27 +99,13 @@ function setupAlertDialogContent(
 
   const syncA11yRelations = (run: any, ctx: AlertDialogContextValue) => {
     const hasTitle = hasLivePart(run, 'title');
-    const hasDescription = hasLivePart(run, 'description');
     accessibleLabel.set(
       hasTitle ? '' : ctx.a11yLabel,
       'reason: alertDialog accessible label fallback sync'
     );
-
-    if (!mountedRun || !ctx.alert || hasDescription) {
-      warnedMissingAlertDescription = false;
-      return;
-    }
-    if (warnedMissingAlertDescription) return;
-    warnedMissingAlertDescription = true;
-    console.warn(
-      '[base-alert-dialog-content] Alert AlertDialog requires a AlertDialog Description containing its primary message.'
-    );
   };
 
   def.anatomy.subscribeParts(ALERT_DIALOG_FAMILY, 'title', (run) => {
-    if (currentContext) syncA11yRelations(run, currentContext);
-  });
-  def.anatomy.subscribeParts(ALERT_DIALOG_FAMILY, 'description', (run) => {
     if (currentContext) syncA11yRelations(run, currentContext);
   });
 
