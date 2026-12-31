@@ -168,11 +168,8 @@ test('asFocusRetainedVisibility keeps a focused element visible and hides it on 
 
 test('focus actions move Web focus and report distinct native limits', async () => {
   const ir = component('base/live-focus-blur');
-  assert.throws(() => emitGpui(ir), {
-    code: 'host-lowering',
-    category: 'backend-missing',
-    message: /focus|blurCommand|focusSelf/i,
-  });
+  // GPUI never scrolls to a focused view, so it loses nothing.
+  assert.match(emitGpui(ir), /self\.__pui_focus_self\(cx\)/);
   const warnings = [];
   // Acknowledging the scrolling warning must still surface the unsupported tabIndex.
   assert.throws(() => emitFlutter(ir, { onWarning: (warning) => warnings.push(warning) }), {

@@ -33,6 +33,9 @@ export function createWebRootMotionSink(surface: () => Element | null | undefine
       sizeDelay,
       blur,
       fold,
+      placeResponse,
+      placeDamping,
+      laidOut,
     }) {
       motion ??= new RootMotion();
       const next = surface() ?? null;
@@ -64,7 +67,10 @@ export function createWebRootMotionSink(surface: () => Element | null | undefine
         followY,
         sizeDelay,
         blur,
-        fold
+        fold,
+        placeResponse,
+        placeDamping,
+        laidOut
       );
     },
     settled: (done) => (motion ??= new RootMotion()).settled(done),
