@@ -212,3 +212,12 @@ export const GPUI_NATIVE_CASES = [
     'controlled_ime_composition_defers_and_never_reverts_accepted_candidates',
   ].map((name) => new RegExp(`^test text_control::${name} \\.\\.\\. ok\\r?$`, 'm')),
 ];
+
+/** What the separately compiled parts say that they leave out. */
+export const GPUI_UNEXPRESSED = {
+  TreeItem: ['accessible setSize', 'accessible controls'],
+  TabsTrigger: ['accessible controls'],
+  PopoverTrigger: ['accessible controls'],
+  DialogTrigger: ['accessible controls'],
+  DrawerHandle: ['accessible controls'],
+};

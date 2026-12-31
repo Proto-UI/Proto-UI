@@ -12,7 +12,7 @@ import { walkStmts } from '@proto.ui/compiler/ir';
 import { targetDeclarationModule } from '@proto.ui/compiler/target-dispatch';
 import { emitFlutter } from '@proto.ui/compiler/targets/flutter';
 import { emitGpui, emitGpuiDeclaration } from '@proto.ui/compiler/targets/gpui';
-import { GPUI_NATIVE_CASES } from './fixtures/gpui-native-cases.mjs';
+import { GPUI_NATIVE_CASES, GPUI_UNEXPRESSED } from './fixtures/gpui-native-cases.mjs';
 import {
   C45_RULES_V1,
   C45_RULES_V2,
@@ -1404,17 +1404,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     const missing = [];
     const onWarning = ({ message }) => missing.push(message.match(/without its (.*?)\./)[1]);
     separateFiles.set(name, emitGpui(component, { shared, onWarning }));
-    assert.deepEqual(
-      missing,
-      {
-        TreeItem: ['accessible setSize', 'accessible controls'],
-        TabsTrigger: ['accessible controls'],
-        PopoverTrigger: ['accessible controls'],
-        DialogTrigger: ['accessible controls'],
-        DrawerHandle: ['accessible controls'],
-      }[name] ?? [],
-      name
-    );
+    assert.deepEqual(missing, GPUI_UNEXPRESSED[name] ?? [], name);
   }
   mkdirSync(separate);
   for (const [name, text] of separateFiles) writeFileSync(join(separate, `${name}.rs`), text);
