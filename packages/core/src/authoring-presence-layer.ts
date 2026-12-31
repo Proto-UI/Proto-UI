@@ -155,6 +155,9 @@ export function createCorePresenceLayer(host: CorePresenceLayerHost): AuthoringL
         styleDispose = undefined;
       });
     },
+    capturePreparation() {
+      return requirePresence('capturePreparation').capturePreparation();
+    },
     presenceControl(action) {
       const current = requirePresence(action);
       if (action === 'enter') current.setTarget(true);
@@ -164,6 +167,8 @@ export function createCorePresenceLayer(host: CorePresenceLayerHost): AuthoringL
     presenceConfigure(patch: PresenceConfigurePatch) {
       if (disposed) throw new Error('[Authoring] view.presence configure after dispose');
       const current = requirePresence('configure');
+      if (patch.coldEntryPreparation !== undefined)
+        current.configure({ coldEntryPreparation: patch.coldEntryPreparation });
       if (patch.duration !== undefined) presenceConfig.duration = patch.duration;
       if (patch.enterDuration !== undefined) presenceConfig.enterDuration = patch.enterDuration;
       if (patch.leaveDuration !== undefined) presenceConfig.leaveDuration = patch.leaveDuration;
