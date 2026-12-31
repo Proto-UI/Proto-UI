@@ -1344,6 +1344,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['CollapsibleContent', officialPart('base/collapsible/content')],
     ['TabsRoot', officialPart('base/tabs/root')],
     ['TabsIndicator', officialPart('base/tabs/indicator')],
+    ['TabsList', officialPart('base/tabs/list')],
+    ['TabsTrigger', officialPart('base/tabs/trigger')],
     ['FieldsetRoot', officialPart('base/fieldset/root')],
     ['FieldsetLegend', officialPart('base/fieldset/legend')],
     ['FieldsetDescription', officialPart('base/fieldset/description')],
@@ -1371,7 +1373,10 @@ test('external Rust consumer renders and interacts with generated views in headl
     separateFiles.set(name, emitGpui(component, { shared, onWarning }));
     assert.deepEqual(
       missing,
-      name === 'TreeItem' ? ['accessible setSize', 'accessible controls'] : [],
+      {
+        TreeItem: ['accessible setSize', 'accessible controls'],
+        TabsTrigger: ['accessible controls'],
+      }[name] ?? [],
       name
     );
   }
@@ -1600,6 +1605,7 @@ test('external Rust consumer renders and interacts with generated views in headl
       [
         'a_key_reaches_the_owner_which_marks_and_focuses_the_next_choice',
         'a_command_follows_the_event_before_it_and_skips_a_disabled_focus',
+        'a_choice_takes_the_focus_itself_unless_it_is_disabled',
         'a_part_that_retires_first_neither_asks_nor_answers',
       ].map((name) => new RegExp(`^test part_commands::${form}::${name} \\.\\.\\. ok\\r?$`, 'm'))
     ),

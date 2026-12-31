@@ -213,13 +213,14 @@ impl AxisTravelSource for NoTravel {
     }
 }
 
-impl<P: Clone + PartialEq + 'static> AxisTravelSource for Entity<Parts<P>> {
+/// An axis that stands in no such family waits: it measures nothing and takes no drag.
+impl<P: Clone + PartialEq + 'static> AxisTravelSource for Option<Entity<Parts<P>>> {
     fn required(&self) -> bool {
         true
     }
 
     fn measure(&self, app: &App, window: WindowId) -> Option<[(EntityId, Bounds<Pixels>); 2]> {
-        self.read(app).end_surfaces(window)
+        self.as_ref()?.read(app).end_surfaces(window)
     }
 }
 
@@ -765,7 +766,7 @@ pub fn view_axis_with_travel<T: 'static, E: IntoElement, P: Clone + PartialEq + 
     owner: WeakEntity<T>,
     owner_id: EntityId,
     on_sample: fn(&mut T, &mut Context<T>, AxisSample),
-    travel: Entity<Parts<P>>,
+    travel: Option<Entity<Parts<P>>>,
 ) -> impl IntoElement {
     AxisElement {
         element: element.into_element(),

@@ -114,6 +114,7 @@ export const Choice = definePrototype({
       first.focusSelf();
     }));
     def.expose.action('mark', mark);
+    def.expose.action('take', def.action('take', (run) => run.focusSelf({ reason: 'pointer' })));
     def.expose.state('marks', marks);
     def.expose.state('index', index);
     def.expose.state('label', props.label);

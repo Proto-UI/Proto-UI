@@ -436,13 +436,6 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
             'GPUI: an axis that listens to or measures another part is unsupported.',
             [body.id]
           );
-        if (regions.travelRole && claim.meta.role !== 'root')
-          reject(
-            'host-lowering',
-            axis.source,
-            'GPUI: an axis that measures the travel of another part has to be on the root of their family.',
-            [body.id]
-          );
         if (axis.mode === 'both' && regions.travelRole)
           reject('host-lowering', axis.source, 'GPUI: an axis policy for one axis on both.', [
             body.id,

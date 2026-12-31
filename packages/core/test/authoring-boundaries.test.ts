@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createQueue, deliver } from '../src/authoring-publication';
+import { snapshot } from '../src/authoring-values';
 import { InputRejection, inputValue } from '../src/authoring-input';
 import { createContextKey, equals, list, text } from '@proto.ui/core/authoring';
 
@@ -68,6 +69,28 @@ describe('authoring input and publication boundaries', () => {
     });
     expect(() => inputValue('q', field, { q: invalid })).toThrow(InputRejection);
     expect(invalidReads).toBe(1);
+  });
+
+  it('仅复用已校验的列表快照，外部冻结列表仍会递归采样', () => {
+    let reads = 0;
+    const item = { label: '原值' };
+    const source = Object.freeze([
+      {
+        get data() {
+          reads++;
+          return item;
+        },
+      },
+    ]);
+    const captured = snapshot(source);
+    item.label = '新值';
+    expect(captured).toEqual([{ data: { label: '原值' } }]);
+    // 只把比较结果交给断言库，避免格式化原数组时再次调用 getter。
+    expect(Object.is(captured, source)).toBe(false);
+    expect(Object.isFrozen(captured)).toBe(true);
+    expect(snapshot(captured)).toBe(captured);
+    expect(reads).toBe(1);
+    expect(() => snapshot(Object.freeze(['\ud800']))).toThrow('invalid Unicode');
   });
 
   it('preserves scalar text at native UTF-16 selection boundaries', () => {

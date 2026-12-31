@@ -30,7 +30,7 @@ pub mod view_epoch;
 pub mod view_geometry;
 pub mod view_motion;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
-pub use focus::FocusEvents;
+pub use focus::{focus_self, FocusEvents};
 pub use key::portable_key;
 pub use list_support::{
     list_ancestors, list_append, list_children, list_concat, list_contains, list_copy,

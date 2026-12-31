@@ -455,6 +455,7 @@ export interface ActionContextContext {
 export interface ActionContext extends ReadContext {
   captureViewOperation(): { isCurrent(): boolean };
   targetAlignment(request: TargetAlignmentRequest | null): void;
+  isCurrentView(): boolean;
   now(): number;
   readonly anatomy: { readonly order: AnatomyOrder };
   readonly context: ActionContextContext;
@@ -1153,7 +1154,13 @@ export interface Accessible {
   state<K extends AccessibleStateKey>(
     key: K,
     value: AccessibleStateHandle<K>,
-    options?: K extends 'valueMin' | 'valueMax' | 'valueNow' | 'valueText' | 'orientation'
+    options?: K extends
+      | 'valueMin'
+      | 'valueMax'
+      | 'valueNow'
+      | 'valueText'
+      | 'orientation'
+      | 'multiSelectable'
       ? { when: ReadHandle<boolean> }
       : never
   ): void;
@@ -1217,6 +1224,7 @@ export declare function defineAsHook<R>(decl: {
 
 export interface ExposeDefinition {
   query<T>(name: string, compute: (read: ReadContext) => T): void;
+  method<A extends readonly unknown[], R>(name: string, command: ActionHandle<A, R>): void;
   method(
     name: string,
     command: Identity<
@@ -1308,7 +1316,7 @@ export interface ContextDefinition {
     provider: (read: ReadContext) => V,
     options?: { selfRead?: boolean }
   ): void;
-  consume<V>(key: ContextKey<V>): ConsumedContext<V>;
+  consume<V>(key: ContextKey<V>, options?: { synchronous: boolean }): ConsumedContext<V>;
   consumeOptional<V>(key: ContextKey<V>): ConsumedContext<Option<V>>;
 }
 export interface MetaDefinition {

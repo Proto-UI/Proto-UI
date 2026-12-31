@@ -304,6 +304,7 @@ const targets = {
     warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
     compiles: [
       ...gpui,
+      'base/select/trigger',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/slider/root`
       ),
@@ -371,9 +372,16 @@ const targets = {
         ].map((part) => `${library}/${part}`)
       ),
       ...libraries.flatMap((library) =>
-        [...gpuiOwners, 'tooltip/trigger', 'tree/group', 'tree/item', 'tree/root'].map(
-          (part) => `${library}/${part}`
-        )
+        [
+          ...gpuiOwners,
+          'checkbox-group/all',
+          'checkbox-group/item',
+          'tabs/list',
+          'tooltip/trigger',
+          'tree/group',
+          'tree/item',
+          'tree/root',
+        ].map((part) => `${library}/${part}`)
       ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/tabs/trigger`
