@@ -1154,20 +1154,6 @@ const callbackSetup = `
   changes.subscribe((run, value) => run.set(label, run.get(label) + '/' + value));
   def.lifecycle.onCreated(publish);`;
 
-test('native targets explicitly reject date formatting and callback lists', () => {
-  for (const [setup, operation] of [
-    [formatSetup, 'date.format'],
-    [callbackSetup, 'def.callbacks'],
-  ]) {
-    const component = produceOperations(setup);
-    for (const emit of [emitFlutter, emitGpui])
-      assert.throws(
-        () => emit(component),
-        (error) => error.code === 'host-lowering' && error.message.includes(operation)
-      );
-  }
-});
-
 test('date.format validates operand count, types and the closed set of date options', () => {
   const component = produceOperations(formatSetup);
   for (const change of [
@@ -1278,17 +1264,22 @@ test('native targets emit list lookup with an out-of-bounds fallback', () => {
   for (const emit of [emitFlutter, emitGpui]) assert.doesNotThrow(() => emit(ir));
 });
 
-test('native admission identifies synchronous methods and optional or nullable records', () => {
-  for (const [setup, reason] of [
-    [methodSetup, 'synchronous'],
-    [recordSetup, 'nullable'],
-    [copySetup, 'legacy event'],
+test('native targets print dates, callback lists, methods and nullable records, and refuse what they cannot tell', () => {
+  for (const setup of [formatSetup, callbackSetup, methodSetup, recordSetup, copySetup])
+    for (const emit of [emitFlutter, emitGpui]) emit(produceOperations(setup));
+  const show = (options) => `def.lifecycle.onCreated(def.action('show', run => {
+    run.set(label, date.format('2026-10-05', 'en-US', ${options}));
+  }));`;
+  for (const [setup, message] of [
+    [show(`{ weekday: 'long', year: 'numeric' }`), 'date.format'],
+    [show(`{ day: 'numeric', year: 'numeric' }`), 'date.format'],
+    [show(`{ dateStyle: 'long', weekday: 'long' }`), 'date.format'],
   ]) {
-    const ir = produceOperations(setup);
+    const component = produceOperations(setup);
     for (const emit of [emitFlutter, emitGpui])
       assert.throws(
-        () => emit(ir),
-        (error) => error.code === 'host-lowering' && error.message.includes(reason)
+        () => emit(component),
+        (error) => error.code === 'host-lowering' && error.message.includes(message)
       );
   }
 });

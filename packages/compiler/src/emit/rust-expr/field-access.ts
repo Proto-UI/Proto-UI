@@ -1,7 +1,7 @@
 /** Field projection on presence, record and tagged values lowered to Rust. */
 import type { DataType, Expr, ValueType } from '../../ir.ts';
 import { path, type Arm, type Expr as R } from '../rust-ast.ts';
-import { rDeref, rField, rIdent, rMethod, rPath, type RustTypes } from '../rust-data.ts';
+import { rBorrow, rDeref, rField, rIdent, rMethod, rPath, type RustTypes } from '../rust-data.ts';
 import type { RustEnv, RustPath, Val } from '../rust-expr.ts';
 
 export interface FieldAccessContext {
@@ -41,7 +41,11 @@ export function storedField(
   if (dt.kind === 'record') {
     const i = types.index(v.t);
     const j = dt.fields.findIndex((f) => f.name === e.field);
-    return member(rField(base(v.e), types.members[i]![j]!), dt.fields[j]!.type, v.owned);
+    const place = rField(base(v.e), types.members[i]![j]!);
+    const { type, optional } = dt.fields[j]!;
+    // Only a fallback or a spread reads a field that can be missing, and takes its `Option`.
+    if (optional) return { e: v.owned ? place : rBorrow(place), t: type, owned: v.owned };
+    return member(place, type, v.owned);
   }
   if (dt.kind === 'tagged') {
     if (e.field === dt.discriminant) return { e: rMethod(v.e, 'kind'), t: 'text', owned: false };

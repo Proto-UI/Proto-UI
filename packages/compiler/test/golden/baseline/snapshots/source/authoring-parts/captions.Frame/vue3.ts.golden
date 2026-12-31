@@ -1,4 +1,4 @@
-import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, inputGeneration, runSynchronous } from "@proto.ui/compiler/support/actions";
 import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type InjectionKey, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
@@ -8,11 +8,32 @@ interface FrameParts {
     readonly entry: {};
 }
 const FrameDomain: InjectionKey<PartScope<FrameParts> | undefined> = Symbol("FrameDomain");
+export interface FrameProjection {
+}
+export interface FrameHandle extends FrameProjection {
+    shown(): boolean;
+}
 const Frame = defineComponent({
     name: "Frame",
-    setup(props, { slots: $slots }) {
+    setup(props, { slots: $slots, expose: $expose }) {
         const $part_fam_0 = new PartParticipant<FrameParts, "root">("root", true);
         const $owner = new LiveInputs(() => undefined);
+        function shown(): ActionDispatch<boolean> {
+            const $generation = inputGeneration($owner);
+            return dispatchAction($owner, (): ActionResult<boolean> => {
+                const operand = $owner.active() && $generation === inputGeneration($owner);
+                return actionValue(committed, operand);
+            });
+        }
+        function $method_shown(): boolean {
+            if (!$owner.active())
+                return false;
+            const $generation = inputGeneration($owner);
+            return runSynchronous($owner, (): ActionResult<boolean> => {
+                const operand = $owner.active() && $generation === inputGeneration($owner);
+                return actionValue(committed, operand);
+            }, () => (false));
+        }
         provide(FrameDomain, $part_fam_0);
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $part_fam_0.attach(_root, $signal, {});
@@ -30,6 +51,9 @@ const Frame = defineComponent({
         onBeforeUnmount(() => {
             $viewEpoch(null);
             $owner.release();
+        });
+        $expose({
+            shown: $method_shown
         });
         return () => h("div", {
             ref: $bindView

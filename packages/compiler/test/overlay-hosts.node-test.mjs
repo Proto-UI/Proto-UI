@@ -291,7 +291,7 @@ test('独立焦点观察只接受当前外部目标并在卸载时释放监听�
   const cap = ir.capabilities.find((c) => c.kind === 'boundary');
   assert.equal(cap.meta.observation, 'focus.move');
   assert.match(emitGpui(ir), /p::dismissal::focus_outside\(/);
-  assert.throws(() => emitFlutter(ir), /boundary metadata observation/);
+  assert.match(emitFlutter(ir), /onFocusOutside: _left/);
   const invalid = structuredClone(ir);
   invalid.capabilities
     .find((c) => c.kind === 'boundary')

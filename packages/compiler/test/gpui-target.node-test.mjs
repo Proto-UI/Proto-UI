@@ -1370,6 +1370,12 @@ test('external Rust consumer renders and interacts with generated views in headl
     ),
     ['RadioRoot', officialPart('base/radio-group/root')],
     ['RadioItem', officialPart('base/radio-group/item')],
+    ['Month', officialPart('base/calendar/calendar')],
+    ...['Grid', 'Row', 'Day', 'Heading', 'Weekday'].map((part) => [
+      `Month${part}`,
+      officialPart('base/calendar/calendar', `calendar${part}`),
+    ]),
+    ['MonthNext', officialPart('base/calendar/next')],
     ['SelectableRow', officialPart('base/selectable-row/root')],
     ['GlassSliderTrack', officialPart('liquid-glass/slider/track')],
     ['DuostrapDialogContent', officialPart('duostrap/dialog/content')],

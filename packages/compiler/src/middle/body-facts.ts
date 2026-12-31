@@ -95,7 +95,10 @@ export interface LiveStorageInfo {
   readonly reachedBehaviors: ReadonlySet<string>;
 }
 
-const PURE_LEAF_EXPR = /^(lit|ref|prop|state|capture|prepared)$/;
+const PURE_EXPR =
+  /^(lit|ref|prop|state|capture|prepared|unary|tag|hasValue|bin|cond|record|tagged|list)$/;
+/** Whether nothing notices that a value is not computed: it only reads, and cannot fail. */
+const isPure = (expr: Expr): boolean => PURE_EXPR.test(expr.kind) && childExprs(expr).every(isPure);
 
 /** A boolean literal, possibly behind negations, known without flow state. */
 export function staticConstBool(expr: Expr): boolean | undefined {
@@ -162,10 +165,10 @@ export function liveStorage(
       const nextLocals = new Set<string>();
       walkStmts(fn.body, (stmt) => {
         if (stmt.kind === 'set') {
-          if (liveFields.has(stmt.target) || !PURE_LEAF_EXPR.test(stmt.value.kind))
+          if (liveFields.has(stmt.target) || !isPure(stmt.value))
             recordExpr(stmt.value, nextFields, nextLocals, origLocals);
         } else if (stmt.kind === 'let') {
-          if (prevLocals.has(stmt.binding.id) || !PURE_LEAF_EXPR.test(stmt.value.kind))
+          if (prevLocals.has(stmt.binding.id) || !isPure(stmt.value))
             recordExpr(stmt.value, nextFields, nextLocals, origLocals);
         } else if (stmt.kind === 'if') {
           recordExpr(stmt.test, nextFields, nextLocals, origLocals);

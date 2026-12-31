@@ -11,6 +11,9 @@ export const FLUTTER_SEMANTICS_ROLES = {
   combobox: 'comboBox',
   dialog: 'dialog',
   form: 'form',
+  // A grid is a table to Flutter: its rows stand in it and its cells in them.
+  grid: 'table',
+  gridcell: 'cell',
   list: 'list',
   region: 'region',
   row: 'row',

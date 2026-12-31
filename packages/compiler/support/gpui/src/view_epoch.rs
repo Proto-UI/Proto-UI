@@ -17,6 +17,12 @@ struct State {
 pub struct ViewEpoch(Rc<RefCell<State>>);
 
 impl ViewEpoch {
+    /// Whether the view is attached and has not been ended.
+    pub fn is_current(&self) -> bool {
+        let state = self.0.borrow();
+        state.attachments > 0 && !state.ended
+    }
+
     /// End the currently mounted epoch during logical retirement. The native
     /// element lease may still be in the outgoing frame; its later drop is inert.
     pub fn end(&self) -> bool {
