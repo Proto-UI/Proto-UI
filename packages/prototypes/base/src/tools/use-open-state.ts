@@ -1,4 +1,11 @@
-import type { ActionContext, AsHook, Definition, StateHandle } from '@proto.ui/core/authoring';
+import type {
+  ActionContext,
+  AsHook,
+  Definition,
+  PropHandle,
+  Presence,
+  StateHandle,
+} from '@proto.ui/core/authoring';
 import { createBehaviorInstaller } from '../behaviors/behavior-installer';
 
 export type OpenStateInputs = {
@@ -16,8 +23,15 @@ export type OpenStateOptions = OpenStateInputs & {
   requestOpen?: (run: ActionContext, nextOpen: boolean, reason: string) => void;
 };
 
-export type OpenStateHandles = { open: StateHandle<boolean> };
+export type OpenStateHandles = {
+  open: StateHandle<boolean>;
+  controlled: PropHandle<Presence<boolean>>;
+  disabled: PropHandle<boolean>;
+};
 type OpenMethod = { kind: 'method'; fn: (reason?: string) => void };
+export type OpenStateHookResult =
+  AsHook<OpenStateHandles> extends () => infer Result ? Result : never;
+
 export type OpenStateExposes = {
   open: AsHook<OpenStateHandles> extends () => { stateHandles?: { open: infer S } }
     ? S
@@ -86,6 +100,6 @@ export function useOpenState(options: OpenStateOptions = {}) {
         request(run, !run.get(open), reason ?? 'reason: useOpenState.toggle');
       })
     );
-    return { open };
+    return { open, controlled, disabled };
   });
 }

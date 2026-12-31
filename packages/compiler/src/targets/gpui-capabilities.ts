@@ -37,6 +37,7 @@ export const GPUI_CAP_OPS: ReadonlySet<string> = new Set([
   'text.utf16Length',
   'text.sliceUtf16',
   'text.trim',
+  'text.fold',
   'text.fromNumber',
   'list.contains',
   'list.length',
@@ -62,6 +63,12 @@ export const GPUI_ROVING_CAP_OPS: ReadonlySet<string> = new Set([
   'focusRoving.focusNext',
   'focusRoving.focusPrev',
   'focusRoving.focusSelected',
+]);
+
+/** What a commit asks another part of a family to do. */
+export const GPUI_PART_COMMANDS: ReadonlySet<string> = new Set([
+  'anatomy.call',
+  'anatomy.focusSelf',
 ]);
 
 /** Window-scoped pointer phases with a native GPUI global boundary route. */

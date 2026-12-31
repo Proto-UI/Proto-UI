@@ -503,6 +503,7 @@ export type TargetAlignmentRequest = Readonly<{
   inlineTarget: PartView<{}>;
   atStart: boolean;
   atEnd: boolean;
+  inlineStart?: 'target';
   constraints: TargetAlignmentConstraints;
   sizeMatch?: Readonly<{ reference: PartView<{}>; targets: OrderedParts<{}> }>;
 }>;
@@ -515,6 +516,7 @@ export interface ActionContextContext {
 }
 
 export interface ActionContext extends ReadContext {
+  captureViewOperation(): { isCurrent(): boolean };
   targetAlignment(request: TargetAlignmentRequest | null): void;
   now(): number;
   readonly anatomy: { readonly order: AnatomyOrder };
@@ -623,7 +625,9 @@ export type WindowSample = Stamped<{
   keys: readonly string[];
   available: boolean;
 }>;
-export type PresenceSample = Stamped<{ phase: 'absent' | 'mounting' | 'present' | 'unmounting' }>;
+export type PresenceSample = Stamped<{
+  phase: 'absent' | 'preparing' | 'mounting' | 'present' | 'unmounting';
+}>;
 export type PresenceInterrupt = 'reverse' | 'wait' | 'immediate';
 
 export interface PresenceOwnerHandle {
@@ -635,6 +639,7 @@ export interface PresenceOwnerHandle {
 }
 
 export type PresenceConfigurePatch = {
+  coldEntryPreparation?: boolean;
   duration?: NumIn;
   enterDuration?: NumIn;
   leaveDuration?: NumIn;
@@ -646,6 +651,7 @@ export type PresenceConfigurePatch = {
 
 export interface PresenceViewHandle {
   readonly controls: Readonly<{
+    capturePreparation(): (() => void) | null;
     enter(): void;
     leave(): void;
     complete(): void;
@@ -698,6 +704,9 @@ export type FocusScopeOptions = {
 export type FocusScopeActivationOptions = FocusRequestOptions &
   Readonly<{ entry?: 'configured' | 'manual' }>;
 export interface OverlayViewHandle {
+  afterViewReconciled(callback: () => void): () => void;
+  registerInputAnchor(anchor: object | null): void;
+  registerAnchorId(id: string | null): void;
   openOverlay(reason?: string): void;
   close(reason?: string): void;
   toggle(reason?: string): void;
@@ -747,6 +756,7 @@ export interface ViewDefinition {
   overlay<R extends PartRoles>(options: {
     open: BoolIn;
     portal?: BoolIn;
+    boundaryStack?: boolean;
     container?: StrIn;
     modal?: boolean;
     layerRole?: string;
@@ -767,6 +777,8 @@ export interface ViewDefinition {
     sideOffset?: NumIn;
     alignOffset?: NumIn;
     avoidCollisions?: BoolIn;
+    overAnchor?: BoolIn;
+    excludeAnchorTranslation?: BoolIn;
     collisionPadding?: NumIn;
     /** An arrow of the surface, on its edge towards the anchor. `sideOffset` leaves its room. */
     arrowWidth?: NumIn;
@@ -895,6 +907,9 @@ export interface ViewDefinition {
    *
    * A new size waits `sizeDelay` seconds before the spring leads there, while the place goes on.
    * `blur` blurs the whole root by that many CSS px and follows the spring of the place.
+   *
+   * `fold` is the share of its height, from 0 to 1, that a positioned panel still hides at the side
+   * away from its anchor. It follows the spring of the place. The content is not squeezed, only cut.
    */
   motion(
     options: {
@@ -916,6 +931,7 @@ export interface ViewDefinition {
       followY?: NumIn;
       sizeDelay?: NumIn;
       blur?: NumIn;
+      fold?: NumIn;
     } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */
@@ -925,6 +941,16 @@ export interface ViewDefinition {
 }
 
 export interface NativeDefinition {
+  link(options: {
+    href: StrIn;
+    target: StrIn;
+    rel: StrIn;
+    disabled: BoolIn;
+    onNavigate: ActionHandle<
+      [{ href: string; target: string; rel: string; modified: boolean }],
+      void
+    >;
+  }): void;
   textControl(options: {
     lineMode: 'single' | 'multiline';
     value?: PropHandle<Presence<string>> | ReadHandle<string>;
@@ -975,8 +1001,8 @@ export type FocusRovingOptions = {
 };
 
 export interface FocusRoving {
-  focusFirst(): void;
-  focusLast(): void;
+  focusFirst(options?: FocusRequestOptions & { defer?: boolean }): void;
+  focusLast(options?: FocusRequestOptions & { defer?: boolean }): void;
   focusNext(): void;
   focusPrev(): void;
   focusSelected(): void;
@@ -1030,6 +1056,7 @@ export type AccessibleStateValues = Readonly<{
   valueMin: number;
   valueMax: number;
   valueNow: number;
+  current: string;
   valueText: string;
   rowCount: number;
   columnCount: number;
@@ -1133,12 +1160,18 @@ export interface AsHook<T> extends Handle<'as-hook'> {
 }
 
 export interface ExposeDefinition {
+  query<T>(name: string, compute: (read: ReadContext) => T): void;
   method(
     name: string,
     command: Handle<'focus-command' | 'blur-command' | 'file-reset' | 'text-reset' | 'text-select'>
   ): void;
   state<T>(name: string, handle: ReadHandle<T>): void;
-  action<A extends readonly unknown[], R>(name: string, action: ActionHandle<A, R>): void;
+  /** The legacy Runtime projects a synchronous request and reports subscriber errors to its caller. */
+  action<A extends readonly unknown[], R>(
+    name: string,
+    action: ActionHandle<A, R>,
+    options?: { legacyRequest?: true; disposed?: R }
+  ): void;
   value<T>(name: string, value: T): void;
   event<T>(name: string): EventHandle<T>;
   controlled<T>(
@@ -1218,7 +1251,11 @@ export interface LifecycleDefinition {
 }
 
 export interface ContextDefinition {
-  provide<T>(key: ContextKey<T>, compute: (read: ReadContext) => T): void;
+  provide<T>(
+    key: ContextKey<T>,
+    compute: (read: ReadContext) => T,
+    options?: { selfRead?: boolean }
+  ): void;
   consume<T>(key: ContextKey<T>): ConsumedContext<T>;
   consumeOptional<T>(key: ContextKey<T>): ConsumedContext<Option<T>>;
 }
@@ -1242,7 +1279,7 @@ export interface Definition {
   rule(
     rule:
       | {
-          when: (read: ReadContext) => boolean;
+          when: StateHandle<boolean> | ((read: ReadContext) => boolean);
           style: ReadValue<StyleTokens>;
           target?: OwnedDecorationTarget;
         }

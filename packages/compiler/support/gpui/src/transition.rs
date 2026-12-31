@@ -4,7 +4,8 @@
 //! element last showed and, when a render resolves a different style, moves to it over the time
 //! that the element's tokens give.
 use gpui::*;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 type Curve = [f32; 4];
 const STANDARD: Curve = [0.4, 0., 0.2, 1.];

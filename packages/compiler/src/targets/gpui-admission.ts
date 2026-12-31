@@ -29,6 +29,7 @@ import {
   GPUI_CAP_OPS,
   GPUI_GLOBAL_POINTER_EVENTS,
   GPUI_LOCAL_EVENTS,
+  GPUI_PART_COMMANDS,
   GPUI_ROVING_CAP_OPS,
   isGpuiGeometrySampleRecord,
   isGpuiScrollSampleRecord,
@@ -90,20 +91,6 @@ export function gpuiRole(
   // accessible facts is a group, which is what platform mappings give the generic role.
   return accessible?.inputs.length || accessible?.meta?.relations?.length ? 'Group' : undefined;
 }
-
-/** Whether the element's own text is its accessible name, because the author gave no other. As a
- * plain `div` on the Web, an element without a role has no name. */
-const namedByContent = (
-  view: ViewNode,
-  accessible: CapabilityUse<'accessible'> | undefined,
-  connections?: readonly EventConnection[]
-) => {
-  const role = gpuiRole(view, accessible, connections);
-  return (
-    !accessible?.inputs.some((input) => input.name === 'name') &&
-    (role === 'Button' || (role !== undefined && accessible?.meta?.nameFromContent === true))
-  );
-};
 
 /** Roles whose missing name AccessKit takes from the text nodes below them. */
 const NAMED_BY_DESCENDANTS: ReadonlySet<string> = new Set([
@@ -368,15 +355,10 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       )
         continue;
       const reason = !GPUI_RELATIONS.has(key)
-        ? `AccessKit tells assistive technology nothing about a ${key} relation.`
+        ? `GPUI gives no part the identity of another one, so a ${key} relation has no target.`
         : family === undefined
           ? 'an element has no id here, so only a part of a family can name or describe it.'
-          : !body.capabilities.some(
-                (cap) =>
-                  cap.kind === 'anatomy' && cap.meta?.role === 'root' && cap.meta.family === family
-              )
-            ? 'a part takes its name or description from parts inside it, so it has to be the root of their family.'
-            : undefined;
+          : undefined;
       if (reason) reject('host-lowering', accessible!.source, `GPUI: ${reason}`, [body.id]);
     }
     const pressed = accessible?.inputs.find((input) => input.name === 'pressed');
@@ -452,6 +434,13 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
             'host-lowering',
             axis.source,
             'GPUI: an axis that listens to or measures another part is unsupported.',
+            [body.id]
+          );
+        if (regions.travelRole && claim.meta.role !== 'root')
+          reject(
+            'host-lowering',
+            axis.source,
+            'GPUI: an axis that measures the travel of another part has to be on the root of their family.',
             [body.id]
           );
         if (axis.mode === 'both' && regions.travelRole)
@@ -606,21 +595,6 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
           'GPUI does not yet support native lowering for native-control view nodes.',
           [body.id]
         );
-      const root = node === body.view;
-      const own = root ? accessible : undefined;
-      const input = root ? body.connections : undefined;
-      if (
-        node.kind === 'element' &&
-        hasSlot(node) &&
-        namedByContent(node, own, input) &&
-        !gpuiNamedByDescendants(node, gpuiRole(node, own, input))
-      )
-        reject(
-          'host-lowering',
-          [...viewNodes(node)].find((inner) => inner.kind === 'slot')!.source,
-          'GPUI: a slot supplies text that the name of its element cannot read. Give the element an accessible name.',
-          [body.id]
-        );
       if (node.kind === 'svg') {
         const clipRule = node.attributes.find((attribute) => attribute.name === 'clipRule');
         if (clipRule)
@@ -650,9 +624,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         reject(
           'host-lowering',
           site.source ?? body.source,
-          site.cap === 'text' && site.op === 'fold'
-            ? 'GPUI does not yet bind text.fold Unicode NFKD decomposition and Mark removal.'
-            : `GPUI does not support capability operation ${site.cap}.${site.op}.`,
+          `GPUI does not support capability operation ${site.cap}.${site.op}.`,
           [body.id]
         );
       }
@@ -662,6 +634,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
           if (effect.kind !== 'call' || effect.effect !== 'cap') continue;
           const cap = effect.cap ?? '';
           const op = effect.op ?? effect.fn;
+          if (GPUI_PART_COMMANDS.has(`${cap}.${op}`)) continue;
           if (
             cap === 'focusRoving' &&
             GPUI_ROVING_CAP_OPS.has(`${cap}.${op}`) &&

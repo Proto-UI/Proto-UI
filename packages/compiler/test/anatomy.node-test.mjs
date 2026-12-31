@@ -468,25 +468,14 @@ test('GPUI rejects what a part cannot do there, and names it cannot spell, at th
   };
   const act = (body) => `def.expose.action('go', def.action('go', (run) => { ${body} }));`;
   const rows = `run.anatomy.order.partsOf(ROWS, 'row')`;
-  for (const [body, at] of [
-    [act(`${rows}.at(0).call('pick');`), `${rows}.at(0).call('pick')`],
-    [act(`${rows}.at(0).focusSelf();`), `${rows}.at(0).focusSelf()`],
-    [act(`run.set(seen, ${rows}.step(0, 1));`), `${rows}.step(0, 1)`],
-    [act(`run.set(seen, ${rows}.matchPrefix('label', 'a'));`), `${rows}.matchPrefix('label', 'a')`],
+  for (const value of [
+    'step(0, 1)',
+    "matchPrefix('label', 'a')",
+    `indexOfId(${rows}.at(0).id())`,
   ]) {
-    const { unit, source, shared } = emitted(body);
-    assert.throws(
-      () => emitGpui(unit, { shared }),
-      (err) => {
-        assert.equal(err.code, 'host-lowering', at);
-        assert.ok(source.slice(err.source.start, err.source.end).includes(at), `${at}: ${err}`);
-        return true;
-      },
-      at
-    );
+    const { unit, shared } = emitted(act(`run.set(seen, ${rows}.${value});`));
+    assert.doesNotThrow(() => emitGpui(unit, { shared }), value);
   }
-  const identity = emitted(act(`run.set(seen, ${rows}.indexOfId(${rows}.at(0).id()));`));
-  assert.doesNotThrow(() => emitGpui(identity.unit, { shared: identity.shared }));
   // The shared validator refuses equality for every target.
   for (const pair of [`${rows}, ${rows}`, `${rows}.at(0), ${rows}.at(1)`]) {
     const { diagnostics } = produce(probe(act(`run.set(same, equals(${pair}));`)));

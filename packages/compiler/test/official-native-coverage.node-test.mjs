@@ -26,13 +26,6 @@ const checkboxGroupParts = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'sh
 const numberFieldSteps = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap(
   (library) => [`${library}/number-field/decrement`, `${library}/number-field/increment`]
 );
-const searchButtons = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap(
-  (library) => [
-    `${library}/autocomplete/trigger`,
-    `${library}/combobox/trigger`,
-    `${library}/combobox/chip-remove`,
-  ]
-);
 const searchGroups = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap(
   (library) => [
     `${library}/autocomplete/group`,
@@ -238,9 +231,6 @@ const alertDialogCommands = [
 const tooltipTriggers = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
   (library) => `${library}/tooltip/trigger`
 );
-const fieldLabels = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-  (library) => `${library}/field/label`
-);
 // GPUI moves a root with springs, but it does not scale it, stretch it or light it.
 const gpuiMotionWarnings = [
   [
@@ -274,76 +264,31 @@ const gpuiMotionWarnings = [
   parts.flatMap((part) => facts.map((fact) => `liquid-glass/${part} ${fact}`))
 );
 
+const libraries = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'];
+const gpuiOwners = [
+  'accordion',
+  'alert-dialog',
+  'collapsible',
+  'dialog',
+  'drawer',
+  'dropdown',
+  'popover',
+].map((family) => `${family}/trigger`);
+// GPUI names no element for another one, and AccessKit reads the size of a set from its container.
+const gpuiRelationWarnings = libraries
+  .flatMap((library) =>
+    [
+      ...[...gpuiOwners, 'tabs/trigger', 'tree/item'].map((part) => `${part} controls`),
+      'tree/item setSize',
+    ].map((warning) => `${library}/${warning}`)
+  )
+  .concat('base/field/select-trigger controls', 'base/select/trigger controls');
+
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
-    warns: [...gpuiMotionWarnings],
+    warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
     compiles: gpui,
-    rejects: {
-      'host-lowering': [
-        'shadcn/select/surface',
-        'shadcn/tabs/trigger',
-        ...fieldLabels,
-        'base/scroll-area/viewport',
-        'shadcn/scroll-area/viewport',
-        ...alertDialogCommands,
-        ...checkboxGroupParts,
-        ...searchButtons,
-        ...searchGroups,
-        ...dialogCommands,
-        ...drawerCommands,
-        ...tooltipTriggers,
-        'liquid-glass/popover/close',
-        'liquid-glass/popover/trigger',
-        ...numberFieldSteps,
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/tabs/list`
-        ),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/toggle-group/root`
-        ),
-        ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/tabs/indicator`
-        ),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/accordion/root`
-        ),
-        ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
-          `${library}/accordion/item`,
-          `${library}/accordion/trigger`,
-        ]),
-        ...['content', 'item', 'trigger'].map((part) => `liquid-glass/accordion/${part}`),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
-          `${library}/toast/action`,
-          `${library}/toast/close`,
-        ]),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
-          `${library}/calendar/previous`,
-          `${library}/calendar/next`,
-          `${library}/carousel/previous`,
-          `${library}/carousel/next`,
-          `${library}/data-table/previous`,
-          `${library}/data-table/next`,
-          `${library}/message-scroller/jump`,
-        ]),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
-          `${library}/hover-card/root`,
-          `${library}/hover-card/content`,
-          `${library}/hover-card/trigger`,
-          `${library}/tooltip/group`,
-          `${library}/tooltip/root`,
-        ]),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/slider/root`
-        ),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/slider/track`
-        ),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/slider/thumb`
-        ),
-      ],
-    },
   },
   // As in the project build: every Context key and family is a module that its users name.
   'gpui with shared modules': {
@@ -356,59 +301,7 @@ const targets = {
           )
         ),
       }),
-    warns: [...gpuiMotionWarnings],
-    rejects: {
-      'host-lowering': [
-        'shadcn/select/surface',
-        'shadcn/tabs/trigger',
-        ...fieldLabels,
-        'base/scroll-area/viewport',
-        'shadcn/scroll-area/viewport',
-        ...alertDialogCommands,
-        ...checkboxGroupParts,
-        ...searchButtons,
-        ...searchGroups,
-        ...dialogCommands,
-        ...drawerCommands,
-        ...tooltipTriggers,
-        'liquid-glass/popover/close',
-        'liquid-glass/popover/trigger',
-        ...numberFieldSteps,
-        // The List asks the root for the tab that it was let go on.
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/tabs/list`
-        ),
-        ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
-          `${library}/accordion/item`,
-          `${library}/accordion/trigger`,
-        ]),
-        ...['content', 'item', 'trigger'].map((part) => `liquid-glass/accordion/${part}`),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
-          `${library}/toast/action`,
-          `${library}/toast/close`,
-        ]),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
-          `${library}/calendar/previous`,
-          `${library}/calendar/next`,
-          `${library}/carousel/previous`,
-          `${library}/carousel/next`,
-          `${library}/data-table/previous`,
-          `${library}/data-table/next`,
-          `${library}/message-scroller/jump`,
-        ]),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
-          `${library}/hover-card/content`,
-          `${library}/hover-card/trigger`,
-          `${library}/tooltip/root`,
-        ]),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/slider/track`
-        ),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/slider/thumb`
-        ),
-      ],
-    },
+    warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
     compiles: [
       ...gpui,
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
@@ -441,35 +334,62 @@ const targets = {
       'duostrap/collapsible/content',
       'base/toggle-group/indicator',
       ...['base', 'duostrap', 'shadcn'].map((library) => `${library}/tabs/indicator`),
+      // These ask another part of their family for an action or the focus.
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) =>
+        [
+          'accordion/item',
+          'alert-dialog/action',
+          'alert-dialog/cancel',
+          'autocomplete/group',
+          'autocomplete/trigger',
+          'calendar/next',
+          'calendar/previous',
+          'carousel/next',
+          'carousel/previous',
+          'combobox/chip-remove',
+          'combobox/group',
+          'combobox/trigger',
+          'command/group',
+          'data-table/next',
+          'data-table/previous',
+          'dialog/close',
+          'drawer/close',
+          'form/reset',
+          'form/submit',
+          'hover-card/trigger',
+          'message-scroller/jump',
+          'number-field/decrement',
+          'number-field/increment',
+          'popover/close',
+          'popover/root',
+          'toast/action',
+          'toast/close',
+          'toggle-group/item',
+          'toolbar/button',
+          'tooltip/root',
+          'tree/toggle',
+        ].map((part) => `${library}/${part}`)
+      ),
+      ...libraries.flatMap((library) =>
+        [...gpuiOwners, 'tooltip/trigger', 'tree/group', 'tree/item', 'tree/root'].map(
+          (part) => `${library}/${part}`
+        )
+      ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+        (library) => `${library}/tabs/trigger`
+      ),
+      ...['base', 'liquid-glass', 'shadcn'].map((library) => `${library}/accordion/content`),
+      ...['base', 'brutalist', 'duostrap'].flatMap((library) => [
+        `${library}/slider/thumb`,
+        `${library}/slider/track`,
+      ]),
+      ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/dialog/close-icon`),
     ],
   },
   flutter: {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
-    rejects: {
-      'host-lowering': [
-        'shadcn/select/surface',
-        'shadcn/tabs/trigger',
-        ...fieldLabels,
-        'base/scroll-area/viewport',
-        'shadcn/scroll-area/viewport',
-        ...searchButtons,
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/toast/action`
-        ),
-        ...tooltipTriggers,
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
-          `${library}/hover-card/content`,
-          `${library}/hover-card/trigger`,
-          `${library}/tooltip/root`,
-        ]),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/slider/thumb`
-        ),
-        'liquid-glass/slider/track',
-        'shadcn/slider/track',
-      ],
-    },
     compiles: [
+      'base/select/trigger',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/tree/group`,
         `${library}/tree/toggle`,
@@ -645,6 +565,7 @@ const targets = {
         `${library}/textarea/root wrap`,
       ]),
       ...alertDialogTriggers.map((id) => `${id} hasPopup`),
+      'base/select/trigger hasPopup',
       'liquid-glass/alert-dialog/action hoverLight',
       'liquid-glass/alert-dialog/cancel hoverLight',
       ...tooltipTriggers.map((id) => `${id} describedBy`),
@@ -754,7 +675,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 740;
+const partCount = 745;
 const withoutIR = [
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
@@ -862,8 +783,6 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
           assert.match(input, /self\.text_control\.element\(&self\.focus_handle\)/);
           assert.match(surface, /p::glass::glass\(/);
         }
-        for (const [code, ids] of Object.entries(rejects ?? {}))
-          for (const id of ids) assert.ok((rejected[code] ?? []).includes(id), `${id}: ${code}`);
         return;
       }
       for (const ids of [...Object.values(rejected), ...Object.values(rejects)]) ids.sort();

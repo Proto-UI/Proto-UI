@@ -18,6 +18,7 @@ import {
   capabilityOf,
   componentBodies,
   inputFields,
+  lookupDataType,
   viewNodes,
   walkExpr,
   walkStmts,
@@ -315,8 +316,44 @@ export interface LoweredUnit extends CheckedComponent {
   /** Per anatomy family, the roles some body of this module looks up. A part of any other role
    * has to register only when another module can look it up. */
   readRoles: ReadonlyMap<string, ReadonlySet<string>>;
+  /** What the module asks parts to do, by family and then by role. */
+  partCommands: ReadonlyMap<string, ReadonlyMap<string, PartCommands>>;
   /** Per body, the number states its root publishes because a style reads them. */
   styleVariables: ReadonlyMap<string, readonly StyleVariable[]>;
+}
+
+/** What a module asks the parts of one role to do. */
+export interface PartCommands {
+  readonly actions: ReadonlySet<string>;
+  readonly focusSelf: boolean;
+}
+
+/** The commands of a module, by family and then by role. */
+function partCommands(
+  ir: ComponentIR,
+  types: ReadonlyMap<Expr, ValueType>
+): Map<string, Map<string, PartCommands>> {
+  const families = new Map<string, Map<string, { actions: Set<string>; focusSelf: boolean }>>();
+  for (const body of componentBodies(ir))
+    for (const fn of body.behaviors)
+      walkStmts(fn.body, (stmt) => {
+        if (stmt.kind !== 'commit') return;
+        for (const effect of stmt.effects) {
+          if (effect.kind !== 'call' || effect.effect !== 'cap' || effect.cap !== 'anatomy')
+            continue;
+          const [part, action] = effect.args;
+          const data = lookupDataType(ir.types, types.get(part!)!);
+          if (data?.kind !== 'part') continue;
+          const roles = families.get(data.family) ?? new Map();
+          families.set(data.family, roles);
+          const role = roles.get(data.role) ?? { actions: new Set(), focusSelf: false };
+          roles.set(data.role, role);
+          if (effect.op === 'focusSelf') role.focusSelf = true;
+          else if (action?.kind === 'lit' && action.value.kind === 'text')
+            role.actions.add(action.value.value);
+        }
+      });
+  return families;
 }
 
 function readRoles(
@@ -397,12 +434,16 @@ export function factsRead(
   { event, fn, response }: EventConnection
 ): ReadonlySet<string> {
   const read = new Set<string>();
-  for (const id of [fn, ...(response ? [response.when] : [])]) {
+  const seen = new Set<string>();
+  /** What the behavior reads of the record in its parameter at `index`. */
+  const follow = (id: string, index: number): void => {
     const behavior = body.behaviors.find((candidate) => candidate.binding.id === id);
-    const param = behavior?.params[0]?.id;
+    const param = behavior?.params[index]?.id;
+    if (!param || seen.has(param)) return;
+    seen.add(param);
     const visit = (node: unknown): void => {
       if (!node || typeof node !== 'object') return;
-      const { kind, id, field, value } = node as Partial<Record<string, unknown>>;
+      const { kind, id, field, value, fn, args } = node as Partial<Record<string, unknown>>;
       if (
         kind === 'field' &&
         (value as Expr).kind === 'ref' &&
@@ -412,10 +453,16 @@ export function factsRead(
       // The record leaves the behavior whole.
       else if (kind === 'ref' && id === param)
         for (const name of Object.keys(inputFields(event) ?? {})) read.add(name);
+      else if (kind === 'call' && body.behaviors.some(({ binding }) => binding.id === fn))
+        (args as readonly Expr[]).forEach((arg, at) =>
+          arg.kind === 'ref' && arg.id === param ? follow(fn as string, at) : visit(arg)
+        );
       else Object.values(node).forEach(visit);
     };
-    if (param) visit(behavior!.body);
-  }
+    visit(behavior!.body);
+  };
+  follow(fn, 0);
+  if (response) follow(response.when, 0);
   return read;
 }
 
@@ -1296,6 +1343,7 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
     bodies,
     contextRequirements: contextRequirements(result.ir),
     readRoles: readRoles(result.ir, bodies),
+    partCommands: partCommands(result.ir, result.expressionTypes),
     styleVariables: styleVariables(result.ir),
   };
   if (shape) {

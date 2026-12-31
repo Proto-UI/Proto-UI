@@ -290,7 +290,11 @@ function focusRequest(env: BehaviorEnv, argument?: ts.Expression): IR.Expr[] {
 /** Keep opaque leases out of ordinary data snapshots. The IR carries typed operands. */
 function alignmentArguments(env: BehaviorEnv, node: ts.Expression): IR.Expr[] {
   if (unwrap(node).kind === SK.NullKeyword) return [];
-  function fields(value: ts.Expression, names: readonly string[], optional?: string) {
+  function fields(
+    value: ts.Expression,
+    names: readonly string[],
+    optional: readonly string[] = []
+  ) {
     const obj = unwrap(value);
     if (!ts.isObjectLiteralExpression(obj))
       fail('producer/positioning', value, 'Expected an inline target alignment object.');
@@ -299,22 +303,24 @@ function alignmentArguments(env: BehaviorEnv, node: ts.Expression): IR.Expr[] {
       if (!ts.isPropertyAssignment(p) && !ts.isShorthandPropertyAssignment(p))
         fail('producer/positioning', p, 'Expected a target field.');
       const name = env.host.keyOf(p.name);
-      if (!name || result.has(name) || (!names.includes(name) && name !== optional))
+      if (!name || result.has(name) || (!names.includes(name) && !optional.includes(name)))
         fail('producer/positioning', p, 'Unexpected target field.');
       result.set(name, ts.isPropertyAssignment(p) ? p.initializer : p.name);
     }
     const get = (key: string) =>
       result.get(key) ?? fail('producer/positioning', obj, `Missing ${key}.`);
-    return { get, optional: optional && result.get(optional) };
+    return { get, optional: (key: string) => result.get(key) };
   }
-  const request = fields(node, [...alignmentFields, 'constraints'], 'sizeMatch');
+  const request = fields(node, [...alignmentFields, 'constraints'], ['sizeMatch', 'inlineStart']);
   const constraints = fields(request.get('constraints'), alignmentConstraints);
   const values = [
     ...alignmentFields.map(request.get),
     ...alignmentConstraints.map(constraints.get),
   ];
-  if (request.optional)
-    values.push(...alignmentSize.map(fields(request.optional, alignmentSize).get));
+  const size = request.optional('sizeMatch');
+  const inline = request.optional('inlineStart');
+  if (size) values.push(...alignmentSize.map(fields(size, alignmentSize).get));
+  if (inline) values.push(inline);
   return values.map((value) => lowerExpr(env, value).expr);
 }
 
