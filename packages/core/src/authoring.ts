@@ -2952,6 +2952,8 @@ function createAuthoringOwner(
           });
           if (legacyRequest && result.status === 'effect-failed')
             throwLegacyDeliveryError(result.errors);
+          if (result.status === 'disposed' && options && 'disposed' in options)
+            return options.disposed;
           // Disposal during delivery retires later work, but the action already committed.
           if (result.status !== 'committed') return result;
           return result.value !== undefined ? result.value : result;

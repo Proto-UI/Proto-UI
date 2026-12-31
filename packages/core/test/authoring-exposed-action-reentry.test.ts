@@ -325,6 +325,60 @@ it('abandons pending state when an action disposes its own owner before publicat
   expect(seen).toEqual([]);
 });
 
+it('执行中销毁且尚未提交时，显式 disposed 回退覆盖动作的返回值', () => {
+  let retire: () => void;
+  const node = mount(
+    definePrototype({
+      name: 'disposed-action-fallback',
+      setup(def) {
+        def.expose.action(
+          'retire',
+          def.action('retire', () => {
+            retire();
+            return true;
+          }),
+          { disposed: false }
+        );
+        return (r) => r.el('div');
+      },
+    })
+  );
+  retire = node.dispose;
+  expect(node.exposedMethods.retire()).toBe(false);
+});
+
+it('显式 disposed 回退保留重入排队结果和已提交的外层返回值', async () => {
+  const node = mount(
+    definePrototype({
+      name: 'queued-action-fallback',
+      setup(def) {
+        const value = def.state.define<number>('value', { initialize: () => 0 });
+        def.expose.state('value', value);
+        def.expose.action(
+          'set',
+          def.action('set', (run, next: number) => {
+            run.set(value, next);
+            return true;
+          }),
+          { disposed: false }
+        );
+        return (r) => r.el('div');
+      },
+    })
+  );
+  let queued: unknown;
+  node.exposedValues.value.subscribe((event) => {
+    if (event.type !== 'next' || event.next !== 1) return;
+    queued = node.exposedMethods.set(2);
+    node.dispose();
+  });
+  expect(node.exposedMethods.set(1)).toBe(true);
+  expect(queued).toMatchObject({ status: 'queued' });
+  await expect((queued as { completion: Promise<unknown> }).completion).resolves.toEqual({
+    status: 'disposed',
+  });
+});
+
 it('snapshots exposed action arguments before a queued reentrant call executes', () => {
   const Counter = definePrototype({
     name: 'exposed-action-arg-snapshot',
