@@ -22,27 +22,27 @@ const MEMORY: f64 = 0.08;
 const TRACE: usize = 24;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-struct State {
-    position: f64,
-    velocity: f64,
+pub(crate) struct State {
+    pub(crate) position: f64,
+    pub(crate) velocity: f64,
 }
 
 impl State {
-    fn still(position: f64) -> Self {
+    pub(crate) fn still(position: f64) -> Self {
         Self {
             position,
             velocity: 0.,
         }
     }
 
-    fn rests(self, target: f64, tolerance: Self, share: f64) -> bool {
+    pub(crate) fn rests(self, target: f64, tolerance: Self, share: f64) -> bool {
         (self.position - target).abs() <= tolerance.position / share
             && self.velocity.abs() <= tolerance.velocity / share
     }
 
     /// The exact solution while the target stays the same, as `advanceSpring` in the core has it,
     /// so the frame rate does not matter.
-    fn advance(self, target: f64, spring: Spring, seconds: f64) -> Self {
+    pub(crate) fn advance(self, target: f64, spring: Spring, seconds: f64) -> Self {
         let omega = std::f64::consts::TAU / spring.response;
         let decay = spring.damping * omega;
         let x = self.position - target;
@@ -75,14 +75,14 @@ impl State {
 }
 
 #[derive(Clone, Copy, Debug)]
-struct Spring {
-    response: f64,
-    damping: f64,
+pub(crate) struct Spring {
+    pub(crate) response: f64,
+    pub(crate) damping: f64,
 }
 
 impl Spring {
     /// A spring that cannot move leaves the root at its target.
-    fn valid(self) -> bool {
+    pub(crate) fn valid(self) -> bool {
         self.response.is_finite()
             && self.response > 0.
             && self.damping.is_finite()
