@@ -92,7 +92,6 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
   let logicalRun: import('@proto.ui/core').RunHandle<DialogContentProps> | null = null;
   let mountedRun: any = null;
   let currentContext: DialogContextValue | null = null;
-  let warnedMissingAlertDescription = false;
   let focusRevision = 0;
   let syncedRootId: string | undefined;
   let contentEntry: { rootId: string } | null = null;
@@ -105,7 +104,7 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
     contentFocus.setDisabled(true);
   };
 
-  const hasLivePart = (run: any, role: 'title' | 'description'): boolean => {
+  const hasLivePart = (run: any, role: 'title'): boolean => {
     try {
       return run.anatomy.has(DIALOG_FAMILY, role);
     } catch (error) {
@@ -116,29 +115,14 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
 
   const syncA11yRelations = (run: any, ctx: DialogContextValue) => {
     // P-BASE-DIALOG-CONTENT-A11Y-RELATIONS
-    // P-BASE-DIALOG-DESCRIPTION-ALERT
     const hasTitle = hasLivePart(run, 'title');
-    const hasDescription = hasLivePart(run, 'description');
     accessibleLabel.set(
       hasTitle ? '' : ctx.a11yLabel,
       'reason: dialog accessible label fallback sync'
     );
-
-    if (mountedRun === null || ctx.alert === false || hasDescription === true) {
-      warnedMissingAlertDescription = false;
-      return;
-    }
-    if (warnedMissingAlertDescription) return;
-    warnedMissingAlertDescription = true;
-    console.warn(
-      '[base-dialog-content] Alert Dialog requires a Dialog Description containing its primary message.'
-    );
   };
 
   def.anatomy.subscribeParts(DIALOG_FAMILY, 'title', (run) => {
-    if (currentContext !== null) syncA11yRelations(run, currentContext);
-  });
-  def.anatomy.subscribeParts(DIALOG_FAMILY, 'description', (run) => {
     if (currentContext !== null) syncA11yRelations(run, currentContext);
   });
 

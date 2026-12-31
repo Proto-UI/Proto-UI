@@ -466,7 +466,7 @@ describe('prototypes/base: dialog', () => {
       await flushViewReconciliation();
 
       expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining('Alert Dialog requires a Dialog Description')
+        '[A11y] base-dialog-content: an alert dialog needs a description with its message.'
       );
 
       root.remove();
