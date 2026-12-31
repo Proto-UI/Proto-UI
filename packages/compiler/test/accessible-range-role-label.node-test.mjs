@@ -910,21 +910,24 @@ test('non-web targets: Flutter and GPUI map value ranges natively and fail close
   for (const property of ['numeric_value', 'min_numeric_value', 'max_numeric_value'])
     assert.match(range, new RegExp(`is_finite\\(\\) \\{\\s+node = node\\.aria_${property}\\(`));
 
-  // AccessKit hands on no `controls`, and GPUI elements have no id that a relation could name.
-  for (const [key, message] of [
-    ['controls', /tells assistive technology nothing about a controls relation/],
-    ['labelledBy', /only a part of a family can name or describe it/],
-  ]) {
-    meter.capabilities[0].meta = { relations: [{ key, target: 'elsewhere' }] };
-    assert.throws(
-      () => emitGpui(meter),
-      (error) =>
-        error instanceof ComponentIRDiagnostic &&
-        error.code === 'host-lowering' &&
-        message.test(error.message) &&
-        error.source.start === source.start
-    );
-  }
+  // A GPUI element has no id that a relation could name. A part works without `controls`, but not
+  // without its name.
+  meter.capabilities[0].meta = { relations: [{ key: 'controls', target: 'elsewhere' }] };
+  const unrelated = [];
+  assert.equal(emitGpui(meter, { onWarning: (warning) => unrelated.push(warning) }), range);
+  assert.deepEqual(
+    unrelated.map(({ code, message }) => [code, /without its accessible controls/.test(message)]),
+    [['host-unexpressed', true]]
+  );
+  meter.capabilities[0].meta = { relations: [{ key: 'labelledBy', target: 'elsewhere' }] };
+  assert.throws(
+    () => emitGpui(meter),
+    (error) =>
+      error instanceof ComponentIRDiagnostic &&
+      error.code === 'host-lowering' &&
+      /only a part of a family can name or describe it/.test(error.message) &&
+      error.source.start === source.start
+  );
 
   // A role that changes to one that takes its name from its content needs an authored name.
   const statusOr = (other, name = '') =>

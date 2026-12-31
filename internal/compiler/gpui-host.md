@@ -67,9 +67,9 @@ GPUI reports `host-lowering` at the source of:
 
 A slot takes a closure through `with_content` or `set_content` and calls it in each render, so the caller's elements keep their own state under the same ids. The view owns the closure and releases it when it is replaced or the view is released. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/slot_content/mod.rs)
 
-A button, checkbox, radio button, link or menu item whose name comes from its content and that has a slot carries no label on GPUI. AccessKit then names it by the text nodes inside. A bare string in the slot becomes a `gpui::Text`, which reports itself.
+A button, checkbox, radio button, link or menu item whose name comes from its content and that has a slot carries no label on GPUI. AccessKit then names it by the text nodes inside. A root with another such role, as a tab or a tree item, names itself with the accessible elements directly in it once they are drawn. A bare string in the slot becomes a `gpui::Text`, which reports itself.
 
-The compiler cannot see text that the caller nests in other elements. A plain string there gives no name, and the generated `set_content` and `with_content` say so. Another role that takes its name from a slot diagnoses. An element without a role has no name, like a plain `div` on the Web.
+The compiler cannot see text that the caller nests in other elements. A plain string there gives no name, and the generated `set_content` and `with_content` say so. An element without a role has no name, like a plain `div` on the Web.
 
 GPUI also rejects a capability or connection on a root that is a slot, since no element is drawn to carry it.
 
@@ -85,7 +85,14 @@ A root takes the name of its `labelledBy` parts and the description of its `desc
 
 A part names nothing in a frame that reuses its cached view, because GPUI leaves that view out of the accessibility tree. The same holds for a part in deferred content, which is drawn after its root. The root then keeps its own name.
 
-除下述文本控件的 ID 引用外，GPUI 对其他关系、非部件目标，以及由非家族根部件发起的部件关系报告诊断。
+A part compiles without its `controls` relation and without the size of its set, each with a `host-unexpressed` warning:
+
+- AccessKit relates elements by an identity that GPUI gives to nobody but the element itself. An identity that is absent from the frame stops the application.
+- AccessKit reads the size of a set from an element around the members, not from a member.
+
+AccessKit counts levels and places from zero, so the compiler subtracts one from `level` and `posInSet`.
+
+除下述文本控件的 ID 引用外，GPUI 对其他关系、非部件目标，以及由非家族根部件发起的名称和描述关系报告诊断。
 
 ## Text controls
 

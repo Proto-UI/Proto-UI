@@ -13,6 +13,7 @@ import {
 } from '../../emit/rust-ast.ts';
 import { inputShape } from '../../ir.ts';
 import {
+  rBin,
   rBorrow,
   rCall,
   rDeref,
@@ -60,6 +61,14 @@ import {
 } from './rust-ast-helpers.ts';
 
 /** Props, Projection, Signals/Emitters, Entity struct, and Tasks/Actions facade items. */
+/** What keeps the root from taking focus, read from `view`. */
+const focusBlocks = ({ b, caps }: GpuiComponentContext): Expr[] =>
+  caps.focusBlocks.map((block) => b.value(block, 'view').e);
+
+/** A helper function is private to the part, so only a method of the part can call it. */
+const focusBlockCallsHelper = (ctx: GpuiComponentContext): boolean =>
+  JSON.stringify(focusBlocks(ctx)).includes('"Self"');
+
 export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
   const {
     b,
@@ -494,13 +503,10 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
                   {
                     stmts: [
                       { kind: 'let', pat: rIdent('view'), init: rBorrow(rDeref(owner)) },
-                      ...caps.focusBlocks.map((block) =>
-                        stmt({
-                          kind: 'if',
-                          cond: b.value(block, 'view').e,
-                          then: { stmts: [returnStmt()] },
-                        })
-                      ),
+                      ...(focusBlockCallsHelper(ctx)
+                        ? [rMethod(rPath('view'), '__pui_unfocusable')]
+                        : focusBlocks(ctx)
+                      ).map((cond) => stmt({ kind: 'if', cond, then: { stmts: [returnStmt()] } })),
                       { kind: 'let', pat: rIdent('cx'), init: mutBorrow(rDeref(ctxField)) },
                       focusTarget(),
                     ],
@@ -771,6 +777,13 @@ export function buildFacadeAccessorMethods(ctx: GpuiComponentContext): Item[] {
           path: path(`${N}Tasks`),
           fields: [{ name: 'owner', value: selfPath }],
         },
+      })
+    );
+  if (facade && focusBlockCallsHelper(ctx))
+    methods.push(
+      fn('__pui_unfocusable', [selfRef()], rType('bool'), {
+        stmts: [{ kind: 'let', pat: rIdent('view'), init: selfPath }],
+        tail: focusBlocks(ctx).reduce((left, right) => rBin('||', left, right)),
       })
     );
   if (facade)

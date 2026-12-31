@@ -50,6 +50,7 @@ import {
   gpuiElementRole,
   gpuiManagesFocus,
   gpuiNamedByContent,
+  gpuiNamesItself,
   gpuiNeedsStatefulId,
   gpuiPortal,
   gpuiPositioned,
@@ -737,7 +738,15 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         })
       );
     else lines.push(...drawn);
-    const plain = wrapGpuiElement(b, root, disabledFn, clicks.length > 0, caps, association?.wrap);
+    const plain = wrapGpuiElement(
+      b,
+      root,
+      disabledFn,
+      clicks.length > 0,
+      caps,
+      gpuiNamesItself(el, root, role, caps),
+      association?.wrap
+    );
     let tail = plain;
     /** A window listener on the view, which stops listening while it is unavailable. */
     const windowListener = (event: string, eventType: Type, run: Stmt[] | Expr): Expr => {

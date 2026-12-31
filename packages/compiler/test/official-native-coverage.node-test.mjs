@@ -264,10 +264,30 @@ const gpuiMotionWarnings = [
   parts.flatMap((part) => facts.map((fact) => `liquid-glass/${part} ${fact}`))
 );
 
+const libraries = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'];
+const gpuiOwners = [
+  'accordion',
+  'alert-dialog',
+  'collapsible',
+  'dialog',
+  'drawer',
+  'dropdown',
+  'popover',
+].map((family) => `${family}/trigger`);
+// GPUI names no element for another one, and AccessKit reads the size of a set from its container.
+const gpuiRelationWarnings = libraries
+  .flatMap((library) =>
+    [
+      ...[...gpuiOwners, 'tabs/trigger', 'tree/item'].map((part) => `${part} controls`),
+      'tree/item setSize',
+    ].map((warning) => `${library}/${warning}`)
+  )
+  .concat('base/field/select-trigger controls', 'base/select/trigger controls');
+
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
-    warns: [...gpuiMotionWarnings],
+    warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
     compiles: gpui,
   },
   // As in the project build: every Context key and family is a module that its users name.
@@ -281,7 +301,7 @@ const targets = {
           )
         ),
       }),
-    warns: [...gpuiMotionWarnings],
+    warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
     compiles: [
       ...gpui,
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
@@ -349,6 +369,12 @@ const targets = {
           'tooltip/root',
           'tree/toggle',
         ].map((part) => `${library}/${part}`)
+      ),
+      ...libraries.flatMap((library) =>
+        [...gpuiOwners, 'tree/item', 'tree/root'].map((part) => `${library}/${part}`)
+      ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+        (library) => `${library}/tabs/trigger`
       ),
       ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/slider/track`),
       ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/dialog/close-icon`),

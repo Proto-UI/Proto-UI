@@ -54,6 +54,7 @@ export type AuthoringLayer = {
 } & {
   readonly alignmentHost?: OverlayModuleHandle<PropsBaseType>;
   focusScope(options: FocusScopeOptions): FocusScopeViewHandle;
+  capturePreparation?(): (() => void) | null;
   presenceControl?(action: 'enter' | 'leave' | 'complete'): void;
   presenceConfigure?(patch: PresenceConfigurePatch): void;
   presenceInterrupt?(mode: AuthoringLayerInput<PresenceInterrupt>): void;

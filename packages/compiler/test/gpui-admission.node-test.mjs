@@ -94,11 +94,6 @@ test('unrecorded GPUI admission classes keep their diagnostics and bindings', ()
     kind: 'prevent-default',
     when: 'response-eligible',
   };
-  const fold = JSON.parse(
-    baseline.get('override/text-fold-source/FoldProbe-858d4571/ir.json.golden')
-  );
-  const outer = fold.behaviors[0].body[0].value;
-  outer.args = [{ ...outer, source: { ...outer.source, start: 370, end: 390 } }];
   // Expected values were captured from the emit-time checks this admission replaces.
   const input = 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt';
   for (const [ir, message, bindings] of [
@@ -116,11 +111,6 @@ test('unrecorded GPUI admission classes keep their diagnostics and bindings', ()
       hover,
       `${input}:1854-1892: GPUI: GPUI hover transitions can occur during layout and have no native default-action deadline.`,
       ['NativeInputs', 'input-pointer.enter'],
-    ],
-    [
-      fold,
-      'packages/compiler/test/fixtures/fold-source.proto.ts:370-390: GPUI does not yet bind text.fold Unicode NFKD decomposition and Mark removal.',
-      ['FoldProbe'],
     ],
   ]) {
     const { entered, error } = rejected(ir);
@@ -296,17 +286,6 @@ test('content leaves at once on GPUI: an exit transition or a composed component
   );
   parent.capabilities.at(-1).inputs[0].fn = present.binding.id;
   assert.match(rejected(parent).error.message, /cannot leave with the content/);
-});
-
-test('a slot names no element with a role that AccessKit does not name by its content', () => {
-  const { component } = officialPart('base/dialog/title');
-  assert.throws(() => emitGpui(component), /GPUI printer entered/, 'a title has no role');
-  const heading = structuredClone(component);
-  heading.capabilities.find(({ kind }) => kind === 'accessible').meta.role = 'heading';
-  const { entered, error } = rejected(heading);
-  assert.equal(entered, false);
-  assert.equal(error.code, 'host-lowering');
-  assert.match(error.message, /a slot supplies text that the name of its element cannot read/);
 });
 
 test('GPUI roving admission rejects unsupported inputs, policies, callbacks, and effect forms', () => {

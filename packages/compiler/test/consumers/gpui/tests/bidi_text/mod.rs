@@ -19,3 +19,10 @@ fn bidi_controls_in_authored_text_compile_and_render_unchanged() {
     assert!(label.chars().eq(LABEL.chars()), "{label:?}");
     text.expect_layout(LABEL);
 }
+
+#[test]
+fn a_search_ignores_case_width_ligatures_and_accents() {
+    let folded = ["\u{e9}", "\u{130}", "\u{fb01}", "\u{ff21}", "Stra\u{df}e"]
+        .map(proto_ui_gpui_support::fold_text);
+    assert_eq!(folded, ["e", "i", "fi", "a", "stra\u{df}e"]);
+}

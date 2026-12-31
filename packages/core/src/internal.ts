@@ -1,3 +1,4 @@
+export { createInputOriginAnchor } from './context-menu-input.ts';
 export type * from './authoring-layer';
 export type { AuthoringScroll } from './authoring-types';
 export { bindUnboundAuthoring } from './internal/authoring-host.ts';

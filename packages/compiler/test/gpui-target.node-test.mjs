@@ -1350,6 +1350,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['ProgressRoot', officialPart('base/progress/root')],
     ['ProgressLabel', officialPart('base/progress/label')],
     ['DialogTitle', officialPart('base/dialog/title')],
+    ['TreeRoot', officialPart('base/tree/root')],
+    ['TreeItem', officialPart('base/tree/item')],
     ['SwitchRoot', officialPart('base/switch/root')],
     ['SwitchThumb', officialPart('base/switch/thumb')],
     ['ToggleGroupRoot', officialPart('brutalist/toggle-group/root')],
@@ -1364,7 +1366,14 @@ test('external Rust consumer renders and interacts with generated views in headl
       separateFiles.set(module.name, text);
       shared.set(id, module.specifier);
     }
-    separateFiles.set(name, emitGpui(component, { shared }));
+    const missing = [];
+    const onWarning = ({ message }) => missing.push(message.match(/without its (.*?)\./)[1]);
+    separateFiles.set(name, emitGpui(component, { shared, onWarning }));
+    assert.deepEqual(
+      missing,
+      name === 'TreeItem' ? ['accessible setSize', 'accessible controls'] : [],
+      name
+    );
   }
   mkdirSync(separate);
   for (const [name, text] of separateFiles) writeFileSync(join(separate, `${name}.rs`), text);
@@ -1600,6 +1609,7 @@ test('external Rust consumer renders and interacts with generated views in headl
       'a_progress_bar_reports_its_range_and_takes_the_name_of_its_label',
       'a_glass_root_points_at_the_accessible_text_inside_its_part',
       'a_title_shows_its_text_and_has_no_name_of_its_own',
+      'tree_items_place_themselves_and_a_letter_finds_one',
     ].map((name) => new RegExp(`^test accessible_parts::${name} \\.\\.\\. ok\\r?$`, 'm')),
     /^test separate_modules::collapsible_content_leaves_when_it_closes_and_starts_anew \.\.\. ok\r?$/m,
     /^test separate_modules::a_reader_without_an_owner_names_the_missing_key \.\.\. ok\r?$/m,
@@ -1648,6 +1658,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test utf16_order::string_relations_order_by_utf16_code_unit_like_javascript \.\.\. ok\r?$/m,
     /^test literal_values::a_literal_type_reaches_states_events_context_and_results \.\.\. ok\r?$/m,
     /^test bidi_text::bidi_controls_in_authored_text_compile_and_render_unchanged \.\.\. ok\r?$/m,
+    /^test bidi_text::a_search_ignores_case_width_ligatures_and_accents \.\.\. ok\r?$/m,
     /^test direct_pair::superseded_second_read_cannot_publish_its_prefix_on_the_same_reader \.\.\. ok\r?$/m,
     /^test pair_source::two_file_awaits_publish_each_stage_and_read_current_context \.\.\. ok\r?$/m,
     /^test pair_source::ending_the_owner_during_the_second_await_isolates_its_replacement \.\.\. ok\r?$/m,

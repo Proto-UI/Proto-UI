@@ -46,7 +46,7 @@ pub use roving::{
     roving_shared_group, roving_tab_stop, RovingConfig, RovingGroup,
 };
 pub use svg::SvgBuilder;
-pub use text_support::{slice_utf16, trim_text};
+pub use text_support::{fold_text, slice_utf16, trim_text};
 pub use transition::{transition, Timing};
 
 use gpui::{accesskit as ak, *};
@@ -505,6 +505,10 @@ pub fn accessible_required<E: Element>(el: E, required: bool) -> impl Element {
             n.clear_required()
         }
     })
+}
+/// Marks the value that the element holds invalid.
+pub fn accessible_invalid<E: Element>(el: E, invalid: bool) -> impl Element {
+    flag(el, invalid, |node| node.set_invalid(ak::Invalid::True))
 }
 /// Marks the element's accessibility node busy.
 pub fn accessible_busy<E: Element>(el: E, busy: bool) -> impl Element {

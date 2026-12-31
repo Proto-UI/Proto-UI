@@ -1,14 +1,12 @@
+import type { ActionContext, AnatomyFamily, ContextKey } from '@proto.ui/core/authoring';
 import type {
-  AnatomyFamily,
   AsHookCaller,
-  createContextKey,
   ExposeEvent,
   ExposeMethod,
   ExposeState,
   FocusRequestOptions,
   ObservedStateHandle,
   Prototype,
-  RunHandle,
   State,
 } from '@proto.ui/core';
 import type { TransitionExposes, TransitionProps } from '../transition/types';
@@ -201,13 +199,13 @@ export type MenuSubContentAsHookContract = {
 
 export type MenuExtensionsConfig<ParentCtx extends Record<string, any>> = {
   slug: string;
-  family: AnatomyFamily;
-  parentContext: ReturnType<typeof createContextKey<ParentCtx>>;
-  panelContext?: ReturnType<typeof createContextKey<{ value: string; open: boolean }>>;
+  family: AnatomyFamily<any>;
+  parentContext: ContextKey<ParentCtx>;
+  panelContext?: ContextKey<{ value: string; open: boolean }>;
   isParentOpen: (ctx: ParentCtx, panel: { value: string; open: boolean } | null) => boolean;
   isParentDisabled: (ctx: ParentCtx) => boolean;
   requestParentClose: (
-    run: RunHandle<any>,
+    run: ActionContext,
     reason: string,
     focusReason: MenuExtensionFocusReason
   ) => void;
@@ -218,10 +216,10 @@ export type MenuExtensionsConfig<ParentCtx extends Record<string, any>> = {
 };
 
 export type MenuExtensionsProtocol = {
-  groupScopeFamily: AnatomyFamily;
-  radioGroupFamily: AnatomyFamily;
-  subFamily: AnatomyFamily;
-  subContext: ReturnType<typeof createContextKey<MenuSubContext>>;
+  groupScopeFamily: AnatomyFamily<any>;
+  radioGroupFamily: AnatomyFamily<any>;
+  subFamily: AnatomyFamily<any>;
+  subContext: ContextKey<MenuSubContext>;
   groupHook: AsHookCaller<MenuGroupProps, MenuGroupExposes, MenuGroupAsHookContract>;
   labelHook: AsHookCaller<MenuLabelProps, MenuLabelExposes, MenuLabelAsHookContract>;
   separatorHook: AsHookCaller<
