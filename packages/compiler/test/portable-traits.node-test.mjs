@@ -48,6 +48,11 @@ test('标签配对保留角色信息，拒绝错误声明及伪造的角色', ()
     freezePair(text).replace("targetRole: 'choice'", "targetRole: 'missing'")
   );
   assert.equal(invalid.status, 'unavailable');
+  const lateFreeze = compile((text) =>
+    text.replace('const selection =', 'Object.freeze(pair); const selection =')
+  );
+  assert.equal(lateFreeze.status, 'unavailable');
+  assert.match(lateFreeze.diagnostics[0].message, /changes data/);
   for (const role of ['indicator', 'root', 'missing']) {
     const bad = compile((text) => text.replace("targetRole: 'choice'", `targetRole: '${role}'`));
     assert.equal(bad.status, 'unavailable');

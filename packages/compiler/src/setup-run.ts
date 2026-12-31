@@ -171,6 +171,7 @@ export class SetupRun {
     ])(Object, Error, Reflect.apply)`,
       this.ctx
     )((e: unknown) => e instanceof Error && (e instanceof RangeError || (this.issue ??= e), true));
+    const freeze = vm.runInContext('Object.freeze', this.ctx);
     Object.assign(this.ctx, {
       __pui_u: this.fn((id: number) =>
         this.refuse(
@@ -211,8 +212,23 @@ export class SetupRun {
               'TypeError',
               `${(this.nodes[id] as ts.CallExpression).expression.getText()} is not a function.`
             );
-          [this.site, this.callee] = [this.nodes[id] as ts.CallExpression, fn];
+          const site = this.nodes[id] as ts.CallExpression;
+          [this.site, this.callee] = [site, fn];
           try {
+            // Literal registration runs immediately before Object.freeze({...}). Only the
+            // realm intrinsic applied to its fresh, unchanged literal can finish that snapshot.
+            if (fn === freeze && args.length === 1 && site.arguments.length === 1) {
+              const literal = unwrap(site.arguments[0]!);
+              const value = args[0];
+              if (ts.isObjectLiteralExpression(literal) && value && typeof value === 'object') {
+                const shot = this.shots.get(value);
+                if (shot && shot.at === literal && !this.differs(value, shot.was)) {
+                  const frozen = Reflect.apply(fn, recv, args);
+                  shot.was = this.shape(value);
+                  return frozen;
+                }
+              }
+            }
             return Reflect.apply(fn, recv, args);
           } finally {
             [this.site, this.callee] = outer;

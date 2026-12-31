@@ -52,8 +52,8 @@ export type FieldFeedback = {
 };
 export const FIELD_CONTEXT = createContextKey<FieldFeedback>('base-field');
 
-export const FIELD_LABEL_PAIR = {
+export const FIELD_LABEL_PAIR = Object.freeze({
   family: FIELD_FAMILY,
   labelRole: 'label',
   targetRole: 'control',
-} as const;
+} as const);

@@ -217,4 +217,4 @@ export type FieldControlSnapshot = {
   active: boolean;
 };
 
-export const FIELD_LABEL_PAIR = Object.freeze(AUTHORING_FIELD_LABEL_PAIR);
+export { AUTHORING_FIELD_LABEL_PAIR as FIELD_LABEL_PAIR };
