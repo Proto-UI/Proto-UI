@@ -457,6 +457,35 @@ export function admitFlutter(
         if (reason) reject('host-lowering', cap.source, reason, [body.id]);
       }
     }
+    const place = capabilityOf(body.capabilities, 'positioning');
+    const overlay = capabilityOf(body.capabilities, 'overlay');
+    const regions = overlay?.meta?.regions;
+    if (
+      regions &&
+      !body.capabilities.some(
+        (cap) => cap.kind === 'anatomy' && cap.meta?.role && cap.meta.family === regions.family
+      )
+    )
+      reject(
+        'host-lowering',
+        overlay.source,
+        'Flutter: overlay regions require a family the root joins.',
+        [body.id]
+      );
+    if (
+      place &&
+      !(
+        overlay &&
+        (['x', 'y'].every((axis) => place.inputs.some(({ name }) => name === axis)) ||
+          (regions?.anchor ?? regions?.trigger))
+      )
+    )
+      reject(
+        'host-lowering',
+        place.source,
+        'Flutter: positioning needs an overlay and an anchor: x and y in the window, or a part of its family.',
+        [body.id]
+      );
     const axis = capabilityOf(body.capabilities, 'axis');
     if (axis) {
       const root = body.view.kind === 'element' ? body.view : undefined;

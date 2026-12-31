@@ -1259,22 +1259,41 @@ final class ProtoRovingGroup extends _ComputedStop {
 /// lets a listener drop a key's default: a shortcut, traversal or text input.
 abstract final class ProtoKeys {
   static final _listeners = <bool Function(KeyEvent)>[];
+  static bool Function(KeyEvent)? _first;
 
-  static void add(bool Function(KeyEvent) listener) {
-    if (_listeners.isEmpty) {
+  /// The open layers of the application. A key they take reaches nobody else.
+  static set first(bool Function(KeyEvent)? handler) {
+    final listened = _listening;
+    _first = handler;
+    _listen(listened);
+  }
+
+  static bool get _listening => _first != null || _listeners.isNotEmpty;
+  static void _listen(bool listened) {
+    if (listened == _listening) return;
+    if (listened) {
+      FocusManager.instance.removeEarlyKeyEventHandler(_route);
+    } else {
       FocusManager.instance.addEarlyKeyEventHandler(_route);
     }
+  }
+
+  static void add(bool Function(KeyEvent) listener) {
+    final listened = _listening;
     _listeners.add(listener);
+    _listen(listened);
   }
 
   static void remove(bool Function(KeyEvent) listener) {
-    if (_listeners.remove(listener) && _listeners.isEmpty) {
-      FocusManager.instance.removeEarlyKeyEventHandler(_route);
-    }
+    final listened = _listening;
+    _listeners.remove(listener);
+    _listen(listened);
   }
 
   static KeyEventResult _route(KeyEvent event) {
     var prevented = false;
+    if (_first case final first?) _guard(() => prevented = first(event));
+    if (prevented) return KeyEventResult.handled;
     for (final listener in [..._listeners]) {
       _guard(() {
         if (listener(event)) prevented = true;
@@ -1428,6 +1447,45 @@ final class ProtoRootMotion extends StatefulWidget {
   State<ProtoRootMotion> createState() => _ProtoRootMotionState();
 }
 
+/// Where the springs of a root rest.
+@immutable
+final class ProtoMotionTargets {
+  const ProtoMotionTargets({
+    this.scale = 1,
+    this.grow,
+    this.growAcross,
+    this.opacity = 1,
+  });
+  final double scale, opacity;
+  final double? grow, growAcross;
+}
+
+/// Lets the presence around a root say where it enters [from], and hear whether it moves.
+final class ProtoMotionStart extends InheritedWidget {
+  const ProtoMotionStart({
+    super.key,
+    this.from,
+    required this.onMoving,
+    required super.child,
+  });
+  final ProtoMotionTargets? from;
+  final void Function(bool moving) onMoving;
+  @override
+  bool updateShouldNotify(ProtoMotionStart old) => false;
+}
+
+/// The presence of the part whose root this is. One around another moving root is not its own.
+ProtoMotionStart? _presenceAround(BuildContext context) {
+  final start = context
+      .getElementForInheritedWidgetOfExactType<ProtoMotionStart>();
+  final motion = context
+      .getElementForInheritedWidgetOfExactType<_MotionScope>();
+  if (start == null || motion != null && motion.depth > start.depth) {
+    return null;
+  }
+  return start.widget as ProtoMotionStart;
+}
+
 typedef _Spring = ({double response, double damping});
 const _held = (response: 0.42, damping: 0.7);
 const _shortBack = (response: 0.42, damping: 0.36);
@@ -1568,6 +1626,7 @@ class _ProtoRootMotionState extends State<ProtoRootMotion>
   _Spring get _spring => (response: widget.response, damping: widget.damping);
   bool get _pulling => _pointer != null && (widget.pull ?? 0) > 0;
   bool get _gone => _fade.target == 0 && _fade.value <= _fade.distance;
+  ProtoMotionStart? _around;
 
   @override
   void initState() {
@@ -1581,6 +1640,7 @@ class _ProtoRootMotionState extends State<ProtoRootMotion>
     _reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? true;
     _contrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     _visible = TickerMode.valuesOf(context).enabled;
+    _around = _presenceAround(context);
     if (!_visible) _pointer = null;
     _sync();
   }
@@ -1636,14 +1696,34 @@ class _ProtoRootMotionState extends State<ProtoRootMotion>
     return Offset(pull(delta.dx, w, from.dx), pull(delta.dy, h, from.dy));
   }
 
-  void _sync() {
-    final grow = widget.grow;
+  void _aim(ProtoMotionTargets at) {
+    final ProtoMotionTargets(:scale, :grow, :growAcross, :opacity) = at;
     _size.target = grow == null
-        ? (widget.scale.isFinite && widget.scale >= 0 ? widget.scale : 1)
+        ? (scale.isFinite && scale >= 0 ? scale : 1)
         : (grow.isFinite ? grow : 0);
-    final across = widget.growAcross ?? 0;
+    final across = growAcross ?? 0;
     _across.target = across.isFinite ? across : 0;
-    _fade.target = _share(widget.opacity);
+    _fade.target = _share(opacity);
+  }
+
+  void _sync() {
+    if (_first) {
+      if (_around?.from case final from?) {
+        _aim(from);
+        for (final value in _values) {
+          value.snap();
+        }
+        _first = false;
+      }
+    }
+    _aim(
+      ProtoMotionTargets(
+        scale: widget.scale,
+        grow: widget.grow,
+        growAcross: widget.growAcross,
+        opacity: widget.opacity,
+      ),
+    );
     if (widget.present) _retained = true;
     final animate =
         _retained &&
@@ -1683,6 +1763,7 @@ class _ProtoRootMotionState extends State<ProtoRootMotion>
       _last = Duration.zero;
       _ticker.start();
     }
+    _around?.onMoving(_ticker.isActive);
   }
 
   void _tick(Duration elapsed) {
@@ -2029,12 +2110,6 @@ class _ProtoPresenceTransitionState extends State<ProtoPresenceTransition>
     _animation.dispose();
     super.dispose();
   }
-}
-
-void syncOverlayPortal(State owner, OverlayPortalController ctrl, bool open) {
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (owner.mounted && open != ctrl.isShowing) ctrl.toggle();
-  });
 }
 
 /// The visible plain text of a generated label's slot child. The label names

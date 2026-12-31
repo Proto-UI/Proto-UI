@@ -79,3 +79,14 @@ The target description lists each such fact with the one role that works without
 - A second `accessible.part`, because `Semantics` has one identifier.
 - A relation to a family in which the component claims no role.
 - Two shared declarations with the same record type in one component, because each library declares its own class for it.
+
+## Overlays
+
+A part with an overlay imports `proto_overlay.dart`, which an application adds beside `proto_support.dart`. Its content is laid out after the page, so it stands beside its trigger in the same frame in which the trigger moves. It keeps its place in the widget tree: theme, scopes and the parts of its family reach it as before.
+
+- `ProtoOverlay` places the content by the rules of the Web host: side, alignment, offsets, flip and shift at the edge of the page.
+- `ProtoLayer` closes the layer that opened last, by Escape, by a press outside or by a focus outside, and tells the reason. A key that closes a layer reaches no other listener.
+- `ProtoLayerFocus` takes the focus when the layer opens. The author returns it.
+- `ProtoPresence` keeps the content while it leaves and reports each phase. Without a duration it waits until the springs rest.
+
+Positioning without an overlay or without an anchor is refused. `portal` and the arrow inputs are warnings: a Flutter overlay always shows on top, and only the application knows the fill that an arrow would continue.

@@ -91,6 +91,7 @@ const ADMITTED_CAPABILITIES = new Set([
   'material-rule',
   'motion',
   'overlay',
+  'positioning',
   'preferences',
   'presence',
   'scroll',

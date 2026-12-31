@@ -1,0 +1,53 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+import 'proto_overlay.dart';
+
+class Placed extends StatefulWidget {
+  const Placed({
+    super.key,
+    this.side = 'bottom',
+    this.align = 'center',
+    this.x = 0.0,
+    this.y = 0.0,
+    this.width = 0.0,
+    this.height = 0.0,
+    this.portal = false,
+    this.child,
+  });
+
+  final String side;
+  final String align;
+  final double x;
+  final double y;
+  final double width;
+  final double height;
+  final bool portal;
+  final Widget? child;
+
+  @override
+  State<Placed> createState() => PlacedState();
+}
+
+class PlacedState extends State<Placed> {
+  @override
+  Widget build(BuildContext context) {
+    return ProtoOverlay(
+      open: true,
+      position: ProtoPosition(
+        side: widget.side,
+        align: widget.align,
+        x: widget.x,
+        y: widget.y,
+        anchorWidth: widget.width,
+        anchorHeight: widget.height,
+        sideOffset: 10.0,
+        collisionPadding: 4.0,
+      ),
+      child: TokenStyle(
+        tokens: const <String>['bg-popover', 'border', 'border-border'],
+        child: widget.child ?? const SizedBox.shrink(),
+      ),
+    );
+  }
+}
