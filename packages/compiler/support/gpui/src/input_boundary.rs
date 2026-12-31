@@ -98,6 +98,8 @@ pub fn pointer_boundary<E: IntoElement>(
 
 /// A window listener is installed only while this native element is painted.
 /// Capture-phase delivery observes input outside the element and precedes local actions.
+/// A press anywhere in the window is cancelled when a drag takes its pointer. Only an element with
+/// an id hears of that.
 pub fn global_pointer_input<E: IntoElement>(
     element: E,
     listener: impl Fn(&GlobalPointerEvent, &mut Window, &mut App) + 'static,
@@ -108,7 +110,24 @@ pub fn global_pointer_input<E: IntoElement>(
                 listener(&GlobalPointerEvent { kind, buttons }, window, app);
             }
         });
-    boundary(element, false, move |_, _, window, _| {
+    boundary(element, false, move |id, _, window, _| {
+        if let Some(id) = id {
+            #[derive(Clone, Default)]
+            struct Pressed(Rc<Cell<bool>>);
+            let Pressed(pressed) = window.with_element_state(id, |state: Option<Pressed>, _| {
+                let state = state.unwrap_or_default();
+                (state.clone(), state)
+            });
+            let began = pressed.clone();
+            window.on_mouse_event(move |_: &MouseDownEvent, _, _, _| began.set(true));
+            let (dragged, cancel) = (pressed.clone(), send.clone());
+            window.on_mouse_event(move |_: &MouseMoveEvent, phase, window, app| {
+                if app.has_active_drag() && dragged.replace(false) {
+                    cancel("pointer.cancel", "unknown", phase, window, app);
+                }
+            });
+            window.on_mouse_event(move |_: &MouseUpEvent, _, _, _| pressed.set(false));
+        }
         let down = send.clone();
         window.on_mouse_event(move |_: &MouseDownEvent, phase, window, app| {
             down("pointer.down", "active", phase, window, app);

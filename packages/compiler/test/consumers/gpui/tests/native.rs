@@ -29,6 +29,7 @@ mod public_action_values;
 mod ordered_parts;
 mod part_commands;
 mod pair_source;
+mod decoration;
 mod popover;
 mod positioning;
 mod resumed_failure;

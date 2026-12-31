@@ -130,6 +130,7 @@ const both = [
   ),
 ];
 const gpui = [
+  'shadcn/select/surface',
   ...both,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/image/root`,
@@ -312,6 +313,11 @@ const targets = {
       'base/select/trigger',
       'base/number-field/label',
       'base/field/select-trigger',
+      'liquid-glass/slider/track',
+      'shadcn/switch/thumb',
+      'shadcn/slider/thumb',
+      'shadcn/slider/track',
+      'shadcn/tabs/trigger',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/slider/root`
       ),
@@ -438,6 +444,7 @@ const targets = {
         `${library}/progress/indicator`,
       ]),
       'duostrap/switch/thumb',
+      'shadcn/switch/thumb',
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/accordion/item`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/accordion/root`

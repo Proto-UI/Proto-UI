@@ -556,8 +556,6 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         [body.id]
       );
     for (const node of viewNodes(body.view)) {
-      if (node.kind === 'element' && node.decoration)
-        reject('host-lowering', node.source, 'GPUI does not support owned decorations.', [body.id]);
       if (
         node.kind === 'view-choice' &&
         [...node.whenTrue, ...node.whenFalse].some((branch) =>

@@ -84,6 +84,7 @@ export const GPUI_GLOBAL_POINTER_EVENTS: ReadonlySet<string> = new Set([
   'pointer.down',
   'pointer.move',
   'pointer.up',
+  'pointer.cancel',
 ]);
 
 /** Local pointer events a native GPUI host binds through mouse listeners. */
