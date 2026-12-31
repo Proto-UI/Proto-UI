@@ -32,11 +32,16 @@ export function isCalendarRange(value: unknown): value is CalendarRange {
   return equals(value, fields);
 }
 
-export function validDates(values: readonly string[], index = 0): boolean {
-  return (
-    index === list.length(values) ||
-    (ordinal(list.atOr(values, index, '')) >= 0 && validDates(values, index + 1))
-  );
+// 外部列表没有网格的 42 项上限，按区间二分限制递归栈深度。
+function datesValidBetween(values: readonly string[], start: number, end: number): boolean {
+  if (start === end) return true;
+  if (end === start + 1) return ordinal(list.atOr(values, start, '')) >= 0;
+  const middle = start + truncate((end - start) / 2);
+  return datesValidBetween(values, start, middle) && datesValidBetween(values, middle, end);
+}
+
+export function validDates(values: readonly string[]): boolean {
+  return datesValidBetween(values, 0, values.length);
 }
 
 export function validRange(range: CalendarRange): boolean {
@@ -60,21 +65,30 @@ function insertionPoint(
     : insertionPoint(sorted, day, middle + 1, end);
 }
 
-function sortDates(dates: readonly string[], sorted: string[]): string[] {
-  const length = list.length(sorted);
-  if (length === list.length(dates)) return sorted;
-  const date = list.atOr(dates, length, '');
-  const index = insertionPoint(sorted, ordinal(date), 0, length);
-  const earlier = list.take(sorted, index);
-  const next =
-    index === length
-      ? list.append(sorted, date)
-      : list.concat(list.append(earlier, date), list.withoutAll(sorted, earlier));
-  return sortDates(dates, next);
+// 两段来自同一个已经去重的列表，按左段中点切分时，右段不会包含相同日期。
+function mergeDates(left: readonly string[], right: readonly string[]): string[] {
+  if (left.length === 0) return list.copy(right);
+  if (right.length === 0) return list.copy(left);
+  const middle = truncate(left.length / 2);
+  const pivot = list.atOr(left, middle, '');
+  const split = insertionPoint(right, ordinal(pivot), 0, right.length);
+  const earlier = list.take(right, split);
+  return list.concat(
+    list.append(mergeDates(list.take(left, middle), earlier), pivot),
+    mergeDates(list.withoutAll(left, list.take(left, middle + 1)), list.withoutAll(right, earlier))
+  );
+}
+
+function sortDates(dates: readonly string[], start: number, end: number): string[] {
+  if (start === end) return [];
+  if (end === start + 1) return [list.atOr(dates, start, '')];
+  const middle = start + truncate((end - start) / 2);
+  return mergeDates(sortDates(dates, start, middle), sortDates(dates, middle, end));
 }
 
 export function normalizeCalendarValues(value: readonly string[]): string[] {
-  return sortDates(list.unique(value), []);
+  const dates = list.unique(value);
+  return sortDates(dates, 0, dates.length);
 }
 
 export function normalizeCalendarRange(value: CalendarRange): CalendarRange {
@@ -101,12 +115,11 @@ export type SelectionPolicy = {
   maxNights: number;
 };
 
-function allAvailable(values: readonly string[], p: SelectionPolicy, index: number): boolean {
-  return (
-    index === values.length ||
-    (dateAvailable(list.atOr(values, index, ''), p.min, p.max, p.unavailable) &&
-      allAvailable(values, p, index + 1))
-  );
+function allAvailable(values: readonly string[], p: SelectionPolicy, start: number, end: number): boolean {
+  if (start === end) return true;
+  if (end === start + 1) return dateAvailable(list.atOr(values, start, ''), p.min, p.max, p.unavailable);
+  const middle = start + truncate((end - start) / 2);
+  return allAvailable(values, p, start, middle) && allAvailable(values, p, middle, end);
 }
 
 export function valuesAllowed(
@@ -118,19 +131,20 @@ export function valuesAllowed(
     p.minSelected <= p.maxSelected &&
     (allowMinimumProgress || values.length >= p.minSelected) &&
     values.length <= p.maxSelected &&
-    allAvailable(values, p, 0)
+    allAvailable(values, p, 0, values.length)
   );
 }
 
 function excludesRange(
-  dates: readonly string[],
-  first: number,
-  last: number,
-  index: number
+  dates: readonly string[], first: number, last: number, start: number, end: number
 ): boolean {
-  if (index === dates.length) return true;
-  const day = ordinal(list.atOr(dates, index, ''));
-  return (day < first || day > last) && excludesRange(dates, first, last, index + 1);
+  if (start === end) return true;
+  if (end === start + 1) {
+    const day = ordinal(list.atOr(dates, start, ''));
+    return day < first || day > last;
+  }
+  const middle = start + truncate((end - start) / 2);
+  return excludesRange(dates, first, last, start, middle) && excludesRange(dates, first, last, middle, end);
 }
 
 export function rangeAllowed(range: CalendarRange, p: SelectionPolicy): boolean {
@@ -145,7 +159,7 @@ export function rangeAllowed(range: CalendarRange, p: SelectionPolicy): boolean 
   const last = ordinal(to);
   const nights = last - first;
   return (
-    nights >= p.minNights && nights <= p.maxNights && excludesRange(p.unavailable, first, last, 0)
+    nights >= p.minNights && nights <= p.maxNights && excludesRange(p.unavailable, first, last, 0, p.unavailable.length)
   );
 }
 
