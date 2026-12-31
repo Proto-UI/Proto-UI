@@ -196,6 +196,7 @@ describe('0.4 view.presence handle', () => {
     const harness = createTestHarness({
       facades: { overlay: overlayFacade({}) },
       feedbackPresence: { owner },
+      feedbackPresenceRuntime: { publish: vi.fn(), settle: vi.fn(), isCurrent: vi.fn() },
       stylePresence: style,
     });
     const proto = definePrototype({

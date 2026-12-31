@@ -1,5 +1,5 @@
 import { tw } from '@proto.ui/core';
-import type { OverlayRecipes } from '../dialog/style';
+import type { OverlayRecipes } from '../dialog/recipes';
 
 /** .cn-alert-dialog-* in all eight retained 3d98900e9b73 style CSS files.
  * New York remains the separately adopted 02cad61166c4c20edbc8a3f71bd720eed4c1f49b

@@ -2,6 +2,7 @@ import type {
   Definition,
   DerivedHandle,
   PresenceInterrupt,
+  PresencePath,
   PresenceSample,
   PropHandle,
   StateHandle,
@@ -9,7 +10,14 @@ import type {
 import type { TransitionState } from '../transition/types';
 
 /** How long a layer enters and leaves, in milliseconds, or as long as its `def.view.motion`. */
-export type OverlayTiming = { enterDuration: number; leaveDuration: number } | { until: 'motion' };
+export type OverlayTiming =
+  | {
+      enterDuration: number;
+      leaveDuration: number;
+      /** Where the layer comes from and goes to. A change of mind turns back from where it is. */
+      path?: PresencePath;
+    }
+  | { until: 'motion' };
 
 export type OverlayPresence = {
   transitionState: DerivedHandle<TransitionState> | StateHandle<TransitionState>;
@@ -107,6 +115,7 @@ export function setupOverlayPresence(
       present: open,
       mode: 'transition',
       duration,
+      ...timing.path,
       interrupt,
       onSample: sample,
     });

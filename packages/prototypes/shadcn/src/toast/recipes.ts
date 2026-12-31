@@ -1,5 +1,5 @@
 import { tw } from '@proto.ui/core';
-import type { OverlayRecipes } from '../dialog/style';
+import type { OverlayRecipes } from '../dialog/recipes';
 
 /** Style-profile surface and control recipes for Shadcn Toast parts.
  * Normal surface colors bind to popover/popover-foreground/border when a style

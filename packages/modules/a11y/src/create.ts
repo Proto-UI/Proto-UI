@@ -255,6 +255,7 @@ class A11yModuleImpl extends ModuleBase {
       this.projectorNeedsActivation = this.activeProjector !== null;
       this.applyProjection();
     }
+    if (phase === 'mounted') this.reportAlertWithoutDescription();
     if (phase === 'detached') this.disposeViews();
   }
 
