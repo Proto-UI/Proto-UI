@@ -1322,12 +1322,11 @@ test('Web methods return synchronously, defer ordinary calls, and preserve optio
         );
         steps.push([...api.deliver()]);
         steps.push([...api.deliver()]);
-        const {choose, deliver, write} = api;
         retire();
         await new Promise(resolve => requestAnimationFrame(resolve));
-        choose(null).from = 'edited';
-        deliver().push('edited');
-        steps.push(write('late'), choose(null), deliver());
+        api.choose(null).from = 'edited';
+        api.deliver().push('edited');
+        steps.push(api.write('late'), api.choose(null), api.deliver());
         return steps;
       }
     );

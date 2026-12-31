@@ -3008,7 +3008,7 @@ function createAuthoringOwner(
               });
             const result = isActive() ? call() : dispatch(call);
             if (result.status === 'effect-failed') throw result.errors[0];
-            return alive && result.status === 'committed' ? result.value : retired();
+            return result.status === 'committed' && (alive || fallback === undefined) ? result.value : retired();
           });
           return;
         }
