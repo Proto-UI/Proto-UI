@@ -18,10 +18,8 @@ function setupFormField(def: Definition) {
     name: { type: 'string', default: '', empty: 'fallback' },
   });
   const fieldContext = def.context.consumeOptional(FIELD_CONTEXT);
-  let nameValue = '';
 
   const notifyAction = def.action('formFieldNotify', (run) => {
-    nameValue = run.get(props.name);
     if (inheritedRaw.isMounted()) notifyFormFieldChanged(run);
   });
 
@@ -32,19 +30,18 @@ function setupFormField(def: Definition) {
     inheritedRaw.resetValidation();
     return true;
   };
-  const formField = () => {
+  def.expose.value('__formReset', formReset);
+  def.expose.query('__formField', (read) => {
     const snap = inheritedRaw.getFormSnapshot();
     return {
-      name: nameValue,
+      name: read.get(props.name),
       value: copyFieldValue(snap.value),
       disabled: inheritedRaw.getStateValue('disabled'),
       available: inheritedRaw.isMounted() && snap.active,
       implicitSubmit: snap.implicitSubmit,
       validity: snap.validity,
     };
-  };
-  def.expose.value('__formReset', formReset);
-  def.expose.value('__formField', formField);
+  });
 
   def.observe(
     [
