@@ -59,6 +59,7 @@ const component = createParts(['base/button/focus-retained-visibility'], {
         def.anatomy.claim(family, { role: 'root' });
         const focus = asFocusable();
         def.expose.method('focusSelf', focus.focusSelf);
+        def.expose.method('blurSelf', focus.blurSelf);
         const scroll = def.state.define<boolean>('scroll', { initialize: () => false });
         def.expose.action('request', def.action<[boolean, boolean, boolean], void>('request', (run, part, pointer, prevent) => {
           run.set(scroll, prevent);
