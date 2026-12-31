@@ -23,6 +23,7 @@ import {
   reads,
   rejectAnatomy,
   rejectSource,
+  scalarOf,
   type BehaviorOptions,
   type BehaviorSource,
   type CompBuilder,
@@ -280,7 +281,7 @@ function lowerAwait(env: BehaviorEnv, aw: ts.AwaitExpression, target?: ts.Identi
 
 /** Preserve literal metadata for static hosts. All other requests are evaluated once,
  * after the receiver, by the same segment machinery as ordinary part arguments. */
-function focusRequest(env: BehaviorEnv, argument?: ts.Expression): IR.Expr[] {
+function focusRequest(env: BehaviorEnv, argument?: ts.Expression, forPart = false): IR.Expr[] {
   const { host, comp, bound } = env;
   if (!argument || host.nil(unwrap(argument))) return [];
   const arg = unwrap(argument);
@@ -294,7 +295,14 @@ function focusRequest(env: BehaviorEnv, argument?: ts.Expression): IR.Expr[] {
           readBool(p.initializer) !== undefined ||
           host.nil(unwrap(p.initializer)))
     );
-  if (literal || host.refOf(comp, arg, bound)?.kind === 'value') {
+  // A part call retains argument construction even when only the result is static.
+  // This includes helpers returning a constant after reading a runtime argument.
+  const folded = forPart ? host.evalStatic(arg, host.staticEnv) : undefined;
+  const knownFields =
+    folded?.kind === 'obj' &&
+    !folded.partial &&
+    [...folded.props.values()].every((v) => scalarOf(v) !== undefined || host.absent(v));
+  if (literal || knownFields || host.refOf(comp, arg, bound)?.kind === 'value') {
     const o = host.known(argument, 'The focus request') as
       | { reason?: string; preventScroll?: boolean }
       | undefined;
@@ -552,7 +560,7 @@ function lowerCallStmt(
         if (m === 'focusSelf') {
           checkArguments(callExpr, 0, 1);
           const argument = callExpr.arguments[0];
-          const request = focusRequest(env, argument);
+          const request = focusRequest(env, argument, true);
           // Static metadata replaces the argument. Retain its construction after the receiver.
           // A dynamic record already has its own operand and must never be evaluated twice.
           const receiver =
@@ -568,7 +576,13 @@ function lowerCallStmt(
                     { node: recv, ...base },
                     {
                       node: argument,
-                      ...lowerExpr(env, argument, host.internRecord([], host.spanOf(argument))),
+                      ...lowerExpr(
+                        env,
+                        argument,
+                        ts.isObjectLiteralExpression(unwrap(argument))
+                          ? host.internRecord([], host.spanOf(argument))
+                          : undefined
+                      ),
                     },
                   ],
                   (value) => value(0)
