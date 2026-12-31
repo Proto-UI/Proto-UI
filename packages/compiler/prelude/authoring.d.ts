@@ -7,7 +7,7 @@ declare const taskCommand: unique symbol;
 
 type Ro<T> = { readonly [K in keyof T]: T[K] };
 type Identity<K extends string> = Ro<{ [kind]: K }>;
-type TypedHandle<K extends string, V> = Identity<K> & Ro<{ [valueType]: V }>;
+export type TypedHandle<K extends string, V> = Identity<K> & Ro<{ [valueType]: V }>;
 type Invariant<V> = (value: V) => V;
 type Operation<K extends string, Args extends readonly unknown[], Out> = TypedHandle<K, Out> &
   Ro<{ [inputType]: Invariant<Args> }>;
@@ -451,10 +451,12 @@ type DataRecord<T extends object> = T extends readonly unknown[] | ((...args: ne
   ? never
   : T;
 
+export type Props<S> = {
+  readonly [K in keyof S]: S[K] extends PropField ? PropHandle<PropRead<S[K]>> : never;
+};
+
 export interface PropsDefinition {
-  define<const X extends object & { [F in keyof X]: PropField }>(
-    spec: X & DataRecord<X>
-  ): { readonly [F in keyof X]: PropHandle<PropRead<X[F]>> };
+  define<const X extends object & { [F in keyof X]: PropField }>(spec: X & DataRecord<X>): Props<X>;
 }
 export interface ReadContext {
   get<V extends PropValues[PartScalar] | readonly number[] | readonly string[]>(
