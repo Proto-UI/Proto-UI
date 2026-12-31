@@ -112,8 +112,6 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
   const {
     lib: { fw },
     body,
-    overlayCtrl,
-    overlayCap,
     textCtrl,
     textCap,
     focusNode,
@@ -124,18 +122,6 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
   } = ctx;
   const nativeInitStmts: Stmt[] = [];
   const nativeUpdateStmts: Stmt[] = [];
-  if (overlayCtrl) {
-    const syncOverlay = (): Stmt => ({
-      kind: 'expr',
-      expr: call(name(host.support('syncOverlayPortal')), [
-        name('this'),
-        name(overlayCtrl),
-        capInputExpr(lowered, overlayCap, 'open') ?? { kind: 'bool', value: false },
-      ]),
-    });
-    nativeInitStmts.push(syncOverlay());
-    nativeUpdateStmts.push(syncOverlay());
-  }
   if (textCtrl && textCap) {
     const customizable = Boolean(textCap.callback || textCap.meta?.reset || textCap.meta?.select);
     const valInput = textCap.inputs.find((inp) => inp.name === 'value');

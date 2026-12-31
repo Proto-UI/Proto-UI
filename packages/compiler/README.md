@@ -184,7 +184,7 @@ An unoptimized build draws glass many times slower. An application can optimize 
 opt-level = 3
 ```
 
-Flutter consumers place both `support/flutter/proto_support.dart` and `support/flutter/proto_async.dart` beside generated Dart modules that import support. The latter contains typed dispatch and owned-task primitives. Components proven local-only import neither file. A component that finds items by typed letters also imports `support/flutter/proto_text.dart`.
+Flutter consumers place both `support/flutter/proto_support.dart` and `support/flutter/proto_async.dart` beside generated Dart modules that import support. The latter contains typed dispatch and owned-task primitives. Components proven local-only import neither file. A component that finds items by typed letters also imports `support/flutter/proto_text.dart`, and one with an overlay imports `support/flutter/proto_overlay.dart`.
 
 Glass at rest on Flutter is in four more files of `support/flutter`, which an application adds only when it draws glass. `proto_glass.dart` and `proto_optics.dart` go beside the others, `proto_glass.frag` and `proto_optics.glsl` into `shaders/`, and the application names the shader in its own manifest:
 

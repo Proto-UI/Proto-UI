@@ -24,10 +24,10 @@ In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-
 
 | Target | Before migration | Current parts | What the test checks |
 | --- | --: | --: | --- |
-| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 786 / 786 each | Emission and TypeScript checks on generated modules |
-| GPUI | 371 / 708 | 384 / 786 | Standalone source generation |
-| GPUI with shared modules | 426 / 708 | 748 / 786 | Source generation with shared Context and anatomy bindings |
-| Flutter | 619 / 708 | 678 / 786 | Dart source generation |
+| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 796 / 806 each | Emission and TypeScript checks on generated modules |
+| GPUI | 371 / 708 | 384 / 806 | Standalone source generation |
+| GPUI with shared modules | 426 / 708 | 753 / 806 | Source generation with shared Context and anatomy bindings |
+| Flutter | 619 / 708 | 714 / 806 | Dart source generation |
 
 Both GPUI rows describe the same target under different bindings. For every rejection the test requires a diagnostic tied to the source. Record native builds and interaction traces separately for each public identity.
 
@@ -128,7 +128,7 @@ The project build prints one more module for each Context key or anatomy family 
 
 A component that composes a keyed window passes its caller’s `renderItem` or `item` slot to that window. The React prop is required on both components. [Chromium tests](../../packages/compiler/test/presentation-hosts.node-test.mjs)
 
-`def.view.presence` keeps children mounted during exit and removes them when the current owned delay completes. Reversal cancels the superseded wait. A path with `closed` and `entered` runs as browser animations. GPUI compiles [content that leaves at once](gpui-host.md#content-that-leaves). [Receiver and ownership tests](../../packages/compiler/test/presentation.node-test.mjs)
+`def.view.presence` keeps children mounted during exit and removes them when the current owned delay completes. Reversal cancels the superseded wait. A path with `closed` and `entered` runs as browser animations. A handle can pick the translation. GPUI compiles [content that leaves at once](gpui-host.md#content-that-leaves). [Receiver and ownership tests](../../packages/compiler/test/presentation.node-test.mjs)
 
 ## Portaled surfaces and nested focus
 

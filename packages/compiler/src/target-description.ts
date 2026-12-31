@@ -359,12 +359,67 @@ const FLUTTER_NO_ORIENTATION = 'Flutter Semantics has no orientation property.';
 const FLUTTER_NO_LABELLED_BY = 'Flutter Semantics has no labelledBy relation.';
 const FLUTTER_COUNTS_SCROLLED = 'Flutter Semantics counts only the children of a scrolled list.';
 
+const FLUTTER_NO_ARROW = 'The application resolves the fill that a Flutter arrow would continue.';
+
 const flutter = {
-  overlay: { ...native, inputs: ['open'], metadata: ['boundaryStack'] },
+  overlay: {
+    ...native,
+    inputs: ['open'],
+    metadata: ['regions', 'boundaryStack', 'modal', 'availableSpace', 'layerRole'],
+    unexpressed: [
+      {
+        input: 'portal',
+        reason: 'A Flutter overlay keeps its place in the tree and shows on top.',
+      },
+    ],
+  },
   contextMenuInput: missing('There is no context-menu input recognition.'),
-  positioning: missing('OverlayPortal does not resolve the authored coordinates or placement.'),
-  boundary: { ...native, inputs: ['closeOnOutsidePress'], metadata: [], callback: 'declared' },
-  focusScope: { ...native, inputs: [], policies: {} },
+  positioning: {
+    ...native,
+    inputs: [
+      'placement',
+      'align',
+      'x',
+      'y',
+      'atPoint',
+      'anchorWidth',
+      'anchorHeight',
+      'sideOffset',
+      'overAnchor',
+      'alignOffset',
+      'avoidCollisions',
+      'collisionPadding',
+    ],
+    policies: {
+      placement: ['top', 'right', 'bottom', 'left'],
+      align: ['start', 'center', 'end'],
+      strategy: ['fixed'],
+    },
+    metadata: [],
+    callback: 'none',
+    unexpressed: [
+      { input: 'arrowWidth', reason: FLUTTER_NO_ARROW },
+      { input: 'arrowHeight', reason: FLUTTER_NO_ARROW },
+      { input: 'arrowRadius', reason: FLUTTER_NO_ARROW },
+      { input: 'arrowPadding', reason: FLUTTER_NO_ARROW },
+    ],
+  },
+  boundary: {
+    ...native,
+    inputs: ['closeOnEscape', 'closeOnOutsidePress', 'closeOnFocusOutside'],
+    metadata: [],
+    callback: 'declared',
+  },
+  // Flutter shows a focus ring after a key and hides it after a press, whoever moves the focus.
+  focusScope: {
+    ...native,
+    inputs: ['entry', 'trap', 'loop', 'reason'],
+    policies: {
+      entry: ['first', 'container', 'manual'],
+      restore: ['previous', 'none'],
+      reason: ['programmatic', 'keyboard', 'pointer'],
+    },
+  },
   geometry: missing('There is no revision-bound measurement binding.'),
   axis: {
     ...native,
@@ -383,7 +438,7 @@ const flutter = {
   presence: {
     ...emulated('Retain the child while the exit transition runs.'),
     metadata: [],
-    callback: 'none',
+    callback: 'declared',
   },
   material: {
     ...translated('Paint measured glass over the in-app backdrop through ProtoGlass.'),
@@ -411,7 +466,7 @@ const flutter = {
       { input: 'laidOut', reason: 'Flutter shows the root at its new place at once.' },
     ],
   },
-  hitParticipation: missing('There is no declarative hit participation binding.'),
+  hitParticipation: { ...native, inputs: ['mode', 'role'], metadata: ['debugLabel'] },
   'text-control': {
     ...native,
     inputs: [
@@ -474,6 +529,7 @@ const flutter = {
       'valueText',
       'hidden',
       'treeHidden',
+      'modal',
     ],
     hostLimits: {
       orientation: FLUTTER_NO_ORIENTATION,

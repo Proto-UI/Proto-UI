@@ -1,0 +1,111 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+import 'proto_overlay.dart';
+
+abstract interface class _BubbleRootPart {}
+
+abstract interface class _BubblePinPart {}
+
+abstract interface class _BubblePanelPart {}
+
+final class _BubbleParts {
+  final root = ProtoParts<_BubbleRootPart>();
+  final pin = ProtoParts<_BubblePinPart>();
+  final panel = ProtoParts<_BubblePanelPart>();
+}
+
+class Panel extends StatefulWidget {
+  const Panel({
+    super.key,
+    this.open = true,
+    this.closable = true,
+    this.portal = true,
+    this.side = 'bottom',
+    this.x = 0.0,
+    this.y = 0.0,
+    this.atPoint = false,
+    this.child,
+  });
+
+  final bool open;
+  final bool closable;
+  final bool portal;
+  final String side;
+  final double x;
+  final double y;
+  final bool atPoint;
+  final Widget? child;
+
+  @override
+  State<Panel> createState() => PanelState();
+}
+
+class PanelState extends State<Panel> {
+  late final PanelHandle handle = PanelHandle._(this);
+  late final _bubble = ProtoPart<_BubbleParts, _BubblePanelPart>(
+    handle,
+    (parts) => parts.panel,
+  );
+  String _closed = '';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _bubble.attach(context);
+  }
+
+  @override
+  void deactivate() {
+    _bubble.detach();
+    super.deactivate();
+  }
+
+  void _dismiss(String reason) {
+    _closed = _closed + reason + ' ';
+    return;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProtoOverlay(
+      open: widget.open,
+      anchors: widget.atPoint
+          ? null
+          : () => _bubble.maybeParts?.pin.contexts() ?? const <BuildContext>[],
+      position: ProtoPosition(
+        side: widget.side,
+        align: 'start',
+        x: widget.x,
+        y: widget.y,
+        sideOffset: 10.0,
+        collisionPadding: 4.0,
+      ),
+      child: ProtoLayer(
+        open: widget.open,
+        escape: true,
+        outsidePress: widget.closable,
+        outsideFocus: false,
+        regions: () =>
+            _bubble.maybeParts?.pin.contexts() ?? const <BuildContext>[],
+        onDismiss: (reason) {
+          _dismiss(reason);
+        },
+        child: widget.child ?? const SizedBox.shrink(),
+      ),
+    );
+  }
+}
+
+class PanelHandle implements _BubblePanelPart {
+  PanelHandle._(this._state);
+
+  final PanelState _state;
+
+  String get closed {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._closed;
+  }
+}

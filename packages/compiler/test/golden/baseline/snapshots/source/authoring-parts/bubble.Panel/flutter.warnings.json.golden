@@ -1,0 +1,7 @@
+[
+  {
+    "code": "host-unexpressed",
+    "category": "host-limit",
+    "message": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt:1199-1219: flutter compiles this part without its portal. A Flutter overlay keeps its place in the tree and shows on top."
+  }
+]
