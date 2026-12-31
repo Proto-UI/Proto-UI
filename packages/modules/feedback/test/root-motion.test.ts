@@ -312,6 +312,42 @@ describe('root motion', () => {
     expect(root.style.getPropertyValue('translate')).toBe('');
   });
 
+  it('stretches with the speed of the spring that leads its place, and comes back', () => {
+    const { root, motion } = mount();
+    Object.defineProperty(root, 'offsetWidth', { value: 94 });
+    Object.defineProperty(root, 'offsetHeight', { value: 54 });
+    const go = (x: number, stretch: number) =>
+      send(motion, {
+        scale: 1,
+        response: 0.3,
+        damping: 0.8,
+        offsetX: x,
+        laidOut: 1,
+        placeResponse: 0.37,
+        placeDamping: 0.9,
+        stretch,
+      });
+    const shape = () => {
+      const [across = '1', down = across] = root.style.getPropertyValue('scale').split(' ');
+      return Number(across || 1) / Number(down || 1);
+    };
+    const run = (to: number, stretch: number) => {
+      go(to, stretch);
+      const seen: number[] = [];
+      for (let i = 0; i < 300 && frames.size; i++) {
+        frame(16);
+        seen.push(shape());
+      }
+      expect(frames.size).toBe(0);
+      expect(shape()).toBe(1);
+      return seen;
+    };
+    go(0, 1);
+    expect(Math.max(...run(170, 1))).toBeGreaterThan(1.1);
+    expect(Math.min(...run(0, 1))).toBeLessThan(0.9);
+    expect(run(170, 0).every((value) => value === 1)).toBe(true);
+  });
+
   it.each([
     ['below', '0px', 0],
     ['above', '200px', 1],
