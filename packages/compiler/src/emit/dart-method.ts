@@ -190,7 +190,11 @@ export function lowerDartMethod(
     kind: 'call',
     fn: member(
       name(ctx.queue.name),
-      synchronous ? 'runSynchronous' : ctx.info.partActions.has(fn.binding.id) ? 'runWithParts' : 'run'
+      synchronous
+        ? 'runSynchronous'
+        : ctx.info.partActions.has(fn.binding.id)
+          ? 'runWithParts'
+          : 'run'
     ),
     types: [ret],
     args: [{ kind: 'closure', body: env.out }],

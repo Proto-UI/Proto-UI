@@ -31,20 +31,20 @@ import type {
 } from './types';
 
 type SelectionRequest = {
-      id: number;
-      viewEpoch: number;
-      mode: CalendarSelectionMode;
-      expected: readonly string[];
-      previous: readonly string[];
-      complete: boolean;
-      reason: CalendarSelectionReason;
-      allowMinimumProgress: boolean;
-      proposalDelivered: boolean;
-      nextValue: string;
-      nextValues: readonly string[];
-      nextRange: CalendarRange;
-      active: string;
-    };
+  id: number;
+  viewEpoch: number;
+  mode: CalendarSelectionMode;
+  expected: readonly string[];
+  previous: readonly string[];
+  complete: boolean;
+  reason: CalendarSelectionReason;
+  allowMinimumProgress: boolean;
+  proposalDelivered: boolean;
+  nextValue: string;
+  nextValues: readonly string[];
+  nextRange: CalendarRange;
+  active: string;
+};
 
 type CalendarCollectionItem = {
   value: string;
@@ -56,13 +56,15 @@ type CalendarCollectionItem = {
 };
 
 function availableInMonth(date: string, c: CalendarContext): boolean {
-  return text.sliceUtf16(date,0,7) === c.month && dateAvailable(date,c.min,c.max,c.unavailable);
+  return (
+    text.sliceUtf16(date, 0, 7) === c.month && dateAvailable(date, c.min, c.max, c.unavailable)
+  );
 }
 
 function firstAvailable(days: readonly string[], c: CalendarContext, index: number): string {
   if (index === days.length) return '';
-  const date = list.atOr(days,index,'');
-  return availableInMonth(date,c) ? date : firstAvailable(days,c,index+1);
+  const date = list.atOr(days, index, '');
+  return availableInMonth(date, c) ? date : firstAvailable(days, c, index + 1);
 }
 
 export function setupRoot(def: Definition) {
@@ -197,7 +199,10 @@ export function setupRoot(def: Definition) {
   const values = def.state.define<string[]>('__authoring_values', { initialize: () => [] });
   const range = def.state.define<CalendarRange>('__authoring_range', { initialize: () => ({}) });
   const selectionId = def.state.define<number>('__authoring_selectionId', { initialize: () => 0 });
-  const pendingSelection = def.state.define<Option<SelectionRequest>>('__authoring_pendingSelection', { initialize: () => ({ kind: 'none' }) });
+  const pendingSelection = def.state.define<Option<SelectionRequest>>(
+    '__authoring_pendingSelection',
+    { initialize: () => ({ kind: 'none' }) }
+  );
   const selectionCaptures =
     def.callbacks<[Readonly<{ id: number; viewEpoch: number }>]>('selectionCaptures');
   const selectionObservers = def.callbacks<[number]>('selectionObservers');
@@ -251,18 +256,36 @@ export function setupRoot(def: Definition) {
     };
     const proposalState = run.get(pendingSelection);
     const key = calendarSelectionKey(next.mode, next.value, next.values, next.range);
-    const eligible = proposalState.kind === 'some' && !next.disabled && !next.readOnly &&
+    const eligible =
+      proposalState.kind === 'some' &&
+      !next.disabled &&
+      !next.readOnly &&
       next.mode === proposalState.value.mode &&
-      (next.mode === 'multiple' ? valuesAllowed(next.values,p,proposalState.value.allowMinimumProgress)
-        : next.mode === 'range' ? rangeAllowed(next.range,p)
-          : dateAvailable(next.value,next.min,next.max,next.unavailable));
-    const accepted = proposalState.kind === 'some' && eligible && equals(key,proposalState.value.expected);
-    const selectionCommit: CalendarContext['selectionCommit'] = proposalState.kind === 'some' && accepted && proposalState.value.proposalDelivered
-      ? {id:proposalState.value.id,complete:proposalState.value.complete,reason:proposalState.value.reason}
-      : old.selectionCommit;
-    if (proposalState.kind === 'some' && (accepted ? proposalState.value.proposalDelivered :
-      next.disabled || next.readOnly || next.mode !== proposalState.value.mode || !equals(key,proposalState.value.previous)))
-      run.set(pendingSelection, {kind:'none'});
+      (next.mode === 'multiple'
+        ? valuesAllowed(next.values, p, proposalState.value.allowMinimumProgress)
+        : next.mode === 'range'
+          ? rangeAllowed(next.range, p)
+          : dateAvailable(next.value, next.min, next.max, next.unavailable));
+    const accepted =
+      proposalState.kind === 'some' && eligible && equals(key, proposalState.value.expected);
+    const selectionCommit: CalendarContext['selectionCommit'] =
+      proposalState.kind === 'some' && accepted && proposalState.value.proposalDelivered
+        ? {
+            id: proposalState.value.id,
+            complete: proposalState.value.complete,
+            reason: proposalState.value.reason,
+          }
+        : old.selectionCommit;
+    if (
+      proposalState.kind === 'some' &&
+      (accepted
+        ? proposalState.value.proposalDelivered
+        : next.disabled ||
+          next.readOnly ||
+          next.mode !== proposalState.value.mode ||
+          !equals(key, proposalState.value.previous))
+    )
+      run.set(pendingSelection, { kind: 'none' });
     run.set(mode, next.mode);
     run.set(
       selectedCount,
@@ -286,7 +309,8 @@ export function setupRoot(def: Definition) {
     const navigation = run.get(pendingNavigation);
     const acceptedNavigation =
       navigation.kind === 'some' && navigation.value.month === next.month && !next.disabled;
-    const requested = navigation.kind === 'some' && acceptedNavigation ? navigation.value.date : next.active;
+    const requested =
+      navigation.kind === 'some' && acceptedNavigation ? navigation.value.date : next.active;
     if (
       navigation.kind === 'some' &&
       (acceptedNavigation || next.disabled || next.month !== navigation.value.fromMonth)
@@ -294,44 +318,71 @@ export function setupRoot(def: Definition) {
       run.set(pendingNavigation, { kind: 'none' });
     const selectedDate =
       next.mode === 'multiple'
-        ? list.atOr(next.values,0,'')
+        ? list.atOr(next.values, 0, '')
         : next.mode === 'range'
           ? (next.range.from ?? '')
           : next.value;
-    const current = availableInMonth(requested,next) ? requested : availableInMonth(selectedDate,next) ? selectedDate : firstAvailable(monthDays(next.month,next.weekStartsOn,next.fixedWeeks),next,0);
-    if (acceptedNavigation && current !== '' && run.anatomy.order.partsOf(CALENDAR_FAMILY,'day').where('focused',true).length > 0) {
+    const current = availableInMonth(requested, next)
+      ? requested
+      : availableInMonth(selectedDate, next)
+        ? selectedDate
+        : firstAvailable(monthDays(next.month, next.weekStartsOn, next.fixedWeeks), next, 0);
+    if (
+      acceptedNavigation &&
+      current !== '' &&
+      run.anatomy.order.partsOf(CALENDAR_FAMILY, 'day').where('focused', true).length > 0
+    ) {
       const id = run.get(focusRequestId) + 1;
-      run.set(focusRequestId,id);
-      run.set(snapshot,{...next,selectionCommit,active:current,focusRequest:{id,date:current}});
-    } else run.set(snapshot,{...next,selectionCommit,active:current});
+      run.set(focusRequestId, id);
+      run.set(snapshot, {
+        ...next,
+        selectionCommit,
+        active: current,
+        focusRequest: { id, date: current },
+      });
+    } else run.set(snapshot, { ...next, selectionCommit, active: current });
   };
   const changeMonth = (run: ActionContext, next: string, navigationDate: string) => {
     if (navigationDate !== '') {
-      run.set(pendingNavigation, {kind:'some',value:{month:next,date:navigationDate,fromMonth:run.get(month)}});
-    } else run.set(pendingNavigation, {kind:'none'});
+      run.set(pendingNavigation, {
+        kind: 'some',
+        value: { month: next, date: navigationDate, fromMonth: run.get(month) },
+      });
+    } else run.set(pendingNavigation, { kind: 'none' });
     if (next === run.get(month)) {
       if (navigationDate !== '') publish(run);
       return;
     }
-    if (run.get(props.month).kind === 'omitted') run.set(month,next);
+    if (run.get(props.month).kind === 'omitted') run.set(month, next);
     publish(run);
-    run.emit(monthChange, {month:next});
+    run.emit(monthChange, { month: next });
   };
-  const validMonth = (read: ReadContext,next:string) => read.get(activeView) && !read.get(disabledProp) && ordinal(next+'-01') >= 0;
-  def.expose.method('requestMonth',def.action('requestMonth',(run,next:string) => {
-    if (!validMonth(run,next)) return false;
-    const changed = next !== run.get(month);
-    changeMonth(run,next,'');
-    return changed;
-  }),{disposed:false});
-  def.expose.method('navigate',def.action('navigate',(run,next:string,navigationDate:string) => {
-    if (!validMonth(run,next)) return false;
-    const c = run.get(snapshot);
-    const validNavigation = navigationDate !== '' && text.sliceUtf16(navigationDate,0,7) === next && dateAvailable(navigationDate,c.min,c.max,c.unavailable);
-    const changed = next !== run.get(month);
-    changeMonth(run,next,validNavigation ? navigationDate : '');
-    return changed || validNavigation;
-  }));
+  const validMonth = (read: ReadContext, next: string) =>
+    read.get(activeView) && !read.get(disabledProp) && ordinal(next + '-01') >= 0;
+  def.expose.method(
+    'requestMonth',
+    def.action('requestMonth', (run, next: string) => {
+      if (!validMonth(run, next)) return false;
+      const changed = next !== run.get(month);
+      changeMonth(run, next, '');
+      return changed;
+    }),
+    { disposed: false }
+  );
+  def.expose.method(
+    'navigate',
+    def.action('navigate', (run, next: string, navigationDate: string) => {
+      if (!validMonth(run, next)) return false;
+      const c = run.get(snapshot);
+      const validNavigation =
+        navigationDate !== '' &&
+        text.sliceUtf16(navigationDate, 0, 7) === next &&
+        dateAvailable(navigationDate, c.min, c.max, c.unavailable);
+      const changed = next !== run.get(month);
+      changeMonth(run, next, validNavigation ? navigationDate : '');
+      return changed || validNavigation;
+    })
+  );
   const prepareSelection = (
     run: ReadContext,
     nextValue: string,
@@ -340,17 +391,15 @@ export function setupRoot(def: Definition) {
     reason: CalendarSelectionReason,
     active = ''
   ): Option<SelectionRequest> => {
-    if (!run.get(activeView)) return {kind:'none'};
+    if (!run.get(activeView)) return { kind: 'none' };
     const epoch = run.get(viewEpoch);
     const c = run.get(snapshot);
     const p = policy(run);
     const previous = calendarSelectionKey(c.mode, c.value, c.values, c.range);
     const expected = calendarSelectionKey(c.mode, nextValue, nextValues, nextRange);
     const allowMinimumProgress =
-      c.mode === 'multiple' &&
-      active !== '' &&
-      nextValues.length === c.values.length + 1;
-    if (c.disabled || c.readOnly || equals(expected, previous)) return {kind:'none'};
+      c.mode === 'multiple' && active !== '' && nextValues.length === c.values.length + 1;
+    if (c.disabled || c.readOnly || equals(expected, previous)) return { kind: 'none' };
     if (
       c.mode === 'multiple'
         ? !valuesAllowed(nextValues, p, allowMinimumProgress)
@@ -358,21 +407,39 @@ export function setupRoot(def: Definition) {
           ? !rangeAllowed(nextRange, p)
           : !dateAvailable(nextValue, c.min, c.max, c.unavailable)
     )
-      return {kind:'none'};
-    return {kind:'some', value:{
-      id:run.get(selectionId)+1,viewEpoch:epoch,mode:c.mode,previous,expected,
-      complete:c.mode === 'single' || (c.mode === 'range' && (nextRange.from ?? '') !== '' && (nextRange.to ?? '') !== ''),
-      reason,allowMinimumProgress,proposalDelivered:false,nextValue,nextValues,nextRange,active,
-    }};
+      return { kind: 'none' };
+    return {
+      kind: 'some',
+      value: {
+        id: run.get(selectionId) + 1,
+        viewEpoch: epoch,
+        mode: c.mode,
+        previous,
+        expected,
+        complete:
+          c.mode === 'single' ||
+          (c.mode === 'range' && (nextRange.from ?? '') !== '' && (nextRange.to ?? '') !== ''),
+        reason,
+        allowMinimumProgress,
+        proposalDelivered: false,
+        nextValue,
+        nextValues,
+        nextRange,
+        active,
+      },
+    };
   };
-  const currentRequest = (read:ReadContext,request:SelectionRequest) => read.get(activeView) && read.get(viewEpoch) === request.viewEpoch && read.get(selectionId)+1 === request.id;
-  const commitRequest = (run:ActionContext,request:SelectionRequest) => {
+  const currentRequest = (read: ReadContext, request: SelectionRequest) =>
+    read.get(activeView) &&
+    read.get(viewEpoch) === request.viewEpoch &&
+    read.get(selectionId) + 1 === request.id;
+  const commitRequest = (run: ActionContext, request: SelectionRequest) => {
     const c = run.get(snapshot);
-    selectionObservers.dispatch(run,request.id);
-    run.set(selectionId,request.id);
-    run.set(pendingSelection,{kind:'some',value:request});
-    run.set(pendingNavigation,{kind:'none'});
-    run.set(snapshot,{...c,selectionRequestId:request.id});
+    selectionObservers.dispatch(run, request.id);
+    run.set(selectionId, request.id);
+    run.set(pendingSelection, { kind: 'some', value: request });
+    run.set(pendingNavigation, { kind: 'none' });
+    run.set(snapshot, { ...c, selectionRequestId: request.id });
   };
   // 先提交请求和捕获的会话。上下文监听器重入时，只有最新请求能发出提案。
   const proposal = def.state.define<number>('__authoring_proposal', { initialize: () => 0 });
@@ -416,9 +483,9 @@ export function setupRoot(def: Definition) {
       );
       if (prepared.kind === 'none') return false;
       const request = prepared.value;
-      selectionCaptures.dispatch(run,{id:request.id,viewEpoch:request.viewEpoch});
-      if (!run.isCurrentView() || !currentRequest(run,request)) return false;
-      commitRequest(run,request);
+      selectionCaptures.dispatch(run, { id: request.id, viewEpoch: request.viewEpoch });
+      if (!run.isCurrentView() || !currentRequest(run, request)) return false;
+      commitRequest(run, request);
       return true;
     }),
     { disposed: false }
@@ -437,9 +504,9 @@ export function setupRoot(def: Definition) {
       );
       if (prepared.kind === 'none') return false;
       const request = prepared.value;
-      selectionCaptures.dispatch(run,{id:request.id,viewEpoch:request.viewEpoch});
-      if (!run.isCurrentView() || !currentRequest(run,request)) return false;
-      commitRequest(run,request);
+      selectionCaptures.dispatch(run, { id: request.id, viewEpoch: request.viewEpoch });
+      if (!run.isCurrentView() || !currentRequest(run, request)) return false;
+      commitRequest(run, request);
       return true;
     }),
     { disposed: false }
@@ -454,18 +521,33 @@ export function setupRoot(def: Definition) {
         if (!dateAvailable(next, c.min, c.max, c.unavailable)) return false;
         const reason =
           inputReason === 'pointer' || inputReason === 'keyboard' ? inputReason : 'programmatic';
-        const nextValues = c.mode !== 'multiple' ? list.copy(c.values) : list.contains(c.values,next)
-          ? list.without(c.values,next) : normalizeCalendarValues(list.append(c.values,next));
-        const endpoints:CalendarRange = {from:c.range.from ?? '',to:next};
-        const nextRange:CalendarRange = c.mode !== 'range' ? c.range : (c.range.from ?? '') === '' || (c.range.to ?? '') !== ''
-          ? {from:next} : normalizeCalendarRange(endpoints);
-        const prepared = prepareSelection(run,c.mode === 'single' ? next : c.value,nextValues,nextRange,reason,next);
-      if (prepared.kind === 'none') return false;
-      const request = prepared.value;
-      selectionCaptures.dispatch(run,{id:request.id,viewEpoch:request.viewEpoch});
-      if (!run.isCurrentView() || !currentRequest(run,request)) return false;
-      commitRequest(run,request);
-      return true;
+        const nextValues =
+          c.mode !== 'multiple'
+            ? list.copy(c.values)
+            : list.contains(c.values, next)
+              ? list.without(c.values, next)
+              : normalizeCalendarValues(list.append(c.values, next));
+        const endpoints: CalendarRange = { from: c.range.from ?? '', to: next };
+        const nextRange: CalendarRange =
+          c.mode !== 'range'
+            ? c.range
+            : (c.range.from ?? '') === '' || (c.range.to ?? '') !== ''
+              ? { from: next }
+              : normalizeCalendarRange(endpoints);
+        const prepared = prepareSelection(
+          run,
+          c.mode === 'single' ? next : c.value,
+          nextValues,
+          nextRange,
+          reason,
+          next
+        );
+        if (prepared.kind === 'none') return false;
+        const request = prepared.value;
+        selectionCaptures.dispatch(run, { id: request.id, viewEpoch: request.viewEpoch });
+        if (!run.isCurrentView() || !currentRequest(run, request)) return false;
+        commitRequest(run, request);
+        return true;
       }
     ),
     { disposed: false }
@@ -487,24 +569,37 @@ export function setupRoot(def: Definition) {
   const sync = (run: ActionContext, created = false) => {
     run.set(activeView, true);
     const owned = run.get(props.value);
-    if (owned.kind === 'present') run.set(value,owned.value);
-    else if (created) run.set(value,run.get(props.defaultValue));
+    if (owned.kind === 'present') run.set(value, owned.value);
+    else if (created) run.set(value, run.get(props.defaultValue));
     const ownedValues = run.get(props.values);
     if (ownedValues.kind === 'present' || created) {
-      const nextValues = ownedValues.kind === 'present' ? ownedValues.value : run.get(props.defaultValues);
-      if (validDates(nextValues)) run.set(values,normalizeCalendarValues(nextValues));
+      const nextValues =
+        ownedValues.kind === 'present' ? ownedValues.value : run.get(props.defaultValues);
+      if (validDates(nextValues)) run.set(values, normalizeCalendarValues(nextValues));
     }
     const ownedRange = run.get(props.range);
-    const nextRange = ownedRange.kind === 'omitted' && created ? run.get(props.defaultRange) : ownedRange;
-    if (nextRange.kind === 'present' && validRange(nextRange.value)) run.set(range,normalizeCalendarRange(nextRange.value));
+    const nextRange =
+      ownedRange.kind === 'omitted' && created ? run.get(props.defaultRange) : ownedRange;
+    if (nextRange.kind === 'present' && validRange(nextRange.value))
+      run.set(range, normalizeCalendarRange(nextRange.value));
     const ownedMonth = run.get(props.month);
     if (created || ownedMonth.kind === 'present') {
       const selectionMode = run.get(props.mode);
-      const selectedDate = selectionMode === 'multiple' ? list.atOr(run.get(values),0,'') : selectionMode === 'range' ? (run.get(range).from ?? '') : run.get(value);
+      const selectedDate =
+        selectionMode === 'multiple'
+          ? list.atOr(run.get(values), 0, '')
+          : selectionMode === 'range'
+            ? (run.get(range).from ?? '')
+            : run.get(value);
       const preferred = selectedDate !== '' ? selectedDate : run.get(props.today);
       const defaultMonth = run.get(props.defaultMonth);
-      const candidate = ownedMonth.kind === 'present' ? ownedMonth.value : defaultMonth.kind === 'present' ? defaultMonth.value : text.sliceUtf16(preferred,0,7);
-      run.set(month,ordinal(candidate+'-01') >= 0 ? candidate : '1970-01');
+      const candidate =
+        ownedMonth.kind === 'present'
+          ? ownedMonth.value
+          : defaultMonth.kind === 'present'
+            ? defaultMonth.value
+            : text.sliceUtf16(preferred, 0, 7);
+      run.set(month, ordinal(candidate + '-01') >= 0 ? candidate : '1970-01');
     }
     run.set(label, run.get(a11yLabel) === '' ? 'Calendar' : run.get(a11yLabel));
     run.set(disabled, run.get(disabledProp));

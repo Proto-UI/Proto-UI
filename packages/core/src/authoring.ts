@@ -2999,7 +2999,7 @@ function createAuthoringOwner(
           const action = command as ActionHandle<unknown[], unknown>;
           actions.get(action);
           const fallback = options?.disposed === undefined ? undefined : snapshot(options.disposed);
-          const retired = () => fallback === undefined ? undefined : structuredClone(fallback);
+          const retired = () => (fallback === undefined ? undefined : structuredClone(fallback));
           def.expose.method(name, (...args: unknown[]) => {
             if (!alive) return retired();
             const call = () =>
@@ -3009,7 +3009,9 @@ function createAuthoringOwner(
               });
             const result = isActive() ? call() : dispatch(call);
             if (result.status === 'effect-failed') throw result.errors[0];
-            return result.status === 'committed' && (alive || fallback === undefined) ? result.value : retired();
+            return result.status === 'committed' && (alive || fallback === undefined)
+              ? result.value
+              : retired();
           });
           return;
         }

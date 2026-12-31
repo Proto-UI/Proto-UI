@@ -105,9 +105,9 @@ export const datePickerDay = definePrototype({
 
 function formatValues(values: readonly string[], start: number, end: number): string {
   if (end <= start) return '';
-  if (end === start + 1) return list.atOr(values,start,'');
+  if (end === start + 1) return list.atOr(values, start, '');
   const middle = start + (end - start - ((end - start) % 2)) / 2;
-  return formatValues(values,start,middle) + ', ' + formatValues(values,middle,end);
+  return formatValues(values, start, middle) + ', ' + formatValues(values, middle, end);
 }
 
 export const asDatePickerValue = defineAsHook({
@@ -123,8 +123,16 @@ export const asDatePickerValue = defineAsHook({
       const c = consumed.value;
       const from = c.range.from ?? '';
       const to = c.range.to ?? '';
-      const text = c.mode === 'multiple' ? formatValues(c.values,0,c.values.length)
-        : c.mode === 'range' ? from !== '' ? to !== '' ? from + ' – ' + to : from + ' …' : '' : c.value;
+      const text =
+        c.mode === 'multiple'
+          ? formatValues(c.values, 0, c.values.length)
+          : c.mode === 'range'
+            ? from !== ''
+              ? to !== ''
+                ? from + ' – ' + to
+                : from + ' …'
+              : ''
+            : c.value;
       run.set(displayValue, text === '' ? run.get(props.placeholder) : text);
     });
     def.observe([context, props.placeholder], sync);

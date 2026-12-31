@@ -607,10 +607,11 @@ function defExpose(
       name,
       fn: x.id,
       ...(method === 'method' ? { convention: 'synchronous' } : {}),
-      ...(fallback === undefined ? {} : { disposed: host.dataOf(fallback, 'Method fallback', site.arguments[2] ?? site) }),
+      ...(fallback === undefined
+        ? {}
+        : { disposed: host.dataOf(fallback, 'Method fallback', site.arguments[2] ?? site) }),
     });
-  }
-  else if (
+  } else if (
     method === 'method' &&
     (x.kind === 'focus-cmd' ||
       x.kind === 'blur-cmd' ||

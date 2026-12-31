@@ -35,8 +35,10 @@ function scanAvailableDate(
   const after = (upper >= 0 && day > upper) || (max !== '' && day > ordinal(max));
   if ((before && step < 0) || (after && step > 0)) return '';
   if (!before && !after && day >= 0 && !list.contains(unavailable, start)) return start;
-  const next = addDays(start,step);
-  return next === start ? '' : scanAvailableDate(next,step,min,max,unavailable,lower,upper,remaining-1);
+  const next = addDays(start, step);
+  return next === start
+    ? ''
+    : scanAvailableDate(next, step, min, max, unavailable, lower, upper, remaining - 1);
 }
 
 function clampDate(value: string, min: string, max: string): string {
@@ -79,17 +81,35 @@ function navigationTarget(currentDate: string, c: NavigationPolicy, event: KeyFa
     const weekStart = addDays(currentDate, -weekOffset);
     const weekEnd = addDays(weekStart, 6);
     const isHome = event.key === 'Home';
-    const start = clampDate(isHome ? weekStart : weekEnd,min,max);
-    return scanAvailableDate(start,isHome ? 1 : -1,min,max,c.unavailable,ordinal(weekStart),ordinal(weekEnd),7);
+    const start = clampDate(isHome ? weekStart : weekEnd, min, max);
+    return scanAvailableDate(
+      start,
+      isHome ? 1 : -1,
+      min,
+      max,
+      c.unavailable,
+      ordinal(weekStart),
+      ordinal(weekEnd),
+      7
+    );
   } else if (event.key === 'PageUp' || event.key === 'PageDown') {
     const monthDelta =
       event.key === 'PageUp' ? (event.shiftKey ? -12 : -1) : event.shiftKey ? 12 : 1;
     const direction = monthDelta < 0 ? -1 : 1;
-    const clamped = clampDate(addMonths(currentDate,monthDelta),min,max);
-    const target = scanAvailableDate(clamped,direction,min,max,c.unavailable);
+    const clamped = clampDate(addMonths(currentDate, monthDelta), min, max);
+    const target = scanAvailableDate(clamped, direction, min, max, c.unavailable);
     if (target !== '') return target;
-    const inward = addDays(clamped,-direction);
-    if (inward !== clamped) return scanAvailableDate(inward,-direction,min,max,c.unavailable,direction < 0 ? -1 : current,direction < 0 ? current : -1);
+    const inward = addDays(clamped, -direction);
+    if (inward !== clamped)
+      return scanAvailableDate(
+        inward,
+        -direction,
+        min,
+        max,
+        c.unavailable,
+        direction < 0 ? -1 : current,
+        direction < 0 ? current : -1
+      );
   }
   return '';
 }
@@ -189,7 +209,7 @@ export function setupDay(def: Definition) {
   const syncPosition = def.action('syncPosition', (run) => {
     const attached = run.get(context).kind === 'some';
     const index = attached ? run.anatomy.order.indexOfSelf(CALENDAR_FAMILY) : -1;
-    const total = attached ? run.anatomy.order.partsOf(CALENDAR_FAMILY,'day').length : 0;
+    const total = attached ? run.anatomy.order.partsOf(CALENDAR_FAMILY, 'day').length : 0;
     run.set(collectionIndex, index);
     run.set(collectionTotal, total);
     run.set(collectionFirst, index === 0);
@@ -229,7 +249,11 @@ export function setupDay(def: Definition) {
         ? ''
         : explicit !== ''
           ? explicit
-          : list.atOr(monthDays(c.month,c.weekStartsOn,c.fixedWeeks),truncate(run.get(props.offset)),'');
+          : list.atOr(
+              monthDays(c.month, c.weekStartsOn, c.fixedWeeks),
+              truncate(run.get(props.offset)),
+              ''
+            );
     if (next !== run.get(date)) clear(run);
     run.set(date, next);
     run.set(hidden, next === '');
@@ -251,7 +275,7 @@ export function setupDay(def: Definition) {
         !dateAvailable(next, c.min, c.max, c.unavailable)
     );
     if (run.get(disabled)) clear(run);
-    const focusRequest = c.focusRequest ?? {id:0,date:''};
+    const focusRequest = c.focusRequest ?? { id: 0, date: '' };
     if (
       run.get(mounted) &&
       !run.get(disabled) &&

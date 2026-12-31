@@ -141,9 +141,9 @@ export function checkCapOpExpr(
       )
     );
   if (op === 'value.coalesce') {
-    const left = dataTypeOf(state,args[0]!);
+    const left = dataTypeOf(state, args[0]!);
     const result = left?.kind === 'nullable' ? left.value : args[0]!;
-    takes(1,result);
+    takes(1, result);
     return result;
   }
   if (op === 'value.null') {
@@ -216,7 +216,10 @@ export function checkCapOpExpr(
     if (dt?.kind !== 'text-list')
       return state.fail('type-mismatch', source, `${op} requires a text list.`);
     if (e.op === 'length') return 'number';
-    if (e.op === 'atOr') { takes(1,'number','text'); return 'text'; }
+    if (e.op === 'atOr') {
+      takes(1, 'number', 'text');
+      return 'text';
+    }
     const lists = LIST_ARGUMENTS[e.op] ?? 1;
     if (args.slice(1, lists).some((type) => dataTypeOf(state, type)?.kind !== 'text-list'))
       return state.fail('type-mismatch', source, `${op} requires a text list.`);

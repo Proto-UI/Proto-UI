@@ -96,7 +96,13 @@ function lowerObjectLiteralExpr(
   const { host } = env;
   const vt = expected ?? host.lowerType(host.typeOf(expr), expr),
     dt = lookupDataType(host.types, vt);
-  type Entry = { name: string; value: ts.Expression; key?: ts.Expression; field?: TypedExpr; omitAbsent?: true };
+  type Entry = {
+    name: string;
+    value: ts.Expression;
+    key?: ts.Expression;
+    field?: TypedExpr;
+    omitAbsent?: true;
+  };
   const entries = expr.properties.flatMap<Entry>((property) => {
     if (ts.isSpreadAssignment(property)) {
       const value = unwrap(property.expression);
@@ -178,8 +184,11 @@ function lowerObjectLiteralExpr(
     if (retained && fieldTypes.has(entry.name)) values.set(entry.name, index);
   }
   const construct = (value: (index: number) => IR.Expr): IR.Expr => {
-    const fields = [...values].map(([name, index]) => ({ name, value: value(index),
-      ...(last.get(name)?.omitAbsent ? {omitAbsent:true as const} : {}) }));
+    const fields = [...values].map(([name, index]) => ({
+      name,
+      value: value(index),
+      ...(last.get(name)?.omitAbsent ? { omitAbsent: true as const } : {}),
+    }));
     if (dt.kind === 'record') return { kind: 'record', type: vt as IR.DataRef, fields };
     return {
       kind: 'tagged',
@@ -654,7 +663,10 @@ function lowerCallExpr(
               method === 'withoutAll' ||
               method === 'indexOf'
             ? 2
-            : method === 'atOr' || method === 'children' || method === 'ancestors' || method === 'preorder'
+            : method === 'atOr' ||
+                method === 'children' ||
+                method === 'ancestors' ||
+                method === 'preorder'
               ? 3
               : 0;
       if (arity > 0) {
@@ -664,7 +676,19 @@ function lowerCallExpr(
         if (dt?.kind !== 'text-list')
           fail('producer/type', expr, 'List operations require a text list.');
         if (method === 'length') return capExpr(env, expr, 'list', method, [values.expr], 'number');
-        if (method === 'atOr') return capExpr(env,expr,'list',method,[values.expr,lowerExpr(env,expr.arguments[1]!,'number').expr,lowerExpr(env,expr.arguments[2]!,'text').expr],'text');
+        if (method === 'atOr')
+          return capExpr(
+            env,
+            expr,
+            'list',
+            method,
+            [
+              values.expr,
+              lowerExpr(env, expr.arguments[1]!, 'number').expr,
+              lowerExpr(env, expr.arguments[2]!, 'text').expr,
+            ],
+            'text'
+          );
         const itemType = 'text';
         const args = [values.expr];
         if (method === 'take') args.push(lowerExpr(env, expr.arguments[1]!, 'number').expr);
@@ -865,11 +889,11 @@ export function lowerExpr(
   }
   if (ts.isBinaryExpression(expr)) {
     if (expr.operatorToken.kind === SK.QuestionQuestionToken) {
-      const left = lowerExpr(env,expr.left);
+      const left = lowerExpr(env, expr.left);
       const data = lookupDataType(host.types, left.type);
       const result = data?.kind === 'nullable' ? data.value : left.type;
-      const right = lowerExpr(env,expr.right,result);
-      return capExpr(env,expr,'value','coalesce',[left.expr,right.expr],result);
+      const right = lowerExpr(env, expr.right, result);
+      return capExpr(env, expr, 'value', 'coalesce', [left.expr, right.expr], result);
     }
     const op =
       BIN_OPS[expr.operatorToken.kind] ??

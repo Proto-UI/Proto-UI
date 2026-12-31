@@ -23,14 +23,20 @@ export function isCalendarRange(value: unknown): value is CalendarRange {
   const range = value as CalendarRange;
   const { from, to } = range;
   if (typeof from !== 'undefined' && (typeof from !== 'string' || ordinal(from) < 0)) return false;
-  if (typeof to !== 'undefined' && (typeof from === 'undefined' || typeof to !== 'string' || ordinal(to) < 0)) return false;
+  if (
+    typeof to !== 'undefined' &&
+    (typeof from === 'undefined' || typeof to !== 'string' || ordinal(to) < 0)
+  )
+    return false;
   const fields = { ...('from' in range ? { from } : {}), ...('to' in range ? { to } : {}) };
   return equals(value, fields);
 }
 
 export function validDates(values: readonly string[], index = 0): boolean {
-  return index === list.length(values) ||
-    (ordinal(list.atOr(values, index, '')) >= 0 && validDates(values, index + 1));
+  return (
+    index === list.length(values) ||
+    (ordinal(list.atOr(values, index, '')) >= 0 && validDates(values, index + 1))
+  );
 }
 
 export function validRange(range: CalendarRange): boolean {
@@ -38,10 +44,15 @@ export function validRange(range: CalendarRange): boolean {
   const to = range.to ?? '';
   if (from === '') return equals(range, {});
   if (ordinal(from) < 0) return false;
-  return to === '' ? equals(range, {from}) : ordinal(to) >= 0 && equals(range, {from,to});
+  return to === '' ? equals(range, { from }) : ordinal(to) >= 0 && equals(range, { from, to });
 }
 
-function insertionPoint(sorted: readonly string[], day: number, start: number, end: number): number {
+function insertionPoint(
+  sorted: readonly string[],
+  day: number,
+  start: number,
+  end: number
+): number {
   if (start === end) return start;
   const middle = start + truncate((end - start) / 2);
   return ordinal(list.atOr(sorted, middle, '')) > day
@@ -54,13 +65,16 @@ function sortDates(dates: readonly string[], sorted: string[]): string[] {
   if (length === list.length(dates)) return sorted;
   const date = list.atOr(dates, length, '');
   const index = insertionPoint(sorted, ordinal(date), 0, length);
-  const earlier = list.take(sorted,index);
-  const next = index === length ? list.append(sorted,date) : list.concat(list.append(earlier,date),list.withoutAll(sorted,earlier));
-  return sortDates(dates,next);
+  const earlier = list.take(sorted, index);
+  const next =
+    index === length
+      ? list.append(sorted, date)
+      : list.concat(list.append(earlier, date), list.withoutAll(sorted, earlier));
+  return sortDates(dates, next);
 }
 
 export function normalizeCalendarValues(value: readonly string[]): string[] {
-  return sortDates(list.unique(value),[]);
+  return sortDates(list.unique(value), []);
 }
 
 export function normalizeCalendarRange(value: CalendarRange): CalendarRange {
@@ -88,18 +102,35 @@ export type SelectionPolicy = {
 };
 
 function allAvailable(values: readonly string[], p: SelectionPolicy, index: number): boolean {
-  return index === values.length || (dateAvailable(list.atOr(values,index,''), p.min, p.max, p.unavailable) && allAvailable(values,p,index+1));
+  return (
+    index === values.length ||
+    (dateAvailable(list.atOr(values, index, ''), p.min, p.max, p.unavailable) &&
+      allAvailable(values, p, index + 1))
+  );
 }
 
-export function valuesAllowed(values: readonly string[], p: SelectionPolicy, allowMinimumProgress: boolean): boolean {
-  return p.minSelected <= p.maxSelected && (allowMinimumProgress || values.length >= p.minSelected) &&
-    values.length <= p.maxSelected && allAvailable(values,p,0);
+export function valuesAllowed(
+  values: readonly string[],
+  p: SelectionPolicy,
+  allowMinimumProgress: boolean
+): boolean {
+  return (
+    p.minSelected <= p.maxSelected &&
+    (allowMinimumProgress || values.length >= p.minSelected) &&
+    values.length <= p.maxSelected &&
+    allAvailable(values, p, 0)
+  );
 }
 
-function excludesRange(dates: readonly string[], first: number, last: number, index: number): boolean {
+function excludesRange(
+  dates: readonly string[],
+  first: number,
+  last: number,
+  index: number
+): boolean {
   if (index === dates.length) return true;
-  const day = ordinal(list.atOr(dates,index,''));
-  return (day < first || day > last) && excludesRange(dates,first,last,index+1);
+  const day = ordinal(list.atOr(dates, index, ''));
+  return (day < first || day > last) && excludesRange(dates, first, last, index + 1);
 }
 
 export function rangeAllowed(range: CalendarRange, p: SelectionPolicy): boolean {
@@ -107,29 +138,39 @@ export function rangeAllowed(range: CalendarRange, p: SelectionPolicy): boolean 
   const from = range.from ?? '';
   const to = range.to ?? '';
   if (from === '') return true;
-  if (!dateAvailable(from,p.min,p.max,p.unavailable)) return false;
+  if (!dateAvailable(from, p.min, p.max, p.unavailable)) return false;
   if (to === '') return true;
-  if (!dateAvailable(to,p.min,p.max,p.unavailable)) return false;
+  if (!dateAvailable(to, p.min, p.max, p.unavailable)) return false;
   const first = ordinal(from);
   const last = ordinal(to);
   const nights = last - first;
-  return nights >= p.minNights && nights <= p.maxNights && excludesRange(p.unavailable,first,last,0);
+  return (
+    nights >= p.minNights && nights <= p.maxNights && excludesRange(p.unavailable, first, last, 0)
+  );
 }
 
 function policyDefaults(props: CalendarRootProps): SelectionPolicy {
   return {
-    min: props.min ?? '', max: props.max ?? '', unavailable: props.unavailable ?? [],
-    minSelected: props.minSelected ?? 0, maxSelected: props.maxSelected ?? Infinity,
-    minNights: props.minNights ?? 0, maxNights: props.maxNights ?? Infinity,
+    min: props.min ?? '',
+    max: props.max ?? '',
+    unavailable: props.unavailable ?? [],
+    minSelected: props.minSelected ?? 0,
+    maxSelected: props.maxSelected ?? Infinity,
+    minNights: props.minNights ?? 0,
+    maxNights: props.maxNights ?? Infinity,
   };
 }
 
-export function calendarValuesAvailable(values: readonly string[], props: CalendarRootProps, allowMinimumProgress = false): boolean {
-  return valuesAllowed(values,policyDefaults(props),allowMinimumProgress);
+export function calendarValuesAvailable(
+  values: readonly string[],
+  props: CalendarRootProps,
+  allowMinimumProgress = false
+): boolean {
+  return valuesAllowed(values, policyDefaults(props), allowMinimumProgress);
 }
 
 export function calendarRangeAvailable(range: CalendarRange, props: CalendarRootProps): boolean {
-  return rangeAllowed(range,policyDefaults(props));
+  return rangeAllowed(range, policyDefaults(props));
 }
 
 export function calendarSelectionKey(

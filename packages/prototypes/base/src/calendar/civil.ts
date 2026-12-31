@@ -12,7 +12,7 @@ export function weekIndex(value: number) {
 function decimal(value: string, start: number, end: number, result = 0): number {
   if (start === end) return result;
   const digit = text.sliceUtf16(value, start, start + 1);
-  const n = list.indexOf(['0','1','2','3','4','5','6','7','8','9'], digit);
+  const n = list.indexOf(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], digit);
   return n < 0 ? -1 : decimal(value, start + 1, end, result * 10 + n);
 }
 
@@ -64,7 +64,9 @@ function yearOf(day: number, start: number, end: number): number {
 
 function dateInYear(year: number, month: number, remaining: number): string {
   const length = daysInMonth(year, month);
-  return remaining < length ? key(year, month, remaining + 1) : dateInYear(year, month + 1, remaining - length);
+  return remaining < length
+    ? key(year, month, remaining + 1)
+    : dateInYear(year, month + 1, remaining - length);
 }
 
 function fromOrdinal(day: number) {
@@ -92,7 +94,9 @@ export function addMonths(value: string, count: number): string {
 }
 
 function gridDays(first: number, length: number, days: string[]): string[] {
-  return length === 0 ? days : gridDays(first + 1, length - 1, list.append(days, fromOrdinal(first)));
+  return length === 0
+    ? days
+    : gridDays(first + 1, length - 1, list.append(days, fromOrdinal(first)));
 }
 
 export function monthDays(month: string, weekStartsOn = 0, fixedWeeks = false): string[] {

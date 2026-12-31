@@ -417,13 +417,20 @@ export function validateBodyBindings(
     if (data?.kind === 'nullable') return value === null || matchesFallback(value, data.value);
     if (data?.kind === 'text-list' || data?.kind === 'number-list') {
       const element = data.kind === 'text-list' ? 'text' : 'number';
-      return Array.isArray(value) && Array.from(value).every(item => matchesFallback(item, element));
+      return (
+        Array.isArray(value) && Array.from(value).every((item) => matchesFallback(item, element))
+      );
     }
-    if (data?.kind !== 'record' || !value || typeof value !== 'object' || Array.isArray(value)) return false;
-    return Object.keys(value).every(key => data.fields.some(field => field.name === key)) &&
-      data.fields.every(field => Object.hasOwn(value, field.name)
-        ? matchesFallback((value as Record<string, unknown>)[field.name], field.type)
-        : field.optional);
+    if (data?.kind !== 'record' || !value || typeof value !== 'object' || Array.isArray(value))
+      return false;
+    return (
+      Object.keys(value).every((key) => data.fields.some((field) => field.name === key)) &&
+      data.fields.every((field) =>
+        Object.hasOwn(value, field.name)
+          ? matchesFallback((value as Record<string, unknown>)[field.name], field.type)
+          : field.optional
+      )
+    );
   };
   for (const action of body.actions) {
     const fn = actionRef(action.fn, sourceOf(action.fn));

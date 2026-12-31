@@ -35,9 +35,13 @@ export function returnedValues(withMethod = false) {
       def.expose.action('announce', announce);
       def.expose.action('echo', echo);
       def.expose.action('idle', idle);
-      ${withMethod ? `def.expose.method('adjust', def.action('adjust', (run, delta: number) => {
+      ${
+        withMethod
+          ? `def.expose.method('adjust', def.action('adjust', (run, delta: number) => {
         run.set(count, run.get(count) + delta);
-      }));` : ''}
+      }));`
+          : ''
+      }
       def.expose.state('current', count);
       return view => view.el('span', {}, ['ready']);
     } });

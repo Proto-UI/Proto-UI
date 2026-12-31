@@ -290,7 +290,10 @@ export function lowerDartBody(
     if (!table.has(a.fn)) {
       const lowered = lowerDartMethod(methodCtx, fn, 'action', !!direct);
       if (lowered.kind !== 'method') throw new Error('Expected an action method.');
-      table.set(a.fn, direct ? {...lowered, name: `_${members.take(`sync_${a.name}`)}`} : lowered);
+      table.set(
+        a.fn,
+        direct ? { ...lowered, name: `_${members.take(`sync_${a.name}`)}` } : lowered
+      );
     }
     const m = table.get(a.fn) as Extract<Member, { kind: 'method' }>;
     return { name: a.name, member: m.name, params: m.params!, ret: m.ret! };

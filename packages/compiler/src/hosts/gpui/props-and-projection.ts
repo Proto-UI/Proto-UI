@@ -420,25 +420,28 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
           ...b.actions.map((a) => {
             const ps = [selfRef(true), ...a.params];
             if (a.type === 'unit') {
-              const run = queued && !a.synchronous
-                ? enqueue(rPath('__pui_v'), variant(`Action${a.index}`, a.args), rPath('__pui_c'))
-                : rMethod(rPath('__pui_v'), `__pui_action_${a.index}`, [
-                    rPath('__pui_c'),
-                    ...a.args,
-                  ]);
+              const run =
+                queued && !a.synchronous
+                  ? enqueue(rPath('__pui_v'), variant(`Action${a.index}`, a.args), rPath('__pui_c'))
+                  : rMethod(rPath('__pui_v'), `__pui_action_${a.index}`, [
+                      rPath('__pui_c'),
+                      ...a.args,
+                    ]);
               return pubFn(a.name, ps, outcome, {
                 stmts: [],
                 tail: rCall('p::dispatch_action', [
-                  a.synchronous ? { kind: 'bool', value: false } : scoped
-                    ? queued
-                      ? {
-                          kind: 'binary',
-                          op: '&&',
-                          left: active(owner),
-                          right: idle(owner),
-                        }
-                      : active(owner)
-                    : idle(owner),
+                  a.synchronous
+                    ? { kind: 'bool', value: false }
+                    : scoped
+                      ? queued
+                        ? {
+                            kind: 'binary',
+                            op: '&&',
+                            left: active(owner),
+                            right: idle(owner),
+                          }
+                        : active(owner)
+                      : idle(owner),
                   owner,
                   ctxField,
                   closure(['__pui_v', '__pui_c'], run, true),

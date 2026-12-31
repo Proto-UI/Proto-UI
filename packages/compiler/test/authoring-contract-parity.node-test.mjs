@@ -1244,7 +1244,10 @@ test('native admission identifies synchronous methods and optional or nullable r
     [methodSetup, 'synchronous'],
     [recordSetup, 'nullable'],
     [copySetup, 'legacy event'],
-    ["def.expose.action('pick', def.action('pick', run => run.set(label, list.atOr(['a'], 2, 'missing'))));",'list.atOr'],
+    [
+      "def.expose.action('pick', def.action('pick', run => run.set(label, list.atOr(['a'], 2, 'missing'))));",
+      'list.atOr',
+    ],
   ]) {
     const ir = produceOperations(setup);
     for (const emit of [emitFlutter, emitGpui])
@@ -1274,7 +1277,7 @@ test('Web methods return synchronously, defer ordinary calls, and preserve optio
         const steps = [];
         let api;
         let retire;
-        const onEdited = value => {
+        const onEdited = (value) => {
           value.items.push('edited');
           steps.push([...value.items]);
         };
@@ -1298,13 +1301,19 @@ test('Web methods return synchronously, defer ordinary calls, and preserve optio
         } else if (target === 'vue2') {
           const vm = new Vue({
             render: (create) =>
-              create(Part, { ref: 'part', props: { range }, on: { logged: onLogged, edited: onEdited } }),
+              create(Part, {
+                ref: 'part',
+                props: { range },
+                on: { logged: onLogged, edited: onEdited },
+              }),
           }).$mount(host.appendChild(document.createElement('div')));
           retire = () => vm.$destroy();
           api = vm.$refs.part.handle;
         } else if (target === 'vue3') {
           const held = ref();
-          const app = createApp({ render: () => h(Part, { ref: held, range, onLogged, onEdited }) });
+          const app = createApp({
+            render: () => h(Part, { ref: held, range, onLogged, onEdited }),
+          });
           app.mount(host);
           retire = () => app.unmount();
           api = held.value;
@@ -1313,7 +1322,7 @@ test('Web methods return synchronously, defer ordinary calls, and preserve optio
           api = document.createElement('test-methods');
           api.range = range;
           api.addEventListener('logged', (event) => onLogged(event.detail));
-          api.addEventListener('edited', event => onEdited(event.detail));
+          api.addEventListener('edited', (event) => onEdited(event.detail));
           retire = () => api.remove();
           host.append(api);
         }
@@ -1330,7 +1339,7 @@ test('Web methods return synchronously, defer ordinary calls, and preserve optio
         steps.push([...api.deliver()]);
         steps.push([...api.deliver()]);
         retire();
-        await new Promise(resolve => requestAnimationFrame(resolve));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
         api.choose(null).from = 'edited';
         api.deliver().push('edited');
         steps.push(api.write('late'), api.choose(null), api.deliver());
@@ -1349,10 +1358,16 @@ test('Web methods return synchronously, defer ordinary calls, and preserve optio
         ['from'],
         true,
         [],
-        ['from'], [],
+        ['from'],
+        [],
         null,
-        ['first','missing','edited'], ['first'], ['first','missing','edited'], ['first'],
-        'retired', {}, [],
+        ['first', 'missing', 'edited'],
+        ['first'],
+        ['first', 'missing', 'edited'],
+        ['first'],
+        'retired',
+        {},
+        [],
       ],
       target
     );

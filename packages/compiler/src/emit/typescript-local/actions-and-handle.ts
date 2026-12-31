@@ -206,7 +206,9 @@ function emitActionFunction(
     result = typeOf(fn.binding.type),
     implicitUnit = reenter && fn.binding.type === 'unit',
     dispatchType = synchronousName
-      ? fallback !== undefined ? result : f.createUnionTypeNode([result, f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)])
+      ? fallback !== undefined
+        ? result
+        : f.createUnionTypeNode([result, f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)])
       : f.createTypeReferenceNode(actions('ActionDispatch', true), [result]),
     prefix: ts.Statement[] = [],
     actionBody: ts.Statement[] = [];
@@ -239,7 +241,10 @@ function emitActionFunction(
   const cleanup =
     !synchronousName && ir.unmounted?.includes(key) ? scope.take('$dispatch') : undefined;
   for (const action of ir.actions)
-    if (action.fn === key && (action.convention === 'synchronous' ? action.name === method?.name : !method)) {
+    if (
+      action.fn === key &&
+      (action.convention === 'synchronous' ? action.name === method?.name : !method)
+    ) {
       handleMembers.push(
         f.createMethodSignature(
           undefined,
@@ -335,7 +340,17 @@ function emitActionFunction(
     runBody
   );
   if (synchronousName)
-    prefix.push(f.createReturnStatement(call(actions('runSynchronous'), [owner, run, ...(fallback === undefined ? [] : [arrow(f.createParenthesizedExpression(plainNode(fallback)))])])));
+    prefix.push(
+      f.createReturnStatement(
+        call(actions('runSynchronous'), [
+          owner,
+          run,
+          ...(fallback === undefined
+            ? []
+            : [arrow(f.createParenthesizedExpression(plainNode(fallback)))]),
+        ])
+      )
+    );
   else if (reenter)
     prefix.push(
       f.createReturnStatement(call(cleanup ? id(cleanup) : actions('dispatchAction'), [owner, run]))

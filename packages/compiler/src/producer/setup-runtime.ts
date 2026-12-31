@@ -357,7 +357,11 @@ export function makeAuthoringLib(host: ProducerHost): object {
     list: host.run.obj({
       atOr: host.run.fn((values: unknown, index: unknown, fallback: unknown) => {
         if (!Array.isArray(values) || typeof index !== 'number' || typeof fallback !== 'string')
-          fail('producer/setup', host.run.site ?? host.entryFile, 'list.atOr expects a text list, number and text.');
+          fail(
+            'producer/setup',
+            host.run.site ?? host.entryFile,
+            'list.atOr expects a text list, number and text.'
+          );
         return list.atOr(values, index, fallback);
       }),
       copy: host.run.fn((values: unknown) => {

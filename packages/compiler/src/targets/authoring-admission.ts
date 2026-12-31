@@ -28,7 +28,11 @@ export function admitAuthoringOperations(
         `${target} does not support mutable legacy event copies.`,
         [body.id, event.id]
       );
-    const method = body.actions.find((item) => item.convention === 'synchronous' && body.behaviors.find(fn => fn.binding.id === item.fn)?.binding.type !== 'unit');
+    const method = body.actions.find(
+      (item) =>
+        item.convention === 'synchronous' &&
+        body.behaviors.find((fn) => fn.binding.id === item.fn)?.binding.type !== 'unit'
+    );
     if (method)
       reject(
         'host-lowering',
