@@ -282,6 +282,17 @@ pub struct MotionFrame {
 }
 
 impl MotionFrame {
+    /// A root at a place that something else than springs gives it.
+    pub(crate) fn at(offset: [f64; 2], slide: [f64; 2], size: Rc<Cell<Size<Pixels>>>) -> Self {
+        Self {
+            offset,
+            slide,
+            opacity: 1.,
+            moving: false,
+            size,
+        }
+    }
+
     /// Whether a spring still moves. Content that leaves with the motion stays until it does not.
     pub fn moving(&self) -> bool {
         self.moving

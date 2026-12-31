@@ -215,7 +215,7 @@ const gpui = {
     inputs: ['present', 'duration', 'interrupt'],
     modes: ['transition', 'immediate'],
     policies: { until: ['motion'], interrupt: ['reverse', 'wait', 'immediate'] },
-    metadata: [],
+    metadata: ['path'],
     callback: 'declared',
   },
   material: {

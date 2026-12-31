@@ -1,7 +1,7 @@
 //! The official Dialog: what it covers, where it stands, and how it holds the focus.
 use generated_gpui_consumer::separate_modules::{
-    DialogContent, DialogOverlay, DialogRoot, DialogTrigger, PopoverContent, PopoverRoot,
-    PopoverTrigger,
+    DialogContent, DialogOverlay, DialogRoot, DialogTrigger, DuostrapDialogContent, PopoverContent,
+    PopoverRoot, PopoverTrigger,
 };
 use gpui::{
     AnyElement, AnyView, App, Bounds, Context, Entity, FocusHandle, KeyBinding, Modifiers, Pixels,
@@ -385,4 +385,74 @@ fn a_layer_that_opens_with_its_dialog_is_above_it(cx: &mut TestAppContext) {
         })
     });
     assert!(order[0].is_some() && order[0] < order[1]);
+}
+
+/// The panel of Duostrap falls from above the window to a tenth of its height, and fades in.
+#[gpui::test]
+fn a_panel_follows_its_path_and_goes_back(cx: &mut TestAppContext) {
+    let (root, content) = cx.update(|app| {
+        let scope = DialogRoot::ContextScope::new(|_, _| {});
+        let root = DialogRoot::Part::mount(Default::default(), &scope, app)
+            .ok()
+            .unwrap();
+        let around = root.read(app).child_scope();
+        let scope =
+            DuostrapDialogContent::ContextScope::new(|_, _| {}).with_shared(around.shared());
+        let content = DuostrapDialogContent::Part::mount(Default::default(), &scope, app)
+            .ok()
+            .unwrap();
+        (root, content)
+    });
+    content.update(cx, |content, cx| {
+        let panel = |_: &mut Window, _: &mut App| {
+            let panel = div().debug_selector(|| "panel".into()).bg(rgb(FRONT));
+            panel.w(px(200.)).h(px(100.)).into_any_element()
+        };
+        content.set_content(panel, cx)
+    });
+    let shown = content.clone();
+    root.update(cx, |root, cx| {
+        root.set_content(move |_, _| shown.clone().into_any_element(), cx)
+    });
+    let mut ui = show(root.clone().into(), cx);
+    // The place in heights of the window and the opacity of the panel.
+    let look = |ui: &mut VisualTestContext| {
+        content.update(ui, |_, cx| cx.notify());
+        ui.run_until_parked();
+        let panel = ui.debug_bounds("panel")?;
+        ui.update(|window, _| {
+            let room = window.viewport_size();
+            assert_eq!(panel.center().x, room.width / 2.);
+            let solid = |quad: gpui::Quad| quad.background.as_solid();
+            let front = gpui::Hsla::from(rgb(FRONT));
+            let color = window.painted_quads().into_iter().filter_map(solid);
+            let color = color.filter(|color| color.l == front.l).last();
+            Some((
+                panel.origin.y / room.height,
+                color.map_or(0., |color| color.a),
+            ))
+        })
+    };
+    let wait = |ms| std::thread::sleep(Duration::from_millis(ms));
+    let open = |ui: &mut VisualTestContext| {
+        root.update(ui, |root, cx| root.actions(cx).openDialog("test".into()));
+        ui.run_until_parked();
+    };
+    assert_eq!(look(&mut ui), None);
+    open(&mut ui);
+    wait(100);
+    let (top, opacity) = look(&mut ui).unwrap();
+    assert!(top < 0.09 && opacity < 0.9, "{top} {opacity}");
+    wait(320);
+    look(&mut ui);
+    let (top, opacity) = look(&mut ui).unwrap();
+    assert!((top - 0.1).abs() < 1e-3 && opacity == 1., "{top} {opacity}");
+    ui.simulate_keystrokes("escape");
+    ui.run_until_parked();
+    wait(100);
+    let (top, opacity) = look(&mut ui).unwrap();
+    assert!(top < 0.09 && opacity < 0.9, "{top} {opacity}");
+    wait(320);
+    look(&mut ui);
+    assert_eq!(look(&mut ui), None);
 }
