@@ -1,6 +1,5 @@
 import { defineAsHook, definePrototype, list, type Option } from '@proto.ui/core/authoring';
 import { asCalendarRoot, asCalendarDay } from '../calendar/calendar.proto';
-import { renderDay } from '../calendar/day-setup';
 import { CALENDAR_CONTEXT } from '../calendar/shared';
 import { asPopoverRoot } from '../popover/root.proto';
 import { asPopoverTrigger } from '../popover/trigger.proto';
@@ -86,20 +85,20 @@ export const datePickerTrigger = definePrototype({
   name: 'base-date-picker-trigger',
   setup() {
     asDatePickerTrigger();
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
 export const asDatePickerDay = defineAsHook({
   name: 'as-date-picker-day',
   setup: () => ({ calendar: asCalendarDay() }),
-  render: (r, day) => renderDay(r, day.calendar),
+  render: (r, day) => r.el('div', {}, [r.get(day.calendar.dayNumber)]),
 });
 export const datePickerDay = definePrototype({
   name: 'base-date-picker-day',
   setup() {
     const { calendar } = asDatePickerDay();
-    return (r) => renderDay(r, calendar);
+    return (r) => r.el('div', {}, [r.get(calendar.dayNumber)]);
   },
 });
 

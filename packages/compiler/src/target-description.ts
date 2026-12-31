@@ -333,6 +333,7 @@ const gpui = {
       'valueText',
     ],
     unexpressed: [
+      { input: 'current', reason: 'GPUI elements have no property for the current item.' },
       {
         input: 'id',
         reason: 'GPUI relates parts by no id, so the id of an element names nothing.',
@@ -559,6 +560,7 @@ const flutter = {
     unexpressed: [
       { input: 'busy', reason: 'Flutter Semantics has no busy property.' },
       { input: 'orientation', reason: FLUTTER_NO_ORIENTATION },
+      { input: 'current', reason: 'Flutter Semantics has no current property.' },
       { input: 'hasPopup', reason: 'Flutter Semantics has no hasPopup property.' },
       { input: 'autocomplete', reason: 'Flutter Semantics has no autocomplete property.' },
       { input: 'multiSelectable', reason: 'Flutter Semantics has no multiSelectable property.' },

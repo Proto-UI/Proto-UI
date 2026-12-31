@@ -18,6 +18,10 @@ const SCALARS = new Set<ValueType>(['bool', 'number', 'text']);
 
 /** Capability operations an expression may read here. */
 const OPERATIONS = new Set([
+  'date.format',
+  'value.null',
+  'value.coalesce',
+  'view.isCurrent',
   'text.contains',
   'text.utf16Length',
   'text.sliceUtf16',
@@ -192,11 +196,15 @@ function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
     const inner = lookupDataType(types, t);
     if (!inner || inner.kind === 'part' || inner.kind === 'parts') return false;
     if (inner.kind === 'text-list' || inner.kind === 'number-list') return true;
-    return inner.kind !== 'presence' || (optional && value(inner.value, false));
+    return (
+      (inner.kind !== 'presence' && inner.kind !== 'nullable') ||
+      (optional && value(inner.value, false))
+    );
   };
   if (/^(text-literal|text-list|number-list|part|parts)$/.test(dt.kind)) return true;
-  if (dt.kind === 'presence' || dt.kind === 'optional') return value(dt.value, false);
-  if (dt.kind === 'record') return dt.fields.every((f) => value(f.type));
+  if (dt.kind === 'presence' || dt.kind === 'optional' || dt.kind === 'nullable')
+    return value(dt.value, false);
+  if (dt.kind === 'record') return dt.fields.every((f) => value(f.type, !f.optional));
   if (dt.kind === 'tagged') {
     return dt.cases.every((c) => value(c.payload));
   }

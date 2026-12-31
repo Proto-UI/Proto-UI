@@ -1,5 +1,5 @@
-import { asAccessible, tw, type Definition } from '@proto.ui/core/authoring';
-import { calendarDateLabel, calendarWeekdayInfo } from './labels';
+import { asAccessible, date, tw, type Definition } from '@proto.ui/core/authoring';
+import { calendarWeekdayInfo } from './labels';
 import { CALENDAR_CONTEXT, CALENDAR_FAMILY } from './shared';
 
 export function setupGrid(def: Definition) {
@@ -56,7 +56,7 @@ export function setupHeading(def: Definition) {
     const c = run.get(context);
     if (c.kind === 'none') return;
     const next = c.value.month;
-    const text = calendarDateLabel(`${next}-01`, c.value.locale, {
+    const text = date.format(next + '-01', c.value.locale, {
       month: 'long',
       year: 'numeric',
     });
