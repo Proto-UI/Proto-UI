@@ -31,6 +31,15 @@ import type {
   CalendarSelectionReason,
 } from './types';
 
+type CalendarCollectionItem = {
+  value: string;
+  disabled: boolean;
+  index: number;
+  total: number;
+  first: boolean;
+  last: boolean;
+};
+
 function supplied<T>(input: Presence<T>) {
   return input.kind === 'present' ? input.value : undefined;
 }
@@ -44,38 +53,35 @@ export function setupRoot(def: Definition) {
   def.anatomy.subscribeParts(CALENDAR_FAMILY, 'day', syncCount);
   def.lifecycle.onMounted(syncCount);
   def.expose.state('count', collectionCount);
-  def.expose.action(
+  const getCollectionCount = def.action<[], number>(
     'getCollectionCount',
-    def.action('getCollectionCount', (run) => run.get(collectionCount))
+    (run) => run.anatomy.order.partsOf(CALENDAR_FAMILY, 'day').length
   );
-  def.expose.action(
+  def.expose.action('getCollectionCount', getCollectionCount);
+  const itemAt = def.action<[number], CalendarCollectionItem>('collectionItemAt', (run, index) => {
+    const days = run.anatomy.order.partsOf(CALENDAR_FAMILY, 'day');
+    const day = days.at(index);
+    return {
+      value: day.get('date'),
+      disabled: day.get('disabled'),
+      index,
+      total: days.length,
+      first: index === 0,
+      last: index === days.length - 1,
+    };
+  });
+  def.expose.action('__collectionItemAt', itemAt);
+  def.expose.value(
     'getCollectionItems',
-    def.action('getCollectionItems', (run) => {
-      const days = run.anatomy.order.partsOf(CALENDAR_FAMILY, 'day');
-      let items: {
-        value: string;
-        disabled: boolean;
-        index: number;
-        total: number;
-        first: boolean;
-        last: boolean;
-      }[] = [];
-      for (let index = 0; index < days.length; index++) {
-        const day = days.at(index);
-        items = [
-          ...items,
-          {
-            value: day.get('date'),
-            disabled: day.get('disabled'),
-            index,
-            total: days.length,
-            first: index === 0,
-            last: index === days.length - 1,
-          },
-        ];
-      }
-      return items;
-    })
+    function (this: {
+      getCollectionCount(): number;
+      __collectionItemAt(index: number): CalendarCollectionItem;
+    }) {
+      const total = this.getCollectionCount();
+      let result: CalendarCollectionItem[] = [];
+      for (let i = 0; i < total; i += 1) result = [...result, this.__collectionItemAt(i)];
+      return result;
+    }
   );
   const { disabled: disabledProp, a11yLabel } = asRootLabel();
   const limit = { integer: true, min: 0, max: 9007199254740991 };
