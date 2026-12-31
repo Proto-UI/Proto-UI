@@ -102,7 +102,7 @@ export function extensionItem<P extends object>(
   });
   const command = setupInteractiveCommand(def, {
     focusableWhenDisabled: env.focusableWhenDisabled,
-    participates: open,
+    roving: true,
   });
   const props = def.props.define({
     value: { type: 'string', default: '', empty: 'fallback' },

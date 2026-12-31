@@ -182,6 +182,9 @@ async function trace({ target }) {
     const escape = document.activeElement === trigger;
     await press('ArrowDown');
     const first = row();
+    await press('ArrowDown');
+    const next = row();
+    await press('ArrowUp');
     await press('b');
     const letter = row();
     await press('a');
@@ -191,7 +194,7 @@ async function trace({ target }) {
       document.activeElement === trigger && trigger.getAttribute('aria-expanded') === 'false';
     dispose();
     host.remove();
-    steps.menu = { last, first, letter, word, escape, selected: said, closed };
+    steps.menu = { last, first, next, letter, word, escape, selected: said, closed };
     return steps;
   }
   if (consumer.SelectableRow) {
@@ -597,6 +600,7 @@ test('a compiled menu takes the focus by key, finds a row by letter and gives th
     menu: {
       last: 'Cherry',
       first: 'Apple',
+      next: 'Blueberry',
       letter: 'Blueberry',
       word: 'Banana',
       escape: true,
