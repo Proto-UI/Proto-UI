@@ -1,32 +1,23 @@
 import type { ActionContext, OrderedParts } from '@proto.ui/core/authoring';
 import { FORM_FAMILY } from './shared';
 
-// expose.action 直接返回已提交的布尔值。无返回值、排队和退役时保留调度状态。
+// legacyRequest 由运行时交付并汇总订阅者异常。排队或退役的请求没有同步结果。
 export type RootRunner<Operation> = (
   operation: Operation
-) =>
-  | boolean
-  | { status: 'committed' | 'queued' | 'disposed' }
-  | { status: 'effect-failed'; errors: readonly unknown[] };
+) => boolean | { status: 'committed' | 'queued' | 'disposed' };
 
 export function invokeRootAction<Operation>(
   invoke: RootRunner<Operation> | undefined,
-  operation: Operation,
-  failureMessage: string
+  operation: Operation
 ): boolean {
   if (typeof invoke !== 'function') return false;
-  let result;
   try {
-    result = invoke(operation);
+    return invoke(operation) === true;
   } catch (error) {
     if (error instanceof Error && error.message === '[Authoring] expired action segment')
       return false;
     throw error;
   }
-  if (typeof result === 'boolean') return result;
-  if (result.status !== 'effect-failed') return false;
-  if (result.errors.length === 1) throw result.errors[0];
-  throw new AggregateError(result.errors, failureMessage);
 }
 
 export function notifyFormFieldChanged(run: ActionContext): void {

@@ -443,10 +443,9 @@ function setupFieldRoot(def: Definition) {
     } else return false;
     return true;
   });
-  def.expose.action('__fieldRun', runner);
+  def.expose.action('__fieldRun', runner, { legacyRequest: true });
 
-  const runAction = (operation: FieldOperation): boolean =>
-    invokeRootAction(invokeRun, operation, 'Field Root action failed.');
+  const runAction = (operation: FieldOperation): boolean => invokeRootAction(invokeRun, operation);
 
   const refreshControlSync = (): void => {
     runAction({ kind: 'refresh' });
