@@ -42,6 +42,7 @@ import type {
   PresentationReceipt,
   PresenceEndpoint,
   PresencePresentationDeclaration,
+  Translation,
 } from './presence-presentation';
 import type { ScrollSurfaceRequest, ScrollSurfaceRequestOutcome } from './scroll';
 import type { BorrowedStateHandle, ObservedStateHandle } from './state';
@@ -723,10 +724,17 @@ export interface PresenceOwnerHandle {
   isCurrent(receipt: PresentationReceipt): boolean;
 }
 
+/** One end of the path. `cases` holds a translation for each value of `source`. */
+export type PresencePathEnd = Omit<PresenceEndpoint, 'translate'> & {
+  readonly translate?:
+    | Translation
+    | Readonly<{ source: ReadHandle<string>; cases: Readonly<Record<string, Translation>> }>;
+};
+
 /** Where a view comes from and where it goes. A change of `present` turns back from where it is. */
 export type PresencePath = {
-  closed: PresenceEndpoint;
-  entered: PresenceEndpoint;
+  closed: PresencePathEnd;
+  entered: PresencePathEnd;
   easing?: PresentationEasing;
   /** A channel that moves differently from the others, which follow `easing`. */
   channelEasing?: PresencePresentationDeclaration['channelEasing'];

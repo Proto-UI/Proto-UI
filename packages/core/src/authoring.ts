@@ -204,6 +204,7 @@ export type {
   PresenceInterrupt,
   PresenceOwnerHandle,
   PresencePath,
+  PresencePathEnd,
   PresenceViewHandle,
   ScrollViewHandle,
   AnatomyDefinition,
@@ -1279,10 +1280,10 @@ function createAuthoringOwner(
     action: ActionHandle<A, R>,
     args: A,
     generation = viewGeneration,
-    legacyRequest = false
+    legacyRequest = false,
+    isLifecycleCleanup = cleanup.has(action)
   ): Outcome {
     if (!alive || generation !== viewGeneration) return { status: 'disposed' };
-    const isLifecycleCleanup = cleanup.has(action);
     const tx = segment();
     if (isLifecycleCleanup) lifecycleCleanupDepth++;
     try {
@@ -2435,7 +2436,20 @@ function createAuthoringOwner(
             );
             return;
           }
-          observeDelivery(submit(options.onSample, normalized));
+          // A host cancels a contact also while the part leaves its Anatomy, so this ends work.
+          const cancels = sample.phase === 'cancel';
+          observeDelivery(
+            dispatch(() =>
+              runSegment<[AxisSample], void>(
+                undefined,
+                options.onSample,
+                [normalized],
+                viewGeneration,
+                false,
+                cancels
+              )
+            )
+          );
         });
         let lastEpoch: number | undefined;
         addSync(

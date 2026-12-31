@@ -659,12 +659,6 @@ type ContainingBlockLength = Readonly<{
   containingBlock: number;
 }>;
 type PresenceTranslation = readonly [AffineLength, AffineLength];
-type PresenceEndpoint = Readonly<{
-  translate?: PresenceTranslation;
-  opacity?: number;
-  top?: ContainingBlockLength;
-  blockSize?: number | 'intrinsic';
-}>;
 type PresentationOwnerRef = Readonly<{ readonly __presentationOwnerRef: true }>;
 type PresentationOutcome = string;
 type PresentationReceipt = Readonly<{ readonly outcome: PresentationOutcome }>;
@@ -687,9 +681,21 @@ export interface PresenceOwnerHandle {
   isCurrent(receipt: PresentationReceipt): boolean;
 }
 type PresentationChannel = 'translate' | 'opacity' | 'top' | 'blockSize';
+/** One end of the path. `cases` holds a translation for each value of `source`. */
+export type PresencePathEnd = Readonly<{
+  translate?:
+    | PresenceTranslation
+    | Readonly<{
+        source: ReadHandle<string>;
+        cases: Readonly<Record<string, PresenceTranslation>>;
+      }>;
+  opacity?: number;
+  top?: ContainingBlockLength;
+  blockSize?: number | 'intrinsic';
+}>;
 export type PresencePath = {
-  closed: PresenceEndpoint;
-  entered: PresenceEndpoint;
+  closed: PresencePathEnd;
+  entered: PresencePathEnd;
   easing?: PresentationEasing;
   channelEasing?: Readonly<Partial<Record<PresentationChannel, PresentationEasing>>>;
 };
