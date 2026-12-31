@@ -219,9 +219,7 @@ describe('Drawer and AlertDialog reparent, mask, and disconnect', () => {
         aRootA.session.mount(),
         aRootB.session.mount(),
       ]);
-      dRootB.session.invokeInCallbackScope(() =>
-        dRootB.getExposes().__admitContent('stub-content')
-      );
+      dRootB.session.invokeInCallbackScope(() => dRootB.getExposes().admit('', true));
 
       // Reparent both masks to the already-open roots BEFORE mounting them,
       // proving onMounted reads current context instead of stale `open.get()`.

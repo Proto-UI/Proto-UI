@@ -5,7 +5,7 @@ import {
   type DemoNode,
   type DemoSpec,
 } from '../../src/components/PrototypePreviewer/demo-types';
-import { drawerExtentModel } from '../../../../packages/prototypes/base/src/drawer/extent-model';
+import { drawerExtent } from '../../../../packages/prototypes/base/src/drawer/extent';
 const files = import.meta.glob<DemoSpec>('../../src/content/docs/demo-*-drawer*.demo.ts', {
   eager: true,
   import: 'default',
@@ -23,10 +23,22 @@ it.each(Object.entries(files))(
   (path, demo) => {
     const content = panels(demo.root);
     expect(content).toHaveLength(1);
-    const model = drawerExtentModel(content[0].props ?? {});
-    expect(model.status).toBe('ready');
-    if (model.status !== 'ready') throw new Error(model.reason);
-    expect(model.mode).toBe(path.includes('-snap.') ? 'fraction' : 'intrinsic');
+    const props = (content[0].props ?? {}) as Record<string, any>;
+    const given = <T>(value: T | null | undefined) =>
+      value == null ? ({ kind: 'omitted' } as const) : ({ kind: 'present', value } as const);
+    const extent = drawerExtent(
+      {
+        side: props.side ?? 'bottom',
+        snapPoints: given<readonly number[]>(props.snapPoints),
+        snapPoint: given<number>(props.snapPoint),
+        defaultSnapPoint: given<number>(props.defaultSnapPoint),
+        minExtent: given(props.minExtent),
+        maxExtent: given(props.maxExtent),
+      },
+      { unit: 'available', value: 1 }
+    );
+    expect(extent.valid).toBe(true);
+    expect(extent.intrinsic).toBe(!path.includes('-snap.'));
   }
 );
 

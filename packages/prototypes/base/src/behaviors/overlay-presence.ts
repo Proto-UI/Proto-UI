@@ -10,20 +10,36 @@ import type {
 import type { TransitionState } from '../transition/types';
 
 /** How long a layer enters and leaves, in milliseconds, or as long as its `def.view.motion`. */
-export type OverlayTiming =
-  | {
-      enterDuration: number;
-      leaveDuration: number;
-      /** Where the layer comes from and goes to. A change of mind turns back from where it is. */
-      path?: PresencePath;
-    }
-  | { until: 'motion' };
+export type OverlayTiming = OverlayDurations | HurriedDurations | { until: 'motion' };
+
+export type OverlayDurations = {
+  enterDuration: number;
+  leaveDuration: number;
+  /** Where the layer comes from and goes to. A change of mind turns back from where it is. */
+  path?: PresencePath;
+};
+/** While `hurry.when` is true the layer leaves in at most `hurry.leaveDuration`. */
+type HurriedDurations = OverlayDurations & {
+  hurry: { when: DerivedHandle<boolean>; leaveDuration: number };
+};
 
 export type OverlayPresence = {
   transitionState: DerivedHandle<TransitionState> | StateHandle<TransitionState>;
   /** The view is there, and has not left yet. */
   isPresent: DerivedHandle<boolean>;
 };
+
+function hurried(
+  def: Definition,
+  leaveDuration: PropHandle<number>,
+  { hurry }: HurriedDurations
+): DerivedHandle<number> {
+  const most = hurry.leaveDuration;
+  return def.derive<number>('hurriedLeaveDuration', (read) => {
+    const ms = read.get(leaveDuration);
+    return read.get(hurry.when) && ms > most ? most : ms;
+  });
+}
 
 /**
  * Keeps the view of an overlay while it leaves, and tells its host how far it is.
@@ -98,16 +114,16 @@ export function setupOverlayPresence(
       enterDuration: { type: 'number', default: timing.enterDuration, empty: 'fallback' },
       leaveDuration: { type: 'number', default: timing.leaveDuration, empty: 'fallback' },
     });
+    const leaves =
+      'hurry' in timing ? hurried(def, lengths.leaveDuration, timing) : lengths.leaveDuration;
     const duration = zeroLengthPhases
       ? def.derive<number>('phaseDuration', (read) => {
           if (read.get(still)) return -1;
-          return read.get(open) ? read.get(lengths.enterDuration) : read.get(lengths.leaveDuration);
+          return read.get(open) ? read.get(lengths.enterDuration) : read.get(leaves);
         })
       : def.derive<number>('phaseDuration', (read) => {
           if (read.get(still)) return -1;
-          const ms = read.get(open)
-            ? read.get(lengths.enterDuration)
-            : read.get(lengths.leaveDuration);
+          const ms = read.get(open) ? read.get(lengths.enterDuration) : read.get(leaves);
           return ms <= 0 ? -1 : ms;
         });
     def.lifecycle.onUnmounted(resetOnUnmount);
