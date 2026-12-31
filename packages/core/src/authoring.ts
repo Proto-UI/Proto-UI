@@ -2160,13 +2160,18 @@ function createAuthoringOwner(
             !focusDisabled &&
             !(request && typeof request.isCurrent === 'function' && !request.isCurrent());
           if (!isCurrent()) return;
-          if (installedFocusable && !focusDisabled) {
-            installedFocusable.focusSelf({
-              reason: request?.source === 'pointer' ? 'pointer' : 'programmatic',
-            });
-          }
-          if (!isCurrent()) return;
-          observeDelivery(submitWithGuard(isCurrent, actionHandle));
+          // The focus and the action are one step: what reacts to the focus sees what the action did.
+          observeDelivery(
+            dispatch(() => {
+              if (installedFocusable && !focusDisabled) {
+                installedFocusable.focusSelf({
+                  reason: request?.source === 'pointer' ? 'pointer' : 'programmatic',
+                });
+              }
+              if (!isCurrent()) return { status: 'committed', value: undefined };
+              return runSegment<[], void>(isCurrent, actionHandle, []);
+            })
+          );
         }, pair);
       },
     });
