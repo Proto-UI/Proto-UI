@@ -36,8 +36,9 @@ export const LOCAL_RESERVED = [
 ];
 
 /** Authoring marks an exposed member that only related parts call with `__`. Dart keeps a name with
- * a leading underscore inside its library, so the handle spells it without. */
-export const dartMemberName = (name: string): string => name.replace(/^__+/, '');
+ * a leading underscore inside its library, so the handle says `family` instead. */
+export const dartMemberName = (name: string): string =>
+  name.replace(/^__+(.?)/, (_, first: string) => `family${first.toUpperCase()}`);
 
 export function checkDartName(
   name: string,

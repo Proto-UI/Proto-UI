@@ -423,7 +423,7 @@ const flutter = {
   boundary: {
     ...native,
     inputs: ['closeOnEscape', 'closeOnOutsidePress', 'closeOnFocusOutside'],
-    metadata: [],
+    metadata: ['observation'],
     callback: 'declared',
   },
   // Flutter shows a focus ring after a key and hides it after a press, whoever moves the focus.
@@ -436,7 +436,12 @@ const flutter = {
       reason: ['programmatic', 'keyboard', 'pointer'],
     },
   },
-  geometry: missing('There is no revision-bound measurement binding.'),
+  geometry: {
+    ...native,
+    inputs: ['revision', 'request'],
+    modes: ['exact', 'at-least'],
+    callback: 'declared',
+  },
   axis: {
     ...native,
     roots: ['element'],
@@ -564,6 +569,7 @@ const flutter = {
       { input: 'setSize', reason: FLUTTER_COUNTS_SCROLLED },
       { relation: 'describedBy', reason: 'Flutter Semantics has no describedBy relation.' },
       { relation: 'labelledBy', reason: FLUTTER_NO_LABELLED_BY },
+      { relation: 'errorMessage', reason: 'Flutter Semantics has no errorMessage relation.' },
     ],
     unexpressedRoles: {
       separator: 'Flutter Semantics has no separator role.',
@@ -594,6 +600,9 @@ const flutter = {
     ...translated('Select the glass candidate whose condition holds alone.'),
     inputs: ['when'],
     metadata: ['candidate'],
+    unexpressedGlass: {
+      labels: 'Flutter paints the labels after the lens under them, which cannot bend them.',
+    },
   },
 } as const satisfies TargetCapabilities;
 

@@ -432,7 +432,7 @@ test('Flutter stops at anatomy that it cannot print, at its source', () => {
       /flutter compiles this part without its accessible orientation/,
       'asAccessible()',
     ],
-    [...role("__other: 'string'"), /Duplicate role member/, '__other'],
+    [...role("__x: 'string', familyX: 'string'"), /Duplicate role member/, 'familyX'],
     [...role("bool: 'boolean'"), /It hides a type of its class/, 'bool'],
     [
       part(

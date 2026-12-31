@@ -496,7 +496,14 @@ const targets = {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     compiles: [
       ...libraries.map((library) => `${library}/drawer/handle`),
-      ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/drawer/content`),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+        (library) => `${library}/drawer/content`
+      ),
+      'base/select/root',
+      'base/selectable-row/root',
+      ...['slider/thumb', 'switch/thumb', 'tabs/indicator', 'toggle-group/indicator'].map(
+        (part) => `liquid-glass/${part}`
+      ),
       'base/radio-group/item',
       'base/radio-group/root',
       'base/select/item',
@@ -707,6 +714,10 @@ const targets = {
       ...['busy', 'describedBy', 'hasPopup', 'labelledBy'].map(
         (fact) => `base/field/select-trigger ${fact}`
       ),
+      'base/field/select-trigger errorMessage',
+      ...['atomic', 'describedBy', 'labelledBy'].map((fact) => `base/toast/root ${fact}`),
+      'liquid-glass/tabs/indicator glass',
+      'liquid-glass/toggle-group/indicator glass',
       'base/select/item option',
       ...searchGroups.map((id) => `${id} labelledBy`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [

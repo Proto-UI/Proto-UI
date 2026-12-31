@@ -357,8 +357,9 @@ export function admitFlutter(
           [...roleChoices]
             .filter((value) => value !== '')
             .every((value) => value === 'alert' || value === 'status'));
-      const allowed = new Set(['off', 'polite', ...(liveRoles ? ['assertive'] : [])]);
-      if (!choices || [...choices].some((value) => !allowed.has(value)))
+      // Those roles announce by themselves, whatever the value is.
+      const announced = (value: string) => value === 'off' || value === 'polite';
+      if (!liveRoles && ![...(choices ?? ['unknown'])].every(announced))
         reject(
           'host-lowering',
           liveInput.source,
@@ -461,19 +462,11 @@ export function admitFlutter(
         const reason =
           candidate?.intent === 'adaptive-blur'
             ? 'Flutter: adaptive blur is not drawn by the Liquid Glass model.'
-            : candidate?.fade
-              ? 'Flutter: glass and the fill of the style do not fade into each other.'
-              : candidate?.minify
-                ? 'Flutter: glass does not shrink what it shows of its backdrop.'
-                : candidate?.labels
-                  ? 'Flutter: glass does not bend what lies over it.'
-                  : candidate?.variant === 'lens'
-                    ? 'Flutter: the lens of a held control is not drawn by the glass material binding.'
-                    : candidate?.tint === 'style-fill' &&
-                        candidate?.variant !== undefined &&
-                        candidate?.variant !== 'regular'
-                      ? 'Flutter: style-fill tint requires the regular glass variant.'
-                      : undefined;
+            : candidate?.tint === 'style-fill' &&
+                candidate?.variant !== undefined &&
+                candidate?.variant !== 'regular'
+              ? 'Flutter: style-fill tint requires the regular glass variant.'
+              : undefined;
         if (reason) reject('host-lowering', cap.source, reason, [body.id]);
       }
     }
