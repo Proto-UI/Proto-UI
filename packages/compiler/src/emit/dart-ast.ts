@@ -383,9 +383,11 @@ function chain(e: Expr, indent: number, tail: number) {
     } else if (on.kind === 'call' && on.fn.kind === 'member' && !on.fn.nullAware && !on.const) {
       const call = `.${flatCall(on, on.fn.name)}`;
       const name: Expr = { kind: 'name', name: `.${on.fn.name}` };
-      const link = fits(indent + 4, call, tail)
+      // Only the last line holds what follows the chain.
+      const after = links.length || getters.length ? 0 : tail;
+      const link = fits(indent + 4, call, after)
         ? call
-        : layout({ ...on, fn: name }, indent + 4, indent + 4, tail);
+        : layout({ ...on, fn: name }, indent + 4, indent + 4, after);
       links.unshift(`\n${pad(indent + 4)}${link}`, ...getters);
       rest = `${call}${rest}`;
       getters = [];
@@ -399,7 +401,8 @@ function chain(e: Expr, indent: number, tail: number) {
     return `${flat(on)}${getters.join('')}`;
   if (rest && on.kind === 'call' && on.args.length && fits(indent + 1, rest, tail))
     return `${layout(on, indent, WIDTH, 0)}${rest}`;
-  const short = (link: string) => link.split('\n').every((line) => line.length + tail <= WIDTH);
+  const short = (link: string, i: number) =>
+    link.split('\n').every((line) => line.length + (i < links.length - 1 ? 0 : tail) <= WIDTH);
   return links.length > 1 && links.every(short) ? `${flat(target)}${links.join('')}` : undefined;
 }
 
