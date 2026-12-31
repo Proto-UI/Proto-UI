@@ -33,7 +33,7 @@ Where a role is looked up, the root owns one GPUI entity with that role's parts.
 - The target runs its action before the next queued action of the part that asked.
 - An event that the target emits comes after what the first commit still has to deliver. On the Web it comes at once.
 - A part that retired before the delivery asks for nothing more, except from its own `onUnmounted`. A target that retired, or that no longer has a drawn place under the root, ignores the command.
-- `focusSelf()` focuses the target in the window that shows it. A disabled target ignores it. GPUI never scrolls to a focused view, so `preventScroll` changes nothing.
+- `focusSelf()` focuses the target in the window that shows it, and so does a part that asks for its own focus. A disabled target ignores it. GPUI never scrolls to a focused view, so `preventScroll` changes nothing.
 - A role gets this entry only if it declares an action without a result or `focusSelf`. In a private family it holds only what the module asks for.
 
 [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/part_commands/mod.rs)

@@ -144,6 +144,22 @@ macro_rules! part_commands {
             }
 
             #[gpui::test]
+            fn a_choice_takes_the_focus_itself_unless_it_is_disabled(cx: &mut TestAppContext) {
+                let (_owner, shown, mut ui) = shown(cx, &[("a", false), ("b", true), ("c", false)]);
+                let mut take = |index: usize| {
+                    let choice = shown.borrow()[index].clone();
+                    choice.update(&mut ui, |choice, cx| {
+                        choice.actions(cx).take();
+                    });
+                    ui.run_until_parked();
+                    ui.update(|window, app| window.focused(app).expect("a choice has the focus"))
+                };
+                let first = take(0);
+                assert_eq!(take(1), first);
+                assert_ne!(take(2), first);
+            }
+
+            #[gpui::test]
             fn a_part_that_retires_first_neither_asks_nor_answers(cx: &mut TestAppContext) {
                 for leaves in [1, 0] {
                     let (_owner, shown, mut ui) = shown(cx, &[("a", false), ("b", false)]);
