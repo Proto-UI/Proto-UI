@@ -322,6 +322,36 @@ it('Checkbox Group bridges required validation and one group blur rather than in
   expect(form.getExposes().getValues()).toEqual({ choices: ['b'] });
 });
 
+it('表单读取与对象内置属性同名的字段时保留自有值', async () => {
+  const root = part('form-root');
+  root.append(
+    makeField('__proto__', part('field-control', { defaultValue: 'abc' })).container,
+    makeField('constructor', part('field-control', { value: 'def' })).container
+  );
+  document.body.append(root);
+  await flush();
+  const values = root.getExposes().getValues();
+  expect(Object.getPrototypeOf(values)).toBeNull();
+  expect(Object.keys(values)).toEqual(['__proto__', 'constructor']);
+  expect(values['__proto__']).toBe('abc');
+  expect(values['constructor']).toBe('def');
+});
+
+it('单行编辑器同步父级长度约束并保留显式的零', async () => {
+  const root = part('form-root');
+  const control = part('field-control');
+  const field = makeField('title', control, { minLength: 2, maxLength: 5 });
+  root.append(field.container);
+  document.body.append(root);
+  await flush();
+  expect(editor(control).minLength).toBe(2);
+  expect(editor(control).maxLength).toBe(5);
+  setElementProps(field.container, { name: 'title', minLength: 0, maxLength: 3 });
+  await flush();
+  expect(editor(control).minLength).toBe(0);
+  expect(editor(control).maxLength).toBe(3);
+});
+
 it('多行编辑器保留 Enter 的原生换行行为', async () => {
   const root = part('form-root');
   const control = part('field-textarea');
