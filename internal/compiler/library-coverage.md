@@ -29,7 +29,7 @@ In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-
 | GPUI with shared modules | 426 / 708 | 658 / 740 | Source generation with shared Context and anatomy bindings |
 | Flutter | 619 / 708 | 651 / 740 | Dart source generation |
 
-The native targets refuse the Tree Root and Item: they lack an accessible `invalid`, `posInSet` and `setSize`.
+Flutter refuses the Tree Root and Item: it lacks an accessible `invalid`, `posInSet` and `setSize`.
 
 Both GPUI rows describe the same target under different bindings. For every rejection the test requires a diagnostic tied to the source. Record native builds and interaction traces separately for each public identity.
 

@@ -15,11 +15,15 @@ export type PlaceValues = Readonly<{
   followY?: number;
   /** Standard deviation of the blur of the whole root, in CSS px. */
   blur?: number;
+  /** Share of its height that the root hides at the side away from its anchor. */
+  fold?: number;
 }>;
 
 const STILL: SpringState = { position: 0, velocity: 0 };
 /** Half a device pixel of a dense screen, in px and px per second. */
 const AT_REST: SpringState = { position: 0.15, velocity: 4 };
+/** Half a px of a panel as high as a screen, as a share of its height. */
+const FOLD_AT_REST: SpringState = { position: 0.0005, velocity: 0.02 };
 /** How far back the speed of a hand is taken, in ms. A hand that rests longer has none. */
 const MEMORY = 80;
 const finite = (value: number | undefined) =>
@@ -94,6 +98,8 @@ export function createPlaceMotion() {
   const y = axis();
   let blur = STILL;
   let softness = 0;
+  let fold = STILL;
+  let folded = 0;
   return {
     /** Says whether a target changed. */
     aim(values: PlaceValues, now: number): boolean {
@@ -101,21 +107,29 @@ export function createPlaceMotion() {
       const soft = Math.max(0, finite(values.blur));
       const refocused = soft !== softness;
       softness = soft;
+      const cut = Math.min(1, Math.max(0, finite(values.fold)));
+      const refolded = cut !== folded;
+      folded = cut;
       const across = x.aim(finite(offsetX), finite(slideX), finite(followX) > 0, now);
       const down = y.aim(finite(offsetY), finite(slideY), finite(followY) > 0, now);
-      return across || down || refocused;
+      return across || down || refocused || refolded;
     },
     advance(spring: Spring, seconds: number): void {
       x.advance(spring, seconds);
       y.advance(spring, seconds);
       blur = advanceSpring(blur, softness, spring, seconds);
+      fold = advanceSpring(fold, folded, spring, seconds);
     },
     rests: (size: { width: number; height: number }) =>
-      x.rests(size.width) && y.rests(size.height) && isAtRest(blur, softness, AT_REST),
+      x.rests(size.width) &&
+      y.rests(size.height) &&
+      isAtRest(blur, softness, AT_REST) &&
+      isAtRest(fold, folded, FOLD_AT_REST),
     settle(): void {
       x.settle();
       y.settle();
       blur = { position: softness, velocity: 0 };
+      fold = { position: folded, velocity: 0 };
     },
     get moved() {
       return x.moved || y.moved;
@@ -123,6 +137,9 @@ export function createPlaceMotion() {
     /** A spring that passes its end does not blur again, and what is left cannot be seen. */
     get blur() {
       return blur.position < 0.05 ? 0 : blur.position;
+    },
+    get fold() {
+      return Math.min(1, Math.max(0, fold.position));
     },
     place: (size: { width: number; height: number }): Point => ({
       x: x.place(size.width),
