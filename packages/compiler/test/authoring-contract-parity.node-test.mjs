@@ -552,6 +552,18 @@ export const NativeControlsSurface = definePrototype({
 
 const NEGATIVE_TYPE_CASES = [
   {
+    name: 'date rejects a time zone override',
+    source: `import { date } from '@proto.ui/core/authoring';
+      date.format('2024-02-29', 'en-US', { timeZone: 'UTC' });`,
+  },
+  {
+    name: 'dispatch requires the registered argument tuple',
+    source: `import type { CallbackList, ActionContext } from '@proto.ui/core/authoring';
+      declare const run: ActionContext;
+      declare const channel: CallbackList<[number]>;
+      channel.dispatch(run, 'wrong');`,
+  },
+  {
     name: 'target alignment rejects strings as part references',
     source: `
     import type {TargetAlignmentRequest} from '@proto.ui/core/authoring';
@@ -1153,6 +1165,7 @@ test('all Web targets execute UTC formatting and ordered late subscriptions in o
       if (target === 'react') {
         const root = createRoot(host);
         flushSync(() => root.render(createElement(Part)));
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       } else if (target === 'vue2') {
         new Vue({ render: (h) => h(Part) }).$mount(host.appendChild(document.createElement('div')));
         await Vue.nextTick();
