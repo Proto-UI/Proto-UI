@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -567,6 +568,13 @@ final class ProtoPathLength {
   final double pixels, share;
 }
 
+/// A translation of a path, which adds to the place of the root.
+@immutable
+final class ProtoPathShift {
+  const ProtoPathShift(this.left, this.down);
+  final ProtoPathLength left, down;
+}
+
 /// One channel of a path: where it is before the content enters, where it is then, and its easing.
 @immutable
 final class ProtoPathChannel<T> {
@@ -578,13 +586,18 @@ final class ProtoPathChannel<T> {
 /// The way of a root between closed and entered.
 ///
 /// The root's own style is where the way ends, so [opacity] and [top] count from the entered end.
-/// [left] and [down], a translation, add to the place of the root. [top] has shares of the page,
-/// a translation has shares of the root.
+/// [top] has shares of the page, [translate] has shares of the root. An end of [translate] is null
+/// where no case of the path holds. A phase of such a path ends at once.
 @immutable
 final class ProtoPresencePath {
-  const ProtoPresencePath({this.opacity, this.top, this.left, this.down});
+  const ProtoPresencePath({this.opacity, this.top, this.translate});
   final ProtoPathChannel<double>? opacity;
-  final ProtoPathChannel<ProtoPathLength>? top, left, down;
+  final ProtoPathChannel<ProtoPathLength>? top;
+  final ProtoPathChannel<ProtoPathShift?>? translate;
+
+  bool get _known =>
+      translate == null ||
+      translate!.closed != null && translate!.entered != null;
 }
 
 /// How long a root keeps its content while it leaves. A phase begins after the frame that asked for
@@ -632,6 +645,9 @@ final class _ProtoPresenceState extends State<ProtoPresence>
   Timer? _end;
   ProtoMotionTargets? _from;
   final _moves = _PathMoves();
+
+  /// The path of the phase that runs. It keeps the case that it began with.
+  ProtoPresencePath? _path;
   late final Ticker _ticker = createTicker((elapsed) {
     if (_moves.advance(elapsed)) _finish();
   });
@@ -676,7 +692,9 @@ final class _ProtoPresenceState extends State<ProtoPresence>
     if (time == null) return _restAfterFrame();
     var lasts = protoTransitionDuration(time);
     if (widget.path case final path?) {
-      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _path = path;
+      if (!path._known ||
+          (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
         lasts = Duration.zero;
       }
       _moves.begin(path, lasts, entering: present);
@@ -711,6 +729,12 @@ final class _ProtoPresenceState extends State<ProtoPresence>
     'absent' when _lasts => _PathMoves.closed,
     _ => null,
   };
+
+  /// Null for a path that leads nowhere.
+  ProtoPresencePath? get _drawnPath {
+    final path = _phase == 'absent' ? widget.path : _path;
+    return path != null && path._known ? path : null;
+  }
 
   String get _settled => _target! ? 'present' : 'absent';
 
@@ -782,10 +806,10 @@ final class _PathMove {
   double get at => from + (to - from) * curve.transform(done);
 }
 
-/// The channels of a path, in the order opacity, top, left and down.
+/// The channels of a path, in the order opacity, top and translation.
 final class _PathMoves extends ChangeNotifier {
-  static const closed = [0.0, 0.0, 0.0, 0.0];
-  final _moves = List<_PathMove?>.filled(4, null);
+  static const closed = [0.0, 0.0, 0.0];
+  final _moves = List<_PathMove?>.filled(3, null);
   Duration _lasts = Duration.zero;
 
   List<double> get at => [for (final move in _moves) move?.at ?? 1];
@@ -794,7 +818,7 @@ final class _PathMoves extends ChangeNotifier {
   void begin(ProtoPresencePath path, Duration lasts, {required bool entering}) {
     _lasts = lasts;
     final to = entering ? 1.0 : 0.0;
-    final channels = [path.opacity, path.top, path.left, path.down];
+    final channels = [path.opacity, path.top, path.translate];
     for (final (index, channel) in channels.indexed) {
       final last = _moves[index];
       if (channel == null) continue;
@@ -865,32 +889,39 @@ final class _PresenceMoveBox extends RenderProxyBox {
   }
 
   Offset get _offset {
-    final path = _presence.widget.path;
+    final path = _presence._drawnPath;
     final at = _presence._pathAt;
     if (path == null || at == null) return Offset.zero;
     double way(
-      ProtoPathChannel<ProtoPathLength>? channel,
+      ProtoPathLength? closed,
+      ProtoPathLength? entered,
       double at,
       double box, {
       bool fromEntered = false,
     }) {
-      if (channel == null) return 0;
-      final ProtoPathChannel(:closed, :entered) = channel;
+      if (closed == null || entered == null) return 0;
       final end = fromEntered ? at - 1 : at;
       final share = closed.share * (1 - at) + entered.share * end;
       return closed.pixels * (1 - at) + entered.pixels * end + share * box;
     }
 
+    final (from, to) = (path.translate?.closed, path.translate?.entered);
     final page = _page == null ? size : (_boxOf(_page) ?? this).size;
     return Offset(
-      way(path.left, at[2], size.width),
-      way(path.top, at[1], page.height, fromEntered: true) +
-          way(path.down, at[3], size.height),
+      way(from?.left, to?.left, at[2], size.width),
+      way(
+            path.top?.closed,
+            path.top?.entered,
+            at[1],
+            page.height,
+            fromEntered: true,
+          ) +
+          way(from?.down, to?.down, at[2], size.height),
     );
   }
 
   double get _opacity {
-    final channel = _presence.widget.path?.opacity;
+    final channel = _presence._drawnPath?.opacity;
     final at = _presence._pathAt;
     if (channel == null || at == null) return 1;
     final ProtoPathChannel(:closed, :entered) = channel;

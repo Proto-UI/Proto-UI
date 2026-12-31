@@ -10,7 +10,7 @@ import {
   type PresenceTranslation,
   type ViewNode,
 } from '../../ir.ts';
-import { hasEdgeLayout } from '../../capabilities.ts';
+import { hasEdgeLayout, PRESENCE_CASES } from '../../capabilities.ts';
 import { NameAllocator } from '../../emit/names.ts';
 import { CLASS_RESERVED, LOCAL_RESERVED } from '../../emit/dart-names.ts';
 import type { Arg, Expr, Member, Stmt } from '../../emit/dart-ast.ts';
@@ -503,37 +503,73 @@ function overlayWidget(ctx: FlutterBodyContext, shown: Expr, tree: Expr): Expr {
   return call(name(host.support('ProtoOverlay')), [...args, named('child', tree)]);
 }
 
-function presencePath(ctx: FlutterBodyContext, path: PresencePath): Expr {
-  const { host } = ctx;
+function presencePath(ctx: FlutterBodyContext, cap: CapabilityUse<'presence'>): Expr | undefined {
+  const path = cap.meta?.path;
+  if (!path) return undefined;
+  const { host, lowered } = ctx;
   const { closed, entered, easing = [0.2, 0, 0, 1], channelEasing } = path;
+  const chosen = [closed, entered].some(({ translate }) => translate && 'cases' in translate);
+  const fixed = (support: string, args: Expr[]): Expr => ({
+    kind: 'call',
+    // Without a choice the whole path is one constant.
+    ...(chosen ? { const: true } : {}),
+    fn: name(host.support(support)),
+    args,
+  });
   const double = (value: number): Expr => ({ kind: 'double', value });
-  const length = ({ px, ownBox, containingBlock }: PresenceLength) =>
-    call(name(host.support('ProtoPathLength')), [
-      double(px),
-      double(ownBox ?? containingBlock ?? 0),
-    ]);
-  const channel = (of: keyof PresenceEndpoint, from: Expr, to: Expr) =>
-    call(name(host.support('ProtoPathChannel')), [
+  const length = ({ px, ownBox, containingBlock }: PresenceLength, inner: boolean): Expr =>
+    ({
+      ...(fixed('ProtoPathLength', [double(px), double(ownBox ?? containingBlock ?? 0)]) as object),
+      ...(inner ? { const: undefined } : {}),
+    }) as Expr;
+  const shift = (of: PresenceTranslation) =>
+    fixed(
+      'ProtoPathShift',
+      of.map((side) => length(side, true))
+    );
+  const translation = (end: 'closed' | 'entered', { translate }: PresenceEndpoint): Expr => {
+    if (!('cases' in translate!)) return shift(translate!);
+    return {
+      kind: 'switchExpr',
+      subject: capInputExpr(lowered, cap, PRESENCE_CASES[end])!,
+      cases: Object.entries(translate.cases).map(([key, of]) => ({
+        on: { kind: 'string', value: key },
+        value: shift(of),
+      })),
+      fallback: name('null'),
+    };
+  };
+  const channel = (of: keyof PresenceEndpoint, from: Expr, to: Expr) => {
+    const curve = (channelEasing?.[of] ?? easing).map(double);
+    return call(name(host.support('ProtoPathChannel')), [
       from,
       to,
-      call(name(ctx.lib.fw('Cubic')), (channelEasing?.[of] ?? easing).map(double)),
+      {
+        kind: 'call',
+        ...(chosen ? { const: true } : {}),
+        fn: name(ctx.lib.fw('Cubic')),
+        args: curve,
+      },
     ]);
-  const [from, to] = [closed.translate, entered.translate] as (PresenceTranslation | undefined)[];
+  };
   return {
     kind: 'call',
-    const: true,
+    ...(chosen ? {} : { const: true }),
     fn: name(host.support('ProtoPresencePath')),
     args: [
       ...(closed.opacity === undefined
         ? []
         : [named('opacity', channel('opacity', double(closed.opacity), double(entered.opacity!)))]),
       ...(closed.top
-        ? [named('top', channel('top', length(closed.top), length(entered.top!)))]
+        ? [named('top', channel('top', length(closed.top, false), length(entered.top!, false)))]
         : []),
-      ...(from && to
-        ? (['left', 'down'] as const).map((axis, index) =>
-            named(axis, channel('translate', length(from[index]!), length(to[index]!)))
-          )
+      ...(closed.translate
+        ? [
+            named(
+              'translate',
+              channel('translate', translation('closed', closed), translation('entered', entered))
+            ),
+          ]
         : []),
     ],
   };
@@ -546,6 +582,7 @@ function presenceWidget(
 ): Expr {
   const { host, lowered } = ctx;
   const motion = ctx.capOf('motion');
+  const path = presencePath(ctx, cap);
   const targets = ['scale', 'grow', 'growAcross', 'opacity'].flatMap((input) => {
     const value = capInputExpr(lowered, motion, input);
     return value ? [named(input, value)] : [];
@@ -560,7 +597,7 @@ function presenceWidget(
     ...(untilRest
       ? []
       : [named('milliseconds', duration ?? { kind: 'double' as const, value: -1 })]),
-    ...(cap.meta?.path ? [named('path', presencePath(ctx, cap.meta.path))] : []),
+    ...(path ? [named('path', path)] : []),
     ...(interrupt && !(interrupt.kind === 'string' && interrupt.value === 'reverse')
       ? [named('interrupt', interrupt)]
       : []),

@@ -203,6 +203,7 @@ const OVERLAY_SUPPORT = new Set([
   'ProtoOverlay',
   'ProtoPathChannel',
   'ProtoPathLength',
+  'ProtoPathShift',
   'ProtoPosition',
   'ProtoPresence',
   'ProtoPresenceMove',

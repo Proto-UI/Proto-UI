@@ -8,8 +8,8 @@ export function nativePresencePathIssue(path: PresencePath): string | undefined 
   for (const { top, translate } of [closed, entered]) {
     if (top) lengths.push(top);
     if (!translate) continue;
-    if ('cases' in translate) return 'does not choose between translations of a path yet';
-    lengths.push(...translate);
+    if ('cases' in translate) lengths.push(...Object.values(translate.cases).flat());
+    else lengths.push(...translate);
   }
   if (lengths.some(({ rootText }) => rootText)) return 'has no root text size for a path';
 }

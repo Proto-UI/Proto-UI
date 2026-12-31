@@ -45,6 +45,7 @@ import {
 import { admitNativeControlLabel } from './native-control-label.ts';
 import { textChoices } from '../semantic/text-choices.ts';
 import { FLUTTER_SEMANTICS_ROLES } from '../ir/flutter-roles.ts';
+import { namesRole } from '../ir/plain-roles.ts';
 import { isAxisSampleRecord } from './axis-sample.ts';
 import { reject, unsupportedHostName } from './validate.ts';
 
@@ -321,7 +322,7 @@ export function admitFlutter(
       roleInput &&
       (!roleChoices ||
         [...roleChoices].some(
-          (value) => value !== '' && !Object.hasOwn(FLUTTER_SEMANTICS_ROLES, value)
+          (value) => namesRole(value) && !Object.hasOwn(FLUTTER_SEMANTICS_ROLES, value)
         ))
     )
       reject(

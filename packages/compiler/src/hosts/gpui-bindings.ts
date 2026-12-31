@@ -4,7 +4,7 @@
  * Verified against pinned GPUI SDK traits (Styled, InteractiveElement,
  * StatefulInteractiveElement, IntoElement, Context::listener) and proto_ui_gpui_support.
  */
-import { hasEdgeLayout } from '../capabilities.ts';
+import { hasEdgeLayout, PRESENCE_CASES } from '../capabilities.ts';
 import type { AxisRegions, OverlayRegions } from './gpui-anatomy.ts';
 import { GPUI_ROLES } from '../ir/gpui-roles.ts';
 import {
@@ -373,7 +373,7 @@ interface GpuiCapabilities {
         readonly motion: boolean;
         /** The way there and back. Its place in a frame is printed as that of the springs. */
         readonly path?: PresencePath;
-        readonly use: CapabilityUse;
+        readonly use: CapabilityUse<'presence'>;
         readonly callback?: string;
       }
     | undefined;
@@ -882,10 +882,7 @@ export function gpuiEdgeStmts(b: RustBody, caps: GpuiCapabilities): Stmt[] {
   };
   const text = (name: string, otherwise: string): Expr => {
     const fn = capInput(use, name);
-    if (!fn) return rStr(use.policies?.[name] ?? otherwise);
-    const value = b.value(fn, 'self');
-    const literal = b.types.data(value.t)?.kind === 'text-literal';
-    return literal ? rMethod(value.e, 'as_str') : value.owned ? rBorrow(value.e) : value.e;
+    return fn ? gpuiText(b, fn) : rStr(use.policies?.[name] ?? otherwise);
   };
   const list = (...items: Expr[]): Expr => ({ kind: 'array', items });
   const limit = (name: string, unit: string, value: number): Expr =>
@@ -966,11 +963,14 @@ function gpuiChoice(
     const chosen = use.policies?.[name] ?? fallback;
     return rPath(`${type}::${chosen[0]!.toUpperCase()}${chosen.slice(1)}`);
   }
-  const value = b.value(input, 'self');
-  const literal = b.types.data(value.t)?.kind === 'text-literal';
-  return rCall(`${type}::named`, [
-    literal ? rMethod(value.e, 'as_str') : value.owned ? rBorrow(value.e) : value.e,
-  ]);
+  return rCall(`${type}::named`, [gpuiText(b, input)]);
+}
+
+/** A text input as `&str`. Where nothing asks for that type, as in a match, it is `exact`. */
+function gpuiText(b: RustBody, fn: string, exact = false): Expr {
+  const { e, t, owned } = b.value(fn, 'self');
+  if (b.types.data(t)?.kind === 'text-literal') return rMethod(e, 'as_str');
+  return !owned ? e : exact ? rMethod(e, 'as_str') : rBorrow(e);
 }
 
 /** A positioned view at its place in the window. The defaults are those of the Web. */
@@ -2511,12 +2511,11 @@ const rNum = (value: number): Expr =>
     ? { kind: 'unary', op: '-', expr: { kind: 'float', value: -value } }
     : { kind: 'float', value };
 
-function presencePath({
-  closed,
-  entered,
-  easing = [0.2, 0, 0, 1],
-  channelEasing,
-}: PresencePath): Expr {
+function presencePath(
+  b: RustBody,
+  use: CapabilityUse<'presence'>,
+  { closed, entered, easing = [0.2, 0, 0, 1], channelEasing }: PresencePath
+): Expr {
   const list = (items: Expr[]): Expr => ({ kind: 'array', items });
   const length = ({ px, ownBox, containingBlock }: PresenceLength) =>
     list([rNum(px), rNum(ownBox ?? containingBlock ?? 0)]);
@@ -2535,7 +2534,23 @@ function presencePath({
     ]),
   });
   const none = (name: keyof PresenceEndpoint) => ({ name, value: rPath('None') });
-  const [from, to] = [closed.translate, entered.translate] as (PresenceTranslation | undefined)[];
+  const translation = (end: 'closed' | 'entered'): Expr => {
+    const { translate } = end === 'closed' ? closed : entered;
+    const lengths = (of: PresenceTranslation) => rCall('Some', [list(of.map(length))]);
+    if (!translate) return rPath('None');
+    if (!('cases' in translate)) return lengths(translate);
+    return {
+      kind: 'match',
+      on: gpuiText(b, capInput(use, PRESENCE_CASES[end])!, true),
+      arms: [
+        ...Object.entries(translate.cases).map(([name, of]) => ({
+          pat: { kind: 'lit' as const, value: { kind: 'str' as const, value: name } },
+          body: lengths(of),
+        })),
+        { pat: { kind: 'wild' as const }, body: rPath('None') },
+      ],
+    };
+  };
   return {
     kind: 'struct',
     path: path('p::presence_path::Path'),
@@ -2544,8 +2559,8 @@ function presencePath({
         ? none('opacity')
         : channel('opacity', rNum(closed.opacity), rNum(entered.opacity!)),
       closed.top ? channel('top', length(closed.top), length(entered.top!)) : none('top'),
-      from && to
-        ? channel('translate', list(from.map(length)), list(to.map(length)))
+      closed.translate
+        ? channel('translate', translation('closed'), translation('entered'))
         : none('translate'),
     ],
   };
@@ -2573,7 +2588,7 @@ export function gpuiPresenceStmt(b: RustBody, { presence }: GpuiCapabilities): S
           b.value(presence.present, 'self').e,
           duration ? b.value(duration, 'self').e : rNum(-1),
           interrupt,
-          presencePath(presence.path),
+          presencePath(b, presence.use, presence.path),
           report,
           rPath('window'),
           gpuiCx,

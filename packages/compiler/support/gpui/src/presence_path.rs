@@ -15,16 +15,25 @@ pub struct Channel<T> {
     pub easing: [f64; 4],
 }
 
+/// Across and down, or nothing where no case of the path holds.
+pub type Translation = Option<[[f64; 2]; 2]>;
+
 /// A length has pixels and a share. That of `top` is a share of the window, and that of a
-/// translation, across and down, a share of the root.
+/// translation a share of the root.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Path {
     pub opacity: Option<Channel<f64>>,
     pub top: Option<Channel<[f64; 2]>>,
-    pub translate: Option<Channel<[[f64; 2]; 2]>>,
+    pub translate: Option<Channel<Translation>>,
 }
 
 impl Path {
+    /// Whether it leads anywhere. A phase of one that does not ends at once.
+    fn known(&self) -> bool {
+        self.translate
+            .is_none_or(|channel| channel.closed.is_some() && channel.entered.is_some())
+    }
+
     fn easings(&self) -> [Option<[f64; 4]>; 3] {
         [
             self.opacity.map(|channel| channel.easing),
@@ -36,7 +45,7 @@ impl Path {
     /// Where a root is whose channels are at `at`. The style of the root has the entered `top`.
     pub(crate) fn frame(&self, at: Option<[f64; 3]>, window: Size<Pixels>) -> MotionFrame {
         let mut frame = MotionFrame::resting();
-        let Some([opacity, top, translate]) = at else {
+        let Some([opacity, top, translate]) = at.filter(|_| self.known()) else {
             return frame;
         };
         let between = |closed: f64, entered: f64, at: f64| closed + (entered - closed) * at;
@@ -54,7 +63,9 @@ impl Path {
             frame.offset[1] += px + share * f64::from(window.height);
         }
         if let Some(Channel {
-            closed, entered, ..
+            closed: Some(closed),
+            entered: Some(entered),
+            ..
         }) = self.translate
         {
             for axis in 0..2 {
@@ -105,6 +116,8 @@ pub(crate) struct Moves {
     channels: [Option<Move>; 3],
     began: Option<Instant>,
     lasts: Duration,
+    /// The path of the phase that runs. It keeps the case that it began with.
+    pub(crate) path: Option<Path>,
 }
 
 impl Moves {
@@ -136,6 +149,11 @@ impl Moves {
         lasts: Duration,
         now: Instant,
     ) -> Duration {
+        self.path = Some(*path);
+        if !path.known() {
+            self.channels = [None; 3];
+            return Duration::ZERO;
+        }
         let to = if entering { 1. } else { 0. };
         let easings = path.easings();
         let mut longest: f64 = 0.;

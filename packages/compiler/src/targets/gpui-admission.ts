@@ -42,6 +42,7 @@ import {
   isGpuiTextEditFactsRecord,
 } from './gpui-capabilities.ts';
 import { GPUI_ROLES } from '../ir/gpui-roles.ts';
+import { namesRole } from '../ir/plain-roles.ts';
 import { textChoices } from '../semantic/text-choices.ts';
 import { admitNativeControlLabel } from './native-control-label.ts';
 import {
@@ -116,14 +117,14 @@ export const gpuiNamedByDescendants = (view: ViewNode, role: string | undefined)
   role !== undefined && NAMED_BY_DESCENDANTS.has(role) && hasSlot(view);
 
 /** The roles that a changing role can take, or `undefined` when GPUI cannot report one of them.
- * The empty text is no role. A role that AccessKit names from its content needs an authored name,
+ * `namesRole` leaves out what says no role. A role that AccessKit names from its content needs an authored name,
  * because the choice between a label and the content is made when the component is compiled. */
 export function gpuiRoleChoices(
   types: ComponentIR['types'],
   body: ComponentBody,
   fn: string
 ): readonly (keyof typeof GPUI_ROLES)[] | undefined {
-  const keys = [...(textChoices(types, body)(fn) ?? ['?'])].filter((key) => key !== '');
+  const keys = [...(textChoices(types, body)(fn) ?? ['?'])].filter(namesRole);
   const named = capabilityOf(body.capabilities, 'accessible')?.inputs.some(
     (input) => input.name === 'name'
   );

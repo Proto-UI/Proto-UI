@@ -10,6 +10,7 @@ mod control_label;
 mod controlled_source;
 mod dialog;
 mod direct_pair;
+mod drawer;
 mod equals_parity;
 mod fallback_probe;
 mod glass;

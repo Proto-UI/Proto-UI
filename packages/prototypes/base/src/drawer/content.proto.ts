@@ -66,7 +66,10 @@ type PanelOptions = {
 };
 
 /** From beyond the edge that the panel lies on to its place. */
-function edgePath(side: DerivedHandle<DrawerSide | ''>, easing: PresentationCurve): PresencePath {
+function edgePath(
+  side: DerivedHandle<DrawerSide | '' | 'hand'>,
+  easing: PresentationCurve
+): PresencePath {
   return {
     closed: {
       translate: {
@@ -76,6 +79,8 @@ function edgePath(side: DerivedHandle<DrawerSide | ''>, easing: PresentationCurv
           bottom: [PLACE, AFTER],
           left: [BEFORE, PLACE],
           right: [AFTER, PLACE],
+          // The layout carries it out from where the hand has let it go.
+          hand: [PLACE, PLACE],
         },
       },
     },
@@ -370,7 +375,15 @@ export function setupDrawerContent(def: Definition, options: DrawerContentOption
 
   const timing =
     'easing' in options
-      ? { ...options.timing, path: edgePath(side, options.easing) }
+      ? {
+          ...options.timing,
+          path: edgePath(
+            def.derive<DrawerSide | '' | 'hand'>('wayOut', (read) =>
+              read.get(draggedOut) ? 'hand' : read.get(side)
+            ),
+            options.easing
+          ),
+        }
       : options.timing;
   const presence = setupOverlayPresence(def, open, drawerPresenceTiming(def, drawer, timing));
   def.observe(

@@ -217,7 +217,7 @@ const gpui = {
   // clock here.
   presence: {
     ...native,
-    inputs: ['present', 'duration', 'interrupt'],
+    inputs: ['present', 'duration', 'interrupt', 'closedCase', 'enteredCase'],
     modes: ['transition', 'immediate'],
     policies: { until: ['motion'], interrupt: ['reverse', 'wait', 'immediate'] },
     metadata: ['path'],

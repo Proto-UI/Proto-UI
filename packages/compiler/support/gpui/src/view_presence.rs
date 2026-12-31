@@ -221,6 +221,7 @@ pub fn view_presence_along<T: 'static>(
         window,
         cx,
     );
+    let (path, at) = at.unwrap_or((path, None));
     (there, path.frame(at, window.viewport_size()))
 }
 
@@ -235,17 +236,19 @@ fn show<T: 'static>(
     report: Option<Report<T>>,
     window: &mut Window,
     cx: &mut App,
-) -> (bool, Option<[f64; 3]>) {
+) -> (bool, Option<(Path, Option<[f64; 3]>)>) {
     let id = ("proto-view-presence", owner.entity_id());
     let presence = window.use_keyed_state(id, cx, |_, _| Presence::new());
     let (phase, moves) = {
         let presence = presence.read(cx);
         let now = cx.background_executor().now();
-        (presence.phase, path.map(|_| presence.moves.at(now)))
+        let moves = &presence.moves;
+        let moves = path.map(|path| (moves.path.unwrap_or(path), Some(moves.at(now))));
+        (presence.phase, moves)
     };
     let at = match phase {
         "mounting" | "unmounting" => moves,
-        "absent" if until.lasts() => moves.map(|_| [0.; 3]),
+        "absent" if until.lasts() => path.map(|path| (path, Some([0.; 3]))),
         _ => None,
     };
     if moves.is_some() && phase.ends_with("mounting") {

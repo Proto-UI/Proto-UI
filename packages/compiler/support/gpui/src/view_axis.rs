@@ -700,7 +700,6 @@ impl State {
         sample
     }
 
-    /// Which press in a row a finger makes at this place.
     /// Where the region is, when it can take a press.
     fn free_region(&self, generation: u64) -> Option<AxisRect> {
         let free = !self.disposed
@@ -712,6 +711,7 @@ impl State {
         self.current_bounds.filter(|_| free)
     }
 
+    /// Which press in a row a finger makes at this place.
     fn count_touch(&mut self, x: f64, y: f64) -> f64 {
         let now = Instant::now();
         let count = match self.touched {
@@ -898,14 +898,14 @@ pub fn view_axis<T: 'static, E: IntoElement>(
     }
 }
 
-pub fn view_axis_with_travel<T: 'static, E: IntoElement, P: Clone + PartialEq + 'static>(
+pub fn view_axis_with_travel<T: 'static, E: IntoElement>(
     element: E,
     axis: ViewAxisHandle,
     options: AxisOptions,
     owner: WeakEntity<T>,
     owner_id: EntityId,
     on_sample: fn(&mut T, &mut Context<T>, AxisSample),
-    travel: Option<Entity<Parts<P>>>,
+    travel: impl AxisTravelSource,
 ) -> impl IntoElement {
     AxisElement {
         element: element.into_element(),

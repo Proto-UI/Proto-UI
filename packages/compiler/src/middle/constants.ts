@@ -35,12 +35,21 @@ function foldBody(body: ComponentBody): ComponentBody {
         : undefined;
     if (value !== undefined) constants.set(fn.binding.id, value);
   }
-  if (!constants.size) return body;
+  return constants.size ? withoutUnheard(foldBehaviors(body, constants)) : body;
+}
 
+function foldBehaviors(
+  body: ComponentBody,
+  constants: ReadonlyMap<string, boolean> = new Map()
+): ComponentBody {
+  // A local that turned out constant is gone: each reader has its value.
+  const locals = new Map<string, boolean>();
   const known = (expr: Expr): boolean | undefined =>
-    expr.kind === 'call' && !expr.args.some(readsParts)
-      ? constants.get(expr.fn)
-      : staticConstBool(expr);
+    expr.kind === 'ref' && locals.has(expr.id)
+      ? locals.get(expr.id)
+      : expr.kind === 'call' && !expr.args.some(readsParts)
+        ? constants.get(expr.fn)
+        : staticConstBool(expr);
   const fold = (original: Expr): Expr => {
     const expr = mapExpr(original, fold);
     if (expr.kind === 'cond') {
@@ -51,9 +60,12 @@ function foldBody(body: ComponentBody): ComponentBody {
       const left = known(expr.left);
       // `and` goes on after true, and `or` after false.
       if (left !== undefined) return left === (expr.op === 'and') ? expr.right : expr.left;
+      const right = known(expr.right);
+      if (right === (expr.op === 'and')) return expr.left;
+      if (right !== undefined && !readsParts(expr.left)) return expr.right;
       return expr;
     }
-    const value = expr.kind === 'call' ? known(expr) : undefined;
+    const value = expr.kind === 'call' || expr.kind === 'ref' ? known(expr) : undefined;
     return value === undefined ? expr : { kind: 'lit', value: { kind: 'bool', value } };
   };
   const statements = (stmts: readonly Stmt[]): Stmt[] => {
@@ -80,18 +92,24 @@ function foldBody(body: ComponentBody): ComponentBody {
           value: fold(stmt.value),
           cases: stmt.cases.map((arm) => ({ ...arm, body: statements(arm.body) })),
         });
+      else if (stmt.kind === 'scope') out.push({ ...stmt, body: statements(stmt.body) });
       else if (stmt.kind === 'call' || stmt.kind === 'await')
         out.push({ ...stmt, args: stmt.args.map(fold) });
-      else if ('value' in stmt && stmt.value)
+      else if (stmt.kind === 'let') {
+        const value = fold(stmt.value);
+        const constant = staticConstBool(value);
+        if (constant === undefined) out.push({ ...stmt, value });
+        else locals.set(stmt.binding.id, constant);
+      } else if ('value' in stmt && stmt.value)
         out.push({ ...stmt, value: fold(stmt.value) } as Stmt);
       else out.push(stmt);
     }
     return out;
   };
-  return withoutUnheard({
+  return {
     ...body,
     behaviors: body.behaviors.map((fn) => ({ ...fn, body: statements(fn.body) })),
-  });
+  };
 }
 
 /**
@@ -175,5 +193,11 @@ function withoutCancels(stmts: readonly Stmt[], idle: (task: string) => boolean)
 /** Puts the value of a constant helper where it is asked, and keeps the arm that it selects. */
 export function foldConstantHelpers(ir: ComponentIR): ComponentIR {
   const [root, ...components] = componentBodies(ir).map(foldBody);
+  return { ...ir, ...root, components };
+}
+
+/** Keeps the arm that a constant argument selects, once the helpers that took it are expanded. */
+export function foldConstantArguments(ir: ComponentIR): ComponentIR {
+  const [root, ...components] = componentBodies(ir).map((body) => foldBehaviors(body));
   return { ...ir, ...root, components };
 }
