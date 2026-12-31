@@ -63,6 +63,7 @@ Inputs change during a build, while parts still move. An action that reads or ca
 - It has no `tree`, `treeitem`, `listbox` or `option` role. A Tree Item keeps its name, its selected and its expanded state.
 - It counts only the children of a scrolled list, so `posInSet` and `setSize` go. It levels only headings.
 - An accessible `id` names nothing: `identifier` holds the key of the part.
+- A focus request has no options in Flutter, so `preventScroll` goes.
 
 The target description lists each such fact with the one role that works without it. A shared pass drops the fact and gives the warning `host-unexpressed` (`host-limit`) at its source. The panel gets no label in exchange: a tab's name is its content, which the panel cannot read.
 
@@ -79,6 +80,12 @@ The target description lists each such fact with the one role that works without
 - A second `accessible.part`, because `Semantics` has one identifier.
 - A relation to a family in which the component claims no role.
 - Two shared declarations with the same record type in one component, because each library declares its own class for it.
+
+## Requests and labels
+
+- An action that is asked for a result returns `ProtoActionDispatch`. `protoRequest` gives the answer in a microtask, after the effects of both parts.
+- A request that fails is reported in the part that asked.
+- A label and a target of one family pair through their nearest root. The root's parts object holds the reference, so such a part has no `associations` input.
 
 ## Overlays
 
