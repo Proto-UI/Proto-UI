@@ -719,6 +719,7 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
         }
       )
     );
-  if (caps.controlLabel) methods.push(...controlLabelMethods(!scoped && !rooted));
+  if (caps.controlLabel && !caps.controlLabel.pair)
+    methods.push(...controlLabelMethods(!scoped && !rooted));
   return methods;
 }
