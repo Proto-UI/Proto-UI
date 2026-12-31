@@ -163,6 +163,8 @@ export default definePrototype({
         thickness: 'thin',
         fade: FADE,
         minify: { x: 0.965, y: 0.81, rest: 96 / 121 },
+        // Apple bends the labels at the round ends and keeps their size.
+        labels: { grow: 1 },
       },
     });
     def.rule({
