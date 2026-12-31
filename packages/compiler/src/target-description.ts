@@ -126,7 +126,7 @@ const webWithRenderer = {
 } as const satisfies TargetCapabilities;
 
 const gpui = {
-  overlay: { ...native, inputs: ['open', 'portal'], metadata: [] },
+  overlay: { ...native, inputs: ['open', 'portal'], metadata: ['regions'] },
   contextMenuInput: missing('There is no context-menu input recognition.'),
   positioning: {
     ...native,
@@ -188,10 +188,10 @@ const gpui = {
   // clock here.
   presence: {
     ...native,
-    inputs: ['present'],
+    inputs: ['present', 'duration'],
     modes: ['transition', 'immediate'],
     policies: { until: ['motion'] },
-    callback: 'none',
+    callback: 'declared',
   },
   material: {
     ...translated('Paint measured glass from the background that the application states.'),

@@ -327,6 +327,7 @@ const targets = {
         `${library}/meter/root`,
         `${library}/progress/root`,
         `${library}/hover-card/root`,
+        `${library}/hover-card/content`,
         `${library}/toggle-group/root`,
         `${library}/toolbar/root`,
         `${library}/tooltip/group`,

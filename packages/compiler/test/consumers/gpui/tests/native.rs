@@ -46,6 +46,7 @@ mod text_control;
 mod utf16_order;
 mod view_axis;
 mod view_geometry;
+mod view_presence;
 
 use generated_gpui_consumer::{
     delivery_badge::{DeliveryBadge, DeliveryBadgeProps},

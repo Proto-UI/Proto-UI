@@ -1,10 +1,18 @@
 //! A panel at a point or a box of the window: beside it, aligned, kept inside, and on the other side.
-use generated_gpui_consumer::placed::{Placed, PlacedProps};
+use generated_gpui_consumer::{
+    placed::{Placed, PlacedProps},
+    separate_modules::{
+        Bubble::{self as root, Bubble},
+        Panel::{self as panel, Panel},
+        Pin::{self as pin, Pin},
+    },
+};
 use gpui::{
     Bounds, Context, Entity, Pixels, StyleRefinement, TestAppContext, VisualTestContext, Window,
     div, point, prelude::*, px, size,
 };
 use proto_ui_gpui_support::positioning::{Align, Arrow, Position, Side, Surface};
+use std::{cell::Cell, rc::Rc};
 
 struct Page(Entity<Placed>);
 
@@ -132,6 +140,107 @@ fn the_arrow_points_at_the_anchor_or_stays_away_from_the_corners(_: &mut TestApp
             } else {
                 origin.y + own.height
             }
+        );
+    }
+}
+
+/// The pin is 80 by 30 at 100, `top`. The panel is 60 by 40.
+fn bubble(
+    cx: &mut TestAppContext,
+    top: &Rc<Cell<f32>>,
+    portal: bool,
+    pin_first: bool,
+    pinned: bool,
+) -> (Entity<Bubble>, VisualTestContext) {
+    let scope = root::ContextScope::default();
+    let mount = |app: &mut gpui::App| Bubble::mount(root::BubbleProps::new(), &scope, app);
+    let bubble = cx.update(mount).ok().unwrap();
+    let around = bubble.read_with(cx, |bubble, _| bubble.child_scope());
+    let scope = pin::ContextScope::default().with_shared(around.shared());
+    let pin = cx
+        .update(|app| Pin::mount(pin::PinProps::new(), &scope, app))
+        .ok()
+        .unwrap();
+    let scope = panel::ContextScope::default().with_shared(around.shared());
+    let props = panel::PanelProps {
+        portal,
+        ..Default::default()
+    };
+    let panel = cx
+        .update(|app| Panel::mount(props, &scope, app))
+        .ok()
+        .unwrap();
+    pin.update(cx, |pin, cx| {
+        pin.set_content(|_, _| div().w(px(80.)).h(px(30.)).into_any_element(), cx)
+    });
+    let content = |_: &mut Window, _: &mut gpui::App| {
+        let panel = div().debug_selector(|| "bubble".into());
+        panel.w(px(60.)).h(px(40.)).into_any_element()
+    };
+    panel.update(cx, |panel, cx| panel.set_content(content, cx));
+    let top = top.clone();
+    bubble.update(cx, |bubble, cx| {
+        let draw = move |_: &mut Window, _: &mut gpui::App| {
+            let place = div().absolute().left(px(100.)).top(px(top.get()));
+            let pin = pinned.then(|| place.child(pin.clone()));
+            let page = div().size_full();
+            let page = if pin_first {
+                page.children(pin).child(panel.clone())
+            } else {
+                page.child(panel.clone()).children(pin)
+            };
+            page.into_any_element()
+        };
+        bubble.set_content(draw, cx)
+    });
+    let view = bubble.clone();
+    let window = cx.open_window(size(px(900.), px(600.)), |_, _| Around(view));
+    let ui = VisualTestContext::from_window(window.into(), cx);
+    ui.run_until_parked();
+    (bubble, ui)
+}
+
+struct Around(Entity<Bubble>);
+
+impl Render for Around {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().child(self.0.clone())
+    }
+}
+
+#[gpui::test]
+fn a_panel_follows_a_part_of_its_family(cx: &mut TestAppContext) {
+    for portal in [false, true] {
+        for pin_first in [false, true] {
+            let top = Rc::new(Cell::new(50.));
+            let (bubble, mut ui) = bubble(cx, &top, portal, pin_first, true);
+            let mut place = || {
+                ui.debug_bounds("bubble")
+                    .expect("the panel is drawn")
+                    .origin
+            };
+            assert_eq!(place(), point(px(100.), px(90.)), "{portal} {pin_first}");
+            // The panel hears nothing of this move, and then the room below is too small.
+            for (to, expected) in [(200., 240.), (540., 490.)] {
+                top.set(to);
+                bubble.update(cx, |_, cx| cx.notify());
+                cx.run_until_parked();
+                assert_eq!(
+                    place(),
+                    point(px(100.), px(expected)),
+                    "{portal} {pin_first}"
+                );
+            }
+        }
+        let (_, mut ui) = bubble(cx, &Rc::new(Cell::new(50.)), portal, true, false);
+        let place = ui
+            .debug_bounds("bubble")
+            .expect("the panel is drawn")
+            .origin;
+        assert_eq!(
+            place,
+            point(px(0.), px(0.)),
+            "without a pin it stays in its layout"
         );
     }
 }

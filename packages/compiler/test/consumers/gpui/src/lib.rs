@@ -12,6 +12,7 @@ pub mod delivery_badge;
 pub mod direct_pair_reader;
 pub mod dynamic_selection;
 pub mod equals_parity;
+pub mod fade;
 pub mod failure_reader;
 pub mod fallback_probe;
 pub mod field_label;

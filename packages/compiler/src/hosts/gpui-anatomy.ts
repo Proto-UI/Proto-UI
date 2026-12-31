@@ -4,7 +4,7 @@ import type { Expr, Item, Literal, Stmt, Type } from '../emit/rust-ast.ts';
 import { FOCUS_SELF, PART_TARGET, partsType, type RustPartRole } from '../emit/rust-anatomy.ts';
 import { rBorrow, rCall, rField, rIdent, rMethod, rPath, rStr, rType } from '../emit/rust-data.ts';
 import type { RustBody, RustModule } from '../emit/rust-local.ts';
-import { capabilityOf } from '../ir.ts';
+import { capabilityOf, type CapabilityMetaByKind } from '../ir.ts';
 import type { PartRelation } from '../middle.ts';
 import { GPUI_PART_COMMANDS } from '../targets/gpui-capabilities.ts';
 import {
@@ -15,6 +15,7 @@ import {
   gpuiStmt as stmt,
 } from './gpui-bindings.ts';
 
+export type OverlayRegions = NonNullable<CapabilityMetaByKind['overlay']['regions']>;
 const self = rPath('self');
 const sharedOf = (scope: Expr) => rField(scope, 'shared');
 const nearest = (scope: Expr, role: RustPartRole): Expr => ({
@@ -295,6 +296,9 @@ export function anatomyBody(
     /** The parts that the travel of an axis goes along, as far as this body stands among them. */
     travel: ({ family, travelRole }: { family: string; travelRole?: string }): Expr | undefined =>
       travelRole === undefined ? undefined : reach(roleOf(family, travelRole)),
+    /** The parts whose first member is the anchor of an overlay. */
+    anchor: ({ family, trigger, anchor = trigger }: OverlayRegions): Expr | undefined =>
+      anchor === undefined ? undefined : reach(roleOf(family, anchor)),
     fields: [
       ...(waits ? [{ name: 'after_frame', type: rType('an::AfterFrame') }] : []),
       ...(owns.length ? [{ name: 'tree', type: rType('an::Tree') }] : []),

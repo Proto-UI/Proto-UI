@@ -1,0 +1,40 @@
+import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
+
+const bubble = createAnatomyFamily('Bubble', { roles: { root: {}, pin: {}, panel: {} } });
+
+export const Bubble = definePrototype({
+  name: 'bubble-root',
+  setup(def) {
+    def.anatomy.claim(bubble, { role: 'root' });
+    return (view) => view.el('div', {}, [view.slot()]);
+  },
+});
+
+export const Pin = definePrototype({
+  name: 'bubble-pin',
+  setup(def) {
+    def.anatomy.claim(bubble, { role: 'pin' });
+    return (view) => view.el('div', {}, [view.slot()]);
+  },
+});
+
+export const Panel = definePrototype({
+  name: 'bubble-panel',
+  setup(def) {
+    def.anatomy.claim(bubble, { role: 'panel' });
+    const props = def.props.define({
+      open: { type: 'boolean', default: true },
+      portal: { type: 'boolean', default: true },
+      side: { type: 'enum', options: ['top', 'right', 'bottom', 'left'], default: 'bottom' },
+    });
+    def.view.overlay({ open: props.open, family: bubble, trigger: 'pin', portal: props.portal });
+    def.view.positioning({
+      placement: props.side,
+      align: 'start',
+      sideOffset: 10,
+      collisionPadding: 4,
+      strategy: 'fixed',
+    });
+    return (view) => view.el('div', {}, [view.slot()]);
+  },
+});
