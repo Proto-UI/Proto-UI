@@ -265,6 +265,7 @@ mod __pui_generated {
                 p::dismissal::Boundary {
                     open: self.props.open,
                     shown: self.props.open,
+                    stacked: true,
                     escape: true,
                     outside_press: self.props.closable,
                     outside_focus: false,
