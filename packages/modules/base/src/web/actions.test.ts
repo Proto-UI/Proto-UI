@@ -8,6 +8,8 @@ import {
   dispatchAction,
   dispatchViewCleanup,
   sendSignals,
+  sendMethodSignals,
+  runSynchronous,
   type ActionDispatch,
   type ActionResult,
 } from './actions';
@@ -87,6 +89,23 @@ describe('typed action outcomes', () => {
     });
     expect(failed).toEqual({ status: 'failed', reason: 'declined', source });
     expect('value' in failed).toBe(false);
+  });
+
+  it('stops method delivery on withdrawal without hiding a prior listener error', () => {
+    const owner = inputs(1);
+    const generation = owner.viewGeneration;
+    const current = () => owner.active() && owner.viewGeneration === generation;
+    const trace: number[] = [];
+    const retire = (value: number) => {
+      trace.push(value);
+      owner.release();
+    };
+    expect(runSynchronous(owner, () => actionValue(sendMethodSignals(owner, current, retire, retire), true), () => false)).toBe(false);
+    expect(trace).toEqual([1]);
+    owner.publish(2);
+    const failure = new Error('listener');
+    expect(() => runSynchronous(owner, () => sendMethodSignals(owner, () => owner.active(), () => { throw failure; }, retire, retire))).toThrow(failure);
+    expect(trace).toEqual([1, 2]);
   });
 
   it('checks ownership only for deliveries selected by this segment', () => {

@@ -307,13 +307,10 @@ function emitActionFunction(
       f.createStrictEquality(id(generation), epoch())
     );
   }
-  const delivery = options.delivery;
-  const currentView = ctx.currentView;
-  const guarded: TsDelivery = guardEvents && currentView ? {
-    ...delivery,
-    signal: (target, value) => f.createLogicalAnd(currentView, delivery.signal(target, value)),
-  } : delivery;
-  emitActionBodyStatements(ctx, { ...options, delivery: guarded }, {
+  const delivery = guardEvents && ctx.currentView
+    ? { ...options.delivery, methodView: ctx.currentView }
+    : options.delivery;
+  emitActionBodyStatements(ctx, { ...options, delivery }, {
     fn,
     facts,
     environment,

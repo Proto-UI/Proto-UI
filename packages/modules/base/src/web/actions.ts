@@ -91,10 +91,11 @@ export function actionValue<T>(outcome: ActionResult, value: T): ActionResult<T>
 
 type Delivery<I> = ((i: I) => void) | undefined;
 
-function deliver<I>(lease: InputLease<I>, fns: readonly Delivery<I>[]) {
+function deliver<I>(lease: InputLease<I>, fns: readonly Delivery<I>[], current?: () => boolean) {
   let errs: unknown[] | undefined;
   for (const fn of fns) {
     if (fn === undefined) continue;
+    if (current && !current()) break;
     if (!lease.active()) {
       (errs ??= []).push(new DisposedInstanceError());
       break;
@@ -113,6 +114,15 @@ export const sendSignals = <I>(
   ...fns: readonly Delivery<I>[]
 ): ActionResult => {
   const errors = deliver(lease, fns);
+  return errors ? { status: 'effect-failed', errors } : committed;
+};
+
+export const sendMethodSignals = <I>(
+  lease: InputLease<I>,
+  current: () => boolean,
+  ...fns: readonly Delivery<I>[]
+): ActionResult => {
+  const errors = deliver(lease, fns, current);
   return errors ? { status: 'effect-failed', errors } : committed;
 };
 
