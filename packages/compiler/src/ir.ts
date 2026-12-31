@@ -66,15 +66,48 @@ export type DataType = WithSource &
     | { kind: 'tagged'; discriminant: string; cases: readonly TaggedCase[] }
   );
 
-/** How many leading arguments of a list operation are text lists, where it is not one. */
-export const LIST_ARGUMENTS: Readonly<Record<string, number>> = {
-  concat: 2,
-  retain: 2,
-  withoutAll: 2,
-  children: 2,
-  ancestors: 2,
-  preorder: 3,
+/** What a list operation takes and gives. `items` operations accept number lists too. */
+export interface ListOperation {
+  readonly args: readonly ('list' | 'item' | 'number')[];
+  readonly gives: 'list' | 'item' | 'number' | 'bool';
+  readonly lists: 'text' | 'items' | 'number';
+}
+const listOperation = (
+  lists: ListOperation['lists'],
+  gives: ListOperation['gives'],
+  ...args: ListOperation['args']
+): ListOperation => ({ lists, gives, args });
+export const LIST_OPERATIONS: Readonly<Record<string, ListOperation>> = {
+  copy: listOperation('items', 'list', 'list'),
+  append: listOperation('items', 'list', 'list', 'item'),
+  take: listOperation('items', 'list', 'list', 'number'),
+  length: listOperation('items', 'number', 'list'),
+  concat: listOperation('items', 'list', 'list', 'list'),
+  at: listOperation('items', 'item', 'list', 'number', 'item'),
+  with: listOperation('items', 'list', 'list', 'number', 'item'),
+  withoutAt: listOperation('items', 'list', 'list', 'number'),
+  sum: listOperation('number', 'number', 'list', 'number'),
+  contains: listOperation('text', 'bool', 'list', 'item'),
+  unique: listOperation('text', 'list', 'list'),
+  without: listOperation('text', 'list', 'list', 'item'),
+  retain: listOperation('text', 'list', 'list', 'list'),
+  withoutAll: listOperation('text', 'list', 'list', 'list'),
+  indexOf: listOperation('text', 'number', 'list', 'item'),
+  children: listOperation('text', 'list', 'list', 'list', 'item'),
+  ancestors: listOperation('text', 'list', 'list', 'list', 'item'),
+  preorder: listOperation('text', 'list', 'list', 'list', 'list'),
 };
+
+/** The item type of a list that `operation` accepts. */
+export const listItemType = (
+  operation: ListOperation,
+  type: DataType | undefined
+): 'text' | 'number' | undefined =>
+  type?.kind === 'text-list' && operation.lists !== 'number'
+    ? 'text'
+    : type?.kind === 'number-list' && operation.lists !== 'text'
+      ? 'number'
+      : undefined;
 
 export function lookupDataType(
   types: readonly DataType[],

@@ -43,6 +43,7 @@ import {
   authoredUtf16OrderSource,
   officialPart,
 } from './fixtures/authoring-source.mjs';
+import { listPosition, listPositionRust } from './fixtures/list-position.mjs';
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
 import { observerProbe, observedTask } from './fixtures/native-observers.mjs';
@@ -967,6 +968,11 @@ test('external Rust consumer renders and interacts with generated views in headl
     ]),
     { flag: 'wx' }
   );
+  const positions = listPosition();
+  assert.equal(positions.status, 'produced', JSON.stringify(positions.diagnostics));
+  writeFileSync(join(crate, 'tests', 'list_position', 'cases.rs'), listPositionRust(), {
+    flag: 'wx',
+  });
   const tabsFile = 'context-owned-async-tabs.proto.ts.txt';
   const tabsOwner = authoredSource(tabsFile, 'AsyncTabsOwner', 'default');
   const tabsPanel = authoredSource(tabsFile, 'AsyncTabPanel', 'AsyncTabPanel');
@@ -1176,6 +1182,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['sync_tree', syncTree.component],
     ['equals_parity', equalsParity.component],
     ['utf16_order', utf16Order.component],
+    ['list_position', positions.component],
     ['bidi_text', bidiText.component],
     ['literal_values', literal.component],
     [
@@ -1677,6 +1684,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test direct_pair::original_parameter_is_first_read_after_two_awaits_and_a_jump \.\.\. ok\r?$/m,
     /^test equals_parity::generated_equals_matches_runtime_equals_for_composites \.\.\. ok\r?$/m,
     /^test utf16_order::string_relations_order_by_utf16_code_unit_like_javascript \.\.\. ok\r?$/m,
+    /^test list_position::list_operations_by_position_report_what_every_target_reports \.\.\. ok\r?$/m,
     /^test literal_values::a_literal_type_reaches_states_events_context_and_results \.\.\. ok\r?$/m,
     /^test bidi_text::bidi_controls_in_authored_text_compile_and_render_unchanged \.\.\. ok\r?$/m,
     /^test bidi_text::a_search_ignores_case_width_ligatures_and_accents \.\.\. ok\r?$/m,
