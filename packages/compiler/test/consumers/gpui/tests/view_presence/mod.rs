@@ -49,7 +49,7 @@ fn content_stays_until_its_phase_is_over(cx: &mut TestAppContext) {
     let mut ui = VisualTestContext::from_window(page.into(), cx);
     ui.run_until_parked();
     // What the window heard since the last look, and whether the content is drawn.
-    let mut look = |ui: &mut VisualTestContext| {
+    let look = |ui: &mut VisualTestContext| {
         ui.run_until_parked();
         let heard: Vec<String> = phases.borrow_mut().drain(..).collect();
         (heard.join(" "), ui.debug_bounds("content").is_some())
