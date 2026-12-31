@@ -60,6 +60,7 @@ import {
   gpuiPortalled,
   gpuiPositioned,
   gpuiPreferenceStmts,
+  gpuiMoves,
   gpuiPresenceStmt,
   gpuiRovingConfigExpr,
   gpuiSurfaceStmts,
@@ -939,13 +940,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
   const anchor = regions && anatomy.anchor(regions);
   const rovingWrapped = Boolean(caps.roving) || Boolean(caps.rovingMember);
   const hosted =
-    cleanup ||
-    Boolean(caps.motion) ||
-    hasGeometry ||
-    hasAxis ||
-    hasScroll ||
-    joined ||
-    rovingWrapped;
+    cleanup || gpuiMoves(caps) || hasGeometry || hasAxis || hasScroll || joined || rovingWrapped;
   // Both branches below take the one view that was built.
   const shared = scoped && hosted && root.tail!.kind !== 'path';
   const view = shared ? rPath('view') : root.tail!;
@@ -973,7 +968,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         ]);
       }
     }
-    if (caps.motion) wrapped = rMethod(rPath('__pui_motion'), 'place', [wrapped]);
+    if (gpuiMoves(caps)) wrapped = rMethod(rPath('__pui_motion'), 'place', [wrapped]);
     if (caps.geometry) {
       const { callback } = caps.geometry;
       const wrap =
@@ -1054,7 +1049,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               hostStmts.length ||
               anatomy.drawn.length ||
               gpuiHasTransition(body, caps) ||
-              caps.motion ||
+              gpuiMoves(caps) ||
               caps.presence ||
               rovingWrapped
               ? 'window'

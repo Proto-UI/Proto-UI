@@ -1,7 +1,7 @@
 //! Content that stays while it leaves: the phases, their clock and an official part that uses them.
 use generated_gpui_consumer::{
     fade::{Fade, FadeProps, FadeSignal},
-    separate_modules::{HoverCardContent, HoverCardRoot, HoverCardTrigger},
+    separate_modules::{Falls, HoverCardContent, HoverCardRoot, HoverCardTrigger, Slides},
 };
 use gpui::{
     AnyView, Context, Entity, Modifiers, TestAppContext, VisualTestContext, Window, div, point,
@@ -237,4 +237,90 @@ fn a_hover_card_opens_beside_its_trigger_and_leaves_after_its_time(cx: &mut Test
     assert_eq!(card(&mut ui, 60), beside, "it is still leaving");
     assert_eq!(card(&mut ui, 150), beside);
     assert_eq!(card(&mut ui, 60), None);
+}
+
+struct Paths {
+    falls: Entity<Falls::Falls>,
+    slides: Entity<Slides::Slides>,
+}
+
+impl Render for Paths {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let slides = div().w(px(40.)).child(self.slides.clone());
+        div().child(self.falls.clone()).child(slides)
+    }
+}
+
+#[gpui::test]
+fn a_root_follows_its_path_and_turns_back_on_it(cx: &mut TestAppContext) {
+    let content = |name: &'static str, color| {
+        let box_ = div().debug_selector(move || name.into()).bg(color);
+        box_.w(px(40.)).h(px(20.)).into_any_element()
+    };
+    let falls = cx.new(|_| {
+        let part = Falls::Falls::new(Falls::FallsProps::new());
+        part.with_content(move |_, _| content("falls", gpui::red()))
+    });
+    let slides = cx.new(|_| {
+        let part = Slides::Slides::new(Slides::SlidesProps::new());
+        part.with_content(move |_, _| content("slides", gpui::white()))
+    });
+    let page = cx.add_window(|_, _| Paths {
+        falls: falls.clone(),
+        slides: slides.clone(),
+    });
+    let mut ui = VisualTestContext::from_window(page.into(), cx);
+    ui.run_until_parked();
+    let open = |ui: &mut VisualTestContext, open| {
+        falls.update(ui, |part, cx| {
+            part.set_props(
+                Falls::FallsProps {
+                    open,
+                    ..Falls::FallsProps::new()
+                },
+                cx,
+            )
+        });
+        slides.update(ui, |part, cx| {
+            part.set_props(Slides::SlidesProps { open }, cx)
+        });
+        ui.run_until_parked();
+    };
+    // Where both are after `ms`, in pixels: how far down, how far across, and how solid.
+    let after = |ui: &mut VisualTestContext, ms| {
+        ui.executor().advance_clock(Duration::from_millis(ms));
+        ui.run_until_parked();
+        ui.update(|window, _| window.refresh());
+        ui.run_until_parked();
+        let falls = ui.debug_bounds("falls").map(|at| at.top().as_f32());
+        let slides = ui.debug_bounds("slides").map(|at| at.left().as_f32());
+        let quads = ui.update(|window, _| window.painted_quads());
+        let mut colors = quads.iter().filter_map(|quad| quad.background.as_solid());
+        // A quad that nobody can see is not painted.
+        let alpha = colors
+            .find(|color| color.s == 1.)
+            .map_or(0., |color| color.a);
+        (falls, slides, alpha)
+    };
+    let near = |(top, left, alpha): (Option<f32>, Option<f32>, f32), t, l, a: f32| {
+        let close = |is: Option<f32>, to: f32| (is.unwrap() - to).abs() < 0.6;
+        assert!(close(top, t) && close(left, l), "{top:?} {left:?}");
+        assert!((alpha - a).abs() < 0.02, "{alpha:?}");
+    };
+    let height = ui.update(|window, _| window.viewport_size().height.as_f32());
+    let (rest, way) = ((height - 20.) / 2., height * 0.35);
+
+    open(&mut ui, true);
+    near(after(&mut ui, 0), rest - way, 50., 0.);
+    near(after(&mut ui, 100), rest - way / 2., 25., 0.4);
+    near(after(&mut ui, 100), rest, 0., 1.);
+
+    open(&mut ui, false);
+    near(after(&mut ui, 60), rest - way * 0.3, 15., 0.56);
+    open(&mut ui, true);
+    near(after(&mut ui, 30), rest - way * 0.15, 7.5, 0.68);
+    near(after(&mut ui, 31), rest, 0., 1.);
+    open(&mut ui, false);
+    after(&mut ui, 200);
+    assert_eq!(after(&mut ui, 0).0, None);
 }

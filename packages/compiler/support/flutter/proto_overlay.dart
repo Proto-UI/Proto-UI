@@ -396,7 +396,7 @@ final class _ProtoPresenceState extends State<ProtoPresence>
   /// Where the root is on its path, or null for where its style puts it.
   List<double>? get _pathAt => switch (_phase) {
     'mounting' || 'unmounting' => _moves.at,
-    'absent' when _target == false && _lasts => _PathMoves.closed,
+    'absent' when _lasts => _PathMoves.closed,
     _ => null,
   };
 

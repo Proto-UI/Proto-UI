@@ -45,6 +45,7 @@ import {
   authoredUtf16OrderSource,
   officialPart,
 } from './fixtures/authoring-source.mjs';
+import { authoredPath } from './fixtures/presence-paths.mjs';
 import { listPosition, listPositionRust } from './fixtures/list-position.mjs';
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
@@ -1357,6 +1358,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ...['Frame', 'Caption', 'Entry'].map((name) => [name, authoredCaption(name)]),
     ...['Bubble', 'Pin', 'Panel'].map((name) => [name, authoredBubble(name)]),
     ['Watcher', authoredWatcher()],
+    ...['Falls', 'Slides'].map((name) => [name, authoredPath(name)]),
     ['SelectRoot', officialPart('base/select/root')],
     ['SelectItem', officialPart('base/select/item')],
     ['RadioRoot', officialPart('base/radio-group/root')],
@@ -1740,6 +1742,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test handwritten_baseline::gpui_generated_and_handwritten_empty_views_mount_and_render_identically \.\.\. ok\r?$/m,
     /^test handwritten_baseline::gpui_generated_and_handwritten_readonly_badge_match_independent_trace \.\.\. ok\r?$/m,
     /^test view_presence::content_stays_until_its_phase_is_over \.\.\. ok\r?$/m,
+    /^test view_presence::a_root_follows_its_path_and_turns_back_on_it \.\.\. ok\r?$/m,
     /^test view_presence::a_new_target_waits_for_the_phase_or_ends_it \.\.\. ok\r?$/m,
     /^test view_presence::a_hover_card_opens_beside_its_trigger_and_leaves_after_its_time \.\.\. ok\r?$/m,
     /^test view_geometry::exact_revision_returns_real_laid_out_gpui_bounds_after_frame_commit \.\.\. ok\r?$/m,

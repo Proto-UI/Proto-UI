@@ -18,6 +18,10 @@ import {
   type HtmlView,
   type MaterialCandidate,
   type MaterialSlot,
+  type PresenceEndpoint,
+  type PresenceLength,
+  type PresencePath,
+  type PresenceTranslation,
 } from '../ir.ts';
 import type { BodyAnalysis, ControlLabelFact } from '../middle.ts';
 import {
@@ -364,6 +368,8 @@ interface GpuiCapabilities {
         /** Without one, and without `motion`, a phase ends as soon as it begins. */
         readonly duration?: string;
         readonly motion: boolean;
+        /** The way there and back. Its place in a frame is printed as that of the springs. */
+        readonly path?: PresencePath;
         readonly use: CapabilityUse;
         readonly callback?: string;
       }
@@ -567,6 +573,7 @@ export function resolveGpuiCapabilities(
       present: capInput(presence, 'present')!,
       duration: presence.mode === 'immediate' ? undefined : capInput(presence, 'duration'),
       motion: presence.mode === 'transition' && presence.policies?.until === 'motion',
+      path: presence.meta?.path,
       use: presence,
       callback: presence.callback,
     },
@@ -1899,7 +1906,10 @@ export function applyGpuiPreChildCapabilities(
         ])
       )
     );
-  if (root && capInput(caps.motion, 'opacity'))
+  if (
+    root &&
+    (capInput(caps.motion, 'opacity') || caps.presence?.path?.closed.opacity !== undefined)
+  )
     lines.push(gpuiStmt(rMethod(rPath('__pui_motion'), 'fade', [rMethod(node, 'style')])));
   // The wrapper of the view gives it its place.
   if (root && caps.positioning) lines.push(setNode(rMethod(node, 'absolute')));
@@ -2406,10 +2416,85 @@ export function gpuiMotionStmt(b: RustBody, caps: GpuiCapabilities): Stmt[] {
   ];
 }
 
+/** Whether something leads the root away from where its style puts it. */
+export const gpuiMoves = ({ motion, presence }: GpuiCapabilities): boolean =>
+  Boolean(motion || presence?.path);
+
+/** A number of authored data. */
+const rNum = (value: number): Expr =>
+  value < 0
+    ? { kind: 'unary', op: '-', expr: { kind: 'float', value: -value } }
+    : { kind: 'float', value };
+
+function presencePath({
+  closed,
+  entered,
+  easing = [0.2, 0, 0, 1],
+  channelEasing,
+}: PresencePath): Expr {
+  const list = (items: Expr[]): Expr => ({ kind: 'array', items });
+  const length = ({ px, ownBox, containingBlock }: PresenceLength) =>
+    list([rNum(px), rNum(ownBox ?? containingBlock ?? 0)]);
+  const channel = (name: keyof PresenceEndpoint, from: Expr, to: Expr) => ({
+    name,
+    value: rCall('Some', [
+      {
+        kind: 'struct' as const,
+        path: path('p::presence_path::Channel'),
+        fields: [
+          { name: 'closed', value: from },
+          { name: 'entered', value: to },
+          { name: 'easing', value: list((channelEasing?.[name] ?? easing).map((n) => rNum(n))) },
+        ],
+      },
+    ]),
+  });
+  const none = (name: keyof PresenceEndpoint) => ({ name, value: rPath('None') });
+  const [from, to] = [closed.translate, entered.translate] as (PresenceTranslation | undefined)[];
+  return {
+    kind: 'struct',
+    path: path('p::presence_path::Path'),
+    fields: [
+      closed.opacity === undefined
+        ? none('opacity')
+        : channel('opacity', rNum(closed.opacity), rNum(entered.opacity!)),
+      closed.top ? channel('top', length(closed.top), length(entered.top!)) : none('top'),
+      from && to
+        ? channel('translate', list(from.map(length)), list(to.map(length)))
+        : none('translate'),
+    ],
+  };
+}
+
 /** Whether the content is there in this frame. It has to follow the motion, which can end a phase. */
 export function gpuiPresenceStmt(b: RustBody, { presence }: GpuiCapabilities): Stmt[] {
   if (!presence) return [];
   const { duration, motion, callback } = presence;
+  const interrupt = gpuiChoice(
+    b,
+    presence.use,
+    'interrupt',
+    'p::view_presence::Interrupt',
+    'reverse'
+  );
+  const report = callback ? rCall('Some', [rPath('Self::__pui_presence_sample')]) : rPath('None');
+  if (presence.path)
+    return [
+      {
+        kind: 'let',
+        pat: { kind: 'tuple', items: [rIdent('__pui_present'), rIdent('__pui_motion')] },
+        init: rCall('p::view_presence::view_presence_along', [
+          rMethod(gpuiCx, 'weak_entity'),
+          b.value(presence.present, 'self').e,
+          duration ? b.value(duration, 'self').e : rNum(-1),
+          interrupt,
+          presencePath(presence.path),
+          report,
+          rPath('window'),
+          gpuiCx,
+        ]),
+      },
+    ];
   return [
     {
       kind: 'let',
@@ -2422,8 +2507,8 @@ export function gpuiPresenceStmt(b: RustBody, { presence }: GpuiCapabilities): S
           : duration
             ? rCall('p::view_presence::Until::Time', [b.value(duration, 'self').e])
             : rPath('p::view_presence::Until::Now'),
-        gpuiChoice(b, presence.use, 'interrupt', 'p::view_presence::Interrupt', 'reverse'),
-        callback ? rCall('Some', [rPath('Self::__pui_presence_sample')]) : rPath('None'),
+        interrupt,
+        report,
         rPath('window'),
         gpuiCx,
       ]),

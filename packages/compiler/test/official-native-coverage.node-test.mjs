@@ -26,9 +26,10 @@ const flutterPanels = [
     `${library}/date-picker/content`,
     `${library}/popover/content`,
   ]),
-  ...libraries5
-    .filter((library) => library !== 'duostrap')
-    .flatMap((library) => [`${library}/alert-dialog/content`, `${library}/dialog/content`]),
+  ...libraries5.flatMap((library) => [
+    `${library}/alert-dialog/content`,
+    `${library}/dialog/content`,
+  ]),
   'brutalist/command/dialog-content',
   'shadcn/command/dialog-content',
 ];
@@ -37,6 +38,9 @@ const flutterOverlays = [
   'base/alert-dialog/overlay',
   'base/dialog/overlay',
   'base/drawer/overlay',
+  ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/drawer/mask`),
+  'duostrap/alert-dialog/mask',
+  'duostrap/dialog/mask',
   'brutalist/alert-dialog/mask',
   'brutalist/dialog/overlay',
   'liquid-glass/alert-dialog/mask',
@@ -332,10 +336,13 @@ const gpuiMasks = [
   'base/alert-dialog/overlay',
   'base/drawer/overlay',
   'liquid-glass/dialog/mask',
+  ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/drawer/mask`),
+  'duostrap/alert-dialog/mask',
+  'duostrap/dialog/mask',
   'shadcn/command/dialog-mask',
 ];
 const gpuiPanels = [
-  ...['base', 'brutalist', 'liquid-glass', 'shadcn'].flatMap((library) => [
+  ...libraries5.flatMap((library) => [
     `${library}/alert-dialog/content`,
     `${library}/dialog/content`,
   ]),

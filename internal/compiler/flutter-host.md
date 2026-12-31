@@ -97,5 +97,6 @@ A part with an overlay imports `proto_overlay.dart`, which an application adds b
 - A `modal` layer takes every press and wheel turn on it. `hitParticipation` in the mode `passthrough` lets them through.
 - `ProtoLayerFocus` takes the focus when the layer opens. `trap` brings back a focus that lands outside, `loop` joins the ends for Tab, and `restore: 'previous'` returns the focus as the layer begins to leave.
 - `ProtoPresence` keeps the content while it leaves and reports each phase. Without a duration it waits until the springs rest.
+- A `closed` and an `entered` end make the root move between them (`ProtoPresencePath`). A root that turns back does so from where it is, in the time that its way took. Only paint moves: the layout stays that of the entered root, and presses follow the picture. Reduced motion skips the way.
 
 Positioning without an overlay or without an anchor is refused. `portal` and the arrow inputs are warnings: a Flutter overlay always shows on top, and only the application knows the fill that an arrow would continue.

@@ -5,6 +5,7 @@
  * connections, pressed role and view nodes, then capability operations, then the Rust
  * spelling of every authored name the printers expose.
  */
+import { nativePresencePathIssue } from './native-presence-path.ts';
 import { isAxisSampleRecord } from './axis-sample.ts';
 import {
   capabilityOf,
@@ -547,6 +548,13 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
     // The view owns its composed children, so they would keep their state while they are absent.
     const presence = capabilityOf(body.capabilities, 'presence');
     admitSample(presence, 'PresenceSample', isGpuiPresenceSampleRecord);
+    const path = presence?.meta?.path;
+    const pathIssue =
+      path &&
+      (capabilityOf(body.capabilities, 'motion')
+        ? 'leads a root along a path or with springs, not both'
+        : nativePresencePathIssue(path));
+    if (pathIssue) reject('host-lowering', presence.source, `GPUI ${pathIssue}.`, [body.id]);
     const composed = presence && [...viewNodes(body.view)].find((node) => node.kind === 'child');
     if (composed)
       reject(

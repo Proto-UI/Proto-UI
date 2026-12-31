@@ -18,6 +18,7 @@ mod optics;
 pub mod owned_tasks;
 pub mod positioning;
 mod preferences;
+pub mod presence_path;
 mod press;
 pub mod roving;
 pub mod scroll;

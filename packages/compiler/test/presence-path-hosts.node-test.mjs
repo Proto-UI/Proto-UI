@@ -164,8 +164,22 @@ test('a view follows its presence path and turns back from where it is', async (
         'begins again': [0, -25, 200],
       });
     });
-  for (const emit of [emitGpui, emitFlutter])
-    assert.throws(() => emit(produced.component), /does not implement presence metadata path/);
+  for (const emit of [emitGpui, emitFlutter]) emit(produced.component);
+});
+
+test('a native target refuses a path that it cannot follow', () => {
+  const slide = '{ px: 0, rootText: 1, ownBox: 0 }';
+  for (const [path, message] of [
+    ['closed: { opacity: 1 }, entered: { opacity: 0 }', /no path to an invisible root/],
+    [
+      `closed: { translate: [${slide}, ${slide}] }, entered: { translate: [${slide}, ${slide}] }`,
+      /no root text size for a path/,
+    ],
+  ]) {
+    const { component, diagnostics } = sheet(path);
+    assert.ok(component, JSON.stringify(diagnostics));
+    for (const emit of [emitGpui, emitFlutter]) assert.throws(() => emit(component), message);
+  }
 });
 
 test('a presence path the compiler cannot state is refused', () => {

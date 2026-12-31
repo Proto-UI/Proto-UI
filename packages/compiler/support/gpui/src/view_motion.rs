@@ -274,14 +274,25 @@ impl Motion {
 
 /// Where the springs have led the root in this frame.
 pub struct MotionFrame {
-    offset: [f64; 2],
-    slide: [f64; 2],
-    opacity: f32,
+    pub(crate) offset: [f64; 2],
+    pub(crate) slide: [f64; 2],
+    pub(crate) opacity: f32,
     moving: bool,
     size: Rc<Cell<Size<Pixels>>>,
 }
 
 impl MotionFrame {
+    /// A root that is where its own style puts it.
+    pub(crate) fn resting() -> Self {
+        Self {
+            offset: [0.; 2],
+            slide: [0.; 2],
+            opacity: 1.,
+            moving: false,
+            size: Rc::default(),
+        }
+    }
+
     /// Whether a spring still moves. Content that leaves with the motion stays until it does not.
     pub fn moving(&self) -> bool {
         self.moving

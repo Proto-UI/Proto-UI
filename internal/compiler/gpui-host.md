@@ -78,6 +78,10 @@ While `present` is false, a root with immediate `def.view.presence` stays and it
 
 A `transition` keeps the content until its phase is over: after `duration`, or with `until: 'motion'` in the first later frame at rest. A phase begins after the frame that asked for it, and `onSample` hears it. The clock stops when the window no longer draws the component, without another sample. A composed component inside a root that leaves, at once or later, reports `host-lowering`: the generated view would hold its state while it is absent.
 
+With a `closed` and an `entered` end, `view_presence_along` also returns the place of the root in this frame (`presence_path.rs`). The way is relative to the root's own style, which is its entered end. A root that turns back starts from where it is and takes the time that its way took.
+
+What Flutter and GPUI cannot follow is a `host-lowering` diagnostic: an entered opacity of zero, a length in root text sizes, a translation chosen by a state, and on GPUI a path beside `def.view.motion`.
+
 ## Names from other parts
 
 A part takes its name from its `labelledBy` parts and its description from its `describedBy` and then its `errorMessage` parts, once they are drawn in the same frame. As on the Web, a key that two parts have names nothing. The name covers all text in the part. The description covers the part's own text and a bare string in its slot, because AccessKit hands on a description only as text. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/accessible_parts/mod.rs)
