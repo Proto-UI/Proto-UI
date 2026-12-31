@@ -15,6 +15,7 @@ const englishDates = ['2026-10-05', '0999-01-31'].flatMap((civil) =>
     { dateStyle: 'short' },
     { weekday: 'short' },
     { day: '2-digit' },
+    { weekday: 'long', day: 'numeric' },
     { month: 'long', year: 'numeric' },
     { month: 'narrow', year: '2-digit' },
     { month: 'short', day: 'numeric' },

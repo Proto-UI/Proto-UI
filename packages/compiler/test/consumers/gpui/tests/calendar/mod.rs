@@ -1,15 +1,13 @@
 //! The official Calendar: a month of days that are pressed, walked with the keyboard and named.
-use generated_gpui_consumer::{
-    p,
-    separate_modules::{
-        Month::{self as month, PartSignal},
-        MonthDay as day, MonthHeading as heading,
-    },
+use generated_gpui_consumer::separate_modules::{
+    Month::{self as month, PartSignal},
+    MonthDay as day, MonthHeading as heading,
 };
 use gpui::{
-    AnyView, Context, Entity, Modifiers, TestAppContext, VisualTestContext, Window, div, point,
-    prelude::*, px,
+    AnyView, Context, Entity, KeyUpEvent, Keystroke, Modifiers, PlatformInput, TestAppContext,
+    VisualTestContext, Window, div, point, prelude::*, px,
 };
+use proto_ui_gpui_support::{ValueOutcome, set_date_writer};
 use std::{cell::RefCell, rc::Rc};
 
 struct Page(AnyView);
@@ -52,7 +50,11 @@ fn calendar(cx: &mut TestAppContext, set: impl FnOnce(&mut month::PartProps)) ->
             let day = cx.update(|app| day::Part::mount(props, &scope, app));
             let day = day.ok().unwrap();
             day.update(cx, |day, cx| {
-                day.set_content(|_, _| div().size(px(20.)).into_any_element(), cx)
+                let draw = |_: &day::PartProjection, style: &mut gpui::StyleRefinement| {
+                    style.size.width = Some(px(20.).into());
+                    style.size.height = Some(px(20.).into());
+                };
+                day.set_style_projection(draw, cx)
             });
             day
         })
@@ -125,6 +127,9 @@ impl Calendar<'_> {
     }
     fn key(&mut self, key: &str) {
         self.ui.simulate_keystrokes(key);
+        let keystroke = Keystroke::parse(key).unwrap();
+        let up = PlatformInput::KeyUp(KeyUpEvent { keystroke });
+        self.ui.update(|window, app| window.dispatch_event(up, app));
         self.ui.run_until_parked();
     }
     fn heard(&self) -> Vec<String> {
@@ -175,7 +180,7 @@ fn a_range_is_open_until_its_other_end_is_chosen(cx: &mut TestAppContext) {
             root.actions(cx).requestMonth("2026-13".into())
         })
     });
-    assert!(matches!(refused, p::ValueOutcome::Committed(false)));
+    assert!(matches!(refused, ValueOutcome::Committed(false)));
 }
 
 #[gpui::test]
@@ -192,7 +197,7 @@ fn an_owner_that_keeps_its_values_vetoes_a_day(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn the_application_writes_other_languages(cx: &mut TestAppContext) {
-    p::set_date_writer(|date, locale, _| {
+    set_date_writer(|date, locale, _| {
         (locale == "zh-CN").then(|| format!("{}年{}月", date.year, date.month))
     });
     for (locale, name) in [("zh-CN", "2026年10月"), ("en-US", "October 2026")] {

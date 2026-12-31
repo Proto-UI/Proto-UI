@@ -158,6 +158,7 @@ fn english(date: CivilDate, options: &DateOptions) -> String {
         None if rest.is_empty() => format!("{}/{}/{}", date.month, date.day, date.year),
         None => rest,
         Some(weekday) if rest.is_empty() => weekday,
+        Some(weekday) if o.month.is_none() && o.year.is_none() => format!("{rest} {weekday}"),
         Some(weekday) => format!("{weekday}, {rest}"),
     }
 }
@@ -181,5 +182,54 @@ mod tests {
         assert_eq!(parse("2024-02-29").unwrap().weekday, 4);
         assert_eq!(parse("0000-01-01").unwrap().weekday, 6);
         assert_eq!(parse("2026-12-31").unwrap().weekday, 4);
+    }
+
+    #[test]
+    fn english_dates_are_those_of_the_web() {
+        let none = DateOptions::default();
+        for (options, text) in [
+            (none, "10/5/2026"),
+            (
+                DateOptions {
+                    date_style: Some("full"),
+                    ..none
+                },
+                "Monday, October 5, 2026",
+            ),
+            (
+                DateOptions {
+                    weekday: Some("long"),
+                    day: Some("numeric"),
+                    ..none
+                },
+                "5 Monday",
+            ),
+            (
+                DateOptions {
+                    date_style: Some("short"),
+                    ..none
+                },
+                "10/5/26",
+            ),
+            (
+                DateOptions {
+                    month: Some("long"),
+                    year: Some("numeric"),
+                    ..none
+                },
+                "October 2026",
+            ),
+            (
+                DateOptions {
+                    weekday: Some("short"),
+                    month: Some("numeric"),
+                    day: Some("2-digit"),
+                    ..none
+                },
+                "Mon, 10/05",
+            ),
+        ] {
+            assert_eq!(format_date("2026-10-05", "en-US", &options), text);
+        }
     }
 }

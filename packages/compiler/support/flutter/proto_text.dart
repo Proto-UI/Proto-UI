@@ -95,6 +95,9 @@ String _englishDate(DateTime date, ProtoDateOptions options) {
   if (rest.isEmpty && weekday == null) {
     return '${date.month}/${date.day}/${date.year}';
   }
+  if (weekday != null && day != null && (o.month ?? o.year) == null) {
+    return '$rest $weekday';
+  }
   return [weekday, if (rest.isNotEmpty) rest].nonNulls.join(', ');
 }
 
