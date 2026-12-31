@@ -148,6 +148,22 @@ cases:
 
 
 implementations:
+  - id: compiler-date-and-callbacks
+    kind: adapter-test
+    status: active
+    required: false
+    path: packages/compiler/test/authoring-contract-parity.node-test.mjs
+    consumesCases:
+      - T-COMPILER-AUTHORING-0001-CASE-DATE
+      - T-COMPILER-AUTHORING-0001-CASE-CALLBACKS
+  - id: runtime-date-and-callbacks
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/core/test/authoring-record-request.test.ts
+    consumesCases:
+      - T-COMPILER-AUTHORING-0001-CASE-DATE
+      - T-COMPILER-AUTHORING-0001-CASE-CALLBACKS
   - id: compiler-target-alignment
     kind: adapter-test
     status: active
@@ -214,8 +230,6 @@ references:
   contracts: [C-COMPILER-FOUNDATION-0001, C-COMPILER-LINT-0001]
   tests: [T-COMPILER-FOUNDATION-0001, T-COMPILER-LINT-0001]
 sources:
-  - path: packages/compiler/test/authoring-contract-parity.node-test.mjs
-  - path: packages/core/test/authoring-record-request.test.ts
   - path: internal/compiler/examples/readonly-badge.proto.ts.txt
   - path: internal/compiler/examples/controlled-toggle.proto.ts.txt
   - path: internal/compiler/examples/context-owned-async-tabs.proto.ts.txt

@@ -122,6 +122,8 @@ it('formats strict civil days at UTC midnight and falls back for an invalid loca
       expect(date.format(day, locale, options)).toBe(expected);
     }
   }
+  const overridden = { ...options, timeZone: 'Pacific/Honolulu' };
+  expect(() => date.format('2024-02-29', 'en-US', overridden)).toThrow(/timeZone/);
   for (const day of ['1900-02-29', '2024-04-31', '2023-13-01', '2023-1-01', '2024-02-29Z', ''])
     expect(date.format(day, 'en-US', options)).toBe('');
 });

@@ -17,7 +17,9 @@ export function defineCallbacks(
   if (!tuple || !host.checker.isTupleType(tuple))
     fail('producer/callbacks', site, 'Specify the callback argument tuple.');
   const source = host.spanOf(site);
-  const payload = host.checker.getTypeArguments(tuple).map((type) => host.lowerType(type, site));
+  const payload = host.checker
+    .getTypeArguments(tuple as ts.TypeReference)
+    .map((type) => host.lowerType(type, site));
   const params = payload.map((type, index) => ({
     id: `p_${index}`,
     name: `arg${index}`,

@@ -68,6 +68,7 @@ import {
 import {
   AUTHORING_ACCESSIBLE_ROLES,
   AUTHORING_ACCESSIBLE_STATE_SPECS,
+  AUTHORING_DATE_OPTIONS,
   AUTHORING_PREFERENCE_KEYS,
   AUTHORING_PROP_EMPTY_MODES,
   type AuthoringAccessibleRoleValue,
@@ -314,8 +315,17 @@ export const date: DateOperations = /* @__PURE__ */ Object.freeze({
     if (!/^\d{4}-\d{2}-\d{2}$/.test(civilDate)) return '';
     const instant = new Date(`${civilDate}T00:00:00.000Z`);
     if (Number.isNaN(instant.getTime()) || !instant.toISOString().startsWith(civilDate)) return '';
+    const fields = { ...options };
+    for (const key of Object.keys(fields)) {
+      if (!Object.hasOwn(AUTHORING_DATE_OPTIONS, key))
+        throw new TypeError(`[Authoring] unknown date option ${key}`);
+      const name = key as keyof DateFormatOptions;
+      const choices: readonly string[] = AUTHORING_DATE_OPTIONS[name];
+      if (!choices.includes(fields[name]!))
+        throw new TypeError(`[Authoring] invalid date option ${key}`);
+    }
     const format = (language: string) =>
-      new Intl.DateTimeFormat(language, { ...options, timeZone: 'UTC' }).format(instant);
+      new Intl.DateTimeFormat(language, { ...fields, timeZone: 'UTC' }).format(instant);
     try {
       return format(locale);
     } catch {
