@@ -1114,7 +1114,27 @@ function dropUnusedFacts(
             warn('focusSelf preventScroll', reason, stmt.source);
         });
     }
-    const capabilities = body.capabilities.map((cap): CapabilityUse => {
+    const drawn = body.capabilities.flatMap((cap): readonly CapabilityUse[] => {
+      if (cap.kind !== 'material-rule') return [cap];
+      const binding = realizations[cap.kind];
+      const missing = 'unexpressedGlass' in binding ? binding.unexpressedGlass : undefined;
+      const candidate = cap.meta?.candidate;
+      if (!missing || candidate?.intent !== 'liquid-glass') return [cap];
+      if (candidate.variant === 'lens' && missing.lens) {
+        warn('lens glass', missing.lens, cap.source);
+        return [];
+      }
+      if (!candidate.fade || !missing.fade) return [cap];
+      warn('glass fade', missing.fade, cap.source);
+      const { fade: _, ...rest } = candidate;
+      return [{ ...cap, meta: { ...cap.meta, candidate: rest } }];
+    });
+    // A slot that no glass is left for shows its fill, as without a slot.
+    const bare =
+      drawn.length < body.capabilities.length &&
+      !drawn.some(({ kind }) => kind === 'material-rule');
+    const known = bare ? drawn.filter(({ kind }) => kind !== 'material') : drawn;
+    const capabilities = known.map((cap): CapabilityUse => {
       if (cap.kind === 'presence' && cap.mode === 'immediate') {
         const inputs = cap.inputs.filter((input) => input.name !== 'duration');
         return inputs.length === cap.inputs.length ? cap : { ...cap, inputs };
