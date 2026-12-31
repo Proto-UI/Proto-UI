@@ -29,14 +29,12 @@ export function setupDrawerCommand(def: Definition, role: 'trigger' | 'close'): 
       const facts = read.get(drawer);
       return facts.kind === 'some' ? facts.value.open && facts.value.contentAdmitted : false;
     });
-    const controls = def.derive<string>('drawerContentId', (read) => {
-      const facts = read.get(drawer);
-      return facts.kind === 'some' ? facts.value.rootId + '-content' : '';
-    });
     const hasPopup = def.derive<'dialog'>('drawerHasPopup', () => 'dialog');
     accessible.state('expanded', expanded);
     accessible.state('hasPopup', hasPopup);
-    accessible.relation('controls', { target: controls });
+    accessible.relation('controls', {
+      target: { kind: 'part', family: DRAWER_FAMILY, role: 'content', key: 'content' },
+    });
   }
 
   const request = isTrigger
@@ -47,7 +45,7 @@ export function setupDrawerCommand(def: Definition, role: 'trigger' | 'close'): 
         if (facts.kind === 'some') {
           const roots = run.anatomy.order.partsOf(DRAWER_FAMILY, 'root');
           if (roots.length === 0) return;
-          roots.at(0).call('requestFromCommand', !facts.value.open, 'trigger.press', source);
+          roots.at(0).call('request', !facts.value.open, 'trigger.press', source);
         }
       }
     : (run: ActionContext, source: 'keyboard' | 'pointer') => {
@@ -57,7 +55,7 @@ export function setupDrawerCommand(def: Definition, role: 'trigger' | 'close'): 
         if (facts.kind === 'none') return;
         const roots = run.anatomy.order.partsOf(DRAWER_FAMILY, 'root');
         if (roots.length === 0) return;
-        roots.at(0).call('requestFromCommand', false, 'close.press', source);
+        roots.at(0).call('request', false, 'close.press', source);
       };
   accessible.action(
     'activate',
