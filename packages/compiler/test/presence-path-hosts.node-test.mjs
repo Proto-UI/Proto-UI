@@ -164,8 +164,8 @@ test('a view follows its presence path and turns back from where it is', async (
         'begins again': [0, -25, 200],
       });
     });
-  for (const emit of [emitGpui, emitFlutter])
-    assert.throws(() => emit(produced.component), /does not implement presence metadata path/);
+  assert.throws(() => emitGpui(produced.component), /moves the top of a layer that stands in/);
+  assert.throws(() => emitFlutter(produced.component), /does not implement presence metadata path/);
 });
 
 test('a presence path the compiler cannot state is refused', () => {
