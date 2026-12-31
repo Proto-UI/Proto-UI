@@ -95,7 +95,9 @@ function defBehavior(
   const argTypes =
     t0 && ts.isTupleTypeNode(t0)
       ? t0.elements.map((el, index) => {
-          const optional = ts.isNamedTupleMember(el) ? !!el.questionToken : ts.isOptionalTypeNode(el);
+          const optional = ts.isNamedTupleMember(el)
+            ? !!el.questionToken
+            : ts.isOptionalTypeNode(el);
           const node = ts.isNamedTupleMember(el) || ts.isOptionalTypeNode(el) ? el.type : el;
           const type = host.lowerType(host.checker.getTypeFromTypeNode(node), el);
           // The action context precedes the tuple. A default consumes omission at entry,

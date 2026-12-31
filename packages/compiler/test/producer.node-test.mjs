@@ -511,8 +511,14 @@ test('optional action arguments with literal defaults keep their scalar IR types
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   const { actions, behaviors, types } = result.component;
   const { params } = behaviors.find((fn) => fn.binding.id === actions[0].fn);
-  assert.deepEqual(params.map((p) => p.type), ['text', 'number', 'bool']);
-  assert.deepEqual(params.map((p) => p.default.kind), ['text', 'number', 'bool']);
+  assert.deepEqual(
+    params.map((p) => p.type),
+    ['text', 'number', 'bool']
+  );
+  assert.deepEqual(
+    params.map((p) => p.default.kind),
+    ['text', 'number', 'bool']
+  );
   assert.equal(params[0].default.value, 'programmatic');
   assert.equal(params[2].default.value, false);
   assert.ok(!types.some((type) => type.kind === 'optional'));
