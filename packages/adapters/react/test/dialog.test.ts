@@ -1,225 +1,148 @@
-import { expectStableReactPortalMount } from './portal-destination.assertions';
-import { describe, expect, it } from 'vitest';
-import { definePrototype } from '@proto.ui/core';
-
+import * as React from 'react';
+import { act } from 'react';
+import { createPortal } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { describe, expect, it, vi } from 'vitest';
+import { createReactAdapter } from '../src';
 import {
-  DIALOG_CONTEXT,
   dialogContent,
   dialogMask,
-  type DialogContextValue,
+  dialogRoot,
+  type DialogRootProps,
 } from '../../../prototypes/base/src/dialog';
-import { createMountedReactAdapter } from './utils/fake-react';
+import { expectStableReactPortalMount } from './portal-destination.assertions';
+import { createMountedReactAdapter, createMountedReactAdapterInto } from './utils/fake-react';
 
-function dialogContext(open: boolean): DialogContextValue {
+type Part = typeof dialogContent | typeof dialogMask;
+
+/** One part of a dialog in its real root. */
+function mountPart(
+  part: Part,
+  {
+    root: rootProps = { defaultOpen: true },
+    props = {},
+    options = {},
+  }: {
+    root?: DialogRootProps;
+    props?: Record<string, unknown>;
+    options?: Record<string, unknown>;
+  } = {}
+) {
+  const root = createMountedReactAdapter(dialogRoot, { ...rootProps });
+  const host = document.createElement('span');
+  root.root!.append(host);
+  const mounted = createMountedReactAdapterInto(part, host, props, options);
   return {
-    rootId: 'react-adapter-dialog',
-    open,
-    openFocusReason: null,
-    returnFocusReason: null,
-    controlled: false,
-    disabled: false,
-    alert: false,
-    a11yLabel: '',
-    requestedOpen: open,
-    requestReason: null,
-    requestFocusReason: null,
-    requestVersion: 0,
+    mounted,
+    root: root.ref.current!.getExposes(),
+    exposes: mounted.ref.current!.getExposes(),
+    async settle() {
+      await Promise.resolve();
+      await Promise.resolve();
+      mounted.update();
+    },
+    unmount() {
+      mounted.unmount();
+      root.unmount();
+    },
   };
 }
 
 describe('adapter-react: dialog integration', () => {
-  it('renders dialog content when open and hides it when closed', () => {
-    const proto = definePrototype({
-      name: 'react-dialog-content-open-close',
-      setup(def) {
-        def.context.provide(DIALOG_CONTEXT, dialogContext(true));
-        dialogContent.setup(def);
-        return (r) => [r.el('div', 'hello')];
-      },
-    });
-
-    const mounted = createMountedReactAdapter(proto as any, { appear: false });
-
+  it('keeps the content while it leaves, and hides it after that', async () => {
+    const dialog = mountPart(dialogContent, { props: { leaveDuration: 20 } });
     try {
-      const exposes = mounted.ref.current.getExposes();
-      expect(exposes.transitionState?.get?.()).toBe('entering');
+      expect(dialog.exposes.transitionState.get()).toBe('entered');
+      expect(dialog.mounted.root!.getAttribute('data-transition-state')).toBe('entered');
 
-      mounted.ref.current.invokeInCallbackScope(() => {
-        mounted.ref.current.getExposes().controls.leave();
-      });
-      mounted.update();
+      dialog.root.close();
+      await dialog.settle();
+      expect(dialog.exposes.transitionState.get()).toBe('leaving');
+      expect(dialog.exposes.isPresent.get()).toBe(true);
 
-      expect(exposes.transitionState?.get?.()).toBe('leaving');
+      await vi.waitFor(() => expect(dialog.exposes.transitionState.get()).toBe('closed'));
+      expect(dialog.exposes.isPresent.get()).toBe(false);
     } finally {
-      mounted.unmount();
+      dialog.unmount();
     }
   });
 
-  it('shows transition attributes on host element', () => {
-    const proto = definePrototype({
-      name: 'react-dialog-transition-attrs',
-      setup(def) {
-        def.context.provide(DIALOG_CONTEXT, dialogContext(true));
-        dialogContent.setup(def);
-        return (r) => [r.el('div')];
-      },
-    });
-
-    const mounted = createMountedReactAdapter(proto as any, { appear: false });
-
+  it('enters the mask with its dialog', async () => {
+    const dialog = mountPart(dialogMask, { root: {} });
     try {
-      const exposes = mounted.ref.current.getExposes();
-      const state = exposes.transitionState?.get?.();
+      expect(dialog.mounted.root).not.toBeNull();
+      expect(dialog.exposes.transitionState.get()).toBe('closed');
 
-      expect(['entering', 'entered']).toContain(state ?? 'entering');
-
-      const host = mounted.root as HTMLElement;
-      expect(host).not.toBeNull();
+      dialog.root.openDialog();
+      await dialog.settle();
+      expect(['entering', 'entered']).toContain(dialog.exposes.transitionState.get());
     } finally {
-      mounted.unmount();
-    }
-  });
-
-  it('dialog mask follows transition state', () => {
-    const proto = definePrototype({
-      name: 'react-dialog-mask-transition',
-      setup(def) {
-        def.context.provide(DIALOG_CONTEXT, dialogContext(false));
-        dialogMask.setup(def);
-        return (r) => [r.el('div')];
-      },
-    });
-
-    const mounted = createMountedReactAdapter(proto as any, {});
-
-    try {
-      const host = mounted.root as HTMLElement;
-      expect(host).not.toBeNull();
-
-      const exposes = mounted.ref.current.getExposes();
-      expect(exposes.transitionState?.get?.()).toBe('closed');
-
-      mounted.ref.current.invokeInCallbackScope(() => {
-        exposes.controls.enter();
-      });
-      mounted.update();
-
-      expect(['entering', 'entered']).toContain(exposes.transitionState?.get?.());
-    } finally {
-      mounted.unmount();
+      dialog.unmount();
     }
   });
 
   it('supports adapter overlayLayer base z-index configuration', () => {
-    const proto = definePrototype({
-      name: 'react-dialog-layer-base',
-      setup(def) {
-        def.context.provide(DIALOG_CONTEXT, dialogContext(true));
-        dialogContent.setup(def);
-        return (r) => [r.el('div', 'hello')];
-      },
-    });
-
-    const mounted = createMountedReactAdapter(
-      proto as any,
-      {},
-      {
-        overlayLayer: { baseZIndex: 6100 },
-      }
-    );
-
+    const dialog = mountPart(dialogContent, { options: { overlayLayer: { baseZIndex: 6100 } } });
     try {
-      const host = mounted.root as HTMLElement;
-      expect(host).not.toBeNull();
-      const zIndex = parseInt(host.style.zIndex || '0', 10);
+      const zIndex = parseInt(dialog.mounted.root!.style.zIndex || '0', 10);
       expect(zIndex).toBeGreaterThanOrEqual(7110);
     } finally {
-      mounted.unmount();
+      dialog.unmount();
     }
   });
 
-  it('projects portal overlays through the React renderer', () => {
-    const portalContainers: Element[] = [];
-    const proto = definePrototype({
-      name: 'react-dialog-renderer-owned-portal',
-      setup(def) {
-        def.context.provide(DIALOG_CONTEXT, dialogContext(true));
-        dialogContent.setup(def);
-        return (r) => [r.el('div', 'hello')];
-      },
-    });
-
-    const mounted = createMountedReactAdapter(
-      proto as any,
-      { appear: false },
-      {},
-      {
-        context: true,
-        createPortal(children, container) {
-          portalContainers.push(container);
-          return children;
-        },
-      }
-    );
-
+  it('projects portal overlays through the React renderer', async () => {
+    (
+      globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }
+    ).IS_REACT_ACT_ENVIRONMENT = true;
+    const adapt = createReactAdapter({ ...React, createPortal });
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
     try {
-      expect(portalContainers.length).toBeGreaterThan(0);
-      const mount = portalContainers[0] as HTMLElement;
-      // Explicit portal-capable fake renderer realizes the requested container.
-      // The separate native integration tests still own framework-level evidence.
-      expectStableReactPortalMount(mounted.root!, document.body);
-      expect(mounted.root!.parentElement).toBe(mount);
-      expect(portalContainers.every((container) => container === mount)).toBe(true);
+      await act(async () =>
+        root.render(
+          React.createElement(
+            adapt(dialogRoot),
+            { defaultOpen: true },
+            React.createElement(adapt(dialogContent), { className: 'dialog-part' })
+          )
+        )
+      );
+      await act(async () => {
+        for (let turn = 0; turn < 4; turn++) await Promise.resolve();
+      });
+      expectStableReactPortalMount(
+        document.querySelector<HTMLElement>('.dialog-part')!,
+        document.body
+      );
     } finally {
-      mounted.unmount();
+      await act(async () => root.unmount());
+      host.remove();
     }
   });
 
-  it('routes global outside pointerdown through the adapter and closes dialog content', () => {
-    const proto = definePrototype({
-      name: 'react-dialog-outside-pointerdown',
-      setup(def) {
-        def.context.provide(DIALOG_CONTEXT, dialogContext(true));
-        dialogContent.setup(def);
-        return (r) => [r.el('div', 'hello')];
-      },
-    });
-
-    const mounted = createMountedReactAdapter(proto as any, { appear: false });
-
+  it('closes the dialog when a press lands outside its content', async () => {
+    const dialog = mountPart(dialogContent);
     try {
-      expect(mounted.ref.current.getExposes().open?.get?.()).toBe(true);
+      expect(dialog.exposes.open.get()).toBe(true);
 
       document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-      mounted.update();
-
-      expect(mounted.ref.current.getExposes().open?.get?.()).toBe(false);
+      await dialog.settle();
+      expect(dialog.root.open.get()).toBe(false);
+      expect(dialog.exposes.open.get()).toBe(false);
     } finally {
-      mounted.unmount();
+      dialog.unmount();
     }
   });
 
-  it('projects dialog mask passthrough to host pointer-events without affecting transition state', async () => {
-    const proto = definePrototype({
-      name: 'react-dialog-mask-passthrough',
-      setup(def) {
-        def.context.provide(DIALOG_CONTEXT, dialogContext(true));
-        dialogMask.setup(def);
-        return (r) => [r.el('div')];
-      },
-    });
-
-    const mounted = createMountedReactAdapter(proto as any, { passthrough: true }, {});
-
+  it('lets presses through a mask with passthrough', async () => {
+    const dialog = mountPart(dialogMask, { props: { passthrough: true } });
     try {
-      await Promise.resolve();
-      await Promise.resolve();
-      const host = document.body.querySelector(
-        '[style*="pointer-events: none"]'
-      ) as HTMLElement | null;
-      expect(host).not.toBeNull();
+      await dialog.settle();
+      expect(document.body.querySelector('[style*="pointer-events: none"]')).not.toBeNull();
     } finally {
-      mounted.unmount();
+      dialog.unmount();
     }
   });
 });

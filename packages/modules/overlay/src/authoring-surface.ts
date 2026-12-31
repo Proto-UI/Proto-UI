@@ -15,12 +15,15 @@ import type {
   PresenceConfigurePatch,
   PresenceInterrupt,
   PresenceOwnerHandle,
+  PresencePath,
 } from '@proto.ui/core/authoring';
 import { snapshotPresencePresentation } from '@proto.ui/core';
 import {
   createFallbackPresenceOwner,
   createFeedbackPresenceOwner,
   createPresence,
+  followPath,
+  whenSettled,
 } from '@proto.ui/core/internal';
 import type {
   AuthoringLayer,
@@ -71,10 +74,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     enterDuration?: Options<'presence'>['duration'];
     leaveDuration?: Options<'presence'>['duration'];
     interrupt?: Options<'presence'>['interrupt'];
-    easing?: Options<'presence'>['easing'];
-    closed?: Options<'presence'>['closed'];
-    entered?: Options<'presence'>['entered'];
-  } = {};
+  } & Partial<PresencePath> = {};
   const requirePresence = (op: string) => {
     if (!presence) throw new TypeError(`[Authoring] presence.${op} requires view.presence`);
     return presence;
@@ -92,6 +92,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         closed,
         entered,
         easing: presenceConfig.easing ?? [0.2, 0, 0, 1],
+        ...(presenceConfig.channelEasing ? { channelEasing: presenceConfig.channelEasing } : {}),
       })
     );
   };
@@ -405,14 +406,22 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
         ...(options.easing !== undefined ? { easing: options.easing } : {}),
         ...(options.closed !== undefined ? { closed: options.closed } : {}),
         ...(options.entered !== undefined ? { entered: options.entered } : {}),
+        ...(options.channelEasing !== undefined ? { channelEasing: options.channelEasing } : {}),
       };
       applyStylePresence();
+      const { motionSettled } = host;
+      const path = options.closed && options.entered ? followPath(presenceOwner) : undefined;
       const current = (presence = createPresence(
         options.mode === 'immediate',
         show,
-        (phase) =>
-          options.onSample && host.deliver(options.onSample, { generation: 0, revision: 0, phase }),
-        options.until === 'motion' ? host.motionSettled : undefined
+        (phase, durationMs) => {
+          path?.enter(phase, durationMs);
+          if (options.onSample)
+            host.deliver(options.onSample, { generation: 0, revision: 0, phase });
+        },
+        options.until === 'motion' && motionSettled
+          ? (end) => whenSettled(motionSettled, end)
+          : path?.until
       ));
       if (layered) port.markPresenceBound();
       def.lifecycle.onMounted?.(() => current.mounted(true));
@@ -455,8 +464,6 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       def.lifecycle.onBeforeDispose(() => {
         disposed = true;
         current.dispose();
-        styleDispose?.();
-        styleDispose = undefined;
       });
     },
     capturePreparation() {
@@ -480,6 +487,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       if (patch.easing !== undefined) presenceConfig.easing = patch.easing;
       if (patch.closed !== undefined) presenceConfig.closed = patch.closed;
       if (patch.entered !== undefined) presenceConfig.entered = patch.entered;
+      if (patch.channelEasing !== undefined) presenceConfig.channelEasing = patch.channelEasing;
       if (!host.run()) applyStylePresence();
       if (
         typeof patch.duration === 'number' ||

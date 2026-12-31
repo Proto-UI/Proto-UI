@@ -1,17 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asDialogRoot } from '@proto.ui/prototypes-base/dialog';
-import type { BrutalistDialogRootExposes, BrutalistDialogRootProps } from './types';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDialogRoot } from '@proto.ui/prototypes-base/dialog/root/proto';
 
-const dialogRoot = definePrototype<BrutalistDialogRootProps, BrutalistDialogRootExposes>({
+/** P-BRUTALIST-DIALOG-ENTRY: the only public Dialog root entry in this slice. */
+const dialogRoot = definePrototype({
   name: 'brutalist-dialog-root',
   setup(def) {
-    // P-BRUTALIST-DIALOG-BASE-INHERITANCE: inherit Base Dialog Root open ownership and request methods once.
+    // P-BRUTALIST-DIALOG-BASE-INHERITANCE
     asDialogRoot();
-    // P-BRUTALIST-DIALOG-VISUAL-GRAMMAR: relative inline-flex container surface (no borders/shadow itself).
-    def.feedback.style.use(tw('relative inline-flex items-start'));
+    // P-BRUTALIST-DIALOG-VISUAL-GRAMMAR: a container without a border or shadow of its own.
+    def.rule({ when: () => true, style: tw('relative inline-flex items-start') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
-
-/** P-BRUTALIST-DIALOG-ENTRY: `brutalist-dialog-root` is the only public Dialog root entry in this slice. */
 
 export default dialogRoot;

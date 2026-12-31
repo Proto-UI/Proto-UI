@@ -30,6 +30,8 @@ mod ordered_parts;
 mod part_commands;
 mod pair_source;
 mod decoration;
+mod focus_watch;
+mod select;
 mod selectable_row;
 mod popover;
 mod positioning;

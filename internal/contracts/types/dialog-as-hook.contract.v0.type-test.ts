@@ -15,19 +15,18 @@ declare const shadcnProps: ShadcnDialogContentProps;
 declare const shadcnExposes: ShadcnDialogContentExposes;
 declare const shadcnRootProps: ShadcnDialogRootProps;
 
-// Base asHook types reflect capabilities injected by the nested Transition.
+// Base Content carries its own timing and publishes its presence.
 baseProps.enterDuration;
 baseProps.leaveDuration;
+baseExposes.transitionState;
+// @ts-expect-error only the owner of the open value moves the presence
 baseExposes.controls;
 
-const dialog = asDialogContent();
-dialog.stateHandles.open.get();
-dialog.asTransition.configure({ enterDuration: 200, leaveDuration: 200 });
-dialog.asTransition.controls.complete();
-
-// Nested state handles stay nested instead of being flattened onto Dialog.
-// @ts-expect-error access Transition state through dialog.asTransition
-dialog.stateHandles.transitionState;
+// The hook gives its caller handles, and no prototype state.
+const dialog = {} as ReturnType<typeof asDialogContent>;
+dialog.open;
+dialog.transitionState;
+dialog.isPresent;
 
 // A design-language library maintains a narrower translated public API.
 shadcnRootProps.alert;

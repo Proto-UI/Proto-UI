@@ -74,7 +74,11 @@ export function buildQueueItemsAndMethods(
     (e) => dispatched.has(e.index) || !hooks.includes(e.index)
   );
   // Another part asks for the action and takes no value, so only a failure is left to report.
-  const asked = new Set(b.parts.joins.flatMap(({ actions }) => actions.map(({ fn }) => fn)));
+  const asked = new Set(
+    b.parts.joins.flatMap(({ actions }) =>
+      actions.flatMap(({ fn, result }) => (result ? [] : [fn]))
+    )
+  );
   const called = [...new Set([...asked].map((id) => b.entry(id)))].filter((e) => e.type !== 'unit');
   const tuple = (...types: Type[]) => ({
     kind: 'tuple' as const,

@@ -58,6 +58,8 @@ pub struct Position {
     pub anchor_width: f64,
     pub anchor_height: f64,
     pub side_offset: f64,
+    /// Whether the surface covers the anchor instead of standing beside it.
+    pub over_anchor: bool,
     pub align_offset: f64,
     pub avoid_collisions: bool,
     pub collision_padding: f64,
@@ -84,6 +86,12 @@ impl Position {
         }
         let (width, height) = (own.width.as_f32() as f64, own.height.as_f32() as f64);
         let (room_x, room_y) = (window.width.as_f32() as f64, window.height.as_f32() as f64);
+        let vertical = matches!(self.side, Side::Top | Side::Bottom);
+        let offset = match self.over_anchor {
+            true if vertical => -down,
+            true => -across,
+            false => self.side_offset,
+        };
         let space = |side| {
             let edge = match side {
                 Side::Top => top,
@@ -91,13 +99,12 @@ impl Position {
                 Side::Left => left,
                 Side::Right => room_x - right,
             };
-            edge - padding - self.side_offset
+            edge - padding - offset
         };
-        let vertical = matches!(self.side, Side::Top | Side::Bottom);
         let needed = if vertical { height } else { width };
         let other = self.side.opposite();
         let side = if self.avoid_collisions
-            && space(self.side) < needed
+            && (self.over_anchor || space(self.side) < needed)
             && space(other) > space(self.side)
         {
             other
@@ -120,17 +127,17 @@ impl Position {
         let (x, y) = match side {
             Side::Top => (
                 along(left, across, width, room_x),
-                top - height - self.side_offset,
+                top - height - offset,
             ),
             Side::Bottom => (
                 along(left, across, width, room_x),
-                bottom + self.side_offset,
+                bottom + offset,
             ),
             Side::Left => (
-                left - width - self.side_offset,
+                left - width - offset,
                 along(top, down, height, room_y),
             ),
-            Side::Right => (right + self.side_offset, along(top, down, height, room_y)),
+            Side::Right => (right + offset, along(top, down, height, room_y)),
         };
         Some((point(px(x as f32), px(y as f32)), side))
     }
@@ -252,7 +259,7 @@ impl Arrow {
         };
         let anchor = anchor + length / 2.;
         let at = anchor - start.as_f32() as f64;
-        if !(self.width > 0. && self.height > 0.) {
+        if position.over_anchor || !(self.width > 0. && self.height > 0.) {
             return None;
         }
         let curve = Curve::new(self.width / 2., self.height, self.radius);

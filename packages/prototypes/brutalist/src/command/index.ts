@@ -4,6 +4,8 @@ import commandEmptyProto from './empty.proto';
 import commandGroupProto from './group.proto';
 import commandLabelProto from './label.proto';
 import commandSeparatorProto from './separator.proto';
+import commandDialogContentProto from './dialog-content.proto';
+import type { DialogContentExposes } from '@proto.ui/prototypes-base/dialog';
 
 export { default as commandRoot } from './root.proto';
 export { default as commandInput } from './input.proto';
@@ -47,8 +49,12 @@ export type {
   CommandSeparatorExposes,
 } from '@proto.ui/prototypes-base/command';
 
-export { default as commandDialogContent } from './dialog-content.proto';
-export type {
+export interface CommandDialogContentProps {}
+export type CommandDialogContentExposes = Pick<
+  DialogContentExposes,
+  'open' | 'transitionState' | 'isPresent'
+>;
+export const commandDialogContent: Prototype<
   CommandDialogContentProps,
-  CommandDialogContentExposes,
-} from './dialog-content.proto';
+  CommandDialogContentExposes
+> = commandDialogContentProto as Prototype<CommandDialogContentProps, CommandDialogContentExposes>;
