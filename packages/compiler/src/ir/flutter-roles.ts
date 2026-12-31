@@ -12,6 +12,8 @@ export const FLUTTER_SEMANTICS_ROLES = {
   dialog: 'dialog',
   form: 'form',
   list: 'list',
+  menu: 'menu',
+  menuitem: 'menuItem',
   region: 'region',
   row: 'row',
   status: 'status',

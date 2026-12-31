@@ -12,59 +12,32 @@ afterEach(async () => {
   await flush();
 });
 
-it('captures the real helper without flattening and observes controlled owner transitions', async () => {
+it('gives a styled root its states and leaves a controlled open to its owner', async () => {
   let result: ReturnType<typeof asContextMenuRoot> | undefined;
-  const observed: boolean[] = [];
   const P = definePrototype({
     name: 'test-finf-root-capture',
-    setup(def) {
+    setup() {
       result = asContextMenuRoot();
-      const child = result.getAsHookHandle?.('useOpenState');
-      const open = child?.getState?.('open');
-      if (!open) throw new Error('Expected real useOpenState child capture');
-      open.watch((_run, event) => {
-        if (event.type === 'next') observed.push(event.next);
-      });
-      def.expose.method('readCapturedOpen', () => open.get());
     },
   });
   AdaptToWebComponent(P);
   const element = document.createElement(P.name) as HTMLElement & {
-    getExposes(): { readCapturedOpen(): boolean; close(): void; open: { get(): boolean } };
+    getExposes(): { close(): void; open: { get(): boolean } };
   };
   owned.push(element);
   setElementProps(element, { open: true });
   document.body.append(element);
   await flush();
-  expect(Object.keys(result?.stateHandles ?? {})).toEqual(['collectionCount']);
-  const child = result?.getAsHookHandle?.('useOpenState');
-  expect(child).toBe(result?.getAsHook?.('useOpenState')?.handle);
-  expect(child?.stateHandles?.open).toBe(child?.getState?.('open'));
-  expect(child?.stateHandles?.open.get()).toBe(true);
-  expect(element.getExposes().readCapturedOpen()).toBe(true);
-  const previous = observed.length;
-  element.getExposes().close();
+  expect(Object.keys(result?.stateHandles ?? {})).toEqual(['collectionCount', 'open']);
+  const { open, close } = element.getExposes();
+  expect(open.get()).toBe(true);
+  close();
   await flush();
-  expect(element.getExposes().open.get()).toBe(true);
-  expect(child?.stateHandles?.open.get()).toBe(true);
-  expect(observed).toHaveLength(previous);
+  expect(open.get()).toBe(true);
   setElementProps(element, { open: false });
   await flush();
-  expect(child?.stateHandles?.open.get()).toBe(false);
-  expect(observed.at(-1)).toBe(false);
+  expect(open.get()).toBe(false);
   setElementProps(element, { open: true });
   await flush();
-  expect(child?.stateHandles?.open.get()).toBe(true);
-  expect(observed.at(-1)).toBe(true);
+  expect(open.get()).toBe(true);
 });
-
-// Compile-time negative controls accompany the actual runtime captures above.
-function disallowFlattenedOpen(result: ReturnType<typeof asContextMenuRoot>) {
-  // @ts-expect-error Open belongs to getAsHookHandle('useOpenState'), not Root.
-  result.stateHandles?.open;
-  // @ts-expect-error Root has no owned open state key.
-  result.getState?.('open');
-  const child = result.getAsHookHandle?.('useOpenState');
-  child?.getState?.('open')?.watch(() => {});
-}
-void disallowFlattenedOpen;

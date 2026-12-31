@@ -147,6 +147,53 @@ async function trace({ target }) {
     await settle();
   };
   const steps = {};
+  if (consumer.MenuRoot) {
+    const said = [];
+    const item = (value, textValue) => [
+      'MenuItem',
+      { value, textValue, onSelect: (row) => said.push(`select:${row.value}`) },
+      ['span', { title: textValue }],
+    ];
+    const { host, dispose } = await mount([
+      'MenuRoot',
+      { onOpenChange: ({ open, reason }) => said.push(open ? 'open' : `closed:${reason}`) },
+      ['MenuTrigger', {}],
+      [
+        'MenuContent',
+        {},
+        item('apple', 'Apple'),
+        item('blueberry', 'Blueberry'),
+        item('banana', 'Banana'),
+        item('cherry', 'Cherry'),
+      ],
+    ]);
+    const trigger = host.querySelector('[aria-haspopup]');
+    const press = async (key) => {
+      const at = document.activeElement;
+      for (const type of ['keydown', 'keyup'])
+        at.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+      await settle();
+    };
+    const row = () => document.activeElement.querySelector('span')?.title;
+    trigger.focus();
+    await press('ArrowUp');
+    const last = row();
+    await press('Escape');
+    const escape = document.activeElement === trigger;
+    await press('ArrowDown');
+    const first = row();
+    await press('b');
+    const letter = row();
+    await press('a');
+    const word = row();
+    await press('Enter');
+    const closed =
+      document.activeElement === trigger && trigger.getAttribute('aria-expanded') === 'false';
+    dispose();
+    host.remove();
+    steps.menu = { last, first, letter, word, escape, selected: said, closed };
+    return steps;
+  }
   if (consumer.SelectableRow) {
     for (const name of Object.keys(consumer).filter((key) => key.endsWith('Owner'))) {
       const { host, dispose } = await mount([
@@ -532,6 +579,31 @@ test('五族 Popover 根的跨部件关闭和焦点恢复以及受控多单元�
     project: `${repository}tsconfig.json`,
   });
   await checkParts(t, program, files, expected);
+});
+
+test('a compiled menu takes the focus by key, finds a row by letter and gives the focus back', async (t) => {
+  const base = `${repository}packages/prototypes/base/src/dropdown`;
+  const files = {
+    MenuRoot: `${base}/root.proto.ts`,
+    MenuTrigger: `${base}/trigger.proto.ts`,
+    MenuContent: `${base}/content.proto.ts`,
+    MenuItem: `${base}/item.proto.ts`,
+  };
+  const program = createProtoProgram({
+    rootNames: Object.values(files),
+    project: `${repository}tsconfig.json`,
+  });
+  await checkParts(t, program, files, {
+    menu: {
+      last: 'Cherry',
+      first: 'Apple',
+      letter: 'Blueberry',
+      word: 'Banana',
+      escape: true,
+      selected: ['open', 'closed:escape', 'open', 'select:banana', 'closed:item.select'],
+      closed: true,
+    },
+  });
 });
 
 async function checkParts(t, program, files, expected) {

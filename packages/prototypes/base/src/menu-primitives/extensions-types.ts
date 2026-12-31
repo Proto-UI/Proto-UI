@@ -20,9 +20,10 @@ export type MenuSubContext = {
   controlled: boolean;
   disabled: boolean;
   parentOpen: boolean;
-  requestReason: string | null;
-  requestFocusReason: MenuExtensionFocusReason | null;
-  requestEntry: 'first' | 'last' | null;
+  /** Empty when no request said it. */
+  requestReason: string;
+  requestFocusReason: string;
+  requestEntry: string;
   entrySeq: number;
 };
 

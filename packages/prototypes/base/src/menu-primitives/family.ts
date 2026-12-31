@@ -13,7 +13,8 @@ import {
 } from '@proto.ui/core/authoring';
 import type { AsHookCaller, NativeLinkNavigate } from '@proto.ui/core';
 import { collection, collectionItem, parts, focused, invoke, menuPrototype, ownId } from './parts';
-import { useTypeaheadNavigation } from '../behaviors/use-typeahead-navigation';
+import { describeRow, MENU_ROW, type MenuFamily } from './parts';
+import { menuTypeahead } from './menu-typeahead';
 import { createMenuExtensions } from './extensions';
 import { closeFocusedSubmenu } from './submenu-setup';
 import { menuPresence } from './menu-presence';
@@ -26,7 +27,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       root: { actions: { close: [] } },
       trigger: {},
       content: {},
-      item: {},
+      item: MENU_ROW,
       group: {},
       label: {},
       separator: {},
@@ -556,14 +557,8 @@ export function createMenuFamily(slug: string, navigation: boolean) {
         const meta = invoke<Row>(part, '__menuItem');
         return meta && meta.menuValue === run.get(props.value) ? [{ part, meta }] : [];
       });
-    useTypeaheadNavigation({
-      isEnabled: (run) =>
-        !navigation && run.get(open) && entries(run).some((e) => !e.meta.inSub && focused(e.part)),
-      getEntries: (run) => entries(run).filter((e) => !e.meta.inSub && !e.meta.disabled),
-      getCurrentIndex: (_run, all) => all.findIndex((e) => focused(e.part)),
-      getText: (e) => e.meta.text,
-      onMatch: (_run, e) => invoke(e.part, 'focusSelf', { reason: 'keyboard' }),
-    });
+    if (!navigation)
+      menuTypeahead(def, family as MenuFamily, { open, level: props.value, skipDisabled: true });
     if (!navigation)
       def.event.onGlobal(
         'key.down',
@@ -637,9 +632,16 @@ export function createMenuFamily(slug: string, navigation: boolean) {
         isSubTrigger: false,
       };
     });
-    def.expose.query('__subOwnerId', (read) => {
-      const level = read.get(sub);
-      return level.kind === 'some' ? level.value.subId : '';
+    describeRow(def, {
+      value: props.value,
+      textValue: props.textValue,
+      disabled: props.disabled,
+      level: def.derive<string>('ownLevel', (read) => {
+        const level = read.get(sub);
+        const surface = read.get(panel);
+        if (level.kind === 'some') return level.value.subId;
+        return surface.kind === 'some' ? surface.value.value : '';
+      }),
     });
     const clear = (run: ActionContext) => {
       run.set(hovered, false);

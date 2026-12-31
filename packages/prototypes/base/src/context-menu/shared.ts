@@ -1,61 +1,17 @@
-import { requestMenu } from '../menu-primitives/action-menu';
 import { createAnatomyFamily, createContextKey } from '@proto.ui/core/authoring';
+import type { MenuFacts, MenuFocusReason, MenuPointRequest } from '../menu-primitives/action-menu';
 import { createMenuExtensions } from '../menu-primitives/extensions';
-import type { ContextMenuOpenEntry } from './types';
+import { closeMenu, MENU_ROLES } from '../menu-primitives/parts';
 
-export type ContextMenuFocusReason = 'programmatic' | 'keyboard' | 'pointer';
-
-export type ContextMenuOpenRequest = Readonly<{
-  open: boolean;
-  reason: string;
-  focusReason: ContextMenuFocusReason | null;
-  entry?: 'first' | 'last' | null;
-  /** The point of the viewport where the request was made. */
-  x?: number;
-  y?: number;
-  /** `false` opens the menu at its trigger, though there is a point. */
-  atPoint?: boolean;
-}>;
-
-export type ContextMenuContextValue = {
-  rootId: string;
-  x: number;
-  y: number;
-  atPoint: boolean;
-  /** Counts the requests that move the menu. */
-  pointVersion: number;
-  open: boolean;
-  controlled: boolean;
-  disabled: boolean;
-  activeValue: string;
-  closeOnItemCommit: boolean;
-  openEntry: ContextMenuOpenEntry;
-  openEntryValue: string;
-  requestReason: string | null;
-  requestFocusReason: ContextMenuFocusReason | null;
-  requestEntry: 'first' | 'last' | null;
-};
+export type ContextMenuFocusReason = MenuFocusReason;
+export type ContextMenuOpenRequest = MenuPointRequest;
 
 export function createContextMenuContentId(rootId: string): string {
   return (rootId === '' ? 'pui-contextMenu' : rootId) + '-content';
 }
 
 export const CONTEXT_MENU_FAMILY = createAnatomyFamily('base-context-menu', {
-  roles: {
-    root: {
-      actions: { requestFromTrigger: ['boolean', 'string', 'string', 'string'], clearActive: [] },
-    },
-    trigger: { focusSelf: true },
-    content: {},
-    item: {},
-    group: {},
-    label: {},
-    separator: {},
-    radioGroup: {},
-    sub: {},
-    subTrigger: {},
-    subContent: {},
-  },
+  roles: MENU_ROLES,
   cardinality: {
     root: { min: 1, max: 1 },
     trigger: { min: 0, max: 1 },
@@ -82,7 +38,7 @@ export const CONTEXT_MENU_FAMILY = createAnatomyFamily('base-context-menu', {
   ],
 });
 
-export const CONTEXT_MENU_CONTEXT = createContextKey<ContextMenuContextValue>('base-context-menu');
+export const CONTEXT_MENU_CONTEXT = createContextKey<MenuFacts>('base-context-menu');
 
 export const CONTEXT_MENU_EXTENSIONS = createMenuExtensions({
   slug: 'context-menu',
@@ -90,9 +46,7 @@ export const CONTEXT_MENU_EXTENSIONS = createMenuExtensions({
   parentContext: CONTEXT_MENU_CONTEXT,
   isParentOpen: (ctx) => ctx.open,
   isParentDisabled: (ctx) => ctx.disabled,
-  requestParentClose: (run, reason, focusReason) => {
-    requestMenu(run, CONTEXT_MENU_FAMILY, { open: false, reason, focusReason });
-  },
+  requestParentClose: closeMenu(CONTEXT_MENU_FAMILY),
   useParentCollection: true,
   focusableWhenDisabled: true,
 });

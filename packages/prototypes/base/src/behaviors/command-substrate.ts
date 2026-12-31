@@ -4,6 +4,7 @@ import {
   type Definition,
   type KeyFacts,
   type PropHandle,
+  type ReadHandle,
 } from '@proto.ui/core/authoring';
 import type { OverlayCommand } from './overlay-command';
 
@@ -11,7 +12,11 @@ export { setupOverlayCommand } from './overlay-command';
 export type { OverlayCommand as OverlayCommandSubstrate } from './overlay-command';
 
 export type CommandSubstrateProps = { disabled?: boolean };
-export type InteractiveCommandOptions = { focusableWhenDisabled?: boolean };
+export type InteractiveCommandOptions = {
+  focusableWhenDisabled?: boolean;
+  /** Whether the command takes part in the focus now. Without it, it always does. */
+  participates?: ReadHandle<boolean>;
+};
 /** The states of a command, and the input that disables it. */
 export type InteractiveCommand = OverlayCommand & { disabledInput: PropHandle<boolean> };
 
@@ -81,9 +86,12 @@ export function setupInteractiveCommand(
   options?: InteractiveCommandOptions
 ): InteractiveCommand {
   const command = declareCommand(def);
-  asFocusable().configure({
-    disabled: (options?.focusableWhenDisabled ?? false) ? false : command.disabled,
-  });
+  const disabled = (options?.focusableWhenDisabled ?? false) ? false : command.disabled;
+  asFocusable().configure(
+    options?.participates === undefined
+      ? { disabled }
+      : { disabled, participates: options.participates }
+  );
   def.observe(
     command.disabledInput,
     def.action('syncDisabledInput', (run) =>
