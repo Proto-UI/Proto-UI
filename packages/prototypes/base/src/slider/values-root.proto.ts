@@ -566,6 +566,8 @@ export const asSliderValuesRoot: AsHook<SliderValuesRootHookResult> =
         def.action('mountValues', (run) => {
           run.set(mounted, true);
           run.set(focused, false);
+          // A choice of an earlier view is no longer waiting for its owner.
+          run.set(openChoices, 0);
           syncThumbs(run);
         })
       );
@@ -573,7 +575,6 @@ export const asSliderValuesRoot: AsHook<SliderValuesRootHookResult> =
         def.action('unmountValues', (run) => {
           run.set(mounted, false);
           run.set(views, run.get(views) + 1);
-          run.set(openChoices, 0);
           endSession(run);
         })
       );

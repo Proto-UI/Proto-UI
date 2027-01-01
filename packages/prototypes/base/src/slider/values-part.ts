@@ -25,7 +25,6 @@ export interface SliderValuesPartSetup {
   readonly context: ConsumedContext<SliderValuesContext>;
   /** The slot of a Thumb. */
   readonly index: StateHandle<number>;
-  readonly label: DerivedHandle<string>;
   readonly valueText: StateHandle<string>;
   /** The part's own policy, without that of the Root. */
   readonly locked: DerivedHandle<boolean>;
@@ -46,7 +45,6 @@ export function setupSliderValuesPart(
     endIndex: { type: 'number', optional: true, empty: 'fallback' },
     disabled: { type: 'boolean', default: false, empty: 'fallback' },
     readOnly: { type: 'boolean', default: false, empty: 'fallback' },
-    ariaLabel: { type: 'string', default: '', empty: 'fallback' },
     valueText: { type: 'string', default: '', empty: 'fallback' },
   });
   const context = def.context.consume(SLIDER_VALUES_CONTEXT);
@@ -133,10 +131,6 @@ export function setupSliderValuesPart(
     'readOnly',
     (read) => read.get(props.readOnly) || read.get(context).readOnly
   );
-  const label = def.derive<string>('label', (read) => {
-    const own = read.get(props.ariaLabel);
-    return own === '' ? read.get(context).label : own;
-  });
   const words = def.derive<string>('words', (read) => {
     if (role === 'value') return valuesText(read.get(context).values);
     const own = read.get(props.valueText);
@@ -196,7 +190,6 @@ export function setupSliderValuesPart(
   return {
     context,
     index,
-    label,
     valueText,
     locked,
     facts: {

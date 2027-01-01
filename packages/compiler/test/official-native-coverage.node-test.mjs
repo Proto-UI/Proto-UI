@@ -187,6 +187,9 @@ const both = [
     (library) => `${library}/select/value`
   ),
 ];
+const sliderValuesParts = ['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
+  (part) => `base/slider/values-${part}`
+);
 const gpui = [
   ...calendarTexts,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -434,6 +437,7 @@ const targets = {
       ...gpui,
       ...gpuiMasks,
       ...gpuiPanels,
+      ...sliderValuesParts,
       ...menuParts,
       ...calendarOwners,
       'base/radio-group/item',
@@ -555,6 +559,7 @@ const targets = {
     compiles: [
       ...calendarTexts,
       ...calendarOwners,
+      ...sliderValuesParts,
       ...libraries.map((library) => `${library}/drawer/handle`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/drawer/content`
@@ -800,6 +805,11 @@ const targets = {
       ...fieldControls.flatMap((part) =>
         ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map((fact) => `${part} ${fact}`)
       ),
+      ...['busy', 'describedBy', 'errorMessage', 'labelledBy'].map(
+        (fact) => `base/slider/values-root ${fact}`
+      ),
+      'base/slider/values-thumb labelledBy',
+      'base/slider/values-thumb orientation',
       'base/field/control minLength',
       'base/field/textarea minLength',
       'base/field/textarea wrap',
@@ -933,7 +943,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 843;
+const partCount = 849;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

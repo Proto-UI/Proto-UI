@@ -314,7 +314,6 @@ export const SHADCN_STYLE_TOKENS: string[] = [
   'data-[orientation=vertical]:h-full',
   'data-[orientation=vertical]:left-1/2',
   'data-[orientation=vertical]:min-h-40',
-  'data-[orientation=vertical]:min-h-[11rem]',
   'data-[orientation=vertical]:right-0',
   'data-[orientation=vertical]:size-3',
   'data-[orientation=vertical]:size-4',

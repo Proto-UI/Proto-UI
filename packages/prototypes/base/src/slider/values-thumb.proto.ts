@@ -16,10 +16,14 @@ export const asSliderValuesThumb: AsHook<SliderValuesThumbHookResult> =
   defineAsHook<SliderValuesThumbHookResult>({
     name: 'as-slider-values-thumb',
     setup(def) {
-      const { context, index, label, valueText, locked, facts } = setupSliderValuesPart(
-        def,
-        'thumb'
-      );
+      const { context, index, valueText, locked, facts } = setupSliderValuesPart(def, 'thumb');
+      const names = def.props.define({
+        ariaLabel: { type: 'string', default: '', empty: 'fallback' },
+      });
+      const label = def.derive<string>('label', (read) => {
+        const own = read.get(names.ariaLabel);
+        return own === '' ? read.get(context).label : own;
+      });
       const focus = asFocusable();
       focus.configure({ disabled: facts.disabled });
       const dragging = def.derive<boolean>('dragging', (read) => {
