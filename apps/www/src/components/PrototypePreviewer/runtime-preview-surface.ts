@@ -22,11 +22,11 @@ import {
 } from './projection-families';
 import { type ProjectionThemeSurfaceStyle } from './projection-theme';
 import { findPreviewMaterialProvider } from './preview-material-provider';
+import { RUNTIME_SURFACE_REF as SURFACE_REF, runtimePortalRef } from './runtime-preview-ref';
 
 export { runtimePreviewFamily } from '../site-library-family';
 
 export const RUNTIME_PREVIEW_SURFACE_ID = surfacePrototypeId;
-const SURFACE_REF = '__website_runtime_preview_surface__';
 
 /**
  * Parts that a host may move to the end of the page, out of reach of the theme on the preview.
@@ -160,7 +160,7 @@ export function createRuntimePreviewSurface(
     const children = node.children?.map(project);
     const changedChildren = children?.some((child, index) => child !== node.children![index]);
     if (node.kind === 'proto' && LEAVES_PREVIEW.test(node.prototypeId)) {
-      const ref = node.ref ?? `${SURFACE_REF}-portal-${ownedSurfaces.size}`;
+      const ref = node.ref ?? runtimePortalRef(ownedSurfaces.size);
       const projected = {
         ...node,
         ref,

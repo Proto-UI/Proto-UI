@@ -200,9 +200,14 @@ it('递归核对全站配方、投影、嵌套外壳、工具栏和动态子项�
     string,
     { added: string[]; resolved: string[]; unexpectedRefusals: string[]; catalogChanges: string[] }
   > = {};
-  const expected = new Set(missingSources);
+  const glassMenuWc = new Set(
+    ['root', 'trigger', 'content', 'item', 'shortcut'].map(
+      (part) => 'liquid-glass-context-menu-' + part
+    )
+  );
   const expectedCatalog = new Set(missingCatalogOnly);
   for (const host of ['wc', 'react', 'vue', 'vue2'] as const) {
+    const expected = new Set(missingSources.filter((id) => host !== 'wc' || !glassMenuWc.has(id)));
     const has = (id: string) =>
       host === 'wc'
         ? Object.hasOwn(compilerPreviewWc, id) || isCompiledPreviewWc(id)
@@ -265,6 +270,9 @@ it('递归核对全站配方、投影、嵌套外壳、工具栏和动态子项�
       'liquid-glass-input-root',
       ...(host === 'wc'
         ? [
+            // Optical, extended and dynamically editable menus must retain one Adapter owner.
+            // The authored opaque vs auto siblings are checked separately in wc-registry.test.ts and the browser suite.
+            ...glassMenuWc,
             'base-checkbox-indicator',
             'brutalist-checkbox-indicator',
             'liquid-glass-button',

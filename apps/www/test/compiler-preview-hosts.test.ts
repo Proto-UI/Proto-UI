@@ -12,6 +12,7 @@ import {
   COMPILER_PREVIEW_ENTRIES,
   REQUIRED_WC_LINKS,
   IR_ONLY_PROTOTYPE_ENTRIES,
+  GLASS_CONTEXT_MENU_WC_IDS,
   previewId,
 } from '../scripts/compiled-components-manifest.mjs';
 import {
@@ -24,7 +25,9 @@ afterEach(() => document.body.replaceChildren());
 it('编译模式保留已发布入口，并为所有新增 WC 注册真实构造器', async () => {
   const manual = new Set([
     ...IR_ONLY_PROTOTYPE_ENTRIES,
-    ...[...REQUIRED_WC_LINKS].filter((e) => !('surface' in e)),
+    ...[...REQUIRED_WC_LINKS].filter(
+      (e) => !('surface' in e) && !GLASS_CONTEXT_MENU_WC_IDS.has(e.id)
+    ),
   ]);
   const expected = COMPILER_PREVIEW_ENTRIES.filter((e) => !manual.has(e)).map(previewId);
   expect(Object.keys(compilerPreviewWc).sort()).toEqual(expected.sort());

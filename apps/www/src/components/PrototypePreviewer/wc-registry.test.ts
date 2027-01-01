@@ -7,11 +7,15 @@ import { createSiteSearchOwner } from '../site-search-owner';
 import { getPrototype } from './registry';
 import { registerPreviewMaterialProvider } from './preview-material-provider';
 import rowDemo from '../../content/docs/demo-base-selectable-row.demo';
+import { createRuntimePreviewSurface } from './runtime-preview-surface';
+import glassContextVariants from '../../content/docs/demo_components/context-menu/demo-liquid-glass-context-menu-opaque.demo';
+import glassContextDefault from '../../content/docs/demo_components/context-menu/demo-liquid-glass-context-menu-basic.demo';
 import surfaceDemo from '../../content/docs/demo_components/surface/demo-liquid-glass-surface-material.demo';
 import {
   PREVIEW_LAYOUT_ENTRIES,
   COMPILED_WC_ENTRIES,
   IR_ONLY_PROTOTYPE_ENTRIES,
+  GLASS_CONTEXT_MENU_WC_IDS,
   VIRTUAL_PREVIEW_ENTRIES,
   REQUIRED_WC_LINKS,
   isPreviewEntry,
@@ -32,6 +36,7 @@ import {
   isShadcnPreviewProvider,
   previewPrototypeIds,
   usesCompiledWc,
+  planPreviewWc,
   wcChildComposition,
 } from './wc-registry';
 import { loadPrototype } from './prototype-modules';
@@ -43,7 +48,10 @@ afterEach(() => document.body.replaceChildren());
 
 describe('generated Previewer WC registry', () => {
   it('admits only preview-safe tags and IR inputs and keeps site definitions independent', async () => {
-    const ids = COMPILED_WC_ENTRIES.filter(isPreviewEntry).map(previewId);
+    const ids = [
+      ...COMPILED_WC_ENTRIES.filter(isPreviewEntry).map(previewId),
+      ...GLASS_CONTEXT_MENU_WC_IDS,
+    ];
     const entries = { ...compiledPreviewWc, ...deferredPreviewWc };
     expect(Object.keys(entries).sort()).toEqual(ids.sort());
     const guarded = [...IR_ONLY_PROTOTYPE_ENTRIES, ...VIRTUAL_PREVIEW_ENTRIES];
@@ -54,7 +62,11 @@ describe('generated Previewer WC registry', () => {
       const { tagName, propKeys } = entry;
       await prepareCompiledPreviewWc(id);
       const ctor = 'load' in entry ? await entry.load() : entry.ctor;
-      expect(tagName).toBe(getPreviewWcName(isShadcnPreviewProvider(id) ? `compiled-${id}` : id));
+      expect(tagName).toBe(
+        getPreviewWcName(
+          isShadcnPreviewProvider(id) || GLASS_CONTEXT_MENU_WC_IDS.has(id) ? `compiled-${id}` : id
+        )
+      );
       expect(tagName.startsWith('wc-site-')).toBe(false);
       expect(getCompiledPreviewWcCtor(id)).toBe(ctor);
       expect(new Set<string>(propKeys).size).toBe(propKeys.length);
@@ -68,6 +80,7 @@ describe('generated Previewer WC registry', () => {
       }
     }
     const virtual = new Set([
+      ...GLASS_CONTEXT_MENU_WC_IDS,
       ...[...REQUIRED_WC_LINKS].map(({ id }) => id).filter((id) => id.endsWith('-tabs-content')),
       'liquid-glass-surface-root',
     ]);
@@ -628,4 +641,73 @@ describe('generated Previewer WC registry', () => {
     const exposed = getCompiledPreviewWcExposes(host, id)!;
     expect((exposed.fit as { get(): string }).get()).toBe('contain');
   });
+});
+
+it('keeps optical, mixed and orphaned Glass menu parts on the Adapter; only the complete opaque sibling compiles', () => {
+  const [auto, opaque] = glassContextVariants.root.children;
+  const ids = ['root', 'trigger', 'content', 'item'].map(
+    (part) => 'liquid-glass-context-menu-' + part
+  );
+  for (const material of [true, false]) {
+    const retained = planPreviewWc(auto!, material);
+    const actual = planPreviewWc(opaque!, material);
+    const projected = createRuntimePreviewSurface(glassContextVariants, 'liquid-glass');
+    const projectedPlan = planPreviewWc(projected.demo.root, material);
+    for (const id of ids) {
+      expect(projectedPlan.deferred.has(id), id).toBe(true);
+      expect(projectedPlan.ids.has(id), id).toBe(true);
+    }
+    for (const id of ids) {
+      expect(actual.ids.has(id), id).toBe(false);
+      expect(actual.deferred.has(id), id).toBe(true);
+      expect(retained.ids.has(id), id).toBe(true);
+      expect(planPreviewWc(glassContextDefault.root, material).ids.has(id), id).toBe(true);
+    }
+    const tree = (children: DemoNode[]) => ({
+      kind: 'proto' as const,
+      prototypeId: ids[0]!,
+      children,
+    });
+    const part = (
+      suffix: string,
+      children: DemoNode[] = [],
+      props: Record<string, string> = {}
+    ) => ({
+      kind: 'proto' as const,
+      prototypeId: 'liquid-glass-context-menu-' + suffix,
+      props,
+      children,
+    });
+    const trigger = part('trigger'),
+      item = part('item', [part('shortcut')]),
+      content = part('content', [item], { material: 'opaque' });
+    expect(
+      planPreviewWc(tree([trigger, content]), material).deferred.has(
+        'liquid-glass-context-menu-shortcut'
+      )
+    ).toBe(true);
+    for (const invalid of [
+      tree([trigger, part('content', [part('checkbox-item')], { material: 'opaque' })]),
+      tree([
+        trigger,
+        part('content', [item, { kind: 'proto', prototypeId: 'shadcn-context-menu-item' }], {
+          material: 'opaque',
+        }),
+      ]),
+      tree([trigger, { ...content, ref: 'runtime-owned' }]),
+      tree([part('trigger', [item]), part('content', [], { material: 'opaque' })]),
+      tree([trigger, trigger, content]),
+      tree([trigger, item]),
+      tree([
+        trigger,
+        { kind: 'box', dynamicChildren: { prototypeIds: [ids[3]!] }, children: [content] },
+      ]),
+    ]) {
+      const planned = planPreviewWc(invalid, material);
+      expect(planned.ids.has(ids[0]!)).toBe(true);
+      expect(planned.deferred.has(ids[0]!)).toBe(false);
+      expect(planned.deferred.has(ids[1]!)).toBe(false);
+    }
+    expect(planPreviewWc(content, material).ids.has(ids[2]!)).toBe(true);
+  }
 });

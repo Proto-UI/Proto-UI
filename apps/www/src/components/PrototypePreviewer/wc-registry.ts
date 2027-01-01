@@ -8,6 +8,7 @@ import {
 import type { RuntimeId } from './runtimes/ids';
 import { normalizeVueSurfaceStyle } from './renderers/shared';
 import { getPreviewWcName } from './wc-name';
+import { isRuntimePortalRef } from './runtime-preview-ref';
 import {
   compiledPreviewWc,
   deferredPreviewWc,
@@ -200,6 +201,7 @@ export type WcComposition = Readonly<{
   compiledTabs?: boolean;
   commandPaint?: boolean;
   shellControlSlot?: boolean;
+  glassContextMenu?: boolean;
 }>;
 
 function isShadcnAdapter(id: string): boolean {
@@ -254,6 +256,44 @@ function directlyTriggers(child: DemoChild): boolean {
   );
 }
 
+const glassContextPrefix = 'liquid-glass-context-menu-';
+
+// The compiled row, trigger and content share one menu owner. Do not split an
+// unverified material, extension or dynamic subtree across Adapter and Compiler.
+function acceptsGlassContextMenu(node: Extract<DemoNode, { kind: 'proto' }>): boolean {
+  let triggers = 0;
+  let contents = 0;
+  let items = 0;
+  function inspect(child: DemoChild, parent: string): boolean {
+    if (typeof child === 'string' || child.kind === 'text') return true;
+    if (child.kind === 'box') {
+      if (child.dynamicChildren) return false;
+    } else {
+      if (!child.prototypeId.startsWith(glassContextPrefix)) return false;
+      const part = child.prototypeId.slice(glassContextPrefix.length);
+      // RuntimeBox adds a private theme-replay handle to portals before planning.
+      // Keep arbitrary authored public refs on Adapter until their API is verified.
+      if (child.ref !== undefined && !(part === 'content' && isRuntimePortalRef(child.ref)))
+        return false;
+      if (!isCompiledPreviewWc(child.prototypeId)) return false;
+      if (part === 'trigger' && parent === 'root') triggers++;
+      else if (part === 'content' && parent === 'root' && child.props?.material === 'opaque')
+        contents++;
+      else if (part === 'item' && parent === 'content') items++;
+      else if (!(part === 'shortcut' && parent === 'item')) return false;
+      parent = part;
+    }
+    return child.children?.every((c) => inspect(c, parent)) ?? true;
+  }
+  return (
+    node.ref === undefined &&
+    !!node.children?.every((c) => inspect(c, 'root')) &&
+    triggers === 1 &&
+    contents === 1 &&
+    items > 0
+  );
+}
+
 const readout = /-(progress|meter)-(root|track|label|indicator|value)$/;
 
 function hasUnlinkedPart(child: DemoChild, kind: string): boolean {
@@ -276,6 +316,11 @@ export function usesCompiledWc(
 ): boolean {
   const id = node.prototypeId;
   if (scope.adapter || !isCompiledPreviewWc(id)) return false;
+  if (id.startsWith(glassContextPrefix)) {
+    return id === glassContextPrefix + 'root'
+      ? !scope.dynamic && !scope.parentTrigger && acceptsGlassContextMenu(node)
+      : scope.glassContextMenu === true;
+  }
   const staticMaterial = COMPILED_PREVIEW_WC[id]?.staticMaterial;
   if (staticMaterial) {
     // Refs and retained keyed subtrees can change material after registration.
@@ -330,6 +375,8 @@ export function wcChildComposition(
 
 function partChildComposition(id: string, scope: WcComposition, compiled: boolean): WcComposition {
   const next = { ...scope, parentTrigger: trigger(id) };
+  if (id.endsWith('-context-menu-root'))
+    return { ...next, glassContextMenu: id === glassContextPrefix + 'root' && compiled };
   if (id.endsWith('-tabs-root')) return { ...next, compiledTabs: compiled };
   const part = readout.exec(id);
   if (part?.[2] === 'root')
