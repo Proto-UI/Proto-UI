@@ -124,7 +124,7 @@ export function internOptional(
   return internType(host, `optional:${value}`, () => ({ kind: 'optional', value, source }));
 }
 
-function internNullable(
+export function internNullable(
   host: ProducerHost,
   value: IR.ValueType,
   source: IR.SourceSpan

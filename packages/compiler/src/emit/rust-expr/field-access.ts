@@ -28,7 +28,7 @@ export function storedField(
   const { types, expr, read, own, copy, member, base, pathOf, survivingTags } = ctx;
   const v = expr(e.value, env);
   const dt = types.data(v.t)!;
-  if (dt.kind === 'presence') {
+  if (dt.kind === 'presence' || dt.kind === 'nullable') {
     if (v.owned) return { e: rMethod(v.e, 'unwrap'), t: dt.value, owned: true };
     const some = rMethod(rMethod(v.e, 'as_ref'), 'unwrap');
     if (copy(dt.value)) return { e: rDeref(some), t: dt.value, owned: true };

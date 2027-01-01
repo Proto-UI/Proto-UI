@@ -43,7 +43,7 @@ function declareInputRecords(ctx: LowerBodyContext): RenderInputs | undefined {
   // when no input can be rejected and no behavior reads one.
   const readsMatter =
     fixed.length > 0 ||
-    ir.props.some((input) => input.empty !== 'fallback') ||
+    ir.props.some((input) => !input.empty) ||
     [...info.behaviors.values()].some((facts) => facts.readsInputs);
   if (joined || reads(ctx.live))
     ctx.body.splice(initialRead.at, 0, variable(initial, initialRead.read));

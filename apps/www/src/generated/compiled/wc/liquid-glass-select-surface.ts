@@ -337,6 +337,7 @@ class LiquidGlassSelectSurface extends HTMLElement {
             this.#view?.publishView();
             if ($epoch_2 !== this.#epoch)
                 return;
+            this.#sync?.();
             this.#invalidate?.();
         }, () => {
         }))

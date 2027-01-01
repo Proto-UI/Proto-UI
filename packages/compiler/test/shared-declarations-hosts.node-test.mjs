@@ -218,6 +218,71 @@ async function trace({ target }) {
       editor: [editor.maxLength, editor.autocomplete, editor.inputMode],
     };
   }
+  if (consumer.NumberRoot) {
+    const said = [];
+    const { host, dispose } = await mount([
+      'FieldProbe',
+      {},
+      [
+        'NumberRoot',
+        {
+          defaultValue: 1234,
+          min: null,
+          max: 5000,
+          locale: 'de-DE',
+          onValueChange: ({ value }) => said.push(value),
+          onValueCommit: ({ value }) => said.push(`commit ${value}`),
+        },
+        ['NumberControl', {}],
+        ['NumberIncrement', {}],
+      ],
+    ]);
+    const editor = host.querySelector('input');
+    const at = {};
+    const note = async (name) => {
+      await settle();
+      at[name] = [editor.value, editor.getAttribute('aria-valuenow'), said.splice(0).join(' ')];
+    };
+    const type = (text) => {
+      editor.value = text;
+      editor.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
+    };
+    const key = (name) => {
+      const event = new KeyboardEvent('keydown', {
+        key: name,
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      });
+      editor.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    await note('rest');
+    editor.focus();
+    await settle();
+    type('1,5');
+    await note('typed');
+    key('Enter');
+    await note('Enter');
+    type('1.2');
+    await note('no number');
+    editor.blur();
+    await note('blur');
+    editor.focus();
+    await settle();
+    const taken = ['ArrowUp', 'End', 'Home'].map(key);
+    await note('keys');
+    type('8');
+    await settle();
+    await gesture(host.querySelector('[role="button"]'), [[0, 0]]);
+    await note('press');
+    const range = ['role', 'aria-valuemin', 'aria-valuemax', 'aria-invalid'].map((name) =>
+      editor.getAttribute(name)
+    );
+    dispose();
+    host.remove();
+    return { ...steps, ...at, taken, range };
+  }
   if (consumer.FieldProbe) {
     for (const [part, tag] of [
       ['FieldControl', 'input'],
@@ -868,6 +933,37 @@ test('a one-time code is typed into one field and drawn by its slots', async (t)
           said: ['1', '123', 'complete 123', '45'],
           probe: 'input input compositionend blur',
           editor: [3, 'one-time-code', 'numeric'],
+        },
+      });
+    });
+});
+
+test('a number is typed in its format, stepped by keys and committed once', async (t) => {
+  const parts = {
+    FieldProbe: produce('field/probe', 'FieldProbe', { [repository + FIELD_PROBE]: fieldProbe }),
+    NumberRoot: produce('number-field/root', 'NumberRoot'),
+    NumberControl: produce('number-field/control', 'NumberControl'),
+    NumberIncrement: produce('number-field/increment', 'NumberIncrement'),
+  };
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of Object.keys(emitters))
+    await t.test(target, async () => {
+      const names = Object.keys(parts);
+      const { modules, imports } = compile(target, names, parts);
+      assert.deepEqual(await inputTraces(browser, target, names, modules, trace, { imports }), {
+        parts: {
+          rest: ['1.234', '1234', ''],
+          // The step is 1, so the number is a whole one while its text stays as typed.
+          typed: ['1,5', '2', '2'],
+          'Enter': ['2', '2', 'commit 2'],
+          'no number': ['1.2', '2', ''],
+          'blur': ['2', '2', 'commit 2'],
+          'keys': ['5.000', '5000', '3 commit 3 5000 commit 5000'],
+          'press': ['9', '9', '8 9 commit 9'],
+          // Without a minimum Home belongs to the text.
+          'taken': [true, true, false],
+          'range': ['spinbutton', null, '5000', 'true'],
         },
       });
     });

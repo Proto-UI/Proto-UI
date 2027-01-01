@@ -57,6 +57,11 @@
       "import": "./dist/list-position.js",
       "default": "./dist/list-position.js"
     },
+    "./number-format": {
+      "types": "./dist/number-format.d.ts",
+      "import": "./dist/number-format.js",
+      "default": "./dist/number-format.js"
+    },
     "./internal": {
       "types": "./dist/internal.d.ts",
       "import": "./dist/internal.js",

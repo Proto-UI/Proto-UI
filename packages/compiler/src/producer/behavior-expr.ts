@@ -7,7 +7,7 @@ import { internAdmission } from './types-and-decls.ts';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import { contextLocation, isActionContext } from './action-context.ts';
 import { isCanonicalTsPath, PRELUDE_PATH, staticPropertyName, unwrap } from '../frontend.ts';
-import { LIST_OPERATIONS, listItemType, lookupDataType } from '../ir.ts';
+import { LIST_OPERATIONS, NUMBER_OPERATIONS, listItemType, lookupDataType } from '../ir.ts';
 import type * as IR from '../ir.ts';
 import {
   BIN_OPS,
@@ -638,6 +638,12 @@ function lowerCallExpr(
       );
       return capExpr(env, expr, 'date', method, args, 'text');
     }
+    if (host.authName(recv) === 'number' && Object.hasOwn(NUMBER_OPERATIONS, method)) {
+      const { takes, gives } = NUMBER_OPERATIONS[method as keyof typeof NUMBER_OPERATIONS];
+      checkArguments(expr, takes.length + 1);
+      const args = expr.arguments.map((arg, i) => lowerExpr(env, arg, takes[i]).expr);
+      return capExpr(env, expr, 'number', method, args, gives);
+    }
     if (host.authName(recv) === 'text') {
       if (
         method === 'lowercase' ||
@@ -799,11 +805,27 @@ export function lowerScopeOptionsArg(env: BehaviorEnv, raw: ts.Expression): IR.E
   return env.typed({ kind: 'record', type: record, fields: values }, record).expr;
 }
 
+/** Lower `raw`. Where TypeScript knows that a nullable value is not null, it is read as such. */
 export function lowerExpr(
   env: BehaviorEnv,
   raw: ts.Expression,
   expected?: IR.ValueType
 ): TypedExpr {
+  const lowered = lowerPlain(env, raw, expected);
+  const expr = unwrap(raw);
+  if (!ts.isIdentifier(expr) && !ts.isPropertyAccessExpression(expr)) return lowered;
+  const data = lookupDataType(env.host.types, lowered.type);
+  if (data?.kind !== 'nullable' || admitsNull(env.host.typeOf(expr))) return lowered;
+  return env.typed(
+    { kind: 'field', value: lowered.expr, field: 'value', nullable: true },
+    data.value
+  );
+}
+
+const admitsNull = (type: ts.Type): boolean =>
+  (type.isUnion() ? type.types : [type]).some((t) => Boolean(t.flags & (TF.Null | TF.Any)));
+
+function lowerPlain(env: BehaviorEnv, raw: ts.Expression, expected?: IR.ValueType): TypedExpr {
   const { host, comp, locals, bound } = env;
   const expr = unwrap(raw);
   const lowerStatic = (v: Extract<StaticVal, { kind: 'expr' }>, exp?: IR.ValueType) =>
@@ -907,6 +929,15 @@ export function lowerExpr(
       const ok = capExpr(env, expr, 'data', 'accepted', [result.expr], 'bool');
       return op === 'neq' ? ok : env.typed({ kind: 'unary', op: 'not', value: ok.expr }, 'bool');
     }
+    if ((op === 'eq' || op === 'neq') && [lhs, rhs].some((x) => x.kind === SK.NullKeyword)) {
+      const value = lowerExpr(env, lhs.kind === SK.NullKeyword ? rhs : lhs);
+      if (lookupDataType(host.types, value.type)?.kind !== 'nullable')
+        fail('producer/expr', expr, 'Only a value that may be null is compared with null.');
+      const there = env.typed({ kind: 'hasValue', value: value.expr, nullable: true }, 'bool');
+      return op === 'neq'
+        ? there
+        : env.typed({ kind: 'unary', op: 'not', value: there.expr }, 'bool');
+    }
     const left = lowerExpr(env, expr.left);
     const right = lowerExpr(env, expr.right);
     const fop: IR.BinOp =
@@ -964,7 +995,9 @@ export function lowerExpr(
       { kind: 'field', value: base.expr, field: expr.name.text },
       (dt?.kind === 'record'
         ? dt.fields.find((f) => f.name === expr.name.text)?.type
-        : undefined) ?? host.exprType(expr, expected)
+        : dt?.kind === 'presence' && lookupDataType(host.types, dt.value)?.kind === 'nullable'
+          ? dt.value
+          : undefined) ?? host.exprType(expr, expected)
     );
   }
   if (ts.isObjectLiteralExpression(expr)) return lowerObjectLiteralExpr(env, expr, expected);

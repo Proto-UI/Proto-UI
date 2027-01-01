@@ -289,6 +289,7 @@ it('Number increment requests trigger Field onChange validation of the canonical
   const requests: any[] = [];
   f.container.addEventListener('validationRequest', (e: CustomEvent) => requests.push(e.detail));
   root.getExposes().stepBy(1);
+  await new Promise((resolve) => setTimeout(resolve, 0));
   await flush();
   expect(requests).toHaveLength(1);
   expect(requests[0].value).toBe(3);

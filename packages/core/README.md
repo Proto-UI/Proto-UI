@@ -74,6 +74,7 @@ npm install @proto.ui/core@0.4.0-alpha.0
 - `src/value-equality.ts`
 - `src/list-hierarchy.ts`
 - `src/list-position.ts`
+- `src/number-format.ts`
 
 ## Related Internal Packages
 

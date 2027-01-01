@@ -564,3 +564,86 @@ void main() {
   if (!run) return;
   assert.deepEqual(run.mutant('.where(kept.contains)', ''), ['a code']);
 });
+
+test('a number is typed in its format, stepped by keys and committed once on Flutter', (t) => {
+  const probe = path.resolve(import.meta.dirname, '../../..', FIELD_PROBE);
+  const files = compile(
+    [
+      ['FieldProbe', probe],
+      ['NumberRoot', official('base/number-field/root')],
+      ['NumberControl', official('base/number-field/control')],
+      ['NumberIncrement', official('base/number-field/increment')],
+    ],
+    { sources: { [probe]: fieldProbe }, onWarning: () => {} }
+  );
+  const run = project(
+    t,
+    'number_field',
+    files,
+    `
+void main() {
+  testWidgets('a number', (tester) async {
+    final said = <Object?>[];
+    final redraw = ValueNotifier(0);
+    addTearDown(redraw.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FieldProbe(
+          child: Material(
+            child: ValueListenableBuilder<int>(
+              valueListenable: redraw,
+              builder: (_, __, ___) => NumberRoot(
+                defaultValue: 1234,
+                min: null,
+                max: 5000,
+                // The same format in a new record, as a caller writes it in place.
+                formatOptions: NumberRootData2(minimumFractionDigits: 1),
+                onValueChange: (detail) => said.add(detail.value),
+                onValueCommit: (detail) => said.add('commit \${detail.value}'),
+                child: const Column(
+                  children: [NumberControl(), NumberIncrement(child: Text('More'))],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final editor = find.byType(EditableText);
+    final field = tester.widget<EditableText>(editor);
+    Future<void> step(String text, List<Object> heard) async {
+      await tester.pumpAndSettle();
+      expect(field.controller.text, text);
+      expect(said, heard);
+      said.clear();
+    }
+
+    await step('1,234.0', []);
+    field.focusNode.requestFocus();
+    await tester.pumpAndSettle();
+    await tester.enterText(editor, '2.');
+    redraw.value++;
+    await step('2.', [2]);
+    await tester.enterText(editor, '20');
+    await step('20', [20]);
+    field.focusNode.unfocus();
+    await step('20.0', ['commit 20.0']);
+    field.focusNode.requestFocus();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await step('21.0', [21, 'commit 21.0']);
+    await tester.sendKeyEvent(LogicalKeyboardKey.end);
+    await step('5,000.0', [5000, 'commit 5000.0']);
+    await tester.enterText(editor, '8');
+    await step('8', [8]);
+    await tester.tap(find.text('More'));
+    await step('9.0', [9, 'commit 9.0']);
+  });
+}
+`,
+    {},
+    ["import 'package:flutter/material.dart' show Material, MaterialApp;"]
+  );
+  if (!run) return;
+});

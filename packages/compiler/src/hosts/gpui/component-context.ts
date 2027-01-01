@@ -268,7 +268,7 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
         ]
       : [...b.acceptInputs(), ...b.observeInputs(), ...repaint];
 
-  const hasFallback = body.props.some((p) => p.empty === 'fallback');
+  const hasFallback = body.props.some((p) => p.empty);
   const rawPropsName = hasFallback ? 'raw_props' : 'props';
   const resolvedPropsType = rType(`${N}ResolvedProps`);
 

@@ -188,7 +188,7 @@ Input on GPUI differs from the Web targets in these ways:
 - **Held knobs.** A knob that turns into a lens while it is held keeps its fill on GPUI, with the warning `lens glass`: GPUI glass sees only the scene that the app states, not the track under the knob. A glass `fade` happens at once, with the warning `glass fade`.
 - **Double click.** `host:dblclick` runs after the press of the second click, and needs a `press.commit`.
 - **Context menu.** `contextMenuInput` hears a right press as it goes down, the menu key, Shift+F10 and a long press, which GPUI times (half a second by default). A request that the action takes goes to no region around it. [Consumer](../../packages/compiler/test/consumers/gpui/tests/context_menu/mod.rs)
-- **Dates.** `date.format` writes English by itself. `p::set_date_writer` adds the languages of the application. An accessible `current` leaves a warning.
+- **Dates, numbers.** They are written in English. `p::set_date_writer` and `set_number_writer` add languages. An accessible `current` leaves a warning.
 - **`run.isCurrentView()`.** A part that asks holds a lease of its element, as a part with view hooks does. It answers false before the first frame, and at once in the frame that leaves the part out.
 - **Element ids.** An accessible `id` names nothing on GPUI and leaves a warning.
 - **`focusScope`.** When the layer opens, the focus goes to its first tab stop, or to the content. GPUI itself shows a ring after a key and none after a press, so `reason` changes nothing. A scope without a boundary on the same root is refused.

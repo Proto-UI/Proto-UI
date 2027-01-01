@@ -1108,7 +1108,7 @@ export function gpuiEntityStorage(
 } {
   const { body, name: N, ty } = b;
   const queued = b.info.serialized;
-  const hasFallback = body.props.some((p) => p.empty === 'fallback');
+  const hasFallback = body.props.some((p) => p.empty);
   const param = (name: string, type: Type): Param => ({ kind: 'param', pat: rIdent(name), type });
   const fields: Field[] = [
     { name: 'props', type: rType(hasFallback ? `${N}ResolvedProps` : `${N}Props`) },

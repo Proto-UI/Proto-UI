@@ -184,9 +184,9 @@ An unoptimized build draws glass many times slower. An application can optimize 
 opt-level = 3
 ```
 
-Flutter consumers place both `support/flutter/proto_support.dart` and `support/flutter/proto_async.dart` beside generated Dart modules that import support. The latter contains typed dispatch and owned-task primitives. Components proven local-only import neither file. A component that finds items by typed letters or writes a date also imports `support/flutter/proto_text.dart`, one with an overlay `support/flutter/proto_overlay.dart`, and one that scrolls both ways `support/flutter/proto_scroll.dart`.
+Flutter consumers place both `support/flutter/proto_support.dart` and `support/flutter/proto_async.dart` beside generated Dart modules that import support. The latter contains typed dispatch and owned-task primitives. Components proven local-only import neither file. A component that finds items by typed letters or writes a date also imports `support/flutter/proto_text.dart`, one that writes or reads numbers in a format `support/flutter/proto_number.dart`, one with an overlay `support/flutter/proto_overlay.dart`, and one that scrolls both ways `support/flutter/proto_scroll.dart`.
 
-Dates are written in English. An application with other languages sets `protoDateFormat` on Flutter or calls `set_date_writer` on GPUI once, before the first part is shown.
+Dates and formatted numbers are written in English. An application with other languages sets `protoDateFormat` and `protoNumberFormat` on Flutter, or calls `set_date_writer` and `set_number_writer` on GPUI, once, before the first part is shown.
 
 Glass at rest on Flutter is in four more files of `support/flutter`, which an application adds only when it draws glass. `proto_glass.dart` and `proto_optics.dart` go beside the others, `proto_glass.frag` and `proto_optics.glsl` into `shaders/`, and the application names the shader in its own manifest:
 

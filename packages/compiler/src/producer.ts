@@ -91,6 +91,7 @@ import {
   familyOf,
   internNumberList,
   internPart,
+  internNullable,
   internPresence,
   internRecord,
   internTagged,
@@ -293,6 +294,9 @@ class ModuleProducer implements ProducerHost {
   }
   internPart(kind: 'part' | 'parts', family: string, role: string, at: ts.Node): IR.DataRef {
     return internPart(this, kind, family, role, at);
+  }
+  internNullable(value: IR.ValueType, source: IR.SourceSpan): IR.DataRef {
+    return internNullable(this, value, source);
   }
   internPresence(value: IR.ValueType, source: IR.SourceSpan): IR.DataRef {
     return internPresence(this, value, source);

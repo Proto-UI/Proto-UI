@@ -75,7 +75,9 @@ const fieldControls = [
   'base/field/switch',
   'base/field/textarea',
 ];
-const codeParts = ['base/input-otp/control', 'base/input-otp/input', 'base/input-otp/root'];
+const codeParts = ['input-otp', 'number-field'].flatMap((family) =>
+  ['control', 'input', 'root'].map((part) => `base/${family}/${part}`)
+);
 const checkboxGroupParts = [
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/checkbox-group/all`,
@@ -800,9 +802,11 @@ const targets = {
         `${library}/drawer/handle separator`,
       ]),
       'liquid-glass/slider/thumb stretch',
-      ...[...fieldControls, 'base/input-otp/control'].flatMap((part) =>
+      ...[...fieldControls, 'base/input-otp/control', 'base/number-field/control'].flatMap((part) =>
         ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map((fact) => `${part} ${fact}`)
       ),
+      ...['control', 'input'].map((part) => `base/number-field/${part} spinbutton`),
+      'base/number-field/input labelledBy',
       'base/field/control minLength',
       'base/field/textarea minLength',
       'base/field/textarea wrap',
@@ -936,7 +940,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 846;
+const partCount = 849;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

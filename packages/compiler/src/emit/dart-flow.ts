@@ -280,6 +280,9 @@ export function lowerBranchStmt(
       then,
       ...(other.length ? { else: other } : {}),
     });
+    // What follows an arm that ends knows what the other one knew.
+    if (left !== right)
+      for (const id of ctx.narrow(s.test, !left, env).promoted) env.promoted.add(id);
     return left && right;
   }
   if (s.mode !== 'presence') return lowerUnionMatch(ctx, s, env, arm, usedLocals);
@@ -292,7 +295,9 @@ export function lowerBranchStmt(
   let bind: string | undefined;
   if (bound) {
     bind = env.names.take(present.binding!.name);
-    inner.locals.set(present.binding!.id, name(bind));
+    const held = name(bind);
+    const boxed = ctx.data.boxes(ctx.typeOf(s.value, env));
+    inner.locals.set(present.binding!.id, boxed ? ctx.data.unboxed(held) : held);
     ctx.localTypes.set(present.binding!.id, present.binding!.type);
   }
   if (s.value.kind === 'ref') inner.promoted.add(s.value.id);

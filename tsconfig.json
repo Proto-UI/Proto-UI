@@ -9,6 +9,7 @@
       "@proto.ui/core/data-admission": ["packages/core/src/data-admission.ts"],
       "@proto.ui/core/list-hierarchy": ["packages/core/src/list-hierarchy.ts"],
       "@proto.ui/core/list-position": ["packages/core/src/list-position.ts"],
+      "@proto.ui/core/number-format": ["packages/core/src/number-format.ts"],
       "@proto.ui/core/internal": ["packages/core/src/internal.ts"],
       "@proto.ui/adapter-base/web-material": ["packages/adapters/base/src/material/index.ts"],
       "@proto.ui/adapter-base/internal/instance-associations": [

@@ -108,10 +108,12 @@ function textEditFactsExpr(
 export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
   nativeInitStmts: Stmt[];
   nativeUpdateStmts: Stmt[];
+  nativeBuildStmts: Stmt[];
 } {
   const {
     lib: { fw },
     body,
+    info,
     textCtrl,
     textCap,
     focusNode,
@@ -122,6 +124,7 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
   } = ctx;
   const nativeInitStmts: Stmt[] = [];
   const nativeUpdateStmts: Stmt[] = [];
+  const nativeBuildStmts: Stmt[] = [];
   if (textCtrl && textCap) {
     const customizable = Boolean(textCap.callback || textCap.meta?.reset || textCap.meta?.select);
     const valInput = textCap.inputs.find((inp) => inp.name === 'value');
@@ -274,7 +277,10 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
     }
     if (valInput) {
       const nextText = createHostLocals(ctx).take('nextText');
-      nativeUpdateStmts.push(
+      // A Context or a state of the part changes the text without a new widget.
+      const props = new Set(body.props.map((prop) => prop.id));
+      const follows = [...info.behaviors.get(valInput.fn)!.reads].some((id) => !props.has(id));
+      (follows ? nativeBuildStmts : nativeUpdateStmts).push(
         { kind: 'final', name: nextText, init: lowered.value(valInput.fn) },
         controlledSyncStmt(nextText)
       );
@@ -297,7 +303,7 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
       }
     );
   }
-  return { nativeInitStmts, nativeUpdateStmts };
+  return { nativeInitStmts, nativeUpdateStmts, nativeBuildStmts };
 }
 
 export function buildDepAndUpdateStmts(

@@ -607,8 +607,11 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
   'list.withoutAll': filterTextList(false),
   'list.indexOf': ([values, item]) => call(member(values!, 'indexOf'), [item!]),
 };
-/** List operations that call a function of `support/values`. */
-export const LIST_SUPPORT: Readonly<Record<string, string>> = {
+/** Operations that call a function of `support/values`. */
+export const OPERATION_SUPPORT: Readonly<Record<string, string>> = {
+  'number.format': 'formatNumber',
+  'number.parse': 'parseNumber',
+  'number.canFormat': 'canFormatNumber',
   'list.at': 'listAt',
   'list.with': 'listWith',
   'list.withoutAt': 'listWithoutAt',
@@ -652,15 +655,19 @@ export function lowerExpression(expr: Expr, ops: ExpressionLowering): ts.Express
       if (!ops.prepared) throw new TypeError('Prepared operand has no guarded effect scope.');
       return ops.prepared(expr);
     case 'unary':
+      if (expr.op === 'not' && expr.value.kind === 'hasValue' && expr.value.nullable)
+        return f.createStrictEquality(lower(expr.value.value), f.createNull());
       return f.createPrefixUnaryExpression(
         expr.op === 'not' ? ts.SyntaxKind.ExclamationToken : ts.SyntaxKind.MinusToken,
         lower(expr.value)
       );
     case 'field':
+      if (expr.nullable) return f.createNonNullExpression(lower(expr.value));
       return member(lower(expr.value), expr.field);
     case 'tag':
       return member(lower(expr.value), expr.discriminant ?? 'kind');
     case 'hasValue':
+      if (expr.nullable) return f.createStrictInequality(lower(expr.value), f.createNull());
       return f.createBinaryExpression(
         member(lower(expr.value), 'kind'),
         ts.SyntaxKind.EqualsEqualsEqualsToken,

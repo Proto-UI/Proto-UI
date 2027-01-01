@@ -49,6 +49,8 @@ import {
   authoredUtf16OrderSource,
   officialPart,
 } from './fixtures/authoring-source.mjs';
+import { NULLABLE_PROPS, NULLABLE_TEXT } from './fixtures/fallback-props.mjs';
+import { numberWords, numberWordsRust } from './fixtures/number-words.mjs';
 import { listPosition, listPositionRust } from './fixtures/list-position.mjs';
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
@@ -318,7 +320,7 @@ function fallbackProbe() {
   const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
   const entry = fileURLToPath(new URL('./__gpui_fallback_probe.proto.ts', import.meta.url));
   const source = `
-    import { definePrototype } from '@proto.ui/core/authoring';
+    import { definePrototype, text } from '@proto.ui/core/authoring';
 
     export default definePrototype({
       name: 'fallback-probe',
@@ -341,6 +343,7 @@ function fallbackProbe() {
             constraints: { minLength: 2, sorted: 'asc' },
             empty: 'fallback',
           },
+          ${NULLABLE_PROPS}
           tone: { type: 'enum', options: ['soft', 'loud'], optional: true, empty: 'fallback' },
           marks: {
             type: 'number-list',
@@ -360,6 +363,8 @@ function fallbackProbe() {
           const tone = read.get(props.tone);
           return tone.kind === 'omitted' ? 'none' : tone.value;
         });
+        ${NULLABLE_TEXT}
+        def.expose.state('amounts', amounts);
         def.expose.state('tone', toneText);
         def.expose.state('marks', props.marks);
         def.expose.state('size', props.size);
@@ -1033,6 +1038,9 @@ test('external Rust consumer renders and interacts with generated views in headl
   writeFileSync(join(crate, 'tests', 'list_position', 'cases.rs'), listPositionRust(), {
     flag: 'wx',
   });
+  writeFileSync(join(crate, 'tests', 'number_words', 'cases.rs'), numberWordsRust(), {
+    flag: 'wx',
+  });
   const tabsFile = 'context-owned-async-tabs.proto.ts.txt';
   const tabsOwner = authoredSource(tabsFile, 'AsyncTabsOwner', 'default');
   const tabsPanel = authoredSource(tabsFile, 'AsyncTabPanel', 'AsyncTabPanel');
@@ -1244,6 +1252,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['equals_parity', equalsParity.component],
     ['utf16_order', utf16Order.component],
     ['list_position', positions.component],
+    ['number_words', numberWords()],
     ['bidi_text', bidiText.component],
     ['literal_values', literal.component],
     [

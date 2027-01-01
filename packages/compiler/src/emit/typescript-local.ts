@@ -181,7 +181,7 @@ export function lowerLocalModule(
     );
     const isPublicModule = ownsPublicInstance(unit, body);
     const hasOwnerLease = isPublicModule && needsOwnerLease(body);
-    const hasFallback = component.props.some((prop) => prop.empty === 'fallback');
+    const hasFallback = component.props.some((prop) => !!prop.empty);
     const host = bindHost({
       names,
       imports,

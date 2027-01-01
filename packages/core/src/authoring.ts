@@ -147,6 +147,8 @@ import type {
   DataOperations,
   DateOperations,
   DateFormatOptions,
+  NumberFormatOptions,
+  NumberOperations,
   CallbackList,
   TextOperations,
   ListOperations,
@@ -294,6 +296,8 @@ export type {
   DataOperations,
   DateOperations,
   DateFormatOptions,
+  NumberFormatOptions,
+  NumberOperations,
   CallbackList,
   TextOperations,
   ListOperations,
@@ -315,6 +319,7 @@ export {
 } from './authoring-task.ts';
 import { admitData } from './data-admission.ts';
 import { listAncestors, listChildren, listPreorder } from './list-hierarchy.ts';
+import { canFormatNumber, formatNumber, parseNumber } from './number-format.ts';
 import { listAt, listSum, listWith, listWithoutAt } from './list-position.ts';
 export { InputRejection } from './authoring-input.ts';
 export { tw } from './spec/feedback/style.ts';
@@ -345,6 +350,12 @@ export const date: DateOperations = /* @__PURE__ */ Object.freeze({
       return format('en-US');
     }
   },
+});
+
+export const number: NumberOperations = /* @__PURE__ */ Object.freeze({
+  format: formatNumber,
+  parse: parseNumber,
+  canFormat: canFormatNumber,
 });
 
 export const text: TextOperations = /* @__PURE__ */ Object.freeze({
@@ -2978,6 +2989,7 @@ function createAuthoringOwner(
               empty?: unknown;
               optional?: unknown;
               controlMode?: unknown;
+              constraints?: unknown;
               default?: unknown;
               options?: readonly string[];
             };
@@ -2994,15 +3006,23 @@ function createAuthoringOwner(
                 `[Authoring] prop ${name}.empty cannot be combined with controlMode: 'fixed-instance'`
               );
             }
+            if (
+              rawSpec.empty === 'accept' &&
+              (rawSpec.type !== 'number' || rawSpec.constraints !== undefined)
+            ) {
+              throw new TypeError(
+                `[Authoring] prop ${name} with empty: 'accept' requires a number without constraints`
+              );
+            }
             if (!rawSpec.optional && rawSpec.default === undefined) {
               throw new TypeError(
-                `[Authoring] prop ${name} with empty: 'fallback' requires a default`
+                `[Authoring] prop ${name} with empty: '${rawSpec.empty}' requires a default`
               );
             }
             const d = rawSpec.default;
             if (!rawSpec.optional && !defaultMatchesFieldType(rawSpec.type, d, rawSpec.options)) {
               throw new TypeError(
-                `[Authoring] prop ${name} default is invalid for empty: 'fallback'`
+                `[Authoring] prop ${name} default is invalid for empty: '${rawSpec.empty}'`
               );
             }
           }
@@ -3015,7 +3035,8 @@ function createAuthoringOwner(
           // A host cannot supply undefined as a value of an optional field: it means omitted.
           // With empty: 'fallback' it is an empty value, which keeps the last accepted one.
           const omission =
-            normalizedSpec.optional && normalizedSpec.empty === undefined
+            (normalizedSpec.optional && normalizedSpec.empty === undefined) ||
+            normalizedSpec.empty === 'accept'
               ? { omitUndefined: true }
               : {};
           const type =

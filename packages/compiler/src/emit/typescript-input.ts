@@ -294,13 +294,22 @@ export function lowerInputRead(
     schema?.kind === 'record'
       ? call(support('readObject'), [value, origin, array(schema.fields.map(({ name }) => name))])
       : value;
-  if (input.empty === 'fallback') {
+  if (input.empty) {
     const check =
       absence === 'defined-value'
         ? f.createAsExpression(raw, f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword))
         : raw;
     const present = own ?? f.createStrictInequality(check, id('undefined'));
     const last = prev ? call(support('prevProp'), [prev, str(input.name)]) : id('undefined');
+    if (input.empty === 'accept') {
+      const value = call(support('readNullableNumber'), [
+        present,
+        raw,
+        presence && prev ? call(support('acceptedInput'), [last]) : last,
+        input.default ? literalNode(input.default) : id('undefined'),
+      ]);
+      return presence ? call(support('recoveredInput'), [value]) : value;
+    }
     const kind = schema?.kind;
     // The schema is static. Keep range, step and ordering checks out of unconstrained bundles.
     let reader = 'readFallbackText';

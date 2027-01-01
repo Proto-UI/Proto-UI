@@ -872,6 +872,7 @@
         "packages/compiler/test/fixtures/dom-gestures.mjs",
         "packages/compiler/test/fixtures/emit-behavior.mjs",
         "packages/compiler/test/fixtures/fallback-props.mjs",
+        "packages/compiler/test/fixtures/number-words.mjs",
         "packages/compiler/test/fixtures/handle-read.mjs",
         "packages/compiler/test/fixtures/input-consumer.mjs",
         "packages/compiler/test/fixtures/installed-consumer.mjs",

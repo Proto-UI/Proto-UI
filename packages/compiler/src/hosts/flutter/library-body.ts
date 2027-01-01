@@ -336,7 +336,7 @@ function allocateBodyPrivates(
   const taskGroups = new Map(reachedTasks.map((task) => [task.fn, takePriv('tasks')]));
 
   const fixed = body.props.filter((p) => p.controlMode === 'fixed-instance');
-  const fallbackProps = body.props.filter((p) => p.empty === 'fallback');
+  const fallbackProps = body.props.filter((p) => p.empty);
   const fallbackFields = new Map(fallbackProps.map((p) => [p.name, takePriv(`prop_${p.name}`)]));
   const fallbackResolvers = new Map(
     fallbackProps.map((p) => [p.name, takePriv(`resolve_${p.name}`)])

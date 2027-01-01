@@ -1,6 +1,7 @@
 import { isScalarText, isStyleToken } from '@proto.ui/core/value-equality';
 export { admitData } from '@proto.ui/core/data-admission';
 export { listAncestors, listChildren, listPreorder } from '@proto.ui/core/list-hierarchy';
+export { canFormatNumber, formatNumber, parseNumber } from '@proto.ui/core/number-format';
 export { listAt, listSum, listWith, listWithoutAt } from '@proto.ui/core/list-position';
 
 export class HostValueError extends TypeError {
@@ -131,6 +132,21 @@ export const readFallbackFinite = <F extends number | undefined>(
   fallback: F
 ): number | F =>
   !present ? fallback : finite(raw) ? raw : prev === undefined ? fallback : (prev as number);
+
+/** A number, or `null` for none. Anything else keeps the last value, and `undefined` is left out. */
+export const readNullableNumber = <F extends number | undefined>(
+  present: boolean,
+  raw: unknown,
+  prev: unknown,
+  fallback: F
+): number | null | F =>
+  !present || raw === undefined
+    ? fallback
+    : raw === null || finite(raw)
+      ? raw
+      : prev === undefined
+        ? fallback
+        : (prev as number | null);
 
 export const readFallbackNumber = <F extends number | undefined>(
   present: boolean,
