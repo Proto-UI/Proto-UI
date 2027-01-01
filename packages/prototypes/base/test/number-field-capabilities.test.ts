@@ -242,6 +242,23 @@ describe('Number Field nullable localized ownership', () => {
     await f.type('3.5');
     expect(f.x.getValue()).toBe(3.5);
   });
+  it('keeps a text in composition when a redraw passes an equal format', async () => {
+    const format = () => ({ locale: 'de-DE', formatOptions: { maximumFractionDigits: 2 } });
+    const f = await fixture({ step: 0.5, ...format() });
+    f.editor.focus();
+    f.editor.dispatchEvent(
+      new CompositionEvent('compositionstart', { bubbles: true, composed: true })
+    );
+    await f.type('3,5', true);
+    f.setProps(format());
+    await flush();
+    expect(f.editor.value).toBe('3,5');
+    f.editor.dispatchEvent(
+      new CompositionEvent('compositionend', { bubbles: true, composed: true, data: '3,5' })
+    );
+    await flush();
+    expect(f.x.getValue()).toBe(3.5);
+  });
   it('reports invalid format configuration and restores valid formatting after repair', async () => {
     const f = await fixture({ locale: 'bad_locale' });
     expect(f.x.formatInvalid.get()).toBe(true);

@@ -79,7 +79,7 @@ fn a_number_is_typed_in_its_format_and_committed_once(cx: &mut TestAppContext) {
     // Without a minimum Home belongs to the text.
     ui.simulate_keystrokes("home");
     assert_eq!(said(&mut ui, &heard), "");
-    // The text is 5000, so without its first digit it reads as nothing.
+    // Without its first digit the text is 000, which reads as zero.
     ui.simulate_keystrokes("delete");
     assert_eq!(said(&mut ui, &heard), "Some(0.0)");
     ui.simulate_click(point(px(5.), px(40.)), Modifiers::default());
