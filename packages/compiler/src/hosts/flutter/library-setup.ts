@@ -214,6 +214,7 @@ const SCROLL_SUPPORT = new Set([
 
 /** What `proto_overlay.dart` declares. An application adds that file only when a part needs it. */
 const OVERLAY_SUPPORT = new Set([
+  'ProtoTargetAlignment',
   'ProtoContextMenuInput',
   'ProtoEdgePanel',
   'ProtoFocusOutside',
@@ -226,6 +227,7 @@ const OVERLAY_SUPPORT = new Set([
   'ProtoPathShift',
   'ProtoPosition',
   'ProtoPresence',
+  'ProtoPresenceControls',
   'ProtoPresenceMove',
   'ProtoPresencePath',
   'ProtoPresenceSample',

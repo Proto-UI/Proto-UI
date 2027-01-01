@@ -1116,6 +1116,10 @@ function dropUnusedFacts(
             warn('focusSelf preventScroll', reason, stmt.source);
         });
     }
+    const takesPlain = focus.role !== 'unsupported' && focus.plainRequests;
+    const { positioning } = realizations;
+    const unaligned =
+      'unexpressedAlignment' in positioning ? positioning.unexpressedAlignment : undefined;
     let requests = 0;
     const plainRequests = (stmts: readonly Stmt[]): Stmt[] =>
       stmts.map((stmt): Stmt => {
@@ -1126,16 +1130,22 @@ function dropUnusedFacts(
             ...stmt,
             cases: stmt.cases.map((arm) => ({ ...arm, body: plainRequests(arm.body) })),
           };
-        if (stmt.kind !== 'call' || stmt.cap !== 'focus' || stmt.op !== 'focusSelf') return stmt;
+        if (stmt.kind !== 'call') return stmt;
+        if (unaligned && stmt.cap === 'positioning' && stmt.args.length) {
+          requests++;
+          // The host answers without a look at what should line up.
+          return { ...stmt, args: [{ kind: 'lit', value: { kind: 'bool', value: true } }] };
+        }
+        if (!takesPlain || stmt.cap !== 'focus' || stmt.op !== 'focusSelf') return stmt;
         if (!stmt.args[0] || stmt.args[0].kind === 'lit') return stmt;
         requests++;
         if (reason) warn('focusSelf preventScroll', reason, stmt.source);
         return { ...stmt, args: [] };
       });
-    const takesPlain = focus.role !== 'unsupported' && focus.plainRequests;
-    const behaviors = takesPlain
-      ? body.behaviors.map((fn) => ({ ...fn, body: plainRequests(fn.body) }))
-      : body.behaviors;
+    const behaviors =
+      takesPlain || unaligned
+        ? body.behaviors.map((fn) => ({ ...fn, body: plainRequests(fn.body) }))
+        : body.behaviors;
     // Several rules can ask for the same glass. One warning per part says it.
     const told = new Set<string>();
     const warnGlass = (fact: string, reason: string, source: SourceSpan) => {
@@ -1170,11 +1180,8 @@ function dropUnusedFacts(
         const inputs = cap.inputs.filter((input) => input.name !== 'duration');
         return inputs.length === cap.inputs.length ? cap : { ...cap, inputs };
       }
-      if (cap.kind === 'positioning' && cap.meta?.targetAlignment) {
-        const { positioning } = realizations;
-        if ('unexpressedAlignment' in positioning && positioning.unexpressedAlignment)
-          warn('target alignment', positioning.unexpressedAlignment, cap.source);
-      }
+      if (unaligned && cap.kind === 'positioning' && cap.meta?.targetAlignment)
+        warn('target alignment', unaligned, cap.source);
       const binding = realizations[cap.kind];
       if (!('unexpressed' in binding)) return cap;
       if (cap.kind !== 'accessible') {

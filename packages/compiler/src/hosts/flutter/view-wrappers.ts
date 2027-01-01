@@ -402,7 +402,11 @@ export const presenceAround = (ctx: FlutterBodyContext): CapabilityUse<'presence
   const turns =
     !presence?.inputs.some(({ name }) => name === 'interrupt') &&
     (interrupt ?? 'reverse') === 'reverse';
-  return presence?.callback || presence?.meta?.path || ctx.overlayCap || !turns
+  return ctx.asked.has('presence') ||
+    presence?.callback ||
+    presence?.meta?.path ||
+    ctx.overlayCap ||
+    !turns
     ? presence
     : undefined;
 };
@@ -604,8 +608,14 @@ function presenceWidget(
   const interrupt =
     capInputExpr(lowered, cap, 'interrupt') ??
     (cap.policies?.interrupt && { kind: 'string', value: cap.policies.interrupt });
+  const present = capInputExpr(lowered, cap, 'present') ?? { kind: 'bool' as const, value: true };
+  // A layer can open before its presence, to be measured.
+  const open = capInputExpr(lowered, ctx.capOf('overlay'), 'open');
+  const early = JSON.stringify(open) !== JSON.stringify(present);
   return call(name(host.support('ProtoPresence')), [
-    named('present', capInputExpr(lowered, cap, 'present') ?? { kind: 'bool', value: true }),
+    named('present', present),
+    ...(open && early ? [named('early', open)] : []),
+    ...(ctx.asked.has('presence') ? [named('controls', name(ctx.asked.get('presence')!))] : []),
     ...(untilRest
       ? []
       : [named('milliseconds', duration ?? { kind: 'double' as const, value: -1 })]),

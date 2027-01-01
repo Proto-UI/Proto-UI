@@ -941,6 +941,11 @@ function printClass(c: Class): string {
     ...(c.implements?.length ? [`implements ${c.implements.map(printType).join(', ')}`] : []),
   ];
   const line = [own, ...clauses].join(' ');
+  // Roles that do not fit beside `implements` take a line each.
+  const last = clauses.at(-1);
+  if (c.implements?.length && last!.length + 6 > WIDTH)
+    clauses[clauses.length - 1] =
+      `implements\n        ${c.implements.map(printType).join(',\n        ')}`;
   // Only `implements` moves down when `extends` still fits after the name.
   const parent = [own, ...clauses.slice(0, -1)].join(' ');
   const head =

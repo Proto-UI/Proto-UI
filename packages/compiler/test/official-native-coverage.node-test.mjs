@@ -710,10 +710,17 @@ const targets = {
         `${library}/data-table/next`,
         `${library}/message-scroller/jump`,
       ]),
+      'base/select/content',
     ],
     warns: [
       ...calendarCurrent,
       'base/calendar/calendar#calendarGrid multiSelectable',
+      ...['id', 'listbox', 'orientation', 'portal', 'target'].map(
+        (fact) => `base/select/content ${fact}`
+      ),
+      'base/select/trigger combobox',
+      'base/field/select-trigger combobox',
+      ...libraries5.map((library) => `${library}/tooltip/content tooltip`),
       'base/date-picker/date-picker#datePickerTrigger hasPopup',
       ...flutterPanels.flatMap((part) => [`${part} describedBy`, `${part} labelledBy`]),
       ...libraries5.map((library) => `${library}/hover-card/content portal`),

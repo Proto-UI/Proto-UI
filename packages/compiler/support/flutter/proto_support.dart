@@ -49,12 +49,16 @@ final class ProtoViewEpoch extends SingleChildRenderObjectWidget {
     super.key,
     required this.onMounted,
     this.onCommitted,
+    this.onUpdated,
     required this.onUnmounted,
     this.onDetached,
     required super.child,
   });
   final VoidCallback onMounted;
   final VoidCallback? onCommitted;
+
+  /// Runs after each later frame for which the part was built again.
+  final VoidCallback? onUpdated;
   final VoidCallback onUnmounted;
   final VoidCallback? onDetached;
 
@@ -70,6 +74,7 @@ final class ProtoViewEpoch extends SingleChildRenderObjectWidget {
     final epoch = renderObject as _ProtoViewEpochRenderBox;
     epoch.onMounted = onMounted;
     epoch.onCommitted = onCommitted;
+    if (onUpdated case final updated?) epoch._update(updated);
     epoch.onUnmounted = onUnmounted;
     epoch.onDetached = onDetached;
   }
@@ -82,12 +87,23 @@ final class _ProtoViewEpochRenderBox extends RenderProxyBox {
     this.onDetached,
     this.onCommitted,
   );
-  VoidCallback? onCommitted;
+  VoidCallback? onCommitted, _updated;
   bool _committed = false;
   VoidCallback onMounted;
   VoidCallback onUnmounted;
   VoidCallback? onDetached;
   int _revision = 0;
+
+  void _update(VoidCallback updated) {
+    final waits = _updated != null;
+    _updated = updated;
+    if (waits) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final updated = _updated!;
+      _updated = null;
+      if (attached) updated();
+    });
+  }
 
   @override
   void attach(PipelineOwner owner) {
@@ -515,6 +531,9 @@ String _partIdentity<T extends Object>(T part) =>
 final Expando<int> _memberships = Expando<int>('proto.memberships');
 bool _isMounted(Object part) => (_memberships[part] ?? 0) > 0;
 
+/// Where a part is in the tree, in each family that it joined.
+final Expando<Element> _places = Expando<Element>('proto.places');
+
 /// Runs [ask] on [part] and gives its answer to [self], after the effects of both. It is [invalid]
 /// to ask a part that is not mounted, and [cancelled] says that the part left before it answered.
 /// A [self] that is no longer mounted gets no answer.
@@ -563,6 +582,7 @@ final class ProtoParts<T extends Object> {
       _memberships[part] = (_memberships[part] ?? 0) + 1;
     }
     _members[part] = (at: at, key: key);
+    _places[part] = at as Element;
   }
 
   void leave(T part) {
@@ -621,6 +641,20 @@ final class ProtoParts<T extends Object> {
 
     visit(top);
     return order;
+  }
+
+  /// The parts below [ancestor], a part of any role, in tree order.
+  List<T> within(Object ancestor) {
+    final above = _places[ancestor];
+    bool inside(T part) {
+      var found = false;
+      _places[part]!.visitAncestorElements(
+        (element) => !(found = identical(element, above)),
+      );
+      return found;
+    }
+
+    return ordered.where(inside).toList();
   }
 
   /// [ordered] for the checks after one frame, which share it.

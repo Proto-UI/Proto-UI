@@ -4,6 +4,7 @@
  */
 import {
   bitsToNumber,
+  capabilityOf,
   type CommitEffect,
   type ComponentBody,
   type DataType,
@@ -58,6 +59,13 @@ export function lowerAnatomyExpr(
   const parts = (role: string) => member(member(ctx.host.family!(textOf(first)), role), 'ordered');
   const double = (value: Expr) => call(member(value, 'toDouble'));
   if (e.op === 'partsOf') return parts(ctx.host.role!(textOf(first), textOf(second)));
+  if (e.op === 'descendantsOf') {
+    const role = member(
+      ctx.host.family!(textOf(first)),
+      ctx.host.role!(textOf(first), textOf(second))
+    );
+    return call(member(role, 'within'), [ctx.expr(third!, env)]);
+  }
   if (e.op === 'indexOfSelf')
     return double(
       call(member(parts(ctx.host.role!(textOf(first))), 'indexOf'), [ctx.host.self!(textOf(first))])
@@ -298,6 +306,26 @@ function requestPart(ctx: DartCapsContext, effect: CommitCall, on: Expr, env: Da
   ]);
 }
 
+/** The answer of a host that lines up no target. */
+function unaligned(ctx: DartCapsContext): Expr {
+  const report = capabilityOf(ctx.body.capabilities, 'positioning')!.meta!.targetAlignment!;
+  ctx.markActionRequested(report);
+  const status = ctx.body.behaviors.find((fn) => fn.binding.id === report)!.params[0]?.type;
+  if (!status) return { kind: 'closure', body: call(name(ctx.methodName(report))) };
+  const { cases } = ctx.dataOf(status) as Extract<DataType, { kind: 'tagged' }>;
+  const { payload } = cases.find((each) => each.tag === 'unavailable')!;
+  return {
+    kind: 'closure',
+    body: call(name(ctx.methodName(report)), [
+      call(name(ctx.data.variant(status, 'unavailable').name), [
+        call(name(ctx.type(payload).name), [
+          { kind: 'named', name: 'reason', value: { kind: 'string', value: 'unsupported-host' } },
+        ]),
+      ]),
+    ]),
+  };
+}
+
 /** One committed effect through the dispatcher; a guarded one only when its slot was filled. */
 export function deliverCommitEffect(
   ctx: DartCapsContext,
@@ -338,6 +366,16 @@ export function deliverCommitEffect(
       return ctx.host.scheduleEffect(call(name(ctx.host.requestFocus)));
     if (effect.effect === 'cap' && effect.cap === 'focusRoving' && ctx.host.scheduleEffect)
       return ctx.host.scheduleEffect(call(member(ctx.host.roving!(), effect.op!)));
+    if (effect.effect === 'cap' && effect.cap === 'presence' && ctx.host.scheduleEffect)
+      return ctx.host.scheduleEffect(call(member(ctx.host.asked!('presence'), effect.op!)));
+    if (effect.effect === 'cap' && effect.cap === 'positioning' && ctx.host.scheduleEffect) {
+      const asked = ctx.host.asked!('positioning');
+      return ctx.host.scheduleEffect(
+        effect.args.length
+          ? call(member(asked, 'ask'), [unaligned(ctx)])
+          : call(member(asked, 'withdraw'))
+      );
+    }
     if (effect.effect === 'cap' && effect.cap === 'anatomy' && ctx.host.scheduleEffect) {
       const [part, detail, ...args] = effect.args;
       const on = ctx.expr(part!, innerEnv);

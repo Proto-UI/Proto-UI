@@ -340,6 +340,7 @@ function aliasedReferences() {
   const component = localComponent(),
     source = component.source;
   const shared = { kind: 'ref', id: 'owned' };
+  const lit = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
   component.behaviors.push({
     binding: { id: 'doubleText', name: 'doubleText', type: 'text', source },
     phase: 'pure',
@@ -349,7 +350,8 @@ function aliasedReferences() {
       {
         kind: 'let',
         binding: { id: 'owned', name: 'owned', type: 'text', source },
-        value: { kind: 'lit', value: { kind: 'text', value: 'copy' } },
+        // A literal alone would take the place of both reads.
+        value: { kind: 'bin', op: 'concat', left: lit('co'), right: lit('py') },
         source,
       },
       { kind: 'return', value: { kind: 'bin', op: 'concat', left: shared, right: shared }, source },

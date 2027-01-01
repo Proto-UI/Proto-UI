@@ -15,19 +15,7 @@ class SwitchProbeState extends State<SwitchProbe> {
 
   ProtoActionDispatch<String> _choose() {
     _log = '';
-    final switchValue = 'a';
-    if (switchValue == 'a') {
-      _log = _log + 'a';
-    } else if (switchValue == 'b') {
-      _log = _log + 'b';
-      _log = _log + 'c';
-    } else if (switchValue == 'c') {
-      _log = _log + 'c';
-    } else {
-      _log = _log + 'd';
-      _log = _log + 'b';
-      _log = _log + 'c';
-    }
+    _log = _log + 'a';
     _log = _log + '!';
     final operand = _log;
     setState(() {});

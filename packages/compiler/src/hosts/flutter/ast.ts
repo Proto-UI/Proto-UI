@@ -163,6 +163,8 @@ export interface FlutterBodyContext {
   readonly textCtrl: string;
   readonly focusNode: string;
   readonly roving: string;
+  /** The fields that take what an action asks of a capability. */
+  readonly asked: ReadonlyMap<string, string>;
   readonly entryNode: string;
   readonly syncFocus: string;
   readonly highlightChanged: string;
