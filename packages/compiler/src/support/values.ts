@@ -1,6 +1,7 @@
 import { isScalarText, isStyleToken } from '@proto.ui/core/value-equality';
 export { admitData } from '@proto.ui/core/data-admission';
 export { listAncestors, listChildren, listPreorder } from '@proto.ui/core/list-hierarchy';
+export { isEmptyPlain, plainTextLength } from '@proto.ui/core/data-admission';
 export { canFormatNumber, formatNumber, parseNumber } from '@proto.ui/core/number-format';
 export { listAt, listSum, listWith, listWithoutAt } from '@proto.ui/core/list-position';
 
@@ -372,6 +373,15 @@ function readList(
   }
   return Object.freeze(out);
 }
+export const readPlain = (
+  v: unknown,
+  o: string
+): string | number | boolean | readonly string[] | readonly number[] | null => {
+  if (Array.isArray(v)) return typeof v[0] === 'number' ? readNumberList(v, o) : readTextList(v, o);
+  return v === null || typeof v === 'number' || typeof v === 'boolean' || isScalarText(v)
+    ? v
+    : fail('a text, a number, a boolean, a list of texts or numbers, or null', o);
+};
 export const readTextList = (v: unknown, o: string): readonly string[] =>
   readList(v, o, isScalarText, 'an ordered list of text', 'well-formed Unicode text');
 export const readTokens = (v: unknown, o: string): readonly string[] =>

@@ -236,7 +236,13 @@ export function createDartData(
   );
 }
 
-export const snapshotListExpr = (data: DartData, value: Expr, t: ValueType): Expr => {
+export const snapshotListExpr = (
+  data: DartData,
+  value: Expr,
+  t: ValueType,
+  support: (name: string) => string
+): Expr => {
+  if (data.data(t)?.kind === 'plain') return call(name(support('protoPlain')), [value]);
   const copy = call(
     member({ kind: 'name', name: 'List', types: [data.listElementType(t)] }, 'unmodifiable'),
     [value]

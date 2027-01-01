@@ -91,6 +91,27 @@ export function internNumberList(host: ProducerHost, source: IR.SourceSpan): IR.
   return internType(host, 'number-list', () => ({ kind: 'number-list', source }));
 }
 
+export function internPlain(host: ProducerHost, source: IR.SourceSpan): IR.DataRef {
+  return internType(host, 'plain', () => ({ kind: 'plain', source }));
+}
+
+/** Whether a union names every kind of a plain value, and nothing else. */
+function isPlainUnion(host: ProducerHost, type: ts.UnionType): boolean {
+  const kinds = type.types.map((part): string => {
+    if (part.flags & TF.Null) return 'null';
+    if (part.flags & TF.String) return 'text';
+    if (part.flags & TF.Number) return 'number';
+    if (part.flags & TF.BooleanLiteral) return 'bool';
+    const item =
+      host.checker.isArrayType(part) &&
+      host.checker.getTypeArguments(part as ts.TypeReference)[0]!.flags;
+    if (!item) return 'other';
+    return item & TF.String ? 'texts' : item & TF.Number ? 'numbers' : 'other';
+  });
+  const all = ['null', 'text', 'number', 'bool', 'texts', 'numbers'];
+  return all.every((kind) => kinds.includes(kind)) && kinds.every((kind) => all.includes(kind));
+}
+
 function lowerObjectFields(
   host: ProducerHost,
   type: ts.Type,
@@ -154,6 +175,7 @@ export function lowerType(
   };
   const bad = (what: string): never =>
     fail('producer/value-type', node, `${what} ${ch.typeToString(type)}.`);
+  if (type.isUnion() && isPlainUnion(host, type)) return internPlain(host, sp());
   if (type.isUnion() && type.types.some((t) => t.flags & TF.Null)) {
     const base = lowerType(host, ch.getNonNullableType(type), node, widen, active);
     return internNullable(host, base, sp());
@@ -496,7 +518,9 @@ export function familyOf(host: ProducerHost, v: unknown, at: ts.Node): IR.Anatom
         });
       return {
         name,
-        states: part('states', (d, s) => ({ type: s(d) })),
+        states: part('states', (d, s) => ({
+          type: d === 'data' ? internPlain(host, host.spanOf(roleAt)) : s(d),
+        })),
         actions: [
           ...part('actions', (d, s) => ({ params: [d].flat().map(s) })),
           ...part('requests', (d, s) => {

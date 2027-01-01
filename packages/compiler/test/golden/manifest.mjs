@@ -1590,6 +1590,15 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
+    id: 'source/authoring-plain-value/values.PlainValue',
+    kind: 'source',
+    origin: 'gpui-target.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-plain-value/tsconfig.json',
+    publicName: 'PlainValue',
+    exportName: 'default',
+  },
+  {
     id: 'source/authoring-literal/tone.TonePicker',
     kind: 'source',
     origin: 'gpui-target.node-test.mjs',

@@ -200,6 +200,9 @@ export class RustTypes {
             },
           ])
         );
+      } else if (dt.kind === 'plain') {
+        out.push({ kind: 'type', vis: 'pub', name, type: rType('p::Plain') });
+        changed = rMethod(l, 'differs', [r]);
       } else if (dt.kind === 'presence' || dt.kind === 'optional' || dt.kind === 'nullable') {
         out.push({ kind: 'type', vis: 'pub', name, type: rType('Option', [this.type(dt.value)]) });
         const a = rPath('a'),

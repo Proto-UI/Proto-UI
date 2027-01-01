@@ -173,6 +173,13 @@ export function lowerCapOpExpr(
   if (e.cap === 'clock' && e.op === 'now') return call(name(ctx.host.support('protoNow')));
   if (e.cap === 'value')
     return e.op === 'null' ? { kind: 'null' } : bin('??', sub(e.args[0]!), sub(e.args[1]!));
+  if (e.cap === 'data' && e.op === 'none') return { kind: 'null' };
+  if (e.cap === 'data' && e.op === 'of') return sub(e.args[0]!);
+  if (e.cap === 'data' && (e.op === 'isEmpty' || e.op === 'textLength'))
+    return call(
+      name(ctx.host.support(e.op === 'isEmpty' ? 'protoIsEmptyPlain' : 'protoPlainTextLength')),
+      [sub(e.args[0]!)]
+    );
   if (e.cap === 'view' && e.op === 'isCurrent') return ctx.host.alive();
   if (e.cap === 'date') {
     const options = e.args[2]!;

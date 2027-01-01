@@ -179,6 +179,12 @@ function dataTypeNode(ctx: DataContext, data: DataType): ts.TypeNode | undefined
       return scalarType('tokens');
     case 'number-list':
       return readonlyArray(scalarType('number'));
+    case 'plain':
+      return tsFactory.createUnionTypeNode([
+        ...(['text', 'number', 'bool', 'tokens'] as const).map(scalarType),
+        readonlyArray(scalarType('number')),
+        tsFactory.createLiteralTypeNode(tsFactory.createNull()),
+      ]);
     case 'text-literal':
       return textType(data.value);
     case 'record':
@@ -398,6 +404,31 @@ export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
           ),
         ]);
         body = [ret(conjunction([eq(member(a, 'length'), member(b, 'length')), every]))];
+      } else if (dataType.kind === 'plain') {
+        const isArray = (value: ts.Expression) => call(member(id('Array'), 'isArray'), [value]);
+        const same = (left: ts.Expression, right: ts.Expression) =>
+          call(member(id('Object'), 'is'), [left, right]);
+        const some = call(member(a, 'some'), [
+          f.createArrowFunction(
+            undefined,
+            undefined,
+            [tsParam('v'), tsParam('i')],
+            undefined,
+            undefined,
+            f.createLogicalNot(same(id('v'), f.createElementAccessExpression(b, id('i'))))
+          ),
+        ]);
+        body = [
+          ret(
+            f.createConditionalExpression(
+              conjunction([isArray(a), isArray(b)]),
+              undefined,
+              conjunction([eq(member(a, 'length'), member(b, 'length')), f.createLogicalNot(some)]),
+              undefined,
+              same(a, b)
+            )
+          ),
+        ];
       } else if (dataType.kind === 'record') body = [ret(compareFields(dataType.fields))];
       else if (dataType.kind === 'nullable' || dataType.kind === 'optional') {
         const absent = dataType.kind === 'nullable' ? f.createNull() : f.createVoidZero();

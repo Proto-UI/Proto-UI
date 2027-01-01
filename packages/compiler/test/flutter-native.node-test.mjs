@@ -23,6 +23,7 @@ import { readBaseline } from './golden/archive.mjs';
 import { flutter, sdk } from './fixtures/flutter-sdk.mjs';
 import { numberWords, numberWordsDart } from './fixtures/number-words.mjs';
 import { listPosition, listPositionDart } from './fixtures/list-position.mjs';
+import { plainValue, plainValueDart } from './fixtures/plain-value.mjs';
 import { externBindings } from './golden/harness.mjs';
 
 const baseline = readBaseline();
@@ -1582,6 +1583,16 @@ test('list operations by position report in Dart what they report on every targe
   env.ok(env.dart, ['analyze', '--fatal-infos', 'lib']);
   writeFileSync(path.join(env.dir, 'test/list_position_test.dart'), listPositionDart());
   env.ok(flutter, ['--suppress-analytics', 'test', 'test/list_position_test.dart']);
+});
+
+test('a value of every kind a form can hold reports in Dart what it reports on every target', async (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  writeFileSync(path.join(env.dir, 'lib/plain_value.dart'), emitFlutter(plainValue().component));
+  env.ok(env.dart, ['analyze', '--fatal-infos', 'lib']);
+  writeFileSync(path.join(env.dir, 'test/plain_value_test.dart'), plainValueDart());
+  env.ok(flutter, ['--suppress-analytics', 'test', 'test/plain_value_test.dart']);
 });
 
 test('a control label names its Flutter target and runs its action in the SDK', async (t) => {

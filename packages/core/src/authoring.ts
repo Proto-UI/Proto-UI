@@ -149,6 +149,7 @@ import type {
   DateFormatOptions,
   NumberFormatOptions,
   NumberOperations,
+  PlainValue,
   CallbackList,
   TextOperations,
   ListOperations,
@@ -298,6 +299,7 @@ export type {
   DateFormatOptions,
   NumberFormatOptions,
   NumberOperations,
+  PlainValue,
   CallbackList,
   TextOperations,
   ListOperations,
@@ -317,7 +319,7 @@ export {
   type TaskHandle,
   type Result,
 } from './authoring-task.ts';
-import { admitData } from './data-admission.ts';
+import { admitData, isEmptyPlain, plainTextLength } from './data-admission.ts';
 import { listAncestors, listChildren, listPreorder } from './list-hierarchy.ts';
 import { canFormatNumber, formatNumber, parseNumber } from './number-format.ts';
 import { listAt, listSum, listWith, listWithoutAt } from './list-position.ts';
@@ -327,7 +329,12 @@ export type { SvgFactories, SvgTemplateNode as SvgNode } from './spec/template';
 export type { OwnedDecorationTarget } from './spec/feedback/style';
 export type { Prototype } from './prototype';
 
-export const data: DataOperations = /* @__PURE__ */ Object.freeze({ admit: admitData });
+export const data: DataOperations = /* @__PURE__ */ Object.freeze({
+  admit: admitData,
+  of: (value: PlainValue) => value,
+  isEmpty: isEmptyPlain,
+  textLength: plainTextLength,
+});
 export const date: DateOperations = /* @__PURE__ */ Object.freeze({
   format(civilDate: string, locale: string, options: DateFormatOptions) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(civilDate)) return '';

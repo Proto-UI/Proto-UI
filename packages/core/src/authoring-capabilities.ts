@@ -22,6 +22,7 @@ import type {
   PartRole,
   PartRoles,
   PartScalar,
+  PartState,
   PartView,
   PointerFacts,
   ReadContext,
@@ -34,6 +35,7 @@ import type {
 } from './authoring-types.ts';
 import type { TextControlEvent } from './text-control.ts';
 
+const PART_STATES = new Set<string>(['boolean', 'number', 'string', 'data']);
 const PART_SCALARS = new Set<string>(['boolean', 'number', 'string']);
 type RoleSpec = PartRole & { wrapOrderedParts: typeof wrapOrderedParts };
 const anatomySpecs = new WeakMap<
@@ -55,17 +57,17 @@ function validateRoleSpec(roleName: string, raw: unknown): RoleSpec {
   if (!isPlainRecord(raw))
     throw new TypeError(`[Authoring] anatomy role ${roleName} must be a plain record`);
   const statesRaw = raw.states;
-  let states: Record<string, PartScalar> | undefined;
+  let states: Record<string, PartState> | undefined;
   if (statesRaw !== undefined) {
     if (!isPlainRecord(statesRaw))
       throw new TypeError(`[Authoring] anatomy role ${roleName}.states must be a plain record`);
-    states = Object.create(null) as Record<string, PartScalar>;
+    states = Object.create(null) as Record<string, PartState>;
     for (const [key, scalar] of Object.entries(statesRaw)) {
-      if (typeof scalar !== 'string' || !PART_SCALARS.has(scalar))
+      if (typeof scalar !== 'string' || !PART_STATES.has(scalar))
         throw new TypeError(
-          `[Authoring] anatomy role ${roleName}.states.${key} needs a part scalar`
+          `[Authoring] anatomy role ${roleName}.states.${key} needs a part scalar or data`
         );
-      states[key] = scalar as PartScalar;
+      states[key] = scalar as PartState;
     }
     Object.freeze(states);
   }

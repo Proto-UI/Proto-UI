@@ -4,7 +4,13 @@
  */
 import { AUTHORING_DATE_OPTIONS, AUTHORING_NUMBER_OPTIONS } from '@proto.ui/core/internal';
 import { CAPABILITY_REGISTRY } from '../../capabilities.ts';
-import { LIST_OPERATIONS, NUMBER_OPERATIONS, listItemType } from '../../ir.ts';
+import {
+  LIST_OPERATIONS,
+  NUMBER_OPERATIONS,
+  PLAIN_OPERATIONS,
+  isPlainContent,
+  listItemType,
+} from '../../ir.ts';
 import type { DataType, Expr, SourceSpan, Stmt, ValueType } from '../../ir.ts';
 import {
   checkArity,
@@ -33,6 +39,10 @@ export type ExprTypeEvaluator = (e: Expr, scope: BehaviorScope, src: SourceSpan)
 
 const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'value.null': 0,
+  'data.none': 0,
+  'data.of': 1,
+  'data.isEmpty': 1,
+  'data.textLength': 1,
   'date.format': 3,
   'number.format': 3,
   'number.parse': 3,
@@ -144,6 +154,17 @@ export function checkCapOpExpr(
     if (!e.type || dataTypeOf(state, e.type)?.kind !== 'nullable')
       return bad('Expected a nullable type.');
     return e.type;
+  }
+  if (op === 'data.of' || op === 'data.none') {
+    if (!e.type || dataTypeOf(state, e.type)?.kind !== 'plain')
+      return bad('Expected a plain type.');
+    if (args.some((type) => !isPlainContent(state.ir.types, type)))
+      return bad('Expected a value that a plain value can hold.');
+    return e.type;
+  }
+  if (e.cap === 'data' && Object.hasOwn(PLAIN_OPERATIONS, e.op)) {
+    if (dataTypeOf(state, args[0]!)?.kind !== 'plain') return bad('Expected a plain value.');
+    return PLAIN_OPERATIONS[e.op as keyof typeof PLAIN_OPERATIONS];
   }
   if (op === 'date.format') {
     takes(0, 'text', 'text');
