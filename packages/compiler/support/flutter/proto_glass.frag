@@ -15,6 +15,11 @@ uniform float u_tinted; // 1 for style-fill tinted regular glass
 uniform vec3 u_tint; // resolved style fill, sRGB 0 to 1
 uniform float u_pressed; // 1 while the press candidate holds
 uniform vec2 u_spot; // finger contact in local pixels
+uniform float u_frosted; // 1 for frosted glass, with u_clear 0
+uniform float u_lens; // 1 for the lens of a held control, 2 for a thin one, else 0
+uniform float u_out; // how far a thin lens has come out of its fill
+uniform float u_shade; // share of the shadow that the style does not cover yet
+uniform vec2 u_view; // how many times as far a lens reads from its middle
 uniform sampler2D u_backdrop;
 
 out vec4 color;
@@ -30,6 +35,18 @@ vec3 behind(vec2 place) {
   uv.y = 1.0 - uv.y;
 #endif
   return texture(u_backdrop, uv).rgb;
+}
+
+/// The same between the pixels. The engine reads the nearest one, which would tear what a lens shows.
+vec3 sharp(vec2 place) {
+  vec2 at = clamp(u_corner + u_across * place.x + u_down * place.y, vec2(0.5), u_texture - 0.5) - 0.5;
+  vec2 low = floor(at), share = at - low;
+  vec4 uv = vec4(low + 0.5, min(low + 1.5, u_texture - 0.5)) / u_texture.xyxy;
+#ifdef IMPELLER_TARGET_OPENGLES
+  uv.yw = 1.0 - uv.yw;
+#endif
+  return mix(mix(texture(u_backdrop, uv.xy).rgb, texture(u_backdrop, uv.zy).rgb, share.x),
+      mix(texture(u_backdrop, uv.xw).rgb, texture(u_backdrop, uv.zw).rgb, share.x), share.y);
 }
 
 /// The very soft average around a place: 24 reads at the middles of equal shares of a Gaussian.
@@ -112,11 +129,10 @@ float rise(float x) { // of a Gaussian, from 0 to 1
 }
 
 /// The part, grown on every side, moved down and blurred: exact across, summed over 6 strips down.
-float cover(vec2 from) {
-  float sigma = GLASS_SHADOW_BLUR;
-  vec2 half_ = 0.5 * u_size + GLASS_SHADOW_GROW;
-  float radius = u_radius + GLASS_SHADOW_GROW;
-  from.y -= GLASS_SHADOW_DOWN;
+float cover(vec2 from, float sigma, float down, float grow) {
+  vec2 half_ = 0.5 * u_size + grow;
+  float radius = u_radius + grow;
+  from.y -= down;
   float top = max(-half_.y, from.y - 3.0 * sigma), bottom = min(half_.y, from.y + 3.0 * sigma);
   if (bottom <= top) return 0.0;
   float height = (bottom - top) / 6.0, sum = 0.0;
@@ -138,6 +154,116 @@ float smallShadow(float mean) {
       between(mean, GLASS_SHADOW_SMALL_LIGHT_FROM, GLASS_SHADOW_SMALL_LIGHT_TO));
 }
 
+/// The depth below the outline and the direction out of the shape.
+float edgeAt(vec2 from, out vec2 away) {
+  vec2 q = abs(from) - 0.5 * u_size + u_radius;
+  vec2 past = max(q, vec2(0.0));
+  float depth = u_radius - length(past) - min(max(q.x, q.y), 0.0);
+  away = q.x > 0.0 && q.y > 0.0 ? normalize(past)
+      : q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+  away *= vec2(from.x < 0.0 ? -1.0 : 1.0, from.y < 0.0 ? -1.0 : 1.0);
+  if (u_radius > 0.0)
+    depth -= GLASS_CORNER_SINK * u_radius *
+        (bump(u_size.x, from.x) * abs(away.y) + bump(u_size.y, from.y) * abs(away.x));
+  return depth;
+}
+
+/// Where a lens reads its backdrop for a place, both from its middle. `sizes` are its zone and reach.
+vec2 lensFrom(vec2 from, vec2 sizes) {
+  vec2 away;
+  float near = unit(1.0 - max(edgeAt(from, away), 0.0) / sizes.x);
+  float way = sizes.y * (1.0 - sqrt(1.0 - near * near)) * u_out;
+  return (from * vec2(mix(1.0, GLASS_LENS_ZOOM, u_out), 1.0) - away * way) * u_view;
+}
+
+/// The backdrop under a small blur, whose filter would also blur the sharp middle of the lens.
+vec3 softly(vec2 place) {
+  vec3 sum = vec3(0.0);
+  float total = 0.0;
+  for (int y = -3; y <= 3; y++) {
+    for (int x = -3; x <= 3; x++) {
+      vec2 at = vec2(float(x), float(y));
+      float share = exp(-0.32 * dot(at, at)); // steps of 0.8 sigma
+      sum += share * sharp(place + 0.8 * GLASS_BLUR_LENS * at);
+      total += share;
+    }
+  }
+  return sum / total;
+}
+
+vec3 thinLens(vec2 from, float depth, vec2 away, float grown) {
+  vec2 half_ = 0.5 * u_size;
+  float inside = max(depth, 0.0);
+  vec2 sizes = mix(vec2(GLASS_LENS_THIN_ZONE_A, GLASS_LENS_THIN_REACH_A),
+      vec2(GLASS_LENS_THIN_ZONE_B, GLASS_LENS_THIN_REACH_B), grown);
+  float apart = unit(2.0 - 2.0 * inside / mix(GLASS_LENS_THIN_SPLIT_FADE_A, GLASS_LENS_THIN_SPLIT_FADE_B, grown));
+  vec2 split = u_out * apart * from.yx *
+      mix(vec2(GLASS_LENS_THIN_SPLIT_ACROSS_A, GLASS_LENS_THIN_SPLIT_ALONG_A),
+          vec2(GLASS_LENS_THIN_SPLIT_ACROSS_B, GLASS_LENS_THIN_SPLIT_ALONG_B), grown);
+  // Seven rays. Red comes mostly from one end, blue from the other, green from the middle.
+  vec3 local = vec3(GLASS_LENS_THIN_RED_4, GLASS_LENS_THIN_GREEN_4, GLASS_LENS_THIN_RED_4) *
+      sharp(half_ + lensFrom(from, sizes));
+  for (int i = 1; i <= 3; i++) {
+    vec3 share = i == 1 ? vec3(GLASS_LENS_THIN_RED_5, GLASS_LENS_THIN_GREEN_3, GLASS_LENS_THIN_RED_3)
+        : i == 2 ? vec3(GLASS_LENS_THIN_RED_6, GLASS_LENS_THIN_GREEN_2, GLASS_LENS_THIN_RED_2)
+        : vec3(GLASS_LENS_THIN_RED_7, GLASS_LENS_THIN_GREEN_1, GLASS_LENS_THIN_RED_1);
+    vec2 beside = float(i) * split;
+    local += share * sharp(half_ + lensFrom(from + beside, sizes)) +
+        share.bgr * sharp(half_ + lensFrom(from - beside, sizes));
+  }
+  return local;
+}
+
+vec3 thickLens(vec2 from, float depth, float side, vec2 sizes, out vec3 soft) {
+  vec2 half_ = 0.5 * u_size;
+  float inside = max(depth, 0.0);
+  float band = unit(1.0 - inside / sizes.x);
+  vec2 center = lensFrom(from, sizes);
+  vec3 detail = sharp(half_ + center - vec2((GLASS_LENS_ZOOM - 1.0) * from.x * u_view.x, 0.0));
+  float softness = unit(GLASS_LENS_SOFT * (1.0 - inside / (GLASS_LENS_SOFT_ZONE * side)));
+  soft = detail;
+  if (softness <= 0.0) return detail;
+  vec2 split = GLASS_LENS_SPLIT * pow(band, GLASS_LENS_SPLIT_FALL) * from.yx * u_size / u_size.yx;
+  soft = softly(half_ + center);
+  vec3 parted = vec3(softly(half_ + lensFrom(from + split, sizes)).r, soft.g,
+      softly(half_ + lensFrom(from - split, sizes)).b);
+  vec3 outer = vec3(sharp(half_ + lensFrom(from + 2.0 * split, sizes)).r, detail.g,
+      sharp(half_ + lensFrom(from - 2.0 * split, sizes)).b);
+  return mix(detail, mix(parted, 0.5 * (detail + outer), 0.5 * band), softness);
+}
+
+/// The glass of a control under a finger: sharp inside and bent at its edge, where the colours part.
+vec3 lensGlass(vec2 from, float depth, vec2 away, float side) {
+  bool thin = u_lens > 1.5;
+  float inside = max(depth, 0.0);
+  float grown = between(side, GLASS_LENS_THIN_SIDE_A, GLASS_LENS_THIN_SIDE_B);
+  vec3 soft = vec3(0.0);
+  vec3 local = thin ? thinLens(from, depth, away, grown)
+      : thickLens(from, depth, side, side * vec2(GLASS_LENS_ZONE_LENS, GLASS_LENS_REACH_LENS), soft);
+  // The shade of the edge above falls into the lens.
+  float sigma = GLASS_LENS_INNER_BLUR * side;
+  vec2 corner = max(abs(from - vec2(0.0, GLASS_LENS_INNER_DOWN * side)) - 0.5 * u_size + u_radius, 0.0);
+  float far = length(corner);
+  float under = u_radius - far - (corner.x > 0.0 ? sigma * sigma / (2.0 * max(far, sigma)) : 0.0);
+  float dim = 1.0 - (thin ? mix(GLASS_LENS_THIN_INNER_A, GLASS_LENS_THIN_INNER_B, grown) : GLASS_LENS_INNER) *
+      (1.0 - 1.0 / (1.0 + exp(-1.7 * under / sigma)));
+  if (thin) {
+    vec3 glass = mix(local, dim * clamp(GLASS_LENS_THIN_LIFT + GLASS_LENS_THIN_GAIN * local, 0.0, 1.0), u_out);
+    return clamp(mix(glass, glassRimClear(glass), u_out * glassRim(inside, away, GLASS_RIM_ANGLE)), 0.0, 1.0);
+  }
+  float level = luma(local);
+  vec3 glass = dim * clamp(GLASS_LENS_LIFT + GLASS_LENS_LUMA * level + GLASS_LENS_CHROMA * (local - level), 0.0, 1.0);
+  float tone = luma(soft), angle = radians(GLASS_RIM_ANGLE);
+  float facing = dot(away, vec2(cos(angle), sin(angle)));
+  float dark = unit(-facing) * unit(1.0 - inside / GLASS_LENS_RIM_DARK_WIDTH);
+  glass = mix(glass, GLASS_LENS_RIM_DARK_LIFT + GLASS_LENS_RIM_DARK_LUMA * tone + GLASS_LENS_RIM_DARK_GAIN * soft,
+      unit(GLASS_LENS_RIM_DARK * dark));
+  float light = unit(facing + GLASS_LENS_RIM_SHIFT) * unit(1.0 - inside / GLASS_LENS_RIM_LIGHT_WIDTH);
+  glass = mix(glass, clamp(GLASS_LENS_RIM_LIGHT_LIFT + GLASS_LENS_RIM_LIGHT_LUMA * tone + GLASS_LENS_RIM_LIGHT_GAIN * soft, 0.0, 1.0),
+      unit(GLASS_LENS_RIM_LIGHT * light));
+  return clamp(glass, 0.0, 1.0);
+}
+
 void main() {
   float turn = u_across.x * u_down.y - u_down.x * u_across.y;
   vec2 at = FlutterFragCoord().xy - u_corner;
@@ -145,26 +271,34 @@ void main() {
   float side = min(u_size.x, u_size.y);
   vec2 half_ = 0.5 * u_size, from = place - half_;
 
-  // Depth below the edge and the direction out of the shape.
-  vec2 q = abs(from) - half_ + u_radius;
-  vec2 past = max(q, vec2(0.0));
-  float depth = u_radius - length(past) - min(max(q.x, q.y), 0.0);
-  vec2 away = q.x > 0.0 && q.y > 0.0 ? normalize(past)
-      : q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
-  away *= vec2(from.x < 0.0 ? -1.0 : 1.0, from.y < 0.0 ? -1.0 : 1.0);
-  if (u_radius > 0.0)
-    depth -= GLASS_CORNER_SINK * u_radius *
-        (bump(u_size.x, from.x) * abs(away.y) + bump(u_size.y, from.y) * abs(away.x));
+  vec2 away;
+  float depth = edgeAt(from, away);
   float inside = unit(depth * sqrt(abs(turn)) + 0.5);
 
+  if (u_lens > 0.5) {
+    float shade = GLASS_LENS_SHADOW * u_shade *
+        cover(from, GLASS_LENS_SHADOW_BLUR * side, GLASS_LENS_SHADOW_DOWN * side, 0.0);
+    vec4 below = shade * vec4(vec3(GLASS_LENS_SHADOW_GREY), 1.0);
+    color = inside > 0.0 ? mix(below, vec4(lensGlass(from, depth, away, side), 1.0), inside) : below;
+    return;
+  }
+
   bool tinted = u_clear < 0.5 && u_tinted > 0.5;
-  bool small = u_clear < 0.5 && side < GLASS_TURN_SIDE;
+  bool frosted = u_frosted > 0.5;
+  bool small = u_clear < 0.5 && !frosted && side < GLASS_TURN_SIDE;
   float mean = small || (tinted && u_dark < 0.5) ? average(side) : 0.0;
   vec4 outside = vec4(0.0);
   if (inside < 1.0 && u_clear < 0.5) {
     // Colour is multiplied by alpha: what is left of the sharp backdrop shows through.
-    float amount = cover(from);
-    if (small) {
+    float amount = frosted
+        ? cover(from, GLASS_FROSTED_SHADOW_BLUR, GLASS_FROSTED_SHADOW_DOWN, 0.0)
+        : cover(from, GLASS_SHADOW_BLUR, GLASS_SHADOW_DOWN, GLASS_SHADOW_GROW);
+    if (frosted) {
+      // The line lies over the shadow. Both are black, so together they leave the product.
+      float line = unit((depth + GLASS_RIM_WIDTH) * sqrt(abs(turn)) + 0.5);
+      outside.a = 1.0 - (1.0 - mix(GLASS_FROSTED_SHADOW_LIGHT, GLASS_FROSTED_SHADOW_DARK, u_dark) * amount) *
+          (1.0 - mix(GLASS_FROSTED_LINE_LIGHT, GLASS_FROSTED_LINE_DARK, u_dark) * line);
+    } else if (small) {
       outside.a = smallShadow(mean) * amount;
     } else {
       vec2 kind = mix(vec2(GLASS_SHADOW_COVER_LIGHT, GLASS_SHADOW_WIDE_LIGHT),
@@ -173,6 +307,7 @@ void main() {
         outside = amount * vec4(kind.y * wide(place, GLASS_WIDE_BLUR * side), kind.x);
     }
   }
+  outside *= u_shade;
   if (inside <= 0.0) {
     color = outside;
     return;
@@ -186,6 +321,7 @@ void main() {
     inward -= GLASS_LENS_PULL * from / half_;
     inward /= max(length(inward), 0.0001);
   }
+  if (frosted) reach = 0.0;
   vec3 near = behind(place + inward * reach * (1.0 - sqrt(1.0 - edge * edge)));
 
   vec3 glass;
@@ -201,7 +337,13 @@ void main() {
   }
   glass = clamp(glass, 0.0, 1.0);
 
-  float strength = glassRim(max(depth, 0.0), away, GLASS_RIM_ANGLE);
+  if (frosted && depth < GLASS_RIM_WIDTH) {
+    vec3 of = mix(vec3(GLASS_FROSTED_RIM_LIGHT_LIFT, GLASS_FROSTED_RIM_LIGHT_LUMA, GLASS_FROSTED_RIM_LIGHT_CHROMA),
+        vec3(GLASS_FROSTED_RIM_DARK_LIFT, GLASS_FROSTED_RIM_DARK_LUMA, GLASS_FROSTED_RIM_DARK_CHROMA), u_dark);
+    float level = luma(glass);
+    glass = clamp(of.x + of.y * level + of.z * (glass - level), 0.0, 1.0);
+  }
+  float strength = frosted ? 0.0 : glassRim(max(depth, 0.0), away, GLASS_RIM_ANGLE);
   if (strength > 0.0) {
     vec3 light;
     if (tinted) {

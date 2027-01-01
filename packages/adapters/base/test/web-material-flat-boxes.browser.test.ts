@@ -270,14 +270,28 @@ it('draws the flat boxes under the glass as the browser paints them, and refuses
       const wait = () => new Promise((done) => setTimeout(done, 400));
       (window as any).ask('lens');
       await wait();
-      const first = knob!.style.backgroundImage;
+      const picture = () =>
+        knob!.querySelector<HTMLCanvasElement>('[data-pui-glass-layer]')?.toDataURL();
+      const first = picture();
       // The card is drawn again over another scene. The lens follows and stays glass all the while.
       const states = new Set<string>();
       const watch = setInterval(() => states.add(knob!.dataset.materialQuality!), 4);
       (window as any).draw(120);
       await wait();
       clearInterval(watch);
-      const followed = knob!.style.backgroundImage !== first;
+      const followed = !!first && picture() !== first;
+      // New content that makes the card scroll would take the canvas along, so the card changes over.
+      const held = () => !!card!.querySelector(':scope > [data-pui-glass-layer]');
+      const before = held();
+      card!.style.overflow = 'auto';
+      const long = document.createElement('div');
+      long.style.height = '900px';
+      card!.append(long);
+      await wait();
+      const scrolls = [before, held(), card!.style.backgroundImage.startsWith('url(')];
+      long.remove();
+      card!.style.overflow = '';
+      await wait();
       // A card that is opaque again is a flat box.
       card!.dataset.materialQuality = 'opaque-fallback';
       fill!.dataset.materialIntent = 'liquid-glass';
@@ -291,9 +305,16 @@ it('draws the flat boxes under the glass as the browser paints them, and refuses
       card!.dataset.materialQuality = 'self-optical';
       (window as any).ask('regular');
       await wait();
-      return { followed, states: [...states], third, steady: knob!.dataset.materialReason };
+      return {
+        scrolls,
+        followed,
+        states: [...states],
+        third,
+        steady: knob!.dataset.materialReason,
+      };
     });
     expect(layers).toEqual({
+      scrolls: [true, false, true],
       followed: true,
       states: ['self-optical'],
       third: 'source-overlapping-content',

@@ -1,29 +1,17 @@
-import { definePrototype, type Prototype, tw } from '@proto.ui/core/authoring';
-import {
-  asDrawerMask,
-  type DrawerMaskProps,
-  type DrawerMaskExposes,
-} from '@proto.ui/prototypes-base/drawer';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { setupDrawerMask } from '@proto.ui/prototypes-base/drawer/overlay/proto';
 import { sheetEasing, sheetTiming } from './motion';
-import { useSheetPresence } from './presentation';
 
 const drawerMask = definePrototype({
   name: 'liquid-glass-drawer-mask',
   setup(def) {
-    const behavior = asDrawerMask();
-    def.rule({ when: () => true, style: tw('fixed inset-0 bg-dim') });
-    behavior.asTransition.configure({
+    setupDrawerMask(def, {
       ...sheetTiming,
-      completion: { kind: 'presentation', timeoutMs: 1000 },
+      path: { closed: { opacity: 0 }, entered: { opacity: 1 }, easing: sheetEasing },
     });
-    useSheetPresence({
-      owner: behavior.asTransition.presentationOwner,
-      closed: { opacity: 0 },
-      entered: { opacity: 1 },
-      easing: sheetEasing,
-    });
+    def.rule({ when: () => true, style: tw('fixed inset-0 bg-dim') });
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
-export default drawerMask as Prototype<DrawerMaskProps, DrawerMaskExposes>;
+export default drawerMask;

@@ -100,19 +100,21 @@ function fixture(
   document.body.append(root);
   return { root, content, handle, close };
 }
-function pointer(target: HTMLElement, type: string, y: number) {
-  target.dispatchEvent(
-    new PointerEvent(type, {
-      bubbles: true,
-      cancelable: true,
-      pointerId: 1,
-      pointerType: 'touch',
-      isPrimary: true,
-      button: 0,
-      clientX: 100,
-      clientY: y,
-    })
-  );
+/** The hand rests between two events unless a test says how many ms pass. */
+let clock = 1000;
+function pointer(target: HTMLElement, type: string, y: number, after = 200) {
+  const event = new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    pointerId: 1,
+    pointerType: 'touch',
+    isPrimary: true,
+    button: 0,
+    clientX: 100,
+    clientY: y,
+  });
+  Object.defineProperty(event, 'timeStamp', { value: (clock += after) });
+  target.dispatchEvent(event);
 }
 it.each(
   families.flatMap((family) =>
@@ -192,26 +194,28 @@ it('translates intrinsic preview without resizing and rolls back a refused contr
   ).toBe(true);
 });
 it.each(['bottom', 'top'] as const)(
-  'keeps the %s preview until a drag dismissal actually closes',
+  'carries the %s panel out from the place where a drag dismissal lets it go',
   async (side) => {
-    const p = fixture(base, { side, leaveDuration: 380 });
+    const p = fixture(base, { side, leaveDuration: 60 });
     await flush();
     const api = p.content.getExposes();
     const end = side === 'bottom' ? 260 : -60;
     pointer(p.handle, 'pointerdown', 100);
     pointer(p.handle, 'pointermove', end);
     await flush();
-    const released = p.content.style.getPropertyValue('translate');
+    expect(api.dragProgress.get()).toBeCloseTo(0.2);
     pointer(p.handle, 'pointerup', end);
     await flush();
     expect(api.transitionState.get()).toBe('leaving');
     expect(api.dragging.get()).toBe(false);
-    expect(api.dragProgress.get()).toBeCloseTo(0.2);
-    expect(p.content.style.getPropertyValue('translate')).toBe(released);
-    api.complete();
-    await flush();
-    expect(api.isPresent.get()).toBe(false);
+    expect(api.draggedOut.get()).toBe(true);
+    // Nothing moves here without animation frames, so it is out at once.
+    expect(p.content.style.getPropertyValue('translate')).toBe(
+      side === 'bottom' ? '0px 0px' : '0px -100%'
+    );
+    await expect.poll(() => api.isPresent.get()).toBe(false);
     expect(api.dragProgress.get()).toBe(1);
+    expect(api.draggedOut.get()).toBe(false);
     p.root.getExposes().openDrawer();
     await flush();
     expect(api.offsetPercentage.get()).toBe(0);
@@ -330,26 +334,12 @@ it.each(['root-disabled', 'non-dismissible'])(
     expect(p.root.getExposes().open.get()).toBe(true);
   }
 );
-it('rejects initial invalid configuration before leaving a separately authored modal Mask open', async () => {
-  const errors: unknown[] = [];
-  const onError = (event: ErrorEvent) => {
-    errors.push(event.error);
-    event.preventDefault();
-  };
-  window.addEventListener('error', onError);
-  try {
-    try {
-      fixture(base, { minExtent: { unit: 'bad', value: 4 } }, { open: true }, true);
-    } catch (error) {
-      errors.push(error);
-    }
-    await flush();
-    expect(errors.some((error) => String(error).includes('Invalid initial extent'))).toBe(true);
-    const mask = document.querySelector(base.drawerMask.name) as any;
-    expect(mask?.getExposes?.().isPresent?.get() ?? false).toBe(false);
-  } finally {
-    window.removeEventListener('error', onError);
-  }
+it('leaves a separately authored modal Mask closed while the first extent is not possible', async () => {
+  const p = fixture(base, { minExtent: { unit: 'bad', value: 4 } }, { open: true }, true);
+  await flush();
+  expect(p.content.getExposes().extentValid.get()).toBe(false);
+  const mask = document.querySelector(base.drawerMask.name) as any;
+  expect(mask.getExposes().isPresent.get()).toBe(false);
 });
 it('does not leave focus on a Handle withdrawn from the accessibility tree', async () => {
   const p = fixture(base, { snapPoints: [0.5, 1] });

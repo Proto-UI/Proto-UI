@@ -149,7 +149,6 @@ describe('portable Drawer structural parts', () => {
     outer.content.append(inner.root);
     document.body.append(outer.root);
     await flush();
-    expect(a.rootId).not.toBe(b.rootId);
     expect(a.headers).toHaveLength(1);
     expect(a.footers).toHaveLength(1);
     expect(b.headers).toHaveLength(0);

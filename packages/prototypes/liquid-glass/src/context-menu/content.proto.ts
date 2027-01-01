@@ -1,35 +1,41 @@
 import { definePrototype, type Prototype, tw } from '@proto.ui/core/authoring';
-import {
-  asContextMenuContent,
-  type ContextMenuContentProps as BaseContextMenuContentProps,
-  type ContextMenuContentExposes,
+import { setupContextMenuContent } from '@proto.ui/prototypes-base/context-menu/content/proto';
+import type {
+  ContextMenuContentProps as BaseProps,
+  ContextMenuContentExposes,
 } from '@proto.ui/prototypes-base/context-menu';
-import { useGlassWhile, usePanelMotion } from '../dialog/presentation';
-import { setupMenuSurface } from '../dropdown/panel';
+import { setupLiquidGlassMenuPanel } from '../menu-panel04';
 
-export type ContextMenuContentProps = BaseContextMenuContentProps & {
-  /** Auto enhances only when live host material capability and user preferences allow it. */
+export type ContextMenuContentProps = BaseProps & {
+  /** Opaque disables this panel’s backdrop material. */
   material?: 'auto' | 'opaque';
 };
 
 const contextMenuContent = definePrototype({
   name: 'liquid-glass-context-menu-content',
   setup(def) {
-    def.props.define({
-      material: { type: 'enum', options: ['auto', 'opaque'], default: 'auto', empty: 'fallback' },
+    const { open, transitionState } = setupContextMenuContent(def, {
+      appear: true,
+      enterDuration: 150,
+      leaveDuration: 100,
     });
-    const { stateHandles, asTransition } = asContextMenuContent();
-    setupMenuSurface(def);
-    asTransition.configure({ enterDuration: 150, leaveDuration: 100 });
-    usePanelMotion({
-      open: stateHandles.open,
-      phase: asTransition.transitionState,
-      enter: tw('animate-in fade-in-0 zoom-in-95 duration-150'),
-      leave: tw('animate-out fade-out-0 zoom-out-95 duration-100'),
-    });
+    setupLiquidGlassMenuPanel(def, open);
     const motion = def.meta.preference('preference.reducedMotion');
-    def.rule({ when: (read) => read.get(motion) === 'reduce', style: tw('transition-none') });
-    useGlassWhile(stateHandles.open);
+    // Do not animate the placement coordinates together with entry or exit.
+    def.rule({
+      when: () => true,
+      style: tw('transition-none origin-[var(--proto-ui-transform-origin)]'),
+    });
+    def.rule({
+      when: (r) =>
+        r.get(open) && r.get(transitionState) === 'entering' && r.get(motion) === 'no-preference',
+      style: tw('animate-in fade-in-0 zoom-in-95 duration-150'),
+    });
+    def.rule({
+      when: (r) =>
+        !r.get(open) && r.get(transitionState) === 'leaving' && r.get(motion) === 'no-preference',
+      style: tw('animate-out fade-out-0 zoom-out-95 duration-100'),
+    });
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });

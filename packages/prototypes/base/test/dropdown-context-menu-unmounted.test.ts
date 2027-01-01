@@ -1,5 +1,16 @@
-import { describe, expect, it } from 'vitest';
-import type { InputOriginAnchor } from '@proto.ui/core';
+import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asContextMenuRoot } from '@proto.ui/prototypes-base/context-menu/root/proto';
+import {
+  asContextMenuContent,
+  setupContextMenuContent,
+} from '@proto.ui/prototypes-base/context-menu/content/proto';
+import { asDropdownRoot } from '@proto.ui/prototypes-base/dropdown/root/proto';
+import {
+  asDropdownContent,
+  setupDropdownContent,
+} from '@proto.ui/prototypes-base/dropdown/content/proto';
+import { describe, expect, it, vi } from 'vitest';
 import {
   ANATOMY_GET_PROTO_CAP,
   ANATOMY_INSTANCE_TOKEN_CAP,
@@ -10,9 +21,9 @@ import { EXPOSE_EVENT_SINK_CAP } from '@proto.ui/module-expose-event';
 import { EXPOSES_RECORD_SINK_CAP } from '@proto.ui/module-expose-state';
 import { createRuntimeSession } from '@proto.ui/runtime';
 import { contextMenuRoot } from '../src/context-menu';
-import { CONTEXT_MENU_CONTEXT } from '../src/context-menu/shared';
+import { CONTEXT_MENU_CONTEXT } from '../src/context-menu/authoring';
 import { dropdownRoot } from '../src/dropdown';
-import { DROPDOWN_CONTEXT } from '../src/dropdown/shared';
+import { DROPDOWN_CONTEXT } from '../src/dropdown/authoring';
 
 function mountRootSession<P extends { name: string }>(
   proto: P,
@@ -112,8 +123,8 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
       expect(h.getExposes().open.get()).toBe(false);
       expect(h.readContext<any>(DROPDOWN_CONTEXT)).toMatchObject({
         open: false,
-        requestReason: null,
-        requestFocusReason: null,
+        requestReason: '',
+        requestFocusReason: '',
       });
       expect(h.emitted).toEqual([]);
 
@@ -161,8 +172,8 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
       expect(h.readContext<any>(DROPDOWN_CONTEXT)).toMatchObject({
         open: false,
         controlled: true,
-        requestReason: null,
-        requestFocusReason: null,
+        requestReason: '',
+        requestFocusReason: '',
       });
       expect(h.emitted).toEqual([]);
     } finally {
@@ -175,7 +186,7 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
     try {
       await h.session.mount();
       expect(h.getExposes().open.get()).toBe(false);
-      const initialAnchorVersion = h.readContext<any>(CONTEXT_MENU_CONTEXT).inputAnchorVersion;
+      const initialPointVersion = h.readContext<any>(CONTEXT_MENU_CONTEXT).pointVersion;
 
       await h.session.unmount();
       h.invoke(() => h.getExposes().openContextMenu('unmounted.open'));
@@ -195,9 +206,9 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
       expect(h.getExposes().open.get()).toBe(false);
       expect(h.readContext<any>(CONTEXT_MENU_CONTEXT)).toMatchObject({
         open: false,
-        requestReason: null,
-        requestFocusReason: null,
-        inputAnchorVersion: initialAnchorVersion,
+        requestReason: '',
+        requestFocusReason: '',
+        pointVersion: initialPointVersion,
       });
       expect(h.emitted).toEqual([]);
 
@@ -233,7 +244,6 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
 
   it('ContextMenuRoot ignores unmounted imperative calls in controlled mode without mutating request metadata', async () => {
     const h = mountRootSession(contextMenuRoot, { open: false });
-    const fakeAnchor = {} as InputOriginAnchor;
     try {
       await h.session.mount();
       expect(
@@ -242,11 +252,12 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
             open: true,
             reason: 'context.menu',
             focusReason: 'pointer',
-            inputAnchor: fakeAnchor,
+            x: 50,
+            y: 60,
           })
         )
       ).toBe(true);
-      const versionBeforeUnmount = h.readContext<any>(CONTEXT_MENU_CONTEXT).inputAnchorVersion;
+      const versionBeforeUnmount = h.readContext<any>(CONTEXT_MENU_CONTEXT).pointVersion;
       expect(h.emitted).toEqual([{ open: true, reason: 'context.menu', focusReason: 'pointer' }]);
 
       await h.session.unmount();
@@ -261,7 +272,7 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
         controlled: true,
         requestReason: 'context.menu',
         requestFocusReason: 'pointer',
-        inputAnchorVersion: versionBeforeUnmount,
+        pointVersion: versionBeforeUnmount,
       });
       expect(h.emitted).toHaveLength(1);
     } finally {
@@ -269,3 +280,120 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
     }
   });
 });
+
+it.each([
+  ['context', asContextMenuRoot, asContextMenuContent],
+  ['dropdown', asDropdownRoot, asDropdownContent],
+] as const)(
+  'lets an authored %s menu skin read its owner and content state',
+  async (name, rootHook, contentHook) => {
+    const owner = definePrototype({
+      name: `test-${name}-menu-owner-skin`,
+      setup(def) {
+        const { open, collectionCount } = rootHook();
+        def.expose.state(
+          'skinOpen',
+          def.derive('skinOpen', (read) => read.get(open))
+        );
+        def.expose.state(
+          'skinCount',
+          def.derive('skinCount', (read) => read.get(collectionCount))
+        );
+        return (r) => r.el('div', {}, [r.slot()]);
+      },
+    });
+    const panel = definePrototype({
+      name: `test-${name}-menu-panel-skin`,
+      setup(def) {
+        const { open } = contentHook();
+        def.expose.state(
+          'skinOpen',
+          def.derive('skinOpen', (read) => read.get(open))
+        );
+        return (r) => r.el('div', {}, [r.slot()]);
+      },
+    });
+    AdaptToWebComponent(owner);
+    AdaptToWebComponent(panel);
+    type ElementWithState = HTMLElement & {
+      getExposes(): { skinOpen: { get(): boolean }; skinCount?: { get(): number } };
+    };
+    const root = document.createElement(owner.name) as ElementWithState;
+    const content = document.createElement(panel.name) as ElementWithState;
+    root.append(content);
+    document.body.append(root);
+    try {
+      for (const open of [false, true, false]) {
+        setElementProps(root, { open });
+        await vi.waitFor(() => {
+          expect(root.getExposes().skinOpen.get()).toBe(open);
+          expect(content.getExposes().skinOpen.get()).toBe(open);
+        });
+      }
+      expect(root.getExposes().skinCount?.get()).toBe(0);
+    } finally {
+      root.remove();
+    }
+  }
+);
+
+it.each([
+  ['context', asContextMenuRoot, setupContextMenuContent, 100],
+  ['dropdown', asDropdownRoot, setupDropdownContent, 0],
+] as const)(
+  'uses the authored %s panel timing while allowing an instance to override appear',
+  async (name, ownerHook, setupContent, leave) => {
+    const owner = definePrototype({
+      name: `test-${name}-timed-menu-owner`,
+      setup() {
+        ownerHook();
+        return (r) => r.el('div', {}, [r.slot()]);
+      },
+    });
+    const panel = definePrototype({
+      name: `test-${name}-timed-menu-panel`,
+      setup(def) {
+        setupContent(def, { enterDuration: 150, leaveDuration: leave, appear: true });
+        return (r) => r.el('div', {}, [r.slot()]);
+      },
+    });
+    AdaptToWebComponent(owner);
+    AdaptToWebComponent(panel);
+    type Panel = HTMLElement & { getExposes(): { transitionState: { get(): string } } };
+    vi.useFakeTimers();
+    const root = document.createElement(owner.name);
+    const content = document.createElement(panel.name) as Panel;
+    const control = document.createElement(owner.name);
+    const noAppear = document.createElement(panel.name) as Panel;
+    setElementProps(root, { open: true });
+    setElementProps(control, { open: true });
+    setElementProps(noAppear, { appear: false });
+    root.append(content);
+    control.append(noAppear);
+    document.body.append(root, control);
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      expect(noAppear.getExposes().transitionState.get()).toBe('entered');
+      expect(content.getExposes().transitionState.get()).toBe('entering');
+      await vi.advanceTimersByTimeAsync(149);
+      expect(content.getExposes().transitionState.get()).toBe('entering');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(content.getExposes().transitionState.get()).toBe('entered');
+      setElementProps(root, { open: false });
+      await Promise.resolve();
+      expect(content.getExposes().transitionState.get()).toBe('leaving');
+      if (leave) {
+        await vi.advanceTimersByTimeAsync(leave - 1);
+        expect(content.getExposes().transitionState.get()).toBe('leaving');
+        await vi.advanceTimersByTimeAsync(1);
+      } else {
+        await vi.advanceTimersByTimeAsync(0);
+      }
+      expect(content.getExposes().transitionState.get()).toBe('closed');
+    } finally {
+      root.remove();
+      control.remove();
+      vi.useRealTimers();
+    }
+  }
+);

@@ -24,6 +24,9 @@ verifies:
   tests: [{ id: T-RESIZABLE-GROUP-0001, since: 0.3.0-alpha.2 }]
 sources:
   - path: packages/prototypes/base/src/resizable/
+  - path: packages/prototypes/base/src/resizable/root.proto.ts
+  - path: packages/prototypes/base/src/resizable/panel.proto.ts
+  - path: packages/prototypes/base/src/resizable/handle.proto.ts
 openQuestions:
   - id: P-BASE-RESIZABLE-Q-ADMISSION
     question:
@@ -32,6 +35,9 @@ openQuestions:
     blocks:
       - activation:P-BASE-RESIZABLE
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Panels take min, max, collapsible and collapsedSize as props in place of constraints on the Root. The scalar two-panel interface is removed.
   - version: 0.3.0-alpha.2
     change: clarified
     summary: Define constrained multi-panel vectors and nearest-root nested groups while retaining scalar compatibility and draft admission.

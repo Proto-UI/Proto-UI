@@ -915,7 +915,7 @@ function toastFixture(props: Record<string, unknown> = {}) {
 
 describe('Bootstrap alert-derived Toast consumers', () => {
   it('keeps the Base remaining-time pause/resume policy instead of replacing it with paint timers', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const f = toastFixture({ duration: 100 });
     const requests = details(f.root, 'openChange');
     await flush();
@@ -979,7 +979,7 @@ describe('Bootstrap alert-derived Toast consumers', () => {
   it.each(['normal', 'unmount', 'dispose'] as const)(
     'does not revive an Action dismissal continuation after synchronous %s in its application callback',
     async (operation) => {
-      vi.useFakeTimers();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
       // DOM removal schedules Adapter retirement after the callback turn; it
       // is not a synchronous Runtime lifetime transition. Drive the actual
       // application sink and explicitly retire the real projected session.

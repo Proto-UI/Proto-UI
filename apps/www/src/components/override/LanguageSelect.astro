@@ -207,7 +207,7 @@ const labelId = `language-select-label-${Math.random().toString(36).slice(2)}`;
       change: EventListener
     ) {
       const listener = (event: Event) => {
-        if (select.isConnected && event.composedPath()[0] === select) change(event);
+        if (select.isConnected && event.target === event.currentTarget) change(event);
       };
       select.dataset.languageSelectInitialized = 'true';
       select.addEventListener(type, listener);

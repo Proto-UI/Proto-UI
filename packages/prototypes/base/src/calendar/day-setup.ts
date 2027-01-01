@@ -1,17 +1,21 @@
-import { tw, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { asAccessible, asCollectionItem, asFocusable, asTrigger } from '@proto.ui/hooks';
-import { callOwner } from '../collection-controls/shared';
 import {
-  addDays,
-  addMonths,
-  calendarDateLabel,
-  dateAvailable,
-  monthDays,
-  parseDate,
-} from './model';
+  asAccessible,
+  asFocusable,
+  asTrigger,
+  list,
+  text,
+  type Option,
+  tw,
+  type ActionContext,
+  type Definition,
+  type KeyFacts,
+  type PressCommitFacts,
+} from '@proto.ui/core/authoring';
+import { addDays, addMonths, dateAvailable, monthDays, ordinal, truncate } from './civil';
+import { calendarDateLabel } from './labels';
 import { calendarDaySelection } from './selection';
-import { CALENDAR_CONTEXT, CALENDAR_FAMILY } from './shared';
-import type { CalendarDayExposes, CalendarDayProps } from './types';
+import { CALENDAR_CONTEXT, CALENDAR_FAMILY, initial } from './shared';
+import type { CalendarContext } from './shared';
 
 function scanAvailableDate(
   start: string,
@@ -19,74 +23,160 @@ function scanAvailableDate(
   min: string,
   max: string,
   unavailable: readonly string[],
-  limit: { min?: string; max?: string; maxAttempts?: number } = {}
+  lower = -1,
+  upper = -1,
+  remaining = 366
 ): string {
-  const lower = min && limit.min ? (min > limit.min ? min : limit.min) : min || limit.min || '';
-  const upper = max && limit.max ? (max < limit.max ? max : limit.max) : max || limit.max || '';
-  const maxAttempts = limit.maxAttempts ?? 366;
-  let candidate = start;
-  for (let attempts = 0; attempts < maxAttempts; attempts++) {
-    if ((lower && candidate < lower && step < 0) || (upper && candidate > upper && step > 0))
-      return '';
-    if (
-      (!lower || candidate >= lower) &&
-      (!upper || candidate <= upper) &&
-      dateAvailable(candidate, min, max, unavailable)
-    )
-      return candidate;
-    const next = addDays(candidate, step);
-    if (next === candidate) return '';
-    candidate = next;
-  }
-  return (!lower || candidate >= lower) &&
-    (!upper || candidate <= upper) &&
-    dateAvailable(candidate, min, max, unavailable)
-    ? candidate
-    : '';
+  if (remaining < 0) return '';
+  const day = ordinal(start);
+  const before = day < lower || day < ordinal(min);
+  const after = (upper >= 0 && day > upper) || (max !== '' && day > ordinal(max));
+  if ((before && step < 0) || (after && step > 0)) return '';
+  if (!before && !after && day >= 0 && !list.contains(unavailable, start)) return start;
+  const next = addDays(start, step);
+  return next === start
+    ? ''
+    : scanAvailableDate(next, step, min, max, unavailable, lower, upper, remaining - 1);
 }
 
-export function setupDay(def: DefHandle<CalendarDayProps, CalendarDayExposes>) {
-  asCollectionItem().configure({
-    family: CALENDAR_FAMILY,
-    role: 'day',
-    getMeta: () => ({ value: date.get(), disabled: disabled.get() }),
+function clampDate(value: string, min: string, max: string): string {
+  const clamped = ordinal(value) < ordinal(min) ? min : value;
+  return max !== '' && ordinal(clamped) > ordinal(max) ? max : clamped;
+}
+
+type NavigationPolicy = Pick<
+  CalendarContext,
+  'min' | 'max' | 'unavailable' | 'direction' | 'weekStartsOn'
+>;
+
+function navigationTarget(currentDate: string, c: NavigationPolicy, event: KeyFacts) {
+  const current = ordinal(currentDate);
+  if (current < 0) return '';
+  const min = ordinal(c.min) >= 0 ? c.min : '';
+  const max = ordinal(c.max) >= 0 ? c.max : '';
+  if (
+    event.key === 'ArrowLeft' ||
+    event.key === 'ArrowRight' ||
+    event.key === 'ArrowUp' ||
+    event.key === 'ArrowDown'
+  ) {
+    const step =
+      event.key === 'ArrowLeft'
+        ? c.direction === 'rtl'
+          ? 1
+          : -1
+        : event.key === 'ArrowRight'
+          ? c.direction === 'rtl'
+            ? -1
+            : 1
+          : event.key === 'ArrowUp'
+            ? -7
+            : 7;
+    const start = addDays(currentDate, step);
+    return start === currentDate ? '' : scanAvailableDate(start, step, min, max, c.unavailable);
+  } else if (event.key === 'Home' || event.key === 'End') {
+    const weekOffset = (((current + 6) % 7) - c.weekStartsOn + 7) % 7;
+    const weekStart = addDays(currentDate, -weekOffset);
+    const weekEnd = addDays(weekStart, 6);
+    const isHome = event.key === 'Home';
+    const start = clampDate(isHome ? weekStart : weekEnd, min, max);
+    return scanAvailableDate(
+      start,
+      isHome ? 1 : -1,
+      min,
+      max,
+      c.unavailable,
+      ordinal(weekStart),
+      ordinal(weekEnd),
+      7
+    );
+  } else if (event.key === 'PageUp' || event.key === 'PageDown') {
+    const monthDelta =
+      event.key === 'PageUp' ? (event.shiftKey ? -12 : -1) : event.shiftKey ? 12 : 1;
+    const direction = monthDelta < 0 ? -1 : 1;
+    const clamped = clampDate(addMonths(currentDate, monthDelta), min, max);
+    const target = scanAvailableDate(clamped, direction, min, max, c.unavailable);
+    if (target !== '') return target;
+    const inward = addDays(clamped, -direction);
+    if (inward !== clamped)
+      return scanAvailableDate(
+        inward,
+        -direction,
+        min,
+        max,
+        c.unavailable,
+        direction < 0 ? -1 : current,
+        direction < 0 ? current : -1
+      );
+  }
+  return '';
+}
+
+function dayText(date: string) {
+  return text.sliceUtf16(date, text.sliceUtf16(date, 8, 9) === '0' ? 9 : 8, 10);
+}
+
+export function setupDay(def: Definition) {
+  def.anatomy.claim(CALENDAR_FAMILY, { role: 'day' });
+  const props = def.props.define({
+    date: { type: 'string', default: '' },
+    offset: { type: 'number', default: 0 },
+    disabled: { type: 'boolean', default: false },
   });
-  def.props.define({
-    date: { type: 'string' },
-    offset: { type: 'number' },
-    disabled: { type: 'boolean' },
+  const context = def.context.consumeOptional(CALENDAR_CONTEXT);
+  // 默认行为判定只能读取本地状态，和导航动作共享同一份日期约束。
+  const navigation = def.state.define<Option<NavigationPolicy>>('navigation', {
+    initialize: () => ({ kind: 'none' }),
   });
-  def.props.setDefaults({ date: '', offset: 0, disabled: false });
-  const date = def.state.string('date', ''),
-    selected = def.state.bool('selected', false),
-    rangeStart = def.state.bool('rangeStart', false),
-    rangeEnd = def.state.bool('rangeEnd', false),
-    rangeMiddle = def.state.bool('rangeMiddle', false),
-    rangePending = def.state.bool('rangePending', false),
-    disabled = def.state.bool('disabled', false),
-    outside = def.state.bool('outside', false),
-    hidden = def.state.bool('hidden', false),
-    today = def.state.bool('today', false),
-    hovered = def.state.bool('hovered', false),
-    pressed = def.state.bool('pressed', false),
-    dateLabel = def.state.string('dateLabel', ''),
-    current = def.state.string('current', 'false');
-  const focus = asFocusable<CalendarDayProps>();
-  focus.configure({ disabled: false, navParticipation: 'none' });
+  const syncNavigation = def.action('syncNavigation', (run) => {
+    const owner = run.get(context);
+    if (owner.kind === 'none') {
+      run.set(navigation, { kind: 'none' });
+      return;
+    }
+    const c = owner.value;
+    run.set(navigation, {
+      kind: 'some',
+      value: {
+        min: c.min,
+        max: c.max,
+        unavailable: c.unavailable,
+        direction: c.direction,
+        weekStartsOn: c.weekStartsOn,
+      },
+    });
+  });
+  def.observe(context, syncNavigation);
+  def.lifecycle.onMounted(syncNavigation);
+  const date = def.state.define<string>('date', { initialize: () => '' });
+  const selected = def.state.define<boolean>('selected', { initialize: () => false });
+  const rangeStart = def.state.define<boolean>('rangeStart', { initialize: () => false });
+  const rangeEnd = def.state.define<boolean>('rangeEnd', { initialize: () => false });
+  const rangeMiddle = def.state.define<boolean>('rangeMiddle', { initialize: () => false });
+  const rangePending = def.state.define<boolean>('rangePending', { initialize: () => false });
+  const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+  const outside = def.state.define<boolean>('outside', { initialize: () => false });
+  const hidden = def.state.define<boolean>('hidden', { initialize: () => false });
+  const today = def.state.define<boolean>('today', { initialize: () => false });
+  const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
+  const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
+  const dateLabel = def.state.define<string>('dateLabel', { initialize: () => '' });
+  const current = def.state.define<'date' | 'false'>('current', { initialize: () => 'false' });
+  const focus = asFocusable();
+  const participates = def.derive('participates', (read) => {
+    const c = read.get(context);
+    return c.kind === 'some' && !read.get(disabled) && c.value.active === read.get(date);
+  });
+  focus.configure({ disabled, participates });
   asTrigger();
   const a11y = asAccessible();
   a11y.role('gridcell');
   a11y.name(dateLabel);
   a11y.state('current', current);
   a11y.state('selected', selected);
-  a11y.action('activate');
   a11y.state('hidden', hidden);
-  def.rule({
-    when: (w) => w.state(hidden).eq(true),
-    intent: (i) => i.feedback.style.use(tw('hidden')),
-  });
   a11y.state('disabled', disabled);
-  for (const [name, state] of Object.entries({
+  const states = {
     date,
     selected,
     rangeStart,
@@ -99,200 +189,197 @@ export function setupDay(def: DefHandle<CalendarDayProps, CalendarDayExposes>) {
     today,
     hovered,
     pressed,
-    focused: focus.focused,
-    focusVisible: focus.focusVisible,
-  }))
-    def.expose.state(name as keyof CalendarDayExposes, state);
-  def.expose.method('focusSelf', (options) => {
-    if (!disabled.get()) focus.focusSelf(options);
-  });
-  const readCalendarContext = (run: RunHandle<CalendarDayProps>) => {
-    try {
-      return run.context.read(CALENDAR_CONTEXT);
-    } catch (error) {
-      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
-      throw error;
-    }
   };
-  let mounted = false;
-  let handledFocusRequest = 0;
-  const sync = (run: RunHandle<CalendarDayProps>) => {
-    const c = readCalendarContext(run),
-      p = run.props.get();
-    if (!c) {
-      date.set('', 'calendar day disconnected');
-      hidden.set(true, 'calendar day disconnected');
-      selected.set(false, 'calendar day disconnected');
-      rangeStart.set(false, 'calendar day disconnected');
-      rangeEnd.set(false, 'calendar day disconnected');
-      rangeMiddle.set(false, 'calendar day disconnected');
-      rangePending.set(false, 'calendar day disconnected');
-      outside.set(false, 'calendar day disconnected');
-      today.set(false, 'calendar day disconnected');
-      current.set('false', 'calendar day disconnected');
-      dateLabel.set('', 'calendar day disconnected');
-      disabled.set(true, 'calendar day disconnected');
-      hovered.set(false, 'calendar day disconnected');
-      pressed.set(false, 'calendar day disconnected');
-      focus.setDisabled(true);
-      focus.setNavParticipation('none');
-      return;
-    }
+  def.expose.state('date', date);
+  def.expose.state('selected', selected);
+  def.expose.state('rangeStart', rangeStart);
+  def.expose.state('rangeEnd', rangeEnd);
+  def.expose.state('rangeMiddle', rangeMiddle);
+  def.expose.state('rangePending', rangePending);
+  def.expose.state('disabled', disabled);
+  def.expose.state('outside', outside);
+  def.expose.state('hidden', hidden);
+  def.expose.state('today', today);
+  def.expose.state('hovered', hovered);
+  def.expose.state('pressed', pressed);
+  def.expose.state('focused', focus.focused);
+  def.expose.state('focusVisible', focus.focusVisible);
+  def.rule({ when: hidden, style: tw('hidden') });
+  def.expose.method('focusSelf', focus.focusSelf);
+  const collectionIndex = def.state.define<number>('collectionIndex', { initialize: () => -1 });
+  const collectionTotal = def.state.define<number>('collectionTotal', { initialize: () => 0 });
+  const collectionFirst = def.state.define<boolean>('collectionFirst', { initialize: () => false });
+  const collectionLast = def.state.define<boolean>('collectionLast', { initialize: () => false });
+  const syncPosition = def.action('syncPosition', (run) => {
+    const attached = run.get(context).kind === 'some';
+    const index = attached ? run.anatomy.order.indexOfSelf(CALENDAR_FAMILY) : -1;
+    const total = index >= 0 ? run.anatomy.order.partsOf(CALENDAR_FAMILY, 'day').length : 0;
+    run.set(collectionIndex, index);
+    run.set(collectionTotal, total);
+    run.set(collectionFirst, index === 0);
+    run.set(collectionLast, index >= 0 && index === total - 1);
+  });
+  def.anatomy.subscribeParts(CALENDAR_FAMILY, 'day', syncPosition);
+  def.lifecycle.onMounted(syncPosition);
+  def.expose.state('collectionIndex', collectionIndex);
+  def.expose.state('collectionTotal', collectionTotal);
+  def.expose.state('collectionFirst', collectionFirst);
+  def.expose.state('collectionLast', collectionLast);
+  def.expose.action(
+    'getCollectionItem',
+    def.action('getCollectionItem', (run) => ({
+      value: run.get(date),
+      disabled: run.get(disabled),
+      index: run.get(collectionIndex),
+      total: run.get(collectionTotal),
+      first: run.get(collectionFirst),
+      last: run.get(collectionLast),
+    }))
+  );
+  const clear = (run: ActionContext) => {
+    run.set(hovered, false);
+    run.set(pressed, false);
+  };
+  const mounted = def.state.define<boolean>('__authoring_dayMounted', { initialize: () => false });
+  const handledFocusRequest = def.state.define<number>('__authoring_handledFocusRequest', {
+    initialize: () => 0,
+  });
+  const sync = (run: ActionContext) => {
+    const owner = run.get(context);
+    const c = owner.kind === 'some' ? owner.value : initial;
+    const explicit = run.get(props.date);
     const next =
-      p.date || monthDays(c.month, c.weekStartsOn, c.fixedWeeks)[Math.trunc(p.offset ?? 0)] || '';
-    const changed = next !== date.get();
-    date.set(next, 'calendar day date');
-    hidden.set(!next, 'calendar unused capacity');
-    const selection = calendarDaySelection(next, c.mode, c.value, c.values, c.range);
-    selected.set(selection.selected, 'calendar selected date');
-    rangeStart.set(selection.rangeStart, 'calendar range start');
-    rangeEnd.set(selection.rangeEnd, 'calendar range end');
-    rangeMiddle.set(selection.rangeMiddle, 'calendar range middle');
-    rangePending.set(selection.rangePending, 'calendar incomplete range');
-    outside.set(next.slice(0, 7) !== c.month, 'calendar outside month');
-    today.set(!!next && next === c.today, 'calendar current date');
-    current.set(today.get() ? 'date' : 'false', 'calendar current date semantics');
-    dateLabel.set(calendarDateLabel(next, c.locale), 'calendar localized date name');
-    disabled.set(
-      c.disabled || !!p.disabled || !dateAvailable(next, c.min, c.max, c.unavailable),
-      'calendar unavailable date'
+      owner.kind === 'none'
+        ? ''
+        : explicit !== ''
+          ? explicit
+          : list.at(
+              monthDays(c.month, c.weekStartsOn, c.fixedWeeks),
+              truncate(run.get(props.offset)),
+              ''
+            );
+    if (next !== run.get(date)) clear(run);
+    run.set(date, next);
+    run.set(hidden, next === '');
+    const facts = calendarDaySelection(next, c.mode, c.value, c.values, c.range);
+    run.set(selected, facts.selected);
+    run.set(rangeStart, facts.rangeStart);
+    run.set(rangeEnd, facts.rangeEnd);
+    run.set(rangeMiddle, facts.rangeMiddle);
+    run.set(rangePending, facts.rangePending);
+    run.set(outside, owner.kind === 'some' && text.sliceUtf16(next, 0, 7) !== c.month);
+    run.set(today, next !== '' && next === c.today);
+    run.set(current, run.get(today) ? 'date' : 'false');
+    run.set(dateLabel, calendarDateLabel(next, c.locale));
+    run.set(
+      disabled,
+      owner.kind === 'none' ||
+        c.disabled ||
+        run.get(props.disabled) ||
+        !dateAvailable(next, c.min, c.max, c.unavailable)
     );
-    if (changed || disabled.get()) {
-      hovered.set(false, 'calendar day interaction reset');
-      pressed.set(false, 'calendar day interaction reset');
-    }
-    focus.setDisabled(disabled.get());
-    focus.setNavParticipation(!disabled.get() && next === c.active ? 'auto' : 'none');
-    if (mounted && changed) run.update();
+    if (run.get(disabled)) clear(run);
+    const focusRequest = c.focusRequest ?? { id: 0, date: '' };
     if (
-      mounted &&
-      !disabled.get() &&
+      run.get(mounted) &&
+      !run.get(disabled) &&
       c.active === next &&
-      c.focusRequest?.date === next &&
-      c.focusRequest.id !== handledFocusRequest
+      focusRequest.date === next &&
+      focusRequest.id !== run.get(handledFocusRequest)
     ) {
-      handledFocusRequest = c.focusRequest.id;
-      focus.focusSelf({ reason: 'keyboard' });
+      run.set(handledFocusRequest, focusRequest.id);
+      run.focusSelf({ reason: 'keyboard' });
     }
   };
-  def.context.subscribe(CALENDAR_CONTEXT, sync);
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted((run) => {
-    mounted = true;
-    sync(run);
-    run.update();
-  });
-  def.lifecycle.onUpdated(sync);
-  def.props.watchAll(sync);
-  const clearInteraction = () => {
-    hovered.set(false, 'calendar day interaction end');
-    pressed.set(false, 'calendar day interaction end');
-  };
-  def.lifecycle.onUnmounted(() => {
-    mounted = false;
-    clearInteraction();
-  });
-  def.event.on('pointer.enter', () => {
-    if (!disabled.get()) hovered.set(true, 'calendar day hover');
-  });
-  def.event.on('pointer.down', () => {
-    if (!disabled.get()) pressed.set(true, 'calendar day press');
-  });
-  def.event.on('pointer.up', () => pressed.set(false, 'calendar day release'));
+  const syncDay = def.action('syncDay', sync);
+  def.observe([context, props.date, props.disabled, props.offset], syncDay);
+  def.lifecycle.onCreated(syncDay);
+  def.lifecycle.onMounted(
+    def.action('mountDay', (run) => {
+      run.set(mounted, true);
+      sync(run);
+    })
+  );
+  def.lifecycle.onUnmounted(
+    def.action('unmountDay', (run) => {
+      run.set(mounted, false);
+      clear(run);
+      run.set(collectionIndex, -1);
+      run.set(collectionTotal, 0);
+      run.set(collectionFirst, false);
+      run.set(collectionLast, false);
+    })
+  );
+  const clearInteraction = def.action('clearInteraction', clear);
+  def.event.on(
+    'pointer.enter',
+    def.action('hoverDay', (run) => {
+      if (!run.get(disabled)) run.set(hovered, true);
+    })
+  );
+  def.event.on(
+    'pointer.down',
+    def.action('pressDay', (run) => {
+      if (!run.get(disabled)) run.set(pressed, true);
+    })
+  );
+  def.event.on(
+    'pointer.up',
+    def.action('releaseDay', (run) => run.set(pressed, false))
+  );
   def.event.on('pointer.leave', clearInteraction);
   def.event.on('pointer.cancel', clearInteraction);
   def.event.on('press.cancel', clearInteraction);
-  def.event.on('press.commit', (run, event) => {
-    pressed.set(false, 'calendar day commit');
-    if (!disabled.get())
-      callOwner(
-        run,
-        CALENDAR_FAMILY,
-        'requestValue',
-        date.get(),
-        event.key ? 'keyboard' : 'pointer'
-      );
-  });
-  def.event.on('key.down', (run, event) => {
-    if (!focus.focused.get() || disabled.get() || event.ctrlKey || event.metaKey || event.altKey)
-      return;
-    if (event.key === ' ') {
-      event.control.requestDefaultActionPrevention({
-        reason: 'calendar.space-selection',
-        source: 'base-calendar-day',
-      });
-      return;
+  const activate = (run: ActionContext, reason: 'keyboard' | 'pointer') => {
+    run.set(pressed, false);
+    if (run.get(disabled)) return;
+    const roots = run.anatomy.order.partsOf(CALENDAR_FAMILY, 'root');
+    if (roots.length > 0) roots.at(0).call('requestValue', run.get(date), reason);
+  };
+  a11y.action(
+    'activate',
+    def.action('activate', (run) => activate(run, 'pointer'))
+  );
+  def.event.on(
+    'press.commit',
+    def.action('commitDay', (run, event: PressCommitFacts) =>
+      activate(run, event.key === '' ? 'pointer' : 'keyboard')
+    )
+  );
+  const acceptsKey = (event: KeyFacts) => !event.ctrlKey && !event.metaKey && !event.altKey;
+  def.event.on(
+    'key.down',
+    def.action('navigate', (run, event: KeyFacts) => {
+      if (!run.get(focus.focused) || run.get(disabled) || !acceptsKey(event)) return;
+      const c = run.get(navigation);
+      if (c.kind === 'none') return;
+      const target = navigationTarget(run.get(date), c.value, event);
+      if (target === '') return;
+      const roots = run.anatomy.order.partsOf(CALENDAR_FAMILY, 'root');
+      if (roots.length > 0) roots.at(0).call('navigate', text.sliceUtf16(target, 0, 7), target);
+    }),
+    {
+      preventDefault: (read, event) => {
+        if (!read.get(focus.focused) || read.get(disabled) || !acceptsKey(event)) return false;
+        const c = read.get(navigation);
+        return (
+          event.key === ' ' ||
+          (c.kind === 'some' && navigationTarget(read.get(date), c.value, event) !== '')
+        );
+      },
     }
-    const c = readCalendarContext(run);
-    if (!c) return;
-    const currentDate = date.get();
-    const current = parseDate(currentDate);
-    if (!current) return;
-    const min = parseDate(c.min) ? c.min : '';
-    const max = parseDate(c.max) ? c.max : '';
-    const clampDate = (value: string) => {
-      let clamped = value;
-      if (min && clamped < min) clamped = min;
-      if (max && clamped > max) clamped = max;
-      return clamped;
-    };
-    let target = '';
-    if (
-      event.key === 'ArrowLeft' ||
-      event.key === 'ArrowRight' ||
-      event.key === 'ArrowUp' ||
-      event.key === 'ArrowDown'
-    ) {
-      const step =
-        event.key === 'ArrowLeft'
-          ? c.direction === 'rtl'
-            ? 1
-            : -1
-          : event.key === 'ArrowRight'
-            ? c.direction === 'rtl'
-              ? -1
-              : 1
-            : event.key === 'ArrowUp'
-              ? -7
-              : 7;
-      const start = addDays(currentDate, step);
-      if (start !== currentDate) target = scanAvailableDate(start, step, min, max, c.unavailable);
-    } else if (event.key === 'Home' || event.key === 'End') {
-      const weekOffset = (current.getUTCDay() - c.weekStartsOn + 7) % 7;
-      const weekStart = addDays(currentDate, -weekOffset);
-      const weekEnd = addDays(weekStart, 6);
-      const isHome = event.key === 'Home';
-      const start = clampDate(isHome ? weekStart : weekEnd);
-      target = scanAvailableDate(start, isHome ? 1 : -1, min, max, c.unavailable, {
-        min: weekStart,
-        max: weekEnd,
-        maxAttempts: 7,
-      });
-    } else if (event.key === 'PageUp' || event.key === 'PageDown') {
-      const monthDelta =
-        event.key === 'PageUp' ? (event.shiftKey ? -12 : -1) : event.shiftKey ? 12 : 1;
-      const direction = monthDelta < 0 ? -1 : 1;
-      const clamped = clampDate(addMonths(currentDate, monthDelta));
-      target = scanAvailableDate(clamped, direction, min, max, c.unavailable);
-      if (!target) {
-        const inward = addDays(clamped, -direction);
-        if (inward !== clamped)
-          target = scanAvailableDate(
-            inward,
-            -direction,
-            min,
-            max,
-            c.unavailable,
-            direction < 0 ? { max: currentDate } : { min: currentDate }
-          );
-      }
-    }
-    if (!target) return;
-    event.control.requestDefaultActionPrevention({
-      reason: 'calendar.date-navigation',
-      source: 'base-calendar-day',
-    });
-    callOwner(run, CALENDAR_FAMILY, 'requestMonth', target.slice(0, 7), target);
-  });
-  return () => (date.get() ? [String(Number(date.get().slice(-2)))] : null);
+  );
+  const dayNumber = def.derive('dayNumber', (read) => dayText(read.get(date)));
+  return {
+    ...states,
+    dayNumber,
+    focused: focus.focused,
+    focusVisible: focus.focusVisible,
+    dateLabel,
+    current,
+    collectionIndex,
+    collectionTotal,
+    collectionFirst,
+    collectionLast,
+  };
 }

@@ -85,9 +85,8 @@ describe('Anatomy catalog boundaries', () => {
       secondImpl.port.syncStructure();
       expect(seen).toHaveBeenCalledTimes(1);
       expect(seen.mock.results[0]?.value).toEqual([1, 2]);
-      expect(readsAtDispatch).toHaveLength(2);
-      expect(readsAtDispatch[0]).toBe(first);
-      expect(readsAtDispatch[1]).toBe(second);
+      // The parts are those the change was found on, without another walk through the hosts.
+      expect(readsAtDispatch).toEqual([]);
 
       secondImpl.dispose();
       expect(seen.mock.results[1]?.value).toEqual([1]);
@@ -263,6 +262,7 @@ it('T-ANATOMY-0004-CASE-ORDER: real DOM observation reports role order changes o
     }
     expect(observerStarts).toBe(1);
     expect(seen).toEqual([]);
+    expect(rootImpl.orderVersion(family)).toBe(0);
     root.insertBefore(b, a);
     await flush();
     expect(seen).toEqual([[2, 1]]);

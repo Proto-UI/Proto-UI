@@ -524,6 +524,85 @@ describe('prototypes/base: select', () => {
     expect(items.filter((item) => item.getExposes().active.get())).toEqual([items[1]]);
   });
 
+  it.each([false, true])('禁用的 Root 拒绝所有开关请求，初始打开为 %s', async (defaultOpen) => {
+    vi.useFakeTimers();
+    const { root } = createSelect({ root: { defaultOpen, disabled: true } });
+    await settle();
+    const api = root.getExposes();
+    const changes = vi.fn();
+    root.addEventListener('openChange', changes);
+    expect(api.requestOpen({ open: !defaultOpen, reason: 'programmatic' })).toBe(false);
+    for (const method of ['openDropdown', 'close', 'toggle']) {
+      api[method]();
+      expect(api.open.get()).toBe(defaultOpen);
+    }
+    await settle();
+    expect(changes).not.toHaveBeenCalled();
+  });
+
+  it.each(['item', 'root'])('%s 禁用时立即清除悬停和按下状态', async (source) => {
+    vi.useFakeTimers();
+    const { items, root } = createSelect({ root: { defaultOpen: true } });
+    await settle();
+    const item = items[1];
+    const api = item.getExposes();
+    for (const type of ['pointerenter', 'pointerdown'])
+      item.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, pointerType: 'mouse', button: 0 })
+      );
+    expect([api.hovered.get(), api.pressed.get()]).toEqual([true, true]);
+    setElementProps(source === 'item' ? item : root, { disabled: true });
+    await settle();
+    expect(root.getExposes().open.get()).toBe(true);
+    expect([api.disabled.get(), api.hovered.get(), api.pressed.get()]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it('聚焦选项按空格时阻止滚动，松开后仅提交一次', async () => {
+    vi.useFakeTimers();
+    const { root, items } = createSelect({ root: { defaultOpen: true } });
+    await settle();
+    const changes = vi.fn();
+    root.addEventListener('valueChange', changes);
+    const space = { key: ' ', code: 'Space', bubbles: true, cancelable: true };
+    expect(document.activeElement).toBe(items[0]);
+    const down = new KeyboardEvent('keydown', space);
+    items[0].dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    expect(changes).not.toHaveBeenCalled();
+    items[0].dispatchEvent(new KeyboardEvent('keyup', space));
+    await settle();
+    expect(changes).toHaveBeenCalledTimes(1);
+    expect(root.getExposes().value.get()).toBe('alpha');
+  });
+
+  it('重复首字母循环跳过禁用选项，继续输入前缀时保留当前匹配', async () => {
+    vi.useFakeTimers();
+    const { items } = createSelect({
+      root: { defaultOpen: true },
+      items: [
+        { value: 'alpha', textValue: 'Alpha' },
+        { value: 'alto', textValue: 'Alto', disabled: true },
+        { value: 'alpine', textValue: 'Alpine' },
+      ],
+    });
+    await settle();
+    expect(document.activeElement).toBe(items[0]);
+    for (const [key, index] of [
+      ['a', 2],
+      ['A', 0],
+      ['a', 2],
+      ['l', 2],
+    ] as const) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      await flush();
+      expect(document.activeElement).toBe(items[index]);
+    }
+  });
+
   it('supports Home, End, and printable typeahead through asFocusRoving', async () => {
     // T-BASE-SELECT-CONTENT-0001-CASE-KEYBOARD
     vi.useFakeTimers();

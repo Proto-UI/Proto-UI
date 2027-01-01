@@ -3,7 +3,7 @@ import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-comp
 import inputRoot from '../src/input';
 import separatorRoot from '../src/separator';
 import { checkboxGroupAll, checkboxGroupItem, checkboxGroupRoot } from '../src/checkbox-group';
-import { toolbarRoot } from '../src/toolbar';
+import { toolbarButton, toolbarRoot } from '../src/toolbar';
 import { tooltipRoot, tooltipContent } from '../src/tooltip';
 import { inputOtpRoot, inputOtpSlot } from '../src/input-otp';
 import { fieldRoot, fieldTextarea } from '../src/field';
@@ -43,6 +43,7 @@ for (const proto of [
   checkboxGroupItem,
   checkboxGroupAll,
   toolbarRoot,
+  toolbarButton,
   tooltipRoot,
   tooltipContent,
   inputOtpRoot,
@@ -310,6 +311,8 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
       setElementProps(tick!, { value: 'tick' });
       panel!.append(tick!);
       expect(await left(false)).toEqual(['pl-[30px]']);
+      // The row with the tick starts there too, as in Apple's menu.
+      expect(tokens(tick!).filter((token) => /^p[xl]?-/.test(token))).toEqual(['pl-[30px]']);
       expect(await left(true)).toEqual(['pl-[62px]']);
       tick!.remove();
       expect(await left(false)).toEqual(['pl-[18px]']);
@@ -532,8 +535,28 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
     setElementProps(macAction, { variant: 'destructive' });
     await flush();
     expect(tokens(macAction)).toEqual(
-      expect.arrayContaining(['bg-destructive/25', 'text-destructive-ink'])
+      expect.arrayContaining(['bg-fill/50', 'text-destructive-ink'])
     );
+    expect(tokens(macAction)).not.toContain('bg-destructive/25');
+    // A red command of a toolbar gets the same fill under the pointer and while it is held.
+    const bar = document.createElement(toolbarRoot.name);
+    const remove = document.createElement(toolbarButton.name);
+    setElementProps(remove, { variant: 'destructive' });
+    bar.append(remove);
+    document.body.append(bar);
+    await flush();
+    for (const type of ['pointerenter', 'pointerdown']) {
+      remove.dispatchEvent(
+        new PointerEvent(type, { isPrimary: true, pointerId: 1, bubbles: true })
+      );
+      await flush();
+      expect(tokens(remove), type).toEqual(
+        expect.arrayContaining(['bg-fill/50', 'text-destructive-ink'])
+      );
+      expect(tokens(remove), type).not.toContain('bg-fill');
+      expect(tokens(remove), type).not.toContain('bg-fill-pressed');
+    }
+    remove.dispatchEvent(new PointerEvent('pointerup', { isPrimary: true, pointerId: 1 }));
     await change({ '(prefers-contrast: more)': false });
     expect(tokens(macAction)).toEqual(
       expect.arrayContaining(['bg-destructive/25', 'text-destructive-glass'])

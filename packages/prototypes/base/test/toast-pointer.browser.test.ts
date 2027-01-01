@@ -107,6 +107,8 @@ describe('Toast native pointer arbitration', () => {
         await page.mouse.move(x, y);
         await page.mouse.down();
         await page.mouse.move(x + dx, y, { steps: 8 });
+        // The hand rests, so that the way alone decides and not its speed.
+        await page.waitForTimeout(120);
         await page.mouse.up();
       };
       await drag(-120);

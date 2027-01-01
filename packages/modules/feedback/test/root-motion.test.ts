@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { advanceSpring } from '@proto.ui/core';
+import { advanceSpring, type SpringState } from '@proto.ui/core';
+import { webFolds } from '@proto.ui/module-base';
+import { AUTHORING_MOTION_INPUTS } from '@proto.ui/core/internal';
 import { MaterialSurface, type MaterialSample } from '../src/web';
 import { setGlassFill, showTouchLight } from '../src/web/touch-light';
 import { RootMotion } from '../src/web/root-motion';
@@ -17,6 +19,12 @@ const frame = (ms: number) => {
   frames.clear();
   for (const callback of due) callback();
 };
+type MotionInputs = Partial<Record<(typeof AUTHORING_MOTION_INPUTS)[number], number>>;
+/** As a compiled part does: every input at its place in the shared list. */
+const send = (motion: RootMotion, values: MotionInputs) =>
+  motion.sync(
+    ...(AUTHORING_MOTION_INPUTS.map((name) => values[name]) as Parameters<RootMotion['sync']>)
+  );
 const mount = () => {
   const root = document.body.appendChild(document.createElement('div'));
   const lifetime = new AbortController();
@@ -123,6 +131,25 @@ describe('root motion', () => {
     expect((down! - 1) / (across! - 1)).toBeCloseTo(2, 2);
   });
 
+  it('gives the growth of the shorter side back later, without a stop of the longer one', () => {
+    const { motion, root } = mount();
+    Object.defineProperty(root, 'offsetWidth', { value: 100 });
+    Object.defineProperty(root, 'offsetHeight', { value: 50 });
+    const to = (grow: number, growAcross: number, response = 0.3) =>
+      motion.sync(undefined, response, 1, grow, undefined, undefined, 1, growAcross);
+    const size = () => root.style.getPropertyValue('scale').split(' ').map(Number);
+    to(-50, 5, 0);
+    to(0, 5);
+    frame(100);
+    const [across, down] = size();
+    expect(across).toBeGreaterThan(0.5);
+    expect(down).toBeCloseTo(1.1);
+    to(0, 0);
+    frame(50);
+    expect(size()[0]).toBeGreaterThan(across!);
+    expect(size()[1]).toBeLessThan(1.1);
+  });
+
   it('goes to the target at once without motion, on a hidden page and with an unusable spring', () => {
     for (const block of [
       () => (reduced = true),
@@ -184,6 +211,210 @@ describe('root motion', () => {
       lifetime.abort();
       expect(gone).not.toHaveBeenCalled();
     }
+  });
+
+  it('leads the place in px and own sizes, and carries on with the speed of a hand', () => {
+    const { root, motion } = mount();
+    Object.defineProperty(root, 'offsetWidth', { value: 300 });
+    Object.defineProperty(root, 'offsetHeight', { value: 60 });
+    const spring = { response: 0.4, damping: 1 };
+    const move = (place: MotionInputs) => send(motion, { scale: 1, ...spring, ...place });
+    const translate = () => root.style.getPropertyValue('translate');
+    const at = (index: number) =>
+      Number([...translate().matchAll(/([+-]?[\d.]+)px\)/g)][index]?.[1] ?? 0);
+    const settle = () => {
+      for (let i = 0; i < 300 && frames.size; i++) frame(16);
+    };
+    move({ offsetY: -12, slideY: 1 });
+    frame(100);
+    const way = advanceSpring({ position: 0, velocity: 0 }, 1, spring, 0.1).position;
+    expect(at(1)).toBeCloseTo(48 * way, 2);
+    settle();
+    expect(at(1)).toBe(48);
+    // A hand moves it 10 px in every 10 ms, and it stays under the hand.
+    for (let x = 10; x <= 80; x += 10) {
+      now += 10;
+      move({ offsetX: x, followX: 1 });
+      frame(0);
+      expect(at(0)).toBe(x);
+    }
+    move({ offsetX: 0 });
+    frame(20);
+    const flung = advanceSpring({ position: 80, velocity: 1000 }, 0, spring, 0.02).position;
+    expect(at(0)).toBeCloseTo(flung, 2);
+    expect(flung).toBeGreaterThan(80);
+    settle();
+    expect(translate()).toBe('');
+    // A hand that rests before it lets go has no speed.
+    for (const x of [30, 60]) {
+      now += 10;
+      move({ offsetX: x, followX: 1 });
+    }
+    now += 200;
+    move({ offsetX: 0 });
+    frame(20);
+    expect(at(0)).toBeCloseTo(
+      advanceSpring({ position: 60, velocity: 0 }, 0, spring, 0.02).position,
+      2
+    );
+    // With reduced motion only the hand moves it.
+    settle();
+    reduced = true;
+    move({ offsetX: 40, followX: 1 });
+    frame(16);
+    expect(at(0)).toBe(40);
+    move({ offsetX: 0 });
+    frame(16);
+    expect(translate()).toBe('');
+  });
+
+  it('paints only the way to a place in the layout, on a spring of its own', () => {
+    const { root, motion } = mount();
+    const [size, go, drop] = [
+      { response: 0.3, damping: 0.8 },
+      { placeResponse: 0.37, placeDamping: 0.9 },
+      { placeResponse: 0.41, placeDamping: 0.88 },
+    ];
+    const lay = (x: number, spring: MotionInputs = go) =>
+      send(motion, { scale: 1, ...size, offsetX: x, laidOut: 1, ...spring });
+    const left = () =>
+      Number(/([+-]?[\d.]+)px\)/.exec(root.style.getPropertyValue('translate'))?.[1] ?? 0);
+    const on = (state: SpringState, to: number, spring: MotionInputs, seconds: number) =>
+      advanceSpring(
+        state,
+        to,
+        { response: spring.placeResponse!, damping: spring.placeDamping! },
+        seconds
+      );
+    lay(0);
+    // The first place is there at once; the way to the next is painted before any frame.
+    lay(80);
+    expect(left()).toBe(-80);
+    // Half a frame before each new place belongs to the one before it.
+    let lens: SpringState = { position: 0, velocity: 0 };
+    for (let x = 90; x <= 140; x += 10) {
+      now += 8;
+      lens = on(lens, x - 10, go, 0.008);
+      lay(x);
+      expect(left()).toBeCloseTo(lens.position - x, 2);
+      frame(8);
+      lens = on(lens, x, go, 0.008);
+    }
+    // The other spring takes the place and the speed over.
+    lay(100, drop);
+    frame(50);
+    expect(left()).toBeCloseTo(on(lens, 100, drop, 0.05).position - 100, 2);
+    // A spring that cannot move, and reduced motion, leave it where layout has it.
+    lay(20, { placeResponse: 0, placeDamping: 0.9 });
+    expect(root.style.getPropertyValue('translate')).toBe('');
+    reduced = true;
+    lay(60);
+    expect(root.style.getPropertyValue('translate')).toBe('');
+  });
+
+  it('stretches with the speed of the spring that leads its place, and comes back', () => {
+    const { root, motion } = mount();
+    Object.defineProperty(root, 'offsetWidth', { value: 94 });
+    Object.defineProperty(root, 'offsetHeight', { value: 54 });
+    const go = (x: number, stretch: number) =>
+      send(motion, {
+        scale: 1,
+        response: 0.3,
+        damping: 0.8,
+        offsetX: x,
+        laidOut: 1,
+        placeResponse: 0.37,
+        placeDamping: 0.9,
+        stretch,
+      });
+    const shape = () => {
+      const [across = '1', down = across] = root.style.getPropertyValue('scale').split(' ');
+      return Number(across || 1) / Number(down || 1);
+    };
+    const run = (to: number, stretch: number) => {
+      go(to, stretch);
+      const seen: number[] = [];
+      for (let i = 0; i < 300 && frames.size; i++) {
+        frame(16);
+        seen.push(shape());
+      }
+      expect(frames.size).toBe(0);
+      expect(shape()).toBe(1);
+      return seen;
+    };
+    go(0, 1);
+    expect(Math.max(...run(170, 1))).toBeGreaterThan(1.1);
+    expect(Math.min(...run(0, 1))).toBeLessThan(0.9);
+    expect(run(170, 0).every((value) => value === 1)).toBe(true);
+  });
+
+  it.each([
+    ['below', '0px', 0],
+    ['above', '200px', 1],
+    ['beside', '100px', null],
+  ] as const)('hides a share of the height %s its anchor, away from it', (_, origin, margin) => {
+    const { root, motion } = mount();
+    root.style.boxSizing = 'border-box';
+    Object.defineProperty(root, 'clientHeight', { value: 200 });
+    Object.defineProperty(root, 'offsetHeight', { value: 200 });
+    root.style.transformOrigin = `50px ${origin}`;
+    const before = root.getAttribute('style');
+    const fold = (value: number) =>
+      send(motion, { scale: 1, response: 0.3, damping: 1, fold: value });
+    fold(0.5);
+    frame(16);
+    frame(84);
+    const hidden =
+      100 *
+      (1 -
+        advanceSpring({ position: 1, velocity: 0 }, 0, { response: 0.3, damping: 1 }, 0.1)
+          .position);
+    if (margin === null) expect(root.style.height).toBe('');
+    else {
+      expect(parseFloat(root.style.height)).toBeCloseTo(200 - hidden, 1);
+      expect(webFolds.get(root)).toBeCloseTo(hidden, 1);
+      expect(parseFloat(root.style.marginTop || '0')).toBeCloseTo(margin * hidden, 1);
+    }
+    fold(0);
+    for (let i = 0; i < 200 && frames.size; i++) frame(16);
+    expect(root.getAttribute('style')).toBe(before);
+    expect(webFolds.has(root)).toBe(false);
+  });
+
+  it('lets the size wait while place and blur are on their way', () => {
+    const { root, motion } = mount();
+    const spring = { response: 0.6, damping: 0.68 };
+    root.style.filter = 'saturate(1.2)';
+    const move = (scale: number, offsetY: number, blur: number, sizeDelay: number) =>
+      send(motion, { scale, ...spring, offsetY, blur, sizeDelay });
+    const css = (name: string) => root.style.getPropertyValue(name);
+    const blur = () => Number(/^blur\(([\d.]+)px\)$/.exec(css('filter'))?.[1] ?? 0);
+    const share = (seconds: number) =>
+      advanceSpring({ position: 1, velocity: 0 }, 0, spring, seconds).position;
+    move(0.5, -100, 8, 0);
+    for (let i = 0; i < 300 && frames.size; i++) frame(16);
+    expect([css('scale'), blur()]).toEqual(['0.5', 8]);
+    move(1, 0, 0, 0.09);
+    frame(80);
+    expect(css('scale')).toBe('0.5');
+    expect(blur()).toBeCloseTo(8 * share(0.08), 3);
+    // The frame in which the wait ends has the part of the way that belongs to its time.
+    frame(50);
+    expect(Number(css('scale'))).toBeCloseTo(1 - 0.5 * share(0.04), 4);
+    expect(blur()).toBeCloseTo(8 * share(0.13), 3);
+    // The same target again, as another state of the part asks for it, does not start the wait anew.
+    move(1, 0, 0, 0.09);
+    frame(50);
+    expect(Number(css('scale'))).toBeCloseTo(1 - 0.5 * share(0.09), 4);
+    // Past its place there is no blur, and the filter of the author is there again before the rest.
+    frame(200);
+    expect(css('translate')).not.toBe('');
+    expect(css('filter')).toBe('saturate(1.2)');
+    for (let i = 0; i < 300 && frames.size; i++) frame(16);
+    reduced = true;
+    move(0.5, 0, 8, 0.09);
+    frame(16);
+    expect(css('scale')).toBe('0.5');
   });
 
   it('gives the property back at size 1, on release and to another writer', () => {

@@ -61,7 +61,7 @@ type DuostrapImageRootView = {
 class DuostrapImageRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["appearance", "source", "a11yMode", "alternativeText", "fit", "styleProjection"]);
+        upgradeProperties(this, ["appearance", "source", "a11yMode", "alternativeText", "fit", "styleProjection", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -117,6 +117,14 @@ class DuostrapImageRoot extends HTMLElement {
         this.#in_styleProjection = value;
         this.#invalidate?.();
     }
+    #in_surfaceClass: string | undefined;
+    get surfaceClass(): string | undefined {
+        return this.#in_surfaceClass;
+    }
+    set surfaceClass(value: string | undefined) {
+        this.#in_surfaceClass = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         appearance: DuostrapImageRootAppearance | undefined;
         source: string | undefined;
@@ -124,6 +132,7 @@ class DuostrapImageRoot extends HTMLElement {
         alternativeText: string | undefined;
         fit: DuostrapImageRootFit | undefined;
         styleProjection: ((projection: DuostrapImageRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        surfaceClass: string | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "appearance"))
             this.appearance = $nextProps["appearance"] as DuostrapImageRootAppearance | undefined;
@@ -166,6 +175,12 @@ class DuostrapImageRoot extends HTMLElement {
             this.#in_styleProjection = undefined;
             this.#invalidate?.();
         }
+        if (Object.hasOwn($nextProps, "surfaceClass"))
+            this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
+        else if (this.#in_surfaceClass !== undefined) {
+            this.#in_surfaceClass = undefined;
+            this.#invalidate?.();
+        }
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -202,19 +217,16 @@ class DuostrapImageRoot extends HTMLElement {
             readText(status, "DuostrapImageRoot.handleStatus.status");
             return dispatchAction($owner, $inputs => {
                 let loadingStatus_2: string = loadingStatus;
-                let pendingEffect: [
-                    Data0
-                ] | undefined;
                 const previousStatus = loadingStatus_2;
                 if (previousStatus === status) {
                     return;
                 }
                 loadingStatus_2 = status;
-                pendingEffect = [Object.freeze({ source: source($inputs.source, $inputs.a11yMode, $inputs.alternativeText), previousStatus: previousStatus, status: status })];
+                const operand = Object.freeze({ source: source($inputs.source, $inputs.a11yMode, $inputs.alternativeText), previousStatus: previousStatus, status: status });
                 if (!Object.is(loadingStatus, loadingStatus = loadingStatus_2))
                     $invalidate();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("loadingStatusChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("loadingStatusChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }
@@ -244,7 +256,8 @@ class DuostrapImageRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = ["max-w-full h-auto align-middle", $renderInputs.appearance !== "polaroid" ? "border-0" : "", $renderInputs.appearance === "rounded" ? "rounded-[6px]" : $renderInputs.appearance === "polaroid" ? "p-[4px] bg-white border border-[rgb(0_0_0/20%)] shadow-[0_1px_3px_rgb(0_0_0/10%)]" : $renderInputs.appearance === "circle" ? "rounded-[500px]" : ""].filter(Boolean).join(" ");
+            _root.setAttribute("data-pui-style", String(["max-w-full h-auto align-middle", $renderInputs.appearance !== "polaroid" ? "border-0" : "", $renderInputs.appearance === "rounded" ? "rounded-[6px]" : $renderInputs.appearance === "polaroid" ? "p-[4px] bg-white border border-[rgb(0_0_0/20%)] shadow-[0_1px_3px_rgb(0_0_0/10%)]" : $renderInputs.appearance === "circle" ? "rounded-[500px]" : ""].filter(Boolean).join(" ")));
+            _root.className = this.#in_surfaceClass ?? "";
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "DuostrapImageRoot.styleProjection")?.(Object.freeze({

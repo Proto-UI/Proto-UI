@@ -1,4 +1,3 @@
-import type { useOpenState } from '../tools/use-open-state';
 import type {
   ObservedStateHandle,
   BorrowedStateHandle,
@@ -13,8 +12,11 @@ import type {
   CollectionItemExposes,
   CollectionItemSnapshotExposed as CollectionItemSnapshot,
 } from '@proto.ui/core';
-import type { DropdownFocusReason, DropdownOpenRequest } from './shared';
-import type { TransitionExposes, TransitionHandles, TransitionProps } from '../transition/types';
+import type { MenuFocusReason, MenuOpenRequest } from '../menu-primitives/action-menu';
+import type { PresenceExposes, PresenceProps, TransitionState } from '../transition/types';
+
+export type DropdownFocusReason = MenuFocusReason;
+export type DropdownOpenRequest = MenuOpenRequest;
 
 export interface DropdownRootProps {
   // P-BASE-DROPDOWN-MENU-PROPS
@@ -44,15 +46,14 @@ export type DropdownRootExposes = {
   clearActive: ExposeMethod<() => void>;
   openChange: ExposeEvent<{
     open: boolean;
-    reason: string | null;
-    focusReason: DropdownFocusReason | null;
+    reason: string;
+    focusReason: DropdownFocusReason;
   }>;
 } & CollectionExposes;
 
 export type DropdownRootStateHandles = { open: State<boolean> };
 export type DropdownRootAsHookContract = {
-  state: { collectionCount: State<number> };
-  asHooks: { useOpenState: ReturnType<typeof useOpenState> };
+  state: { collectionCount: State<number>; open: State<boolean> };
 };
 
 export interface DropdownTriggerProps {
@@ -78,7 +79,7 @@ export type DropdownCommandStateHandles = {
 
 export type DropdownTriggerAsHookContract = { state: DropdownCommandStateHandles };
 
-export type DropdownContentProps = TransitionProps & {
+export type DropdownContentProps = PresenceProps & {
   // P-BASE-DROPDOWN-MENU-CONTENT-POSITION
   side?: 'top' | 'right' | 'bottom' | 'left';
   align?: 'start' | 'center' | 'end';
@@ -90,7 +91,7 @@ export type DropdownContentProps = TransitionProps & {
   excludeAnchorTranslation?: boolean;
 };
 
-export type DropdownContentExposes = TransitionExposes & {
+export type DropdownContentExposes = PresenceExposes & {
   open: ExposeState<boolean>;
   focusFirst: ExposeMethod<() => void>;
   focusLast: ExposeMethod<() => void>;
@@ -98,14 +99,20 @@ export type DropdownContentExposes = TransitionExposes & {
   focusPrev: ExposeMethod<() => void>;
 };
 
-export type DropdownContentStateHandles = { open: State<boolean> };
+export type DropdownContentStateHandles = {
+  open: State<boolean>;
+  transitionState: State<TransitionState>;
+  isPresent: State<boolean>;
+};
 export type DropdownContentAsHookContract = {
   state: DropdownContentStateHandles;
-  asHooks: { asTransition: TransitionHandles };
 };
 export type DropdownContentHandles = {
-  stateHandles: { open: BorrowedStateHandle<boolean, DropdownContentProps> };
-  asTransition: TransitionHandles;
+  stateHandles: {
+    open: BorrowedStateHandle<boolean, DropdownContentProps>;
+    transitionState: BorrowedStateHandle<TransitionState, DropdownContentProps>;
+    isPresent: BorrowedStateHandle<boolean, DropdownContentProps>;
+  };
 };
 
 export interface DropdownItemProps {

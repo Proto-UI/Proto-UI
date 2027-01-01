@@ -20,6 +20,7 @@ export default definePrototype({
     const visual = def.context.consumeOptional(TOGGLE_GROUP_VISUAL_CONTEXT);
     const profile = def.meta.preference('preference.controlProfile');
     const reducedMotion = def.meta.preference('preference.reducedMotion');
+    const colorScheme = def.meta.preference('preference.colorScheme');
 
     // The curve stays within 1.1 % of Apple's slide, a spring of response 0.42 and damping 0.88.
     def.rule({
@@ -108,6 +109,11 @@ export default definePrototype({
     def.rule({ when: (read) => read.get(prominent), style: tw('bg-primary') });
 
     const lifted = def.state.define<boolean>('lifted', { initialize: () => false });
+    // At rest Apple's dark mark lets the page through. The glass needs an opaque fill to fall back to.
+    def.rule({
+      when: (read) => read.get(colorScheme) === 'dark' && !read.get(prominent) && !read.get(lifted),
+      style: tw('bg-segmented-mark/47'),
+    });
     const letGo = def.task('letGo', { policy: 'latest', lifetime: 'view' }, async (task) => {
       await task.await(delay, LINGER_MS);
       task.set(lifted, false);
@@ -157,6 +163,8 @@ export default definePrototype({
         thickness: 'thin',
         fade: FADE,
         minify: { x: 0.965, y: 0.81, rest: 96 / 121 },
+        // Apple bends the labels at the round ends and keeps their size.
+        labels: { grow: 1 },
       },
     });
     def.rule({

@@ -50,6 +50,51 @@ const component = createParts(['base/button/focus-retained-visibility'], {
     'r.get(props.active) ? [r.decoration(second)] : []'
   ),
   'base/live-forged': decorationSource.replace('r.decoration(second)', 'r.decoration({} as never)'),
+  'base/live-focus-request': `
+    import { asFocusable, createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
+    const family = createAnatomyFamily('live-focus-request', { roles: { root: { focusSelf: true } } });
+    export default definePrototype({
+      name: 'live-focus-request',
+      setup(def) {
+        def.anatomy.claim(family, { role: 'root' });
+        const focus = asFocusable();
+        def.expose.method('focusSelf', focus.focusSelf);
+        def.expose.method('blurSelf', focus.blurSelf);
+        const scroll = def.state.define<boolean>('scroll', { initialize: () => false });
+        def.expose.action('request', def.action<[boolean, boolean, boolean], void>('request', (run, part, pointer, prevent) => {
+          run.set(scroll, prevent);
+          const reason = pointer ? 'pointer' : 'keyboard';
+          if (part) {
+            const options = { reason, preventScroll: run.get(scroll) } as const;
+            run.anatomy.order.partsOf(family, 'root').at(0).focusSelf(options);
+          } else {
+            run.focusSelf({ reason, preventScroll: run.get(scroll) });
+          }
+          run.set(scroll, !prevent);
+        }));
+        def.expose.action('reasonOnly', def.action<[boolean], void>('reasonOnly', (run, pointer) => {
+          run.focusSelf({ reason: pointer ? 'pointer' : 'programmatic' });
+        }));
+        return (r) => r.el('button', {}, []);
+      },
+    });
+  `,
+  'base/live-optional-focus': `
+    import { asFocusable, definePrototype, type FocusRequestOptions } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'live-optional-focus',
+      setup(def) {
+        const focus = asFocusable();
+        def.expose.method('focusSelf', focus.focusSelf);
+        def.expose.method('blurSelf', focus.blurSelf);
+        const request = def.action<[FocusRequestOptions?], void>('request', (run, options) => {
+          run.focusSelf(options);
+        });
+        def.expose.action('request', request);
+        return (r) => r.el('button', {}, []);
+      },
+    });
+  `,
   'base/live-focus-blur': `
     import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
 
@@ -123,13 +168,37 @@ const component = createParts(['base/button/focus-retained-visibility'], {
       },
     });
   `,
+  'base/live-available-layout': `
+    import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'live-available-layout',
+      setup(def) {
+        const share = def.state.define<number>('share', { initialize: () => 0.25 });
+        const edge = def.state.define<'top' | 'bottom'>('edge', { initialize: () => 'bottom' });
+        def.view.overlay({
+          open: true, portal: false, availableSpace: true,
+          availableLayout: {
+            edge, extent: 'fraction', fraction: share, maximum: { unit: 'logical', value: 400 },
+          },
+        });
+        def.expose.action('grow', def.action('grow', (run) => {
+          run.set(share, 0.5);
+          run.set(edge, 'top');
+        }));
+        return (r) => r.el('section', {}, ['Panel']);
+      },
+    });
+  `,
   'base/live-standalone-scope': `
     import { definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
       name: 'live-standalone-scope',
       setup(def) {
+        const props = def.props.define({
+          entry: { type: 'enum', options: ['first', 'container', 'manual'], default: 'first' },
+        });
         const scope = def.view.focusScope({
-          entry: 'first',
+          entry: props.entry,
           restore: 'previous',
           trap: true,
           loop: true,
@@ -139,7 +208,17 @@ const component = createParts(['base/button/focus-retained-visibility'], {
         const deactivate = def.action('deactivate', () => scope.deactivate());
         def.expose.action('activate', activate);
         def.expose.action('deactivate', deactivate);
-        return (r) => r.el('div', {}, [r.el('button', {}, ['One']), r.el('button', {}, ['Two'])]);
+        return (r) => r.el('div', {}, [r.el('button', {}, ['One']), r.el('button', {}, ['Two']), r.slot()]);
+      },
+    });
+  `,
+  'base/live-scope-entry': `
+    import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'live-scope-entry',
+      setup() {
+        asFocusable().configure({ disabled: false, scopeEntry: true });
+        return (r) => r.el('div', {}, [r.slot()]);
       },
     });
   `,
@@ -168,11 +247,8 @@ test('asFocusRetainedVisibility keeps a focused element visible and hides it on 
 
 test('focus actions move Web focus and report distinct native limits', async () => {
   const ir = component('base/live-focus-blur');
-  assert.throws(() => emitGpui(ir), {
-    code: 'host-lowering',
-    category: 'backend-missing',
-    message: /focus|blurCommand|focusSelf/i,
-  });
+  // GPUI never scrolls to a focused view, so it loses nothing.
+  assert.match(emitGpui(ir), /self\.__pui_focus_self\(cx\)/);
   const warnings = [];
   // Acknowledging the scrolling warning must still surface the unsupported tabIndex.
   assert.throws(() => emitFlutter(ir, { onWarning: (warning) => warnings.push(warning) }), {
@@ -199,6 +275,91 @@ test('focus actions move Web focus and report distinct native limits', async () 
       assert.deepEqual(isFocused(), [false, false], `${target} blurSelf`);
     }
     await mounted.dispose();
+  }
+});
+
+test('自身和部件聚焦在调用时取得原因与滚动选项，提交时各交付一次', async () => {
+  const ir = component('base/live-focus-request');
+  // GPUI never scrolls to a focused view, so it loses nothing here either.
+  assert.match(emitGpui(ir), /focus_self\(/);
+  assert.throws(() => emitFlutter(ir), { code: 'host-unexpressed', message: /preventScroll/ });
+  for (const [target, emit] of Object.entries(webEmitters)) {
+    typecheckNativeModule(emit(ir), target);
+    const mounted = await mount(target, { name: 'part', use: loadCompiled(target, ir).Part });
+    try {
+      const root = mounted.host.querySelector('button');
+      const handle = mounted.handle('part');
+      const received = [];
+      const focus = root.focus.bind(root);
+      root.focus = (options) => {
+        received.push(options);
+        focus(options);
+      };
+      for (const part of [false, true]) {
+        await mounted.run(() => handle.request(part, true, false));
+        await mounted.run(() => handle.blurSelf());
+        await mounted.run(() => handle.request(part, false, true));
+        await mounted.run(() => handle.blurSelf());
+        await mounted.run(() => handle.reasonOnly(true));
+        await mounted.run(() => handle.blurSelf());
+        assert.deepEqual(
+          received.splice(0),
+          [
+            { preventScroll: false, focusVisible: false },
+            { preventScroll: true },
+            { focusVisible: false },
+          ],
+          target
+        );
+      }
+    } finally {
+      await mounted.dispose();
+    }
+  }
+});
+
+test('可省略整个聚焦请求，显式传入时校验每个字段', async () => {
+  const ir = component('base/live-optional-focus');
+  const action = ir.actions.find((item) => item.name === 'request');
+  const argument = ir.behaviors.find((fn) => fn.binding.id === action.fn).params[0];
+  assert.equal(ir.types[Number(argument.type.slice(5))].kind, 'optional');
+  assert.doesNotThrow(() => emitGpui(ir));
+  assert.throws(() => emitFlutter(ir), { code: 'host-unexpressed', message: /preventScroll/ });
+  for (const [target, emit] of Object.entries(webEmitters)) {
+    typecheckNativeModule(emit(ir), target);
+    const mounted = await mount(target, { name: 'part', use: loadCompiled(target, ir).Part });
+    try {
+      const handle = mounted.handle('part');
+      const received = [];
+      const root = mounted.host.querySelector('button');
+      const focus = root.focus.bind(root);
+      root.focus = (options) => {
+        received.push(options);
+        focus(options);
+      };
+      for (const args of [
+        [],
+        [{}],
+        [{ reason: 'pointer', preventScroll: false }],
+        [{ preventScroll: true }],
+      ]) {
+        await mounted.run(() => handle.request(...args));
+        await mounted.run(() => handle.blurSelf());
+      }
+      assert.throws(() => handle.request({ preventScroll: 'false' }));
+      assert.deepEqual(
+        received,
+        [
+          undefined,
+          undefined,
+          { preventScroll: false, focusVisible: false },
+          { preventScroll: true },
+        ],
+        target
+      );
+    } finally {
+      await mounted.dispose();
+    }
   }
 });
 
@@ -242,12 +403,11 @@ test('a value state cannot be set to undefined', () => {
 
 test('owned decorations isolate state paint and preserve the caller on every Web target', async () => {
   const ir = component('base/live-helper');
-  for (const emit of [emitGpui, emitFlutter])
-    assert.throws(() => emit(ir), {
-      code: 'host-lowering',
-      category: 'backend-missing',
-      message: /decoration/i,
-    });
+  assert.throws(() => emitFlutter(ir), {
+    code: 'host-lowering',
+    category: 'backend-missing',
+    message: /decoration/i,
+  });
   for (const [target, emit] of Object.entries(webEmitters)) {
     typecheckNativeModule(emit(ir), target);
     const mounted = await mount(target, {
@@ -346,6 +506,34 @@ test('overlay handles open and close controlled overlay content on every Web tar
   }
 });
 
+test('the layout of a panel follows its handles on every Web target', async (t) => {
+  // A body with paint containment is the screen, so its box is the available region.
+  const screen = window.document.body;
+  screen.style.setProperty('contain', 'paint');
+  const size = { clientWidth: 800, clientHeight: 1000 };
+  for (const [name, value] of Object.entries(size))
+    Object.defineProperty(screen, name, { configurable: true, value });
+  t.after(() => {
+    screen.style.removeProperty('contain');
+    for (const name of Object.keys(size)) delete screen[name];
+  });
+  const ir = component('base/live-available-layout');
+  for (const [target, emit] of Object.entries(webEmitters)) {
+    typecheckNativeModule(emit(ir), target);
+    const mounted = await mount(target, { name: 'part', use: loadCompiled(target, ir).Part });
+    try {
+      const { style } = mounted.host.querySelector('section');
+      assert.equal(style.height, '100px', target);
+      assert.equal(style.top, '1000px', target);
+      await mounted.run(() => mounted.handle('part').grow());
+      assert.equal(style.height, '200px', target);
+      assert.equal(style.top, '0px', target);
+    } finally {
+      await mounted.dispose();
+    }
+  }
+});
+
 test('standalone focusScope mounts and manages focus on every Web target', async () => {
   const ir = component('base/live-standalone-scope');
   for (const [target, emit] of Object.entries(webEmitters)) {
@@ -362,12 +550,51 @@ test('standalone focusScope mounts and manages focus on every Web target', async
         button.style.visibility = 'visible';
         button.tabIndex = 0;
       }
+      root.style.visibility = 'visible';
       const handle = mounted.handle('part');
       buttons[1].focus();
       await mounted.run(() => handle.activate());
       assert.equal(window.document.activeElement === buttons[0], true, `${target} activate`);
       await mounted.run(() => handle.deactivate());
       assert.equal(window.document.activeElement === buttons[1], true, `${target} restore`);
+      // The entry counts at the activation, not when it changes.
+      for (const [entry, focused] of [
+        ['container', root],
+        ['manual', buttons[1]],
+        ['first', buttons[0]],
+      ]) {
+        await mounted.setProps({ entry });
+        assert.equal(window.document.activeElement === buttons[1], true, `${target} ${entry}`);
+        await mounted.run(() => handle.activate());
+        assert.equal(window.document.activeElement === focused, true, `${target} at ${entry}`);
+        await mounted.run(() => handle.deactivate());
+      }
+    } finally {
+      await mounted.dispose();
+    }
+  }
+});
+
+test('a scope that opens enters at the part that asks for it', async () => {
+  const [ir, entry] = ['base/live-standalone-scope', 'base/live-scope-entry'].map((id) =>
+    component(id)
+  );
+  for (const target of Object.keys(webEmitters)) {
+    const mounted = await mount(target, {
+      name: 'part',
+      use: loadCompiled(target, ir).Part,
+      children: [{ name: 'entry', use: loadCompiled(target, entry).Part, children: ['Keep'] }],
+    });
+    try {
+      const asks = mounted.host.querySelector('[data-pui-scope-entry]');
+      assert.ok(asks, target);
+      const root = mounted.host.querySelector('button').parentElement;
+      for (const element of [root, asks, ...root.querySelectorAll('button')]) {
+        element.style.visibility = 'visible';
+        if (element !== root) element.tabIndex = 0;
+      }
+      await mounted.run(() => mounted.handle('part').activate());
+      assert.equal(window.document.activeElement === asks, true, target);
     } finally {
       await mounted.dispose();
     }

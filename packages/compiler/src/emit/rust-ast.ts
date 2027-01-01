@@ -13,7 +13,7 @@ import {
   type GeneratedSpanMark,
   type NodeOrigin,
   type SourceMapEmitOptions,
-} from '../sourcemap.ts';
+} from '../source-map.ts';
 
 type RelativeMark = { offset: number; origin: NodeOrigin };
 const rustOrigins = new WeakMap<object, NodeOrigin>();
@@ -478,7 +478,7 @@ function assign(lhs: string, e: Expr, c: Ctx, field = false): string {
     return `${lhs} ${same}`;
   };
   if (same !== undefined && (fits(`${lhs} ${same}`, c) || lhs.includes('\n'))) return finishSame();
-  const nextCtx: Ctx = { ind: c.ind + 1, trail: c.trail };
+  const nextCtx: Ctx = { ind: c.ind + 1, trail: c.trail, noStruct: c.noStruct };
   const next = expr(e, nextCtx)!;
   const nextMarks = takeMarks();
   const brokenPrefix = `${lhs}\n${pad(c.ind + 1)}`;
@@ -492,7 +492,12 @@ function assign(lhs: string, e: Expr, c: Ctx, field = false): string {
   };
   if (same === undefined || !same.includes('\n') || !firstFits(`${lhs} ${same}`, c))
     return finishBroken();
-  if (field) return finishSame();
+  // A value that is too wide on its own line too, such as by a long string, stays.
+  if (
+    field ||
+    next.split('\n').some((line, i) => (i ? 0 : pad(c.ind + 1).length) + line.length > MAX)
+  )
+    return finishSame();
   const opens = (text: string) => /[([{]$/.exec(text.split('\n')[0]!)?.[0];
   if (
     fits(next, nextCtx) ||
@@ -528,7 +533,10 @@ function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL):
   if (!c.brk && flat.every((a) => a !== undefined)) {
     const text = join(flat as string[]);
     if (
-      ((items.length === 1 && items[0]!.kind === 'binary') || text.length <= limit) &&
+      ((items.length === 1 &&
+        (['binary', 'cast'].includes(items[0]!.kind) ||
+          (open === '[' && chainLength(items[0]!) === 1))) ||
+        text.length <= limit) &&
       (c.flat || fits(`${open}${text}${close}`, c))
     ) {
       if (tracking) {
@@ -550,17 +558,28 @@ function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL):
   }
   const last = items.at(-1)!;
   const head = flat.slice(0, -1);
-  // rustfmt overflows a trailing closure or block-like argument, and the only argument when
-  // it is itself a call, literal, tuple or control expression (`combine_control_expr`).
+  // rustfmt overflows a trailing closure or block, and the only argument when it is itself a
+  // call, literal, tuple or control expression (`can_be_overflowed_expr`).
   // A borrow, dereference, cast or `?` overflows as its operand would.
   let inner: Expr = last;
   while (inner.kind === 'unary' || inner.kind === 'cast' || inner.kind === 'try')
     inner = inner.expr;
   const overflow =
-    (['closure', 'struct', 'block', 'match'].includes(inner.kind) &&
+    (['closure', 'block'].includes(inner.kind) &&
       !(inner.kind === 'closure' && items.slice(0, -1).some((a) => a.kind === 'closure'))) ||
     (items.length === 1 &&
-      ['call', 'method', 'macro', 'tuple', 'array', 'if', 'for', 'while'].includes(inner.kind));
+      [
+        'call',
+        'method',
+        'macro',
+        'tuple',
+        'array',
+        'struct',
+        'match',
+        'if',
+        'for',
+        'while',
+      ].includes(inner.kind));
   // A lone closure that does not overflow stays on one line whenever the line holds it,
   // beyond the argument width.
   if (items.length === 1 && inner.kind === 'closure' && flat[0] !== undefined) {
@@ -723,6 +742,8 @@ function block(
 function cond(k: Cond, c: Ctx): Out {
   const head = { ind: c.ind, flat: c.flat, noStruct: true, used: c.used, trail: c.trail };
   if (k.kind !== 'let') return operand(k, 0, head);
+  if (!c.flat && prec(k.expr) >= 5 && k.expr.kind !== 'struct')
+    return assign(`let ${pat(k.pat)} =`, k.expr, head);
   const value = operand(k.expr, 5, head);
   if (value === undefined) {
     if (tracking) lastMarks = [];
@@ -1075,7 +1096,11 @@ function exprInner(e: Expr, c: Ctx): Out {
       return list(e.items, c, '[', ']');
     case 'cast': {
       const inner = operand(e.expr, CAST, c, true);
-      return inner === undefined ? undefined : `${inner} as ${type(e.to)}`;
+      if (inner === undefined) return undefined;
+      const text = `${inner} as ${type(e.to)}`;
+      return c.flat || inner.includes('\n') || fits(text, c)
+        ? text
+        : `${inner}\n${pad(c.ind + 1)}as ${type(e.to)}`;
     }
     case 'for':
       return exprFor(e, c);
@@ -1208,9 +1233,9 @@ function exprCall(e: Extract<Expr, { kind: 'call' }>, c: Ctx): Out {
 }
 
 function exprUnary(e: Extract<Expr, { kind: 'unary' }>, c: Ctx): Out {
-  const inner = operand(e.expr, UNARY, c);
-  if (inner === undefined) return undefined;
   const prefix = e.op === '&mut' ? '&mut ' : e.op;
+  const inner = operand(e.expr, UNARY, after(c, prefix));
+  if (inner === undefined) return undefined;
   if (tracking) {
     const merged: RelativeMark[] = [];
     shiftMarks(takeMarks(), prefix.length, merged);
@@ -1384,7 +1409,11 @@ function exprWhile(e: Extract<Expr, { kind: 'while' }>, c: Ctx): Out {
 
 function exprMatch(e: Extract<Expr, { kind: 'match' }>, c: Ctx): Out {
   if (c.flat) return undefined;
-  const on = operand(e.on, 0, { ind: c.ind, noStruct: true })!;
+  const on = operand(e.on, 0, {
+    ...after({ ind: c.ind, used: c.used }, 'match '),
+    noStruct: true,
+    trail: 2,
+  })!;
   const onMarks = takeMarks();
   if (!e.arms.length) {
     if (tracking) {

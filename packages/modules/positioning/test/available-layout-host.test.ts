@@ -1,4 +1,4 @@
-import { webMotionScales } from '@proto.ui/module-base';
+import { webEdgeLayouts, webMotionScales } from '@proto.ui/module-base';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { AvailableLayoutSnapshot, AvailableSpaceRect } from '@proto.ui/core';
 import { createWebAvailableSpaceHost } from '../src/web/available-space-host';
@@ -9,6 +9,7 @@ const layout = (patch: Partial<AvailableLayoutSnapshot> = {}): AvailableLayoutSn
   minimum: { unit: 'logical', value: 0 },
   maximum: { unit: 'available-minus-root-text', value: 6 },
   displacement: 0,
+  settle: null,
   ...patch,
 });
 const leases: { dispose(): void }[] = [];
@@ -277,7 +278,7 @@ it('installs target ResizeObserver lazily when updateLayout enables layout after
   expect(targetRecord!.stopped).toBe(true);
 });
 
-it('keeps relinquished translate ownership across disabled -> ready cycles', () => {
+it('keeps relinquished translate ownership across invalid -> ready cycles', () => {
   document.documentElement.style.fontSize = '16px';
   const target = document.createElement('div');
   document.body.append(target);
@@ -307,8 +308,8 @@ it('keeps relinquished translate ownership across disabled -> ready cycles', () 
   expect(target.style.getPropertyValue('translate')).toBe('none');
   expect(lease.getLayoutStatus?.()).toBe('ownership-lost');
 
-  // Cycling through disabled -> ready must NOT re-acquire or overwrite external translate.
-  lease.updateLayout?.({ status: 'disabled' });
+  // Cycling through invalid -> ready must NOT re-acquire or overwrite external translate.
+  lease.updateLayout?.({ status: 'invalid' });
   lease.updateLayout?.({ status: 'ready', value: { ...baseLayout, displacement: 0.5 } });
   expect(target.style.getPropertyValue('translate')).toBe('none');
   expect(lease.getLayoutStatus?.()).toBe('ownership-lost');
@@ -330,7 +331,7 @@ it('provides updateLayout and getLayoutStatus on the inert fallback lease for vi
   });
   expect(typeof lease.updateLayout).toBe('function');
   expect(lease.getLayoutStatus?.()).toBe('disabled');
-  expect(() => lease.updateLayout?.({ status: 'disabled' })).not.toThrow();
+  expect(() => lease.updateLayout?.({ status: 'invalid' })).not.toThrow();
   lease.dispose();
 });
 
@@ -360,12 +361,32 @@ it('keeps the layout box for a live press scale and rejects external takeover', 
 });
 
 it('treats an ancestor with paint containment as the screen', () => {
+  const watched = new Map<Element, () => void>();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private readonly changed: () => void) {}
+      observe(element: Element) {
+        watched.set(element, this.changed);
+      }
+      disconnect() {
+        for (const [element, changed] of watched)
+          if (changed === this.changed) watched.delete(element);
+      }
+    }
+  );
   const target = document.createElement('aside');
   const page = document.createElement('main');
   const screen = document.createElement('section');
   page.style.transform = 'translateX(40px)';
   screen.style.setProperty('contain', 'paint');
-  Object.defineProperties(screen, { clientWidth: { value: 300 }, clientHeight: { value: 200 } });
+  let width = 300;
+  Object.defineProperties(screen, {
+    clientWidth: { get: () => width },
+    offsetWidth: { get: () => width },
+    clientHeight: { value: 200 },
+    offsetHeight: { value: 200 },
+  });
   page.append(screen);
   document.body.append(page);
   screen.append(target);
@@ -379,4 +400,103 @@ it('treats an ancestor with paint containment as the screen', () => {
   expect(lease.getLayoutStatus?.()).toBe('ready');
   expect(target.style.left).toBe('0px');
   expect(target.style.width).toBe('300px');
+
+  // Its size may change without the window.
+  width = 260;
+  watched.get(screen)!();
+  expect(target.style.width).toBe('260px');
+
+  lease.dispose();
+  expect(watched.has(screen)).toBe(false);
+});
+
+it('settles on a spring from the drawn place and with the speed of the hand', () => {
+  let now = 0;
+  let next: FrameRequestCallback | null = null;
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    next = callback;
+    return 1;
+  });
+  vi.stubGlobal('cancelAnimationFrame', () => (next = null));
+  const { target, lease } = fixture();
+  const settle = { response: 0.344, damping: 1 };
+  const send = (displacement: number, by: typeof settle | null, fraction = 0.5) =>
+    lease.updateLayout?.({
+      status: 'ready',
+      value: layout({ edge: 'bottom', extent: 'fraction', fraction, displacement, settle: by }),
+    });
+  const shift = () =>
+    Number(/(-?[\d.]+)%/.exec(target.style.getPropertyValue('translate').split(' ')[1]!)![1]) /
+      100 +
+    1;
+  const pass = (ms: number) => {
+    now += ms;
+    const run = next;
+    next = null;
+    run?.(now);
+  };
+  send(0, null);
+  expect(webEdgeLayouts.get(target)?.progress()).toBeUndefined();
+  now = 1000;
+  send(0.1, null);
+  now = 1040;
+  send(0.3, null);
+  expect(shift()).toBeCloseTo(0.3);
+
+  // Let go at 5 heights per second: it goes on before it turns.
+  send(0, settle);
+  expect(shift()).toBeCloseTo(0.3);
+  pass(16);
+  const on = shift();
+  expect(on).toBeGreaterThan(0.33);
+  for (let i = 0; i < 8; i++) pass(16);
+  const caught = shift();
+  expect(caught).toBeLessThan(on);
+  expect(caught).toBeGreaterThan(0.01);
+  // A hand that catches it learns where it is.
+  expect(webEdgeLayouts.get(target)?.progress()).toBeCloseTo(0.5 * (1 - caught));
+
+  for (let i = 0; i < 80; i++) pass(16);
+  expect(shift()).toBe(0);
+  expect(next).toBeNull();
+  expect(webEdgeLayouts.get(target)?.progress()).toBeUndefined();
+
+  // The size takes the same way, and nothing moves for a reader who wants no motion.
+  const height = () => Number.parseFloat(target.style.height);
+  const small = height();
+  send(0, settle, 1);
+  pass(50);
+  expect(height()).toBeGreaterThan(small);
+  expect(height()).toBeLessThan(small * 2);
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  send(0, settle, 0.5);
+  expect(height()).toBe(small);
+});
+
+it('keeps room around the panel, counts it in and closes it up to the full extent', () => {
+  const inset = { size: 8, until: 0.5 };
+  const maximum = { unit: 'available', value: 1 } as const;
+  const { target, lease } = fixture(layout({ extent: 'fraction', fraction: 0.5, inset, maximum }));
+  const box = () =>
+    ['left', 'width', 'height', 'translate'].map((name) => target.style.getPropertyValue(name));
+  const show = (patch: Partial<AvailableLayoutSnapshot>) =>
+    lease.updateLayout?.({
+      status: 'ready',
+      value: layout({ extent: 'fraction', inset, maximum, ...patch }),
+    });
+  // Its upper edge is where it is without the room: half of 1000 px.
+  expect(box()).toEqual(['18px', '384px', '492px', '0px calc(-100% + -8px + 0rem)']);
+  expect(webEdgeLayouts.get(target)?.gap()).toBe(8);
+  show({ fraction: 0.75 });
+  expect(box()).toEqual(['14px', '392px', '746px', '0px calc(-100% + -4px + 0rem)']);
+  show({ fraction: 1 });
+  expect(box()).toEqual(['10px', '400px', '1000px', '0px -100%']);
+  show({ fraction: 0.5, displacement: 1 });
+  expect(box()[3]).toBe('0px 0px');
+  show({ extent: 'intrinsic' });
+  expect(box()).toEqual(['18px', '384px', 'auto', '0px calc(-100% + -8px + 0rem)']);
+  lease.dispose();
+  expect(target.style.getPropertyValue('--pui-slide-gap')).toBe('');
 });

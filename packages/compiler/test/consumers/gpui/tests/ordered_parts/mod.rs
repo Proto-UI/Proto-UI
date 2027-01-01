@@ -644,13 +644,18 @@ mod places {
         });
         let (shown, view) = (Shown::default(), list.clone());
         let content = shown.clone();
+        let high = std::rc::Rc::new(std::cell::Cell::new(200.));
+        let tall = high.clone();
         list.update(cx, |list, cx| {
-            list.set_content(move |_, _| content.draw(), cx)
+            list.set_style_projection(|_, style| style.size.height = Some(px(40.).into()), cx);
+            let rows = move || div().h(px(tall.get())).flex_none().child(content.draw());
+            list.set_content(move |_, _| rows().into_any_element(), cx)
         });
         shown.set(&[&rows[0], &rows[1]]);
         cx.add_window(|_, _| Surface(vec![view.into()]));
         cx.run_until_parked();
         shown.set(&[&rows[0], &rows[1], &rows[2]]);
+        high.set(300.);
         list.update(cx, |list, cx| {
             let mut props = MeasuredListProps::new();
             props.revision = 2.;
@@ -659,6 +664,7 @@ mod places {
         cx.run_until_parked();
         list.update(cx, |list, cx| {
             assert_eq!(list.projection().counts(), "two three ");
+            assert_eq!(list.projection().scrollCounts(), "two three ");
             assert_eq!(list.actions(cx).judge(2.), ActionOutcome::Committed);
         });
         list.update(cx, |list, cx| {

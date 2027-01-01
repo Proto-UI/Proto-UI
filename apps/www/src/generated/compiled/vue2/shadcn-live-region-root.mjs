@@ -4,6 +4,6 @@ import{prevProp,readFallbackBool,readFallbackEnum,retainInputs,vue2Inputs}from"@
 const Vue=runtime;return Vue.extend({name:"ShadcnLiveRegionRoot",props:{politeness:null,atomic:null},data(){const $vm=this,$frame=vue2Inputs(
 Vue,$vm,"politeness","atomic"),$admitInputs=retainInputs($prev=>({politeness:readFallbackEnum($frame.has("politeness"),$frame.value.
 politeness,prevProp($prev,"politeness"),"polite",["polite","assertive"]),atomic:readFallbackBool($frame.has("atomic"),$frame.value.atomic,
-prevProp($prev,"atomic"),!0)}));return $vm.$options.render=h=>{const $renderInputs=$admitInputs();return h("div",{class:"min-w-0 max\
--w-full text-foreground",attrs:{role:$renderInputs.politeness==="assertive"?"alert":"status","aria-live":$renderInputs.politeness,"a\
-ria-atomic":$renderInputs.atomic?"true":"false"}},[...$vm.$slots.default??[]])},{}}})}export{bind as default};
+prevProp($prev,"atomic"),!0)}));return $vm.$options.render=h=>{const $renderInputs=$admitInputs();return h("div",{attrs:{"data-pui-s\
+tyle":"min-w-0 max-w-full text-foreground",role:$renderInputs.politeness==="assertive"?"alert":"status","aria-live":$renderInputs.politeness,
+"aria-atomic":$renderInputs.atomic?"true":"false"}},[...$vm.$slots.default??[]])},{}}})}export{bind as default};

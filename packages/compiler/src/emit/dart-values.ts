@@ -30,6 +30,8 @@ export interface DartHost {
   failure(reason: string): Expr;
   /** Private method requesting focus on this body after a commit. */
   requestFocus?: string;
+  /** The field that takes what a commit asks of this capability. */
+  asked?(cap: string): Expr;
   /** The roving group this body owns. */
   roving?(): Expr;
   /** Result type and value of a completed action. */
@@ -234,7 +236,13 @@ export function createDartData(
   );
 }
 
-export const snapshotListExpr = (data: DartData, value: Expr, t: ValueType): Expr => {
+export const snapshotListExpr = (
+  data: DartData,
+  value: Expr,
+  t: ValueType,
+  support: (name: string) => string
+): Expr => {
+  if (data.data(t)?.kind === 'plain') return call(name(support('protoPlain')), [value]);
   const copy = call(
     member({ kind: 'name', name: 'List', types: [data.listElementType(t)] }, 'unmodifiable'),
     [value]

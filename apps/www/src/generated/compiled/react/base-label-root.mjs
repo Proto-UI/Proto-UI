@@ -12,6 +12,6 @@ Object.hasOwn(props,"selection"),props.selection,prevProp($prev,"selection"),"po
 $published);const[$labelParticipant]=useState(()=>createLabelParticipant());return useLayoutEffect(()=>$labelParticipant.update(props.
 instanceAssociations),[props.instanceAssociations,props.instanceAssociations?.controlLabel]),useLayoutEffect(()=>$labelParticipant.sync(
 {naming:$published.naming,activation:$published.activation}),[$published.naming,$published.activation]),createElement("span",{...props.
-previewRoot,ref:$bindView,className:[$published.selection==="policy"&&$published.activation?"select-none":$published.selection==="au\
-to"?"select-auto":$published.selection==="text"?"select-text":$published.selection==="none"?"select-none":"",props.className].filter(
-Boolean).join(" ")},props.children)}return BaseLabelRoot}export{bind as default};
+previewRoot,ref:$bindView,"data-pui-style":$published.selection==="policy"&&$published.activation?"select-none":$published.selection===
+"auto"?"select-auto":$published.selection==="text"?"select-text":$published.selection==="none"?"select-none":"",className:props.className},
+props.children)}return BaseLabelRoot}export{bind as default};

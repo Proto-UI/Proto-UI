@@ -1,9 +1,5 @@
-import { definePrototype, type Prototype, tw } from '@proto.ui/core/authoring';
-import {
-  asDrawerRoot,
-  type DrawerRootProps,
-  type DrawerRootExposes,
-} from '@proto.ui/prototypes-base/drawer';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDrawerRoot } from '@proto.ui/prototypes-base/drawer/root/proto';
 
 const drawerRoot = definePrototype({
   name: 'liquid-glass-drawer-root',
@@ -14,4 +10,4 @@ const drawerRoot = definePrototype({
   },
 });
 
-export default drawerRoot as Prototype<DrawerRootProps, DrawerRootExposes>;
+export default drawerRoot;

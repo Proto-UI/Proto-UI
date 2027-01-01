@@ -105,10 +105,6 @@ function readData9($v: unknown, $o: string): Data9 {
 function init___authoring_controlledMode(value_3: Data0): boolean {
     return value_3.kind === "present";
 }
-function init___authoring_initialValue(value_3: Data0, defaultValue_2: string): string {
-    const controlled = value_3;
-    return controlled.kind === "present" ? controlled.value : defaultValue_2;
-}
 function init_value(value_3: Data0, defaultValue_2: string): string {
     const controlled = value_3;
     return controlled.kind === "present" ? controlled.value : defaultValue_2;
@@ -139,10 +135,32 @@ type DuostrapTextareaRootView = {
 class DuostrapTextareaRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "rows", "required", "name", "autoComplete", "minLength", "maxLength", "wrap", "labelledBy", "describedBy", "styleProjection", "instanceAssociations"]);
+        upgradeProperties(this, ["rows", "wrap", "value", "defaultValue", "placeholder", "name", "autoComplete", "disabled", "readOnly", "required", "minLength", "maxLength", "labelledBy", "describedBy", "styleProjection", "instanceAssociations", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
+    #in_rows: number | undefined;
+    #has_rows = false;
+    get rows(): number | undefined {
+        return this.#in_rows;
+    }
+    set rows(value: number | undefined) {
+        this.#has_rows = true;
+        this.#in_rows = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
+    #in_wrap: DuostrapTextareaRootWrap | undefined;
+    #has_wrap = false;
+    get wrap(): DuostrapTextareaRootWrap | undefined {
+        return this.#in_wrap;
+    }
+    set wrap(value: DuostrapTextareaRootWrap | undefined) {
+        this.#has_wrap = true;
+        this.#in_wrap = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
     #in_value: string | undefined;
     set value(value: string | undefined) {
         this.#in_value = value;
@@ -160,22 +178,6 @@ class DuostrapTextareaRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_disabled: boolean | undefined;
-    #has_disabled = false;
-    set disabled(value: boolean | undefined) {
-        this.#has_disabled = true;
-        this.#in_disabled = value;
-        this.#invalidate?.();
-        this.#view?.observe();
-    }
-    #in_readOnly: boolean | undefined;
-    #has_readOnly = false;
-    set readOnly(value: boolean | undefined) {
-        this.#has_readOnly = true;
-        this.#in_readOnly = value;
-        this.#invalidate?.();
-        this.#view?.observe();
-    }
     #in_placeholder: string | undefined;
     #has_placeholder = false;
     get placeholder(): string | undefined {
@@ -184,28 +186,6 @@ class DuostrapTextareaRoot extends HTMLElement {
     set placeholder(value: string | undefined) {
         this.#has_placeholder = true;
         this.#in_placeholder = value;
-        this.#invalidate?.();
-        this.#view?.observe();
-    }
-    #in_rows: number | undefined;
-    #has_rows = false;
-    get rows(): number | undefined {
-        return this.#in_rows;
-    }
-    set rows(value: number | undefined) {
-        this.#has_rows = true;
-        this.#in_rows = value;
-        this.#invalidate?.();
-        this.#view?.observe();
-    }
-    #in_required: boolean | undefined;
-    #has_required = false;
-    get required(): boolean | undefined {
-        return this.#in_required;
-    }
-    set required(value: boolean | undefined) {
-        this.#has_required = true;
-        this.#in_required = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
@@ -231,6 +211,35 @@ class DuostrapTextareaRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
+    #in_ariaLabel: string | undefined;
+    #has_ariaLabel = false;
+    #in_disabled: boolean | undefined;
+    #has_disabled = false;
+    set disabled(value: boolean | undefined) {
+        this.#has_disabled = true;
+        this.#in_disabled = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
+    #in_readOnly: boolean | undefined;
+    #has_readOnly = false;
+    set readOnly(value: boolean | undefined) {
+        this.#has_readOnly = true;
+        this.#in_readOnly = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
+    #in_required: boolean | undefined;
+    #has_required = false;
+    get required(): boolean | undefined {
+        return this.#in_required;
+    }
+    set required(value: boolean | undefined) {
+        this.#has_required = true;
+        this.#in_required = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
     #in_minLength: number | undefined;
     #has_minLength = false;
     get minLength(): number | undefined {
@@ -253,19 +262,6 @@ class DuostrapTextareaRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_wrap: DuostrapTextareaRootWrap | undefined;
-    #has_wrap = false;
-    get wrap(): DuostrapTextareaRootWrap | undefined {
-        return this.#in_wrap;
-    }
-    set wrap(value: DuostrapTextareaRootWrap | undefined) {
-        this.#has_wrap = true;
-        this.#in_wrap = value;
-        this.#invalidate?.();
-        this.#view?.observe();
-    }
-    #in_ariaLabel: string | undefined;
-    #has_ariaLabel = false;
     #in_labelledBy: string | undefined;
     #has_labelledBy = false;
     get labelledBy(): string | undefined {
@@ -304,25 +300,50 @@ class DuostrapTextareaRoot extends HTMLElement {
         this.#in_instanceAssociations = value;
         this.#invalidate?.();
     }
+    #in_surfaceClass: string | undefined;
+    get surfaceClass(): string | undefined {
+        return this.#in_surfaceClass;
+    }
+    set surfaceClass(value: string | undefined) {
+        this.#in_surfaceClass = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
+        rows: number | undefined;
+        wrap: DuostrapTextareaRootWrap | undefined;
         value: string | undefined;
         defaultValue: string | undefined;
-        disabled: boolean | undefined;
-        readOnly: boolean | undefined;
         placeholder: string | undefined;
-        rows: number | undefined;
-        required: boolean | undefined;
         name: string | undefined;
         autoComplete: string | undefined;
+        ariaLabel: string | undefined;
+        disabled: boolean | undefined;
+        readOnly: boolean | undefined;
+        required: boolean | undefined;
         minLength: number | undefined;
         maxLength: number | undefined;
-        wrap: DuostrapTextareaRootWrap | undefined;
-        ariaLabel: string | undefined;
         labelledBy: string | undefined;
         describedBy: string | undefined;
         styleProjection: ((projection: DuostrapTextareaRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
+        surfaceClass: string | undefined;
     }>): void {
+        if (Object.hasOwn($nextProps, "rows"))
+            this.rows = $nextProps["rows"] as number | undefined;
+        else if (this.#has_rows) {
+            this.#has_rows = false;
+            this.#in_rows = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "wrap"))
+            this.wrap = $nextProps["wrap"] as DuostrapTextareaRootWrap | undefined;
+        else if (this.#has_wrap) {
+            this.#has_wrap = false;
+            this.#in_wrap = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
         if (Object.hasOwn($nextProps, "value"))
             this.value = $nextProps["value"] as string | undefined;
         else if (this.#in_value !== undefined) {
@@ -338,43 +359,11 @@ class DuostrapTextareaRoot extends HTMLElement {
             this.#invalidate?.();
             this.#view?.observe();
         }
-        if (Object.hasOwn($nextProps, "disabled"))
-            this.disabled = $nextProps["disabled"] as boolean | undefined;
-        else if (this.#has_disabled) {
-            this.#has_disabled = false;
-            this.#in_disabled = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "readOnly"))
-            this.readOnly = $nextProps["readOnly"] as boolean | undefined;
-        else if (this.#has_readOnly) {
-            this.#has_readOnly = false;
-            this.#in_readOnly = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
         if (Object.hasOwn($nextProps, "placeholder"))
             this.placeholder = $nextProps["placeholder"] as string | undefined;
         else if (this.#has_placeholder) {
             this.#has_placeholder = false;
             this.#in_placeholder = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "rows"))
-            this.rows = $nextProps["rows"] as number | undefined;
-        else if (this.#has_rows) {
-            this.#has_rows = false;
-            this.#in_rows = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "required"))
-            this.required = $nextProps["required"] as boolean | undefined;
-        else if (this.#has_required) {
-            this.#has_required = false;
-            this.#in_required = undefined;
             this.#invalidate?.();
             this.#view?.observe();
         }
@@ -394,6 +383,42 @@ class DuostrapTextareaRoot extends HTMLElement {
             this.#invalidate?.();
             this.#view?.observe();
         }
+        if (Object.hasOwn($nextProps, "ariaLabel")) {
+            this.#has_ariaLabel = true;
+            this.#in_ariaLabel = $nextProps["ariaLabel"];
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        else if (this.#has_ariaLabel) {
+            this.#has_ariaLabel = false;
+            this.#in_ariaLabel = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "disabled"))
+            this.disabled = $nextProps["disabled"] as boolean | undefined;
+        else if (this.#has_disabled) {
+            this.#has_disabled = false;
+            this.#in_disabled = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "readOnly"))
+            this.readOnly = $nextProps["readOnly"] as boolean | undefined;
+        else if (this.#has_readOnly) {
+            this.#has_readOnly = false;
+            this.#in_readOnly = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "required"))
+            this.required = $nextProps["required"] as boolean | undefined;
+        else if (this.#has_required) {
+            this.#has_required = false;
+            this.#in_required = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
         if (Object.hasOwn($nextProps, "minLength"))
             this.minLength = $nextProps["minLength"] as number | undefined;
         else if (this.#has_minLength) {
@@ -407,26 +432,6 @@ class DuostrapTextareaRoot extends HTMLElement {
         else if (this.#has_maxLength) {
             this.#has_maxLength = false;
             this.#in_maxLength = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "wrap"))
-            this.wrap = $nextProps["wrap"] as DuostrapTextareaRootWrap | undefined;
-        else if (this.#has_wrap) {
-            this.#has_wrap = false;
-            this.#in_wrap = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "ariaLabel")) {
-            this.#has_ariaLabel = true;
-            this.#in_ariaLabel = $nextProps["ariaLabel"];
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        else if (this.#has_ariaLabel) {
-            this.#has_ariaLabel = false;
-            this.#in_ariaLabel = undefined;
             this.#invalidate?.();
             this.#view?.observe();
         }
@@ -458,6 +463,12 @@ class DuostrapTextareaRoot extends HTMLElement {
             this.#in_instanceAssociations = undefined;
             this.#invalidate?.();
         }
+        if (Object.hasOwn($nextProps, "surfaceClass"))
+            this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
+        else if (this.#in_surfaceClass !== undefined) {
+            this.#in_surfaceClass = undefined;
+            this.#invalidate?.();
+        }
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -465,19 +476,19 @@ class DuostrapTextareaRoot extends HTMLElement {
     #open(): DuostrapTextareaRootView {
         const $host = this;
         const $readInputs = retainInputs(($prev?: unknown) => ({
+            rows: readFallbackFinite(this.#has_rows, this.#in_rows, prevProp($prev, "rows"), 2),
+            wrap: readFallbackEnum(this.#has_wrap, this.#in_wrap, prevProp($prev, "wrap"), "soft", ["soft", "hard"]),
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readText(this.#in_value, "DuostrapTextareaRoot.value")),
             defaultValue: readFallbackText(this.#has_defaultValue, this.#in_defaultValue, prevProp($prev, "defaultValue"), ""),
-            disabled: readFallbackBool(this.#has_disabled, this.#in_disabled, prevProp($prev, "disabled"), false),
-            readOnly: readFallbackBool(this.#has_readOnly, this.#in_readOnly, prevProp($prev, "readOnly"), false),
             placeholder: readFallbackText(this.#has_placeholder, this.#in_placeholder, prevProp($prev, "placeholder"), ""),
-            rows: readFallbackFinite(this.#has_rows, this.#in_rows, prevProp($prev, "rows"), 2),
-            required: readFallbackBool(this.#has_required, this.#in_required, prevProp($prev, "required"), false),
             name: readFallbackText(this.#has_name, this.#in_name, prevProp($prev, "name"), ""),
             autoComplete: readFallbackText(this.#has_autoComplete, this.#in_autoComplete, prevProp($prev, "autoComplete"), ""),
+            ariaLabel: readFallbackText(this.#has_ariaLabel, this.#in_ariaLabel, prevProp($prev, "ariaLabel"), ""),
+            disabled: readFallbackBool(this.#has_disabled, this.#in_disabled, prevProp($prev, "disabled"), false),
+            readOnly: readFallbackBool(this.#has_readOnly, this.#in_readOnly, prevProp($prev, "readOnly"), false),
+            required: readFallbackBool(this.#has_required, this.#in_required, prevProp($prev, "required"), false),
             minLength: readFallbackFinite(this.#has_minLength, this.#in_minLength, prevProp($prev, "minLength"), -1),
             maxLength: readFallbackFinite(this.#has_maxLength, this.#in_maxLength, prevProp($prev, "maxLength"), -1),
-            wrap: readFallbackEnum(this.#has_wrap, this.#in_wrap, prevProp($prev, "wrap"), "soft", ["soft", "hard"]),
-            ariaLabel: readFallbackText(this.#has_ariaLabel, this.#in_ariaLabel, prevProp($prev, "ariaLabel"), ""),
             labelledBy: readFallbackText(this.#has_labelledBy, this.#in_labelledBy, prevProp($prev, "labelledBy"), ""),
             describedBy: readFallbackText(this.#has_describedBy, this.#in_describedBy, prevProp($prev, "describedBy"), "")
         }));
@@ -487,11 +498,14 @@ class DuostrapTextareaRoot extends HTMLElement {
         let focused: boolean = false;
         let focusVisible: boolean = false;
         const __authoring_controlledMode: boolean = init___authoring_controlledMode($initialInputs.value);
-        const __authoring_initialValue: string = init___authoring_initialValue($initialInputs.value, $initialInputs.defaultValue);
         let value: string = init_value($initialInputs.value, $initialInputs.defaultValue);
+        let __authoring_initialValue: string = value;
+        const edits: number = 0;
+        const editKind: string = "";
         let disabled: boolean = $initialInputs.disabled;
         let readOnly: boolean = $initialInputs.readOnly;
         let composing: boolean = false;
+        let abandoned: boolean = false;
         const $focusTarget = createFocusTarget();
         let $lastInputs = $readInputs();
         const $observeInputs = () => {
@@ -534,8 +548,10 @@ class DuostrapTextareaRoot extends HTMLElement {
                 return disposed;
             facts = readData9(facts, "DuostrapTextareaRoot.onEdit.facts");
             return dispatchAction($owner, () => {
+                let abandoned_2: boolean = abandoned;
                 let composing_2: boolean = composing;
                 let value_3: string = value;
+                let __authoring_initialValue_2: string = __authoring_initialValue;
                 let pendingEffect: [
                     Data4
                 ] | undefined;
@@ -554,21 +570,40 @@ class DuostrapTextareaRoot extends HTMLElement {
                 let pendingEffect_6: [
                     Data5
                 ] | undefined;
+                if (facts.type === "compositionStart") {
+                    abandoned_2 = false;
+                }
+                const left = abandoned_2;
+                if (!facts.composing) {
+                    abandoned_2 = false;
+                }
+                if (left) {
+                    if (!Object.is(abandoned, abandoned = abandoned_2))
+                        $invalidate();
+                    return;
+                }
                 composing_2 = facts.composing;
                 if (facts.type === "reset") {
                     value_3 = facts.value;
-                    if (__authoring_controlledMode) {
-                        pendingEffect = [Object.freeze({ value: __authoring_initialValue, composing: false, data: facts.data, inputType: facts.inputType })];
+                    if (!__authoring_controlledMode) {
+                        __authoring_initialValue_2 = facts.value;
                     }
+                    else {
+                        pendingEffect = [Object.freeze({ value: __authoring_initialValue_2, composing: false, data: Object.freeze({ kind: "none" as const }), inputType: Object.freeze({ kind: "none" as const }) })];
+                    }
+                    if (!Object.is(abandoned, abandoned = abandoned_2))
+                        $invalidate();
                     if (!Object.is(composing, composing = composing_2))
                         $invalidate();
                     if (!Object.is(value, value = value_3))
+                        $invalidate();
+                    if (!Object.is(__authoring_initialValue, __authoring_initialValue = __authoring_initialValue_2))
                         $invalidate();
                     return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
                         $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("valueChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
                     });
                 }
-                if (!__authoring_controlledMode) {
+                if (!__authoring_controlledMode && !disabled && !readOnly) {
                     value_3 = facts.value;
                 }
                 if (facts.type === "input") {
@@ -586,6 +621,8 @@ class DuostrapTextareaRoot extends HTMLElement {
                 if (facts.type === "compositionEnd") {
                     pendingEffect_6 = [Object.freeze({ value: facts.value, data: facts.data })];
                 }
+                if (!Object.is(abandoned, abandoned = abandoned_2))
+                    $invalidate();
                 if (!Object.is(composing, composing = composing_2))
                     $invalidate();
                 if (!Object.is(value, value = value_3))
@@ -629,8 +666,12 @@ class DuostrapTextareaRoot extends HTMLElement {
         function retireComposition($dispatch = dispatchAction): ActionDispatch<void> {
             return $dispatch($owner, () => {
                 let composing_2: boolean = composing;
+                let abandoned_2: boolean = abandoned;
                 composing_2 = false;
+                abandoned_2 = false;
                 if (!Object.is(composing, composing = composing_2))
+                    $invalidate();
+                if (!Object.is(abandoned, abandoned = abandoned_2))
                     $invalidate();
                 return;
             });
@@ -728,7 +769,8 @@ class DuostrapTextareaRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0(["inline-block", "box-border", "w-[220px]", "max-w-full", "mb-[10px]", "rounded-[4px]", "border", "border-[#ccc]", "bg-white", "px-[6px]", "py-[4px]", "font-sans", "text-[14px]", "font-normal", "leading-[20px]", "text-[#555]", "placeholder:text-muted-foreground", "align-middle", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]", "outline-none", "transition-[border,box-shadow]", "duration-200", "ease-linear", "h-auto", "min-h-16", "resize-y", ...(focused ? ["border-[rgb(82_168_236/80%)]", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]"] : []), ...(focusVisible ? ["forced-colors-focus-outline"] : []), ...(disabled || readOnly ? ["bg-[#eee]", "cursor-not-allowed"] : [])]).tokens.join(" ");
+            _root.setAttribute("data-pui-style", String(mergeTwTokensV0(["inline-block", "box-border", "w-[220px]", "max-w-full", "mb-[10px]", "rounded-[4px]", "border", "border-[#ccc]", "bg-white", "px-[6px]", "py-[4px]", "font-sans", "text-[14px]", "font-normal", "leading-[20px]", "text-[#555]", "placeholder:text-muted-foreground", "align-middle", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]", "outline-none", "transition-[border,box-shadow]", "duration-200", "ease-linear", "h-auto", "min-h-16", "resize-y", ...(focused ? ["border-[rgb(82_168_236/80%)]", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]"] : []), ...(focusVisible ? ["forced-colors-focus-outline"] : []), ...(disabled || readOnly ? ["bg-[#eee]", "cursor-not-allowed"] : [])]).tokens.join(" ")));
+            _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "DuostrapTextareaRoot.styleProjection")?.(Object.freeze({
                 value: value,

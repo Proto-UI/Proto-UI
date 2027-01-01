@@ -1,9 +1,6 @@
-import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asDropdownRoot,
-  type DropdownRootProps,
-  type DropdownRootExposes,
-} from '@proto.ui/prototypes-base/dropdown';
+import { definePrototype, type Prototype, tw } from '@proto.ui/core/authoring';
+import { asDropdownRoot } from '@proto.ui/prototypes-base/dropdown/root/proto';
+import type { DropdownRootProps, DropdownRootExposes } from '@proto.ui/prototypes-base/dropdown';
 
 const dropdownRoot = definePrototype({
   name: 'liquid-glass-dropdown-root',

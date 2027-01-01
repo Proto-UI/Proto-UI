@@ -60,4 +60,4 @@ $published.variant==="scrim"?($t.push(15,16),$published.pressed?!$published.hove
 hovered||$published.focusVisible)&&$t.push(17,18):!$published.hovered&&!$published.focusVisible?$t.push(22,21):($published.hovered||
 $published.focusVisible)&&$t.push(20,21)):$published.variant==="transparent"&&$t.push(11,12,13,14),$published.focusVisible&&$t.push(
 29,30,31,32,33));const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return createElement("div",{...props.
-previewRoot,ref:$bindView,className:[[...$merged.values()].join(" "),props.className].filter(Boolean).join(" ")},props.children)}return DuostrapSurfaceRoot}export{bind as default};
+previewRoot,ref:$bindView,"data-pui-style":[...$merged.values()].join(" "),className:props.className},props.children)}return DuostrapSurfaceRoot}export{bind as default};

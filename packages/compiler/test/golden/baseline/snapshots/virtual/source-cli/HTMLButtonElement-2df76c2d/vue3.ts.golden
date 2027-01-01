@@ -64,9 +64,6 @@ const HTMLButtonElement = defineComponent({
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let localActive_2: boolean = localActive.value;
-                let pendingEffect: [
-                    Data1
-                ] | undefined;
                 if ($inputs.disabled) {
                     return;
                 }
@@ -74,10 +71,10 @@ const HTMLButtonElement = defineComponent({
                 if ($inputs.active.kind === "omitted") {
                     localActive_2 = next;
                 }
-                pendingEffect = [Object.freeze({ active: next })];
+                const operand = Object.freeze({ active: next });
                 localActive.value = localActive_2;
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $emit("activeChange", pendingEffect![0]);
+                return sendSignals($owner, () => {
+                    $emit("activeChange", operand);
                 });
             });
         }

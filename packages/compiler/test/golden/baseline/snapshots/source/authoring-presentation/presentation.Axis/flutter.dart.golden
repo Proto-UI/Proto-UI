@@ -4,57 +4,113 @@ import 'proto_support.dart';
 
 final class AxisData0 {
   const AxisData0({
+    required this.altKey,
+    required this.ctrlKey,
     required this.deltaX,
     required this.deltaY,
+    required this.distanceX,
+    required this.distanceY,
     required this.generation,
+    required this.layoutProgress,
+    required this.metaKey,
+    required this.originIndex,
     required this.phase,
+    required this.pointerType,
+    required this.pressCount,
     required this.ratioX,
     required this.ratioY,
     required this.reason,
     required this.revision,
+    required this.shiftKey,
     required this.totalX,
     required this.totalY,
+    required this.velocityX,
+    required this.velocityY,
+    required this.x,
+    required this.y,
   });
 
+  final bool altKey;
+  final bool ctrlKey;
   final double deltaX;
   final double deltaY;
+  final double distanceX;
+  final double distanceY;
   final double generation;
+  final double layoutProgress;
+  final bool metaKey;
+  final double originIndex;
   final String phase;
+  final String pointerType;
+  final double pressCount;
   final double ratioX;
   final double ratioY;
   final String reason;
   final double revision;
+  final bool shiftKey;
   final double totalX;
   final double totalY;
+  final double velocityX;
+  final double velocityY;
+  final double x;
+  final double y;
 
   @override
   bool operator ==(Object other) =>
       other is AxisData0 &&
+      altKey == other.altKey &&
+      ctrlKey == other.ctrlKey &&
       deltaX == other.deltaX &&
       deltaY == other.deltaY &&
+      distanceX == other.distanceX &&
+      distanceY == other.distanceY &&
       generation == other.generation &&
+      layoutProgress == other.layoutProgress &&
+      metaKey == other.metaKey &&
+      originIndex == other.originIndex &&
       phase == other.phase &&
+      pointerType == other.pointerType &&
+      pressCount == other.pressCount &&
       ratioX == other.ratioX &&
       ratioY == other.ratioY &&
       reason == other.reason &&
       revision == other.revision &&
+      shiftKey == other.shiftKey &&
       totalX == other.totalX &&
-      totalY == other.totalY;
+      totalY == other.totalY &&
+      velocityX == other.velocityX &&
+      velocityY == other.velocityY &&
+      x == other.x &&
+      y == other.y;
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     AxisData0,
+    altKey,
+    ctrlKey,
     deltaX == 0.0 ? 0.0 : deltaX,
     deltaY == 0.0 ? 0.0 : deltaY,
+    distanceX == 0.0 ? 0.0 : distanceX,
+    distanceY == 0.0 ? 0.0 : distanceY,
     generation == 0.0 ? 0.0 : generation,
+    layoutProgress == 0.0 ? 0.0 : layoutProgress,
+    metaKey,
+    originIndex == 0.0 ? 0.0 : originIndex,
     phase,
+    pointerType,
+    pressCount == 0.0 ? 0.0 : pressCount,
     ratioX == 0.0 ? 0.0 : ratioX,
     ratioY == 0.0 ? 0.0 : ratioY,
     reason,
     revision == 0.0 ? 0.0 : revision,
+    shiftKey,
     totalX == 0.0 ? 0.0 : totalX,
     totalY == 0.0 ? 0.0 : totalY,
-  );
+    velocityX == 0.0 ? 0.0 : velocityX,
+    velocityY == 0.0 ? 0.0 : velocityY,
+    x == 0.0 ? 0.0 : x,
+    y == 0.0 ? 0.0 : y,
+  ]);
 }
 
 class Axis extends StatefulWidget {
@@ -107,16 +163,30 @@ class AxisState extends State<Axis> {
       onSample: (ProtoAxisSample sample) {
         _drag(
           AxisData0(
+            altKey: sample.altKey,
+            ctrlKey: sample.ctrlKey,
             deltaX: sample.deltaX,
             deltaY: sample.deltaY,
+            distanceX: sample.distanceX,
+            distanceY: sample.distanceY,
             generation: sample.generation,
+            layoutProgress: sample.layoutProgress,
+            metaKey: sample.metaKey,
+            originIndex: sample.originIndex,
             phase: sample.phase,
+            pointerType: sample.pointerType,
+            pressCount: sample.pressCount,
             ratioX: sample.ratioX,
             ratioY: sample.ratioY,
             reason: sample.reason,
             revision: sample.revision,
+            shiftKey: sample.shiftKey,
             totalX: sample.totalX,
             totalY: sample.totalY,
+            velocityX: sample.velocityX,
+            velocityY: sample.velocityY,
+            x: sample.x,
+            y: sample.y,
           ),
         );
       },

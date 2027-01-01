@@ -42,8 +42,8 @@ criteria:
       en: The current Content protocol is exposed as the `shadcn-dropdown-content` direct prototype.
   - id: P-SHADCN-DROPDOWN-MENU-CONTENT-TRANSITION
     text:
-      zh-CN: Content 必须通过 inherited Transition handle 配置 enterDuration=100ms、leaveDuration=100ms，并在 leave 完成前保留 portaled surface。
-      en: Content must configure enterDuration=100ms and leaveDuration=100ms through the inherited Transition handle and retain the portaled surface until leave completion.
+      zh-CN: Content 必须以 appear=true、enterDuration=100ms、leaveDuration=100ms 作为 inherited props 的默认值，并在 leave 完成前保留 portaled surface。
+      en: Content must default the inherited props to appear=true, enterDuration=100ms and leaveDuration=100ms, and retain the portaled surface until leave completion.
   - id: P-SHADCN-DROPDOWN-MENU-CONTENT-CURRENT-VISUAL-SURFACE
     text:
       zh-CN: Content 必须提供当前 height/width constraints、overflow、popover colors、radius、border、padding、shadow、outline 与 duration tokens。
@@ -102,6 +102,9 @@ inherits:
       note: Default inherited menu-overlay protocol; explicit setup-time negative patches must be declared.
 verifies: { tests: [T-SHADCN-DROPDOWN-MENU-CONTENT-0001] }
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: The lengths are defaults of the Base props instead of a Transition configuration.
   - version: 0.3.0-alpha.1
     change: refined
     summary: Selected base-nova visual reference for this draft; historical source remains recorded and visual acceptance is pending.

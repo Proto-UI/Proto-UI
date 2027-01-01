@@ -1,5 +1,30 @@
+import { asContextMenuContent as asContextMenuContent04 } from './content.proto';
+import type {
+  ContextMenuContentProps,
+  ContextMenuContentExposes,
+  ContextMenuContentAsHookContract,
+  ContextMenuContentHandles,
+} from './types';
+import { asContextMenuRoot as asContextMenuRoot04 } from './root.proto';
+import type {
+  ContextMenuRootProps,
+  ContextMenuRootExposes,
+  ContextMenuRootAsHookContract,
+} from './types';
+import { asContextMenuItem as asContextMenuItem04 } from './item.proto';
+import type {
+  ContextMenuItemProps,
+  ContextMenuItemExposes,
+  ContextMenuItemAsHookContract,
+} from './types';
+import { asContextMenuTrigger as asContextMenuTrigger04 } from './trigger.proto';
+import type {
+  ContextMenuTriggerProps,
+  ContextMenuTriggerExposes,
+  ContextMenuTriggerAsHookContract,
+} from './types';
+import type { AsHookCaller } from '@proto.ui/core';
 import contextMenuRoot from './root.proto';
-import { CONTEXT_MENU_EXTENSIONS } from './shared';
 
 export type {
   ContextMenuContentAsHookContract,
@@ -46,33 +71,49 @@ export type {
   MenuSubTriggerAsHookContract as ContextMenuSubTriggerAsHookContract,
   MenuSubTriggerExposes as ContextMenuSubTriggerExposes,
   MenuSubTriggerProps as ContextMenuSubTriggerProps,
-} from '../menu-primitives/extensions';
+} from '../menu-primitives/extensions-types';
 
-export { asContextMenuRoot, default as contextMenuRoot } from './root.proto';
-export { asContextMenuTrigger, default as contextMenuTrigger } from './trigger.proto';
-export { asContextMenuContent, default as contextMenuContent } from './content.proto';
-export { asContextMenuItem, default as contextMenuItem } from './item.proto';
-
-export const CONTEXT_MENU_GROUP_FAMILY = CONTEXT_MENU_EXTENSIONS.groupScopeFamily;
-export const CONTEXT_MENU_RADIO_GROUP_FAMILY = CONTEXT_MENU_EXTENSIONS.radioGroupFamily;
-export const CONTEXT_MENU_SUB_FAMILY = CONTEXT_MENU_EXTENSIONS.subFamily;
-export const contextMenuGroup = CONTEXT_MENU_EXTENSIONS.group;
-export const asContextMenuGroup = CONTEXT_MENU_EXTENSIONS.groupHook;
-export const contextMenuLabel = CONTEXT_MENU_EXTENSIONS.label;
-export const asContextMenuLabel = CONTEXT_MENU_EXTENSIONS.labelHook;
-export const contextMenuSeparator = CONTEXT_MENU_EXTENSIONS.separator;
-export const asContextMenuSeparator = CONTEXT_MENU_EXTENSIONS.separatorHook;
-export const contextMenuCheckboxItem = CONTEXT_MENU_EXTENSIONS.checkboxItem;
-export const asContextMenuCheckboxItem = CONTEXT_MENU_EXTENSIONS.checkboxItemHook;
-export const contextMenuRadioGroup = CONTEXT_MENU_EXTENSIONS.radioGroup;
-export const asContextMenuRadioGroup = CONTEXT_MENU_EXTENSIONS.radioGroupHook;
-export const contextMenuRadioItem = CONTEXT_MENU_EXTENSIONS.radioItem;
-export const asContextMenuRadioItem = CONTEXT_MENU_EXTENSIONS.radioItemHook;
-export const contextMenuSub = CONTEXT_MENU_EXTENSIONS.sub;
-export const asContextMenuSub = CONTEXT_MENU_EXTENSIONS.subHook;
-export const contextMenuSubTrigger = CONTEXT_MENU_EXTENSIONS.subTrigger;
-export const asContextMenuSubTrigger = CONTEXT_MENU_EXTENSIONS.subTriggerHook;
-export const contextMenuSubContent = CONTEXT_MENU_EXTENSIONS.subContent;
-export const asContextMenuSubContent = CONTEXT_MENU_EXTENSIONS.subContentHook;
+export { default as contextMenuRoot } from './root.proto';
+export const asContextMenuRoot = asContextMenuRoot04 as unknown as AsHookCaller<
+  ContextMenuRootProps,
+  ContextMenuRootExposes,
+  ContextMenuRootAsHookContract
+>;
+export { default as contextMenuTrigger } from './trigger.proto';
+export const asContextMenuTrigger = asContextMenuTrigger04 as unknown as AsHookCaller<
+  ContextMenuTriggerProps,
+  ContextMenuTriggerExposes,
+  ContextMenuTriggerAsHookContract
+>;
+export { default as contextMenuContent } from './content.proto';
+export const asContextMenuContent = asContextMenuContent04 as unknown as AsHookCaller<
+  ContextMenuContentProps,
+  ContextMenuContentExposes,
+  ContextMenuContentAsHookContract,
+  ContextMenuContentHandles
+>;
+export { default as contextMenuItem } from './item.proto';
+export const asContextMenuItem = asContextMenuItem04 as unknown as AsHookCaller<
+  ContextMenuItemProps,
+  ContextMenuItemExposes,
+  ContextMenuItemAsHookContract
+>;
+export { asContextMenuGroup, default as contextMenuGroup } from './group.proto';
+export { asContextMenuLabel, default as contextMenuLabel } from './label.proto';
+export { asContextMenuSeparator, default as contextMenuSeparator } from './separator.proto';
+export {
+  asContextMenuCheckboxItem,
+  default as contextMenuCheckboxItem,
+} from './checkbox-item.proto';
+export { asContextMenuRadioGroup, default as contextMenuRadioGroup } from './radio-group.proto';
+export { asContextMenuRadioItem, default as contextMenuRadioItem } from './radio-item.proto';
+export { asContextMenuSub, default as contextMenuSub } from './sub.proto';
+export { asContextMenuSubTrigger, default as contextMenuSubTrigger } from './sub-trigger.proto';
+export { asContextMenuSubContent, default as contextMenuSubContent } from './sub-content.proto';
+export {
+  CONTEXT_MENU_GROUP_FAMILY,
+  CONTEXT_MENU_RADIO_GROUP_FAMILY,
+  CONTEXT_MENU_SUB_FAMILY,
+} from './authoring';
 
 export default contextMenuRoot;

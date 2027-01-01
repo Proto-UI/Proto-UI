@@ -245,6 +245,161 @@ export const FalsyProvider = definePrototype({
 });
 `;
 
+const ACTION_SOURCE = `${OPTIONAL_READER_SOURCE}
+export const Owner = definePrototype({
+  name: 'action-provider',
+  setup(def) {
+    const seed = def.state.define<number>('seed', { initialize: () => 4 });
+    const seen = def.state.define<number>('seen', { initialize: () => 0 });
+    const pair = def.state.define<{ left: number; right: number }>('pair', {
+      initialize: () => ({ left: 1, right: 2 }),
+    });
+    def.context.provide(COUNT, read => read.get(seed));
+    def.expose.state('pair', pair);
+    def.expose.action('replace', def.action('replace', run => {
+      const previous = run.get(pair);
+      run.set(pair, { ...previous, right: run.context.read(COUNT) });
+    }));
+    def.expose.state('seed', seed);
+    def.expose.state('seen', seen);
+    def.expose.action('advance', def.action('advance', (run) => {
+      const old = run.context.read(COUNT);
+      run.context.update(COUNT, old + 1);
+      run.context.update(COUNT, previous => previous + old);
+      run.set(seen, run.context.read(COUNT));
+    }));
+    return r => r.el('div');
+  },
+});
+export const Reader = definePrototype({
+  name: 'action-reader',
+  setup(def) {
+    def.context.consume(COUNT);
+    const seen = def.state.define<number>('seen', { initialize: () => 0 });
+    def.expose.state('seen', seen);
+    def.expose.action('refresh', def.action('refresh', run => run.set(seen, run.context.read(COUNT))));
+    return r => r.el('div');
+  },
+});
+`;
+
+test('action Context reads follow provider replacement and local updates keep the seed intact', () => {
+  const reader = produce(ACTION_SOURCE, 'Reader', 'Reader');
+  const key = reader.consumes[0].key;
+  const child = runReference(reader, { context: { [key]: 2 } });
+  child.handle.refresh();
+  assert.equal(child.handle.seen, 2);
+  child.updateContext({ [key]: 8 });
+  child.handle.refresh();
+  assert.equal(child.handle.seen, 8);
+
+  const owner = produce(ACTION_SOURCE, 'Owner', 'Owner');
+  const first = runReference(owner);
+  const second = runReference(owner);
+  first.handle.advance();
+  assert.equal(first.handle.seen, 9);
+  first.handle.advance();
+  assert.equal(first.handle.seen, 19);
+  assert.equal(first.handle.seed, 4);
+  first.handle.replace();
+  assert.deepEqual(first.handle.pair, { left: 1, right: 19 });
+  second.handle.advance();
+  assert.equal(second.handle.seen, 9);
+  const option = produce(
+    `${OPTIONAL_READER_SOURCE}
+export const Selection = definePrototype({
+  name: 'selection',
+  setup(def) {
+    const result = def.state.define<Option<string>>('result', { initialize: () => ({ kind: 'none' }) });
+    def.context.provide(NESTED, (): Option<string> => ({ kind: 'none' }));
+    def.expose.state('result', result);
+    def.expose.action('toggle', def.action('toggle', run => {
+      run.context.update(NESTED, (previous): Option<string> =>
+        previous.kind === 'none' ? { kind: 'some', value: '' } : { kind: 'none' });
+      run.set(result, run.context.read(NESTED));
+    }));
+    return r => r.el('div');
+  },
+});`,
+    'Selection',
+    'Selection'
+  );
+  const selected = runReference(option);
+  selected.handle.toggle();
+  assert.deepEqual(selected.handle.result, { kind: 'some', value: '' });
+  selected.handle.toggle();
+  assert.deepEqual(selected.handle.result, { kind: 'none' });
+
+  for (const ir of [reader, owner, option]) {
+    typecheckNativeModule(emitReact(ir), 'react');
+    typecheckNativeModule(emitVue3(ir), 'vue3');
+    typecheckNativeModule(emitVue2(ir), 'vue2');
+    typecheckNativeModule(emitWebComponents(ir), 'web-components');
+    assert.ok(emitGpui(ir));
+    assert.ok(emitFlutter(ir));
+  }
+});
+
+test('compiled React publishes the final local replacement to an existing child', async () => {
+  const source = `${OPTIONAL_READER_SOURCE}
+const Caption = definePrototype({
+  name: 'caption',
+  setup(def) {
+    const text = def.context.consume(LABEL);
+    return view => view.el('span', {}, [view.get(text)]);
+  },
+});
+export const CaptionOwner = definePrototype({
+  name: 'caption-owner',
+  setup(def) {
+    def.context.provide(LABEL, () => 'initial');
+    def.expose.action('append', def.action('append', run => {
+      run.context.update(LABEL, previous => previous + '-a');
+      run.context.update(LABEL, run.context.read(LABEL) + '-b');
+    }));
+    return view => view.el('div', {}, [view.child(Caption, { key: 'caption', props: {} })]);
+  },
+});`;
+  const { CaptionOwner } = await loadGeneratedModule(
+    emitReact(produce(source, 'CaptionOwner', 'CaptionOwner')),
+    { jsx: true, external: ['react', 'react-dom'] }
+  );
+  await withHappyDom(async (win) => {
+    const container = win.document.body.appendChild(win.document.createElement('div'));
+    const root = createRoot(container);
+    const ref = React.createRef();
+    const actSync = (fn) => React.act(() => flushSync(fn));
+    try {
+      actSync(() => root.render(React.createElement(CaptionOwner, { ref })));
+      const child = container.querySelector('span');
+      assert.equal(child.textContent, 'initial');
+      actSync(() => ref.current.append());
+      assert.equal(child.textContent, 'initial-a-b');
+      actSync(() => ref.current.append());
+      assert.equal(child.textContent, 'initial-a-b-a-b');
+      assert.equal(container.querySelector('span'), child);
+    } finally {
+      actSync(() => root.unmount());
+    }
+  });
+});
+
+test('action Context refuses to freeze reactive seeds or write through an ancestor', () => {
+  for (const [name, source, expected] of [
+    ['Owner', ACTION_SOURCE.replace('const old =', 'run.set(seed, 2); const old ='), /can change/],
+    [
+      'Reader',
+      ACTION_SOURCE.replace(
+        'run.set(seen, run.context.read(COUNT))));',
+        'run.context.update(COUNT, 2)));'
+      ),
+      /ancestor provider/,
+    ],
+  ]) {
+    assert.throws(() => produce(source, name, name), expected);
+  }
+});
+
 test('producer, IR validation, and middle-end contextRequirements distinguish optional vs required context', () => {
   const optIR = produce(OPTIONAL_READER_SOURCE, 'OptionalReader', 'OptionalReader');
   assert.equal(optIR.consumes.length, 4);

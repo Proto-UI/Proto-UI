@@ -1,22 +1,25 @@
-import { definePrototype, type Prototype, tw } from '@proto.ui/core/authoring';
-import {
-  asAlertDialogContent,
-  type AlertDialogContentExposes,
-} from '@proto.ui/prototypes-base/alert-dialog';
-import type { LiquidGlassAlertDialogContentProps } from './types';
-import { usePanelMotion, useGlassWhile } from '../dialog/presentation';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { setupAlertDialogContent } from '@proto.ui/prototypes-base/alert-dialog/content/proto';
 import { asHeldDialog } from '../held-panel.proto';
 import { EDGE, PANEL, PANEL_FINE } from '../overlay-surface';
 
-const content = definePrototype({
+const alertDialogContent = definePrototype({
   name: 'liquid-glass-alert-dialog-content',
   setup(def) {
-    const props = def.props.define({
-      size: { type: 'enum', empty: 'fallback', default: 'default', options: ['default', 'sm'] },
-      material: { type: 'enum', empty: 'fallback', default: 'auto', options: ['auto', 'opaque'] },
+    const { open, transitionState } = setupAlertDialogContent(def, {
+      enterDuration: 200,
+      leaveDuration: 150,
     });
-    const behavior = asAlertDialogContent();
     asHeldDialog();
+    const props = def.props.define({
+      size: { type: 'enum', options: ['default', 'sm'], default: 'default', empty: 'fallback' },
+      material: { type: 'enum', options: ['auto', 'opaque'], default: 'auto', empty: 'fallback' },
+    });
+    const profile = def.meta.preference('preference.controlProfile');
+    const contrast = def.meta.preference('preference.contrast');
+    const forcedColors = def.meta.preference('preference.forcedColors');
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+    def.view.material({ source: { kind: 'in-app-backdrop' } });
     def.rule({
       when: () => true,
       style: tw(
@@ -32,30 +35,34 @@ const content = definePrototype({
       when: (read) => read.get(props.size) === 'sm',
       style: tw('max-w-[min(17rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]'),
     });
-    const profile = def.meta.preference('preference.controlProfile');
     def.rule({
       when: (read) => read.get(profile) === 'fine',
       style: tw(
-        `${PANEL_FINE} gap-4 max-w-[min(260px,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]`
+        PANEL_FINE,
+        'gap-4 max-w-[min(260px,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]'
       ),
     });
-    const contrast = def.meta.preference('preference.contrast');
-    const forcedColors = def.meta.preference('preference.forcedColors');
+    def.rule({
+      when: (read) =>
+        read.get(transitionState) === 'entering' && read.get(reducedMotion) === 'no-preference',
+      style: tw('animate-in fade-in-0 zoom-in-95 duration-200'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(transitionState) === 'leaving' && read.get(reducedMotion) === 'no-preference',
+      style: tw('animate-out fade-out-0 zoom-out-95 duration-150'),
+    });
+    // The glass draws its own edge. Without it the shape needs a line.
     def.rule({
       when: (read) => read.get(contrast) === 'more' || read.get(forcedColors) === 'active',
       style: tw(EDGE),
     });
-    def.view.material({ source: { kind: 'in-app-backdrop' } });
-    useGlassWhile(behavior.stateHandles.open);
-    behavior.asTransition.configure({ enterDuration: 200, leaveDuration: 150 });
-    usePanelMotion({
-      open: behavior.stateHandles.open,
-      phase: behavior.asTransition.transitionState,
-      enter: tw('animate-in fade-in-0 zoom-in-95 duration-200'),
-      leave: tw('animate-out fade-out-0 zoom-out-95 duration-150'),
+    def.rule({
+      when: (read) => read.get(open) && read.get(props.material) !== 'opaque',
+      material: { intent: 'liquid-glass' },
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
-export default content as Prototype<LiquidGlassAlertDialogContentProps, AlertDialogContentExposes>;
+export default alertDialogContent;

@@ -55,22 +55,17 @@ export function setupCheckboxGroupItem(def: Definition, all: boolean): CheckboxG
   def.expose.state('focused', focus.focused);
   def.expose.state('focusVisible', focus.focusVisible);
   def.expose.method('focusSelf', focus.focusSelf);
-  const snapshot = def.action('groupItem', (run) => ({
-    value: run.get(props.value),
-    disabled: run.get(props.disabled),
-  }));
-  def.expose.action('__groupItem', snapshot);
   if (!all) {
-    // Root 订阅成员挂载和移除。这里只报告已连接成员的属性变化。
-    const notify = def.action('groupItemsChanged', (run) => {
-      if (run.get(context).kind === 'none') return;
-      const roots = run.anatomy.order.partsOf(CHECKBOX_GROUP_FAMILY, 'root');
-      if (roots.length === 0) return;
-      const id = run.anatomy.order.idOfSelf(CHECKBOX_GROUP_FAMILY);
-      if (id !== '')
-        roots.at(0).call('__itemsChanged', id, run.get(props.value), run.get(props.disabled));
-    });
-    def.observe([props.value, props.disabled], notify);
+    def.expose.state('groupValue', props.value);
+    def.expose.state('groupDisabled', props.disabled);
+    // The Root hears by itself which items come and go.
+    def.observe(
+      [props.value, props.disabled],
+      def.action('groupItemsChanged', (run) => {
+        const roots = run.anatomy.order.partsOf(CHECKBOX_GROUP_FAMILY, 'root');
+        if (roots.length > 0) roots.at(0).call('__itemsChanged');
+      })
+    );
   }
   def.observe(
     focus.focused,

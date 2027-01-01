@@ -12,10 +12,12 @@ import {
   TOAST_VIEWPORT_CONTEXT,
   type ToastRootProps as BaseToastRootProps,
   type ToastRootExposes,
+  type ToastSwipeDirection,
   type ToastType,
 } from '@proto.ui/prototypes-base/toast';
 import { EDGE } from '../overlay-surface';
 import { TYPE_BODY, TYPE_FINE_BODY } from '../type-scale';
+import { TALL_MS, watchToastPlace, type ToastFacts } from './motion';
 
 export type LiquidGlassToastMaterial = 'auto' | 'opaque';
 export type LiquidGlassToastProminence = 'regular' | 'prominent' | 'destructive';
@@ -44,7 +46,7 @@ function renderGlassToastIcon(
   if (kind === 'success') {
     return r.el(
       'span',
-      { style: tw('inline-flex shrink-0 items-center justify-center mt-0.5 text-primary-ink') },
+      { style: tw('inline-flex shrink-0 items-center justify-center text-primary-ink') },
       r.svg.root(svgBase, [
         r.svg.circle({ cx: 12, cy: 12, r: 10 }),
         r.svg.path({ d: 'm9 12 2 2 4-4' }),
@@ -54,7 +56,7 @@ function renderGlassToastIcon(
   if (kind === 'info') {
     return r.el(
       'span',
-      { style: tw('inline-flex shrink-0 items-center justify-center mt-0.5 text-primary-ink') },
+      { style: tw('inline-flex shrink-0 items-center justify-center text-primary-ink') },
       r.svg.root(svgBase, [
         r.svg.circle({ cx: 12, cy: 12, r: 10 }),
         r.svg.path({ d: 'M12 16v-4' }),
@@ -65,7 +67,7 @@ function renderGlassToastIcon(
   if (kind === 'warning') {
     return r.el(
       'span',
-      { style: tw('inline-flex shrink-0 items-center justify-center mt-0.5 text-foreground') },
+      { style: tw('inline-flex shrink-0 items-center justify-center text-foreground') },
       r.svg.root(svgBase, [
         r.svg.path({
           d: 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3',
@@ -78,7 +80,7 @@ function renderGlassToastIcon(
   if (kind === 'error') {
     return r.el(
       'span',
-      { style: tw('inline-flex shrink-0 items-center justify-center mt-0.5 text-destructive-ink') },
+      { style: tw('inline-flex shrink-0 items-center justify-center text-destructive-ink') },
       r.svg.root(svgBase, [
         r.svg.circle({ cx: 12, cy: 12, r: 10 }),
         r.svg.path({ d: 'm15 9-6 6' }),
@@ -90,7 +92,7 @@ function renderGlassToastIcon(
     'span',
     {
       style: tw(
-        'inline-flex shrink-0 items-center justify-center mt-0.5 text-muted-foreground animate-spin'
+        'inline-flex shrink-0 items-center justify-center text-muted-foreground animate-spin'
       ),
     },
     r.svg.root(svgBase, [r.svg.path({ d: 'M21 12a9 9 0 1 1-6.219-8.56' })])
@@ -103,8 +105,7 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
     const behavior = asToastRoot();
     const state = behavior.stateHandles!;
     const transition = behavior.getAsHookHandle!('asTransition')!;
-    transition.configure({ appear: true, enterDuration: 380, leaveDuration: 260 });
-    const transitionState = transition.transitionState;
+    transition.configure({ appear: true, enterDuration: 700, leaveDuration: 420 });
     def.props.define({
       material: { type: 'enum', empty: 'fallback', options: ['auto', 'opaque'] },
       prominence: {
@@ -115,34 +116,86 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
     });
     def.props.setDefaults({ material: 'auto', prominence: 'regular', hideOverflow: false });
 
-    const swipeAxis = def.state.enum('toastSwipeAxis', 'x', { options: ['x', 'y'] as const });
-    const syncAxis = (run: RunHandle<ToastRootProps>) => {
-      const dir = run.context.tryRead(TOAST_VIEWPORT_CONTEXT)?.swipeDirection ?? 'right';
-      swipeAxis.set(dir === 'up' || dir === 'down' ? 'y' : 'x', 'reason: observe Toast swipe axis');
+    let swipeDirection: ToastSwipeDirection = 'right';
+    const readDirection = (run: RunHandle<ToastRootProps>) => {
+      swipeDirection = run.context.tryRead(TOAST_VIEWPORT_CONTEXT)?.swipeDirection ?? 'right';
     };
-    def.context.trySubscribe(TOAST_VIEWPORT_CONTEXT, syncAxis);
-    def.lifecycle.onCreated(syncAxis);
-    def.lifecycle.onMounted(syncAxis);
+    def.context.trySubscribe(TOAST_VIEWPORT_CONTEXT, readDirection);
+    def.lifecycle.onCreated(readDirection);
+
+    // One spring owner paints the place, size and opacity of the card. Style rules have no part in it.
+    let moves = false;
+    let tall: DelayTask | null = null;
+    const place = watchToastPlace(
+      [
+        state.open,
+        state.limited,
+        state.expanded,
+        state.stackIndex,
+        state.stackOffset,
+        state.swipeOffset,
+        state.swiping,
+        state.position,
+      ],
+      (): ToastFacts => {
+        const vertical = swipeDirection === 'up' || swipeDirection === 'down';
+        return {
+          open: state.open.get(),
+          limited: state.limited.get(),
+          expanded: state.expanded.get(),
+          swiping: state.swiping.get(),
+          index: state.stackIndex.get(),
+          offset: state.stackOffset.get(),
+          swipe: state.swipeOffset.get(),
+          axis: vertical ? 'y' : 'x',
+          away: swipeDirection === 'left' || swipeDirection === 'up' ? -1 : 1,
+          inward: state.position.get().startsWith('bottom') ? -1 : 1,
+          size: state.cardHeight.get(),
+          moves,
+          enters: transition.transitionState.get() !== 'entered',
+          tall: !!tall,
+        };
+      },
+      def.feedback.motion.declareRoot()
+    );
+    let readMotion = () => {};
+    def.meta?.subscribe(['preference.reducedMotion'], () => {
+      readMotion();
+      place.sync();
+    });
+    def.lifecycle.onMounted((run) => {
+      readMotion = () => {
+        moves = run.meta?.get('preference.reducedMotion') === 'no-preference';
+      };
+      readMotion();
+      readDirection(run);
+      tall?.cancel();
+      tall = delay(TALL_MS, () => {
+        tall = null;
+        place.sync();
+      });
+      place.enter();
+    });
+    def.lifecycle.onUnmounted(() => {
+      tall?.cancel();
+      tall = null;
+    });
 
     // Borderless Apple notification banner: iOS uses generous 26px corners and
     // 17px body scale; macOS (fine) tightens to 18px corners and 13px body.
     // Glass draws its own edge; hairline borders appear only without glass.
     def.feedback.style.use(
       tw(
-        'absolute left-0 right-0 w-full rounded-[26px] bg-secondary text-secondary-foreground shadow-xl flex items-start gap-3 min-w-0 max-w-full px-4 py-3.5 text-start font-sans transition-[transform,opacity,height,visibility] duration-380 ease-[cubic-bezier(0.2,0.1,0.25,1.09)]',
+        'absolute left-0 right-0 w-full rounded-[26px] bg-secondary text-secondary-foreground shadow-xl flex items-center gap-3 min-w-0 max-w-full px-3.5 py-3 text-start font-sans transition-[height] duration-380 ease-[cubic-bezier(0.32,0.72,0,1)]',
         TYPE_BODY
       )
     );
     def.rule({
       when: (w) => w.meta('preference.controlProfile').eq('fine'),
-      intent: (i) => i.feedback.style.use(tw('rounded-[18px] px-3.5 py-3', TYPE_FINE_BODY)),
+      intent: (i) => i.feedback.style.use(tw('rounded-[18px]', TYPE_FINE_BODY)),
     });
     def.rule({
       when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('transition-none animate-none')),
-    });
-    def.rule({
-      when: (w) => w.state(state.swiping).eq(true),
       intent: (i) => i.feedback.style.use(tw('transition-none')),
     });
     def.rule({
@@ -217,12 +270,15 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
       fallback: { fill: 'style', foreground: 'style' },
     });
     // Every visible open notification card (front and stacked behind cards alike,
-    // collapsed or expanded) claims live liquid-glass; overflow cards withdraw it.
+    // collapsed or expanded) claims live liquid-glass; overflow cards withdraw it. A card that
+    // leaves stays glass until it is gone.
     def.rule({
       when: (w) =>
         w.all(
-          w.state(state.open).eq(true),
-          w.state(state.limited).eq(false),
+          w.any(
+            w.all(w.state(state.open).eq(true), w.state(state.limited).eq(false)),
+            w.state(transition.transitionState).eq('leaving')
+          ),
           w.prop('material').eq('auto'),
           w.not(w.meta('preference.reducedTransparency').eq('reduce')),
           w.not(w.meta('preference.forcedColors').eq('active'))
@@ -237,7 +293,7 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
           w.state(state.position).eq('bottom-center'),
           w.state(state.position).eq('bottom-right')
         ),
-      intent: (i) => i.feedback.style.use(tw('bottom-0 origin-top')),
+      intent: (i) => i.feedback.style.use(tw('bottom-0')),
     });
     def.rule({
       when: (w) =>
@@ -246,11 +302,7 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
           w.state(state.position).eq('top-center'),
           w.state(state.position).eq('top-right')
         ),
-      intent: (i) => i.feedback.style.use(tw('top-0 origin-bottom')),
-    });
-    def.rule({
-      when: (w) => w.state(swipeAxis).eq('x'),
-      intent: (i) => i.feedback.style.use(tw('translate-x-[calc(var(--pui-swipe-offset)*1px)]')),
+      intent: (i) => i.feedback.style.use(tw('top-0')),
     });
     def.rule({
       when: (w) => w.state(state.open).eq(true),
@@ -258,70 +310,6 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
         i.feedback.style.use(
           tw(
             'pointer-events-auto visible order-[var(--pui-stack-index)] z-[calc(1000_-_var(--pui-stack-index))]'
-          )
-        ),
-    });
-    // Natural edge-anchored spring entrance: bottom viewports launch upward from
-    // below; top viewports drop downward from above (never a plain static fade).
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.open).eq(true),
-          w.state(transitionState).eq('entering'),
-          w.not(w.meta('preference.reducedMotion').eq('reduce')),
-          w.any(
-            w.state(state.position).eq('bottom-left'),
-            w.state(state.position).eq('bottom-center'),
-            w.state(state.position).eq('bottom-right')
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('animate-in-from-bottom duration-380')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.open).eq(true),
-          w.state(transitionState).eq('entering'),
-          w.not(w.meta('preference.reducedMotion').eq('reduce')),
-          w.any(
-            w.state(state.position).eq('top-left'),
-            w.state(state.position).eq('top-center'),
-            w.state(state.position).eq('top-right')
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('animate-in-from-top duration-380')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.open).eq(true),
-          w.not(w.state(state.stackIndex).gte(1)),
-          w.state(swipeAxis).eq('x')
-        ),
-      intent: (i) => i.feedback.style.use(tw('translate-y-0 scale-[1]')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.open).eq(true),
-          w.not(w.state(state.stackIndex).gte(1)),
-          w.state(swipeAxis).eq('y')
-        ),
-      intent: (i) =>
-        i.feedback.style.use(tw('translate-y-[calc(var(--pui-swipe-offset)*1px)] scale-[1]')),
-    });
-    // Apple notification deck peel: 6% scale step and 15% opacity falloff.
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.open).eq(true),
-          w.state(state.expanded).eq(false),
-          w.state(state.stackIndex).gte(1)
-        ),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(
-            'scale-[calc(1_-_var(--pui-stack-index)*0.06)] opacity-[calc(1_-_var(--pui-stack-index)*0.15)]'
           )
         ),
     });
@@ -337,183 +325,13 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
         i.feedback.style.use(tw('h-[calc(var(--pui-front-height)*1px)] overflow-hidden')),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.open).eq(true),
-          w.state(state.expanded).eq(false),
-          w.state(state.stackIndex).gte(1),
-          w.state(swipeAxis).eq('x'),
-          w.any(
-            w.state(state.position).eq('bottom-left'),
-            w.state(state.position).eq('bottom-center'),
-            w.state(state.position).eq('bottom-right')
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('translate-y-[calc(var(--pui-stack-index)*-12px)]')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.open).eq(true),
-          w.state(state.expanded).eq(false),
-          w.state(state.stackIndex).gte(1),
-          w.state(swipeAxis).eq('y'),
-          w.any(
-            w.state(state.position).eq('bottom-left'),
-            w.state(state.position).eq('bottom-center'),
-            w.state(state.position).eq('bottom-right')
-          )
-        ),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('translate-y-[calc(var(--pui-stack-index)*-12px_+_var(--pui-swipe-offset)*1px)]')
-        ),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.open).eq(true),
-          w.state(state.expanded).eq(false),
-          w.state(state.stackIndex).gte(1),
-          w.state(swipeAxis).eq('x'),
-          w.any(
-            w.state(state.position).eq('top-left'),
-            w.state(state.position).eq('top-center'),
-            w.state(state.position).eq('top-right')
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('translate-y-[calc(var(--pui-stack-index)*12px)]')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.open).eq(true),
-          w.state(state.expanded).eq(false),
-          w.state(state.stackIndex).gte(1),
-          w.state(swipeAxis).eq('y'),
-          w.any(
-            w.state(state.position).eq('top-left'),
-            w.state(state.position).eq('top-center'),
-            w.state(state.position).eq('top-right')
-          )
-        ),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('translate-y-[calc(var(--pui-stack-index)*12px_+_var(--pui-swipe-offset)*1px)]')
-        ),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.open).eq(true),
-          w.state(state.expanded).eq(true),
-          w.state(state.stackIndex).gte(1)
-        ),
-      intent: (i) => i.feedback.style.use(tw('scale-[1]')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.open).eq(true),
-          w.state(state.expanded).eq(true),
-          w.state(state.stackIndex).gte(1),
-          w.state(swipeAxis).eq('x'),
-          w.any(
-            w.state(state.position).eq('bottom-left'),
-            w.state(state.position).eq('bottom-center'),
-            w.state(state.position).eq('bottom-right')
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('translate-y-[calc(var(--pui-stack-offset)*-1px)]')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.open).eq(true),
-          w.state(state.expanded).eq(true),
-          w.state(state.stackIndex).gte(1),
-          w.state(swipeAxis).eq('y'),
-          w.any(
-            w.state(state.position).eq('bottom-left'),
-            w.state(state.position).eq('bottom-center'),
-            w.state(state.position).eq('bottom-right')
-          )
-        ),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('translate-y-[calc(var(--pui-stack-offset)*-1px_+_var(--pui-swipe-offset)*1px)]')
-        ),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.open).eq(true),
-          w.state(state.expanded).eq(true),
-          w.state(state.stackIndex).gte(1),
-          w.state(swipeAxis).eq('x'),
-          w.any(
-            w.state(state.position).eq('top-left'),
-            w.state(state.position).eq('top-center'),
-            w.state(state.position).eq('top-right')
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('translate-y-[calc(var(--pui-stack-offset)*1px)]')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.open).eq(true),
-          w.state(state.expanded).eq(true),
-          w.state(state.stackIndex).gte(1),
-          w.state(swipeAxis).eq('y'),
-          w.any(
-            w.state(state.position).eq('top-left'),
-            w.state(state.position).eq('top-center'),
-            w.state(state.position).eq('top-right')
-          )
-        ),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('translate-y-[calc(var(--pui-stack-offset)*1px_+_var(--pui-swipe-offset)*1px)]')
-        ),
-    });
-    def.rule({
       when: (w) => w.all(w.state(state.open).eq(true), w.state(state.limited).eq(true)),
-      intent: (i) => i.feedback.style.use(tw('pointer-events-none opacity-0 invisible')),
+      intent: (i) => i.feedback.style.use(tw('pointer-events-none invisible')),
     });
     def.rule({
       when: (w) => w.state(state.open).eq(false),
       intent: (i) => i.feedback.style.use(tw('z-0 pointer-events-none')),
     });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.open).eq(false),
-          w.state(transitionState).eq('leaving'),
-          w.not(w.meta('preference.reducedMotion').eq('reduce')),
-          w.any(
-            w.state(state.position).eq('bottom-left'),
-            w.state(state.position).eq('bottom-center'),
-            w.state(state.position).eq('bottom-right')
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('animate-out-to-bottom duration-300')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.open).eq(false),
-          w.state(transitionState).eq('leaving'),
-          w.not(w.meta('preference.reducedMotion').eq('reduce')),
-          w.any(
-            w.state(state.position).eq('top-left'),
-            w.state(state.position).eq('top-center'),
-            w.state(state.position).eq('top-right')
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('animate-out-to-top duration-300')),
-    });
-
     let renderTask: DelayTask | null = null;
     let collapsedBehind = false;
     const clearRenderTask = () => {
@@ -552,9 +370,9 @@ export default definePrototype<ToastRootProps, ToastRootExposes>({
     return (r) => {
       const icon = renderGlassToastIcon(r, state.type.get());
       const wrapperStyle = collapsedBehind
-        ? tw('flex items-start gap-3 min-w-0 flex-1 opacity-0 pointer-events-none transition-none')
-        : tw('flex items-start gap-3 min-w-0 flex-1 opacity-100 transition-opacity duration-200');
-      const body = r.el('div', { style: tw('grid gap-1.5 min-w-0 flex-1') }, r.slot());
+        ? tw('flex items-center gap-3 min-w-0 flex-1 opacity-0 pointer-events-none transition-none')
+        : tw('flex items-center gap-3 min-w-0 flex-1 opacity-100 transition-opacity duration-200');
+      const body = r.el('div', { style: tw('grid min-w-0 flex-1') }, r.slot());
       return r.el('div', { style: wrapperStyle }, icon ? [icon, body] : body);
     };
   },

@@ -23,7 +23,7 @@ export const DATA_MEMBERS = wordSet(
   OBJECT_MEMBERS
 );
 export const CLASS_RESERVED = wordSet(
-  'Error StateError ArgumentError FlutterError FlutterErrorDetails Future Widget StatefulWidget State BuildContext Key GlobalKey ValueKey VoidCallback ValueChanged ProtoContextKey ProtoContextSource ControlLabelRef InstanceAssociations ProtoControlLabel ProtoControlTarget ProtoViewEpoch ProtoPart ProtoPartScope ProtoParts TokenTheme TokenTransition protoWatchParts protoWatchControls protoAfterFrame protoFinishFrame ProtoEntryNode ProtoRovingNode ProtoRovingGroup SemanticsRole ProtoFocus ProtoKeys ProtoPress ProtoKeyPress OwnedTaskGroup TaskPolicy TokenStyle ProtoGlass ProtoGlassVariant ProtoActionFailure ProtoActionDispatch ProtoActionDispatcher ProtoTaskInvocation ProtoPostCommitFailure sameValue sameNumber sameOptNumber protoCleanup protoReportErrors protoStepInvalid protoFormatNumber protoSliceUtf16 protoTrimText protoListUnique protoListWithout protoListAppend protoListTake protoKey protoKeyCode protoCurrentColor protoSvgColor protoSvgFill protoSvgStroke protoSvgViewBox protoSvgWidth',
+  'Error StateError ArgumentError FlutterError FlutterErrorDetails Future Widget StatefulWidget State BuildContext Key GlobalKey ValueKey VoidCallback ValueChanged ProtoContextKey ProtoContextSource ControlLabelRef InstanceAssociations ProtoControlLabel ProtoControlTarget ProtoViewEpoch ProtoPart ProtoPartScope ProtoParts TokenTheme TokenTransition protoWatchParts protoWatchControls protoAfterFrame protoFinishFrame ProtoEntryNode ProtoRovingNode ProtoRovingGroup SemanticsRole ProtoFocus ProtoKeys ProtoPress ProtoKeyPress OwnedTaskGroup TaskPolicy TokenStyle ProtoGlass ProtoGlassVariant ProtoActionFailure ProtoActionDispatch ProtoActionDispatcher ProtoTaskInvocation ProtoPostCommitFailure sameValue samePlain protoPlain protoPlainHash protoIsEmptyPlain protoPlainTextLength sameNumber sameOptNumber protoCleanup protoReportErrors protoStepInvalid protoFormatNumber protoSliceUtf16 protoTrimText protoKeepText protoListUnique protoListWithout protoListAppend protoListTake protoKey protoKeyCode protoCurrentColor protoSvgColor protoSvgFill protoSvgStroke protoSvgViewBox protoSvgWidth',
   new Set([...KEYWORDS, ...DATA_MEMBERS])
 );
 export const LOCAL_RESERVED = [
@@ -36,8 +36,9 @@ export const LOCAL_RESERVED = [
 ];
 
 /** Authoring marks an exposed member that only related parts call with `__`. Dart keeps a name with
- * a leading underscore inside its library, so the handle spells it without. */
-export const dartMemberName = (name: string): string => name.replace(/^__+/, '');
+ * a leading underscore inside its library, so the handle says `family` instead. */
+export const dartMemberName = (name: string): string =>
+  name.replace(/^__+(.?)/, (_, first: string) => `family${first.toUpperCase()}`);
 
 export function checkDartName(
   name: string,

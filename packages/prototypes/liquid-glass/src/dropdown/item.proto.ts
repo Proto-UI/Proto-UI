@@ -1,22 +1,23 @@
 import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
-import {
-  asDropdownItem,
-  type DropdownItemProps as BaseDropdownItemProps,
-  type DropdownItemExposes,
+import { asDropdownItem } from '@proto.ui/prototypes-base/dropdown/item/proto';
+import type {
+  DropdownItemProps as BaseProps,
+  DropdownItemExposes,
 } from '@proto.ui/prototypes-base/dropdown';
-import { useMenuRow } from './menu-paint';
+import { setupLiquidGlassMenuRow } from '../menu-paint04';
 
-export interface DropdownItemProps extends BaseDropdownItemProps {
+export type DropdownItemProps = BaseProps & {
   inset?: boolean;
   variant?: 'default' | 'destructive';
-}
+};
 
-const item = definePrototype({
+const dropdownItem = definePrototype({
   name: 'liquid-glass-dropdown-item',
-  setup() {
-    useMenuRow(asDropdownItem().stateHandles!);
+  setup(def) {
+    const row = asDropdownItem();
+    setupLiquidGlassMenuRow(def, row, (_read) => false);
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
-export default item as Prototype<DropdownItemProps, DropdownItemExposes>;
+export default dropdownItem as Prototype<DropdownItemProps, DropdownItemExposes>;

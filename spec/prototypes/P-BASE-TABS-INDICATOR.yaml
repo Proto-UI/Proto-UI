@@ -133,7 +133,7 @@ criteria:
   - id: P-BASE-TABS-INDICATOR-PLACE
     since: 0.4.0-alpha.0
     text:
-      en: 'For triggers of equal size, Tabs Indicator exposes where the selected trigger is, from the anatomy order alone: offset is the share of the list before it and extent its own share, both in percent, and placed says whether the selected value has a trigger. They follow a choice and triggers that come or go. A choice is told to the family as moved before the new place is published; a first place and a change of the triggers are not moved. Nothing is measured: a family with triggers of unequal size has to place its mark in another way.'
+      en: 'For triggers of equal size, Tabs Indicator exposes where the selected trigger is, from the anatomy order alone: offset is the share of the list before it and extent its own share, both in percent, and placed says whether the selected value has a trigger. They follow a choice, triggers that come or go, and a trigger that changes its value. Only a choice is told to the family as moved, before the new place is published. Nothing is measured: a family with triggers of unequal size has to place its mark in another way.'
     dependsOn:
       contracts:
         - C-CONTEXT-0007

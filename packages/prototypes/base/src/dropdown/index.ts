@@ -1,3 +1,14 @@
+import { asDropdownContent as asDropdownContent04 } from './content.proto';
+import type {
+  DropdownContentProps,
+  DropdownContentExposes,
+  DropdownContentAsHookContract,
+  DropdownContentHandles,
+} from './types';
+import { asDropdownRoot as asDropdownRoot04 } from './root.proto';
+import type { DropdownRootProps, DropdownRootExposes, DropdownRootAsHookContract } from './types';
+import { asDropdownItem as asDropdownItem04 } from './item.proto';
+import type { DropdownItemProps, DropdownItemExposes, DropdownItemAsHookContract } from './types';
 import type { AsHookCaller, Prototype, State } from '@proto.ui/core';
 import dropdownRoot from './root.proto';
 import dropdownGroupProto, { asDropdownGroup as asDropdownGroupProto } from './group.proto';
@@ -9,7 +20,6 @@ import dropdownShortcutProto, {
   asDropdownShortcut as asDropdownShortcutProto,
 } from './shortcut.proto';
 import dropdownTriggerProto, { asDropdownTrigger as asDropdownTriggerProto } from './trigger.proto';
-import { DROPDOWN_EXTENSIONS } from './shared';
 import type {
   DropdownTriggerAsHookContract,
   DropdownTriggerExposes,
@@ -56,11 +66,34 @@ export type {
   MenuSubTriggerAsHookContract as DropdownSubTriggerAsHookContract,
   MenuSubTriggerExposes as DropdownSubTriggerExposes,
   MenuSubTriggerProps as DropdownSubTriggerProps,
-} from '../menu-primitives/extensions';
+} from '../menu-primitives/extensions-types';
 
-export { asDropdownRoot, default as dropdownRoot } from './root.proto';
-export { asDropdownContent, default as dropdownContent } from './content.proto';
-export { asDropdownItem, default as dropdownItem } from './item.proto';
+export { default as dropdownRoot } from './root.proto';
+export const asDropdownRoot = asDropdownRoot04 as unknown as AsHookCaller<
+  DropdownRootProps,
+  DropdownRootExposes,
+  DropdownRootAsHookContract
+>;
+export { default as dropdownContent } from './content.proto';
+export const asDropdownContent = asDropdownContent04 as unknown as AsHookCaller<
+  DropdownContentProps,
+  DropdownContentExposes,
+  DropdownContentAsHookContract,
+  DropdownContentHandles
+>;
+export { default as dropdownItem } from './item.proto';
+export const asDropdownItem = asDropdownItem04 as unknown as AsHookCaller<
+  DropdownItemProps,
+  DropdownItemExposes,
+  DropdownItemAsHookContract
+>;
+export { asDropdownCheckboxItem, default as dropdownCheckboxItem } from './checkbox-item.proto';
+export { asDropdownRadioGroup, default as dropdownRadioGroup } from './radio-group.proto';
+export { asDropdownRadioItem, default as dropdownRadioItem } from './radio-item.proto';
+export { asDropdownSub, default as dropdownSub } from './sub.proto';
+export { asDropdownSubTrigger, default as dropdownSubTrigger } from './sub-trigger.proto';
+export { asDropdownSubContent, default as dropdownSubContent } from './sub-content.proto';
+export { DROPDOWN_RADIO_GROUP_FAMILY, DROPDOWN_SUB_FAMILY } from './authoring';
 
 export default dropdownRoot;
 
@@ -106,18 +139,3 @@ export const asDropdownShortcut: AsHookCaller<
 export const dropdownShortcut: Prototype<DropdownShortcutProps> =
   dropdownShortcutProto as Prototype<DropdownShortcutProps>;
 export type { DropdownShortcutProps } from './types';
-
-export const DROPDOWN_RADIO_GROUP_FAMILY = DROPDOWN_EXTENSIONS.radioGroupFamily;
-export const DROPDOWN_SUB_FAMILY = DROPDOWN_EXTENSIONS.subFamily;
-export const dropdownCheckboxItem = DROPDOWN_EXTENSIONS.checkboxItem;
-export const asDropdownCheckboxItem = DROPDOWN_EXTENSIONS.checkboxItemHook;
-export const dropdownRadioGroup = DROPDOWN_EXTENSIONS.radioGroup;
-export const asDropdownRadioGroup = DROPDOWN_EXTENSIONS.radioGroupHook;
-export const dropdownRadioItem = DROPDOWN_EXTENSIONS.radioItem;
-export const asDropdownRadioItem = DROPDOWN_EXTENSIONS.radioItemHook;
-export const dropdownSub = DROPDOWN_EXTENSIONS.sub;
-export const asDropdownSub = DROPDOWN_EXTENSIONS.subHook;
-export const dropdownSubTrigger = DROPDOWN_EXTENSIONS.subTrigger;
-export const asDropdownSubTrigger = DROPDOWN_EXTENSIONS.subTriggerHook;
-export const dropdownSubContent = DROPDOWN_EXTENSIONS.subContent;
-export const asDropdownSubContent = DROPDOWN_EXTENSIONS.subContentHook;

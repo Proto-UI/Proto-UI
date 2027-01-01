@@ -3,6 +3,7 @@
  * handlers supplied to the shared `emitFlow` driver for native Dart.
  */
 import type { DataType, Expr as IrExpr, Stmt as IrStmt } from '../ir.ts';
+import { writes } from '../semantic/local-writes.ts';
 import type { BehaviorFacts } from '../middle.ts';
 import type { Expr, Param, Stmt } from './dart-ast.ts';
 import type { FlowOperations } from './flow.ts';
@@ -44,6 +45,12 @@ export function lowerLeafStmt(
     const value = ctx.expr(s.value, env);
     if (!usedLocals.has(s.binding.id)) {
       if (!ctx.pureExpr(s.value, env)) env.out.push({ kind: 'expr', expr: value });
+      return;
+    }
+    const known = ctx.constBool(s.value, env);
+    if (known !== undefined) {
+      env.locals.set(s.binding.id, { kind: 'bool', value: known });
+      ctx.localTypes.set(s.binding.id, s.binding.type);
       return;
     }
     const local = env.names.take(s.binding.name);
@@ -160,6 +167,21 @@ export function lowerLeafStmt(
   }
 }
 
+/** Whether printed statements leave the labelled block. */
+const breaksTo = (label: string, node: unknown): boolean => {
+  if (!node || typeof node !== 'object') return false;
+  if ('kind' in node && node.kind === 'break' && 'label' in node && node.label === label)
+    return true;
+  return Object.values(node).some((child) => breaksTo(label, child));
+};
+
+/** What a nested statement may have changed is no longer known after it. */
+function forgetWritten(stmts: readonly IrStmt[], env: DartEnv): void {
+  const written = writes(stmts);
+  if (written === 'everything') env.knownBools.clear();
+  else for (const target of written) env.knownBools.delete(target);
+}
+
 export function lowerScopeStmt(
   s: Extract<IrStmt, { kind: 'scope' }>,
   env: DartEnv,
@@ -169,8 +191,16 @@ export function lowerScopeStmt(
   if (!facts.exitedScopes.has(s.label)) return inner(s.body, env);
   const label = env.names.take('scope');
   const out: Stmt[] = [];
-  inner(s.body, forkEnv(env, out, { labels: new Map(env.labels).set(s.label, label) }));
-  env.knownBools.clear();
+  const scope = forkEnv(env, out, { labels: new Map(env.labels).set(s.label, label) });
+  const done = inner(s.body, scope);
+  if (!breaksTo(label, out)) {
+    // The exits stood in arms that a known value left out.
+    env.out.push(...out);
+    env.knownBools.clear();
+    for (const [id, value] of scope.knownBools) env.knownBools.set(id, value);
+    return done;
+  }
+  forgetWritten(s.body, env);
   env.out.push({ kind: 'block', label, body: out });
   return false;
 }
@@ -218,7 +248,7 @@ export function lowerUnionMatch(
     if (!ends) done = false;
     return { type: ctx.data.variant(t, c.tag), body: inner.out };
   });
-  env.knownBools.clear();
+  forgetWritten([s], env);
   env.out.push({ kind: 'switch', subject, cases });
   return done;
 }
@@ -241,13 +271,18 @@ export function lowerBranchStmt(
     const cond = ctx.expr(s.test, env);
     const [then, left] = sub(s.then, ctx.narrow(s.test, true, env));
     const [other, right] = sub(s.else, ctx.narrow(s.test, false, env));
-    env.knownBools.clear();
+    // An arm that leaves tells nothing about what follows.
+    if (!left) forgetWritten(s.then, env);
+    if (!right) forgetWritten(s.else, env);
     env.out.push({
       kind: 'if',
       cond,
       then,
       ...(other.length ? { else: other } : {}),
     });
+    // What follows an arm that ends knows what the other one knew.
+    if (left !== right)
+      for (const id of ctx.narrow(s.test, !left, env).promoted) env.promoted.add(id);
     return left && right;
   }
   if (s.mode !== 'presence') return lowerUnionMatch(ctx, s, env, arm, usedLocals);
@@ -260,20 +295,28 @@ export function lowerBranchStmt(
   let bind: string | undefined;
   if (bound) {
     bind = env.names.take(present.binding!.name);
-    inner.locals.set(present.binding!.id, name(bind));
+    const held = name(bind);
+    const boxed = ctx.data.boxes(ctx.typeOf(s.value, env));
+    inner.locals.set(present.binding!.id, boxed ? ctx.data.unboxed(held) : held);
     ctx.localTypes.set(present.binding!.id, present.binding!.type);
   }
   if (s.value.kind === 'ref') inner.promoted.add(s.value.id);
   const [some, left] = sub(present?.body ?? [], inner);
   const [none, right] = sub(absent?.body ?? [], env);
-  env.knownBools.clear();
-  env.out.push({
-    kind: 'if',
-    cond: bind ? subject : isNull(subject, true),
-    bind,
-    then: some,
-    ...(none.length ? { else: none } : {}),
-  });
+  forgetWritten([s], env);
+  // What follows an arm that ends knows that the value is there.
+  if (right && !left && s.value.kind === 'ref') env.promoted.add(s.value.id);
+  env.out.push(
+    !bind && !some.length && none.length
+      ? { kind: 'if', cond: isNull(subject, false), then: none }
+      : {
+          kind: 'if',
+          cond: bind ? subject : isNull(subject, true),
+          bind,
+          then: some,
+          ...(none.length ? { else: none } : {}),
+        }
+  );
   return left && right;
 }
 
@@ -341,17 +384,17 @@ export function createTaskFlowHandlers(
         knownBools: new Map(),
       });
       const hasBound = Boolean(
-        s.binding && (usedLocals.has(s.binding.id) || ctx.data.listKind(s.binding.type) !== null)
+        s.binding && (usedLocals.has(s.binding.id) || ctx.data.holdsList(s.binding.type))
       );
       const valName = hasBound ? nextNames.take(s.binding!.name) : '_';
       if (s.binding && hasBound) {
         ctx.localTypes.set(s.binding.id, s.binding.type);
-        if (ctx.data.listKind(s.binding.type)) {
+        if (ctx.data.holdsList(s.binding.type)) {
           const snapshot = nextNames.take(`${valName}Snapshot`);
           resumeOut.push({
             kind: 'final',
             name: snapshot,
-            init: snapshotListExpr(ctx.data, name(valName), s.binding.type),
+            init: snapshotListExpr(ctx.data, name(valName), s.binding.type, ctx.host.support),
           });
           nextEnv.locals.set(s.binding.id, name(snapshot));
         } else {

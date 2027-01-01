@@ -46,6 +46,10 @@ async function fixture() {
       prototypeName: proto.name,
       getRawProps: () => raw,
       schedule: (task) => task(),
+      scheduleDelay(duration, task) {
+        const timer = setTimeout(task, duration);
+        return { cancel: () => clearTimeout(timer) };
+      },
       commit: (_change, signal) => signal?.done(),
       onRuntimeReady(w) {
         w.attach('anatomy', [
@@ -147,6 +151,18 @@ const sample = (phase: 'start' | 'move' | 'end'): AxisInputSample => ({
   position: phase === 'start' ? 0.2 : 0.3,
   delta: phase === 'start' ? 0 : 0.1,
   totalDelta: phase === 'start' ? 0 : 0.1,
+  contact: {
+    x: 0,
+    y: 0,
+    distanceX: 0,
+    distanceY: 0,
+    pointerType: 'mouse',
+    pressCount: 1,
+    altKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
+  },
   originIndex: 0,
 });
 

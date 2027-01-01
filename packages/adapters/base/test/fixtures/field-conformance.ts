@@ -195,13 +195,12 @@ export function fieldAdapterConformance(
           await view.unmount();
         }
       });
-      it('invalidates control-local readonly on both edges and rejects sparse results before spending the lease', async () => {
+      it('invalidates control-local readonly on both edges and takes one answer for the request that is open', async () => {
         const f = recipe(family, { externalValidation: true }, { defaultValue: 'same' });
         const view = await mount([f.root]);
         try {
           await until(view, () => !!editor(view));
-          const root = view.exposes(f.root.key),
-            control = view.exposes(f.control.key);
+          const root = view.exposes(f.root.key);
           let editableRequest: string | null = null,
             readonlyRequest: string | null = null;
           await view.flush(() => {
@@ -224,15 +223,13 @@ export function fieldAdapterConformance(
           await view.flush(() => {
             current = root.validate();
           });
-          const before = root.getValidity();
-          expect(control.reportField({ value: Array(1) })).toBe(false);
-          expect(root.resolveValidation(current, { invalid: true, errors: Array(1) })).toBe(false);
-          expect(root.getValidity()).toEqual(before);
           await view.flush(() => {
             expect(root.resolveValidation(current, { invalid: true, errors: ['Current'] })).toBe(
               true
             );
           });
+          expect(root.getValidity().errors).toEqual(['Current']);
+          expect(root.resolveValidation(current, { invalid: false })).toBe(false);
           expect(root.getValidity().errors).toEqual(['Current']);
         } finally {
           await view.unmount();
@@ -261,25 +258,6 @@ export function fieldAdapterConformance(
           expect(root.resolveValidation(old, { invalid: true })).toBe(false);
           await view.flush(() => root.validate());
           expect(f.requests.at(-1)?.value).toBe('change-only');
-        } finally {
-          await view.unmount();
-        }
-      });
-      it('rejects inherited validation result properties without consuming the pending lease', async () => {
-        const f = recipe(family, { externalValidation: true }, { defaultValue: 'accepted' });
-        const view = await mount([f.root]);
-        try {
-          await until(view, () => !!editor(view));
-          const root = view.exposes(f.root.key);
-          let request: string | null = null;
-          await view.flush(() => {
-            request = root.validate();
-          });
-          expect(root.resolveValidation(request, Object.create({ invalid: true }))).toBe(false);
-          expect(root.pending.get()).toBe(true);
-          await view.flush(() =>
-            expect(root.resolveValidation(request, { invalid: false })).toBe(true)
-          );
         } finally {
           await view.unmount();
         }

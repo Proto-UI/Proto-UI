@@ -1,8 +1,9 @@
-import { definePrototype, tw, type AnatomyPartView, type RunHandle } from '@proto.ui/core';
-import { asSwitchThumb, SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
-import { SHADCN_STYLE_IDS, type ShadcnStyleId } from '../style-scope';
-import { SWITCH_VISUAL, normalizeSwitchSize } from './visual';
-import type { ShadcnSwitchThumbExposes, ShadcnSwitchThumbProps } from './types';
+import { definePrototype, tw, type ActionContext, type Prototype } from '@proto.ui/core/authoring';
+import { asSwitchThumb } from '@proto.ui/prototypes-base/switch/thumb/proto';
+import { SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
+import { SHADCN_STYLE_IDS, type ShadcnStyleId } from '../style-scope/ids';
+import { SHOWN_ON, SWITCH_VISUAL_04 } from './visual';
+import type { ShadcnSwitchSize, ShadcnSwitchThumbExposes, ShadcnSwitchThumbProps } from './types';
 
 // `.cn-switch-thumb` in the eight pinned style sheets. Flat profile-size keys
 // keep the finite source vocabulary reachable to the public token extractor.
@@ -64,8 +65,7 @@ const THUMB_CHECKED_TRANSLATE_RTL: Readonly<Record<ShadcnStyleId, string>> = {
 };
 
 /*
- * P-SHADCN-SWITCH-THUMB-DIRECTIONAL-PREVIEW: the opt-in Base draggable
- * enhancement projects the inherited percentage through the exposed
+ * P-SHADCN-SWITCH-THUMB-DIRECTIONAL-PREVIEW: the Base drag projects the inherited percentage through the exposed
  * number.range style channel; no value, input, geometry or event ownership.
  * Travel is each recipe's checked translate expression scaled by
  * var(--pui-percentage)/100. Sera starts at translate-x-0.25 (0.0625rem),
@@ -97,165 +97,166 @@ const THUMB_DRAG_PREVIEW_RTL: Readonly<Record<ShadcnStyleId, string>> = {
   rhea: 'translate-x-[calc((4px_-_100%)*var(--pui-percentage)/100)]',
 };
 
-const switchThumb = definePrototype<ShadcnSwitchThumbProps, ShadcnSwitchThumbExposes>({
+/** Structural view of the actual Switch-domain Root parts, without role generics. */
+type RootPartList = {
+  readonly length: number;
+  at(index: number): { id(): string };
+};
+
+const switchThumb = definePrototype({
   name: 'shadcn-switch-thumb',
   setup(def) {
     // P-SHADCN-SWITCH-THUMB-BASE-INHERITANCE: exactly one borrowed Base indicator.
-    const inherited = asSwitchThumb();
-    const switchState = inherited.stateHandles;
-    if (!switchState) {
-      throw new Error(
-        '[shadcn-switch-thumb] asSwitchThumb must project Switch thumb state handles.'
-      );
-    }
-    const { checked, draggable, dragging, direction } = switchState;
+    const { checked, percentage, draggable, dragging, direction } = asSwitchThumb();
     // P-SHADCN-SWITCH-THUMB-VISUAL-SIZE: Context invalidates, but only this
     // Thumb's actual Switch-domain Root decides style and size. No second
     // style selector or value owner is added.
-    const size = def.state.enum('switchVisualSize', 'default', { options: ['default', 'sm'] });
-    const style = def.state.enum('switchVisualStyle', 'new-york-v4', {
-      options: SHADCN_STYLE_IDS,
+    const visual = def.context.consumeOptional(SWITCH_VISUAL_04);
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+    const colorScheme = def.meta.preference('preference.colorScheme');
+    const size = def.state.define<ShadcnSwitchSize>('switchVisualSize', {
+      initialize: () => 'default',
     });
-    let mounted = false;
-    let rootAvailable = false;
-    const syncParts = (parts: readonly AnatomyPartView[]) => {
-      rootAvailable = parts.length === 1;
-      const readSize = parts[0]?.getExpose('getVisualSize');
-      const readStyle = parts[0]?.getExpose('getVisualStyle');
-      const nextStyle = typeof readStyle === 'function' ? readStyle() : 'new-york-v4';
-      if (!SHADCN_STYLE_IDS.includes(nextStyle as ShadcnStyleId))
-        throw new Error('[shadcn-switch-thumb] Unsupported actual Root style');
-      style.set(nextStyle as ShadcnStyleId, 'reason: Switch Thumb actual Root style');
-      size.set(
-        normalizeSwitchSize(typeof readSize === 'function' ? readSize() : undefined),
-        'reason: shadcn switch Thumb actual Root visual size'
-      );
-    };
-    const syncCurrentRoot = (run: RunHandle<ShadcnSwitchThumbProps>) => {
-      if (mounted && rootAvailable) syncParts(run.anatomy.partsOf(SWITCH_FAMILY, 'root'));
-    };
-    def.anatomy.subscribeParts(SWITCH_FAMILY, 'root', (_run, parts) => {
-      // Structural revocation supplies [] without weakening strict author queries.
-      if (mounted) syncParts(parts);
+    const style = def.state.define<ShadcnStyleId>('switchVisualStyle', {
+      initialize: () => 'new-york-v4',
     });
-    def.context.trySubscribe(SWITCH_VISUAL, syncCurrentRoot);
-    def.lifecycle.onMounted((run) => {
-      mounted = true;
-      syncParts(run.anatomy.partsOf(SWITCH_FAMILY, 'root'));
+    const mounted = def.state.define<boolean>('switchVisualMounted', { initialize: () => false });
+    const rootAvailable = def.state.define<boolean>('switchVisualRootAvailable', {
+      initialize: () => false,
     });
-    def.lifecycle.onUpdated(syncCurrentRoot);
-    def.lifecycle.onUnmounted(() => {
-      mounted = false;
-      rootAvailable = false;
-      size.set('default', 'reason: shadcn switch Thumb visual detach');
-      style.set('new-york-v4', 'reason: Switch Thumb visual detach');
-    });
-    def.feedback.style.use(
-      tw(
-        'pointer-events-none block bg-background ring-0 ring-offset-0 transition-transform duration-150 ease-in-out'
-      )
-    );
-    for (const profile of SHADCN_STYLE_IDS) {
-      def.rule({
-        when: (w) => w.state(style).eq(profile),
-        intent: (i) => i.feedback.style.use(tw(THUMB_SURFACE[profile])),
-      });
-      for (const named of ['default', 'sm'] as const) {
-        def.rule({
-          when: (w) => w.all(w.state(style).eq(profile), w.state(size).eq(named)),
-          intent: (i) => i.feedback.style.use(tw(THUMB_SIZE[`${profile}-${named}`])),
-        });
+
+    const syncParts = (run: ActionContext, parts: RootPartList) => {
+      const count = parts.length;
+      run.set(rootAvailable, count === 1);
+      if (count === 0) {
+        run.set(size, 'default');
+        run.set(style, 'new-york-v4');
+        return;
       }
+      // Only the Root that owns this Thumb in the anatomy domain may supply
+      // paint: an outer Shadcn Root's context (or an intervening Base Root)
+      // never matches this Thumb's actual Root part id.
+      const rootId = parts.at(0).id();
+      const consumed = run.get(visual);
+      if (consumed.kind === 'some' && rootId !== '' && consumed.value.rootId === rootId) {
+        run.set(size, consumed.value.size);
+        run.set(style, consumed.value.style);
+        return;
+      }
+      run.set(size, 'default');
+      run.set(style, 'new-york-v4');
+    };
+    const syncCurrentRoot = def.action('syncCurrentRoot', (run) => {
+      if (run.get(mounted) && run.get(rootAvailable))
+        syncParts(run, run.anatomy.order.partsOf(SWITCH_FAMILY, 'root'));
+    });
+
+    def.anatomy.subscribeParts(SWITCH_FAMILY, 'root', (run, parts) => {
+      // Structural revocation supplies [] without weakening strict author queries.
+      if (run.get(mounted)) syncParts(run, parts);
+    });
+    def.observe(visual, syncCurrentRoot);
+    def.lifecycle.onMounted(
+      def.action('mountSwitchThumb', (run) => {
+        run.set(mounted, true);
+        syncParts(run, run.anatomy.order.partsOf(SWITCH_FAMILY, 'root'));
+      })
+    );
+    def.lifecycle.onUnmounted(
+      def.action('unmountSwitchThumb', (run) => {
+        run.set(mounted, false);
+        run.set(rootAvailable, false);
+        run.set(size, 'default');
+        run.set(style, 'new-york-v4');
+      })
+    );
+
+    def.rule({
+      when: () => true,
+      style: tw(
+        'pointer-events-none block bg-background ring-0 ring-offset-0 transition-transform duration-150 ease-in-out'
+      ),
+    });
+    for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+      const profile = SHADCN_STYLE_IDS[i]!;
+      def.rule({ when: (read) => read.get(style) === profile, style: tw(THUMB_SURFACE[profile]) });
+      def.rule({
+        when: (read) => read.get(style) === profile && read.get(size) === 'default',
+        style: tw(THUMB_SIZE[`${profile}-default`]),
+      });
+      def.rule({
+        when: (read) => read.get(style) === profile && read.get(size) === 'sm',
+        style: tw(THUMB_SIZE[`${profile}-sm`]),
+      });
       def.rule({
         // Ordinary endpoints use the same direction and insets as drag preview.
-        when: (w) =>
-          w.all(
-            w.state(style).eq(profile),
-            w.state(checked).eq(false),
-            w.state(draggable).eq(false),
-            w.state(direction).eq('ltr')
-          ),
-        intent: (i) =>
-          i.feedback.style.use(profile === 'sera' ? tw('translate-x-0.25') : tw('translate-x-0')),
+        when: (read) =>
+          read.get(style) === profile &&
+          !read.get(checked) &&
+          !read.get(draggable) &&
+          read.get(direction) === 'ltr',
+        style: tw(profile === 'sera' ? 'translate-x-0.25' : 'translate-x-0'),
       });
       def.rule({
-        when: (w) =>
-          w.all(
-            w.state(style).eq(profile),
-            w.state(checked).eq(false),
-            w.state(draggable).eq(false),
-            w.state(direction).eq('rtl')
-          ),
-        intent: (i) =>
-          i.feedback.style.use(
-            profile === 'sera' ? tw('translate-x-[-0.0625rem]') : tw('translate-x-0')
-          ),
+        when: (read) =>
+          read.get(style) === profile &&
+          !read.get(checked) &&
+          !read.get(draggable) &&
+          read.get(direction) === 'rtl',
+        style: tw(profile === 'sera' ? 'translate-x-[-0.0625rem]' : 'translate-x-0'),
       });
       def.rule({
-        when: (w) =>
-          w.all(
-            w.state(style).eq(profile),
-            w.state(checked).eq(true),
-            w.state(draggable).eq(false),
-            w.state(direction).eq('ltr')
-          ),
-        intent: (i) => i.feedback.style.use(tw(THUMB_CHECKED_TRANSLATE[profile])),
+        when: (read) =>
+          read.get(style) === profile &&
+          read.get(checked) &&
+          !read.get(draggable) &&
+          read.get(direction) === 'ltr',
+        style: tw(THUMB_CHECKED_TRANSLATE[profile]),
       });
       def.rule({
-        when: (w) =>
-          w.all(
-            w.state(style).eq(profile),
-            w.state(checked).eq(true),
-            w.state(draggable).eq(false),
-            w.state(direction).eq('rtl')
-          ),
-        intent: (i) => i.feedback.style.use(tw(THUMB_CHECKED_TRANSLATE_RTL[profile])),
+        when: (read) =>
+          read.get(style) === profile &&
+          read.get(checked) &&
+          !read.get(draggable) &&
+          read.get(direction) === 'rtl',
+        style: tw(THUMB_CHECKED_TRANSLATE_RTL[profile]),
       });
       def.rule({
-        when: (w) =>
-          w.all(
-            w.state(style).eq(profile),
-            w.state(draggable).eq(true),
-            w.state(direction).eq('ltr')
-          ),
-        intent: (i) => i.feedback.style.use(tw(THUMB_DRAG_PREVIEW_LTR[profile])),
+        when: (read) =>
+          read.get(style) === profile && read.get(draggable) && read.get(direction) === 'ltr',
+        style: tw(THUMB_DRAG_PREVIEW_LTR[profile]),
       });
       def.rule({
-        when: (w) =>
-          w.all(
-            w.state(style).eq(profile),
-            w.state(draggable).eq(true),
-            w.state(direction).eq('rtl')
-          ),
-        intent: (i) => i.feedback.style.use(tw(THUMB_DRAG_PREVIEW_RTL[profile])),
+        when: (read) =>
+          read.get(style) === profile && read.get(draggable) && read.get(direction) === 'rtl',
+        style: tw(THUMB_DRAG_PREVIEW_RTL[profile]),
       });
     }
     // Direct manipulation follows its owner without a trailing CSS animation.
     // Withdrawal restores the source transition for settled value changes.
+    def.rule({ when: (read) => read.get(dragging), style: tw('transition-none') });
     def.rule({
-      when: (w) => w.state(dragging).eq(true),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
+      when: (read) => read.get(reducedMotion) === 'reduce',
+      style: tw('transition-none'),
     });
-    def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
-    });
-    for (const profile of ['luma', 'rhea'] as const) {
+    for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+      const profile = SHADCN_STYLE_IDS[i]!;
+      if (profile !== 'luma' && profile !== 'rhea') continue;
       def.rule({
-        when: (w) => w.all(w.state(style).eq(profile), w.not(w.meta('colorScheme').eq('dark'))),
-        intent: (i) => i.feedback.style.use(tw('bg-clip-padding')),
+        when: (read) => read.get(style) === profile && read.get(colorScheme) !== 'dark',
+        style: tw('bg-clip-padding'),
       });
     }
     def.rule({
-      when: (w) => w.all(w.meta('colorScheme').eq('dark'), w.state(checked).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-foreground')),
+      when: (read) => read.get(colorScheme) === 'dark' && read.get(percentage) < SHOWN_ON,
+      style: tw('bg-foreground'),
     });
     def.rule({
-      when: (w) => w.all(w.meta('colorScheme').eq('dark'), w.state(checked).eq(true)),
-      intent: (i) => i.feedback.style.use(tw('bg-primary-foreground')),
+      when: (read) => read.get(colorScheme) === 'dark' && read.get(percentage) >= SHOWN_ON,
+      style: tw('bg-primary-foreground'),
     });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<ShadcnSwitchThumbProps, ShadcnSwitchThumbExposes>;
 
 export default switchThumb;

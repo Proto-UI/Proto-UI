@@ -1,36 +1,35 @@
 import { definePrototype, type Prototype, tw } from '@proto.ui/core/authoring';
-import {
-  asDropdownContent,
-  type DropdownContentProps as BaseDropdownContentProps,
-  type DropdownContentExposes,
+import { setupDropdownContent } from '@proto.ui/prototypes-base/dropdown/content/proto';
+import type {
+  DropdownContentProps as BaseProps,
+  DropdownContentExposes,
 } from '@proto.ui/prototypes-base/dropdown';
-import { useGlassWhile, usePanelMotion } from '../dialog/presentation';
-import { setupMenuSurface } from './panel';
+import { setupLiquidGlassMenuPanel } from '../menu-panel04';
 
-export interface DropdownContentProps extends BaseDropdownContentProps {
-  /** Opaque suppresses optical glass when nested inside another glass surface. */
+export type DropdownContentProps = BaseProps & {
+  /** Opaque disables this panel’s backdrop material. */
   material?: 'auto' | 'opaque';
-}
+};
 
 const dropdownContent = definePrototype({
   name: 'liquid-glass-dropdown-content',
   setup(def) {
-    def.props.define({
-      material: { type: 'enum', options: ['auto', 'opaque'], default: 'auto', empty: 'fallback' },
+    const { open, transitionState } = setupDropdownContent(def, {
+      appear: true,
+      enterDuration: 150,
+      leaveDuration: 0,
     });
-    const { stateHandles, asTransition } = asDropdownContent();
-    setupMenuSurface(def);
-    asTransition.configure({ enterDuration: 150, leaveDuration: 0 });
-    // duration-150 同时设置过渡时长，定位坐标不能随入场动画插值。
+    setupLiquidGlassMenuPanel(def, open);
+    const motion = def.meta.preference('preference.reducedMotion');
+    // Do not animate the placement coordinates together with entry or exit.
     def.rule({
       when: () => true,
       style: tw('transition-none origin-[var(--proto-ui-transform-origin)]'),
     });
-    useGlassWhile(stateHandles.open);
-    usePanelMotion({
-      open: stateHandles.open,
-      phase: asTransition.transitionState,
-      enter: tw('animate-in fade-in-0 zoom-in-95 duration-150'),
+    def.rule({
+      when: (r) =>
+        r.get(open) && r.get(transitionState) === 'entering' && r.get(motion) === 'no-preference',
+      style: tw('animate-in fade-in-0 zoom-in-95 duration-150'),
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },

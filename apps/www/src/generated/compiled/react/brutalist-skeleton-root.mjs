@@ -2,5 +2,5 @@
 // packages/prototypes/brutalist/src/skeleton/root.proto.ts
 function bind(runtime,dom){const{useLayoutEffect:previewLayout}=runtime,{createElement}=runtime;function BrutalistSkeletonRoot(props){
 return previewLayout(()=>{const attach=props.previewRef;if(attach)return attach({}),()=>attach(null)},[props.previewRef]),createElement(
-"div",{...props.previewRoot,className:["block rounded-base border-2 border-black bg-secondary-background",props.className].filter(Boolean).
-join(" "),"aria-hidden":"true"})}return BrutalistSkeletonRoot}export{bind as default};
+"div",{...props.previewRoot,"data-pui-style":"block rounded-base border-2 border-black bg-secondary-background",className:props.className,
+"aria-hidden":"true"})}return BrutalistSkeletonRoot}export{bind as default};

@@ -6,6 +6,7 @@ const styledPartFamilies = {
   'tabs/content/proto': 'tabs',
   'checkbox-group/all/proto': 'checkbox-group',
   'checkbox-group/item/proto': 'checkbox-group',
+  'checkbox-group/root/proto': 'checkbox-group',
 };
 
 export const publicDocPolicy = {
@@ -44,10 +45,6 @@ export const publicDocPolicy = {
         '.': {
           kind: 'library-root',
           reason: 'The root export aggregates the documented component families.',
-        },
-        './behaviors': {
-          kind: 'non-component',
-          reason: 'Reusable behavior hooks are authoring utilities, not a component family.',
         },
         './tools': {
           kind: 'non-component',
@@ -168,6 +165,21 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base CheckboxIndicator and asCheckboxIndicator used by closed-world compiler consumers; the component family is documented at ./checkbox (P-BASE-CHECKBOX).',
         },
+        './carousel/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CarouselRoot and asCarouselRoot used by closed-world compiler consumers; the component family is documented at ./carousel (P-BASE-CAROUSEL).',
+        },
+        './carousel/viewport/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CarouselViewport and asCarouselViewport used by closed-world compiler consumers; the component family is documented at ./carousel (P-BASE-CAROUSEL).',
+        },
+        './carousel/slide/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CarouselSlide and asCarouselSlide used by closed-world compiler consumers; the component family is documented at ./carousel (P-BASE-CAROUSEL).',
+        },
         './carousel/previous/proto': {
           kind: 'non-component',
           reason:
@@ -278,6 +290,21 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base ProgressValue and asProgressValue used by closed-world compiler consumers; the component family is documented at ./progress (P-BASE-PROGRESS).',
         },
+        './resizable/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ResizableRoot and asResizableRoot used by closed-world compiler consumers; the component family is documented at ./resizable (P-BASE-RESIZABLE).',
+        },
+        './resizable/panel/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ResizablePanel and asResizablePanel used by closed-world compiler consumers; the component family is documented at ./resizable (P-BASE-RESIZABLE).',
+        },
+        './resizable/handle/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ResizableHandle and asResizableHandle used by closed-world compiler consumers; the component family is documented at ./resizable (P-BASE-RESIZABLE).',
+        },
         './slider/root/proto': {
           kind: 'non-component',
           reason:
@@ -287,6 +314,11 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base SliderTrack and asSliderTrack used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER).',
+        },
+        './slider/field-thumb/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderFieldThumb and asSliderFieldThumb used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER).',
         },
         './slider/thumb/proto': {
           kind: 'non-component',
@@ -307,6 +339,36 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base SliderValue and asSliderValue used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER).',
+        },
+        './slider/values-root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderValuesRoot and asSliderValuesRoot used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER-VALUES).',
+        },
+        './slider/values-track/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderValuesTrack and asSliderValuesTrack used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER-VALUES).',
+        },
+        './slider/values-thumb/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderValuesThumb and asSliderValuesThumb used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER-VALUES).',
+        },
+        './slider/values-indicator/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderValuesIndicator and asSliderValuesIndicator used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER-VALUES).',
+        },
+        './slider/values-label/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderValuesLabel and asSliderValuesLabel used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER-VALUES).',
+        },
+        './slider/values-value/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderValuesValue and asSliderValuesValue used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER-VALUES).',
         },
         './meter/root/proto': {
           kind: 'non-component',
@@ -392,6 +454,41 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base DropdownTrigger and asDropdownTrigger used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
+        },
+        './context-menu/trigger/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ContextMenuTrigger and asContextMenuTrigger used by closed-world compiler consumers; the component family is documented at ./context-menu (P-BASE-CONTEXT-MENU).',
+        },
+        './context-menu/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ContextMenuRoot and asContextMenuRoot used by closed-world compiler consumers; the component family is documented at ./context-menu (P-BASE-CONTEXT-MENU).',
+        },
+        './context-menu/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ContextMenuContent and asContextMenuContent used by closed-world compiler consumers; the component family is documented at ./context-menu (P-BASE-CONTEXT-MENU).',
+        },
+        './context-menu/item/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ContextMenuItem and asContextMenuItem used by closed-world compiler consumers; the component family is documented at ./context-menu (P-BASE-CONTEXT-MENU).',
+        },
+        './dropdown/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DropdownRoot and asDropdownRoot used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
+        },
+        './dropdown/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DropdownContent and asDropdownContent used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
+        },
+        './dropdown/item/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DropdownItem and asDropdownItem used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
         },
         './autocomplete/empty/proto': {
           kind: 'non-component',
@@ -483,6 +580,106 @@ export const publicDocPolicy = {
           reason:
             'Atomic 0.4 authoring subpath for Base CheckboxGroupItem and asCheckboxGroupItem. The family is documented at ./checkbox-group (P-BASE-CHECKBOX-GROUP).',
         },
+        './checkbox-group/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base CheckboxGroupRoot and asCheckboxGroupRoot. The family is documented at ./checkbox-group (P-BASE-CHECKBOX-GROUP).',
+        },
+        './field/control-setup': {
+          kind: 'non-component',
+          reason:
+            'Setup function that connects a custom 0.4 control with a Field. It is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldRoot. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/control/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldControl. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/textarea/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldTextarea. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/checkbox/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldCheckbox. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/switch/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldSwitch. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/radio-group/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldRadioGroup. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './form/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FormRoot. The family is documented at ./form (P-BASE-FORM).',
+        },
+        './form/field/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FormField. The family is documented at ./form (P-BASE-FORM).',
+        },
+        './radio-group/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base RadioGroupRoot. The family is documented at ./radio-group (P-BASE-RADIO-GROUP).',
+        },
+        './number-field/label/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base NumberFieldLabel. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
+        },
+        './radio-group/item/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base RadioGroupItem. The family is documented at ./radio-group (P-BASE-RADIO-GROUP).',
+        },
+        './input-otp/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base InputOtpRoot. The family is documented at ./input-otp (P-BASE-INPUT-OTP).',
+        },
+        './input-otp/input/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base InputOtpInput. The family is documented at ./input-otp (P-BASE-INPUT-OTP).',
+        },
+        './input-otp/control/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base InputOtpControl. The family is documented at ./input-otp (P-BASE-INPUT-OTP).',
+        },
+        './input-otp/slot/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base InputOtpSlot. The family is documented at ./input-otp (P-BASE-INPUT-OTP).',
+        },
+        './number-field/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base NumberFieldRoot. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
+        },
+        './number-field/input/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base NumberFieldInput. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
+        },
+        './number-field/control/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base NumberFieldControl. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
+        },
         './field/description/proto': {
           kind: 'non-component',
           reason:
@@ -547,6 +744,31 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base ToastTitle and asToastTitle used by closed-world compiler consumers; the component family is documented at ./toast (P-BASE-TOAST).',
+        },
+        './drawer/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Drawer Root used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
+        './drawer/overlay/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Drawer Mask used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
+        './drawer/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Drawer Content used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
+        './drawer/handle/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Drawer Handle used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
+        './drawer/accepted-side/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Drawer AcceptedSide used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
         },
         './drawer/description/proto': {
           kind: 'non-component',
@@ -622,6 +844,36 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 anatomy family entry for Base Dialog used by closed-world compiler consumers; the component family is documented at ./dialog (P-BASE-DIALOG).',
+        },
+        './alert-dialog/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base AlertDialogRoot and asAlertDialogRoot used by closed-world compiler consumers; the component family is documented at ./alert-dialog (P-BASE-ALERT-DIALOG).',
+        },
+        './alert-dialog/overlay/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base AlertDialogMask and asAlertDialogMask used by closed-world compiler consumers; the component family is documented at ./alert-dialog (P-BASE-ALERT-DIALOG).',
+        },
+        './alert-dialog/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base AlertDialogContent and asAlertDialogContent used by closed-world compiler consumers; the component family is documented at ./alert-dialog (P-BASE-ALERT-DIALOG).',
+        },
+        './dialog/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DialogRoot and asDialogRoot used by closed-world compiler consumers; the component family is documented at ./dialog (P-BASE-DIALOG).',
+        },
+        './dialog/overlay/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DialogMask and asDialogMask used by closed-world compiler consumers; the component family is documented at ./dialog (P-BASE-DIALOG).',
+        },
+        './dialog/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DialogContent and asDialogContent used by closed-world compiler consumers; the component family is documented at ./dialog (P-BASE-DIALOG).',
         },
         './dialog/title/proto': {
           kind: 'non-component',

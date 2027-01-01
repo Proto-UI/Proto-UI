@@ -1,10 +1,10 @@
 import type { Prototype } from '@proto.ui/core';
 import dialogCloseProto from './close.proto';
-import dialogContent from './content.proto';
+import dialogContentProto from './content.proto';
 import dialogCloseIconProto from './close-icon.proto';
 import dialogDescriptionProto from './description.proto';
-import dialogMask from './overlay.proto';
-import dialogRoot from './root.proto';
+import dialogMaskProto from './overlay.proto';
+import dialogRootProto from './root.proto';
 import dialogTitleProto from './title.proto';
 import dialogTriggerProto from './trigger.proto';
 import dialogHeaderProto from './header.proto';
@@ -18,6 +18,12 @@ import type {
   BrutalistDialogTitleProps,
   BrutalistDialogTriggerExposes,
   BrutalistDialogTriggerProps,
+  BrutalistDialogRootProps,
+  BrutalistDialogRootExposes,
+  BrutalistDialogMaskProps,
+  BrutalistDialogMaskExposes,
+  BrutalistDialogContentProps,
+  BrutalistDialogContentExposes,
 } from './types';
 
 export type {
@@ -44,6 +50,12 @@ export type {
   BrutalistDialogCloseAsHookContract,
 } from './types';
 
+const dialogRoot: Prototype<BrutalistDialogRootProps, BrutalistDialogRootExposes> =
+  dialogRootProto as Prototype<BrutalistDialogRootProps, BrutalistDialogRootExposes>;
+const dialogMask: Prototype<BrutalistDialogMaskProps, BrutalistDialogMaskExposes> =
+  dialogMaskProto as Prototype<BrutalistDialogMaskProps, BrutalistDialogMaskExposes>;
+const dialogContent: Prototype<BrutalistDialogContentProps, BrutalistDialogContentExposes> =
+  dialogContentProto as Prototype<BrutalistDialogContentProps, BrutalistDialogContentExposes>;
 const dialogTrigger = dialogTriggerProto as Prototype<
   BrutalistDialogTriggerProps,
   BrutalistDialogTriggerExposes
@@ -81,10 +93,10 @@ export {
   dialogFooter,
 };
 
-export { default as brutalistDialogRoot } from './root.proto';
+export { dialogRoot as brutalistDialogRoot };
 export { dialogTrigger as brutalistDialogTrigger };
-export { default as brutalistDialogMask } from './overlay.proto';
-export { default as brutalistDialogContent } from './content.proto';
+export { dialogMask as brutalistDialogMask };
+export { dialogContent as brutalistDialogContent };
 export { dialogTitle as brutalistDialogTitle };
 export { dialogDescription as brutalistDialogDescription };
 export { dialogClose as brutalistDialogClose };

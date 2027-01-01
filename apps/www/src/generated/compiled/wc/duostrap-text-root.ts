@@ -169,7 +169,7 @@ class DuostrapTextRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -201,7 +201,8 @@ class DuostrapTextRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $admitInputs();
-            this.#hostRoot.classes([$tw.get($renderInputs.size) ?? "", $renderInputs.tone === "default" ? "text-foreground" : $renderInputs.tone === "muted" ? "text-muted-foreground" : $renderInputs.tone === "inherit" ? "text-inherit" : "", $tw_2.get($renderInputs.weight) ?? "", $renderInputs.font === "body" ? "font-sans" : $renderInputs.font === "heading" ? "font-heading" : $renderInputs.font === "mono" ? "font-mono" : "", $renderInputs.leading === "tighter" ? "leading-[1.1]" : $renderInputs.leading === "tight" ? "leading-tight" : $renderInputs.leading === "snug" ? "leading-snug" : $renderInputs.leading === "normal" ? "leading-[1.4285714285714286]" : $renderInputs.leading === "relaxed" ? $renderInputs.size !== "2xl" ? "leading-relaxed" : "leading-[2.5rem]" : "", $renderInputs.tracking === "normal" ? "tracking-normal" : $renderInputs.tracking === "tight" ? "tracking-tight" : $renderInputs.tracking === "tighter" ? "tracking-tighter" : "", $renderInputs.emphasis === "normal" ? "not-italic" : $renderInputs.emphasis === "italic" ? "italic" : "", $renderInputs.decoration === "none" ? "no-underline" : $renderInputs.decoration === "underline" ? "underline" : $renderInputs.decoration === "line-through" ? "line-through" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", [$tw.get($renderInputs.size) ?? "", $renderInputs.tone === "default" ? "text-foreground" : $renderInputs.tone === "muted" ? "text-muted-foreground" : $renderInputs.tone === "inherit" ? "text-inherit" : "", $tw_2.get($renderInputs.weight) ?? "", $renderInputs.font === "body" ? "font-sans" : $renderInputs.font === "heading" ? "font-heading" : $renderInputs.font === "mono" ? "font-mono" : "", $renderInputs.leading === "tighter" ? "leading-[1.1]" : $renderInputs.leading === "tight" ? "leading-tight" : $renderInputs.leading === "snug" ? "leading-snug" : $renderInputs.leading === "normal" ? "leading-[1.4285714285714286]" : $renderInputs.leading === "relaxed" ? $renderInputs.size !== "2xl" ? "leading-relaxed" : "leading-[2.5rem]" : "", $renderInputs.tracking === "normal" ? "tracking-normal" : $renderInputs.tracking === "tight" ? "tracking-tight" : $renderInputs.tracking === "tighter" ? "tracking-tighter" : "", $renderInputs.emphasis === "normal" ? "not-italic" : $renderInputs.emphasis === "italic" ? "italic" : "", $renderInputs.decoration === "none" ? "no-underline" : $renderInputs.decoration === "underline" ? "underline" : $renderInputs.decoration === "line-through" ? "line-through" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes("");
         };
         this.#root = this;
         try {

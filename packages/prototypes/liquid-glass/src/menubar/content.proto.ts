@@ -1,28 +1,55 @@
-import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core';
 import {
   asMenubarContent,
   type MenubarContentProps as BaseMenubarContentProps,
   type MenubarContentExposes,
 } from '@proto.ui/prototypes-base/menubar';
-import { useGlassWhile } from '../dialog/presentation';
-import { setupMenuSurface } from '../dropdown/panel';
+import { asHeldMenu } from '../held-panel.proto';
+import { menuGlass, pointerForm } from '../control-profile';
+import { setupMenuPanel } from '../menu-row';
+import { EDGE, MENU, MENU_FINE } from '../overlay-surface';
 
 export type MenubarContentProps = BaseMenubarContentProps & {
   /** Opaque retains the same surface geometry and fallback colors without requesting glass material. */
   material?: 'auto' | 'opaque';
 };
 
-const menubarContent = definePrototype({
+export default definePrototype<MenubarContentProps, MenubarContentExposes>({
   name: 'liquid-glass-menubar-content',
+  modules: asMenubarContent.modules,
   setup(def) {
     def.props.define({
-      material: { type: 'enum', options: ['auto', 'opaque'], default: 'auto', empty: 'fallback' },
+      material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
     });
+    def.props.setDefaults({ material: 'auto' });
     const behavior = asMenubarContent();
-    setupMenuSurface(def);
-    useGlassWhile(behavior.getState!('open')!);
-    return (r) => r.el('div', {}, [r.slot()]);
+    asHeldMenu();
+    setupMenuPanel(def);
+    def.feedback.style.use(
+      tw(
+        MENU,
+        'z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto outline-none'
+      )
+    );
+    pointerForm(def, MENU_FINE);
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (w) =>
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
+        ),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
+    });
+    def.feedback.material.declare({
+      version: 2,
+      shape: { kind: 'rounded-rect', geometry: 'style' },
+      source: { kind: 'in-app-backdrop' },
+      fallback: { fill: 'style', foreground: 'style' },
+    });
+    menuGlass(def, (w) =>
+      w.all(w.state(behavior.getState!('open')!).eq(true), w.prop('material').eq('auto'))
+    );
+    return behavior.render;
   },
 });
-
-export default menubarContent as unknown as Prototype<MenubarContentProps, MenubarContentExposes>;

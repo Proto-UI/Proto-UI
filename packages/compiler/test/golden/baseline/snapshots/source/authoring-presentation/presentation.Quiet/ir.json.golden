@@ -4,8 +4,8 @@
   "name": "Quiet",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-    "start": 3357,
-    "end": 3701
+    "start": 3555,
+    "end": 3899
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-        "start": 3450,
-        "end": 3491
+        "start": 3648,
+        "end": 3689
       },
       "default": {
         "kind": "bool",
@@ -28,8 +28,8 @@
       "type": "number",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-        "start": 3499,
-        "end": 3534
+        "start": 3697,
+        "end": 3732
       },
       "default": {
         "kind": "number",
@@ -46,8 +46,8 @@
       "kind": "presence",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-        "start": 3548,
-        "end": 3631
+        "start": 3746,
+        "end": 3829
       },
       "inputs": [
         {
@@ -55,8 +55,8 @@
           "fn": "presence_present:1",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 3588,
-            "end": 3608
+            "start": 3786,
+            "end": 3806
           }
         },
         {
@@ -64,8 +64,8 @@
           "fn": "presence_duration:2",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 3610,
-            "end": 3628
+            "start": 3808,
+            "end": 3826
           }
         }
       ],
@@ -80,8 +80,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-          "start": 3597,
-          "end": 3608
+          "start": 3795,
+          "end": 3806
         }
       },
       "phase": "pure",
@@ -98,8 +98,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 3597,
-            "end": 3608
+            "start": 3795,
+            "end": 3806
           }
         }
       ]
@@ -111,8 +111,8 @@
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-          "start": 3620,
-          "end": 3628
+          "start": 3818,
+          "end": 3826
         }
       },
       "phase": "pure",
@@ -129,8 +129,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 3620,
-            "end": 3628
+            "start": 3818,
+            "end": 3826
           }
         }
       ]
@@ -150,15 +150,15 @@
         "children": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-          "start": 3678,
-          "end": 3690
+          "start": 3876,
+          "end": 3888
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-      "start": 3654,
-      "end": 3692
+      "start": 3852,
+      "end": 3890
     }
   },
   "types": [],

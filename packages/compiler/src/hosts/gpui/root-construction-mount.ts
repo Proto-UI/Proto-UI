@@ -3,6 +3,7 @@ import type {
   dispatchGpuiEntry,
   gpuiAxisInitStmts,
   gpuiGeometryInitStmts,
+  gpuiScrollInitStmts,
   captureInits,
 } from '../gpui-bindings.ts';
 import type { Block, Item, Stmt } from '../../emit/rust-ast.ts';
@@ -18,6 +19,7 @@ export interface RootMountHooks {
   dispatchGpuiEntry: typeof dispatchGpuiEntry;
   gpuiGeometryInitStmts: typeof gpuiGeometryInitStmts;
   gpuiAxisInitStmts: typeof gpuiAxisInitStmts;
+  gpuiScrollInitStmts: typeof gpuiScrollInitStmts;
   captureInits: typeof captureInits;
 }
 
@@ -31,6 +33,7 @@ export function buildRootMountItems(ctx: GpuiComponentContext, hooks: RootMountH
     cleanup,
     hasGeometry,
     hasAxis,
+    hasScroll,
     rawPropsName,
     variant,
     enqueue,
@@ -61,7 +64,7 @@ export function buildRootMountItems(ctx: GpuiComponentContext, hooks: RootMountH
         ]),
       }
     ),
-    ...captureSetters(() => [], !(cleanup || hasGeometry || hasAxis)),
+    ...captureSetters(() => [], !(cleanup || hasGeometry || hasAxis || hasScroll)),
     ...(b.unit.ir.keys.length === 0
       ? [
           pubFn('child_scope', [selfRef()], rType('ContextScope'), {
@@ -133,15 +136,23 @@ function buildMountConstructBlock(ctx: GpuiComponentContext, hooks: RootMountHoo
     keyed,
     queued,
     cleanup,
+    leased,
     hasGeometry,
     hasAxis,
+    hasScroll,
     captures,
     caps,
     resolvePropsInit,
     keyValue,
   } = ctx;
-  const { closure, dispatchGpuiEntry, gpuiGeometryInitStmts, gpuiAxisInitStmts, captureInits } =
-    hooks;
+  const {
+    closure,
+    dispatchGpuiEntry,
+    gpuiGeometryInitStmts,
+    gpuiAxisInitStmts,
+    gpuiScrollInitStmts,
+    captureInits,
+  } = hooks;
   const observeRelease = stmt(rCall('Self::__pui_observe_release', [cx]));
   const created: Stmt[] = b.created.length
     ? [
@@ -220,6 +231,7 @@ function buildMountConstructBlock(ctx: GpuiComponentContext, hooks: RootMountHoo
       ...b.observerInits(),
       ...gpuiGeometryInitStmts(b, caps),
       ...gpuiAxisInitStmts(b, caps),
+      ...gpuiScrollInitStmts(b, caps),
       ...b.provides.map(
         (pr): Stmt => ({
           kind: 'let',
@@ -234,7 +246,7 @@ function buildMountConstructBlock(ctx: GpuiComponentContext, hooks: RootMountHoo
           ]),
         })
       ),
-      ...(cleanup || hasGeometry || hasAxis ? [observeRelease] : []),
+      ...(cleanup || hasGeometry || hasAxis || hasScroll ? [observeRelease] : []),
       ...created,
     ],
     tail: {
@@ -248,7 +260,8 @@ function buildMountConstructBlock(ctx: GpuiComponentContext, hooks: RootMountHoo
         ...(queued ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }] : []),
         ...(hasGeometry ? [{ name: 'view_geometry' }] : []),
         ...(hasAxis ? [{ name: 'view_axis' }] : []),
-        ...(cleanup
+        ...(hasScroll ? [{ name: 'scroll' }] : []),
+        ...(leased
           ? [{ name: 'view_epoch', value: rCall('p::view_epoch::ViewEpoch::default') }]
           : []),
         ...(keyed ? [{ name: 'scope', value: rMethod(scopeVal, 'clone') }] : []),

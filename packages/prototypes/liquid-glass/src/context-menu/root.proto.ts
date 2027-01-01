@@ -1,8 +1,8 @@
 import { definePrototype, type Prototype, tw } from '@proto.ui/core/authoring';
-import {
-  asContextMenuRoot,
-  type ContextMenuRootProps,
-  type ContextMenuRootExposes,
+import { asContextMenuRoot } from '@proto.ui/prototypes-base/context-menu/root/proto';
+import type {
+  ContextMenuRootProps,
+  ContextMenuRootExposes,
 } from '@proto.ui/prototypes-base/context-menu';
 
 const contextMenuRoot = definePrototype({

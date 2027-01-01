@@ -216,7 +216,7 @@ describe('FR-1: typed accessible state projection in @proto.ui/core/authoring', 
     expect(mounted.readA11y('checked')).toBe('mixed');
     expect(mounted.readA11y('readOnly')).toBe(true);
     expect(mounted.readA11y('required')).toBe(false);
-    expect(mounted.readA11y('expanded')).toBe(true);
+    expect(mounted.readA11y('expanded')).toBe('true');
     expect(mounted.readA11y('hasPopup')).toBe('listbox');
     expect(mounted.readA11y('selected')).toBe(true);
     expect(mounted.readA11y('modal')).toBe(false);

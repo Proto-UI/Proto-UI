@@ -1,10 +1,10 @@
-const SITE_LIBRARY_FAMILIES = ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const;
+import { SITE_FAMILIES, familyOfPath, isSiteFamily } from './code/families.mjs';
 
 /** Library whose controls and colours a page wears. Runtime/adapter choice is a separate axis. */
-export type SiteLibraryFamily = (typeof SITE_LIBRARY_FAMILIES)[number];
+export type SiteLibraryFamily = (typeof SITE_FAMILIES)[number];
 
 export function isSiteLibraryFamily(value: unknown): value is SiteLibraryFamily {
-  return SITE_LIBRARY_FAMILIES.some((family) => family === value);
+  return isSiteFamily(value);
 }
 
 /** Whole-site compositions need the complete control families. Partial library
@@ -15,12 +15,7 @@ export function requireSiteLibraryFamily(value: unknown): SiteLibraryFamily {
 }
 
 /** Library routes own the document family; Base and editorial routes use the site default. */
-export function resolveSiteLibraryFamily(pathname: string): SiteLibraryFamily {
-  const [, library] =
-    /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?ui-libraries\/([^/]+)(?:\/|$)/i.exec(pathname) ?? [];
-  const family = library?.toLowerCase();
-  return isSiteLibraryFamily(family) ? family : 'shadcn';
-}
+export const resolveSiteLibraryFamily: (pathname: string) => SiteLibraryFamily = familyOfPath;
 
 export function resolvePreviewControlFamily(
   pathname: string,

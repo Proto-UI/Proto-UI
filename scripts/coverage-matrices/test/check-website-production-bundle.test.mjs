@@ -230,7 +230,7 @@ test('rejects a graph without route-owned Web Component host provenance', () => 
 
   assert.ok(
     collectWebsiteProductionBundleIssues({ graph }).includes(
-      'production bundle graph has no route-owned demonstration entry with static module-level evidence for both the reviewed Web Component facade registry and Web Component Adapter'
+      'production bundle graph has no route-owned demonstration entry that holds the reviewed Web Component facade registry and reaches the Web Component Adapter'
     )
   );
 });
@@ -254,7 +254,7 @@ test('does not mistake an orphaned WC runtime for primary host provenance', () =
 
   assert.ok(
     collectWebsiteProductionBundleIssues({ graph }).some((issue) =>
-      issue.includes('no route-owned demonstration entry with static module-level evidence')
+      issue.includes('no route-owned demonstration entry that holds the reviewed')
     )
   );
 });
@@ -296,7 +296,7 @@ test('requires registry and Adapter provenance in the same route-owned demo clos
 
   assert.ok(
     collectWebsiteProductionBundleIssues({ graph }).some((issue) =>
-      issue.includes('no route-owned demonstration entry with static module-level evidence')
+      issue.includes('no route-owned demonstration entry that holds the reviewed')
     )
   );
 });
@@ -966,7 +966,6 @@ const siteOwners = [
   ['Homepage/HomepageRuntime.astro', 'Homepage/homepage-runtime-client.ts'],
   ['override/Header.astro', 'site-header-surface.ts'],
   ['override/Search.astro', 'site-search-commands.ts'],
-  ['SiteCopyBootstrap.astro', 'site-copy-client.ts'],
   ['SiteTypographyBootstrap.astro', 'site-typography-client.ts'],
 ];
 for (const [entry, owner] of siteOwners) {
@@ -1311,7 +1310,7 @@ for (const [entry, owner] of siteOwners) {
       );
     });
   }
-  if (entry === 'SiteCopyBootstrap.astro' || entry === 'SiteTypographyBootstrap.astro') {
+  if (entry === 'SiteTypographyBootstrap.astro') {
     test(`site runtime dynamic closure: ${entry} accepts exact owner and renderer`, () => {
       const { graph } = dynamicSiteGraph();
       assert.deepEqual(collectWebsiteProductionBundleIssues({ graph }), []);
@@ -1857,15 +1856,18 @@ const regroupMaterial = vm.runInNewContext(
   `(${chunkFunction.getText(configSource).replace(materialBoundary.getText(configSource), '')})`,
   { normalizedBundleModuleId: (id) => id }
 );
+const bridgedMaterial = [
+  ...reviewedShaderProviders,
+  'packages/adapters/base/src/material/glass-mark.ts',
+];
 const optionalMaterialSources = fs
   .readdirSync(path.join(repositoryRoot, 'packages/adapters/base/src/material'))
   .filter((name) => name.endsWith('.ts'))
   .map((name) => `packages/adapters/base/src/material/${name}`)
   .filter(
-    (moduleId) =>
-      !reviewedShaderProviders.includes(moduleId) && moduleId !== reviewedControlStaticAdapter
+    (moduleId) => !bridgedMaterial.includes(moduleId) && moduleId !== reviewedControlStaticAdapter
   );
-for (const moduleId of reviewedShaderProviders) {
+for (const moduleId of bridgedMaterial) {
   test(`manual chunk binds the reviewed default shader provider: ${moduleId}`, () => {
     assert.equal(classifyChunk(moduleId), 'site-shadcn-controls');
     assert.equal(classifyChunk(`${moduleId}?used`), 'site-shadcn-controls');

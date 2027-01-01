@@ -1,0 +1,94 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+abstract interface class _FrameRootPart {}
+
+abstract interface class _FrameCaptionPart {}
+
+abstract interface class _FrameEntryPart {}
+
+final class _FrameParts {
+  final root = ProtoParts<_FrameRootPart>();
+  final caption = ProtoParts<_FrameCaptionPart>();
+  final entry = ProtoParts<_FrameEntryPart>();
+}
+
+class Caption extends StatefulWidget {
+  const Caption({super.key, this.active = true, this.child});
+
+  final bool active;
+  final Widget? child;
+
+  @override
+  State<Caption> createState() => CaptionState();
+}
+
+class CaptionState extends State<Caption> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
+  late final CaptionHandle handle = CaptionHandle._(this);
+  late final _frame = ProtoPart<_FrameParts, _FrameCaptionPart>(
+    handle,
+    (parts) => parts.caption,
+    key: () => 'caption',
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _frame.attach(context);
+  }
+
+  @override
+  void deactivate() {
+    _frame.detach();
+    super.deactivate();
+  }
+
+  @override
+  void dispose() {
+    _actions.dispose();
+    super.dispose();
+  }
+
+  ProtoActionDispatch<bool> _sync_shown() {
+    return _actions.runSynchronous<bool>(() {
+      final operand = mounted;
+      return operand;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      identifier: _frame.maybeParts?.caption.idOf('caption'),
+      child: ProtoControlLabel(
+        controlLabel: protoLabelPair(_frame.maybeParts, 'caption', 'entry'),
+        naming: false,
+        text: protoWidgetText(widget.child ?? const SizedBox.shrink()),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: widget.active
+              ? protoLabelPair(_frame.maybeParts, 'caption', 'entry')?.activate
+              : null,
+          child: widget.child ?? const SizedBox.shrink(),
+        ),
+      ),
+    );
+  }
+}
+
+class CaptionHandle implements _FrameCaptionPart {
+  CaptionHandle._(this._state);
+
+  final CaptionState _state;
+
+  ProtoActionDispatch<bool> shown() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._sync_shown();
+  }
+}

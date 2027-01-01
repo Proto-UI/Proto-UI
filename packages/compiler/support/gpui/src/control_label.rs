@@ -1,5 +1,6 @@
 //! One label and one target that share a reference. The reference holds its
 //! participants weakly: each view owns its own part and drops it with itself.
+use crate::anatomy::Parts;
 use gpui::{accesskit as ak, *};
 use std::{
     cell::{Cell, RefCell},
@@ -31,8 +32,14 @@ pub struct InstanceAssociations {
 
 type Activate = Rc<dyn Fn(&(), &mut Window, &mut App)>;
 enum Part {
-    Label { naming: bool, activation: bool, text: SharedString },
-    Target { activate: Option<Activate> },
+    Label {
+        naming: bool,
+        activation: bool,
+        text: SharedString,
+    },
+    Target {
+        activate: Option<Activate>,
+    },
 }
 struct Member {
     view: EntityId,
@@ -40,6 +47,14 @@ struct Member {
     /// Elements of this view in the current element tree, and the window that shows them.
     mounted: Cell<usize>,
     window: Cell<Option<WindowId>>,
+    /// The accessible elements that hold the text of a label's slot, from their prepaint until the
+    /// frame is painted. AccessKit stops the application on the id of an element that has left.
+    nodes: RefCell<Vec<ak::NodeId>>,
+}
+
+enum Name {
+    Text(SharedString),
+    Nodes(Vec<ak::NodeId>),
 }
 
 impl ControlLabelRef {
@@ -68,11 +83,15 @@ impl ControlLabelRef {
         (label.window.get() == target.window.get()).then_some((label, target))
     }
 
-    fn name(&self) -> Option<SharedString> {
+    fn name(&self) -> Option<Name> {
         let (label, _) = self.pair()?;
+        let nodes = label.nodes.borrow().clone();
         let part = label.part.borrow();
         match &*part {
-            Some(Part::Label { naming: true, text, .. }) if !text.is_empty() => Some(text.clone()),
+            Some(Part::Label { naming: true, .. }) if !nodes.is_empty() => Some(Name::Nodes(nodes)),
+            Some(Part::Label {
+                naming: true, text, ..
+            }) if !text.is_empty() => Some(Name::Text(text.clone())),
             _ => None,
         }
     }
@@ -98,9 +117,23 @@ impl ControlLabelRef {
 pub struct ControlLabel {
     member: Option<Rc<Member>>,
     reference: Option<ControlLabelRef>,
+    /// The last press on the label went to a view inside it.
+    taken: Rc<Cell<bool>>,
 }
 
 impl ControlLabel {
+    /// Joins the label and the target of the nearest root, which `parts` belong to.
+    pub fn of_family<P: Clone + PartialEq + 'static, T: 'static>(
+        parts: Option<&Entity<Parts<P>>>,
+        target: &'static str,
+        cx: &mut Context<T>,
+    ) -> Self {
+        let mut own = Self::default();
+        let control_label = parts.map(|parts| parts.read(cx).tree().label_pair::<P>(target));
+        own.associate(InstanceAssociations { control_label }, cx);
+        own
+    }
+
     pub fn associate<T: 'static>(&mut self, next: InstanceAssociations, cx: &mut Context<T>) {
         if self.reference == next.control_label {
             return;
@@ -114,6 +147,7 @@ impl ControlLabel {
                     part: RefCell::new(None),
                     mounted: Cell::new(0),
                     window: Cell::new(None),
+                    nodes: RefCell::default(),
                 })
             });
             let mut members = reference.0.borrow_mut();
@@ -141,21 +175,48 @@ impl ControlLabel {
         Some(binding)
     }
 
+    /// Hears a press on the label. A press takes the focus where it starts, so one that a control
+    /// inside the label has taken is not the label's.
+    pub fn on_press<E: StatefulInteractiveElement>(&self, element: E) -> E {
+        let (taken, held, forward) = (self.taken.clone(), self.taken.clone(), self.forward());
+        let element = element.on_mouse_down(MouseButton::Left, move |_, window, _| {
+            taken.set(window.default_prevented());
+        });
+        crate::on_press(element, move |event, window, app| {
+            if !(matches!(event, ClickEvent::Mouse(_)) && held.get()) {
+                forward(event, window, app);
+            }
+        })
+    }
+
     /// Forwards a primary click on the label to the target's own activation.
-    pub fn forward(&self) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'static {
-        let binding = self.reference.clone().zip(self.member.as_ref().map(Rc::downgrade));
+    fn forward(&self) -> impl Fn(&ClickEvent, &mut Window, &mut App) + 'static {
+        let binding = self
+            .reference
+            .clone()
+            .zip(self.member.as_ref().map(Rc::downgrade));
         move |event, window, app| {
             let dragged = matches!(event, ClickEvent::Mouse(mouse)
                 if (mouse.up.position - mouse.down.position).magnitude() > 6.);
             if !event.standard_click() || event.modifiers().modified() || dragged {
                 return;
             }
-            let Some((reference, own)) = &binding else { return };
-            let Some((label, target)) = reference.pair() else { return };
+            let Some((reference, own)) = &binding else {
+                return;
+            };
+            let Some((label, target)) = reference.pair() else {
+                return;
+            };
             if !std::ptr::eq(own.as_ptr(), Rc::as_ptr(&label)) {
                 return;
             }
-            if !matches!(&*label.part.borrow(), Some(Part::Label { activation: true, .. })) {
+            if !matches!(
+                &*label.part.borrow(),
+                Some(Part::Label {
+                    activation: true,
+                    ..
+                })
+            ) {
                 return;
             }
             let activate = match &*target.part.borrow() {
@@ -176,14 +237,46 @@ impl ControlLabel {
         activation: bool,
         text: SharedString,
     ) -> impl IntoElement + use<E> {
+        self.associated(element, naming, activation, text, false)
+    }
+
+    /// Present `element` as a label whose slot holds text too. Its authored `name` comes first.
+    /// A control after the label takes all accessible text in it. A control before or inside the
+    /// label is drawn when only `text` is known: the label's own and a bare string in its slot.
+    pub fn label_of_slot<E: IntoElement>(
+        &self,
+        element: E,
+        naming: bool,
+        activation: bool,
+        name: SharedString,
+        text: String,
+    ) -> impl IntoElement + use<E> {
+        let reads = name.is_empty();
+        let text = if reads { text.into() } else { name };
+        self.associated(element, naming, activation, text, reads)
+    }
+
+    fn associated<E: IntoElement>(
+        &self,
+        element: E,
+        naming: bool,
+        activation: bool,
+        text: SharedString,
+        reads: bool,
+    ) -> Associated<E::Element> {
         Associated {
             element: element.into_element(),
             changed: self.member.as_ref().is_some_and(|own| {
                 !matches!(&*own.part.borrow(), Some(Part::Label { naming: n, text: t, .. })
                     if *n == naming && *t == text)
             }),
-            binding: self.publish(Part::Label { naming, activation, text }),
+            binding: self.publish(Part::Label {
+                naming,
+                activation,
+                text,
+            }),
             names: false,
+            reads,
         }
     }
 
@@ -199,6 +292,7 @@ impl ControlLabel {
             binding: self.publish(Part::Target { activate }),
             changed: false,
             names: !authored_name,
+            reads: false,
         }
     }
 }
@@ -229,6 +323,8 @@ struct Associated<E> {
     binding: Option<(ControlLabelRef, Rc<Member>)>,
     changed: bool,
     names: bool,
+    /// The accessible elements in it hold its text.
+    reads: bool,
 }
 
 impl<E: Element> Element for Associated<E> {
@@ -262,7 +358,13 @@ impl<E: Element> Element for Associated<E> {
             }
         });
         if let Some(name) = reference.and_then(|(reference, _)| reference.name()) {
-            node.set_label(name.to_string());
+            match name {
+                Name::Text(text) => node.set_label(text.to_string()),
+                Name::Nodes(nodes) => {
+                    node.clear_label();
+                    node.set_labelled_by(nodes);
+                }
+            }
         }
     }
     fn a11y_synthetic_children(
@@ -271,6 +373,9 @@ impl<E: Element> Element for Associated<E> {
         builder: &mut A11ySubtreeBuilder,
     ) {
         self.element.a11y_synthetic_children(prepaint, builder);
+        if let (true, Some((_, member))) = (self.reads, &self.binding) {
+            *member.nodes.borrow_mut() = builder.parent_node().children().to_vec();
+        }
     }
 
     fn request_layout(
@@ -281,24 +386,22 @@ impl<E: Element> Element for Associated<E> {
         app: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
         if let Some((reference, member)) = &self.binding {
+            member.nodes.borrow_mut().clear();
             let shown_in = window.window_handle().window_id();
             let mut moved = member.window.replace(Some(shown_in)) != Some(shown_in);
-            window.with_element_state(
-                id.expect("control label id"),
-                |mount: Option<Mount>, _| {
-                    let mut mount = mount.unwrap_or_else(|| {
-                        moved = true;
-                        member.mounted.set(member.mounted.get() + 1);
-                        Mount {
-                            reference: reference.clone(),
-                            member: Rc::downgrade(member),
-                            app: app.to_async(),
-                        }
-                    });
-                    mount.reference = reference.clone();
-                    ((), mount)
-                },
-            );
+            window.with_element_state(id.expect("control label id"), |mount: Option<Mount>, _| {
+                let mut mount = mount.unwrap_or_else(|| {
+                    moved = true;
+                    member.mounted.set(member.mounted.get() + 1);
+                    Mount {
+                        reference: reference.clone(),
+                        member: Rc::downgrade(member),
+                        app: app.to_async(),
+                    }
+                });
+                mount.reference = reference.clone();
+                ((), mount)
+            });
             if moved || self.changed {
                 let reference = reference.clone();
                 app.defer(move |app| reference.refresh(app));
@@ -332,5 +435,8 @@ impl<E: Element> Element for Associated<E> {
     ) {
         self.element
             .paint(id, inspector, bounds, layout, prepaint, window, app);
+        if let Some((_, member)) = &self.binding {
+            member.nodes.borrow_mut().clear();
+        }
     }
 }

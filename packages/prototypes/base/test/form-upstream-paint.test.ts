@@ -142,7 +142,12 @@ for (const family of ['shadcn', 'brutalist']) {
     control.getExposes().focusSelf({ reason: 'keyboard' });
     await flush();
     expect(control.getExposes().focusVisible.get()).toBe(true);
-    expect(tokens(input())).toContain('data-[focus-visible]:forced-colors-focus-outline');
+    // A 0.4 rule puts the paint on while it holds; a 0.3 rule is addressed by the attribute.
+    expect(tokens(input())).toContain(
+      family === 'shadcn'
+        ? 'forced-colors-focus-outline'
+        : 'data-[focus-visible]:forced-colors-focus-outline'
+    );
     if (family === 'shadcn')
       // Profile-gated focus recipes stay runtime rules: the ring vocabulary
       // applies unprefixed while the style/focus pair holds.
@@ -153,9 +158,7 @@ for (const family of ['shadcn', 'brutalist']) {
     await flush();
     expect(root.getExposes().invalid.get()).toBe(true);
     expect(tokens(root)).toContain(
-      family === 'shadcn'
-        ? 'data-[invalid]:text-destructive'
-        : 'data-[invalid]:text-destructive-ink'
+      family === 'shadcn' ? 'text-destructive' : 'data-[invalid]:text-destructive-ink'
     );
     expect(root.hasAttribute('data-invalid')).toBe(true);
     if (family === 'brutalist') {
@@ -182,6 +185,7 @@ for (const family of ['shadcn', 'brutalist']) {
     expect(input().value).toBe('Ada');
     expect(input().disabled).toBe(false);
     expect(root.hasAttribute('data-invalid')).toBe(false);
+    if (family === 'shadcn') expect(tokens(root)).not.toContain('text-destructive');
     expect(input().hasAttribute('data-invalid')).toBe(false);
   });
 }

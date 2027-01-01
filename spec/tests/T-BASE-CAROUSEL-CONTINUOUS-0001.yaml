@@ -29,6 +29,8 @@ cases:
 verifies:
   contracts: [C-SCROLL-AXIS-SYNC-0001]
   prototypes: [P-BASE-CAROUSEL]
+exercises:
+  prototypes: [P-BASE-CAROUSEL]
 implementations:
   - id: continuous-carousel-consumer
     path: packages/prototypes/base/test/carousel-continuous.test.ts
@@ -41,6 +43,18 @@ implementations:
         T-BASE-CAROUSEL-CONTINUOUS-0001-CASE-LAYOUT,
         T-BASE-CAROUSEL-CONTINUOUS-0001-CASE-LIFETIME,
       ]
+  - id: compiled-carousel-web
+    path: packages/compiler/test/carousel-hosts.node-test.mjs
+    status: passing
+    kind: runtime-test
+    required: true
+    consumesCases: [T-BASE-CAROUSEL-CONTINUOUS-0001-CASE-MOTION]
+  - id: compiled-carousel-flutter
+    path: packages/compiler/test/flutter-carousel.node-test.mjs
+    status: passing
+    kind: runtime-test
+    required: true
+    consumesCases: [T-BASE-CAROUSEL-CONTINUOUS-0001-CASE-MOTION]
   - id: scroll-axis-module
     path: packages/modules/scroll/test/impl-spec.test.ts
     status: passing
@@ -54,6 +68,9 @@ implementations:
     required: true
     consumesCases: [T-BASE-CAROUSEL-CONTINUOUS-0001-CASE-HOST]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Added the compiled Carousel on the four Web targets in a real browser and on Flutter.
   - version: 0.3.0-alpha.2
     change: introduced
     summary: Added coverage beyond thresholded swipe and current-slide visibility.

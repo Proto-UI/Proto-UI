@@ -48,7 +48,6 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 <CodeExample
   usage={getPrototypeUsage('base/drawer')}
-  layout="browser"
   initialHost="wc"
   label="Drawer usage example"
 />
@@ -64,7 +63,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 - Passing a non-empty array of fractions in `(0, 1]` to `snapPoints` enables multi-stop snapping (automatically sorted and deduplicated). Omitting `snapPoints` on `top` / `bottom` keeps content-fit sizing.
 - Control snap positions via `defaultSnapPoint` (uncontrolled) or `snapPoint` + `snapPointChange` (controlled). Explicit snap mode gives `Handle` named separator semantics with arrow keys and `Home` / `End`; content-fit mode keeps `Handle` as a pointer drag affordance.
-- Set `dragDismissible={false}` on `Content` to disable drag dismissal while retaining `Close`, `Escape`, and outside-click dismissal.
+- Set `dragDismissible={false}` on `Content` to disable drag dismissal while retaining `Close`, `Escape`, and outside-click dismissal. The speed at release counts with the way of the drag, as on an iOS sheet, and the panel keeps it on its way to the snap point. Below the lowest snap point the panel leaves by its edge in one piece.
 - Pass `open` for controlled mode: interrupted drags or rejected close requests smoothly return to the current committed state.
 
 ## API

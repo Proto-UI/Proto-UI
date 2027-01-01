@@ -15,6 +15,7 @@ import {
 } from './site-header-disclosure';
 import { PREFERRED_ADAPTER_EVENT, PREFERRED_ADAPTER_KEY } from './adapter-preference';
 import type { MaterializedProjectionCandidate } from './PrototypePreviewer/projection-materializer';
+import { styleTokens } from '../../test/helpers/style-tokens';
 vi.mock('./PrototypePreviewer/runtimes/react-runtime', async () => {
   const { createRequire } = await import('node:module');
   const require = createRequire(process.cwd() + '/packages/adapters/react/package.json');
@@ -507,11 +508,11 @@ it.each(
         expect(node.getAttribute('role')).toBeNull();
         expect(node.getAttribute('tabindex')).toBeNull();
       });
-      const paint = leafSurface.className.split(/\s+/);
+      const paint = styleTokens(leafSurface);
       expect(paint).toContain(family === 'shadcn' ? 'bg-accent' : 'bg-canary');
       if (family === 'brutalist') expect(paint).toContain('text-canary-foreground');
       expect(paint).toContain(family === 'shadcn' ? 'rounded-md' : 'rounded-base');
-      const textClasses = leafText.className;
+      const textClasses = styleTokens(leafText).join(' ');
       expect(textClasses.split(/\s+/)).toContain(
         family === 'shadcn' ? 'font-medium' : 'font-semibold'
       );
@@ -535,8 +536,9 @@ it.each(
     expect(api.getPublicInstance!('contents-trigger')).toBeDefined();
     expect(api.getPublicInstance!('contents-popover')).toBeDefined();
     expect(header.querySelectorAll('[data-site-contents-button]')).toHaveLength(1);
-    // A closed panel has no view that the trigger could name.
-    expect(trigger.hasAttribute('aria-controls')).toBe(false);
+    // A trigger may only name a panel that exists. A framework keeps it, hidden, while it is closed.
+    const named = trigger.getAttribute('aria-controls');
+    if (named) expect(document.getElementById(named)?.dataset.puiStyle).toMatch(/^hidden /);
     const initial = api.getPublicInstance!('contents-panel');
     expect(initial).toBeDefined();
     const fact = (key: string) =>

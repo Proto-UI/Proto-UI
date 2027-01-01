@@ -55,6 +55,7 @@ export interface SingleProjection {
 }
 export interface SingleHandle extends SingleProjection {
     rename(next: string): ActionDispatch<void>;
+    select(anchor: number, focus: number): boolean;
     focusSelf(options?: FocusRequestOptions): void;
 }
 const SingleKey = Symbol();
@@ -187,6 +188,11 @@ const Single = Vue.extend({
                 },
                 handle: Object.freeze({
                     rename: rename,
+                    select(anchor: number, focus: number): boolean {
+                        if (!$owner.active())
+                            return false;
+                        return $nativeControl.setSelection(anchor, focus);
+                    },
                     focusSelf(options?: FocusRequestOptions): void {
                         $focusTarget.focusSelf(options);
                     }

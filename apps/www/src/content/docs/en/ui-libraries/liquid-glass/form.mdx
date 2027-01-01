@@ -29,7 +29,6 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/form')}
-  layout="browser"
   initialHost="wc"
   label="Form usage example"
 />
@@ -38,7 +37,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 - **No glass**: fields and actions belong to the content, so both are flat. `Submit` is a filled accent capsule and `Reset` a gray one, each 44px high with 17px semibold text.
 - **State**: a press lightens the fill of a colored action. A disabled action turns gray and ignores the pointer.
-- **Validation and submission**: Activating `Submit` (or pressing `Enter` in a focused single-line input) validates all enabled registered fields and emits `submit` with keyed values. Disabled fields are excluded, duplicate names throw `FORM_DUPLICATE_NAME` during serialization, and invalid `FormField` parts switch to `text-destructive`.
+- **Validation and submission**: Activating `Submit` (or pressing `Enter` in a focused single-line input) validates all enabled registered fields and emits `submit` with keyed values. Disabled fields are excluded, two fields with one name both count as invalid at submission, and `getValues()` keeps the later one, and invalid `FormField` parts switch to `text-destructive`.
 
 ## Examples
 

@@ -1,9 +1,5 @@
-import { definePrototype, type Prototype, tw } from '@proto.ui/core/authoring';
-import {
-  asDialogRoot,
-  type DialogRootProps,
-  type DialogRootExposes,
-} from '@proto.ui/prototypes-base/dialog';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDialogRoot } from '@proto.ui/prototypes-base/dialog/root/proto';
 
 const dialogRoot = definePrototype({
   name: 'liquid-glass-dialog-root',
@@ -14,4 +10,4 @@ const dialogRoot = definePrototype({
   },
 });
 
-export default dialogRoot as Prototype<DialogRootProps, DialogRootExposes>;
+export default dialogRoot;

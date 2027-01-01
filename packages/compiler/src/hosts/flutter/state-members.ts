@@ -3,6 +3,7 @@ import type { Expr, Member, Stmt } from '../../emit/dart-ast.ts';
 import {
   bin,
   call,
+  capInputExpr,
   cleanupStmts,
   createHostLocals,
   lifecycleMethod,
@@ -25,6 +26,13 @@ import {
 export type StateViewMeta = {
   readonly shownPart?: { readonly family: string; readonly key: Expr };
   readonly controlTargets?: Expr;
+};
+
+/** What keeps the requests of an entry until the view that carries them out. */
+const ASKED_TYPES: Readonly<Record<string, string>> = {
+  presence: 'ProtoPresenceControls',
+  positioning: 'ProtoTargetAlignment',
+  scroll: 'ProtoScrollMoves',
 };
 
 export function buildStateStorage(ctx: FlutterBodyContext): {
@@ -56,7 +64,7 @@ export function buildStateStorage(ctx: FlutterBodyContext): {
 
 export function buildStateHooks(ctx: FlutterBodyContext) {
   const { lowered } = ctx;
-  const { nativeInitStmts, nativeUpdateStmts } = buildNativeLifecycleStmts(ctx);
+  const { nativeInitStmts, nativeUpdateStmts, nativeBuildStmts } = buildNativeLifecycleStmts(ctx);
   const { depStmts, updateStmts, oldWidgetName } = buildDepAndUpdateStmts(ctx, nativeUpdateStmts);
   const endViewMethod = buildEndViewMethod(ctx);
   const globalInputMethods = buildGlobalInputMethods(ctx);
@@ -68,6 +76,7 @@ export function buildStateHooks(ctx: FlutterBodyContext) {
   const methods = lowered.methods();
   return {
     nativeInitStmts,
+    nativeBuildStmts,
     depStmts,
     updateStmts,
     oldWidgetName,
@@ -327,7 +336,6 @@ export function appendCapabilityFields(
   const {
     focusCap,
     textCap,
-    overlayCtrl,
     axisCtrl,
     textCtrl,
     focusNode,
@@ -338,14 +346,6 @@ export function appendCapabilityFields(
     lowered,
   } = ctx;
   const { fw } = ctx.lib;
-  if (overlayCtrl)
-    stateMembers.push({
-      kind: 'field',
-      final: true,
-      type: { name: fw('OverlayPortalController') },
-      name: overlayCtrl,
-      init: call(name(fw('OverlayPortalController'))),
-    });
   if (axisCtrl)
     stateMembers.push({
       kind: 'field',
@@ -360,7 +360,7 @@ export function appendCapabilityFields(
       late: true,
       final: true,
       type: {
-        name: Boolean(textCap?.callback || textCap?.meta?.reset)
+        name: Boolean(textCap?.callback || textCap?.meta?.reset || textCap?.meta?.select)
           ? host.support('ProtoTextController')
           : fw('TextEditingController'),
       },
@@ -449,6 +449,26 @@ export function appendPartAndContextFields(
           ),
     });
   stateMembers.push(...contextFields, ...storage);
+  for (const [cap, field] of ctx.asked) {
+    const type = host.support(ASKED_TYPES[cap]!);
+    const scroll = cap === 'scroll' ? ctx.capOf('scroll') : undefined;
+    const handle = capInputExpr(ctx.lowered, scroll, 'mode');
+    const axis: Expr | undefined = scroll && {
+      kind: 'arrow',
+      value: handle ?? { kind: 'string', value: scroll.mode! },
+    };
+    stateMembers.push({
+      kind: 'field',
+      // A field that reads the part is made when it is first needed.
+      ...(handle ? { late: true } : {}),
+      final: true,
+      name: field,
+      init: call(name(type), [
+        ...(axis ? [axis] : []),
+        ...(scroll?.meta?.follow ? [named('follows', { kind: 'bool', value: true })] : []),
+      ]),
+    });
+  }
   if (hasViewEpoch) {
     stateMembers.push(
       {

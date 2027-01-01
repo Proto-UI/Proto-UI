@@ -1,9 +1,5 @@
-import { definePrototype, type Prototype, tw } from '@proto.ui/core/authoring';
-import {
-  asAlertDialogRoot,
-  type AlertDialogRootProps,
-  type AlertDialogRootExposes,
-} from '@proto.ui/prototypes-base/alert-dialog';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAlertDialogRoot } from '@proto.ui/prototypes-base/alert-dialog/root/proto';
 
 const alertDialogRoot = definePrototype({
   name: 'liquid-glass-alert-dialog-root',
@@ -14,4 +10,4 @@ const alertDialogRoot = definePrototype({
   },
 });
 
-export default alertDialogRoot as Prototype<AlertDialogRootProps, AlertDialogRootExposes>;
+export default alertDialogRoot;

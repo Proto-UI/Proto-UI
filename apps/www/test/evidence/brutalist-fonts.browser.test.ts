@@ -58,13 +58,7 @@ describe.sequential('actual Brutalist font faces and fallback', () => {
       for (const runtime of RUNTIMES) {
         await page.goto(baseUrl + BUTTON, { waitUntil: 'networkidle' });
         const previewer = page.locator('[data-previewer-id]').first();
-        await selectRuntime(
-          page,
-          previewer,
-          runtime,
-          '[data-projection-content] [data-pui-root]',
-          10
-        );
+        await selectRuntime(page, previewer, runtime, '[data-demo-ref="solidMain"]', 1);
         const loaded = await page.evaluate(async () => {
           const faces = await document.fonts.load('500 14px "DM Sans"');
           return faces.map((face) => ({ family: face.family, status: face.status }));
@@ -75,7 +69,7 @@ describe.sequential('actual Brutalist font faces and fallback', () => {
               face.family.replace(/^["']|["']$/g, '') === 'DM Sans' && face.status === 'loaded'
           )
         ).toBe(true);
-        const button = page.locator('[data-projection-content] [data-demo-ref="solidMain"]');
+        const button = page.locator('[data-previewer-id] .host [data-demo-ref="solidMain"]');
         const control = await button.evaluate((el) => {
           const css = getComputedStyle(el);
           return {
@@ -94,7 +88,7 @@ describe.sequential('actual Brutalist font faces and fallback', () => {
         const actualFonts = await platformFonts(
           context,
           page,
-          '[data-projection-content] [data-demo-ref="solidMain"]'
+          '[data-previewer-id] .host [data-demo-ref="solidMain"]'
         );
         expect(
           actualFonts.some(
@@ -114,7 +108,7 @@ describe.sequential('actual Brutalist font faces and fallback', () => {
         await dialogPreview.locator('[aria-haspopup="dialog"]').click();
         const title = page
           .getByRole('dialog', { name: 'Edit profile', exact: true })
-          .locator('[data-projection-prototype="brutalist-dialog-title"]');
+          .getByText('Edit profile', { exact: true });
         await title.waitFor({ state: 'visible' });
         const heading = await title.evaluate((el) => {
           const css = getComputedStyle(el);
@@ -146,7 +140,7 @@ describe.sequential('actual Brutalist font faces and fallback', () => {
     try {
       await page.goto(baseUrl + BUTTON, { waitUntil: 'networkidle' });
       const previewer = page.locator('[data-previewer-id]').first();
-      await selectRuntime(page, previewer, 'wc', '[data-projection-content] [data-pui-root]', 10);
+      await selectRuntime(page, previewer, 'wc', '[data-demo-ref="solidMain"]', 1);
       const faces = await page.evaluate(async () => {
         await document.fonts.ready;
         return Array.from(document.fonts).map((face) => ({
@@ -164,7 +158,7 @@ describe.sequential('actual Brutalist font faces and fallback', () => {
       const actualFonts = await platformFonts(
         context,
         page,
-        '[data-projection-content] [data-demo-ref="solidMain"]'
+        '[data-previewer-id] .host [data-demo-ref="solidMain"]'
       );
       expect(
         actualFonts.some(
@@ -172,7 +166,7 @@ describe.sequential('actual Brutalist font faces and fallback', () => {
         )
       ).toBe(false);
       expect(actualFonts.some((font) => font.glyphCount > 0)).toBe(true);
-      const button = page.locator('[data-projection-content] [data-demo-ref="solidMain"]');
+      const button = page.locator('[data-previewer-id] .host [data-demo-ref="solidMain"]');
       expect(await button.isVisible()).toBe(true);
       await button.focus();
       await page.keyboard.press('Space');

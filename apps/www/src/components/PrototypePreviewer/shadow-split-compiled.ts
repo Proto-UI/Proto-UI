@@ -1,4 +1,3 @@
-import { ShadcnCheckboxIndicator } from '../../generated/compiled/wc/shadcn-checkbox-indicator';
 import { setElementProps } from '@proto.ui/adapter-web-component';
 
 type CompiledHost = HTMLElement & {
@@ -19,26 +18,10 @@ export function lightElement(
 ): HTMLElement {
   class LightElement extends Base {
     private mounted = false;
-    // The CLI document companion matches data-pui-style tokens. Generated
-    // hosts emit the same tokens as classes. Seed before paint and coalesce
-    // the classList edits from each later render into one attribute write.
-    private syncTokens = () => {
-      // Indicator 把样式写在内部视图根上。只同步它自己的根，避免修改调用方的 slot。
-      const surface = this instanceof ShadcnCheckboxIndicator ? this.firstElementChild : this;
-      if (surface instanceof HTMLElement) surface.dataset.puiStyle = surface.className;
-    };
-    private tokens = new MutationObserver(this.syncTokens);
     connectedCallback() {
       super.connectedCallback();
       if (this.mounted || !this.isConnected) return;
       this.mounted = true;
-      this.syncTokens();
-      this.tokens.observe(this, {
-        attributes: true,
-        attributeFilter: ['class'],
-        subtree: this instanceof ShadcnCheckboxIndicator,
-        childList: this instanceof ShadcnCheckboxIndicator,
-      });
       onMount();
     }
     disconnectedCallback() {
@@ -46,7 +29,6 @@ export function lightElement(
       queueMicrotask(() => {
         if (this.isConnected || !this.mounted) return;
         this.mounted = false;
-        this.tokens.disconnect();
         onDispose?.();
       });
     }

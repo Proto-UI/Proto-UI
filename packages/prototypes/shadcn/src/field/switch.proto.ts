@@ -1,22 +1,16 @@
-import { definePrototype } from '@proto.ui/core';
-import {
-  asFieldSwitch,
-  type FieldSwitchProps,
-  type FieldSwitchExposes,
-} from '@proto.ui/prototypes-base/field';
-import { setupSwitchRootVisual } from '../switch/root-visual';
-import type { ShadcnSwitchRootProps, ShadcnSwitchRootExposes } from '../switch/types';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import type { FieldSwitchExposes, FieldSwitchProps } from '@proto.ui/prototypes-base/field';
+import { asFieldSwitch } from '@proto.ui/prototypes-base/field/switch/proto';
+import { setupSwitchRootVisual04 } from '../switch/root-visual04';
+import type { ShadcnSwitchRootExposes, ShadcnSwitchRootProps } from '../switch/types';
+
 export type ShadcnFieldSwitchProps = FieldSwitchProps & ShadcnSwitchRootProps;
 export type ShadcnFieldSwitchExposes = FieldSwitchExposes & ShadcnSwitchRootExposes;
-export default definePrototype<ShadcnFieldSwitchProps, ShadcnFieldSwitchExposes>({
+export default definePrototype({
   name: 'shadcn-field-switch',
-  modules: asFieldSwitch.modules,
   setup(def) {
-    const control = asFieldSwitch();
-    const binding = control.getAsHookHandle!('as-optional-field-control');
-    if (!control.stateHandles || !binding)
-      throw new Error('[shadcn-field-switch] Missing Base/Field facts');
-    setupSwitchRootVisual(def, control.stateHandles, binding.state.invalid);
-    return control.render;
+    const state = asFieldSwitch();
+    setupSwitchRootVisual04(def, state, { kind: 'some', value: state.invalid });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<ShadcnFieldSwitchProps, ShadcnFieldSwitchExposes>;

@@ -1,19 +1,19 @@
 import { definePrototype, type Prototype, tw } from '@proto.ui/core/authoring';
-import {
-  asContextMenuTrigger,
-  type ContextMenuTriggerProps,
-  type ContextMenuTriggerExposes,
+import { asContextMenuTrigger } from '@proto.ui/prototypes-base/context-menu/trigger/proto';
+import type {
+  ContextMenuTriggerProps,
+  ContextMenuTriggerExposes,
 } from '@proto.ui/prototypes-base/context-menu';
-import { useMenuTriggerPaint } from '../dropdown/menu-paint';
+import { COMMAND_BLOCKED, COMMAND_FOCUS_INSET } from '../interactive-surface';
 import { EDGE, FILL_DISABLED } from '../overlay-surface';
 import { TYPE_BODY } from '../type-scale';
 
 const contextMenuTrigger = definePrototype({
   name: 'liquid-glass-context-menu-trigger',
   setup(def) {
-    const { disabled, focusVisible } = asContextMenuTrigger().stateHandles!;
+    const { disabled, focusVisible } = asContextMenuTrigger();
     const contrast = def.meta.preference('preference.contrast');
-    const forcedColors = def.meta.preference('preference.forcedColors');
+    const forced = def.meta.preference('preference.forcedColors');
     def.rule({
       when: () => true,
       style: tw(
@@ -22,10 +22,11 @@ const contextMenuTrigger = definePrototype({
       ),
     });
     def.rule({
-      when: (read) => read.get(contrast) === 'more' || read.get(forcedColors) === 'active',
+      when: (r) => r.get(contrast) === 'more' || r.get(forced) === 'active',
       style: tw(EDGE),
     });
-    useMenuTriggerPaint({ disabled, focusVisible, disabledStyle: FILL_DISABLED });
+    def.rule({ when: (r) => r.get(disabled), style: tw(COMMAND_BLOCKED, FILL_DISABLED) });
+    def.rule({ when: (r) => r.get(focusVisible), style: tw(COMMAND_FOCUS_INSET) });
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });

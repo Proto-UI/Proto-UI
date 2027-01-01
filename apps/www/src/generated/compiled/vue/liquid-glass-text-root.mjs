@@ -15,14 +15,14 @@ weight,prevProp($prev,"weight"),"normal",["normal","medium","semibold","bold"]),
 hasVueProp($vueInst?.vnode.props,"tracking"),props.tracking,prevProp($prev,"tracking"),"normal",["normal","tight","tighter"]),emphasis:readFallbackEnum(
 hasVueProp($vueInst?.vnode.props,"emphasis"),props.emphasis,prevProp($prev,"emphasis"),"normal",["normal","italic"]),decoration:readFallbackEnum(
 hasVueProp($vueInst?.vnode.props,"decoration"),props.decoration,prevProp($prev,"decoration"),"none",["none","underline","line-throug\
-h"])}));return()=>{const $renderInputs=$admitInputs();return h("span",{class:[$renderInputs.size==="xs"?["text-[0.75rem]",$renderInputs.
-leading==="size"?"leading-[1rem]":""].filter(Boolean).join(" "):$renderInputs.size==="sm"?["text-[0.9375rem]",$renderInputs.leading===
-"size"?"leading-[1.25rem]":""].filter(Boolean).join(" "):$renderInputs.size==="base"?["text-[1.0625rem]",$renderInputs.leading==="si\
-ze"?"leading-[1.375rem]":""].filter(Boolean).join(" "):$renderInputs.size==="lg"?["text-[1.25rem]",$renderInputs.leading==="size"?"l\
-eading-[1.5625rem]":""].filter(Boolean).join(" "):$renderInputs.size==="xl"?["text-[1.375rem]",$renderInputs.leading==="size"?"leadi\
-ng-[1.75rem]":""].filter(Boolean).join(" "):$renderInputs.size==="2xl"?["text-[1.75rem]",$renderInputs.leading==="size"?"leading-[2.\
-125rem]":""].filter(Boolean).join(" "):$renderInputs.size==="3xl"?["text-[2.125rem]",$renderInputs.leading==="size"?"leading-[2.5625\
-rem]":""].filter(Boolean).join(" "):$renderInputs.size==="4xl"?["text-[2.5rem]",$renderInputs.leading==="size"?"leading-[3rem]":""].
+h"])}));return()=>{const $renderInputs=$admitInputs();return h("span",{"data-pui-style":[$renderInputs.size==="xs"?["text-[0.75rem]",
+$renderInputs.leading==="size"?"leading-[1rem]":""].filter(Boolean).join(" "):$renderInputs.size==="sm"?["text-[0.9375rem]",$renderInputs.
+leading==="size"?"leading-[1.25rem]":""].filter(Boolean).join(" "):$renderInputs.size==="base"?["text-[1.0625rem]",$renderInputs.leading===
+"size"?"leading-[1.375rem]":""].filter(Boolean).join(" "):$renderInputs.size==="lg"?["text-[1.25rem]",$renderInputs.leading==="size"?
+"leading-[1.5625rem]":""].filter(Boolean).join(" "):$renderInputs.size==="xl"?["text-[1.375rem]",$renderInputs.leading==="size"?"lea\
+ding-[1.75rem]":""].filter(Boolean).join(" "):$renderInputs.size==="2xl"?["text-[1.75rem]",$renderInputs.leading==="size"?"leading-[\
+2.125rem]":""].filter(Boolean).join(" "):$renderInputs.size==="3xl"?["text-[2.125rem]",$renderInputs.leading==="size"?"leading-[2.56\
+25rem]":""].filter(Boolean).join(" "):$renderInputs.size==="4xl"?["text-[2.5rem]",$renderInputs.leading==="size"?"leading-[3rem]":""].
 filter(Boolean).join(" "):$renderInputs.size==="5xl"?["text-[3rem]",$renderInputs.leading==="size"?"leading-[3.5rem]":""].filter(Boolean).
 join(" "):"",$renderInputs.tone==="default"?"text-foreground":$renderInputs.tone==="muted"?"text-muted-foreground":$renderInputs.tone===
 "inherit"?"text-inherit":"",$tw.get($renderInputs.weight)??"",$renderInputs.font==="body"?"font-sans":$renderInputs.font==="heading"?

@@ -1,6 +1,9 @@
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { collectProtoShadowStyleTokenUsage } from '../../../packages/cli/dist/services/prototype-style-tokens.js';
+import { BRUTALIST_STYLE_TOKENS } from '../../../packages/cli/src/generated/brutalist-style-tokens.ts';
+import { DRAFT_FAMILY_STYLE_TOKENS } from '../../../packages/cli/src/generated/draft-family-style-tokens.ts';
+import { SHADCN_STYLE_TOKENS } from '../../../packages/cli/src/generated/shadcn-style-tokens.ts';
 import { renderShadowStyleDelivery } from '../../../packages/cli/dist/services/shadow-style-delivery.js';
 
 // Use the same compiler as the CLI, with one website-specific source union.
@@ -13,10 +16,16 @@ const roots = [
 const groups = await Promise.all(
   roots.map((root) => collectProtoShadowStyleTokenUsage(fileURLToPath(root)))
 );
+// Reading the source misses the states of some hooks. These lists come from running the prototypes.
+const official = [
+  SHADCN_STYLE_TOKENS,
+  BRUTALIST_STYLE_TOKENS,
+  ...Object.values(DRAFT_FAMILY_STYLE_TOKENS),
+].flat();
 // 只有完整 token 列表决定输出顺序。交付器会把两组用途分别转成集合。
-const tokens = [...new Set(groups.flatMap((group) => group.tokens))].sort();
+const tokens = [...new Set([...official, ...groups.flatMap((group) => group.tokens)])].sort();
 const delivery = renderShadowStyleDelivery(tokens, 'protoShadowStyleArtifact', {
-  rootTokens: groups.flatMap((group) => group.rootTokens),
+  rootTokens: [...official, ...groups.flatMap((group) => group.rootTokens)],
   templateTokens: groups.flatMap((group) => group.templateTokens),
 });
 await Promise.all([

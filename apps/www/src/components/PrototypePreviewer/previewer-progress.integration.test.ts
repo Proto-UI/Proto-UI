@@ -1,11 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { retainHappyDomMutationCallbacks } from '../../../../../scripts/test/happy-dom-mutation-keepalive.mjs';
-
-let observerKeeper: ReturnType<typeof retainHappyDomMutationCallbacks>;
-beforeAll(() => {
-  observerKeeper = retainHappyDomMutationCallbacks(window);
-});
-afterAll(() => observerKeeper.restore());
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 function deferred<T = void>() {
   let resolve!: (value: T) => void;
@@ -107,14 +100,22 @@ vi.mock('./preview-sources', () => ({
   preloadPreviewer: vi.fn(),
   previewSources: async (root: any, _runtime: string) => {
     const ids = new Set<string>();
+    let compiled = 0;
     const visit = (node: any) => {
       if (!node || typeof node !== 'object') return;
-      if (node.kind === 'proto' && node.prototypeId !== 'test-compiled-leaf')
-        ids.add(node.prototypeId);
+      if (node.kind === 'proto') {
+        if (node.prototypeId === 'test-compiled-leaf') compiled++;
+        else ids.add(node.prototypeId);
+      }
       for (const child of node.children ?? []) visit(child);
     };
     visit(root);
-    return { ids, compiledOnly: ids.size === 0 };
+    const stages = ids.size
+      ? (['load', 'adapt', 'render'] as const)
+      : compiled
+        ? (['load', 'compile', 'render'] as const)
+        : (['load', 'render'] as const);
+    return { ids, compiledOnly: ids.size === 0, stages };
   },
 }));
 vi.mock('./runtime-preview-surface', () => ({
@@ -137,7 +138,6 @@ vi.mock('./projection-theme', () => ({
   scheduleProjectionThemeRead: async (_root: HTMLElement, read: () => unknown) => read(),
   watchProjectionThemeSurfaceStyle: () => () => {},
 }));
-vi.mock('./code-panel-client', () => ({ refreshCodePanel: vi.fn() }));
 vi.mock('../site-library-family', () => ({ runtimePreviewFamily: () => 'shadcn' }));
 vi.mock('../site-shadcn-controls', () => ({
   initSiteShadcnControls: () => {},
@@ -273,17 +273,18 @@ describe('previewer progress stage alignment integration', () => {
     const root = mountPreviewer({ initialRuntime: 'react', demoId: 'precompiled-demo' });
     await sleep(150);
     expect(progressLabel(root)).toBe('正在加载组件');
-    expect(progressCount(root)).toBe('1/2');
+    // A compiled-only composition plans its own compile stage and never an adapt one.
+    expect(progressCount(root)).toBe('1/3');
     expect(
       progressRoot(root)?.querySelector('[role="progressbar"]')?.getAttribute('aria-valuemax')
-    ).toBe('2');
+    ).toBe('3');
 
-    // Chunk finishes: render starts at mount, still without an adapt segment.
+    // Chunk finishes: binding the artifact is compile, mount reports render.
     const readyGate = deferred();
     gates.surfaceReadyImpl = () => readyGate.promise;
     chunkGate.resolve();
     await waitForLabel(root, '正在渲染组件');
-    expect(progressCount(root)).toBe('2/2');
+    expect(progressCount(root)).toBe('3/3');
     expect(root.querySelector('[data-test-react-mounted]')).toBeTruthy();
     expect(gates.compiledLoad.mock.calls).toEqual([['test-compiled-leaf']]);
     readyGate.resolve();

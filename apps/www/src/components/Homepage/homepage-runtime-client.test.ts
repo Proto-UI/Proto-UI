@@ -282,7 +282,7 @@ describe('Homepage page-owned runtime', () => {
     const calls = fakes.materialize.mock.calls.length;
     const controls = fakes.materialize.mock.calls[0]![1].controls;
     for (const family of ['liquid-glass', 'unknown']) {
-      expect(() => controls.family.onValueChange(family)).toThrow(/unsupported whole-site family/);
+      expect(() => controls.family.onValueChange(family)).toThrow(/unsupported family/);
       await settle();
       expect(root.dataset.family).toBe('shadcn');
       expect(root.dataset.runtimeState).toBe('ready');

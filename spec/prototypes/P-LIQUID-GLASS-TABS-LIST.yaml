@@ -27,8 +27,8 @@ criteria:
       zh-CN: '在 appearance=default 下支持 variant=default|line|bar，并通过家族内部 context 向后代 Trigger 传递当前 variant。variant=line 呈现无外壳透明的 Liquid Glass 线条标签条并撤回容器级毛玻璃材质声明，在 RuntimeBox 等自举场景中保持 Base 语义不变。'
   - id: P-LIQUID-GLASS-TABS-LIST-BAR
     text:
-      en: With appearance=default, variant=bar renders a horizontal app tab bar, 62 CSS pixels high and fully rounded, on regular Liquid Glass with an opaque style behind it. material=opaque removes the glass; prominence does not change the bar. More contrast or forced colors draw an edge. Descendant Triggers receive the variant through the private family context.
-      zh-CN: 在 appearance=default 下，variant=bar 呈现水平的应用标签栏：高 62 CSS 像素、两端全圆，使用 regular Liquid Glass，其后保留不透明样式。material=opaque 会移除玻璃；prominence 不改变标签栏。提高对比度或强制颜色时绘制边线。后代 Trigger 通过家族内部 context 得到该 variant。
+      en: With appearance=default, variant=bar renders a horizontal app tab bar, 62 CSS pixels high and fully rounded, on regular Liquid Glass with an opaque style behind it. material=opaque removes the glass; prominence does not change the bar. More contrast or forced colors draw an edge. Descendant parts receive variant and material through the private family context. The bar is draggable by default (P-BASE-TABS-LIST-DRAG); draggable=false turns that off.
+      zh-CN: 在 appearance=default 下，variant=bar 呈现水平的应用标签栏：高 62 CSS 像素、两端全圆，使用 regular Liquid Glass，其后保留不透明样式。material=opaque 会移除玻璃；prominence 不改变标签栏。提高对比度或强制颜色时绘制边线。后代部件通过家族内部 context 得到 variant 与 material。标签栏默认可拖动（P-BASE-TABS-LIST-DRAG），draggable=false 可关闭。
   - id: P-LIQUID-GLASS-TABS-LIST-HELD
     text:
       en: With appearance=default and variant=default|bar, the List answers a press on an enabled Trigger as one body. It grows by 14 CSS pixels, gives way to a drag and lights up under the pointer. Underline and line lists do not answer. Reduced motion stops growth and pull and keeps the light. More contrast and forced colors stop the light.
@@ -54,6 +54,9 @@ verifies:
   tests:
     - T-RUNTIME-TABS-APPEARANCE-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: A held drag moves the lens of the bar and chooses the tab under it.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Removed default border and inset ring on variant=default (keeping EDGE only for more contrast / forced colors), added macOS fine track geometry, and propagated prominence through private context.

@@ -93,8 +93,20 @@ export type NumberFieldInputExposes = {
   focusVisible: ExposeState<boolean>;
   focusSelf: ExposeMethod<() => void>;
   resetValue: ExposeMethod<() => boolean>;
-  __fieldInput: ExposeMethod<() => void>;
-  __implicitSubmitEligible: ExposeMethod<() => boolean>;
+};
+export type NumberFieldInputAsHookContract = {
+  state: {
+    disabled: State<boolean>;
+    focusVisible: ObservedStateHandle<boolean, NumberFieldPartProps>;
+    value: State<number>;
+    empty: State<boolean>;
+    readOnly: State<boolean>;
+    required: State<boolean>;
+    focused: ObservedStateHandle<boolean, NumberFieldPartProps>;
+  };
+};
+export type NumberFieldControlAsHookContract = NumberFieldInputAsHookContract & {
+  asHooks: { 'as-field-control': Pick<import('../field').FieldControlBindingHandles, 'state'> };
 };
 export type NumberFieldControlExposes = NumberFieldInputExposes & {
   [K in keyof import('../field').FieldControlBindingStates]: ExposeState<boolean>;

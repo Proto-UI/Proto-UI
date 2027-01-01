@@ -133,7 +133,7 @@ class ShadcnFieldsetLegend extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "data-pui-style", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -232,10 +232,11 @@ class ShadcnFieldsetLegend extends HTMLElement {
             $renderInputs = $owner.read();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
             this.#sync?.();
-            this.#hostRoot.classes([$s === "nova" ? "mb-1.5 font-medium" : $s === "lyra" ? "mb-2.5 font-medium" : $s === "mira" ? "mb-2 font-medium" : $s === "sera" ? "mb-3 font-semibold uppercase" : $s === "vega" || $s === "maia" || $s === "luma" || $s === "rhea" || $s === "new-york-v4" ? "mb-3 font-medium" : "", $renderInputs.variant === "legend" ? $s === "sera" ? "text-xs" : $s === "lyra" || $s === "mira" ? "text-sm" : $s === "vega" || $s === "nova" || $s === "maia" || $s === "luma" || $s === "rhea" || $s === "new-york-v4" ? "text-base" : "" : $renderInputs.variant === "label" ? $s === "mira" ? "text-xs leading-relaxed" : $s === "lyra" || $s === "sera" ? "text-xs" : $s === "vega" || $s === "nova" || $s === "maia" || $s === "luma" || $s === "rhea" || $s === "new-york-v4" ? "text-sm" : "" : "", disabled ? "opacity-50" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", [$s === "nova" ? "mb-1.5 font-medium" : $s === "lyra" ? "mb-2.5 font-medium" : $s === "mira" ? "mb-2 font-medium" : $s === "sera" ? "mb-3 font-semibold uppercase" : $s === "vega" || $s === "maia" || $s === "luma" || $s === "rhea" || $s === "new-york-v4" ? "mb-3 font-medium" : "", $renderInputs.variant === "legend" ? $s === "sera" ? "text-xs" : $s === "lyra" || $s === "mira" ? "text-sm" : $s === "vega" || $s === "nova" || $s === "maia" || $s === "luma" || $s === "rhea" || $s === "new-york-v4" ? "text-base" : "" : $renderInputs.variant === "label" ? $s === "mira" ? "text-xs leading-relaxed" : $s === "lyra" || $s === "sera" ? "text-xs" : $s === "vega" || $s === "nova" || $s === "maia" || $s === "luma" || $s === "rhea" || $s === "new-york-v4" ? "text-sm" : "" : "", disabled ? "opacity-50" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnFieldsetLegend.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

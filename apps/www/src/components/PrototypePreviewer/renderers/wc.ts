@@ -11,6 +11,7 @@ import type {
   DemoRuntimeApi,
 } from '../demo-types';
 import { getPrototype } from '../registry';
+import { planPreviewStages } from '../preview-stage-plan';
 import { findPreviewMaterialProvider } from '../preview-material-provider';
 import type { HostMountLease } from '../runtimes/host-mount';
 import {
@@ -18,10 +19,10 @@ import {
   clearCompiledPreviewWcSurface,
   planPreviewWc,
   prepareCompiledPreviewWc,
+  isCompiledPreviewWc,
   ensurePreviewWcRegistered,
   getPreviewAdapterWcName,
   getCompiledPreviewWcExposes,
-  isCompiledPreviewWc,
   isShadcnPreviewProvider,
   usesCompiledWc,
   wcChildComposition,
@@ -59,6 +60,8 @@ const compiledWcPublicInstances = new WeakMap<HTMLElement, DemoPublicInstance>()
 const childCompositions = new WeakMap<HTMLElement, WcComposition>();
 
 type WcAdapter = typeof import('../wc-adapter');
+type Material = typeof import('../preview-material-sink');
+let glass: Material['previewMaterialProvider'] | undefined;
 
 function createDemoWcElement(
   adapter: WcAdapter | undefined,
@@ -104,6 +107,7 @@ function createDemoWcElement(
   if (compiled) {
     compiledWcIds.set(el, node.prototypeId);
     compiledWcAssociations.set(el, resolved);
+    if (scope.material && 'materialProvider' in el) el.materialProvider = glass;
     applyCompiledPreviewWcProps(el, node.prototypeId, props, surface, resolved);
   } else {
     // Shared compiler products already own their Context responses. Only a
@@ -260,21 +264,29 @@ export async function renderDemoWc(
   const material = !!findPreviewMaterialProvider(host);
   const { ids, deferred } = planPreviewWc(demo.root, material, opt.engine === 'adapter');
   childCompositions.set(host, { material, adapter: opt.engine === 'adapter' });
-  // Compiled WC chunks stay in the load stage; WC adapter preparation is the
-  // adapt stage and element creation reports the render stage.
+  // Compiled WC chunks stay in the load stage; registering those constructors is
+  // the compile stage, WC adapter preparation is the adapt stage and element
+  // creation reports the render stage. Only a stage this composition runs is
+  // part of its plan.
   const hasAdaptStage = ids.size > 0;
-  const stagePlan = hasAdaptStage
-    ? (['load', 'adapt', 'render'] as const)
-    : (['load', 'render'] as const);
+  const hasCompileStage = deferred.size > 0;
+  const stagePlan = planPreviewStages({
+    adapter: hasAdaptStage,
+    compiled: hasCompileStage,
+  });
   let pendingCompiledModules = 0;
   let mountStarted = false;
   let lastStage: string | undefined;
   const syncStage = () => {
     const stage = mountStarted
       ? 'render'
-      : pendingCompiledModules === 0 && hasAdaptStage
-        ? 'adapt'
-        : 'load';
+      : pendingCompiledModules > 0
+        ? 'load'
+        : hasAdaptStage
+          ? 'adapt'
+          : hasCompileStage
+            ? 'compile'
+            : 'load';
     if (stage === lastStage) return;
     lastStage = stage;
     opt.onProgress?.({ plan: stagePlan, stage });
@@ -295,10 +307,15 @@ export async function renderDemoWc(
   };
   const loading = Promise.all([
     ids.size ? import('../wc-adapter') : undefined,
+    material ? import('../preview-material-sink') : undefined,
     ...Array.from(deferred, trackCompiledWc),
   ] as const);
   syncStage();
-  const [adapter] = await loading;
+  const [adapter, scene] = await loading;
+  glass = scene?.previewMaterialProvider ?? glass;
+  // Registering the downloaded constructors is this composition's compile
+  // boundary; report it before the adapter/element work continues.
+  syncStage();
   if (!ownsLease(opt, lease)) return abandonLease(lease);
   if (material !== !!findPreviewMaterialProvider(host)) {
     // Losing an inherited provider can require an automatic scene. Hand the
@@ -306,6 +323,8 @@ export async function renderDemoWc(
     if (material && opt.automaticMaterialScene !== false) return EMPTY_DEMO_RENDER;
     return renderDemoWc(opt, lease);
   }
+  // A declared slot that is never filled must not require its source, so this
+  // keeps the compiled-constructor predicate rather than the Adapter-owned set.
   const { associations, dynamic, owner } = prepareDemoContext(demo, {
     isCompiled: isCompiledPreviewWc,
   });

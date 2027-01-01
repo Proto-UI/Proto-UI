@@ -1,0 +1,55 @@
+import { type ActionDispatch, type ActionResult, actionValue, committed, dispatchAction, inputGeneration, runSynchronous } from "@proto.ui/compiler/support/actions";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type ReactNode, type Ref, createContext, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
+interface FrameParts {
+    readonly root: {};
+    readonly caption: {};
+    readonly entry: {};
+}
+const FrameDomain = createContext<PartScope<FrameParts> | undefined>(undefined);
+export interface FrameProps {
+    readonly className?: string;
+    readonly ref?: Ref<FrameHandle>;
+    readonly children?: ReactNode;
+}
+export interface FrameProjection {
+}
+export interface FrameHandle extends FrameProjection {
+    shown(): boolean;
+}
+const Frame = forwardRef<FrameHandle, FrameProps>((props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $part_fam_0.attach(_root, $signal, {});
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const [$part_fam_0] = useState(() => new PartParticipant<FrameParts, "root">("root", true));
+    const $owner = useRetainedInputs(undefined);
+    function shown(): ActionDispatch<boolean> {
+        const $generation = inputGeneration($owner);
+        return dispatchAction($owner, (): ActionResult<boolean> => {
+            const operand = $owner.active() && $generation === inputGeneration($owner);
+            return actionValue(committed, operand);
+        });
+    }
+    function $method_shown(): boolean {
+        if (!$owner.active())
+            return false;
+        const $generation = inputGeneration($owner);
+        return runSynchronous($owner, (): ActionResult<boolean> => {
+            const operand = $owner.active() && $generation === inputGeneration($owner);
+            return actionValue(committed, operand);
+        }, () => (false));
+    }
+    const $handle = useRef<FrameHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        shown: $method_shown
+    }), [$owner], createElement(FrameDomain.Provider, {
+        value: $part_fam_0
+    }, createElement("div", {
+        ref: $bindView,
+        className: props.className
+    }, props.children)));
+});
+export { Frame };

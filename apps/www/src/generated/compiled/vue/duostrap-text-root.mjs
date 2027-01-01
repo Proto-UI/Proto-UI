@@ -16,12 +16,12 @@ l","relaxed"]),tracking:readFallbackEnum(hasVueProp($vueInst?.vnode.props,"track
 mal",["normal","tight","tighter"]),emphasis:readFallbackEnum(hasVueProp($vueInst?.vnode.props,"emphasis"),props.emphasis,prevProp($prev,
 "emphasis"),"normal",["normal","italic"]),decoration:readFallbackEnum(hasVueProp($vueInst?.vnode.props,"decoration"),props.decoration,
 prevProp($prev,"decoration"),"none",["none","underline","line-through"])}));return()=>{const $renderInputs=$admitInputs();return h("\
-span",{class:[$tw.get($renderInputs.size)??"",$renderInputs.tone==="default"?"text-foreground":$renderInputs.tone==="muted"?"text-mu\
-ted-foreground":$renderInputs.tone==="inherit"?"text-inherit":"",$tw_2.get($renderInputs.weight)??"",$renderInputs.font==="body"?"fo\
-nt-sans":$renderInputs.font==="heading"?"font-heading":$renderInputs.font==="mono"?"font-mono":"",$renderInputs.leading==="tighter"?
-"leading-[1.1]":$renderInputs.leading==="tight"?"leading-tight":$renderInputs.leading==="snug"?"leading-snug":$renderInputs.leading===
-"normal"?"leading-[1.4285714285714286]":$renderInputs.leading==="relaxed"?$renderInputs.size!=="2xl"?"leading-relaxed":"leading-[2.5\
-rem]":"",$renderInputs.tracking==="normal"?"tracking-normal":$renderInputs.tracking==="tight"?"tracking-tight":$renderInputs.tracking===
-"tighter"?"tracking-tighter":"",$renderInputs.emphasis==="normal"?"not-italic":$renderInputs.emphasis==="italic"?"italic":"",$renderInputs.
-decoration==="none"?"no-underline":$renderInputs.decoration==="underline"?"underline":$renderInputs.decoration==="line-through"?"lin\
-e-through":""].filter(Boolean).join(" ")},[...$slots.default?.()??[]])}}})}export{bind as default};
+span",{"data-pui-style":[$tw.get($renderInputs.size)??"",$renderInputs.tone==="default"?"text-foreground":$renderInputs.tone==="mute\
+d"?"text-muted-foreground":$renderInputs.tone==="inherit"?"text-inherit":"",$tw_2.get($renderInputs.weight)??"",$renderInputs.font===
+"body"?"font-sans":$renderInputs.font==="heading"?"font-heading":$renderInputs.font==="mono"?"font-mono":"",$renderInputs.leading===
+"tighter"?"leading-[1.1]":$renderInputs.leading==="tight"?"leading-tight":$renderInputs.leading==="snug"?"leading-snug":$renderInputs.
+leading==="normal"?"leading-[1.4285714285714286]":$renderInputs.leading==="relaxed"?$renderInputs.size!=="2xl"?"leading-relaxed":"le\
+ading-[2.5rem]":"",$renderInputs.tracking==="normal"?"tracking-normal":$renderInputs.tracking==="tight"?"tracking-tight":$renderInputs.
+tracking==="tighter"?"tracking-tighter":"",$renderInputs.emphasis==="normal"?"not-italic":$renderInputs.emphasis==="italic"?"italic":
+"",$renderInputs.decoration==="none"?"no-underline":$renderInputs.decoration==="underline"?"underline":$renderInputs.decoration==="l\
+ine-through"?"line-through":""].filter(Boolean).join(" ")},[...$slots.default?.()??[]])}}})}export{bind as default};

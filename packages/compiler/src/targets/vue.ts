@@ -24,6 +24,7 @@ function lowerVueFile(authored: ComponentIR, host: VueApi, options: EmitVueOptio
     bindings: options.bindings,
     shared: options.shared,
     sharedFunctions: options.sharedFunctions,
+    styleTokens: options.styleTokens,
     trustedHostTypes: options.trustedHostTypes,
     reservedGlobals: VUE_RESERVED_GLOBALS,
   });

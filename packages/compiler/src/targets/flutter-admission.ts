@@ -13,8 +13,11 @@ import {
   type SvgView,
   type ValueType,
   type ViewNode,
+  type PresenceLength,
+  type PresencePath,
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
+import { endsUnseen, holdsFocus } from '../middle/body-facts.ts';
 import type { SharedModules } from '../shared-declarations.ts';
 import { isOwnStyleVariable, refuseStyleVariables } from '../style-variables.ts';
 import { planSvg, type SvgDrawing } from '../svg-drawing.ts';
@@ -23,6 +26,7 @@ import {
   supportsDartEffect,
   supportsDartOperation,
 } from '../emit/dart-local.ts';
+import { admitAuthoringOperations } from './authoring-admission.ts';
 import { IDENT_RE } from '../emit/names.ts';
 import { eventPropName } from './host-props.ts';
 import {
@@ -42,36 +46,9 @@ import {
 import { admitNativeControlLabel } from './native-control-label.ts';
 import { textChoices } from '../semantic/text-choices.ts';
 import { FLUTTER_SEMANTICS_ROLES } from '../ir/flutter-roles.ts';
+import { namesRole } from '../ir/plain-roles.ts';
+import { isAxisSampleRecord } from './axis-sample.ts';
 import { reject, unsupportedHostName } from './validate.ts';
-
-const AXIS_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
-  generation: 'number',
-  revision: 'number',
-  phase: 'text',
-  reason: 'text',
-  ratioX: 'number',
-  ratioY: 'number',
-  deltaX: 'number',
-  deltaY: 'number',
-  totalX: 'number',
-  totalY: 'number',
-};
-const AXIS_SAMPLE_FIELD_COUNT = Object.keys(AXIS_SAMPLE_FIELDS).length;
-
-/** Whether `type` resolves to an exact AxisSample record accepted by Flutter axis callbacks. */
-function isAxisSampleRecord(types: LoweredUnit['ir']['types'], type: ValueType): boolean {
-  const payload = lookupDataType(types, type);
-  return (
-    payload?.kind === 'record' &&
-    payload.fields.length === AXIS_SAMPLE_FIELD_COUNT &&
-    new Set(payload.fields.map((field) => field.name)).size === AXIS_SAMPLE_FIELD_COUNT &&
-    payload.fields.every(
-      (field) =>
-        Object.hasOwn(AXIS_SAMPLE_FIELDS, field.name) &&
-        field.type === AXIS_SAMPLE_FIELDS[field.name]
-    )
-  );
-}
 
 export interface FlutterAdmission {
   readonly claimed: ReadonlySet<string>;
@@ -112,6 +89,20 @@ export function checkFlutterTopology(body: ComponentBody): void {
   walk(body.view);
 }
 
+/** What Flutter cannot do with a presence path, or nothing. */
+function presencePathIssue(path: PresencePath): string | undefined {
+  const { closed, entered } = path;
+  if (entered.opacity === 0) return 'has no path to an invisible root';
+  const lengths: PresenceLength[] = [];
+  for (const { top, translate } of [closed, entered]) {
+    if (top) lengths.push(top);
+    if (!translate) continue;
+    if ('cases' in translate) lengths.push(...Object.values(translate.cases).flat());
+    else lengths.push(...translate);
+  }
+  if (lengths.some(({ rootText }) => rootText)) return 'has no root text size for a path';
+}
+
 export function admitFlutter(
   unit: LoweredUnit,
   bindings?: FlutterExternBindings,
@@ -120,6 +111,7 @@ export function admitFlutter(
   const { ir } = unit;
   const allBodies = componentBodies(ir);
 
+  admitAuthoringOperations(unit, allBodies, 'Flutter');
   // 1. Validate all top-level Dart declarations independent of component order.
   const claimed = new Map<string, string>();
   const claimTop = (name: string, owner: string, source: SourceSpan, ids: string[]) => {
@@ -198,19 +190,16 @@ export function admitFlutter(
   // 4. Validate each body's connections, topology, widget/handle surface, capOps, and views.
   for (const body of allBodies) {
     const analysis = unit.bodies.get(body.id)!;
-    for (const [kind, keys] of [
-      ['onUpdated', body.updated ?? []],
-      ['onBeforeDispose', body.beforeDispose ?? []],
-    ] as const)
-      for (const id of keys) {
-        const fn = body.behaviors.find((item) => item.binding.id === id);
-        reject(
-          'host-lowering',
-          fn?.binding.source ?? body.source,
-          `Flutter does not lower def.lifecycle.${kind} yet.`,
-          [body.id, id]
-        );
-      }
+    for (const id of body.beforeDispose ?? []) {
+      if (endsUnseen(analysis, id)) continue;
+      const fn = body.behaviors.find((item) => item.binding.id === id);
+      reject(
+        'host-lowering',
+        fn?.binding.source ?? body.source,
+        'Flutter does not lower def.lifecycle.onBeforeDispose yet.',
+        [body.id, id]
+      );
+    }
     for (const connection of body.connections ?? []) {
       if (connection.scope && !FLUTTER_GLOBAL_EVENTS.has(connection.event)) {
         reject(
@@ -220,17 +209,23 @@ export function admitFlutter(
           [body.id, connection.fn]
         );
       }
-      if (connection.response && !connection.event.startsWith('key.')) {
+      // A Flutter press moves the focus only to what it hits.
+      const keepsFocus =
+        connection.event === 'pointer.down' && !connection.scope && !holdsFocus(body);
+      if (connection.response && !keepsFocus && !connection.event.startsWith('key.')) {
         reject(
           'host-lowering',
           connection.source,
-          'Flutter prevents the default of a key event only.',
+          'Flutter prevents the default of a key event, and of a press on a part without focus.',
           [body.id, connection.fn]
         );
       }
     }
     checkFlutterTopology(body);
-    admitNativeControlLabel('Flutter', body, analysis.controlLabel, true, true);
+    admitNativeControlLabel('Flutter', body, analysis.controlLabel, {
+      nestedPresses: 'all',
+      readsSlotText: true,
+    });
 
     const widgetFields = new Set<string>();
     for (const prop of body.props) {
@@ -266,10 +261,8 @@ export function admitFlutter(
         if (supportsDartOperation(site.cap, site.op)) continue;
         reject(
           'host-lowering',
-          site.cap === 'text' && site.op === 'fold' ? body.source : (site.source ?? body.source),
-          site.cap === 'text' && site.op === 'fold'
-            ? 'Flutter does not yet bind Unicode NFKD folding and Mark removal.'
-            : `Unsupported Flutter capability operation ${site.cap}.${site.op}.`,
+          site.source ?? body.source,
+          `Unsupported Flutter capability operation ${site.cap}.${site.op}.`,
           [body.id]
         );
       }
@@ -277,17 +270,15 @@ export function admitFlutter(
         if (stmt.kind !== 'commit') return;
         for (const effect of stmt.effects) {
           if (effect.kind !== 'call' || effect.effect !== 'cap') continue;
-          if (
-            effect.cap === 'focus' &&
-            effect.op === 'focusSelf' &&
-            capabilityOf(body.capabilities, 'text-control')
-          ) {
-            reject(
-              'host-lowering',
-              effect.source,
-              'Flutter cannot request focus on the native text editor through focus.focusSelf.',
-              [body.id, fn.binding.id]
-            );
+          if (effect.op === 'focusSelf') {
+            const options = effect.args[effect.cap === 'anatomy' ? 1 : 0];
+            if (options && options.kind !== 'lit')
+              reject(
+                'host-lowering',
+                effect.source,
+                'Flutter cannot deliver dynamic focusSelf options.',
+                [body.id, fn.binding.id]
+              );
           }
           if (!supportsDartEffect(effect.cap, effect.op)) {
             reject(
@@ -330,7 +321,7 @@ export function admitFlutter(
       roleInput &&
       (!roleChoices ||
         [...roleChoices].some(
-          (value) => value !== '' && !Object.hasOwn(FLUTTER_SEMANTICS_ROLES, value)
+          (value) => namesRole(value) && !Object.hasOwn(FLUTTER_SEMANTICS_ROLES, value)
         ))
     )
       reject(
@@ -350,8 +341,9 @@ export function admitFlutter(
           [...roleChoices]
             .filter((value) => value !== '')
             .every((value) => value === 'alert' || value === 'status'));
-      const allowed = new Set(['off', 'polite', ...(liveRoles ? ['assertive'] : [])]);
-      if (!choices || [...choices].some((value) => !allowed.has(value)))
+      // Those roles announce by themselves, whatever the value is.
+      const announced = (value: string) => value === 'off' || value === 'polite';
+      if (!liveRoles && ![...(choices ?? ['unknown'])].every(announced))
         reject(
           'host-lowering',
           liveInput.source,
@@ -359,7 +351,21 @@ export function admitFlutter(
           [body.id, liveInput.fn]
         );
     }
-    if (accessible?.meta?.role === 'switch') {
+    if (
+      accessible?.meta?.role === 'menuitemcheckbox' &&
+      !accessible.inputs.some((input) => input.name === 'checked')
+    )
+      reject(
+        'host-lowering',
+        accessible.source,
+        'A Flutter menuitemcheckbox needs a checked state.',
+        [body.id]
+      );
+    if (
+      accessible?.meta?.role === 'switch' ||
+      accessible?.meta?.role === 'radio' ||
+      accessible?.meta?.role === 'menuitemradio'
+    ) {
       const checked = accessible.inputs.find((input) => input.name === 'checked');
       const checkedType = checked
         ? body.behaviors.find((fn) => fn.binding.id === checked.fn)?.binding.type
@@ -368,7 +374,7 @@ export function admitFlutter(
         reject(
           'host-lowering',
           accessible.source,
-          'A Flutter switch needs a boolean checked state.',
+          `A Flutter ${accessible.meta.role} needs a boolean checked state.`,
           [body.id]
         );
     }
@@ -415,17 +421,6 @@ export function admitFlutter(
           [body.id, target.family]
         );
     }
-    // The tree is locked while Flutter unmounts, and a part that leaves with its root has nobody to
-    // call once the frame is over.
-    for (const id of body.unmounted ?? [])
-      if (analysis.partActions.get(id) === 'calls')
-        reject(
-          'host-lowering',
-          body.behaviors.find((fn) => fn.binding.id === id)!.binding.source,
-          'Flutter cannot call another part from onUnmounted.',
-          [body.id, id]
-        );
-
     const hasTextControl = Boolean(capabilityOf(body.capabilities, 'text-control'));
     const hasImageView = Boolean(capabilityOf(body.capabilities, 'image-view'));
     const material = capabilityOf(body.capabilities, 'material');
@@ -454,20 +449,41 @@ export function admitFlutter(
         const reason =
           candidate?.intent === 'adaptive-blur'
             ? 'Flutter: adaptive blur is not drawn by the Liquid Glass model.'
-            : candidate?.fade
-              ? 'Flutter: glass and the fill of the style do not fade into each other.'
-              : candidate?.minify
-                ? 'Flutter: glass does not shrink what it shows of its backdrop.'
-                : candidate?.variant === 'lens'
-                  ? 'Flutter: the lens of a held control is not drawn by the glass material binding.'
-                  : candidate?.tint === 'style-fill' &&
-                      candidate?.variant !== undefined &&
-                      candidate?.variant !== 'regular'
-                    ? 'Flutter: style-fill tint requires the regular glass variant.'
-                    : undefined;
+            : candidate?.tint === 'style-fill' &&
+                candidate?.variant !== undefined &&
+                candidate?.variant !== 'regular'
+              ? 'Flutter: style-fill tint requires the regular glass variant.'
+              : undefined;
         if (reason) reject('host-lowering', cap.source, reason, [body.id]);
       }
     }
+    const place = capabilityOf(body.capabilities, 'positioning');
+    const overlay = capabilityOf(body.capabilities, 'overlay');
+    const regions = overlay?.meta?.regions;
+    if (
+      regions &&
+      !body.capabilities.some(
+        (cap) => cap.kind === 'anatomy' && cap.meta?.role && cap.meta.family === regions.family
+      )
+    )
+      reject(
+        'host-lowering',
+        overlay.source,
+        'Flutter: overlay regions require a family the root joins.',
+        [body.id]
+      );
+    const placed = new Set(place?.inputs.map((input) => input.name));
+    const onlyPoint = placed.has('x') && placed.has('y') && !placed.has('atPoint');
+    if (place && !(overlay && (onlyPoint || (regions?.anchor ?? regions?.trigger))))
+      reject(
+        'host-lowering',
+        place.source,
+        'Flutter: positioning needs an overlay and an anchor: x and y in the window, or a part of its family.',
+        [body.id]
+      );
+    const presence = capabilityOf(body.capabilities, 'presence');
+    const pathIssue = presence?.meta?.path && presencePathIssue(presence.meta.path);
+    if (pathIssue) reject('host-lowering', presence!.source, `Flutter ${pathIssue}.`, [body.id]);
     const axis = capabilityOf(body.capabilities, 'axis');
     if (axis) {
       const root = body.view.kind === 'element' ? body.view : undefined;
@@ -475,7 +491,8 @@ export function admitFlutter(
         axis.mode === 'both' &&
         (axis.policies?.activation === 'directional' ||
           axis.policies?.contactBasis === 'cancel-on-extent-change' ||
-          axis.meta?.regions?.travelRole)
+          axis.meta?.regions?.travelRole ||
+          axis.meta?.regions?.deltaBasisRole)
       )
         reject('host-lowering', axis.source, 'Flutter: an axis policy for one axis on both.', [
           body.id,
@@ -500,11 +517,11 @@ export function admitFlutter(
             [body.id]
           );
         const { inputRole = 'root', geometryRole = 'root' } = regions;
-        if (inputRole !== claim.meta?.role || geometryRole !== claim.meta.role)
+        if (inputRole !== claim.meta?.role || (geometryRole !== inputRole && regions.travelRole))
           reject(
             'host-lowering',
             axis.source,
-            'Flutter: an axis that listens to or measures another part is unsupported.',
+            'Flutter: an axis that listens to another part, or measures one beside its travel, is unsupported.',
             [body.id]
           );
       }
@@ -579,15 +596,18 @@ export function admitFlutter(
       }
     }
 
-    const scrollSurface = capabilityOf(body.capabilities, 'scroll');
-    if (scrollSurface?.mode === 'both')
+    const focusCap = capabilityOf(body.capabilities, 'focus');
+    const participates = focusCap?.inputs.find((input) => input.name === 'participates');
+    if (
+      participates &&
+      focusCap?.inputs.some((input) => input.name === 'selected' || input.name === 'active')
+    )
       reject(
         'host-lowering',
-        scrollSurface.source,
-        'Flutter does not bind a dual-axis scroll surface.',
-        [body.id]
+        participates.source,
+        'Flutter: the roving group alone decides which member is in the tab order.',
+        [body.id, participates.fn]
       );
-    const focusCap = capabilityOf(body.capabilities, 'focus');
     const focusCommand =
       typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;
     const blurCommand =

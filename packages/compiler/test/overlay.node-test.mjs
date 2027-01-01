@@ -125,8 +125,13 @@ test('text-fold and text-contains require Text at their source even inside neste
     );
 });
 test('point anchors, offsets and all four placements use measured dimensions and preserve the commit stamp', () => {
+  const published = new Map();
   const root = {
-    style: {},
+    style: {
+      getPropertyValue: (name) => published.get(name) ?? '',
+      setProperty: (name, value) => published.set(name, value),
+    },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 40, height: 20 }),
     ownerDocument: {
       documentElement: { clientWidth: 160, clientHeight: 100 },
       defaultView: { scrollX: 0, scrollY: 0 },
@@ -139,11 +144,11 @@ test('point anchors, offsets and all four placements use measured dimensions and
     generation: 2,
     bounds: { left: 0, top: 0, width: 40, height: 20 },
   };
-  for (const [placement, x, y] of [
-    ['top', 52, 25],
-    ['right', 85, 37],
-    ['bottom', 52, 55],
-    ['left', 35, 37],
+  for (const [placement, x, y, origin] of [
+    ['top', 52, 25, '28px 100%'],
+    ['right', 85, 37, '0% 13px'],
+    ['bottom', 52, 55, '28px 0%'],
+    ['left', 35, 37, '100% 13px'],
   ]) {
     const s = measurePosition(frame, undefined, {
       x: 80,
@@ -158,6 +163,8 @@ test('point anchors, offsets and all four placements use measured dimensions and
       [s.x, s.y, s.placement, s.generation, s.revision, s.anchored],
       [x, y, placement, 2, 8, true]
     );
+    assert.equal(published.get('--proto-ui-transform-origin'), origin);
+    assert.equal(published.get('--proto-ui-available-width'), `${s.availableWidth}px`);
   }
   assert.equal(measurePosition({ ...frame, measurable: false }, undefined, {}), undefined);
   assert.equal(measurePosition(frame, undefined, {}).anchored, false);

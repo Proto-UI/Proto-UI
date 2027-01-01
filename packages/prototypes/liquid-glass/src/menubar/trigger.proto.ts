@@ -1,31 +1,43 @@
-import { definePrototype, type Prototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core';
+import { COMMAND_BLOCKED, COMMAND_FOCUS_INSET } from '../interactive-surface';
 import {
   asMenubarTrigger,
   type MenubarTriggerProps,
   type MenubarTriggerExposes,
 } from '@proto.ui/prototypes-base/menubar';
-import { useMenuTriggerPaint } from '../dropdown/menu-paint';
+import { MENU_ROW_ACTIVE } from '../overlay-surface';
 import { TYPE_BODY } from '../type-scale';
-
-const menubarTrigger = definePrototype({
+export default definePrototype<MenubarTriggerProps, MenubarTriggerExposes>({
   name: 'liquid-glass-menubar-trigger',
+  modules: asMenubarTrigger.modules,
   setup(def) {
-    const { disabled, expanded, focused, focusVisible } = asMenubarTrigger().stateHandles!;
-    def.rule({
-      when: () => true,
-      style: tw(
+    const behavior = asMenubarTrigger();
+    const disabled = behavior.getState!('disabled')!;
+    const expanded = behavior.getState!('expanded')!;
+    const focused = behavior.getState!('focused')!;
+    const focusVisible = behavior.getState!('focusVisible')!;
+    def.feedback.style.use(
+      tw(
         'inline-flex box-border min-w-0 cursor-pointer select-none items-center justify-center rounded-full px-4 py-[7px] font-sans font-normal text-secondary-foreground outline-none',
         TYPE_BODY
-      ),
+      )
+    );
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(disabled).eq(false),
+          w.any(w.state(focused).eq(true), w.state(expanded).eq(true))
+        ),
+      intent: (i) => i.feedback.style.use(tw(MENU_ROW_ACTIVE)),
     });
-    useMenuTriggerPaint({
-      disabled,
-      focusVisible,
-      disabledStyle: 'text-disabled-foreground',
-      active: { focused, expanded },
+    def.rule({
+      when: (w) => w.state(disabled).eq(true),
+      intent: (i) => i.feedback.style.use(tw(COMMAND_BLOCKED, 'text-disabled-foreground')),
     });
-    return (r) => r.el('div', {}, [r.slot()]);
+    def.rule({
+      when: (w) => w.state(focusVisible).eq(true),
+      intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS_INSET)),
+    });
+    return behavior.render;
   },
 });
-
-export default menubarTrigger as unknown as Prototype<MenubarTriggerProps, MenubarTriggerExposes>;

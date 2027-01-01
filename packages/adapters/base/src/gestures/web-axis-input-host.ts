@@ -7,6 +7,9 @@ import {
   createWebMoveGestureHost,
   isHtmlElement,
   observeDomDetach,
+  speedAt,
+  traceMove,
+  type SpeedTrace,
 } from '@proto.ui/module-axis-input/web';
 import type {
   AxisInputCancelReason,
@@ -19,34 +22,72 @@ import type {
   MoveGestureHostLease,
   MoveGestureSample,
 } from '@proto.ui/core';
-import { readWebLayoutProgress } from '@proto.ui/module-positioning';
+import { webEdgeLayouts } from '@proto.ui/module-base';
 
-type Session = { geometry: Geometry; onSample: AxisInputHostBinding['onSample']; started: boolean };
+type Region = {
+  geometry: Geometry;
+  /** The vertical axis of a contact that follows both. */
+  cross?: Geometry;
+  left: number;
+  top: number;
+};
+type Session = {
+  region: Region;
+  onSample: AxisInputHostBinding['onSample'];
+  started: boolean;
+  trace: SpeedTrace;
+  crossTrace: SpeedTrace;
+};
 
 function webTarget(value: unknown): HTMLElement {
   if (!isHtmlElement(value))
     throw new TypeError('[AxisInput] Web host requires HTMLElement targets.');
   return value;
 }
-function normalized(
-  sample: MoveGestureSample,
-  config: AxisInputConfig,
-  geometry: Geometry,
-  phase: 'start' | 'move' | 'end'
-): AxisInputSample | null {
-  const axis = config.axis === 'horizontal' ? 'x' : 'y';
+function ratios(sample: MoveGestureSample, axis: 'x' | 'y', geometry: Geometry) {
   const rawPosition = (sample.position[axis] - geometry.origin) / geometry.span;
   const delta = (sample.delta[axis] / geometry.deltaSpan) * geometry.sign;
   const totalDelta = (sample.totalDelta[axis] / geometry.deltaSpan) * geometry.sign;
   if (![rawPosition, delta, totalDelta].every(Number.isFinite)) return null;
+  const position = Math.min(1, Math.max(0, geometry.sign === 1 ? rawPosition : 1 - rawPosition));
+  return { position, delta, totalDelta };
+}
+function normalized(
+  sample: MoveGestureSample,
+  config: AxisInputConfig,
+  { geometry, cross, left, top }: Region,
+  phase: 'start' | 'move' | 'end'
+): AxisInputSample | null {
+  const along = ratios(sample, config.axis === 'vertical' ? 'y' : 'x', geometry);
+  const across = cross && ratios(sample, 'y', cross);
+  if (!along || across === null) return null;
+  const { altKey, ctrlKey, metaKey, shiftKey, pressCount, input: pointerType } = sample;
   return Object.freeze({
     phase,
-    position: Math.min(1, Math.max(0, geometry.sign === 1 ? rawPosition : 1 - rawPosition)),
-    delta,
-    totalDelta,
+    ...along,
+    ...(across ? { cross: across } : {}),
+    contact: Object.freeze({
+      x: sample.position.x - left,
+      y: sample.position.y - top,
+      distanceX: sample.totalDelta.x,
+      distanceY: sample.totalDelta.y,
+      pointerType,
+      pressCount,
+      altKey,
+      ctrlKey,
+      metaKey,
+      shiftKey,
+    }),
     ...(sample.originIndex !== undefined ? { originIndex: sample.originIndex } : {}),
   });
 }
+const sameBasis = (a: Geometry, b: Geometry) =>
+  sameExtent(a.basisSpan!, b.basisSpan!, (a.basisError ?? 0) + (b.basisError ?? 0)) &&
+  sameExtent(
+    a.basisDeltaSpan!,
+    b.basisDeltaSpan!,
+    (a.basisDeltaError ?? 0) + (b.basisDeltaError ?? 0)
+  );
 function sameConfig(a: AxisInputConfig, b: AxisInputConfig): boolean {
   return (
     a.axis === b.axis &&
@@ -64,23 +105,24 @@ function readTargets(binding: AxisInputHostBinding) {
   return {
     input: webTarget(binding.inputTarget),
     geometryTarget: webTarget(binding.geometryTarget),
-    travelTarget: binding.travelTarget === undefined ? undefined : webTarget(binding.travelTarget),
+    travelTargets: binding.travelTargets?.map(webTarget),
     deltaBasis: binding.deltaBasisTargets?.map(webTarget),
     originTargets: binding.originTargets?.map(webTarget),
   };
 }
 
-/** Web-only conversion. DOM geometry and Move samples never leave this host. */
+/** Web-only conversion. The DOM and Move samples never leave this host. */
 export function createWebAxisInputHost(
   move: MoveGestureHost = createWebMoveGestureHost()
 ): AxisInputHost {
   return {
     attach(initial): AxisInputHostLease {
       let binding = initial;
-      let { input, geometryTarget, travelTarget, deltaBasis, originTargets } = readTargets(initial);
+      let { input, geometryTarget, travelTargets, deltaBasis, originTargets } =
+        readTargets(initial);
       let moveLease: MoveGestureHostLease | null = null;
       let session: Session | null = null;
-      let pending: Geometry | null = null;
+      let pending: Region | null = null;
       let observer: MutationObserver | null = null;
       let basisFrame: { window: Window; id: number } | null = null;
       let epoch = 0;
@@ -88,7 +130,7 @@ export function createWebAxisInputHost(
       const allTargets = () => [
         input,
         geometryTarget,
-        ...(travelTarget ? [travelTarget] : []),
+        ...(travelTargets ?? []),
         ...(deltaBasis ?? []),
         ...(originTargets ?? []),
       ];
@@ -114,8 +156,28 @@ export function createWebAxisInputHost(
           ? win
           : null;
       };
-      const readGeometry = () =>
-        axisGeometry(geometryTarget, binding.config, travelTarget, deltaBasis);
+      const readGeometry = (): Region | null => {
+        const { axis, ...config } = binding.config;
+        const both = axis === 'both';
+        // Two directions have no one travel or displacement basis.
+        if (both && (travelTargets || deltaBasis)) return null;
+        const geometry = axisGeometry(
+          geometryTarget,
+          { ...config, axis: both ? 'horizontal' : axis },
+          travelTargets,
+          deltaBasis
+        );
+        const cross = both
+          ? axisGeometry(geometryTarget, { ...config, axis: 'vertical' })
+          : undefined;
+        if (!geometry || cross === null) return null;
+        const { left, top } = geometryTarget.getBoundingClientRect();
+        // A panel that keeps room to its edge counts its way from the edge.
+        const room =
+          both || travelTargets || deltaBasis ? 0 : webEdgeLayouts.get(geometryTarget)?.gap();
+        if (room) geometry.deltaSpan += room;
+        return { geometry, ...(cross && { cross }), left, top };
+      };
       const isCurrent = (current: Session, currentEpoch: number) =>
         !disposed && currentEpoch === epoch && session === current;
       const connect = () => {
@@ -141,14 +203,21 @@ export function createWebAxisInputHost(
           },
           onStart(sample) {
             if (disposed || currentEpoch !== epoch || !pending) return;
-            session = { geometry: pending, onSample: binding.onSample, started: false };
+            session = {
+              region: pending,
+              onSample: binding.onSample,
+              started: false,
+              trace: [],
+              crossTrace: [],
+            };
             pending = null;
-            const event = normalized(sample, binding.config, session.geometry, 'start');
+            const event = normalized(sample, binding.config, session.region, 'start');
             if (!event) {
               restart('invalid-geometry');
               return;
             }
             const current = session;
+            current.trace.push({ at: sample.timestamp, total: 0 });
             if (!validBasis(current, currentEpoch)) return;
             observer = observeDomDetach(allTargets(), () => {
               if (session === current && currentEpoch === epoch && detached())
@@ -157,7 +226,7 @@ export function createWebAxisInputHost(
             observeBasis(current, currentEpoch);
             if (!isCurrent(current, currentEpoch)) return;
             current.started = true;
-            const layoutProgress = readWebLayoutProgress(geometryTarget);
+            const layoutProgress = webEdgeLayouts.get(geometryTarget)?.progress();
             current.onSample(
               layoutProgress === undefined ? event : Object.freeze({ ...event, layoutProgress })
             );
@@ -197,12 +266,8 @@ export function createWebAxisInputHost(
         }
         if (
           binding.config.contactBasis === 'cancel-on-extent-change' &&
-          (!sameExtent(live.basisSpan!, current.geometry.basisSpan!) ||
-            !sameExtent(
-              live.basisDeltaSpan!,
-              current.geometry.basisDeltaSpan!,
-              (live.basisDeltaError ?? 0) + (current.geometry.basisDeltaError ?? 0)
-            ))
+          (!sameBasis(live.geometry, current.region.geometry) ||
+            (live.cross && !sameBasis(live.cross, current.region.cross!)))
         ) {
           restart('basis-changed');
           return false;
@@ -228,7 +293,7 @@ export function createWebAxisInputHost(
       const receive = (sample: MoveGestureSample, phase: 'move' | 'end', currentEpoch: number) => {
         const current = session;
         if (!current || !validBasis(current, currentEpoch)) return;
-        const event = normalized(sample, binding.config, current.geometry, phase);
+        const event = normalized(sample, binding.config, current.region, phase);
         if (!event) {
           restart('invalid-geometry');
           return;
@@ -237,7 +302,20 @@ export function createWebAxisInputHost(
           session = null;
           stopObserver();
         }
-        current.onSample(event);
+        if (event.phase !== 'end') {
+          if (event.phase === 'move') {
+            traceMove(current.trace, sample.timestamp, event.totalDelta);
+            if (event.cross)
+              traceMove(current.crossTrace, sample.timestamp, event.cross.totalDelta);
+          }
+          return current.onSample(event);
+        }
+        const velocity = speedAt(current.trace, sample.timestamp, event.totalDelta);
+        const cross = event.cross && {
+          ...event.cross,
+          velocity: speedAt(current.crossTrace, sample.timestamp, event.cross.totalDelta),
+        };
+        current.onSample(Object.freeze({ ...event, velocity, ...(cross ? { cross } : {}) }));
       };
       connect();
       return {
@@ -247,12 +325,12 @@ export function createWebAxisInputHost(
           const replaced =
             input !== targets.input ||
             geometryTarget !== targets.geometryTarget ||
-            travelTarget !== targets.travelTarget ||
+            !sameAxisTargets(targets.travelTargets, travelTargets) ||
             !sameAxisTargets(targets.deltaBasis, deltaBasis) ||
             !sameAxisTargets(targets.originTargets, originTargets);
           const changed = !sameConfig(binding.config, next.config);
           binding = next;
-          ({ input, geometryTarget, travelTarget, deltaBasis, originTargets } = targets);
+          ({ input, geometryTarget, travelTargets, deltaBasis, originTargets } = targets);
           if (replaced || changed)
             restart(
               replaced

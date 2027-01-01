@@ -13,6 +13,9 @@ criteria:
     text: The origin and ordered part set belong to one contact lease. Pointer capture and subsequent move/end targets do not change the original originIndex. Role membership, order, physical target, logical owner, capability replacement, detach or disposal retires the lease and prevents stale origin delivery. All origin targets must be available before attachment. A consumer's logical index can change independently without rewriting physical origin. End or cancel clears capture exactly once; a rejected logical start may close and rearm the same input without allowing that down event to be reacquired by an ancestor.
   - id: C-AXIS-INPUT-ORIGIN-0001-CONSUMER
     text: Slider Values uses one Track AxisInput with Thumb originRole. A Thumb start uses that Thumb's explicit or ordered logical slot and retains its start value plus normalized displacement, avoiding a jump from an off-center grab. A direct Track start seeks the nearest editable display slot, choosing the lower ordered slot on equal distance. Invalid, disabled or readOnly origins reject; they never fall through to a different Thumb. Collision, controlled veto, selected-slot focus and completion remain in the prototype. This definition adds no Slider recognition to a host or compiler.
+  - id: C-AXIS-INPUT-ORIGIN-0001-AUTHORED
+    text:
+      en: 'An authored def.view.axis takes originRole too. Its samples always hold originIndex: the place of the part in the order of partsOf, or -1 when the contact began on none of them or no originRole is given. It stays the same through move, end and cancel. Among parts that lie over each other the nearest one on the way of the press counts on the Web, and the last one of the order on GPUI and Flutter. A press outside the listening part starts no contact on GPUI and Flutter.'
 dependsOn:
   contracts: [C-MOVE-GESTURE-0001, C-ANATOMY-0001]
 verifies:
@@ -22,11 +25,17 @@ sources:
   - path: packages/modules/axis-input/src/create.ts
   - path: packages/adapters/base/src/gestures/web-axis-input-host.ts
   - path: packages/modules/axis-input/src/web/web-move-gesture-host.ts
+  - path: packages/modules/axis-input/src/web/index.ts
+  - path: packages/compiler/support/gpui/src/view_axis.rs
+  - path: packages/compiler/support/flutter/proto_support.dart
 openQuestions:
   - id: C-AXIS-INPUT-ORIGIN-0001-Q-ADMISSION
     question: Which independent native and compiler results admit this bounded shared origin capability?
     blocks: [activation:C-AXIS-INPUT-ORIGIN-0001]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Authored axes take originRole, and originIndex is a number that is always there.
   - version: 0.3.0-alpha.2
     change: introduced
     summary: Defined portable part origin association before implementing Slider Values pointer consumption.

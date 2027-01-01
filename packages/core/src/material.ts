@@ -4,9 +4,12 @@ import type { Spring } from './spring';
 export type MaterialCandidate =
   | Readonly<{
       intent: 'liquid-glass';
-      /** `lens` is the glass of a control under a finger: sharp inside, bent at its edge. */
-      variant?: 'regular' | 'clear' | 'lens';
-      /** A `thin` lens bends less, adds no haze and has no dark side of its rim. */
+      /**
+       * `lens` is the glass of a control under a finger: sharp inside, bent at its edge. `frosted` is
+       * strongly blurred, bends nothing and has an even line at its edge, like panels on macOS.
+       */
+      variant?: 'regular' | 'clear' | 'frosted' | 'lens';
+      /** A `thin` lens bends less, adds no haze and has the rim of clear glass. */
       thickness?: 'thin';
       tint?: 'style-fill';
       /** Springs with which the style fill leaves the glass (`in`) and covers it again (`out`). */
@@ -17,6 +20,12 @@ export type MaterialCandidate =
        * still on the way there.
        */
       minify?: Readonly<{ x: number; y: number; rest: number }>;
+      /**
+       * The lens also bends what its siblings paint over it. Inside its outline they take the text
+       * colour of the lens and are `grow` times as large, each about its middle; outside they have
+       * the text colour of the parent and their own size. One with a picture stays as it is.
+       */
+      labels?: Readonly<{ grow: number }>;
       deformation?: Readonly<{ kind: 'press'; phase: 'rest' | 'pressed'; contact?: 'pointer' }>;
     }>
   | Readonly<{ intent: 'adaptive-blur'; tone?: 'system' | 'light' | 'dark' }>;
@@ -78,11 +87,11 @@ export function snapshotMaterialCandidate(value: unknown): MaterialCandidate {
   const result = record(
     value,
     ['intent'],
-    ['variant', 'deformation', 'tone', 'tint', 'fade', 'minify', 'thickness']
+    ['variant', 'deformation', 'tone', 'tint', 'fade', 'minify', 'thickness', 'labels']
   );
   if (result?.intent === 'liquid-glass') {
     choice(result, 'tone', []);
-    choice(result, 'variant', ['regular', 'clear', 'lens']);
+    choice(result, 'variant', ['regular', 'clear', 'frosted', 'lens']);
     choice(result, 'thickness', result.variant === 'lens' ? ['thin'] : []);
     choice(result, 'tint', ['style-fill']);
     if (Object.hasOwn(result, 'deformation')) {
@@ -100,6 +109,8 @@ export function snapshotMaterialCandidate(value: unknown): MaterialCandidate {
         out: numbers(fade?.out, spring),
       });
     }
+    if (Object.hasOwn(result, 'labels'))
+      result.labels = numbers(result.variant === 'lens' && result.labels, ['grow'], 2);
     if (Object.hasOwn(result, 'minify'))
       result.minify = numbers(result.variant === 'lens' && result.minify, ['x', 'y', 'rest'], 1);
   } else if (result?.intent === 'adaptive-blur') {

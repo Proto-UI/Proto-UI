@@ -2,6 +2,7 @@ import type { ComponentIR } from '../ir.ts';
 import type { EmittedArtifact, SourceMapEmitOptions } from '../sourcemap.ts';
 import type { SharedModules } from '../shared-declarations.ts';
 import type { SharedPureModuleItem, SharedFunctions } from '../shared-functions.ts';
+import type { StyleTokensOutput } from '../emit/typescript-extern.ts';
 import type { ReactExternBindings } from './extern-bindings.ts';
 
 import { analyzeComponent } from '../middle.ts';
@@ -25,6 +26,12 @@ export interface ReactEmitOptions extends EmitWarningOptions {
   readonly shared?: SharedModules;
   /** Pure derived functions declared in a shared module instead of locally. */
   readonly sharedFunctions?: SharedFunctions;
+  /**
+   * Where the style tokens go. By default they are the element's class, for a project with Tailwind.
+   * With `attribute` they are its `data-pui-style`, which the style sheet of the Proto UI CLI reads,
+   * so the caller's own classes win over them.
+   */
+  readonly styleTokens?: StyleTokensOutput;
 }
 
 export type EmitReactOptions = ReactEmitOptions;
@@ -61,6 +68,7 @@ function lowerReactFile(authored: ComponentIR, options: EmitReactOptions) {
     bindings: options.bindings,
     shared: options.shared,
     sharedFunctions: options.sharedFunctions,
+    styleTokens: options.styleTokens,
     identifierExports: true,
     trustedHostTypes: options.trustedHostTypes,
   });

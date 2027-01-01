@@ -1,0 +1,41 @@
+id: C-AXIS-INPUT-CONTACT-0001
+type: contract
+title: Axis Input says where the contact is, how it began and which keys are held
+status: draft
+since: 0.4.0-alpha.0
+lifecycleRationale: Draft until a pen and a finger on a device confirm the native hosts.
+summary: Ratios of the region fit a value. A knob, a curve or an editing surface also needs the way in pixels, fine adjustment with a key and a reset with a double press.
+criteria:
+  - id: C-AXIS-INPUT-CONTACT-0001-PLACE
+    text:
+      en: 'Every sample holds x and y, the place of the contact from the top left corner of the geometry region, and distanceX and distanceY, its way since the press. All are in the length unit of the host, CSS or logical pixels, and are not clamped. x grows to the right and y downwards. Mode, direction, reverse and a travel part do not change them, so both hold a value also where the ratios follow one axis.'
+  - id: C-AXIS-INPUT-CONTACT-0001-POINTER
+    text:
+      en: 'pointerType names the pointer that pressed: mouse, touch, pen or unknown. pressCount is 1, and 2 for the second of a double press, and goes on from there. It stays the same until the release. A host that counts presses gives its own number. Another host counts a press that comes soon after the last one, near it and from the same kind of pointer. The gesture itself starts at once for every press; what a double press means stays with the consumer.'
+  - id: C-AXIS-INPUT-CONTACT-0001-KEYS
+    text:
+      en: 'altKey, ctrlKey, metaKey and shiftKey say what is held at the time of the sample, not of the press. A key alone gives no sample.'
+  - id: C-AXIS-INPUT-CONTACT-0001-CANCEL
+    text:
+      en: 'A cancel sample of an authored gesture repeats the place, the way and the ratios of the last sample. Its deltas are 0.'
+  - id: C-AXIS-INPUT-CONTACT-0001-BOTH
+    text:
+      en: 'The mode both gives the ratios of both axes on every host. It takes no travel part, no displacement basis and no recognition of a direction, for these describe one axis. A target refuses that combination, and an Adapter accepts no contact.'
+  - id: C-AXIS-INPUT-CONTACT-0001-TOUCH
+    text:
+      en: 'A gesture that starts at the press takes a finger as it takes a mouse. GPUI offers a finger only at its press, before a direction is known. A gesture there that waits for a direction leaves the finger to taps and scrolling and follows the mouse only.'
+dependsOn:
+  contracts: [C-MOVE-GESTURE-0001, C-AXIS-INPUT-DIRECTIONAL-0001]
+verifies:
+  tests: [T-AXIS-INPUT-CONTACT-0001]
+sources:
+  - path: packages/core/src/axis-input.ts
+  - path: packages/modules/axis-input/src/web/press.ts
+  - path: packages/adapters/base/src/gestures/web-axis-input-host.ts
+  - path: packages/compiler/support/gpui/src/view_axis.rs
+  - path: packages/compiler/support/flutter/proto_support.dart
+revisions:
+  - version: 0.4.0-alpha.0
+    change: introduced
+    summary: State the place, the way, the pointer and the keys of a contact.
+tags: [axis-input, move, pointer]

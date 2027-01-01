@@ -1,3 +1,9 @@
+use icu_normalizer::DecomposingNormalizerBorrowed;
+use icu_properties::{
+    props::{GeneralCategory, GeneralCategoryGroup},
+    CodePointMapData,
+};
+
 // Byte offset and whether the boundary splits the non-BMP scalar at that byte.
 // Negative indices walk back from the end, so a short suffix stays cheap.
 fn utf16_boundary(value: &str, index: f64) -> (usize, bool) {
@@ -21,6 +27,16 @@ fn utf16_boundary(value: &str, index: f64) -> (usize, bool) {
     }
 }
 
+/// The text without case, accents and compatibility forms, as a search compares it.
+pub fn fold_text(value: &str) -> String {
+    let category = CodePointMapData::<GeneralCategory>::new();
+    DecomposingNormalizerBorrowed::new_nfkd()
+        .normalize_iter(value.chars())
+        .filter(|c| !GeneralCategoryGroup::Mark.contains(category.get(*c)))
+        .collect::<String>()
+        .to_lowercase()
+}
+
 pub fn slice_utf16(value: &str, start: f64, end: f64) -> String {
     let from = utf16_boundary(value, start.trunc());
     let to = utf16_boundary(value, end.trunc());
@@ -40,6 +56,14 @@ pub fn slice_utf16(value: &str, start: f64, end: f64) -> String {
     result
 }
 
+/// The characters of `value` that stand in `characters`, in the order of `value`.
+pub fn keep_text(value: &str, characters: &str) -> String {
+    value
+        .chars()
+        .filter(|character| characters.contains(*character))
+        .collect()
+}
+
 pub fn trim_text(value: &str) -> String {
     value
         .trim_matches(|c: char| c == '\u{feff}' || (c != '\u{85}' && c.is_whitespace()))
@@ -57,6 +81,7 @@ mod tests {
         assert_eq!(slice_utf16("a🦀b", f64::NAN, 2.0), "a�");
         assert_eq!(slice_utf16("a🦀b", 3.0, 1.0), "");
         assert_eq!(trim_text("\u{feff}\t\u{85}\n"), "\u{85}");
+        assert_eq!(keep_text("1a 🦀2-", "🦀0123"), "1🦀2");
     }
 
     #[test]

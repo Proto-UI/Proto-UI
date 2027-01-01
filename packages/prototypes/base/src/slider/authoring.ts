@@ -41,6 +41,8 @@ export type SliderFamily = typeof SLIDER_FAMILY extends AnatomyFamily<infer R> ?
 
 export type SliderContext = {
   value: number;
+  /** The value at the start, which a reset gives back. */
+  initial: number;
   interactionPhase: 'idle' | 'active' | 'commit' | 'cancel';
   /** Counts ended interactions. A pointer that is still down belongs to an earlier one. */
   session: number;

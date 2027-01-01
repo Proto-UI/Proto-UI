@@ -23,7 +23,6 @@ function open(
     prototype,
     props,
     parent,
-    getMeta: (key) => (key === 'reducedMotion' ? 'reduce' : undefined),
     send(message: PeerToHostMessage) {
       host.receive(message);
       if (reject && message.kind === 'projection.install') {
@@ -53,7 +52,7 @@ function open(
 it('real Dialog acquires a current root lease and renews it after retained-view close/reopen', async () => {
   const root = open('root', dialogRoot, { open: true });
   await root.peer.mount();
-  const content = open('content', dialogContent, {}, root.peer);
+  const content = open('content', dialogContent, { leaveDuration: 0 }, root.peer);
   await content.peer.mount();
   await settle();
   try {

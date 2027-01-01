@@ -1,0 +1,124 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+import 'proto_overlay.dart';
+
+final class MenuRegionData0 {
+  const MenuRegionData0({
+    required this.origin,
+    required this.x,
+    required this.y,
+  });
+
+  final String origin;
+  final double x;
+  final double y;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MenuRegionData0 &&
+      origin == other.origin &&
+      x == other.x &&
+      y == other.y;
+
+  @override
+  int get hashCode => Object.hash(
+    MenuRegionData0,
+    origin,
+    x == 0.0 ? 0.0 : x,
+    y == 0.0 ? 0.0 : y,
+  );
+}
+
+abstract interface class _MenuRegionRootPart {}
+
+final class _MenuRegionParts {
+  final root = ProtoParts<_MenuRegionRootPart>();
+}
+
+class MenuRegion extends StatefulWidget {
+  const MenuRegion({
+    super.key,
+    this.disabled = false,
+    this.takes = true,
+    this.child,
+  });
+
+  final bool disabled;
+  final bool takes;
+  final Widget? child;
+
+  @override
+  State<MenuRegion> createState() => MenuRegionState();
+}
+
+class MenuRegionState extends State<MenuRegion> {
+  late final MenuRegionHandle handle = MenuRegionHandle._(this);
+  final _menuRegion = _MenuRegionParts();
+  double _asked = 0.0;
+  String _origin = '';
+  double _x = 0.0;
+  double _y = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _menuRegion.root.join(context, handle);
+  }
+
+  bool _onIntent(MenuRegionData0 intent) {
+    _asked = _asked + 1.0;
+    _origin = intent.origin;
+    _x = intent.x;
+    _y = intent.y;
+    final operand = widget.takes;
+    return operand;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProtoPartScope(
+      parts: _menuRegion,
+      child: ProtoContextMenuInput(
+        disabled: widget.disabled,
+        onIntent: (origin, x, y) =>
+            _onIntent(MenuRegionData0(origin: origin, x: x, y: y)),
+        child: widget.child ?? const SizedBox.shrink(),
+      ),
+    );
+  }
+}
+
+class MenuRegionHandle implements _MenuRegionRootPart {
+  MenuRegionHandle._(this._state);
+
+  final MenuRegionState _state;
+
+  double get asked {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._asked;
+  }
+
+  String get origin {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._origin;
+  }
+
+  double get x {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._x;
+  }
+
+  double get y {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._y;
+  }
+}

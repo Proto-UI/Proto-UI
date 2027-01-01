@@ -1,13 +1,30 @@
 import type {
   Definition,
   DerivedHandle,
+  PresenceInterrupt,
+  PresencePath,
   PresenceSample,
+  PropHandle,
   StateHandle,
 } from '@proto.ui/core/authoring';
 import type { TransitionState } from '../transition/types';
 
 /** How long a layer enters and leaves, in milliseconds, or as long as its `def.view.motion`. */
-export type OverlayTiming = { enterDuration: number; leaveDuration: number } | { until: 'motion' };
+export type OverlayTiming = (OverlayDurations | HurriedDurations | { until: 'motion' }) & {
+  /** Whether a layer mounted already open enters. An explicit appear prop takes precedence. */
+  appear?: boolean;
+};
+
+export type OverlayDurations = {
+  enterDuration: number;
+  leaveDuration: number;
+  /** Where the layer comes from and goes to. A change of mind turns back from where it is. */
+  path?: PresencePath;
+};
+/** While `hurry.when` is true the layer leaves in at most `hurry.leaveDuration`. */
+type HurriedDurations = OverlayDurations & {
+  hurry: { when: DerivedHandle<boolean>; leaveDuration: number };
+};
 
 export type OverlayPresence = {
   transitionState: DerivedHandle<TransitionState> | StateHandle<TransitionState>;
@@ -15,14 +32,33 @@ export type OverlayPresence = {
   isPresent: DerivedHandle<boolean>;
 };
 
-/** Keeps the view of an overlay while it leaves, and tells its host how far it is. */
+function hurried(
+  def: Definition,
+  leaveDuration: PropHandle<number>,
+  { hurry }: HurriedDurations
+): DerivedHandle<number> {
+  const most = hurry.leaveDuration;
+  return def.derive<number>('hurriedLeaveDuration', (read) => {
+    const ms = read.get(leaveDuration);
+    return read.get(hurry.when) && ms > most ? most : ms;
+  });
+}
+
+/**
+ * Keeps the view of an overlay while it leaves, and tells its host how far it is.
+ *
+ * With `zeroLengthPhases` a length of 0 still has its phase, for one turn of the host. A click on a
+ * part of the view then still has its target. Without it, the view comes and goes at once.
+ */
 export function setupOverlayPresence(
   def: Definition,
-  open: DerivedHandle<boolean>,
-  timing: OverlayTiming
+  open: DerivedHandle<boolean> | StateHandle<boolean>,
+  timing: OverlayTiming,
+  interrupt: PresenceInterrupt | PropHandle<PresenceInterrupt> = 'reverse',
+  zeroLengthPhases: boolean = false
 ): OverlayPresence {
   const props = def.props.define({
-    appear: { type: 'boolean', default: false, empty: 'fallback' },
+    appear: { type: 'boolean', default: timing.appear ?? false, empty: 'fallback' },
   });
   const events = {
     beforeEnter: def.expose.event<void>('beforeEnter'),
@@ -81,13 +117,27 @@ export function setupOverlayPresence(
       enterDuration: { type: 'number', default: timing.enterDuration, empty: 'fallback' },
       leaveDuration: { type: 'number', default: timing.leaveDuration, empty: 'fallback' },
     });
-    const duration = def.derive<number>('phaseDuration', (read) => {
-      if (read.get(still)) return -1;
-      const ms = read.get(open) ? read.get(lengths.enterDuration) : read.get(lengths.leaveDuration);
-      return ms <= 0 ? -1 : ms;
-    });
+    const leaves =
+      'hurry' in timing ? hurried(def, lengths.leaveDuration, timing) : lengths.leaveDuration;
+    const duration = zeroLengthPhases
+      ? def.derive<number>('phaseDuration', (read) => {
+          if (read.get(still)) return -1;
+          return read.get(open) ? read.get(lengths.enterDuration) : read.get(leaves);
+        })
+      : def.derive<number>('phaseDuration', (read) => {
+          if (read.get(still)) return -1;
+          const ms = read.get(open) ? read.get(lengths.enterDuration) : read.get(leaves);
+          return ms <= 0 ? -1 : ms;
+        });
     def.lifecycle.onUnmounted(resetOnUnmount);
-    def.view.presence({ present: open, mode: 'transition', duration, onSample: sample });
+    def.view.presence({
+      present: open,
+      mode: 'transition',
+      duration,
+      ...timing.path,
+      interrupt,
+      onSample: sample,
+    });
   }
   const isPresent = def.derive<boolean>(
     'isPresent',

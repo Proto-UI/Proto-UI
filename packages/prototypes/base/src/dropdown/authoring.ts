@@ -3,41 +3,20 @@ import {
   createContextKey,
   type AnatomyFamily,
 } from '@proto.ui/core/authoring';
-
-export type DropdownAuthoringContextValue = {
-  open: boolean;
-  disabled: boolean;
-  contentId: string;
-  activeValue: string;
-};
-
-export type DropdownItemAuthoringContextValue = {
-  active: boolean;
-  disabled: boolean;
-};
+import {
+  MENU_RADIO_ROLES,
+  MENU_RADIO_RULES,
+  MENU_ROLES,
+  MENU_SUB_ROLES,
+  MENU_SUB_RULES,
+} from '../menu-primitives/rows';
+import type { MenuRadioGroupContext } from '../menu-primitives/extensions-item-helpers';
+import type { MenuFacts } from '../menu-primitives/action-menu';
+import type { MenuSubContext } from '../menu-primitives/extensions-types';
 
 // P-BASE-DROPDOWN-MENU-ANATOMY
 export const DROPDOWN_FAMILY = createAnatomyFamily('base-dropdown', {
-  roles: {
-    root: {
-      actions: {
-        // Open, reason, focus reason, and the first or last row (empty for none).
-        requestFromTrigger: ['boolean', 'string', 'string', 'string'],
-        clearActive: [],
-      },
-    },
-    trigger: {},
-    content: { actions: { focusFirst: [], focusLast: [] } },
-    item: {},
-    group: {},
-    label: {},
-    separator: {},
-    shortcut: {},
-    radioGroup: {},
-    sub: {},
-    subTrigger: {},
-    subContent: {},
-  },
+  roles: MENU_ROLES,
   cardinality: {
     root: { min: 1, max: 1 },
     trigger: { min: 0, max: 1 },
@@ -84,9 +63,29 @@ export const DROPDOWN_GROUP_FAMILY = createAnatomyFamily('base-dropdown-group', 
 export type DropdownGroupFamily =
   typeof DROPDOWN_GROUP_FAMILY extends AnatomyFamily<infer R> ? R : never;
 
-export const DROPDOWN_AUTHORING_CONTEXT =
-  createContextKey<DropdownAuthoringContextValue>('base-dropdown-authoring');
+// P-BASE-DROPDOWN-MENU-CONTEXT
+export const DROPDOWN_CONTEXT = createContextKey<MenuFacts>('base-dropdown');
 
-export const DROPDOWN_ITEM_AUTHORING_CONTEXT = createContextKey<DropdownItemAuthoringContextValue>(
-  'base-dropdown-item-authoring'
+export const DROPDOWN_ITEM_CONTEXT = createContextKey<{ active: boolean; disabled: boolean }>(
+  'base-dropdown-item'
 );
+
+export const DROPDOWN_SUB_CONTEXT = createContextKey<MenuSubContext>('base-dropdown-sub');
+
+export function createDropdownContentId(rootId: string): string {
+  return (rootId === '' ? 'pui-dropdown' : rootId) + '-content';
+}
+
+export const DROPDOWN_RADIO_GROUP_FAMILY = createAnatomyFamily('base-dropdown-radio-group', {
+  roles: MENU_RADIO_ROLES,
+  ...MENU_RADIO_RULES,
+});
+
+export const DROPDOWN_RADIO_GROUP_CONTEXT = createContextKey<MenuRadioGroupContext>(
+  'base-dropdown-radio-group'
+);
+
+export const DROPDOWN_SUB_FAMILY = createAnatomyFamily('base-dropdown-sub', {
+  roles: MENU_SUB_ROLES,
+  ...MENU_SUB_RULES,
+});

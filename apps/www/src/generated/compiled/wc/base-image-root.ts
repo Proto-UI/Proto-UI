@@ -60,7 +60,7 @@ type BaseImageRootView = {
 class BaseImageRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["source", "a11yMode", "alternativeText", "fit", "styleProjection"]);
+        upgradeProperties(this, ["source", "a11yMode", "alternativeText", "fit", "styleProjection", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -106,12 +106,21 @@ class BaseImageRoot extends HTMLElement {
         this.#in_styleProjection = value;
         this.#invalidate?.();
     }
+    #in_surfaceClass: string | undefined;
+    get surfaceClass(): string | undefined {
+        return this.#in_surfaceClass;
+    }
+    set surfaceClass(value: string | undefined) {
+        this.#in_surfaceClass = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         source: string | undefined;
         a11yMode: BaseImageRootA11yMode | undefined;
         alternativeText: string | undefined;
         fit: BaseImageRootFit | undefined;
         styleProjection: ((projection: BaseImageRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        surfaceClass: string | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "source"))
             this.source = $nextProps["source"] as string | undefined;
@@ -145,6 +154,12 @@ class BaseImageRoot extends HTMLElement {
             this.styleProjection = $nextProps["styleProjection"] as ((projection: BaseImageRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         else if (this.#in_styleProjection !== undefined) {
             this.#in_styleProjection = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceClass"))
+            this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
+        else if (this.#in_surfaceClass !== undefined) {
+            this.#in_surfaceClass = undefined;
             this.#invalidate?.();
         }
     }
@@ -182,19 +197,16 @@ class BaseImageRoot extends HTMLElement {
             readText(status, "BaseImageRoot.handleStatus.status");
             return dispatchAction($owner, $inputs => {
                 let loadingStatus_2: string = loadingStatus;
-                let pendingEffect: [
-                    Data0
-                ] | undefined;
                 const previousStatus = loadingStatus_2;
                 if (previousStatus === status) {
                     return;
                 }
                 loadingStatus_2 = status;
-                pendingEffect = [Object.freeze({ source: source($inputs.source, $inputs.a11yMode, $inputs.alternativeText), previousStatus: previousStatus, status: status })];
+                const operand = Object.freeze({ source: source($inputs.source, $inputs.a11yMode, $inputs.alternativeText), previousStatus: previousStatus, status: status });
                 if (!Object.is(loadingStatus, loadingStatus = loadingStatus_2))
                     $invalidate();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("loadingStatusChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("loadingStatusChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }
@@ -224,6 +236,7 @@ class BaseImageRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
+            _root.className = this.#in_surfaceClass ?? "";
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "BaseImageRoot.styleProjection")?.(Object.freeze({

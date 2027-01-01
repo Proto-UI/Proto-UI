@@ -1,15 +1,14 @@
-import { definePrototype } from '@proto.ui/core';
-import { asSwitchRoot } from '@proto.ui/prototypes-base/switch';
-import { setupSwitchRootVisual } from './root-visual';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import { asSwitchRoot } from '@proto.ui/prototypes-base/switch/root/proto';
+import { setupSwitchRootVisual04 } from './root-visual04';
 import type { ShadcnSwitchRootExposes, ShadcnSwitchRootProps } from './types';
-export default definePrototype<ShadcnSwitchRootProps, ShadcnSwitchRootExposes>({
+
+const switchRoot = definePrototype({
   name: 'shadcn-switch-root',
-  modules: asSwitchRoot.modules,
   setup(def) {
-    const inherited = asSwitchRoot();
-    const state = inherited.stateHandles;
-    if (!state) throw new Error('[shadcn-switch-root] Missing Base Switch facts');
-    setupSwitchRootVisual(def, state);
-    return inherited.render;
+    setupSwitchRootVisual04(def, asSwitchRoot());
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<ShadcnSwitchRootProps, ShadcnSwitchRootExposes>;
+
+export default switchRoot;

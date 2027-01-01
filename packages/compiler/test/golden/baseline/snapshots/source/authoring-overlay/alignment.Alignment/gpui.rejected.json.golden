@@ -1,5 +1,0 @@
-{
-  "code": "host-lowering",
-  "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt:1577-1653: gpui does not implement overlay metadata regions."
-}

@@ -103,6 +103,9 @@ void protoFinishFrame() {
   }
 }
 
+/// How many components clean up after their last view. The tree is locked meanwhile.
+int _cleanups = 0;
+
 /// Serialize host reentry while the current segment finishes its ordered effects.
 final class ProtoActionDispatcher {
   ProtoActionDispatcher(this.isAlive);
@@ -121,7 +124,7 @@ final class ProtoActionDispatcher {
     bool reportQueuedErrors = true,
   }) {
     if (!alive) return ProtoActionDispatch<T>.ended();
-    if (_waiting > 0 && !_inPlace && _building) {
+    if (!_inPlace && (_waiting > 0 || _cleanups > 0) && _building) {
       return _afterFrame(body, reportQueuedErrors);
     }
     if (_running) {
@@ -137,18 +140,32 @@ final class ProtoActionDispatcher {
     }
   }
 
+  ProtoActionDispatch<T> runSynchronous<T>(T Function() body) {
+    if (!alive) return ProtoActionDispatch<T>.ended();
+    final outer = _running;
+    _running = true;
+    try {
+      return ProtoActionDispatch<T>.completed(_execute(body));
+    } finally {
+      if (!outer) _drain();
+    }
+  }
+
   /// [run] for a body that reads or calls other parts. While Flutter builds, they still move and
   /// none may repaint, so the body waits for the end of the frame. Entries that come after it in
   /// the same build wait behind it.
   ProtoActionDispatch<T> runWithParts<T>(T Function() body) =>
       alive && !_inPlace && _building ? _afterFrame(body, true) : run(body);
 
-  /// Runs [last] now although a frame is in progress: its owner is gone after it.
+  /// Runs [last] now although a frame is in progress: its owner is gone after it. What it asks of
+  /// other components waits for the end of the frame, because none may repaint before.
   void inPlace(void Function() last) {
     _inPlace = true;
+    _cleanups++;
     try {
       last();
     } finally {
+      _cleanups--;
       _inPlace = false;
     }
   }
@@ -207,13 +224,14 @@ final class ProtoActionDispatcher {
   }
 
   T _execute<T>(T Function() body) {
+    final outer = _effectErrors;
     _effectErrors = [];
     try {
       final result = body();
       checkpoint<T>(result);
       return result;
     } finally {
-      _effectErrors = null;
+      _effectErrors = outer;
     }
   }
 

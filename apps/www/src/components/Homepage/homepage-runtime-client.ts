@@ -414,6 +414,16 @@ export function createHomepageContent(
   };
 }
 
+/** The showcase needs parts that Liquid Glass lacks, although whole pages can wear it. */
+const HOMEPAGE_FAMILIES = ['shadcn', 'brutalist', 'duostrap'] as const;
+const FAMILY_LABELS = { shadcn: 'Shadcn', brutalist: 'Brutalist', duostrap: 'Duostrap' } as const;
+
+function requireHomepageFamily(value: unknown): SiteLibraryFamily {
+  const family = HOMEPAGE_FAMILIES.find((candidate) => candidate === value);
+  if (family) return family;
+  throw new Error(`[Homepage] unsupported family: ${String(value)}`);
+}
+
 /** One atomic controller for homepage actions, real PUI controls, and the live example. */
 export function initHomepageRuntime(root: HTMLElement): HomepageHandle | undefined {
   const ownedRoot = root as HTMLElement & { __homepageRuntime__?: HomepageHandle };
@@ -545,11 +555,7 @@ export function initHomepageRuntime(root: HTMLElement): HomepageHandle | undefin
       family: {
         label: root.dataset.familyLabel || demo?.root.dataset.familyLabel || 'Page library',
         ...headerSelectControlProps(family),
-        options: [
-          { value: 'shadcn', label: 'Shadcn' },
-          { value: 'brutalist', label: 'Brutalist' },
-          { value: 'duostrap', label: 'Duostrap' },
-        ],
+        options: HOMEPAGE_FAMILIES.map((value) => ({ value, label: FAMILY_LABELS[value] })),
         onValueChange: requestFamily,
       },
       component: {
@@ -1010,7 +1016,7 @@ export function initHomepageRuntime(root: HTMLElement): HomepageHandle | undefin
     }
     function requestFamily(value: ProjectionFamilyId): void {
       if (destroyed) return;
-      const family = requireSiteLibraryFamily(value);
+      const family = requireHomepageFamily(value);
       if (family === desiredFamily) return;
       desiredFamily = family;
       observe(

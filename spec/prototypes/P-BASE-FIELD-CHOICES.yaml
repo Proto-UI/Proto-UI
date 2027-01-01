@@ -7,7 +7,7 @@ lifecycleRationale:
   en: Draft explicit compositions under independent review. Source regressions do not establish native browser, physical input, assistive technology or non-Web acceptance.
 summary: Canonical choice values, focus-preserving readOnly, controlled reset and lifecycle-safe Field reports through one existing semantic owner.
 statement:
-  en: FieldCheckbox and FieldRadioGroup explicitly compose the existing Base choice owners with asOptionalFieldControl. Ordinary Checkbox and Radio Group do not register with Field or Form by ancestor discovery. Field owns validation; Form owns submission; the choice Root owns its value.
+  en: FieldCheckbox and FieldRadioGroup explicitly compose the existing Base choice owners with setupFieldControl. Ordinary Checkbox and Radio Group do not register with Field or Form by ancestor discovery. Field owns validation; Form owns submission; the choice Root owns its value.
 criteria:
   - id: P-BASE-FIELD-CHOICES-VALUES
     text:
@@ -26,7 +26,7 @@ criteria:
       en: Field relations target the exact explicit Control and its Field Label/Description/Error. Radio Group aggregates focus of its current owned Items; same-turn internal focus migration is not blur. A genuine departure may mark touched and validate. Ordinary item labels preserve their existing associations.
   - id: P-BASE-FIELD-CHOICES-LIFETIME
     text:
-      en: Reset, policy changes, unmount, reconnect, disposal and reentrant newer requests retire old continuations and queued reports/focus samples. No retired callback may publish stale snapshots or emit a trailing proposal. Each family reuses one Base owner and passive presentation.
+      en: A press and a reset are one step, whose state changes and events are settled before a listener runs. Reset, policy changes, unmount, reconnect and disposal retire queued reports/focus samples. Each family reuses one Base owner and passive presentation.
 dependsOn:
   contracts:
     - C-FIELD-0001
@@ -42,6 +42,12 @@ sources:
   - path: packages/prototypes/base/src/field/checkbox.proto.ts
   - path: packages/prototypes/base/src/field/radio-group.proto.ts
 revisions:
+  - version: 0.4.0
+    change: revised
+    summary: The choices connect with a Field through the setup function of the portable language.
+  - version: 0.4.0-alpha.1
+    change: revised
+    summary: A press and a reset are one step, as for the ordinary Checkbox; listeners can no longer cut them in two.
   - version: 0.3.0-alpha.2
     change: introduced
     summary: Define explicit 0.3 choice-control Field compositions without automatically registering ordinary controls.

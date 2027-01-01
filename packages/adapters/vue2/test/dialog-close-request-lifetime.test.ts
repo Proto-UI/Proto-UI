@@ -1,11 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as base from '../../../prototypes/base/src/dialog';
 import * as bootstrap from '../../../prototypes/duostrap/src/dialog';
-import {
-  DIALOG_CONTEXT,
-  requestDialogOpen,
-  type DialogContextValue,
-} from '../../../prototypes/base/src/dialog/shared';
 import { createVue2Adapter } from '../src/adapt';
 import { flushVue2, Vue2Any, Vue2RuntimeAny } from './utils/vue2';
 
@@ -256,7 +251,7 @@ describe('Vue2 Dialog semantic Escape across immediate view retirement', () => {
     }
   );
 
-  it('does not apply the old Escape after a newer semantic open during view retirement', async () => {
+  it('keeps a newer open that arrives while the view of the escaped dialog goes', async () => {
     const fixture = await mount(true);
     try {
       await fixture.open();
@@ -268,7 +263,7 @@ describe('Vue2 Dialog semantic Escape across immediate view retirement', () => {
         observations.push({ afterReopen: fixture.inspect() });
       });
       await fixture.escape();
-      expect(fixture.requests.filter((request) => request.reason === 'escape')).toEqual([]);
+      expect(fixture.requests.filter((request) => request.reason === 'escape')).toHaveLength(1);
       expect(fixture.refs.root.getExposes().open.get()).toBe(true);
       expect(
         fixture.refs.content.getExposes().transitionState.get(),
@@ -280,14 +275,14 @@ describe('Vue2 Dialog semantic Escape across immediate view retirement', () => {
     }
   });
 
-  it('retires the semantic callback when the instance is disposed during view retirement', async () => {
+  it('leaves nothing behind when it is disposed while the view of the escaped dialog goes', async () => {
     const fixture = await mount(true);
     try {
       await fixture.open();
       fixture.atDetach(fixture.disposeNow);
       await fixture.escape();
       expect(fixture.isDestroyed()).toBe(true);
-      expect(fixture.requests.filter((request) => request.reason === 'escape')).toEqual([]);
+      expect(fixture.requests.filter((request) => request.reason === 'escape')).toHaveLength(1);
       expect(document.querySelector('[role="dialog"]')).toBeNull();
     } finally {
       await fixture.dispose();
@@ -307,59 +302,5 @@ describe('Vue2 Dialog semantic Escape across immediate view retirement', () => {
     } finally {
       await fixture.dispose();
     }
-  });
-});
-
-describe('Dialog request identity at the Context publication boundary', () => {
-  const context = (rootId: string): DialogContextValue => ({
-    rootId,
-    open: true,
-    openFocusReason: 'pointer',
-    returnFocusReason: null,
-    controlled: true,
-    disabled: false,
-    alert: false,
-    a11yLabel: '',
-    requestedOpen: true,
-    requestReason: null,
-    requestFocusReason: null,
-    requestVersion: 4,
-  });
-
-  it('does not deliver a retained close to a replacement Root', () => {
-    const replacement = context('replacement-root');
-    let published = replacement;
-    const run = {
-      context: {
-        update(key: unknown, update: (value: DialogContextValue) => DialogContextValue) {
-          expect(key).toBe(DIALOG_CONTEXT);
-          // A fresh provider is resolved at update time, after the caller's read.
-          published = update(replacement);
-        },
-      },
-    };
-    expect(requestDialogOpen(run, false, 'escape', 'keyboard', 'original-root')).toBe(false);
-    expect(published).toBe(replacement);
-    expect(published.requestVersion).toBe(4);
-  });
-
-  it('preserves controlled ownership while requesting the matching Root', () => {
-    let published = context('same-root');
-    const run = {
-      context: {
-        update(_key: unknown, update: (value: DialogContextValue) => DialogContextValue) {
-          published = update(published);
-        },
-      },
-    };
-    expect(requestDialogOpen(run, false, 'escape', 'keyboard', 'same-root')).toBe(true);
-    expect(published).toMatchObject({
-      rootId: 'same-root',
-      open: true,
-      requestedOpen: false,
-      requestReason: 'escape',
-      requestFocusReason: 'keyboard',
-      requestVersion: 5,
-    });
   });
 });

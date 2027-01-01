@@ -346,7 +346,7 @@ class ShadcnMeterRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role", "aria-label", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext"];
+    static observedAttributes = ["class", "data-pui-style", "role", "aria-label", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -490,19 +490,24 @@ class ShadcnMeterRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostRoot.classes("flex w-full min-w-0 flex-col gap-2 text-foreground");
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnMeterRoot.styleProjection")?.(Object.freeze({
-                value: value,
-                percentage: percentage,
-                indeterminate: indeterminate,
-                status: status
-            })));
+            this.#hostRoot.attribute("data-pui-style", "flex w-full min-w-0 flex-col gap-2 text-foreground");
             this.#hostRoot.attribute("role", "meter");
             this.#hostRoot.attribute("aria-label", $renderInputs.ariaLabel || undefined);
             this.#hostRoot.attribute("aria-valuemin", ((v: number) => Number.isFinite(v) ? v : undefined)(valueMin($renderInputs.min)));
             this.#hostRoot.attribute("aria-valuemax", ((v: number) => Number.isFinite(v) ? v : undefined)(valueMax($renderInputs.min, $renderInputs.max)));
             this.#hostRoot.attribute("aria-valuenow", ((v: number) => Number.isFinite(v) ? v : undefined)(value));
             this.#hostRoot.attribute("aria-valuetext", valueText($renderInputs.valueText, value) || undefined);
+            this.#hostRoot.styles({
+                ...readCallback(this.#in_styleProjection, "ShadcnMeterRoot.styleProjection")?.(Object.freeze({
+                    value: value,
+                    percentage: percentage,
+                    indeterminate: indeterminate,
+                    status: status
+                })),
+                "--pui-value": String(value),
+                "--pui-percentage": String(percentage)
+            });
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

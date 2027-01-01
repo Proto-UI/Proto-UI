@@ -22,9 +22,12 @@ import {
   gpuiClosure as closure,
   gpuiReportFailure as report,
   gpuiRootPresses,
+  gpuiScrollConfigExpr,
+  gpuiMediaConfigExpr,
   gpuiTextControlConfigExpr,
 } from '../gpui-bindings.ts';
 import { controlLabelMethods } from '../gpui-control-label.ts';
+import { contextMenuIntentMethod } from './context-menu.ts';
 import type { GpuiComponentContext } from './component-context.ts';
 import {
   cx,
@@ -33,6 +36,7 @@ import {
   nonePat,
   notify,
   param,
+  pubFn,
   selfPath,
   selfRef,
   somePat,
@@ -238,6 +242,51 @@ export function eventStatements(
 export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[] {
   const { b, body, scoped, rooted, caps, anatomy, retiredGuard } = ctx;
   const methods: Item[] = [];
+  /** Hands a sample of the host to the action that takes it, as the record the action declares. */
+  const record = (callback: string): Stmt[] => {
+    const sample = rPath('sample');
+    const param0 = body.behaviors.find((f) => f.binding.id === callback)!.params[0];
+    const index = param0 && b.types.index(param0.type);
+    if (!param0 || index === undefined) return [];
+    return [
+      {
+        kind: 'let',
+        pat: rIdent('sample'),
+        init: {
+          kind: 'struct',
+          path: path(b.types.names[index]!),
+          fields: b.types.record(param0.type).fields.map((field, i) => {
+            const fact = field.name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+            const raw = rField(sample, fact);
+            return {
+              name: b.types.members[index]![i]!,
+              value: field.type === 'text' ? rCall('String::from', [raw]) : raw,
+            };
+          }),
+        },
+      },
+    ];
+  };
+  const sampled = (name: string, callback: string, type: string): Item =>
+    fn(
+      `__pui_${name}_sample`,
+      [selfRef(true), param('cx', cxType), param('sample', rType(type))],
+      undefined,
+      {
+        stmts: [
+          ...(scoped ? [retiredGuard()] : []),
+          ...record(callback),
+          dispatchEntry(
+            ctx,
+            callback,
+            b.entry(callback).params.length ? [rPath('sample')] : [],
+            selfPath
+          ),
+        ],
+      }
+    );
+  if (caps.contextMenu?.callback)
+    methods.push(contextMenuIntentMethod(ctx, caps.contextMenu.callback, record));
   if (caps.geometry) {
     const rev = b.value(caps.geometry.revision, 'self').e;
     const req = caps.geometry.request ? b.value(caps.geometry.request, 'self').e : undefined;
@@ -255,46 +304,8 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
             ),
           ];
     methods.push(fn('__pui_publish_geometry', [selfRef()], undefined, { stmts: pubStmts }));
-    if (caps.geometry.callback) {
-      const cbFn = body.behaviors.find((f) => f.binding.id === caps.geometry!.callback)!;
-      const sampleStmts: Stmt[] = [...(scoped ? [retiredGuard()] : [])];
-      let args: Expr[] = [];
-      if (cbFn.params.length === 1) {
-        const paramType = cbFn.params[0]!.type;
-        const index = b.types.index(paramType);
-        const record = b.types.record(paramType);
-        const members = b.types.members[index]!;
-        sampleStmts.push({
-          kind: 'let',
-          pat: rIdent('sample'),
-          init: {
-            kind: 'struct',
-            path: path(b.types.names[index]!),
-            fields: record.fields.map((field, j) => ({
-              name: members[j]!,
-              value:
-                field.name === 'status'
-                  ? rCall('String::from', [rField(rPath('sample'), 'status')])
-                  : rField(rPath('sample'), field.name),
-            })),
-          },
-        });
-        args = [rPath('sample')];
-      }
-      sampleStmts.push(dispatchEntry(ctx, caps.geometry.callback, args, selfPath));
-      methods.push(
-        fn(
-          '__pui_geometry_sample',
-          [
-            selfRef(true),
-            param('cx', cxType),
-            param('sample', rType('p::view_geometry::GeometrySample')),
-          ],
-          undefined,
-          { stmts: sampleStmts }
-        )
-      );
-    }
+    if (caps.geometry.callback)
+      methods.push(sampled('geometry', caps.geometry.callback, 'p::view_geometry::GeometrySample'));
   }
   if (caps.axis) {
     methods.push(
@@ -308,55 +319,116 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
         ],
       })
     );
-    const cbFn = body.behaviors.find((f) => f.binding.id === caps.axis!.callback)!;
-    const sampleStmts: Stmt[] = [...(scoped ? [retiredGuard()] : [])];
-    let args: Expr[] = [];
-    if (cbFn.params.length === 1) {
-      const paramType = cbFn.params[0]!.type;
-      const index = b.types.index(paramType);
-      const record = b.types.record(paramType);
-      const members = b.types.members[index]!;
-      const rustField: Readonly<Record<string, string>> = {
-        generation: 'generation',
-        revision: 'revision',
-        phase: 'phase',
-        reason: 'reason',
-        ratioX: 'ratio_x',
-        ratioY: 'ratio_y',
-        deltaX: 'delta_x',
-        deltaY: 'delta_y',
-        totalX: 'total_x',
-        totalY: 'total_y',
-      };
-      sampleStmts.push({
-        kind: 'let',
-        pat: rIdent('sample'),
-        init: {
+    methods.push(sampled('axis', caps.axis.callback, 'p::view_axis::AxisSample'));
+    methods.push(
+      // The host knows what lies under a press, and can leave it to a scroll.
+      pubFn('axis_handle', [selfRef()], rType('p::view_axis::ViewAxisHandle'), {
+        stmts: [],
+        tail: rMethod(rField(selfPath, 'view_axis'), 'handle'),
+      })
+    );
+  }
+  if (caps.scroll) {
+    methods.push(
+      fn('__pui_publish_scroll', [selfRef()], undefined, {
+        stmts: [
+          stmt(
+            rMethod(rField(selfPath, 'scroll'), 'publish', [gpuiScrollConfigExpr(b, caps, 'self')])
+          ),
+        ],
+      })
+    );
+    methods.push(
+      // The host puts its scrollbars on it, and brings its own content into view.
+      pubFn('scroll_handle', [selfRef()], rType('g::ScrollHandle'), {
+        stmts: [],
+        tail: rMethod(rField(selfPath, 'scroll'), 'gpui_handle'),
+      })
+    );
+    if (caps.scroll.publish) {
+      const facts = rPath('facts');
+      const axis = (name: string) =>
+        ['position', 'visible_ratio', 'can_scroll_before', 'can_scroll_after'].map((field) =>
+          rField(rField(facts, name), field)
+        );
+      methods.push(
+        fn(
+          '__pui_scroll_sample',
+          [selfRef(true), param('cx', cxType), param('facts', rType('p::scroll::SurfaceFacts'))],
+          undefined,
+          {
+            stmts: [
+              ...(scoped ? [retiredGuard()] : []),
+              // In the order of `scrollFacts`.
+              dispatchEntry(
+                ctx,
+                caps.scroll.publish,
+                [
+                  rCall('String::from', [rField(facts, 'axes')]),
+                  rCall('String::from', [rStr(caps.scroll.composed ? 'composed' : 'system')]),
+                  rField(facts, 'scrolling'),
+                  ...axis('horizontal'),
+                  ...axis('vertical'),
+                  ...(caps.scroll.follow
+                    ? [rField(facts, 'at_end'), rField(facts, 'following')]
+                    : []),
+                ],
+                selfPath
+              ),
+            ],
+          }
+        )
+      );
+    }
+  }
+  if (caps.presence?.callback)
+    methods.push(sampled('presence', caps.presence.callback, 'p::view_presence::PresenceSample'));
+  if (caps.media) {
+    const media = caps.media;
+    methods.push(
+      fn('__pui_sync_media', [selfRef(true), param('cx', cxType)], undefined, {
+        stmts: [
+          { kind: 'let', pat: rIdent('config'), init: gpuiMediaConfigExpr(b, media) },
+          stmt(rMethod(rField(selfPath, 'media'), 'sync', [rPath('config'), cx])),
+        ],
+      })
+    );
+    if (media.callback) {
+      const facts = rPath('facts');
+      let payload: Expr = facts;
+      if (media.kind === 'file-picker') {
+        const type = body.behaviors.find((f) => f.binding.id === media.callback)!.params[0]!.type;
+        const index = b.types.index(type);
+        payload = {
           kind: 'struct',
           path: path(b.types.names[index]!),
-          fields: record.fields.map((field, j) => {
-            const raw = rField(rPath('sample'), rustField[field.name]!);
-            return {
-              name: members[j]!,
-              value:
-                field.name === 'phase' || field.name === 'reason'
-                  ? rCall('String::from', [raw])
-                  : raw,
-            };
-          }),
-        },
-      });
-      args = [rPath('sample')];
+          fields: b.types.record(type).fields.map((field, j) => ({
+            name: b.types.members[index]![j]!,
+            value: rField(facts, field.name === 'totalBytes' ? 'total_bytes' : field.name),
+          })),
+        };
+      }
+      methods.push(
+        fn(
+          '__pui_media_event',
+          [
+            selfRef(true),
+            param('cx', cxType),
+            param(
+              'facts',
+              rType(media.kind === 'image-view' ? 'String' : 'p::media::FileSelection')
+            ),
+          ],
+          undefined,
+          {
+            stmts: [
+              ...(scoped ? [retiredGuard()] : []),
+              dispatchEntry(ctx, media.callback, [payload], selfPath),
+            ],
+          }
+        )
+      );
     }
-    sampleStmts.push(dispatchEntry(ctx, caps.axis.callback, args, selfPath));
-    methods.push(
-      fn(
-        '__pui_axis_sample',
-        [selfRef(true), param('cx', cxType), param('sample', rType('p::view_axis::AxisSample'))],
-        undefined,
-        { stmts: sampleStmts }
-      )
-    );
   }
   if (caps.textControl) {
     const tc = caps.textControl;
@@ -376,14 +448,12 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
     const editor = rField(selfPath, 'text_control');
     const deliver: Stmt[] = tc.callback
       ? [
-          { kind: 'let', pat: rIdent('snapshot'), init: rMethod(editor, 'begin_edit_callback') },
           stmt({
             kind: 'for',
             pat: rIdent('facts'),
             iter: events,
             body: { stmts: [stmt(rMethod(selfPath, '__pui_text_edit', [cx, rPath('facts')]))] },
           }),
-          stmt(rMethod(editor, 'end_edit_callback', [rPath('snapshot')])),
         ]
       : [];
     methods.push(
@@ -401,11 +471,7 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
               kind: 'if',
               cond: { kind: 'unary', op: '!', expr: rMethod(events, 'is_empty') },
               then: {
-                stmts: [
-                  ...deliver,
-                  stmt(rMethod(editor, 'schedule_controlled_restore', [cx])),
-                  notify,
-                ],
+                stmts: [...deliver, notify],
               },
             }),
           ],
@@ -564,6 +630,7 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
         }
       )
     );
-  if (caps.controlLabel) methods.push(...controlLabelMethods(!scoped && !rooted));
+  if (caps.controlLabel && !caps.controlLabel.pair)
+    methods.push(...controlLabelMethods(!scoped && !rooted));
   return methods;
 }

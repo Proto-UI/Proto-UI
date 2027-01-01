@@ -6,7 +6,6 @@ import { produceComponentIR } from '../src/producer.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
 import { emitReact } from '../src/targets/react.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
@@ -39,7 +38,7 @@ function compile(text) {
   return produceComponentIR(program, { fileName: entry, publicName: 'HostDblclickProbe' });
 }
 
-test('host:dblclick lowers to a root DOM dblclick listener on Web targets and rejects native targets', () => {
+test('host:dblclick lowers to a root DOM dblclick listener on Web targets, and natively only counts the clicks of a press', () => {
   const produced = compile(source);
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
   const connection = produced.component.connections?.find((c) => c.event === 'host:dblclick');
@@ -58,16 +57,16 @@ test('host:dblclick lowers to a root DOM dblclick listener on Web targets and re
     assert.match(code, /addEventListener\("dblclick"/, target);
     assert.doesNotMatch(code, /host:dblclick/, target);
   }
-  for (const [target, emit] of [
-    ['gpui', emitGpui],
-    ['flutter', emitFlutter],
-  ]) {
-    assert.throws(
-      () => emit(produced.component),
-      (error) => error instanceof ComponentIRDiagnostic && error.category === 'backend-missing',
-      target
-    );
-  }
+  assert.match(emitFlutter(produced.component), /onDoublePress: /);
+  assert.throws(() => emitGpui(produced.component), {
+    category: 'backend-missing',
+    message: /needs a press\.commit beside it/,
+  });
+  const pressed = source.replace(
+    "    def.event.on('host:dblclick'",
+    "    def.event.on('press.commit', def.action('press', () => {}));\n    def.event.on('host:dblclick'"
+  );
+  assert.match(emitGpui(compile(pressed).component), /if ev\.click_count\(\) == 2 \{/);
 });
 
 test('host:dblclick rejects action payloads', () => {

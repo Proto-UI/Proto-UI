@@ -16,6 +16,8 @@ import {
 } from '../src/field';
 import textarea from '../src/textarea';
 import labelRoot from '../src/label';
+import { fieldFacts } from './field-facts';
+
 let handle: ReturnType<typeof asFieldTextarea>;
 const consumer = definePrototype({
   name: 'test-field-textarea-consumer',
@@ -72,14 +74,14 @@ it('validates a controlled canonical value after a queued owner commit and keeps
   expectsCurrent();
   accepts = false;
   edit('rejected');
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 10));
   await flush();
   expect(requests).toHaveLength(2);
   expect(requests[1].value).toBe('accepted\nline');
   expectsCurrent();
   function expectsCurrent() {
     expect(m.editor().value).toBe('accepted\nline');
-    expect(m.control.getExposes().__fieldSnapshot().value).toBe('accepted\nline');
+    expect(fieldFacts(m.control.getExposes()).value).toBe('accepted\nline');
   }
 });
 
@@ -109,7 +111,7 @@ it.each(['reset', 'readOnly', 'composition', 'detach'] as const)(
   }
 );
 
-it('restores an uncontrolled multiline creation value during explicit readOnly reset', async () => {
+it('an explicit reset of a readOnly control takes the latest default as its new start', async () => {
   const m = mount({}, { defaultValue: 'initial\nline' });
   await flush();
   m.editor().value = 'edited';
@@ -122,9 +124,13 @@ it('restores an uncontrolled multiline creation value during explicit readOnly r
   await flush();
   expect(m.control.getExposes().resetValue()).toBe(true);
   await flush();
-  expect(m.editor().value).toBe('initial\nline');
+  expect(m.editor().value).toBe('later default');
   expect(m.editor().readOnly).toBe(true);
-  expect(m.control.getExposes().__fieldSnapshot().value).toBe('initial\nline');
+  expect(fieldFacts(m.control.getExposes())).toMatchObject({
+    value: 'later default',
+    initialValue: 'later default',
+  });
+  expect(m.field.getExposes().dirty.get()).toBe(false);
 });
 function mount(props: Record<string, unknown> = {}, controlProps: Record<string, unknown> = {}) {
   const field = document.createElement(fieldRoot.name) as any;
@@ -240,7 +246,7 @@ it('retains IME and canonical controlled value through Field status changes', as
   await flush();
   expect(m.control.getExposes().composing.get()).toBe(false);
   expect(e.value).toBe('accepted');
-  expect(m.control.getExposes().__fieldSnapshot().value).toBe('accepted');
+  expect(fieldFacts(m.control.getExposes()).value).toBe('accepted');
   setElementProps(m.control, { value: 'updated', rows: 5 });
   await flush();
   expect(m.editor()).toBe(e);

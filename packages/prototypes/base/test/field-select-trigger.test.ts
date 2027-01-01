@@ -261,14 +261,57 @@ it('removing local disabled restores the root request gate without a policy feed
     m.root.getExposes().requestValue({ value: 'beta', textValue: 'Beta', reason: 'keyboard' })
   ).toBe(true);
 });
-it('preserves the existing Field duplicate-control rejection', async () => {
-  const m = mount();
+it('外部校验完成后不重放上次失焦，下一次失焦仍能校验', async () => {
+  const { field, trigger } = mount();
+  setElementProps(field, { externalValidation: true });
   await flush();
-  const second = document.createElement(selectRoot.name),
-    trigger = document.createElement(fieldSelectTrigger.name);
-  second.append(trigger);
-  expect(() => m.field.append(second)).toThrow(/control|duplicate|ambiguous/i);
+  const requests: FieldValidationRequest[] = [];
+  field.addEventListener('validationRequest', (event) => {
+    requests.push((event as CustomEvent<FieldValidationRequest>).detail);
+  });
+  const api = (field as any).getExposes();
+  for (const invalid of [true, false]) {
+    trigger.focus();
+    await flush();
+    trigger.blur();
+    await flush();
+    expect(requests).toHaveLength(1);
+    expect(requests[0].reason).toBe('blur');
+    expect(api.resolveValidation(requests.shift()!.requestId, { invalid })).toBe(true);
+    await flush();
+    expect(requests).toHaveLength(0);
+    expect(api.pending.get()).toBe(false);
+    expect(api.invalid.get()).toBe(invalid);
+  }
 });
+
+it('选值订阅者同步关闭时保留选值事件和对应的 Field 校验', async () => {
+  const { root, field } = mount();
+  setElementProps(field, { externalValidation: true, validationMode: 'onChange' });
+  await flush();
+  const api = root.getExposes();
+  api.openDropdown();
+  const values: string[] = [];
+  const opens: boolean[] = [];
+  const validations: string[] = [];
+  root.addEventListener('valueChange', (e: CustomEvent) => values.push(e.detail.value));
+  root.addEventListener('openChange', (e: CustomEvent) => opens.push(e.detail.open));
+  field.addEventListener('validationRequest', (e) =>
+    validations.push((e as CustomEvent).detail.value)
+  );
+  const off = api.value.subscribe((event: { type: string }) => {
+    if (event.type === 'next') api.close();
+  });
+  expect(api.requestValue({ value: 'beta', textValue: 'Beta', reason: 'keyboard' })).toBe(true);
+  off();
+  await flush();
+  expect(api.open.get()).toBe(false);
+  expect(api.value.get()).toBe('beta');
+  expect(values).toEqual(['beta']);
+  expect(opens).toEqual([false]);
+  expect(validations).toEqual(['beta']);
+});
+
 it('keeps every accepted user change synchronous and validates through current Field leases without debounce', async () => {
   const m = mount();
   setElementProps(m.field, { externalValidation: true, validationMode: 'onChange' });

@@ -1,4 +1,4 @@
-import { webMotionScales } from '@proto.ui/module-base';
+import { webMotionScales, webMotionBoxes } from '@proto.ui/module-base';
 export type AxisGeometry = {
   origin: number;
   span: number;
@@ -11,6 +11,8 @@ export type AxisGeometry = {
    * accepted contact basis.
    */
   basisSpan?: number;
+  /** What two readings of `basisSpan` may differ by without a change of layout. */
+  basisError?: number;
   basisDeltaSpan?: number;
   /** 分别测量各面板边缘时，坐标舍入引入的总跨度误差上界。 */
   basisDeltaError?: number;
@@ -62,10 +64,16 @@ function axisAligned(target: HTMLElement): boolean {
   }
   return true;
 }
+/** The size that the root motion paints an element at, as a factor on one axis. */
+function ownScale(element: Element, horizontal: boolean): number {
+  const scale = webMotionBoxes.get(element)?.[horizontal ? 'across' : 'down'] ?? 1;
+  return scale > 0 ? scale : 1;
+}
+
 export function axisGeometry(
   target: HTMLElement,
   config: AxisGeometryConfig,
-  travel?: HTMLElement,
+  travel?: readonly HTMLElement[],
   deltaBasis?: readonly HTMLElement[]
 ): AxisGeometry | null {
   if (!target.isConnected) return null;
@@ -101,38 +109,64 @@ export function axisGeometry(
   let span = horizontal ? rect.width : rect.height;
   const rectSpan = span;
   if (!Number.isFinite(origin) || !Number.isFinite(span) || span <= 0) return null;
-  let basisBefore = 0;
-  let travelExtent = 0;
+  let basisLess = 0;
+  let basisWay: number | undefined;
   if (travel) {
     if (
-      !travel.isConnected ||
-      travel.ownerDocument !== target.ownerDocument ||
+      !travel.length ||
       !axisAligned(target) ||
-      !axisAligned(travel)
+      travel.some(
+        (part) =>
+          !part.isConnected || part.ownerDocument !== target.ownerDocument || !axisAligned(part)
+      )
     )
       return null;
+    // What the root motion paints is no layout: the interval is that of the region at rest.
+    const own = ownScale(target, horizontal);
+    const middle = origin + span / 2;
+    const still = middle - (webMotionBoxes.get(target)?.[horizontal ? 'x' : 'y'] ?? 0);
+    span /= own;
+    origin = still - span / 2;
     // Computed CSS extents and border/padding are untransformed. Convert their
     // inset to the same viewport CSS-pixel space as the two measured boxes.
     const { before, after, extent: cssBorderBox } = untransformedBox(target);
     if (!Number.isFinite(cssBorderBox) || cssBorderBox <= 0) return null;
     const scale = span / cssBorderBox;
-    const handleRect = travel.getBoundingClientRect();
-    const handle = horizontal ? handleRect.width : handleRect.height;
-    if (
-      ![before, after, scale, handle].every(Number.isFinite) ||
-      before < 0 ||
-      after < 0 ||
-      scale <= 0 ||
-      handle <= 0
-    )
-      return null;
-    origin += before * scale + handle / 2;
-    span -= (before + after) * scale + handle;
+    const extents = travel.map(untransformedExtent);
+    if (!extents.every((extent) => Number.isFinite(extent) && extent > 0)) return null;
+    if (travel.length > 1) {
+      let first = Infinity;
+      let last = -Infinity;
+      for (const part of travel) {
+        const box = part.getBoundingClientRect();
+        const at = horizontal ? box.left + box.width / 2 : box.top + box.height / 2;
+        const place = still + (at - middle) / own;
+        first = Math.min(first, place);
+        last = Math.max(last, place);
+      }
+      origin = first;
+      span = last - first;
+      // The way in layout pixels, whatever paints the region at another size.
+      basisWay = (span * own * cssBorderBox) / rectSpan;
+    } else {
+      const handleRect = travel[0]!.getBoundingClientRect();
+      const handle =
+        (horizontal ? handleRect.width : handleRect.height) /
+        own /
+        ownScale(travel[0]!, horizontal);
+      if (
+        ![before, after, scale, handle].every(Number.isFinite) ||
+        before < 0 ||
+        after < 0 ||
+        scale <= 0 ||
+        handle <= 0
+      )
+        return null;
+      origin += before * scale + handle / 2;
+      span -= (before + after) * scale + handle;
+      basisLess = before + after + extents[0]!;
+    }
     if (!Number.isFinite(origin) || !Number.isFinite(span) || span <= 0) return null;
-    basisBefore = before + after;
-    const untransformedHandle = untransformedExtent(travel);
-    if (!Number.isFinite(untransformedHandle) || untransformedHandle <= 0) return null;
-    travelExtent = untransformedHandle;
   }
   let deltaSpan = span;
   // translate 按布局盒百分比计算，按压放大不改变该分母。
@@ -170,7 +204,9 @@ export function axisGeometry(
   // or the summed part extents when a delta basis is declared.
   const targetExtent = untransformedExtent(target);
   if (!Number.isFinite(targetExtent) || targetExtent <= 0) return null;
-  const basisSpan = targetExtent - basisBefore - travelExtent;
+  const basisSpan = basisWay ?? targetExtent - basisLess;
+  // Browsers round the edges of a scaled box to single precision. A layout unit is 1/64 px.
+  const basisError = basisWay === undefined ? 0 : 0.005;
   if (!Number.isFinite(basisSpan) || basisSpan <= 0) return null;
   let basisDeltaSpan = basisSpan;
   if (deltaBasis) {
@@ -192,8 +228,9 @@ export function axisGeometry(
     deltaSpan,
     sign: reverse ? -1 : 1,
     basisSpan,
+    basisError,
     basisDeltaSpan,
-    basisDeltaError: deltaError,
+    basisDeltaError: deltaBasis ? deltaError : basisError,
   };
 }
 

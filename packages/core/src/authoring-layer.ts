@@ -18,7 +18,7 @@ import type {
   ReadHandle,
   ViewDefinition,
 } from './authoring-types';
-import type { FocusEntryHandle, FocusScopeHandle } from './focus';
+import type { FocusableHandle, FocusEntryHandle, FocusScopeHandle } from './focus';
 import type { DefHandle, RunHandle } from './handles';
 
 type ViewInput = 'overlay' | 'positioning' | 'boundary' | 'presence';
@@ -33,7 +33,13 @@ export type AuthoringLayerHost = {
   def: DefHandle<PropsBaseType>;
   /** Calls back when the motion of this part has come to rest. */
   motionSettled(done: () => void): () => void;
-  focus: { getScope(): FocusScopeHandle; getEntry(): FocusEntryHandle } | undefined;
+  focus:
+    | {
+        getScope(): FocusScopeHandle;
+        getEntry(): FocusEntryHandle;
+        getFocusable(): FocusableHandle;
+      }
+    | undefined;
   hasRole(family: AnatomyFamily, role: string): boolean;
   resolve<T extends string | number | boolean>(read: ReadContext, input: AuthoringLayerInput<T>): T;
   read(): ReadContext;
@@ -54,6 +60,7 @@ export type AuthoringLayer = {
 } & {
   readonly alignmentHost?: OverlayModuleHandle<PropsBaseType>;
   focusScope(options: FocusScopeOptions): FocusScopeViewHandle;
+  capturePreparation?(): (() => void) | null;
   presenceControl?(action: 'enter' | 'leave' | 'complete'): void;
   presenceConfigure?(patch: PresenceConfigurePatch): void;
   presenceInterrupt?(mode: AuthoringLayerInput<PresenceInterrupt>): void;

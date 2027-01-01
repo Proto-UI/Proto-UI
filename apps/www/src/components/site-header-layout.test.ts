@@ -10,10 +10,7 @@ function actualMarkdownFixture(
 ) {
   // Materialize the checked-in wrapper itself. Never invent a legacy class to
   // make a Website selector pass when the real MarkdownContent does not have it.
-  const body = markdown
-    .replace(/^---[\s\S]*?---\s*/, '')
-    .replace('<SiteCopyBootstrap />', '')
-    .replace('<slot />', section);
+  const body = markdown.replace(/^---[\s\S]*?---\s*/, '').replace('<slot />', section);
   document.body.innerHTML = `<div class="site-page-frame"><header><div data-docs-site-header></div></header><div><main>${body}</main></div></div>`;
   const heading = document.getElementById(headingId) as HTMLHeadingElement;
   if (heading) expect(heading.closest('[data-doc-flow]')).not.toBeNull();

@@ -120,7 +120,7 @@ test('every Usage page in every locale and library uses the mapped Usage compone
         assert.ok(!/\bfiles\s*=/.test(block), `${rel} Usage has bare static files= CodeExample`);
         assert.ok(!/\bcode\s*=/.test(block), `${rel} Usage has bare static code= CodeExample`);
       }
-      assert.match(section, /<CodeExample\b[\s\S]*?layout="browser"[\s\S]*?\/>/);
+      assert.match(section, /<CodeExample\b[\s\S]*?\/>/);
       const ceImports =
         text.match(/^import CodeExample from '@\/components\/CodeExample\.astro';$/gm) || [];
       const modelImports =
@@ -178,7 +178,6 @@ test('every discovered Usage page builds real files, GitHub source links, and co
     for (const locale of LOCALES) {
       const zh = locale === 'zh-cn';
       const built = buildPrototypeUsage(def, locale);
-      assert.equal(built.layout, 'browser');
       assert.equal('mappings' in built, false, `${key} omits legacy file-mapping cards`);
       assert.deepEqual(built.pendingHosts, [], `${key} has no WIP hosts`);
       assert.equal('qt' in built.files, false, `${key} omits qt`);
@@ -389,139 +388,6 @@ function rootVariables(css) {
   }
   return vars;
 }
-
-test('floating Copy button and custom scrollbar track keep positive shared spacing clearance', () => {
-  const codeSurfaces = readFileSync(
-    path.join(root, 'apps/www/src/styles/code-surfaces.css'),
-    'utf8'
-  );
-  const siteCopy = readFileSync(
-    path.join(root, 'apps/www/src/styles/site-copy-command.css'),
-    'utf8'
-  );
-  const codePanel = readFileSync(
-    path.join(root, 'apps/www/src/components/PrototypePreviewer/CodePanel.astro'),
-    'utf8'
-  );
-  const scrollbarProto = readFileSync(
-    path.join(root, 'packages/prototypes/shadcn/src/scroll-area/scrollbar.proto.ts'),
-    'utf8'
-  );
-  const scrollAreaClient = readFileSync(
-    path.join(root, 'apps/www/src/components/PrototypePreviewer/code-scroll-area-client.ts'),
-    'utf8'
-  );
-
-  // Bind CSS track token to the actual dogfood ScrollArea prototype mounted for code panels.
-  assert.match(scrollAreaClient, /shadcn-scroll-area-\$\{part\}/);
-  assert.match(scrollbarProto, /w-2\.5 top-0 right-0/); // w-2.5 = 0.625rem = 10px border-box track
-  const vars = rootVariables(codeSurfaces);
-  const trackWidthPx = evaluateCssLength(vars['--docs-code-scroll-track-size'], vars);
-  assert.equal(trackWidthPx, 10);
-  const copyWidthPx = evaluateCssLength(vars['--docs-code-copy-size'], vars);
-  assert.equal(copyWidthPx, 32);
-
-  const copyOverlayBlocks = [...siteCopy.matchAll(/\.site-code-copy-overlay\s*\{([^}]*)\}/g)].map(
-    (m) => m[1]
-  );
-  const rightBlock = copyOverlayBlocks.find((body) => /right\s*:/.test(body));
-  assert.ok(rightBlock, 'Missing .site-code-copy-overlay right rule');
-  const copyRightExpr = /right\s*:\s*([^;]+);/.exec(rightBlock)[1].trim();
-  const copyRightOffsetPx = evaluateCssLength(copyRightExpr, vars);
-
-  // Measurable invariant: Copy right edge is left of track left edge by at least 0.5rem (8px).
-  // Track spans [right:0, right:10px]; thumb inside p-px+border-l sits at right:1px..8px.
-  const copyToTrackGapPx = copyRightOffsetPx - trackWidthPx;
-  assert.ok(
-    copyToTrackGapPx >= 8,
-    `Expected >=8px Copy-to-track clearance, got ${copyToTrackGapPx}px`
-  );
-  assert.ok(copyRightOffsetPx >= 8, 'Copy clears thumb cross-axis as well');
-
-  // Code text right padding must leave Copy width + left offset clear of the last syntax glyph.
-  const preBlock = [...codeSurfaces.matchAll(/\.proto-previewer__code\s*\{([^}]*)\}/g)]
-    .map((m) => m[1])
-    .find((body) => body.includes('padding-inline-end: calc('));
-  assert.ok(preBlock, 'Missing .proto-previewer__code padding-inline-end rule');
-  const paddingExpr = /padding-inline-end\s*:\s*([^;]+);/.exec(preBlock)[1].trim();
-  const codePaddingEndPx = evaluateCssLength(paddingExpr, vars);
-  assert.ok(
-    codePaddingEndPx >= copyRightOffsetPx + copyWidthPx,
-    `Code text padding ${codePaddingEndPx}px must exceed Copy left extent ${copyRightOffsetPx + copyWidthPx}px`
-  );
-
-  // Negative control: the pre-fix offset (0.375rem = 6px) must FAIL the clearance invariant,
-  // proving this test discriminates the collision from the fix.
-  const legacyOffsetPx = evaluateCssLength('0.375rem', vars);
-  assert.ok(legacyOffsetPx - trackWidthPx < 0, 'Pre-fix offset overlaps the scrollbar track');
-
-  // Static/narrow layouts keep Copy out of the scroll viewport and keep compact padding.
-  assert.match(
-    siteCopy,
-    /@container code-panel \(max-width: 14rem\)\s*\{[\s\S]*?\.site-code-copy-overlay\s*\{[^}]*position:\s*static/
-  );
-  assert.match(
-    codePanel,
-    /\[data-code-collapsible='false'\]\s*\.site-code-copy-overlay\s*\{[^}]*position:\s*static/
-  );
-  assert.match(
-    codePanel,
-    /\[data-code-collapsible='false'\]\s*\.proto-previewer__code\s*\{[^}]*padding-inline-end:\s*1rem/
-  );
-
-  // Narrow (<=640px) layout invariant: concept cards anchor to viewport margins
-  // (fixed left/right offsets) and CodeExample clips stray inline overflow so a
-  // chip near the right edge cannot push the page's scrollWidth past innerWidth.
-  const globalCss = readFileSync(path.join(root, 'apps/www/src/styles/global.css'), 'utf8');
-  const narrowBlocks = [
-    ...globalCss.matchAll(/@media\s*\(max-width:\s*640px\)\s*\{([\s\S]*?)\n\}/g),
-  ];
-  const narrowBlock = narrowBlocks.find((m) => m[1].includes('.proto-concept__card'));
-  assert.ok(
-    narrowBlock,
-    'Missing @media (max-width: 640px) block for .proto-concept__card in global.css'
-  );
-  const narrowCss = narrowBlock[1];
-  const cardNarrow = /\.proto-concept__card\s*\{([^}]*)\}/.exec(narrowCss);
-  assert.ok(cardNarrow, 'Missing narrow .proto-concept__card rule');
-  const cleanDecls = cardNarrow[1]
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .split(';')
-    .map((d) => d.trim())
-    .filter(Boolean);
-  const declValue = (prop) => {
-    const found = cleanDecls.find((d) => d.startsWith(`${prop}:`));
-    assert.ok(found, `Missing ${prop} declaration in narrow .proto-concept__card`);
-    return found.slice(prop.length + 1).trim();
-  };
-  assert.equal(declValue('position'), 'fixed');
-  const cardLeftPx = evaluateCssLength(declValue('left'), vars);
-  const cardRightPx = evaluateCssLength(declValue('right'), vars);
-  assert.equal(cardLeftPx, 16);
-  assert.equal(cardRightPx, 16);
-  for (const viewportPx of [320, 375, 390, 640]) {
-    const cardRightEdge = viewportPx - cardRightPx;
-    assert.ok(
-      cardRightEdge <= viewportPx - 16,
-      `Card must stay inside viewport at ${viewportPx}px`
-    );
-  }
-  assert.match(narrowCss, /\[data-code-example\]\s*\{[^}]*overflow-x:\s*clip/);
-  // Negative control: legacy left:0 anchored 18rem (288px) card at triggerLeft=174px overflows 390px.
-  // Trigger x=174px and resulting 462px card right edge / document scrollWidth were measured
-  // in real Chrome at a 390px viewport on /zh-cn/ui-libraries/shadcn/select/ before the fix.
-  const legacyCardWidthPx = evaluateCssLength('18rem', vars);
-  const legacyTriggerLeftPx = 174;
-  const legacyViewportPx = 390;
-  assert.equal(legacyCardWidthPx, 288);
-  assert.ok(
-    legacyTriggerLeftPx + legacyCardWidthPx > legacyViewportPx,
-    `Legacy narrow card right edge ${legacyTriggerLeftPx + legacyCardWidthPx}px must overflow ${legacyViewportPx}px viewport`
-  );
-  assert.equal(legacyTriggerLeftPx + legacyCardWidthPx, 462);
-  // Fixed rule separates cleanly: its right edge is viewport - rightMargin regardless of trigger x.
-  assert.ok(legacyViewportPx - cardRightPx <= legacyViewportPx - 16);
-});
 
 test('public docs never emit unpublished @0.4.0-alpha.0 install/alignment specs and keep README/Quick Start prose aligned with 0.3.0 CLI commands', () => {
   const checkedFiles = [

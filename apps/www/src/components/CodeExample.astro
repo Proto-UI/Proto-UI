@@ -1,7 +1,5 @@
 ---
-import CodePanel from './PrototypePreviewer/CodePanel.astro';
-import CodeFileBrowser from './CodeFileBrowser.astro';
-import StaticLucideIcon from './StaticLucideIcon.astro';
+import CodeBlock from './code/CodeBlock.astro';
 import { AdapterIds } from './PrototypePreviewer/runtimes/ids';
 import { buildPrototypeUsage } from './prototype-usage-model';
 import { inlineCodeSegments } from './inline-code-segments';
@@ -42,7 +40,6 @@ const {
   labels: labelOverrides,
   initialHost,
   label = isChinese ? '代码示例' : 'Code example',
-  layout = 'steps',
   class: className = '',
 } = Astro.props;
 
@@ -82,6 +79,7 @@ const hostLabels: Record<CodeExampleHostId, string> = {
   gpui: 'GPUI',
   flutter: 'Flutter',
 };
+const isAdapter = (host: string) => (AdapterIds as readonly string[]).includes(host);
 const hostLabel = (host: (typeof hosts)[number]) =>
   pending.get(host)?.label ?? hostLabels[host] ?? host;
 if (hosts.length === 0) throw new Error('[CodeExample] At least one supported host is required.');
@@ -111,330 +109,74 @@ for (const [host, command] of Object.entries(commands)) {
 
 const activeHost = initialHost ?? hosts[0];
 const usageMode = Astro.props.usage ? (Astro.props.usage.mode ?? 'cli') : undefined;
-const instanceId = `code-example-${Math.random().toString(36).slice(2)}`;
+const id = `code-example-${Math.random().toString(36).slice(2)}`;
+/** Longer files would push the rest of the page away. */
+const VISIBLE_LINES = 20;
 ---
 
 <section
   class:list={['code-example', className]}
   data-code-example
   data-usage-mode={usageMode}
-  data-initial-host={activeHost}
   aria-label={label}
 >
-  <div class="code-example__strip" data-code-toolbar>
-    <nav class="code-example__tabs" aria-label={isChinese ? '宿主' : 'Host'} data-code-host-tabs>
-      {
-        hosts.map((host, hostIndex) => {
-          const selected = host === activeHost;
-          return (
-            <a
-              id={`${instanceId}-host-tab-${hostIndex}`}
-              href={`#${instanceId}-host-panel-${hostIndex}`}
-              data-code-host-tab
-              data-code-host={host}
-              data-code-host-name={hostLabel(host)}
-              data-code-host-availability={pending.has(host) ? labels.pending : undefined}
-              aria-controls={`${instanceId}-host-panel-${hostIndex}`}
-              data-code-host-selected={selected ? 'true' : undefined}
-            >
-              {hostLabel(host)}
-              {pending.has(host) && <span data-code-host-status> · {labels.pending}</span>}
-            </a>
-          );
-        })
-      }
-    </nav>
-  </div>
-
+  <nav class="code__tabs" aria-label={isChinese ? '宿主' : 'Host'} data-code-tabs>
+    {
+      hosts.map((host) => (
+        <a
+          href={`#${id}-${host}`}
+          data-value={host}
+          data-code-host-name={hostLabel(host)}
+          aria-current={host === activeHost ? 'true' : undefined}
+        >
+          {hostLabel(host)}
+          {pending.has(host) && <small>{labels.pending}</small>}
+        </a>
+      ))
+    }
+  </nav>
   {
-    hosts.map((host, hostIndex) => {
-      const hostFiles = files[host] ?? [];
-      const pendingHost = pending.get(host);
+    hosts.map((host) => {
       const command = commands[host];
-      const hostSelected = host === activeHost;
-      const commandId = `${instanceId}-${hostIndex}-command`;
-      const commandAriaLabel =
-        command?.heading ??
-        (host === 'gpui' || host === 'flutter' ? labels.compile : labels.install);
+      const pendingHost = pending.get(host);
+      const deferred = host !== activeHost;
       return (
-        <section
-          id={`${instanceId}-host-panel-${hostIndex}`}
-          class="code-example__host-panel"
-          role="region"
-          data-code-host-panel
-          data-code-host={host}
-          aria-labelledby={`${instanceId}-host-tab-${hostIndex}`}
-          hidden={!hostSelected}
+        <div
+          id={`${id}-${host}`}
+          class="code-example__host"
+          data-code-panel={host}
+          hidden={deferred}
         >
           {command && (
-            <section
-              id={commandId}
-              class="code-example__command"
-              tabindex={-1}
-              data-code-example-command
-              data-site-code-surface="frame"
-              aria-label={commandAriaLabel}
-            >
-              <span class="code-example__command-icon" aria-hidden="true">
-                <StaticLucideIcon name="terminal" size="14px" />
-              </span>
-              <div class="code-example__command-body">
-                <CodePanel
-                  code={command.code}
-                  lang="bash"
-                  framed={false}
-                  collapsible={false}
-                  lineNumbers={false}
-                  presentation="docs"
-                  copyLabel={`${labels.copy} ${commandAriaLabel}`}
-                />
-              </div>
-            </section>
+            <CodeBlock
+              deferred={deferred}
+              files={[{ code: command.code, lang: 'bash' }]}
+              label={command.heading ?? (isAdapter(host) ? labels.install : labels.compile)}
+            />
           )}
           {pendingHost ? (
-            <div class="code-example__wip" data-code-example-wip data-site-code-surface="frame">
-              <p>
-                <strong>WIP · {pendingHost.label}</strong>
-              </p>
-              <p>{pendingHost.message}</p>
-            </div>
-          ) : layout === 'browser' ? (
-            <CodeFileBrowser
-              deferHighlight={!hostSelected}
-              id={`${instanceId}-${hostIndex}`}
-              files={hostFiles}
-              label={labels.usage}
-              filesLabel={labels.files ?? defaultLabels.files}
-              copyLabel={labels.copy}
-              sourceLinkLabel={labels.sourceLink ?? defaultLabels.sourceLink}
-            />
+            <p>
+              <strong>{pendingHost.label}</strong> {pendingHost.message}
+            </p>
           ) : (
-            <div class="code-example__files-stack" data-code-example-steps>
-              {hostFiles.map((file, index) => (
-                <CodePanel
-                  id={`${instanceId}-${hostIndex}-file-panel-${index}`}
-                  deferHighlight={!hostSelected}
-                  fileIndex={index}
-                  panelRole="region"
-                  framed={true}
-                  collapsible={false}
-                  title={file.name}
-                  scrollableTitle
-                  sourceHref={file.sourceHref}
-                  sourceLabel={labels.sourceLink ?? defaultLabels.sourceLink}
-                  presentation="docs"
-                  lineNumbers={file.lang !== 'bash' && file.lang !== 'text'}
-                  copyLabel={`${labels.copy} ${file.name}`}
-                  code={file.code}
-                  lang={file.lang}
-                  highlightLines={file.highlightLines}
-                />
-              ))}
-            </div>
+            <CodeBlock
+              deferred={deferred}
+              files={files[host]!}
+              label={labels.usage}
+              tabsLabel={labels.files}
+              sourceLabel={labels.sourceLink}
+              visible={VISIBLE_LINES}
+            />
           )}
           {!pendingHost && guidance[host] && (
-            <p class="code-example__guidance" data-code-example-guidance>
+            <p class="code-example__note">
               {inlineCodeSegments(guidance[host]!).map((segment) =>
                 segment.code ? <code>{segment.text}</code> : segment.text
               )}
             </p>
           )}
-        </section>
+        </div>
       );
     })
   }
 </section>
-
-<!-- Match Tailwind’s base layer: layered !important hidden beats an unlayered override. -->
-<noscript
-  set:html={'<style>@layer base { [data-code-example] [data-code-host-panel][hidden], [data-code-example] [data-code-file-panel][hidden] { display:block!important; } } [data-code-example] [data-code-host-panel] { margin-block:1.5rem; }</style>'}
-/>
-
-<script>
-  import { enhanceDocumentation } from './docs-preview-startup';
-  enhanceDocumentation(document, async () => (await import('./code-example-client')).initCodeExamples);
-</script>
-
-<style>
-  .code-example,
-  .code-example__host-panel,
-  :global([data-code-example] [data-code-file-panel]) {
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .code-example :global([hidden]),
-  .code-example__host-panel[hidden],
-  :global([data-code-example] [data-code-file-panel][hidden]) {
-    display: none;
-  }
-
-  .code-example__host-panel {
-    margin-top: 0.75rem;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.75rem;
-  }
-
-  .code-example__command {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    min-width: 0;
-  }
-
-  .code-example__command-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.375rem;
-    height: 1.375rem;
-    margin-inline-start: 0.875rem;
-    border-radius: 0.25rem;
-    background: color-mix(in oklab, var(--color-foreground) 72%, transparent);
-    color: var(--color-background);
-    flex: none;
-  }
-
-  :global([data-site-library-family='brutalist']) .code-example__command-icon {
-    border-radius: 0;
-    background: var(--site-brutalist-foreground, #000);
-    color: var(--site-brutalist-background, #fff);
-  }
-
-  .code-example__command-body {
-    min-width: 0;
-  }
-
-  .code-example__command-body :global(figure) {
-    margin: 0;
-  }
-
-  .code-example__command-body :global(.proto-previewer__code) {
-    padding-block: 0.625rem;
-    padding-inline-start: 0.625rem;
-  }
-
-  .code-example__guidance {
-    margin: 0;
-    padding: 0 0.25rem;
-    font-size: 0.8125rem;
-    line-height: 1.55;
-    color: var(--color-muted-foreground);
-  }
-
-  .code-example__guidance code {
-    font-family: var(--font-mono);
-    font-size: 0.92em;
-    padding: 0.0625rem 0.25rem;
-    border-radius: 0.25rem;
-    background: color-mix(in oklab, var(--color-foreground) 7%, transparent);
-    color: var(--color-foreground);
-    overflow-wrap: anywhere;
-  }
-
-  .code-example__wip {
-    padding: 1rem;
-  }
-
-  .code-example__files-stack {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
-    min-width: 0;
-  }
-
-  .code-example__files-stack > figure {
-    margin: 0;
-  }
-
-  .code-example__strip {
-    max-width: 100%;
-    min-height: 0;
-    padding: 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-  .code-example__strip::-webkit-scrollbar {
-    display: none;
-    width: 0;
-    height: 0;
-  }
-
-  .code-example__tabs {
-    display: inline-flex;
-    width: max-content;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.25rem 0.1875rem 0;
-    background: transparent;
-  }
-
-  .code-example__tabs :is(button, a) {
-    flex: none;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    border-radius: 0;
-    padding: 0.25rem 0.5rem 0.4375rem;
-    background: transparent;
-    color: var(--color-muted-foreground);
-    font: inherit;
-    font-size: 0.875rem;
-    font-weight: 500;
-    line-height: 1.25rem;
-    white-space: nowrap;
-    cursor: pointer;
-    text-decoration: none;
-    transition:
-      color var(--site-motion-feedback) var(--site-motion-ease),
-      border-color var(--site-motion-feedback) var(--site-motion-ease);
-  }
-
-  .code-example__tabs :is(button, a):hover {
-    color: var(--color-foreground);
-  }
-
-  .code-example__tabs :is(button, a)[aria-selected='true'],
-  .code-example__tabs :is(button, a)[data-code-host-selected='true'] {
-    background: transparent;
-    color: var(--color-foreground);
-    border-bottom-color: var(--color-foreground);
-  }
-
-  :global([data-site-library-family='duostrap'])
-    .code-example__tabs
-    :is(button, a)[aria-selected='true'],
-  :global([data-site-library-family='duostrap'])
-    .code-example__tabs
-    :is(button, a)[data-code-host-selected='true'],
-  :global([data-site-library-family='liquid-glass'])
-    .code-example__tabs
-    :is(button, a)[aria-selected='true'],
-  :global([data-site-library-family='liquid-glass'])
-    .code-example__tabs
-    :is(button, a)[data-code-host-selected='true'] {
-    border-bottom-color: var(--color-primary);
-  }
-
-  :global([data-site-library-family='brutalist']) .code-example__tabs {
-    border-bottom: 2px solid var(--site-brutalist-border, var(--color-border));
-    gap: 1.25rem;
-  }
-
-  :global([data-site-library-family='brutalist']) .code-example__tabs :is(button, a) {
-    font-weight: 700;
-  }
-
-  .code-example__tabs :is(button, a):focus-visible {
-    outline: 2px solid var(--color-ring);
-    outline-offset: -2px;
-  }
-
-  /* Let the projected TabsList prototype own flex layout directly instead of
-   * an unstyled wrapper div interrupting its slot children. */
-  .code-example :global([data-code-example-tablist] > div) {
-    display: contents;
-  }
-</style>

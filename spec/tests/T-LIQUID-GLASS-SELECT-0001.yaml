@@ -18,7 +18,23 @@ cases:
     covers:
       - P-LIQUID-GLASS-SELECT-TRIGGER-FIELD-COMPOSITION
     expectation: field-select-trigger-policy
+  - id: T-LIQUID-GLASS-SELECT-0001-CASE-CHOSEN-ROW-ON-CONTROL
+    title: With a mouse the chosen row and its text lie on the control; without named row text or with touch the list takes the popper placement
+    covers:
+      - P-BASE-SELECT-CONTENT-AUTO-POSITION
+      - P-BASE-SELECT-TRIGGER-COVERED
+    expectation: chosen-row-on-control-or-popper-without-diagnostic
 implementations:
+  - id: liquid-select-over-control
+    kind: adapter-test
+    status: planned
+    path: packages/prototypes/liquid-glass/test/select-over-control.browser.test.ts
+    required: true
+    consumesCases:
+      - T-LIQUID-GLASS-SELECT-0001-CASE-CHOSEN-ROW-ON-CONTROL
+    exercises:
+      - P-BASE-SELECT-CONTENT
+      - P-BASE-SELECT-TRIGGER
   - id: liquid-select-complete-projection
     kind: module-test
     status: planned
@@ -37,6 +53,8 @@ implementations:
 
 exercises:
   prototypes:
+    - P-BASE-SELECT-CONTENT
+    - P-BASE-SELECT-TRIGGER
     - P-LIQUID-GLASS-FIELD
     - P-LIQUID-GLASS-SELECT
     - P-LIQUID-GLASS-SELECT-ALIGNMENT-PARTS

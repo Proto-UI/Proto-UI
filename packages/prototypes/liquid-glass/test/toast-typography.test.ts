@@ -72,12 +72,12 @@ describe('Liquid Glass Toast typography', () => {
 
     const coarseTitle = typography(title);
     const coarseDescription = typography(description);
-    expect(coarseTitle.fontSize).toBe('14px');
-    expect(coarseTitle.lineHeight).toBe('20px');
+    expect(coarseTitle.fontSize).toBe('15px');
+    expect(coarseTitle.lineHeight).toBe('18px');
     expect(coarseTitle.fontWeight).toBe('600');
-    expect(coarseDescription.fontSize).toBe('14px');
-    expect(coarseDescription.lineHeight).toBe('20px');
-    expect(coarseDescription.tokens).toContain('text-muted-foreground');
+    expect(coarseDescription.fontSize).toBe('15px');
+    expect(coarseDescription.lineHeight).toBe('18px');
+    expect(coarseDescription.tokens).not.toContain('text-muted-foreground');
 
     document.documentElement.dataset.controlProfile = 'fine';
     await settle();

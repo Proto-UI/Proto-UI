@@ -44,7 +44,6 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 <CodeExample
   usage={getPrototypeUsage('brutalist/field')}
-  layout="browser"
   initialHost="wc"
   label="Brutalist Field usage example"
 />
@@ -52,7 +51,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 ### Parts and validation
 
 - **Root**: Manages validation state (`invalid`, `errors`), `dirty`, `touched`, `orientation` (`vertical` / `horizontal`), and effective `disabled`/`readOnly`/`required` policy. Nested roots operate independently.
-- **Control & bound controls**: Defaults to a single-line text editor, or compose with `fieldTextarea`, `fieldCheckbox`, `fieldRadioGroup`, `fieldSwitch`, or custom controls bridged through Base `asFieldControl`.
+- **Control & bound controls**: Defaults to a single-line text editor, or compose with `fieldTextarea`, `fieldCheckbox`, `fieldRadioGroup`, `fieldSwitch`, or custom controls bridged through Base `setupFieldControl`.
 - **Automatic accessibility**: Automatically links and cleans up `aria-labelledby`, `aria-describedby`, and (while invalid) `aria-errormessage` without manual DOM IDs.
 - **Validation**: Supports `required`, `minLength`, `maxLength`, `validationMode` (`'onBlur'` / `'onChange'` / `'manual'`), controlled `invalid`, and `externalValidation`.
 
@@ -197,7 +196,7 @@ Invalid fields highlight the control border and display the error message in hig
 - **Label**: `activation?: boolean` (default `true`)
 - **Error**: `message?: string` (default `''`), `keepMounted?: boolean` (default `false`)
 - **Description / Validity**: No additional props
-- **Root methods**: `validate(reason?)`, `resolveValidation(requestId, result)`, `cancelValidation()`, `resetValidation()`, `focusControl(options?)`, `getValidity()`
+- **Root methods**: `validate(reason?)`, `resolveValidation(requestId, result)`, `cancelValidation()`, `resetValidation()`, `focusControl()`, `getValidity()`
 - **Events**: `validityChange`, `validationRequest` (`{ requestId, value, reason }`)
 
 ## References

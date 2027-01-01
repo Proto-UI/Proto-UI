@@ -40,7 +40,7 @@ class BrutalistScrollAreaScrollbar extends HTMLElement {
                 this.#open();
             return this.#anatomyProvide0!();
         });
-        upgradeProperties(this, ["orientation", "styleProjection"]);
+        upgradeProperties(this, ["orientation", "styleProjection", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #in_orientation: BrutalistScrollAreaScrollbarOrientation | undefined;
@@ -59,9 +59,18 @@ class BrutalistScrollAreaScrollbar extends HTMLElement {
         this.#in_styleProjection = value;
         this.#invalidate?.();
     }
+    #in_surfaceClass: string | undefined;
+    get surfaceClass(): string | undefined {
+        return this.#in_surfaceClass;
+    }
+    set surfaceClass(value: string | undefined) {
+        this.#in_surfaceClass = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         orientation: BrutalistScrollAreaScrollbarOrientation | undefined;
         styleProjection: ((projection: BrutalistScrollAreaScrollbarProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        surfaceClass: string | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "orientation"))
             this.orientation = $nextProps["orientation"] as BrutalistScrollAreaScrollbarOrientation | undefined;
@@ -75,6 +84,12 @@ class BrutalistScrollAreaScrollbar extends HTMLElement {
             this.styleProjection = $nextProps["styleProjection"] as ((projection: BrutalistScrollAreaScrollbarProjection) => Partial<CSSStyleDeclaration>) | undefined;
         else if (this.#in_styleProjection !== undefined) {
             this.#in_styleProjection = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceClass"))
+            this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
+        else if (this.#in_surfaceClass !== undefined) {
+            this.#in_surfaceClass = undefined;
             this.#invalidate?.();
         }
     }
@@ -140,13 +155,14 @@ class BrutalistScrollAreaScrollbar extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = ["flex select-none touch-none bg-lavender p-0.5", $renderInputs.orientation === "vertical" ? "absolute right-0 top-0 h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))] w-4 border-l-2 border-foreground" : $renderInputs.orientation === "horizontal" ? "absolute bottom-0 left-0 h-4 w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))] border-t-2 border-foreground" : ""].filter(Boolean).join(" ");
+            _root.setAttribute("data-pui-style", String(["flex select-none touch-none bg-lavender p-0.5", $renderInputs.orientation === "vertical" ? "absolute right-0 top-0 h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))] w-4 border-l-2 border-foreground" : $renderInputs.orientation === "horizontal" ? "absolute bottom-0 left-0 h-4 w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))] border-t-2 border-foreground" : ""].filter(Boolean).join(" ")));
+            _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistScrollAreaScrollbar.styleProjection")?.(Object.freeze({
                 orientation: orientation
             })));
-            node.className = ($renderInputs.orientation === "horizontal" ? Object.freeze(["pointer-events-none", "absolute", "left-[100%]", "top-[-2px]", "w-[var(--proto-ui-scroll-track-end-inset,0px)]", "h-[calc(100%_+_2px)]", "overflow-hidden"]) : Object.freeze(["hidden"])).join(" ");
-            node_2.className = "absolute inset-0 bg-lavender border-l-2 border-t-2 border-foreground";
+            node.setAttribute("data-pui-style", String(($renderInputs.orientation === "horizontal" ? Object.freeze(["pointer-events-none", "absolute", "left-[100%]", "top-[-2px]", "w-[var(--proto-ui-scroll-track-end-inset,0px)]", "h-[calc(100%_+_2px)]", "overflow-hidden"]) : Object.freeze(["hidden"])).join(" ")));
+            node_2.setAttribute("data-pui-style", "absolute inset-0 bg-lavender border-l-2 border-t-2 border-foreground");
         };
         return this.#view = {
             root: _root,

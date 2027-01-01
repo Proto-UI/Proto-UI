@@ -194,8 +194,9 @@ describe.each(RUNTIMES)('Toast positioning in the documentation viewport (%s)', 
           order: [2, 1, 0],
           newestPaintsAboveOlder: true,
         });
+      // The oldest card has its way out before it is gone, and stays in the document.
+      await cards[0].waitFor({ state: 'hidden', timeout: 4000 });
       expect(await cards[0].count()).toBe(1);
-      expect(await cards[0].isHidden()).toBe(true);
       const frame = await viewport.boundingBox();
       expect(frame).not.toBeNull();
       if (!frame) throw new Error('The Toast viewport is missing.');

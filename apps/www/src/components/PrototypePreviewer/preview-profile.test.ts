@@ -79,7 +79,7 @@ async function mount(demoId = 'demo-shadcn-tabs') {
   root.insertAdjacentHTML(
     'beforeend',
     `<div data-preview-profile></div>
-    <div data-code-shell><div data-code-content><code>style-profile="rhea"</code></div></div>`
+    <div><div data-code><code>style-profile="rhea"</code></div></div>`
   );
   for (const target of [root, root.querySelector<HTMLElement>('.host')!])
     for (const token of WEBSITE_SHADCN_THEME_TOKENS)

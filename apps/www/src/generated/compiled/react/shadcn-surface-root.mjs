@@ -78,5 +78,5 @@ $published.variant==="secondary"?$t.push(41):($published.variant==="transparent"
 focusVisible?$t.push(28,29,30,31):$published.variant==="outline"&&$published.border==="all"?$t.push(15,14):$published.border==="bott\
 om"&&$t.push(13,14),$published.hovered&&($published.variant==="solid"?$t.push(34):$published.variant==="secondary"?$t.push(33):($published.
 variant==="transparent"||$published.variant==="outline")&&($t.push(22,23),preference_colorScheme==="dark"&&$t.push(32))));const $merged=new Map;
-for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return createElement("div",{...props.previewRoot,ref:$bindView,className:[[...$merged.
-values()].join(" "),props.className].filter(Boolean).join(" ")},props.children)}return ShadcnSurfaceRoot}export{bind as default};
+for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return createElement("div",{...props.previewRoot,ref:$bindView,"data-pui-sty\
+le":[...$merged.values()].join(" "),className:props.className},props.children)}return ShadcnSurfaceRoot}export{bind as default};
