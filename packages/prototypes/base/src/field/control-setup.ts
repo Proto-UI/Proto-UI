@@ -6,6 +6,7 @@ import {
   type Definition,
   type DerivedHandle,
   type Focusable,
+  type KeyFacts,
   type PlainValue,
   type PropHandle,
   type Renderer,
@@ -13,6 +14,15 @@ import {
   type TemplateNode,
 } from '@proto.ui/core/authoring';
 import { FIELD_CONTEXT, FIELD_FAMILY } from './authoring';
+
+/** Enter without a modifier, and not held down. */
+const submitsOn = (event: KeyFacts) =>
+  event.key === 'Enter' &&
+  !event.repeat &&
+  !event.altKey &&
+  !event.ctrlKey &&
+  !event.metaKey &&
+  !event.shiftKey;
 
 type Fact<T> = StateHandle<T> | PropHandle<T> | DerivedHandle<T>;
 
@@ -128,12 +138,6 @@ export function setupFieldControl<T extends PlainValue>(
   def.expose.state('__fieldOwnDisabled', own('ownDisabledFact', facts.disabled));
   def.expose.state('__fieldOwnReadOnly', own('ownReadOnlyFact', facts.readOnly));
   def.expose.state('__fieldOwnRequired', own('ownRequiredFact', facts.required));
-  def.expose.state(
-    '__fieldSubmits',
-    typeof facts.submits === 'undefined'
-      ? def.derive<boolean>('submitsNothing', () => false)
-      : own('submitsForm', facts.submits)
-  );
   def.expose.action('__resetControl', facts.reset);
   def.expose.action(
     '__focusControl',
@@ -168,6 +172,27 @@ export function setupFieldControl<T extends PlainValue>(
     if (roots.length === 1) roots.at(0).call('__fieldNotify', reason);
   };
   const sync = def.action('syncField', (run) => report(run, 'sync'));
+  const submits = facts.submits;
+  if (typeof submits !== 'undefined') {
+    // The editor has the focus, so Enter reaches it on every host.
+    const takesEnter = def.state.define<boolean>('takesEnter', { initialize: () => false });
+    const wanted = def.derive<boolean>('enterWanted', (read) => {
+      const field = read.get(context);
+      return read.get(submits) && field.kind === 'some' && field.value.submits;
+    });
+    const follow = def.action('followEnter', (run) => {
+      run.set(takesEnter, run.get(wanted));
+    });
+    def.observe(wanted, follow);
+    def.lifecycle.onMounted(follow);
+    def.event.on(
+      'key.down',
+      def.action<[KeyFacts], void>('submitOnEnter', (run, event) => {
+        if (run.get(takesEnter) && submitsOn(event)) report(run, 'enter');
+      }),
+      { preventDefault: (read, event) => read.get(takesEnter) && submitsOn(event) }
+    );
+  }
   def.observe(
     [
       facts.value,

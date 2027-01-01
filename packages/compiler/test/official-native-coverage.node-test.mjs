@@ -75,6 +75,8 @@ const fieldControls = [
   'base/field/select-trigger',
   'base/field/switch',
   'base/field/textarea',
+  'base/form/field',
+  'base/form/root',
 ];
 const codeParts = ['input-otp', 'number-field'].flatMap((family) =>
   ['control', 'input', 'root'].map((part) => `base/${family}/${part}`)
@@ -970,7 +972,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 856;
+const partCount = 858;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

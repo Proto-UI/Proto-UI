@@ -456,7 +456,7 @@ export function validateBodyBindings(
     if (action.disposed !== undefined && !matchesFallback(action.disposed, fn.binding.type))
       fail('type-mismatch', fn.binding.source, `Invalid disposed fallback for ${action.name}.`);
     if (partTypes.has(fn.binding.type) || someParameter(fn, (type) => resultTypes.has(type)))
-      fail('type-mismatch', fn.binding.source, `Public action ${action.name} cannot expose part.`);
+      fail('type-mismatch', fn.binding.source, `Public action ${action.name} cannot expose a part or take a record.`);
   }
   for (const created of body.created) actionRef(created, sourceOf(created), true);
   for (const behavior of body.behaviors)

@@ -21,7 +21,6 @@ export const FORM_FAMILY = createAnatomyFamily('base-form', {
         __formControlled: 'boolean',
         /** Its value has a name to go under. */
         __formListed: 'boolean',
-        __formSubmits: 'boolean',
         /** The last submission that it has validated itself for, and what came out of it. One text,
          * so that nobody reads a new number beside an old verdict. */
         __formAnswer: 'string',

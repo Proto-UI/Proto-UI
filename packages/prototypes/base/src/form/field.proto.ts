@@ -15,7 +15,7 @@ import { FORM_CONTEXT, FORM_FAMILY, formAnswer } from './shared';
 
 /** A Field that also answers the Form around it. */
 function setupFormField(def: Definition) {
-  const field = setupFieldRoot(def);
+  const field = setupFieldRoot(def, true);
   def.anatomy.claim(FORM_FAMILY, { role: 'field' });
   const props = def.props.define({ name: { type: 'string', default: '', empty: 'fallback' } });
   const form = def.context.consumeOptional(FORM_CONTEXT);
@@ -54,14 +54,20 @@ function setupFormField(def: Definition) {
   def.expose.state('__formControlled', controlled);
   def.expose.state('__formListed', listed);
   def.expose.state('__formAnswer', answer);
-  def.expose.state('__formSubmits', field.submits);
   def.expose.state('__formCleared', cleared);
 
   def.observe(
-    [active, answer, field.submits, cleared],
+    [active, answer, cleared],
     def.action('tellForm', (run) => {
       if (run.anatomy.order.indexOfSelf(FORM_FAMILY) < 0) return;
       run.anatomy.order.partsOf(FORM_FAMILY, 'root').at(0).call('__fieldChanged');
+    })
+  );
+  def.observe(
+    field.enters,
+    def.action('enterForm', (run) => {
+      if (run.get(field.enters) === 0 || run.anatomy.order.indexOfSelf(FORM_FAMILY) < 0) return;
+      run.anatomy.order.partsOf(FORM_FAMILY, 'root').at(0).call('requestSubmit');
     })
   );
   const interrupt = (run: ActionContext) => {

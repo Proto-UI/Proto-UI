@@ -447,8 +447,10 @@ export function factsRead(
   const follow = (id: string, index: number): void => {
     const behavior = body.behaviors.find((candidate) => candidate.binding.id === id);
     const param = behavior?.params[index]?.id;
-    if (!param || seen.has(param)) return;
-    seen.add(param);
+    // Parameters of two behaviors may have one id.
+    const place = `${id} ${index}`;
+    if (!param || seen.has(place)) return;
+    seen.add(place);
     const visit = (node: unknown): void => {
       if (!node || typeof node !== 'object') return;
       const { kind, id, field, value, fn, args } = node as Partial<Record<string, unknown>>;

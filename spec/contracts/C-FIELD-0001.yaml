@@ -13,8 +13,8 @@ statement:
 criteria:
   - id: C-FIELD-0001-OWNER
     text:
-      zh-CN: Root 独占字段校验、touched 与 dirty 状态，Control 独占值及编辑器。控件以声明过的部件状态说明自己的 canonical 值、初始值、焦点、输入法组合与自身的 disabled/readOnly/required，给出取得焦点的动作（一组控件交给其中一项），并消费 Field 的同名约束；不得猜测 DOM、无关 expose、callback Props、隐藏 input 或原生 Form/submission。
-      en: Root alone owns field validation, touched and dirty facts. Control alone owns its value and editor. A control tells its canonical value, its start value, focus, composition and its own disabled/readOnly/required in declared states of its part, offers an action that takes the focus (a group passes it to one of its items), and consumes what the Field asks of it; no DOM, unrelated expose, callback Prop, hidden input, native form or submission discovery is admitted.
+      zh-CN: Root 独占字段校验、touched 与 dirty 状态，Control 独占值及编辑器。控件以声明过的部件状态说明自己的 canonical 值、初始值、焦点、输入法组合与自身的 disabled/readOnly/required，给出取得焦点的动作（一组控件交给其中一项）和回到初始值的动作，并消费 Field 的同名约束；不得猜测 DOM、无关 expose、callback Props、隐藏 input 或原生 Form/submission。
+      en: Root alone owns field validation, touched and dirty facts. Control alone owns its value and editor. A control tells its canonical value, its start value, focus, composition and its own disabled/readOnly/required in declared states of its part, offers an action that takes the focus (a group passes it to one of its items) and one that goes back to its latest default, and consumes what the Field asks of it; no DOM, unrelated expose, callback Prop, hidden input, native form or submission discovery is admitted.
   - id: C-FIELD-0001-ANATOMY
     text:
       zh-CN: Root 建立 opaque 域，恰有一个 Control，最多一个 Label、Description、Error，及任意数量的被动 Validity。渐进挂载可暂缺 Control；缺失、歧义或退役 Control 不得校验或接受结果。有两个 Control 时，Root 不认任何一个；嵌套 Root 隔离值、请求与 IDREF。

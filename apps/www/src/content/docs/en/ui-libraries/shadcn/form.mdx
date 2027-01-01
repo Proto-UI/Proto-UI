@@ -27,15 +27,11 @@ Available in the `0.4.0-alpha.0` workspace train via `@proto.ui/prototypes-shadc
 
 Consume from the workspace package for Web frameworks, or compile directly to native GPUI and Flutter code.
 
-<CodeExample
-  usage={getPrototypeUsage('shadcn/form')}
-  initialHost="wc"
-  label="Form usage example"
-/>
+<CodeExample usage={getPrototypeUsage('shadcn/form')} initialHost="wc" label="Form usage example" />
 
 ### Anatomy
 
-- **Root**: Collects explicitly registered `FormField` parts, validates enabled fields, and emits `submit` with form values keyed by field name once all checks pass. Disabled fields (including those inside a disabled `Fieldset`) are excluded, and duplicate field names throw `FORM_DUPLICATE_NAME` during serialization. Setting `disabled` on `Root` cascades to all contained fields and actions.
+- **Root**: Collects explicitly registered `FormField` parts, validates enabled fields, and emits `submit` with form values keyed by field name once all checks pass. Disabled fields (including those inside a disabled `Fieldset`) are excluded, and two fields with one name both count as invalid at submission, and `getValues()` keeps the later one. Setting `disabled` on `Root` cascades to all contained fields and actions.
 - **Field**: Extends `FieldRoot` with a submission `name`. Standalone `Checkbox`, `RadioGroup`, and `Switch` controls stay independent unless wrapped with `fieldCheckbox`, `fieldRadioGroup`, or `fieldSwitch` from `@proto.ui/prototypes-shadcn/field`.
 - **Submit / Reset**: Styled with matching button presets (`variant`, `size`, and `styleProfile`), supporting pointer and keyboard activation and exposing `disabled`, `hovered`, `pressed`, `focused`, `focusVisible`, and `focusSelf()`.
 

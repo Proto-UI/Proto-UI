@@ -5,20 +5,10 @@ import {
   type ActionContext,
   type AsHook,
   type Definition,
-  type KeyFacts,
   type PlainRecord,
   type Renderer,
 } from '@proto.ui/core/authoring';
 import { FORM_CONTEXT, FORM_FAMILY, formAnswer } from './shared';
-
-/** Enter without a modifier, and not held down. */
-const submitsOn = (event: KeyFacts) =>
-  event.key === 'Enter' &&
-  !event.repeat &&
-  !event.altKey &&
-  !event.ctrlKey &&
-  !event.metaKey &&
-  !event.shiftKey;
 
 /** The Root asks by a number in its Context. Every Field answers with it, and then the Root goes on. */
 function setupFormRoot(def: Definition) {
@@ -40,7 +30,6 @@ function setupFormRoot(def: Definition) {
   /** The result of a submission. Whoever hears that it is no longer pending may still stop it. */
   const outcome = def.state.define<string>('outcome', { initialize: () => '' });
   const outcomes = def.state.define<number>('outcomes', { initialize: () => 0 });
-  const enterSubmits = def.state.define<boolean>('enterSubmits', { initialize: () => false });
   def.expose.state('disabled', disabled);
   def.expose.state('pending', pending);
   def.expose.state('submitted', submitted);
@@ -51,7 +40,6 @@ function setupFormRoot(def: Definition) {
   accessible.role('form');
   accessible.name(props.ariaLabel);
   accessible.state('busy', pending);
-  accessible.state('disabled', disabled);
   def.context.provide(FORM_CONTEXT, (read) => ({
     disabled: read.get(disabled),
     pending: read.get(pending),
@@ -65,7 +53,6 @@ function setupFormRoot(def: Definition) {
   const settle = def.action('settleForm', (run) => {
     const fields = run.anatomy.order.partsOf(FORM_FAMILY, 'field');
     const active = fields.where('__formActive', true);
-    run.set(enterSubmits, active.where('__formSubmits', true).length > 0);
     if (
       run.get(clearing) &&
       fields.where('__formCleared', run.get(resets)).length === fields.length
@@ -168,16 +155,6 @@ function setupFormRoot(def: Definition) {
       );
     }),
     { disposed: false }
-  );
-  def.event.onGlobal(
-    'key.down',
-    def.action<[KeyFacts], void>('submitOnEnter', (run, event) => {
-      if (run.get(live) && run.get(enterSubmits) && submitsOn(event)) begin(run);
-    }),
-    {
-      // A disabled Form disables its Fields, so none of them lets Enter submit.
-      preventDefault: (read, event) => read.get(enterSubmits) && submitsOn(event),
-    }
   );
   def.observe(
     disabled,

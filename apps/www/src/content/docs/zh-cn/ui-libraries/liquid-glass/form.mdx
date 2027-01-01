@@ -37,7 +37,7 @@ Liquid Glass Form 由 `Root`、`Field`、`Submit`、`Reset` 组成，负责同�
 
 - **没有玻璃**：字段与操作都属于内容，所以都是平面。`Submit` 是强调色胶囊，`Reset` 是灰色胶囊，高 44px，文字为 17px 半粗体。
 - **状态**：按下时彩色填充变浅；禁用时变为灰色并忽略指针。
-- **校验与提交**：激活 `Submit` 或在聚焦的单行输入框中按 `Enter` 会校验所有启用的注册字段，全部通过后通过 `submit` 事件输出按字段名组织的数据；禁用字段自动排除，重复字段名在序列化时抛出 `FORM_DUPLICATE_NAME`。`FormField` 在无效态自动切换为 `text-destructive`。
+- **校验与提交**：激活 `Submit` 或在聚焦的单行输入框中按 `Enter` 会校验所有启用的注册字段，全部通过后通过 `submit` 事件输出按字段名组织的数据；禁用字段自动排除，两个字段同名时，提交时都算无效，`getValues()` 保留后一个。`FormField` 在无效态自动切换为 `text-destructive`。
 
 ## 示例
 

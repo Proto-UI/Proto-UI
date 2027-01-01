@@ -209,7 +209,7 @@ type PartRoles = Record<string, PartRole> & { root: PartRole };
 type RoleStates<R extends PartRole> = R['states'] & {};
 type RoleRequests<R extends PartRole> = R['requests'] & {};
 type RoleActions<R extends PartRole> = R['actions'] & {};
-type RoleStateKeysOf<R extends PartRole, S extends PartScalar> = {
+type RoleStateKeysOf<R extends PartRole, S extends PartState> = {
   [K in keyof RoleStates<R> & string]: RoleStates<R>[K] extends S ? K : never;
 }[keyof RoleStates<R> & string];
 type PartArgs<A extends readonly PartScalar[]> = { -readonly [I in keyof A]: PropValues[A[I]] };

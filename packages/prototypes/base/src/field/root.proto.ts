@@ -31,7 +31,8 @@ type Validity = {
 };
 
 /** The Root owns what is known about the value. The control alone owns the value. */
-export function setupFieldRoot(def: Definition) {
+/** `entersForm` tells whether Enter in its control submits the Form around it. */
+export function setupFieldRoot(def: Definition, entersForm = false) {
   def.anatomy.claim(FIELD_FAMILY, { role: 'root' });
   const length = { type: 'number', default: -1, empty: 'fallback' } as const;
   const props = def.props.define({
@@ -120,7 +121,7 @@ export function setupFieldRoot(def: Definition) {
     return now === 'valid' && read.get(pending) ? 'unvalidated' : now;
   });
   const filled = def.derive<boolean>('filled', (read) => !data.isEmpty(read.get(value)));
-  const submits = def.state.define<boolean>('controlSubmits', { initialize: () => false });
+  const enters = def.state.define<number>('fieldEnters', { initialize: () => 0 });
   const disabled = def.derive<boolean>('disabled', (read) => {
     const group = read.get(fieldset);
     const around = read.get(form);
@@ -180,6 +181,7 @@ export function setupFieldRoot(def: Definition) {
     required: read.get(required),
     minLength: read.get(props.minLength),
     maxLength: read.get(props.maxLength),
+    submits: entersForm && read.get(form).kind === 'some',
   }));
 
   const forget = (run: ActionContext) => {
@@ -203,7 +205,6 @@ export function setupFieldRoot(def: Definition) {
       run.set(ownDisabled, false);
       run.set(ownReadOnly, false);
       run.set(ownRequired, false);
-      run.set(submits, false);
       run.set(awaited, '');
       run.set(touched, false);
       forget(run);
@@ -227,7 +228,6 @@ export function setupFieldRoot(def: Definition) {
     run.set(ownDisabled, control.get('__fieldOwnDisabled'));
     run.set(ownReadOnly, control.get('__fieldOwnReadOnly'));
     run.set(ownRequired, control.get('__fieldOwnRequired'));
-    run.set(submits, control.get('__fieldSubmits'));
   };
   const canValidate = (run: ActionContext) =>
     run.get(live) && run.get(source) !== '' && !run.get(disabled) && !run.get(composing);
@@ -395,6 +395,7 @@ export function setupFieldRoot(def: Definition) {
     def.action<[string], void>('fieldNotify', (run, why) => {
       read(run);
       if (run.get(source) === '' || run.get(disabled)) return;
+      if (why === 'enter') run.set(enters, run.get(enters) + 1);
       if (why === 'blur') run.set(touched, true);
       if (!canValidate(run)) return;
       const mode = run.get(props.validationMode);
@@ -422,7 +423,7 @@ export function setupFieldRoot(def: Definition) {
     source,
     value,
     status,
-    submits,
+    enters,
     validate,
     clear,
   };

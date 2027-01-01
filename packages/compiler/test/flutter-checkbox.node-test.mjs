@@ -574,6 +574,89 @@ void main() {
   );
 });
 
+test('a Form gathers, refuses, submits and resets the values of its Fields on Flutter', (t) => {
+  const files = compile(
+    [
+      ['FormRoot', official('base/form/root')],
+      // Flutter has a FormField of its own.
+      ['NamedField', official('base/form/field')],
+      ['FieldControl', official('base/field/control')],
+    ],
+    { onWarning: () => {} }
+  );
+  const run = project(
+    t,
+    'form_root',
+    files,
+    `
+void main() {
+  testWidgets('a form speaks for its fields', (tester) async {
+    final key = GlobalKey<FormRootState>();
+    final said = <Object?>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FormRoot(
+          key: key,
+          onSubmit: (event) => said.add(event.values),
+          onInvalid: (event) => said.add(event.names),
+          onReset: (event) => said.add('reset'),
+          child: Material(
+            child: Column(
+              children: [
+                NamedField(name: 'name', required: true, child: const FieldControl(defaultValue: '')),
+                NamedField(name: 'nick', child: const FieldControl(defaultValue: 'x')),
+                NamedField(child: const FieldControl(defaultValue: 'nameless')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final form = key.currentState!.handle;
+    final editors = find.byType(EditableText);
+    String text(int at) => tester.widget<EditableText>(editors.at(at)).controller.text;
+    Future<List<Object?>> after() async {
+      await tester.pumpAndSettle();
+      final heard = [...said];
+      said.clear();
+      return heard;
+    }
+
+    expect(await after(), isEmpty);
+    expect(form.getValues().outcome?.value, {'name': '', 'nick': 'x'});
+    expect(form.requestSubmit().outcome?.value, isTrue);
+    expect(await after(), [
+      ['name'],
+    ]);
+    expect(tester.widget<EditableText>(editors.at(0)).focusNode.hasFocus, isTrue);
+    await tester.enterText(editors.at(0), 'a');
+    expect(await after(), isEmpty);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(await after(), [
+      {'name': 'a', 'nick': 'x'},
+    ]);
+    form.requestReset();
+    expect(await after(), ['reset']);
+    expect([text(0), text(1), text(2)], ['', 'x', 'nameless']);
+  });
+}
+`,
+    {},
+    [
+      "import 'package:flutter/material.dart' show Material, MaterialApp;",
+      "import 'package:flutter/services.dart' show LogicalKeyboardKey;",
+    ]
+  );
+  if (!run) return;
+  assert.deepEqual(
+    run.failing({
+      'namedfield.dart': files['namedfield.dart'].replaceAll("? 'valid'", "? 'invalid'"),
+    }),
+    ['a form speaks for its fields']
+  );
+});
+
 test('a one-time code is typed into one field and drawn by its slots on Flutter', (t) => {
   const [probe, slot] = [FIELD_PROBE, OTP_PROBE].map((file) =>
     path.resolve(import.meta.dirname, '../../..', file)
