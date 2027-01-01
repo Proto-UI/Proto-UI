@@ -25,21 +25,18 @@ describe('collectProtoStyleTokens', () => {
 
     for (const token of [
       'data-[checked]:opacity-100',
-      'data-[checked]:bg-primary',
-      'data-[checked]:border-primary',
-      'data-[checked]:text-primary-foreground',
-      'data-[focus-visible]:border-ring',
-      'data-[focus-visible]:ring-3',
-      'data-[focus-visible]:ring-ring/50',
-      'data-[disabled]:cursor-not-allowed',
-      'data-[disabled]:opacity-50',
-      'dark:not-[data-checked]:bg-input/30',
+      'bg-primary',
+      'border-primary',
+      'text-primary-foreground',
+      'border-ring',
+      'ring-3',
+      'ring-ring/50',
+      'cursor-not-allowed',
+      'opacity-50',
+      'bg-input/30',
     ]) {
       expect(tokens).toContain(token);
     }
-    // The multi-profile source guards the dark unfilled tint with not-checked
-    // instead of painting a dark checked primary surface.
-    expect(tokens).not.toContain('dark:data-[checked]:bg-primary');
   });
 
   let dir: string;

@@ -1,9 +1,8 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asRadioGroupItem } from '@proto.ui/prototypes-base/radio-group/item/proto';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import { SHADCN_STYLE_IDS, type ShadcnStyleId } from '../style-scope/ids';
 import { RADIO_GROUP_VISUAL } from './visual';
-import type { ShadcnRadioGroupItemExposes, ShadcnRadioGroupItemProps } from './types';
 
 // Eight modern `.cn-radio-group-item` recipes at fixed upstream 3d98900e.
 // border is a common component class in bases/base/ui/radio-group.tsx.
@@ -84,4 +83,4 @@ export default definePrototype({
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },
-}) as unknown as Prototype<ShadcnRadioGroupItemProps, ShadcnRadioGroupItemExposes>;
+});

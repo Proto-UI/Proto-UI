@@ -16,6 +16,14 @@ export function setupCheckboxRootVisual04(
 ) {
   const style = setupShadcnStyleSelection04(def, 'new-york-v4');
   const colorScheme = def.meta.preference('preference.colorScheme');
+  // The ring has one colour: what is wrong shows before where the focus is.
+  const calmFocus =
+    invalid.kind === 'some'
+      ? def.derive<boolean>(
+          'checkboxCalmFocus',
+          (read) => read.get(state.focusVisible) && !read.get(invalid.value)
+        )
+      : state.focusVisible;
   def.rule({ when: () => true, style: tw('shrink-0 outline-none select-none') });
   def.rule({
     when: (read) => read.get(style) === 'new-york-v4',
@@ -97,25 +105,41 @@ export function setupCheckboxRootVisual04(
       (read.get(style) === 'new-york-v4' ||
         read.get(style) === 'vega' ||
         read.get(style) === 'nova'),
-    style: tw('border-ring ring-ring/50 ring-3'),
+    style: tw('border-ring ring-3'),
   });
   def.rule({
     when: (read) => read.get(state.focusVisible) && read.get(style) === 'maia',
-    style: tw('border-ring ring-ring/50 ring-[3px]'),
+    style: tw('border-ring ring-[3px]'),
   });
   def.rule({
     when: (read) => read.get(state.focusVisible) && read.get(style) === 'lyra',
-    style: tw('border-ring ring-ring/50 ring-1'),
+    style: tw('border-ring ring-1'),
   });
   def.rule({
     when: (read) =>
       read.get(state.focusVisible) && (read.get(style) === 'mira' || read.get(style) === 'sera'),
-    style: tw('border-ring ring-ring/30 ring-2'),
+    style: tw('border-ring ring-2'),
   });
   def.rule({
     when: (read) =>
       read.get(state.focusVisible) && (read.get(style) === 'luma' || read.get(style) === 'rhea'),
-    style: tw('border-ring ring-ring/30 ring-3'),
+    style: tw('border-ring ring-3'),
+  });
+  const paleRing = def.derive<boolean>(
+    'checkboxPaleRing',
+    (read) =>
+      read.get(style) === 'mira' ||
+      read.get(style) === 'sera' ||
+      read.get(style) === 'luma' ||
+      read.get(style) === 'rhea'
+  );
+  def.rule({
+    when: (read) => read.get(calmFocus) && read.get(paleRing),
+    style: tw('ring-ring/30'),
+  });
+  def.rule({
+    when: (read) => read.get(calmFocus) && !read.get(paleRing),
+    style: tw('ring-ring/50'),
   });
   def.rule({
     when: (read) => read.get(state.disabled),
@@ -125,7 +149,11 @@ export function setupCheckboxRootVisual04(
     const invalidState = invalid.value;
     def.rule({
       when: (read) => read.get(invalidState),
-      style: tw('border-destructive ring-destructive/20'),
+      style: tw('border-destructive'),
+    });
+    def.rule({
+      when: (read) => read.get(invalidState) && read.get(colorScheme) !== 'dark',
+      style: tw('ring-destructive/20'),
     });
     def.rule({
       when: (read) =>
