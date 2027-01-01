@@ -684,6 +684,7 @@ function scrollbarsOf(ctx: FlutterBodyContext, family: string): Expr {
 export const surfaceLiesInside = (ctx: FlutterBodyContext, cap: CapabilityUse<'scroll'>): boolean =>
   !cap.mode ||
   cap.mode === 'both' ||
+  cap.policies?.projection === 'composed' ||
   Boolean(cap.meta?.publish) ||
   ctx.asked.has('scroll') ||
   cap.inputs.some(({ name }) => name === 'preserveAnchor');
@@ -713,6 +714,7 @@ export function scrollSurface(
     ...(moves ? [named('moves', name(moves))] : []),
     ...(anchored ? [named('preservesAnchor', anchored)] : []),
     ...(chrome ? [named('bars', scrollbarsOf(ctx, chrome.family))] : []),
+    ...(!both && composed ? [named('hideSystemBars', { kind: 'bool', value: true })] : []),
     ...(composed || !both ? [] : [named('showsBars', { kind: 'bool', value: false })]),
     ...(publish
       ? [

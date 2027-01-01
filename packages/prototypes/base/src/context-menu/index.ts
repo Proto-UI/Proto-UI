@@ -1,3 +1,16 @@
+import { asContextMenuItem as asContextMenuItem04 } from './item.proto';
+import type {
+  ContextMenuItemProps,
+  ContextMenuItemExposes,
+  ContextMenuItemAsHookContract,
+} from './types';
+import { asContextMenuTrigger as asContextMenuTrigger04 } from './trigger.proto';
+import type {
+  ContextMenuTriggerProps,
+  ContextMenuTriggerExposes,
+  ContextMenuTriggerAsHookContract,
+} from './types';
+import type { AsHookCaller } from '@proto.ui/core';
 import contextMenuRoot from './root.proto';
 
 export type {
@@ -48,9 +61,19 @@ export type {
 } from '../menu-primitives/extensions-types';
 
 export { asContextMenuRoot, default as contextMenuRoot } from './root.proto';
-export { asContextMenuTrigger, default as contextMenuTrigger } from './trigger.proto';
+export { default as contextMenuTrigger } from './trigger.proto';
+export const asContextMenuTrigger = asContextMenuTrigger04 as unknown as AsHookCaller<
+  ContextMenuTriggerProps,
+  ContextMenuTriggerExposes,
+  ContextMenuTriggerAsHookContract
+>;
 export { asContextMenuContent, default as contextMenuContent } from './content.proto';
-export { asContextMenuItem, default as contextMenuItem } from './item.proto';
+export { default as contextMenuItem } from './item.proto';
+export const asContextMenuItem = asContextMenuItem04 as unknown as AsHookCaller<
+  ContextMenuItemProps,
+  ContextMenuItemExposes,
+  ContextMenuItemAsHookContract
+>;
 export { asContextMenuGroup, default as contextMenuGroup } from './group.proto';
 export { asContextMenuLabel, default as contextMenuLabel } from './label.proto';
 export { asContextMenuSeparator, default as contextMenuSeparator } from './separator.proto';
