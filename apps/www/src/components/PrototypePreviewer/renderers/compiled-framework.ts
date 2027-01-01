@@ -2,6 +2,7 @@ import { adapterTrigger } from '../preview-trigger';
 import type { DemoChild, DemoPublicInstance } from '../demo-types';
 import type { RuntimeId } from '../runtimes/ids';
 import type { DemoInstance } from './shared';
+import type { MaterialHostProvider } from '@proto.ui/module-feedback/web';
 
 type Framework = Exclude<RuntimeId, 'wc'>;
 type Factory = (runtime: any, dom?: any) => any;
@@ -12,9 +13,14 @@ export type HostEntry = {
   associations: boolean;
   /** The compiled part draws no element of its own. */
   fragment?: boolean;
+  /** The part, or one that it composes, asks for glass. */
+  material?: boolean;
   load: () => Promise<{ default: Factory }>;
 };
-export type CompiledHost = Omit<HostEntry, 'load'> & { Component: any };
+export type CompiledHost = Omit<HostEntry, 'load'> & {
+  Component: any;
+  materialProvider?: MaterialHostProvider;
+};
 const registries = {
   react: () => import('../../../generated/compiled/react/index.mjs'),
   vue: () => import('../../../generated/compiled/vue/index.mjs'),
@@ -95,12 +101,12 @@ export async function planCompiledHosts(
 ) {
   let registry: ReadonlyMap<string, HostEntry> = new Map();
   let grouped = new Set<string>();
-  // 预览场景通过 Adapter 的 VisualFeedbackSink 为玻璃部件提供背景。
-  const needsScene = (id: string) => material && id.startsWith('liquid-glass-');
+  // The glass of an editor is on its native control, which only the Adapter can reach so far.
+  const needsAdapter = (id: string) => material && id === 'liquid-glass-input-root';
   if (ids.length && !adapter) {
     registry = (await registries[host]()).default;
     if (root) grouped = groupedTriggerIds(root, registry);
-    if (ids.some((id) => grouped.has(id) || !registry.has(id)) && !ids.some(needsScene)) {
+    if (ids.some((id) => grouped.has(id) || !registry.has(id)) && !ids.some(needsAdapter)) {
       const all = (await compilers[host]()).compilerHosts(registry);
       if (ids.every((id) => all.has(id)) && !(root && needsElement(root, all))) {
         registry = all;
@@ -108,8 +114,7 @@ export async function planCompiledHosts(
       }
     }
   }
-  const isCompiled = (id: string) =>
-    !(material && id === 'liquid-glass-input-root') && !grouped.has(id) && registry.has(id);
+  const isCompiled = (id: string) => !needsAdapter(id) && !grouped.has(id) && registry.has(id);
   // Reuse the imports started for this plan. A new render gets a fresh plan
   // so a rejected request cannot poison a later switch or a different host.
   const modules = new Map<HostEntry, ReturnType<HostEntry['load']>>();
@@ -142,7 +147,7 @@ export async function planCompiledHosts(
         })
       );
     },
-    async load(runtime: object, dom?: object) {
+    async load(runtime: object, dom?: object, materialProvider?: MaterialHostProvider) {
       const result = new Map<string, CompiledHost>();
       let cache = caches.get(runtime);
       if (!cache) caches.set(runtime, (cache = new Map()));
@@ -155,7 +160,8 @@ export async function planCompiledHosts(
             const { default: bind } = await loadModule(entry);
             if (!cache.has(entry)) cache.set(entry, { ...entry, Component: bind(runtime, dom) });
           }
-          result.set(id, cache.get(entry)!);
+          const compiled = cache.get(entry)!;
+          result.set(id, entry.material ? { ...compiled, materialProvider } : compiled);
         })
       );
       return result;
@@ -184,6 +190,15 @@ export async function loadCompiledHost(host: Framework, id: string, runtime: obj
 type Listener = (
   event: { type: 'next'; next: unknown; prev: unknown } | { type: 'disconnect'; reason: 'unmount' }
 ) => void;
+/** A demo gets the value of an action, as from an Adapter, and else what became of it. */
+function actionResult(result: unknown): unknown {
+  const value =
+    typeof result === 'object' && result !== null && 'status' in result && 'value' in result
+      ? result.value
+      : undefined;
+  return value === undefined ? result : value;
+}
+
 /** `watch` follows a reactive handle, whose facts can change without a new render. */
 export function compiledInstances(
   refs: Map<string, DemoInstance>,
@@ -238,7 +253,8 @@ export function compiledInstances(
     if (host.facts.length)
       for (const key of Object.keys(handle))
         if (!Object.hasOwn(exposes, key) && typeof handle[key] === 'function')
-          exposes[key] = handle[key];
+          exposes[key] = (...args: unknown[]) =>
+            actionResult((handle[key] as (...args: unknown[]) => unknown)(...args));
     const instance = { getExposes: () => exposes };
     const publish = () => facts.forEach((f) => f.publish());
     const unwatch = facts.length
@@ -318,6 +334,7 @@ export function compiledProps(
       };
     }
   }
+  if (host.materialProvider) props.materialProvider = host.materialProvider;
   if (host.associations && instanceAssociations) props.instanceAssociations = instanceAssociations;
   const attrs = {
     'data-disabled': props.disabled === true ? '' : undefined,

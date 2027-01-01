@@ -149,7 +149,7 @@ criteria:
   - id: P-BASE-TABS-LIST-DRAG
     since: 0.4.0-alpha.0
     text:
-      en: 'With draggable and exactly one Indicator, a hand on the list moves the mark. A press on an enabled trigger takes the mark there at once, and a press that ends without activation lets it go back. A held drag along the orientation may begin on any trigger and keeps the mark centred under the hand, between the first and the last trigger. List owns one directional Axis Input with itself as input and geometry and the Indicator as travel target. Value and valueChange do not change before release. On release the trigger nearest to the hand is requested once from the root. A disabled or refused trigger, cancel, a value chosen by the owner, and triggers that come or go send the mark back without a further request. direction, ltr by default, says on which side a row begins. draggable needs triggers of equal size. Omitted, it is false in Base; a family whose triggers are equal may choose another meaning for the omitted prop through asTabsList.'
+      en: 'With draggable and exactly one Indicator, a hand on the list moves the mark. A press on an enabled trigger takes the mark there at once, and a press that ends without activation lets it go back. A held drag along the orientation may begin on any trigger and keeps the mark centred under the hand, between the first and the last trigger. List owns one directional Axis Input with itself as input and geometry; the travel goes from the middle of the first trigger to that of the last, whatever the size of the Indicator. Value and valueChange do not change before release. On release the trigger nearest to the hand is requested once from the root. A disabled or refused trigger, cancel, a value chosen by the owner, and triggers that come or go send the mark back without a further request. direction, ltr by default, says on which side a row begins. draggable needs triggers of equal size. Omitted, it is false in Base; a family whose triggers are equal may choose another meaning for the omitted prop through asTabsList.'
     dependsOn:
       contracts:
         - id: C-AXIS-INPUT-DIRECTIONAL-0001
@@ -188,6 +188,9 @@ revisions:
   - version: 0.4.0-alpha.0
     change: refined
     summary: Added the held drag of the mark.
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Take the way of a drag from the triggers, not from the size of the Indicator, which can be larger than a trigger and grow while it is held.
 tags:
   - prototype
   - base

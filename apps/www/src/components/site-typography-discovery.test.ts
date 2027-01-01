@@ -1,5 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { retainHappyDomMutationCallbacks } from '../../../../scripts/test/happy-dom-mutation-keepalive.mjs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PREFERRED_ADAPTER_EVENT } from './adapter-preference';
 import { initDocumentationTypography } from './site-typography-client';
 
@@ -28,11 +27,6 @@ vi.mock('./PrototypePreviewer/runtimes/vue-runtime', async () => {
   return { loadVue: async () => require('vue') };
 });
 
-let observerKeeper: ReturnType<typeof retainHappyDomMutationCallbacks>;
-beforeAll(() => {
-  observerKeeper = retainHappyDomMutationCallbacks(window);
-});
-afterAll(() => observerKeeper.restore());
 const handles: Array<{ destroy(): Promise<void> }> = [];
 afterEach(async () => {
   for (const handle of handles.splice(0)) await handle.destroy();

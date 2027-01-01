@@ -1,11 +1,12 @@
 /** Anatomy on GPUI: a root owns one entity of parts per role and hands them down its scope, a
  * part joins the nearest one while its view is drawn, and a subscriber watches it. */
 import type { Expr, Item, Literal, Stmt, Type } from '../emit/rust-ast.ts';
-import { partsType, type RustPartRole } from '../emit/rust-anatomy.ts';
+import { FOCUS_SELF, PART_TARGET, partsType, type RustPartRole } from '../emit/rust-anatomy.ts';
 import { rBorrow, rCall, rField, rIdent, rMethod, rPath, rStr, rType } from '../emit/rust-data.ts';
 import type { RustBody, RustModule } from '../emit/rust-local.ts';
-import { capabilityOf } from '../ir.ts';
+import { capabilityOf, type CapabilityMetaByKind, type DataType, type ValueType } from '../ir.ts';
 import type { PartRelation } from '../middle.ts';
+import { GPUI_PART_COMMANDS } from '../targets/gpui-capabilities.ts';
 import {
   dispatchGpuiEntry,
   gpuiClosure as closure,
@@ -14,6 +15,8 @@ import {
   gpuiStmt as stmt,
 } from './gpui-bindings.ts';
 
+type ScrollChrome = NonNullable<CapabilityMetaByKind['scroll']['chrome']>;
+export type OverlayRegions = NonNullable<CapabilityMetaByKind['overlay']['regions']>;
 const self = rPath('self');
 const sharedOf = (scope: Expr) => rField(scope, 'shared');
 const nearest = (scope: Expr, role: RustPartRole): Expr => ({
@@ -25,10 +28,36 @@ const nearest = (scope: Expr, role: RustPartRole): Expr => ({
 });
 const assign = (left: Expr, right: Expr): Stmt => stmt({ kind: 'binary', op: '=', left, right });
 
+const targetOf = (role: RustPartRole) => role.slot.replace('parts', 'target');
+const receiverOf = (role: RustPartRole) => role.slot.replace('parts', '__pui_receive');
 const rBorrowed = (to: Type): Type => ({ kind: 'ref', to });
 
+const replyOf = (b: RustBody, fn: string) => ({
+  index: b.entry(fn).index,
+  param: b.body.behaviors.find(({ binding }) => binding.id === fn)!.params[0]!.type,
+});
+
+/** One case of a tagged type, whose payload has at most one field. */
+export function taggedCase(b: RustBody, type: ValueType, tag: string, value?: Expr): Expr {
+  const { cases } = b.types.data(type) as Extract<DataType, { kind: 'tagged' }>;
+  const which = cases.findIndex((c) => c.tag === tag);
+  const at = b.types.index(cases[which]!.payload);
+  return rCall(`${b.types.names[b.types.index(type)]}::Case${which}`, [
+    {
+      kind: 'struct',
+      path: { segments: [{ name: b.types.names[at]! }] },
+      fields: value ? [{ name: b.types.members[at]![0]!, value }] : [],
+    },
+  ]);
+}
+
 /** Statements and items one body needs for the parts it owns, joins and watches. */
-export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr) => Expr) {
+export function anatomyBody(
+  b: RustBody,
+  mod: RustModule,
+  inactive: (owner: Expr) => Expr,
+  focusBlocks: readonly string[]
+) {
   const { owns, joins, watches } = b.parts;
   const reach = (role: RustPartRole): Expr =>
     owns.includes(role)
@@ -37,11 +66,183 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
   const state = ({ role, states }: (typeof joins)[number]): Expr => ({
     kind: 'struct',
     path: { segments: role.part.split('::').map((name) => ({ name })) },
-    fields: states.map(({ field, type, fn }) => ({
-      name: field,
-      value: b.x.own(b.value(fn, 'self'), type),
-    })),
+    fields: [
+      ...states.map(({ field, type, fn }) => ({
+        name: field,
+        value: b.x.own(b.value(fn, 'self'), type),
+      })),
+      ...(role.commands
+        ? [{ name: PART_TARGET, value: rMethod(rField(self, targetOf(role)), 'clone') }]
+        : []),
+    ],
   });
+  const commanded = joins.flatMap(({ role, actions }) =>
+    role.commands ? [{ role, actions, commands: role.commands }] : []
+  );
+  const commands = [...b.info.behaviors.values()].some(({ capOps }) =>
+    [...GPUI_PART_COMMANDS].some((op) => capOps.has(op))
+  );
+  const leave: Stmt = stmt({ kind: 'return' });
+  /** Runs one command, unless the part retired or has no drawn place under a root any more. */
+  const receive = ({ role, actions, commands }: (typeof commanded)[number]): Item => ({
+    kind: 'fn',
+    name: receiverOf(role),
+    params: [
+      { kind: 'self', ref: true, mut: true },
+      { kind: 'param', pat: rIdent('command'), type: rType(commands.type) },
+      { kind: 'param', pat: rIdent('cx'), type: cxType },
+    ],
+    body: {
+      stmts: [
+        stmt({ kind: 'if', cond: inactive(self), then: { stmts: [leave] } }),
+        { kind: 'let', pat: rIdent('part'), init: rMethod(cx, 'entity_id') },
+        owns.includes(role)
+          ? { kind: 'let', pat: rIdent('parts'), init: rMethod(rField(self, role.slot), 'clone') }
+          : {
+              kind: 'let',
+              pat: {
+                kind: 'tupleStruct',
+                path: { segments: [{ name: 'Some' }] },
+                items: [rIdent('parts')],
+              },
+              init: reach(role),
+              else: { stmts: [leave] },
+            },
+        stmt({
+          kind: 'if',
+          cond: {
+            kind: 'unary',
+            op: '!',
+            expr: rMethod(rMethod(rPath('parts'), 'read', [cx]), 'holds', [rPath('part')]),
+          },
+          then: { stmts: [leave] },
+        }),
+        stmt({
+          kind: 'match',
+          on: rPath('command'),
+          arms: [
+            ...actions.map(({ variant, params, result, fn, synchronous }) => {
+              const path = {
+                segments: `${commands.type}::${variant}`.split('::').map((name) => ({ name })),
+              };
+              const names = params.map((_, i) => `arg_${i}`);
+              if (result) names.push('reply');
+              return {
+                pat: names.length
+                  ? { kind: 'tupleStruct' as const, path, items: names.map((name) => rIdent(name)) }
+                  : { kind: 'path' as const, path },
+                body: {
+                  kind: 'block' as const,
+                  block: {
+                    stmts: [
+                      result
+                        ? stmt(
+                            rMethod(self, `__pui_submit_value_${b.entry(fn).index}`, [
+                              cx,
+                              ...names.map(rPath),
+                            ])
+                          )
+                        : dispatchGpuiEntry(
+                            b,
+                            fn,
+                            self,
+                            names.map(rPath),
+                            synchronous ? 'synchronous' : 'command'
+                          ),
+                    ],
+                  },
+                },
+              };
+            }),
+            ...(commands.focusSelf
+              ? [
+                  {
+                    pat: {
+                      kind: 'path' as const,
+                      path: {
+                        segments: `${commands.type}::${FOCUS_SELF}`
+                          .split('::')
+                          .map((name) => ({ name })),
+                      },
+                    },
+                    body: {
+                      kind: 'block' as const,
+                      block: {
+                        stmts: [
+                          ...focusBlocks.map((block) =>
+                            stmt({
+                              kind: 'if',
+                              cond: b.value(block, 'self').e,
+                              then: { stmts: [leave] },
+                            })
+                          ),
+                          stmt(
+                            rCall('an::focus', [
+                              rBorrow(rPath('parts')),
+                              rPath('part'),
+                              rBorrow(rField(self, 'focus_handle')),
+                              cx,
+                            ])
+                          ),
+                        ],
+                      },
+                    },
+                  },
+                ]
+              : []),
+          ],
+        }),
+      ],
+    },
+  });
+  /** Runs the action that takes the answer of a request. */
+  const answered = (fn: string): Item => {
+    const { index, param } = replyOf(b, fn);
+    const { cases } = b.types.data(param) as Extract<DataType, { kind: 'tagged' }>;
+    const answer = (tag: string, value?: Expr) => taggedCase(b, param, tag, value);
+    const { payload } = cases.find((c) => c.tag === 'ok')!;
+    const arm = (name: string) => ({
+      kind: 'path' as const,
+      path: { segments: [{ name: 'an' }, { name: 'Answer' }, { name }] },
+    });
+    return {
+      kind: 'fn',
+      name: `__pui_reply_${index}`,
+      params: [
+        { kind: 'self', ref: true, mut: true },
+        {
+          kind: 'param',
+          pat: rIdent('answer'),
+          type: rType('an::Answer', [b.types.type(b.types.record(payload).fields[0]!.type)]),
+        },
+        { kind: 'param', pat: rIdent('cx'), type: cxType },
+      ],
+      body: {
+        stmts: [
+          {
+            kind: 'let',
+            pat: rIdent('answer'),
+            init: {
+              kind: 'match',
+              on: rPath('answer'),
+              arms: [
+                {
+                  pat: { kind: 'tupleStruct', path: arm('Ok').path, items: [rIdent('value')] },
+                  body: answer('ok', rPath('value')),
+                },
+                { pat: arm('Invalid'), body: answer('invalid') },
+                { pat: arm('Cancelled'), body: answer('cancelled') },
+              ],
+            },
+          },
+          dispatchGpuiEntry(b, fn, self, [rPath('answer')]),
+        ],
+      },
+    };
+  };
+  const replies = [
+    ...new Set([...b.info.behaviors.values()].flatMap((facts) => [...facts.replies])),
+  ];
   // An entry that looks up parts waits for the frame that places them.
   const waits = b.afterFrame.length > 0;
   const placed = mod.partRoles.map((role): Expr => {
@@ -136,15 +337,17 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
         segments: [{ name: 'ap' }, { name: 'source', args: [rType(roleOf(family, role).part)] }],
       },
     },
-    args: [keyOf(partKey)],
+    args: [reach(roleOf(family, role)), keyOf(partKey), cx],
   });
-  const sources = (key: string): Expr => ({
+  const sources = (...keys: string[]): Expr => ({
     kind: 'macro',
     path: { segments: [{ name: 'vec' }] },
-    args: b.info.partRelations.filter((relation) => relation.key === key).map(source),
+    args: keys.flatMap((key) =>
+      b.info.partRelations.filter((relation) => relation.key === key).map(source)
+    ),
     brackets: true,
   });
-  /** The view as a part of its families, and as the root that its own parts name. */
+  /** The view as a part of its families, named by other parts of them. */
   const wrap = (view: Expr): Expr => {
     const tree = rBorrow(rField(self, 'tree'));
     const text = rBorrow(rPath('part_text'));
@@ -153,7 +356,7 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
       view
     );
     const related = b.info.partRelations.length
-      ? rCall('ap::related', [part, tree, sources('labelledBy'), sources('describedBy')])
+      ? rCall('ap::related', [part, sources('labelledBy'), sources('describedBy', 'errorMessage')])
       : part;
     const joined = joins.reduce(
       (element, join) =>
@@ -162,11 +365,68 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
     );
     return owns.length ? rCall('an::root', [joined, tree]) : joined;
   };
+  const pair = b.info.controlLabel?.pair;
+  const pairRole = pair && roleOf(pair.family, pair.labelRole);
   return {
+    /** The label association that a family makes, found while the view is mounted. */
+    labelPair: pairRole && {
+      name: 'control_label',
+      value: rCall('p::control_label::ControlLabel::of_family', [
+        owns.includes(pairRole)
+          ? rCall('Some', [rBorrow(rPath(pairRole.slot))])
+          : rMethod(nearest(rPath('scope'), pairRole), 'as_ref', []),
+        rStr(pair.targetRole),
+        cx,
+      ]),
+    },
+    /** The parts that the travel of an axis goes along, as far as this body stands among them. */
+    travel: ({ family, travelRole }: { family: string; travelRole?: string }): Expr | undefined =>
+      travelRole === undefined ? undefined : reach(roleOf(family, travelRole)),
+    /** The parts whose first member an axis moves and measures, where that is not this part. */
+    geometry: (family: string, role: string): Expr | undefined => reach(roleOf(family, role)),
+    /** The parts of one role, as far as this body stands among them. */
+    parts: (family: string, role: string): Expr => reach(roleOf(family, role)),
+    /** The parts whose first member is the anchor of an overlay. */
+    anchor: ({ family, trigger, anchor = trigger }: OverlayRegions): Expr | undefined =>
+      anchor === undefined ? undefined : reach(roleOf(family, anchor)),
+    /** A scrolling `view` with the scrollbars that its family draws. */
+    chrome: (
+      view: Expr,
+      surface: Expr,
+      { family, scrollbarRole, thumbRole, orientationExpose }: ScrollChrome,
+      shown: boolean
+    ): Expr => {
+      const track = roleOf(family, scrollbarRole);
+      const { field } = track.states.find(({ name }) => name === orientationExpose)!;
+      return rCall('p::scroll_chrome::with_chrome', [
+        view,
+        surface,
+        reach(track),
+        reach(roleOf(family, thumbRole)),
+        closure(['part'], {
+          kind: 'binary',
+          op: '==',
+          left: rField(rPath('part'), field),
+          right: rStr('horizontal'),
+        }),
+        { kind: 'bool', value: shown },
+        rMethod(cx, 'entity_id'),
+        cx,
+      ]);
+    },
+    /** The parts that belong to an overlay: a press on them is not outside. */
+    regions: ({ family, trigger, anchor }: OverlayRegions): Expr[] =>
+      [...new Set([trigger, anchor])].flatMap((role) =>
+        role === undefined ? [] : (reach(roleOf(family, role)) ?? [])
+      ),
     fields: [
       ...(waits ? [{ name: 'after_frame', type: rType('an::AfterFrame') }] : []),
       ...(owns.length ? [{ name: 'tree', type: rType('an::Tree') }] : []),
       ...owns.map((role) => ({ name: role.slot, type: partsType(role.part) })),
+      ...commanded.map(({ role, commands }) => ({
+        name: targetOf(role),
+        type: rType('an::Target', [rType(commands.type)]),
+      })),
       ...watches.map((_, i) => ({
         name: `watch_${i}`,
         type: rType('Option', [rType('g::Subscription')]),
@@ -201,6 +461,13 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
           ]),
         })
       ),
+      ...commanded.map(
+        ({ role }): Stmt => ({
+          kind: 'let',
+          pat: rIdent(targetOf(role)),
+          init: rCall('an::Target::new', [cx, rPath(`Self::${receiverOf(role)}`)]),
+        })
+      ),
       ...watches.map(
         (_, i): Stmt => ({
           kind: 'let',
@@ -213,6 +480,7 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
       ...(waits ? [{ name: 'after_frame' }] : []),
       ...(owns.length ? [{ name: 'tree' }] : []),
       ...owns.map(({ slot }) => ({ name: slot })),
+      ...commanded.map(({ role }) => ({ name: targetOf(role) })),
       ...watches.map((_, i) => ({ name: `watch_${i}` })),
     ],
     /** A new scope can hold other roots. */
@@ -312,6 +580,22 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
       : [],
     methods: [
       ...(waits ? [run()] : []),
+      ...commanded.map(receive),
+      ...(commands
+        ? [
+            {
+              kind: 'fn' as const,
+              name: '__pui_live',
+              params: [{ kind: 'self' as const, ref: true }],
+              ret: rType('bool'),
+              body: {
+                stmts: [],
+                tail: { kind: 'unary' as const, op: '!' as const, expr: inactive(self) },
+              },
+            },
+          ]
+        : []),
+      ...replies.map(answered),
       ...watches.map(({ role, fn }, i): Item => {
         const { params } = b.entry(fn);
         const parts = rMethod(rMethod(rPath('parts'), 'read', [cx]), 'all');

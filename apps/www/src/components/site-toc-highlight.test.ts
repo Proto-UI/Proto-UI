@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { initSiteNativeControls } from './site-native-controls';
+import { styleTokens } from '../../test/helpers/style-tokens';
 const theme = vi.hoisted(() => ({
   read: vi.fn((..._args: unknown[]) => ({ '--pui-foreground': '#123456' })),
 }));
@@ -27,8 +28,8 @@ it('uses one real passive family Surface and the existing shared theme lifetime'
   const original = range.firstElementChild as HTMLElement;
   expect(original.localName).toBe('wc-site-shadcn-surface');
   expect(original.hasAttribute('data-pui-root')).toBe(false);
-  expect(original.className.split(/\s+/)).toContain('bg-muted');
-  expect(original.className.split(/\s+/)).toContain('rounded-md');
+  expect(styleTokens(original)).toContain('bg-muted');
+  expect(styleTokens(original)).toContain('rounded-md');
   expect(typeof (original as HTMLElement & { setProps?: unknown }).setProps).toBe('function');
   expect(range.children).toHaveLength(1);
   expect(range.getAttribute('aria-hidden')).toBe('true');
@@ -44,7 +45,7 @@ it('uses one real passive family Surface and the existing shared theme lifetime'
   expect(range.children).toHaveLength(1);
   expect(range.firstElementChild!.localName).toBe('wc-site-brutalist-surface');
   expect(range.firstElementChild!.hasAttribute('data-pui-root')).toBe(false);
-  expect(range.firstElementChild!.className.split(/\s+/)).toContain('border-0');
+  expect(styleTokens(range.firstElementChild)).toContain('border-0');
   expect(range.querySelector('[role],[tabindex]')).toBeNull();
   release();
   expect(range.children).toHaveLength(0);

@@ -13,6 +13,7 @@ import {
 } from '../../emit/rust-ast.ts';
 import { inputShape } from '../../ir.ts';
 import {
+  rBin,
   rBorrow,
   rCall,
   rDeref,
@@ -20,19 +21,23 @@ import {
   rIdent,
   rMethod,
   rPath,
+  rStr,
   rType,
 } from '../../emit/rust-data.ts';
 import { rustNumberInvalid, rustNumberListInvalid } from '../../emit/rust-flow.ts';
 import { rustName } from '../../emit/rust-names.ts';
 import {
   captureFields,
+  dispatchGpuiEntry,
   gpuiAxisInitStmts,
   gpuiClosure as closure,
   gpuiGeometryInitStmts,
   gpuiHostFields,
+  gpuiScrollInitStmts,
   gpuiReportFailure as report,
   gpuiTextControlInitStmts,
 } from '../gpui-bindings.ts';
+import { taggedCase } from '../gpui-anatomy.ts';
 import { controlLabelField, focusTarget } from '../gpui-control-label.ts';
 import type { GpuiComponentContext } from './component-context.ts';
 import {
@@ -59,6 +64,14 @@ import {
 } from './rust-ast-helpers.ts';
 
 /** Props, Projection, Signals/Emitters, Entity struct, and Tasks/Actions facade items. */
+/** What keeps the root from taking focus, read from `view`. */
+const focusBlocks = ({ b, caps }: GpuiComponentContext): Expr[] =>
+  caps.focusBlocks.map((block) => b.value(block, 'view').e);
+
+/** A helper function is private to the part, so only a method of the part can call it. */
+const focusBlockCallsHelper = (ctx: GpuiComponentContext): boolean =>
+  JSON.stringify(focusBlocks(ctx)).includes('"Self"');
+
 export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
   const {
     b,
@@ -72,9 +85,11 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
     keyed,
     queued,
     cleanup,
+    leased,
     hasGeometry,
     hasAxis,
     hasTextControl,
+    hasScroll,
     hasFallback,
     facade,
     sites,
@@ -101,7 +116,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
   const required: Param[] = [];
   const inits = body.props.map((p, i) => {
     const id = b.propIds[i]!;
-    if (p.empty === 'fallback') return { name: id, value: rPath('None') };
+    if (p.empty) return { name: id, value: rPath('None') };
     if (p.default)
       return {
         name: id,
@@ -123,9 +138,11 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
           vis: 'pub',
           name: b.propIds[i]!,
           type:
-            p.empty === 'fallback'
-              ? rType('Option', [rType('Option', [ty(inputShape(b.unit.ir, p).inner)])])
-              : ty(p.type),
+            p.empty === 'accept'
+              ? rType('Option', [ty(inputShape(b.unit.ir, p).inner)])
+              : p.empty
+                ? rType('Option', [rType('Option', [ty(inputShape(b.unit.ir, p).inner)])])
+                : ty(p.type),
         })),
       },
     },
@@ -229,7 +246,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
 
   // Scoped state: the view epoch, the forwarded scope, bound contexts and own providers.
   const scopeFields = [
-    ...(cleanup ? [{ name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') }] : []),
+    ...(leased ? [{ name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') }] : []),
     ...(keyed ? [{ name: 'scope', type: rType('ContextScope') }] : []),
     ...b.contexts.map((k) => ({
       name: `context_${k}`,
@@ -246,9 +263,9 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
         ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
         ...b.observerFields,
         ...(queued ? [{ name: 'publication', type: rType('p::PublicationQueue', [command]) }] : []),
+        ...(leased ? [{ name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') }] : []),
         ...(cleanup
           ? [
-              { name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') },
               { name: 'ending', type: rType('bool') },
               { name: 'cleanup_pending', type: rType('usize') },
               {
@@ -263,6 +280,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
           ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
           : []),
         ...(hasAxis ? [{ name: 'view_axis', type: rType('p::view_axis::ViewAxis') }] : []),
+        ...(hasScroll ? [{ name: 'scroll', type: rType('p::scroll::ProtoScroll') }] : []),
         ...(hasTextControl
           ? [{ name: 'text_control', type: rType('p::text_control::ProtoTextControl') }]
           : []),
@@ -408,25 +426,28 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
           ...b.actions.map((a) => {
             const ps = [selfRef(true), ...a.params];
             if (a.type === 'unit') {
-              const run = queued
-                ? enqueue(rPath('__pui_v'), variant(`Action${a.index}`, a.args), rPath('__pui_c'))
-                : rMethod(rPath('__pui_v'), `__pui_action_${a.index}`, [
-                    rPath('__pui_c'),
-                    ...a.args,
-                  ]);
+              const run =
+                queued && !a.synchronous
+                  ? enqueue(rPath('__pui_v'), variant(`Action${a.index}`, a.args), rPath('__pui_c'))
+                  : rMethod(rPath('__pui_v'), `__pui_action_${a.index}`, [
+                      rPath('__pui_c'),
+                      ...a.args,
+                    ]);
               return pubFn(a.name, ps, outcome, {
                 stmts: [],
                 tail: rCall('p::dispatch_action', [
-                  scoped
-                    ? queued
-                      ? {
-                          kind: 'binary',
-                          op: '&&',
-                          left: active(owner),
-                          right: idle(owner),
-                        }
-                      : active(owner)
-                    : idle(owner),
+                  a.synchronous
+                    ? { kind: 'bool', value: false }
+                    : scoped
+                      ? queued
+                        ? {
+                            kind: 'binary',
+                            op: '&&',
+                            left: active(owner),
+                            right: idle(owner),
+                          }
+                        : active(owner)
+                      : idle(owner),
                   owner,
                   ctxField,
                   closure(['__pui_v', '__pui_c'], run, true),
@@ -491,13 +512,10 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
                   {
                     stmts: [
                       { kind: 'let', pat: rIdent('view'), init: rBorrow(rDeref(owner)) },
-                      ...caps.focusBlocks.map((block) =>
-                        stmt({
-                          kind: 'if',
-                          cond: b.value(block, 'view').e,
-                          then: { stmts: [returnStmt()] },
-                        })
-                      ),
+                      ...(focusBlockCallsHelper(ctx)
+                        ? [rMethod(rPath('view'), '__pui_unfocusable')]
+                        : focusBlocks(ctx)
+                      ).map((cond) => stmt({ kind: 'if', cond, then: { stmts: [returnStmt()] } })),
                       { kind: 'let', pat: rIdent('cx'), init: mutBorrow(rDeref(ctxField)) },
                       focusTarget(),
                     ],
@@ -601,7 +619,7 @@ export const buildGlassReport = (ctx: GpuiComponentContext): Item[] =>
 
 /** Direct (non-scoped, non-rooted) `new` and `with_<capture>` constructors. */
 export function buildDirectConstructionMethods(ctx: GpuiComponentContext): Item[] {
-  const { b, captures, caps, storage, resolvePropsInit, slotDoc } = ctx;
+  const { b, captures, caps, storage, resolvePropsInit, slotDoc, leased } = ctx;
   return [
     pubFn('new', storage!.ctorParams, rType('Self'), {
       stmts: [
@@ -611,8 +629,18 @@ export function buildDirectConstructionMethods(ctx: GpuiComponentContext): Item[
         ...gpuiGeometryInitStmts(b, caps),
         ...gpuiAxisInitStmts(b, caps),
         ...gpuiTextControlInitStmts(b, caps),
+        ...gpuiScrollInitStmts(b, caps),
       ],
-      tail: { kind: 'struct', path: path('Self'), fields: storage!.ctorFields },
+      tail: {
+        kind: 'struct',
+        path: path('Self'),
+        fields: [
+          ...storage!.ctorFields,
+          ...(leased
+            ? [{ name: 'view_epoch', value: rCall('p::view_epoch::ViewEpoch::default') }]
+            : []),
+        ],
+      },
     }),
     ...captures.map(({ name, bounds }) =>
       pubFn(
@@ -686,7 +714,7 @@ export function buildResolvePropsMethod(ctx: GpuiComponentContext): Item {
         path: path(`${N}ResolvedProps`),
         fields: body.props.map((p, i) => {
           const id = b.propIds[i]!;
-          if (p.empty !== 'fallback') return { name: id, value: rField(rPath('raw'), id) };
+          if (!p.empty) return { name: id, value: rField(rPath('raw'), id) };
           const { inner, presence } = inputShape(b.unit.ir, p);
           const makeDefaultVal = () =>
             presence
@@ -703,6 +731,7 @@ export function buildResolvePropsMethod(ctx: GpuiComponentContext): Item {
               { pat: nonePat, body: makeDefaultVal() },
             ],
           };
+          const some = (value: Expr) => (presence ? rCall('Some', [value]) : value);
           let guard: Expr | undefined;
           if (p.options) {
             guard = rMethod(
@@ -710,7 +739,7 @@ export function buildResolvePropsMethod(ctx: GpuiComponentContext): Item {
               'contains',
               [rBorrow(rMethod(rPath('v'), 'as_str'))]
             );
-          } else if (inner === 'number') {
+          } else if (inner === 'number' || p.empty === 'accept') {
             guard = p.constraints
               ? { kind: 'unary', op: '!', expr: rustNumberInvalid(rPath('v'), p.constraints) }
               : rMethod(rPath('v'), 'is_finite');
@@ -739,8 +768,11 @@ export function buildResolvePropsMethod(ctx: GpuiComponentContext): Item {
                 {
                   pat: somePat(somePat(rIdent('v'))),
                   ...(guard ? { guard } : {}),
-                  body: presence ? rCall('Some', [rPath('v')]) : rPath('v'),
+                  body: some(p.empty === 'accept' ? rCall('Some', [rPath('v')]) : rPath('v')),
                 },
+                ...(p.empty === 'accept'
+                  ? [{ pat: somePat(nonePat), body: some(rPath('None')) }]
+                  : []),
                 {
                   pat: guard ? somePat({ kind: 'wild' }) : somePat(nonePat),
                   body: fallbackExpr,
@@ -769,6 +801,59 @@ export function buildFacadeAccessorMethods(ctx: GpuiComponentContext): Item[] {
         },
       })
     );
+  if (facade && focusBlockCallsHelper(ctx))
+    methods.push(
+      fn('__pui_unfocusable', [selfRef()], rType('bool'), {
+        stmts: [{ kind: 'let', pat: rIdent('view'), init: selfPath }],
+        tail: focusBlocks(ctx).reduce((left, right) => rBin('||', left, right)),
+      })
+    );
+  if (ctx.caps.focusesSelf)
+    methods.push(
+      fn('__pui_focus_self', [selfRef(), param('cx', cxType)], undefined, {
+        stmts: [
+          ...(ctx.caps.focusBlocks.length
+            ? [
+                { kind: 'let' as const, pat: rIdent('view'), init: selfPath },
+                stmt({
+                  kind: 'if',
+                  cond: focusBlocks(ctx).reduce((left, right) => rBin('||', left, right)),
+                  then: { stmts: [returnStmt()] },
+                }),
+              ]
+            : []),
+          stmt(rCall('p::focus_self', [rBorrow(rField(selfPath, 'focus_handle')), rPath('cx')])),
+        ],
+      })
+    );
+  const aligned = ctx.caps.positioning?.meta?.targetAlignment;
+  if (aligned) {
+    const status = b.body.behaviors.find(({ binding }) => binding.id === aligned)!.params[0]?.type;
+    methods.push(
+      fn('__pui_unaligned', [selfRef(true), param('cx', cxType)], undefined, {
+        stmts: [
+          ...(ctx.scoped
+            ? [stmt({ kind: 'if', cond: ctx.inactive(selfPath), then: { stmts: [returnStmt()] } })]
+            : []),
+          dispatchGpuiEntry(
+            b,
+            aligned,
+            selfPath,
+            status
+              ? [
+                  taggedCase(
+                    b,
+                    status,
+                    'unavailable',
+                    rCall('String::from', [rStr('unsupported-host')])
+                  ),
+                ]
+              : []
+          ),
+        ],
+      })
+    );
+  }
   if (facade)
     methods.push(
       pubFn(

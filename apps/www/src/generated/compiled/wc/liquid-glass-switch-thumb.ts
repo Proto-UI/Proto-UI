@@ -156,7 +156,7 @@ class LiquidGlassSwitchThumb extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "data-pui-style", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -418,7 +418,7 @@ class LiquidGlassSwitchThumb extends HTMLElement {
                 ...Parameters<typeof $material.update>
             ] = [[...$merged.values()].join(" "), held && $renderInputs.material === "auto" && preference_reducedMotion === "no-preference", held && $renderInputs.material === "auto" && preference_reducedMotion !== "no-preference", $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry.land();
-            this.#hostRoot.classes($rendered[0]);
+            this.#hostRoot.attribute("data-pui-style", $rendered[0]);
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "LiquidGlassSwitchThumb.styleProjection")?.(Object.freeze({
                     checked: checked,
@@ -427,6 +427,7 @@ class LiquidGlassSwitchThumb extends HTMLElement {
                 })),
                 "--pui-percentage": String(percentage)
             });
+            this.#hostRoot.classes("");
             $motion.sync(held && preference_reducedMotion === "no-preference" ? 1.58 : 1, held ? 0.25 : 0.5, held ? 0.58 : 0.69);
             $materialInputs.current = $rendered;
             $material.update($rendered[3], $rendered[4]);

@@ -8,7 +8,7 @@ import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementCon
 import { readEnum } from "@proto.ui/compiler/support/values";
 interface Base_alert_dialogParts {
     readonly root: {
-        readonly requestFromCommand: (a0: boolean, a1: string, a2: string) => void;
+        readonly request: (a0: boolean, a1: string, a2: string) => void;
     };
     readonly trigger: {};
     readonly mask: {};
@@ -83,7 +83,7 @@ class ShadcnAlertDialogFooter extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -118,7 +118,8 @@ class ShadcnAlertDialogFooter extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(["flex min-w-0 flex-wrap-reverse items-center justify-end", shadcnStyleSelection($renderInputs.styleProfile, $ctx()) === "nova" ? "gap-2 bg-muted/50 -mx-4 -mb-4 rounded-b-xl border-t border-border p-4" : "gap-2"].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", ["flex min-w-0 flex-wrap-reverse items-center justify-end", shadcnStyleSelection($renderInputs.styleProfile, $ctx()) === "nova" ? "gap-2 bg-muted/50 -mx-4 -mb-4 rounded-b-xl border-t border-border p-4" : "gap-2"].filter(Boolean).join(" "));
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

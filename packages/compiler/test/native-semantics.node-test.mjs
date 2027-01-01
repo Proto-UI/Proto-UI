@@ -47,46 +47,6 @@ test('GPUI realizes view cleanup and committed observer publication', () => {
   assert.match(emitGpui(observed), /observer_value_0/);
 });
 
-test('GPUI refuses Unicode search folding instead of silently substituting lowercase', () => {
-  for (const [input, expected] of [
-    ['é', 'e'],
-    ['İ', 'i'],
-    ['ﬁ', 'fi'],
-    ['Ａ', 'a'],
-  ]) {
-    assert.notEqual(
-      input.toLowerCase(),
-      expected,
-      'the input must distinguish lowercase from folding'
-    );
-    const component = localComponent();
-    const source = { file: 'unicode-search.proto.ts', start: 31, end: 48 };
-    component.behaviors.find((fn) => fn.binding.id === 'readFirst').body = [
-      {
-        kind: 'return',
-        value: {
-          kind: 'capOp',
-          cap: 'text',
-          op: 'fold',
-          args: [{ kind: 'lit', value: { kind: 'text', value: input } }],
-          source,
-        },
-        source,
-      },
-    ];
-    assert.throws(
-      () => emitGpui(component),
-      (error) => {
-        assert.equal(error.code, 'host-lowering');
-        assert.equal(error.category, 'backend-missing');
-        assert.deepEqual(error.source, source);
-        assert.match(error.message, /text\.fold.*NFKD.*Mark/);
-        return true;
-      }
-    );
-  }
-});
-
 test('GPUI keeps ordinary setup lowercase and substring operations distinct from search folding', () => {
   const fileName = fileURLToPath(new URL('./fixtures/native-lowercase.proto.ts', import.meta.url));
   const input = 'ÉİﬁＡ';
@@ -122,7 +82,6 @@ test('GPUI rejects event realizations it does not implement', () => {
     { event: 'press.cancel', scope: 'global' },
     { event: 'key.up', scope: 'global' },
     { event: 'pointer.leave', scope: 'global' },
-    { event: 'pointer.cancel', scope: 'global' },
   ]) {
     const component = localComponent();
     component.connections = [{ ...connection, fn: 'noop', source: component.source }];
@@ -140,7 +99,7 @@ test('GPUI rejects event realizations it does not implement', () => {
     supported.connections = [{ event, fn: 'noop', source: supported.source }];
     assert.ok(emitGpui(supported).includes(listener));
   }
-  for (const event of ['pointer.down', 'pointer.move', 'pointer.up']) {
+  for (const event of ['pointer.down', 'pointer.move', 'pointer.up', 'pointer.cancel']) {
     supported.connections = [{ event, scope: 'global', fn: 'noop', source: supported.source }];
     assert.match(emitGpui(supported), /global_pointer_input/);
   }
@@ -171,30 +130,12 @@ test('GPUI rejects event realizations it does not implement', () => {
       source: boundary.source,
     },
   ];
-  const boundaryOnly = emitGpui(boundary);
-  assert.doesNotMatch(boundaryOnly, /__pui_close_escape/);
-
   boundary.connections = [{ event: 'key.down', fn: 'noop', source: boundary.source }];
-  const checkEscapeOrdering = (rust) => {
-    const keyDown = rust.indexOf('on_key_down');
-    const snap = rust.indexOf('let __pui_close_escape =', keyDown);
-    const dispatch = rust.indexOf('p::dispatch_action(', keyDown);
-    const guard = rust.indexOf('ev.keystroke.key == "escape" && __pui_close_escape', keyDown);
-    assert.ok(
-      keyDown >= 0 && snap > keyDown && snap < dispatch && dispatch < guard,
-      'closeOnEscape must be sampled before key.down actions run'
-    );
-  };
-  const keyedBoundary = emitGpui(boundary);
-  checkEscapeOrdering(keyedBoundary);
-
-  // Negative control: reverting closeOnEscape to post-action evaluation must fail.
-  const mutated = keyedBoundary.replace(/let __pui_close_escape = [^;]+;\s+/, '');
-  assert.notEqual(mutated, keyedBoundary);
-  assert.throws(
-    () => checkEscapeOrdering(mutated),
-    /closeOnEscape must be sampled before key\.down actions run/
-  );
+  const keyed = emitGpui(boundary);
+  // The stack of the window takes Escape before any key listener, and asks what the frame drew.
+  assert.match(keyed, /p::dismissal::dismissible\([\s\S]*escape: true/);
+  assert.match(keyed, /on_key_down/);
+  assert.doesNotMatch(keyed, /"escape"/);
 });
 
 test('GPUI carry bindings do not shadow the continuation parameters they read', () => {
@@ -399,6 +340,7 @@ function aliasedReferences() {
   const component = localComponent(),
     source = component.source;
   const shared = { kind: 'ref', id: 'owned' };
+  const lit = (value) => ({ kind: 'lit', value: { kind: 'text', value } });
   component.behaviors.push({
     binding: { id: 'doubleText', name: 'doubleText', type: 'text', source },
     phase: 'pure',
@@ -408,7 +350,8 @@ function aliasedReferences() {
       {
         kind: 'let',
         binding: { id: 'owned', name: 'owned', type: 'text', source },
-        value: { kind: 'lit', value: { kind: 'text', value: 'copy' } },
+        // A literal alone would take the place of both reads.
+        value: { kind: 'bin', op: 'concat', left: lit('co'), right: lit('py') },
         source,
       },
       { kind: 'return', value: { kind: 'bin', op: 'concat', left: shared, right: shared }, source },

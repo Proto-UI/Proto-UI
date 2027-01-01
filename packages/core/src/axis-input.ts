@@ -34,7 +34,12 @@ export type AxisInputSample =
       delta: number;
       totalDelta: number;
       /** The vertical axis of a contact whose configured axis is `both`. */
-      cross?: Readonly<{ position: number; delta: number; totalDelta: number }>;
+      cross?: Readonly<{
+        position: number;
+        delta: number;
+        totalDelta: number;
+        velocity?: number;
+      }>;
       /** What the ratios cannot say: the pointer, its way in the length unit of the host, the keys. */
       contact: AxisContactFacts;
       /**
@@ -76,7 +81,10 @@ export type AxisInputBinding = Readonly<{
   inputRole: string;
   /** The same part or its nearest same-family ancestor with this role. */
   geometryRole: string;
-  /** Optional unique same-domain presentation part whose extent is excluded from travel. */
+  /**
+   * Optional same-domain presentation parts. The extent of one is excluded from travel. Several of
+   * them are what the travel goes along, from the middle of the first to that of the last.
+   */
   travelRole?: string;
   /** Sum of same-owner parts' extents for delta normalization; position is unchanged. */
   deltaBasisRole?: string;
@@ -95,7 +103,7 @@ export type AxisInputHostBinding = Readonly<{
   inputTarget: unknown;
   geometryTarget: unknown;
   /** Host-private presentation geometry; never becomes an input or focus target. */
-  travelTarget?: unknown;
+  travelTargets?: readonly unknown[];
   /** Host-private same-owner parts; zero-sized collapsed parts are allowed. */
   deltaBasisTargets?: readonly unknown[];
   /** Privileged ordered targets for originRole; never exposed to a prototype. */

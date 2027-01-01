@@ -21,12 +21,10 @@ function createDocumentSource(doc: Document) {
   let signals: { release(): void } | undefined;
   let onChange: (() => void) | undefined;
   let generation = 0;
-  let pending = false;
   let lastValue: ReturnType<typeof resolveWebColorScheme>;
 
   const teardown = () => {
     ++generation;
-    pending = false;
     const lease = signals;
     signals = undefined;
     lease?.release();
@@ -42,16 +40,13 @@ function createDocumentSource(doc: Document) {
         const current = ++generation;
         lastValue = resolveWebColorScheme(doc);
         onChange = () => {
-          if (current !== generation || pending) return;
-          pending = true;
-          queueMicrotask(() => {
-            if (current !== generation) return;
-            pending = false;
-            const nextValue = resolveWebColorScheme(doc);
-            if (nextValue === lastValue) return;
-            lastValue = nextValue;
-            notifyColorSchemeListeners(listeners);
-          });
+          if (current !== generation) return;
+          const nextValue = resolveWebColorScheme(doc);
+          if (nextValue === lastValue) return;
+          lastValue = nextValue;
+          // Now, not a microtask later: whoever measures the page after the same change would
+          // start transitions from the new colors with the old rules.
+          notifyColorSchemeListeners(listeners);
         };
         try {
           signals = acquireWebColorSchemeSignals(doc, onChange);

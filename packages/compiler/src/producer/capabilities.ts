@@ -22,6 +22,7 @@ import {
   pick,
   reads,
   rejectSource,
+  type CapabilityEntry,
   type CompBuilder,
   type HandleValue,
   type ProducerHost,
@@ -71,7 +72,8 @@ export function lowerCap<K extends IR.CapabilityKind>(
   kind: K,
   callNode: ts.Node,
   o?: unknown,
-  meta?: IR.CapabilityUse<K>['meta']
+  meta?: IR.CapabilityUse<K>['meta'],
+  more: readonly CapabilityEntry[] = []
 ): IR.CapabilityUse<K> {
   const spec = CAPABILITY_REGISTRY[kind],
     inputs: IR.CapabilityProp[] = [],
@@ -89,9 +91,11 @@ export function lowerCap<K extends IR.CapabilityKind>(
         ...(spec.callbackKey ? [spec.callbackKey] : []),
         ...(spec.sourceOptions ?? []),
       ];
-  for (const [name, v] of host.setupOptions(o, allowed, callNode, kind)) {
-    const entry = host.at(o, name, callNode),
-      at = init(entry);
+  const entries = host
+    .setupOptions(o, allowed, callNode, kind)
+    .map(([name, v]): CapabilityEntry => [name, v, host.at(o, name, callNode)]);
+  for (const [name, v, entry] of [...entries, ...more]) {
+    const at = init(entry);
     if (v === undefined) continue;
     if (spec.modes && name === modeKey) {
       const handle = spec.modeInput && host.asHandle(v);
@@ -322,7 +326,7 @@ function traitFocus(
     configure: m('configure', 1, (s, o) => {
       host.setupOptions(
         o,
-        ['disabled', 'participates'],
+        ['disabled', 'participates', 'scopeEntry'],
         s.arguments[0] ?? s,
         'focus.configure',
         false
@@ -341,6 +345,13 @@ function traitFocus(
           source
         );
       }
+      const scopeEntry = pick(o, 'scopeEntry');
+      if (scopeEntry !== undefined && typeof scopeEntry !== 'boolean')
+        badTrait(
+          init(host.at(o, 'scopeEntry', s)),
+          'focus.configure.scopeEntry requires a constant boolean.'
+        );
+      if (scopeEntry) (cap.meta ??= {}).scopeEntry = true;
     }),
     roving: m('roving', 1, (s, o) => {
       host.setupOptions(o, ['selected', 'active'], s.arguments[0] ?? s, 'focus.roving', false);
@@ -472,7 +483,10 @@ function traitAccessible(ctx: TraitHelpers, cap: IR.CapabilityUse<'accessible'>)
         ],
       };
     }),
-    state: m('state', 2, (s, k, x) => {
+    state: host.authFn('state', (s, ...args) => {
+      if (args.length !== 2 && args.length !== 3)
+        badTrait(s, 'accessible.state requires 2 or 3 arguments.');
+      const [k, x, options] = args;
       if (typeof k !== 'string' || !Object.hasOwn(AUTHORING_ACCESSIBLE_STATE_SPECS, k))
         badTrait(
           s.arguments[0] ?? s,
@@ -498,7 +512,35 @@ function traitAccessible(ctx: TraitHelpers, cap: IR.CapabilityUse<'accessible'>)
         if (!host.valuesIn(h, absent ? ['', ...values] : values))
           badTrait(at, `accessible.state(${stateKey}) requires values in ${list}.`);
       }
-      add(stateKey, `acc_${stateKey}`, h, type, at, s);
+      if (options === undefined) {
+        add(stateKey, `acc_${stateKey}`, h, type, at, s);
+        return;
+      }
+      const optAt = s.arguments[2] ?? s;
+      host.setupOptions(options, ['when'], optAt, 'accessible.state', false);
+      if (spec.kind !== 'finite-number' && spec.kind !== 'text' && stateKey !== 'orientation')
+        badTrait(optAt, `accessible.state(${stateKey}) cannot be conditional.`);
+      const when = host.asHandle(pick(options, 'when'));
+      if (!reads(when) || when.type !== 'bool')
+        badTrait(optAt, 'accessible.state when requires a boolean read handle.');
+      // Reuse the same absent values that an explicit derived range input uses.
+      const name = `acc_${stateKey}`;
+      const id = comp.nextId(name);
+      const source = host.spanOf(s);
+      const value: IR.Expr = {
+        kind: 'cond',
+        test: { kind: when.kind, id: when.id },
+        then: { kind: h.kind, id: h.id },
+        else: host.litOf(spec.kind === 'finite-number' ? NaN : '')!.expr,
+      };
+      comp.behaviors.push({
+        binding: { id, name, type: h.type, source },
+        phase: 'pure',
+        params: [],
+        dependencies: [when.id, h.id],
+        body: [{ kind: 'return', value, source }],
+      });
+      ins.push({ name: stateKey, fn: id, source });
     }),
     tree: m('tree', 1, (s, spec) => {
       host.setupOptions(spec, ['hidden'], s.arguments[0] ?? s, 'accessible.tree', false);

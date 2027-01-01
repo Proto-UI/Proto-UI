@@ -7,6 +7,8 @@ import {
   colour,
   direction,
   frostedShadow,
+  lens as lensColour,
+  lensEdge,
   measures,
   optics,
   outsideShift,
@@ -18,6 +20,7 @@ import {
   withLine,
   withRim,
 } from '../../../internal/models/liquid-glass/optics.mjs';
+import { compile, project } from './fixtures/flutter-parts.mjs';
 import { flutter, sdk } from './fixtures/flutter-sdk.mjs';
 
 const support = path.join(import.meta.dirname, '../support/flutter');
@@ -61,6 +64,38 @@ const scenes = [
     radius: 34,
     tint: [0.05, 0.5, 0.98],
   },
+  // A lens has its measures on the screen, so the box is the shown one, `grown` times the laid-out one.
+  { name: 'lens', variant: 'lens', scheme: 'light', box: [140, 100, 120, 80], radius: 40 },
+  {
+    name: 'lens-held',
+    variant: 'lens',
+    scheme: 'light',
+    box: [140, 100, 120, 80],
+    radius: 40,
+    grown: 1.6,
+    minify: { x: 0.88, y: 0.77, rest: 1 / 1.6 },
+    view: [1 / 0.88, 1 / 0.77],
+  },
+  {
+    name: 'lens-thin',
+    variant: 'lens',
+    scheme: 'dark',
+    box: [140, 110, 116, 73],
+    radius: 36.5,
+    thin: true,
+    grown: 1.25,
+    minify: { x: 0.96, y: 0.888, rest: 0.8 },
+    view: [1 / 0.96, 1 / 0.888],
+  },
+  {
+    name: 'lens-coming',
+    variant: 'lens',
+    scheme: 'light',
+    box: [140, 110, 121, 44],
+    radius: 22,
+    thin: true,
+    cover: 0.4,
+  },
 ];
 
 const source = `
@@ -90,6 +125,24 @@ class Scenery extends CustomPainter {
 
   @override
   bool shouldRepaint(_) => false;
+}
+
+class _Started extends StatefulWidget {
+  const _Started({super.key, required this.onStart});
+  final VoidCallback onStart;
+  @override
+  State<_Started> createState() => _StartedState();
+}
+
+class _StartedState extends State<_Started> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onStart();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox();
 }
 
 class Painted extends CustomPainter {
@@ -133,22 +186,33 @@ void main() {
     double radius = 34,
     Color? tint,
     bool pressed = false,
+    bool thin = false,
+    ProtoGlassMinify? minify,
+    double cover = 0,
+    double grown = 1,
     ValueChanged<ProtoGlassRefusal?>? onRefusal,
     ValueChanged<Set<ProtoGlassNotice>>? onNotice,
     Widget? child,
   }) => Positioned.fromRect(
-    rect: box,
-    child: ProtoGlass(
+    rect: Rect.fromCenter(
+      center: box.center,
+      width: box.width / grown,
+      height: box.height / grown,
+    ),
+    child: Transform.scale(scale: grown, child: ProtoGlass(
       variant: variant,
       scheme: scheme,
-      radius: radius,
+      radius: radius / grown,
+      thin: thin,
+      minify: minify,
+      cover: cover,
       fallback: const Color(0xFFFF00FF),
       tint: tint,
       pressed: pressed,
       onRefusal: onRefusal,
       onNotice: onNotice,
       child: child,
-    ),
+    )),
   );
 
   Future<Uint8List> shoot(WidgetTester tester) async => (await tester.runAsync(() async {
@@ -172,17 +236,88 @@ void main() {
       File('out/behind-\$ratio').writeAsBytesSync(await shoot(tester));
 ${scenes
   .map(
-    ({ name, variant, scheme, box, radius, tint }) => `      await tester.pumpWidget(app(glass(
+    ({
+      name,
+      variant,
+      scheme,
+      box,
+      radius,
+      tint,
+      thin,
+      cover = 0,
+      grown = 1,
+      minify,
+    }) => `      await tester.pumpWidget(app(glass(
         const Rect.fromLTWH(${box.join(', ')}),
         variant: ProtoGlassVariant.${variant},
         scheme: Brightness.${scheme},
         radius: ${radius},
+        thin: ${Boolean(thin)},
+        cover: ${cover},
+        grown: ${grown},
+        ${minify ? `minify: (x: ${minify.x}, y: ${minify.y}, rest: ${minify.rest}),` : ''}
         ${tint ? `tint: const Color.fromRGBO(${tint.map((c) => Math.round(c * 255)).join(', ')}, 1),` : ''}
       )));
       File('out/${name}-\$ratio').writeAsBytesSync(await shoot(tester));
 `
   )
   .join('')}    }
+  });
+
+  testWidgets('style and glass fade into each other and the content stays', skip: !impeller, (tester) async {
+    await tester.runAsync(ProtoGlass.load);
+    view(tester, 1);
+    const box = Rect.fromLTWH(140, 100, 120, 80);
+    final content = GlobalKey();
+    var starts = 0;
+    Widget part({required bool held, bool still = false}) => app(Positioned.fromRect(
+      rect: box,
+      child: MediaQuery(
+        data: MediaQueryData(disableAnimations: still),
+        child: ProtoGlassFade(
+          glass: held
+              ? const ProtoGlass(
+                  variant: ProtoGlassVariant.lens,
+                  scheme: Brightness.light,
+                  radius: 40,
+                  fallback: Color(0xFFFF00FF),
+                )
+              : null,
+          enter: (response: 0.2, damping: 1),
+          leave: (response: 0.4, damping: 0.8),
+          style: const ColoredBox(color: Color(0xFFFFFFFF)),
+          child: _Started(key: content, onStart: () => starts++),
+        ),
+      ),
+    ));
+    Future<int> middle() async {
+      final shot = await shoot(tester);
+      final i = (140 * ${width} + 190) * 4;
+      return shot[i] + shot[i + 1] + shot[i + 2];
+    }
+    await tester.pumpWidget(part(held: false));
+    expect(await middle(), 765);
+    await tester.pumpWidget(part(held: true));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    // x(t) = (1 + wt) e^-wt of a critically damped spring, w = 2 pi / 0.2.
+    double cover() => tester.widget<ProtoGlass>(find.byType(ProtoGlass)).cover;
+    expect(cover(), closeTo(0.5344, 0.001));
+    expect(await middle(), lessThan(765));
+    await tester.pumpAndSettle();
+    expect(cover(), 0);
+    final glass = await middle();
+    expect(glass, lessThan(600));
+    await tester.pumpWidget(part(held: false));
+    await tester.pump(const Duration(milliseconds: 40));
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(cover(), inExclusiveRange(0.0, 1.0));
+    await tester.pumpAndSettle();
+    expect(await middle(), 765);
+    await tester.pumpWidget(part(held: true, still: true));
+    await tester.pump();
+    expect(cover(), 0);
+    expect(starts, 1);
   });
 
   testWidgets('press lights the glass and keeps outside and the opaque fallback', (tester) async {
@@ -384,8 +519,53 @@ function gaussian(from, w, h, sigma, channels = 3) {
   return pass(pass(from, true), false);
 }
 
+/** The same for a lens, whose rim is part of its colour and whose shadow is grey. */
+function lensDifference(
+  { box, radius, view, thin, cover = 0 },
+  { ratio, behind, shown, near, read }
+) {
+  const [w, h] = [width * ratio, height * ratio];
+  const [left, top, across, down] = box;
+  const size = { width: across, height: down, radius };
+  const side = Math.min(across, down);
+  const constant = (key) => optics.constants[key][0];
+  const middle = { x: left + across / 2, y: top + down / 2 };
+  const placeOf = (i) => ({
+    x: ((i % w) + 0.5) / ratio - middle.x,
+    y: (Math.floor(i / w) + 0.5) / ratio - middle.y,
+  });
+  const mask = Float32Array.from({ length: w * h }, (_, i) => {
+    const { x, y } = placeOf(i);
+    const { depth } = lensEdge(size, { x, y: y - constant('lens-shadow-down') * side });
+    return Math.min(1, Math.max(0, depth * ratio + 0.5));
+  });
+  const cast = gaussian(mask, w, h, constant('lens-shadow-blur') * side * ratio, 1);
+  const from = (picture) => (x, y) => read(picture, middle.x + x, middle.y + y);
+  const out = 1 - cover;
+  const sums = {};
+  for (let i = 0; i < w * h; i++) {
+    const place = placeOf(i);
+    const { depth } = lensEdge(size, place);
+    if (Math.abs(depth) * ratio < 1) continue;
+    const share = constant('lens-shadow') * cast[i] * out;
+    const want =
+      depth > 0
+        ? lensColour(size, place, from(behind), from(near), { view, thin, out: thin ? out : 1 })
+        : [0, 1, 2].map(
+            (c) => behind[i * 3 + c] * (1 - share) + constant('lens-shadow-grey') * share
+          );
+    const zone = depth < 0 ? 'outside' : depth < 0.2 * side ? 'edge' : 'middle';
+    const sum = (sums[zone] ??= { total: 0, count: 0 });
+    for (let c = 0; c < 3; c++, sum.count++) sum.total += (255 * (shown[i * 3 + c] - want[c])) ** 2;
+  }
+  return Object.fromEntries(
+    Object.entries(sums).map(([zone, { total, count }]) => [zone, Math.sqrt(total / count)])
+  );
+}
+
 /** Root mean square difference to the model in levels of 255, for each zone of one scene. */
-function difference(out, ratio, { name, variant, scheme, box, radius, tint }) {
+function difference(out, ratio, scene) {
+  const { name, variant, scheme, box, radius, tint } = scene;
   const [w, h] = [width * ratio, height * ratio];
   const [left, top, across, down] = box;
   const side = Math.min(across, down);
@@ -444,6 +624,7 @@ function difference(out, ratio, { name, variant, scheme, box, radius, tint }) {
     mask[i] = Math.min(1, Math.max(0, (depth + grown) * ratio + 0.5));
   }
   const cover = wide && gaussian(mask, w, h, blurred * ratio, 1);
+  if (variant === 'lens') return lensDifference(scene, { ratio, behind, shown, near, read });
   const sums = {};
   for (let i = 0; i < w * h; i++) {
     const [x, y] = [((i % w) + 0.5) / ratio, (Math.floor(i / w) + 0.5) / ratio];
@@ -557,7 +738,7 @@ test('glass on Impeller follows the optical model, and Skia keeps the fallback',
   // A place that is found only once stays behind when the page scrolls.
   const widget = path.join(env.dir, 'lib/proto_glass.dart');
   const dart = readFileSync(widget, 'utf8');
-  const stuck = dart.replace('if (!listEquals(place, _place))', 'if (_place == null)');
+  const stuck = dart.replace('!listEquals(place, _place) ||', '_place == null ||');
   assert.notEqual(stuck, dart);
   writeFileSync(widget, stuck);
   const { stdout } = run('--enable-impeller');
@@ -565,4 +746,132 @@ test('glass on Impeller follows the optical model, and Skia keeps the fallback',
     [...new Set([...stdout.matchAll(/: ([^:\n]+) \[E\]/g)].map((match) => match[1]))],
     ['a scroll moves it without a build or a paint']
   );
+});
+
+const knob = path.join(import.meta.dirname, '__flutter_glass_knob.proto.ts');
+const knobSource = `
+  import { definePrototype, tw } from '@proto.ui/core/authoring';
+  export default definePrototype({ name: 'knob', setup(def) {
+    const props = def.props.define({
+      held: { type: 'boolean', default: false },
+      small: { type: 'boolean', default: false },
+    });
+    const fade = { in: { response: 0.2, damping: 1 }, out: { response: 0.2, damping: 1 } };
+    def.view.material({ source: { kind: 'in-app-backdrop' } });
+    def.rule({ when: () => true, style: tw('absolute left-2 w-10 h-6 bg-background shadow-sm') });
+    def.rule({
+      when: (read) => read.get(props.held) && !read.get(props.small),
+      material: { intent: 'liquid-glass', variant: 'lens', fade },
+    });
+    def.rule({
+      when: (read) => read.get(props.held) && read.get(props.small),
+      material: {
+        intent: 'liquid-glass', variant: 'lens', thickness: 'thin', fade,
+        minify: { x: 0.9, y: 0.8, rest: 0.75 }, labels: { grow: 1.1 },
+      },
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
+  } });`;
+
+test('a held control turns to a lens in its own place and back, on Flutter', (t) => {
+  const warnings = [];
+  const run = project(
+    t,
+    'knob',
+    {
+      ...compile([['Knob', knob]], {
+        sources: { [knob]: knobSource },
+        onWarning: ({ message }) => warnings.push(message),
+      }),
+      'proto_glass.dart': readFileSync(path.join(support, 'proto_glass.dart'), 'utf8'),
+      'proto_optics.dart': readFileSync(path.join(support, 'proto_optics.dart'), 'utf8'),
+    },
+    `
+Widget themed(List<String> tokens, Widget child) => Padding(
+  padding: EdgeInsets.only(left: tokens.contains('left-2') ? 8 : 0),
+  child: SizedBox(
+    width: tokens.contains('w-10') ? 40 : null,
+    height: tokens.contains('h-6') ? 24 : null,
+    child: tokens.contains('bg-background')
+        ? ColoredBox(key: const Key('fill'), color: const Color(0xFFFFFFFF), child: child)
+        : child,
+  ),
+);
+
+void main() {
+  testWidgets('the lens takes the place of the fill', (tester) async {
+    Widget page(bool held, {bool small = false}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: MediaQuery(
+        data: const MediaQueryData(),
+        child: TokenTheme(
+          style: themed,
+          surface: (tokens) => TokenSurface(
+            fill: const Color(0xFFFFFFFF),
+            radius: 12,
+            scheme: Brightness.light,
+            contentTokens: tokens.where((token) => !token.startsWith('bg-')).toList(),
+          ),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Knob(held: held, small: small, child: const _Count()),
+          ),
+        ),
+      ),
+    );
+    ProtoGlass glass() => tester.widget<ProtoGlass>(find.byType(ProtoGlass));
+    final fill = find.byKey(const Key('fill'));
+    const place = Rect.fromLTWH(8, 0, 40, 24);
+    await tester.pumpWidget(page(false));
+    expect(glass().cover, 1);
+    expect(tester.getRect(fill), place);
+    expect(tester.getRect(find.byType(ProtoGlass)), place);
+    await tester.pumpWidget(page(true));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(glass().cover, inExclusiveRange(0.0, 1.0));
+    expect(glass().variant, ProtoGlassVariant.lens);
+    expect((glass().thin, glass().minify), (false, null));
+    await tester.pumpAndSettle();
+    expect(glass().cover, 0);
+    expect(fill, findsNothing);
+    expect(tester.getRect(find.byType(ProtoGlass)), place);
+    await tester.pumpWidget(page(true, small: true));
+    expect((glass().thin, glass().minify), (true, (x: 0.9, y: 0.8, rest: 0.75)));
+    await tester.pumpWidget(page(false, small: true));
+    await tester.pumpAndSettle();
+    expect(glass().cover, 1);
+    expect(tester.getRect(fill), place);
+    expect(_Count.starts, 1);
+  });
+}
+
+class _Count extends StatefulWidget {
+  const _Count();
+  static var starts = 0;
+  @override
+  State<_Count> createState() => _CountState();
+}
+
+class _CountState extends State<_Count> {
+  @override
+  void initState() {
+    super.initState();
+    _Count.starts++;
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+`,
+    {},
+    ["import 'package:ledger_probe/proto_support.dart';"]
+  );
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /glass labels/);
+  if (!run) return;
+  // With every token inside the glass, the part stands beside its place.
+  assert.deepEqual(run.mutant('!_places.hasMatch(token)', 'token.isNotEmpty'), [
+    'the lens takes the place of the fill',
+  ]);
 });

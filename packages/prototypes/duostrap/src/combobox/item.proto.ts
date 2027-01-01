@@ -1,54 +1,50 @@
-import type { Prototype } from '@proto.ui/core';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core';
 import {
   asComboboxItem,
   type ComboboxItemProps,
   type ComboboxItemExposes,
 } from '@proto.ui/prototypes-base/combobox';
-import { useVisualRules } from '../select/visual-authoring';
-
-export default definePrototype({
+export default definePrototype<ComboboxItemProps, ComboboxItemExposes>({
   name: 'duostrap-combobox-item',
+  modules: asComboboxItem.modules,
   setup(def) {
     const behavior = asComboboxItem();
-    def.rule({
-      when: () => true,
-      style: tw(
+    def.feedback.style.use(
+      tw(
         'block min-w-0 cursor-pointer select-none px-[20px] py-[3px] text-[14px] font-normal leading-[20px] text-foreground whitespace-nowrap'
-      ),
+      )
+    );
+    def.rule({
+      when: (w) => w.state(behavior.getState!('disabled')!).eq(true),
+      intent: (i) => i.feedback.style.use(tw('text-[#999] cursor-default')),
     });
-    useVisualRules([
-      {
-        when: (w) => w.state(behavior.getState!('disabled')!).eq(true),
-        style: tw('text-[#999] cursor-default'),
-      },
-      {
-        when: (w) =>
-          w.all(
-            w.state(behavior.getState!('selected')!).eq(true),
-            w.state(behavior.getState!('active')!).eq(false),
-            w.state(behavior.getState!('disabled')!).eq(false)
-          ),
-        style: tw('font-bold text-primary'),
-      },
-      {
-        when: (w) =>
-          w.all(
-            w.state(behavior.getState!('selected')!).eq(true),
-            w.state(behavior.getState!('active')!).eq(true),
-            w.state(behavior.getState!('disabled')!).eq(false)
-          ),
-        style: tw('font-bold'),
-      },
-      {
-        when: (w) =>
-          w.all(
-            w.state(behavior.getState!('active')!).eq(true),
-            w.state(behavior.getState!('disabled')!).eq(false)
-          ),
-        style: tw('bg-[linear-gradient(#08c,#0077b3)] text-primary-foreground'),
-      },
-    ]);
-    return (r) => r.slot();
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(behavior.getState!('selected')!).eq(true),
+          w.state(behavior.getState!('active')!).eq(false),
+          w.state(behavior.getState!('disabled')!).eq(false)
+        ),
+      intent: (i) => i.feedback.style.use(tw('font-bold text-primary')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(behavior.getState!('selected')!).eq(true),
+          w.state(behavior.getState!('active')!).eq(true),
+          w.state(behavior.getState!('disabled')!).eq(false)
+        ),
+      intent: (i) => i.feedback.style.use(tw('font-bold')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(behavior.getState!('active')!).eq(true),
+          w.state(behavior.getState!('disabled')!).eq(false)
+        ),
+      intent: (i) =>
+        i.feedback.style.use(tw('bg-[linear-gradient(#08c,#0077b3)] text-primary-foreground')),
+    });
+    return behavior.render;
   },
-}) as unknown as Prototype<ComboboxItemProps, ComboboxItemExposes>;
+});

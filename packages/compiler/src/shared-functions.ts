@@ -62,14 +62,23 @@ function canonicalTypeKey(types: readonly DataType[], type: ValueType): string {
     if (path.has(inner)) return 'recursive';
     const next = new Set(path).add(inner);
     switch (data.kind) {
+      case 'admission':
+        return `admission(${data.shape})`;
       case 'text-list':
       case 'number-list':
+      case 'plain':
+      case 'plain-record':
         return data.kind;
+      case 'optional':
+      case 'nullable':
       case 'presence':
-        return `presence(${valueKey(data.value, next)})`;
+        return `${data.kind}(${valueKey(data.value, next)})`;
       case 'record':
         return `record({${data.fields
-          .map((field) => `${JSON.stringify(field.name)}:${valueKey(field.type, next)}`)
+          .map(
+            (field) =>
+              `${JSON.stringify(field.name)}${field.optional ? '?' : ''}:${valueKey(field.type, next)}`
+          )
           .join(',')}})`;
       case 'text-literal':
         return `text-literal(${JSON.stringify(data.value)})`;

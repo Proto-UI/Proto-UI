@@ -275,6 +275,7 @@ export interface ChoiceProjection {
 export interface ChoiceHandle extends ChoiceProjection {
     mark(): ActionDispatch<void>;
     visit(): ActionDispatch<void>;
+    take(): ActionDispatch<void>;
     focusSelf(options?: FocusRequestOptions): void;
 }
 const ChoiceKey = Symbol();
@@ -391,6 +392,13 @@ const Choice = (Vue as VueConstructor<Vue & {
                 });
             });
         }
+        function take(): ActionDispatch<void> {
+            return dispatchAction($owner_3, () => {
+                return sendSignals($owner_3, () => {
+                    $focusTarget.focusSelf({ reason: "pointer" });
+                });
+            });
+        }
         function update(): ActionDispatch<void> {
             return dispatchAction($owner_3, () => {
                 const operand = $part_fam_0_2.partsOf("root")[0]!;
@@ -494,6 +502,7 @@ const Choice = (Vue as VueConstructor<Vue & {
                     },
                     mark: mark,
                     visit: visit,
+                    take: take,
                     focusSelf(options?: FocusRequestOptions): void {
                         $focusTarget.focusSelf(options);
                     }

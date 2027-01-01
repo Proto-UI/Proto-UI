@@ -14,18 +14,21 @@ async function tabs(props: Record<string, unknown> = {}, off: string[] = [], inL
   const [root, list, mark] = [new Root!(), new List!(), new Mark!()] as Part[];
   const { direction, ...own } = props;
   const vertical = props.orientation === 'vertical';
-  const box = (el: HTMLElement, w: number, h: number) => {
+  const box = (el: HTMLElement, w: number, h: number, x = 0, y = 0) => {
     el.style.cssText = `box-sizing:border-box;width:${w}px;height:${h}px;border:0;padding:0`;
-    el.getBoundingClientRect = () => new DOMRect(0, 0, w, h);
+    el.getBoundingClientRect = () => new DOMRect(x, y, w, h);
     Object.defineProperty(el, 'offsetWidth', { value: w });
     Object.defineProperty(el, 'offsetHeight', { value: h });
   };
   box(list!, vertical ? 20 : 3 * SIDE, vertical ? 3 * SIDE : 20);
   box(mark!, vertical ? 20 : SIDE, vertical ? SIDE : 20);
   list!.append(mark!);
-  const triggers = ['a', 'b', 'c'].map((value) => {
+  const triggers = ['a', 'b', 'c'].map((value, i) => {
     const trigger = new Trigger!() as Part;
     setElementProps(trigger, { value, disabled: off.includes(value) });
+    const at = SIDE * (direction === 'rtl' ? 2 - i : i);
+    if (vertical) box(trigger, 20, SIDE, 0, at);
+    else box(trigger, SIDE, 20, at);
     list!.append(trigger);
     return trigger;
   });

@@ -1,4 +1,6 @@
 .s3 {
+  /* A shadow root reads the font of the page from here; this page has no library theme. */
+  --pui-font-sans: var(--font-sans);
   margin-block: 2rem;
   padding: 1rem;
   border: 1px solid var(--color-border, currentColor);

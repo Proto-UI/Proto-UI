@@ -1,8 +1,10 @@
 // Parts compiled into separate Dart libraries find each other through the library that declares their
 // anatomy family. The real SDK runs the widgets; each mutant fails exactly the cases it breaks.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { text } from '../../core/src/authoring.ts';
 import { compile, official, project } from './fixtures/flutter-parts.mjs';
 
 test('the official Collapsible parts work from separate Dart libraries in the SDK', async (t) => {
@@ -96,7 +98,7 @@ void main() {
 const PICKER = `import { asAccessible, asFocusable, createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
 export const PICKER_FAMILY = createAnatomyFamily('test-picker', {
   roles: {
-    root: { actions: { pick: ['string'] } },
+    root: { actions: { pick: ['string'], note: ['string'] } },
     item: {
       states: { label: 'string', disabled: 'boolean', seen: 'number' },
       actions: { mark: ['number'] },
@@ -125,6 +127,11 @@ export const Picker = definePrototype({
     }));
     const picked = def.state.define<string>('picked', { initialize: () => '' });
     def.expose.action('pick', def.action('pick', (run, label: string) => run.set(picked, label)));
+    const noted = def.expose.event<string>('noted');
+    const props = def.props.define({ change: { type: 'number', default: 0 } });
+    def.observe([props.change], def.action('tick', (run) =>
+      run.emit(noted, run.anatomy.order.partsOf(PICKER_FAMILY, 'item').length > 0 ? 'some' : 'none')));
+    def.expose.action('note', def.action('note', (run, label: string) => run.emit(noted, label)));
     const accessible = asAccessible();
     accessible.role('group');
     accessible.name(picked);
@@ -172,6 +179,12 @@ export const Item = definePrototype({
       run.anatomy.order.partsOf(PICKER_FAMILY, 'root').at(0).call('pick', run.get(props.label));
     }));
     def.observe([props.change], def.action('after', (run) => run.set(order, run.get(order) + '2')));
+    def.lifecycle.onUnmounted(def.action('leave', (run) => {
+      const roots = run.anatomy.order.partsOf(PICKER_FAMILY, 'root');
+      if (roots.length === 0) return;
+      roots.at(0).call('note', run.get(props.label));
+      roots.at(0).call('pick', 'left ' + run.get(props.label));
+    }));
     asAccessible().part(PICKER_FAMILY, { key: props.label });
     const focus = asFocusable();
     def.expose.method('focusSelf', focus.focusSelf);
@@ -201,13 +214,15 @@ void main() {
     changes = [];
   });
 
-  Widget picker(List<String> labels, {Set<String> disabled = const {}, Widget? nested, double change = 0, Key? keyed}) =>
+  Widget picker(List<String> labels, {Set<String> disabled = const {}, Widget? nested, double change = 0, Key? keyed, ValueChanged<String>? onNoted}) =>
       Directionality(
         textDirection: TextDirection.ltr,
         child: Picker(
+          change: change,
           onOrder: (last) => log.add('order $last'),
           onFound: (index) => log.add('found $index'),
           onFirst: (seen) => changes.add(seen),
+          onNoted: onNoted,
           child: Column(
             children: [
               for (final label in labels)
@@ -347,6 +362,23 @@ void main() {
     root(tester).last();
     expect(log, ['order ']);
   });
+  testWidgets('a part that leaves calls and repaints its root after the frame', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final noted = <String>[];
+    await tester.pumpWidget(picker(['a', 'b'], onNoted: noted.add));
+    await tester.pumpWidget(picker(['b'], onNoted: noted.add));
+    expect(noted, ['a']);
+    await tester.pump();
+    expect(find.semantics.byLabel('left a'), findsOne);
+    // An observer that the same frame asked for first also runs first.
+    await tester.pumpWidget(picker([], change: 1, onNoted: noted.add));
+    expect(noted, ['a', 'none', 'b']);
+    // A root that leaves with its parts hears nothing.
+    await tester.pumpWidget(picker(['c'], change: 1, onNoted: noted.add));
+    await tester.pumpWidget(const SizedBox());
+    expect(noted, ['a', 'none', 'b']);
+    semantics.dispose();
+  });
 }
 `
   );
@@ -376,6 +408,14 @@ void main() {
     'one frame moves parts and changes what they watch',
     'a root names each controlled part while exactly one shows',
     'a part that left refuses calls',
+    'a part that leaves calls and repaints its root after the frame',
+  ]);
+  // Without the wait, the root repaints while the tree is locked.
+  assert.deepEqual(run.mutant(' || _cleanups > 0', '', 'proto_async.dart'), [
+    'a root hears of each new order once',
+    'a root names each controlled part while exactly one shows',
+    'a part that left refuses calls',
+    'a part that leaves calls and repaints its root after the frame',
   ]);
 });
 
@@ -430,7 +470,7 @@ test('Flutter stops at anatomy that it cannot print, at its source', () => {
       /flutter compiles this part without its accessible orientation/,
       'asAccessible()',
     ],
-    [...role("__other: 'string'"), /Duplicate role member/, '__other'],
+    [...role("__x: 'string', familyX: 'string'"), /Duplicate role member/, 'familyX'],
     [...role("bool: 'boolean'"), /It hides a type of its class/, 'bool'],
     [
       part(
@@ -440,14 +480,6 @@ test('Flutter stops at anatomy that it cannot print, at its source', () => {
       ),
       /one identifier/,
       'asAccessible()',
-    ],
-    [
-      part(`${claim('item')} def.expose.state('open', def.state.define('open', { initialize: () => false }));
-        def.expose.action('mark', def.action('mark', (_run, _by: number) => {}));
-        def.lifecycle.onUnmounted(def.action('leave', (run) => {
-          run.anatomy.order.partsOf(FAM, 'item').at(0).call('mark', 1); }));`),
-      /cannot call another part from onUnmounted/,
-      '(run) =>',
     ],
     [
       part(
@@ -473,6 +505,28 @@ test('Flutter stops at anatomy that it cannot print, at its source', () => {
       }
     );
   }
+});
+
+test('Flutter runs onUnmounted in place when it calls a part', () => {
+  const file = path.join(import.meta.dirname, '__flutter_parts_probe.proto.ts');
+  const source = part(`${claim('root')}
+    def.lifecycle.onUnmounted(def.action('leave', (run) => {
+      const items = run.anatomy.order.partsOf(FAM, 'item');
+      if (items.length > 0) items.at(0).call('mark', 1); }));`);
+  const files = compile([['Probe', file, 'Probe']], { sources: { [file]: source } });
+  const dart = files['probe.dart'];
+  const endView = dart.slice(dart.indexOf('void _endView('));
+  assert.match(endView, /protoCleanup\(\(\) => _\w+\.inPlace\(\(\) => _\w+\(\)\), errors\);/);
+  assert.match(dart, /\.mark\(/);
+  // The called part holds the call, even one that only writes a state that it draws.
+  const called = part(`${claim('item')}
+    const by = def.state.define<string>('by', { initialize: () => '' });
+    def.expose.state('open', def.state.define<boolean>('open', { initialize: () => false }));
+    def.expose.action('mark', def.action('mark', (run, count: number) =>
+      run.set(by, count > 0 ? 'some' : 'none')));
+    asAccessible().name(by);`);
+  const item = compile([['Probe', file, 'Probe']], { sources: { [file]: called } })['probe.dart'];
+  assert.match(item, /_mark\(double \w+\) \{\s+return _actions\.run<void>/);
 });
 
 test('names that Dart would hide still work across libraries in the SDK', (t) => {
@@ -904,6 +958,138 @@ void main() {
   );
 });
 
+test('the official Tree finds items by letter and tells what Semantics can say in the SDK', (t) => {
+  const warnings = [];
+  const run = project(
+    t,
+    'tree',
+    compile(
+      [
+        ['TreeRoot', official('base/tree/root')],
+        ['TreeItem', official('base/tree/item')],
+        ['SliderRoot', official('base/slider/root')],
+        ['SliderThumb', official('base/slider/thumb')],
+      ],
+      { onWarning: (warning) => warnings.push(warning.message) }
+    ),
+    `
+void main() {
+  final before = FocusNode();
+  Widget app(Widget child) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (_, __) => child,
+  );
+  Widget tree(List<(String, String, String)> items) => app(TreeRoot(
+    a11yLabel: 'Places',
+    child: Column(
+      children: [
+        Focus(focusNode: before, child: const SizedBox.shrink()),
+        for (final (key, parent, text) in items)
+          TreeItem(
+            key: ValueKey(key), nodeKey: key, parentKey: parent, textValue: text,
+            child: SizedBox(width: 90, height: 20, child: Text(text)),
+          ),
+      ],
+    ),
+  ));
+  bool focused(WidgetTester tester, String key) =>
+      tester.state<TreeItemState>(find.byKey(ValueKey(key))).handle.focused;
+  const cities = [
+    ('oslo', '', 'Oslo'), ('aarhus', '', 'Århus'), ('malmo', '', 'Malmö'), ('arendal', '', 'Arendal'),
+  ];
+
+  testWidgets('a letter finds the next item without accents and goes around', (tester) async {
+    await tester.pumpWidget(tree(cities));
+    await tester.pumpAndSettle();
+    before.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(focused(tester, 'oslo'), isTrue);
+    for (final (key, item) in [
+      (LogicalKeyboardKey.keyA, 'aarhus'),
+      (LogicalKeyboardKey.keyA, 'arendal'),
+      (LogicalKeyboardKey.keyA, 'aarhus'),
+      (LogicalKeyboardKey.keyM, 'malmo'),
+      (LogicalKeyboardKey.keyZ, 'malmo'),
+      (LogicalKeyboardKey.home, 'oslo'),
+    ]) {
+      await tester.sendKeyEvent(key);
+      await tester.pump();
+      expect(focused(tester, item), isTrue, reason: item);
+    }
+  });
+
+  testWidgets('an invalid tree says so', (tester) async {
+    final semantics = tester.ensureSemantics();
+    Future<SemanticsValidationResult> result(List<(String, String, String)> items) async {
+      await tester.pumpWidget(tree(items));
+      await tester.pump();
+      final node = tester.getSemantics(find.bySemanticsLabel(RegExp('Places'))).getSemanticsData();
+      return node.validationResult;
+    }
+    expect(await result(cities), SemanticsValidationResult.none);
+    expect(await result([('a', 'b', 'A'), ('b', 'a', 'B')]), SemanticsValidationResult.invalid);
+    semantics.dispose();
+  });
+
+  testWidgets('a slider thumb is a slider', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(app(const SliderRoot(child: SliderThumb())));
+    final node = tester.getSemantics(find.byType(SliderThumb)).getSemanticsData();
+    expect(node.flagsCollection.isSlider, isTrue);
+    expect((node.minValue, node.maxValue), ('0', '100'));
+    semantics.dispose();
+  });
+
+  test('every character folds as it does in JavaScript', () {
+    final expected = jsonDecode(File('test/fold.json').readAsStringSync()) as List<Object?>;
+    final different = <String>[];
+    var at = 0;
+    for (var code = 0; code <= 0x10ffff; code++) {
+      if (code >= 0xd800 && code < 0xe000) continue;
+      final folded = protoFoldText(String.fromCharCode(code));
+      if (folded != expected[at++]) different.add(code.toRadixString(16));
+    }
+    expect(different, isEmpty);
+    expect(protoFoldText('ÅNGSTRÖM ﬁ 한'), 'angstrom fi ${'한'.normalize('NFKD')}');
+  });
+}
+`,
+    { 'fold.json': JSON.stringify(foldedCharacters()) },
+    [
+      "import 'dart:convert';",
+      "import 'dart:io';",
+      "import 'package:ledger_probe/proto_text.dart';",
+    ]
+  );
+  assert.deepEqual(warnings.map((text) => text.match(/without its accessible (.*?)\./)[1]).sort(), [
+    'labelledBy',
+    'level',
+    'orientation',
+    'posInSet',
+    'setSize',
+    'tree role',
+    'treeitem role',
+  ]);
+  if (!run) return;
+  const [letter] = run.failing({
+    'proto_text.dart': readFileSync(
+      new URL('../support/flutter/proto_text.dart', import.meta.url),
+      'utf8'
+    ).replace(': _folded[code] ??', ':'),
+  });
+  assert.equal(letter, 'a letter finds the next item without accents and goes around');
+});
+
+/** What `text.fold` gives in JavaScript for every character. */
+function foldedCharacters() {
+  const all = [];
+  for (let code = 0; code <= 0x10ffff; code++)
+    if (code < 0xd800 || code >= 0xe000) all.push(text.fold(String.fromCodePoint(code)));
+  return all;
+}
+
 test('a part that takes no part in the tab order can still hold the focus', (t) => {
   const probe = path.join(import.meta.dirname, '__flutter_stop_probe.proto.ts');
   project(
@@ -961,5 +1147,255 @@ void main() {
   });
 }
 `
+  );
+});
+
+test('the official Radio Group asks its root before a choice changes in the SDK', async (t) => {
+  const warnings = [];
+  const run = project(
+    t,
+    'radio',
+    compile(
+      [
+        ['Radios', official('base/radio-group/root')],
+        ['RadioItem', official('base/radio-group/item')],
+      ],
+      { onWarning: ({ message }) => warnings.push(message) }
+    ),
+    `
+void main() {
+  late FocusNode before;
+  late List<String> log;
+  late bool shown;
+  setUp(() {
+    before = FocusNode();
+    log = [];
+    shown = true;
+  });
+  tearDown(() => before.dispose());
+
+  Widget radios({String? value, bool readOnly = false, void Function()? onChange}) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (_, __) => Column(
+      children: [
+        Focus(focusNode: before, child: const Text('before')),
+        Radios(
+          value: value,
+          defaultValue: 'a',
+          readOnly: readOnly,
+          a11yLabel: 'Size',
+          onValueChange: (change) {
+            log.add('change \${change.value}');
+            onChange?.call();
+          },
+          child: Column(
+            children: [
+              for (final each in shown ? ['a', 'b', 'c', 'd'] : ['a'])
+                RadioItem(
+                  value: each,
+                  disabled: each == 'c',
+                  onSelect: (choice) => log.add('select \${choice.value}'),
+                  child: Text('radio $each'),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+  String checked(WidgetTester tester) => tester
+      .stateList<RadioItemState>(find.byType(RadioItem))
+      .where((state) => state.handle.checked)
+      .map((state) => state.widget.value)
+      .join();
+  Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyEvent(key);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a press selects, and the item hears that the root accepted it', (tester) async {
+    await tester.pumpWidget(radios());
+    await tester.pumpAndSettle();
+    expect(checked(tester), 'a');
+    await tester.tap(find.text('radio b'));
+    await tester.pumpAndSettle();
+    expect(checked(tester), 'b');
+    expect(log, ['change b', 'select b']);
+    await tester.tap(find.text('radio b'));
+    await tester.tap(find.text('radio c'));
+    await tester.pumpAndSettle();
+    expect(checked(tester), 'b');
+    expect(log, ['change b', 'select b']);
+  });
+  testWidgets('a root that refuses gives the item nothing to report', (tester) async {
+    await tester.pumpWidget(radios(readOnly: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('radio b'));
+    await tester.pumpAndSettle();
+    expect(checked(tester), 'a');
+    expect(log, isEmpty);
+  });
+  testWidgets('an owner keeps its value', (tester) async {
+    await tester.pumpWidget(radios(value: 'a'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('radio b'));
+    await tester.pumpAndSettle();
+    expect(checked(tester), 'a');
+    expect(log, ['change b', 'select b']);
+  });
+  testWidgets('arrow keys move the choice past a disabled item', (tester) async {
+    await tester.pumpWidget(radios());
+    await tester.pumpAndSettle();
+    before.requestFocus();
+    await tester.pump();
+    await press(tester, LogicalKeyboardKey.tab);
+    expect(log, isEmpty);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+    expect(checked(tester), 'd');
+    expect(log, ['change b', 'select b', 'change d', 'select d']);
+  });
+  testWidgets('a caller moves the focus, with a request or without, and no choice changes', (tester) async {
+    await tester.pumpWidget(radios());
+    final items = tester.stateList<RadioItemState>(find.byType(RadioItem)).toList();
+    before.requestFocus();
+    await tester.pump();
+    items[1].handle.focusSelf(const RadioItemData8(reason: 'programmatic', preventScroll: true));
+    await tester.pump();
+    expect(items[1].handle.focused, isTrue);
+    items[0].handle.focusSelf();
+    await tester.pump();
+    expect(items[0].handle.focused, isTrue);
+    items[2].handle.focusSelf();
+    await tester.pump();
+    expect(items[0].handle.focused, isTrue);
+    expect(log, isEmpty);
+  });
+
+  testWidgets('the semantics tree has one group with its choices', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(radios());
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.byType(RadioItem).first),
+      isSemantics(
+        label: 'radio a',
+        isChecked: true,
+        hasCheckedState: true,
+        isInMutuallyExclusiveGroup: true,
+        isEnabled: true,
+        hasEnabledState: true,
+      ),
+    );
+    final group = tester.getSemantics(find.byType(Radios)).getSemanticsData();
+    expect(group.role, SemanticsRole.radioGroup);
+    expect(group.label, 'Size');
+    semantics.dispose();
+  });
+
+  final parts = ProtoParts<Object>();
+  final self = Object();
+  final part = Object();
+  final actions = ProtoActionDispatcher(() => true);
+  void ask(ProtoActionDispatch<bool> Function() answer) => protoRequest<Object, bool>(
+    self,
+    part,
+    (_) => answer(),
+    ok: (value) => log.add('ok $value'),
+    invalid: () => log.add('invalid'),
+    cancelled: () => log.add('cancelled'),
+  );
+  testWidgets('a part that is gone, or goes, says so; an asker that left hears nothing', (tester) async {
+    await tester.pumpWidget(const SizedBox());
+    final at = tester.element(find.byType(SizedBox));
+    parts.join(at, self);
+    ask(() => actions.run(() => true));
+    expect(log, isEmpty);
+    await tester.pump();
+    expect(log, ['invalid']);
+    parts.join(at, part);
+    ask(() => actions.run(() => true));
+    expect(log, ['invalid']);
+    await tester.pump();
+    expect(log, ['invalid', 'ok true']);
+    ask(() => actions.run(() => true));
+    parts.leave(part);
+    await tester.pump();
+    expect(log, ['invalid', 'ok true', 'cancelled']);
+    parts.join(at, part);
+    ask(() => actions.run(() => true));
+    parts.leave(self);
+    await tester.pump();
+    expect(log, ['invalid', 'ok true', 'cancelled']);
+  });
+}
+`,
+    {},
+    ["import 'dart:ui' show SemanticsRole;", "import 'package:ledger_probe/proto_support.dart';"]
+  );
+  assert.deepEqual(
+    warnings.map((text) => /without its (.*?)\./.exec(text)[1]),
+    ['focusSelf preventScroll']
+  );
+  if (!run) return;
+  const answers = 'a part that is gone, or goes, says so; an asker that left hears nothing';
+  assert.deepEqual(run.mutant('completed when _isMounted(part):', 'completed:'), [answers]);
+  assert.deepEqual(
+    run.mutant('    if (!_isMounted(self)) return;\n    final errors', '    final errors'),
+    [answers]
+  );
+});
+
+test('a label and a target of one family pair in the SDK', (t) => {
+  const file = path.join(import.meta.dirname, '__flutter_captions_probe.proto.ts');
+  const source = path.join(import.meta.dirname, 'fixtures/authoring-parts/captions.proto.ts.txt');
+  const run = project(
+    t,
+    'pair',
+    compile(
+      [
+        ['FrameRoot', file, 'Frame'],
+        ['Caption', file, 'Caption'],
+        ['Entry', file, 'Entry'],
+      ],
+      { sources: { [file]: readFileSync(source, 'utf8') }, onWarning: () => {} }
+    ),
+    `
+void main() {
+  Widget text(String text) => Text(text, textDirection: TextDirection.ltr);
+  Future<List<double>> press(WidgetTester tester, List<Widget> children, String label) async {
+    await tester.pumpWidget(WidgetsApp(
+      color: const Color(0xFF000000),
+      builder: (_, __) => Column(children: children),
+    ));
+    await tester.tap(find.text(label));
+    await tester.pump();
+    return tester.stateList<EntryState>(find.byType(Entry)).map((state) => state.handle.calls).toList();
+  }
+
+  testWidgets('a press on the label runs the target of its own root', (tester) async {
+    Widget field(String label) => FrameRoot(
+      child: Column(children: [Caption(child: text(label)), const Entry()]),
+    );
+    expect(await press(tester, [field('one'), field('two')], 'two'), [0.0, 1.0]);
+    final entries = tester.stateList<EntryState>(find.byType(Entry)).toList();
+    expect(entries[1].handle.focused, isTrue);
+  });
+
+  testWidgets('a second target, a label that is off and a label without a root run nothing', (tester) async {
+    Widget field(Widget label, int targets) => FrameRoot(
+      child: Column(children: [label, for (var i = 0; i < targets; i++) const Entry()]),
+    );
+    expect(await press(tester, [field(Caption(child: text('two')), 2)], 'two'), [0.0, 0.0]);
+    expect(await press(tester, [field(Caption(active: false, child: text('off')), 1)], 'off'), [0.0]);
+    expect(await press(tester, [Caption(child: text('alone')), field(const SizedBox(), 1)], 'alone'), [0.0]);
+  });
+}
+`
+  );
+  if (!run) return;
+  assert.deepEqual(
+    run.mutant('[(label, target)] ??= ControlLabelRef()', '[(label, target)] = ControlLabelRef()'),
+    ['a press on the label runs the target of its own root']
   );
 });

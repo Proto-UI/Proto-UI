@@ -10,6 +10,7 @@ import {
   type Stmt,
   type ValueType,
 } from '../ir.ts';
+import type { BodyAnalysis } from '../middle.ts';
 
 export interface ObserverPlan {
   observers: readonly ChangeObserver[];
@@ -94,7 +95,10 @@ export interface LiveStorageInfo {
   readonly reachedBehaviors: ReadonlySet<string>;
 }
 
-const PURE_LEAF_EXPR = /^(lit|ref|prop|state|capture|prepared)$/;
+const PURE_EXPR =
+  /^(lit|ref|prop|state|capture|prepared|unary|tag|hasValue|bin|cond|record|tagged|list)$/;
+/** Whether nothing notices that a value is not computed: it only reads, and cannot fail. */
+const isPure = (expr: Expr): boolean => PURE_EXPR.test(expr.kind) && childExprs(expr).every(isPure);
 
 /** A boolean literal, possibly behind negations, known without flow state. */
 export function staticConstBool(expr: Expr): boolean | undefined {
@@ -102,6 +106,11 @@ export function staticConstBool(expr: Expr): boolean | undefined {
   if (expr.kind === 'unary' && expr.op === 'not') {
     const inner = staticConstBool(expr.value);
     return inner === undefined ? undefined : !inner;
+  }
+  if (expr.kind === 'bin' && (expr.op === 'and' || expr.op === 'or')) {
+    const left = staticConstBool(expr.left);
+    // `and` goes on after true, and `or` after false.
+    return left === (expr.op === 'and') ? staticConstBool(expr.right) : left;
   }
   return undefined;
 }
@@ -161,10 +170,10 @@ export function liveStorage(
       const nextLocals = new Set<string>();
       walkStmts(fn.body, (stmt) => {
         if (stmt.kind === 'set') {
-          if (liveFields.has(stmt.target) || !PURE_LEAF_EXPR.test(stmt.value.kind))
+          if (liveFields.has(stmt.target) || !isPure(stmt.value))
             recordExpr(stmt.value, nextFields, nextLocals, origLocals);
         } else if (stmt.kind === 'let') {
-          if (prevLocals.has(stmt.binding.id) || !PURE_LEAF_EXPR.test(stmt.value.kind))
+          if (prevLocals.has(stmt.binding.id) || !isPure(stmt.value))
             recordExpr(stmt.value, nextFields, nextLocals, origLocals);
         } else if (stmt.kind === 'if') {
           recordExpr(stmt.test, nextFields, nextLocals, origLocals);
@@ -198,3 +207,31 @@ export function liveStorage(
   }
   return { liveFields, liveLocals };
 }
+
+/**
+ * Whether a last action before the end only changes the part itself, and what observes the change
+ * does too. The part is gone then, so nothing can tell whether the action ran.
+ */
+export function endsUnseen(
+  { behaviors, observers }: Pick<BodyAnalysis, 'behaviors' | 'observers'>,
+  action: string
+): boolean {
+  const run = new Set([action]);
+  // Set iteration also visits what is added here.
+  for (const id of run) {
+    const facts = behaviors.get(id);
+    // A derived value has no effects.
+    if (!facts) continue;
+    const { calls, writes, emits, starts, capOps } = facts;
+    if (emits.size || starts.size || capOps.size) return false;
+    for (const called of calls) run.add(called);
+    for (const { fn } of affectedObservers(observers, [...writes])) run.add(fn);
+  }
+  return true;
+}
+
+/** Whether the part, or a native control in it, can hold the focus. */
+export const holdsFocus = (body: ComponentBody): boolean =>
+  body.capabilities.some(({ kind }) =>
+    ['focus', 'focusEntry', 'focusRoving', 'text-control'].includes(kind)
+  );

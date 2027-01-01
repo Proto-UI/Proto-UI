@@ -33,6 +33,13 @@ export const asTooltipTrigger: AsHook<TooltipTrigger> = defineAsHook<TooltipTrig
     const owner = def.state.define<string>('interactionOwner', { initialize: () => '' });
     const focus = asFocusable();
     focus.configure({ disabled });
+    // The content can be there before the trigger. The subscription reports only what follows.
+    def.lifecycle.onCreated(
+      def.action('seekContent', (run) => {
+        if (run.get(context).kind === 'none') return;
+        run.set(contentPresent, run.anatomy.order.partsOf(TOOLTIP_FAMILY, 'content').length > 0);
+      })
+    );
     def.anatomy.subscribeParts(TOOLTIP_FAMILY, 'content', (run, parts) => {
       run.set(contentPresent, parts.length > 0);
     });

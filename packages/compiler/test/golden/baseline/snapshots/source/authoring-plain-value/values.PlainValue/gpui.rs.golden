@@ -1,0 +1,301 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+    pub type PlainValueData0 = Vec<String>;
+
+    fn __pui_changed_0(l: &PlainValueData0, r: &PlainValueData0) -> bool {
+        l != r
+    }
+
+    pub type PlainValueData1 = Vec<f64>;
+
+    fn __pui_changed_1(l: &PlainValueData1, r: &PlainValueData1) -> bool {
+        l.len() != r.len() || l.iter().zip(r.iter()).any(|(a, b)| p::diff_f64(*a, *b))
+    }
+
+    pub type PlainValueData2 = p::Plain;
+
+    fn __pui_changed_2(l: &PlainValueData2, r: &PlainValueData2) -> bool {
+        l.differs(r)
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct PlainValueData3 {
+        pub value: PlainValueData2,
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct PlainValueProps {
+        pub kind: String,
+        pub words: String,
+        pub amount: f64,
+        pub zero: f64,
+        pub on: bool,
+        pub labels: PlainValueData0,
+        pub values: PlainValueData1,
+    }
+
+    impl PlainValueProps {
+        pub fn new() -> Self {
+            Self {
+                kind: String::from("none"),
+                words: String::from(""),
+                amount: 0.0,
+                zero: 0.0,
+                on: false,
+                labels: vec![],
+                values: vec![],
+            }
+        }
+    }
+
+    impl Default for PlainValueProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct PlainValueProjection {
+        kept: PlainValueData2,
+        value: PlainValueData2,
+        report: String,
+    }
+
+    impl PlainValueProjection {
+        pub fn kept(&self) -> &PlainValueData2 {
+            &self.kept
+        }
+
+        pub fn value(&self) -> &PlainValueData2 {
+            &self.value
+        }
+
+        pub fn report(&self) -> &str {
+            self.report.as_str()
+        }
+    }
+
+    pub struct PlainValue {
+        props: PlainValueProps,
+        style_projection: Option<Box<dyn Fn(&PlainValueProjection, &mut Sty)>>,
+        field_0: PlainValueData2,
+    }
+
+    pub struct PlainValueActions<'a, 'app> {
+        owner: &'a mut PlainValue,
+        cx: &'a mut Cx<'app, PlainValue>,
+    }
+
+    impl PlainValueActions<'_, '_> {
+        pub fn keep(&mut self, arg_0: PlainValueData3) -> ActionOutcome {
+            p::dispatch_action(
+                true,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_action_5(__pui_c, arg_0),
+                |_, _| {},
+            )
+        }
+    }
+
+    impl PlainValue {
+        pub fn new(props: PlainValueProps) -> Self {
+            let field_0 = p::Plain::Empty;
+            Self {
+                props,
+                style_projection: None,
+                field_0,
+            }
+        }
+
+        pub fn with_style_projection(
+            mut self,
+            s: impl Fn(&PlainValueProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.style_projection = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> PlainValueProjection {
+            let __pui_cse_0 = self.props.kind.as_str();
+            let __pui_cse_1 = self.props.words.as_str();
+            PlainValueProjection {
+                kept: (&self.field_0).clone(),
+                value: Self::__pui_fn_0(
+                    __pui_cse_0,
+                    self.props.zero,
+                    __pui_cse_1,
+                    self.props.amount,
+                    self.props.on,
+                    &self.props.labels,
+                    &self.props.values,
+                ),
+                report: Self::__pui_fn_2(
+                    __pui_cse_1,
+                    self.props.amount,
+                    &self.props.labels,
+                    &self.props.values,
+                    __pui_cse_0,
+                    self.props.zero,
+                    self.props.on,
+                ),
+            }
+        }
+
+        pub fn set_props(&mut self, props: PlainValueProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            let changed = self.props.kind != props.kind
+                || self.props.words != props.words
+                || p::diff_f64(self.props.amount, props.amount)
+                || p::diff_f64(self.props.zero, props.zero)
+                || self.props.on != props.on
+                || __pui_changed_0(&self.props.labels, &props.labels)
+                || __pui_changed_1(&self.props.values, &props.values);
+            self.props = props;
+            if changed {
+                cx.notify();
+            }
+            ActionOutcome::Committed
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> PlainValueActions<'a, 'app> {
+            PlainValueActions { owner: self, cx }
+        }
+
+        fn __pui_action_5(&mut self, cx: &mut Cx<Self>, arg_0: PlainValueData3) -> ActionOutcome {
+            let __prev_0 = self.field_0.clone();
+            self.field_0 = (&arg_0.value).clone();
+            if __pui_changed_2(&__prev_0, &self.field_0) {
+                cx.notify();
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_fn_0(
+            p0: &str,
+            p3: f64,
+            p1: &str,
+            p2: f64,
+            p4: bool,
+            p5: &PlainValueData0,
+            p6: &PlainValueData1,
+        ) -> PlainValueData2 {
+            let local_1: String = String::from(p0);
+            let local_2: f64 = p3;
+            if local_1.as_str() == "text" {
+                p::Plain::from(String::from(p1))
+            } else {
+                if local_1.as_str() == "number" {
+                    p::Plain::from(p2)
+                } else {
+                    if local_1.as_str() == "nan" {
+                        p::Plain::from(local_2 / local_2)
+                    } else {
+                        if local_1.as_str() == "negative" {
+                            p::Plain::from(local_2 * -1.0)
+                        } else {
+                            if local_1.as_str() == "boolean" {
+                                p::Plain::from(p4)
+                            } else {
+                                if local_1.as_str() == "texts" {
+                                    p::Plain::from(p5.clone())
+                                } else {
+                                    if local_1.as_str() == "numbers" {
+                                        p::Plain::from(p6.clone())
+                                    } else {
+                                        p::Plain::Empty
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        fn __pui_fn_1(arg_0: bool) -> String {
+            if arg_0 {
+                String::from("yes")
+            } else {
+                String::from("no")
+            }
+        }
+
+        fn __pui_fn_2(
+            p1: &str,
+            p2: f64,
+            p5: &PlainValueData0,
+            p6: &PlainValueData1,
+            p0: &str,
+            p3: f64,
+            p4: bool,
+        ) -> String {
+            let local_1: PlainValueData2 = Self::__pui_fn_0(p0, p3, p1, p2, p4, p5, p6);
+            ["empty ", Self::__pui_fn_1((&local_1).is_empty()).as_str()].concat()
+                + " length "
+                + p::format_number((&local_1).text_length()).as_str()
+                + " same "
+                + Self::__pui_fn_1(&local_1 == &Self::__pui_fn_0(p0, p3, p1, p2, p4, p5, p6))
+                    .as_str()
+                + " null "
+                + Self::__pui_fn_1(&local_1 == &p::Plain::Empty).as_str()
+                + " text "
+                + Self::__pui_fn_1(&local_1 == &p::Plain::from(String::from(p1))).as_str()
+                + " number "
+                + Self::__pui_fn_1(&local_1 == &p::Plain::from(p2)).as_str()
+                + " texts "
+                + Self::__pui_fn_1(&local_1 == &p::Plain::from(p5.clone())).as_str()
+                + " numbers "
+                + Self::__pui_fn_1(&local_1 == &p::Plain::from(p6.clone())).as_str()
+        }
+    }
+
+    impl g::Render for PlainValue {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from(Self::__pui_fn_2(
+                self.props.words.as_str(),
+                self.props.amount,
+                &self.props.labels,
+                &self.props.values,
+                self.props.kind.as_str(),
+                self.props.zero,
+                self.props.on,
+            ));
+            let mut node = g::div().flex().flex_row();
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(
+                ("PlainValue/1", cx.entity_id()).into(),
+                text_1,
+            ));
+            node
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

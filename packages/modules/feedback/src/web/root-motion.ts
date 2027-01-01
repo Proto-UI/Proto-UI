@@ -1,12 +1,13 @@
-import { webMotionScales } from '@proto.ui/module-base';
+import { webFolds, webMotionBoxes, webMotionScales } from '@proto.ui/module-base';
 import { TOUCH, advanceSpring, isAtRest, touchBack, touchGive, touchPull } from '@proto.ui/core';
 import type { Spring, SpringState } from '@proto.ui/core';
 import { anchorOf, openAnchorMorph, overlayStyle, type AnchorMorphView } from './anchor-morph-view';
 import { createPlaceMotion, type PlaceValues } from './place-motion';
+import { createSide } from './side-motion';
 import { createTouchLight, readTouchLook, showTouchLight, watchGlassFill } from './touch-light';
 
 type StyledElement = Element & { style: CSSStyleDeclaration };
-type Owned = 'scale' | 'translate' | 'color' | 'opacity' | 'filter';
+type Owned = 'scale' | 'translate' | 'color' | 'opacity' | 'filter' | 'height' | 'margin-top';
 type Point = Readonly<{ x: number; y: number }>;
 type Contact = {
   readonly id: number;
@@ -25,7 +26,6 @@ type Contact = {
 const STRETCH: Spring = { response: 0.52, damping: 0.46 };
 const STRETCH_DRAG: Spring = { response: 0.51, damping: 0.95 };
 const STRETCH_AT_REST: SpringState = { position: 0.001, velocity: 0.02 };
-const AT_REST: SpringState = { position: 1e-4, velocity: 2e-3 };
 /** One step of an 8-bit channel: what is left cannot be seen. */
 const FADE_AT_REST: SpringState = { position: 1 / 256, velocity: 0.1 };
 const PULL_AT_REST: SpringState = { position: 0.01, velocity: 0.1 };
@@ -34,6 +34,8 @@ const stillAt = (position: number): SpringState => ({ position, velocity: 0 });
 const STILL = stillAt(0);
 /** Frames until a panel that nobody places opens without coming out of its anchor. */
 const WAITS = 12;
+/** A busy page starts a morph late rather than in the middle, in seconds. */
+const MOST_OWED = 2 / 60;
 const validSpring = ({ response, damping }: Spring) =>
   Number.isFinite(response) && response > 0 && Number.isFinite(damping) && damping > 0;
 /** Whether a finger that moves by `way` on this axis would scroll something around the element. */
@@ -107,7 +109,9 @@ export class RootMotion {
    * else grows in proportion. It multiplies with `scale`. `pull` and `light` are shares from 0 to 1
    * and work while a pointer is down on the root. `opacity` moves with the same spring. `fromAnchor` is
    * 1 while a positioned root stands in the box of its anchor. The offsets and slides move the
-   * painted root and `blur` blurs it. A new size waits `sizeDelay` seconds before its spring leads there.
+   * painted root, on the spring of the place if there is one, and `blur` blurs it. With `laidOut`
+   * layout has that place already and only the way there is painted. A new size waits `sizeDelay`
+   * seconds before its spring leads there.
    *
    * The order is that of AUTHORING_MOTION_INPUTS: compiled parts pass their inputs by position.
    */
@@ -130,7 +134,11 @@ export class RootMotion {
     followX?: number,
     followY?: number,
     sizeDelay?: number,
-    blur?: number
+    blur?: number,
+    fold?: number,
+    placeResponse?: number,
+    placeDamping?: number,
+    laidOut?: number
   ): void {
     return this.#motion.sync(
       scale,
@@ -144,8 +152,11 @@ export class RootMotion {
       stretch,
       hoverLight,
       fromAnchor,
-      { offsetX, offsetY, slideX, slideY, followX, followY, blur },
-      sizeDelay
+      { offsetX, offsetY, slideX, slideY, followX, followY, blur, fold, laidOut },
+      sizeDelay,
+      placeResponse === undefined && placeDamping === undefined
+        ? undefined
+        : { response: placeResponse ?? NaN, damping: placeDamping ?? NaN }
     );
   }
 
@@ -161,16 +172,15 @@ export class RootMotion {
 
 function createMotion() {
   let element: StyledElement | null = null;
-  let targetScale = 1;
   let scaleFactor = 1;
   let growth = 0;
   let crossGrowth: number | undefined;
-  /** Growth of width and height, as shares of the growth of the longer side. */
-  let lean: Point = { x: 1, y: 1 };
   let sizeSpring: Spring = { response: 0, damping: 0 };
-  let state: SpringState = stillAt(1);
-  /** The size that is kept for that many seconds more, before the spring leads to the new one. */
-  let waiting: { size: number; seconds: number } | null = null;
+  /** Each side has its target, but both follow the one spring. */
+  const longer = createSide();
+  const shorter = createSide();
+  const sides = [longer, shorter];
+  let upright = false;
   /** Opacity of the root. It follows the spring of the size, also with reduced motion. */
   let fadeState: SpringState = stillAt(1);
   let targetOpacity = 1;
@@ -199,6 +209,12 @@ function createMotion() {
   /** What the part asked for after the pointer had left it. */
   let deferredSync: (() => void) | null = null;
   let place: ReturnType<typeof createPlaceMotion> | null = null;
+  /** The height of a root that is folded now, without its borders. */
+  let foldable = 0;
+  /** Leads the place where the part gives it a spring of its own. An unusable one leads nowhere. */
+  let placeSpring: Spring | undefined;
+  /** Up to when its own spring has led the place. */
+  let placeTime = 0;
   let pullX = STILL;
   let pullY = STILL;
   /** Leads the pull back. */
@@ -210,6 +226,8 @@ function createMotion() {
   let veil: ReturnType<typeof overlayStyle> | null = null;
   /** Frames that a morph still waits for its root to be placed. */
   let waits = 0;
+  /** Seconds since a morph was asked for that it has not drawn yet. */
+  let owed = 0;
   const touchLight = createTouchLight();
   /** Place of the spot in layout px, kept while the light fades. */
   let spot: Point = { x: 0, y: 0 };
@@ -227,7 +245,7 @@ function createMotion() {
     if (watches) watch();
     if (hoverStrength !== undefined) watchHover();
     if (known) {
-      targetScale = aim();
+      aim();
       settle();
     }
     const leave = () => {
@@ -252,7 +270,8 @@ function createMotion() {
     hoverLight?: number,
     fromAnchor?: number,
     placeValues?: PlaceValues,
-    sizeDelay = 0
+    sizeDelay = 0,
+    nextPlaceSpring?: Spring
   ): void {
     if ((hoverStrength === undefined) !== (hoverLight === undefined)) {
       // 切换局部光模式时归还旧的文字颜色，并按新模式重新计算光强。
@@ -289,7 +308,8 @@ function createMotion() {
           hoverLight,
           fromAnchor,
           placeValues,
-          sizeDelay
+          sizeDelay,
+          nextPlaceSpring
         );
       return;
     }
@@ -306,15 +326,27 @@ function createMotion() {
     inAnchor = stands;
     if (turned && element) {
       if (morph) morph.turn(!stands);
-      else if (moves()) waits = WAITS;
+      else if (moves()) {
+        waits = WAITS;
+        owed = 0;
+      }
       run();
     }
     if (!place && placeValues && Object.values(placeValues).some(Number.isFinite))
       place = createPlaceMotion();
+    // A hand sets a new place in almost every frame, so the way up to now counts for the old one.
+    if (placeSpring && place && moves()) leadPlace(view()!.performance.now());
     const moved = place?.aim(placeValues ?? {}, view()?.performance.now() ?? 0) ?? false;
+    const turnedPlace =
+      nextPlaceSpring?.response !== placeSpring?.response ||
+      nextPlaceSpring?.damping !== placeSpring?.damping;
+    if (nextPlaceSpring && !placeSpring) placeTime = view()?.performance.now() ?? 0;
+    placeSpring = nextPlaceSpring;
+    if (placeSpring && !validSpring(placeSpring)) place?.jump();
     if (
       !first &&
       !moved &&
+      !turnedPlace &&
       Object.is(scale, scaleFactor) &&
       Object.is(grow, growth) &&
       Object.is(opacity, targetOpacity) &&
@@ -330,22 +362,34 @@ function createMotion() {
     crossGrowth = growAcross;
     sizeSpring = { response, damping };
     if (!element) return;
-    const before = waiting?.size ?? targetScale;
-    const target = targetScale;
-    targetScale = aim();
-    if (targetScale !== target)
-      waiting =
-        Number.isFinite(sizeDelay) && sizeDelay > 0 ? { size: before, seconds: sizeDelay } : null;
+    aim(sizeDelay);
     if (applied.has('scale')) readPlace();
     // What the element shows first is no movement.
     if (first || !(moves() || (springs() && fades()))) return settle();
-    if (frame === null && isAtRest(state, targetScale, AT_REST) && !fades() && placed()) {
+    if (frame === null && sized() && !fades() && placed()) {
       // Something else moved the root to its new place, so there is no way left.
       if (moved) paint();
       return;
     }
+    // Layout has moved the root already, so the way back is due in the same frame.
+    if (moved && (placeValues?.laidOut ?? 0) > 0) paint();
     run();
     time = view()!.performance.now();
+  }
+
+  /** Leads the place on to `now` with its own spring. */
+  function leadPlace(now: number): void {
+    const own = placeSpring && validSpring(placeSpring) ? placeSpring : null;
+    place?.advance(own, Math.max(0, now - placeTime) / 1000, sizeSpring);
+    placeTime = now;
+  }
+
+  function settleSize(): void {
+    for (const side of sides) side.settle();
+  }
+
+  function sized(): boolean {
+    return sides.every((side) => side.rests());
   }
 
   function placed(): boolean {
@@ -434,7 +478,7 @@ function createMotion() {
         const { width, height } = dimensions();
         const stretchAxis = width >= height ? 'x' : 'y';
         travel = 0;
-        const zoom = box.width / (width * Math.max(state.position, 0.01)) || 1;
+        const zoom = box.width / (width * Math.max((upright ? shorter : longer).size, 0.01)) || 1;
         const from = { x: event.clientX, y: event.clientY };
         hoverAt = null;
         activeContact = {
@@ -567,7 +611,7 @@ function createMotion() {
     const way = direction();
     const { from, middle, zoom } = activeContact;
     const lead = (d: number, side: number, start: number) =>
-      pullStrength * touchPull(d, side, side * targetScale, give, start / zoom);
+      pullStrength * touchPull(d, side, side * longer.target, give, start / zoom);
     return {
       x: lead(way.x, width, from.x - middle.x),
       y: lead(way.y, height, from.y - middle.y),
@@ -580,19 +624,20 @@ function createMotion() {
   }
 
   /** Reads the layout size, which no transform changes, and only while there is growth. */
-  function aim(): number {
-    let side = 0;
-    if (growth !== 0) {
+  function aim(delay = 0): void {
+    let most = 1;
+    let least = 1;
+    if (growth !== 0 || crossGrowth) {
       const { width, height } = dimensions();
-      side = Math.max(width, height);
+      const side = Math.max(width, height);
       back = touchBack(side);
-      // The way back to the laid-out size keeps the shares of the growth.
-      const across = ((crossGrowth ?? NaN) * side) / Math.min(width, height) / growth;
-      const other = Number.isFinite(across) ? across : 1;
-      lean = width < height ? { x: other, y: 1 } : { x: 1, y: other };
+      upright = width < height;
+      if (side > 0) most = 1 + growth / side;
+      const across = (crossGrowth ?? NaN) / Math.min(width, height);
+      least = Number.isFinite(across) ? 1 + across : most;
     }
-    const size = scaleFactor * (side > 0 ? 1 + growth / side : 1);
-    return Number.isFinite(size) && size >= 0 ? size : 1;
+    longer.aim(scaleFactor * most, delay);
+    shorter.aim(scaleFactor * least, delay);
   }
 
   function view(): Window | null {
@@ -627,8 +672,14 @@ function createMotion() {
     if ((morph || waits > 0) && morphs(seconds)) return void run(false);
     const lead = moves() ? displacement() : null;
     // 同一帧的位移合并估速。下一帧没有移动时目标自动归零，按住不动也能回弹。
-    if (travel !== 0 || stretch !== STILL) {
-      const velocity = activeContact ? travel / Math.max(seconds, 1 / 120) : 0;
+    const led = stretchStrength > 0 && placeSpring && place && !place.rests(dimensions());
+    if (led || travel !== 0 || stretch !== STILL) {
+      // A part whose place has a spring of its own lags behind the hand and shows its own speed.
+      const velocity = led
+        ? place!.speed(dimensions())
+        : activeContact
+          ? travel / Math.max(seconds, 1 / 120)
+          : 0;
       travel = 0;
       const target = stretchStrength * 0.5 * Math.tanh(velocity / 865);
       if (lead) {
@@ -650,24 +701,18 @@ function createMotion() {
       // Size and place of a long shape come back together, calmer than a short one.
       const calm = pulls && growth === 0 && back === TOUCH.pullBack.long;
       const size = calm ? back : sizeSpring;
-      const held = waiting ? Math.min(waiting.seconds, seconds) : 0;
-      if (waiting) {
-        state = advanceSpring(state, waiting.size, size, held);
-        waiting.seconds -= held;
-        if (waiting.seconds <= 0) waiting = null;
-      }
-      state = advanceSpring(state, targetScale, size, seconds - held);
+      for (const side of sides) side.advance(size, seconds);
       // Speed stays when the spring changes, so a flick carries on for a moment.
       const spring = activeContact && pullStrength > 0 ? TOUCH.pullSpring : back;
-      place?.advance(sizeSpring, seconds);
+      if (placeSpring) leadPlace(now);
+      else place?.advance(sizeSpring, seconds, sizeSpring);
       pullX = advanceSpring(pullX, lead.x, spring, seconds);
       pullY = advanceSpring(pullY, lead.y, spring, seconds);
     }
     const still =
       !lead ||
       (stretch === STILL &&
-        !waiting &&
-        isAtRest(state, targetScale, AT_REST) &&
+        sized() &&
         placed() &&
         isAtRest(pullX, lead.x, PULL_AT_REST) &&
         isAtRest(pullY, lead.y, PULL_AT_REST));
@@ -676,8 +721,7 @@ function createMotion() {
       arrive();
       if (!touchLight.moves) return;
     } else if (!lead) {
-      waiting = null;
-      state = stillAt(targetScale);
+      settleSize();
       place?.settle();
       pullX = pullY = STILL;
       paint();
@@ -689,6 +733,7 @@ function createMotion() {
   function morphs(seconds: number): boolean {
     if (!morph) {
       waits--;
+      owed += seconds;
       const root = element! as unknown as HTMLElement;
       // The first frames can belong to the layout, and a closed panel has nothing to show.
       if (!root.offsetWidth || view()!.getComputedStyle(root).visibility === 'hidden')
@@ -700,15 +745,16 @@ function createMotion() {
       morph = openAnchorMorph(root, anchor, veil, !inAnchor);
       // The morph has the opacity of the content. Below it, the root itself is there.
       fadeState = stillAt(1);
-      state = stillAt(targetScale);
+      settleSize();
       paint();
-      // Setting up the drawing is no part of the way.
+      // The first picture is already on the way. Setting up the drawing is no part of the way.
+      morph.advance(sizeSpring, Math.min(owed, MOST_OWED));
       time = view()!.performance.now();
       return true;
     }
     if (moves() && !morph.advance(sizeSpring, seconds)) return true;
     endMorph();
-    state = stillAt(targetScale);
+    settleSize();
     fadeState = stillAt(targetOpacity);
     return false;
   }
@@ -729,8 +775,7 @@ function createMotion() {
   function rest(lead: Point): void {
     travel = 0;
     stretch = drag = STILL;
-    waiting = null;
-    state = stillAt(targetScale);
+    settleSize();
     fadeState = stillAt(targetOpacity);
     place?.settle();
     pullX = stillAt(lead.x);
@@ -752,35 +797,37 @@ function createMotion() {
   }
 
   function paint(): void {
-    const size = Math.max(0, state.position);
+    let [across, down] = upright ? [shorter.size, longer.size] : [longer.size, shorter.size];
     const dx = pullX.position;
     const dy = pullY.position;
     const away = place?.moved ? place.place(dimensions()) : ORIGIN;
     const blur = place?.blur ?? 0;
+    // What has faded out is measured anew when it comes back.
+    const fold = place && fadeState.position > 0 && moves() ? place.fold : 0;
     const lit = touchLight.on;
     // Consume any authored changes before writing the motion's own inline styles.
     const changed = !!colors?.takeRecords().length;
     if (!lit) unlight();
     const fade = Math.min(1, Math.max(0, fadeState.position));
     if (
-      size === 1 &&
+      across === 1 &&
+      down === 1 &&
       dx === 0 &&
       dy === 0 &&
       away === ORIGIN &&
       stretch === STILL &&
       !lit &&
       fade === 1 &&
-      blur === 0
+      blur === 0 &&
+      fold === 0
     )
       return restore();
     if (fade !== 1 || applied.has('opacity')) write('opacity', String(short(fade)));
     if (blur) write('filter', `blur(${short(blur)}px)`);
-    else giveBackFilter();
+    else giveBack('filter');
+    foldTo(fold);
     if (!applied.has('scale')) readPlace();
     // The body stretches along the pull and gives way across it. Its area stays the same.
-    const { x: wide, y: tall } = lean;
-    let across = 1 + (size - 1) * wide;
-    let down = 1 + (size - 1) * tall;
     if (dx !== 0 || dy !== 0) {
       const { width, height } = dimensions();
       const a = 1 + Math.abs(dx) / (width * across) || 1;
@@ -794,7 +841,7 @@ function createMotion() {
       across *= ratio;
       down /= ratio;
     }
-    write('scale', across === down ? String(short(size)) : `${short(across)} ${short(down)}`);
+    write('scale', across === down ? String(short(across)) : `${short(across)} ${short(down)}`);
     // CSS applies `scale` outside `transform`, so it would also stretch a translation in there.
     const { translate, x, y } = placement;
     if (x !== 0 || y !== 0 || dx !== 0 || dy !== 0 || away !== ORIGIN || applied.has('translate')) {
@@ -805,6 +852,7 @@ function createMotion() {
         `${shift(ownX, (1 - across) * x + dx + away.x)} ${shift(ownY, (1 - down) * y + dy + away.y)}`
       );
     }
+    if (element) webMotionBoxes.set(element, { across, down, x: dx + away.x, y: dy + away.y });
     if (
       element &&
       placement.translate === 'none' &&
@@ -963,18 +1011,49 @@ function createMotion() {
   }
 
   /** A blur of nothing would still make the browser filter the root. */
-  function giveBackFilter(): void {
-    const claim = applied.get('filter');
+  function giveBack(name: Owned): void {
+    const claim = applied.get(name);
     if (!claim) return;
-    if (element!.style.getPropertyValue('filter') === claim.written) put('filter', claim.baseline);
-    applied.delete('filter');
+    if (element!.style.getPropertyValue(name) === claim.written) put(name, claim.baseline);
+    applied.delete(name);
+  }
+
+  /** Hides a share of the height at the side away from the anchor, where the root is placed above or below it. */
+  function foldTo(share: number): void {
+    const root = element as unknown as HTMLElement;
+    if (!share) {
+      if (!foldable) return;
+      foldable = 0;
+      webFolds.delete(root);
+      giveBack('height');
+      return giveBack('margin-top');
+    }
+    foldable ||= root.clientHeight || 0;
+    const css = view()!.getComputedStyle(root);
+    const origin = parseFloat(css.transformOrigin.split(' ')[1] ?? '');
+    // The origin is at the edge that stands at the anchor.
+    const below = origin < 1;
+    if (!foldable || !(below || origin > root.offsetHeight - 1)) return;
+    const hidden = short(share * foldable);
+    webFolds.set(root, hidden);
+    const sum = (...names: string[]) =>
+      names.reduce((all, name) => all + (parseFloat(css.getPropertyValue(name)) || 0), 0);
+    const around =
+      css.boxSizing === 'border-box'
+        ? sum('border-top-width', 'border-bottom-width')
+        : -sum('padding-top', 'padding-bottom');
+    write('height', `${short(foldable - hidden + around)}px`);
+    if (!below) write('margin-top', `${hidden}px`);
   }
 
   function restore(): void {
     if (element) {
       webMotionScales.delete(element);
+      webFolds.delete(element);
+      webMotionBoxes.delete(element);
       pulled.delete(element);
     }
+    foldable = 0;
     for (const [name, { baseline, written }] of applied)
       if (element!.style.getPropertyValue(name) === written) put(name, baseline);
     applied.clear();

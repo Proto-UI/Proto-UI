@@ -112,7 +112,9 @@ type Data7 = {
     readonly distanceX: number;
     readonly distanceY: number;
     readonly generation: number;
+    readonly layoutProgress: number;
     readonly metaKey: boolean;
+    readonly originIndex: number;
     readonly phase: string;
     readonly pointerType: string;
     readonly pressCount: number;
@@ -123,11 +125,13 @@ type Data7 = {
     readonly shiftKey: boolean;
     readonly totalX: number;
     readonly totalY: number;
+    readonly velocityX: number;
+    readonly velocityY: number;
     readonly x: number;
     readonly y: number;
 };
 function readData7($v: unknown, $o: string): Data7 {
-    return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), deltaX: readNumber(ownMember(o, "deltaX", $o), $o + ".deltaX"), deltaY: readNumber(ownMember(o, "deltaY", $o), $o + ".deltaY"), distanceX: readNumber(ownMember(o, "distanceX", $o), $o + ".distanceX"), distanceY: readNumber(ownMember(o, "distanceY", $o), $o + ".distanceY"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), phase: readText(ownMember(o, "phase", $o), $o + ".phase"), pointerType: readText(ownMember(o, "pointerType", $o), $o + ".pointerType"), pressCount: readNumber(ownMember(o, "pressCount", $o), $o + ".pressCount"), ratioX: readNumber(ownMember(o, "ratioX", $o), $o + ".ratioX"), ratioY: readNumber(ownMember(o, "ratioY", $o), $o + ".ratioY"), reason: readText(ownMember(o, "reason", $o), $o + ".reason"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey"), totalX: readNumber(ownMember(o, "totalX", $o), $o + ".totalX"), totalY: readNumber(ownMember(o, "totalY", $o), $o + ".totalY"), x: readNumber(ownMember(o, "x", $o), $o + ".x"), y: readNumber(ownMember(o, "y", $o), $o + ".y") }))(readObject($v, $o));
+    return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), deltaX: readNumber(ownMember(o, "deltaX", $o), $o + ".deltaX"), deltaY: readNumber(ownMember(o, "deltaY", $o), $o + ".deltaY"), distanceX: readNumber(ownMember(o, "distanceX", $o), $o + ".distanceX"), distanceY: readNumber(ownMember(o, "distanceY", $o), $o + ".distanceY"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), layoutProgress: readNumber(ownMember(o, "layoutProgress", $o), $o + ".layoutProgress"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), originIndex: readNumber(ownMember(o, "originIndex", $o), $o + ".originIndex"), phase: readText(ownMember(o, "phase", $o), $o + ".phase"), pointerType: readText(ownMember(o, "pointerType", $o), $o + ".pointerType"), pressCount: readNumber(ownMember(o, "pressCount", $o), $o + ".pressCount"), ratioX: readNumber(ownMember(o, "ratioX", $o), $o + ".ratioX"), ratioY: readNumber(ownMember(o, "ratioY", $o), $o + ".ratioY"), reason: readText(ownMember(o, "reason", $o), $o + ".reason"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey"), totalX: readNumber(ownMember(o, "totalX", $o), $o + ".totalX"), totalY: readNumber(ownMember(o, "totalY", $o), $o + ".totalY"), velocityX: readNumber(ownMember(o, "velocityX", $o), $o + ".velocityX"), velocityY: readNumber(ownMember(o, "velocityY", $o), $o + ".velocityY"), x: readNumber(ownMember(o, "x", $o), $o + ".x"), y: readNumber(ownMember(o, "y", $o), $o + ".y") }))(readObject($v, $o));
 }
 type Data12 = {
     readonly material: string;
@@ -435,7 +439,7 @@ class LiquidGlassTabsList extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role", "aria-label", "aria-orientation"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role", "aria-label", "aria-orientation"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -1001,7 +1005,7 @@ class LiquidGlassTabsList extends HTMLElement {
             }, $sample => {
                 observeNativeAction(onAxis($sample));
             }, { activation: "directional", contactBasis: "cancel-on-extent-change", travel: () => {
-                    return $part_fam_0.domain ? $part_fam_0.domain.surfacesOf("indicator") : [];
+                    return $part_fam_0.domain ? $part_fam_0.domain.surfacesOf("trigger") : [];
                 } });
             $focusRoving.attach(_root_2, $signal, () => ({
                 orientation: orientation as RovingOrientation,
@@ -1090,7 +1094,7 @@ class LiquidGlassTabsList extends HTMLElement {
                 ...Parameters<typeof $material.update>
             ] = [[...$merged.values()].join(" "), $renderInputs.appearance === "default" && ($renderInputs.variant === "default" && $renderInputs.prominence === "regular" || $renderInputs.variant === "bar") && $renderInputs.material === "auto", $renderInputs.appearance === "default" && $renderInputs.variant === "default" && $renderInputs.material === "auto" && $renderInputs.prominence === "prominent", $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry_2.land();
-            this.#hostRoot.classes($rendered_2[0]);
+            this.#hostRoot.attribute("data-pui-style", $rendered_2[0]);
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel
@@ -1098,6 +1102,7 @@ class LiquidGlassTabsList extends HTMLElement {
             this.#hostRoot.attribute("role", "tablist");
             this.#hostRoot.attribute("aria-label", a11yLabel || undefined);
             this.#hostRoot.attribute("aria-orientation", orientation || undefined);
+            this.#hostRoot.classes("");
             $motion.sync(undefined, answers($renderInputs.appearance, $renderInputs.variant, liquidGlassBarHeld) ? 0.3 : 0.38, answers($renderInputs.appearance, $renderInputs.variant, liquidGlassBarHeld) ? 0.64 : 0.6, answers($renderInputs.appearance, $renderInputs.variant, liquidGlassBarHeld) && preference_reducedMotion === "no-preference" ? 14 : 0, answers($renderInputs.appearance, $renderInputs.variant, liquidGlassBarHeld) ? 1 : 0, answers($renderInputs.appearance, $renderInputs.variant, liquidGlassBarHeld) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
             $geometry.commitRender($rendered, $publishView);
             $materialInputs.current = $rendered_2;

@@ -18,6 +18,9 @@ import { emitWebComponents } from '../src/targets/web-components.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { listPosition, listPositionCases } from './fixtures/list-position.mjs';
+import { plainValue, plainValueCases } from './fixtures/plain-value.mjs';
+import { numberWords, numberWordsCases } from './fixtures/number-words.mjs';
 import { loadGenerated } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
@@ -198,9 +201,10 @@ test('editor offsets preserve scalar text in recorded setup and reactive Web out
         value: {type: 'string', default: ''},
         start: {type: 'number', default: 0},
         end: {type: 'number', default: 0},
+        kept: {type: 'string', default: '🦀abe\\u0301'},
       });
       const label = def.derive<string>('label', read => {
-        const value = text.trim(read.get(props.value));
+        const value = text.keep(text.trim(read.get(props.value)), read.get(props.kept));
         const piece = text.sliceUtf16(value, read.get(props.start), read.get(props.end));
         return seed + ':' + text.fromNumber(text.utf16Length(value)) + ':' + piece;
       });
@@ -215,7 +219,7 @@ test('editor offsets preserve scalar text in recorded setup and reactive Web out
       const code = emit(ir);
       typecheckNativeModule(code, target);
       const mounted = await mountCompiled(target, code, 'EditorRange', {
-        value: '\uFEFFa🦀b\n',
+        value: '\uFEFFa-🦀b\n',
         start: 1.5,
         end: -1,
       });
@@ -905,6 +909,53 @@ test('list operations lower to typed capOps and compile cleanly across all 6 for
       assert.match(code, /p::list_take/, 'gpui emits p::list_take');
     }
   }
+});
+
+test('list operations by position report the same text on every Web target', async (t) => {
+  const result = listPosition();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  for (const [target, emit] of Object.entries(WEB_EMITTERS))
+    await t.test(target, async () => {
+      const code = emit(result.component);
+      typecheckNativeModule(code, target);
+      const mounted = await mountCompiled(target, code, 'ListPosition', { zero: 0 });
+      for (const [props, expected] of listPositionCases) {
+        await mounted.setProps(props);
+        assert.equal(mounted.rootEl().textContent, expected, JSON.stringify(props));
+      }
+      await mounted.dispose();
+    });
+});
+
+test('a value of every kind a form can hold reports the same text on every Web target', async (t) => {
+  const result = plainValue();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  for (const [target, emit] of Object.entries(WEB_EMITTERS))
+    await t.test(target, async () => {
+      const code = emit(result.component);
+      typecheckNativeModule(code, target);
+      const mounted = await mountCompiled(target, code, 'PlainValue', { zero: 0 });
+      for (const [props, expected] of plainValueCases) {
+        await mounted.setProps(props);
+        assert.equal(mounted.rootEl().textContent, expected, JSON.stringify(props));
+      }
+      await mounted.dispose();
+    });
+});
+
+test('a number is written and read in a format alike on every Web target', async (t) => {
+  const component = numberWords();
+  for (const [target, emit] of Object.entries(WEB_EMITTERS))
+    await t.test(target, async () => {
+      const code = emit(component);
+      typecheckNativeModule(code, target);
+      const mounted = await mountCompiled(target, code, 'NumberWords', {});
+      for (const [props, expected] of numberWordsCases) {
+        await mounted.setProps(props);
+        assert.equal(mounted.rootEl().textContent, expected, JSON.stringify(props));
+      }
+      await mounted.dispose();
+    });
 });
 
 test('anatomy whereIn lowers to typed capOps across all 6 formal targets', () => {

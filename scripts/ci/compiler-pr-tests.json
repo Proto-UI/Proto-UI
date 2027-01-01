@@ -84,6 +84,11 @@
       "reason": "Focused PR test: native Web Components lowering, typechecking, and happy-dom runtime traces for preferences, focus, and scroll."
     },
     {
+      "file": "packages/compiler/test/data-admission.node-test.mjs",
+      "required": true,
+      "reason": "Check external data admission, descriptor validation, Web emission and native diagnostics."
+    },
+    {
       "file": "packages/compiler/test/authoring-contract-parity.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core guard: machine-checkable parity between @proto.ui/core/authoring runtime/public .d.ts, shared contract metadata, and compiler prelude/producer."
@@ -262,6 +267,11 @@
       "file": "packages/compiler/test/ir-version-contract.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for the shared Structured HIR IR_VERSION contract across ComponentIR, producer construction, and fail-closed validator/target version admission."
+    },
+    {
+      "file": "packages/compiler/test/browser.node-test.mjs",
+      "required": true,
+      "reason": "Compare browser and Node emission for all six targets and verify lazy loading without Node globals in Chromium."
     },
     {
       "file": "packages/compiler/test/target-dispatch.node-test.mjs",
@@ -548,6 +558,22 @@
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
+      "file": "packages/compiler/test/flutter-scroll.node-test.mjs",
+      "reason": "Runs a Scroll Area of compiled Flutter parts in the SDK, which the pull request runners do not have."
+    },
+    {
+      "file": "packages/compiler/test/flutter-calendar.node-test.mjs",
+      "reason": "Runs a Calendar of compiled Flutter parts in the SDK, which the pull request runners do not have."
+    },
+    {
+      "file": "packages/compiler/test/flutter-drawer.node-test.mjs",
+      "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
+    },
+    {
+      "file": "packages/compiler/test/flutter-overlay.node-test.mjs",
+      "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
+    },
+    {
       "file": "packages/compiler/test/flutter-anatomy.node-test.mjs",
       "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
     },
@@ -560,11 +586,19 @@
       "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
     },
     {
+      "file": "packages/compiler/test/flutter-facts.node-test.mjs",
+      "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
+    },
+    {
       "file": "packages/compiler/test/flutter-images.node-test.mjs",
       "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
     },
     {
       "file": "packages/compiler/test/flutter-native.node-test.mjs",
+      "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
+    },
+    {
+      "file": "packages/compiler/test/flutter-select.node-test.mjs",
       "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
     },
     {
@@ -593,6 +627,14 @@
     },
     {
       "file": "packages/compiler/test/undrawn-view-inputs-hosts.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
+      "file": "packages/compiler/test/drawer-hosts.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
+      "file": "packages/compiler/test/presence-path-hosts.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
@@ -834,6 +876,18 @@
     {
       "file": "packages/compiler/test/dual-axis-scroll.node-test.mjs",
       "reason": "Chromium exercises native Tab navigation, RTL geometry and scoped scrollbar dragging on all four Web hosts in the full compiler suite."
+    },
+    {
+      "file": "packages/compiler/test/carousel-hosts.node-test.mjs",
+      "reason": "Chromium drags and steps through a compiled Carousel on all four Web hosts in the full compiler suite."
+    },
+    {
+      "file": "packages/compiler/test/flutter-carousel.node-test.mjs",
+      "reason": "Runs a Carousel of compiled Flutter parts in the SDK, which the pull request runners do not have."
+    },
+    {
+      "file": "packages/compiler/test/scroll-move.node-test.mjs",
+      "reason": "Chromium moves a surface with one axis on all four Web hosts in the full compiler suite."
     },
     {
       "file": "packages/compiler/test/native-scroll-react.node-test.mjs",

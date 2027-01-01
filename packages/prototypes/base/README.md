@@ -32,7 +32,7 @@ Compound anatomy parts share one family subpath. Shared authoring helpers are ex
 
 ### Notable family notes
 
-- **Field (`./field`)**: Exports `fieldRoot`, `fieldLabel`, `fieldControl`, `fieldDescription`, `fieldError`, `fieldValidity`, plus optional Field compositions (`fieldTextarea`, `fieldSelectTrigger`, `asFieldControl`, `asFieldTextControl`, `asFieldTextarea`).
+- **Field (`./field`)**: Exports `fieldRoot`, `fieldLabel`, `fieldControl`, `fieldDescription`, `fieldError`, `fieldValidity`, plus optional Field compositions (`fieldTextarea`, `fieldSelectTrigger`, `asFieldTextControl`, `asFieldTextarea`). `./field/control-setup` gives `setupFieldControl` to your own controls.
 - **Autocomplete (`./autocomplete`)**: Exports scoped group parts (`autocompleteGroup`, `autocompleteLabel`, `autocompleteSeparator`) and completion-target controls (`autocompleteTextarea`).
 - **Dropdown & Context Menu**: Support direct composition via `asDropdownContent` / `asContextMenuContent` with mounted-runtime Escape, Tab, and outside-press dismissal.
 - **Select**: `select.item.selected` tracks the committed value; `select.item.active` tracks transient popup navigation; `select.content` delegates arrow/Home/End movement to `asFocusRoving`.

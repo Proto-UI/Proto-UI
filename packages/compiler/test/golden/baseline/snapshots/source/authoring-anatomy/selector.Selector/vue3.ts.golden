@@ -215,6 +215,7 @@ export interface ChoiceProjection {
 export interface ChoiceHandle extends ChoiceProjection {
     mark(): ActionDispatch<void>;
     visit(): ActionDispatch<void>;
+    take(): ActionDispatch<void>;
     focusSelf(options?: FocusRequestOptions): void;
 }
 const Choice = defineComponent({
@@ -291,6 +292,13 @@ const Choice = defineComponent({
                     sourceView === $part_fam_0_2.viewGeneration && operand().mark();
                 }, () => {
                     sourceView === $part_fam_0_2.viewGeneration && operand_2().focusSelf();
+                });
+            });
+        }
+        function take(): ActionDispatch<void> {
+            return dispatchAction($owner_3, () => {
+                return sendSignals($owner_3, () => {
+                    $focusTarget.focusSelf({ reason: "pointer" });
                 });
             });
         }
@@ -390,6 +398,7 @@ const Choice = defineComponent({
             },
             mark: mark,
             visit: visit,
+            take: take,
             focusSelf(options?: FocusRequestOptions): void {
                 $focusTarget.focusSelf(options);
             }

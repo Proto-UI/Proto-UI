@@ -1,253 +1,275 @@
-import { FIELD_CONTEXT } from '../field/shared';
 import {
   defineAsHook,
   definePrototype,
-  type DefHandle,
-  type RunHandle,
-  type RendererHandle,
-  type TextControlSelection,
-  canonicalizeTextControlSelection,
-} from '@proto.ui/core';
-import { INPUT_OTP_CONTEXT, INPUT_OTP_FAMILY, normalizeOtp } from './shared';
-import type { InputOtpRootProps, InputOtpRootExposes, InputOtpRootAsHookContract } from './types';
-function setup(def: DefHandle<InputOtpRootProps, InputOtpRootExposes>) {
+  text,
+  type ActionContext,
+  type AsHook,
+  type Definition,
+  type Renderer,
+} from '@proto.ui/core/authoring';
+import { setupFieldPolicy } from '../field/control-setup';
+import { INPUT_OTP_FAMILY } from './authoring';
+import {
+  INPUT_OTP_AUTHORING_CONTEXT,
+  type InputOtpContextData,
+  type InputOtpSelectionDirection,
+} from './authoring-context';
+
+const DIGITS = '0123456789';
+const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+/** The root owns the code. The editor only proposes one, and the slots only draw it. */
+function setupInputOtpRoot(def: Definition) {
   def.anatomy.claim(INPUT_OTP_FAMILY, { role: 'root' });
-  def.props.define({
-    value: { type: 'string', empty: 'fallback' },
-    defaultValue: { type: 'string', empty: 'fallback' },
+  const props = def.props.define({
+    value: { type: 'string', optional: true },
+    defaultValue: { type: 'string', default: '', empty: 'fallback' },
     length: {
       type: 'number',
+      default: 6,
       empty: 'fallback',
-      validator: (v) => Number.isInteger(v) && v >= 1 && v <= 32,
+      constraints: { integer: true, min: 1, max: 32 },
     },
-    pattern: { type: 'enum', empty: 'fallback', options: ['numeric', 'alphanumeric'] },
-    disabled: { type: 'boolean', empty: 'fallback' },
-    readOnly: { type: 'boolean', empty: 'fallback' },
-    name: { type: 'string', empty: 'fallback' },
-    ariaLabel: { type: 'string', empty: 'fallback' },
+    pattern: {
+      type: 'enum',
+      options: ['numeric', 'alphanumeric'],
+      default: 'numeric',
+      empty: 'fallback',
+    },
+    disabled: { type: 'boolean', default: false, empty: 'fallback' },
+    readOnly: { type: 'boolean', default: false, empty: 'fallback' },
+    name: { type: 'string', default: '', empty: 'fallback' },
+    ariaLabel: { type: 'string', default: 'One-time code', empty: 'fallback' },
   });
-  def.props.setDefaults({
-    defaultValue: '',
-    length: 6,
-    pattern: 'numeric',
-    disabled: false,
-    readOnly: false,
-    name: '',
-    ariaLabel: 'One-time code',
+  const policy = setupFieldPolicy(def, {
+    disabled: props.disabled,
+    readOnly: props.readOnly,
+    required: def.derive<boolean>('otpRequired', () => false),
   });
-  const value = def.state.string('value', ''),
-    complete = def.state.bool('complete', false),
-    disabled = def.state.bool('disabled', false),
-    readOnly = def.state.bool('readOnly', false),
-    focused = def.state.bool('focused', false);
+  const value = def.state.define<string>('value', { initialize: () => '' });
+  const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+  const readOnly = def.state.define<boolean>('readOnly', { initialize: () => false });
+  const focused = def.state.define<boolean>('focused', { initialize: () => false });
+  const complete = def.derive<boolean>(
+    'complete',
+    (read) => text.utf16Length(read.get(value)) === read.get(props.length)
+  );
+  /** False after the view has gone. A root that has no view yet already takes a code. */
+  const live = def.state.define<boolean>('otpLive', { initialize: () => true });
+  const initialValue = def.state.define<string>('initialValue', { initialize: () => '' });
+  const resets = def.state.define<number>('resets', { initialize: () => 0 });
+  /** A complete code that the owner has not accepted yet, and the last one that was announced. */
+  const awaited = def.state.define<string>('awaitedCode', { initialize: () => '' });
+  const announced = def.state.define<string>('announcedCode', { initialize: () => '' });
+  const hasSelection = def.state.define<boolean>('hasSelection', { initialize: () => false });
+  const selectionStart = def.state.define<number>('selectionStart', { initialize: () => 0 });
+  const selectionEnd = def.state.define<number>('selectionEnd', { initialize: () => 0 });
+  const selectionDirection = def.state.define<InputOtpSelectionDirection>('selectionDirection', {
+    initialize: () => 'none',
+  });
   def.expose.state('value', value);
   def.expose.state('complete', complete);
   def.expose.state('disabled', disabled);
   def.expose.state('readOnly', readOnly);
   def.expose.state('focused', focused);
-  def.expose.event('valueChange', { payload: 'json' });
-  def.expose.event('completed', { payload: 'json' });
-  def.context.provide(INPUT_OTP_CONTEXT, {
-    value: '',
-    length: 6,
-    disabled: false,
-    readOnly: false,
-    controlDisabled: false,
-    controlReadOnly: false,
-    complete: false,
-    pattern: 'numeric',
-    name: '',
-    label: 'One-time code',
-    focused: false,
-    selection: null,
-  });
-  let run: RunHandle<InputOtpRootProps> | null = null,
-    lastComplete = '';
-  let pendingCompleteValue: string | null = null;
-  let viewEpoch = 0;
-  let selection: TextControlSelection | null = null;
-  const normalize = (text: string) =>
-    normalizeOtp(text, run?.props.get().length ?? 6, run?.props.get().pattern ?? 'numeric');
-  const publish = () => {
-    if (!run) return;
-    const current = run,
-      epoch = viewEpoch;
-    const p = run.props.get();
-    disabled.set(
-      !!p.disabled || !!run.context.tryRead(FIELD_CONTEXT)?.disabled,
-      'reason: OTP policy'
+  const valueChange = def.expose.event<{ value: string }>('valueChange');
+  const completed = def.expose.event<{ value: string }>('completed');
+  def.context.provide(
+    INPUT_OTP_AUTHORING_CONTEXT,
+    (read): InputOtpContextData => ({
+      value: read.get(value),
+      initialValue: read.get(initialValue),
+      resets: read.get(resets),
+      length: read.get(props.length),
+      disabled: read.get(disabled),
+      readOnly: read.get(readOnly),
+      controlDisabled: read.get(props.disabled),
+      controlReadOnly: read.get(props.readOnly),
+      complete: read.get(complete),
+      pattern: read.get(props.pattern),
+      name: read.get(props.name),
+      label: read.get(props.ariaLabel),
+      focused: read.get(focused),
+      hasSelection: read.get(hasSelection),
+      selectionStart: read.get(selectionStart),
+      selectionEnd: read.get(selectionEnd),
+      selectionDirection: read.get(selectionDirection),
+    })
+  );
+
+  const normalize = (run: ActionContext, code: string) =>
+    text.sliceUtf16(
+      text.keep(code, run.get(props.pattern) === 'numeric' ? DIGITS : DIGITS + LETTERS),
+      0,
+      run.get(props.length)
     );
-    if (run !== current || viewEpoch !== epoch) return;
-    readOnly.set(
-      !!p.readOnly || !!run.context.tryRead(FIELD_CONTEXT)?.readOnly,
-      'reason: OTP policy'
-    );
-    if (run !== current || viewEpoch !== epoch) return;
-    complete.set(value.get().length === (p.length ?? 6), 'reason: OTP completion');
-    if (run !== current || viewEpoch !== epoch) return;
-    if (!complete.get()) lastComplete = '';
-    run.context.update(INPUT_OTP_CONTEXT, {
-      value: value.get(),
-      length: p.length ?? 6,
-      disabled: disabled.get(),
-      readOnly: readOnly.get(),
-      controlDisabled: !!p.disabled,
-      controlReadOnly: !!p.readOnly,
-      complete: complete.get(),
-      pattern: p.pattern ?? 'numeric',
-      name: p.name ?? '',
-      label: p.ariaLabel ?? 'One-time code',
-      focused: focused.get(),
-      selection,
-    });
+  const isFull = (run: ActionContext, code: string) =>
+    text.utf16Length(code) === run.get(props.length);
+  const forgetSelection = (run: ActionContext) => {
+    run.set(hasSelection, false);
+    run.set(selectionStart, 0);
+    run.set(selectionEnd, 0);
+    run.set(selectionDirection, 'none');
   };
-  const request = (next: string) => {
-    if (!run || disabled.get() || readOnly.get() || typeof next !== 'string') return false;
-    next = normalize(next);
-    if (next === value.get()) {
-      publish();
-      return false;
-    }
-    const current = run,
-      epoch = viewEpoch;
-    const controlled = run.props.isProvided('value');
-    const maxLength = run.props.get().length ?? 6;
-    if (controlled) {
-      pendingCompleteValue = next.length === maxLength ? next : null;
-    } else {
-      pendingCompleteValue = null;
-      value.set(next, 'reason: OTP accepted input');
-    }
-    if (run !== current || viewEpoch !== epoch) return true;
-    publish();
-    if (run !== current || viewEpoch !== epoch) return true;
-    run.expose.emit('valueChange', { value: next });
-    if (run !== current || viewEpoch !== epoch) return true;
-    if (complete.get() && value.get() === next && lastComplete !== next) {
-      lastComplete = next;
-      pendingCompleteValue = null;
-      run.expose.emit('completed', { value: next });
-    }
-    return true;
-  };
-  def.expose.method('requestValue', request);
-  def.expose.method('clear', () => request(''));
-  def.expose.method('__focus', (next) => {
-    if (!run) return;
-    if (!next) selection = null;
-    focused.set(!!next, 'reason: OTP editor focus');
-    publish();
-  });
-  def.expose.method('__selection', (next, editorValue) => {
-    if (!run) return;
-    const observed =
-      editorValue === value.get()
-        ? canonicalizeTextControlSelection(next, value.get(), 'single')
-        : null;
-    if (
-      selection?.start === observed?.start &&
-      selection?.end === observed?.end &&
-      selection?.direction === observed?.direction
-    )
+  const canTake = (run: ActionContext, next: string) =>
+    run.get(live) && !run.get(disabled) && !run.get(readOnly) && next !== run.get(value);
+  const propose = (run: ActionContext, next: string) => {
+    const full = isFull(run, next);
+    if (run.get(props.value).kind === 'present') {
+      run.set(awaited, full ? next : '');
+      run.emit(valueChange, { value: next });
       return;
-    selection = observed;
-    publish();
-  });
-  def.expose.method('focusInput', () => {
-    if (!run || disabled.get()) return false;
-    const fn = run.anatomy.partsOf(INPUT_OTP_FAMILY, 'input')[0]?.getExpose('focusSelf');
-    if (typeof fn !== 'function') return false;
-    fn();
-    return true;
-  });
-  def.context.trySubscribe(FIELD_CONTEXT, () => publish());
-  def.anatomy.subscribeParts(INPUT_OTP_FAMILY, 'input', (_current, parts) => {
-    if (!run || parts.length === 1) return;
-    selection = null;
-    focused.set(false, 'reason: OTP editor lease retired');
-    publish();
-  });
-  let initialValue: string = '';
-  def.expose.method('resetValue', () => {
-    if (!run) return false;
-    const current = run,
-      epoch = viewEpoch;
-    const reset = run.anatomy.partsOf(INPUT_OTP_FAMILY, 'input')[0]?.getExpose('__resetEditor');
-    if (typeof reset === 'function') reset();
-    if (run !== current || viewEpoch !== epoch) return false;
-    selection = null;
-    pendingCompleteValue = null;
-    const next = normalize(initialValue);
-    if (!run.props.isProvided('value')) value.set(next, 'reason: input-otp value reset');
-    if (run !== current || viewEpoch !== epoch) return true;
-    publish();
-    if (run !== current || viewEpoch !== epoch) return true;
-    if (run.props.isProvided('value')) run.expose.emit('valueChange', { value: next });
-    return true;
-  });
-  def.lifecycle.onCreated((current) => {
-    run = current;
-    value.set(
-      normalize(
-        (current.props.isProvided('value')
-          ? current.props.get().value
-          : current.props.get().defaultValue) ?? ''
-      ),
-      'reason: OTP initialize'
-    );
-    initialValue = value.get();
-    publish();
-  });
-  def.lifecycle.onMounted((current) => {
-    run = current;
-    publish();
-  });
-  def.props.watchAll((current) => {
-    run = current;
-    const epoch = viewEpoch;
-    const prevValue = value.get();
-    const controlled = current.props.isProvided('value');
-    const nextValue = normalize(controlled ? (current.props.get().value ?? '') : prevValue);
-    if (
-      !controlled ||
-      (pendingCompleteValue !== null &&
-        nextValue !== pendingCompleteValue &&
-        nextValue !== prevValue)
-    ) {
-      pendingCompleteValue = null;
     }
-    value.set(nextValue, 'reason: OTP owner value');
-    if (run !== current || viewEpoch !== epoch) return;
-    publish();
-    if (run !== current || viewEpoch !== epoch) return;
-    if (
-      pendingCompleteValue !== null &&
-      complete.get() &&
-      value.get() === pendingCompleteValue &&
-      lastComplete !== value.get()
-    ) {
-      const completedValue = value.get();
-      lastComplete = completedValue;
-      pendingCompleteValue = null;
-      current.expose.emit('completed', { value: completedValue });
+    run.set(awaited, '');
+    run.set(value, next);
+    run.emit(valueChange, { value: next });
+    if (full && run.get(announced) !== next) run.emit(completed, { value: next });
+    run.set(announced, full ? next : '');
+  };
+  const follow = def.action('followOwner', (run) => {
+    const owner = run.get(props.value);
+    const before = run.get(value);
+    const next = normalize(run, owner.kind === 'present' ? owner.value : before);
+    run.set(value, next);
+    if (!isFull(run, next)) run.set(announced, '');
+    const expected = run.get(awaited);
+    if (expected === '') return;
+    if (owner.kind !== 'present' || (next !== expected && next !== before)) {
+      run.set(awaited, '');
+      return;
     }
+    if (next !== expected) return;
+    run.set(awaited, '');
+    if (run.get(announced) === next) return;
+    run.set(announced, next);
+    run.emit(completed, { value: next });
   });
-  def.lifecycle.onUnmounted(() => {
-    viewEpoch++;
-    selection = null;
-    pendingCompleteValue = null;
-    focused.set(false, 'reason: OTP detach');
-    run = null;
+  const syncPolicy = def.action('syncOtpPolicy', (run) => {
+    run.set(disabled, run.get(policy.disabled));
+    run.set(readOnly, run.get(policy.readOnly));
   });
-  def.lifecycle.onBeforeDispose(() => {
-    pendingCompleteValue = null;
-    run = null;
-  });
-  return (r: RendererHandle<any>) => r.slot();
+
+  def.expose.action(
+    'requestValue',
+    def.action<[string], boolean>('requestValue', (run, code) => {
+      const next = normalize(run, code);
+      if (!canTake(run, next)) return false;
+      propose(run, next);
+      return true;
+    })
+  );
+  def.expose.action(
+    'clear',
+    def.action<[], boolean>('clear', (run) => {
+      if (!canTake(run, '')) return false;
+      propose(run, '');
+      return true;
+    })
+  );
+  def.expose.action(
+    'focusInput',
+    def.action<[], boolean>('focusInput', (run) => {
+      if (!run.get(live) || run.get(disabled)) return false;
+      const editors = run.anatomy.order.partsOf(INPUT_OTP_FAMILY, 'input');
+      if (editors.length !== 1) return false;
+      editors.at(0).focusSelf();
+      return true;
+    })
+  );
+  def.expose.action(
+    'resetValue',
+    def.action<[], boolean>('resetValue', (run) => {
+      if (!run.get(live)) return false;
+      const controlled = run.get(props.value).kind === 'present';
+      const next = normalize(run, run.get(initialValue));
+      forgetSelection(run);
+      run.set(awaited, '');
+      run.set(resets, run.get(resets) + 1);
+      if (!controlled) {
+        run.set(value, next);
+        run.set(announced, isFull(run, next) ? run.get(announced) : '');
+      } else run.emit(valueChange, { value: next });
+      return true;
+    })
+  );
+  def.expose.action(
+    '__focus',
+    def.action<[boolean], void>('otpFocus', (run, next) => {
+      run.set(focused, next);
+    })
+  );
+  def.expose.action(
+    '__selection',
+    def.action<[boolean, number, number, string, string], void>(
+      'otpSelection',
+      (run, known, start, end, direction, editorValue) => {
+        // A selection of a text that is not the code yet says nothing about the slots.
+        if (!known || editorValue !== run.get(value)) {
+          forgetSelection(run);
+          return;
+        }
+        run.set(hasSelection, true);
+        run.set(selectionStart, start);
+        run.set(selectionEnd, end);
+        run.set(
+          selectionDirection,
+          direction === 'forward' ? 'forward' : direction === 'backward' ? 'backward' : 'none'
+        );
+      }
+    )
+  );
+
+  def.observe([props.value, props.length, props.pattern], follow);
+  def.observe([policy.disabled, policy.readOnly], syncPolicy);
+  def.anatomy.subscribeParts(
+    INPUT_OTP_FAMILY,
+    'input',
+    def.action('editorLeft', (run) => {
+      if (run.anatomy.order.partsOf(INPUT_OTP_FAMILY, 'input').length === 1) return;
+      forgetSelection(run);
+      run.set(focused, false);
+    })
+  );
+  def.lifecycle.onCreated(
+    def.action('initOtp', (run) => {
+      const owner = run.get(props.value);
+      const first = normalize(
+        run,
+        owner.kind === 'present' ? owner.value : run.get(props.defaultValue)
+      );
+      run.set(value, first);
+      run.set(initialValue, first);
+      run.set(disabled, run.get(policy.disabled));
+      run.set(readOnly, run.get(policy.readOnly));
+    })
+  );
+  def.lifecycle.onMounted(
+    def.action('mountOtp', (run) => {
+      run.set(live, true);
+      run.set(awaited, '');
+    })
+  );
+  def.lifecycle.onUnmounted(
+    def.action('unmountOtp', (run) => {
+      run.set(live, false);
+      forgetSelection(run);
+      run.set(focused, false);
+    })
+  );
+  return { value, complete, disabled, readOnly, focused, invalid: policy.invalid };
 }
-export const asInputOtpRoot = defineAsHook<
-  InputOtpRootProps,
-  InputOtpRootExposes,
-  InputOtpRootAsHookContract
->({ name: 'as-input-otp-root', setup });
-export default definePrototype({ name: 'base-input-otp-root', setup });
+
+export const asInputOtpRoot: AsHook<ReturnType<typeof setupInputOtpRoot>> = defineAsHook({
+  name: 'as-input-otp-root',
+  setup: setupInputOtpRoot,
+  projectHandle: (captured) =>
+    ({ ...captured, render: (renderer: Renderer) => renderer.slot() }) as never,
+});
+
+export default definePrototype({
+  name: 'base-input-otp-root',
+  setup() {
+    asInputOtpRoot();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});

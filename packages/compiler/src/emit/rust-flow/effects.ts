@@ -37,6 +37,20 @@ export function lowerCommitEffect(
       return [...argStmts, host.startTask(e.fn, argPaths)];
     }
     if (e.effect === 'cancel' && host.cancelTask) return [host.cancelTask(e.fn)];
+    if (e.effect === 'cap' && e.cap === 'anatomy' && host.callPart) {
+      const [part, action, ...args] = e.args;
+      const name = action?.kind === 'lit' && action.value.kind === 'text' ? action.value.value : '';
+      return host.callPart(
+        x.expr(part!, effectCtx, true),
+        e.op!,
+        name,
+        e.op === 'focusSelf'
+          ? []
+          : args.map((arg) => (type) => x.own(x.expr(arg, effectCtx, true), type)),
+        () => `call_arg_${++ctx.seq.n}`,
+        e.op === 'request' ? e.fn : undefined
+      );
+    }
     if (e.effect === 'cap' && host.capEffect)
       return [
         host.capEffect(

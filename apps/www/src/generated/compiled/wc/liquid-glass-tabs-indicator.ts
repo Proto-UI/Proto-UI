@@ -102,21 +102,25 @@ function bar(liquid_glass_tabs_list_variant: Data8): boolean {
     const own = liquid_glass_tabs_list_variant;
     return own.kind === "some" && own.value.variant === "bar";
 }
-function slides(preference_reducedMotion_2: string, moved_2: boolean): boolean {
-    return moved_2 && preference_reducedMotion_2 === "no-preference";
-}
-function pulled(preference_reducedMotion_2: string, dragging_2: boolean): boolean {
-    return dragging_2 && preference_reducedMotion_2 === "no-preference";
-}
 function grows(preference_reducedMotion_2: string, lifted_2: boolean): boolean {
     return lifted_2 && preference_reducedMotion_2 === "no-preference";
+}
+function at(offset_2: number, extent_2: number, direction_2: string, liquid_glass_tabs_list_variant: Data8): number {
+    const share = extent_2;
+    const tabs = bar(liquid_glass_tabs_list_variant) && share > 0 ? offset_2 / share : 0;
+    return direction_2 === "rtl" ? -tabs : tabs;
 }
 function when(lifted_2: boolean, liquid_glass_tabs_list_variant: Data8): boolean {
     const own = liquid_glass_tabs_list_variant;
     return lifted_2 && own.kind === "some" && own.value.material === "auto";
 }
-type letGoView = {
+type riseView = {
+    "st_held:15": boolean;
     "st_lifted:89": boolean;
+    "st_rising:93": boolean;
+};
+type landView = {
+    "st_dropped:91": boolean;
 };
 export interface LiquidGlassTabsIndicatorProjection {
     readonly value: string;
@@ -129,8 +133,8 @@ export interface LiquidGlassTabsIndicatorProjection {
 }
 export interface LiquidGlassTabsIndicatorHandle extends LiquidGlassTabsIndicatorProjection {
 }
-const $tokens = ["hidden", "absolute", "top-1", "bottom-1", "left-[calc(4px_+_(100%_-_16px)_*_var(--pui-offset)_/_100)]", "w-[calc(8px_+_(100%_-_16px)_*_var(--pui-extent)_/_100)]", "box-border", "rounded-full", "bg-foreground/9", "pointer-events-none", "bg-foreground/18", "left-auto", "right-[calc(4px_+_(100%_-_16px)_*_var(--pui-offset)_/_100)]", "bg-bar-selected", "text-primary-ink", "text-primary-bar", "transition-[right]", "duration-400", "ease-[cubic-bezier(0.2,0.1,0.25,1.09)]", "transition-[left]", "duration-350", "duration-120", "ease-linear"];
-const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 8, 4, 10, 8, 11, 11, 12, 13, 14, 12, 13, 13, 14];
+const $tokens = ["hidden", "absolute", "top-1", "bottom-1", "left-[calc(4px_+_(100%_-_16px)_*_var(--pui-offset)_/_100)]", "w-[calc(8px_+_(100%_-_16px)_*_var(--pui-extent)_/_100)]", "box-border", "rounded-full", "bg-foreground/9", "pointer-events-none", "bg-foreground/18", "left-auto", "right-[calc(4px_+_(100%_-_16px)_*_var(--pui-offset)_/_100)]", "bg-bar-selected", "text-primary-ink", "text-primary-bar"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 8, 4, 10, 8, 11, 11];
 type LiquidGlassTabsIndicatorView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -218,7 +222,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "data-pui-style", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -260,6 +264,8 @@ class LiquidGlassTabsIndicator extends HTMLElement {
         let count: number = 0;
         let aim: number = 0;
         let lifted: boolean = false;
+        let dropped: boolean = false;
+        let rising: boolean = false;
         const $preferences = new PreferenceObserver(["preference.colorScheme", "preference.contrast", "preference.reducedMotion"]);
         const $syncDeps = () => [this.#in_preferenceSource];
         const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
@@ -304,23 +310,48 @@ class LiquidGlassTabsIndicator extends HTMLElement {
         };
         const $motion = new RootMotion();
         function $publishMotion(): void {
-            $motion.sync(undefined, lifted ? 0.29 : 0.33, lifted ? 0.85 : 0.81, grows(preference_reducedMotion, lifted) ? 16.4 : 0, undefined, undefined, undefined, grows(preference_reducedMotion, lifted) ? 15.9 : 0, grows(preference_reducedMotion, lifted) ? 1 : 0);
+            const $inputs = $owner.read();
+            $motion.sync(undefined, lifted ? 0.29 : 0.33, lifted ? 0.85 : 0.81, grows(preference_reducedMotion, lifted) ? 16.4 : 0, undefined, undefined, undefined, grows(preference_reducedMotion, lifted) ? 15.9 : 0, grows(preference_reducedMotion, lifted) && held ? 1 : 0, undefined, undefined, -8 * at(offset, extent, direction, $inputs.$ctx_2()), undefined, at(offset, extent, direction, $inputs.$ctx_2()), undefined, undefined, undefined, undefined, undefined, undefined, !(moved || held) ? 0 : dropped ? 0.41 : 0.37, dropped ? 0.88 : 0.9, 1);
         }
-        function letGo(_$view: letGoView, $task: TaskControl<letGoView, void>): TaskExit<letGoView, void> {
-            const arg: number = 170;
+        function rise(_$view: riseView, $task: TaskControl<riseView, void>): TaskExit<riseView, void> {
+            const arg: number = 240;
             return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task) => {
-                $view["st_lifted:89"] = false;
+                $view["st_rising:93"] = false;
+                if (!$view["st_held:15"]) {
+                    $view["st_lifted:89"] = false;
+                }
+                if (!Object.is(rising, rising = $view["st_rising:93"]))
+                    $invalidate();
                 if (!Object.is(lifted, lifted = $view["st_lifted:89"]))
                     $invalidate();
                 $publishMotion();
                 return $task.complete(undefined);
             });
         }
-        const $letGoTasks = new OwnedTaskGroup<letGoView, void>("latest", $enter => dispatchAction($owner, () => $enter($body => {
-            const $view: letGoView = {
-                "st_lifted:89": lifted
+        const $riseTasks = new OwnedTaskGroup<riseView, void>("latest", $enter => dispatchAction($owner, () => $enter($body => {
+            const $view: riseView = {
+                "st_held:15": held,
+                "st_lifted:89": lifted,
+                "st_rising:93": rising
             };
             $body($view);
+            return finishAction($owner);
+        })), true);
+        function land(_$view_2: landView, $task_2: TaskControl<landView, void>): TaskExit<landView, void> {
+            const arg: number = 600;
+            return $task_2.await($signal_2 => ownedDelay(arg, $signal_2), ($view_2, $task_2) => {
+                $view_2["st_dropped:91"] = false;
+                if (!Object.is(dropped, dropped = $view_2["st_dropped:91"]))
+                    $invalidate();
+                $publishMotion();
+                return $task_2.complete(undefined);
+            });
+        }
+        const $landTasks = new OwnedTaskGroup<landView, void>("latest", $enter_2 => dispatchAction($owner, () => $enter_2($body_2 => {
+            const $view_2: landView = {
+                "st_dropped:91": dropped
+            };
+            $body_2($view_2);
             return finishAction($owner);
         })), true);
         const $geometry = new ViewGeometry();
@@ -347,7 +378,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                 $publishMotion();
                 const changed = !Object.is(previous, offset);
                 if (changed)
-                    observeCallback(rise());
+                    observeCallback(riseToChoice());
                 return;
             });
         }
@@ -373,13 +404,13 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                     activeValue_2 = next.activeValue;
                     orientation_2 = next.orientation;
                     const triggers = $part_fam_0.partsOf("trigger");
-                    const at = next.value === "" ? -1 : triggers.findIndex($p => $p().value() === next.value);
-                    if (!turned && at === index_2 && triggers.length === count_2) {
+                    const at_2 = next.value === "" ? -1 : triggers.findIndex($p => $p().value() === next.value);
+                    if (!turned && at_2 === index_2 && triggers.length === count_2) {
                         break inline_19_exit;
                     }
                     count_2 = triggers.length;
-                    index_2 = at;
-                    const chosen = true && turned;
+                    index_2 = at_2;
+                    const chosen = turned;
                     inline_25_exit: {
                         const hold = $inputs.$ctx();
                         const drags = hold.kind === "some" && hold.value.dragging;
@@ -394,9 +425,9 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                         if (!found) {
                             break inline_25_exit;
                         }
-                        const at_2 = hold.kind === "some" && hold.value.held ? hold.value.place : index_2;
+                        const at_3 = hold.kind === "some" && hold.value.held ? hold.value.place : index_2;
                         extent_2 = 100 / count_2;
-                        aim_2 = 100 * at_2 / count_2;
+                        aim_2 = 100 * at_3 / count_2;
                         if (!turns) {
                             offset_2 = aim_2;
                         }
@@ -442,7 +473,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                 if (changed_3)
                     observeCallback(followHand_2());
                 if (changed_4)
-                    observeCallback(rise());
+                    observeCallback(riseToChoice());
                 return;
             });
         }
@@ -460,7 +491,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                     const hold = $inputs.$ctx();
                     const drags = hold.kind === "some" && hold.value.dragging;
                     const found = index >= 0;
-                    const goes = found && placed_2 && true && !drags;
+                    const goes = found && placed_2 && !drags;
                     const turns = goes !== moved_2 || drags !== dragging_2;
                     moved_2 = goes;
                     dragging_2 = drags;
@@ -470,9 +501,9 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                     if (!found) {
                         break inline_38_exit;
                     }
-                    const at = hold.kind === "some" && hold.value.held ? hold.value.place : index;
+                    const at_2 = hold.kind === "some" && hold.value.held ? hold.value.place : index;
                     extent_2 = 100 / count;
-                    aim_2 = 100 * at / count;
+                    aim_2 = 100 * at_2 / count;
                     if (!turns) {
                         offset_2 = aim_2;
                     }
@@ -507,7 +538,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                 if (changed_3)
                     observeCallback(followHand_2());
                 if (changed_4)
-                    observeCallback(rise());
+                    observeCallback(riseToChoice());
                 return;
             });
         }
@@ -533,20 +564,18 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                     activeValue_2 = next.activeValue;
                     orientation_2 = next.orientation;
                     const triggers = $part_fam_0.partsOf("trigger");
-                    const at = next.value === "" ? -1 : triggers.findIndex($p => $p().value() === next.value);
-                    if (!turned && at === index_2 && triggers.length === count_2) {
+                    const at_2 = next.value === "" ? -1 : triggers.findIndex($p => $p().value() === next.value);
+                    if (!turned && at_2 === index_2 && triggers.length === count_2) {
                         break inline_63_exit;
                     }
                     count_2 = triggers.length;
-                    index_2 = at;
-                    const chosen = false && turned;
+                    index_2 = at_2;
                     inline_69_exit: {
                         const hold = $inputs.$ctx();
                         const drags = hold.kind === "some" && hold.value.dragging;
                         const found = index_2 >= 0;
-                        const goes = found && placed_2 && chosen && !drags;
-                        const turns = goes !== moved_2 || drags !== dragging_2;
-                        moved_2 = goes;
+                        const turns = moved_2 || drags !== dragging_2;
+                        moved_2 = false;
                         dragging_2 = drags;
                         held_2 = hold.kind === "some" && hold.value.held;
                         direction_2 = hold.kind === "some" ? hold.value.direction : "ltr";
@@ -554,9 +583,9 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                         if (!found) {
                             break inline_69_exit;
                         }
-                        const at_2 = hold.kind === "some" && hold.value.held ? hold.value.place : index_2;
+                        const at_3 = hold.kind === "some" && hold.value.held ? hold.value.place : index_2;
                         extent_2 = 100 / count_2;
-                        aim_2 = 100 * at_2 / count_2;
+                        aim_2 = 100 * at_3 / count_2;
                         if (!turns) {
                             offset_2 = aim_2;
                         }
@@ -602,7 +631,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                 if (changed_3)
                     observeCallback(followHand_2());
                 if (changed_4)
-                    observeCallback(rise());
+                    observeCallback(riseToChoice());
                 return;
             });
         }
@@ -626,9 +655,8 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                     const hold = $inputs.$ctx();
                     const drags = hold.kind === "some" && hold.value.dragging;
                     const found = index_2 >= 0;
-                    const goes = found && placed_2 && false && !drags;
-                    const turns = goes !== moved_2 || drags !== dragging_2;
-                    moved_2 = goes;
+                    const turns = moved_2 || drags !== dragging_2;
+                    moved_2 = false;
                     dragging_2 = drags;
                     held_2 = hold.kind === "some" && hold.value.held;
                     direction_2 = hold.kind === "some" ? hold.value.direction : "ltr";
@@ -636,9 +664,9 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                     if (!found) {
                         break inline_82_exit;
                     }
-                    const at = hold.kind === "some" && hold.value.held ? hold.value.place : index_2;
+                    const at_2 = hold.kind === "some" && hold.value.held ? hold.value.place : index_2;
                     extent_2 = 100 / count_2;
-                    aim_2 = 100 * at / count_2;
+                    aim_2 = 100 * at_2 / count_2;
                     if (!turns) {
                         offset_2 = aim_2;
                     }
@@ -677,13 +705,15 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                 if (changed_3)
                     observeCallback(followHand_2());
                 if (changed_4)
-                    observeCallback(rise());
+                    observeCallback(riseToChoice());
                 return;
             });
         }
         function followHand_2(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let lifted_2: boolean = lifted;
+                let rising_2: boolean = rising;
+                let dropped_2: boolean = dropped;
                 let pendingEffect: [
                 ] | undefined;
                 let pendingEffect_2: [
@@ -692,34 +722,48 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                     return;
                 }
                 if (held) {
-                    pendingEffect = [];
                     lifted_2 = true;
+                    rising_2 = true;
+                    dropped_2 = false;
+                    pendingEffect = [];
                 }
                 else {
-                    pendingEffect_2 = [];
+                    if (!rising_2) {
+                        lifted_2 = false;
+                        dropped_2 = true;
+                        pendingEffect_2 = [];
+                    }
                 }
                 if (!Object.is(lifted, lifted = lifted_2))
+                    $invalidate();
+                if (!Object.is(rising, rising = rising_2))
+                    $invalidate();
+                if (!Object.is(dropped, dropped = dropped_2))
                     $invalidate();
                 $publishMotion();
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $letGoTasks.cancel($afterCommit => $afterCommit());
+                    $riseTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => rise($view_3, $task_3), observeNativeTask);
                 }, pendingEffect_2 === undefined ? undefined : () => {
-                    $letGoTasks.start($afterCommit_2 => $afterCommit_2(), ($view_2, $task_2) => letGo($view_2, $task_2), observeNativeTask);
+                    $landTasks.start($afterCommit_2 => $afterCommit_2(), ($view_4, $task_4) => land($view_4, $task_4), observeNativeTask);
                 });
             });
         }
-        function rise(): ActionDispatch<void> {
+        function riseToChoice(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let lifted_2: boolean = lifted;
-                if (!bar($inputs.$ctx_2()) || !moved || held) {
+                let rising_2: boolean = rising;
+                if (!bar($inputs.$ctx_2()) || !moved || held || dropped) {
                     return;
                 }
                 lifted_2 = true;
+                rising_2 = true;
                 if (!Object.is(lifted, lifted = lifted_2))
+                    $invalidate();
+                if (!Object.is(rising, rising = rising_2))
                     $invalidate();
                 $publishMotion();
                 return sendSignals($owner, () => {
-                    $letGoTasks.start($afterCommit => $afterCommit(), ($view_2, $task_2) => letGo($view_2, $task_2), observeNativeTask);
+                    $riseTasks.start($afterCommit => $afterCommit(), ($view_3, $task_3) => rise($view_3, $task_3), observeNativeTask);
                 });
             });
         }
@@ -754,12 +798,16 @@ class LiquidGlassTabsIndicator extends HTMLElement {
             $sync_2();
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
-            $letGoTasks.bindView($signal);
+            $riseTasks.bindView($signal);
+            $landTasks.bindView($signal);
             $preferences.attach(_root_2, $signal, $preferenceValues => {
                 observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2]));
             }, $owner.read().preferenceSource);
             $motion.attach(_root_2, $signal);
-            $motion.sync(undefined, lifted ? 0.29 : 0.33, lifted ? 0.85 : 0.81, grows(preference_reducedMotion, lifted) ? 16.4 : 0, undefined, undefined, undefined, grows(preference_reducedMotion, lifted) ? 15.9 : 0, grows(preference_reducedMotion, lifted) ? 1 : 0);
+            {
+                const $inputs = $owner.read();
+                $motion.sync(undefined, lifted ? 0.29 : 0.33, lifted ? 0.85 : 0.81, grows(preference_reducedMotion, lifted) ? 16.4 : 0, undefined, undefined, undefined, grows(preference_reducedMotion, lifted) ? 15.9 : 0, grows(preference_reducedMotion, lifted) && held ? 1 : 0, undefined, undefined, -8 * at(offset, extent, direction, $inputs.$ctx_2()), undefined, at(offset, extent, direction, $inputs.$ctx_2()), undefined, undefined, undefined, undefined, undefined, undefined, !(moved || held) ? 0 : dropped ? 0.41 : 0.37, dropped ? 0.88 : 0.9, 1);
+            }
             $part_fam_0.attach(_root_2, $signal, { value: () => value, activeValue: () => activeValue, orientation: () => orientation }, $d => [$d.subscribe("trigger", $p => observeNativeAction(sub_trigger($p)))]);
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
@@ -802,20 +850,6 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                         $t.push(15);
                 }
             }
-            if (slides(preference_reducedMotion, moved)) {
-                if (direction === "ltr")
-                    $t.push(19, 17, 18);
-                else if (direction === "rtl")
-                    $t.push(16, 17, 18);
-                if (held)
-                    $t.push(20);
-            }
-            if (pulled(preference_reducedMotion, dragging)) {
-                if (direction === "ltr")
-                    $t.push(19, 21, 22);
-                else if (direction === "rtl")
-                    $t.push(16, 21, 22);
-            }
             const $merged = new Map<number, string>();
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
@@ -825,7 +859,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                 ...Parameters<typeof $material.update>
             ] = [[...$merged.values()].join(" "), when(lifted, $ctx_2()), this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes($rendered[0]);
+            this.#hostRoot.attribute("data-pui-style", $rendered[0]);
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "LiquidGlassTabsIndicator.styleProjection")?.(Object.freeze({
                     value: value,
@@ -839,7 +873,8 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                 "--pui-offset": String(offset),
                 "--pui-extent": String(extent)
             });
-            $motion.sync(undefined, lifted ? 0.29 : 0.33, lifted ? 0.85 : 0.81, grows(preference_reducedMotion, lifted) ? 16.4 : 0, undefined, undefined, undefined, grows(preference_reducedMotion, lifted) ? 15.9 : 0, grows(preference_reducedMotion, lifted) ? 1 : 0);
+            this.#hostRoot.classes("");
+            $motion.sync(undefined, lifted ? 0.29 : 0.33, lifted ? 0.85 : 0.81, grows(preference_reducedMotion, lifted) ? 16.4 : 0, undefined, undefined, undefined, grows(preference_reducedMotion, lifted) ? 15.9 : 0, grows(preference_reducedMotion, lifted) && held ? 1 : 0, undefined, undefined, -8 * at(offset, extent, direction, $ctx_2()), undefined, at(offset, extent, direction, $ctx_2()), undefined, undefined, undefined, undefined, undefined, undefined, !(moved || held) ? 0 : dropped ? 0.41 : 0.37, dropped ? 0.88 : 0.9, 1);
             $materialInputs.current = $rendered;
             $material.update($rendered[2], $rendered[3]);
             $material.commitStyle($rendered[0]);
@@ -876,12 +911,13 @@ class LiquidGlassTabsIndicator extends HTMLElement {
                 $owner.release();
                 $part_fam_0.bind(undefined);
                 this.#hostRoot.release();
-                $letGoTasks.dispose();
+                $riseTasks.dispose();
+                $landTasks.dispose();
             },
             publishView: () => {
                 if (!this.#root)
                     return;
-                $motion.sync(undefined, lifted ? 0.29 : 0.33, lifted ? 0.85 : 0.81, grows(preference_reducedMotion, lifted) ? 16.4 : 0, undefined, undefined, undefined, grows(preference_reducedMotion, lifted) ? 15.9 : 0, grows(preference_reducedMotion, lifted) ? 1 : 0);
+                $motion.sync(undefined, lifted ? 0.29 : 0.33, lifted ? 0.85 : 0.81, grows(preference_reducedMotion, lifted) ? 16.4 : 0, undefined, undefined, undefined, grows(preference_reducedMotion, lifted) ? 15.9 : 0, grows(preference_reducedMotion, lifted) && held ? 1 : 0, undefined, undefined, -8 * at(offset, extent, direction, $ctx_2()), undefined, at(offset, extent, direction, $ctx_2()), undefined, undefined, undefined, undefined, undefined, undefined, !(moved || held) ? 0 : dropped ? 0.41 : 0.37, dropped ? 0.88 : 0.9, 1);
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -957,6 +993,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
             this.#view?.publishView();
             if ($epoch_2 !== this.#epoch)
                 return;
+            this.#sync?.();
             this.#invalidate?.();
             $obs?.();
             if ($epoch_2 !== this.#epoch)
@@ -970,6 +1007,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
             this.#view?.publishView();
             if ($epoch_2 !== this.#epoch)
                 return;
+            this.#sync?.();
             this.#invalidate?.();
             $obs_2?.();
             if ($epoch_2 !== this.#epoch)
@@ -983,6 +1021,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
             this.#view?.publishView();
             if ($epoch_2 !== this.#epoch)
                 return;
+            this.#sync?.();
             this.#invalidate?.();
             $obs_3?.();
             if ($epoch_2 !== this.#epoch)

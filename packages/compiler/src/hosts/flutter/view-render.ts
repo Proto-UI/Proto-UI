@@ -15,6 +15,7 @@ import {
   semanticsWidget,
   type FlutterBodyContext,
 } from './ast.ts';
+import { presenceAround, scrollSurface, surfaceLiesInside } from './view-wrappers.ts';
 
 function renderNativeControlNode(ctx: FlutterBodyContext): Expr {
   const { textCap, textCtrl, host, lowered } = ctx;
@@ -37,6 +38,9 @@ function renderNativeControlNode(ctx: FlutterBodyContext): Expr {
         ? { kind: 'null' }
         : { kind: 'int', value: 1 };
     const args: Arg[] = [named('controller', name(textCtrl)), named('maxLines', maxLines)];
+    if (ctx.focusNode) args.push(named('focusNode', name(ctx.focusNode)));
+    if (ctx.focusCap?.meta?.scopeEntry)
+      args.push(named('autofocus', { kind: 'bool', value: true }));
     if (rows) args.push(named('minLines', { kind: 'int', value: 1 }));
     if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
     if (readOnly) args.push(named('readOnly', readOnly));
@@ -123,16 +127,15 @@ export function createFlutterViewRenderer(
       if (cond.kind === 'bool' && cond.value) return [{ kind: 'spread', expr: item }];
       return [{ kind: 'ifItem', cond, item: { kind: 'spread', expr: item } }];
     });
-    let tokens: Expr = rules.length
-      ? {
-          kind: 'list',
-          type: { name: 'String' },
-          items: [
-            ...(style ? [{ kind: 'spread' as const, expr: lowered.value(style) }] : []),
-            ...ruleItems,
-          ],
-        }
-      : lowered.value(style!);
+    const items: Expr[] = [
+      ...(style ? [{ kind: 'spread' as const, expr: lowered.value(style) }] : []),
+      ...ruleItems,
+    ];
+    const [first] = items;
+    let tokens: Expr =
+      items.length === 1 && first?.kind === 'spread'
+        ? first.expr
+        : { kind: 'list', type: { name: 'String' }, items };
     const variables = ctx.lib.unit.styleVariables.get(body.id) ?? [];
     if (variables.length)
       tokens = call(name(host.support('protoStyleTokens')), [
@@ -188,23 +191,39 @@ export function createFlutterViewRenderer(
     const whens = rules.map(
       (rule) => capInputExpr(lowered, rule, 'when') ?? { kind: 'bool' as const, value: true }
     );
-    const variantAt = (index: number): Expr => {
-      const candidate = candidates[index]!;
-      return member(
-        name('ProtoGlassVariant'),
-        'variant' in candidate && candidate.variant ? candidate.variant : 'regular'
+    const glasses = candidates.map((candidate) =>
+      candidate.intent === 'liquid-glass' ? candidate : undefined
+    );
+    type Glass = Extract<MaterialCandidate, { intent: 'liquid-glass' }>;
+    /** The fact of the one candidate that holds, without a choice where all say the same. */
+    const chosen = <T>(of: (glass: Glass | undefined) => T, print: (fact: T) => Expr): Expr => {
+      const facts = glasses.map(of);
+      const same = facts.every((fact) => JSON.stringify(fact) === JSON.stringify(facts[0]));
+      if (same) return print(facts[0]!);
+      return whens.slice(0, -1).reduceRight<Expr>(
+        (rest, when, index) => ({
+          kind: 'cond',
+          test: when,
+          then: print(facts[index]!),
+          else: rest,
+        }),
+        print(facts.at(-1)!)
       );
     };
-    const allRegular = candidates.every(
-      (candidate) =>
-        !('variant' in candidate) || !candidate.variant || candidate.variant === 'regular'
+    const numbers = (record: Readonly<Record<string, number>> | undefined): Expr =>
+      record
+        ? {
+            kind: 'call',
+            fn: name(''),
+            args: Object.entries(record).map(([key, value]) =>
+              named(key, { kind: 'double', value })
+            ),
+          }
+        : { kind: 'null' };
+    const variant = chosen(
+      (glass) => glass?.variant ?? 'regular',
+      (value) => member(name('ProtoGlassVariant'), value)
     );
-    const variant: Expr = allRegular
-      ? member(name('ProtoGlassVariant'), 'regular')
-      : whens.reduceRight<Expr>(
-          (rest, when, index) => ({ kind: 'cond', test: when, then: variantAt(index), else: rest }),
-          member(name('ProtoGlassVariant'), 'regular')
-        );
     const orAll = (items: Expr[]): Expr =>
       items.length === 1 ? items[0]! : items.slice(1).reduce((a, b) => bin('||', a, b), items[0]!);
     const args: Arg[] = [
@@ -232,6 +251,23 @@ export function createFlutterViewRenderer(
       args.push(named('pressed', orAll(pressed)));
       if (hasTouchLight) args.push(named('motionLight', { kind: 'bool', value: true }));
     }
+    if (glasses.some((glass) => glass?.thickness))
+      args.push(
+        named(
+          'thin',
+          chosen(
+            (glass) => glass?.thickness === 'thin',
+            (value) => ({ kind: 'bool', value })
+          )
+        )
+      );
+    if (glasses.some((glass) => glass?.minify))
+      args.push(
+        named(
+          'minify',
+          chosen((glass) => glass?.minify, numbers)
+        )
+      );
     const content = call(support('TokenStyle'), [
       named('tokens', member(name('puiGlassSurface'), 'contentTokens')),
       ...motionStyle,
@@ -244,23 +280,34 @@ export function createFlutterViewRenderer(
           named('child', content),
         ])
       : content;
-    args.push(named('child', lit));
+    /** The place and size of the part lie around its glass, which fills the box that they give. */
+    const placed = (parts: Arg[]) =>
+      call(support('TokenStyle'), [
+        named('tokens', member(name('puiGlassTokens'), 'place')),
+        named('child', call(name('ProtoGlassFade'), parts)),
+      ]);
+    const alone = (op: '==' | '!=') =>
+      bin(op, member(name('puiGlassMatches'), 'length'), { kind: 'int', value: 1 });
+    // The style stays in the tree and covers the glass, so nothing of the content starts anew.
+    const fading = glasses.some((glass) => glass?.fade);
+    if (!fading) args.push(named('child', lit));
     const body: Stmt[] = [
+      ...(fading
+        ? [
+            {
+              kind: 'final' as const,
+              name: 'puiGlassTokens',
+              init: call(support('ProtoPlacedTokens'), [tokens]),
+            },
+          ]
+        : []),
       {
         kind: 'final',
         name: 'puiGlassSurface',
-        init: call(
-          member(
-            member(
-              call(member(support('TokenTheme'), 'maybeOf'), [name('puiGlassContext')]),
-              'surface',
-              true
-            ),
-            'call',
-            true
-          ),
-          [tokens]
-        ),
+        init: call(member(support('TokenTheme'), 'surfaceOf'), [
+          name('puiGlassContext'),
+          fading ? member(name('puiGlassTokens'), 'look') : tokens,
+        ]),
       },
       { kind: 'final', name: 'puiGlassFill', init: member(name('puiGlassSurface'), 'fill', true) },
       {
@@ -285,12 +332,47 @@ export function createFlutterViewRenderer(
           })),
         },
       },
-      {
-        kind: 'if',
-        cond: bin('!=', member(name('puiGlassMatches'), 'length'), { kind: 'int', value: 1 }),
-        then: [{ kind: 'return', value: plain }],
-      },
-      { kind: 'return', value: call(name('ProtoGlass'), args) },
+      ...(fading
+        ? [
+            {
+              kind: 'return' as const,
+              value: placed([
+                named('glass', {
+                  kind: 'cond',
+                  test: alone('=='),
+                  then: call(name('ProtoGlass'), args),
+                  else: { kind: 'null' },
+                }),
+                named(
+                  'enter',
+                  chosen((glass) => glass?.fade?.in, numbers)
+                ),
+                named(
+                  'leave',
+                  chosen((glass) => glass?.fade?.out, numbers)
+                ),
+                ...(pressed.length && hasTouchLight
+                  ? [named('motionLight', { kind: 'bool' as const, value: true })]
+                  : []),
+                named(
+                  'style',
+                  call(support('TokenStyle'), [
+                    named('tokens', member(name('puiGlassTokens'), 'look')),
+                    named('child', shrink),
+                  ])
+                ),
+                named('child', lit),
+              ]),
+            },
+          ]
+        : [
+            {
+              kind: 'if' as const,
+              cond: alone('!='),
+              then: [{ kind: 'return' as const, value: plain }],
+            },
+            { kind: 'return' as const, value: call(name('ProtoGlass'), args) },
+          ]),
     ];
     return call(name(fw('Builder')), [
       named('builder', { kind: 'closure', params: [{ name: 'puiGlassContext' }], body }),
@@ -372,7 +454,10 @@ export function createFlutterViewRenderer(
       node.tag === 'native-control'
         ? renderNativeControlNode(ctx)
         : renderChildren(node.children, node.tag);
-    let w: Expr = content;
+    // The style belongs to the surface, and what scrolls lies in it.
+    const scroll = root ? ctx.capOf('scroll') : undefined;
+    let w: Expr =
+      scroll && surfaceLiesInside(ctx, scroll) ? scrollSurface(ctx, scroll, content) : content;
     const matRules: readonly CapabilityUse<'material-rule'>[] =
       root && ctx.capOf('material')
         ? body.capabilities.filter(
@@ -390,7 +475,6 @@ export function createFlutterViewRenderer(
     } else {
       w = styledWidget(node.style, rules, w, root);
     }
-    if (node.tag === 'native-control') return w;
     if (root && controlLabel) {
       const disabled = node.disabled
         ? lowered.value(node.disabled)
@@ -401,6 +485,7 @@ export function createFlutterViewRenderer(
           : undefined;
       w = presentControlLabel({
         fact: controlLabel,
+        ...(controlLabel.pair ? { pairIn: ctx.familyParts(controlLabel.pair.family) } : {}),
         content: w,
         support: host.support,
         framework: fw,
@@ -424,6 +509,7 @@ export function createFlutterViewRenderer(
           : undefined,
       });
     }
+    if (node.tag === 'native-control') return w;
     // An activated element takes its own taps; the root's press gate announces the root's own
     // availability.
     if (node.activate) {
@@ -444,7 +530,11 @@ export function createFlutterViewRenderer(
     if (!root || !motion) return tree;
     const args: Arg[] = motion.inputs.map(({ name, fn }) => named(name, lowered.value(fn)));
     const presence = ctx.capOf('presence');
-    if (presence?.mode === 'transition' && presence.policies?.until === 'motion')
+    if (
+      !presenceAround(ctx) &&
+      presence?.mode === 'transition' &&
+      presence.policies?.until === 'motion'
+    )
       args.push(named('present', capInputExpr(lowered, presence, 'present')!));
     const child =
       node.kind !== 'element' && hasTouchLight

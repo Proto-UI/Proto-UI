@@ -386,7 +386,7 @@ test('axis regions name declared roles of a declared family', () => {
     error.source?.file === source.file &&
     message.test(error.message);
   assert.throws(() => validate({ family: 'unknown' }), located(/Axis regions .* family/));
-  for (const name of ['inputRole', 'geometryRole', 'travelRole'])
+  for (const name of ['inputRole', 'geometryRole', 'travelRole', 'originRole', 'deltaBasisRole'])
     for (const invalid of ['elsewhere', 'unknown', '', null])
       assert.throws(
         () => validate({ family: 'slider', [name]: invalid }),
@@ -1075,23 +1075,21 @@ test('one prepared read reaches early and fallthrough commits with independent o
   const live = body.filter((s) => s.kind !== 'effect-slot');
   assert.deepEqual(
     live.map((s) => s.kind),
-    ['prepare', 'set', 'if', 'prepare', 'commit', 'return']
+    ['let', 'set', 'if', 'let', 'commit', 'return']
   );
   const [first, , branch, second, late] = live;
   const early = branch.then[0];
   assert.equal(early.kind, 'commit');
   assert.deepEqual([early.fields, late.fields], [['count'], ['count']]);
-  assert.deepEqual([first.values, second.values], [[read], [read]]);
-  assert.notEqual(first.values[0], second.values[0]);
-  assert.notEqual(first.slot, second.slot);
+  // Both effects belong to the outermost block, so neither needs a slot that may stay empty.
+  assert.deepEqual([first.value, second.value], [read, read]);
+  assert.notEqual(first.value, second.value);
+  assert.notEqual(first.binding.id, second.binding.id);
   const delivery = (commit) =>
     commit.effects.map((effect) => [effect.target, effect.guard, effect.value]);
-  const prior = ['changed', first.slot, { kind: 'prepared', slot: first.slot, index: 0 }];
-  assert.deepEqual(delivery(early), [prior]);
-  assert.deepEqual(delivery(late), [
-    prior,
-    ['after', second.slot, { kind: 'prepared', slot: second.slot, index: 0 }],
-  ]);
+  const captured = (target, { binding }) => [target, undefined, { kind: 'ref', id: binding.id }];
+  assert.deepEqual(delivery(early), [captured('changed', first)]);
+  assert.deepEqual(delivery(late), [captured('changed', first), captured('after', second)]);
   assert.notEqual(early.effects[0].value, late.effects[0].value);
 });
 
@@ -1321,7 +1319,7 @@ test('copying inherited cleanup preserves hidden required body and module declar
   assert.equal(Object.getOwnPropertyDescriptor(ir, 'capabilities').enumerable, false);
 });
 
-test('presence trimming retains hidden callbacks for native host admission', () => {
+test('presence trimming keeps hidden callbacks on native hosts', () => {
   const ir = immediatePresenceFixture();
   const use = ir.capabilities[0];
   const at = { ...source, start: 61, end: 83 };
@@ -1338,14 +1336,7 @@ test('presence trimming retains hidden callbacks for native host admission', () 
   for (const cap of [inherited, hidden]) {
     const input = { ...ir, capabilities: [cap] };
     for (const target of ['gpui', 'flutter'])
-      assert.throws(() => analyzeComponent(input, target), {
-        name: 'ComponentIRDiagnostic',
-        category: 'backend-missing',
-        code: 'host-lowering',
-        message: /does not implement presence callbacks/,
-        source: at,
-        bindings: [ir.id, 'run'],
-      });
+      assert.equal(analyzeComponent(input, target).ir.capabilities[0].callback, 'run');
   }
 });
 
@@ -1617,6 +1608,50 @@ test('self and part focus requests require static, well-formed focus options at 
         source: at,
       });
     }
+  }
+});
+
+test('动态焦点请求只接受合法的 reason 和布尔 preventScroll', () => {
+  for (const cap of ['focus', 'anatomy']) {
+    const ir = fixture();
+    const fields = [binding('reason', 'text'), binding('preventScroll', 'bool')];
+    ir.types.push({ kind: 'record', fields, source });
+    const params = [binding('requestOptions', 'data:0')];
+    const args = [local('requestOptions')];
+    if (cap === 'focus') ir.capabilities.push({ kind: 'focus', inputs: [], source });
+    else {
+      const role = { name: 'item', states: [], actions: [], focusSelf: true, source };
+      ir.families = [{ id: 'list', debugName: 'List', roles: [role], source }];
+      ir.types.push({ kind: 'part', family: 'list', role: 'item', source });
+      params.push(binding('target', 'data:1'));
+      args.unshift(local('target'));
+    }
+    const call = {
+      kind: 'call',
+      fn: `${cap}.focusSelf`,
+      effect: 'cap',
+      cap,
+      op: 'focusSelf',
+      args,
+      source,
+    };
+    ir.behaviors.push(behavior('request', 'unit', 'action', [call], params));
+    validateComponent(ir);
+    for (const field of [
+      binding('extra', 'bool'),
+      binding('preventScroll', 'text'),
+      binding('reason', 'bool'),
+    ]) {
+      ir.types[0].fields = [field];
+      rejects(ir, 'type-mismatch');
+    }
+    ir.types[0].fields = [binding('reason', 'text')];
+    args[args.length - 1] = {
+      kind: 'record',
+      type: 'data:0',
+      fields: [{ name: 'reason', value: text('mouse') }],
+    };
+    rejects(ir, 'type-mismatch');
   }
 });
 

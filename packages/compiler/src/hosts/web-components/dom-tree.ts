@@ -105,6 +105,7 @@ export function lowerDomView(
     syncAfterInputs,
     synchronizer,
     syncOnRender,
+    scrolls,
   } = state;
   const build: ts.Statement[] = [],
     patch: ts.Statement[] = [],
@@ -123,7 +124,7 @@ export function lowerDomView(
   const setAttribute = (node: ts.Expression, key: string, value: ts.Expression) =>
     stmt(
       call(member(node, 'setAttribute'), [
-        f.createStringLiteral(svgAttributeName(key)),
+        f.createStringLiteral(key === 'className' ? 'class' : svgAttributeName(key)),
         ts.isStringLiteral(value)
           ? value
           : ts.isNumericLiteral(value)
@@ -310,7 +311,7 @@ export function lowerDomView(
       // overflow or objectFit), clear only keys written by the previous appearance projection
       // instead of wiping the style attribute.
       else if (key === 'style') {
-        if (hasGeometry || (!svg && tag === 'img')) {
+        if (hasGeometry || scrolls || (!svg && tag === 'img')) {
           const keys = names.take('$styleKeys'),
             nextStyle = names.take('$style'),
             prop = names.take('$k');
@@ -698,12 +699,20 @@ export function lowerDomView(
             ),
           ])
         );
-      else if (key === 'tabIndex' || key === 'role' || /^(aria|data-pui)-/.test(key))
+      else if (
+        key === 'tabIndex' ||
+        key === 'role' ||
+        key === 'id' ||
+        /^(aria|data-pui)-/.test(key)
+      )
         patch.push(write('attribute', [f.createStringLiteral(key.toLowerCase()), value]));
       else refuseWc(`the ${key} attribute on a root that is the element`);
     // Without a class rule, the root still needs its default display.
     const className = hostWrites.find(([key]) => key === 'className')?.[1];
-    patch.unshift(write('classes', [className ?? f.createStringLiteral('')]));
+    const classes = write('classes', [className ?? f.createStringLiteral('')]);
+    // Tokens in the attribute may set the display, so it comes first.
+    if (hostWrites.some(([key]) => key === 'data-pui-style')) patch.push(classes);
+    else patch.unshift(classes);
   }
   const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
   patch.unshift(...renderSetup, ...geometryBeforePaint);

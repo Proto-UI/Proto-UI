@@ -61,6 +61,9 @@ export function createBodyStorageContext(params: LowerBodyInput) {
       : { e: t === 'text' ? rMethod(place, 'as_str') : rBorrow(place), t, owned: false };
 
   const requested = new Set<number>();
+  /** Whether a pure helper reads the registered parts, which only the instance can reach. */
+  const looksUp = (id: string) =>
+    beh(id).phase === 'pure' && [...facts(id).capOps].some((op) => op.startsWith('anatomy'));
   const call = (id: string, args: readonly Val[], env: RustEnv): Val => {
     const fn = beh(id);
     const leaf = args.length ? undefined : trivialPureValue(fn);
@@ -70,16 +73,16 @@ export function createBodyStorageContext(params: LowerBodyInput) {
       return val;
     }
     requested.add(behIdx.get(id)!);
+    const operands = [
+      ...args.map((arg, i) => x.pass(arg, fn.params[i]!.type)),
+      ...reads(id).map((r) => x.bor(env.read(r))),
+    ];
+    const at = behIdx.get(id)!;
     return {
       e: withRustOrigin(
-        {
-          kind: 'call',
-          fn: rPath(`Self::__pui_fn_${behIdx.get(id)!}`),
-          args: [
-            ...args.map((arg, i) => x.pass(arg, fn.params[i]!.type)),
-            ...reads(id).map((r) => x.bor(env.read(r))),
-          ],
-        },
+        looksUp(id)
+          ? env.found!(rMethod(rPath('self'), `__pui_find_${at}`, [...operands, rPath('cx')]))
+          : rCall(`Self::__pui_fn_${at}`, operands),
         fn.binding.source,
         fn.binding.name
       ),
@@ -184,6 +187,7 @@ export function createBodyStorageContext(params: LowerBodyInput) {
     input,
     asInput,
     requested,
+    looksUp,
     call,
     x,
     storage,

@@ -408,7 +408,7 @@ mod __pui_generated {
             let ext_arg_1_0 = 0.0;
             Ok(ot::TaskStep::awaiting(
                 move |cx| {
-                    let ms = ext_arg_1_0;
+                    let ms: f64 = ext_arg_1_0;
                     let bg = cx.background_executor();
                     let dur = ::std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0);
                     let timer = bg.timer(dur);
@@ -431,7 +431,7 @@ mod __pui_generated {
             let ext_arg_1_0 = 0.0;
             Ok(ot::TaskStep::awaiting(
                 move |cx| {
-                    let ms = ext_arg_1_0;
+                    let ms: f64 = ext_arg_1_0;
                     let bg = cx.background_executor();
                     let dur = ::std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0);
                     let timer = bg.timer(dur);

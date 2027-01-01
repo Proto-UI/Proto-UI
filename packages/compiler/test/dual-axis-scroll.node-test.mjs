@@ -17,14 +17,21 @@ import {
 } from './fixtures/web-hosts.mjs';
 import { inputTraces } from './fixtures/input-consumer.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
-import { emitFlutter } from '../src/targets/flutter.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
 
 const ids = ['base/scroll-area/viewport', 'shadcn/scroll-area/viewport'];
 const component = createParts(ids, {
   'base/illegal-single-chrome': `import {definePrototype} from '@proto.ui/core/authoring';
     export default definePrototype({name:'illegal-single-chrome',setup(def){
       def.view.scroll({mode:'horizontal',chrome:{}} as never);
+      return r=>r.el('div',{},[]);
+    }});`,
+  'base/illegal-plain-family': `import {createAnatomyFamily,createContextKey,definePrototype} from '@proto.ui/core/authoring';
+    const scope=createContextKey<{open:boolean}>('scope');
+    const anatomy=createAnatomyFamily('plain',{roles:{root:{},viewport:{}}});
+    export default definePrototype({name:'illegal-plain-family',setup(def){
+      def.anatomy.claim(anatomy,{role:'viewport'});
+      def.context.consumeOptional(scope);
+      def.view.scroll({mode:'both',chrome:{scope,anatomy}});
       return r=>r.el('div',{},[]);
     }});`,
   'base/illegal-surface-write': `import { definePrototype } from '@proto.ui/core/authoring';
@@ -42,9 +49,11 @@ test('scroll facts cannot be written by authored actions', () => {
 
 test('dual-axis declarations reject malformed chrome, single-axis inputs and incomplete facts', () => {
   assert.throws(() => component('base/illegal-single-chrome'), /scroll.chrome requires mode both/);
+  assert.throws(
+    () => component('base/illegal-plain-family'),
+    /family that declares its scrollbars/
+  );
   const ir = component(ids[0]);
-  for (const emit of [emitGpui, emitFlutter])
-    assert.throws(() => emit(ir), { code: 'host-lowering' });
   for (const edit of [
     (cap) => {
       cap.meta.chrome.scope = 'missing';
@@ -58,8 +67,11 @@ test('dual-axis declarations reject malformed chrome, single-axis inputs and inc
     (cap) => {
       cap.mode = 'horizontal';
     },
+    (_cap, _domain, copy) => {
+      copy.families[0].scrollbars.orientation = 'missing';
+    },
     (cap) => {
-      cap.inputs.push({ name: 'position', fn: 'missing' });
+      cap.inputs.push({ name: 'mode', fn: 'missing' });
     },
     (_, domain) => {
       domain.entries.pop();
@@ -68,7 +80,8 @@ test('dual-axis declarations reject malformed chrome, single-axis inputs and inc
     const copy = structuredClone(ir);
     edit(
       copy.capabilities.find((c) => c.kind === 'scroll'),
-      copy.domains.find((d) => d.kind === 'scroll')
+      copy.domains.find((d) => d.kind === 'scroll'),
+      copy
     );
     assert.throws(() => webEmitters.react(copy), { code: 'ir-shape' });
   }

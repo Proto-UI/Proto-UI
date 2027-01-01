@@ -8,19 +8,8 @@ class Panel extends StatefulWidget {
 }
 
 class PanelState extends State<Panel> {
-  String _label() {
-    final switchValue = 'primary';
-    if (switchValue == 'primary') {
-      return 'First';
-    } else if (switchValue == 'secondary') {
-      return 'Second';
-    } else {
-      return 'Other';
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_label());
+    return Text('First');
   }
 }

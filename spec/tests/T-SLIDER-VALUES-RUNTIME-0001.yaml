@@ -21,7 +21,7 @@ cases:
       - P-BASE-SLIDER-VALUES-ROOT
     expectation: resolved-only-input-and-sole-current-list-owner
   - id: T-SLIDER-VALUES-RUNTIME-0001-CASE-PUBLICATION
-    title: Synchronous veto, authoritative Props and logical commit
+    title: Owner answers, authoritative Props and logical commit
     covers:
       - C-SLIDER-VALUE-0001-BOUNDARY
       - C-SLIDER-VALUE-0001-SESSION
@@ -34,10 +34,10 @@ cases:
       - P-BASE-SLIDER-VALUES-PROJECTION
     expectation: live-current-owner-routing-and-strict-required-context
   - id: T-SLIDER-VALUES-RUNTIME-0001-CASE-COMPATIBILITY
-    title: Actual scalar and union API types and generated facades
+    title: Actual scalar and list API types and generated facades
     covers:
       - P-BASE-SLIDER-VALUES-ROOT
-    expectation: old-scalar-remains-narrow-and-new-static-entry-is-union
+    expectation: old-scalar-remains-narrow-and-values-are-lists
   - id: T-SLIDER-VALUES-RUNTIME-0001-CASE-MISSING
     title: Pointer, Field, families, native and Compiler remain separate
     covers:
@@ -97,7 +97,7 @@ implementations:
       - P-BASE-SLIDER-VALUES
     path: internal/contracts/types/slider-value-entry-boundary.type-test.ts
     notes:
-      - Actual old scalar and new union public types; generated-facade carrier checks remain separate.
+      - Actual old scalar and list public types; generated-facade carrier checks remain separate.
   - id: slider-values-missing
     kind: runtime-test
     status: planned

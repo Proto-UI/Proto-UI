@@ -44,8 +44,8 @@ criteria:
       en: The host must position against the anchor's actual rendered geometry by default; only when the config explicitly declares `excludeAnchorTranslation` may it subtract the anchor's own CSS translation (matrix m41/m42) from the measurement to exclude decorative interaction offsets such as hover lift or press-down. Legitimate layout translations (centering, application animation) must not be cancelled by default.
   - id: C-ANCHORED-POSITIONING-0001-H
     text:
-      en: 'An optional input-origin association may select a host-local point or element reference. It must expose no geometry or contact identity to portable props, State, or Context JSON. Revocation invalidates pending geometry writes; the association affects positioning only, without replacing the logical anchor used for boundary and focus.'
-      zh-CN: '可选 input-origin 关联可选择宿主本地点或元素参考；不得向可移植 props、State 或 Context JSON 暴露几何及 contact identity。撤销必须使待完成几何写入失效；该关联只影响定位，不替代 boundary 与 focus 的逻辑 anchor。'
+      en: 'A context-menu intent has its origin and one point of the viewport as two finite numbers: where the pointer pressed, or, for a request from the keyboard, the lower left corner of the input part. It exposes no contact identity, no event and no host object. The point is plain data that a prototype may keep in State or Context. It stays where it is while the page scrolls, and it affects the place only, not the logical anchor of boundary and focus.'
+      zh-CN: 'context-menu intent 只含来源与 viewport 中一个点的两个有限数值：指针按下处；由键盘请求时，为输入部件的左下角。它不得暴露 contact identity、事件或宿主对象。该点是普通数据，原型可存入 State 或 Context。页面滚动时该点不动；它只影响位置，不改变 boundary 与 focus 的逻辑 anchor。'
   - id: C-ANCHORED-POSITIONING-0001-I
     text:
       zh-CN: 宿主完成回调必须先进入实例的 Runtime callback 作用域，再调用消费者回调。Module 在分发前和进入分发后都必须拒绝已替换连接、provider epoch、已断开或终止 owner 的结果。重入的 lease attach/update/dispose 不得安装或恢复旧租约。断开会清除分类 snapshot；终止后 reconnect 不得复活。该保护补充而不替代宿主的几何写入取消。
@@ -60,12 +60,12 @@ criteria:
       zh-CN: '启用 overAnchor 时浮层覆盖 anchor：两者共用远离 side 的那条边，sideOffset 不参与计算。avoidCollisions 启用时，若对侧空间更大则向对侧展开，取代 C-ANCHORED-POSITIONING-0001-C 的 flip。对齐、shift、可用尺寸与返回的 side 不变。'
   - id: C-ANCHORED-POSITIONING-0001-POINT
     text:
-      en: 'With x and y the anchor is a point of the viewport, or, with anchorWidth and anchorHeight, a box whose top left corner is that point. The surface stands below it and centred unless the options say otherwise, and avoidCollisions is on. For the same anchor, options, surface size and viewport size every host gives the same place, in the same frame that lays the surface out. The part around the surface has no say in it. A host that cannot find an anchor part refuses positioning without a point.'
-      zh-CN: '给出 x 与 y 时，anchor 是 viewport 中的一个点；再给出 anchorWidth 与 anchorHeight 时，anchor 是以该点为左上角的矩形。未另行指定时，浮层位于 anchor 下方并居中，且 avoidCollisions 启用。对于相同的 anchor、选项、浮层尺寸与 viewport 尺寸，各宿主必须在布局该浮层的同一帧给出相同位置，与外围部件无关。无法找到 anchor 部件的宿主必须拒绝没有点的定位。'
+      en: 'With x and y the anchor is a point of the viewport, or, with anchorWidth and anchorHeight, a box whose top left corner is that point. The surface stands below it and centred unless the options say otherwise, and avoidCollisions is on. For the same anchor, options, surface size and viewport size every host gives the same place, in the same frame that lays the surface out. The part around the surface has no say in it. A host that cannot find an anchor part refuses positioning without a point. With atPoint false the point does not count, and the anchor is the part of the overlay as without x and y. It can change while the surface is open.'
+      zh-CN: '给出 x 与 y 时，anchor 是 viewport 中的一个点；再给出 anchorWidth 与 anchorHeight 时，anchor 是以该点为左上角的矩形。未另行指定时，浮层位于 anchor 下方并居中，且 avoidCollisions 启用。对于相同的 anchor、选项、浮层尺寸与 viewport 尺寸，各宿主必须在布局该浮层的同一帧给出相同位置，与外围部件无关。无法找到 anchor 部件的宿主必须拒绝没有点的定位。atPoint 为 false 时该点不参与定位，anchor 与未给出 x 与 y 时一样是 overlay 的部件。浮层打开期间可以切换。'
   - id: C-ANCHORED-POSITIONING-0001-ARROW
     text:
-      en: 'With arrowWidth and arrowHeight the surface has an arrow on its edge towards the anchor, in the frame that places it. The tip points at the middle of the anchor and stands arrowHeight away from the surface. The arrow takes the background, the border colour and the border width of the surface, also while they change. It is drawn only where its base keeps arrowPadding from both ends of the edge, and not with overAnchor. It takes no room and no input and has no accessible node. The author leaves its room with sideOffset. A surface that clips its content clips the arrow on the Web.'
-      zh-CN: '给出 arrowWidth 与 arrowHeight 时，浮层在朝向 anchor 的边上带有箭头，并在定位它的同一帧绘制。尖端指向 anchor 的中点，与浮层相距 arrowHeight。箭头取用浮层的背景、边框颜色与边框宽度，变化期间亦然。仅当箭头底边与该边两端至少相距 arrowPadding 时才绘制，overAnchor 时不绘制。箭头不占布局、不接收输入，也没有无障碍节点。作者以 sideOffset 为其留出空间。在 Web 上，裁剪内容的浮层也会裁剪箭头。'
+      en: 'With arrowWidth and arrowHeight the surface has an arrow on its edge towards the anchor, in the frame that places it. The tip points at the middle of the anchor and stands arrowHeight away from the surface. arrowRadius rounds the tip, and twice that radius the way from the edge into the sides. Both are sharp without it. The arrow takes the background, the border colour and the border width of the surface, also while they change. Where the material of the surface draws its own outline, the body and the arrow are one outline of that material. It is drawn only where its base keeps arrowPadding from both ends of the edge, and not with overAnchor. It takes no room and no input and has no accessible node. The author leaves its room with sideOffset. A surface that clips its content clips the arrow on the Web.'
+      zh-CN: '给出 arrowWidth 与 arrowHeight 时，浮层在朝向 anchor 的边上带有箭头，并在定位它的同一帧绘制。尖端指向 anchor 的中点，与浮层相距 arrowHeight。arrowRadius 使尖端变圆，边到两侧的过渡取其两倍半径，缺省时均为尖角。箭头取用浮层的背景、边框颜色与边框宽度，变化期间亦然。若浮层的材质自行绘制轮廓，则主体与箭头是该材质的同一条轮廓。仅当箭头底边与该边两端至少相距 arrowPadding 时才绘制，overAnchor 时不绘制。箭头不占布局、不接收输入，也没有无障碍节点。作者以 sideOffset 为其留出空间。在 Web 上，裁剪内容的浮层也会裁剪箭头。'
 sources:
   - path: packages/core/src/positioning.ts
   - path: packages/modules/positioning/src/web/surface-arrow.ts
@@ -84,11 +84,17 @@ verifies:
     - T-ANCHORED-POSITIONING-0001
 revisions:
   - version: 0.4.0-alpha.0
+    change: revised
+    summary: A context-menu intent gives a point as numbers instead of an opaque host object, and atPoint chooses between that point and the anchor part.
+  - version: 0.4.0-alpha.0
     change: extended
     summary: Give the anchor at a point a size, so a menu can stand beside a control or a row that the host measured.
   - version: 0.4.0-alpha.0
     change: extended
     summary: State the place of a surface at a point, which GPUI now shares with the Web, and its arrow.
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: An arrow can be round, and a material that draws its own outline draws the arrow as part of it.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Add overAnchor, a surface that lies over its anchor and opens to the side with more room.

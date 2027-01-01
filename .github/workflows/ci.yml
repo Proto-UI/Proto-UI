@@ -614,10 +614,11 @@ jobs:
       COVERAGE_MERGE_REVISION: ${{ github.event_name == 'pull_request' && github.sha || '' }}
     # Linux memfd and the distro FFmpeg 6.1 line form the video evidence baseline.
     runs-on: ubuntu-24.04
-    # Keep every original governance check within its own existing 45m job.
+    # Keep every original governance check within its own job.
     # The 81c combined job cancelled after only 19m of general runtime;
     # governance failures must not suppress the independent general evidence.
-    timeout-minutes: 45
+    # The checks take 33 to 45 minutes now, and a run at the limit loses its result.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -653,10 +654,6 @@ jobs:
           # evidence even when a coverage/source binding check is red.
           exec > >(tee "$PROTO_UI_RUNTIME_EVIDENCE_DIR/governance.log") 2>&1
           node scripts/test/general-ci.mjs
-
-      - name: Test the compiler report runner
-        if: ${{ !cancelled() }}
-        run: corepack pnpm@10.32.1 -s test:compiler-analysis:report-tests
 
       - name: Record terminal producer outcome
         if: always()

@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
-import { drawArrow } from '../src/web/surface-arrow';
+import { arrowRoom, drawArrow, paintArrow } from '../src/web/surface-arrow';
 
 const arrow = { arrowWidth: 20, arrowHeight: 10, arrowPadding: 6 };
 const parts = (root: HTMLElement) =>
@@ -38,4 +38,27 @@ it('draws no arrow where it would reach a corner, and none without a size', () =
     drawArrow(root, 'bottom', at, 300, options);
     expect(root.childElementCount).toBe(0);
   }
+});
+
+it('gives the arrow to a painter in the box of the surface, and takes it back', () => {
+  const root = document.createElement('div');
+  document.body.append(root);
+  const seen: unknown[] = [];
+  const painter = paintArrow(root, () => seen.push(painter.arrow?.edge));
+  drawArrow(root, 'bottom', 150, 300, arrow);
+  expect(root.childElementCount).toBe(1);
+
+  painter.paints = true;
+  expect(root.childElementCount).toBe(0);
+  expect(root.style).toMatchObject({ borderTopWidth: '10px', marginTop: '-10px' });
+  expect(arrowRoom(root)).toEqual({ width: 0, height: 10 });
+
+  drawArrow(root, 'right', 50, 100, arrow);
+  expect(root.style).toMatchObject({ marginTop: '', borderLeftWidth: '10px', marginLeft: '-10px' });
+  expect(arrowRoom(root)).toEqual({ width: 10, height: 0 });
+  expect(seen).toEqual(['top', 'left']);
+
+  painter.release();
+  expect(root.childElementCount).toBe(1);
+  expect(root.style.borderLeftWidth).toBe('');
 });

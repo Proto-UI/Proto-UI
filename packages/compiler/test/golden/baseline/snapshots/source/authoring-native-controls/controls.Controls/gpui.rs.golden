@@ -1008,12 +1008,9 @@ mod __pui_generated {
             cx: &mut Cx<Self>,
         ) {
             if !events.is_empty() {
-                let snapshot = self.text_control.begin_edit_callback();
                 for facts in events {
                     self.__pui_text_edit(cx, facts);
                 }
-                self.text_control.end_edit_callback(snapshot);
-                self.text_control.schedule_controlled_restore(cx);
                 cx.notify();
             }
         }
@@ -1543,12 +1540,9 @@ mod __pui_generated {
             cx: &mut Cx<Self>,
         ) {
             if !events.is_empty() {
-                let snapshot = self.text_control.begin_edit_callback();
                 for facts in events {
                     self.__pui_text_edit(cx, facts);
                 }
-                self.text_control.end_edit_callback(snapshot);
-                self.text_control.schedule_controlled_restore(cx);
                 cx.notify();
             }
         }
@@ -2761,7 +2755,7 @@ mod __pui_generated {
             let ext_arg_2_0 = local_1;
             Ok(ot::TaskStep::awaiting(
                 move |cx| {
-                    let ms = ext_arg_2_0;
+                    let ms: f64 = ext_arg_2_0;
                     let bg = cx.background_executor();
                     let dur = ::std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0);
                     let timer = bg.timer(dur);

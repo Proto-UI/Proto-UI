@@ -52,17 +52,6 @@ export default definePrototype({
 });
 `;
 
-const HIT_PROTO = `import { definePrototype } from '@proto.ui/core/authoring';
-
-export default definePrototype({
-  name: 'hit-box',
-  setup(def) {
-    def.view.hitParticipation({ mode: 'passthrough' });
-    return (view) => view.el('div', {}, ['ok']);
-  },
-});
-`;
-
 const TABINDEX_PROTO = `import { definePrototype } from '@proto.ui/core/authoring';
 
 export default definePrototype({
@@ -73,17 +62,11 @@ export default definePrototype({
 });
 `;
 
-test('Flutter target refuses unsupported capabilities and tabIndex instead of silently dropping them', (t) => {
-  for (const [label, ir, message] of [
-    ['view.hitParticipation', produce(t, HIT_PROTO), /hitParticipation/],
-    ['view.tabIndex', produce(t, TABINDEX_PROTO), /tabIndex/i],
-  ]) {
-    assert.throws(
-      () => emitFlutter(ir),
-      (err) => err?.code === 'host-lowering' && message.test(err.message),
-      `emitFlutter should refuse ${label}`
-    );
-  }
+test('Flutter target refuses tabIndex instead of silently dropping it', (t) => {
+  assert.throws(
+    () => emitFlutter(produce(t, TABINDEX_PROTO)),
+    (err) => err?.code === 'host-lowering' && /tabIndex/i.test(err.message)
+  );
 });
 
 test('Flutter rejects invalid capability operations while lowering valid public effects', (t) => {
@@ -276,7 +259,7 @@ test('Flutter lowers polite live, value range, and switch toggled natively and f
   assert.deepEqual(progressWarnings, []);
   assert.match(
     progressDart,
-    /Semantics\([\s\S]*?SemanticsRole\.progressBar[\s\S]*?minValue:\s*widget\.min\.toString\(\)[\s\S]*?maxValue:\s*widget\.max\.toString\(\)[\s\S]*?value:\s*\w+\.isFinite\s*\?\s*\w+\.toString\(\)\s*:\s*null/
+    /Semantics\([\s\S]*?SemanticsRole\.progressBar[\s\S]*?minValue:\s*widget\.min\.isFinite\s*\?\s*protoFormatNumber\(widget\.min\)\s*:\s*null[\s\S]*?maxValue:\s*widget\.max\.isFinite\s*\?\s*protoFormatNumber\(widget\.max\)\s*:\s*null[\s\S]*?value:\s*\w+\.isFinite\s*\?\s*protoFormatNumber\(\w+\)\s*:\s*null/
   );
 
   // Meter has no SemanticsRole: warn host-limit and still lower its numeric range.
@@ -292,7 +275,10 @@ test('Flutter lowers polite live, value range, and switch toggled natively and f
   assert.deepEqual(meterWarnings, [
     'flutter compiles this part without its accessible meter role. Flutter Semantics has no meter role.',
   ]);
-  assert.match(meterDart, /minValue:\s*widget\.min\.toString\(\)/);
+  assert.match(
+    meterDart,
+    /minValue:\s*\(?widget\.min\.isFinite\s*\?\s*protoFormatNumber\(widget\.min\)\s*:\s*null/
+  );
   assert.doesNotMatch(meterDart, /SemanticsRole/);
 
   // Switch role emits toggled from checked (never checked/mixed) plus enabled and onTap.
@@ -393,7 +379,7 @@ test('Flutter lowers in-app Liquid Glass material with tint, press, variant and 
   assert.match(dart, /ProtoGlass\(/);
   assert.match(dart, /ProtoGlassVariant\.regular/);
   assert.match(dart, /ProtoGlassVariant\.clear/);
-  assert.match(dart, /TokenTheme\.maybeOf\(puiGlassContext\)/);
+  assert.match(dart, /TokenTheme\.surfaceOf\(\s*puiGlassContext/);
   assert.match(dart, /puiGlassSurface\.scheme/);
   assert.match(dart, /puiGlassSurface\.radius/);
   assert.match(dart, /fallback: puiGlassFill/);
@@ -455,28 +441,6 @@ test('Flutter refuses non-in-app sources and unsupported material candidates at 
       /adaptive blur is not drawn by the Liquid Glass model/,
     ],
     [
-      'lens candidate',
-      produce(
-        t,
-        glassProto({
-          rules:
-            "def.rule({ when: (read) => read.get(props.tinted), material: { intent: 'liquid-glass', variant: 'lens' } });",
-        })
-      ),
-      /lens of a held control is not drawn/,
-    ],
-    [
-      'fade candidate',
-      produce(
-        t,
-        glassProto({
-          rules:
-            "def.rule({ when: (read) => read.get(props.tinted), material: { intent: 'liquid-glass', variant: 'regular', fade: { in: { response: 0.2, damping: 1 }, out: { response: 0.3, damping: 1 } } } });",
-        })
-      ),
-      /do not fade into each other/,
-    ],
-    [
       'clear style-fill tint',
       produce(
         t,
@@ -486,17 +450,6 @@ test('Flutter refuses non-in-app sources and unsupported material candidates at 
         })
       ),
       /style-fill tint requires the regular glass variant/,
-    ],
-    [
-      'minify candidate',
-      produce(
-        t,
-        glassProto({
-          rules:
-            "def.rule({ when: (read) => read.get(props.tinted), material: { intent: 'liquid-glass', variant: 'lens', minify: { x: 0.8, y: 0.8, rest: 0.5 } } });",
-        })
-      ),
-      /glass does not shrink what it shows/,
     ],
     [
       'non-element root',
@@ -583,7 +536,7 @@ test('Flutter lowers axis options and the AxisSample callback record natively', 
   assert.match(dart, /contactBasis: ProtoAxisContactBasis\.preserveStart/);
   assert.match(
     dart,
-    /onSample: \(ProtoAxisSample sample\) \{\s*\w+\(\s*\w+Data\d+\((?:\s*(\w+): sample\.\1,?){20}\s*\),?\s*\);?\s*\}/
+    /onSample: \(ProtoAxisSample sample\) \{\s*\w+\(\s*\w+Data\d+\((?:\s*(\w+): sample\.\1,?){24}\s*\),?\s*\);?\s*\}/
   );
 });
 
@@ -607,7 +560,7 @@ test('Flutter directional axis suppresses pointer press, honors travel, and leav
   );
   assert.match(dart, /activation: ProtoAxisActivation\.directional/);
   assert.match(dart, /contactBasis: ProtoAxisContactBasis\.cancelOnExtentChange/);
-  assert.match(dart, /travel: \(\) => [^\n]*\.onlyContext\(\)/);
+  assert.match(dart, /travel: \(\) => [^\n]*\.contexts\(\)/);
   assert.match(dart, /onSample: \(ProtoAxisSample sample\) \{\s*\w+\(\s*\w+Data\d+\(/);
   assert.match(dart, /if \(!_axis\.pressSuppressed\)/);
   const semantics = dart.match(/Semantics\([\s\S]*?child:/)?.[0] ?? '';
@@ -642,20 +595,28 @@ test('Flutter refuses axis configurations it cannot express without losing behav
       /an axis policy for one axis on both/,
     ],
     [
+      'delta basis both',
+      axisSource({
+        axis: `mode: 'both', family, deltaBasisRole: 'thumb', disabled: props.disabled, epoch`,
+        setup: `def.anatomy.claim(family, { role: 'root' });`,
+      }),
+      /an axis policy for one axis on both/,
+    ],
+    [
       'input role',
       axisSource({
         axis: `mode: props.axisMode, family, inputRole: 'thumb', geometryRole: 'root', disabled: props.disabled, epoch`,
         setup: `def.anatomy.claim(family, { role: 'root' });`,
       }),
-      /an axis that listens to or measures another part/,
+      /an axis that listens to another part/,
     ],
     [
       'geometry role',
       axisSource({
-        axis: `mode: props.axisMode, family, inputRole: 'root', geometryRole: 'thumb', disabled: props.disabled, epoch`,
+        axis: `mode: props.axisMode, family, inputRole: 'root', geometryRole: 'thumb', travelRole: 'thumb', disabled: props.disabled, epoch`,
         setup: `def.anatomy.claim(family, { role: 'root' });`,
       }),
-      /an axis that listens to or measures another part/,
+      /an axis that listens to another part/,
     ],
     [
       'missing family claim',

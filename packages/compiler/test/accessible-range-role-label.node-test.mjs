@@ -421,6 +421,55 @@ const ARCHETYPES = {
   `,
 };
 
+test('conditional range inputs withdraw and restore current facts across hosts', async () => {
+  const source = `
+    import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'conditional-range',
+      setup(def) {
+        const props = def.props.define({
+          active: { type: 'boolean', default: true },
+          value: { type: 'number', default: 0 },
+          axis: { type: 'enum', options: ['vertical', 'horizontal'], default: 'vertical' },
+        });
+        const a11y = asAccessible();
+        a11y.state('valueMin', props.value, { when: props.active });
+        a11y.state('valueMax', props.value, { when: props.active });
+        a11y.state('valueNow', props.value, { when: props.active });
+        a11y.state('orientation', props.axis, { when: props.active });
+        return (r) => r.el('div');
+      },
+    });
+  `;
+  const ir = produce(source, 'ConditionalRange');
+  for (const [target, emit] of Object.entries(WEB_EMITTERS)) {
+    const view = await mountCompiled(target, emit(ir), 'ConditionalRange');
+    try {
+      const facts = () =>
+        ['valuemin', 'valuemax', 'valuenow', 'orientation'].map((name) =>
+          view.rootEl().getAttribute(`aria-${name}`)
+        );
+      assert.deepEqual(facts(), ['0', '0', '0', 'vertical'], target);
+      await view.setProps({ active: false, value: 5, axis: 'horizontal' });
+      assert.deepEqual(facts(), [null, null, null, null], target);
+      await view.setProps({ active: true });
+      assert.deepEqual(facts(), ['5', '5', '5', 'horizontal'], target);
+    } finally {
+      await view.dispose();
+    }
+  }
+  assert.match(emitGpui(ir), /is_finite\(\)/);
+  const dart = emitFlutter(ir, { onWarning() {} });
+  assert.match(dart, /minValue:.*\.isFinite/);
+  assert.match(dart, /maxValue:.*\.isFinite/);
+  for (const invalid of ['props.value', 'true']) {
+    const result = produce(source.replace('when: props.active', `when: ${invalid}`), 'BadGuard', {
+      expectProduced: false,
+    });
+    assert.equal(result.status, 'unavailable');
+  }
+});
+
 const irs = Object.fromEntries(
   Object.entries(ARCHETYPES).map(([name, source]) => [name, produce(source, name)])
 );
@@ -816,8 +865,8 @@ test('non-web targets: Flutter and GPUI map value ranges natively and fail close
   // Flutter maps minValue/maxValue strings and a finite value fallback to native Semantics.
   const progressRange = emitFlutter(irs.ProgressRange, { onWarning: () => {} });
   assert.match(progressRange, /SemanticsRole\.progressBar/);
-  assert.match(progressRange, /minValue:.*\.toString\(\)/);
-  assert.match(progressRange, /maxValue:.*\.toString\(\)/);
+  assert.match(progressRange, /minValue: .*protoFormatNumber\(/);
+  assert.match(progressRange, /maxValue: .*protoFormatNumber\(/);
   assert.match(progressRange, /isFinite/);
 
   const meterWarnings = [];
@@ -861,21 +910,24 @@ test('non-web targets: Flutter and GPUI map value ranges natively and fail close
   for (const property of ['numeric_value', 'min_numeric_value', 'max_numeric_value'])
     assert.match(range, new RegExp(`is_finite\\(\\) \\{\\s+node = node\\.aria_${property}\\(`));
 
-  // AccessKit hands on no `controls`, and GPUI elements have no id that a relation could name.
-  for (const [key, message] of [
-    ['controls', /tells assistive technology nothing about a controls relation/],
-    ['labelledBy', /only a part of a family can name or describe it/],
-  ]) {
-    meter.capabilities[0].meta = { relations: [{ key, target: 'elsewhere' }] };
-    assert.throws(
-      () => emitGpui(meter),
-      (error) =>
-        error instanceof ComponentIRDiagnostic &&
-        error.code === 'host-lowering' &&
-        message.test(error.message) &&
-        error.source.start === source.start
-    );
-  }
+  // A GPUI element has no id that a relation could name. A part works without `controls`, but not
+  // without its name.
+  meter.capabilities[0].meta = { relations: [{ key: 'controls', target: 'elsewhere' }] };
+  const unrelated = [];
+  assert.equal(emitGpui(meter, { onWarning: (warning) => unrelated.push(warning) }), range);
+  assert.deepEqual(
+    unrelated.map(({ code, message }) => [code, /without its accessible controls/.test(message)]),
+    [['host-unexpressed', true]]
+  );
+  meter.capabilities[0].meta = { relations: [{ key: 'labelledBy', target: 'elsewhere' }] };
+  assert.throws(
+    () => emitGpui(meter),
+    (error) =>
+      error instanceof ComponentIRDiagnostic &&
+      error.code === 'host-lowering' &&
+      /only a part of a family can name or describe it/.test(error.message) &&
+      error.source.start === source.start
+  );
 
   // A role that changes to one that takes its name from its content needs an authored name.
   const statusOr = (other, name = '') =>

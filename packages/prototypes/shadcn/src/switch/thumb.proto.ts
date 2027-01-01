@@ -162,7 +162,6 @@ const switchThumb = definePrototype({
         syncParts(run, run.anatomy.order.partsOf(SWITCH_FAMILY, 'root'));
       })
     );
-    def.lifecycle.onUpdated(syncCurrentRoot);
     def.lifecycle.onUnmounted(
       def.action('unmountSwitchThumb', (run) => {
         run.set(mounted, false);

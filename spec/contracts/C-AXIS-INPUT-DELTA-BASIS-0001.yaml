@@ -12,15 +12,24 @@ criteria:
     text: When provided, delta and totalDelta divide by the finite positive sum of the basis parts' border-box extents on the configured physical axis, measured at accepted start in the same host coordinate space. Individual zero extents are valid for collapsed parts. position still uses the original geometry interval. Omission preserves existing normalization. Unsupported transformed geometry refuses contact instead of inventing a denominator. Domain policy such as percentages, adjacent constraints, snapping and collapse stays in the consumer.
   - id: C-AXIS-INPUT-DELTA-BASIS-0001-LIFETIME
     text: cancel-on-extent-change observes both the geometry interval and summed displacement basis using the existing active-contact cadence and pre-delivery checks. A changed basis cancels with basis-changed before move/end; target detach/replacement keeps existing cancellation reasons. No observer or callback survives disposal or restarts a retired contact.
+  - id: C-AXIS-INPUT-DELTA-BASIS-0001-AUTHORED
+    text:
+      en: 'An authored def.view.axis takes deltaBasisRole too, for one axis and not for mode both. The parts are those of the nearest root of the family. deltaX, deltaY, totalX, totalY and the velocities are then shares of the sum of their sizes; ratioX and ratioY keep the measured part. The Web, GPUI and Flutter follow this rule.'
 dependsOn:
   contracts: [C-AXIS-INPUT-CONTACT-BASIS-0001, C-ANATOMY-SCOPED-QUERY-0001]
 sources:
   - path: packages/core/src/axis-input.ts
   - path: packages/modules/axis-input/src/create.ts
   - path: packages/adapters/base/src/gestures/web-axis-input-host.ts
+  - path: packages/modules/axis-input/src/web/index.ts
+  - path: packages/compiler/support/gpui/src/view_axis.rs
+  - path: packages/compiler/support/flutter/proto_support.dart
 verifies:
   tests: [T-AXIS-INPUT-DELTA-BASIS-0001]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Authored axes take deltaBasisRole.
   - version: 0.4.0-alpha.0
     change: refined
     summary: The place of the contact itself is a separate fact, C-AXIS-INPUT-CONTACT-0001.

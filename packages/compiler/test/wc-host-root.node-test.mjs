@@ -76,6 +76,7 @@ const parts = {
     [...Object.keys(roots), 'echo', 'panel'].map((name) => [name, [entry, name]])
   ),
   button: [part('shadcn/src/button/button'), 'default'],
+  tokens: [part('shadcn/src/button/button'), 'default'],
   text: [part('shadcn/src/text/root'), 'default'],
   separator: [part('base/src/separator/root'), 'default'],
   thumb: [part('base/src/switch/thumb'), 'default'],
@@ -97,7 +98,10 @@ before(async () => {
     assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
     const { component } = result;
     facts[name] = analyzeComponent(component, 'web-components').bodies.get(component.id).hostRoot;
-    compiled[name] = emitWebComponents(component);
+    compiled[name] = emitWebComponents(
+      component,
+      name === 'tokens' ? { styleTokens: 'attribute' } : {}
+    );
   }
   const names = Object.keys(parts);
   const bundle = await build({
@@ -365,13 +369,21 @@ test(
       out.display = [getComputedStyle(text).display];
       text.className = 'mine inline';
       out.display.push(getComputedStyle(text).display);
+      // So it does to a display among the tokens of the attribute.
+      const rule = document.createElement('style');
+      rule.textContent =
+        '@layer tokens { [data-pui-style~="inline-flex"] { display: inline-flex } }';
+      document.head.append(rule);
+      const styled = await window.mount('<compiled-tokens>Text</compiled-tokens>');
+      out.display.push(getComputedStyle(styled).display);
+      rule.remove();
       return out;
     });
     assert.ok(seen.styling > 3);
     assert.deepEqual(Object.values(seen.missing), Array(6).fill([]), JSON.stringify(seen.missing));
     assert.deepEqual(seen.held, ['d', 'inline-flex']);
     assert.equal(seen.retired, 'd inline-flex e');
-    assert.deepEqual(seen.display, ['block', 'inline']);
+    assert.deepEqual(seen.display, ['block', 'inline', 'inline-flex']);
   }
 );
 

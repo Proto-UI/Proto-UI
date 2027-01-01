@@ -113,10 +113,28 @@ function createSelect(parent: HTMLElement = document.body, fieldBound = false) {
 describe('prototypes/duostrap: select complete projection', () => {
   it('retains selection and caller text through scoped groups and a contentless separator', async () => {
     vi.useFakeTimers();
-    const { root, trigger, alphaText, alpha, group, groupLabel, beta, betaText, separator, plain } =
-      createSelect();
+    const {
+      root,
+      trigger,
+      content,
+      surface,
+      viewport,
+      alphaText,
+      alpha,
+      group,
+      groupLabel,
+      beta,
+      betaText,
+      separator,
+      plain,
+    } = createSelect();
     await settle();
 
+    expect(content.getAttribute('role')).toBe('listbox');
+    expect(content.id).not.toBe('');
+    expect(trigger.getAttribute('aria-controls')).toBe(content.id);
+    expect(content.contains(surface)).toBe(true);
+    expect(surface.contains(viewport)).toBe(true);
     expect(alpha.getAttribute('role')).toBe('option');
     expect(group.getAttribute('role')).toBe('group');
     expect(group.getAttribute('aria-labelledby')).toBe(groupLabel.id);

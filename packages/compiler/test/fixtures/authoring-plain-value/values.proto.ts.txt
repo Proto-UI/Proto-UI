@@ -1,0 +1,66 @@
+import { data, definePrototype, equals, text, type PlainValue } from '@proto.ui/core/authoring';
+
+const word = (value: boolean): string => (value ? 'yes' : 'no');
+
+// A value of each kind a form can hold, and what can be asked of it, as one text that each host can compare.
+export default definePrototype({
+  name: 'plain-value',
+  setup(def) {
+    const props = def.props.define({
+      kind: {
+        type: 'enum',
+        options: ['none', 'text', 'number', 'nan', 'negative', 'boolean', 'texts', 'numbers'],
+        default: 'none',
+      },
+      words: { type: 'string', default: '' },
+      amount: { type: 'number', default: 0 },
+      zero: { type: 'number', default: 0 },
+      on: { type: 'boolean', default: false },
+      labels: { type: 'string-list', default: [] },
+      values: { type: 'number-list', default: [] },
+    });
+    const value = def.derive<PlainValue>('value', (read) => {
+      const kind = read.get(props.kind);
+      const zero = read.get(props.zero);
+      return kind === 'text'
+        ? data.of(read.get(props.words))
+        : kind === 'number'
+          ? data.of(read.get(props.amount))
+          : kind === 'nan'
+            ? data.of(zero / zero)
+            : kind === 'negative'
+            ? data.of(zero * -1)
+            : kind === 'boolean'
+              ? data.of(read.get(props.on))
+              : kind === 'texts'
+                ? data.of(read.get(props.labels))
+                : kind === 'numbers'
+                  ? data.of(read.get(props.values))
+                  : data.of(null);
+    });
+    const report = def.derive<string>('report', (read) => {
+      const given = read.get(value);
+      return (
+        'empty ' + word(data.isEmpty(given)) +
+        ' length ' + text.fromNumber(data.textLength(given)) +
+        ' same ' + word(equals(given, read.get(value))) +
+        ' null ' + word(equals(given, data.of(null))) +
+        ' text ' + word(equals(given, data.of(read.get(props.words)))) +
+        ' number ' + word(equals(given, data.of(read.get(props.amount)))) +
+        ' texts ' + word(equals(given, data.of(read.get(props.labels)))) +
+        ' numbers ' + word(equals(given, data.of(read.get(props.values))))
+      );
+    });
+    const kept = def.state.define<PlainValue>('kept', { initialize: () => data.of(null) });
+    def.expose.state('kept', kept);
+    def.expose.action(
+      'keep',
+      def.action<[given: { value: PlainValue }], void>('keep', (run, given) => {
+        run.set(kept, given.value);
+      })
+    );
+    def.expose.state('value', value);
+    def.expose.state('report', report);
+    return (view) => view.el('span', {}, [view.get(report)]);
+  },
+});

@@ -16,7 +16,7 @@ export interface RustNarrowing extends Pick<RustExprs, 'narrow' | 'pathOf' | 'di
 export function createRustNarrowing(types: RustTypes): RustNarrowing {
   const declaredTags = (type: ValueType): readonly string[] => {
     const dt = types.data(type);
-    return dt?.kind === 'presence'
+    return dt?.kind === 'presence' || dt?.kind === 'nullable'
       ? ['omitted', 'present']
       : dt?.kind === 'tagged'
         ? dt.cases.map((c) => c.tag)
@@ -41,7 +41,7 @@ export function createRustNarrowing(types: RustTypes): RustNarrowing {
     let type: ValueType | undefined;
     if (dt?.kind === 'record') {
       type = dt.fields.find((f) => f.name === e.field)?.type;
-    } else if (dt?.kind === 'presence' && e.field === 'value') {
+    } else if ((dt?.kind === 'presence' || dt?.kind === 'nullable') && e.field === 'value') {
       type = dt.value;
     } else if (dt?.kind === 'tagged') {
       if (e.field === dt.discriminant) {

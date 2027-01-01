@@ -1,0 +1,267 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { ContextMenuInputTarget, contextMenuInputAccepted } from "@proto.ui/compiler/support/context-menu-input";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ownMember, readBool, readCallback, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+interface Menu_regionParts {
+    readonly root: {};
+}
+const Menu_regionDomain = createElementContext<PartScope<Menu_regionParts>>("Menu_regionDomain");
+type Data0 = {
+    readonly origin: string;
+    readonly x: number;
+    readonly y: number;
+};
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ origin: readText(ownMember(o, "origin", $o), $o + ".origin"), x: readNumber(ownMember(o, "x", $o), $o + ".x"), y: readNumber(ownMember(o, "y", $o), $o + ".y") }))(readObject($v, $o));
+}
+export interface MenuRegionProjection {
+    readonly asked: number;
+    readonly origin: string;
+    readonly x: number;
+    readonly y: number;
+}
+export interface MenuRegionHandle extends MenuRegionProjection {
+}
+type MenuRegionView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+    readonly publishView: () => void;
+    readonly handle: MenuRegionHandle;
+};
+class MenuRegion extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, Menu_regionDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+        upgradeProperties(this, ["disabled", "takes", "styleProjection"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_disabled: boolean | undefined;
+    get disabled(): boolean | undefined {
+        return this.#in_disabled;
+    }
+    set disabled(value: boolean | undefined) {
+        this.#in_disabled = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_takes: boolean | undefined;
+    get takes(): boolean | undefined {
+        return this.#in_takes;
+    }
+    set takes(value: boolean | undefined) {
+        this.#in_takes = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_styleProjection: ((projection: MenuRegionProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: MenuRegionProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
+    }
+    set styleProjection(value: ((projection: MenuRegionProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
+        this.#invalidate?.();
+    }
+    setProps($nextProps: Partial<{
+        disabled: boolean | undefined;
+        takes: boolean | undefined;
+        styleProjection: ((projection: MenuRegionProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "disabled"))
+            this.disabled = $nextProps["disabled"] as boolean | undefined;
+        else if (this.#in_disabled !== undefined) {
+            this.#in_disabled = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "takes"))
+            this.takes = $nextProps["takes"] as boolean | undefined;
+        else if (this.#in_takes !== undefined) {
+            this.#in_takes = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: MenuRegionProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
+            this.#invalidate?.();
+        }
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
+    #view: MenuRegionView | undefined;
+    #open(): MenuRegionView {
+        const $part_fam_0 = new PartParticipant<Menu_regionParts, "root">("root", true);
+        const $owner = new LiveInputs(() => ({
+            disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "MenuRegion.disabled"),
+            takes: this.#in_takes as unknown === undefined ? true : readBool(this.#in_takes, "MenuRegion.takes")
+        }));
+        const $initialInputs = $owner.read();
+        let asked: number = 0;
+        let origin: string = "";
+        let x: number = 0;
+        let y: number = 0;
+        const $contextMenuInput = new ContextMenuInputTarget();
+        function $publishContextMenuInput(): void {
+            const $inputs = $owner.read();
+            $contextMenuInput.sync($inputs.disabled);
+        }
+        function onIntent(intent: Data0): ActionDispatch<boolean> {
+            if (!$owner.active())
+                return disposed;
+            intent = readData0(intent, "MenuRegion.onIntent.intent");
+            const $run = ($inputs: ReturnType<typeof $owner.read>): ActionResult<boolean> => {
+                if (!Object.is(asked, asked = asked + 1))
+                    $invalidate();
+                if (!Object.is(origin, origin = intent.origin))
+                    $invalidate();
+                if (!Object.is(x, x = intent.x))
+                    $invalidate();
+                if (!Object.is(y, y = intent.y))
+                    $invalidate();
+                const operand = $inputs.takes;
+                $publishContextMenuInput();
+                return actionValue(committed, operand);
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run($owner.read());
+        }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $contextMenuInput.attach(_root_2, $signal, intent => contextMenuInputAccepted(onIntent(intent)));
+            {
+                const $inputs = $owner.read();
+                $contextMenuInput.sync($inputs.disabled);
+            }
+            $part_fam_0.attach(_root_2, $signal, {});
+        });
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== this)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === this)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            this.#hostRoot.classes("");
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "MenuRegion.styleProjection")?.(Object.freeze({
+                asked: asked,
+                origin: origin,
+                x: x,
+                y: y
+            })));
+            $contextMenuInput.sync($renderInputs.disabled);
+        };
+        return this.#view = {
+            root: this,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            retire: () => {
+                $owner.release();
+                this.#hostRoot.release();
+            },
+            publishView: () => {
+                if (!this.#root)
+                    return;
+                $contextMenuInput.sync($initialInputs.disabled);
+            },
+            handle: Object.freeze({
+                get asked(): number {
+                    $owner.read();
+                    return asked;
+                },
+                get origin(): string {
+                    $owner.read();
+                    return origin;
+                },
+                get x(): number {
+                    $owner.read();
+                    return x;
+                },
+                get y(): number {
+                    $owner.read();
+                    return y;
+                }
+            })
+        };
+    }
+    get asked() {
+        return (this.#view ?? this.#open()).handle.asked;
+    }
+    get origin() {
+        return (this.#view ?? this.#open()).handle.origin;
+    }
+    get x() {
+        return (this.#view ?? this.#open()).handle.x;
+    }
+    get y() {
+        return (this.#view ?? this.#open()).handle.y;
+    }
+    #anatomyProvide0: (() => PartScope<Menu_regionParts>) | undefined;
+    connectedCallback(): void {
+        this.#hostRoot.reconnect();
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            view!.render();
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = this;
+        try {
+            view.bind(view.root);
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#root = undefined;
+                    view.retire();
+                }
+            }
+        });
+    }
+}
+export { MenuRegion };

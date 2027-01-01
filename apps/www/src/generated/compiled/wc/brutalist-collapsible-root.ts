@@ -166,7 +166,7 @@ class BrutalistCollapsibleRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -290,8 +290,7 @@ class BrutalistCollapsibleRoot extends HTMLElement {
                 if ($inputs.open.kind === "omitted") {
                     open_3 = true;
                 }
-                const reason: string = "programmatic";
-                const operand = Object.freeze({ open: true, reason: reason });
+                const operand = Object.freeze({ open: true, reason: "programmatic" });
                 const provided = open;
                 if (!Object.is(open, open = open_3))
                     $invalidate();
@@ -312,8 +311,7 @@ class BrutalistCollapsibleRoot extends HTMLElement {
                 if ($inputs.open.kind === "omitted") {
                     open_3 = false;
                 }
-                const reason: string = "programmatic";
-                const operand = Object.freeze({ open: false, reason: reason });
+                const operand = Object.freeze({ open: false, reason: "programmatic" });
                 const provided = open;
                 if (!Object.is(open, open = open_3))
                     $invalidate();
@@ -335,8 +333,7 @@ class BrutalistCollapsibleRoot extends HTMLElement {
                 if ($inputs.open.kind === "omitted") {
                     open_3 = next;
                 }
-                const reason: string = "programmatic";
-                const operand = Object.freeze({ open: next, reason: reason });
+                const operand = Object.freeze({ open: next, reason: "programmatic" });
                 const provided = open;
                 if (!Object.is(open, open = open_3))
                     $invalidate();
@@ -373,12 +370,13 @@ class BrutalistCollapsibleRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes("min-w-0 max-w-full font-sans font-medium text-foreground w-full grid gap-3 pr-1 pb-1");
+            this.#hostRoot.attribute("data-pui-style", "min-w-0 max-w-full font-sans font-medium text-foreground w-full grid gap-3 pr-1 pb-1");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistCollapsibleRoot.styleProjection")?.(Object.freeze({
                 open: open,
                 disabled: disabled
             })));
             this.#hostRoot.attribute("role", "group");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

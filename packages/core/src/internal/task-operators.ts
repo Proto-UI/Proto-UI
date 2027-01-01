@@ -24,6 +24,16 @@ export const taskOperators = /* @__PURE__ */ Object.freeze({
   suspend(execution: TaskExecution, operand: unknown): TaskYield {
     return execution.suspend(operand);
   },
+  /** Run a lowered helper. A throw becomes a rejection, so the caller's `await` still commits first. */
+  *delegate(
+    helper: Generator<TaskYield, unknown, unknown>
+  ): Generator<TaskYield, unknown, unknown> {
+    try {
+      return yield* helper;
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  },
 });
 
 export function isTaskFactory<F extends object>(body: object): body is Factory<F> {

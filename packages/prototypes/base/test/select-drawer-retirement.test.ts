@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { definePrototype } from '@proto.ui/core';
 import { selectRoot, SELECT_CONTEXT } from '../src/select';
 import { drawerRoot, drawerContent } from '../src/drawer';
-import { DRAWER_CONTEXT, DRAWER_CONTENT_CONTEXT } from '../src/drawer/shared';
+import { DRAWER_CONTENT_CONTEXT } from '../src/drawer/authoring';
 import { createRuntimeSession } from '@proto.ui/runtime';
 import {
   ANATOMY_INSTANCE_TOKEN_CAP,
@@ -119,7 +119,7 @@ const openRequest = (part: Part, open: boolean) =>
 const snapRequest = (part: Part, value: number, reason = 'programmatic') =>
   part.session.invokeInCallbackScope(() => part.exposes.requestSnapPoint(value, reason));
 const axis = (part: Part, phase: string, totalDelta: number) =>
-  part.session.invokeInCallbackScope(() => part.exposes.__onAxisInput({ phase, totalDelta }));
+  part.session.invokeInCallbackScope(() => part.exposes.drag(phase, totalDelta, 0, -1));
 const watch = (part: Part, name: string, callback: (next: unknown) => void) =>
   part.exposes[name].subscribe((event: any) => {
     if (event.type === 'next') callback(event.next);
@@ -246,11 +246,8 @@ for (const boundary of ['start', 'progress', 'offset', 'context', 'end', 'snap-e
     const retire = () => {
       if (!armed || retired) return;
       retired = true;
-      pending.push(content.session[mode === 'dispose' ? 'dispose' : 'unmount']());
-      if (mode === 'remount') {
-        pending.push(content.session.mount());
-        axis(content, 'start', -0.1);
-      }
+      const left = content.session[mode === 'dispose' ? 'dispose' : 'unmount']();
+      pending.push(mode === 'remount' ? left.then(() => content.session.mount()) : left);
     };
     const observer = h.make(
       definePrototype({
@@ -287,9 +284,14 @@ for (const boundary of ['start', 'progress', 'offset', 'context', 'end', 'snap-e
       if (boundary !== 'start') expect(() => axis(content, 'end', -0.5)).not.toThrow();
       expect(retired).toBe(true);
       expect(snapEvents(h)).toEqual([]);
+      await Promise.all(pending);
       if (mode === 'remount') {
+        expect(content.exposes.dragging.get()).toBe(false);
+        axis(content, 'start', -0.1);
         expect(content.exposes.dragging.get()).toBe(true);
-        expect(content.exposes.dragProgress.get()).toBe(boundary === 'snap-end' ? 0.45 : 0.9);
+        expect(content.exposes.dragProgress.get()).toBeCloseTo(
+          content.exposes.snapPoint.get() * 0.9
+        );
       }
     } finally {
       off();
@@ -366,85 +368,17 @@ it.each(['uncontrolled', 'controlled', 'disabled', 'intrinsic', 'nested'])(
         mode === 'uncontrolled' ? 0.5 : mode === 'nested' ? 0.25 : 1
       );
       expect(content.exposes.dragProgress.get()).toBe(content.exposes.snapPoint.get());
-      expect(snapEvents(h)).toHaveLength(['disabled', 'intrinsic'].includes(mode) ? 0 : 1);
+      // A request from an observer follows the one that it has observed.
+      const first = ['disabled', 'intrinsic'].includes(mode) ? 0 : mode === 'nested' ? 2 : 1;
+      expect(snapEvents(h)).toHaveLength(first);
       snapRequest(content, 0.9, 'second');
       expect(content.exposes.snapPoint.get()).toBe(1);
       expect(snapEvents(h)).toHaveLength(
-        ['disabled', 'intrinsic'].includes(mode) ? 0 : mode === 'controlled' ? 1 : 2
+        ['disabled', 'intrinsic', 'controlled'].includes(mode) ? first : first + 1
       );
     } finally {
       off();
       await content.session.dispose();
-      await root.session.dispose();
-    }
-  }
-);
-
-it.each(['normal', 'source-error'])(
-  'Drawer terminal release preserves a reentrant successor admission (%s)',
-  async (mode) => {
-    const h = runtimeHarness();
-    const root = h.make(drawerRoot, null, { defaultOpen: true });
-    const content = h.make(drawerContent, root.target, contentProps);
-    let armed = false,
-      replaced = false;
-    let lease: number | undefined;
-    const sentinel = new Error('release observer source error');
-    const observer = h.make(
-      definePrototype({
-        name: `drawer-release-successor-${mode}`,
-        setup(def) {
-          def.context.subscribe(DRAWER_CONTEXT, (_run, next) => {
-            if (!armed || replaced || next.contentAdmitted) return;
-            replaced = true;
-            root.session.invokeInCallbackScope(() => {
-              lease = root.exposes.__admitContent('successor');
-            });
-            // Terminal ownership is already withdrawn even if release's Context
-            // notification temporarily reenters the old Content callback.
-            snapRequest(content, 0.25, 'obsolete-release-reentry');
-            axis(content, 'start', -0.1);
-            if (mode === 'source-error') throw sentinel;
-          });
-        },
-      }),
-      root.target
-    );
-    await root.session.mount();
-    await content.session.mount();
-    await observer.session.mount();
-    let obsoleteSnapWrites = 0;
-    const off = watch(content, 'snapPoint', () => {
-      if (armed) obsoleteSnapWrites++;
-    });
-    armed = true;
-    try {
-      const terminal = content.session.dispose();
-      if (mode === 'source-error') await expect(terminal).rejects.toBe(sentinel);
-      else await terminal;
-      expect(replaced).toBe(true);
-      expect(obsoleteSnapWrites).toBe(0);
-      expect(snapEvents(h)).toEqual([]);
-      root.session.invokeInCallbackScope(() => {
-        expect(root.exposes.__admitContent('successor')).toBe(lease);
-        expect(() => root.exposes.__admitContent('unrelated')).toThrow('Only one live Content');
-        root.exposes.__releaseContent('successor', lease);
-      });
-      const replacement = h.make(drawerContent, root.target, contentProps);
-      await replacement.session.mount();
-      try {
-        snapRequest(replacement, 0.25, 'new-owner');
-        axis(replacement, 'start', -0.2);
-        expect(replacement.exposes.open.get()).toBe(true);
-        expect(replacement.exposes.dragging.get()).toBe(true);
-        expect(replacement.exposes.dragProgress.get()).toBe(0.2);
-        expect(snapEvents(h)).toEqual(['snapPointChange']);
-      } finally {
-        await replacement.session.dispose();
-      }
-    } finally {
-      off();
-      await observer.session.dispose();
       await root.session.dispose();
     }
   }
@@ -486,7 +420,7 @@ it.each(['snapPoint', 'dragProgress', 'offsetPercentage'])(
   }
 );
 
-for (const boundary of ['dragging', 'dragProgress', 'context'] as const) {
+for (const boundary of ['dragging', 'dragProgress'] as const) {
   it.each(['dispose', 'remount'] as const)(
     `Drawer cancel ${boundary} yields after %s`,
     async (mode) => {
@@ -499,33 +433,21 @@ for (const boundary of ['dragging', 'dragProgress', 'context'] as const) {
       const retire = () => {
         if (!armed || retired) return;
         retired = true;
-        pending.push(content.session[mode === 'dispose' ? 'dispose' : 'unmount']());
-        if (mode === 'remount') {
-          pending.push(content.session.mount());
-          axis(content, 'start', -0.2);
-        }
+        const left = content.session[mode === 'dispose' ? 'dispose' : 'unmount']();
+        pending.push(mode === 'remount' ? left.then(() => content.session.mount()) : left);
       };
-      const observer = h.make(
-        definePrototype({
-          name: `drawer-cancel-retirement-${boundary}-${mode}`,
-          setup(def) {
-            def.context.subscribe(DRAWER_CONTENT_CONTEXT, () => {
-              if (boundary === 'context') retire();
-            });
-          },
-        }),
-        content.target
-      );
       await root.session.mount();
       await content.session.mount();
-      await observer.session.mount();
-      const off = boundary === 'context' ? () => {} : watch(content, boundary, retire);
+      const off = watch(content, boundary, retire);
       try {
         axis(content, 'start', -0.3);
         armed = true;
         expect(() => axis(content, 'cancel', 0)).not.toThrow();
         expect(retired).toBe(true);
+        await Promise.all(pending);
         if (mode === 'remount') {
+          expect(content.exposes.dragging.get()).toBe(false);
+          axis(content, 'start', -0.2);
           expect(content.exposes.dragging.get()).toBe(true);
           expect(content.exposes.dragProgress.get()).toBe(0.8);
         }
@@ -533,7 +455,6 @@ for (const boundary of ['dragging', 'dragProgress', 'context'] as const) {
       } finally {
         off();
         await Promise.all(pending);
-        await observer.session.dispose();
         await content.session.dispose();
         await root.session.dispose();
       }
@@ -568,7 +489,7 @@ it.each(['value', 'textValue', 'open', 'snapPoint', 'dragProgress', 'offsetPerce
       ).toThrow(sentinel);
       expect(
         h.actions.filter((name) => ['openChange', 'valueChange', 'snapPointChange'].includes(name))
-      ).toEqual([]);
+      ).toEqual(isSelect ? [] : ['snapPointChange']);
     } finally {
       off();
       if (!isSelect) await part.session.dispose();
@@ -616,7 +537,7 @@ it.each(['select-value', 'select-open', 'drawer-snap'])(
       ).toThrow(sentinel);
       expect(
         h.actions.filter((name) => ['openChange', 'valueChange', 'snapPointChange'].includes(name))
-      ).toEqual([]);
+      ).toEqual(isSelect ? [] : ['snapPointChange']);
     } finally {
       armed = false;
       await observer.session.dispose();

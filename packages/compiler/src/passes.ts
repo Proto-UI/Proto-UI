@@ -84,7 +84,7 @@ export function planComponentPasses<Context = void>(passes: readonly ComponentPa
     };
   });
   const checkedTrace = Object.freeze(trace);
-  return (
+  const plan = (
     ir: ComponentIR,
     context: Context
   ): CheckedComponent & { readonly passes: readonly PassTrace[] } => {
@@ -96,6 +96,7 @@ export function planComponentPasses<Context = void>(passes: readonly ComponentPa
     }
     return { ...current, passes: checkedTrace };
   };
+  return Object.assign(plan, { trace: checkedTrace });
 }
 
 function check(

@@ -445,12 +445,12 @@ test('GPUI rejects a lookup of parts that only another module can hold, unless t
 test('GPUI rejects what a part cannot do there, and names it cannot spell, at the source', () => {
   const probe = (
     body
-  ) => `import {createAnatomyFamily,createContextKey,definePrototype,equals} from '@proto.ui/core/authoring';
+  ) => `import {createAnatomyFamily,createContextKey,definePrototype,equals,type PlainRecord} from '@proto.ui/core/authoring';
     const KEY = createContextKey<{ label: string }>('key');
     const PAIR = createContextKey<{ label: string }>('pair');
     const OTHER = createAnatomyFamily('Other', { roles: { root: {} } });
     const ROWS = createAnatomyFamily('Rows', { roles: { root: {}, row: {
-      states: { label: 'string' }, actions: { pick: [] }, focusSelf: true } } });
+      states: { label: 'string', value: 'data' }, actions: { pick: [] }, focusSelf: true } } });
     export default definePrototype({ name: 'probe', setup(def) {
       def.anatomy.claim(ROWS, { role: 'root' });
       const seen = def.state.define<number>('seen', { initialize: () => 0 });
@@ -468,31 +468,27 @@ test('GPUI rejects what a part cannot do there, and names it cannot spell, at th
   };
   const act = (body) => `def.expose.action('go', def.action('go', (run) => { ${body} }));`;
   const rows = `run.anatomy.order.partsOf(ROWS, 'row')`;
-  for (const [body, at] of [
-    [act(`${rows}.at(0).call('pick');`), `${rows}.at(0).call('pick')`],
-    [act(`${rows}.at(0).focusSelf();`), `${rows}.at(0).focusSelf()`],
-    [act(`run.set(seen, ${rows}.step(0, 1));`), `${rows}.step(0, 1)`],
-    [act(`run.set(seen, ${rows}.matchPrefix('label', 'a'));`), `${rows}.matchPrefix('label', 'a')`],
+  for (const value of [
+    'step(0, 1)',
+    "matchPrefix('label', 'a')",
+    `indexOfId(${rows}.at(0).id())`,
   ]) {
-    const { unit, source, shared } = emitted(body);
-    assert.throws(
-      () => emitGpui(unit, { shared }),
-      (err) => {
-        assert.equal(err.code, 'host-lowering', at);
-        assert.ok(source.slice(err.source.start, err.source.end).includes(at), `${at}: ${err}`);
-        return true;
-      },
-      at
-    );
+    const { unit, shared } = emitted(act(`run.set(seen, ${rows}.${value});`));
+    assert.doesNotThrow(() => emitGpui(unit, { shared }), value);
   }
-  const identity = emitted(act(`run.set(seen, ${rows}.indexOfId(${rows}.at(0).id()));`));
-  assert.doesNotThrow(() => emitGpui(identity.unit, { shared: identity.shared }));
   // The shared validator refuses equality for every target.
   for (const pair of [`${rows}, ${rows}`, `${rows}.at(0), ${rows}.at(1)`]) {
     const { diagnostics } = produce(probe(act(`run.set(same, equals(${pair}));`)));
-    assert.match(diagnostics[0].message, /Anatomy parts have no equality/);
+    assert.match(diagnostics[0].message, /Anatomy parts and records of them have no equality/);
     assert.equal(diagnostics[0].location.length, `run.set(same, equals(${pair}));`.length);
   }
+  // A record is read anew each time. Nobody compares two, and nobody hands one in.
+  const record = `${rows}.record('label', 'value')`;
+  const compared = produce(probe(act(`run.set(same, equals(${record}, ${record}));`)));
+  assert.match(compared.diagnostics[0].message, /records of them have no equality/);
+  const taken = `def.action<[PlainRecord], boolean>('take', (run, given) => true)`;
+  const { diagnostics: refused } = produce(probe(`def.expose.method('take', ${taken});`));
+  assert.match(refused[0].message, /Public action take cannot expose part/);
   const go = act(`run.set(seen, ${rows}.length);`);
   const throwsAt = (emit, code, source) =>
     assert.throws(emit, (err) => {
@@ -664,7 +660,7 @@ test('即时与排队请求在换代后仍传播目标失败，不触发业务�
   }
 });
 
-test('GPUI 与 Flutter 拒绝未实现的部件请求', async () => {
+test('GPUI 和 Flutter 编译部件请求', async () => {
   const { emitFlutter } = await import('../src/targets/flutter.ts');
   const unit =
     checked(`import {createAnatomyFamily,definePrototype,type PartRequestResult} from '@proto.ui/core/authoring';
@@ -677,9 +673,6 @@ test('GPUI 与 Flutter 拒绝未实现的部件请求', async () => {
       return r=>r.el('div');
     }});`);
   const shared = new Map([[unit.families[0].id, 'crate::family']]);
-  assert.throws(() => emitGpui(unit, { shared }), /anatomy.request/);
-  assert.throws(
-    () => emitFlutter(unit),
-    (err) => err.code === 'host-lowering'
-  );
+  assert.match(emitGpui(unit, { shared }), /an::request\(/);
+  assert.match(emitFlutter(unit), /protoRequest\(/);
 });

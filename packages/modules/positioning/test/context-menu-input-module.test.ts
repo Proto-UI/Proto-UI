@@ -110,7 +110,7 @@ function harness(withHost = true) {
     },
   };
 }
-const intent = { origin: 'pointer', anchor: Object.freeze({}) } as ContextMenuInputIntent;
+const intent: ContextMenuInputIntent = { origin: 'pointer', x: 5, y: 6 };
 describe('ContextMenu input module lifetime', () => {
   it('resolves only its own part and routes accepted semantic intent through callback scope', () => {
     const f = harness();

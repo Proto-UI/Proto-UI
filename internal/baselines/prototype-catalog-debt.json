@@ -68,6 +68,15 @@
       ]
     },
     {
+      "file": "packages/prototypes/base/src/behaviors/root-label.proto.ts",
+      "entries": [
+        {
+          "kind": "asHook",
+          "name": "as-root-label"
+        }
+      ]
+    },
+    {
       "file": "packages/prototypes/base/src/calendar/calendar.proto.ts",
       "entries": [
         {
@@ -169,35 +178,6 @@
         {
           "kind": "prototype",
           "name": "base-calendar-previous"
-        }
-      ]
-    },
-    {
-      "file": "packages/prototypes/base/src/carousel/carousel.proto.ts",
-      "entries": [
-        {
-          "kind": "asHook",
-          "name": "as-carousel-root"
-        },
-        {
-          "kind": "asHook",
-          "name": "as-carousel-slide"
-        },
-        {
-          "kind": "asHook",
-          "name": "as-carousel-viewport"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-carousel-root"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-carousel-slide"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-carousel-viewport"
         }
       ]
     },
@@ -1023,35 +1003,6 @@
         {
           "kind": "prototype",
           "name": "base-progress-value"
-        }
-      ]
-    },
-    {
-      "file": "packages/prototypes/base/src/resizable/resizable.proto.ts",
-      "entries": [
-        {
-          "kind": "asHook",
-          "name": "as-resizable-handle"
-        },
-        {
-          "kind": "asHook",
-          "name": "as-resizable-panel"
-        },
-        {
-          "kind": "asHook",
-          "name": "as-resizable-root"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-resizable-handle"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-resizable-panel"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-resizable-root"
         }
       ]
     },

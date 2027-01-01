@@ -1,6 +1,16 @@
-import type { AnchoredPositionConfig } from '@proto.ui/core';
-
+import { selectAlignmentIndex, SELECT_ALIGNMENT_CONSTRAINTS } from './alignment-selection';
 /** 只转交调用方的部件引用，选择策略无需读取宿主或调用部件方法。 */
+export type SelectAlignmentEdge = Readonly<{
+  side: 'top' | 'right' | 'bottom' | 'left';
+  align: 'start' | 'center' | 'end';
+  sideOffset: number;
+  alignOffset: number;
+  strategy: 'fixed' | 'absolute';
+  avoidCollisions: boolean;
+  collisionBoundary: 'clippingAncestors' | 'viewport';
+  collisionPadding: number;
+}>;
+
 export type SelectAlignmentInput<Part extends object> = Readonly<{
   phase: 'initial-settled' | 'unsettled' | 'open-update';
   committed: Readonly<{ kind: 'unset' }> | Readonly<{ kind: 'value'; value: string }>;
@@ -14,16 +24,7 @@ export type SelectAlignmentInput<Part extends object> = Readonly<{
   /** Rows keep their own size, and the text of the chosen one lies on the text of the trigger. */
   ownSize?: boolean;
 }> &
-  (Readonly<{ mode: 'popper'; edge: AnchoredPositionConfig }> | Readonly<{ mode: 'item-aligned' }>);
-
-// 首次定位和换值定位沿用同一组几何约束。
-const SELECT_ALIGNMENT_CONSTRAINTS = Object.freeze({
-  boundary: 'layout-viewport' as const,
-  margin: 10,
-  minimumTargetSpanCount: 5,
-  inlineOverflow: 'preserve-start' as const,
-  expandOnScroll: true,
-});
+  (Readonly<{ mode: 'popper'; edge: SelectAlignmentEdge }> | Readonly<{ mode: 'item-aligned' }>);
 
 type Unresolved = Readonly<{
   kind: 'unresolved';
@@ -46,22 +47,20 @@ export function resolveSelectAlignment<Part extends object>(input: SelectAlignme
   if (input.mode === 'popper') return Object.freeze({ kind: 'edge', config: input.edge });
   if (input.phase === 'unsettled') return unresolved('unsettled');
   const { records, committed, reference } = input;
-  const match =
-    committed.kind === 'value'
-      ? records.findIndex((record) => record.value === committed.value)
-      : -1;
-  if (input.phase === 'open-update' && match < 0) return unresolved('open-update-compatibility');
-  if (!records.length) return unresolved('empty-collection');
-  const values = new Set<string>();
+  const decision = selectAlignmentIndex(
+    records.map((record) => record.value),
+    records.findIndex((record) => !record.disabled),
+    committed.kind === 'value' ? committed.value : '',
+    committed.kind === 'value',
+    input.phase === 'initial-settled'
+  );
+  if (decision.kind !== 'candidate') return unresolved(decision.kind);
   const targets: Part[] = [];
   for (const record of records) {
-    if (values.has(record.value)) return unresolved('duplicate-value');
-    values.add(record.value);
     if (!record.row) return unresolved('missing-row');
     targets.push(record.row);
   }
-  const index = match >= 0 ? match : records.findIndex((record) => !record.disabled);
-  if (index < 0) return unresolved('all-disabled');
+  const index = decision.index;
   const candidate = records[index]!;
   if (candidate.disabled) return unresolved('disabled-selected-compatibility');
   if (!candidate.text) return unresolved('missing-text');
@@ -81,7 +80,7 @@ export function resolveSelectAlignment<Part extends object>(input: SelectAlignme
   return Object.freeze({
     kind: 'target-pair',
     // 首次回退只供 Content 在本轮确认后保留，宿主只接收中立的定位事实。
-    fallbackValue: match < 0 ? candidate.value : null,
+    fallbackValue: decision.fallback ? candidate.value : null,
     targetAlignment: Object.freeze({
       blockReference: reference.trigger,
       inlineReference: reference.value,
@@ -89,7 +88,7 @@ export function resolveSelectAlignment<Part extends object>(input: SelectAlignme
       inlineTarget: candidate.text,
       atStart: index === 0,
       atEnd: index === records.length - 1,
-      constraints: SELECT_ALIGNMENT_CONSTRAINTS,
+      constraints: Object.freeze({ ...SELECT_ALIGNMENT_CONSTRAINTS }),
       ...placement,
     }),
   });

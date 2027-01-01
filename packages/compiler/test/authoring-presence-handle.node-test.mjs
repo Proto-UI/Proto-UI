@@ -151,12 +151,8 @@ test('presence owner calls are rejected as non-portable source', () => {
   }
 });
 
-test('presence style options are rejected with explicit diagnostics instead of silently dropped', () => {
+test('a presence path cannot change after its declaration', () => {
   for (const [name, body] of [
-    [
-      'PresenceStyleDeclaration',
-      `def.view.presence({ present: open, mode: 'transition', easing: [0.2, 0, 0, 1], closed: { opacity: 0 }, entered: { opacity: 1 } });`,
-    ],
     [
       'PresenceStyleConfigure',
       `const presence = def.view.presence({ present: open, mode: 'transition' });

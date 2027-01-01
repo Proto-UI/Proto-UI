@@ -17,18 +17,21 @@ const rest: ToastFacts = {
   size: 80,
   moves: true,
   enters: false,
+  tall: false,
 };
 const place = (facts: Partial<ToastFacts>, last = outside(rest)) =>
   toastPlace({ ...rest, ...facts }, last);
 
 describe('the way of a Liquid Glass toast', () => {
-  it('comes from beyond its edge as a narrow, blurred card of full height that widens later', () => {
-    expect(outside(rest)).toMatchObject({ slideY: 1, offsetY: 48, growAcross: 0, opacity: 1 });
-    expect(outside({ ...rest, inward: 1 })).toMatchObject({ slideY: -1, offsetY: -48 });
+  it('comes from beyond its edge as a narrow, blurred card that widens later and is a little higher at first', () => {
+    expect(outside(rest)).toMatchObject({ slideY: 1, offsetY: 95, growAcross: 5, opacity: 1 });
+    expect(outside({ ...rest, inward: 1 })).toMatchObject({ slideY: -1, offsetY: -95 });
     expect(outside(rest).grow).toBeLessThan(-180);
     expect(outside(rest).blur).toBeGreaterThan(5);
-    const shown = place({ enters: true });
-    expect(shown).toMatchObject({ slideY: 0, offsetY: 0, grow: 0, blur: 0, sizeDelay: 0.09 });
+    const shown = place({ enters: true, tall: true });
+    expect(shown).toMatchObject({ slideY: 0, offsetY: 0, grow: 0, blur: 0, sizeDelay: 0.08 });
+    expect(shown.growAcross).toBe(5);
+    expect(place({ enters: true })).toMatchObject({ grow: 0, growAcross: undefined, sizeDelay: 0 });
     expect(place({ index: 1 }).sizeDelay).toBe(0);
   });
 
@@ -38,7 +41,12 @@ describe('the way of a Liquid Glass toast', () => {
     // A closed card has no index and no offset any more.
     const gone = { open: false, index: -1, expanded: true };
     expect(place(gone, middle)).toMatchObject({ offsetY: -90, slideY: 0, opacity: 0 });
-    expect(place(gone, place({}))).toMatchObject({ slideY: 1, opacity: 1 });
+    expect(place(gone, place({}))).toMatchObject({
+      slideY: 1,
+      offsetY: 48,
+      growAcross: -0.98 * 80,
+      opacity: 1,
+    });
   });
 
   it('follows a hand, goes on in its direction and gives in against it', () => {

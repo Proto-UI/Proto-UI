@@ -94,7 +94,7 @@ it('keeps Values slots and indexed keyboard/ARIA distinct from scalar Thumb', as
   expect(paint(f.thumbs[0]).getAttribute('tabindex')).toBeNull();
 });
 
-it('preserves controlled refusal, owner echo and synchronous veto without another value owner', async () => {
+it('preserves controlled refusal and owner echo without another value owner', async () => {
   const f = await fixture({ value: [80, 20] });
   const changes: unknown[] = [],
     commits: unknown[] = [];
@@ -112,13 +112,12 @@ it('preserves controlled refusal, owner echo and synchronous veto without anothe
   setElementProps(f.root, { value: [25, 80], step: 5 });
   await flush();
   expect(f.thumbs[0].getAttribute('aria-valuenow')).toBe('25');
-  const veto = () => expect(f.x.cancelValueChange()).toBe(true);
-  f.root.addEventListener('valueChange', veto);
-  expect(f.x.requestKeyboardValue(0, 'ArrowRight')).toBe(false);
+  // An owner that keeps its value is the veto.
+  expect(f.x.requestKeyboardValue(0, 'ArrowRight')).toBe(true);
+  await flush();
   expect(f.x.getValue()).toEqual([25, 80]);
-  expect(commits).toEqual([[25, 80]]);
-  f.root.removeEventListener('valueChange', veto);
-  expect(f.x.cancelValueChange()).toBe(false);
+  expect(f.thumbs[0].getAttribute('aria-valuenow')).toBe('25');
+  expect(f.x.commitValue()).toBe(false);
 });
 
 it('fails closed on duplicate/empty mappings and preserves nodes while recovering disabled/readOnly policy', async () => {

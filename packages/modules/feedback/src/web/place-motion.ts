@@ -13,13 +13,19 @@ export type PlaceValues = Readonly<{
   /** Above 0 while something moves the root along this axis by hand. */
   followX?: number;
   followY?: number;
+  /** Above 0 where layout already has the offset and slide: only the way there is painted. */
+  laidOut?: number;
   /** Standard deviation of the blur of the whole root, in CSS px. */
   blur?: number;
+  /** Share of its height that the root hides at the side away from its anchor. */
+  fold?: number;
 }>;
 
 const STILL: SpringState = { position: 0, velocity: 0 };
 /** Half a device pixel of a dense screen, in px and px per second. */
 const AT_REST: SpringState = { position: 0.15, velocity: 4 };
+/** Half a px of a panel as high as a screen, as a share of its height. */
+const FOLD_AT_REST: SpringState = { position: 0.0005, velocity: 0.02 };
 /** How far back the speed of a hand is taken, in ms. A hand that rests longer has none. */
 const MEMORY = 80;
 const finite = (value: number | undefined) =>
@@ -81,10 +87,14 @@ function axis() {
       );
     },
     settle,
-    get moved() {
-      return offset.position !== 0 || slide.position !== 0;
-    },
-    place: (size: number) => offset.position + slide.position * size,
+    speed: (size: number) => offset.velocity + slide.velocity * size,
+    moved: (laidOut: boolean) =>
+      offset.position !== (laidOut ? target.offset : 0) ||
+      slide.position !== (laidOut ? target.slide : 0),
+    place: (size: number, laidOut: boolean) =>
+      offset.position -
+      (laidOut ? target.offset : 0) +
+      (slide.position - (laidOut ? target.slide : 0)) * size,
   };
 }
 
@@ -94,6 +104,13 @@ export function createPlaceMotion() {
   const y = axis();
   let blur = STILL;
   let softness = 0;
+  let fold = STILL;
+  let folded = 0;
+  let laidOut = false;
+  const settle = () => {
+    x.settle();
+    y.settle();
+  };
   return {
     /** Says whether a target changed. */
     aim(values: PlaceValues, now: number): boolean {
@@ -101,32 +118,51 @@ export function createPlaceMotion() {
       const soft = Math.max(0, finite(values.blur));
       const refocused = soft !== softness;
       softness = soft;
+      const cut = Math.min(1, Math.max(0, finite(values.fold)));
+      const refolded = cut !== folded;
+      folded = cut;
+      laidOut = finite(values.laidOut) > 0;
       const across = x.aim(finite(offsetX), finite(slideX), finite(followX) > 0, now);
       const down = y.aim(finite(offsetY), finite(slideY), finite(followY) > 0, now);
-      return across || down || refocused;
+      return across || down || refocused || refolded;
     },
-    advance(spring: Spring, seconds: number): void {
-      x.advance(spring, seconds);
-      y.advance(spring, seconds);
-      blur = advanceSpring(blur, softness, spring, seconds);
+    /** Without a spring the root goes to its place at once; its blur and fold take their time. */
+    advance(spring: Spring | null, seconds: number, soft: Spring): void {
+      if (spring) {
+        x.advance(spring, seconds);
+        y.advance(spring, seconds);
+      } else settle();
+      blur = advanceSpring(blur, softness, spring ?? soft, seconds);
+      fold = advanceSpring(fold, folded, spring ?? soft, seconds);
     },
     rests: (size: { width: number; height: number }) =>
-      x.rests(size.width) && y.rests(size.height) && isAtRest(blur, softness, AT_REST),
+      x.rests(size.width) &&
+      y.rests(size.height) &&
+      isAtRest(blur, softness, AT_REST) &&
+      isAtRest(fold, folded, FOLD_AT_REST),
+    /** The place alone goes to its target at once. */
+    jump: settle,
     settle(): void {
-      x.settle();
-      y.settle();
+      settle();
       blur = { position: softness, velocity: 0 };
+      fold = { position: folded, velocity: 0 };
     },
     get moved() {
-      return x.moved || y.moved;
+      return x.moved(laidOut) || y.moved(laidOut);
     },
     /** A spring that passes its end does not blur again, and what is left cannot be seen. */
     get blur() {
       return blur.position < 0.05 ? 0 : blur.position;
     },
+    get fold() {
+      return Math.min(1, Math.max(0, fold.position));
+    },
+    /** How fast its spring takes the root along the longer side, in px per second. */
+    speed: ({ width, height }: { width: number; height: number }): number =>
+      width >= height ? x.speed(width) : y.speed(height),
     place: (size: { width: number; height: number }): Point => ({
-      x: x.place(size.width),
-      y: y.place(size.height),
+      x: x.place(size.width, laidOut),
+      y: y.place(size.height, laidOut),
     }),
   };
 }

@@ -23,6 +23,9 @@ export function createPresenceViewHandle(
   layer.presence(options);
   return Object.freeze({
     controls: Object.freeze({
+      capturePreparation() {
+        return layer.capturePreparation?.() ?? null;
+      },
       enter() {
         layer.presenceControl?.('enter');
       },

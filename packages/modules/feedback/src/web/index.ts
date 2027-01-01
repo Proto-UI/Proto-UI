@@ -3,6 +3,7 @@ import {
   snapshotMaterialSlot,
   type MaterialCandidate,
   type MaterialIntent,
+  type MaterialIntentFrame,
   type MaterialSlot,
   type MaterialSourceRequest,
 } from '@proto.ui/core';
@@ -65,12 +66,23 @@ export interface MaterialRealizationFrame {
   readonly preferences: MaterialPolicyInput['preferences'];
 }
 
+/** What a part asks of its material at one moment. The tokens are its complete merged style. */
+export type MaterialPaintFrame = Readonly<{ tokens: readonly string[] } & MaterialIntentFrame>;
+
+/** Paints one root by itself. It decides from the frame and the page, also between two frames. */
+export interface MaterialPainter {
+  commit(frame: MaterialPaintFrame): void;
+  release(): void;
+}
+
 export interface MaterialHostProvider {
-  readonly facts: MaterialProviderFacts;
+  /** A host with painters owns the whole decision. The policy and the other members are not read. */
+  painter?(root: HTMLElement): MaterialPainter;
+  readonly facts?: MaterialProviderFacts;
   readonly palette?: MaterialPaletteSource;
   sourceFacts?(slot: MaterialSourceRequest, root: HTMLElement): MaterialSourceFacts;
-  commit(frame: MaterialRealizationFrame): void;
-  release(root: HTMLElement): void;
+  commit?(frame: MaterialRealizationFrame): void;
+  release?(root: HTMLElement): void;
   subscribe?(invalidate: () => void, signal?: AbortSignal): () => void;
 }
 
@@ -99,7 +111,7 @@ export interface MaterialGeometryHost {
 }
 
 export { RootMotion } from './root-motion';
-export type { MorphField, MorphShape } from './anchor-morph';
+export { meltOutline, type MorphField, type MorphShape } from './anchor-morph';
 export { offerMorphPaint, type MorphPainter, type MorphStage } from './anchor-morph-view';
 export { TOUCH_LIGHT_MARK, setGlassFill, shownTouchLight } from './touch-light';
 export { transparencyUnreportable } from './preference-support';
@@ -237,6 +249,12 @@ function colorMatches(css: string, expected: Rgba) {
   return parseOpaqueCssColor(css)?.every((value, i) => Math.abs(value - expected[i]!) <= 1 / 255);
 }
 
+/** The host applies the tokens as classes or in their own attribute. */
+function appliesTokens(root: HTMLElement, tokens: readonly string[]) {
+  const own = root.getAttribute?.('data-pui-style')?.split(/\s+/) ?? [];
+  return tokens.every((token) => own.includes(token) || root.classList?.contains(token));
+}
+
 /** Computed paint may disprove a committed pair. Only the authored tokens and
  * the current theme can supply it. Consumer classes never supply missing roles. */
 function ownedStyle(
@@ -246,8 +264,7 @@ function ownedStyle(
   candidates: readonly MaterialCandidate[]
 ): MaterialPolicyInput['finalStyle'] {
   const { root, style } = view;
-  if (!css || !palette || !style || !style.tokens.every((token) => root.classList?.contains(token)))
-    return unknownStyle;
+  if (!css || !palette || !style || !appliesTokens(root, style.tokens)) return unknownStyle;
   if (
     root.style.getPropertyValue('background-color') ||
     (css.backgroundImage && css.backgroundImage !== 'none') ||
@@ -341,6 +358,7 @@ export class MaterialSurface {
   #host?: Subscription<MaterialHostProvider>;
   #palette?: PaletteLease;
   #activeProvider?: MaterialHostProvider;
+  #painter?: Readonly<{ source: MaterialHostProvider; paint: MaterialPainter }>;
   #syncing = false;
   #pending = false;
   #syncFailure?: { error: unknown };
@@ -457,6 +475,7 @@ export class MaterialSurface {
     const previous = this.#host;
     this.#host = undefined;
     this.#retire(previous?.dispose);
+    this.#releasePainter();
     if (!source || this.#pending) return;
     const lease: Subscription<MaterialHostProvider> = { source };
     try {
@@ -561,7 +580,7 @@ export class MaterialSurface {
     }
     this.#providerInline.clear();
     try {
-      old.release(root);
+      old.release?.(root);
     } catch {
       // Reclaim the lease below even if the provider failed during cleanup.
     }
@@ -620,7 +639,35 @@ export class MaterialSurface {
     }
   }
 
+  #releasePainter() {
+    const painter = this.#painter;
+    if (!painter) return;
+    this.#painter = undefined;
+    this.#retire(() => painter.paint.release());
+  }
+
+  /** Hands the frame to a host that paints by itself. */
+  #delegate(view: MaterialView, source: MaterialHostProvider) {
+    const { root, slot, style } = view;
+    // Before the first style there is nothing to paint. An empty one later still ends the old paint.
+    if ((!style && !this.#painter) || view.geometry.current()?.root !== root) return;
+    if (this.#painter?.source !== source) {
+      this.#releasePainter();
+      this.#releaseLease(root);
+      if (this.#pending) return;
+      this.#painter = { source, paint: source.painter!(root) };
+    }
+    this.#painter.paint.commit({
+      tokens: style?.tokens ?? [],
+      slot,
+      candidates: view.readCandidates().map(snapshotMaterialCandidate),
+    });
+    view.watch?.painted();
+  }
+
   #paint(attachment: MaterialView): void {
+    const host = this.#host?.source;
+    if (host?.painter) return this.#delegate(attachment, host);
     const { root, slot } = attachment;
     const frame = attachment.geometry.current();
     if (!frame || frame.root !== root) {
@@ -669,7 +716,7 @@ export class MaterialSurface {
     const provider = this.#host?.source;
     let providerFacts: MaterialProviderFacts | null = null;
     try {
-      providerFacts = provider ? provider.facts : null;
+      providerFacts = provider?.facts ?? null;
     } catch {
       providerFacts = null;
     }
@@ -696,7 +743,7 @@ export class MaterialSurface {
       if (!scheme) result = opaqueFallback(result, 'scheme-missing');
       if (level === 'off') result = opaqueFallback(result, 'glass-level-off');
     }
-    if (result.decision === 'eligible' && provider && result.fallback && scheme) {
+    if (result.decision === 'eligible' && provider?.commit && result.fallback && scheme) {
       if (this.#activeProvider && this.#activeProvider !== provider) this.#releaseLease(root);
       if (this.#pending) return;
       const [bv, bp] = inlinePair(root, 'background-color');
@@ -777,6 +824,7 @@ export class MaterialSurface {
     this.#view = this.#prefs = this.#host = this.#palette = this.#lastSample = undefined;
     runAllSteps([
       () => view.watch?.stop(),
+      () => this.#releasePainter(),
       () => this.#releaseLease(view.root),
       () => prefs?.dispose?.(),
       () => host?.dispose?.(),

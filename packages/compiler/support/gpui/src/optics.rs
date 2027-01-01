@@ -101,14 +101,10 @@ pub const GLASS_LENS_THIN_SPLIT_ALONG_B: f32 = 0.0138;
 pub const GLASS_LENS_THIN_SPLIT_FADE_A: f32 = 7.7;
 /// pt
 pub const GLASS_LENS_THIN_SPLIT_FADE_B: f32 = 13.9;
-/// level
-pub const GLASS_LENS_THIN_LIFT_A: f32 = 0.005;
-/// level
-pub const GLASS_LENS_THIN_LIFT_B: f32 = 0.04;
-/// gain of the backdrop
-pub const GLASS_LENS_THIN_GAIN_A: f32 = 0.961;
-/// gain of the backdrop
-pub const GLASS_LENS_THIN_GAIN_B: f32 = 0.935;
+/// level, at every size
+pub const GLASS_LENS_THIN_LIFT: f32 = 0.005;
+/// gain of the backdrop, at every size
+pub const GLASS_LENS_THIN_GAIN: f32 = 0.961;
 /// share of the light lost inside the edge
 pub const GLASS_LENS_THIN_INNER_A: f32 = 0.076;
 /// share of the light lost inside the edge

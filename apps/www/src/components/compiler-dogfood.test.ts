@@ -68,7 +68,12 @@ import {
   disposeShadcnStyleScopeBridge,
   updateShadcnStyleScopeBridge,
 } from './PrototypePreviewer/shadcn-style-scope-bridge';
-import { getCompiledPreviewWcCtor, isCompiledPreviewWc } from './PrototypePreviewer/wc-registry';
+import {
+  getCompiledPreviewWcCtor,
+  isCompiledPreviewWc,
+  prepareCompiledPreviewWc,
+} from './PrototypePreviewer/wc-registry';
+import { styleTokens } from '../../test/helpers/style-tokens';
 
 const cleanups: Array<() => void> = [];
 
@@ -171,7 +176,7 @@ describe('compiled Web Components on the website', () => {
     expect(searchEl.hasAttribute('data-pui-root')).toBe(false);
     expect(copyEl.hasAttribute('data-pui-root')).toBe(false);
     expect(searchEl.style.display).toBe('block');
-    expect(copyEl.classList.contains('inline-flex')).toBe(true);
+    expect(styleTokens(copyEl).includes('inline-flex')).toBe(true);
     expect(copyEl.style.display).toBe('');
     expect(copyEl.style.pointerEvents).toBe('none');
 
@@ -363,9 +368,9 @@ describe('compiled Web Components on the website', () => {
     });
     expect(shadcnBtn.getAttribute('role')).toBe('button');
     expect(shadcnBtn.textContent).toBe('Delete');
-    expect(shadcnBtn.className).toContain('bg-destructive/10');
-    expect(shadcnBtn.className).toContain('text-destructive');
-    expect(shadcnBtn.className).toContain('inline-flex');
+    expect(styleTokens(shadcnBtn).join(' ')).toContain('bg-destructive/10');
+    expect(styleTokens(shadcnBtn).join(' ')).toContain('text-destructive');
+    expect(styleTokens(shadcnBtn).join(' ')).toContain('inline-flex');
 
     shadcnBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
@@ -373,8 +378,8 @@ describe('compiled Web Components on the website', () => {
 
     shadcnBtn.disabled = true;
     await settle();
-    expect(shadcnBtn.className).toContain('pointer-events-none');
-    expect(shadcnBtn.className).toContain('opacity-50');
+    expect(styleTokens(shadcnBtn).join(' ')).toContain('pointer-events-none');
+    expect(styleTokens(shadcnBtn).join(' ')).toContain('opacity-50');
     shadcnBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
     expect(shadcnClicks).toBe(1);
@@ -398,19 +403,19 @@ describe('compiled Web Components on the website', () => {
     expect(shadcnToggle.getAttribute('role')).toBe('button');
     expect(shadcnToggle.textContent).toBe('Outline');
     expect(shadcnToggle.getAttribute('aria-pressed')).toBe('false');
-    expect(shadcnToggle.className).toContain('border-input');
-    expect(shadcnToggle.className).toContain('h-9');
+    expect(styleTokens(shadcnToggle).join(' ')).toContain('border-input');
+    expect(styleTokens(shadcnToggle).join(' ')).toContain('h-9');
 
     shadcnToggle.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
     expect(shadcnToggle.getAttribute('aria-pressed')).toBe('true');
-    expect(shadcnToggle.className).toContain('bg-muted');
+    expect(styleTokens(shadcnToggle).join(' ')).toContain('bg-muted');
     expect(toggleEvents).toEqual([{ active: true }]);
 
     shadcnToggle.disabled = true;
     await settle();
     expect(shadcnToggle.getAttribute('aria-disabled')).toBe('true');
-    expect(shadcnToggle.className).toContain('opacity-50');
+    expect(styleTokens(shadcnToggle).join(' ')).toContain('opacity-50');
     shadcnToggle.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
     expect(toggleEvents).toEqual([{ active: true }]);
@@ -421,6 +426,8 @@ describe('compiled Web Components on the website', () => {
     expect(isCompiledPreviewWc('liquid-glass-live-region-root')).toBe(true);
     expect(isCompiledPreviewWc('duostrap-label-root')).toBe(true);
     expect(isCompiledPreviewWc('liquid-glass-label-root')).toBe(true);
+    await prepareCompiledPreviewWc('liquid-glass-live-region-root');
+    await prepareCompiledPreviewWc('liquid-glass-label-root');
     expect(getCompiledPreviewWcCtor('brutalist-live-region-root')).toBe(BrutalistLiveRegionRoot);
     expect(getCompiledPreviewWcCtor('liquid-glass-live-region-root')).toBe(
       LiquidGlassLiveRegionRoot
@@ -538,8 +545,8 @@ describe('compiled Web Components on the website', () => {
     expect(duoCheckbox.getAttribute('aria-labelledby')).toBe(duoLabel.id);
     expect(glassLabel.id).not.toBe('');
     expect(glassCheckbox.getAttribute('aria-labelledby')).toBe(glassLabel.id);
-    expect(glassLabel.className).toContain('text-muted-foreground');
-    expect(glassLabel.className).toContain('select-text');
+    expect(styleTokens(glassLabel).join(' ')).toContain('text-muted-foreground');
+    expect(styleTokens(glassLabel).join(' ')).toContain('select-text');
 
     const changes: unknown[] = [];
     duoCheckbox.addEventListener('checkedChange', (event) => {
@@ -575,7 +582,7 @@ describe('compiled Web Components on the website', () => {
     // Updating label props via DemoRuntimeApi retains instanceAssociations
     api.setProps('glassLabel', { tone: 'primary' });
     await settle();
-    expect(glassLabel.className).toContain('text-foreground');
+    expect(styleTokens(glassLabel).join(' ')).toContain('text-foreground');
     expect(glassCheckbox.getAttribute('aria-labelledby')).toBe(glassLabel.id);
   });
 
@@ -625,24 +632,24 @@ describe('compiled Web Components on the website', () => {
 
       // Nova uses rounded-lg on button and rounded-lg on toggle (vs rhea rounded-2xl)
       expect(scopedBtn.getAttribute('role')).toBe('button');
-      expect(scopedBtn.className).toContain('rounded-lg');
+      expect(styleTokens(scopedBtn).join(' ')).toContain('rounded-lg');
       expect(scopedToggle.getAttribute('role')).toBe('button');
-      expect(scopedToggle.className).toContain('rounded-lg');
+      expect(styleTokens(scopedToggle).join(' ')).toContain('rounded-lg');
 
       // Updating outer scope to rhea propagates through inheriting inner scope
       setProfile(outerScope, 'rhea');
       await settle();
-      expect(scopedToggle.className).toContain('rounded-[var(--pui-radius-2xl)]');
+      expect(styleTokens(scopedToggle).join(' ')).toContain('rounded-[var(--pui-radius-2xl)]');
 
       // Inner scope explicit override wins over outer scope; reverting to inherit restores outer
       setProfile(innerScope, 'new-york');
       await settle();
-      expect(scopedBtn.className).toContain('rounded-md');
-      expect(scopedToggle.className).not.toContain('rounded-[var(--pui-radius-2xl)]');
+      expect(styleTokens(scopedBtn).join(' ')).toContain('rounded-md');
+      expect(styleTokens(scopedToggle).join(' ')).not.toContain('rounded-[var(--pui-radius-2xl)]');
 
       setProfile(innerScope, 'inherit');
       await settle();
-      expect(scopedToggle.className).toContain('rounded-[var(--pui-radius-2xl)]');
+      expect(styleTokens(scopedToggle).join(' ')).toContain('rounded-[var(--pui-radius-2xl)]');
     }
   );
 
@@ -696,8 +703,8 @@ describe('compiled Web Components on the website', () => {
       expect(text).toBeInstanceOf(TextCtor);
       expect(surface.hasAttribute('data-pui-root')).toBe(false);
       expect(text.hasAttribute('data-pui-root')).toBe(false);
-      expect(surface.className.length).toBeGreaterThan(0);
-      expect(text.className.length).toBeGreaterThan(0);
+      expect(styleTokens(surface).length).toBeGreaterThan(0);
+      expect(styleTokens(text).length).toBeGreaterThan(0);
       release();
       nav.remove();
     }
@@ -881,13 +888,13 @@ describe('compiled Web Components on the website', () => {
     await settle();
 
     expect(meterIndicator.style.getPropertyValue('--pui-percentage')).toBe('82');
-    expect(meterIndicator.className).toContain('bg-primary');
+    expect(styleTokens(meterIndicator).join(' ')).toContain('bg-primary');
 
     meterSnapshot = { ...meterSnapshot, value: 96, percentage: 96, status: 'critical' };
     for (const notify of meterSubs) notify();
     await settle();
     expect(meterIndicator.style.getPropertyValue('--pui-percentage')).toBe('96');
-    expect(meterIndicator.className).toContain('bg-destructive');
-    expect(meterIndicator.className).not.toContain('bg-primary');
+    expect(styleTokens(meterIndicator).join(' ')).toContain('bg-destructive');
+    expect(styleTokens(meterIndicator).join(' ')).not.toContain('bg-primary');
   });
 });

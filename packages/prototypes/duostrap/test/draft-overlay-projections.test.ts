@@ -75,15 +75,7 @@ async function completeTransitions(...elements: Host[]): Promise<void> {
   for (const element of elements) {
     const phase = transitionState(element);
     if (phase !== 'entering' && phase !== 'leaving') continue;
-    const controls = element.getExposes()['controls'];
-    if (controls && typeof controls === 'object' && 'complete' in controls) {
-      const complete = controls.complete;
-      if (typeof complete !== 'function') throw new Error('[test] controls.complete missing');
-      complete.call(controls);
-    } else {
-      // Tooltip Content uses the 0.4 presence duration instead of Transition controls.
-      await vi.advanceTimersByTimeAsync(150);
-    }
+    await vi.advanceTimersByTimeAsync(300);
   }
   await flush();
   if (elements.some((element) => transitionState(element) === 'closed')) {

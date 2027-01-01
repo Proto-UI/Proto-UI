@@ -153,7 +153,7 @@ openQuestions:
 sources:
   - path: packages/prototypes/shadcn/src/field/switch.proto.ts
     label: Optional Field semantic composition sharing the same Switch visual setup.
-  - path: packages/prototypes/shadcn/src/switch/root-visual.ts
+  - path: packages/prototypes/shadcn/src/switch/root-visual04.ts
     label: Shared family paint setup for ordinary and optional Field entries.
   - path: https://github.com/shadcn-ui/ui/blob/3d98900e9b73c45f035f8109e9d41ba6a51685e7/apps/v4/registry/styles/style-rhea.css
     label: Rhea Switch rules; fixed Git blob 94bbca2a7f78845e7cfbcff68fb8f535e3848a98; inspected 2026-10-23. Local text has one transport-added final newline excluded from the Git-blob comparison.
@@ -218,4 +218,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: The track colour follows the half of the travel that the knob is in, also during a drag.
+  - version: 0.4.0
+    change: revised
+    summary: The ordinary and the Field Switch share one 0.4 paint setup; the New York baseline still shows no validity.
 tags: [prototype, shadcn, switch, root, upstream-derived, delta, compatibility, visual]

@@ -1,134 +1,96 @@
-import { tw, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { asAccessible } from '@proto.ui/hooks';
-import { calendarDateLabel, calendarWeekdayInfo as weekdayInfo } from './model';
+import { asAccessible, date, tw, type Definition } from '@proto.ui/core/authoring';
+import { calendarWeekdayInfo } from './labels';
 import { CALENDAR_CONTEXT, CALENDAR_FAMILY } from './shared';
-import type {
-  CalendarGridExposes,
-  CalendarGridProps,
-  CalendarHeadingExposes,
-  CalendarHeadingProps,
-  CalendarRowExposes,
-  CalendarRowProps,
-  CalendarWeekdayExposes,
-  CalendarWeekdayProps,
-} from './types';
 
-function readCalendarContext(run: RunHandle<any>) {
-  try {
-    return run.context.read(CALENDAR_CONTEXT);
-  } catch (error) {
-    if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
-    throw error;
-  }
-}
-
-export function setupGrid(def: DefHandle<CalendarGridProps, CalendarGridExposes>) {
+export function setupGrid(def: Definition) {
   def.anatomy.claim(CALENDAR_FAMILY, { role: 'grid' });
-  const multiselectable = def.state.bool('multiselectable', false);
+  const context = def.context.consumeOptional(CALENDAR_CONTEXT);
+  const multiselectable = def.derive('multiselectable', (read) => {
+    const c = read.get(context);
+    return c.kind === 'some' && c.value.mode !== 'single';
+  });
   const a11y = asAccessible();
   a11y.role('grid');
   a11y.state('multiSelectable', multiselectable);
-  const sync = (run: RunHandle<CalendarGridProps>) => {
-    const c = readCalendarContext(run);
-    multiselectable.set(!!c && c.mode !== 'single', 'calendar grid selection mode');
-  };
-  def.context.subscribe(CALENDAR_CONTEXT, sync);
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted(sync);
-  def.lifecycle.onUpdated(sync);
+  return {};
 }
 
-export function setupRow(def: DefHandle<CalendarRowProps, CalendarRowExposes>) {
+export function setupRow(def: Definition) {
   def.anatomy.claim(CALENDAR_FAMILY, { role: 'row' });
-  def.props.define({
-    index: { type: 'number', validator: (value) => Number.isSafeInteger(value) && value >= 0 },
+  const props = def.props.define({
+    index: {
+      type: 'number',
+      optional: true,
+      constraints: { integer: true, min: 0, max: 9007199254740991 },
+    },
   });
-  const hidden = def.state.bool('hidden', false);
+  const context = def.context.consumeOptional(CALENDAR_CONTEXT);
+  const hidden = def.state.define<boolean>('hidden', { initialize: () => false });
   def.expose.state('hidden', hidden);
   const a = asAccessible();
   a.role('row');
   a.state('hidden', hidden);
-  def.rule({
-    when: (w) => w.state(hidden).eq(true),
-    intent: (i) => i.feedback.style.use(tw('hidden')),
+  def.rule({ when: hidden, style: tw('hidden') });
+  const sync = def.action('syncRow', (run) => {
+    const c = run.get(context);
+    const index = run.get(props.index);
+    run.set(
+      hidden,
+      c.kind === 'none' || (index.kind === 'present' && index.value >= c.value.weekCount)
+    );
   });
-  const sync = (run: RunHandle<CalendarRowProps>) => {
-    const c = readCalendarContext(run);
-    const index = run.props.get().index;
-    hidden.set(!c || (index !== undefined && index >= c.weekCount), 'calendar unused row capacity');
-  };
-  def.context.subscribe(CALENDAR_CONTEXT, sync);
+  def.observe([context, props.index], sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
-  def.lifecycle.onUpdated(sync);
-  def.props.watchAll(sync);
+  return { hidden };
 }
 
-export function setupHeading(def: DefHandle<CalendarHeadingProps, CalendarHeadingExposes>) {
+export function setupHeading(def: Definition) {
   def.anatomy.claim(CALENDAR_FAMILY, { role: 'heading' });
-  const value = def.state.string('month', ''),
-    display = def.state.string('displayValue', '');
-  def.expose.state('month', value);
-  def.expose.state('displayValue', display);
-  let mounted = false;
-  const sync = (run: RunHandle<any>) => {
-    const c = readCalendarContext(run);
-    if (!c) return;
-    const next = c.month;
-    const text = calendarDateLabel(`${next}-01`, c.locale, { month: 'long', year: 'numeric' });
-    if (next === value.get() && text === display.get()) return;
-    value.set(next, 'calendar heading');
-    display.set(text, 'calendar heading text');
-    if (mounted) run.update();
-  };
-  def.context.subscribe(CALENDAR_CONTEXT, sync);
+  const context = def.context.consumeOptional(CALENDAR_CONTEXT);
+  const month = def.state.define<string>('month', { initialize: () => '' });
+  const displayValue = def.state.define<string>('displayValue', { initialize: () => '' });
+  def.expose.state('month', month);
+  def.expose.state('displayValue', displayValue);
+  const sync = def.action('syncHeading', (run) => {
+    const c = run.get(context);
+    if (c.kind === 'none') return;
+    const next = c.value.month;
+    const text = date.format(next + '-01', c.value.locale, {
+      month: 'long',
+      year: 'numeric',
+    });
+    run.set(month, next);
+    run.set(displayValue, text);
+  });
+  def.observe(context, sync);
   def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted((run) => {
-    mounted = true;
-    sync(run);
-    run.update();
-  });
-  def.lifecycle.onUpdated(sync);
-  def.lifecycle.onUnmounted(() => {
-    mounted = false;
-  });
-  return () => [display.get()];
+  def.lifecycle.onMounted(sync);
+  return { month, displayValue };
 }
 
-export function setupWeekday(def: DefHandle<CalendarWeekdayProps, CalendarWeekdayExposes>) {
+export function setupWeekday(def: Definition) {
   def.anatomy.claim(CALENDAR_FAMILY, { role: 'weekday' });
-  def.props.define({ offset: { type: 'number' } });
-  def.props.setDefaults({ offset: 0 });
-  const weekday = def.state.numberDiscrete('weekday', 0),
-    label = def.state.string('label', ''),
-    description = def.state.string('description', '');
+  const props = def.props.define({ offset: { type: 'number', default: 0 } });
+  const context = def.context.consumeOptional(CALENDAR_CONTEXT);
+  const weekday = def.state.define<number>('weekday', { initialize: () => 0 });
+  const label = def.state.define<string>('label', { initialize: () => '' });
+  const description = def.state.define<string>('description', { initialize: () => '' });
   def.expose.state('weekday', weekday);
   def.expose.state('label', label);
   const a = asAccessible();
   a.role('columnheader');
   a.name(description);
-  let mounted = false;
-  const sync = (run: RunHandle<CalendarWeekdayProps>) => {
-    const c = readCalendarContext(run);
-    if (!c) return;
-    const next = weekdayInfo(run.props.get().offset ?? 0, c.weekStartsOn, c.locale);
-    const changed = next.label !== label.get();
-    weekday.set(next.weekday, 'calendar weekday');
-    label.set(next.label, 'calendar weekday label');
-    description.set(next.description, 'calendar weekday description');
-    if (mounted && changed) run.update();
-  };
-  def.context.subscribe(CALENDAR_CONTEXT, sync);
-  def.props.watchAll(sync);
+  const sync = def.action('syncWeekday', (run) => {
+    const c = run.get(context);
+    if (c.kind === 'none') return;
+    const next = calendarWeekdayInfo(run.get(props.offset), c.value.weekStartsOn, c.value.locale);
+    run.set(weekday, next.weekday);
+    run.set(label, next.label);
+    run.set(description, next.description);
+  });
+  def.observe([context, props.offset], sync);
   def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted((run) => {
-    mounted = true;
-    sync(run);
-    run.update();
-  });
-  def.lifecycle.onUpdated(sync);
-  def.lifecycle.onUnmounted(() => {
-    mounted = false;
-  });
-  return () => [label.get()];
+  def.lifecycle.onMounted(sync);
+  return { weekday, label, description };
 }

@@ -431,21 +431,23 @@ describe('draft directional input ownership', () => {
     expect(h.samples.map((s) => s.phase)).toEqual(['start', 'cancel']);
     h.module.hooks.dispose?.();
   });
-  it('uses exactly one same-owner travel target and refuses missing, duplicate or foreign geometry', () => {
+  it('takes every same-owner travel target and refuses missing or foreign geometry', () => {
     const h = harness(true, true);
     h.mount();
-    expect(h.records[0].binding.travelTarget).toBe(h.travelTarget);
-    for (const count of [0, 2]) {
-      h.setTravelCount(count);
-      h.notify();
-      expect(h.records.at(-1)!.disposed).toBe(true);
-      const length = h.records.length;
-      h.notify();
-      expect(h.records).toHaveLength(length);
-      h.setTravelCount(1);
-      h.notify();
-      expect(h.records.at(-1)!.disposed).toBe(false);
-    }
+    expect(h.records[0].binding.travelTargets).toEqual([h.travelTarget]);
+    h.setTravelCount(0);
+    h.notify();
+    expect(h.records.at(-1)!.disposed).toBe(true);
+    const length = h.records.length;
+    h.notify();
+    expect(h.records).toHaveLength(length);
+    h.setTravelCount(2);
+    h.notify();
+    expect(h.records.at(-1)!.disposed).toBe(false);
+    expect(h.records.at(-1)!.binding.travelTargets).toEqual([h.travelTarget, h.travelTarget]);
+    h.setTravelCount(1);
+    h.notify();
+    expect(h.records.at(-2)!.disposed).toBe(true);
     h.setForeign(true);
     h.notify();
     expect(h.records.at(-1)!.disposed).toBe(true);

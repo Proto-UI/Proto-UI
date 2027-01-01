@@ -11,6 +11,12 @@ type Entry<T> = {
   lifetime?: AbortController;
 };
 type Listener<Roles> = (parts: readonly Lease<Roles[keyof Roles]>[]) => void;
+/** What one participant knows of the domain while its view is not attached. */
+type Seen<Roles> = {
+  /** The time at which it entered the domain. */
+  readonly since: number;
+  readonly parts: Map<keyof Roles, readonly Lease<Roles[keyof Roles]>[]>;
+};
 
 export class PartDomain<Roles> {
   readonly #members = new Map<keyof Roles, Set<Entry<Roles[keyof Roles]>>>();
@@ -20,6 +26,10 @@ export class PartDomain<Roles> {
   readonly #entries = new WeakMap<object, Entry<Roles[keyof Roles]>>();
   readonly #changes = new Set<() => void>();
   readonly #providedKeys: readonly unknown[];
+  /** Counts the arrivals and departures, and holds the last one of each role. */
+  #time = 0;
+  readonly #changedAt = new Map<keyof Roles, number>();
+  #resumed?: Seen<Roles>;
 
   constructor(providedKeys: readonly unknown[] = []) {
     this.#providedKeys = [...providedKeys];
@@ -113,6 +123,13 @@ export class PartDomain<Roles> {
   surfacesOf<K extends keyof Roles>(role: K) {
     return this.surfaceEntriesOf(role).map((entry) => entry.surface);
   }
+  get time(): number {
+    return this.#time;
+  }
+  #moved(role: keyof Roles) {
+    this.#changedAt.set(role, ++this.#time);
+    this.#changed();
+  }
   #changed = () => {
     if (this.#pending) return;
     this.#pending = true;
@@ -157,22 +174,41 @@ export class PartDomain<Roles> {
     const entry: Entry<Roles[K]> = { node, read, surface, below };
     group.add(entry);
     this.#entries.set(read, entry);
-    this.#changed();
+    this.#moved(role);
     return () => {
       if (!group.delete(entry)) return;
       if (this.#entries.get(read) === entry) this.#entries.delete(read);
       if (!group.size) this.#members.delete(role);
       // 实体会话随本次注册同步退役，成员顺序仍按微任务批量通知。
       entry.lifetime?.abort();
-      this.#changed();
+      this.#moved(role);
     };
   }
+  /**
+   * Runs the subscriptions of a view that attaches. They also report what changed between the
+   * entry of the participant and now: a framework can attach the children first, or show the view
+   * later.
+   */
+  resume<T>(seen: Seen<Roles>, subscribe: () => T): T {
+    this.#resumed = seen;
+    try {
+      return subscribe();
+    } finally {
+      this.#resumed = undefined;
+    }
+  }
   subscribe<K extends keyof Roles>(role: K, callback: (parts: readonly Lease<Roles[K]>[]) => void) {
-    let previous = this.partsOf(role);
+    const seen = this.#resumed;
+    const last = seen?.parts.get(role) as readonly Lease<Roles[K]>[] | undefined;
+    const missed = !!last || (!!seen && (this.#changedAt.get(role) ?? 0) > seen.since);
+    let previous = last ?? (missed ? [] : this.partsOf(role));
+    if (missed) this.#changed();
+    seen?.parts.set(role, previous);
     const check: Listener<Roles> = (projection) => {
       const next = projection as readonly Lease<Roles[K]>[];
       if (previous.length === next.length && next.every((r, i) => r === previous[i])) return;
       previous = next;
+      seen?.parts.set(role, next);
       callback(next);
     };
     let listeners = this.#listeners.get(role);
@@ -197,11 +233,12 @@ export class PartParticipant<Roles, K extends keyof Roles> {
   readonly #children = new Set<() => void>();
   #rebind = () => {
     this.#leave?.();
-    this.#domain = this.#parent?.domain;
+    this.#enter(this.#parent?.domain);
     this.#install?.();
     for (const rebind of this.#children) rebind();
   };
   #read?: Lease<Roles[K]>;
+  #seen?: Seen<Roles>;
   #generation = 0;
   get viewGeneration() {
     return this.#generation;
@@ -217,7 +254,11 @@ export class PartParticipant<Roles, K extends keyof Roles> {
   ) {
     this.#role = role;
     this.#onDisposed = onDisposed;
-    if (root) this.#domain = new PartDomain(providedKeys);
+    if (root) this.#enter(new PartDomain(providedKeys));
+  }
+  #enter(domain: PartDomain<Roles> | undefined) {
+    this.#domain = domain;
+    this.#seen = domain && { since: domain.time, parts: new Map() };
   }
   get domain() {
     return this.#domain;
@@ -233,7 +274,7 @@ export class PartParticipant<Roles, K extends keyof Roles> {
     this.#parent = parent;
     if (parent && this.#install) parent.#children.add(this.#rebind);
     this.#leave?.();
-    this.#domain = domain;
+    this.#enter(domain);
     this.#install?.();
     for (const rebind of this.#children) rebind();
   }
@@ -282,7 +323,7 @@ export class PartParticipant<Roles, K extends keyof Roles> {
         }
         return false;
       });
-      const stops = subscribe?.(domain) ?? [];
+      const stops = (subscribe && domain.resume(this.#seen!, () => subscribe(domain))) ?? [];
       this.#leave = () => {
         live = undefined;
         this.#read = this.#leave = undefined;

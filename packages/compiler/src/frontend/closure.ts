@@ -1,7 +1,3 @@
-/**
- * Source closure digest calculation and settled-program semantic diagnostics
- * for closed-world Proto 0.4 TypeScript programs.
- */
 import path from 'node:path';
 import ts from 'typescript';
 import { isPreludeDeclaration, programRecords } from './program.ts';
@@ -33,9 +29,15 @@ const isSelfContainedModule = (file: ts.SourceFile): boolean =>
 
 export function sourcesToCheck(program: ts.Program): readonly ts.SourceFile[] {
   const files = program.getSourceFiles();
+  const record = programRecords.get(program)!;
+  // The compiler's own declarations are known to be sound, unless this Program edits or extends them.
   const checkPrelude =
-    programRecords.get(program)!.missing.length > 0 ||
-    files.some((file) => !isPreludeDeclaration(file.fileName) && !isSelfContainedModule(file));
+    record.missing.length > 0 ||
+    files.some((file) =>
+      isPreludeDeclaration(file.fileName)
+        ? record.files.get(path.resolve(file.fileName))?.sourceKind !== 'disk'
+        : !isSelfContainedModule(file)
+    );
   return files.filter(
     (file) =>
       !isTrustedRuntimeImplementationSource(file) &&

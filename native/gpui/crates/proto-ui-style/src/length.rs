@@ -152,7 +152,13 @@ pub fn evaluate_with_layout(
 pub fn looks_like_length(value: &str) -> bool {
     let text = value.trim();
     if text.starts_with("calc(") || text.starts_with("min(") || text.starts_with("max(") {
-        return true;
+        // A list such as `calc(100% + 8px) 0` is two lengths, not one.
+        let mut depth = 0;
+        let end = text.find(|c: char| {
+            depth += i32::from(c == '(') - i32::from(c == ')');
+            c == ')' && depth == 0
+        });
+        return end.is_none_or(|end| end + 1 == text.len());
     }
     let mut chars = text.chars();
     let first = match chars.next() {

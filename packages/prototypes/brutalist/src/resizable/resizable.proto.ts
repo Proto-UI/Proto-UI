@@ -12,6 +12,7 @@ import {
   asResizablePanel,
   asResizableHandle,
   RESIZABLE_CONTEXT,
+  type ResizableContext,
 } from '@proto.ui/prototypes-base/resizable';
 import { BRUTALIST_FOCUS_TOKENS } from '../style';
 export type * from '@proto.ui/prototypes-base/resizable';
@@ -97,7 +98,8 @@ export const resizableHandle = definePrototype<
       }
     };
     const syncAxis = (run: RunHandle<BrutalistResizableHandleProps>) => {
-      const nextAxis = run.context.read(RESIZABLE_CONTEXT).orientation;
+      const nextAxis = run.context.read(RESIZABLE_CONTEXT)
+        .orientation as ResizableContext['orientation'];
       if (axis.get() !== nextAxis) {
         axis.set(nextAxis, 'resizable owner axis');
         refresh(run);

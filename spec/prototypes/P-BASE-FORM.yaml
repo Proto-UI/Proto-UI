@@ -15,6 +15,38 @@ criteria:
     text:
       zh-CN: Draft 准入需要精确 head 的浏览器/native 证据和独立审查。
       en: Draft admission requires exact-head browser/native evidence and independent review.
+  - id: P-BASE-FORM-GATHER
+    text:
+      zh-CN: >-
+        Form 只读取每个 Field 自己公开的事实：名称、值、是否参与、是否已按本次提交完成校验。它不保存任何字段的值。禁用的、没有名称的或没有恰好一个控件的 Field 不出现在值中。两个参与的 Field 同名时，提交时都算无效，getValues() 保留后一个。
+
+      en: >-
+        A Form only reads what each Field says of itself, which is its name, its value, whether it takes part and whether it has validated itself for this submission. It keeps no value of a Field. A Field that is disabled, has no name or has not exactly one control is missing from the values. Two Fields that take part under one name both count as invalid at submission, and getValues() keeps the later one.
+
+  - id: P-BASE-FORM-SUBMISSION
+    text:
+      zh-CN: >-
+        requestSubmit() 开始一次编号的提交，每个 Field 为该编号校验自己；等待外部校验时 pending 为 true。开始之后，Field 的增减、改名、改值或禁用、cancelSubmit()、resetValidation()、requestReset()、禁用 Form 或离开视图都会撤回它，直到结果已经说出。结果恰好是一次 submit，或一次带无效名称的 invalid，此时第一个无效 Field 取得焦点。
+
+      en: >-
+        requestSubmit() begins a numbered submission for which every Field validates itself, and pending is true while one waits for an external answer. Until the result is told, a Field that comes, goes, or changes its name, value or disabled state, cancelSubmit(), resetValidation(), requestReset(), a disabled Form and a view that ends withdraw it. The result is exactly one submit, or one invalid with the names, where the first invalid Field takes the focus.
+
+  - id: P-BASE-FORM-RESET
+    text:
+      zh-CN: >-
+        requestReset() 请每个 Field 让自己的控件回到最新的初始值，全部完成后发出一次 reset。受控的控件向其拥有者提议该值。
+
+      en: >-
+        requestReset() asks every Field to let its control go back to its latest default, and one reset follows when all have. A controlled control proposes that value to its owner.
+
+  - id: P-BASE-FORM-ENTER
+    text:
+      zh-CN: >-
+        在聚焦的单行编辑控件中按 Enter 提交；组合输入、带修饰键、重复的按键以及多行控件不提交。
+
+      en: >-
+        Enter submits from a focused control that edits one line. A composition, a modifier, a repeated key and a control of many lines do not.
+
 dependsOn:
   contracts:
     - C-PROPS-0001
@@ -34,6 +66,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Cataloged the Base form family as draft.
+  - version: 0.4.0
+    change: revised
+    summary: Say how a Form gathers, submits and resets through its Fields, in the portable language.
 tags:
   - prototype
   - base

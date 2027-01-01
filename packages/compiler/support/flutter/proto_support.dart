@@ -1,7 +1,7 @@
 /// Minimal Flutter runtime for Proto-UI widgets.
 library;
 
-import 'dart:async' show scheduleMicrotask;
+import 'dart:async' show Timer, scheduleMicrotask;
 import 'dart:math' as math;
 import 'dart:ui' as ui show Gradient;
 import 'dart:ui' show Brightness, PointerDeviceKind;
@@ -14,6 +14,8 @@ import 'package:flutter/gestures.dart'
         PointerDownEvent,
         PointerMoveEvent,
         PointerUpEvent,
+        PointerEvent,
+        kDoubleTapSlop,
         kDoubleTapTimeout,
         kPrecisePointerPanSlop,
         kPrimaryButton,
@@ -47,12 +49,16 @@ final class ProtoViewEpoch extends SingleChildRenderObjectWidget {
     super.key,
     required this.onMounted,
     this.onCommitted,
+    this.onUpdated,
     required this.onUnmounted,
     this.onDetached,
     required super.child,
   });
   final VoidCallback onMounted;
   final VoidCallback? onCommitted;
+
+  /// Runs after each later frame for which the part was built again.
+  final VoidCallback? onUpdated;
   final VoidCallback onUnmounted;
   final VoidCallback? onDetached;
 
@@ -68,6 +74,7 @@ final class ProtoViewEpoch extends SingleChildRenderObjectWidget {
     final epoch = renderObject as _ProtoViewEpochRenderBox;
     epoch.onMounted = onMounted;
     epoch.onCommitted = onCommitted;
+    if (onUpdated case final updated?) epoch._update(updated);
     epoch.onUnmounted = onUnmounted;
     epoch.onDetached = onDetached;
   }
@@ -80,12 +87,23 @@ final class _ProtoViewEpochRenderBox extends RenderProxyBox {
     this.onDetached,
     this.onCommitted,
   );
-  VoidCallback? onCommitted;
+  VoidCallback? onCommitted, _updated;
   bool _committed = false;
   VoidCallback onMounted;
   VoidCallback onUnmounted;
   VoidCallback? onDetached;
   int _revision = 0;
+
+  void _update(VoidCallback updated) {
+    final waits = _updated != null;
+    _updated = updated;
+    if (waits) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final updated = _updated!;
+      _updated = null;
+      if (attached) updated();
+    });
+  }
 
   @override
   void attach(PipelineOwner owner) {
@@ -133,7 +151,7 @@ void protoReportErrors(List<FlutterErrorDetails> errors) {
   }
 }
 
-bool sameTokens(List<String>? a, List<String>? b) {
+bool sameTokens<T>(List<T>? a, List<T>? b) {
   if (identical(a, b)) return true;
   if (a == null || b == null || a.length != b.length) return false;
   for (var i = 0; i < a.length; i++) if (a[i] != b[i]) return false;
@@ -148,6 +166,57 @@ bool sameOptNumber(double? a, double? b) =>
     a == null ? b == null : (b != null && sameNumber(a, b));
 
 bool sameValue(Object? a, Object? b) => a == b;
+
+/// Whether two values of a form are equal: null, a text, a number, a boolean or a list.
+bool protoEqualPlain(Object? a, Object? b) => a is List && b is List
+    ? a.isEmpty && b.isEmpty ||
+          a is List<double> == b is List<double> &&
+              a.length == b.length &&
+              !a.indexed.any((item) => item.$2 != b[item.$1])
+    : a == b;
+
+/// Whether a value of a form stays what it was. Here NaN is NaN, and zero is not negative zero.
+bool samePlain(Object? a, Object? b) {
+  if (a is double && b is double) return sameNumber(a, b);
+  if (a is List<double> && b is List<double>) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++)
+      if (!sameNumber(a[i], b[i])) return false;
+    return true;
+  }
+  return protoEqualPlain(a, b);
+}
+
+/// A value of a form as an application gives it: a list is copied, a whole number is a double.
+Object? protoPlain(Object? value) => switch (value) {
+  null || String() || bool() => value,
+  num() => value.toDouble(),
+  List<String>() => List<String>.unmodifiable(value),
+  List<num>() => List<double>.unmodifiable(
+    value.map((item) => item.toDouble()),
+  ),
+  _ => throw ArgumentError.value(
+    value,
+    'value',
+    'not null, a text, a number, a boolean or a list of texts or numbers',
+  ),
+};
+
+// `-0.0 == 0.0`, so both must hash alike.
+int protoPlainHash(Object? value) => value is List
+    ? Object.hashAll(value.map((item) => item == 0 ? 0 : item))
+    : (value == 0 ? 0 : value).hashCode;
+
+/// Whether a value of a form says that nothing was given.
+bool protoIsEmptyPlain(Object? value) =>
+    value == null ||
+    value == false ||
+    value == '' ||
+    (value is List && value.isEmpty);
+
+/// The length of a text, and -1 of any other value of a form.
+double protoPlainTextLength(Object? value) =>
+    value is String ? value.length.toDouble() : -1;
 
 List<T> protoListCopy<T>(List<T> values) => List<T>.of(values);
 
@@ -248,6 +317,13 @@ List<String> protoListPreorder(
 List<String> protoPartsValues<T>(List<T> parts, String Function(T) read) =>
     parts.map(read).toList();
 
+/// Plain values by the name that each part gives; the later of two parts stays.
+Map<String, Object?> protoPartsRecord<T>(
+  List<T> parts,
+  String Function(T) name,
+  Object? Function(T) value,
+) => Map.unmodifiable({for (final part in parts) name(part): value(part)});
+
 double protoPartsIndexOfId<T extends Object>(List<T> parts, String id) =>
     id.isEmpty
     ? -1
@@ -290,6 +366,30 @@ List<T> protoListTake<T>(List<T> values, double count) {
   return limit >= values.length ? List<T>.of(values) : values.sublist(0, limit);
 }
 
+/// Items by position. An index that is not a whole number inside the list names no item.
+T protoListAt<T>(List<T> values, double index, T fallback) =>
+    index >= 0 && index < values.length && _isWholeNumber(index)
+    ? values[index.toInt()]
+    : fallback;
+
+List<T> protoListWith<T>(List<T> values, double index, T value) => [
+  for (var i = 0; i < values.length; i++) i == index ? value : values[i],
+];
+
+List<T> protoListWithoutAt<T>(List<T> values, double index) => [
+  for (var i = 0; i < values.length; i++)
+    if (i != index) values[i],
+];
+
+/// The sum of the first `end` items, added from the first on.
+double protoListSum(List<double> values, double end) {
+  var sum = 0.0;
+  for (var i = 0; i < values.length && i + 1 <= end; i++) {
+    sum += values[i];
+  }
+  return sum;
+}
+
 String protoSliceUtf16(String value, double start, double end) {
   int offset(double n) {
     if (n.isNaN || n <= -value.length) return 0;
@@ -306,6 +406,12 @@ String protoSliceUtf16(String value, double start, double end) {
 
 final _unpairedSurrogate = RegExp(r'[\uD800-\uDFFF]', unicode: true);
 final _textSpace = RegExp(r'\s');
+
+/// The characters of [value] that stand in [characters], in the order of [value].
+String protoKeepText(String value, String characters) {
+  final kept = characters.runes.toSet();
+  return String.fromCharCodes(value.runes.where(kept.contains));
+}
 
 String protoTrimText(String value) {
   var start = 0;
@@ -485,6 +591,47 @@ int _partSerial = 0;
 String _partIdentity<T extends Object>(T part) =>
     _partIds[part] ??= 'pui-part-${++_partSerial}';
 
+/// In how many families a part is mounted.
+final Expando<int> _memberships = Expando<int>('proto.memberships');
+bool _isMounted(Object part) => (_memberships[part] ?? 0) > 0;
+
+/// Where a part is in the tree, in each family that it joined.
+final Expando<Element> _places = Expando<Element>('proto.places');
+
+/// Runs [ask] on [part] and gives its answer to [self], after the effects of both. It is [invalid]
+/// to ask a part that is not mounted, and [cancelled] says that the part left before it answered.
+/// A [self] that is no longer mounted gets no answer.
+void protoRequest<P extends Object, T>(
+  Object self,
+  P part,
+  ProtoActionDispatch<T> Function(P part) ask, {
+  required void Function(T value) ok,
+  required void Function() invalid,
+  required void Function() cancelled,
+}) {
+  void answer(void Function() body) {
+    if (!_isMounted(self)) return;
+    final errors = <FlutterErrorDetails>[];
+    protoCleanup(body, errors);
+    protoReportErrors(errors);
+  }
+
+  if (!_isMounted(self)) return;
+  if (!_isMounted(part)) return scheduleMicrotask(() => answer(invalid));
+  ask(part).completion.then((outcome) {
+    switch (outcome.status) {
+      case ProtoActionStatus.completed when _isMounted(part):
+        answer(() => ok(outcome.value as T));
+      case ProtoActionStatus.completed || ProtoActionStatus.ownerEnded:
+        answer(cancelled);
+      // The part that was asked has reported its own failure.
+      case ProtoActionStatus.failed ||
+          ProtoActionStatus.effectFailed ||
+          ProtoActionStatus.defect:
+    }
+  });
+}
+
 /// The mounted parts that hold one role under one family root.
 final class ProtoParts<T extends Object> {
   static int _families = 0;
@@ -494,9 +641,19 @@ final class ProtoParts<T extends Object> {
   Map<String, int>? _keys;
 
   /// [key] is the accessibility key while the part shows in the semantics tree.
-  void join(BuildContext at, T part, {String? Function()? key}) =>
-      _members[part] = (at: at, key: key);
-  void leave(T part) => _members.remove(part);
+  void join(BuildContext at, T part, {String? Function()? key}) {
+    if (!_members.containsKey(part)) {
+      _memberships[part] = (_memberships[part] ?? 0) + 1;
+    }
+    _members[part] = (at: at, key: key);
+    _places[part] = at as Element;
+  }
+
+  void leave(T part) {
+    if (_members.remove(part) != null) {
+      _memberships[part] = _memberships[part]! - 1;
+    }
+  }
 
   /// The stable identity of a joined [part], or empty when it is not mounted here.
   String idOfSelf(T part) {
@@ -550,6 +707,20 @@ final class ProtoParts<T extends Object> {
     return order;
   }
 
+  /// The parts below [ancestor], a part of any role, in tree order.
+  List<T> within(Object ancestor) {
+    final above = _places[ancestor];
+    bool inside(T part) {
+      var found = false;
+      _places[part]!.visitAncestorElements(
+        (element) => !(found = identical(element, above)),
+      );
+      return found;
+    }
+
+    return ordered.where(inside).toList();
+  }
+
   /// [ordered] for the checks after one frame, which share it.
   List<T> get _checked {
     if (_afterFrame case final parts?) return parts;
@@ -557,9 +728,15 @@ final class ProtoParts<T extends Object> {
     return _afterFrame = ordered;
   }
 
-  /// The context of the only mounted part of this role, or null unless exactly one is mounted.
-  BuildContext? onlyContext() =>
-      _members.length == 1 ? _members.values.first.at : null;
+  /// The contexts of the mounted parts of this role, in the order in which they came.
+  List<BuildContext> contexts() => [
+    for (final member in _members.values) member.at,
+  ];
+
+  /// [contexts] in tree order, which is the order of [ordered].
+  List<BuildContext> orderedContexts() => [
+    for (final part in ordered) _members[part]!.at,
+  ];
 
   /// The semantics identifier of the part with [key].
   String? idOf(String key) => key.isEmpty ? null : 'proto-$_id-$key';
@@ -706,9 +883,32 @@ class TokenTheme extends InheritedWidget {
 
   static TokenTheme? maybeOf(BuildContext c) =>
       c.dependOnInheritedWidgetOfExactType<TokenTheme>();
+
+  /// What the theme says of the background and the shape of a style, if it can.
+  static TokenSurface? surfaceOf(BuildContext c, List<String> tokens) =>
+      maybeOf(c)?.surface?.call(tokens);
+
   @override
   bool updateShouldNotify(TokenTheme old) =>
       style != old.style || animated != old.animated || surface != old.surface;
+}
+
+/// The tokens of a part whose fill gives way to glass: those for its place and size, which lie around
+/// the glass, and those for its [look]. How a change takes its time belongs to both.
+class ProtoPlacedTokens {
+  ProtoPlacedTokens(List<String> tokens)
+    : place = tokens.where((token) => _placing.hasMatch(token)).toList(),
+      look = tokens.where((token) => !_places.hasMatch(token)).toList();
+  final List<String> place, look;
+
+  static final _places = RegExp(
+    r'^-?(absolute|fixed|relative|sticky|static|inset|top|right|bottom|left|start|end|'
+    r'[wh]|size|(min|max)-[wh]|m[xytrblse]?|aspect|basis|grow|shrink|flex-(1|auto|none)|self|z|'
+    r'translate)(-|$)',
+  );
+  static final _placing = RegExp(
+    '${_places.pattern}|^(transition|duration|delay|ease)(-|\$)',
+  );
 }
 
 class TokenStyle extends StatelessWidget {
@@ -1049,9 +1249,11 @@ class ProtoFocus extends Focus {
   const ProtoFocus({
     super.key,
     super.focusNode,
+    super.autofocus,
     super.canRequestFocus,
     super.skipTraversal = false,
     super.onKeyEvent,
+    super.descendantsAreTraversable,
     super.includeSemantics,
     required super.child,
   });
@@ -1234,22 +1436,41 @@ final class ProtoRovingGroup extends _ComputedStop {
 /// lets a listener drop a key's default: a shortcut, traversal or text input.
 abstract final class ProtoKeys {
   static final _listeners = <bool Function(KeyEvent)>[];
+  static bool Function(KeyEvent)? _first;
 
-  static void add(bool Function(KeyEvent) listener) {
-    if (_listeners.isEmpty) {
+  /// The open layers of the application. A key they take reaches nobody else.
+  static set first(bool Function(KeyEvent)? handler) {
+    final listened = _listening;
+    _first = handler;
+    _listen(listened);
+  }
+
+  static bool get _listening => _first != null || _listeners.isNotEmpty;
+  static void _listen(bool listened) {
+    if (listened == _listening) return;
+    if (listened) {
+      FocusManager.instance.removeEarlyKeyEventHandler(_route);
+    } else {
       FocusManager.instance.addEarlyKeyEventHandler(_route);
     }
+  }
+
+  static void add(bool Function(KeyEvent) listener) {
+    final listened = _listening;
     _listeners.add(listener);
+    _listen(listened);
   }
 
   static void remove(bool Function(KeyEvent) listener) {
-    if (_listeners.remove(listener) && _listeners.isEmpty) {
-      FocusManager.instance.removeEarlyKeyEventHandler(_route);
-    }
+    final listened = _listening;
+    _listeners.remove(listener);
+    _listen(listened);
   }
 
   static KeyEventResult _route(KeyEvent event) {
     var prevented = false;
+    if (_first case final first?) _guard(() => prevented = first(event));
+    if (prevented) return KeyEventResult.handled;
     for (final listener in [..._listeners]) {
       _guard(() {
         if (listener(event)) prevented = true;
@@ -1403,6 +1624,45 @@ final class ProtoRootMotion extends StatefulWidget {
   State<ProtoRootMotion> createState() => _ProtoRootMotionState();
 }
 
+/// Where the springs of a root rest.
+@immutable
+final class ProtoMotionTargets {
+  const ProtoMotionTargets({
+    this.scale = 1,
+    this.grow,
+    this.growAcross,
+    this.opacity = 1,
+  });
+  final double scale, opacity;
+  final double? grow, growAcross;
+}
+
+/// Lets the presence around a root say where it enters [from], and hear whether it moves.
+final class ProtoMotionStart extends InheritedWidget {
+  const ProtoMotionStart({
+    super.key,
+    this.from,
+    required this.onMoving,
+    required super.child,
+  });
+  final ProtoMotionTargets? from;
+  final void Function(bool moving) onMoving;
+  @override
+  bool updateShouldNotify(ProtoMotionStart old) => false;
+}
+
+/// The presence of the part whose root this is. One around another moving root is not its own.
+ProtoMotionStart? _presenceAround(BuildContext context) {
+  final start = context
+      .getElementForInheritedWidgetOfExactType<ProtoMotionStart>();
+  final motion = context
+      .getElementForInheritedWidgetOfExactType<_MotionScope>();
+  if (start == null || motion != null && motion.depth > start.depth) {
+    return null;
+  }
+  return start.widget as ProtoMotionStart;
+}
+
 typedef _Spring = ({double response, double damping});
 const _held = (response: 0.42, damping: 0.7);
 const _shortBack = (response: 0.42, damping: 0.36);
@@ -1543,6 +1803,7 @@ class _ProtoRootMotionState extends State<ProtoRootMotion>
   _Spring get _spring => (response: widget.response, damping: widget.damping);
   bool get _pulling => _pointer != null && (widget.pull ?? 0) > 0;
   bool get _gone => _fade.target == 0 && _fade.value <= _fade.distance;
+  ProtoMotionStart? _around;
 
   @override
   void initState() {
@@ -1556,6 +1817,7 @@ class _ProtoRootMotionState extends State<ProtoRootMotion>
     _reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? true;
     _contrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     _visible = TickerMode.valuesOf(context).enabled;
+    _around = _presenceAround(context);
     if (!_visible) _pointer = null;
     _sync();
   }
@@ -1611,14 +1873,34 @@ class _ProtoRootMotionState extends State<ProtoRootMotion>
     return Offset(pull(delta.dx, w, from.dx), pull(delta.dy, h, from.dy));
   }
 
-  void _sync() {
-    final grow = widget.grow;
+  void _aim(ProtoMotionTargets at) {
+    final ProtoMotionTargets(:scale, :grow, :growAcross, :opacity) = at;
     _size.target = grow == null
-        ? (widget.scale.isFinite && widget.scale >= 0 ? widget.scale : 1)
+        ? (scale.isFinite && scale >= 0 ? scale : 1)
         : (grow.isFinite ? grow : 0);
-    final across = widget.growAcross ?? 0;
+    final across = growAcross ?? 0;
     _across.target = across.isFinite ? across : 0;
-    _fade.target = _share(widget.opacity);
+    _fade.target = _share(opacity);
+  }
+
+  void _sync() {
+    if (_first) {
+      if (_around?.from case final from?) {
+        _aim(from);
+        for (final value in _values) {
+          value.snap();
+        }
+        _first = false;
+      }
+    }
+    _aim(
+      ProtoMotionTargets(
+        scale: widget.scale,
+        grow: widget.grow,
+        growAcross: widget.growAcross,
+        opacity: widget.opacity,
+      ),
+    );
     if (widget.present) _retained = true;
     final animate =
         _retained &&
@@ -1658,6 +1940,7 @@ class _ProtoRootMotionState extends State<ProtoRootMotion>
       _last = Duration.zero;
       _ticker.start();
     }
+    _around?.onMoving(_ticker.isActive);
   }
 
   void _tick(Duration elapsed) {
@@ -2006,12 +2289,6 @@ class _ProtoPresenceTransitionState extends State<ProtoPresenceTransition>
   }
 }
 
-void syncOverlayPortal(State owner, OverlayPortalController ctrl, bool open) {
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (owner.mounted && open != ctrl.isShowing) ctrl.toggle();
-  });
-}
-
 /// The visible plain text of a generated label's slot child. The label names
 /// its target before the slot's render objects exist, so it reads the widget
 /// tree directly; an unrecognized composite widget contributes no name.
@@ -2162,6 +2439,7 @@ final class ProtoTextController extends TextEditingController {
   bool _dirty = false;
   bool _emitting = false;
   bool _selectedWhileEmitting = false;
+  bool _selectionQueued = false;
   bool _disposed = false;
   TextEditingValue? _previous;
 
@@ -2184,7 +2462,7 @@ final class ProtoTextController extends TextEditingController {
       return;
     }
     _pendingText = null;
-    _applyOwnerText(text);
+    _takeOwnerText(text);
   }
 
   bool resetValue([String? value]) {
@@ -2203,9 +2481,11 @@ final class ProtoTextController extends TextEditingController {
     if (_disposed || _composing(value)) return false;
     final length = text.length;
     int? place(double offset) {
-      if (!offset.isFinite || offset < 0 || offset != offset.truncateToDouble()) return null;
+      if (!offset.isFinite || offset < 0 || offset != offset.truncateToDouble())
+        return null;
       final at = offset >= length ? length : offset.toInt();
-      final inPair = at > 0 &&
+      final inPair =
+          at > 0 &&
           at < length &&
           (text.codeUnitAt(at - 1) & 0xFC00) == 0xD800 &&
           (text.codeUnitAt(at) & 0xFC00) == 0xDC00;
@@ -2223,6 +2503,21 @@ final class ProtoTextController extends TextEditingController {
       _previous = value;
     }
     return true;
+  }
+
+  /// The owner's text moves the caret too, and nobody else says where it stands now. The
+  /// owner writes during a build, so the report waits for its end.
+  void _takeOwnerText(String text) {
+    if (value.text == text) return _applyOwnerText(text);
+    _applyOwnerText(text);
+    if (!_listening || _selectionQueued) return;
+    _selectionQueued = true;
+    scheduleMicrotask(() {
+      _selectionQueued = false;
+      if (_disposed) return;
+      _selectedWhileEmitting = true;
+      _reportSelection();
+    });
   }
 
   void _applyOwnerText(String text) {
@@ -2445,7 +2740,7 @@ final class ProtoTextController extends TextEditingController {
             latest != null &&
             value.text != latest &&
             !_composing(value)) {
-          _applyOwnerText(latest);
+          _takeOwnerText(latest);
         }
       });
     }
@@ -2491,6 +2786,15 @@ final class ControlLabelRef {
     for (final target in _targets) target.markNeedsSemanticsUpdate();
   }
 }
+
+final _labelPairs = Expando<Map<(String, String), ControlLabelRef>>();
+
+/// The association that one root of a family makes between its label and its
+/// target.
+ControlLabelRef? protoLabelPair(Object? parts, String label, String target) =>
+    parts == null
+    ? null
+    : (_labelPairs[parts] ??= {})[(label, target)] ??= ControlLabelRef();
 
 final class ProtoControlLabel extends SingleChildRenderObjectWidget {
   const ProtoControlLabel({
@@ -2798,6 +3102,197 @@ final class ProtoAxisController {
   bool get pressSuppressed => _pressSuppressed;
 }
 
+/// The size of a view after the frame that drew [revision], as the answer to [requested].
+final class ProtoGeometrySample {
+  const ProtoGeometrySample({
+    required this.generation,
+    required this.revision,
+    required this.requested,
+    required this.status,
+    required this.measurable,
+    required this.width,
+    required this.height,
+  });
+  final double generation, revision, requested, width, height;
+  final String status;
+  final bool measurable;
+}
+
+/// Measures its child after each frame that draws a new [request], and again when the size changes.
+///
+/// A request waits for a frame of its own revision or, unless [exact], of a later one.
+final class ProtoGeometry extends SingleChildRenderObjectWidget {
+  const ProtoGeometry({
+    super.key,
+    required this.revision,
+    double? request,
+    this.exact = false,
+    this.onSample,
+    required super.child,
+  }) : request = request ?? revision;
+
+  final double revision, request;
+  final bool exact;
+  final void Function(ProtoGeometrySample sample)? onSample;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _GeometryBox().._publish(this);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _GeometryBox)._publish(this);
+}
+
+final class _GeometryBox extends RenderProxyBox {
+  late ProtoGeometry _view;
+  double _generation = 0, _committed = -1;
+  double? _queued;
+  final _pending = <double>[];
+  bool _waits = false;
+
+  /// What the last answered request got.
+  ({double revision, double requested, Size size})? _last;
+
+  void _publish(ProtoGeometry view) {
+    for (final value in [view.revision, view.request]) {
+      if (!(value >= 0 && value <= 9007199254740991 && value % 1 == 0)) {
+        throw RangeError('Invalid view revision');
+      }
+    }
+    _view = view;
+    if (view.revision < _committed) return;
+    if (view.request != _queued) _pending.add(_queued = view.request);
+    _measureLater();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _generation++;
+    _measureLater();
+  }
+
+  @override
+  void detach() {
+    super.detach();
+    _committed = -1;
+    _last = null;
+    _pending
+      ..clear()
+      ..add(_queued = _view.request);
+  }
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (_last case final last? when last.size != size) _measureLater();
+  }
+
+  void _measureLater() {
+    if (_waits) return;
+    _waits = true;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        _waits = false;
+        if (attached && hasSize) _measure();
+      })
+      ..ensureVisualUpdate();
+  }
+
+  void _measure() {
+    final view = _view, generation = _generation, size = this.size;
+    if (view.revision < _committed) return;
+    final revision = _committed = view.revision;
+    final ready = [
+      for (final request in _pending)
+        if (request <= revision) request,
+    ];
+    _pending.removeWhere((request) => request <= revision);
+    if (_last case final last?
+        when ready.isEmpty && last.revision == revision && last.size != size) {
+      ready.add(last.requested);
+    }
+    for (final requested in ready) {
+      // An answer may have taken the view away.
+      if (generation != _generation) return;
+      final late = view.exact && requested != revision;
+      if (!late) _last = (revision: revision, requested: requested, size: size);
+      view.onSample?.call(
+        ProtoGeometrySample(
+          generation: generation,
+          revision: revision,
+          requested: requested,
+          status: late ? 'superseded' : 'acknowledged',
+          measurable: !late,
+          width: late ? 0 : size.width,
+          height: late ? 0 : size.height,
+        ),
+      );
+    }
+  }
+}
+
+/// Tells a double press, after the second press has done its own work. It takes part in no gesture
+/// arena, so a single press does not wait for a second one.
+final class ProtoDoublePress extends StatefulWidget {
+  const ProtoDoublePress({
+    super.key,
+    required this.onDoublePress,
+    required this.child,
+  });
+
+  final VoidCallback? onDoublePress;
+  final Widget child;
+
+  @override
+  State<ProtoDoublePress> createState() => _ProtoDoublePressState();
+}
+
+final class _ProtoDoublePressState extends State<ProtoDoublePress> {
+  PointerEvent? _down, _first;
+  Timer? _wait;
+
+  void _pressed(PointerUpEvent event) {
+    final down = _down, first = _first;
+    _forget();
+    if (down?.pointer != event.pointer ||
+        (event.position - down!.position).distance > kTouchSlop) {
+      return;
+    }
+    if (first == null ||
+        (event.position - first.position).distance > kDoubleTapSlop) {
+      _first = event;
+      _wait = Timer(kDoubleTapTimeout, _forget);
+      return;
+    }
+    // The press itself is told when all have seen the pointer go up.
+    scheduleMicrotask(() {
+      if (mounted) widget.onDoublePress?.call();
+    });
+  }
+
+  void _forget() {
+    _wait?.cancel();
+    _down = _first = null;
+  }
+
+  @override
+  void dispose() {
+    _forget();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (event) =>
+        _down = event.buttons == kPrimaryButton ? event : null,
+    onPointerUp: _pressed,
+    onPointerCancel: (_) => _forget(),
+    child: widget.child,
+  );
+}
+
 /// One captured sample in root coordinates, mirroring the portable `AxisSample` record.
 final class ProtoAxisSample {
   const ProtoAxisSample({
@@ -2811,6 +3306,10 @@ final class ProtoAxisSample {
     required this.deltaY,
     required this.totalX,
     required this.totalY,
+    this.velocityX = 0,
+    this.velocityY = 0,
+    this.layoutProgress = -1,
+    this.originIndex = -1,
     required this.x,
     required this.y,
     required this.distanceX,
@@ -2833,6 +3332,16 @@ final class ProtoAxisSample {
   final double deltaY;
   final double totalX;
   final double totalY;
+
+  /// Only at `end`, in `totalX` and `totalY` per second.
+  final double velocityX;
+  final double velocityY;
+
+  /// The drawn share of an edge panel that a press has caught on its way, or -1.
+  final double layoutProgress;
+
+  /// The place of the part that the contact began on among the origin parts, or -1.
+  final double originIndex;
 
   /// The contact in the region, in logical pixels, whatever the mode and its reversal.
   final double x;
@@ -2857,6 +3366,42 @@ String _axisPointerType(PointerDeviceKind kind) => switch (kind) {
   _ => 'unknown',
 };
 
+/// Where a contact was at which time of the input, on one axis.
+final class _ProtoSpeedTrace {
+  final List<({Duration at, double total})> _way = [];
+
+  void move(Duration at, double total) {
+    _way.add((at: at, total: total));
+    if (_way.length > 32) _way.removeAt(0);
+  }
+
+  /// The mean speed of the last 80 ms before the last movement, per second. 0 after a rest.
+  double end(Duration now, double total) {
+    const window = Duration(milliseconds: 80);
+    // The end usually repeats the place of the last move, a little later.
+    final at = _way.isNotEmpty && _way.last.total == total ? _way.last.at : now;
+    if (now - at > window) return 0;
+    for (final first in _way) {
+      final span = at - first.at;
+      if (span > window) continue;
+      if (span < const Duration(milliseconds: 8)) return 0;
+      return (total - first.total) / (span.inMicroseconds / 1e6);
+    }
+    return 0;
+  }
+}
+
+/// What a part draws away from its place among the widgets, as the panel of an overlay.
+abstract interface class ProtoSurface {
+  RenderBox? get surface;
+
+  /// The share of its whole size that shows while it settles, or -1 at rest.
+  double get progress;
+
+  /// The room between it and its edge, which a hand moves it along as well.
+  double get gap;
+}
+
 /// Captured pointer axis gesture over its root bounds and optional travel handle.
 final class ProtoAxis extends StatefulWidget {
   const ProtoAxis({
@@ -2871,7 +3416,11 @@ final class ProtoAxis extends StatefulWidget {
     this.epoch,
     this.activation = ProtoAxisActivation.immediate,
     this.contactBasis = ProtoAxisContactBasis.preserveStart,
+    this.contactBasisValue,
+    this.region,
     this.travel,
+    this.origin,
+    this.deltaBasis,
     required this.onSample,
     required this.child,
   });
@@ -2891,8 +3440,20 @@ final class ProtoAxis extends StatefulWidget {
   final ProtoAxisActivation activation;
   final ProtoAxisContactBasis contactBasis;
 
-  /// The single travel handle's context, when the axis measures one.
-  final BuildContext? Function()? travel;
+  /// The live basis when it follows an input: `preserve-start` or `cancel-on-extent-change`.
+  final String Function()? contactBasisValue;
+
+  /// The parts of the role that the axis measures instead of its own root. It takes the one around.
+  final List<BuildContext> Function()? region;
+
+  /// The travel handle, or the parts that the travel goes along, when the axis measures them.
+  final List<BuildContext> Function()? travel;
+
+  /// The parts that a contact can begin on, in their order.
+  final List<BuildContext> Function()? origin;
+
+  /// The parts whose sizes together are the whole way of a movement.
+  final List<BuildContext> Function()? deltaBasis;
   final void Function(ProtoAxisSample sample) onSample;
   final Widget child;
 
@@ -2933,7 +3494,11 @@ final class _ProtoAxisMeasure {
     required this.regionLeft,
     required this.regionTop,
     required this.basisSpan,
+    required this.progress,
+    required this.gap,
     required this.travel,
+    required this.origins,
+    required this.share,
   });
 
   final double left;
@@ -2943,8 +3508,33 @@ final class _ProtoAxisMeasure {
   final double regionLeft;
   final double regionTop;
   final double basisSpan;
-  final BuildContext? travel;
+  final double progress;
+  final double gap;
+  final List<BuildContext> travel;
+  final List<BuildContext> origins;
+
+  /// What the parts of the delta basis measure, where the axis has one.
+  final _ProtoAxisShare? share;
+
+  /// The pixels of the whole way of a movement along an axis of [size].
+  double way(double size) => share?.extent ?? size + gap;
+
+  bool sameParts(_ProtoAxisMeasure other) =>
+      listEquals(travel, other.travel) &&
+      listEquals(origins, other.origins) &&
+      listEquals(share?.parts, other.share?.parts);
+
+  bool sameBasis(_ProtoAxisMeasure other) =>
+      _sameAxisExtent(basisSpan, other.basisSpan) &&
+      _sameAxisExtent(share?.basis ?? 0, other.share?.basis ?? 0);
 }
+
+/// The sizes of some parts together, on the screen and in the layout.
+typedef _ProtoAxisShare = ({
+  List<BuildContext> parts,
+  double extent,
+  double basis,
+});
 
 final class _ProtoAxisPending {
   _ProtoAxisPending({
@@ -2955,9 +3545,11 @@ final class _ProtoAxisPending {
     required this.policy,
     required this.measure,
     required this.horizontal,
+    required this.origin,
   });
 
   final int pointer;
+  final double origin;
   final _ProtoAxisPress press;
   final double downX;
   final double downY;
@@ -2990,6 +3582,8 @@ final class _ProtoAxisContact {
   double x;
   double y;
   ProtoAxisSample last;
+  final _ProtoSpeedTrace traceX = _ProtoSpeedTrace();
+  final _ProtoSpeedTrace traceY = _ProtoSpeedTrace();
 }
 
 bool _sameAxisEpoch(double? a, double? b) {
@@ -3053,8 +3647,38 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
   static const double _generation = 1;
   static const double _revision = 0;
 
-  bool get _cancelsOnBasisChange =>
-      widget.contactBasis == ProtoAxisContactBasis.cancelOnExtentChange;
+  bool get _cancelsOnBasisChange => switch (widget.contactBasisValue?.call()) {
+    final basis? => basis == 'cancel-on-extent-change',
+    null => widget.contactBasis == ProtoAxisContactBasis.cancelOnExtentChange,
+  };
+
+  /// What the axis measures, and how far it is on its way.
+  ({RenderObject? object, double progress, double gap}) _region(
+    BuildContext root,
+  ) {
+    final region = widget.region;
+    if (region == null)
+      return (object: root.findRenderObject(), progress: -1, gap: 0);
+    final parts = region();
+    BuildContext? part;
+    ProtoSurface? drawn;
+    root.visitAncestorElements((element) {
+      if (element case StatefulElement(state: final ProtoSurface surface)) {
+        drawn = surface;
+      }
+      if (parts.contains(element)) part = element;
+      return part == null;
+    });
+    if (part == null) return (object: null, progress: -1, gap: 0);
+    return switch (drawn) {
+      final drawn? => (
+        object: drawn.surface,
+        progress: drawn.progress,
+        gap: drawn.gap,
+      ),
+      null => (object: part!.findRenderObject(), progress: -1, gap: 0),
+    };
+  }
 
   @override
   void initState() {
@@ -3104,10 +3728,46 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     );
   }
 
+  /// The sizes of the delta basis together, or null where it cannot be measured.
+  _ProtoAxisShare? _share(List<BuildContext> parts, bool horizontal) {
+    var extent = 0.0;
+    var basis = 0.0;
+    for (final part in parts) {
+      final object = part.mounted ? part.findRenderObject() : null;
+      if (object is! RenderBox || !object.attached || !object.hasSize) {
+        return null;
+      }
+      final size = horizontal ? object.size.width : object.size.height;
+      // A collapsed part has no size and still counts.
+      if (size == 0) continue;
+      final box = _protoAxisBox(object);
+      if (box == null) return null;
+      extent += horizontal ? box.width : box.height;
+      basis += size;
+    }
+    if (!extent.isFinite || extent <= 0) return null;
+    return (parts: parts, extent: extent, basis: basis);
+  }
+
+  /// The origin part under a press. Of several it is the one in front, or inside of the other.
+  double _originAt(Offset place, List<BuildContext> parts) {
+    for (var index = parts.length - 1; index >= 0; index--) {
+      final part = parts[index];
+      final object = part.mounted ? part.findRenderObject() : null;
+      if (object is RenderBox &&
+          object.attached &&
+          object.hasSize &&
+          object.size.contains(object.globalToLocal(place))) {
+        return index.toDouble();
+      }
+    }
+    return -1;
+  }
+
   _ProtoAxisMeasure? _measure(String mode) {
     final rootContext = _rootKey.currentContext;
     if (rootContext == null) return null;
-    final rootObject = rootContext.findRenderObject();
+    final (object: rootObject, :progress, :gap) = _region(rootContext);
     if (rootObject is! RenderBox) return null;
     final rootBox = _protoAxisBox(rootObject);
     if (rootBox == null) return null;
@@ -3115,37 +3775,72 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     final vertical = mode != 'horizontal';
     if (horizontal && !(rootBox.width > 0)) return null;
     if (vertical && !(rootBox.height > 0)) return null;
+    final origins = widget.origin?.call() ?? const <BuildContext>[];
+    _ProtoAxisShare? share;
+    if (widget.deltaBasis case final deltaBasis?) {
+      if (mode == 'both') return null;
+      share = _share(deltaBasis(), horizontal);
+      if (share == null) return null;
+    }
     final travel = widget.travel;
     if (travel != null) {
       if (mode == 'both') return null;
-      final travelContext = travel();
-      if (travelContext == null || !travelContext.mounted) return null;
-      final travelObject = travelContext.findRenderObject();
-      if (travelObject is! RenderBox) return null;
-      final travelBox = _protoAxisBox(travelObject);
-      if (travelBox == null) return null;
-      final handle = horizontal ? travelBox.width : travelBox.height;
-      if (!handle.isFinite || handle <= 0) return null;
+      final parts = travel();
+      if (parts.isEmpty) return null;
+      // The middles of the outermost parts, on the screen and in the layout of the root.
+      var first = double.infinity;
+      var last = double.negativeInfinity;
+      var handle = 0.0;
+      var basisFirst = double.infinity;
+      var basisLast = double.negativeInfinity;
+      var handleExtent = 0.0;
+      for (final part in parts) {
+        if (!part.mounted) return null;
+        final object = part.findRenderObject();
+        if (object is! RenderBox) return null;
+        final box = _protoAxisBox(object);
+        if (box == null) return null;
+        handle = horizontal ? box.width : box.height;
+        if (!handle.isFinite || handle <= 0) return null;
+        final middle = (horizontal ? box.left : box.top) + handle / 2;
+        first = math.min(first, middle);
+        last = math.max(last, middle);
+        handleExtent = horizontal ? object.size.width : object.size.height;
+        final inRoot = object.localToGlobal(
+          object.size.center(Offset.zero),
+          ancestor: rootObject,
+        );
+        final at = horizontal ? inRoot.dx : inRoot.dy;
+        basisFirst = math.min(basisFirst, at);
+        basisLast = math.max(basisLast, at);
+      }
+      final alone = parts.length == 1;
       final rootExtent = horizontal ? rootBox.width : rootBox.height;
-      final span = rootExtent - handle;
+      final span = alone ? rootExtent - handle : last - first;
       if (!span.isFinite || span <= 0) return null;
       final basisRoot = horizontal
           ? rootObject.size.width
           : rootObject.size.height;
-      final basisTravel = horizontal
-          ? travelObject.size.width
-          : travelObject.size.height;
-      final basisSpan = basisRoot - basisTravel;
+      final basisSpan = alone
+          ? basisRoot - handleExtent
+          : basisLast - basisFirst;
       if (!basisSpan.isFinite || basisSpan <= 0) return null;
+      final start = alone
+          ? (horizontal ? rootBox.left : rootBox.top) + handle / 2
+          : first;
       return _ProtoAxisMeasure(
-        left: horizontal ? rootBox.left + handle / 2 : rootBox.left,
-        top: vertical ? rootBox.top + handle / 2 : rootBox.top,
+        left: horizontal ? start : rootBox.left,
+        top: vertical ? start : rootBox.top,
         width: horizontal ? span : rootBox.width,
         height: vertical ? span : rootBox.height,
         regionLeft: rootBox.left,
         regionTop: rootBox.top,
         basisSpan: basisSpan,
-        travel: travelContext,
+        progress: progress,
+        gap: 0,
+        travel: parts,
+        origins: origins,
+        share: share,
       );
     }
     final basisSpan = horizontal
@@ -3160,7 +3855,11 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       regionLeft: rootBox.left,
       regionTop: rootBox.top,
       basisSpan: basisSpan,
-      travel: null,
+      progress: progress,
+      gap: mode == 'both' ? 0 : gap,
+      travel: const [],
+      origins: origins,
+      share: share,
     );
   }
 
@@ -3193,6 +3892,9 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     required double previousY,
     required double x,
     required double y,
+    required double origin,
+    Duration? endsAt,
+    _ProtoAxisContact? held,
   }) {
     final horizontal = policy.mode != 'vertical';
     final vertical = policy.mode != 'horizontal';
@@ -3208,6 +3910,12 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     final keys = HardwareKeyboard.instance;
     final signX = policy.flipX ? -1.0 : 1.0;
     final signY = policy.flipY ? -1.0 : 1.0;
+    final totalX = horizontal
+        ? _axisSigned(signX * (x - firstX) / measure.way(measure.width))
+        : 0.0;
+    final totalY = vertical
+        ? _axisSigned(signY * (y - firstY) / measure.way(measure.height))
+        : 0.0;
     return ProtoAxisSample(
       generation: _generation,
       revision: _revision,
@@ -3220,17 +3928,17 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
           ? ratio((y - measure.top) / measure.height, policy.flipY)
           : 0.0,
       deltaX: horizontal
-          ? _axisSigned(signX * (x - previousX) / measure.width)
+          ? _axisSigned(signX * (x - previousX) / measure.way(measure.width))
           : 0.0,
       deltaY: vertical
-          ? _axisSigned(signY * (y - previousY) / measure.height)
+          ? _axisSigned(signY * (y - previousY) / measure.way(measure.height))
           : 0.0,
-      totalX: horizontal
-          ? _axisSigned(signX * (x - firstX) / measure.width)
-          : 0.0,
-      totalY: vertical
-          ? _axisSigned(signY * (y - firstY) / measure.height)
-          : 0.0,
+      totalX: totalX,
+      totalY: totalY,
+      velocityX: endsAt == null ? 0 : held!.traceX.end(endsAt, totalX),
+      velocityY: endsAt == null ? 0 : held!.traceY.end(endsAt, totalY),
+      layoutProgress: phase == 'start' ? measure.progress : -1,
+      originIndex: origin,
       x: x - measure.regionLeft,
       y: y - measure.regionTop,
       distanceX: x - firstX,
@@ -3256,6 +3964,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
         deltaY: 0,
         totalX: last.totalX,
         totalY: last.totalY,
+        originIndex: last.originIndex,
         x: last.x,
         y: last.y,
         distanceX: last.distanceX,
@@ -3278,6 +3987,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     _ProtoAxisPress press,
     _ProtoAxisPolicy policy,
     _ProtoAxisMeasure measure,
+    double origin,
     double x,
     double y,
   ) {
@@ -3293,6 +4003,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       previousY: y,
       x: x,
       y: y,
+      origin: origin,
     );
     return _ProtoAxisContact(
       pointer: pointer,
@@ -3314,16 +4025,14 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     if (config.disabled || !pending.policy.sameAs(config.policy)) return false;
     final now = _measure(pending.policy.mode);
     if (now == null) return false;
-    if (!identical(now.travel, pending.measure.travel)) return false;
-    if (_cancelsOnBasisChange &&
-        !_sameAxisExtent(now.basisSpan, pending.measure.basisSpan)) {
-      return false;
-    }
+    if (!now.sameParts(pending.measure)) return false;
+    if (_cancelsOnBasisChange && !now.sameBasis(pending.measure)) return false;
     final contact = _openContact(
       pending.pointer,
       pending.press,
       pending.policy,
       pending.measure,
+      pending.origin,
       pending.downX,
       pending.downY,
     );
@@ -3339,9 +4048,8 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     if (!held.policy.sameAs(config.policy)) return 'configuration-changed';
     final now = _measure(held.policy.mode);
     if (now == null) return 'invalid-geometry';
-    if (!identical(now.travel, held.measure.travel)) return 'target-replaced';
-    if (_cancelsOnBasisChange &&
-        !_sameAxisExtent(now.basisSpan, held.measure.basisSpan)) {
+    if (!now.sameParts(held.measure)) return 'target-replaced';
+    if (_cancelsOnBasisChange && !now.sameBasis(held.measure)) {
       return 'basis-changed';
     }
     return null;
@@ -3354,7 +4062,12 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     _emit(_cancelSample(held.last, reason));
   }
 
-  void _move(_ProtoAxisContact held, Offset position) {
+  void _follow(
+    _ProtoAxisContact held,
+    Offset position,
+    Duration at, {
+    required bool finish,
+  }) {
     final reason = _invalidation(held);
     if (reason != null) {
       _cancel(reason);
@@ -3366,7 +4079,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       press: held.press,
       policy: held.policy,
       measure: held.measure,
-      phase: 'move',
+      phase: finish ? 'end' : 'move',
       reason: '',
       firstX: held.firstX,
       firstY: held.firstY,
@@ -3374,38 +4087,19 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       previousY: held.y,
       x: x,
       y: y,
+      origin: held.last.originIndex,
+      endsAt: finish ? at : null,
+      held: held,
     );
     held.x = x;
     held.y = y;
     held.last = sample;
-    _emit(sample);
-  }
-
-  void _end(_ProtoAxisContact held, Offset position) {
-    final reason = _invalidation(held);
-    if (reason != null) {
-      _cancel(reason);
-      return;
+    if (finish) {
+      _contact = null;
+    } else {
+      held.traceX.move(at, sample.totalX);
+      held.traceY.move(at, sample.totalY);
     }
-    final x = position.dx;
-    final y = position.dy;
-    final sample = _sample(
-      press: held.press,
-      policy: held.policy,
-      measure: held.measure,
-      phase: 'end',
-      reason: '',
-      firstX: held.firstX,
-      firstY: held.firstY,
-      previousX: held.x,
-      previousY: held.y,
-      x: x,
-      y: y,
-    );
-    held.x = x;
-    held.y = y;
-    held.last = sample;
-    _contact = null;
     _emit(sample);
   }
 
@@ -3420,7 +4114,8 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
 
   void _acceptPending(
     _ProtoAxisPending pending,
-    Offset position, {
+    Offset position,
+    Duration at, {
     required bool finish,
   }) {
     final verdict = pending.verdict;
@@ -3433,11 +4128,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       if (opened) {
         final held = _contact;
         if (held != null) {
-          if (finish) {
-            _end(held, position);
-          } else {
-            _move(held, position);
-          }
+          _follow(held, position, at, finish: finish);
         }
       }
       return;
@@ -3461,6 +4152,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     final x = event.position.dx;
     final y = event.position.dy;
     if (!x.isFinite || !y.isFinite) return;
+    final origin = _originAt(event.position, measure.origins);
     if (widget.activation == ProtoAxisActivation.directional) {
       _pending = _ProtoAxisPending(
         pointer: event.pointer,
@@ -3470,6 +4162,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
         policy: config.policy,
         measure: measure,
         horizontal: mode != 'vertical',
+        origin: origin,
       );
       _scheduleCheck();
       return;
@@ -3479,6 +4172,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       _press(event),
       config.policy,
       measure,
+      origin,
       x,
       y,
     );
@@ -3492,13 +4186,13 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     if (pending != null && pending.pointer == event.pointer) {
       _decidePending(pending, event.position);
       if (pending.verdict != _AxisDirection.pending) {
-        _acceptPending(pending, event.position, finish: false);
+        _acceptPending(pending, event.position, event.timeStamp, finish: false);
       }
       return;
     }
     final held = _contact;
     if (held != null && held.pointer == event.pointer) {
-      _move(held, event.position);
+      _follow(held, event.position, event.timeStamp, finish: false);
     }
   }
 
@@ -3506,12 +4200,12 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     final pending = _pending;
     if (pending != null && pending.pointer == event.pointer) {
       _decidePending(pending, event.position);
-      _acceptPending(pending, event.position, finish: true);
+      _acceptPending(pending, event.position, event.timeStamp, finish: true);
       return;
     }
     final held = _contact;
     if (held != null && held.pointer == event.pointer) {
-      _end(held, event.position);
+      _follow(held, event.position, event.timeStamp, finish: true);
     }
   }
 
@@ -3540,9 +4234,8 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       } else {
         final now = _measure(pending.policy.mode);
         if (now == null ||
-            !identical(now.travel, pending.measure.travel) ||
-            (_cancelsOnBasisChange &&
-                !_sameAxisExtent(now.basisSpan, pending.measure.basisSpan))) {
+            !now.sameParts(pending.measure) ||
+            (_cancelsOnBasisChange && !now.sameBasis(pending.measure))) {
           pending.invalidated = true;
         }
       }

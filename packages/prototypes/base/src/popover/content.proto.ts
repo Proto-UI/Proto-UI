@@ -23,6 +23,13 @@ export type PopoverContent = OverlayPresence & {
 export type PopoverContentDefaults = OverlayTiming & {
   side: 'top' | 'right' | 'bottom' | 'left';
   sideOffset: number;
+  /** The arrow towards the trigger. `sideOffset` has to leave room for it. */
+  arrow?: {
+    arrowWidth: number | DerivedHandle<number>;
+    arrowHeight: number | DerivedHandle<number>;
+    arrowRadius?: number | DerivedHandle<number>;
+    arrowPadding: number;
+  };
 };
 
 /** The panel of a popover. A library that draws it differently gives its own defaults. */
@@ -70,6 +77,7 @@ export function setupPopoverContent(
     collisionPadding: props.collisionPadding,
     avoidCollisions: true,
     strategy: 'fixed',
+    ...defaults.arrow,
   });
   const dismiss = def.action<[DismissReason], void>('dismiss', (run, reason) => {
     const roots = run.anatomy.order.partsOf(POPOVER_FAMILY, 'root');
@@ -97,6 +105,13 @@ export function setupPopoverContent(
   });
   def.observe(open, handBack);
 
+  // A framework can attach the title before the content. The subscription reports only what follows.
+  def.lifecycle.onCreated(
+    def.action('seekTitle', (run) => {
+      if (run.get(popover).kind === 'none') return;
+      run.set(hasTitle, run.anatomy.order.partsOf(POPOVER_FAMILY, 'title').length > 0);
+    })
+  );
   def.anatomy.subscribeParts(POPOVER_FAMILY, 'title', (run, titles) =>
     run.set(hasTitle, titles.length > 0)
   );

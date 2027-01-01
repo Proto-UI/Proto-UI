@@ -9,6 +9,7 @@ import { BrutalistTextRoot } from '../generated/compiled/wc/brutalist-text-root'
 import { ShadcnLiveRegionRoot } from '../generated/compiled/wc/shadcn-live-region-root';
 import { ShadcnTextRoot } from '../generated/compiled/wc/shadcn-text-root';
 import { getElementProps } from '@proto.ui/adapter-web-component';
+import { styleTokens } from '../../test/helpers/style-tokens';
 let dispose: (() => void) | undefined;
 afterEach(() => {
   dispose?.();
@@ -44,20 +45,20 @@ describe('documentation image viewer PUI integration', () => {
     const triggerSurface = trigger.querySelector<HTMLElement>('[data-docs-image-trigger-surface]')!;
     expect(triggerSurface).toBeInstanceOf(BrutalistSurfaceRoot);
     expect(triggerSurface.hasAttribute('data-pui-root')).toBe(false);
-    expect(triggerSurface.className).toContain('bg-transparent');
+    expect(styleTokens(triggerSurface).join(' ')).toContain('bg-transparent');
     trigger.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
     trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await settle();
     expect(trigger.hovered).toBe(true);
     expect(trigger.pressed).toBe(true);
-    expect(triggerSurface.className).not.toMatch(/translate-|scale-|shadow-/);
+    expect(styleTokens(triggerSurface).join(' ')).not.toMatch(/translate-|scale-|shadow-/);
 
     trigger.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     trigger.focusSelf({ reason: 'keyboard' });
     expect(trigger.focusVisible).toBe(true);
     await settle();
     expect((triggerSurface as BrutalistSurfaceRoot).focusVisible).toBe(true);
-    expect(triggerSurface.className).toContain('ring-2');
+    expect(styleTokens(triggerSurface).join(' ')).toContain('ring-2');
     trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await settle();
     expect(root.getExposes?.().open.get()).toBe(true);
@@ -364,7 +365,7 @@ describe('documentation image viewer PUI integration', () => {
     expect(document.querySelector('[data-docs-image-zoom]')).toBeNull();
     root.getExposes?.().close('test.close');
     await settle();
-    content.getExposes?.().complete();
+    await vi.waitFor(() => expect(content.getExposes?.().transitionState.get()).toBe('closed'));
     await settle();
     expect(root.getExposes?.().open.get()).toBe(false);
     expect(document.activeElement).toBe(trigger);
@@ -460,7 +461,7 @@ describe('documentation image viewer PUI integration', () => {
     expect(trigger.localName).toBe('docs-preview-brutalist-image-trigger');
     const triggerSurface = trigger.querySelector<HTMLElement>('[data-docs-image-trigger-surface]')!;
     expect(triggerSurface).toBeInstanceOf(BrutalistSurfaceRoot);
-    expect(triggerSurface.className).toContain('bg-transparent');
+    expect(styleTokens(triggerSurface).join(' ')).toContain('bg-transparent');
     trigger.focus();
     trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await settle();
@@ -510,7 +511,7 @@ describe('public Text and LiveRegion error presentation', () => {
       expect(text).toBeInstanceOf(family === 'brutalist' ? BrutalistTextRoot : ShadcnTextRoot);
       expect(text.dataset.docsPreviewPrototype).toBe(`${family}-text-root`);
       expect(text.hasAttribute('data-pui-root')).toBe(false);
-      const textClasses = text.className;
+      const textClasses = styleTokens(text).join(' ');
       expect(textClasses).toContain('text-base');
       expect(textClasses).toContain('font-sans');
       expect(text.getAttribute('role')).toBeNull();

@@ -1,0 +1,61 @@
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { listAt, listSum, listWith, listWithoutAt, readCallback, readEnum, readNumber, readNumberList, readTextList } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
+export interface ListPositionProps {
+    readonly values?: Data0;
+    readonly labels?: Data1;
+    readonly index?: number;
+    readonly zero?: number;
+    readonly kind?: "given" | "negative" | "nan";
+    readonly className?: string;
+    readonly styleProjection?: (projection: ListPositionProjection) => CSSProperties;
+    readonly ref?: Ref<ListPositionHandle>;
+}
+type Data0 = readonly number[];
+type Data1 = readonly string[];
+function numbers(values_2: Data0): string {
+    return String(values_2.length) + "(" + String(listAt(values_2, 0, -1)) + " " + String(listAt(values_2, 1, -1)) + " " + String(listAt(values_2, 2, -1)) + ")";
+}
+function names(values_2: Data1): string {
+    return String(values_2.length) + "(" + listAt(values_2, 0, "") + " " + listAt(values_2, 1, "") + " " + listAt(values_2, 2, "") + ")";
+}
+function report(values_2: Data0, labels_2: Data1, index_2: number, zero_2: number, kind_2: string): string {
+    const values_3 = values_2;
+    const labels_3 = labels_2;
+    const zero_3 = zero_2;
+    const kind_3 = kind_2;
+    const index_3 = kind_3 === "nan" ? zero_3 / zero_3 : kind_3 === "negative" ? -index_2 : index_2;
+    return String(listAt(values_3, index_3, 9)) + " " + listAt(labels_3, index_3, "none") + " with " + numbers(listWith(values_3, index_3, 7)) + names(listWith(labels_3, index_3, "z")) + " without " + numbers(listWithoutAt(values_3, index_3)) + names(listWithoutAt(labels_3, index_3)) + " sum " + String(listSum(values_3, index_3)) + " take " + numbers([...values_3.slice(0, Math.max(0, Math.trunc(index_3))), 8]) + " twice " + String([...values_3, ...[...values_3]].length) + " joined " + labels_3.join(", ");
+}
+export interface ListPositionProjection {
+    readonly report: string;
+}
+export interface ListPositionHandle extends ListPositionProjection {
+}
+const ListPosition = forwardRef<ListPositionHandle, ListPositionProps>((props, ref) => {
+    const values = Object.hasOwn(props, "values") ? readNumberList(props.values, "ListPosition.values") : Object.freeze([]);
+    const labels = Object.hasOwn(props, "labels") ? readTextList(props.labels, "ListPosition.labels") : Object.freeze([]);
+    const index = Object.hasOwn(props, "index") ? readNumber(props.index, "ListPosition.index") : 0;
+    const zero = Object.hasOwn(props, "zero") ? readNumber(props.zero, "ListPosition.zero") : 0;
+    const kind = Object.hasOwn(props, "kind") ? readEnum(props.kind, ["given", "negative", "nan"], "ListPosition.kind") : "given";
+    const $owner = useRetainedInputs({
+        values: values,
+        labels: labels,
+        index: index,
+        zero: zero,
+        kind: kind
+    });
+    const $handle = useRef<ListPositionHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get report(): string {
+            const $inputs = $owner.read();
+            return report($inputs.values, $inputs.labels, $inputs.index, $inputs.zero, $inputs.kind);
+        }
+    }), [$owner], createElement("span", {
+        className: props.className,
+        style: readCallback(props.styleProjection, "ListPosition.styleProjection")?.(Object.freeze({
+            report: report(values, labels, index, zero, kind)
+        }))
+    }, report(values, labels, index, zero, kind)));
+});
+export { ListPosition };
