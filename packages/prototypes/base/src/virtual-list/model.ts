@@ -18,6 +18,9 @@ export interface WindowedCollection {
   setItems(keys: readonly string[]): void;
   configure(policy: { overscanItems?: number; maxMaterializedItems?: number }): void;
   propose(start: number, end: number): WindowRequest | null;
+  /** Fast stamp check only. Full range and key validation still belongs to commit/reject.
+   * Optional for external collection implementations. */
+  isRequestCurrent?(request: WindowRequest): boolean;
   commit(request: WindowRequest, keys: readonly string[]): boolean;
   reject(request: WindowRequest): void;
   invalidate(): void;
@@ -151,6 +154,13 @@ export function createWindowedCollection(
       status = 'requesting';
       generation++;
       return { ...requested, generation, revision, keys: Object.freeze(keys.slice(from, to)) };
+    },
+    isRequestCurrent(request) {
+      return (
+        status === 'requesting' &&
+        request.generation === generation &&
+        request.revision === revision
+      );
     },
     commit(request, actual) {
       if (
