@@ -607,6 +607,7 @@ export const asSliderValuesRoot: AsHook<SliderValuesRootHookResult> =
         diagnostic,
         activeIndex,
         interacting,
+        orientation: props.orientation,
         render: (renderer: Renderer) => renderer.slot(),
       };
     },

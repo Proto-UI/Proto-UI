@@ -2,6 +2,7 @@ import type { ExposeEvent, ExposeMethod, ExposeState, FocusRequestOptions } from
 import type {
   DerivedHandle,
   Focusable,
+  ReadHandle,
   Renderer,
   StateHandle,
   TemplateNode,
@@ -63,6 +64,7 @@ export interface SliderValuesRootHookResult {
   readonly diagnostic: DerivedHandle<string>;
   readonly activeIndex: StateHandle<number>;
   readonly interacting: StateHandle<boolean>;
+  readonly orientation: ReadHandle<'horizontal' | 'vertical'>;
   render(renderer: Renderer): TemplateNode | null;
 }
 export interface SliderValuesPartProps {

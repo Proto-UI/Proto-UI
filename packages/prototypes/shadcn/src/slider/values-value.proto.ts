@@ -1,16 +1,12 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asSliderValuesValue,
-  type SliderValuesPartProps,
-  type SliderValuesPartExposes,
-} from '@proto.ui/prototypes-base/slider';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSliderValuesValue } from '@proto.ui/prototypes-base/slider/values-value/proto';
 
-export default definePrototype<SliderValuesPartProps, SliderValuesPartExposes>({
+export default definePrototype({
   name: 'shadcn-slider-values-value',
   setup(def) {
-    const inherited = asSliderValuesValue();
+    const { valueText } = asSliderValuesValue();
     // Preserve Base's sorted-display text, not the caller's Value slot.
-    def.feedback.style.use(tw('text-sm tabular-nums text-muted-foreground'));
-    return inherited.render;
+    def.rule({ when: () => true, style: tw('text-sm tabular-nums text-muted-foreground') });
+    return (r) => r.el('div', {}, [r.get(valueText)]);
   },
 });
