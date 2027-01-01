@@ -54,13 +54,16 @@ class A11yModuleImpl extends ModuleBase {
   private readonly partWatchOffs = new Map<State<unknown>, Unsubscribe>();
   private readonly familyWatchOffs = new Map<AnatomyFamily, Unsubscribe>();
   private controlLabelName: { target: A11ySemanticObjectRef } | null = null;
+  private alertReported = false;
+  private alertCheckPending = false;
 
   constructor(
     caps: ModuleFactoryArgs['caps'],
     private readonly statePort: StatePort,
-    private readonly anatomyPort: AnatomyPort | undefined
+    private readonly anatomyPort: AnatomyPort | undefined,
+    private readonly prototypeName: string
   ) {
-    super(caps);
+    super(caps, prototypeName);
   }
 
   override onInstancePhase(phase: InstancePhase): void {
@@ -253,6 +256,7 @@ class A11yModuleImpl extends ModuleBase {
       this.projectorNeedsActivation = this.activeProjector !== null;
       this.applyProjection();
     }
+    if (phase === 'mounted') this.reportAlertWithoutDescription();
     if (phase === 'detached') this.disposeViews();
   }
 
@@ -555,6 +559,7 @@ class A11yModuleImpl extends ModuleBase {
   private applyProjection(): void {
     this.refreshParts();
     this.projectSnapshot();
+    this.reportAlertWithoutDescription();
   }
 
   private projectSnapshot(): void {
@@ -571,6 +576,40 @@ class A11yModuleImpl extends ModuleBase {
     projector(this.getSnapshot());
     this.projectionActive = true;
     this.retireReplacedProjectors();
+  }
+
+  /**
+   * People who cannot see an alert dialog hear its description, so one without it says nothing.
+   * A description that mounts together with the dialog mounts after it, so the look waits for it.
+   */
+  private reportAlertWithoutDescription(): void {
+    if (this.alertCheckPending || this.mountPhase !== 'mounted') return;
+    this.alertCheckPending = true;
+    queueMicrotask(() => {
+      this.alertCheckPending = false;
+      this.checkAlertDescription();
+    });
+  }
+
+  private checkAlertDescription(): void {
+    if (this.mountPhase !== 'mounted' || this.projectionDisposed) return;
+    const role = isState(this.ir.role) ? this.ir.role.get() : this.ir.role;
+    const missing = role === 'alertdialog' && !this.isDescribed(this.getSnapshot());
+    if (missing && !this.alertReported)
+      console.warn(
+        `[A11y] ${this.prototypeName}: an alert dialog needs a description with its message.`
+      );
+    this.alertReported = missing;
+  }
+
+  private isDescribed({ description, relations }: A11ySemanticObjectSnapshot): boolean {
+    if (description?.kind === 'content' || description?.value) return true;
+    const target = this.ir.relations.get('describedBy')?.spec.target;
+    // The part can be there before its view is.
+    if (isPartTarget(target) && this.anatomyPort?.inDomain(target.family))
+      return this.anatomyPort.order.partsOf(target.family, target.role).length > 0;
+    const { describedBy } = relations;
+    return Array.isArray(describedBy) ? describedBy.length > 0 : !!describedBy;
   }
 }
 
@@ -708,7 +747,8 @@ export function createA11yModule(ctx: ModuleFactoryArgs): A11yModule {
       const impl = new A11yModuleImpl(
         caps,
         deps.requirePort<StatePort>('state'),
-        deps.tryPort<AnatomyPort>('anatomy')
+        deps.tryPort<AnatomyPort>('anatomy'),
+        init.prototypeName
       );
 
       return {

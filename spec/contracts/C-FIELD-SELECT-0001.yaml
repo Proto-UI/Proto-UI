@@ -7,7 +7,7 @@ summary: Reuse one Select protocol and the existing Field binding without a seco
 criteria:
   - id: C-FIELD-SELECT-0001-COMPOSITION
     text:
-      en: FieldSelectTrigger and asFieldSelectTrigger invoke the same public setupSelectTrigger with definition-time fieldBinding enabled. Ordinary SelectTrigger retains content-derived naming and does not silently acquire invalid or Field relationships. The composed trigger is the Field control and reuses FIELD_LABEL_PAIR for label focus; Root remains the only selection owner.
+      en: FieldSelectTrigger and asFieldSelectTrigger use the same setupSelectTrigger and connect it with setupFieldControl. Ordinary SelectTrigger retains content-derived naming and does not silently acquire invalid or Field relationships. The composed trigger is the Field control and reuses FIELD_LABEL_PAIR for label focus; Root remains the only selection owner.
   - id: C-FIELD-SELECT-0001-POLICY
     text:
       en: Select Root optionally observes existing FIELD_CONTEXT and combines its disabled/readOnly policy with local Root props. Disabled rejects open/value requests; readOnly rejects value changes, including an already-open popup, while still allowing inspection, focus and close. Root checks the current composed Trigger local policy before value acceptance. Owner-controlled value updates remain authoritative. With no Field and omitted readOnly, old behavior remains unchanged.

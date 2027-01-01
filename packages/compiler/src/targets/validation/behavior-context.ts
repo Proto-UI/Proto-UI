@@ -138,7 +138,7 @@ export function declaredTags(
   scope: BehaviorScope
 ): readonly string[] {
   const type = dataTypeOf(state, scope.paths.get(id)?.type);
-  return type?.kind === 'presence'
+  return type?.kind === 'presence' || type?.kind === 'nullable'
     ? ['omitted', 'present']
     : type?.kind === 'tagged'
       ? type.cases.map((arm) => arm.tag)
@@ -246,6 +246,7 @@ function isAssignable(
 ): boolean {
   if (actual === expected || (expected === 'text' && isTextType(state, actual))) return true;
   const literal = dataTypeOf(state, expected);
+  if (literal?.kind === 'nullable') return isAssignable(state, value, actual, literal.value);
   if (literal?.kind === 'text-literal') {
     if (value.kind === 'lit' && value.value.kind === 'text')
       return value.value.value === literal.value;

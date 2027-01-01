@@ -40,6 +40,7 @@ export function createSelectAlignmentController(
   const lastPosition = def.state.define<string>('alignmentPosition', { initialize: () => '' });
   const revision = def.state.define<number>('alignmentRevision', { initialize: () => -1 });
   const rowId = def.state.define<string>('alignmentRow', { initialize: () => '' });
+  const surfaceId = def.state.define<string>('alignmentSurface', { initialize: () => '' });
   const records = def.state.define<string[]>('alignmentRecords', { initialize: () => [] });
   const accepted = def.state.define<boolean>('alignmentAccepted', { initialize: () => false });
   const preserve = def.state.define<boolean>('alignmentPreserveFocus', { initialize: () => false });
@@ -91,6 +92,12 @@ export function createSelectAlignmentController(
     }
     run.set(wasOpen, true);
     const previous = run.get(phase);
+    if (reopening && previous === 'geometry-unavailable' && !run.get(host.mounted)) {
+      // The next attempt uses the parts of the view that comes back, not those of the one that left.
+      run.set(settled, false);
+      notify(run, 'unsettled', '');
+      return;
+    }
     const changedValue = ctx.value !== run.get(lastValue);
     if (!reopening && previous === 'full-pending' && changedValue) run.set(initial, false);
     if (changedValue || structural || !align) run.set(fallback, false);
@@ -118,12 +125,22 @@ export function createSelectAlignmentController(
       return;
     const rows = run.anatomy.order.partsOf(SELECT_FAMILY, 'item');
     const entries = rows.values('alignmentEntry');
+    const refused =
+      previous === 'structure-invalid' ||
+      previous === 'unsupported-selection' ||
+      previous === 'geometry-unavailable';
+    // A refusal hides the content, and its parts leave with it. That is no new structure.
+    if (refused && align && !reopening && rows.length === 0) return;
     const same = equals(entries, run.get(records));
+    const surfaces = run.anatomy.order.partsOf(SELECT_FAMILY, 'surface');
+    const surfaceNow = surfaces.length === 1 ? surfaces.at(0).id() : '';
     if (recovering && !run.get(host.mounted)) {
+      // A host can build all parts anew when the view leaves. That is no repair by the author, and
+      // trying again would close and open without an end.
       if (
         rows.length !== run.get(records).length ||
         rows.indexOfState('snapshotEntry', '') >= 0 ||
-        (same && !structural)
+        (same && !(structural && surfaceNow === run.get(surfaceId)))
       )
         return;
       run.set(settled, false);
@@ -137,10 +154,10 @@ export function createSelectAlignmentController(
     run.set(lastPosition, position);
     run.set(revision, ctx.collectionRevision);
     run.set(records, list.copy(entries));
+    run.set(surfaceId, surfaceNow);
     run.set(pending, false);
     run.targetAlignment(null);
     const triggers = run.anatomy.order.partsOf(SELECT_FAMILY, 'trigger');
-    const surfaces = run.anatomy.order.partsOf(SELECT_FAMILY, 'surface');
     const viewports = run.anatomy.order.partsOf(SELECT_FAMILY, 'viewport');
     const texts = run.anatomy.order.partsOf(SELECT_FAMILY, 'item-text');
     const values = run.anatomy.order.partsOf(SELECT_FAMILY, 'value');
@@ -168,7 +185,9 @@ export function createSelectAlignmentController(
       retained || value !== '',
       run.get(initial)
     );
-    if (texts.length !== rows.length || rows.where('textCount', 1).length !== rows.length) {
+    // The row that is shown needs exactly one text, which is read below. The others are only counted:
+    // each row that watches its own texts makes a long list slow.
+    if (texts.length !== rows.length) {
       if (!recovering)
         reject(run, 'structure-invalid', 'select.structure.missing-or-ambiguous-item-text');
       return;

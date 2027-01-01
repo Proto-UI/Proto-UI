@@ -189,6 +189,21 @@ export const gpuiHost: RustHost = {
   capEffect: (cap, op, args) => {
     if (cap === 'focus' && op === 'focusSelf')
       return stmt(rMethod(selfPath, '__pui_focus_self', [cx]));
+    if (cap === 'positioning' && op === 'targetAlignment')
+      return stmt(
+        rMethod(rField(selfPath, 'target_alignment'), 'ask', [
+          { kind: 'bool', value: args.length > 0 },
+          rPath('Self::__pui_unaligned'),
+          cx,
+        ])
+      );
+    if (cap === 'presence')
+      return stmt(
+        rMethod(rField(selfPath, 'presence_controls'), 'ask', [
+          rPath(`p::view_presence::Control::${op[0]!.toUpperCase()}${op.slice(1)}`),
+          cx,
+        ])
+      );
     const names: Record<string, string> = {
       focusFirst: 'roving_focus_first',
       focusLast: 'roving_focus_last',
@@ -202,6 +217,22 @@ export const gpuiHost: RustHost = {
   },
   callPart: (target, command) =>
     stmt(rCall('an::call', [selfPath, cx, target, command, rPath('Self::__pui_live')])),
+  requestPart: (target, command, reply) =>
+    stmt(
+      rCall('an::request', [
+        selfPath,
+        cx,
+        target,
+        {
+          kind: 'closure',
+          move: true,
+          params: [{ pat: rIdent('answer') }],
+          body: command(rPath('answer')),
+        },
+        rPath('Self::__pui_live'),
+        rPath(`Self::__pui_reply_${reply}`),
+      ])
+    ),
   taskComplete: (value) =>
     rCall('Ok', [rCall('ot::TaskStep::complete', [value ?? { kind: 'tuple', items: [] }])]),
   taskFail: (failure) => rCall('Err', [failure]),

@@ -1,5 +1,6 @@
 use generated_gpui_consumer::{
     view_axis_both::{Axis, AxisData0, AxisProps, AxisSignal},
+    view_axis_panes::{AxisPanes, AxisPanesProps, AxisPanesSignal, ContextScope},
     view_axis_surface::{
         GestureSurface, GestureSurfaceData0, GestureSurfaceProps, GestureSurfaceSignal,
     },
@@ -19,6 +20,7 @@ use proto_ui_gpui_support::{
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
+    time::Duration,
 };
 
 struct Surface {
@@ -212,6 +214,27 @@ fn both_axis_captured_drag_matches_canonical_ratios_deltas_and_outside_bounds_ca
             1.0 / 4.0,
             1.0 / 12.0,
         );
+    }
+
+    // The speed at release: 32 x 12 px in 40 ms on 160 x 60 px, and nothing after a rest.
+    for (rest, speed) in [(8, 5.0), (200, 0.0)] {
+        samples.borrow_mut().clear();
+        send_down(cx, window, point(px(20.0), px(10.0)), MouseButton::Left);
+        for (wait, x, y) in [(400, 28.0, 10.0), (20, 44.0, 16.0), (20, 60.0, 22.0)] {
+            cx.executor().advance_clock(Duration::from_millis(wait));
+            send_move(cx, window, point(px(x), px(y)), Some(MouseButton::Left));
+        }
+        cx.executor().advance_clock(Duration::from_millis(rest));
+        send_up(cx, window, point(px(60.0), px(22.0)), MouseButton::Left);
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 5);
+        assert!(
+            trace[..4]
+                .iter()
+                .all(|sample| (sample.velocityX, sample.velocityY) == (0.0, 0.0))
+        );
+        assert_approx(trace[4].velocityX, speed, "velocityX");
+        assert_approx(trace[4].velocityY, speed, "velocityY");
     }
 
     // Captured pointer continues outside bounds: ratios clamp to [0, 1], deltas/totals stay unclamped.
@@ -934,5 +957,57 @@ fn the_innermost_gesture_takes_the_mouse_and_a_lost_release_ends_it(cx: &mut Tes
             assert_eq!(nest.phases, ["start", "move", "end"])
         });
         assert_eq!(phases.borrow().len(), 3);
+    }
+}
+
+#[gpui::test]
+fn a_contact_tells_its_part_and_moves_in_shares_of_the_named_parts(cx: &mut TestAppContext) {
+    let scope = ContextScope::new(|token, style: &mut StyleRefinement| match token {
+        "flex" => style.display = Some(gpui::Display::Flex),
+        "h-5" => style.size.height = Some(px(20.0).into()),
+        "w-5" => style.size.width = Some(px(20.0).into()),
+        "w-7.5" => style.size.width = Some(px(30.0).into()),
+        "w-25" => style.size.width = Some(px(100.0).into()),
+        _ => panic!("unexpected style {token}"),
+    });
+    let panes = cx
+        .update(|app| AxisPanes::mount(AxisPanesProps::new(), &scope, app))
+        .ok()
+        .unwrap();
+    let samples = Rc::new(RefCell::new(Vec::<(String, f64, f64)>::new()));
+    let log = samples.clone();
+    let _sub = cx.update(|app| {
+        app.subscribe(&panes, move |_, event: &AxisPanesSignal, _| {
+            let AxisPanesSignal::dragged(sample) = event;
+            let phase = sample.phase.to_string();
+            log.borrow_mut()
+                .push((phase, sample.originIndex, sample.totalX));
+        })
+    });
+    let window = cx.add_window(|_, _| Surface {
+        views: vec![panes.clone().into()],
+        hidden: false,
+    });
+    cx.run_until_parked();
+    // The panes together are 50 px wide.
+    for (from, origin) in [(10.0, 0.0), (30.0, 1.0), (70.0, -1.0)] {
+        samples.borrow_mut().clear();
+        let to = point(px(from + 25.0), px(10.0));
+        send_down(cx, window, point(px(from), px(10.0)), MouseButton::Left);
+        send_move(cx, window, to, Some(MouseButton::Left));
+        send_up(cx, window, to, MouseButton::Left);
+        let seen: Vec<_> = samples
+            .borrow()
+            .iter()
+            .map(|(phase, origin, total)| (phase.clone(), *origin, *total))
+            .collect();
+        assert_eq!(
+            seen,
+            [
+                ("start".to_string(), origin, 0.0),
+                ("move".to_string(), origin, 0.5),
+                ("end".to_string(), origin, 0.5),
+            ]
+        );
     }
 }

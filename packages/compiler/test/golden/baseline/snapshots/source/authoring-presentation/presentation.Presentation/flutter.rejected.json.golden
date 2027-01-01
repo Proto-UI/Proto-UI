@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt:538-781: flutter does not implement capability geometry. There is no revision-bound measurement binding."
+  "message": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt:2005-2207: flutter does not implement scroll input preserveAnchor."
 }

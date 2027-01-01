@@ -35,6 +35,8 @@ export interface RustEnv {
   lastUse: ReadonlySet<Expr>;
   /** The outcome that ends the enclosing action with a failure; a pure helper has none. */
   fail?(reason: string, source: SourceSpan): R;
+  /** The value that a helper with lookups found; its failure ends the enclosing action. */
+  found?(result: R): R;
   /** Operands of a taken effect slot while its guarded effect is delivered. */
   prepared?: ReadonlyMap<string, { e: R; operands: readonly ValueType[] }>;
 }

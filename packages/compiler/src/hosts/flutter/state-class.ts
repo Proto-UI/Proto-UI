@@ -56,7 +56,11 @@ export function buildStateClass(
   hostMethods.push(...fallbackMethods, ...hooks.globalInputMethods, ...hooks.focusSyncMethods);
   if (hooks.observerMethod) hostMethods.push(hooks.observerMethod);
   appendStateDispose(ctx, stateMembers);
-  for (const m of [...hostMethods, ...hooks.methods, build]) {
+  const drawn: Member =
+    build.kind === 'method' && Array.isArray(build.body)
+      ? { ...build, body: [...hooks.nativeBuildStmts, ...build.body] }
+      : build;
+  for (const m of [...hostMethods, ...hooks.methods, drawn]) {
     if (stateMembers.length) stateMembers.push(undefined);
     stateMembers.push(m);
   }

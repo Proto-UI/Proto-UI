@@ -658,3 +658,55 @@ it('draws an arrow on any edge in the outline that its shadow is cut to', async 
     await browser.close();
   }
 });
+
+it('keeps one blur while a held button slides through a spring sigma range', async () => {
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/material/glass-program.ts', import.meta.url))],
+    bundle: true,
+    write: false,
+    globalName: 'glass',
+    target: 'es2022',
+  });
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    await page.addScriptTag({ content: outputFiles[0]!.text });
+    const seen = await page.evaluate(() => {
+      const glass = (window as any).glass;
+      const program = glass.acquireGlassProgram(document, () => {});
+      const width = 240,
+        height = 240;
+      const pixels = new Uint8Array(width * height * 4);
+      for (let i = 0; i < pixels.length; i += 4) {
+        const x = (i / 4) % width,
+          y = Math.floor(i / (4 * width));
+        pixels.set([(x * 3) & 255, (y * 5) & 255, 128, 255], i);
+      }
+      const source = { width, height, pixels, revision: 1 };
+      const images: string[] = [];
+      // A 100×50 button growing to 100×60 at 2× moves sigma 4.40→4.60.
+      for (let h = 50; h <= 60; h += 0.5) {
+        program.render(
+          {
+            source,
+            bounds: [70 / width, 80 / height, 100 / width, h / height],
+            width: 100,
+            height: h,
+            radius: 25,
+            dpr: 2,
+            variant: 'regular',
+            scheme: 'light',
+          },
+          (picture: HTMLCanvasElement) => images.push(picture.toDataURL())
+        );
+      }
+      const counts = glass.inspectGlassProgram(document);
+      program.release();
+      return { counts, frames: images.length, first: images[0], last: images.at(-1) };
+    });
+    expect(seen.counts).toMatchObject({ blurs: 1, paints: seen.frames });
+    expect(seen.first).not.toBe(seen.last);
+  } finally {
+    await browser.close();
+  }
+}, 120_000);

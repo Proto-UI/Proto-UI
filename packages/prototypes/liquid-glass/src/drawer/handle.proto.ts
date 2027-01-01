@@ -1,31 +1,24 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import {
   asDrawerHandle,
-  useDrawerHandleEdgeStyle,
-  type DrawerHandleProps,
-  type DrawerHandleExposes,
-} from '@proto.ui/prototypes-base/drawer';
+  setupDrawerHandlePaint,
+} from '@proto.ui/prototypes-base/drawer/handle/proto';
 import { asHeldSheetPart } from '../held-panel.proto';
 
-export default definePrototype<DrawerHandleProps, DrawerHandleExposes>({
+const drawerHandle = definePrototype({
   name: 'liquid-glass-drawer-handle',
   setup(def) {
-    const behavior = asDrawerHandle();
+    const handle = asDrawerHandle();
     asHeldSheetPart();
-    const side = behavior.getState!('side')!;
-    const focusVisible = behavior.getState!('focusVisible')!;
-    useDrawerHandleEdgeStyle(def, { bottom: false });
-    def.feedback.style.use(tw('bg-foreground/25'));
+    setupDrawerHandlePaint(def, handle, { bottom: false });
+    def.rule({ when: () => true, style: tw('bg-foreground/25') });
     def.rule({
-      when: (w) => w.state(side).eq('bottom'),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('relative mx-[auto] h-[5px] w-[36px] shrink-0 rounded-full cursor-ns-resize')
-        ),
+      when: (read) => read.get(handle.side) === 'bottom',
+      style: tw('relative mx-[auto] h-[5px] w-[36px] shrink-0 rounded-full cursor-ns-resize'),
     });
-    def.rule({
-      when: (w) => w.state(focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw('ring-ring')),
-    });
+    def.rule({ when: (read) => read.get(handle.focusVisible), style: tw('ring-ring') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerHandle;

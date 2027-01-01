@@ -3,27 +3,46 @@ import {
   type ContextMenuInputIntent,
   type Definition,
 } from '@proto.ui/core/authoring';
-import type { InputOriginAnchor } from '@proto.ui/core';
 import { setupInteractiveCommand } from '../behaviors/command-substrate';
-import { menuContext, requestMenu, type ActionMenu } from '../menu-primitives/action-menu';
-import { invoke, parts } from '../menu-primitives/parts';
+import type { ActionMenu } from '../menu-primitives/action-menu';
+import {
+  actionMenuParent,
+  type MenuExtensionsEnv,
+} from '../menu-primitives/extensions-item-helpers';
 import {
   CONTEXT_MENU_CONTEXT,
-  CONTEXT_MENU_EXTENSIONS,
   CONTEXT_MENU_FAMILY,
+  CONTEXT_MENU_GROUP_FAMILY,
+  CONTEXT_MENU_RADIO_GROUP_CONTEXT,
+  CONTEXT_MENU_RADIO_GROUP_FAMILY,
+  CONTEXT_MENU_SUB_CONTEXT,
+  CONTEXT_MENU_SUB_FAMILY,
   createContextMenuContentId,
-  createContextMenuRootId,
-} from './shared';
+} from './authoring';
 
 export const contextMenu: ActionMenu = {
   family: CONTEXT_MENU_FAMILY,
-  context: menuContext(CONTEXT_MENU_CONTEXT, (facts, inputAnchorVersion) => ({
-    ...facts,
-    inputAnchorVersion,
-  })),
-  sub: CONTEXT_MENU_EXTENSIONS.subContext,
-  rootId: createContextMenuRootId,
+  context: CONTEXT_MENU_CONTEXT,
+  sub: CONTEXT_MENU_SUB_CONTEXT,
+  opensAt: 'point',
+  openMethod: 'openContextMenu',
+  rootIdPrefix: 'pui-contextMenu-',
   contentId: createContextMenuContentId,
+};
+
+/** What the submenus, checkbox rows and radio rows of the menu share. */
+export const contextMenuRows: MenuExtensionsEnv = {
+  subIdPrefix: 'pui-context-menu-sub-',
+  family: CONTEXT_MENU_FAMILY,
+  parent: (def) => actionMenuParent(def, CONTEXT_MENU_CONTEXT),
+  groupFamily: CONTEXT_MENU_GROUP_FAMILY,
+  radioFamily: CONTEXT_MENU_RADIO_GROUP_FAMILY,
+  radioContext: CONTEXT_MENU_RADIO_GROUP_CONTEXT,
+  subFamily: CONTEXT_MENU_SUB_FAMILY,
+  subContext: CONTEXT_MENU_SUB_CONTEXT,
+  counted: true,
+  focusableWhenDisabled: true,
+  arrowsInParent: false,
 };
 
 export function setupContextMenuTrigger(def: Definition) {
@@ -36,18 +55,18 @@ export function setupContextMenuTrigger(def: Definition) {
   });
   const controls = def.derive('contextMenuContentId', (read) => {
     const ctx = read.get(context);
-    return ctx.kind === 'some' ? createContextMenuContentId(ctx.value.rootId) : '';
+    return ctx.kind === 'some' ? ctx.value.contentId : '';
   });
-  const sync = def.action('syncTrigger', (run) =>
+  const sync = def.action('syncTrigger', (run) => {
+    const ctx = run.get(context);
     run.set(
       command.disabled,
-      run.get(command.disabledInput) || run.context.tryRead(CONTEXT_MENU_CONTEXT)?.disabled === true
-    )
-  );
+      run.get(command.disabledInput) || (ctx.kind === 'some' && ctx.value.disabled)
+    );
+  });
   def.observe([context, command.disabledInput], sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
-  def.lifecycle.onUpdated(sync);
   const a11y = asAccessible();
   a11y.role('group');
   a11y.nameFromContent();
@@ -61,23 +80,31 @@ export function setupContextMenuTrigger(def: Definition) {
   def.observe(
     command.focused,
     def.action('resetActive', (run) => {
-      if (run.get(command.focused) && run.get(expanded))
-        invoke(parts(run, CONTEXT_MENU_FAMILY, 'root')[0], 'clearActive');
+      if (!run.get(command.focused) || !run.get(expanded)) return;
+      const roots = run.anatomy.order.partsOf(CONTEXT_MENU_FAMILY, 'root');
+      if (roots.length > 0) roots.at(0).call('clearActive');
     })
   );
   def.view.contextMenuInput({
     anatomy: CONTEXT_MENU_FAMILY,
     inputRole: 'trigger',
     disabled: command.disabled,
-    onIntent: def.action('contextIntent', (run, intent: ContextMenuInputIntent) => {
-      if (run.get(command.disabled)) return false;
-      return requestMenu(run, CONTEXT_MENU_FAMILY, {
-        open: true,
-        reason: intent.origin === 'long-press' ? 'long.press' : 'context.menu',
-        focusReason: intent.origin === 'keyboard' ? 'keyboard' : 'pointer',
-        entry: 'first',
-        inputAnchor: intent.anchor as InputOriginAnchor,
-      });
+    onIntent: def.action<[ContextMenuInputIntent], boolean>('contextIntent', (run, intent) => {
+      if (run.get(command.disabled) || run.get(context).kind === 'none') return false;
+      const roots = run.anatomy.order.partsOf(CONTEXT_MENU_FAMILY, 'root');
+      if (roots.length === 0) return false;
+      roots
+        .at(0)
+        .call(
+          '__requestAt',
+          intent.origin === 'long-press' ? 'long.press' : 'context.menu',
+          intent.origin === 'keyboard' ? 'keyboard' : 'pointer',
+          'first',
+          intent.x,
+          intent.y,
+          intent.origin !== 'keyboard'
+        );
+      return true;
     }),
   });
   return command;

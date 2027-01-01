@@ -7,7 +7,6 @@ import {
   observeResizeBoxes,
   sameSizeMatch,
 } from './target-alignment-host';
-import { resolveWebInputOriginAnchor } from './input-origin-anchor';
 import { observeRootSpace } from './root-space-observer';
 import {
   createBorderBoxSizeLease,
@@ -40,6 +39,7 @@ import type {
 } from '@proto.ui/core';
 import type { AnchoredPositionHost, AnchoredPositionHostLease } from '../caps';
 import { anchorBox } from './anchored-position';
+import { ownAnchorTranslation } from './anchor-translation';
 
 function toPlacement(config: AnchoredPositionConfig): Placement {
   return config.align === 'center' ? config.side : `${config.side}-${config.align}`;
@@ -178,49 +178,6 @@ function virtualReferenceFor(anchor: HTMLElement) {
       } as DOMRect;
     },
   };
-}
-
-/**
- * The anchor's own paint translation, not an ancestor's. `transform` matrices
- * do not include the independent CSS `translate` property, which still shifts
- * `getBoundingClientRect` and would otherwise move the popper basis.
- */
-function ownAnchorTranslation(anchor: HTMLElement): { x: number; y: number } {
-  let x = 0;
-  let y = 0;
-  const view = anchor.ownerDocument?.defaultView;
-  const readStyle =
-    view?.getComputedStyle ?? (typeof getComputedStyle === 'function' ? getComputedStyle : null);
-  if (typeof readStyle !== 'function') return { x, y };
-  const style = readStyle(anchor);
-  const transform = style.transform;
-  const Matrix =
-    view?.DOMMatrixReadOnly ??
-    (typeof DOMMatrixReadOnly !== 'undefined' ? DOMMatrixReadOnly : undefined);
-  if (transform && transform !== 'none' && Matrix) {
-    const matrix = new Matrix(transform);
-    x += matrix.m41;
-    y += matrix.m42;
-  }
-  const translate = style.translate;
-  if (translate && translate !== 'none') {
-    const [tx, ty] = translate.trim().split(/\s+/);
-    x += cssLengthToPx(tx, rectBasis(anchor, 'x'));
-    y += cssLengthToPx(ty ?? '0px', rectBasis(anchor, 'y'));
-  }
-  return { x, y };
-}
-
-function rectBasis(anchor: HTMLElement, axis: 'x' | 'y'): number {
-  const rect = anchor.getBoundingClientRect();
-  return axis === 'x' ? rect.width : rect.height;
-}
-
-function cssLengthToPx(value: string | undefined, basis: number): number {
-  const text = value?.trim();
-  if (!text || text === 'none') return 0;
-  const n = Number.parseFloat(text);
-  return Number.isFinite(n) ? (text.endsWith('%') ? (n / 100) * basis : n) : 0;
 }
 
 /** A box of the viewport. It moves with nothing. */
@@ -612,7 +569,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
             reference: positionReference(anchor, config),
             isLive: () => true,
           };
-        return resolveWebInputOriginAnchor(anchor);
+        return null;
       };
 
       const position = async (moving = false) => {
@@ -930,15 +887,12 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         const ownScroll = observePositionScroll(reference.element, floating, () =>
           ownMotion.invalidate()
         );
-        const stopInvalidation =
-          resolveWebInputOriginAnchor(anchor)?.subscribeInvalidation(retireAll);
         const teardown = () => {
           webAnchors.delete(floating);
           stopAuto();
           ownMotion.dispose();
           if (motion === ownMotion) motion = null;
           stopRoot();
-          stopInvalidation?.();
           ownScroll.dispose();
           if (scrollObservation === ownScroll) scrollObservation = null;
         };
@@ -946,7 +900,8 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           teardown();
           return;
         }
-        webAnchors.set(floating, reference.element);
+        // A point is no control that the surface could grow out of.
+        if (reference.element === anchor) webAnchors.set(floating, reference.element);
         motion = ownMotion;
         scrollObservation = ownScroll;
         cleanup = teardown;

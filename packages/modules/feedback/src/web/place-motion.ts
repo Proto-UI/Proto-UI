@@ -87,6 +87,7 @@ function axis() {
       );
     },
     settle,
+    speed: (size: number) => offset.velocity + slide.velocity * size,
     moved: (laidOut: boolean) =>
       offset.position !== (laidOut ? target.offset : 0) ||
       slide.position !== (laidOut ? target.slide : 0),
@@ -156,6 +157,9 @@ export function createPlaceMotion() {
     get fold() {
       return Math.min(1, Math.max(0, fold.position));
     },
+    /** How fast its spring takes the root along the longer side, in px per second. */
+    speed: ({ width, height }: { width: number; height: number }): number =>
+      width >= height ? x.speed(width) : y.speed(height),
     place: (size: { width: number; height: number }): Point => ({
       x: x.place(size.width, laidOut),
       y: y.place(size.height, laidOut),

@@ -25,7 +25,7 @@ async function fixture(props: Record<string, unknown>) {
   const editor = input.shadowRoot?.querySelector('input') ?? input.querySelector('input');
   return { root, input, editor, x: root.getExposes(), events };
 }
-it('reset during numeric state publication preserves an initially empty owner and retires the old request', async () => {
+it('reset during numeric state publication preserves an initially empty owner', async () => {
   const f = await fixture({ defaultValue: null, allowEmpty: true });
   let reset = false;
   const off = f.x.value.subscribe((event: any) => {
@@ -42,7 +42,8 @@ it('reset during numeric state publication preserves an initially empty owner an
   expect(f.input.getExposes().getValue()).toBeNull();
   expect(f.editor.value).toBe('');
   expect(f.editor.hasAttribute('aria-valuenow')).toBe(false);
-  expect(f.events).toEqual([]);
+  // The number and its event are one step, so the event is still sent.
+  expect(f.events).toEqual([{ name: 'valueChange', value: 25 }]);
   off();
 });
 it('reset during a controlled change request cancels the interrupted commit', async () => {
@@ -55,6 +56,7 @@ it('reset during a controlled change request cancels the interrupted commit', as
     f.x.resetValue();
   });
   f.x.commitValue();
+  await new Promise((resolve) => setTimeout(resolve, 0));
   await flush();
   expect(reset).toBe(true);
   expect(f.x.getValue()).toBe(20);

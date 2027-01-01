@@ -6,7 +6,10 @@
       "@proto.ui/core/authoring": ["packages/core/src/authoring.ts"],
       "@proto.ui/core/authoring-presence": ["packages/core/src/authoring-presence.ts"],
       "@proto.ui/core/value-equality": ["packages/core/src/value-equality.ts"],
+      "@proto.ui/core/data-admission": ["packages/core/src/data-admission.ts"],
       "@proto.ui/core/list-hierarchy": ["packages/core/src/list-hierarchy.ts"],
+      "@proto.ui/core/list-position": ["packages/core/src/list-position.ts"],
+      "@proto.ui/core/number-format": ["packages/core/src/number-format.ts"],
       "@proto.ui/core/internal": ["packages/core/src/internal.ts"],
       "@proto.ui/adapter-base/web-material": ["packages/adapters/base/src/material/index.ts"],
       "@proto.ui/adapter-base/internal/instance-associations": [
@@ -260,6 +263,9 @@
       "@proto.ui/prototypes-base/checkbox-group/item/proto": [
         "packages/prototypes/base/src/checkbox-group/item.proto.ts"
       ],
+      "@proto.ui/prototypes-base/checkbox-group/root/proto": [
+        "packages/prototypes/base/src/checkbox-group/root.proto.ts"
+      ],
       "@proto.ui/prototypes-base/field/description/proto": [
         "packages/prototypes/base/src/field/description.proto.ts"
       ],
@@ -298,6 +304,21 @@
       ],
       "@proto.ui/prototypes-base/toast/title/proto": [
         "packages/prototypes/base/src/toast/title.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/root/proto": [
+        "packages/prototypes/base/src/drawer/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/overlay/proto": [
+        "packages/prototypes/base/src/drawer/overlay.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/content/proto": [
+        "packages/prototypes/base/src/drawer/content.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/handle/proto": [
+        "packages/prototypes/base/src/drawer/handle.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/accepted-side/proto": [
+        "packages/prototypes/base/src/drawer/accepted-side.proto.ts"
       ],
       "@proto.ui/prototypes-base/drawer/description/proto": [
         "packages/prototypes/base/src/drawer/description.proto.ts"
@@ -343,6 +364,24 @@
       ],
       "@proto.ui/prototypes-base/dialog/authoring": [
         "packages/prototypes/base/src/dialog/authoring.ts"
+      ],
+      "@proto.ui/prototypes-base/alert-dialog/root/proto": [
+        "packages/prototypes/base/src/alert-dialog/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/alert-dialog/overlay/proto": [
+        "packages/prototypes/base/src/alert-dialog/overlay.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/alert-dialog/content/proto": [
+        "packages/prototypes/base/src/alert-dialog/content.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dialog/root/proto": [
+        "packages/prototypes/base/src/dialog/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dialog/overlay/proto": [
+        "packages/prototypes/base/src/dialog/overlay.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dialog/content/proto": [
+        "packages/prototypes/base/src/dialog/content.proto.ts"
       ],
       "@proto.ui/prototypes-base/dialog/title/proto": [
         "packages/prototypes/base/src/dialog/title.proto.ts"
@@ -423,6 +462,9 @@
       ],
       "@proto.ui/prototypes-shadcn/checkbox-group/item/proto": [
         "packages/prototypes/shadcn/src/checkbox-group/item.proto.ts"
+      ],
+      "@proto.ui/prototypes-shadcn/checkbox-group/root/proto": [
+        "packages/prototypes/shadcn/src/checkbox-group/root.proto.ts"
       ],
       "@proto.ui/prototypes-shadcn/tabs/content/proto": [
         "packages/prototypes/shadcn/src/tabs/content.proto.ts"

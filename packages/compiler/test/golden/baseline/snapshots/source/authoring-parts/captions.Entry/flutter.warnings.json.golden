@@ -1,0 +1,7 @@
+[
+  {
+    "code": "host-unexpressed",
+    "category": "host-limit",
+    "message": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt:1542-1556: flutter compiles this part without its accessible labelledBy. Flutter Semantics has no labelledBy relation."
+  }
+]

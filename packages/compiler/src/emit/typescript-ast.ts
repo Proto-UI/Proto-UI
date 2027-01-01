@@ -246,11 +246,15 @@ export function withStyleVariables(
     ],
   ];
 }
-export const readonlyField = (name: string, type: ts.TypeNode): ts.PropertySignature =>
+export const readonlyField = (
+  name: string,
+  type: ts.TypeNode,
+  optional = false
+): ts.PropertySignature =>
   f.createPropertySignature(
     [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],
     propertyName(name),
-    undefined,
+    optional ? f.createToken(ts.SyntaxKind.QuestionToken) : undefined,
     type
   );
 export const textType = (value: string): ts.LiteralTypeNode =>
@@ -276,6 +280,22 @@ export function scalarType(value: ValueType): ts.TypeNode {
 }
 
 const freeze = (value: ts.Expression) => call(member(identifier('Object'), 'freeze'), [value]);
+
+/** Constant data of a capability as the object that a support class takes. */
+export function dataNode(value: unknown): ts.Expression {
+  if (typeof value === 'string') return f.createStringLiteral(value);
+  if (typeof value === 'boolean') return value ? f.createTrue() : f.createFalse();
+  if (typeof value === 'number')
+    return value < 0
+      ? f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(-value))
+      : f.createNumericLiteral(value);
+  if (Array.isArray(value)) return f.createArrayLiteralExpression(value.map(dataNode));
+  if (value === null || typeof value !== 'object')
+    throw new TypeError('Capability data must be constant.');
+  return f.createObjectLiteralExpression(
+    Object.entries(value).map(([name, entry]) => property(name, dataNode(entry)))
+  );
+}
 
 export function literalNode(value: LiteralValue): ts.Expression {
   if (value.kind === 'unit') return identifier('undefined');
@@ -392,12 +412,113 @@ const filterTextList =
     );
   };
 
+function formatCivilDate(args: readonly ts.Expression[]): ts.Expression {
+  const civil = identifier('civil');
+  const instant = identifier('instant');
+  const locale = identifier('locale');
+  const options = identifier('options');
+  const time = f.createNewExpression(identifier('Date'), undefined, [
+    f.createAdd(civil, f.createStringLiteral('T00:00:00.000Z')),
+  ]);
+  const invalid = (condition: ts.Expression) =>
+    f.createIfStatement(condition, f.createReturnStatement(f.createStringLiteral('')));
+  const format = (language: ts.Expression) => {
+    const config = f.createObjectLiteralExpression([
+      f.createSpreadAssignment(options),
+      property('timeZone', f.createStringLiteral('UTC')),
+    ]);
+    const formatter = f.createNewExpression(
+      member(identifier('Intl'), 'DateTimeFormat'),
+      undefined,
+      [language, config]
+    );
+    return f.createBlock([f.createReturnStatement(call(member(formatter, 'format'), [instant]))]);
+  };
+  const body = f.createBlock(
+    [
+      invalid(
+        f.createLogicalNot(
+          call(member(f.createRegularExpressionLiteral('/^\\d{4}-\\d{2}-\\d{2}$/'), 'test'), [
+            civil,
+          ])
+        )
+      ),
+      f.createVariableStatement(
+        undefined,
+        f.createVariableDeclarationList(
+          [f.createVariableDeclaration(instant, undefined, undefined, time)],
+          ts.NodeFlags.Const
+        )
+      ),
+      invalid(
+        f.createLogicalOr(
+          call(member(identifier('Number'), 'isNaN'), [call(member(instant, 'getTime'))]),
+          f.createLogicalNot(
+            call(member(call(member(instant, 'toISOString')), 'startsWith'), [civil])
+          )
+        )
+      ),
+      f.createTryStatement(
+        format(locale),
+        f.createCatchClause(undefined, format(f.createStringLiteral('en-US'))),
+        undefined
+      ),
+    ],
+    true
+  );
+  const param = (name: ts.Identifier, type: ts.TypeNode) =>
+    f.createParameterDeclaration(undefined, undefined, name, undefined, type);
+  const fn = f.createArrowFunction(
+    undefined,
+    undefined,
+    [
+      param(civil, scalarType('text')),
+      param(locale, scalarType('text')),
+      param(options, f.createKeywordTypeNode(ts.SyntaxKind.ObjectKeyword)),
+    ],
+    undefined,
+    f.createToken(ts.SyntaxKind.EqualsGreaterThanToken),
+    body
+  );
+  return call(f.createParenthesizedExpression(fn), args);
+}
+
 // All Web targets have these operations. Each operand occurs once, in source order.
 const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Expression> = {
+  'date.format': formatCivilDate,
+  'value.null': () => f.createNull(),
+  'value.coalesce': ([value, fallback]) =>
+    f.createBinaryExpression(value!, ts.SyntaxKind.QuestionQuestionToken, fallback!),
   'clock.now': () => call(member(identifier('performance'), 'now')),
+  'data.accepted': ([value]) => f.createStrictInequality(value!, identifier('undefined')),
   'text.contains': ([value, query]) => call(member(value!, 'includes'), [query!]),
   'text.utf16Length': ([value]) => member(value!, 'length'),
   'text.trim': ([value]) => call(member(value!, 'trim')),
+  'text.keep': ([value, characters]) =>
+    call(
+      member(
+        call(member(call(member(identifier('Array'), 'from'), [value!]), 'filter'), [
+          f.createArrowFunction(
+            undefined,
+            undefined,
+            [
+              f.createParameterDeclaration(
+                undefined,
+                undefined,
+                f.createIdentifier('character'),
+                undefined,
+                undefined
+              ),
+            ],
+            undefined,
+            f.createToken(ts.SyntaxKind.EqualsGreaterThanToken),
+            call(member(characters!, 'includes'), [f.createIdentifier('character')])
+          ),
+        ]),
+        'join'
+      ),
+      [f.createStringLiteral('')]
+    ),
   'text.sliceUtf16': ([value, start, end]) =>
     call(member(call(member(value!, 'slice'), [start!, end!]), 'replace'), [
       f.createRegularExpressionLiteral('/[\\uD800-\\uDFFF]/gu'),
@@ -486,8 +607,15 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
   'list.withoutAll': filterTextList(false),
   'list.indexOf': ([values, item]) => call(member(values!, 'indexOf'), [item!]),
 };
-/** List operations that call a function of `support/values`. */
-export const LIST_SUPPORT: Readonly<Record<string, string>> = {
+/** Operations that call a function of `support/values`. */
+export const OPERATION_SUPPORT: Readonly<Record<string, string>> = {
+  'number.format': 'formatNumber',
+  'number.parse': 'parseNumber',
+  'number.canFormat': 'canFormatNumber',
+  'list.at': 'listAt',
+  'list.with': 'listWith',
+  'list.withoutAt': 'listWithoutAt',
+  'list.sum': 'listSum',
   'list.children': 'listChildren',
   'list.ancestors': 'listAncestors',
   'list.preorder': 'listPreorder',
@@ -527,15 +655,19 @@ export function lowerExpression(expr: Expr, ops: ExpressionLowering): ts.Express
       if (!ops.prepared) throw new TypeError('Prepared operand has no guarded effect scope.');
       return ops.prepared(expr);
     case 'unary':
+      if (expr.op === 'not' && expr.value.kind === 'hasValue' && expr.value.nullable)
+        return f.createStrictEquality(lower(expr.value.value), f.createNull());
       return f.createPrefixUnaryExpression(
         expr.op === 'not' ? ts.SyntaxKind.ExclamationToken : ts.SyntaxKind.MinusToken,
         lower(expr.value)
       );
     case 'field':
+      if (expr.nullable) return f.createNonNullExpression(lower(expr.value));
       return member(lower(expr.value), expr.field);
     case 'tag':
       return member(lower(expr.value), expr.discriminant ?? 'kind');
     case 'hasValue':
+      if (expr.nullable) return f.createStrictInequality(lower(expr.value), f.createNull());
       return f.createBinaryExpression(
         member(lower(expr.value), 'kind'),
         ts.SyntaxKind.EqualsEqualsEqualsToken,
@@ -544,7 +676,21 @@ export function lowerExpression(expr: Expr, ops: ExpressionLowering): ts.Express
     case 'record':
       return freeze(
         f.createObjectLiteralExpression(
-          expr.fields.map((field) => property(field.name, lower(field.value)))
+          expr.fields.map((field) => {
+            const value = lower(field.value);
+            const entry = property(field.name, value);
+            return field.omitAbsent
+              ? f.createSpreadAssignment(
+                  f.createConditionalExpression(
+                    f.createStrictEquality(value, identifier('undefined')),
+                    undefined,
+                    f.createObjectLiteralExpression([]),
+                    undefined,
+                    f.createObjectLiteralExpression([entry])
+                  )
+                )
+              : entry;
+          })
         )
       );
     case 'tagged': {
@@ -585,6 +731,7 @@ export function lowerExpression(expr: Expr, ops: ExpressionLowering): ts.Express
           equal.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken
         )
           return f.createStrictInequality(equal.left, equal.right);
+        if (ts.isPrefixUnaryExpression(equal)) return equal.operand;
         return f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, equal);
       }
       return f.createBinaryExpression(left, operators[expr.op], right);

@@ -47,6 +47,8 @@ export type FieldFeedback = {
   disabled: boolean;
   readOnly: boolean;
   required: boolean;
+  minLength: number;
+  maxLength: number;
 };
 export const FIELD_CONTEXT = createContextKey<FieldFeedback>('base-field');
 

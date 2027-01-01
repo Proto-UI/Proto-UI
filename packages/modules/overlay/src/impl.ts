@@ -16,6 +16,7 @@ import type {
   OverlayReason,
   OverlayRegistration,
   AnchoredPositionHandle,
+  AvailableLayoutFrame,
   AvailableSpaceHandle,
   AnchoredPositionSnapshot,
   AnatomyPartView,
@@ -79,7 +80,6 @@ const CONFIG_PATCH_FIELDS = [
   'alignOffset',
   'anchored',
   'availableSpace',
-  'availableLayout',
   'strategy',
   'avoidCollisions',
   'collisionBoundary',
@@ -88,6 +88,7 @@ const CONFIG_PATCH_FIELDS = [
   'overAnchor',
   'x',
   'y',
+  'atPoint',
   'anchorWidth',
   'anchorHeight',
   'arrowWidth',
@@ -270,7 +271,6 @@ export class OverlayModuleImpl extends ModuleBase {
   private anchorPart: AnatomyPartView | null = null;
   private readonly targetAlignment: OverlayTargetAlignment;
   private readonly sizeMatch: OverlaySizeMatch;
-  private inputAnchor: import('@proto.ui/core').InputOriginAnchor | null = null;
   private layerLease: HostResourceLease | null = null;
   private modalLease: HostResourceLease | null = null;
   private readonly boundaryDisposers: Record<
@@ -799,16 +799,6 @@ export class OverlayModuleImpl extends ModuleBase {
   configure(patch: OverlayConfigPatch): void {
     this.ensureSetup('overlay.configure');
 
-    const layout = patch.availableLayout ?? this.config.availableLayout;
-    const hasAvailableSpace = patch.availableSpace ?? this.config.availableSpace;
-    if (layout && !hasAvailableSpace)
-      throw new Error('[Overlay] availableLayout requires availableSpace.');
-    if (patch.availableLayout !== undefined) {
-      if (!this.availableSpace?.bindLayout)
-        throw new Error('[Overlay] available layout capability unavailable.');
-      this.availableSpace.bindLayout(patch.availableLayout);
-    }
-
     for (let index = 0; index < CONFIG_PATCH_FIELDS.length; index++) {
       const field = CONFIG_PATCH_FIELDS[index]!;
       this.patchValue(field, patch[field]);
@@ -844,6 +834,7 @@ export class OverlayModuleImpl extends ModuleBase {
       'overAnchor',
       'x',
       'y',
+      'atPoint',
       'anchorWidth',
       'anchorHeight',
       'arrowWidth',
@@ -856,6 +847,14 @@ export class OverlayModuleImpl extends ModuleBase {
     }
     this.config = Object.freeze(next);
     if (this.viewActive) this.reconcileViewResourcesAfterCallback();
+  }
+
+  setAvailableLayout(layout: AvailableLayoutFrame): void {
+    if (!this.config.availableSpace)
+      throw new Error('[Overlay] availableLayout requires availableSpace.');
+    if (!this.availableSpace?.setLayout)
+      throw new Error('[Overlay] available layout capability unavailable.');
+    this.availableSpace.setLayout(layout);
   }
 
   setPortal(portal: boolean): void {
@@ -934,9 +933,9 @@ export class OverlayModuleImpl extends ModuleBase {
       return;
     }
     const alignment = this.targetAlignment.resolve();
-    const point = this.config.x !== undefined && this.config.y !== undefined;
+    const { x, y, atPoint } = this.config;
+    const point = atPoint !== false && x !== undefined && y !== undefined;
     const anchor =
-      this.inputAnchor ??
       this.resolveAnchorTarget() ??
       alignment?.targetAlignment.blockReference ??
       (point ? availableTarget : undefined);
@@ -1009,12 +1008,6 @@ export class OverlayModuleImpl extends ModuleBase {
     if (this.viewActive) this.reconcileViewResourcesAfterCallback();
   }
 
-  registerInputAnchor(anchor: import('@proto.ui/core').InputOriginAnchor | null): void {
-    if (this.inputAnchor === anchor) return;
-    this.inputAnchor = anchor;
-    if (this.viewActive) this.reconcileViewResourcesAfterCallback();
-  }
-
   registerAnchorPart(part: AnatomyPartView): void {
     this.anchorPart = part;
     this.syncAnchorPartRegistration();
@@ -1068,9 +1061,9 @@ export class OverlayModuleImpl extends ModuleBase {
     },
     updatePosition: (patch: OverlayPositionPatch) => this.updatePosition(patch),
     setPortal: (portal: boolean) => this.setPortal(portal),
+    setAvailableLayout: (layout) => this.setAvailableLayout(layout),
     registerTrigger: (target: unknown) => this.registerTrigger(target),
     registerAnchor: (target: unknown) => this.registerAnchor(target),
-    registerInputAnchor: (anchor) => this.registerInputAnchor(anchor),
     registerAnchorPart: (part: AnatomyPartView) => this.registerAnchorPart(part),
     registerContent: (target: unknown) => this.registerContent(target),
     registerTargetAlignment: (binding) => this.registerTargetAlignment(binding),

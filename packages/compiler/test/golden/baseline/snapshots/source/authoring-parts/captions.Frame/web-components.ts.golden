@@ -1,4 +1,4 @@
-import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, runSynchronous } from "@proto.ui/compiler/support/actions";
 import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
 interface FrameParts {
@@ -7,12 +7,18 @@ interface FrameParts {
     readonly entry: {};
 }
 const FrameDomain = createElementContext<PartScope<FrameParts>>("FrameDomain");
+export interface FrameProjection {
+}
+export interface FrameHandle extends FrameProjection {
+    shown(): boolean;
+}
 type FrameView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
     readonly retire: () => void;
+    readonly handle: FrameHandle;
 };
 class Frame extends HTMLElement {
     constructor() {
@@ -32,8 +38,26 @@ class Frame extends HTMLElement {
     }
     #view: FrameView | undefined;
     #open(): FrameView {
+        const $host = this;
         const $part_fam_0 = new PartParticipant<FrameParts, "root">("root", true);
         const $owner = new LiveInputs(() => undefined);
+        const readConnection = () => this.#epoch;
+        function shown(): ActionDispatch<boolean> {
+            const $generation = readConnection();
+            return dispatchAction($owner, (): ActionResult<boolean> => {
+                const operand = $owner.active() && $generation === readConnection();
+                return actionValue(committed, operand);
+            });
+        }
+        function $method_shown(): boolean {
+            if (!$owner.active())
+                return false;
+            const $generation = readConnection();
+            return runSynchronous($owner, (): ActionResult<boolean> => {
+                const operand = $owner.active() && $generation === readConnection();
+                return actionValue(committed, operand);
+            }, () => (false), () => $host.isConnected);
+        }
         this.#anatomyProvide0 = () => {
             return $part_fam_0!;
         };
@@ -51,8 +75,14 @@ class Frame extends HTMLElement {
             retire: () => {
                 $owner.release();
                 this.#hostRoot.release();
-            }
+            },
+            handle: Object.freeze({
+                shown: $method_shown
+            })
         };
+    }
+    shown(...args: Parameters<FrameHandle["shown"]>) {
+        return (this.#view ?? this.#open()).handle.shown(...args);
     }
     #anatomyProvide0: (() => PartScope<FrameParts>) | undefined;
     connectedCallback(): void {

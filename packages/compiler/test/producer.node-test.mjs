@@ -494,6 +494,52 @@ test('an eager imported constant must be initialized when the module reads it', 
   assert.equal(await p.render(p.produce(), 'acyclic-read.ts'), '<span>visible</span>');
 });
 
+test('optional action arguments with literal defaults keep their scalar IR types', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'optional-defaults', setup(def) {
+      const open = def.action<[reason?: string, count?: number, force?: boolean], void>(
+        'open', function (this: void, run, reason = 'programmatic', count = 1, force = false) {}
+      );
+      def.expose.action('open', open);
+      return view => view.el('span', {}, []);
+    } });`
+  );
+  const result = p.produce();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const { actions, behaviors, types } = result.component;
+  const { params } = behaviors.find((fn) => fn.binding.id === actions[0].fn);
+  assert.deepEqual(
+    params.map((p) => p.type),
+    ['text', 'number', 'bool']
+  );
+  assert.deepEqual(
+    params.map((p) => p.default.kind),
+    ['text', 'number', 'bool']
+  );
+  assert.equal(params[0].default.value, 'programmatic');
+  assert.equal(params[2].default.value, false);
+  assert.ok(!types.some((type) => type.kind === 'optional'));
+});
+
+test('an optional record parameter cannot declare a record default', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'record-default', setup(def) {
+      const open = def.action<[{ flag?: boolean }?], void>('open', (run, options = {}) => {});
+      def.expose.action('open', open);
+      return view => view.el('span', {}, []);
+    } });`
+  );
+  const result = p.produce();
+  assert.equal(result.status, 'unavailable');
+  assert.ok(result.diagnostics.some((d) => d.capabilityKey === 'producer/parameter-default'));
+});
+
 const restrictedDomains = [
   ['a numeric singleton', '1', '1'],
   ['a numeric union alias', '1 | 2', '1'],

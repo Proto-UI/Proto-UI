@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { DefHandle, Prototype, RunHandle } from '../src';
-import { definePrototype } from '../src/authoring';
+import { defineAsHook, definePrototype } from '../src/authoring';
 
 function mount(proto: Prototype) {
   const exposedValues: Record<
@@ -76,6 +76,101 @@ function mount(proto: Prototype) {
     },
   };
 }
+
+it('原生 hook 分别捕获同一 owner 的方法，重复安装复用投影，重入动作等待提交', async () => {
+  const child = defineAsHook({
+    name: 'child',
+    setup(def) {
+      def.expose.method(
+        'readChild',
+        def.action('readChild', () => 13)
+      );
+      return { marker: 'child' };
+    },
+    projectHandle: (captured) => captured,
+  });
+  const handles: any[] = [];
+  const parent = defineAsHook<{
+    count: unknown;
+    nested: unknown;
+    marker: string;
+    getMethod?(name: string): (...args: number[]) => unknown;
+  }>({
+    name: 'parent',
+    setup(def) {
+      const nested = child();
+      const count = def.state.define<number>('count', { initialize: () => 0 });
+      def.expose.state('count', count);
+      def.expose.query('read', (read) => read.get(count));
+      def.expose.action(
+        'write',
+        def.action<[number], boolean>('write', (run, next) => {
+          run.set(count, next);
+          return true;
+        })
+      );
+      return { count, nested, marker: 'raw' };
+    },
+    projectHandle(captured, result) {
+      return { ...captured, marker: 'projected', original: result.count };
+    },
+  });
+  const proto = definePrototype({
+    name: 'native-hook-capture',
+    setup(def) {
+      def.expose.method(
+        'other',
+        def.action('other', () => 42)
+      );
+      const first = parent();
+      const again = parent();
+      const nested = child();
+      def.expose.method(
+        'inspect',
+        def.action('inspect', () => {
+          handles.push(first, again, nested);
+        })
+      );
+      def.expose.action(
+        'outer',
+        def.action('outer', () => {
+          const queued = first.getMethod!('write')(7);
+          return { queued, during: first.getMethod!('read')() };
+        })
+      );
+      return (r) => r.el('div');
+    },
+  });
+  const one = mount(proto);
+  const two = mount(proto);
+  one.exposedMethods.inspect();
+  two.exposedMethods.inspect();
+  const [first, again, nested, second] = handles;
+  expect(first).toBe(again);
+  expect(first).not.toBe(second);
+  expect(first.marker).toBe('projected');
+  expect(first.count).toBe(first.original);
+  expect(first.nested).toBe(nested);
+  expect(nested.marker).toBe('child');
+  expect(first.getAsHookHandle('child')).toBe(nested);
+  expect(first.getMethod('readChild')).toBeUndefined();
+  expect(first.getMethod('other')).toBeUndefined();
+  expect(nested.getMethod('write')).toBeUndefined();
+  expect(nested.getMethod('readChild')).toBe(one.exposedMethods.readChild);
+  expect(first.getMethod('write')).toBe(one.exposedMethods.write);
+  expect(first.getMethod('read')).toBe(one.exposedMethods.read);
+  expect(first.methods.write(3)).toBe(true);
+  expect(first.getState('count').get()).toBe(3);
+  const result = one.exposedMethods.outer() as any;
+  expect(result.during).toBe(3);
+  expect(result.queued.status).toBe('queued');
+  await expect(result.queued.completion).resolves.toEqual({ status: 'committed', value: true });
+  expect(first.getMethod('read')()).toBe(7);
+  expect(second.getMethod('read')()).toBe(0);
+  one.dispose();
+  expect(first.getMethod('write')(8)).toEqual({ status: 'disposed' });
+  two.dispose();
+});
 
 function mountCounter() {
   const Counter = definePrototype({
@@ -323,6 +418,60 @@ it('abandons pending state when an action disposes its own owner before publicat
   });
   expect(node.exposedMethods.retire()).toEqual({ status: 'disposed' });
   expect(seen).toEqual([]);
+});
+
+it('执行中销毁且尚未提交时，显式 disposed 回退覆盖动作的返回值', () => {
+  let retire: () => void;
+  const node = mount(
+    definePrototype({
+      name: 'disposed-action-fallback',
+      setup(def) {
+        def.expose.action(
+          'retire',
+          def.action('retire', () => {
+            retire();
+            return true;
+          }),
+          { disposed: false }
+        );
+        return (r) => r.el('div');
+      },
+    })
+  );
+  retire = node.dispose;
+  expect(node.exposedMethods.retire()).toBe(false);
+});
+
+it('显式 disposed 回退保留重入排队结果和已提交的外层返回值', async () => {
+  const node = mount(
+    definePrototype({
+      name: 'queued-action-fallback',
+      setup(def) {
+        const value = def.state.define<number>('value', { initialize: () => 0 });
+        def.expose.state('value', value);
+        def.expose.action(
+          'set',
+          def.action('set', (run, next: number) => {
+            run.set(value, next);
+            return true;
+          }),
+          { disposed: false }
+        );
+        return (r) => r.el('div');
+      },
+    })
+  );
+  let queued: unknown;
+  node.exposedValues.value.subscribe((event) => {
+    if (event.type !== 'next' || event.next !== 1) return;
+    queued = node.exposedMethods.set(2);
+    node.dispose();
+  });
+  expect(node.exposedMethods.set(1)).toBe(true);
+  expect(queued).toMatchObject({ status: 'queued' });
+  await expect((queued as { completion: Promise<unknown> }).completion).resolves.toEqual({
+    status: 'disposed',
+  });
 });
 
 it('snapshots exposed action arguments before a queued reentrant call executes', () => {

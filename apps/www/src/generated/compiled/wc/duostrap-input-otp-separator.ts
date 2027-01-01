@@ -4,9 +4,17 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
 interface Base_input_otpParts {
-    readonly root: {};
-    readonly input: {};
+    readonly root: {
+        readonly requestValue: (a0: string) => void;
+        readonly resetValue: () => void;
+        readonly __focus: (a0: boolean) => void;
+        readonly __selection: (a0: boolean, a1: number, a2: number, a3: string, a4: string) => void;
+    };
+    readonly input: {
+        readonly focusSelf: (options?: FocusRequestOptions) => void;
+    };
     readonly slot: {};
     readonly separator: {};
 }

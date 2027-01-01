@@ -136,6 +136,7 @@ function buildMountConstructBlock(ctx: GpuiComponentContext, hooks: RootMountHoo
     keyed,
     queued,
     cleanup,
+    leased,
     hasGeometry,
     hasAxis,
     hasScroll,
@@ -260,7 +261,7 @@ function buildMountConstructBlock(ctx: GpuiComponentContext, hooks: RootMountHoo
         ...(hasGeometry ? [{ name: 'view_geometry' }] : []),
         ...(hasAxis ? [{ name: 'view_axis' }] : []),
         ...(hasScroll ? [{ name: 'scroll' }] : []),
-        ...(cleanup
+        ...(leased
           ? [{ name: 'view_epoch', value: rCall('p::view_epoch::ViewEpoch::default') }]
           : []),
         ...(keyed ? [{ name: 'scope', value: rMethod(scopeVal, 'clone') }] : []),

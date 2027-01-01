@@ -151,10 +151,23 @@ export function lowerReadValue(
   const childOrigin = (name: string) =>
     f.createBinaryExpression(origin, ts.SyntaxKind.PlusToken, str(`.${name}`));
   const read = readNested ?? ((t, v, o) => lowerReadValue(ir, support, t, v, o));
-  const fields = (items: readonly { name: string; type: ValueType }[]) =>
-    items.map((item) =>
-      property(item.name, read(item.type, own(item.name), childOrigin(item.name)))
-    );
+  if (data.kind === 'optional')
+    return cond(eq(raw, id('undefined')), id('undefined'), read(data.value, raw, origin));
+  if (data.kind === 'nullable')
+    return cond(eq(raw, f.createNull()), f.createNull(), read(data.value, raw, origin));
+  const fields = (items: readonly { name: string; type: ValueType; optional?: true }[]) =>
+    items.map((item) => {
+      const entry = property(item.name, read(item.type, own(item.name), childOrigin(item.name)));
+      return item.optional
+        ? f.createSpreadAssignment(
+            cond(
+              call(member(id('Object'), 'hasOwn'), [id('o'), str(item.name)]),
+              record([entry]),
+              record([])
+            )
+          )
+        : entry;
+    });
   if (data.kind === 'presence')
     return wrap(
       cond(
@@ -276,14 +289,28 @@ export function lowerInputRead(
   choices?: ts.Expression
 ): ts.Expression {
   const { inner, presence } = inputShape(ir, input);
-  if (input.empty === 'fallback') {
+  const schema = lookupDataType(ir.types, inner);
+  const checkedRecord = (value: ts.Expression) =>
+    schema?.kind === 'record'
+      ? call(support('readObject'), [value, origin, array(schema.fields.map(({ name }) => name))])
+      : value;
+  if (input.empty) {
     const check =
       absence === 'defined-value'
         ? f.createAsExpression(raw, f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword))
         : raw;
     const present = own ?? f.createStrictInequality(check, id('undefined'));
     const last = prev ? call(support('prevProp'), [prev, str(input.name)]) : id('undefined');
-    const kind = lookupDataType(ir.types, inner)?.kind;
+    if (input.empty === 'accept') {
+      const value = call(support('readNullableNumber'), [
+        present,
+        raw,
+        presence && prev ? call(support('acceptedInput'), [last]) : last,
+        input.default ? literalNode(input.default) : id('undefined'),
+      ]);
+      return presence ? call(support('recoveredInput'), [value]) : value;
+    }
+    const kind = schema?.kind;
     // The schema is static. Keep range, step and ordering checks out of unconstrained bundles.
     let reader = 'readFallbackText';
     if (input.options) reader = 'readFallbackEnum';
@@ -293,6 +320,7 @@ export function lowerInputRead(
     else if (kind === 'text-list') reader = 'readFallbackTextList';
     else if (kind === 'number-list')
       reader = input.constraints ? 'readFallbackNumberList' : 'readFallbackFiniteList';
+    else if (kind === 'record') reader = 'readFallbackRecord';
     const value = call(support(reader), [
       present,
       raw,
@@ -300,6 +328,9 @@ export function lowerInputRead(
       input.default ? literalNode(input.default) : id('undefined'),
       ...(input.options ? [choices ?? array(input.options)] : []),
       ...(input.constraints ? [constraintLiteral(input.constraints)] : []),
+      ...(kind === 'record'
+        ? [arrow('v', readInner(inner, checkedRecord(id('v')), origin, undefined, false))]
+        : []),
     ]);
     return presence ? call(support('recoveredInput'), [value]) : value;
   }
@@ -310,9 +341,10 @@ export function lowerInputRead(
       inner === 'number' ||
       lookupDataType(ir.types, inner)?.kind === 'text-literal');
   const valid = trustScalar && !input.options;
+  const checked = checkedRecord(raw);
   const value = choices
     ? call(support('readEnum'), [raw, choices, origin])
-    : readInner(inner, raw, origin, input.options, valid, input.constraints);
+    : readInner(inner, checked, origin, input.options, valid, input.constraints);
   // Own-property hosts keep their existing trusted ABI; defined-value hosts only
   // bypass scalar validation when a trusted scalar was actually declared.
   if (

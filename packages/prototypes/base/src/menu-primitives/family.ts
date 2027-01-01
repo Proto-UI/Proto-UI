@@ -12,27 +12,37 @@ import {
   type KeyFacts,
 } from '@proto.ui/core/authoring';
 import type { AsHookCaller, NativeLinkNavigate } from '@proto.ui/core';
-import { collection, collectionItem, parts, focused, invoke, menuPrototype } from './parts';
-import { useTypeaheadNavigation } from '../behaviors/use-typeahead-navigation';
+import {
+  collection,
+  collectionItem,
+  parts,
+  focused,
+  invoke,
+  menuPrototype,
+  type MenuPart,
+} from './parts';
+import { describeRow, MENU_ROLES, MENU_ROW, ownId, type MenuFamily } from './rows';
+import { menuTypeahead } from './menu-typeahead';
 import { createMenuExtensions } from './extensions';
 import { closeFocusedSubmenu } from './submenu-setup';
 import { menuPresence } from './menu-presence';
 import type * as T from './types';
 type Context = { id: string; value: string; current: string; disabled: boolean };
 type Trigger = { id: string; value: string; disabled: boolean };
-let nextId = 0;
 export function createMenuFamily(slug: string, navigation: boolean) {
   const family = createAnatomyFamily('base-' + slug, {
     roles: {
-      root: { actions: { close: [] } },
+      root: {
+        actions: { close: [], requestFromTrigger: ['boolean', 'string', 'string', 'string'] },
+      },
       trigger: {},
       content: {},
-      item: {},
+      item: MENU_ROW,
       group: {},
       label: {},
       separator: {},
       radioGroup: {},
-      sub: {},
+      sub: MENU_ROLES.sub,
       subTrigger: {},
       subContent: {},
     },
@@ -69,18 +79,35 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     invoke(parts(run, family, 'root')[0], method, ...args);
   const extensions = createMenuExtensions({
     slug,
-    family,
-    parentContext: context,
-    panelContext: contentContext,
-    isParentOpen: (ctx, panel) => !ctx.disabled && !!panel?.open,
-    isParentDisabled: (ctx) => ctx.disabled,
-    requestParentClose: (run) => {
-      root(run, 'close');
+    family: family as MenuFamily,
+    parent(def) {
+      const parent = def.context.consumeOptional(context);
+      const panel = def.context.consumeOptional(contentContext);
+      return {
+        inside: def.derive<boolean>('insideMenu', (read) => read.get(parent).kind === 'some'),
+        open: def.derive<boolean>('parentMenuOpen', (read) => {
+          const menu = read.get(parent);
+          const surface = read.get(panel);
+          return (
+            menu.kind === 'some' &&
+            !menu.value.disabled &&
+            surface.kind === 'some' &&
+            surface.value.open
+          );
+        }),
+        disabled: def.derive<boolean>('parentMenuDisabled', (read) => {
+          const menu = read.get(parent);
+          return menu.kind === 'some' && menu.value.disabled;
+        }),
+        level: def.derive<string>('parentMenuLevel', (read) => {
+          const surface = read.get(panel);
+          return surface.kind === 'some' ? surface.value.value : '';
+        }),
+      };
     },
-    useParentCollection: false,
+    counted: false,
     focusableWhenDisabled: false,
-    parentHandlesSubmenuArrowRight: !navigation,
-    parentHandlesSubmenuArrowLeft: !navigation,
+    arrowsInParent: !navigation,
   });
   const triggers = (run: ActionContext) =>
     parts(run, family, 'trigger').flatMap((part) => {
@@ -104,7 +131,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       loop: props.loop,
       entry: 'first',
     });
-    const id = `pui-${slug}-${++nextId}`;
+    const id = ownId(def, family, 'pui-' + slug + '-');
     const value = def.state.define<string>('value', {
       initialize: (read) => {
         const next = read.get(props.value);
@@ -123,7 +150,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     a11y.name(props.a11yLabel);
     a11y.state('disabled', disabled);
     def.context.provide(context, (read) => ({
-      id,
+      id: read.get(id),
       value: read.get(value),
       disabled: read.get(disabled),
       current: read.get(current),
@@ -160,6 +187,13 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       'close',
       def.action('close', (run) => {
         request(run, '', 'dismiss');
+      })
+    );
+    // How a checkbox or radio row closes the menu.
+    def.expose.action(
+      'requestFromTrigger',
+      def.action<[boolean, string, string, string], void>('closeFromRow', (run, next) => {
+        if (!next) request(run, '', 'dismiss');
       })
     );
     def.expose.action(
@@ -222,16 +256,16 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     return { value, disabled };
   }
   function triggerSetup(def: Definition) {
-    const id = `pui-${slug}-trigger-${++nextId}`;
     const props = def.props.define({
       value: { type: 'string', default: '', empty: 'fallback' },
       disabled: { type: 'boolean', default: false, empty: 'fallback' },
     });
     collectionItem(def, family, 'trigger', (read) => ({
-      id,
+      id: read.get(id),
       value: read.get(props.value),
       disabled: read.get(props.disabled),
     }));
+    const id = ownId(def, family, 'pui-' + slug + '-trigger-');
     asTrigger();
     const parent = def.context.consumeOptional(context);
     const focus = asFocusable();
@@ -239,7 +273,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     const expanded = def.state.define<boolean>('expanded', { initialize: () => false });
     const current = def.derive('current', (read) => {
       const ctx = read.get(parent);
-      return ctx.kind === 'some' && ctx.value.current === id;
+      return ctx.kind === 'some' && ctx.value.current === read.get(id);
     });
     focus.configure({ disabled, participates: true });
     focus.roving({ active: current });
@@ -303,7 +337,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       def.action('focusTrigger', (run) => {
         epoch++;
         if (!run.get(focus.focused) || run.get(disabled)) return;
-        root(run, '__current', id);
+        root(run, '__current', run.get(id));
         const ctx = run.context.tryRead(context);
         if (!navigation && ctx?.value && ctx.value !== run.get(props.value))
           root(run, 'requestValue', run.get(props.value), 'focus-switch');
@@ -335,7 +369,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
         root(run, 'requestValue', value, keyboard ? 'keyboard' : 'trigger');
         const current = () => operation.isCurrent() && mounted && ticket === epoch;
         if (!current()) return;
-        if (enterView) enterView(last, id, ticket, token, keyboard, operation);
+        if (enterView) enterView(last, run.get(id), ticket, token, keyboard, operation);
         else request?.(last, current, token);
         return;
       }
@@ -545,44 +579,30 @@ export function createMenuFamily(slug: string, navigation: boolean) {
         }
       )
     );
-    type Row = {
-      menuValue: string;
-      text: string;
-      inSub: boolean;
-      disabled: boolean;
-      isSubTrigger: boolean;
-    };
-    const entries = (run: ActionContext) =>
-      parts(run, family, 'item').flatMap((part) => {
-        const meta = invoke<Row>(part, '__menuItem');
-        return meta && meta.menuValue === run.get(props.value) ? [{ part, meta }] : [];
-      });
-    useTypeaheadNavigation({
-      isEnabled: (run) =>
-        !navigation && run.get(open) && entries(run).some((e) => !e.meta.inSub && focused(e.part)),
-      getEntries: (run) => entries(run).filter((e) => !e.meta.inSub && !e.meta.disabled),
-      getCurrentIndex: (_run, all) => all.findIndex((e) => focused(e.part)),
-      getText: (e) => e.meta.text,
-      onMatch: (_run, e) => invoke(e.part, 'focusSelf', { reason: 'keyboard' }),
-    });
+    const closeSub = closeFocusedSubmenu(family as MenuFamily);
+    if (!navigation)
+      menuTypeahead(def, family as MenuFamily, { open, level: props.value, skipDisabled: true });
     if (!navigation)
       def.event.onGlobal(
         'key.down',
         def.action('movePanel', (run, event: KeyFacts) => {
           if (!run.get(open)) return;
-          const row = entries(run).find((e) => focused(e.part));
-          if (!row) return;
+          const rows = run.anatomy.order.partsOf(family, 'item');
+          const at = rows.indexOfState('focused', true);
+          if (at < 0) return;
+          const row = rows.at(at);
           if (event.key === 'Tab') {
             root(run, 'close');
             return;
           }
           if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-          if (event.key === 'ArrowRight' && row.meta.isSubTrigger) {
-            if (!row.meta.disabled) invoke(row.part, '__enterSubmenu');
+          const enterSub = (row as MenuPart).getExpose<() => void>('__enterSubmenu');
+          if (event.key === 'ArrowRight' && enterSub) {
+            if (!row.get('disabled')) enterSub();
             return;
           }
-          if (event.key === 'ArrowLeft' && row.meta.inSub) {
-            closeFocusedSubmenu(run, family);
+          if (event.key === 'ArrowLeft' && row.get('rowLevel') !== run.get(props.value)) {
+            closeSub(run);
             return;
           }
           root(run, '__navigate', event.key === 'ArrowLeft' ? -1 : 1);
@@ -628,19 +648,16 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     def.expose.state('focused', focus.focused);
     def.expose.state('focusVisible', focus.focusVisible);
     def.expose.method('focusSelf', focus.focusSelf);
-    def.expose.query('__menuItem', (read) => {
-      const surface = read.get(panel);
-      return {
-        menuValue: surface.kind === 'some' ? surface.value.value : '',
-        disabled: read.get(disabled),
-        text: read.get(props.textValue) || read.get(props.value),
-        inSub: read.get(sub).kind === 'some',
-        isSubTrigger: false,
-      };
-    });
-    def.expose.query('__subOwnerId', (read) => {
-      const level = read.get(sub);
-      return level.kind === 'some' ? level.value.subId : '';
+    describeRow(def, {
+      value: props.value,
+      textValue: props.textValue,
+      disabled: props.disabled,
+      level: def.derive<string>('ownLevel', (read) => {
+        const level = read.get(sub);
+        const surface = read.get(panel);
+        if (level.kind === 'some') return level.value.subId;
+        return surface.kind === 'some' ? surface.value.value : '';
+      }),
     });
     const clear = (run: ActionContext) => {
       run.set(hovered, false);
@@ -715,7 +732,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       });
       a11y.state(
         'current',
-        def.derive<string>('current', (read) => (read.get(target.current) ? 'page' : ''))
+        def.derive<'page' | ''>('current', (read) => (read.get(target.current) ? 'page' : ''))
       );
       def.native.link({
         href: target.href,

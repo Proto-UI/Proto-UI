@@ -34,7 +34,12 @@ export type AxisInputSample =
       delta: number;
       totalDelta: number;
       /** The vertical axis of a contact whose configured axis is `both`. */
-      cross?: Readonly<{ position: number; delta: number; totalDelta: number }>;
+      cross?: Readonly<{
+        position: number;
+        delta: number;
+        totalDelta: number;
+        velocity?: number;
+      }>;
       /** What the ratios cannot say: the pointer, its way in the length unit of the host, the keys. */
       contact: AxisContactFacts;
       /**

@@ -827,6 +827,7 @@ export default definePrototype({
     const totalX = def.expose.event<number>('totalX');
     const totalY = def.expose.event<number>('totalY');
     const contact = def.expose.event<number>('contact');
+    const speed = def.expose.event<number>('speed');
     const pointer = def.expose.event<string>('pointer');
     def.view.axis({
       mode: 'both',
@@ -848,6 +849,8 @@ export default definePrototype({
         run.emit(contact, sample.distanceY);
         run.emit(contact, sample.pressCount);
         run.emit(contact, sample.shiftKey ? 1 : 0);
+        run.emit(speed, sample.velocityX);
+        run.emit(speed, sample.velocityY);
       }),
     });
     return (view) => view.el('div', {}, []);
@@ -905,6 +908,7 @@ void main() {
     final totalX = <double>[];
     final totalY = <double>[];
     final contact = <double>[];
+    final speed = <double>[];
     final pointer = <String>[];
     Widget probe({String direction = 'ltr'}) => app(SizedBox(
       width: 200,
@@ -920,6 +924,7 @@ void main() {
         onTotalX: totalX.add,
         onTotalY: totalY.add,
         onContact: contact.add,
+        onSpeed: speed.add,
         onPointer: pointer.add,
       ),
     ));
@@ -964,6 +969,20 @@ void main() {
     expect(deltaX.map((value) => value.toStringAsFixed(2)), ['0.00', '-0.30', '0.00']);
     expect(totalX.map((value) => value.toStringAsFixed(2)), ['0.00', '-0.30', '-0.30']);
     expect(contact, [20, 10, 0, 0, 2, 0, 80, 10, 60, 0, 2, 0, 80, 10, 60, 0, 2, 0]);
+
+    for (final rest in [8, 200]) {
+      speed.clear();
+      Duration at(int ms) => Duration(milliseconds: ms);
+      final thrown = await tester.startGesture(rtl.topLeft + const Offset(20, 10));
+      await thrown.moveBy(const Offset(10, 0), timeStamp: at(1400));
+      await thrown.moveBy(const Offset(20, 5), timeStamp: at(1420));
+      await thrown.moveBy(const Offset(20, 5), timeStamp: at(1440));
+      await thrown.up(timeStamp: at(1440 + rest));
+      expect(speed.take(8), everyElement(0));
+      expect(speed[8], closeTo(rest == 8 ? -5 : 0, 1e-9));
+      expect(speed[9], closeTo(rest == 8 ? 5 : 0, 1e-9));
+      expect(speed, hasLength(10));
+    }
   });
 
   testWidgets('directional axis rejects cross-axis drags, drags along its axis and leaves press alone', (tester) async {
@@ -1108,6 +1127,42 @@ void main() {
     await tester.pump();
     expect(samples.last, 'cancel:0.75:basis-changed');
     await gesture.up();
+  });
+
+  testWidgets('ProtoAxis tells the part of a contact and moves in shares of the named parts', (tester) async {
+    final samples = <String>[];
+    final panes = [GlobalKey(), GlobalKey()];
+    List<BuildContext> contexts() => [for (final pane in panes) pane.currentContext!];
+    await tester.pumpWidget(Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(
+        child: ProtoAxis(
+          controller: ProtoAxisController(),
+          mode: 'horizontal',
+          origin: contexts,
+          deltaBasis: contexts,
+          onSample: (sample) => samples.add(
+            '\${sample.phase}:\${sample.originIndex}:\${sample.totalX}',
+          ),
+          child: SizedBox(
+            width: 100,
+            height: 20,
+            child: Row(children: [
+              SizedBox(key: panes[0], width: 20, height: 20),
+              SizedBox(key: panes[1], width: 30, height: 20),
+            ]),
+          ),
+        ),
+      ),
+    ));
+    final left = tester.getTopLeft(find.byType(ProtoAxis));
+    for (final (from, origin) in [(10.0, 0.0), (30.0, 1.0), (70.0, -1.0)]) {
+      samples.clear();
+      final gesture = await tester.startGesture(left + Offset(from, 10));
+      await gesture.moveBy(const Offset(25, 0));
+      await gesture.up();
+      expect(samples, ['start:\$origin:0.0', 'move:\$origin:0.5', 'end:\$origin:0.5']);
+    }
   });
 }
 `

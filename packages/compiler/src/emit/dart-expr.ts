@@ -43,6 +43,7 @@ export interface DartExprContext {
   locals(): NameAllocator;
   markCasts(): void;
   markTaskRequested(fnId: string): void;
+  markActionRequested(fnId: string): void;
 }
 
 export interface DartExprLowerer {
@@ -101,7 +102,7 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
         return typeOf(e.then, env) ?? typeOf(e.else, env);
       case 'field': {
         const dt = dataOf(typeOf(e.value, env));
-        if (dt?.kind === 'presence') return dt.value;
+        if (dt?.kind === 'presence' || dt?.kind === 'nullable') return dt.value;
         if (dt?.kind === 'record') return dt.fields.find((f) => f.name === e.field)?.type;
         if (dt?.kind === 'tagged') {
           const hit = carriers(dt, e.field, caseOf(e.value, env))[0];
@@ -157,9 +158,19 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
     const known = staticConstBool(e);
     if (known !== undefined) return known;
     if (e.kind === 'state' && env?.staged.has(e.id)) return env.knownBools.get(e.id);
+    if (e.kind === 'ref') {
+      const local = env?.locals.get(e.id);
+      return local?.kind === 'bool' ? local.value : undefined;
+    }
     if (e.kind === 'unary' && e.op === 'not') {
       const inner = constBool(e.value, env);
       return inner === undefined ? undefined : !inner;
+    }
+    if (e.kind === 'bin' && (e.op === 'and' || e.op === 'or')) {
+      // One side settles it: false for `and`, true for `or`.
+      const settled = e.op === 'or';
+      if (constBool(e.left, env) === settled) return settled;
+      if (env && constBool(e.right, env) === settled && pureExpr(e.left, env)) return settled;
     }
     return undefined;
   };
@@ -188,6 +199,7 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
     sameHelper: ctx.sameHelper,
     methodName: ctx.methodName,
     locals: ctx.locals,
+    markActionRequested: ctx.markActionRequested,
     markTaskRequested: ctx.markTaskRequested,
     expr: (e, env) => expr(e, env),
     typeOf,
@@ -235,6 +247,7 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
       case 'call':
         return ctx.invoke(e.fn, e.args.map(sub), env);
       case 'unary':
+        if (e.op === 'not' && e.value.kind === 'hasValue') return isNull(sub(e.value.value), false);
         return { kind: 'unary', op: e.op === 'not' ? '!' : '-', expr: sub(e.value) };
       case 'hasValue':
         return isNull(sub(e.value), true);
@@ -290,9 +303,11 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
               : {}),
           };
         }
-        return e.value.kind === 'ref' && env?.promoted.has(e.value.id)
-          ? v
-          : { kind: 'postfix', op: '!', expr: v };
+        const there: Expr =
+          e.value.kind === 'ref' && env?.promoted.has(e.value.id)
+            ? v
+            : { kind: 'postfix', op: '!', expr: v };
+        return data.boxes(t) ? data.unboxed(there) : there;
       }
       case 'record':
         return call(
@@ -302,19 +317,22 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
       case 'tagged':
         if (dataOf(e.type)?.kind === 'tagged')
           return call(name(data.variant(e.type, e.tag).name), [sub(e.payload)]);
-        return e.tag === 'omitted' ? { kind: 'null' } : sub(e.payload);
+        if (e.tag === 'omitted') return { kind: 'null' };
+        return data.boxes(e.type) ? data.boxed(sub(e.payload)) : sub(e.payload);
       case 'list': {
         const isNumberList = dataOf(e.type)?.kind === 'number-list';
         const elemType = { name: isNumberList ? 'double' : 'String' };
-        return e.items.length
-          ? {
-              kind: 'call',
-              fn: member({ kind: 'name', name: 'List', types: [elemType] }, 'unmodifiable'),
-              args: [{ kind: 'list', type: elemType, items: e.items.map(sub) }],
-            }
-          : isNumberList
-            ? { kind: 'list', const: true, type: elemType, items: [] }
-            : strings([]);
+        return e.items.length && e.items.every((item) => item.kind === 'lit')
+          ? { kind: 'list', const: true, type: elemType, items: e.items.map(sub) }
+          : e.items.length
+            ? {
+                kind: 'call',
+                fn: member({ kind: 'name', name: 'List', types: [elemType] }, 'unmodifiable'),
+                args: [{ kind: 'list', type: elemType, items: e.items.map(sub) }],
+              }
+            : isNumberList
+              ? { kind: 'list', const: true, type: elemType, items: [] }
+              : strings([]);
       }
       case 'cond': {
         // Dart reports the arm a constant test never takes as dead code.
@@ -327,6 +345,13 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
       case 'bin': {
         const count = countTest(e, env);
         if (count) return count;
+        if (e.op === 'and' || e.op === 'or') {
+          const known = constBool(e, env);
+          if (known !== undefined) return { kind: 'bool', value: known };
+          // The side that is known decides nothing here.
+          if (constBool(e.left, env) !== undefined) return sub(e.right);
+          if (constBool(e.right, env) === (e.op === 'and')) return sub(e.left);
+        }
         const l = sub(e.left),
           r =
             env && (e.op === 'and' || e.op === 'or')
@@ -388,7 +413,8 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
         if (dt?.kind === 'record') return true;
         if (dt?.kind === 'tagged')
           return e.field === dt.discriminant || Boolean(caseOf(e.value, env));
-        if (dt?.kind === 'presence') return e.value.kind === 'ref' && env.promoted.has(e.value.id);
+        if (dt?.kind === 'presence' || dt?.kind === 'nullable')
+          return e.value.kind === 'ref' && env.promoted.has(e.value.id);
         return false;
       }
       default:

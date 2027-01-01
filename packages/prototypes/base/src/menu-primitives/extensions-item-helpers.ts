@@ -1,84 +1,97 @@
-import type {
-  AnatomyFamily,
-  ContextKey,
-  Definition,
-  ActionContext,
-  PointerFacts,
-  ReadHandle,
-  DerivedHandle,
-  ConsumedContext,
-  Option,
-  PropHandle,
+import {
+  asAccessible,
+  type ActionContext,
+  type ConsumedContext,
+  type ContextKey,
+  type Definition,
+  type DerivedHandle,
+  type Option,
+  type PointerFacts,
+  type PropHandle,
+  type ReadHandle,
 } from '@proto.ui/core/authoring';
-import { asAccessible, asFocusable } from '@proto.ui/core/authoring';
-import { collectionItem } from './parts';
+import {
+  collectionRow,
+  describeRow,
+  type ActionMenuFamily,
+  type MenuGroupFamily,
+  type MenuRadioFamily,
+  type MenuSubFamily,
+} from './rows';
 import { setupInteractiveCommand, type InteractiveCommand } from '../behaviors/command-substrate';
-import type { MenuExtensionFocusReason, MenuSubContext } from './extensions-types';
+import type { MenuFacts } from './action-menu';
+import type { MenuSubContext } from './extensions-types';
 
 export type MenuRadioGroupContext = {
   value: string;
   disabled: boolean;
 };
 
-export type MenuExtensionsEnv<ParentCtx extends Record<string, any>> = Readonly<{
-  slug: string;
-  family: AnatomyFamily<any>;
-  parentContext: ContextKey<ParentCtx>;
-  panelContext?: ContextKey<{ value: string; open: boolean }>;
-  isParentOpen: (ctx: ParentCtx, panel: { value: string; open: boolean } | null) => boolean;
-  isParentDisabled: (ctx: ParentCtx) => boolean;
-  requestParentClose: (
-    run: ActionContext,
-    reason: string,
-    focusReason: MenuExtensionFocusReason
-  ) => void;
-  useParentCollection: boolean;
-  focusableWhenDisabled: boolean;
-  parentHandlesSubmenuArrowRight: boolean;
-  parentHandlesSubmenuArrowLeft: boolean;
-  groupScopeFamily: AnatomyFamily<any>;
-  radioGroupFamily: AnatomyFamily<any>;
-  radioGroupContext: ContextKey<MenuRadioGroupContext>;
-  subFamily: AnatomyFamily<any>;
-  subContext: ContextKey<MenuSubContext>;
-  nextSubSequence: () => number;
-  requestSubOpen: (
-    run: ActionContext,
-    nextOpen: boolean,
-    reason: string,
-    focusReason: MenuExtensionFocusReason | null,
-    entry?: 'first' | 'last' | null
-  ) => boolean;
-}>;
+/** The menu around a level, as its rows and submenus see it. */
+export type ParentMenu = {
+  inside: ReadHandle<boolean>;
+  open: ReadHandle<boolean>;
+  disabled: ReadHandle<boolean>;
+  /** The level of the rows that stand in no submenu. */
+  level: ReadHandle<string>;
+};
 
-export function menuLevel<P extends object>(def: Definition, env: MenuExtensionsEnv<P>) {
-  const parent = def.context.consumeOptional(env.parentContext);
-  const panel =
-    env.panelContext === undefined ? undefined : def.context.consumeOptional(env.panelContext);
+/** What the submenus, the checkbox rows and the radio rows of a menu need to know of it. */
+export type MenuExtensionsEnv = {
+  subIdPrefix: string;
+  family: ActionMenuFamily;
+  parent(def: Definition): ParentMenu;
+  groupFamily: MenuGroupFamily;
+  radioFamily: MenuRadioFamily;
+  radioContext: ContextKey<MenuRadioGroupContext>;
+  subFamily: MenuSubFamily;
+  subContext: ContextKey<MenuSubContext>;
+  /** The rows are counted by the root. */
+  counted: boolean;
+  focusableWhenDisabled: boolean;
+  /** The menu itself moves between submenus with the arrow keys. */
+  arrowsInParent: boolean;
+};
+
+/** Dropdown and Context Menu: one panel, at the empty level. */
+export function actionMenuParent(def: Definition, context: ContextKey<MenuFacts>): ParentMenu {
+  const parent = def.context.consumeOptional(context);
+  return {
+    inside: def.derive<boolean>('insideMenu', (read) => read.get(parent).kind === 'some'),
+    open: def.derive<boolean>('parentMenuOpen', (read) => {
+      const ctx = read.get(parent);
+      return ctx.kind === 'some' && ctx.value.open;
+    }),
+    disabled: def.derive<boolean>('parentMenuDisabled', (read) => {
+      const ctx = read.get(parent);
+      return ctx.kind === 'some' && ctx.value.disabled;
+    }),
+    level: def.derive<string>('parentMenuLevel', () => ''),
+  };
+}
+
+export type MenuLevel = {
+  parent: ParentMenu;
+  open: DerivedHandle<boolean>;
+  disabled: DerivedHandle<boolean>;
+  sub: ConsumedContext<Option<MenuSubContext>>;
+};
+
+export function menuLevel(def: Definition, env: MenuExtensionsEnv): MenuLevel {
+  const parent = env.parent(def);
   const sub = def.context.consumeOptional(env.subContext);
-  const baseOpen = def.derive('parentMenuOpen', (read) => {
-    const ctx = read.get(parent),
-      surface = panel === undefined ? undefined : read.get(panel);
-    return (
-      ctx.kind === 'some' &&
-      env.isParentOpen(ctx.value as P, surface?.kind === 'some' ? surface.value : null)
-    );
-  });
-  const open = def.derive('levelOpen', (read) => {
+  const open = def.derive<boolean>('levelOpen', (read) => {
     const level = read.get(sub);
     return (
-      read.get(baseOpen) && (level.kind === 'none' || (level.value.open && level.value.parentOpen))
+      read.get(parent.open) &&
+      (level.kind === 'none' || (level.value.open && level.value.parentOpen))
     );
   });
-  const disabled = def.derive('levelDisabled', (read) => {
-    const ctx = read.get(parent),
-      level = read.get(sub);
-    return (
-      (ctx.kind === 'some' && env.isParentDisabled(ctx.value as P)) ||
-      (level.kind === 'some' && level.value.disabled)
-    );
+  const disabled = def.derive<boolean>('levelDisabled', (read) => {
+    const level = read.get(sub);
+    return read.get(parent.disabled) || (level.kind === 'some' && level.value.disabled);
   });
-  return { open, sub, disabled };
+  return { parent, open, sub, disabled };
 }
 
 export type MenuExtensionItem = InteractiveCommand & {
@@ -87,40 +100,48 @@ export type MenuExtensionItem = InteractiveCommand & {
   sub: ConsumedContext<Option<MenuSubContext>>;
 };
 
-export function extensionItem<P extends object>(
+/** A row that opens a submenu stands beside it, at the level of its parent. */
+export function extensionItem(
   def: Definition,
-  env: MenuExtensionsEnv<P>,
+  env: MenuExtensionsEnv,
   role: 'menuitem' | 'menuitemradio' | 'menuitemcheckbox',
-  groupDisabled?: ReadHandle<boolean>
+  groupDisabled: ReadHandle<boolean>
 ): MenuExtensionItem {
-  const isSubTrigger = role === 'menuitem';
+  const opensSub = role === 'menuitem';
+  const { family } = env;
   const level = menuLevel(def, env);
+  const open = def.derive<boolean>('participates', (read) => {
+    const ctx = read.get(level.sub);
+    return opensSub ? ctx.kind === 'some' && ctx.value.parentOpen : read.get(level.open);
+  });
   const command = setupInteractiveCommand(def, {
     focusableWhenDisabled: env.focusableWhenDisabled,
+    roving: true,
   });
   const props = def.props.define({
     value: { type: 'string', default: '', empty: 'fallback' },
     textValue: { type: 'string', default: '', empty: 'fallback' },
   });
-  if (env.useParentCollection)
-    collectionItem(def, env.family, 'item', (run) => ({
-      value: run.get(props.value),
-      textValue: run.get(props.textValue),
-      disabled: run.get(command.disabledInput),
-    }));
-  else def.anatomy.claim(env.family, { role: 'item' });
-  const open = def.derive('participates', (read) => {
-    const context = read.get(level.sub);
-    return isSubTrigger
-      ? context.kind === 'some' && context.value.parentOpen
-      : read.get(level.open);
+  def.anatomy.claim(family, { role: 'item' });
+  const row = {
+    value: props.value,
+    textValue: props.textValue,
+    disabled: command.disabledInput,
+  };
+  if (env.counted) collectionRow(def, family, level.parent.inside, row);
+  describeRow(def, {
+    ...row,
+    level: def.derive<string>('ownLevel', (read) => {
+      const ctx = read.get(level.sub);
+      const above = read.get(level.parent.level);
+      if (ctx.kind === 'none') return above;
+      const own = opensSub ? ctx.value.parentSubId : ctx.value.subId;
+      return own === '' ? above : own;
+    }),
   });
-  const unavailable = def.derive(
+  const unavailable = def.derive<boolean>(
     'unavailable',
-    (read) =>
-      read.get(level.disabled) ||
-      (groupDisabled !== undefined && read.get(groupDisabled)) ||
-      read.get(command.disabledInput)
+    (read) => read.get(level.disabled) || read.get(groupDisabled) || read.get(command.disabledInput)
   );
   const sync = def.action('syncItem', (run) => {
     run.set(command.disabled, run.get(unavailable));
@@ -129,40 +150,16 @@ export function extensionItem<P extends object>(
       run.set(command.pressed, false);
     }
   });
-  def.observe([unavailable, open, command.disabledInput], sync);
+  def.observe([unavailable, open], sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
-  asFocusable().configure({
-    disabled: env.focusableWhenDisabled ? false : command.disabled,
-    participates: open,
-  });
   const a11y = asAccessible();
   a11y.role(role);
   a11y.nameFromContent();
   a11y.state('disabled', command.disabled);
-  const owner = (run: ActionContext) => {
-    const sub = run.context.tryRead(env.subContext);
-    return (isSubTrigger ? sub?.parentSubId : sub?.subId) ?? '';
-  };
-  def.expose.query('__subOwnerId', (read) => {
-    const context = read.get(level.sub);
-    if (context.kind === 'none') return '';
-    return isSubTrigger ? context.value.parentSubId : context.value.subId;
-  });
-  def.expose.action(
-    '__menuItem',
-    def.action('readRow', (run) => ({
-      menuValue:
-        env.panelContext !== undefined ? (run.context.tryRead(env.panelContext)?.value ?? '') : '',
-      disabled: run.get(command.disabled),
-      text: run.get(props.textValue) === '' ? run.get(props.value) : run.get(props.textValue),
-      inSub: owner(run) !== '',
-      isSubTrigger,
-    }))
-  );
   def.event.on(
     'pointer.move',
-    def.action('pointRow', (run, event: PointerFacts) => {
+    def.action<[PointerFacts], void>('pointRow', (run, event) => {
       if (
         run.get(open) &&
         !run.get(command.disabled) &&
@@ -173,4 +170,20 @@ export function extensionItem<P extends object>(
     })
   );
   return { ...command, open, value: props.value, sub: level.sub };
+}
+
+export type AskSub = (
+  run: ActionContext,
+  open: boolean,
+  reason: string,
+  source: string,
+  entry: string
+) => void;
+
+/** Asks the submenu around a part. The caller knows that it is inside one. */
+export function askSub(family: MenuSubFamily): AskSub {
+  return (run, open, reason, source, entry) => {
+    const roots = run.anatomy.order.partsOf(family, 'root');
+    if (roots.length > 0) roots.at(0).call('__requestSub', open, reason, source, entry);
+  };
 }

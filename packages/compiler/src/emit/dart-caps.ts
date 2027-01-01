@@ -4,12 +4,14 @@
  */
 import {
   bitsToNumber,
+  capabilityOf,
   type CommitEffect,
   type ComponentBody,
   type DataType,
   type Expr as IrExpr,
   type Stmt as IrStmt,
   type ValueType,
+  recordFields,
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import type { NameAllocator } from './names.ts';
@@ -17,6 +19,8 @@ import type { Expr, Stmt, Type } from './dart-ast.ts';
 import type { DartData } from './dart-data.ts';
 import { dartMemberName } from './dart-names.ts';
 import { bin, call, forkEnv, member, name, type DartEnv, type DartHost } from './dart-values.ts';
+
+type CommitCall = Extract<CommitEffect, { kind: 'call' }>;
 
 export interface DartCapsContext {
   readonly unit: LoweredUnit;
@@ -29,6 +33,7 @@ export interface DartCapsContext {
   methodName(id: string): string;
   locals(): NameAllocator;
   markTaskRequested(fnId: string): void;
+  markActionRequested(fnId: string): void;
   expr(e: IrExpr, env: DartEnv | undefined): Expr;
   typeOf(e: IrExpr, env: DartEnv | undefined): ValueType | undefined;
   constBool(e: IrExpr, env: DartEnv | undefined): boolean | undefined;
@@ -55,6 +60,13 @@ export function lowerAnatomyExpr(
   const parts = (role: string) => member(member(ctx.host.family!(textOf(first)), role), 'ordered');
   const double = (value: Expr) => call(member(value, 'toDouble'));
   if (e.op === 'partsOf') return parts(ctx.host.role!(textOf(first), textOf(second)));
+  if (e.op === 'descendantsOf') {
+    const role = member(
+      ctx.host.family!(textOf(first)),
+      ctx.host.role!(textOf(first), textOf(second))
+    );
+    return call(member(role, 'within'), [ctx.expr(third!, env)]);
+  }
   if (e.op === 'indexOfSelf')
     return double(
       call(member(parts(ctx.host.role!(textOf(first))), 'indexOf'), [ctx.host.self!(textOf(first))])
@@ -90,6 +102,16 @@ export function lowerAnatomyExpr(
         params: [{ name: item }],
         body: member(name(item), dartMemberName(state)),
       },
+    ]);
+  }
+  if (e.op === 'matchPrefix') {
+    const item = (env ? env.names.scope() : ctx.locals()).take('part');
+    const body = member(name(item), dartMemberName(textOf(second)));
+    return call(name(ctx.host.support('protoPartsMatchPrefix')), [
+      on,
+      { kind: 'closure', params: [{ name: item }], body },
+      ctx.expr(third!, env),
+      ctx.expr(fourth!, env),
     ]);
   }
   if (e.op === 'get') return member(on, dartMemberName(textOf(second)));
@@ -149,6 +171,36 @@ export function lowerCapOpExpr(
 ): Expr {
   const sub = (x: IrExpr) => ctx.expr(x, env);
   if (e.cap === 'clock' && e.op === 'now') return call(name(ctx.host.support('protoNow')));
+  if (e.cap === 'value')
+    return e.op === 'null' ? { kind: 'null' } : bin('??', sub(e.args[0]!), sub(e.args[1]!));
+  if (e.cap === 'view' && e.op === 'isCurrent') return ctx.host.alive();
+  if (e.cap === 'date') {
+    const options = e.args[2]!;
+    if (options.kind !== 'record') throw new Error('date options reached Dart lowering unstated');
+    return call(name(ctx.host.support('protoFormatDate')), [
+      sub(e.args[0]!),
+      sub(e.args[1]!),
+      call(
+        name(ctx.host.support('ProtoDateOptions')),
+        options.fields.map((f) => ({ kind: 'named', name: f.name, value: sub(f.value) }))
+      ),
+    ]);
+  }
+  if (e.cap === 'number') {
+    const helper = { format: 'protoNumberText', parse: 'protoNumberFrom' }[e.op];
+    const options = e.args.at(-1)!;
+    return call(name(ctx.host.support(helper ?? 'protoCanFormat')), [
+      ...e.args.slice(0, -1).map(sub),
+      call(
+        name(ctx.host.support('ProtoNumberOptions')),
+        recordFields(options, ctx.dataOf(ctx.typeOf(options, env))).map(({ name, value }) => ({
+          kind: 'named',
+          name,
+          value: sub(value),
+        }))
+      ),
+    ]);
+  }
   if (e.cap === 'text' && e.op === 'contains')
     return call(member(sub(e.args[0]!), 'contains'), [sub(e.args[1]!)]);
   if (e.cap === 'text' && e.op === 'utf16Length')
@@ -157,34 +209,20 @@ export function lowerCapOpExpr(
     return call(name(ctx.host.support('protoSliceUtf16')), e.args.map(sub));
   if (e.cap === 'text' && e.op === 'trim')
     return call(name(ctx.host.support('protoTrimText')), [sub(e.args[0]!)]);
+  if (e.cap === 'text' && e.op === 'keep')
+    return call(name(ctx.host.support('protoKeepText')), e.args.map(sub));
+  if (e.cap === 'text' && e.op === 'fold')
+    return call(name(ctx.host.support('protoFoldText')), [sub(e.args[0]!)]);
   if (e.cap === 'text' && e.op === 'fromNumber')
     return call(name(ctx.host.support('protoFormatNumber')), [sub(e.args[0]!)]);
   if (e.cap === 'list') {
     const values = sub(e.args[0]!);
     if (e.op === 'contains') return call(member(values, 'contains'), [sub(e.args[1]!)]);
     if (e.op === 'length') return call(member(member(values, 'length'), 'toDouble'));
-    if (e.op === 'copy') return call(name(ctx.host.support('protoListCopy')), [values]);
-    if (e.op === 'unique') return call(name(ctx.host.support('protoListUnique')), [values]);
-    if (e.op === 'without')
-      return call(name(ctx.host.support('protoListWithout')), [values, sub(e.args[1]!)]);
-    if (e.op === 'append')
-      return call(name(ctx.host.support('protoListAppend')), [values, sub(e.args[1]!)]);
-    if (e.op === 'take')
-      return call(name(ctx.host.support('protoListTake')), [values, sub(e.args[1]!)]);
-    if (e.op === 'concat')
-      return call(name(ctx.host.support('protoListConcat')), [values, sub(e.args[1]!)]);
-    if (e.op === 'retain')
-      return call(name(ctx.host.support('protoListRetain')), [values, sub(e.args[1]!)]);
-    if (e.op === 'withoutAll')
-      return call(name(ctx.host.support('protoListWithoutAll')), [values, sub(e.args[1]!)]);
     if (e.op === 'indexOf')
       return call(member(call(member(values, 'indexOf'), [sub(e.args[1]!)]), 'toDouble'));
-    if (e.op === 'children')
-      return call(name(ctx.host.support('protoListChildren')), e.args.map(sub));
-    if (e.op === 'ancestors')
-      return call(name(ctx.host.support('protoListAncestors')), e.args.map(sub));
-    if (e.op === 'preorder')
-      return call(name(ctx.host.support('protoListPreorder')), e.args.map(sub));
+    const helper = `protoList${e.op[0]!.toUpperCase()}${e.op.slice(1)}`;
+    return call(name(ctx.host.support(helper)), [values, ...e.args.slice(1).map(sub)]);
   }
   if (e.cap === 'preferences')
     return call(name(ctx.host.support('protoPreference')), [
@@ -250,6 +288,62 @@ export function lowerAwaitOperation(
   );
 }
 
+/** Asks another part, and runs the action that takes its answer. */
+function requestPart(ctx: DartCapsContext, effect: CommitCall, on: Expr, env: DartEnv): Expr {
+  const joined = ctx.body.capabilities.find((cap) => cap.kind === 'anatomy' && cap.meta?.role)!;
+  const [, action, ...args] = effect.args;
+  ctx.markActionRequested(effect.fn);
+  const answer = ctx.body.behaviors.find((fn) => fn.binding.id === effect.fn)!.params[0]!.type;
+  const { cases } = ctx.dataOf(answer) as Extract<DataType, { kind: 'tagged' }>;
+  const answered = (tag: string, value?: Expr): Expr => ({
+    kind: 'closure',
+    params: value ? [{ name: 'value' }] : [],
+    body: call(name(ctx.methodName(effect.fn)), [
+      call(name(ctx.data.variant(answer, tag).name), [
+        call(
+          name(ctx.type(cases.find((each) => each.tag === tag)!.payload).name),
+          value ? [{ kind: 'named', name: 'value', value }] : []
+        ),
+      ]),
+    ]),
+  });
+  return call(name(ctx.host.support('protoRequest')), [
+    ctx.host.self!((joined.meta as { family: string }).family),
+    on,
+    {
+      kind: 'closure',
+      params: [{ name: 'part' }],
+      body: call(
+        member(name('part'), dartMemberName(textOf(action))),
+        args.map((arg) => ctx.expr(arg, env))
+      ),
+    },
+    { kind: 'named', name: 'ok', value: answered('ok', name('value')) },
+    { kind: 'named', name: 'invalid', value: answered('invalid') },
+    { kind: 'named', name: 'cancelled', value: answered('cancelled') },
+  ]);
+}
+
+/** The answer of a host that lines up no target. */
+function unaligned(ctx: DartCapsContext): Expr {
+  const report = capabilityOf(ctx.body.capabilities, 'positioning')!.meta!.targetAlignment!;
+  ctx.markActionRequested(report);
+  const status = ctx.body.behaviors.find((fn) => fn.binding.id === report)!.params[0]?.type;
+  if (!status) return { kind: 'closure', body: call(name(ctx.methodName(report))) };
+  const { cases } = ctx.dataOf(status) as Extract<DataType, { kind: 'tagged' }>;
+  const { payload } = cases.find((each) => each.tag === 'unavailable')!;
+  return {
+    kind: 'closure',
+    body: call(name(ctx.methodName(report)), [
+      call(name(ctx.data.variant(status, 'unavailable').name), [
+        call(name(ctx.type(payload).name), [
+          { kind: 'named', name: 'reason', value: { kind: 'string', value: 'unsupported-host' } },
+        ]),
+      ]),
+    ]),
+  };
+}
+
 /** One committed effect through the dispatcher; a guarded one only when its slot was filled. */
 export function deliverCommitEffect(
   ctx: DartCapsContext,
@@ -290,9 +384,21 @@ export function deliverCommitEffect(
       return ctx.host.scheduleEffect(call(name(ctx.host.requestFocus)));
     if (effect.effect === 'cap' && effect.cap === 'focusRoving' && ctx.host.scheduleEffect)
       return ctx.host.scheduleEffect(call(member(ctx.host.roving!(), effect.op!)));
+    if (effect.effect === 'cap' && effect.cap === 'presence' && ctx.host.scheduleEffect)
+      return ctx.host.scheduleEffect(call(member(ctx.host.asked!('presence'), effect.op!)));
+    if (effect.effect === 'cap' && effect.cap === 'positioning' && ctx.host.scheduleEffect) {
+      const asked = ctx.host.asked!('positioning');
+      return ctx.host.scheduleEffect(
+        effect.args.length
+          ? call(member(asked, 'ask'), [unaligned(ctx)])
+          : call(member(asked, 'withdraw'))
+      );
+    }
     if (effect.effect === 'cap' && effect.cap === 'anatomy' && ctx.host.scheduleEffect) {
       const [part, detail, ...args] = effect.args;
       const on = ctx.expr(part!, innerEnv);
+      if (effect.op === 'request')
+        return ctx.host.scheduleEffect(requestPart(ctx, effect, on, innerEnv));
       if (effect.op === 'call')
         return ctx.host.scheduleEffect(
           call(

@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
     "start": 335,
-    "end": 504
+    "end": 619
   },
   "props": [],
   "consumes": [],
@@ -27,11 +27,55 @@
       }
     }
   ],
-  "behaviors": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "act_shown:1",
+        "name": "shown",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+          "start": 492,
+          "end": 520
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "capOp",
+            "cap": "view",
+            "op": "isCurrent",
+            "args": [],
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+              "start": 501,
+              "end": 520
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
+            "start": 501,
+            "end": 520
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
   "tasks": [],
   "created": [],
   "projections": [],
-  "actions": [],
+  "actions": [
+    {
+      "name": "shown",
+      "fn": "act_shown:1",
+      "convention": "synchronous",
+      "disposed": false
+    }
+  ],
   "view": {
     "kind": "element",
     "tag": "div",
@@ -40,15 +84,15 @@
         "kind": "slot",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
-          "start": 482,
-          "end": 493
+          "start": 597,
+          "end": 608
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt",
-      "start": 462,
-      "end": 495
+      "start": 577,
+      "end": 610
     }
   },
   "families": [

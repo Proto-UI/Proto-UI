@@ -37,6 +37,7 @@ import {
   isUnknown,
   NUMERIC_OPS,
   typeDomains,
+  type Domain,
 } from './purity.ts';
 import {
   AUTHORING_DECLARATIONS,
@@ -184,6 +185,15 @@ function createAnalysisReporter(checker: ts.TypeChecker, diagnostics: ProtoDiagn
     });
   };
   return { diagnostics, contextOf, reportInvalid, reportMissing };
+}
+
+/** Both sides share one scalar. Strict equality also takes null beside it. */
+function isScalarEquality(left: Set<Domain>, right: Set<Domain>, op: ts.SyntaxKind): boolean {
+  const shared = new Set([...left, ...right]);
+  if (isUnknown(shared) || shared.has('object')) return false;
+  if (op === SK.EqualsEqualsEqualsToken || op === SK.ExclamationEqualsEqualsToken)
+    shared.delete('null');
+  return shared.size === 1;
 }
 
 function createDomainHelpers(checker: ts.TypeChecker, reporter: AnalysisReporter) {
@@ -372,15 +382,7 @@ function checkBinaryOperatorDomains(node: ts.BinaryExpression, env: AuthoringLin
   } else {
     if (isCompositeOperand(left, checker) && isCompositeOperand(right, checker))
       reportInvalid('eq', 'Use equals(left, right) for composite values.', node);
-    else if (
-      !(
-        leftDom.size === 1 &&
-        rightDom.size === 1 &&
-        [...leftDom][0] === [...rightDom][0] &&
-        !isUnknown(leftDom) &&
-        !leftDom.has('object')
-      )
-    ) {
+    else if (!isScalarEquality(leftDom, rightDom, op)) {
       if (
         (op === SK.EqualsEqualsToken || op === SK.ExclamationEqualsToken) &&
         !isUnknown(leftDom) &&

@@ -948,6 +948,7 @@ class FocusModuleImpl extends ModuleBase {
       'autoFocus',
       'disabled',
       'navParticipation',
+      'scopeEntry',
       'scopeKey',
       'groupKey',
     ]);
