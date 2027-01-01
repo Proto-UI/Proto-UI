@@ -1152,6 +1152,18 @@
       "import": "./dist/number-field/control.proto.js",
       "default": "./dist/number-field/control.proto.js"
     },
+    "./toast/root/proto": {
+      "proto": "./src/toast/root.proto.ts",
+      "types": "./dist/toast/root.proto.d.ts",
+      "import": "./dist/toast/root.proto.js",
+      "default": "./dist/toast/root.proto.js"
+    },
+    "./toast/viewport/proto": {
+      "proto": "./src/toast/viewport.proto.ts",
+      "types": "./dist/toast/viewport.proto.d.ts",
+      "import": "./dist/toast/viewport.proto.js",
+      "default": "./dist/toast/viewport.proto.js"
+    },
     "./field/description/proto": {
       "proto": "./src/field/description.proto.ts",
       "types": "./dist/field/description.proto.d.ts",
