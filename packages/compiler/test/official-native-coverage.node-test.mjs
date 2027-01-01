@@ -81,8 +81,10 @@ const fieldControls = [
   'base/field/select-trigger',
   'base/field/switch',
 ];
-const codeParts = ['input-otp', 'number-field'].flatMap((family) =>
-  ['control', 'input', 'root'].map((part) => `base/${family}/${part}`)
+const codeParts = ['base', 'shadcn'].flatMap((library) =>
+  ['input-otp', 'number-field'].flatMap((family) =>
+    ['control', 'input', 'root'].map((part) => `${library}/${family}/${part}`)
+  )
 );
 const checkboxGroupParts = [
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -240,6 +242,7 @@ const gpui = [
   'base/selectable-row/root',
   'base/separator/root',
   'base/input-otp/slot',
+  'shadcn/input-otp/slot',
   'base/switch/root',
   'base/switch/thumb',
   'brutalist/scroll-area/root',
@@ -610,6 +613,7 @@ const targets = {
       'base/select/item',
       'base/select/trigger',
       'base/input-otp/slot',
+      'shadcn/input-otp/slot',
       'base/number-field/label',
       'shadcn/number-field/label',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -847,8 +851,10 @@ const targets = {
       'liquid-glass/slider/thumb stretch',
       ...[
         ...fieldControls,
-        'base/input-otp/control',
-        'base/number-field/control',
+        ...['base', 'shadcn'].flatMap((library) => [
+          `${library}/input-otp/control`,
+          `${library}/number-field/control`,
+        ]),
         'base/slider/field-thumb',
       ].flatMap((part) =>
         ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map((fact) => `${part} ${fact}`)
@@ -861,8 +867,11 @@ const targets = {
       'base/slider/field-thumb orientation',
       'base/slider/values-thumb labelledBy',
       'base/slider/values-thumb orientation',
-      ...['control', 'input'].map((part) => `base/number-field/${part} spinbutton`),
-      'base/number-field/input labelledBy',
+      ...['base', 'shadcn'].flatMap((library) => [
+        `${library}/number-field/control spinbutton`,
+        `${library}/number-field/input spinbutton`,
+        `${library}/number-field/input labelledBy`,
+      ]),
       ...['base', 'shadcn'].flatMap((library) => [
         `${library}/field/control minLength`,
         `${library}/field/textarea minLength`,
@@ -998,7 +1007,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 875;
+const partCount = 882;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
