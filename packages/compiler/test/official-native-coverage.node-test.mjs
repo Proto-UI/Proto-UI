@@ -843,6 +843,7 @@ const targets = {
         (fact) => `base/slider/values-root ${fact}`
       ),
       'base/resizable/handle orientation',
+      'base/resizable/handle separator',
       'base/slider/field-thumb orientation',
       'base/slider/values-thumb labelledBy',
       'base/slider/values-thumb orientation',
