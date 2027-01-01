@@ -16,6 +16,7 @@ mod drawer;
 mod direct_pair;
 mod equals_parity;
 mod fallback_probe;
+mod form;
 mod glass;
 mod handwritten_baseline;
 mod host_bindings;

@@ -67,6 +67,7 @@ function canonicalTypeKey(types: readonly DataType[], type: ValueType): string {
       case 'text-list':
       case 'number-list':
       case 'plain':
+      case 'plain-record':
         return data.kind;
       case 'optional':
       case 'nullable':

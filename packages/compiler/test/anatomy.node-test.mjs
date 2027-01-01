@@ -445,12 +445,12 @@ test('GPUI rejects a lookup of parts that only another module can hold, unless t
 test('GPUI rejects what a part cannot do there, and names it cannot spell, at the source', () => {
   const probe = (
     body
-  ) => `import {createAnatomyFamily,createContextKey,definePrototype,equals} from '@proto.ui/core/authoring';
+  ) => `import {createAnatomyFamily,createContextKey,definePrototype,equals,type PlainRecord} from '@proto.ui/core/authoring';
     const KEY = createContextKey<{ label: string }>('key');
     const PAIR = createContextKey<{ label: string }>('pair');
     const OTHER = createAnatomyFamily('Other', { roles: { root: {} } });
     const ROWS = createAnatomyFamily('Rows', { roles: { root: {}, row: {
-      states: { label: 'string' }, actions: { pick: [] }, focusSelf: true } } });
+      states: { label: 'string', value: 'data' }, actions: { pick: [] }, focusSelf: true } } });
     export default definePrototype({ name: 'probe', setup(def) {
       def.anatomy.claim(ROWS, { role: 'root' });
       const seen = def.state.define<number>('seen', { initialize: () => 0 });
@@ -479,9 +479,16 @@ test('GPUI rejects what a part cannot do there, and names it cannot spell, at th
   // The shared validator refuses equality for every target.
   for (const pair of [`${rows}, ${rows}`, `${rows}.at(0), ${rows}.at(1)`]) {
     const { diagnostics } = produce(probe(act(`run.set(same, equals(${pair}));`)));
-    assert.match(diagnostics[0].message, /Anatomy parts have no equality/);
+    assert.match(diagnostics[0].message, /Anatomy parts and records of them have no equality/);
     assert.equal(diagnostics[0].location.length, `run.set(same, equals(${pair}));`.length);
   }
+  // A record is read anew each time. Nobody compares two, and nobody hands one in.
+  const record = `${rows}.record('label', 'value')`;
+  const compared = produce(probe(act(`run.set(same, equals(${record}, ${record}));`)));
+  assert.match(compared.diagnostics[0].message, /records of them have no equality/);
+  const taken = `def.action<[PlainRecord], boolean>('take', (run, given) => true)`;
+  const { diagnostics: refused } = produce(probe(`def.expose.method('take', ${taken});`));
+  assert.match(refused[0].message, /Public action take cannot expose part/);
   const go = act(`run.set(seen, ${rows}.length);`);
   const throwsAt = (emit, code, source) =>
     assert.throws(emit, (err) => {

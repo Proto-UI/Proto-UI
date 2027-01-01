@@ -39,10 +39,12 @@ export function setupInputEditor(def: Definition, policy?: TextEditingPolicy) {
     inputMode: { type: 'enum', options: INPUT_MODES, default: '', empty: 'fallback' },
     enterKeyHint: { type: 'enum', options: ENTER_KEY_HINTS, default: '', empty: 'fallback' },
   });
-  const editing = setupTextEditing(def, typeof policy !== 'undefined', policy);
+  const inField = typeof policy !== 'undefined';
+  const editing = setupTextEditing(def, false, policy);
   const native = def.native.textControl({
     lineMode: 'single',
-    value: editing.props.value,
+    // In a Field the part itself holds the text, so that a Form can reset it.
+    value: inField ? editing.value : editing.props.value,
     defaultValue: editing.props.defaultValue,
     disabled: editing.disabled,
     readOnly: editing.readOnly,
@@ -56,7 +58,8 @@ export function setupInputEditor(def: Definition, policy?: TextEditingPolicy) {
     enterKeyHint: own.enterKeyHint,
     onEdit: editing.onEdit,
   });
-  def.expose.method('resetValue', native.resetValue);
+  if (inField) def.expose.method('resetValue', editing.reset, { disposed: false });
+  else def.expose.method('resetValue', native.resetValue);
   return editing;
 }
 

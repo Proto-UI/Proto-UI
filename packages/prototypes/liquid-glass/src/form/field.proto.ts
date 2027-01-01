@@ -9,11 +9,9 @@ export default definePrototype<FormFieldProps, FormFieldExposes>({
   modules: asFormField.modules,
   setup(def) {
     const inherited = asFormField();
-    const field = inherited.getAsHookHandle?.('as-field-root');
-    if (!field) throw new Error('[liquid-glass-form-field] Base FieldRoot handle required.');
     def.feedback.style.use(tw('flex w-full min-w-0 flex-col text-foreground'));
     def.rule({
-      when: (w) => w.state(field.stateHandles!.invalid).eq(true),
+      when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
       intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
     });
     const row = fieldsetRow(def);

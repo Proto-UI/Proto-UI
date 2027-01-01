@@ -43,88 +43,91 @@ value.preferenceSource,materialProvider:$frame.value.materialProvider})),$owner=
 focused=!1,focusVisible=!1,preference_contrast=Vue.observable({value:"unknown"}),preference_forcedColors=Vue.observable({value:"unkn\
 own"}),preference_reducedTransparency=Vue.observable({value:"unknown"}),__authoring_controlledMode=init___authoring_controlledMode($initialInputs.
 value),value=init_value($initialInputs.value,$initialInputs.defaultValue),__authoring_initialValue=Vue.observable({value}),edits=0,editKind="",
-disabled=$initialInputs.disabled,readOnly=$initialInputs.readOnly,composing=!1,stateCell=Vue.observable({value:Object.freeze({"st_fo\
-cused:18":focused,"st_focusVisible:19":focusVisible})}),stateCell_2=Vue.observable({value:Object.freeze({"st_value:3":value,"st_disa\
-bled:12":disabled,"st_readOnly:14":readOnly,"st_composing:16":composing})}),$focusTarget=createFocusTarget(),$preferences=new PreferenceObserver(
-["preference.contrast","preference.forcedColors","preference.reducedTransparency"]),$nativeControl=createTextControl(!0);function $updateNativeControl(){
-const $inputs=$owner.read();$nativeControl.update({value:$inputs.value,defaultValue:$inputs.defaultValue,disabled:stateCell_2.value["\
-st_disabled:12"],readOnly:stateCell_2.value["st_readOnly:14"],placeholder:$inputs.placeholder,required:$inputs.required,name:$inputs.
-name,autoComplete:$inputs.autoComplete,minLength:$inputs.minLength,maxLength:$inputs.maxLength,inputMode:$inputs.inputMode,enterKeyHint:$inputs.
-enterKeyHint})}const $geometry=new ViewGeometry,$material=new MaterialSurface,$materialInputs={current:[]};function onEdit(facts){return $owner.
-active()?(facts=readData9(facts,"LiquidGlassInputRoot.onEdit.facts"),dispatchAction($owner,()=>{let composing_2=stateCell_2.value["s\
-t_composing:16"],value_3=stateCell_2.value["st_value:3"],__authoring_initialValue_2=__authoring_initialValue.value,pendingEffect,pendingEffect_2,
-pendingEffect_3,pendingEffect_4,pendingEffect_5;if(composing_2=facts.composing,facts.type==="reset"){value_3=facts.value,__authoring_controlledMode||
-(__authoring_initialValue_2=facts.value),stateCell_2.value=Object.freeze({"st_value:3":value_3,"st_disabled:12":stateCell_2.value["s\
-t_disabled:12"],"st_readOnly:14":stateCell_2.value["st_readOnly:14"],"st_composing:16":composing_2}),__authoring_initialValue.value=
-__authoring_initialValue_2;return}return!__authoring_controlledMode&&!stateCell_2.value["st_disabled:12"]&&!stateCell_2.value["st_re\
-adOnly:14"]&&(value_3=facts.value),facts.type==="input"&&(pendingEffect=[Object.freeze({value:facts.value,composing:facts.composing,
-data:facts.data,inputType:facts.inputType})]),facts.type==="change"&&(pendingEffect_2=[Object.freeze({value:facts.value})]),facts.type===
-"compositionStart"&&(pendingEffect_3=[Object.freeze({value:facts.value,data:facts.data})]),facts.type==="compositionUpdate"&&(pendingEffect_4=
-[Object.freeze({value:facts.value,data:facts.data})]),facts.type==="compositionEnd"&&(pendingEffect_5=[Object.freeze({value:facts.value,
-data:facts.data})]),stateCell_2.value=Object.freeze({"st_value:3":value_3,"st_disabled:12":stateCell_2.value["st_disabled:12"],"st_r\
-eadOnly:14":stateCell_2.value["st_readOnly:14"],"st_composing:16":composing_2}),sendSignals($owner,pendingEffect===void 0?void 0:()=>{
-$vm.$emit("value-change",pendingEffect[0])},pendingEffect_2===void 0?void 0:()=>{$vm.$emit("change",pendingEffect_2[0])},pendingEffect_3===
-void 0?void 0:()=>{$vm.$emit("composition-start",pendingEffect_3[0])},pendingEffect_4===void 0?void 0:()=>{$vm.$emit("composition-up\
-date",pendingEffect_4[0])},pendingEffect_5===void 0?void 0:()=>{$vm.$emit("composition-end",pendingEffect_5[0])})})):disposed}function syncProps(){
-return dispatchAction($owner,$inputs=>{let value_3=stateCell_2.value["st_value:3"],disabled_3=stateCell_2.value["st_disabled:12"],readOnly_3=stateCell_2.
-value["st_readOnly:14"];if(__authoring_controlledMode){const controlled=$inputs.value;controlled.kind==="present"&&(value_3=controlled.
-value)}disabled_3=$inputs.disabled,readOnly_3=$inputs.readOnly,stateCell_2.value=Object.freeze({"st_value:3":value_3,"st_disabled:12":disabled_3,
-"st_readOnly:14":readOnly_3,"st_composing:16":stateCell_2.value["st_composing:16"]}),$updateNativeControl()})}function retireComposition($dispatch=dispatchAction){
-return $dispatch($owner,()=>{let composing_2=stateCell_2.value["st_composing:16"];composing_2=!1,stateCell_2.value=Object.freeze({"s\
-t_value:3":stateCell_2.value["st_value:3"],"st_disabled:12":stateCell_2.value["st_disabled:12"],"st_readOnly:14":stateCell_2.value["\
-st_readOnly:14"],"st_composing:16":composing_2})})}function onLabelActivate(){return dispatchAction($owner,()=>{})}function publishFocus(value0,value1){
-return $owner.active()?(readBool(value0,"LiquidGlassInputRoot.publishFocus.value0"),readBool(value1,"LiquidGlassInputRoot.publishFoc\
-us.value1"),dispatchAction($owner,()=>{let focused_2=stateCell.value["st_focused:18"],focusVisible_2=stateCell.value["st_focusVisibl\
-e:19"];focused_2=value0,focusVisible_2=value1,stateCell.value=Object.freeze({"st_focused:18":focused_2,"st_focusVisible:19":focusVisible_2})})):
-disposed}function publishPreferences(value0,value1,value2){return $owner.active()?(readText(value0,"LiquidGlassInputRoot.publishPref\
-erences.value0"),readText(value1,"LiquidGlassInputRoot.publishPreferences.value1"),readText(value2,"LiquidGlassInputRoot.publishPref\
-erences.value2"),dispatchAction($owner,()=>{let preference_contrast_2=preference_contrast.value,preference_forcedColors_2=preference_forcedColors.
-value,preference_reducedTransparency_2=preference_reducedTransparency.value;preference_contrast_2=value0,preference_forcedColors_2=value1,
-preference_reducedTransparency_2=value2,preference_contrast.value=preference_contrast_2,preference_forcedColors.value=preference_forcedColors_2,
-preference_reducedTransparency.value=preference_reducedTransparency_2})):disposed}const $partRelations=createAccessiblePartRelations(),
-$labelParticipant=createLabelParticipant(),$commitView=()=>{$materialInputs.current=$rendered,$material.update($rendered[2],$rendered[3]),
-$material.commitStyle($rendered[0]),$geometry.commitRender($rendered)},$viewEpoch=bindViewEpoch((_root,$signal)=>{$focusTarget.attach(
-_root,$signal,(focused_2,visible)=>observeNativeAction(publishFocus(focused_2,visible)),()=>!(stateCell_2.value["st_disabled:12"]||stateCell_2.
-value["st_disabled:12"])),$preferences.attach(_root,$signal,$preferenceValues=>{observeNativeAction(publishPreferences($preferenceValues[0],
-$preferenceValues[1],$preferenceValues[2]))},$owner.read().preferenceSource),$nativeControl.attach(_root,$signal,$facts=>{observeNativeAction(
-onEdit($facts))}),$partRelations.attach(void 0,_root,$signal),$geometry.attach(_root,$signal,void 0);const $inputs=$owner.read();$geometry.
-publishInputs(...$materialInputs.current),$material.attach($geometry,_root,$signal,{version:2,shape:{kind:"rounded-rect",geometry:"s\
-tyle"},source:{kind:"in-app-backdrop"},fallback:{fill:"style",foreground:"style"}},()=>{const $candidates=[];return $materialInputs.
-current[1]&&$candidates.push({intent:"liquid-glass",variant:"regular"}),$candidates},void 0,$inputs.preferenceSource,$inputs.materialProvider),
-$labelParticipant.attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||stateCell_2.value["st_disable\
-d:12"]||($focusTarget.focusSelf({reason:src==="pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(stateCell_2.value["\
-st_disabled:12"]||observeNativeAction(onLabelActivate())))})},()=>observeCallback(retireComposition(dispatchViewCleanup)));return Object.
-defineProperty($vm,LiquidGlassInputRootKey,{value:{render:h=>{const $renderInputs=$owner.read();return $rendered=[mergeTwTokensV0(["\
-block","h-12","w-full","min-w-0","rounded-[24px]","border","border-transparent","bg-secondary","px-[14px]","py-3","text-[1.0625rem]",
-"leading-[1.375rem]","text-foreground","placeholder:text-placeholder","outline-none",...preference_contrast.value==="more"?["border",
-"border-muted-foreground"]:[],...stateCell.value["st_focusVisible:19"]?["outline-none","forced-colors-focus-outline","ring-2","ring-\
-ring"]:[],...stateCell_2.value["st_disabled:12"]?["bg-muted","text-muted-foreground","cursor-not-allowed"]:[]]).tokens.join(" "),$renderInputs.
-material==="auto"&&!stateCell_2.value["st_disabled:12"]&&preference_contrast.value!=="more"&&preference_forcedColors.value!=="active"&&
-preference_reducedTransparency.value!=="reduce",$renderInputs.preferenceSource,$renderInputs.materialProvider],$geometry.land(),h("i\
-nput",{style:readCallback($frame.value.styleProjection,"LiquidGlassInputRoot.styleProjection")?.(Object.freeze({value:stateCell_2.value["\
-st_value:3"],disabled:stateCell_2.value["st_disabled:12"],readOnly:stateCell_2.value["st_readOnly:14"],composing:stateCell_2.value["\
-st_composing:16"],focused:stateCell.value["st_focused:18"],focusVisible:stateCell.value["st_focusVisible:19"]})),attrs:{"data-pui-st\
-yle":$rendered[0],tabindex:String(stateCell_2.value["st_disabled:12"]?-1:0),role:"textbox","aria-label":$renderInputs.ariaLabel||void 0,
-"aria-disabled":stateCell_2.value["st_disabled:12"]?"true":"false","aria-readonly":stateCell_2.value["st_readOnly:14"]?"true":"false"}},
-[])},handle:Object.freeze({get value(){return $owner.read(),stateCell_2.value["st_value:3"]},get disabled(){return $owner.read(),stateCell_2.
-value["st_disabled:12"]},get readOnly(){return $owner.read(),stateCell_2.value["st_readOnly:14"]},get composing(){return $owner.read(),
-stateCell_2.value["st_composing:16"]},get focused(){return $owner.read(),stateCell.value["st_focused:18"]},get focusVisible(){return $owner.
-read(),stateCell.value["st_focusVisible:19"]},resetValue(value2){return $owner.active()?$nativeControl.resetValue(value2):!1},focusSelf(options){
-$focusTarget.focusSelf(options)},blurSelf(){$focusTarget.blurSelf()}}),created(){$vm.$watch(()=>[$frame.value.preferenceSource],()=>$preferences.
-update($frame.value.preferenceSource),{immediate:!0}),$vm.$watch($readInputs,($after,$before)=>observeCallback(dispatchAction($owner,
-()=>{const previous=$before.value,previous_2=$before.disabled,previous_3=$before.readOnly,changed=!sameData0(previous,$after.value),
-changed_2=previous_2!==$after.disabled,changed_3=previous_3!==$after.readOnly;(changed||changed_2||changed_3)&&observeCallback(syncProps())}))),
-$vm.$watch(()=>[$owner.read()],()=>{const $inputs=$owner.read();$nativeControl.update({value:$inputs.value,defaultValue:$inputs.defaultValue,
+disabled=$initialInputs.disabled,readOnly=$initialInputs.readOnly,composing=!1,abandoned=Vue.observable({value:!1}),stateCell=Vue.observable(
+{value:Object.freeze({"st_focused:18":focused,"st_focusVisible:19":focusVisible})}),stateCell_2=Vue.observable({value:Object.freeze(
+{"st_value:3":value,"st_disabled:12":disabled,"st_readOnly:14":readOnly,"st_composing:16":composing})}),$focusTarget=createFocusTarget(),
+$preferences=new PreferenceObserver(["preference.contrast","preference.forcedColors","preference.reducedTransparency"]),$nativeControl=createTextControl(
+!0);function $updateNativeControl(){const $inputs=$owner.read();$nativeControl.update({value:$inputs.value,defaultValue:$inputs.defaultValue,
 disabled:stateCell_2.value["st_disabled:12"],readOnly:stateCell_2.value["st_readOnly:14"],placeholder:$inputs.placeholder,required:$inputs.
 required,name:$inputs.name,autoComplete:$inputs.autoComplete,minLength:$inputs.minLength,maxLength:$inputs.maxLength,inputMode:$inputs.
-inputMode,enterKeyHint:$inputs.enterKeyHint})},{immediate:!0}),$vm.$watch(()=>[$frame.value.preferenceSource,$frame.value.materialProvider],
-()=>$geometry.publishInputs($materialInputs.current[0],$materialInputs.current[1],$frame.value.preferenceSource,$frame.value.materialProvider),
-{immediate:!0}),$vm.$watch(()=>[$owner.read().labelledBy,$owner.read().describedBy],()=>$partRelations.sync(void 0,[{kind:"id",attribute:"\
-aria-labelledby",targetId:$owner.read().labelledBy,mode:"append"},{kind:"id",attribute:"aria-describedby",targetId:$owner.read().describedBy,
-mode:"append"}]),{immediate:!0}),$vm.$watch(()=>[$frame.value.instanceAssociations,$frame.value.instanceAssociations?.controlLabel],
-()=>$labelParticipant.update($frame.value.instanceAssociations),{immediate:!0})},mounted(){$viewEpoch($vm.$el),observeNativeAction(syncProps()),
-$commitView()},updated(){$commitView()},activated(){$viewEpoch($vm.$el),$commitView()},deactivated(){$viewEpoch(null)},beforeDestroy(){
-try{$viewEpoch(null)}finally{$owner.release()}}}}),{}},render(h){return readLiquidGlassInputRootOwner(this).render(h)},computed:{handle(){
-return readLiquidGlassInputRootOwner(this).handle}},created(){readLiquidGlassInputRootOwner(this).created()},mounted(){readLiquidGlassInputRootOwner(
-this).mounted()},updated(){readLiquidGlassInputRootOwner(this).updated()},activated(){readLiquidGlassInputRootOwner(this).activated()},
-deactivated(){readLiquidGlassInputRootOwner(this).deactivated()},beforeDestroy(){readLiquidGlassInputRootOwner(this).beforeDestroy()}})}export{bind as default};
+inputMode,enterKeyHint:$inputs.enterKeyHint})}const $geometry=new ViewGeometry,$material=new MaterialSurface,$materialInputs={current:[]};
+function onEdit(facts){return $owner.active()?(facts=readData9(facts,"LiquidGlassInputRoot.onEdit.facts"),dispatchAction($owner,()=>{
+let abandoned_2=abandoned.value,composing_2=stateCell_2.value["st_composing:16"],value_3=stateCell_2.value["st_value:3"],__authoring_initialValue_2=__authoring_initialValue.
+value,pendingEffect,pendingEffect_2,pendingEffect_3,pendingEffect_4,pendingEffect_5;facts.type==="compositionStart"&&(abandoned_2=!1);
+const left=abandoned_2;if(facts.composing||(abandoned_2=!1),left){abandoned.value=abandoned_2;return}if(composing_2=facts.composing,
+facts.type==="reset"){value_3=facts.value,__authoring_controlledMode||(__authoring_initialValue_2=facts.value),abandoned.value=abandoned_2,
+stateCell_2.value=Object.freeze({"st_value:3":value_3,"st_disabled:12":stateCell_2.value["st_disabled:12"],"st_readOnly:14":stateCell_2.
+value["st_readOnly:14"],"st_composing:16":composing_2}),__authoring_initialValue.value=__authoring_initialValue_2;return}return!__authoring_controlledMode&&
+!stateCell_2.value["st_disabled:12"]&&!stateCell_2.value["st_readOnly:14"]&&(value_3=facts.value),facts.type==="input"&&(pendingEffect=
+[Object.freeze({value:facts.value,composing:facts.composing,data:facts.data,inputType:facts.inputType})]),facts.type==="change"&&(pendingEffect_2=
+[Object.freeze({value:facts.value})]),facts.type==="compositionStart"&&(pendingEffect_3=[Object.freeze({value:facts.value,data:facts.
+data})]),facts.type==="compositionUpdate"&&(pendingEffect_4=[Object.freeze({value:facts.value,data:facts.data})]),facts.type==="comp\
+ositionEnd"&&(pendingEffect_5=[Object.freeze({value:facts.value,data:facts.data})]),abandoned.value=abandoned_2,stateCell_2.value=Object.
+freeze({"st_value:3":value_3,"st_disabled:12":stateCell_2.value["st_disabled:12"],"st_readOnly:14":stateCell_2.value["st_readOnly:14"],
+"st_composing:16":composing_2}),sendSignals($owner,pendingEffect===void 0?void 0:()=>{$vm.$emit("value-change",pendingEffect[0])},pendingEffect_2===
+void 0?void 0:()=>{$vm.$emit("change",pendingEffect_2[0])},pendingEffect_3===void 0?void 0:()=>{$vm.$emit("composition-start",pendingEffect_3[0])},
+pendingEffect_4===void 0?void 0:()=>{$vm.$emit("composition-update",pendingEffect_4[0])},pendingEffect_5===void 0?void 0:()=>{$vm.$emit(
+"composition-end",pendingEffect_5[0])})})):disposed}function syncProps(){return dispatchAction($owner,$inputs=>{let value_3=stateCell_2.
+value["st_value:3"],disabled_3=stateCell_2.value["st_disabled:12"],readOnly_3=stateCell_2.value["st_readOnly:14"];if(__authoring_controlledMode){
+const controlled=$inputs.value;controlled.kind==="present"&&(value_3=controlled.value)}disabled_3=$inputs.disabled,readOnly_3=$inputs.
+readOnly,stateCell_2.value=Object.freeze({"st_value:3":value_3,"st_disabled:12":disabled_3,"st_readOnly:14":readOnly_3,"st_composing\
+:16":stateCell_2.value["st_composing:16"]}),$updateNativeControl()})}function retireComposition($dispatch=dispatchAction){return $dispatch(
+$owner,()=>{let composing_2=stateCell_2.value["st_composing:16"],abandoned_2=abandoned.value;composing_2=!1,abandoned_2=!1,stateCell_2.
+value=Object.freeze({"st_value:3":stateCell_2.value["st_value:3"],"st_disabled:12":stateCell_2.value["st_disabled:12"],"st_readOnly:\
+14":stateCell_2.value["st_readOnly:14"],"st_composing:16":composing_2}),abandoned.value=abandoned_2})}function onLabelActivate(){return dispatchAction(
+$owner,()=>{})}function publishFocus(value0,value1){return $owner.active()?(readBool(value0,"LiquidGlassInputRoot.publishFocus.value\
+0"),readBool(value1,"LiquidGlassInputRoot.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=stateCell.value["st_focused\
+:18"],focusVisible_2=stateCell.value["st_focusVisible:19"];focused_2=value0,focusVisible_2=value1,stateCell.value=Object.freeze({"st\
+_focused:18":focused_2,"st_focusVisible:19":focusVisible_2})})):disposed}function publishPreferences(value0,value1,value2){return $owner.
+active()?(readText(value0,"LiquidGlassInputRoot.publishPreferences.value0"),readText(value1,"LiquidGlassInputRoot.publishPreferences\
+.value1"),readText(value2,"LiquidGlassInputRoot.publishPreferences.value2"),dispatchAction($owner,()=>{let preference_contrast_2=preference_contrast.
+value,preference_forcedColors_2=preference_forcedColors.value,preference_reducedTransparency_2=preference_reducedTransparency.value;
+preference_contrast_2=value0,preference_forcedColors_2=value1,preference_reducedTransparency_2=value2,preference_contrast.value=preference_contrast_2,
+preference_forcedColors.value=preference_forcedColors_2,preference_reducedTransparency.value=preference_reducedTransparency_2})):disposed}
+const $partRelations=createAccessiblePartRelations(),$labelParticipant=createLabelParticipant(),$commitView=()=>{$materialInputs.current=
+$rendered,$material.update($rendered[2],$rendered[3]),$material.commitStyle($rendered[0]),$geometry.commitRender($rendered)},$viewEpoch=bindViewEpoch(
+(_root,$signal)=>{$focusTarget.attach(_root,$signal,(focused_2,visible)=>observeNativeAction(publishFocus(focused_2,visible)),()=>!(stateCell_2.
+value["st_disabled:12"]||stateCell_2.value["st_disabled:12"])),$preferences.attach(_root,$signal,$preferenceValues=>{observeNativeAction(
+publishPreferences($preferenceValues[0],$preferenceValues[1],$preferenceValues[2]))},$owner.read().preferenceSource),$nativeControl.
+attach(_root,$signal,$facts=>{observeNativeAction(onEdit($facts))}),$partRelations.attach(void 0,_root,$signal),$geometry.attach(_root,
+$signal,void 0);const $inputs=$owner.read();$geometry.publishInputs(...$materialInputs.current),$material.attach($geometry,_root,$signal,
+{version:2,shape:{kind:"rounded-rect",geometry:"style"},source:{kind:"in-app-backdrop"},fallback:{fill:"style",foreground:"style"}},
+()=>{const $candidates=[];return $materialInputs.current[1]&&$candidates.push({intent:"liquid-glass",variant:"regular"}),$candidates},
+void 0,$inputs.preferenceSource,$inputs.materialProvider),$labelParticipant.attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{
+!cur()||!$owner.active()||stateCell_2.value["st_disabled:12"]||($focusTarget.focusSelf({reason:src==="pointer"?"pointer":"programmat\
+ic"}),!(!cur()||!$owner.active())&&(stateCell_2.value["st_disabled:12"]||observeNativeAction(onLabelActivate())))})},()=>observeCallback(
+retireComposition(dispatchViewCleanup)));return Object.defineProperty($vm,LiquidGlassInputRootKey,{value:{render:h=>{const $renderInputs=$owner.
+read();return $rendered=[mergeTwTokensV0(["block","h-12","w-full","min-w-0","rounded-[24px]","border","border-transparent","bg-secon\
+dary","px-[14px]","py-3","text-[1.0625rem]","leading-[1.375rem]","text-foreground","placeholder:text-placeholder","outline-none",...preference_contrast.
+value==="more"?["border","border-muted-foreground"]:[],...stateCell.value["st_focusVisible:19"]?["outline-none","forced-colors-focus\
+-outline","ring-2","ring-ring"]:[],...stateCell_2.value["st_disabled:12"]?["bg-muted","text-muted-foreground","cursor-not-allowed"]:
+[]]).tokens.join(" "),$renderInputs.material==="auto"&&!stateCell_2.value["st_disabled:12"]&&preference_contrast.value!=="more"&&preference_forcedColors.
+value!=="active"&&preference_reducedTransparency.value!=="reduce",$renderInputs.preferenceSource,$renderInputs.materialProvider],$geometry.
+land(),h("input",{style:readCallback($frame.value.styleProjection,"LiquidGlassInputRoot.styleProjection")?.(Object.freeze({value:stateCell_2.
+value["st_value:3"],disabled:stateCell_2.value["st_disabled:12"],readOnly:stateCell_2.value["st_readOnly:14"],composing:stateCell_2.
+value["st_composing:16"],focused:stateCell.value["st_focused:18"],focusVisible:stateCell.value["st_focusVisible:19"]})),attrs:{"data\
+-pui-style":$rendered[0],tabindex:String(stateCell_2.value["st_disabled:12"]?-1:0),role:"textbox","aria-label":$renderInputs.ariaLabel||
+void 0,"aria-disabled":stateCell_2.value["st_disabled:12"]?"true":"false","aria-readonly":stateCell_2.value["st_readOnly:14"]?"true":
+"false"}},[])},handle:Object.freeze({get value(){return $owner.read(),stateCell_2.value["st_value:3"]},get disabled(){return $owner.
+read(),stateCell_2.value["st_disabled:12"]},get readOnly(){return $owner.read(),stateCell_2.value["st_readOnly:14"]},get composing(){
+return $owner.read(),stateCell_2.value["st_composing:16"]},get focused(){return $owner.read(),stateCell.value["st_focused:18"]},get focusVisible(){
+return $owner.read(),stateCell.value["st_focusVisible:19"]},resetValue(value2){return $owner.active()?$nativeControl.resetValue(value2):
+!1},focusSelf(options){$focusTarget.focusSelf(options)},blurSelf(){$focusTarget.blurSelf()}}),created(){$vm.$watch(()=>[$frame.value.
+preferenceSource],()=>$preferences.update($frame.value.preferenceSource),{immediate:!0}),$vm.$watch($readInputs,($after,$before)=>observeCallback(
+dispatchAction($owner,()=>{const previous=$before.value,previous_2=$before.disabled,previous_3=$before.readOnly,changed=!sameData0(previous,
+$after.value),changed_2=previous_2!==$after.disabled,changed_3=previous_3!==$after.readOnly;(changed||changed_2||changed_3)&&observeCallback(
+syncProps())}))),$vm.$watch(()=>[$owner.read()],()=>{const $inputs=$owner.read();$nativeControl.update({value:$inputs.value,defaultValue:$inputs.
+defaultValue,disabled:stateCell_2.value["st_disabled:12"],readOnly:stateCell_2.value["st_readOnly:14"],placeholder:$inputs.placeholder,
+required:$inputs.required,name:$inputs.name,autoComplete:$inputs.autoComplete,minLength:$inputs.minLength,maxLength:$inputs.maxLength,
+inputMode:$inputs.inputMode,enterKeyHint:$inputs.enterKeyHint})},{immediate:!0}),$vm.$watch(()=>[$frame.value.preferenceSource,$frame.
+value.materialProvider],()=>$geometry.publishInputs($materialInputs.current[0],$materialInputs.current[1],$frame.value.preferenceSource,
+$frame.value.materialProvider),{immediate:!0}),$vm.$watch(()=>[$owner.read().labelledBy,$owner.read().describedBy],()=>$partRelations.
+sync(void 0,[{kind:"id",attribute:"aria-labelledby",targetId:$owner.read().labelledBy,mode:"append"},{kind:"id",attribute:"aria-desc\
+ribedby",targetId:$owner.read().describedBy,mode:"append"}]),{immediate:!0}),$vm.$watch(()=>[$frame.value.instanceAssociations,$frame.
+value.instanceAssociations?.controlLabel],()=>$labelParticipant.update($frame.value.instanceAssociations),{immediate:!0})},mounted(){
+$viewEpoch($vm.$el),observeNativeAction(syncProps()),$commitView()},updated(){$commitView()},activated(){$viewEpoch($vm.$el),$commitView()},
+deactivated(){$viewEpoch(null)},beforeDestroy(){try{$viewEpoch(null)}finally{$owner.release()}}}}),{}},render(h){return readLiquidGlassInputRootOwner(
+this).render(h)},computed:{handle(){return readLiquidGlassInputRootOwner(this).handle}},created(){readLiquidGlassInputRootOwner(this).
+created()},mounted(){readLiquidGlassInputRootOwner(this).mounted()},updated(){readLiquidGlassInputRootOwner(this).updated()},activated(){
+readLiquidGlassInputRootOwner(this).activated()},deactivated(){readLiquidGlassInputRootOwner(this).deactivated()},beforeDestroy(){readLiquidGlassInputRootOwner(
+this).beforeDestroy()}})}export{bind as default};

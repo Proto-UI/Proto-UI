@@ -338,6 +338,16 @@ export function lowerBodyExpression(
           args[2]!,
         ]);
       }
+      if (expr.op === 'record') {
+        // Every name is a plain one, also `__proto__`; the later of two parts stays.
+        const item = (scope ? scope.scope() : names.scope()).take('$p');
+        const state = (at: number) => call(member(call(id(item)), lit(expr.args[at])));
+        return call(member(id('Object'), 'fromEntries'), [
+          call(member(args[0]!, 'map'), [
+            functionArrow([param(item)], f.createArrayLiteralExpression([state(1), state(2)])),
+          ]),
+        ]);
+      }
       if (expr.op === 'values') {
         const stateName = lit(expr.args[1]);
         const item = (scope ? scope.scope() : names.scope()).take('$p');

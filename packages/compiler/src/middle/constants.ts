@@ -39,17 +39,25 @@ const ends = (stmts: readonly Stmt[]): boolean => {
 };
 
 function foldBody(body: ComponentBody): ComponentBody {
-  // A helper that a setup branch chose can be a constant: "no field, so nothing to report".
+  // A helper that a setup branch chose can be a constant: "no field, so nothing to report". So can
+  // a derived value that reads it.
   const constants = new Map<string, boolean>();
-  for (const fn of body.behaviors) {
-    const [only, ...rest] = fn.body;
-    const value =
-      only?.kind === 'return' && !rest.length && only.value
-        ? staticConstBool(only.value)
-        : undefined;
-    if (value !== undefined) constants.set(fn.binding.id, value);
+  let folded = body;
+  for (;;) {
+    const before = constants.size;
+    for (const fn of folded.behaviors) {
+      const last = fn.body.at(-1);
+      const value =
+        last?.kind === 'return' &&
+        last.value &&
+        fn.body.slice(0, -1).every((stmt) => stmt.kind === 'let' && !readsParts(stmt.value))
+          ? staticConstBool(last.value)
+          : undefined;
+      if (value !== undefined) constants.set(fn.binding.id, value);
+    }
+    if (constants.size === before) return before ? withoutUnheard(folded) : body;
+    folded = foldBehaviors(folded, constants);
   }
-  return constants.size ? withoutUnheard(foldBehaviors(body, constants)) : body;
 }
 
 function foldBehaviors(
@@ -115,7 +123,9 @@ function foldBehaviors(
       ? locals.get(expr.id)
       : expr.kind === 'call' && !expr.args.some(readsParts)
         ? constants.get(expr.fn)
-        : (staticConstBool(expr) ?? compared(expr));
+        : expr.kind === 'derived'
+          ? constants.get(expr.id)
+          : (staticConstBool(expr) ?? compared(expr));
   const within = <T>(test: Expr, holds: boolean, work: () => T): T => {
     const fact = kindTest(test, holds);
     if (!fact?.is || kinds.has(fact.id)) return work();
@@ -141,7 +151,7 @@ function foldBehaviors(
     }
     const label = expr.kind === 'ref' ? texts.get(expr.id) : undefined;
     if (label !== undefined) return { kind: 'lit', value: { kind: 'text', value: label } };
-    const value = /^(call|ref|bin)$/.test(expr.kind) ? known(expr) : undefined;
+    const value = /^(call|derived|ref|bin)$/.test(expr.kind) ? known(expr) : undefined;
     return value === undefined ? expr : { kind: 'lit', value: { kind: 'bool', value } };
   };
   const statements = (stmts: readonly Stmt[]): Stmt[] => {

@@ -18,7 +18,7 @@ export const FIELD_FAMILY = createAnatomyFamily('base-field', {
         __fieldOwnReadOnly: 'boolean',
         __fieldOwnRequired: 'boolean',
       },
-      actions: { __focusControl: [] },
+      actions: { __focusControl: [], __resetControl: [] },
     },
     label: {},
     description: {},
@@ -61,6 +61,8 @@ export type FieldFeedback = {
   required: boolean;
   minLength: number;
   maxLength: number;
+  /** Enter in a control of one line submits a Form. */
+  submits: boolean;
 };
 export const FIELD_CONTEXT = createContextKey<FieldFeedback>('base-field');
 

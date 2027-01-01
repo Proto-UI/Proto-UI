@@ -34,6 +34,7 @@ export const ANATOMY_LOOKUPS = new Set([
   'step',
   'get',
   'values',
+  'record',
   'where',
   'whereIn',
   'indexOfState',
@@ -197,17 +198,23 @@ export function rustPartRoles(unit: LoweredUnit, shared?: SharedModules): RustPa
   const read = new Set(
     componentBodies(unit.ir).flatMap((body) => [
       ...[...unit.bodies.get(body.id)!.behaviors.values()].flatMap((facts) =>
-        facts.capOpSites.flatMap(({ cap, op, args: [, state] }) =>
+        facts.capOpSites.flatMap(({ cap, op, args: [, state, other] }) =>
           cap === 'anatomy' &&
           (op === 'get' ||
             op === 'values' ||
+            op === 'record' ||
             op === 'where' ||
             op === 'whereIn' ||
             op === 'indexOfState' ||
             op === 'matchPrefix') &&
           state?.kind === 'lit' &&
           state.value.kind === 'text'
-            ? [state.value.value]
+            ? [
+                state.value.value,
+                ...(op === 'record' && other?.kind === 'lit' && other.value.kind === 'text'
+                  ? [other.value.value]
+                  : []),
+              ]
             : []
         )
       ),
@@ -414,6 +421,22 @@ export function rustLookups(
     const data = types.data(list.t) as { family: string; role: string };
     const role = roleOf(data.family, data.role);
     const projected = (field: string, part = rPath('part')) => rField(rField(part, 'state'), field);
+    if (e.op === 'record') {
+      const index = types.ir.types.findIndex((type) => type.kind === 'plain-record');
+      const read = (at: number): R => ({
+        kind: 'closure',
+        params: [{ pat: rIdent('part') }],
+        body: rMethod(
+          projected(role.states.find((entry) => entry.name === text(e.args[at]))!.field),
+          'clone'
+        ),
+      });
+      return {
+        e: rCall('an::record', [x.bor(list), read(1), read(2)]),
+        t: `data:${index}`,
+        owned: true,
+      };
+    }
     if (e.op === 'values') {
       const state = role.states.find((entry) => entry.name === text(e.args[1]))!;
       const listIdx = types.ir.types.findIndex((type) => type.kind === 'text-list');

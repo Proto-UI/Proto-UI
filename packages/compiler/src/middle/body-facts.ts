@@ -107,6 +107,11 @@ export function staticConstBool(expr: Expr): boolean | undefined {
     const inner = staticConstBool(expr.value);
     return inner === undefined ? undefined : !inner;
   }
+  if (expr.kind === 'bin' && (expr.op === 'and' || expr.op === 'or')) {
+    const left = staticConstBool(expr.left);
+    // `and` goes on after true, and `or` after false.
+    return left === (expr.op === 'and') ? staticConstBool(expr.right) : left;
+  }
   return undefined;
 }
 

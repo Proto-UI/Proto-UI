@@ -46,41 +46,44 @@ focusedRef=useRef(focused),[focusVisible,set_focusVisible]=useState(()=>!1),focu
 valueRef=useRef(value),[__authoring_initialValue,set___authoring_initialValue]=useState(()=>valueRef.current),__authoring_initialValueRef=useRef(
 __authoring_initialValue),[edits]=useState(()=>0),[editKind]=useState(()=>""),[disabled,set_disabled]=useState(()=>$published.disabled),
 disabledRef=useRef(disabled),[readOnly,set_readOnly]=useState(()=>$published.readOnly),readOnlyRef=useRef(readOnly),[composing,set_composing]=useState(
-()=>!1),composingRef=useRef(composing),[$focusTarget]=useState(()=>createFocusTarget());useInputPublication({value:$published.value,
-disabled:$published.disabled,readOnly:$published.readOnly},($before,$after)=>observeCallback(dispatchAction($owner,()=>{const previous=$before.
-value,previous_2=$before.disabled,previous_3=$before.readOnly,changed=!sameData0(previous,$after.value),changed_2=previous_2!==$after.
-disabled,changed_3=previous_3!==$after.readOnly;(changed||changed_2||changed_3)&&observeCallback(syncProps())})),[$published.value.kind===
-"present"?$published.value.value:void 0,$published.disabled,$published.readOnly]);const[$nativeControl]=useState(()=>createTextControl(
-!0));useLayoutEffect(()=>{$nativeControl.update({value:$published.value,defaultValue:$published.defaultValue,disabled,readOnly,placeholder:$published.
-placeholder,required:$published.required,name:$published.name,autoComplete:$published.autoComplete,minLength:$published.minLength,maxLength:$published.
-maxLength,rows:$published.rows,wrap:$published.wrap})},[$published.value,$published.defaultValue,$published.placeholder,$published.required,
-$published.name,$published.autoComplete,$published.minLength,$published.maxLength,$published.rows,$published.wrap]);function $updateNativeControl(){
-const $inputs=$owner.read();$nativeControl.update({value:$inputs.value,defaultValue:$inputs.defaultValue,disabled:disabledRef.current,
-readOnly:readOnlyRef.current,placeholder:$inputs.placeholder,required:$inputs.required,name:$inputs.name,autoComplete:$inputs.autoComplete,
-minLength:$inputs.minLength,maxLength:$inputs.maxLength,rows:$inputs.rows,wrap:$inputs.wrap})}function onEdit(facts){return $owner.active()?
-(facts=readData9(facts,"BaseTextareaRoot.onEdit.facts"),dispatchAction($owner,()=>{let composing_2=composingRef.current,value_3=valueRef.
-current,__authoring_initialValue_2=__authoring_initialValueRef.current,pendingEffect,pendingEffect_2,pendingEffect_3,pendingEffect_4,
-pendingEffect_5,pendingEffect_6;return composing_2=facts.composing,facts.type==="reset"?(value_3=facts.value,__authoring_controlledMode?
-pendingEffect=[Object.freeze({value:__authoring_initialValue_2,composing:!1,data:facts.data,inputType:facts.inputType})]:__authoring_initialValue_2=
-facts.value,set_composing(composingRef.current=composing_2),set_value(valueRef.current=value_3),set___authoring_initialValue(__authoring_initialValueRef.
-current=__authoring_initialValue_2),sendSignals($owner,pendingEffect===void 0?void 0:$inputs=>{$inputs.$signal_valueChange?.(pendingEffect[0])})):
-(!__authoring_controlledMode&&!disabledRef.current&&!readOnlyRef.current&&(value_3=facts.value),facts.type==="input"&&(pendingEffect_2=
-[Object.freeze({value:facts.value,composing:facts.composing,data:facts.data,inputType:facts.inputType})]),facts.type==="change"&&(pendingEffect_3=
-[Object.freeze({value:facts.value})]),facts.type==="compositionStart"&&(pendingEffect_4=[Object.freeze({value:facts.value,data:facts.
-data})]),facts.type==="compositionUpdate"&&(pendingEffect_5=[Object.freeze({value:facts.value,data:facts.data})]),facts.type==="comp\
-ositionEnd"&&(pendingEffect_6=[Object.freeze({value:facts.value,data:facts.data})]),set_composing(composingRef.current=composing_2),
-set_value(valueRef.current=value_3),sendSignals($owner,pendingEffect_2===void 0?void 0:$inputs=>{$inputs.$signal_valueChange?.(pendingEffect_2[0])},
-pendingEffect_3===void 0?void 0:$inputs=>{$inputs.$signal_change?.(pendingEffect_3[0])},pendingEffect_4===void 0?void 0:$inputs=>{$inputs.
-$signal_compositionStart?.(pendingEffect_4[0])},pendingEffect_5===void 0?void 0:$inputs=>{$inputs.$signal_compositionUpdate?.(pendingEffect_5[0])},
-pendingEffect_6===void 0?void 0:$inputs=>{$inputs.$signal_compositionEnd?.(pendingEffect_6[0])}))})):disposed}function syncProps(){return dispatchAction(
-$owner,$inputs=>{let value_3=valueRef.current,disabled_3=disabledRef.current,readOnly_3=readOnlyRef.current;if(__authoring_controlledMode){
-const controlled=$inputs.value;controlled.kind==="present"&&(value_3=controlled.value)}disabled_3=$inputs.disabled,readOnly_3=$inputs.
-readOnly,set_value(valueRef.current=value_3),set_disabled(disabledRef.current=disabled_3),set_readOnly(readOnlyRef.current=readOnly_3),
-$updateNativeControl()})}function retireComposition($dispatch=dispatchAction){return $dispatch($owner,()=>{let composing_2=composingRef.
-current;composing_2=!1,set_composing(composingRef.current=composing_2)})}function onLabelActivate(){return dispatchAction($owner,()=>{})}
-function publishFocus(value0,value1){return $owner.active()?(readBool(value0,"BaseTextareaRoot.publishFocus.value0"),readBool(value1,
-"BaseTextareaRoot.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=focusedRef.current,focusVisible_2=focusVisibleRef.current;
-focused_2=value0,focusVisible_2=value1,set_focused(focusedRef.current=focused_2),set_focusVisible(focusVisibleRef.current=focusVisible_2)})):
+()=>!1),composingRef=useRef(composing),[abandoned,set_abandoned]=useState(()=>!1),abandonedRef=useRef(abandoned),[$focusTarget]=useState(
+()=>createFocusTarget());useInputPublication({value:$published.value,disabled:$published.disabled,readOnly:$published.readOnly},($before,$after)=>observeCallback(
+dispatchAction($owner,()=>{const previous=$before.value,previous_2=$before.disabled,previous_3=$before.readOnly,changed=!sameData0(previous,
+$after.value),changed_2=previous_2!==$after.disabled,changed_3=previous_3!==$after.readOnly;(changed||changed_2||changed_3)&&observeCallback(
+syncProps())})),[$published.value.kind==="present"?$published.value.value:void 0,$published.disabled,$published.readOnly]);const[$nativeControl]=useState(
+()=>createTextControl(!0));useLayoutEffect(()=>{$nativeControl.update({value:$published.value,defaultValue:$published.defaultValue,disabled,
+readOnly,placeholder:$published.placeholder,required:$published.required,name:$published.name,autoComplete:$published.autoComplete,minLength:$published.
+minLength,maxLength:$published.maxLength,rows:$published.rows,wrap:$published.wrap})},[$published.value,$published.defaultValue,$published.
+placeholder,$published.required,$published.name,$published.autoComplete,$published.minLength,$published.maxLength,$published.rows,$published.
+wrap]);function $updateNativeControl(){const $inputs=$owner.read();$nativeControl.update({value:$inputs.value,defaultValue:$inputs.defaultValue,
+disabled:disabledRef.current,readOnly:readOnlyRef.current,placeholder:$inputs.placeholder,required:$inputs.required,name:$inputs.name,
+autoComplete:$inputs.autoComplete,minLength:$inputs.minLength,maxLength:$inputs.maxLength,rows:$inputs.rows,wrap:$inputs.wrap})}function onEdit(facts){
+return $owner.active()?(facts=readData9(facts,"BaseTextareaRoot.onEdit.facts"),dispatchAction($owner,()=>{let abandoned_2=abandonedRef.
+current,composing_2=composingRef.current,value_3=valueRef.current,__authoring_initialValue_2=__authoring_initialValueRef.current,pendingEffect,
+pendingEffect_2,pendingEffect_3,pendingEffect_4,pendingEffect_5,pendingEffect_6;facts.type==="compositionStart"&&(abandoned_2=!1);const left=abandoned_2;
+if(facts.composing||(abandoned_2=!1),left){set_abandoned(abandonedRef.current=abandoned_2);return}return composing_2=facts.composing,
+facts.type==="reset"?(value_3=facts.value,__authoring_controlledMode?pendingEffect=[Object.freeze({value:__authoring_initialValue_2,
+composing:!1,data:Object.freeze({kind:"none"}),inputType:Object.freeze({kind:"none"})})]:__authoring_initialValue_2=facts.value,set_abandoned(
+abandonedRef.current=abandoned_2),set_composing(composingRef.current=composing_2),set_value(valueRef.current=value_3),set___authoring_initialValue(
+__authoring_initialValueRef.current=__authoring_initialValue_2),sendSignals($owner,pendingEffect===void 0?void 0:$inputs=>{$inputs.$signal_valueChange?.(
+pendingEffect[0])})):(!__authoring_controlledMode&&!disabledRef.current&&!readOnlyRef.current&&(value_3=facts.value),facts.type==="i\
+nput"&&(pendingEffect_2=[Object.freeze({value:facts.value,composing:facts.composing,data:facts.data,inputType:facts.inputType})]),facts.
+type==="change"&&(pendingEffect_3=[Object.freeze({value:facts.value})]),facts.type==="compositionStart"&&(pendingEffect_4=[Object.freeze(
+{value:facts.value,data:facts.data})]),facts.type==="compositionUpdate"&&(pendingEffect_5=[Object.freeze({value:facts.value,data:facts.
+data})]),facts.type==="compositionEnd"&&(pendingEffect_6=[Object.freeze({value:facts.value,data:facts.data})]),set_abandoned(abandonedRef.
+current=abandoned_2),set_composing(composingRef.current=composing_2),set_value(valueRef.current=value_3),sendSignals($owner,pendingEffect_2===
+void 0?void 0:$inputs=>{$inputs.$signal_valueChange?.(pendingEffect_2[0])},pendingEffect_3===void 0?void 0:$inputs=>{$inputs.$signal_change?.(
+pendingEffect_3[0])},pendingEffect_4===void 0?void 0:$inputs=>{$inputs.$signal_compositionStart?.(pendingEffect_4[0])},pendingEffect_5===
+void 0?void 0:$inputs=>{$inputs.$signal_compositionUpdate?.(pendingEffect_5[0])},pendingEffect_6===void 0?void 0:$inputs=>{$inputs.$signal_compositionEnd?.(
+pendingEffect_6[0])}))})):disposed}function syncProps(){return dispatchAction($owner,$inputs=>{let value_3=valueRef.current,disabled_3=disabledRef.
+current,readOnly_3=readOnlyRef.current;if(__authoring_controlledMode){const controlled=$inputs.value;controlled.kind==="present"&&(value_3=
+controlled.value)}disabled_3=$inputs.disabled,readOnly_3=$inputs.readOnly,set_value(valueRef.current=value_3),set_disabled(disabledRef.
+current=disabled_3),set_readOnly(readOnlyRef.current=readOnly_3),$updateNativeControl()})}function retireComposition($dispatch=dispatchAction){
+return $dispatch($owner,()=>{let composing_2=composingRef.current,abandoned_2=abandonedRef.current;composing_2=!1,abandoned_2=!1,set_composing(
+composingRef.current=composing_2),set_abandoned(abandonedRef.current=abandoned_2)})}function onLabelActivate(){return dispatchAction(
+$owner,()=>{})}function publishFocus(value0,value1){return $owner.active()?(readBool(value0,"BaseTextareaRoot.publishFocus.value0"),
+readBool(value1,"BaseTextareaRoot.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=focusedRef.current,focusVisible_2=focusVisibleRef.
+current;focused_2=value0,focusVisible_2=value1,set_focused(focusedRef.current=focused_2),set_focusVisible(focusVisibleRef.current=focusVisible_2)})):
 disposed}const[$partRelations]=useState(()=>createAccessiblePartRelations());useLayoutEffect(()=>$partRelations.sync(void 0,[{kind:"\
 id",attribute:"aria-labelledby",targetId:$published.labelledBy,mode:"append"},{kind:"id",attribute:"aria-describedby",targetId:$published.
 describedBy,mode:"append"}]),[$published.labelledBy,$published.describedBy]);const[$labelParticipant]=useState(()=>createLabelParticipant());

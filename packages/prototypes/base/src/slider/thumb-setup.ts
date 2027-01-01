@@ -2,6 +2,7 @@ import {
   asAccessible,
   asFocusable,
   type ActionContext,
+  type ActionHandle,
   type ConsumedContext,
   type Definition,
   type Focusable,
@@ -39,6 +40,7 @@ export interface SliderThumbSetup {
   readonly facts: SliderThumbHookResult;
   readonly context: ConsumedContext<SliderContext>;
   readonly focus: Focusable;
+  readonly reset: ActionHandle<[], boolean>;
 }
 
 /** The Thumb of a Slider, alone or as the control of a Field. */
@@ -175,5 +177,6 @@ export function setupSliderThumb(def: Definition, inField: boolean): SliderThumb
     facts: { ...facts, focusVisible: focus.focusVisible, hovered, pressed },
     context,
     focus,
+    reset: resetValue,
   };
 }

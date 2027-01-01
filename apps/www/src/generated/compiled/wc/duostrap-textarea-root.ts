@@ -505,6 +505,7 @@ class DuostrapTextareaRoot extends HTMLElement {
         let disabled: boolean = $initialInputs.disabled;
         let readOnly: boolean = $initialInputs.readOnly;
         let composing: boolean = false;
+        let abandoned: boolean = false;
         const $focusTarget = createFocusTarget();
         let $lastInputs = $readInputs();
         const $observeInputs = () => {
@@ -547,6 +548,7 @@ class DuostrapTextareaRoot extends HTMLElement {
                 return disposed;
             facts = readData9(facts, "DuostrapTextareaRoot.onEdit.facts");
             return dispatchAction($owner, () => {
+                let abandoned_2: boolean = abandoned;
                 let composing_2: boolean = composing;
                 let value_3: string = value;
                 let __authoring_initialValue_2: string = __authoring_initialValue;
@@ -568,6 +570,18 @@ class DuostrapTextareaRoot extends HTMLElement {
                 let pendingEffect_6: [
                     Data5
                 ] | undefined;
+                if (facts.type === "compositionStart") {
+                    abandoned_2 = false;
+                }
+                const left = abandoned_2;
+                if (!facts.composing) {
+                    abandoned_2 = false;
+                }
+                if (left) {
+                    if (!Object.is(abandoned, abandoned = abandoned_2))
+                        $invalidate();
+                    return;
+                }
                 composing_2 = facts.composing;
                 if (facts.type === "reset") {
                     value_3 = facts.value;
@@ -575,8 +589,10 @@ class DuostrapTextareaRoot extends HTMLElement {
                         __authoring_initialValue_2 = facts.value;
                     }
                     else {
-                        pendingEffect = [Object.freeze({ value: __authoring_initialValue_2, composing: false, data: facts.data, inputType: facts.inputType })];
+                        pendingEffect = [Object.freeze({ value: __authoring_initialValue_2, composing: false, data: Object.freeze({ kind: "none" as const }), inputType: Object.freeze({ kind: "none" as const }) })];
                     }
+                    if (!Object.is(abandoned, abandoned = abandoned_2))
+                        $invalidate();
                     if (!Object.is(composing, composing = composing_2))
                         $invalidate();
                     if (!Object.is(value, value = value_3))
@@ -605,6 +621,8 @@ class DuostrapTextareaRoot extends HTMLElement {
                 if (facts.type === "compositionEnd") {
                     pendingEffect_6 = [Object.freeze({ value: facts.value, data: facts.data })];
                 }
+                if (!Object.is(abandoned, abandoned = abandoned_2))
+                    $invalidate();
                 if (!Object.is(composing, composing = composing_2))
                     $invalidate();
                 if (!Object.is(value, value = value_3))
@@ -648,8 +666,12 @@ class DuostrapTextareaRoot extends HTMLElement {
         function retireComposition($dispatch = dispatchAction): ActionDispatch<void> {
             return $dispatch($owner, () => {
                 let composing_2: boolean = composing;
+                let abandoned_2: boolean = abandoned;
                 composing_2 = false;
+                abandoned_2 = false;
                 if (!Object.is(composing, composing = composing_2))
+                    $invalidate();
+                if (!Object.is(abandoned, abandoned = abandoned_2))
                     $invalidate();
                 return;
             });

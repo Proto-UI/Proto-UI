@@ -164,22 +164,13 @@ export function setupNumberFieldEditor(def: Definition, required?: DerivedHandle
       run.set(abandoned, false);
     })
   );
-  def.expose.action(
-    'resetValue',
-    def.action<[], boolean>('resetNumber', (run) => {
-      const roots = run.anatomy.order.partsOf(NUMBER_FIELD_FAMILY, 'root');
-      if (roots.length !== 1) return false;
-      roots.at(0).call('resetValue');
-      return true;
-    })
-  );
-  def.expose.action(
-    '__implicitSubmitEligible',
-    def.action<[], boolean>(
-      'implicitSubmitEligible',
-      (run) => run.get(focus.focused) && !run.get(composing)
-    )
-  );
+  const reset = def.action<[], boolean>('resetNumber', (run) => {
+    const roots = run.anatomy.order.partsOf(NUMBER_FIELD_FAMILY, 'root');
+    if (roots.length !== 1) return false;
+    roots.at(0).call('resetValue');
+    return true;
+  });
+  def.expose.action('resetValue', reset);
   return {
     value,
     empty,
@@ -189,5 +180,10 @@ export function setupNumberFieldEditor(def: Definition, required?: DerivedHandle
     composing,
     focused: focus.focused,
     focusVisible: focus.focusVisible,
+    reset,
+    submits: def.derive<boolean>(
+      'editorSubmits',
+      (read) => read.get(focus.focused) && !read.get(composing)
+    ),
   };
 }

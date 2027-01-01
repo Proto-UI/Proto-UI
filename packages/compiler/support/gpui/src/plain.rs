@@ -11,6 +11,9 @@ pub enum Plain {
     Numbers(Vec<f64>),
 }
 
+/// Plain values by name, as a Form gives them to the application.
+pub type PlainRecord = std::collections::BTreeMap<String, Plain>;
+
 impl Plain {
     /// Whether nothing was given. Zero and a list with an empty text are given.
     pub fn is_empty(&self) -> bool {

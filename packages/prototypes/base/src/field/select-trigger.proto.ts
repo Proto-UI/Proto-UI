@@ -39,7 +39,15 @@ function setupFieldSelectTrigger(def: Definition): FieldSelectTriggerHookResult 
     required: { type: 'boolean', default: false, empty: 'fallback' },
   });
   const initialValue = def.state.define<string>('initialValue', { initialize: () => '' });
+  const active = def.state.define<boolean>('selectFieldActive', { initialize: () => false });
+  const reset = def.action<[], boolean>('resetFieldSelect', (run) => {
+    const roots = run.anatomy.order.partsOf(SELECT_FAMILY, 'root');
+    if (!run.get(active) || roots.length !== 1) return false;
+    roots.at(0).call('__resetValue', run.get(initialValue));
+    return true;
+  });
   const field = setupFieldControl<string>(def, {
+    reset,
     value: trigger.fieldValue,
     initialValue,
     focused: trigger.focused,
@@ -67,7 +75,6 @@ function setupFieldSelectTrigger(def: Definition): FieldSelectTriggerHookResult 
   });
   def.observe([field.disabled, field.readOnly], sync);
   def.lifecycle.onCreated(sync);
-  const active = def.state.define<boolean>('selectFieldActive', { initialize: () => false });
   def.lifecycle.onMounted(
     def.action('mountFieldSelect', (run) => {
       run.set(initialValue, run.get(trigger.fieldValue));
@@ -79,15 +86,7 @@ function setupFieldSelectTrigger(def: Definition): FieldSelectTriggerHookResult 
       run.set(active, false);
     })
   );
-  def.expose.action(
-    'resetValue',
-    def.action('resetFieldSelect', (run) => {
-      const roots = run.anatomy.order.partsOf(SELECT_FAMILY, 'root');
-      if (!run.get(active) || roots.length !== 1) return false;
-      roots.at(0).call('__resetValue', run.get(initialValue));
-      return true;
-    })
-  );
+  def.expose.action('resetValue', reset);
   def.observe(
     trigger.focused,
     def.action('reportSelectBlur', (run) => {

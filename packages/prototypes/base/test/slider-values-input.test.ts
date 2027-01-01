@@ -172,9 +172,7 @@ describe.each(['base', 'shadcn', 'brutalist'])('%s Slider Values public input', 
     await validation();
     expect(f.parent.getExposes().getValues()).toEqual({ range: [30, 80] });
     expect(f.field.getExposes().getValidity().dirty).toBe(true);
-    const copy = f.parent.getExposes().getValues();
-    copy.range[0] = 99;
-    expect(f.x.getValue()).toEqual([30, 80]);
+    expect(Object.isFrozen(f.parent.getExposes().getValues().range)).toBe(true);
     setElementProps(f.field, { name: 'range', disabled: true });
     await flush();
     f.parent.getExposes().requestReset();
