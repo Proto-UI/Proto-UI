@@ -28,11 +28,36 @@ const SELECTABLE_ATTRIBUTE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 describe('hook states in collected style tokens', () => {
   describe('hook source provenance', () => {
     it('keeps the variants of a rule that reads a derived handle', async () => {
-      const tokens = await collectProtoStyleTokensFromFiles([
-        path.join(REPO_ROOT, 'packages/prototypes/shadcn/src/toast/viewport.proto.ts'),
-      ]);
-      expect(tokens).toContain('data-[position=bottom-right]:bottom-6');
-      expect(tokens).toContain('data-[expanded]:data-[has-open]:pointer-events-auto');
+      // This exercises selector lowering for a legacy consumer, not the form of the Shadcn
+      // skin. A 0.4 skin applies state-dependent tokens to each instance directly.
+      await withTempDir('lowered-hook-derived-viewport-', async (dir) => {
+        await writeFile(
+          path.join(dir, 'source.ts'),
+          [
+            "import { defineAsHook } from '@proto.ui/core/authoring';",
+            "export const asViewport = defineAsHook({ name: 'test-viewport', setup(def) {",
+            "  const props = def.props.define({ place: { type: 'string', default: 'bottom-right' } });",
+            "  const position = def.derive('position', (read) => read.get(props.place));",
+            "  const expanded = def.derive('expanded', (read) => read.get(props.place) !== '');",
+            "  const hasOpen = def.derive('hasOpen', (read) => read.get(props.place) !== '');",
+            '  return { position, expanded, hasOpen };',
+            '}});',
+          ].join('\n')
+        );
+        const file = path.join(dir, 'skin.proto.ts');
+        await writeFile(
+          file,
+          [
+            "import { asViewport } from './source';",
+            'const state = asViewport().stateHandles!;',
+            "def.rule({ when: (w) => w.state(state.position).eq('bottom-right'), intent: (i) => i.feedback.style.use(tw('bottom-6')) });",
+            "def.rule({ when: (w) => w.all(w.state(state.hasOpen).eq(true), w.state(state.expanded).eq(true)), intent: (i) => i.feedback.style.use(tw('pointer-events-auto')) });",
+          ].join('\n')
+        );
+        const tokens = await collectProtoStyleTokensFromFiles([file]);
+        expect(tokens).toContain('data-[position=bottom-right]:bottom-6');
+        expect(tokens).toContain('data-[expanded]:data-[has-open]:pointer-events-auto');
+      });
     });
 
     it('仅追踪父级明确公开且绑定稳定的子 hook 捕获状态', async () => {
