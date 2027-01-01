@@ -11,7 +11,11 @@ export { setupOverlayCommand } from './overlay-command';
 export type { OverlayCommand as OverlayCommandSubstrate } from './overlay-command';
 
 export type CommandSubstrateProps = { disabled?: boolean };
-export type InteractiveCommandOptions = { focusableWhenDisabled?: boolean };
+export type InteractiveCommandOptions = {
+  focusableWhenDisabled?: boolean;
+  /** Whether it is a member of the roving order around it, which then decides its tab stop. */
+  roving?: boolean;
+};
 /** The states of a command, and the input that disables it. */
 export type InteractiveCommand = OverlayCommand & { disabledInput: PropHandle<boolean> };
 
@@ -81,9 +85,9 @@ export function setupInteractiveCommand(
   options?: InteractiveCommandOptions
 ): InteractiveCommand {
   const command = declareCommand(def);
-  asFocusable().configure({
-    disabled: (options?.focusableWhenDisabled ?? false) ? false : command.disabled,
-  });
+  const disabled = (options?.focusableWhenDisabled ?? false) ? false : command.disabled;
+  asFocusable().configure({ disabled });
+  if (options?.roving ?? false) asFocusable().roving({ active: command.focused });
   def.observe(
     command.disabledInput,
     def.action('syncDisabledInput', (run) =>

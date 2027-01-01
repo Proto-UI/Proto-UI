@@ -188,6 +188,90 @@ async function trace({ target }) {
         dispose();
         host.remove();
       }
+    for (const [part, role] of [
+      ['FieldCheckbox', 'checkbox'],
+      ['FieldSwitch', 'switch'],
+    ])
+      for (const locked of [false, true]) {
+        const { host, dispose } = await mount([
+          'FieldProbe',
+          { locked },
+          ['FieldLabel', { id: 'choice' }],
+          [part, {}],
+        ]);
+        const control = host.querySelector(`[role=${role}]`);
+        const label = document.getElementById(control.getAttribute('aria-labelledby'));
+        for (const type of ['pointerdown', 'pointerup', 'click'])
+          label.dispatchEvent(
+            new PointerEvent(type, { bubbles: true, composed: true, button: 0, detail: 1 })
+          );
+        await settle();
+        const checked = [control.ariaChecked];
+        const focused = document.activeElement === control;
+        await gesture(control, [[1, 1]]);
+        checked.push(control.ariaChecked);
+        document.activeElement.blur();
+        await settle();
+        steps[`${role}${locked ? ' locked' : ''}`] = [
+          control.ariaRequired,
+          control.ariaInvalid,
+          focused,
+          ...checked,
+          host.querySelector('span').textContent.trim(),
+        ];
+        dispose();
+        host.remove();
+      }
+    return steps;
+  }
+  if (consumer.MenuRoot) {
+    const said = [];
+    const item = (value, textValue) => [
+      'MenuItem',
+      { value, textValue, onSelect: (row) => said.push(`select:${row.value}`) },
+      ['span', { title: textValue }],
+    ];
+    const { host, dispose } = await mount([
+      'MenuRoot',
+      { onOpenChange: ({ open, reason }) => said.push(open ? 'open' : `closed:${reason}`) },
+      ['MenuTrigger', {}],
+      [
+        'MenuContent',
+        {},
+        item('apple', 'Apple'),
+        item('blueberry', 'Blueberry'),
+        item('banana', 'Banana'),
+        item('cherry', 'Cherry'),
+      ],
+    ]);
+    const trigger = host.querySelector('[aria-haspopup]');
+    const press = async (key) => {
+      const at = document.activeElement;
+      for (const type of ['keydown', 'keyup'])
+        at.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+      await settle();
+    };
+    const row = () => document.activeElement.querySelector('span')?.title;
+    trigger.focus();
+    await press('ArrowUp');
+    const last = row();
+    await press('Escape');
+    const escape = document.activeElement === trigger;
+    await press('ArrowDown');
+    const first = row();
+    await press('ArrowDown');
+    const next = row();
+    await press('ArrowUp');
+    await press('b');
+    const letter = row();
+    await press('a');
+    const word = row();
+    await press('Enter');
+    const closed =
+      document.activeElement === trigger && trigger.getAttribute('aria-expanded') === 'false';
+    dispose();
+    host.remove();
+    steps.menu = { last, first, next, letter, word, escape, selected: said, closed };
     return steps;
   }
   if (consumer.SelectableRow) {
@@ -577,6 +661,32 @@ test('五族 Popover 根的跨部件关闭和焦点恢复以及受控多单元�
   await checkParts(t, program, files, expected);
 });
 
+test('a compiled menu takes the focus by key, finds a row by letter and gives the focus back', async (t) => {
+  const base = `${repository}packages/prototypes/base/src/dropdown`;
+  const files = {
+    MenuRoot: `${base}/root.proto.ts`,
+    MenuTrigger: `${base}/trigger.proto.ts`,
+    MenuContent: `${base}/content.proto.ts`,
+    MenuItem: `${base}/item.proto.ts`,
+  };
+  const program = createProtoProgram({
+    rootNames: Object.values(files),
+    project: `${repository}tsconfig.json`,
+  });
+  await checkParts(t, program, files, {
+    menu: {
+      last: 'Cherry',
+      first: 'Apple',
+      next: 'Blueberry',
+      letter: 'Blueberry',
+      word: 'Banana',
+      escape: true,
+      selected: ['open', 'closed:escape', 'open', 'select:banana', 'closed:item.select'],
+      closed: true,
+    },
+  });
+});
+
 async function checkParts(t, program, files, expected) {
   const sources = {};
   for (const [publicName, fileName] of Object.entries(files)) {
@@ -596,14 +706,18 @@ async function checkParts(t, program, files, expected) {
     });
 }
 
-test('a text control takes the policy of its Field and reports to it', async (t) => {
+test('a control takes the policy of its Field and reports to it', async (t) => {
   const overrides = { [repository + FIELD_PROBE]: fieldProbe };
   const parts = {
     FieldProbe: produce('field/probe', 'FieldProbe', overrides),
     FieldLabel: produce('field/label', 'FieldLabel'),
     FieldControl: produce('field/control', 'FieldControl'),
     FieldTextarea: produce('field/textarea', 'FieldTextarea'),
+    FieldCheckbox: produce('field/checkbox', 'FieldCheckbox'),
+    FieldSwitch: produce('field/switch', 'FieldSwitch'),
   };
+  const choice = ['true', 'true', true, 'true', 'false', 'change change blur'];
+  const fixed = ['true', 'true', true, 'false', 'false', 'blur'];
   const free = [false, true, 9, 'true', true, 'input change blur'];
   const locked = [true, true, 9, 'true', true, 'blur'];
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
@@ -613,7 +727,16 @@ test('a text control takes the policy of its Field and reports to it', async (t)
       const names = Object.keys(parts);
       const { modules, imports } = compile(target, names, parts);
       assert.deepEqual(await inputTraces(browser, target, names, modules, trace, { imports }), {
-        parts: { input: free, 'input locked': locked, textarea: free, 'textarea locked': locked },
+        parts: {
+          input: free,
+          'input locked': locked,
+          textarea: free,
+          'textarea locked': locked,
+          checkbox: choice,
+          'checkbox locked': fixed,
+          switch: choice,
+          'switch locked': fixed,
+        },
       });
     });
 });

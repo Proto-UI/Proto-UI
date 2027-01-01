@@ -10,8 +10,8 @@ import type {
   Option,
   PropHandle,
 } from '@proto.ui/core/authoring';
-import { asAccessible, asFocusable } from '@proto.ui/core/authoring';
-import { collectionItem } from './parts';
+import { asAccessible } from '@proto.ui/core/authoring';
+import { collectionRow, describeRow } from './rows';
 import { setupInteractiveCommand, type InteractiveCommand } from '../behaviors/command-substrate';
 import type { MenuExtensionFocusReason, MenuSubContext } from './extensions-types';
 
@@ -94,25 +94,46 @@ export function extensionItem<P extends object>(
 ): MenuExtensionItem {
   const isSubTrigger = role === 'menuitem';
   const level = menuLevel(def, env);
-  const command = setupInteractiveCommand(def, {
-    focusableWhenDisabled: env.focusableWhenDisabled,
-  });
-  const props = def.props.define({
-    value: { type: 'string', default: '', empty: 'fallback' },
-    textValue: { type: 'string', default: '', empty: 'fallback' },
-  });
-  if (env.useParentCollection)
-    collectionItem(def, env.family, 'item', (run) => ({
-      value: run.get(props.value),
-      textValue: run.get(props.textValue),
-      disabled: run.get(command.disabledInput),
-    }));
-  else def.anatomy.claim(env.family, { role: 'item' });
   const open = def.derive('participates', (read) => {
     const context = read.get(level.sub);
     return isSubTrigger
       ? context.kind === 'some' && context.value.parentOpen
       : read.get(level.open);
+  });
+  const command = setupInteractiveCommand(def, {
+    focusableWhenDisabled: env.focusableWhenDisabled,
+    roving: true,
+  });
+  const props = def.props.define({
+    value: { type: 'string', default: '', empty: 'fallback' },
+    textValue: { type: 'string', default: '', empty: 'fallback' },
+  });
+  const { parentContext, panelContext, family } = env;
+  def.anatomy.claim(family, { role: 'item' });
+  const parent = def.context.consumeOptional(parentContext);
+  const panel = panelContext === undefined ? undefined : def.context.consumeOptional(panelContext);
+  const row = {
+    value: props.value,
+    textValue: props.textValue,
+    disabled: command.disabledInput,
+  };
+  if (env.useParentCollection)
+    collectionRow(
+      def,
+      family,
+      def.derive<boolean>('insideMenu', (read) => read.get(parent).kind === 'some'),
+      row
+    );
+  describeRow(def, {
+    ...row,
+    level: def.derive<string>('ownLevel', (read) => {
+      const context = read.get(level.sub);
+      const surface = panel === undefined ? undefined : read.get(panel);
+      const above = surface !== undefined && surface.kind === 'some' ? surface.value.value : '';
+      if (context.kind === 'none') return above;
+      const own = isSubTrigger ? context.value.parentSubId : context.value.subId;
+      return own === '' ? above : own;
+    }),
   });
   const unavailable = def.derive(
     'unavailable',
@@ -131,10 +152,6 @@ export function extensionItem<P extends object>(
   def.observe([unavailable, open, command.disabledInput], sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
-  asFocusable().configure({
-    disabled: env.focusableWhenDisabled ? false : command.disabled,
-    participates: open,
-  });
   const a11y = asAccessible();
   a11y.role(role);
   a11y.nameFromContent();
@@ -143,11 +160,6 @@ export function extensionItem<P extends object>(
     const sub = run.context.tryRead(env.subContext);
     return (isSubTrigger ? sub?.parentSubId : sub?.subId) ?? '';
   };
-  def.expose.query('__subOwnerId', (read) => {
-    const context = read.get(level.sub);
-    if (context.kind === 'none') return '';
-    return isSubTrigger ? context.value.parentSubId : context.value.subId;
-  });
   def.expose.action(
     '__menuItem',
     def.action('readRow', (run) => ({

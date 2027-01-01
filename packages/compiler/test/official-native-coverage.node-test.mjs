@@ -350,6 +350,10 @@ const gpuiOwners = [
   'dropdown',
   'popover',
 ].map((family) => `${family}/trigger`);
+const menus = ['base/context-menu', 'base/dropdown'];
+const menuParts = menus
+  .flatMap((menu) => [`${menu}/root`, `${menu}/content`, `${menu}/item`])
+  .concat('base/context-menu/trigger');
 // GPUI names no element for another one, and AccessKit reads the size of a set from its container.
 const gpuiRelationWarnings = libraries
   .flatMap((library) =>
@@ -364,7 +368,9 @@ const gpuiRelationWarnings = libraries
     'base/date-picker/date-picker#datePickerTrigger controls',
     ...calendarCurrent,
     ...['base/field/select-trigger controls', 'base/select/trigger controls'],
-    ...['base/select/content id', 'base/select/content target']
+    ...['base/select/content id', 'base/select/content target'],
+    'base/context-menu/trigger controls',
+    ...menus.flatMap((menu) => [`${menu}/content id`, `${menu}/content excludeAnchorTranslation`])
   );
 
 const gpuiMasks = [
@@ -412,6 +418,7 @@ const targets = {
       ...gpui,
       ...gpuiMasks,
       ...gpuiPanels,
+      ...menuParts,
       ...calendarOwners,
       'base/radio-group/item',
       'base/radio-group/root',
@@ -554,6 +561,7 @@ const targets = {
         `${library}/tree/toggle`,
       ]),
       ...flutterOverlays,
+      ...menuParts,
       'base/toast/viewport',
       ...searchGroups,
       ...both,
@@ -738,6 +746,13 @@ const targets = {
       ...libraries5.map((library) => `${library}/hover-card/content portal`),
       'base/toast/viewport portal',
       'base/radio-group/item focusSelf',
+      ...menus.flatMap((menu) => [
+        ...['id', 'orientation', 'portal', 'excludeAnchorTranslation'].map(
+          (input) => `${menu}/content ${input}`
+        ),
+        `${menu}/item focusSelf`,
+      ]),
+      'base/context-menu/trigger hasPopup',
       ...['duostrap', 'liquid-glass'].flatMap((library) =>
         ['arrowHeight', 'arrowPadding', 'arrowWidth'].map(
           (input) => `${library}/popover/content ${input}`
@@ -896,7 +911,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 819;
+const partCount = 828;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

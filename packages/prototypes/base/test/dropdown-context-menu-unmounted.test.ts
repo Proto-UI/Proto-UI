@@ -111,8 +111,8 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
       expect(h.getExposes().open.get()).toBe(false);
       expect(h.readContext<any>(DROPDOWN_CONTEXT)).toMatchObject({
         open: false,
-        requestReason: null,
-        requestFocusReason: null,
+        requestReason: '',
+        requestFocusReason: '',
       });
       expect(h.emitted).toEqual([]);
 
@@ -160,8 +160,8 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
       expect(h.readContext<any>(DROPDOWN_CONTEXT)).toMatchObject({
         open: false,
         controlled: true,
-        requestReason: null,
-        requestFocusReason: null,
+        requestReason: '',
+        requestFocusReason: '',
       });
       expect(h.emitted).toEqual([]);
     } finally {
@@ -194,8 +194,8 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
       expect(h.getExposes().open.get()).toBe(false);
       expect(h.readContext<any>(CONTEXT_MENU_CONTEXT)).toMatchObject({
         open: false,
-        requestReason: null,
-        requestFocusReason: null,
+        requestReason: '',
+        requestFocusReason: '',
         pointVersion: initialPointVersion,
       });
       expect(h.emitted).toEqual([]);

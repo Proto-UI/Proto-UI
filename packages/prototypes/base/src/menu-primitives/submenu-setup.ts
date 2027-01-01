@@ -6,7 +6,6 @@ import {
   type PressCommitFacts,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import { useTypeaheadNavigation } from '../behaviors/use-typeahead-navigation';
 import {
   extensionItem,
   menuLevel,
@@ -15,7 +14,9 @@ import {
 } from './extensions-item-helpers';
 import type { MenuSubOpenRequest, MenuExtensionFocusReason } from './extensions-types';
 import { menuPanel } from './menu-content';
-import { focused, invoke, ownId, parts, restoreTrigger, type MenuPart } from './parts';
+import { menuTypeahead } from './menu-typeahead';
+import { invoke, parts, restoreTrigger } from './parts';
+import { ownId, type ActionMenuFamily } from './rows';
 
 export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensionsEnv<P>) {
   def.anatomy.claim(env.family, { role: 'sub' });
@@ -53,11 +54,9 @@ export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensi
     controlled: read.get(props.open).kind === 'present',
     disabled: read.get(disabled),
     parentOpen: read.get(level.open),
-    requestReason: read.get(reason) === '' ? null : read.get(reason),
-    requestFocusReason: (read.get(source) === ''
-      ? null
-      : read.get(source)) as MenuExtensionFocusReason | null,
-    requestEntry: (read.get(entry) === '' ? null : read.get(entry)) as 'first' | 'last' | null,
+    requestReason: read.get(reason),
+    requestFocusReason: read.get(source),
+    requestEntry: read.get(entry),
     entrySeq: read.get(seq),
   }));
   def.expose.state('open', open);
@@ -216,9 +215,10 @@ export function closeFocusedSubmenu(
   run: ActionContext,
   family: MenuExtensionsEnv<object>['family']
 ) {
-  const row = parts(run, family, 'item').find(focused);
-  const id = invoke<string>(row, '__subOwnerId');
-  if (id === undefined || id === '') return false;
+  const rows = run.anatomy.order.partsOf(family as ActionMenuFamily, 'item');
+  const focused = rows.indexOfState('focused', true);
+  const id = focused < 0 ? '' : rows.at(focused).get('rowLevel');
+  if (id === '') return false;
   const target = parts(run, family, 'subContent').find(
     (part) => invoke<string>(part, '__subId') === id
   );
@@ -256,6 +256,9 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
     align: 'start',
     offset: 4,
     outside: false,
+    rows: env.family,
+    level: id,
+    skipDisabled: !env.focusableWhenDisabled,
     dismiss: (run, reason) => {
       if (reason === 'escape' && run.get(open))
         env.requestSubOpen(run, false, 'escape', 'keyboard');
@@ -265,13 +268,13 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
   let handled = 0;
   const enter = (run: ActionContext) => {
     const ctx = run.context.tryRead(env.subContext);
-    if (ctx === null || ctx.requestEntry === null || ctx.entrySeq === handled) return;
+    if (ctx === null || ctx.requestEntry === '' || ctx.entrySeq === handled) return;
     const seq = ctx.entrySeq;
     const last = ctx.requestEntry === 'last';
     const options = {
       defer: true,
       preventScroll: true,
-      reason: ctx.requestFocusReason ?? 'keyboard',
+      reason: ctx.requestFocusReason === 'pointer' ? 'pointer' : 'keyboard',
     } as const;
     // 面板打开后会移入浮层，移动前得到的焦点会丢失。视图挂载前登记的回调不会送达，所以送达时才记账。
     overlay.afterViewReconciled(() => {
@@ -301,24 +304,7 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
   );
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
-  const rows = (run: ActionContext) =>
-    parts(run, env.family, 'item').filter(
-      (part) => invoke<string>(part, '__subOwnerId') === run.get(id)
-    );
-  useTypeaheadNavigation<MenuPart>({
-    isEnabled: (run) => run.get(open) && rows(run).some(focused),
-    getEntries: (run) =>
-      rows(run).filter((part) => part.getExpose<{ get(): boolean }>('disabled')?.get() !== true),
-    getCurrentIndex: (_run, entries) => entries.findIndex(focused),
-    getText: (part) => {
-      const meta = invoke<{ textValue: string; value: string }>(part, 'getCollectionItem');
-      const text = invoke<{ text: string }>(part, '__menuItem')?.text ?? '';
-      if (text !== '') return text;
-      const label = meta?.textValue ?? '';
-      return label !== '' ? label : (meta?.value ?? '');
-    },
-    onMatch: (_run, part) => invoke(part, 'focusSelf', { reason: 'keyboard' }),
-  });
+  menuTypeahead(def, env.family, { open, level: id, skipDisabled: true });
   if (!env.parentHandlesSubmenuArrowLeft)
     def.event.onGlobal(
       'key.down',

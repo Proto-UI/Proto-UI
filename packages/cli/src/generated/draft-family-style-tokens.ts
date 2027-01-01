@@ -1061,7 +1061,6 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'data-[indeterminate]:opacity-80',
     'data-[indeterminate]:w-1/3',
     'data-[invalid]:border',
-    'data-[invalid]:border-2',
     'data-[invalid]:border-destructive',
     'data-[invalid]:border-transparent',
     'data-[invalid]:not-[data-focus-visible]:border',

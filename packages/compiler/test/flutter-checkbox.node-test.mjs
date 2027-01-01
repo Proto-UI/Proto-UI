@@ -393,7 +393,7 @@ export default definePrototype({
   assert.match(source.slice(warning.source.start, warning.source.end), /preventScroll: true/);
 });
 
-test('a text control takes the policy of its Field and reports to it on Flutter', (t) => {
+test('a control takes the policy of its Field and reports to it on Flutter', (t) => {
   const probe = path.resolve(import.meta.dirname, '../../..', FIELD_PROBE);
   const files = compile(
     [
@@ -401,6 +401,8 @@ test('a text control takes the policy of its Field and reports to it on Flutter'
       ['FieldLabel', official('base/field/label')],
       ['FieldControl', official('base/field/control')],
       ['FieldTextarea', official('base/field/textarea')],
+      ['FieldCheckbox', official('base/field/checkbox')],
+      ['FieldSwitch', official('base/field/switch')],
     ],
     { sources: { [probe]: fieldProbe }, onWarning: () => {} }
   );
@@ -410,7 +412,7 @@ test('a text control takes the policy of its Field and reports to it on Flutter'
     files,
     `
 void main() {
-  Future<String> use(WidgetTester tester, Widget control, {bool locked = false}) async {
+  Future<void> mount(WidgetTester tester, Widget control, bool locked) async {
     await tester.pumpWidget(
       MaterialApp(
         home: FieldProbe(
@@ -426,6 +428,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+  }
+
+  Future<String> use(WidgetTester tester, Widget control, {bool locked = false}) async {
+    await mount(tester, control, locked);
     final editor = find.byType(EditableText);
     expect(tester.widget<EditableText>(editor).readOnly, locked);
     await tester.tap(find.text('Name'));
@@ -440,6 +446,24 @@ void main() {
     focus.unfocus();
     await tester.pumpAndSettle();
     return tester.widget<Text>(find.textContaining('blur')).data!.trim();
+  }
+
+  for (final (name, control) in const [
+    ('checkbox', FieldCheckbox(child: Text('box'))),
+    ('switch', FieldSwitch(child: Text('box'))),
+  ]) {
+    testWidgets('$name reports its choices', (tester) async {
+      for (final locked in [false, true]) {
+        await mount(tester, control, locked);
+        final log = find.byType(Text).first;
+        for (final target in ['Name', 'box']) {
+          await tester.tap(find.text(target));
+          await tester.pumpAndSettle();
+        }
+        final heard = tester.widget<Text>(log).data!.trim();
+        expect(heard, locked ? '' : 'change change');
+      }
+    });
   }
 
   for (final (name, control) in [
