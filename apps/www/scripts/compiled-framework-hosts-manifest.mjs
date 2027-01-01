@@ -85,7 +85,9 @@ export const frameworkEntries = [
 
 // 编译模式按完整依赖图加载，原有混合模式只使用上面的独立宿主。
 const independentSources = new Map(frameworkEntries.map((e) => [e.source, e.id]));
-export const compilerEntries = COMPILER_PREVIEW_ENTRIES.map((entry) => {
+export const compilerEntries = COMPILER_PREVIEW_ENTRIES.filter(
+  (entry) => !('wcPreviewOnly' in entry)
+).map((entry) => {
   const id = previewId(entry);
   if (independentSources.has(entry.source) && independentSources.get(entry.source) !== id)
     throw new Error(`Inconsistent framework ID for ${entry.source}`);

@@ -15,6 +15,7 @@ import {
   COMPILED_WC_ENTRIES,
   IR_ONLY_PROTOTYPE_ENTRIES,
   LINKED_WC_ENTRIES,
+  LIVE_NUMBER_FIELD_VIRTUAL_IDS,
   PREVIEW_REGISTRY_FILE,
   ISOLATED_PREVIEW_ENTRIES,
   VIRTUAL_PREVIEW_ENTRIES,
@@ -105,9 +106,13 @@ export async function compileExpectedOutputs() {
     const disk = 'surface' in entry;
     if (disk) outputs.set(`${entry.id}.ts`, printHeader(entry) + emitted);
     // 已有的 Tabs Content 和光学 Surface 由消费方连同完整的展示策略注册。
-    if (IR_ONLY_PROTOTYPE_ENTRIES.includes(entry) || (!disk && REQUIRED_WC_LINKS.has(entry)))
+    const liveVirtual = LIVE_NUMBER_FIELD_VIRTUAL_IDS.has(entry.id);
+    if (
+      IR_ONLY_PROTOTYPE_ENTRIES.includes(entry) ||
+      (!disk && REQUIRED_WC_LINKS.has(entry) && !liveVirtual)
+    )
       continue;
-    const extension = !disk || !isPreviewEntry(entry);
+    const extension = !liveVirtual && (!disk || !isPreviewEntry(entry));
     const specifier = disk ? `./${entry.id}` : `virtual:proto-ui/wc/${entry.id}`;
     if (!disk)
       virtualTypes.push(
@@ -138,7 +143,7 @@ export async function compileExpectedOutputs() {
     const propKeys = ir.props.map((p) => p.name);
     // This host callback is deliberately public only on these existing interactive products.
     if (
-      (extension && emitted.includes('set styleProjection(')) ||
+      ((extension || liveVirtual) && emitted.includes('set styleProjection(')) ||
       /-(button|toggle|checkbox-root|checkbox-indicator|input-root|textarea-root|(?:progress|meter)-(?:root|track|label|indicator|value))$/.test(
         id
       )
@@ -208,8 +213,8 @@ export async function compileExpectedOutputs() {
       '',
     ].join('\n')
   );
-  // Keep virtual modules out of the ordinary preview's import graph. Only
-  // consumers of the full compiler registry should request their factories.
+  // Non-admitted virtual modules belong only to the full compiler registry.
+  // Admitted Number Field groups are dynamically imported by the ordinary preview.
   outputs.set(
     'compiler-registry.generated.ts',
     [

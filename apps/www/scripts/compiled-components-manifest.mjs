@@ -80,6 +80,14 @@ export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
   prototypeEntry('liquid-glass/src/surface/root'),
 ]);
 
+// A number field can only run compiled when its owner, physical editor and
+// step/label siblings all share the same native family and context identities.
+export const LIVE_NUMBER_FIELD_VIRTUAL_IDS = new Set(
+  ['root', 'input', 'label', 'increment', 'decrement'].map(
+    (part) => `liquid-glass-number-field-${part}`
+  )
+);
+
 // 这些组件在构建时联编。混合树的注册仍由 isPreviewEntry 单独决定。
 export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
   ...familyEntries(FAMILIES, [
@@ -168,6 +176,10 @@ export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
     'tree/root',
     'tree/toggle',
   ]),
+  ...familyEntries(
+    ['liquid-glass'],
+    ['number-field/root', 'number-field/input', 'number-field/label']
+  ).map((entry) => ({ ...entry, wcPreviewOnly: true })),
   ...familyEntries(['liquid-glass'], ['progress/root', 'progress/indicator']),
   ...familyEntries(['base', 'brutalist', 'duostrap', 'liquid-glass'], ['slider/thumb']),
   ...familyEntries(['base', 'brutalist', 'duostrap'], ['slider/track']),
@@ -1465,6 +1477,7 @@ for (const entry of [
 const requiredLinks = Object.freeze(
   [
     ...linkedReadouts.map((entry) => entry.id),
+    ...LIVE_NUMBER_FIELD_VIRTUAL_IDS,
     ...FAMILIES.flatMap((family) => [`${family}-checkbox-root`, `${family}-checkbox-indicator`]),
     ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((family) => [
       `${family}-tabs-root`,

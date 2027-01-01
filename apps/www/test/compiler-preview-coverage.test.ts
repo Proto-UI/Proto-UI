@@ -200,9 +200,13 @@ it('递归核对全站配方、投影、嵌套外壳、工具栏和动态子项�
     string,
     { added: string[]; resolved: string[]; unexpectedRefusals: string[]; catalogChanges: string[] }
   > = {};
-  const expected = new Set(missingSources);
   const expectedCatalog = new Set(missingCatalogOnly);
   for (const host of ['wc', 'react', 'vue', 'vue2'] as const) {
+    // The five linked parts are admitted as a unit on WC only. Framework previews retain their own gap list.
+    const expected = new Set(missingSources);
+    if (host === 'wc')
+      for (const part of ['input', 'label', 'root'])
+        expected.delete(`liquid-glass-number-field-${part}`);
     const has = (id: string) =>
       host === 'wc'
         ? Object.hasOwn(compilerPreviewWc, id) || isCompiledPreviewWc(id)
@@ -268,6 +272,10 @@ it('递归核对全站配方、投影、嵌套外壳、工具栏和动态子项�
             'base-checkbox-indicator',
             'brutalist-checkbox-indicator',
             'liquid-glass-button',
+            // A lone stepper or any editor with an unlinked context remains Adapter-owned.
+            'liquid-glass-number-field-increment',
+            'liquid-glass-number-field-decrement',
+            'liquid-glass-number-field-root',
             'liquid-glass-surface-root',
             'liquid-glass-toggle',
             ...['content', 'indicator', 'list', 'root', 'trigger'].map(

@@ -197,6 +197,8 @@ export type WcComposition = Readonly<{
   parentTrigger?: boolean;
   readouts?: Readonly<Record<string, boolean>>;
   checkboxOwner?: 'compiled' | 'adapter';
+  /** Adapter-owned Field/Fieldset contexts are not shared with compiled editors. */
+  adapterFieldContext?: boolean;
   compiledTabs?: boolean;
   commandPaint?: boolean;
   shellControlSlot?: boolean;
@@ -255,16 +257,18 @@ function directlyTriggers(child: DemoChild): boolean {
 }
 
 const readout = /-(progress|meter)-(root|track|label|indicator|value)$/;
+const numberFieldPart = /-(number-field)-([a-z][a-z-]*)$/;
+const ownerPart = (id: string) => readout.exec(id) ?? numberFieldPart.exec(id);
 
 function hasUnlinkedPart(child: DemoChild, kind: string): boolean {
   if (typeof child === 'string' || child.kind === 'text') return false;
   if (child.kind === 'proto') {
-    const match = readout.exec(child.prototypeId);
+    const match = ownerPart(child.prototypeId);
     if (match?.[1] === kind) {
       if (match[2] === 'root') return false;
       if (!isCompiledPreviewWc(child.prototypeId)) return true;
     }
-  } else if (child.dynamicChildren?.prototypeIds.some((id) => readout.exec(id)?.[1] === kind))
+  } else if (child.dynamicChildren?.prototypeIds.some((id) => ownerPart(id)?.[1] === kind))
     return true;
   return child.children?.some((part) => hasUnlinkedPart(part, kind)) ?? false;
 }
@@ -289,7 +293,8 @@ export function usesCompiledWc(
     return !node.children?.some((child) => needsTabsAdapter(child, prefix, scope.material));
   }
   if (tabsPart.test(id)) return scope.compiledTabs === true;
-  const part = readout.exec(id);
+  if (id === 'liquid-glass-number-field-root' && scope.adapterFieldContext) return false;
+  const part = ownerPart(id);
   if (part)
     return part[2] === 'root'
       ? !node.children?.some((child) => hasUnlinkedPart(child, part[1]!))
@@ -330,8 +335,14 @@ export function wcChildComposition(
 
 function partChildComposition(id: string, scope: WcComposition, compiled: boolean): WcComposition {
   const next = { ...scope, parentTrigger: trigger(id) };
+  if (
+    !compiled &&
+    (/^(?:base|shadcn|brutalist|duostrap|liquid-glass)-(?:field-root|form-field)$/.test(id) ||
+      id === 'liquid-glass-fieldset-rows')
+  )
+    return { ...next, adapterFieldContext: true };
   if (id.endsWith('-tabs-root')) return { ...next, compiledTabs: compiled };
-  const part = readout.exec(id);
+  const part = ownerPart(id);
   if (part?.[2] === 'root')
     return { ...next, readouts: { ...scope.readouts, [part[1]!]: compiled } };
   if (id.endsWith('-checkbox-root'))
