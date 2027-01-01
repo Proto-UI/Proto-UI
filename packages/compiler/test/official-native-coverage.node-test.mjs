@@ -207,7 +207,9 @@ const sliderValuesParts = ['base', 'brutalist'].flatMap((library) =>
   )
 );
 const resizableParts = [
-  ...['root', 'panel', 'handle'].map((part) => `base/resizable/${part}`),
+  ...['base', 'duostrap'].flatMap((family) =>
+    ['root', 'panel', 'handle'].map((part) => `${family}/resizable/${part}`)
+  ),
   'liquid-glass/resizable/root',
   'liquid-glass/resizable/panel',
 ];
@@ -871,6 +873,8 @@ const targets = {
       ),
       'base/resizable/handle orientation',
       'base/resizable/handle separator',
+      'duostrap/resizable/handle orientation',
+      'duostrap/resizable/handle separator',
       ...['base', 'brutalist'].flatMap((library) => [
         `${library}/slider/field-thumb orientation`,
         `${library}/slider/values-thumb labelledBy`,
@@ -1016,7 +1020,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 895;
+const partCount = 898;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

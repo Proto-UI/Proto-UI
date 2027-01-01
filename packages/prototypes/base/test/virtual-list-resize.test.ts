@@ -31,6 +31,7 @@ function fixture(
     limit?: number;
     count?: number;
     heightFor?: (key: string) => number;
+    legacyCollection?: boolean;
   } = {}
 ) {
   vi.stubGlobal('ResizeObserver', ProbeObserver);
@@ -40,6 +41,7 @@ function fixture(
   });
   collection.setItems(Array.from({ length: options.count ?? 20 }, (_, i) => `row-${i}`));
   const propose = vi.spyOn(collection, 'propose');
+  const snapshot = vi.spyOn(collection, 'snapshot');
   const heights = new Map(
     collection.snapshot().keys.map((key) => [key, options.initialHeight ?? 20])
   );
@@ -51,7 +53,9 @@ function fixture(
   const host = attachWebVirtualList({
     viewport,
     content,
-    collection,
+    collection: options.legacyCollection
+      ? { ...collection, isRequestCurrent: undefined }
+      : collection,
     estimateSize: 20,
     renderItem(key) {
       const row = document.createElement('div');
@@ -67,6 +71,7 @@ function fixture(
   return {
     collection,
     propose,
+    snapshot,
     heights,
     viewport,
     content,
@@ -247,4 +252,45 @@ it('renews convergence for a larger generation introduced during measurement', a
   expect(f.collection.snapshot().materializedKeys.every((key) => key.startsWith('new-'))).toBe(
     true
   );
+});
+
+it('keeps the variable-height correction without copying the whole logical list at each request check', async () => {
+  const measure = async (legacyCollection: boolean) => {
+    const f = fixture({ count: 10_000, legacyCollection });
+    await flush();
+    f.snapshot.mockClear();
+    f.heights.set('row-0', 5);
+    f.observer.fire();
+    await flush();
+    const reads = f.snapshot.mock.calls.length;
+    const projected = {
+      keys: f.rows().map((row) => row.textContent),
+      extent: f.extent(),
+      leading: (f.content.firstElementChild as HTMLElement).style.height,
+      trailing: (f.content.lastElementChild as HTMLElement).style.height,
+      committed: f.collection.snapshot().committed,
+    };
+    f.host.dispose();
+    return { reads, projected };
+  };
+  const fast = await measure(false);
+  const fallback = await measure(true);
+  expect(fast.projected).toEqual(fallback.projected);
+  expect(fast.projected.keys).toEqual(['row-0', 'row-1', 'row-2', 'row-3']);
+  expect(fast.projected.extent).toBe(65);
+  expect(fast.reads).toBeLessThanOrEqual(8);
+  expect(fallback.reads).toBeGreaterThan(fast.reads * 4);
+});
+
+it('checks only the live request stamp without expanding commit authority', () => {
+  const collection = createWindowedCollection({ overscanItems: 0 });
+  collection.setItems(['first', 'second']);
+  const request = collection.propose(0, 1)!;
+  const forged = { ...request, keys: ['other'] };
+  expect(collection.isRequestCurrent?.(request)).toBe(true);
+  expect(collection.isRequestCurrent?.(forged)).toBe(true);
+  expect(collection.commit(forged, forged.keys)).toBe(false);
+  collection.invalidate();
+  expect(collection.isRequestCurrent?.(request)).toBe(false);
+  expect(collection.commit(request, request.keys)).toBe(false);
 });
