@@ -1614,7 +1614,7 @@ test('exposed names follow the runtime expose contract, and aliases of one hook 
 test('authoring options read as the runtime builds them, else the compiler says it cannot read them', async (t) => {
   const p = await project(t);
   const source = (body) => `
-    import { createAnatomyFamily, declareExtern, defineAsHook, definePrototype, tw, type Definition, type Renderer, type ScrollSample } from '@proto.ui/core/authoring';
+    import { createAnatomyFamily, declareExtern, defineAsHook, definePrototype, tw, type Definition, type Renderer } from '@proto.ui/core/authoring';
     declare const dynamic: string;
     const label = { type: 'string', default: 'a' } as const, num = { type: 'number', default: 1 } as const;
     const SERIAL = { policy: 'serial' } as const, init = { initialize: () => 0 };
@@ -1639,7 +1639,7 @@ test('authoring options read as the runtime builds them, else the compiler says 
   await p.write(
     'entry.ts',
     source(`def.props.define({ label, size: { ...num, default: 2 } }); def.state.define<number>('n', init); def.task('load', SERIAL, async () => {}); useA(); useB(); useC(); useMade();
-    const O = { ...SCROLL, ...null, ...(undefined as { mode?: 'vertical' } | undefined), preserveAnchor: true, onSample: def.action<[ScrollSample], void>('on', () => {}) }; def.expose.action('on', O.onSample); def.view.scroll(O);
+    const O = { ...SCROLL, ...null, ...(undefined as { mode?: 'vertical' } | undefined), preserveAnchor: true, on: def.action('on', () => {}) }; const { on, ...SURFACE } = O; def.expose.action('on', on); def.view.scroll(SURFACE);
     const bag = useBag(); def.expose.state('bagged', bag.a);`)
   );
   const accepted = p.produce();
@@ -1680,7 +1680,7 @@ test('authoring options read as the runtime builds them, else the compiler says 
       [['scroll', 'vertical', ['preserveAnchor']]],
       ['bagged'],
       ['n', 'a'],
-      [capabilities[0].callback],
+      [accepted.component.behaviors.find((fn) => fn.binding.name === 'on').binding.id],
     ]
   ); // Render options read the same way, beside a renderer-local `svg` and through a helper that forwards them.
   assert.deepEqual(

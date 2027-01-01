@@ -1,5 +1,8 @@
-/** A Scroll Area on Flutter: its surface moves both ways, and its own scrollbars follow and lead. */
+/** A Scroll Area on Flutter: its surface moves both ways, and its own scrollbars follow and lead.
+ * A surface with one axis, and where its part sends it. */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import { compile, official, project } from './fixtures/flutter-parts.mjs';
 
@@ -222,4 +225,163 @@ void main() {
   assert.ok(
     run.mutant('milliseconds: 120', 'milliseconds: 20', 'proto_scroll.dart').includes(thumbs)
   );
+});
+
+test('a part moves its surface along one axis, on Flutter', async (t) => {
+  const file = path.join(import.meta.dirname, '__flutter_scroll_probe.proto.ts');
+  const text = readFileSync(
+    path.join(import.meta.dirname, 'fixtures/authoring-presentation/presentation.proto.ts.txt'),
+    'utf8'
+  );
+  const source = text
+    .replace(', preserveAnchor: props.preserveAnchor', '')
+    .replace("      preserveAnchor: { type: 'boolean', default: true },\n", '');
+  const warnings = [];
+  const dart = compile([['Moves', file, 'ScrollBox']], {
+    sources: { [file]: source },
+    onWarning: (warning) => warnings.push(warning.message),
+  });
+  assert.deepEqual(warnings, []);
+  const run = project(
+    t,
+    'moves',
+    dart,
+    `
+final part = GlobalKey<MovesState>();
+const content = ValueKey('content');
+
+/// A surface of 100 x 100 around content of 300 x 400.
+Widget box({
+  String axis = 'vertical',
+  TextDirection way = TextDirection.ltr,
+  bool still = false,
+  bool shown = true,
+  double view = 100,
+}) => MediaQuery(
+  data: MediaQueryData(disableAnimations: still),
+  child: Directionality(
+    textDirection: way,
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(
+        width: view,
+        height: view,
+        child: shown
+            ? Moves(
+                key: part,
+                axis: axis,
+                child: const SizedBox(key: content, width: 300, height: 400),
+              )
+            : null,
+      ),
+    ),
+  ),
+);
+
+void main() {
+  Offset at(WidgetTester tester) => tester.getTopLeft(find.byKey(content));
+  MovesHandle facts() => part.currentState!.handle;
+  Future<void> rest(WidgetTester tester) async {
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pump();
+  }
+
+  testWidgets('it moves at once or smoothly, and the last request wins', (tester) async {
+    await tester.pumpWidget(box());
+    await rest(tester);
+    expect((facts().axes, facts().projection), ('vertical', 'system'));
+    expect((facts().yRatio, facts().yAfter), (0.25, true));
+    expect((facts().x, facts().xRatio, facts().xAfter), (0, 1, false));
+    for (final _ in [1, 2]) {
+      facts().go(0.5, false);
+      await tester.pump();
+      expect(at(tester).dy, -150);
+      await tester.dragFrom(const Offset(50, 50), const Offset(0, -60));
+      await rest(tester);
+      expect(at(tester).dy, lessThan(-150));
+    }
+    facts().go(7, false);
+    await rest(tester);
+    expect((at(tester).dy, facts().y, facts().yAfter), (-300, 1, false));
+    facts().go(0, true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(at(tester).dy, inExclusiveRange(-300, 0));
+    expect(facts().scrolling, isTrue);
+    facts().go(0.5, false);
+    await rest(tester);
+    expect((at(tester).dy, facts().y, facts().scrolling), (-150, 0.5, false));
+    facts().go(1, true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.dragFrom(const Offset(50, 50), const Offset(0, 90));
+    await rest(tester);
+    expect(at(tester).dy, greaterThan(-150));
+  });
+
+  testWidgets('an axis that changes ends the move of the other one', (tester) async {
+    await tester.pumpWidget(box());
+    await rest(tester);
+    facts().go(1, true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpWidget(box(axis: 'horizontal'));
+    await rest(tester);
+    expect(at(tester), Offset.zero);
+    expect((facts().axes, facts().x, facts().y), ('horizontal', 0, 0));
+    expect((facts().yRatio, facts().yAfter, facts().xAfter), (1, false, true));
+    facts().go(0.5, true);
+    await rest(tester);
+    expect((at(tester).dx, facts().x), (-100, 0.5));
+  });
+
+  testWidgets('from right to left the start is on the right', (tester) async {
+    await tester.pumpWidget(box(axis: 'horizontal', way: TextDirection.rtl));
+    await rest(tester);
+    expect(tester.getTopRight(find.byKey(content)).dx, 100);
+    facts().go(1, false);
+    await rest(tester);
+    expect((at(tester).dx, facts().x), (0, 1));
+  });
+
+  testWidgets('without animations a smooth move is made at once', (tester) async {
+    await tester.pumpWidget(box(still: true));
+    await rest(tester);
+    facts().go(1, true);
+    await tester.pump();
+    expect(at(tester).dy, -300);
+    await rest(tester);
+  });
+
+  testWidgets('a request waits for a place, and ends with its view', (tester) async {
+    await tester.pumpWidget(box(view: 0));
+    await rest(tester);
+    facts().go(1, false);
+    facts().go(0.5, true);
+    await rest(tester);
+    await tester.pumpWidget(box(still: true));
+    await rest(tester);
+    expect(at(tester).dy, -150);
+    final gone = facts();
+    await tester.pumpWidget(box(shown: false));
+    expect(() => gone.go(1, false), throwsStateError);
+    await tester.pumpWidget(box());
+    await rest(tester);
+    expect((at(tester).dy, facts().y), (0, 0));
+  });
+}
+`
+  );
+  if (!run) return;
+  const fails = (from, to) => run.mutant(from, to, 'proto_scroll.dart');
+  assert.deepEqual(fails('at.jumpTo(at.pixels.clamp(0.0, _range(at)));', ''), [
+    'an axis that changes ends the move of the other one',
+  ]);
+  assert.deepEqual(fails('MediaQuery.maybeDisableAnimationsOf(context) ?? false', 'false'), [
+    'without animations a smooth move is made at once',
+  ]);
+  assert.deepEqual(fails(' && at.viewportDimension > 0', ''), [
+    'a request waits for a place, and ends with its view',
+  ]);
 });

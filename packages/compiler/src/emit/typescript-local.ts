@@ -198,6 +198,7 @@ export function lowerLocalModule(
       providesInputs: body.provides.some(({ fn }) => info.behaviors.get(fn)!.readsInputs),
       projectsInputs: !inputCell(info) && projectsInputs(component, info),
       trustedHostTypes: options.trustedHostTypes ?? false,
+      scrolls: body.capabilities.some(({ kind }) => kind === 'scroll'),
       callerClass:
         options.styleTokens === 'attribute' && body.view.kind === 'element' && !info.hostRoot,
     });

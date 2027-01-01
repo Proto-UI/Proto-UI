@@ -27,6 +27,13 @@ export type StateViewMeta = {
   readonly controlTargets?: Expr;
 };
 
+/** What keeps the requests of an entry until the view that carries them out. */
+const ASKED_TYPES: Readonly<Record<string, string>> = {
+  presence: 'ProtoPresenceControls',
+  positioning: 'ProtoTargetAlignment',
+  scroll: 'ProtoScrollMoves',
+};
+
 export function buildStateStorage(ctx: FlutterBodyContext): {
   storage: Member[];
   fieldInits: Stmt[];
@@ -442,9 +449,7 @@ export function appendPartAndContextFields(
     });
   stateMembers.push(...contextFields, ...storage);
   for (const [cap, field] of ctx.asked) {
-    const type = host.support(
-      cap === 'presence' ? 'ProtoPresenceControls' : 'ProtoTargetAlignment'
-    );
+    const type = host.support(ASKED_TYPES[cap]!);
     stateMembers.push({ kind: 'field', final: true, name: field, init: call(name(type)) });
   }
   if (hasViewEpoch) {

@@ -105,6 +105,7 @@ export function lowerDomView(
     syncAfterInputs,
     synchronizer,
     syncOnRender,
+    scrolls,
   } = state;
   const build: ts.Statement[] = [],
     patch: ts.Statement[] = [],
@@ -310,7 +311,7 @@ export function lowerDomView(
       // overflow or objectFit), clear only keys written by the previous appearance projection
       // instead of wiping the style attribute.
       else if (key === 'style') {
-        if (hasGeometry || (!svg && tag === 'img')) {
+        if (hasGeometry || scrolls || (!svg && tag === 'img')) {
           const keys = names.take('$styleKeys'),
             nextStyle = names.take('$style'),
             prop = names.take('$k');

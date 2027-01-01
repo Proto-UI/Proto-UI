@@ -184,7 +184,6 @@ import {
   type PresenceViewHandle,
   type Result,
   type ScrollViewHandle,
-  type ScrollSample,
   type TableCoordinates,
   type TextEditFacts,
   type WindowSample,
@@ -372,7 +371,6 @@ export const ParitySurface = definePrototype({
     const onPos = def.action<[PositionSample], void>('pos', () => undefined);
     const onGeo = def.action<[GeometrySample], void>('geo', () => undefined);
     const onAxis = def.action<[AxisSample], void>('axis', () => undefined);
-    const onScroll = def.action<[ScrollSample], void>('scroll', () => undefined);
     const onWin = def.action<[WindowSample], void>('win', () => undefined);
     const onPres = def.action<[PresenceSample], void>('pres', () => undefined);
     const onMat = def.action<[MaterialSample], void>('mat', () => undefined);
@@ -419,9 +417,10 @@ export const ParitySurface = definePrototype({
     const basis = def.state.define<'preserve-start' | 'cancel-on-extent-change'>('basis', { initialize: () => 'preserve-start' });
     def.view.axis({ mode: 'vertical', contactBasis: basis, onSample: onAxis });
     const scrollView: ScrollViewHandle = def.view.scroll({
-      mode: 'vertical',
-      onSample: onScroll,
+      mode: def.derive('mode', (read): 'horizontal' | 'vertical' => (read.get(selected) ? 'horizontal' : 'vertical')),
+      preserveAnchor: selected,
     });
+    def.action('place', (run) => scrollView.moveTo(run.get(scrollView.vertical.position), run.get(scrollView.scrolling)));
     const scrollOutcome = scrollView.request({ kind: 'by', axis: 'vertical', delta: 12 });
     if (scrollOutcome.kind === 'rejected') void scrollOutcome.reason;
     def.view.window({ keys: props.keys, itemExtent: 24, onSample: onWin });

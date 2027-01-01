@@ -930,10 +930,11 @@ function defScrollSurface(
       site,
       'scroll.moveTo is not supported during setup; use it from an action or event handler.'
     );
-  return host.handle(
-    { kind: 'scroll-view', cap },
-    host.run.obj({ ...facts, moveTo: host.authFn('scroll.moveTo', setupOnly) })
+  const moveTo = host.handle(
+    { kind: 'scroll-move', cap },
+    host.authFn('scroll.moveTo', setupOnly)
   );
+  return host.run.obj({ ...facts, moveTo });
 }
 
 /** The entries of the authored `availableLayout` record under the names of their inputs. */

@@ -112,6 +112,8 @@ export interface LocalHostContext extends DeclarationContext {
    * the box that takes part in the layout.
    */
   callerClass: boolean;
+  /** The root is a surface whose host writes inline style of its own. */
+  scrolls?: boolean;
 }
 
 /** Public input declaration already resolved by the language compiler. */

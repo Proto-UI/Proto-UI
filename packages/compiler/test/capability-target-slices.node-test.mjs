@@ -266,8 +266,7 @@ test('pruning a Flutter relation retains non-enumerable accessible metadata', ()
 
 test('Flutter does not accept scroll, container, control or accessibility options that it ignores', () => {
   for (const declaration of [
-    { kind: 'scroll', inputs: [input('position', 'offset')] },
-    { kind: 'scroll', inputs: [input('preserveAnchor', 'enabled')] },
+    { kind: 'scroll', mode: 'vertical', inputs: [input('preserveAnchor', 'enabled')] },
     { kind: 'overlay', inputs: [input('open', 'enabled'), input('container', 'label')] },
   ]) {
     const ir = component(declaration);
@@ -405,7 +404,7 @@ test('authored viewport options reserve the renderer only on hosts with a render
       (error) => {
         assert.equal(error.category, 'backend-missing');
         assert.deepEqual(error.source, capability.source);
-        assert.deepEqual(error.bindings, [ir.id, capability.callback]);
+        assert.deepEqual(error.bindings, [ir.id, capability.callback].filter(Boolean));
         assert.match(error.message, detail);
         return true;
       }

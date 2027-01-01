@@ -1,6 +1,7 @@
 import {
   asFocusable,
   definePrototype,
+  tw,
   type GeometrySample,
   type AxisSample,
   type WindowSample,
@@ -55,13 +56,19 @@ export const Rows = definePrototype({
     const props = def.props.define({
       items: { type: 'string-list' },
       extent: { type: 'number', default: 20 },
+      position: { type: 'number', default: 0 },
     });
-    const windows = def.expose.event<WindowSample>('windowed');
+    const windows = def.expose.event<WindowSample>('windowed'),
+      scrolls = def.expose.event<boolean>('scrolled');
     const surface = def.view.scroll({ mode: 'vertical', preserveAnchor: true });
-    def.expose.state('atEnd', def.derive('atEnd', (read) => !read.get(surface.vertical.canScrollAfter)));
-    def.expose.action(
-      'go',
-      def.action('go', (_run, position: number, smooth: boolean) => surface.moveTo(position, smooth))
+    def.observe(
+      props.position,
+      def.action('follow', (run) => surface.moveTo(run.get(props.position), false))
+    );
+    // Whether something is left below.
+    def.observe(
+      surface.vertical.canScrollAfter,
+      def.action('scroll', (run) => run.emit(scrolls, run.get(surface.vertical.canScrollAfter)))
     );
     def.view.window({
       keys: props.items,
@@ -149,7 +156,7 @@ export const ScrollBox = definePrototype({
     def.expose.state('y', surface.vertical.position);
     def.expose.state('yRatio', surface.vertical.visibleRatio);
     def.expose.state('yAfter', surface.vertical.canScrollAfter);
-    return (view) => view.el('section', {}, [view.slot()]);
+    return (view) => view.el('section', { style: tw('relative') }, [view.slot()]);
   },
 });
 

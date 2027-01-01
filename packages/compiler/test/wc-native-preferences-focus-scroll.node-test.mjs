@@ -65,11 +65,7 @@ export default definePrototype({
 });
 `;
 
-const verticalScrollSource = `import {
-  definePrototype,
-  tw,
-  type ScrollSample,
-} from '@proto.ui/core/authoring';
+const verticalScrollSource = `import { definePrototype, tw } from '@proto.ui/core/authoring';
 
 export default definePrototype({
   name: 'wc-scroll-probe',
@@ -77,21 +73,19 @@ export default definePrototype({
     const props = def.props.define({
       position: { type: 'number', default: 0 },
     });
-    const lastRevision = def.state.define<number>('lastRevision', { initialize: () => -1 });
-    const lastPosition = def.state.define<number>('lastPosition', { initialize: () => -1 });
-    const sampled = def.expose.event<ScrollSample>('sampled');
-    def.view.scroll({
-      mode: 'vertical',
-      preserveAnchor: true,
-      position: props.position,
-      onSample: def.action<[ScrollSample], void>('record', (run, sample) => {
-        run.set(lastRevision, sample.revision);
-        run.set(lastPosition, sample.position);
-        run.emit(sampled, sample);
-      }),
-    });
-    def.expose.state('lastRevision', lastRevision);
-    def.expose.state('lastPosition', lastPosition);
+    const moved = def.expose.event<number>('moved');
+    const { vertical, moveTo } = def.view.scroll({ mode: 'vertical', preserveAnchor: true });
+    def.observe(
+      props.position,
+      def.action('follow', (run) => moveTo(run.get(props.position), false))
+    );
+    def.observe(
+      vertical.position,
+      def.action('tell', (run) => run.emit(moved, run.get(vertical.position)))
+    );
+    def.expose.state('at', vertical.position);
+    def.expose.state('ratio', vertical.visibleRatio);
+    def.expose.state('more', vertical.canScrollAfter);
     return (view) => view.el('section', { style: tw('scroll-root') }, [view.slot()]);
   },
 });
@@ -329,7 +323,7 @@ test('preferences, focus, and scroll lower natively on Web Components', async (t
     );
   }
 
-  // 3. Scroll: initial sample, prop position update, user scroll, move keeps generation, teardown cleans styles.
+  // 3. Scroll: initial facts, prop position update, user scroll, a DOM move keeps the place, teardown cleans styles.
   {
     const el = win.document.createElement('wc-scroll-probe');
     for (let i = 0; i < 10; i++) {
@@ -338,64 +332,38 @@ test('preferences, focus, and scroll lower natively on Web Components', async (t
       el.append(item);
     }
     const events = [];
-    el.addEventListener('sampled', (e) => events.push(e.detail));
+    el.addEventListener('moved', (e) => events.push(e.detail));
     host.append(el);
     await flush();
 
     const root = el.firstElementChild;
     assert.equal(root.style.getPropertyValue('overflow-y'), 'auto');
-    assert.equal(root.style.getPropertyValue('overflow-anchor'), 'none');
-    assert.equal(events.length, 1);
-    assert.deepEqual(events[0], {
-      generation: 1,
-      revision: 0,
-      position: 0,
-      viewportRatio: 0.25,
-      atStart: true,
-      atEnd: false,
-    });
-    assert.equal(el.lastRevision, 0);
-    assert.equal(el.lastPosition, 0);
+    assert.deepEqual([el.at, el.ratio, el.more, events], [0, 0.25, true, []]);
 
     el.position = 0.5;
     await flush();
     assert.equal(root.scrollTop, 90);
-    assert.deepEqual(events.at(-1), {
-      generation: 1,
-      revision: 1,
-      position: 0.5,
-      viewportRatio: 0.25,
-      atStart: false,
-      atEnd: false,
-    });
+    assert.deepEqual([el.at, el.more, events], [0.5, true, [0.5]]);
 
     root.scrollTop = 180;
     root.dispatchEvent(new win.Event('scroll'));
-    assert.deepEqual(events.at(-1), {
-      generation: 1,
-      revision: 1,
-      position: 1,
-      viewportRatio: 0.25,
-      atStart: false,
-      atEnd: true,
-    });
+    assert.deepEqual([el.at, el.more, events], [1, false, [0.5, 1]]);
 
     aside.append(el);
     host.append(el);
     await flush();
-    assert.equal(events.at(-1).generation, 1, 'DOM move must keep scroll generation');
+    assert.deepEqual([el.at, root.scrollTop], [1, 180], 'a DOM move keeps the place');
     assert.equal(root.style.getPropertyValue('overflow-y'), 'auto');
 
     const beforeRemove = events.length;
     el.remove();
     await flush();
     assert.equal(root.style.getPropertyValue('overflow-y'), '');
-    assert.equal(root.style.getPropertyValue('overflow-anchor'), '');
     root.scrollTop = 0;
     root.dispatchEvent(new win.Event('scroll'));
     assert.equal(events.length, beforeRemove);
     assert.throws(
-      () => el.lastRevision,
+      () => el.at,
       (err) => err?.name === 'DisposedInstanceError'
     );
   }

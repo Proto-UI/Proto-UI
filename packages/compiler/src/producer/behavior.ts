@@ -461,22 +461,6 @@ function lowerCallStmt(
         source,
       };
     }
-    if (roving?.kind === 'scroll-view') {
-      if (m !== 'moveTo') return undefined;
-      checkArguments(callExpr, 2);
-      return {
-        kind: 'call',
-        fn: 'scroll.moveTo',
-        effect: 'cap',
-        cap: 'scroll',
-        op: 'moveTo',
-        args: [
-          lowerExpr(env, callExpr.arguments[0]!, 'number').expr,
-          lowerExpr(env, callExpr.arguments[1]!, 'bool').expr,
-        ],
-        source,
-      };
-    }
     const overlayView = host.lookupHandle(comp, recv, bound);
     if (overlayView?.kind === 'overlay-view') {
       if (!['openOverlay', 'close', 'toggle'].includes(m)) return undefined;
@@ -717,6 +701,22 @@ function lowerCallStmt(
   }
   const act = host.lookupHandle(comp, callExpr.expression, bound);
   if (act?.kind === 'sub-cancel') env.cancel(stmtNode);
+  if (act?.kind === 'scroll-move') {
+    env.effectful(callExpr);
+    checkArguments(callExpr, 2);
+    return {
+      kind: 'call',
+      fn: 'scroll.moveTo',
+      effect: 'cap',
+      cap: 'scroll',
+      op: 'moveTo',
+      args: [
+        lowerExpr(env, callExpr.arguments[0]!, 'number').expr,
+        lowerExpr(env, callExpr.arguments[1]!, 'bool').expr,
+      ],
+      source,
+    };
+  }
   if (act?.kind === 'action')
     return {
       kind: 'call',

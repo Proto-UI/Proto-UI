@@ -379,19 +379,23 @@ impl ProtoScrollHandle {
             state.glide = None;
         }
         // A surface without a box keeps the place that it was asked for.
-        if viewport > 0.0
-            && let Some(Move { position, smooth }) = state.waiting.take()
-        {
+        let asked = if viewport > 0.0 {
+            state.waiting.take()
+        } else {
+            None
+        };
+        if let Some(Move { position, smooth }) = asked {
             if smooth && (position * range - offset).abs() > 0.5 {
                 state.glide = Some(Glide { from: offset, position, since: now, at: offset });
             } else {
                 offset = position * range;
             }
-        } else if state.config.preserve_anchor
-            && state.glide.is_none()
-            && let (Some(last_range), Some(last_offset), Some(last_viewport)) =
-                (state.last_range, state.last_offset, state.last_viewport)
-        {
+        } else if let (true, Some(last_range), Some(last_offset), Some(last_viewport)) = (
+            state.config.preserve_anchor && state.glide.is_none(),
+            state.last_range,
+            state.last_offset,
+            state.last_viewport,
+        ) {
             let head_growth = state.last_children.is_some_and(|count| children > count)
                 && self.displaced.is_some()
                 && self.displaced == state.last_head;
@@ -636,13 +640,20 @@ impl<T: 'static, E: Element> Element for ScrollElement<T, E> {
         let on_facts = self.on_facts;
         let prepainted = Rc::new(Cell::new(false));
         let reached_prepaint = prepainted.clone();
-        window.defer(app, move |window, app| {
+        let look = move |window: &mut Window, app: &mut App| {
             // A hidden ancestor runs request_layout but skips prepaint and paint. Keep a place
             // that was asked for until the scroll handle has real geometry.
             if reached_prepaint.get() {
                 report(&scroll, generation, &owner, on_facts, window, app);
             }
-        });
+        };
+        if on_facts.is_some() {
+            // Who hears the facts can look up parts. They settle in callbacks that prepaint has
+            // yet to defer.
+            window.defer(app, move |window, app| window.defer(app, look));
+        } else {
+            window.defer(app, look);
+        }
         let (layout_id, inner) = self.element.request_layout(id, inspector, window, app);
         (layout_id, (inner, prepainted))
     }

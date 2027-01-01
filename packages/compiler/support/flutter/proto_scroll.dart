@@ -1,4 +1,4 @@
-/// Surfaces that scroll on two axes, and the scrollbars that their family draws.
+/// Surfaces that say where they are, and the scrollbars that their family draws.
 library;
 
 import 'dart:async';
@@ -52,6 +52,9 @@ double _range(ScrollPosition at) => math.max(0, at.maxScrollExtent);
 
 /// How long the offset rests before `scrolling` ends. The Web host waits as long.
 const _rest = Duration(milliseconds: 120);
+
+/// How long a smooth move takes.
+const _glide = Duration(milliseconds: 300);
 const _keyStep = 40.0, _keyPage = 0.875, _shortestThumb = 18.0;
 
 /// What the scrollbars below one root know of its surface.
@@ -83,6 +86,181 @@ final class ProtoScrollbars extends ChangeNotifier {
   }
 }
 
+/// What a surface tells its part: the axes it moves along, whether it moves, and both axes.
+typedef ProtoScrollFacts =
+    void Function(
+      String axes,
+      bool scrolling,
+      ProtoScrollAxis horizontal,
+      ProtoScrollAxis vertical,
+    );
+
+/// Watches the offsets of a surface. A layout is over before anyone hears of it.
+mixin _Watches<T extends StatefulWidget> on State<T> {
+  Timer? _moving;
+  bool _waits = false;
+
+  void _report();
+
+  @override
+  void dispose() {
+    _moving?.cancel();
+    super.dispose();
+  }
+
+  void _moved() {
+    _moving?.cancel();
+    _moving = Timer(_rest, () {
+      _moving = null;
+      _tell();
+    });
+    _tell();
+  }
+
+  void _tell() {
+    final binding = SchedulerBinding.instance;
+    if (binding.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      _report();
+    } else if (!_waits) {
+      _waits = true;
+      binding.addPostFrameCallback((_) {
+        _waits = false;
+        if (mounted) _report();
+      });
+    }
+  }
+}
+
+/// Where a part asks its surface with one axis to go.
+final class ProtoScrollMoves {
+  _ProtoScrollLineState? _surface;
+  (double, bool)? _asked;
+
+  /// Goes to [position], from 0 to 1. The last request waits until the surface has its place.
+  void moveTo(double position, bool smooth) {
+    _asked = (position.isFinite ? position.clamp(0.0, 1.0) : 0.0, smooth);
+    _surface?._move();
+  }
+}
+
+/// A surface that moves along one axis.
+class ProtoScrollLine extends StatefulWidget {
+  const ProtoScrollLine({
+    super.key,
+    required this.axis,
+    this.moves,
+    this.onFacts,
+    required this.child,
+  });
+
+  /// `horizontal` or `vertical`.
+  final String axis;
+  final ProtoScrollMoves? moves;
+  final ProtoScrollFacts? onFacts;
+  final Widget child;
+
+  @override
+  State<ProtoScrollLine> createState() => _ProtoScrollLineState();
+}
+
+class _ProtoScrollLineState extends State<ProtoScrollLine>
+    with _Watches<ProtoScrollLine> {
+  late final _offset = ScrollController()..addListener(_moved);
+  (String, bool, ProtoScrollAxis)? _told;
+
+  /// Where the axis that is off now was left.
+  double _left = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.moves?._surface = this;
+  }
+
+  @override
+  void didUpdateWidget(ProtoScrollLine old) {
+    super.didUpdateWidget(old);
+    if (old.axis == widget.axis || !_offset.hasClients) return;
+    // Nothing that was meant for the old axis goes on along the new one.
+    final at = _offset.position, left = _left;
+    _left = at.hasPixels ? at.pixels : 0;
+    at.correctPixels(left);
+    widget.moves?._asked = null;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_offset.hasClients) return;
+      at.jumpTo(at.pixels.clamp(0.0, _range(at)));
+      _moving?.cancel();
+      _moving = null;
+      _report();
+    });
+  }
+
+  @override
+  void dispose() {
+    final moves = widget.moves;
+    if (identical(moves?._surface, this)) {
+      moves!
+        .._surface = null
+        .._asked = null;
+    }
+    _offset.dispose();
+    super.dispose();
+  }
+
+  ScrollPosition? get _placed {
+    if (!_offset.hasClients) return null;
+    final at = _offset.position;
+    final placed =
+        at.hasPixels && at.hasContentDimensions && at.viewportDimension > 0;
+    return placed ? at : null;
+  }
+
+  void _move() {
+    final at = _placed, asked = widget.moves?._asked;
+    if (at == null || asked == null) return;
+    widget.moves!._asked = null;
+    final to = _range(at) * asked.$1;
+    if (asked.$2 && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+      unawaited(at.animateTo(to, duration: _glide, curve: Curves.easeOut));
+    } else {
+      at.jumpTo(to);
+    }
+  }
+
+  @override
+  void _report() {
+    final onFacts = widget.onFacts;
+    if (onFacts == null || !_offset.hasClients) return;
+    final at = _offset.position;
+    if (!at.hasPixels || !at.hasContentDimensions) return;
+    final now = (widget.axis, _moving != null, ProtoScrollAxis._of(at));
+    if (now == _told) return;
+    _told = now;
+    const still = ProtoScrollAxis();
+    final across = widget.axis == 'horizontal';
+    onFacts(now.$1, now.$2, across ? now.$3 : still, across ? still : now.$3);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollMetricsNotification>(
+        onNotification: (changed) {
+          if (changed.depth == 0) {
+            _move();
+            _tell();
+          }
+          return false;
+        },
+        child: SingleChildScrollView(
+          controller: _offset,
+          scrollDirection: widget.axis == 'horizontal'
+              ? Axis.horizontal
+              : Axis.vertical,
+          child: widget.child,
+        ),
+      );
+}
+
 /// A surface whose content may be wider and taller than itself. A drag goes any way.
 class ProtoScroll extends StatefulWidget {
   const ProtoScroll({
@@ -97,24 +275,17 @@ class ProtoScroll extends StatefulWidget {
 
   /// Whether the family's scrollbars show. Without them the platform may draw its own.
   final bool showsBars;
-  final void Function(
-    bool scrolling,
-    ProtoScrollAxis horizontal,
-    ProtoScrollAxis vertical,
-  )?
-  onFacts;
+  final ProtoScrollFacts? onFacts;
   final Widget child;
 
   @override
   State<ProtoScroll> createState() => _ProtoScrollState();
 }
 
-class _ProtoScrollState extends State<ProtoScroll> {
+class _ProtoScrollState extends State<ProtoScroll> with _Watches<ProtoScroll> {
   late final _across = ScrollController()..addListener(_moved);
   late final _down = ScrollController()..addListener(_moved);
   (bool, ProtoScrollAxis, ProtoScrollAxis)? _told;
-  Timer? _moving;
-  bool _waits = false;
 
   @override
   void initState() {
@@ -133,7 +304,6 @@ class _ProtoScrollState extends State<ProtoScroll> {
   @override
   void dispose() {
     ProtoKeys.remove(_key);
-    _moving?.cancel();
     _leave(widget.bars);
     _across.dispose();
     _down.dispose();
@@ -149,27 +319,8 @@ class _ProtoScrollState extends State<ProtoScroll> {
     if (identical(bars?._surface, this)) bars?._surface = null;
   }
 
-  void _moved() {
-    _moving?.cancel();
-    _moving = Timer(_rest, () {
-      _moving = null;
-      _tell();
-    });
-    _tell();
-  }
-
-  /// Tells the part and the scrollbars. A layout is over before anyone hears of it.
-  void _tell() {
-    final binding = SchedulerBinding.instance;
-    if (binding.schedulerPhase == SchedulerPhase.persistentCallbacks) {
-      if (_waits) return;
-      _waits = true;
-      binding.addPostFrameCallback((_) {
-        _waits = false;
-        if (mounted) _tell();
-      });
-      return;
-    }
+  @override
+  void _report() {
     if (!_across.hasClients || !_down.hasClients) return;
     final facts = (
       _moving != null,
@@ -179,7 +330,7 @@ class _ProtoScrollState extends State<ProtoScroll> {
     widget.bars?._follow();
     if (facts == _told) return;
     _told = facts;
-    widget.onFacts?.call(facts.$1, facts.$2, facts.$3);
+    widget.onFacts?.call('both', facts.$1, facts.$2, facts.$3);
   }
 
   /// The keys of a surface that has the focus itself.
