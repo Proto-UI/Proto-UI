@@ -398,7 +398,7 @@ fn a_surface_stays_at_its_end_until_it_is_led_away(cx: &mut TestAppContext) {
     let extent = Rc::new(Cell::new(240.0));
     let content = extent.clone();
     let chat = cx.new(|_| {
-        ChatBox::new(ChatBoxProps::default(), |_, _| {})
+        ChatBox::new(ChatBoxProps::default())
             .with_style_projection(|_, style: &mut StyleRefinement| {
                 style.size.width = Some(px(100.0).into());
                 style.size.height = Some(px(60.0).into());
