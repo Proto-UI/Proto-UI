@@ -164,7 +164,3 @@ Positioning without an overlay or without an anchor is refused. `portal` and the
 - A `PlainValue` is `Object?` that holds null, a bool, a number, a text, or a list of texts or numbers. Two of them are equal by `protoEqualPlain`, and a value class copies a list that it takes.
 - A `PlainRecord` is a `Map<String, Object?>` that nobody can change. It is a result or a payload, never a state.
 - An optional or nullable field of type `PlainValue` is refused, because null is one of its values.
-
-### Raster precision
-
-[Glass performance settings](../models/liquid-glass/sampling.md) are scoped to a subtree. Input, semantic bounds and reduced-transparency rules apply at every precision.
