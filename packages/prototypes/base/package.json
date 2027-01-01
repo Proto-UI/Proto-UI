@@ -186,11 +186,35 @@
       "import": "./dist/context-menu/trigger.proto.js",
       "default": "./dist/context-menu/trigger.proto.js"
     },
+    "./context-menu/root/proto": {
+      "proto": "./src/context-menu/root.proto.ts",
+      "types": "./dist/context-menu/root.proto.d.ts",
+      "import": "./dist/context-menu/root.proto.js",
+      "default": "./dist/context-menu/root.proto.js"
+    },
+    "./context-menu/content/proto": {
+      "proto": "./src/context-menu/content.proto.ts",
+      "types": "./dist/context-menu/content.proto.d.ts",
+      "import": "./dist/context-menu/content.proto.js",
+      "default": "./dist/context-menu/content.proto.js"
+    },
     "./context-menu/item/proto": {
       "proto": "./src/context-menu/item.proto.ts",
       "types": "./dist/context-menu/item.proto.d.ts",
       "import": "./dist/context-menu/item.proto.js",
       "default": "./dist/context-menu/item.proto.js"
+    },
+    "./dropdown/root/proto": {
+      "proto": "./src/dropdown/root.proto.ts",
+      "types": "./dist/dropdown/root.proto.d.ts",
+      "import": "./dist/dropdown/root.proto.js",
+      "default": "./dist/dropdown/root.proto.js"
+    },
+    "./dropdown/content/proto": {
+      "proto": "./src/dropdown/content.proto.ts",
+      "types": "./dist/dropdown/content.proto.d.ts",
+      "import": "./dist/dropdown/content.proto.js",
+      "default": "./dist/dropdown/content.proto.js"
     },
     "./dropdown/item/proto": {
       "proto": "./src/dropdown/item.proto.ts",
