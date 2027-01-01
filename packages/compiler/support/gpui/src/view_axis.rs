@@ -613,9 +613,9 @@ impl ActiveContact {
             press.modifiers,
         );
         Self {
-            press,
             last_x: press.x,
             last_y: press.y,
+            press,
             last,
             trace: SpeedTrace::default(),
         }
