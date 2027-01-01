@@ -1,4 +1,4 @@
-import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
+import { createAnatomyFamily, definePrototype, type DismissReason } from '@proto.ui/core/authoring';
 
 const bubble = createAnatomyFamily('Bubble', { roles: { root: {}, pin: {}, panel: {} } });
 
@@ -24,8 +24,12 @@ export const Panel = definePrototype({
     def.anatomy.claim(bubble, { role: 'panel' });
     const props = def.props.define({
       open: { type: 'boolean', default: true },
+      closable: { type: 'boolean', default: true },
       portal: { type: 'boolean', default: true },
       side: { type: 'enum', options: ['top', 'right', 'bottom', 'left'], default: 'bottom' },
+      x: { type: 'number', default: 0 },
+      y: { type: 'number', default: 0 },
+      atPoint: { type: 'boolean', default: false },
     });
     def.view.overlay({ open: props.open, family: bubble, trigger: 'pin', portal: props.portal });
     def.view.positioning({
@@ -34,6 +38,19 @@ export const Panel = definePrototype({
       sideOffset: 10,
       collisionPadding: 4,
       strategy: 'fixed',
+      x: props.x,
+      y: props.y,
+      atPoint: props.atPoint,
+    });
+    const closed = def.state.define<string>('closed', { initialize: () => '' });
+    def.expose.state('closed', closed);
+    def.view.boundary({
+      closeOnEscape: true,
+      closeOnOutsidePress: props.closable,
+      closeOnFocusOutside: false,
+      onDismiss: def.action<[DismissReason], void>('dismiss', (run, reason) =>
+        run.set(closed, run.get(closed) + reason + ' ')
+      ),
     });
     return (view) => view.el('div', {}, [view.slot()]);
   },

@@ -5,6 +5,7 @@ import type {
   CapabilityTargetBinding,
   NativeControlKind,
 } from './capabilities.ts';
+import { OVERLAY_LAYOUT_INPUTS, overlayLayoutNames } from './ir/overlay-layout.ts';
 import type { ProtoTarget } from './ir.ts';
 import { GPUI_ROLES } from './ir/gpui-roles.ts';
 import { FLUTTER_ROLES } from './ir/flutter-roles.ts';
@@ -17,7 +18,11 @@ type Implementation =
   | { readonly role: 'native' }
   | { readonly role: 'translated' | 'emulated'; readonly reason: string };
 
-type FocusRealization = { readonly unexpressedPreventScroll?: string };
+type FocusRealization = {
+  readonly unexpressedPreventScroll?: string;
+  /** The host moves the focus and takes no options with it, so a request drops the caller's. */
+  readonly plainRequests?: true;
+};
 
 export type DomControlFactory = 'createTextControl' | 'createImageView' | 'createFilePicker';
 
@@ -40,6 +45,7 @@ export type TargetCapabilities = {
         (K extends NativeControlKind ? Partial<DomControlRealization> : unknown));
 };
 
+const DRAWN_ANCHOR = 'The place follows the anchor as it is drawn.';
 const native = { role: 'native' } as const;
 const translated = (reason: string) => ({ role: 'translated', reason }) as const;
 const emulated = (reason: string) => ({ role: 'emulated', reason }) as const;
@@ -125,19 +131,36 @@ const webWithRenderer = {
   window: { ...web.window, reservedProps: ['renderItem'] },
 } as const satisfies TargetCapabilities;
 
+/** The layout of a panel on one edge, as every native overlay takes it. */
+const EDGE_LAYOUT = Object.keys(OVERLAY_LAYOUT_INPUTS) as (keyof typeof OVERLAY_LAYOUT_INPUTS)[];
+const EDGE_LAYOUT_NAMES = overlayLayoutNames;
+
 const gpui = {
-  overlay: { ...native, inputs: ['open', 'portal'], metadata: ['regions'] },
-  contextMenuInput: missing('There is no context-menu input recognition.'),
+  overlay: {
+    ...native,
+    inputs: ['open', 'portal', ...EDGE_LAYOUT],
+    policies: EDGE_LAYOUT_NAMES,
+    metadata: ['regions', 'boundaryStack', 'modal', 'availableSpace', 'layerRole'],
+  },
+  contextMenuInput: {
+    ...native,
+    inputs: ['disabled'],
+    metadata: ['regions'],
+    callback: 'declared',
+  },
   positioning: {
     ...native,
+    unexpressedAlignment: 'GPUI does not size a surface around the target.',
     inputs: [
       'placement',
       'align',
       'x',
       'y',
+      'atPoint',
       'anchorWidth',
       'anchorHeight',
       'sideOffset',
+      'overAnchor',
       'alignOffset',
       'avoidCollisions',
       'collisionPadding',
@@ -152,11 +175,26 @@ const gpui = {
       align: ['start', 'center', 'end'],
       strategy: ['fixed'],
     },
-    metadata: [],
+    metadata: ['targetAlignment'],
+    unexpressed: [{ input: 'excludeAnchorTranslation', reason: DRAWN_ANCHOR }],
     callback: 'none',
   },
-  boundary: { ...native, inputs: ['closeOnEscape'], metadata: [], callback: 'nullary' },
-  focusScope: missing('Focus tracking does not implement scoped entry or restoration.'),
+  boundary: {
+    ...native,
+    inputs: ['closeOnEscape', 'closeOnOutsidePress', 'closeOnFocusOutside'],
+    metadata: ['observation'],
+    callback: 'declared',
+  },
+  // GPUI shows a focus ring after a key and hides it after a press, which is what `reason` asks.
+  focusScope: {
+    ...native,
+    inputs: ['entry', 'trap', 'loop', 'reason'],
+    policies: {
+      entry: ['first', 'container', 'manual'],
+      restore: ['none', 'previous'],
+      reason: ['programmatic', 'keyboard', 'pointer'],
+    },
+  },
   geometry: {
     ...native,
     inputs: ['revision', 'request'],
@@ -165,7 +203,7 @@ const gpui = {
   },
   axis: {
     ...native,
-    inputs: ['mode', 'reverse', 'disabled', 'readOnly', 'direction', 'epoch'],
+    inputs: ['mode', 'reverse', 'disabled', 'readOnly', 'direction', 'epoch', 'contactBasis'],
     modes: ['horizontal', 'vertical', 'both'],
     policies: {
       activation: ['immediate', 'directional'],
@@ -178,8 +216,8 @@ const gpui = {
     ...native,
     inputs: ['preserveAnchor', 'position'],
     modes: ['vertical', 'horizontal', 'both'],
-    policies: { projection: ['auto', 'system'] },
-    metadata: ['publish'],
+    policies: { projection: ['auto', 'system', 'composed'] },
+    metadata: ['publish', 'chrome'],
     callback: 'declared',
     roots: ['element'],
   },
@@ -188,9 +226,10 @@ const gpui = {
   // clock here.
   presence: {
     ...native,
-    inputs: ['present', 'duration'],
+    inputs: ['present', 'duration', 'interrupt', 'closedCase', 'enteredCase'],
     modes: ['transition', 'immediate'],
-    policies: { until: ['motion'] },
+    policies: { until: ['motion'], interrupt: ['reverse', 'wait', 'immediate'] },
+    metadata: ['path'],
     callback: 'declared',
   },
   material: {
@@ -216,7 +255,7 @@ const gpui = {
       { input: 'fold', reason: GPUI_KEEPS_SIZE },
     ],
   },
-  hitParticipation: missing('There is no declarative hit participation binding.'),
+  hitParticipation: { ...native, inputs: ['mode', 'role'], metadata: ['debugLabel'] },
   'text-control': {
     ...native,
     inputs: [
@@ -252,8 +291,9 @@ const gpui = {
   },
   focus: {
     ...native,
+    plainRequests: true,
     inputs: ['disabled', 'participates', 'selected', 'active'],
-    metadata: ['publish', 'command', 'blurCommand'],
+    metadata: ['publish', 'command', 'blurCommand', 'scopeEntry'],
   },
   focusRoving: {
     ...translated('Coordinate ordered focus members and keyboard navigation.'),
@@ -287,6 +327,7 @@ const gpui = {
       'selected',
       'multiSelectable',
       'busy',
+      'modal',
       'role',
       'orientation',
       'autocomplete',
@@ -300,6 +341,11 @@ const gpui = {
       'valueText',
     ],
     unexpressed: [
+      { input: 'current', reason: 'GPUI elements have no property for the current item.' },
+      {
+        input: 'id',
+        reason: 'GPUI relates parts by no id, so the id of an element names nothing.',
+      },
       {
         input: 'setSize',
         reason:
@@ -324,23 +370,97 @@ const gpui = {
     ...translated('Resolve the authored tokens against the element style.'),
     roots: ['element', 'native-control'],
   },
-  'material-rule': translated('Choose the one glass whose condition holds in this frame.'),
+  'material-rule': {
+    ...translated('Choose the one glass whose condition holds in this frame.'),
+    unexpressedGlass: {
+      lens: 'GPUI glass cannot see the track or bar under a held control, which keeps its fill.',
+      fade: 'GPUI changes between glass and the fill at once.',
+    },
+  },
 } as const satisfies TargetCapabilities;
 
 const FLUTTER_NO_ORIENTATION = 'Flutter Semantics has no orientation property.';
 const FLUTTER_NO_LABELLED_BY = 'Flutter Semantics has no labelledBy relation.';
+const FLUTTER_COUNTS_SCROLLED = 'Flutter Semantics counts only the children of a scrolled list.';
+
+const FLUTTER_NO_ARROW = 'The application resolves the fill that a Flutter arrow would continue.';
 
 const flutter = {
-  overlay: { ...native, inputs: ['open'], metadata: [] },
-  contextMenuInput: missing('There is no context-menu input recognition.'),
-  positioning: missing('OverlayPortal does not resolve the authored coordinates or placement.'),
-  boundary: { ...native, inputs: ['closeOnOutsidePress'], metadata: [], callback: 'declared' },
-  focusScope: { ...native, inputs: [], policies: {} },
-  geometry: missing('There is no revision-bound measurement binding.'),
+  overlay: {
+    ...native,
+    inputs: ['open', ...EDGE_LAYOUT],
+    policies: EDGE_LAYOUT_NAMES,
+    metadata: ['regions', 'boundaryStack', 'modal', 'availableSpace', 'layerRole'],
+    unexpressed: [
+      {
+        input: 'portal',
+        reason: 'A Flutter overlay keeps its place in the tree and shows on top.',
+      },
+    ],
+  },
+  contextMenuInput: {
+    ...translated('Recognize a right press, a long press and the menu keys.'),
+    metadata: ['regions'],
+    callback: 'declared',
+  },
+  positioning: {
+    ...native,
+    inputs: [
+      'placement',
+      'align',
+      'x',
+      'y',
+      'atPoint',
+      'anchorWidth',
+      'anchorHeight',
+      'sideOffset',
+      'overAnchor',
+      'alignOffset',
+      'avoidCollisions',
+      'collisionPadding',
+    ],
+    policies: {
+      placement: ['top', 'right', 'bottom', 'left'],
+      align: ['start', 'center', 'end'],
+      strategy: ['fixed'],
+    },
+    unexpressedAlignment: 'Flutter does not size a surface around the target.',
+    metadata: ['targetAlignment'],
+    callback: 'none',
+    unexpressed: [
+      { input: 'excludeAnchorTranslation', reason: DRAWN_ANCHOR },
+      { input: 'arrowWidth', reason: FLUTTER_NO_ARROW },
+      { input: 'arrowHeight', reason: FLUTTER_NO_ARROW },
+      { input: 'arrowRadius', reason: FLUTTER_NO_ARROW },
+      { input: 'arrowPadding', reason: FLUTTER_NO_ARROW },
+    ],
+  },
+  boundary: {
+    ...native,
+    inputs: ['closeOnEscape', 'closeOnOutsidePress', 'closeOnFocusOutside'],
+    metadata: ['observation'],
+    callback: 'declared',
+  },
+  // Flutter shows a focus ring after a key and hides it after a press, whoever moves the focus.
+  focusScope: {
+    ...native,
+    inputs: ['entry', 'trap', 'loop', 'reason'],
+    policies: {
+      entry: ['first', 'container', 'manual'],
+      restore: ['previous', 'none'],
+      reason: ['programmatic', 'keyboard', 'pointer'],
+    },
+  },
+  geometry: {
+    ...native,
+    inputs: ['revision', 'request'],
+    modes: ['exact', 'at-least'],
+    callback: 'declared',
+  },
   axis: {
     ...native,
     roots: ['element'],
-    inputs: ['mode', 'reverse', 'disabled', 'readOnly', 'direction', 'epoch'],
+    inputs: ['mode', 'reverse', 'disabled', 'readOnly', 'direction', 'epoch', 'contactBasis'],
     modes: ['horizontal', 'vertical', 'both'],
     policies: {
       activation: ['immediate', 'directional'],
@@ -349,11 +469,19 @@ const flutter = {
     metadata: ['regions'],
     callback: 'declared',
   },
-  scroll: { ...native, inputs: [], callback: 'none' },
+  scroll: {
+    ...native,
+    inputs: [],
+    modes: ['vertical', 'horizontal', 'both'],
+    policies: { projection: ['auto', 'system', 'composed'] },
+    metadata: ['publish', 'chrome'],
+    callback: 'none',
+  },
   window: missing('There is no keyed viewport materializer.'),
   presence: {
     ...emulated('Retain the child while the exit transition runs.'),
-    callback: 'none',
+    metadata: ['path'],
+    callback: 'declared',
   },
   material: {
     ...translated('Paint measured glass over the in-app backdrop through ProtoGlass.'),
@@ -381,7 +509,7 @@ const flutter = {
       { input: 'laidOut', reason: 'Flutter shows the root at its new place at once.' },
     ],
   },
-  hitParticipation: missing('There is no declarative hit participation binding.'),
+  hitParticipation: { ...native, inputs: ['mode', 'role'], metadata: ['debugLabel'] },
   'text-control': {
     ...native,
     inputs: [
@@ -414,8 +542,9 @@ const flutter = {
   focus: {
     ...native,
     unexpressedPreventScroll: 'Flutter FocusNode has no preventScroll option.',
+    plainRequests: true,
     inputs: ['disabled', 'participates', 'selected', 'active'],
-    metadata: ['publish', 'command', 'blurCommand'],
+    metadata: ['publish', 'command', 'blurCommand', 'scopeEntry'],
   },
   focusRoving: {
     ...translated('Compute the tab stop of a group from the focus tree.'),
@@ -434,6 +563,7 @@ const flutter = {
       'level',
       'readOnly',
       'required',
+      'invalid',
       'expanded',
       'selected',
       'live',
@@ -443,6 +573,7 @@ const flutter = {
       'valueText',
       'hidden',
       'treeHidden',
+      'modal',
     ],
     hostLimits: {
       orientation: FLUTTER_NO_ORIENTATION,
@@ -450,17 +581,30 @@ const flutter = {
     unexpressed: [
       { input: 'busy', reason: 'Flutter Semantics has no busy property.' },
       { input: 'orientation', reason: FLUTTER_NO_ORIENTATION },
+      { input: 'current', reason: 'Flutter Semantics has no current property.' },
       { input: 'hasPopup', reason: 'Flutter Semantics has no hasPopup property.' },
       { input: 'autocomplete', reason: 'Flutter Semantics has no autocomplete property.' },
       { input: 'multiSelectable', reason: 'Flutter Semantics has no multiSelectable property.' },
       { input: 'atomic', reason: 'Flutter Semantics has no atomic property.' },
+      { input: 'level', role: 'treeitem', reason: 'Flutter Semantics levels only headings.' },
+      { input: 'id', reason: 'Flutter Semantics has one identifier, the key of the part.' },
+      { input: 'posInSet', reason: FLUTTER_COUNTS_SCROLLED },
+      { input: 'setSize', reason: FLUTTER_COUNTS_SCROLLED },
       { relation: 'describedBy', reason: 'Flutter Semantics has no describedBy relation.' },
       { relation: 'labelledBy', reason: FLUTTER_NO_LABELLED_BY },
+      { relation: 'errorMessage', reason: 'Flutter Semantics has no errorMessage relation.' },
     ],
     unexpressedRoles: {
       separator: 'Flutter Semantics has no separator role.',
       meter: 'Flutter Semantics has no meter role.',
       toolbar: 'Flutter Semantics has no toolbar role.',
+      listbox: 'Flutter Semantics has no listbox role.',
+      option: 'Flutter Semantics has no option role.',
+      tree: 'Flutter Semantics has no tree role.',
+      treeitem: 'Flutter Semantics has no treeitem role.',
+      spinbutton: 'Flutter names a spin button role that its own checks refuse in every tree.',
+      combobox: 'Flutter names a combobox role that its own checks refuse in every tree.',
+      tooltip: 'Flutter names a tooltip role that its own checks refuse in every tree.',
     },
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
     metadataValues: {
@@ -482,6 +626,9 @@ const flutter = {
     ...translated('Select the glass candidate whose condition holds alone.'),
     inputs: ['when'],
     metadata: ['candidate'],
+    unexpressedGlass: {
+      labels: 'Flutter paints the labels after the lens under them, which cannot bend them.',
+    },
   },
 } as const satisfies TargetCapabilities;
 

@@ -1,9 +1,17 @@
 /** View-geometry followers (presence, geometry, hit/focusEntry, axis, scroll/window) and scroll effects. */
+import { isOverlaySurface } from '../../capabilities.ts';
 import ts from 'typescript';
 import { AUTHORING_MOTION_INPUTS } from '@proto.ui/core/internal';
 import { capabilityOf, type CapabilityUse } from '../../ir.ts';
 import { reject } from '../../targets/validate.ts';
-import { call, factory as f, identifier as id, member, property } from '../typescript-ast.ts';
+import {
+  call,
+  dataNode,
+  factory as f,
+  identifier as id,
+  member,
+  property,
+} from '../typescript-ast.ts';
 import { tsBlock as block, tsParam as param, tsVariable as variable } from '../typescript-flow.ts';
 import { invokeBehavior, readBehavior } from './expressions.ts';
 import {
@@ -67,7 +75,7 @@ export interface GeometryFollowersResult {
   readonly presenceCap: CapabilityUse<'presence'> | undefined;
   readonly presenceProvider: ts.Identifier | undefined;
   /** What ends a presence phase instead of its duration, as the last argument of `attach`. */
-  readonly presenceEnd: readonly ts.Expression[];
+  readonly presenceEnd: (root: string) => ts.Expression[];
   readonly positioningCap: CapabilityUse<'positioning'> | undefined;
   readonly focusScopeCap: CapabilityUse<'focusScope'> | undefined;
   readonly boundaryCap: CapabilityUse<'boundary'> | undefined;
@@ -290,9 +298,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
   const focusScopeCap = capabilityOf(ir.capabilities, 'focusScope');
   const boundaryCap = capabilityOf(ir.capabilities, 'boundary');
   const viewInputsCap = positioningCap ?? focusScopeCap;
-  const compositeOverlay = Boolean(
-    overlay && (presenceCap || positioningCap || focusScopeCap || boundaryCap)
-  );
+  const compositeOverlay = isOverlaySurface(ir.capabilities);
   const axisCap = capabilityOf(ir.capabilities, 'axis');
   let publishView: ts.Identifier | undefined;
   const rootSyncs: ViewFollower[] = [];
@@ -312,9 +318,21 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
     presenceCap?.policies?.until === 'motion'
       ? controller('$motion', 'root-motion', 'RootMotion')
       : undefined;
-  const presenceEnd = presenceMotion
-    ? [functionArrow([param('done')], call(member(presenceMotion, 'settled'), [id('done')]))]
-    : [];
+  const settled = presenceMotion
+    ? functionArrow([param('done')], call(member(presenceMotion, 'settled'), [id('done')]))
+    : undefined;
+  const path = presenceCap?.meta?.path;
+  const PathType =
+    path && id(imports.add('@proto.ui/compiler/support/presence-path', 'PresencePath'));
+  const presenceEnd = (root: string): ts.Expression[] =>
+    PathType
+      ? [
+          settled ?? id('undefined'),
+          f.createNewExpression(PathType, undefined, [id(root), dataNode(path)]),
+        ]
+      : settled
+        ? [settled]
+        : [];
   let presenceProvider: ts.Identifier | undefined;
   if (presenceCap && compositeOverlay) {
     presenceProvider = controller('$presence', 'structural-presence', 'StructuralPresence');
@@ -365,7 +383,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
             ),
             refresh.trigger,
             reporter(presenceCap.callback),
-            ...presenceEnd,
+            ...presenceEnd(rootName),
           ])
         );
         return combinedGeometry ? [attach] : [...followed.attach(rootName, signalName), attach];
@@ -532,8 +550,14 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
           property(name, f.createStringLiteral(value))
         );
         const regions = axisCap.meta?.regions;
+        if (regions?.geometryRole && regions.geometryRole !== regions.inputRole)
+          policy.push(property('region', surfacesOf(regions.family, regions.geometryRole)));
         if (regions?.travelRole)
           policy.push(property('travel', surfacesOf(regions.family, regions.travelRole)));
+        if (regions?.originRole)
+          policy.push(property('origin', surfacesOf(regions.family, regions.originRole)));
+        if (regions?.deltaBasisRole)
+          policy.push(property('deltaBasis', surfacesOf(regions.family, regions.deltaBasisRole)));
         return [
           ...followed.attach(rootName, signalName),
           exprStmt(

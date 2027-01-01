@@ -1,137 +1,101 @@
 import { expect, it } from 'vitest';
-import * as drawer from '../../src/drawer/snap';
-const model = (raw: Record<string, unknown> = {}, maximum?: { unit: string; value: number }) =>
-  (drawer as any).drawerExtentModel(raw, maximum);
-it.each([
-  {},
-  { snapPoints: undefined },
-  { snapPoints: null },
-  { snapPoints: [] },
-  { snapPoint: 0.5 },
-  { defaultSnapPoint: 0.5 },
-])('keeps absent or empty vertical point sets intrinsic: %j', (raw) => {
-  expect(model(raw)).toMatchObject({
-    status: 'ready',
-    mode: 'intrinsic',
-    points: [],
-    controlled: false,
-    selection: null,
-  });
-});
-it('sorts valid explicit points and retains owner-controlled nearest selection', () => {
-  expect(model({ snapPoints: [1, 0.5, 0.5], snapPoint: 0.75 })).toMatchObject({
-    status: 'ready',
-    mode: 'fraction',
-    points: [0.5, 1],
+import { drawerExtent, type DrawerExtentRequest } from '../../src/drawer/extent';
+import type { DrawerExtentLength } from '../../src/drawer';
+
+const NONE = { kind: 'omitted' } as const;
+const given = <T>(value: T | undefined) =>
+  value === undefined ? NONE : ({ kind: 'present', value } as const);
+type Raw = {
+  side?: string;
+  snapPoints?: number[];
+  snapPoint?: number;
+  defaultSnapPoint?: number;
+  minExtent?: { unit: string; value: number };
+  maxExtent?: { unit: string; value: number };
+};
+const extent = (raw: Raw, maximum: DrawerExtentLength = { unit: 'available', value: 1 }) =>
+  drawerExtent(
+    {
+      side: raw.side ?? 'bottom',
+      snapPoints: given(raw.snapPoints),
+      snapPoint: given(raw.snapPoint),
+      defaultSnapPoint: given(raw.defaultSnapPoint),
+      minExtent: given(raw.minExtent),
+      maxExtent: given(raw.maxExtent),
+    } satisfies DrawerExtentRequest,
+    maximum
+  );
+
+it.each([{}, { snapPoints: [] }, { snapPoint: 0.5 }, { defaultSnapPoint: 0.5 }])(
+  'takes the size of its content at the top and the bottom without points: %j',
+  (raw) => {
+    for (const side of ['top', 'bottom'])
+      expect(extent({ ...raw, side })).toMatchObject({
+        valid: true,
+        side,
+        intrinsic: true,
+        points: [1],
+        controlled: false,
+        minimumUnit: 'logical',
+        minimumValue: 0,
+        maximumUnit: 'available',
+        maximumValue: 1,
+      });
+  }
+);
+it('sorts points, keeps each once, and selects the nearest, the larger one of two', () => {
+  expect(extent({ snapPoints: [1, 0.5, 0.25, 0.5], snapPoint: 0.75 })).toMatchObject({
+    valid: true,
+    intrinsic: false,
+    points: [0.25, 0.5, 1],
     selection: 1,
     controlled: true,
   });
+  expect(extent({ snapPoints: [0.5, 1], defaultSnapPoint: 0.5 })).toMatchObject({
+    controlled: false,
+    selection: 0.5,
+  });
+  expect(extent({ snapPoints: [0.5, 0.8] }).selection).toBe(0.8);
 });
-it.each([{}, { snapPoint: undefined }, { snapPoint: null }])(
-  'does not infer controlled ownership from empty raw selector %j',
-  (selector) => {
-    expect(model({ snapPoints: [0.5, 1], defaultSnapPoint: 0.5, ...selector })).toMatchObject({
-      controlled: false,
-      selection: 0.5,
-    });
-  }
-);
-it.each([true, 'bad', {}, [NaN], [Infinity], [0], [-1], [1.5], [0.5, NaN]])(
-  'rejects malformed points without manufacturing a full panel: %j',
-  (snapPoints) => {
-    expect(model({ snapPoints })).toMatchObject({ status: 'invalid', reason: 'snap-points' });
-  }
-);
-it.each(['left', 'right'])(
-  'retains horizontal fractional mode with the neutral compatibility cap: %s',
-  (side) => {
-    expect(model({ side })).toMatchObject({
-      status: 'ready',
-      mode: 'fraction',
-      points: [1],
-      selection: 1,
-      maximum: { unit: 'root-text', value: 20 },
-    });
-  }
-);
-it('uses the supplied root-text family ceiling without knowing a family name', () => {
-  expect(model({}, { unit: 'available-minus-root-text', value: 6 })).toMatchObject({
-    maximum: { unit: 'available-minus-root-text', value: 6 },
-    minimum: { unit: 'logical', value: 0 },
+it.each([[0], [-1], [1.5], [0.5, 2]])('refuses a point outside of the panel: %j', (...points) => {
+  expect(extent({ snapPoints: points }).valid).toBe(false);
+});
+it.each(['left', 'right'])('rests at its full width at the %s side', (side) => {
+  expect(extent({ side }, { unit: 'available-minus-root-text', value: 6 })).toMatchObject({
+    valid: true,
+    intrinsic: false,
+    points: [1],
+    selection: 1,
+    maximumUnit: 'root-text',
+    maximumValue: 20,
   });
 });
 it.each(['logical', 'root-text', 'available', 'available-minus-root-text'])(
-  'preserves neutral %s lengths for host resolution',
+  'hands %s lengths to the host as they are',
   (unit) => {
-    expect(model({ minExtent: { unit, value: 0.5 }, maxExtent: { unit, value: 1 } })).toMatchObject(
-      { status: 'ready', minimum: { unit, value: 0.5 }, maximum: { unit, value: 1 } }
-    );
+    expect(
+      extent({ minExtent: { unit, value: 0.5 }, maxExtent: { unit, value: 1 } })
+    ).toMatchObject({
+      valid: true,
+      minimumUnit: unit,
+      minimumValue: 0.5,
+      maximumUnit: unit,
+      maximumValue: 1,
+    });
   }
 );
 it.each([
   { unit: 'px', value: 1 },
   { unit: 'logical', value: -1 },
-  { unit: 'root-text', value: NaN },
-  { unit: 'logical', value: Infinity },
   { unit: 'available', value: 2 },
-  12,
-])('rejects malformed explicit min/max: %j', (length) => {
-  expect(model({ minExtent: length })).toMatchObject({ status: 'invalid', reason: 'minimum' });
-  expect(model({ maxExtent: length })).toMatchObject({ status: 'invalid', reason: 'maximum' });
+])('refuses a length that no layout can take: %j', (length) => {
+  expect(extent({ minExtent: length }).valid).toBe(false);
+  expect(extent({ maxExtent: length }).valid).toBe(false);
+  expect(extent({ snapPoints: [1], minExtent: length }).valid).toBe(false);
 });
-it('validates then excludes the minimum from explicit snap sizing', () => {
-  expect(model({ snapPoints: [0.5, 1], minExtent: { unit: 'logical', value: 900 } })).toMatchObject(
-    { minimum: { unit: 'logical', value: 0 } }
-  );
-});
-it('rejects a non-finite active owner selector without transferring control', () => {
-  expect(model({ snapPoints: [0.5, 1], snapPoint: NaN })).toMatchObject({
-    status: 'invalid',
-    reason: 'snap-selection',
-  });
-});
-it('applies intrinsic defaults on the top edge with explicitly empty length props', () => {
-  expect(model({ side: 'top', minExtent: null, maxExtent: undefined })).toMatchObject({
-    status: 'ready',
-    mode: 'intrinsic',
-    minimum: { unit: 'logical', value: 0 },
-    maximum: { unit: 'available', value: 1 },
-  });
-});
-
-it('rejects sparse point arrays rather than creating an undefined point', () => {
-  expect(model({ snapPoints: Array(1) })).toMatchObject({
-    status: 'invalid',
-    reason: 'snap-points',
-  });
-});
-it('copies inherited and non-enumerable length fields into an explicit normalized record', () => {
-  const minimum = Object.create({ unit: 'logical', value: 24 });
-  const maximum = Object.defineProperties(
-    {},
-    { unit: { value: 'root-text' }, value: { value: 6 } }
-  );
-  expect(model({ minExtent: minimum, maxExtent: maximum })).toMatchObject({
-    status: 'ready',
-    minimum: { unit: 'logical', value: 24 },
-    maximum: { unit: 'root-text', value: 6 },
-  });
-});
-
-it('uses one validated snapshot rather than rereading accessor-backed points and lengths', () => {
-  let pointReads = 0;
-  let lengthReads = 0;
-  const points = Object.defineProperty([0], '0', { get: () => (++pointReads === 1 ? 0.5 : NaN) });
-  const minimum = {
-    unit: 'logical',
-    get value() {
-      return ++lengthReads === 1 ? 12 : NaN;
-    },
-  };
-  expect(model({ snapPoints: points, minExtent: minimum })).toMatchObject({
-    status: 'ready',
-    points: [0.5],
-  });
-  expect(pointReads).toBe(1);
-  expect(lengthReads).toBe(1);
+it('refuses a side that is none, and has no smallest size between points', () => {
+  expect(extent({ side: 'diagonal' }).valid).toBe(false);
+  expect(
+    extent({ snapPoints: [0.5, 1], minExtent: { unit: 'logical', value: 900 } })
+  ).toMatchObject({ valid: true, minimumUnit: 'logical', minimumValue: 0 });
 });

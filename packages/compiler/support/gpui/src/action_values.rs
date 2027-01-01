@@ -98,17 +98,22 @@ impl<T> Drop for ValueReply<T> {
     }
 }
 
+/// A reply that is still to be made, and where its value will be found.
+pub fn value_reply<T>() -> (ValueReply<T>, ValueReceipt<T>) {
+    let state = Rc::new(RefCell::new(State {
+        outcome: None,
+        waiters: Vec::new(),
+    }));
+    (ValueReply(state.clone()), ValueReceipt(state))
+}
+
 pub fn queue_value<O: 'static, T: 'static>(
     defer: bool,
     owner: &mut O,
     cx: &mut Context<O>,
     submit: impl FnOnce(&mut O, &mut Context<O>, ValueReply<T>) + 'static,
 ) -> ValueOutcome<T> {
-    let state = Rc::new(RefCell::new(State {
-        outcome: None,
-        waiters: Vec::new(),
-    }));
-    let reply = ValueReply(state.clone());
+    let (reply, receipt) = value_reply();
     if defer {
         let owner = cx.weak_entity();
         cx.defer(move |app: &mut App| {
@@ -119,5 +124,5 @@ pub fn queue_value<O: 'static, T: 'static>(
     } else {
         submit(owner, cx, reply);
     }
-    ValueOutcome::Queued(ValueReceipt(state))
+    ValueOutcome::Queued(receipt)
 }

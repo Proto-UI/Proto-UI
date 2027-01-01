@@ -7,6 +7,7 @@ use gpui::{
     AnyView, Context, Entity, Modifiers, TestAppContext, VisualTestContext, Window, div, point,
     prelude::*, px,
 };
+use proto_ui_gpui_support::view_presence::{Interrupt, PresenceSample, Until, view_presence};
 use std::{cell::RefCell, rc::Rc, time::Duration};
 
 struct Page {
@@ -49,7 +50,7 @@ fn content_stays_until_its_phase_is_over(cx: &mut TestAppContext) {
     let mut ui = VisualTestContext::from_window(page.into(), cx);
     ui.run_until_parked();
     // What the window heard since the last look, and whether the content is drawn.
-    let mut look = |ui: &mut VisualTestContext| {
+    let look = |ui: &mut VisualTestContext| {
         ui.run_until_parked();
         let heard: Vec<String> = phases.borrow_mut().drain(..).collect();
         (heard.join(" "), ui.debug_bounds("content").is_some())
@@ -103,6 +104,66 @@ fn content_stays_until_its_phase_is_over(cx: &mut TestAppContext) {
     assert_eq!(look(&mut ui), is("", false));
     show(&mut ui, true);
     assert_eq!(look(&mut ui), is("absent", false));
+}
+
+struct Held {
+    shown: bool,
+    interrupt: Interrupt,
+    phases: Vec<&'static str>,
+}
+
+impl Held {
+    fn heard(&mut self, _: &mut Context<Self>, sample: PresenceSample) {
+        self.phases.push(sample.phase);
+    }
+}
+
+impl Render for Held {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let (owner, until) = (cx.weak_entity(), Until::Time(80.));
+        let (shown, interrupt) = (self.shown, self.interrupt);
+        view_presence(
+            owner,
+            shown,
+            until,
+            interrupt,
+            Some(Self::heard),
+            window,
+            cx,
+        );
+        div()
+    }
+}
+
+#[gpui::test]
+fn a_new_target_waits_for_the_phase_or_ends_it(cx: &mut TestAppContext) {
+    for (interrupt, turned, later) in [
+        (Interrupt::Wait, "", "present unmounting"),
+        (Interrupt::Immediate, "absent", ""),
+    ] {
+        let phases = Vec::new();
+        let held = cx.add_window(|_, _| Held {
+            shown: true,
+            interrupt,
+            phases,
+        });
+        let mut ui = VisualTestContext::from_window(held.into(), cx);
+        let mut heard = |ui: &mut VisualTestContext| {
+            ui.run_until_parked();
+            held.update(ui, |held, _, _| std::mem::take(&mut held.phases).join(" "))
+                .unwrap()
+        };
+        assert_eq!(heard(&mut ui), "mounting");
+        ui.executor().advance_clock(Duration::from_millis(40));
+        held.update(&mut ui, |held, _, cx| {
+            held.shown = false;
+            cx.notify();
+        })
+        .unwrap();
+        assert_eq!(heard(&mut ui), turned);
+        ui.executor().advance_clock(Duration::from_millis(40));
+        assert_eq!(heard(&mut ui), later);
+    }
 }
 
 struct Card(AnyView);

@@ -586,7 +586,12 @@ test('affectedObservers filters observers by published field dependencies and la
           },
           {
             kind: 'if',
-            test: { kind: 'lit', value: { kind: 'bool', value: true } },
+            test: {
+              kind: 'bin',
+              op: 'eq',
+              left: { kind: 'state', id: 'f1' },
+              right: { kind: 'lit', value: { kind: 'text', value: '' } },
+            },
             source: span,
             then: [{ kind: 'set', target: 'f2', value: refBranchA, source: span }],
             else: [{ kind: 'set', target: 'f2', value: refBranchB, source: span }],

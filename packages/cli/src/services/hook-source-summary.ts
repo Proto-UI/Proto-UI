@@ -5958,11 +5958,17 @@ function createHookSourceSummaryContextInternal(
             !activeStateFacade
           )
             markSetupUncertain();
+          // `def.derive(name, …)` 的结果同样是具名句柄，外部规则按同一属性读取。
+          const derived =
+            stateMethod === 'derive' &&
+            !!subfacadeBinding &&
+            activeBindings.has(symbolKey(subfacadeBinding));
           if (
             stateOwner &&
             stateMethod &&
             !stateFacadeProofInvalidated &&
-            (activeStateFacade ||
+            (derived ||
+              activeStateFacade ||
               (stateContainer && activeContainer && memberName(stateOwner) === 'state'))
           ) {
             if (
@@ -5976,7 +5982,7 @@ function createHookSourceSummaryContextInternal(
                   owner: producer.ref,
                   declaration: sourceRef(node),
                   declaredName: declared,
-                  variant: stateMethod,
+                  variant: derived ? 'define' : stateMethod,
                 };
                 recordStateHandle(state);
                 const parent = node.parent;

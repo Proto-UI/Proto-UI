@@ -27,6 +27,7 @@ import {
   gpuiTextControlConfigExpr,
 } from '../gpui-bindings.ts';
 import { controlLabelMethods } from '../gpui-control-label.ts';
+import { contextMenuIntentMethod } from './context-menu.ts';
 import type { GpuiComponentContext } from './component-context.ts';
 import {
   cx,
@@ -242,42 +243,50 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
   const { b, body, scoped, rooted, caps, anatomy, retiredGuard } = ctx;
   const methods: Item[] = [];
   /** Hands a sample of the host to the action that takes it, as the record the action declares. */
-  const sampled = (name: string, callback: string, type: string): Item => {
+  const record = (callback: string): Stmt[] => {
     const sample = rPath('sample');
     const param0 = body.behaviors.find((f) => f.binding.id === callback)!.params[0];
     const index = param0 && b.types.index(param0.type);
-    return fn(
+    if (!param0 || index === undefined) return [];
+    return [
+      {
+        kind: 'let',
+        pat: rIdent('sample'),
+        init: {
+          kind: 'struct',
+          path: path(b.types.names[index]!),
+          fields: b.types.record(param0.type).fields.map((field, i) => {
+            const fact = field.name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+            const raw = rField(sample, fact);
+            return {
+              name: b.types.members[index]![i]!,
+              value: field.type === 'text' ? rCall('String::from', [raw]) : raw,
+            };
+          }),
+        },
+      },
+    ];
+  };
+  const sampled = (name: string, callback: string, type: string): Item =>
+    fn(
       `__pui_${name}_sample`,
       [selfRef(true), param('cx', cxType), param('sample', rType(type))],
       undefined,
       {
         stmts: [
           ...(scoped ? [retiredGuard()] : []),
-          ...(param0 && index !== undefined
-            ? [
-                {
-                  kind: 'let' as const,
-                  pat: rIdent('sample'),
-                  init: {
-                    kind: 'struct' as const,
-                    path: path(b.types.names[index]!),
-                    fields: b.types.record(param0.type).fields.map((field, i) => {
-                      const fact = field.name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
-                      const raw = rField(sample, fact);
-                      return {
-                        name: b.types.members[index]![i]!,
-                        value: field.type === 'text' ? rCall('String::from', [raw]) : raw,
-                      };
-                    }),
-                  },
-                },
-              ]
-            : []),
-          dispatchEntry(ctx, callback, param0 ? [sample] : [], selfPath),
+          ...record(callback),
+          dispatchEntry(
+            ctx,
+            callback,
+            b.entry(callback).params.length ? [rPath('sample')] : [],
+            selfPath
+          ),
         ],
       }
     );
-  };
+  if (caps.contextMenu?.callback)
+    methods.push(contextMenuIntentMethod(ctx, caps.contextMenu.callback, record));
   if (caps.geometry) {
     const rev = b.value(caps.geometry.revision, 'self').e;
     const req = caps.geometry.request ? b.value(caps.geometry.request, 'self').e : undefined;
@@ -356,7 +365,7 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
                 caps.scroll.publish,
                 [
                   rCall('String::from', [rStr('both')]),
-                  rCall('String::from', [rStr('system')]),
+                  rCall('String::from', [rStr(caps.scroll.composed ? 'composed' : 'system')]),
                   rField(facts, 'scrolling'),
                   ...axis('horizontal'),
                   ...axis('vertical'),
@@ -438,14 +447,12 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
     const editor = rField(selfPath, 'text_control');
     const deliver: Stmt[] = tc.callback
       ? [
-          { kind: 'let', pat: rIdent('snapshot'), init: rMethod(editor, 'begin_edit_callback') },
           stmt({
             kind: 'for',
             pat: rIdent('facts'),
             iter: events,
             body: { stmts: [stmt(rMethod(selfPath, '__pui_text_edit', [cx, rPath('facts')]))] },
           }),
-          stmt(rMethod(editor, 'end_edit_callback', [rPath('snapshot')])),
         ]
       : [];
     methods.push(
@@ -463,11 +470,7 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
               kind: 'if',
               cond: { kind: 'unary', op: '!', expr: rMethod(events, 'is_empty') },
               then: {
-                stmts: [
-                  ...deliver,
-                  stmt(rMethod(editor, 'schedule_controlled_restore', [cx])),
-                  notify,
-                ],
+                stmts: [...deliver, notify],
               },
             }),
           ],

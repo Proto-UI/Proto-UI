@@ -17,10 +17,13 @@ export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<Capability
   'style-rule',
   'overlay',
   'boundary',
+  'focusScope',
+  'hitParticipation',
   'presence',
   'motion',
   'geometry',
   'axis',
+  'contextMenuInput',
   'control-label',
   'trigger',
   'preferences',
@@ -39,6 +42,7 @@ export const GPUI_CAP_OPS: ReadonlySet<string> = new Set([
   'text.utf16Length',
   'text.sliceUtf16',
   'text.trim',
+  'text.keep',
   'text.fold',
   'text.fromNumber',
   'list.contains',
@@ -60,6 +64,13 @@ export const GPUI_CAP_OPS: ReadonlySet<string> = new Set([
   'list.ancestors',
   'list.preorder',
   'clock.now',
+  'date.format',
+  'number.format',
+  'number.parse',
+  'number.canFormat',
+  'value.null',
+  'value.coalesce',
+  'view.isCurrent',
 ]);
 
 /** Roving capability calls delivered as committed effects with a native GPUI binding. */
@@ -71,11 +82,16 @@ export const GPUI_ROVING_CAP_OPS: ReadonlySet<string> = new Set([
   'focusRoving.focusSelected',
 ]);
 
-/** What a commit asks of the part itself or of another part of its family. */
+/** What a commit asks of the part itself, of its layer or of another part of its family. */
 export const GPUI_PART_COMMANDS: ReadonlySet<string> = new Set([
   'anatomy.call',
   'anatomy.focusSelf',
+  'anatomy.request',
   'focus.focusSelf',
+  'positioning.targetAlignment',
+  'presence.enter',
+  'presence.leave',
+  'presence.complete',
 ]);
 
 /** Window-scoped pointer phases with a native GPUI global boundary route. */
@@ -83,6 +99,7 @@ export const GPUI_GLOBAL_POINTER_EVENTS: ReadonlySet<string> = new Set([
   'pointer.down',
   'pointer.move',
   'pointer.up',
+  'pointer.cancel',
 ]);
 
 /** Local pointer events a native GPUI host binds through mouse listeners. */
@@ -104,6 +121,7 @@ export const GPUI_LOCAL_EVENTS: ReadonlySet<string> = new Set([
   ...GPUI_PRESS_EVENTS,
   ...GPUI_KEY_EVENTS,
   ...GPUI_POINTER_EVENTS,
+  'host:dblclick',
 ]);
 
 const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
@@ -132,6 +150,10 @@ const SCROLL_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
 /** Whether `type` resolves to an exact ScrollSample record accepted by GPUI scroll callbacks. */
 export const isGpuiScrollSampleRecord = (types: readonly DataType[], type: ValueType): boolean =>
   isRecordOf(types, type, SCROLL_SAMPLE_FIELDS);
+
+/** Whether `type` resolves to the record that asks for a context menu. */
+export const isContextMenuIntentRecord = (types: readonly DataType[], type: ValueType): boolean =>
+  isRecordOf(types, type, { origin: 'text', x: 'number', y: 'number' });
 
 const PRESENCE_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   generation: 'number',

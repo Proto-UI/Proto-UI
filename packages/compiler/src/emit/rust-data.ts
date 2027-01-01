@@ -137,6 +137,11 @@ export class RustTypes {
       }
     }
   }
+  /** What a type that also has no value holds otherwise. */
+  nullable(t: ValueType): ValueType | undefined {
+    const data = this.data(t);
+    return data?.kind === 'nullable' ? data.value : undefined;
+  }
   /** Whether two values of `t` differ for publication; `a` and `b` are places of type `t`. */
   differs(t: ValueType, a: Expr, b: Expr): Expr {
     if (t === 'number') return rCall('p::diff_f64', [a, b]);
@@ -195,7 +200,7 @@ export class RustTypes {
             },
           ])
         );
-      } else if (dt.kind === 'presence') {
+      } else if (dt.kind === 'presence' || dt.kind === 'optional' || dt.kind === 'nullable') {
         out.push({ kind: 'type', vis: 'pub', name, type: rType('Option', [this.type(dt.value)]) });
         const a = rPath('a'),
           b = rPath('b');
@@ -255,12 +260,14 @@ export class RustTypes {
             fields: dt.fields.map((f, j) => ({
               vis: 'pub',
               name: ms[j]!,
-              type: this.type(f.type),
+              type: f.optional ? rType('Option', [this.type(f.type)]) : this.type(f.type),
             })),
           },
         });
         const tests = dt.fields.map((f, j) =>
-          this.differs(f.type, rField(l, ms[j]!), rField(r, ms[j]!))
+          f.optional
+            ? rBin('!=', rField(l, ms[j]!), rField(r, ms[j]!))
+            : this.differs(f.type, rField(l, ms[j]!), rField(r, ms[j]!))
         );
         if (tests.length) changed = tests.reduce((a, b) => rBin('||', a, b));
       } else if (dt.kind === 'tagged') {

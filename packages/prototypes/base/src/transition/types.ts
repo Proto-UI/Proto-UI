@@ -98,3 +98,13 @@ export type TransitionAsHookContract = {
     transitionInterruptDefault: State<TransitionInterrupt>;
   };
 };
+
+/** What a layer tells its host about its way in and out. Its open state belongs to its Root. */
+export type PresenceExposes = Pick<
+  TransitionExposes,
+  'beforeEnter' | 'afterEnter' | 'beforeLeave' | 'afterLeave' | 'transitionState' | 'isPresent'
+>;
+export type PresenceProps = Pick<
+  TransitionProps,
+  'appear' | 'enterDuration' | 'leaveDuration' | 'interrupt'
+>;

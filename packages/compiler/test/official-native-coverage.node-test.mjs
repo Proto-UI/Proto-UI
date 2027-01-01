@@ -20,9 +20,70 @@ import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const prototypes = path.join(root, 'packages/prototypes');
-const checkboxGroupParts = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap(
-  (library) => [`${library}/checkbox-group/all`, `${library}/checkbox-group/item`]
+const libraries5 = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'];
+const flutterPanels = [
+  ...libraries5.flatMap((library) => [
+    `${library}/date-picker/content`,
+    `${library}/popover/content`,
+  ]),
+  ...libraries5.flatMap((library) => [
+    `${library}/alert-dialog/content`,
+    `${library}/dialog/content`,
+  ]),
+  'brutalist/command/dialog-content',
+  'shadcn/command/dialog-content',
+];
+const flutterOverlays = [
+  ...flutterPanels,
+  'base/alert-dialog/overlay',
+  'base/dialog/overlay',
+  'base/drawer/overlay',
+  ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/drawer/mask`),
+  'duostrap/alert-dialog/mask',
+  'duostrap/dialog/mask',
+  'brutalist/alert-dialog/mask',
+  'brutalist/dialog/overlay',
+  'liquid-glass/alert-dialog/mask',
+  'liquid-glass/dialog/mask',
+  'shadcn/alert-dialog/mask',
+  'shadcn/command/dialog-mask',
+  'shadcn/dialog/overlay',
+];
+// The parts of a month and of a date field that a file exports by name, and their roots.
+const calendarTexts = [
+  ...['Grid', 'Heading', 'Row', 'Weekday'].map((part) => `base/calendar/calendar#calendar${part}`),
+  'base/date-picker/date-picker#datePickerValue',
+];
+const calendarOwners = [
+  'base/calendar/calendar',
+  'base/calendar/calendar#calendarDay',
+  'base/date-picker/date-picker',
+  'base/date-picker/date-picker#datePickerDay',
+  'base/date-picker/date-picker#datePickerTrigger',
+];
+const calendarCurrent = [
+  'base/calendar/calendar#calendarDay current',
+  'base/date-picker/date-picker#datePickerDay current',
+];
+const fieldControls = [
+  'base/checkbox-group/root',
+  'shadcn/checkbox-group/root',
+  'base/field/checkbox',
+  'base/field/control',
+  'base/field/radio-group',
+  'base/field/select-trigger',
+  'base/field/switch',
+  'base/field/textarea',
+];
+const codeParts = ['input-otp', 'number-field'].flatMap((family) =>
+  ['control', 'input', 'root'].map((part) => `base/${family}/${part}`)
 );
+const checkboxGroupParts = [
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/checkbox-group/all`,
+    `${library}/checkbox-group/item`,
+  ]),
+];
 const numberFieldSteps = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap(
   (library) => [`${library}/number-field/decrement`, `${library}/number-field/increment`]
 );
@@ -130,6 +191,12 @@ const both = [
   ),
 ];
 const gpui = [
+  ...calendarTexts,
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/alert-dialog/root`,
+    `${library}/dialog/root`,
+  ]),
+  'shadcn/select/surface',
   ...both,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/image/root`,
@@ -154,10 +221,12 @@ const gpui = [
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
     (library) => `${library}/accordion/heading`
   ),
+  ...libraries5.flatMap((library) => [`${library}/label/root`, `${library}/scroll-area/viewport`]),
   'base/scroll-area/root',
   'base/scroll-area/scrollbar',
   'base/scroll-area/thumb',
   'base/native-file-input/root',
+  'base/selectable-row/root',
   'base/separator/root',
   'base/input-otp/slot',
   'base/switch/root',
@@ -178,6 +247,7 @@ const gpui = [
   'liquid-glass/scroll-area/thumb',
   'liquid-glass/select/surface',
   'liquid-glass/switch/root',
+  'liquid-glass/switch/thumb',
   'liquid-glass/toggle/toggle',
   'liquid-glass/scroll-area/root',
   'liquid-glass/scroll-area/scrollbar',
@@ -232,7 +302,8 @@ const alertDialogCommands = [
 const tooltipTriggers = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
   (library) => `${library}/tooltip/trigger`
 );
-// GPUI moves a root with springs, but it does not scale it, stretch it or light it.
+// GPUI moves a root with springs, but it does not scale it, stretch it or light it, and its glass
+// is no lens over the parts under it.
 const gpuiMotionWarnings = [
   [
     ['alert-dialog/action', 'alert-dialog/cancel', 'dialog/close', 'drawer/close'],
@@ -257,10 +328,19 @@ const gpuiMotionWarnings = [
     ['grow', 'light', 'pull'],
   ],
   [['select/surface'], ['fromAnchor', 'light']],
-  [['slider/thumb'], ['scale', 'stretch']],
-  [['switch/thumb'], ['scale']],
-  [['tabs/indicator'], ['grow', 'growAcross', 'stretch']],
-  [['toggle-group/indicator'], ['grow', 'growAcross']],
+  [
+    ['alert-dialog/content', 'dialog/content'],
+    ['light', 'pull', 'scale'],
+  ],
+  [
+    ['popover/content', 'date-picker/content'],
+    ['fold', 'scale'],
+  ],
+  [['drawer/content'], ['glass', 'scale']],
+  [['slider/thumb'], ['lens', 'scale', 'stretch']],
+  [['switch/thumb'], ['lens', 'scale']],
+  [['tabs/indicator'], ['grow', 'growAcross', 'lens', 'stretch']],
+  [['toggle-group/indicator'], ['grow', 'growAcross', 'lens']],
 ].flatMap(([parts, facts]) =>
   parts.flatMap((part) => facts.map((fact) => `liquid-glass/${part} ${fact}`))
 );
@@ -275,15 +355,65 @@ const gpuiOwners = [
   'dropdown',
   'popover',
 ].map((family) => `${family}/trigger`);
+const menus = ['base/context-menu', 'base/dropdown'];
+const menuRows = ['item', 'checkbox-item', 'radio-item', 'sub-trigger'];
+const menuPanels = ['content', 'sub-content'];
+const menuParts = menus
+  .flatMap((menu) =>
+    ['root', 'radio-group', 'sub', ...menuPanels, ...menuRows].map((part) => `${menu}/${part}`)
+  )
+  .concat(['trigger', 'group', 'label', 'separator'].map((part) => `base/context-menu/${part}`));
+// The parts of a menu that GPUI compiles without a shared binding.
+const menuPartsAlone = ['dropdown/radio-group', 'context-menu/radio-group']
+  .concat(['context-menu/label', 'context-menu/separator'])
+  .map((part) => `base/${part}`);
 // GPUI names no element for another one, and AccessKit reads the size of a set from its container.
 const gpuiRelationWarnings = libraries
   .flatMap((library) =>
     [
-      ...[...gpuiOwners, 'tabs/trigger', 'tree/item'].map((part) => `${part} controls`),
+      ...[...gpuiOwners, 'drawer/handle', 'tabs/trigger', 'tree/item'].map(
+        (part) => `${part} controls`
+      ),
       'tree/item setSize',
     ].map((warning) => `${library}/${warning}`)
   )
-  .concat('base/field/select-trigger controls', 'base/select/trigger controls');
+  .concat(
+    'base/date-picker/date-picker#datePickerTrigger controls',
+    ...calendarCurrent,
+    ...['base/field/select-trigger controls', 'base/select/trigger controls'],
+    ...['base/select/content id', 'base/select/content target'],
+    'base/context-menu/trigger controls',
+    ...menus.flatMap((menu) => [
+      `${menu}/sub-trigger controls`,
+      ...menuPanels.flatMap((part) => [
+        `${menu}/${part} id`,
+        `${menu}/${part} excludeAnchorTranslation`,
+      ]),
+    ])
+  );
+
+const gpuiMasks = [
+  ...['base', 'brutalist', 'shadcn'].map((library) => `${library}/dialog/overlay`),
+  ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/alert-dialog/mask`,
+    `${library}/drawer/mask`,
+  ]),
+  'base/alert-dialog/overlay',
+  'base/drawer/overlay',
+  'duostrap/dialog/mask',
+  'liquid-glass/dialog/mask',
+  'shadcn/command/dialog-mask',
+];
+const gpuiPanels = [
+  ...libraries5.flatMap((library) => [
+    `${library}/alert-dialog/content`,
+    `${library}/dialog/content`,
+    `${library}/drawer/content`,
+    `${library}/drawer/handle`,
+  ]),
+  'brutalist/command/dialog-content',
+  'shadcn/command/dialog-content',
+];
 
 const partsThatCallOnTheWayOut = [
   'base',
@@ -304,7 +434,7 @@ const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
     warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
-    compiles: gpui,
+    compiles: [...gpui, ...gpuiMasks, ...menuPartsAlone],
   },
   // As in the project build: every Context key and family is a module that its users name.
   'gpui with shared modules': {
@@ -320,9 +450,30 @@ const targets = {
     warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
     compiles: [
       ...gpui,
+      ...gpuiMasks,
+      ...gpuiPanels,
+      ...menuParts,
+      ...calendarOwners,
+      'base/radio-group/item',
+      'base/radio-group/root',
+      'base/select/content',
+      'base/select/item',
+      'base/select/root',
       'base/select/trigger',
       'base/number-field/label',
-      'base/field/select-trigger',
+      ...fieldControls,
+      ...codeParts,
+      'base/toast/root',
+      'base/toast/viewport',
+      ...libraries.map((library) => `${library}/drawer/root`),
+      'liquid-glass/slider/thumb',
+      'liquid-glass/slider/track',
+      'liquid-glass/tabs/indicator',
+      'liquid-glass/toggle-group/indicator',
+      'shadcn/switch/thumb',
+      'shadcn/slider/thumb',
+      'shadcn/slider/track',
+      'shadcn/tabs/trigger',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/slider/root`
       ),
@@ -345,6 +496,9 @@ const targets = {
         `${library}/progress/root`,
         `${library}/hover-card/root`,
         `${library}/hover-card/content`,
+        `${library}/tooltip/content`,
+        `${library}/popover/content`,
+        `${library}/date-picker/content`,
         `${library}/toggle-group/root`,
         `${library}/toolbar/root`,
         `${library}/tooltip/group`,
@@ -418,13 +572,32 @@ const targets = {
   flutter: {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     compiles: [
+      ...calendarTexts,
+      ...calendarOwners,
+      ...libraries.map((library) => `${library}/drawer/handle`),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+        (library) => `${library}/drawer/content`
+      ),
+      'base/select/root',
+      'base/selectable-row/root',
+      ...['slider/thumb', 'switch/thumb', 'tabs/indicator', 'toggle-group/indicator'].map(
+        (part) => `liquid-glass/${part}`
+      ),
+      'base/radio-group/item',
+      'base/radio-group/root',
+      'base/select/item',
       'base/select/trigger',
       'base/input-otp/slot',
       'base/number-field/label',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/tree/group`,
+        `${library}/tree/item`,
+        `${library}/tree/root`,
         `${library}/tree/toggle`,
       ]),
+      ...flutterOverlays,
+      ...menuParts,
+      'base/toast/viewport',
       ...searchGroups,
       ...partsThatCallOnTheWayOut,
       ...both,
@@ -436,7 +609,10 @@ const targets = {
         `${library}/slider/indicator`,
         `${library}/slider/value`,
       ]),
-      ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/slider/track`),
+      ...['base', 'brutalist', 'duostrap'].flatMap((library) => [
+        `${library}/slider/thumb`,
+        `${library}/slider/track`,
+      ]),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/label/root`
       ),
@@ -447,6 +623,7 @@ const targets = {
         `${library}/progress/indicator`,
       ]),
       'duostrap/switch/thumb',
+      'shadcn/switch/thumb',
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/accordion/item`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/accordion/root`
@@ -472,6 +649,7 @@ const targets = {
         `${library}/collapsible/root`,
         `${library}/scroll-area/root`,
         `${library}/scroll-area/scrollbar`,
+        `${library}/scroll-area/viewport`,
       ]),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/toggle-group/item`,
@@ -493,6 +671,11 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/popover/root`
       ),
+      ...commandLibraries.flatMap((library) => [
+        `${library}/alert-dialog/root`,
+        `${library}/dialog/root`,
+        `${library}/drawer/root`,
+      ]),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/checkbox/indicator`,
         `${library}/image/root`,
@@ -500,6 +683,7 @@ const targets = {
       ]),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/field/description`,
+        `${library}/field/label`,
         `${library}/fieldset/description`,
         `${library}/fieldset/legend`,
       ]),
@@ -581,11 +765,72 @@ const targets = {
         `${library}/data-table/next`,
         `${library}/message-scroller/jump`,
       ]),
+      'base/select/content',
+      ...fieldControls,
+      ...codeParts,
     ],
     warns: [
-      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/tree/group labelledBy`
+      ...calendarCurrent,
+      'base/calendar/calendar#calendarGrid multiSelectable',
+      ...['id', 'listbox', 'orientation', 'portal', 'target'].map(
+        (fact) => `base/select/content ${fact}`
       ),
+      'base/select/trigger combobox',
+      'base/field/select-trigger combobox',
+      ...libraries5.map((library) => `${library}/tooltip/content tooltip`),
+      'base/date-picker/date-picker#datePickerTrigger hasPopup',
+      ...flutterPanels.flatMap((part) => [`${part} describedBy`, `${part} labelledBy`]),
+      ...libraries5.map((library) => `${library}/hover-card/content portal`),
+      'base/toast/viewport portal',
+      'base/radio-group/item focusSelf',
+      ...menus.flatMap((menu) => [
+        ...menuPanels.flatMap((part) =>
+          ['id', 'orientation', 'portal', 'excludeAnchorTranslation'].map(
+            (input) => `${menu}/${part} ${input}`
+          )
+        ),
+        ...menuRows.map((part) => `${menu}/${part} focusSelf`),
+        `${menu}/sub-trigger hasPopup`,
+      ]),
+      'base/context-menu/trigger hasPopup',
+      'base/context-menu/group labelledBy',
+      'base/context-menu/separator orientation',
+      'base/context-menu/separator separator',
+      ...['duostrap', 'liquid-glass'].flatMap((library) =>
+        ['arrowHeight', 'arrowPadding', 'arrowWidth'].map(
+          (input) => `${library}/popover/content ${input}`
+        )
+      ),
+      'liquid-glass/popover/content arrowRadius',
+      'liquid-glass/popover/content fold',
+      'liquid-glass/date-picker/content fold',
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/tree/group labelledBy`,
+        `${library}/tree/root tree`,
+        ...['treeitem', 'level', 'posInSet', 'setSize'].map(
+          (fact) => `${library}/tree/item ${fact}`
+        ),
+        `${library}/slider/thumb labelledBy`,
+        `${library}/slider/thumb orientation`,
+        `${library}/drawer/content describedBy`,
+        `${library}/drawer/content labelledBy`,
+        `${library}/drawer/handle orientation`,
+        `${library}/drawer/handle separator`,
+      ]),
+      'liquid-glass/slider/thumb stretch',
+      ...[...fieldControls, 'base/input-otp/control', 'base/number-field/control'].flatMap((part) =>
+        ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map((fact) => `${part} ${fact}`)
+      ),
+      ...['control', 'input'].map((part) => `base/number-field/${part} spinbutton`),
+      'base/number-field/input labelledBy',
+      'base/field/control minLength',
+      'base/field/textarea minLength',
+      'base/field/textarea wrap',
+      'base/field/select-trigger hasPopup',
+      ...['atomic', 'describedBy', 'labelledBy'].map((fact) => `base/toast/root ${fact}`),
+      'liquid-glass/tabs/indicator glass',
+      'liquid-glass/toggle-group/indicator glass',
+      'base/select/item option',
       ...searchGroups.map((id) => `${id} labelledBy`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/input/root labelledBy`,
@@ -663,11 +908,13 @@ const targets = {
     ],
   },
 };
+// A Web module has no contact of another part yet, and no scroll surface next to an Anatomy role.
+const webRejects = {};
 const webTargets = {
-  react: { emit: emitReact, rejects: {} },
-  vue3: { emit: emitVue3, rejects: {} },
-  vue2: { emit: emitVue2, rejects: {} },
-  'web-components': { emit: emitWebComponents, rejects: {} },
+  react: { emit: emitReact, rejects: webRejects },
+  vue3: { emit: emitVue3, rejects: webRejects },
+  vue2: { emit: emitVue2, rejects: webRejects },
+  'web-components': { emit: emitWebComponents, rejects: webRejects },
 };
 const customElementLifecycle = new Set([
   'constructor',
@@ -709,10 +956,8 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 747;
+const partCount = 849;
 const withoutIR = [
-  'liquid-glass/held-bar',
-  'liquid-glass/held-panel',
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
   // `hitParticipation.registerSelfRegion`; the producer has no general dynamic
@@ -727,15 +972,38 @@ const withUnresolvedNames = [
   'shadcn/src/style-scope/context.ts',
 ];
 
+/** The exported prototypes of a file that its default export does not already give. */
+function namedPrototypes(checker, source) {
+  const entries = checker.getExportsOfModule(checker.getSymbolAtLocation(source));
+  const target = (entry) =>
+    entry.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(entry) : entry;
+  const main = entries.find((entry) => entry.name === 'default');
+  const given = main && target(main);
+  return entries
+    .filter((entry) => {
+      const declaration = entry.valueDeclaration;
+      return (
+        entry !== main &&
+        target(entry) !== given &&
+        declaration?.getSourceFile() === source &&
+        ts.isVariableDeclaration(declaration) &&
+        declaration.initializer &&
+        ts.isCallExpression(declaration.initializer) &&
+        declaration.initializer.expression.getText() === 'definePrototype'
+      );
+    })
+    .map((entry) => entry.name);
+}
+
 test('official parts compile and type-check, or carry a source-bound diagnostic', async (t) => {
-  const files = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) =>
+  const sources = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) =>
     readdirSync(path.join(prototypes, library, 'src'), { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile() && entry.name.endsWith('.proto.ts'))
       .map((entry) => path.join(entry.parentPath, entry.name))
       .filter((file) => readFileSync(file, 'utf8').includes('@proto.ui/core/authoring'))
   );
   const program = createProtoProgram({
-    rootNames: files,
+    rootNames: sources,
     project: path.join(root, 'tsconfig.json'),
   });
   const unresolved = analyzeProtoProgram(program).diagnostics.map(({ location, code, message }) => {
@@ -746,6 +1014,27 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
     return file;
   });
   assert.deepEqual([...new Set(unresolved)].sort(), withUnresolvedNames);
+  // Hook-only modules participate in source analysis and produce no component IR.
+  const checker = program.getTypeChecker();
+  const files = sources.filter((fileName) => {
+    const source = program.getSourceFile(fileName);
+    const module = checker.getSymbolAtLocation(source);
+    assert.ok(module, fileName);
+    if (checker.getExportsOfModule(module).some((entry) => entry.name === 'default')) return true;
+    const declarations = new Set();
+    const visit = (node) => {
+      if (ts.isCallExpression(node)) {
+        let symbol = checker.getSymbolAtLocation(node.expression);
+        if (symbol?.flags & ts.SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
+        if (symbol) declarations.add(symbol.name);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+    assert.ok(declarations.has('defineAsHook'), `Missing default part or hook in ${fileName}`);
+    assert.ok(!declarations.has('definePrototype'), `Missing default prototype in ${fileName}`);
+    return false;
+  });
   const components = new Map();
   const withoutComponent = [];
   for (const fileName of files) {
@@ -754,11 +1043,18 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       .replaceAll(path.sep, '/')
       .replace('/src/', '/')
       .replace('.proto.ts', '');
-    const produced = produceComponentIR(program, { fileName, publicName: 'Part' });
-    if (produced.status === 'produced') {
-      assert.deepEqual(produced.diagnostics, [], id);
-      components.set(id, produced.component);
-    } else withoutComponent.push(id);
+    // The default export of a file, and its named prototypes as `file#name`.
+    for (const exportName of [
+      undefined,
+      ...namedPrototypes(checker, program.getSourceFile(fileName)),
+    ]) {
+      const part = exportName ? `${id}#${exportName}` : id;
+      const produced = produceComponentIR(program, { fileName, exportName, publicName: 'Part' });
+      if (produced.status === 'produced') {
+        assert.deepEqual(produced.diagnostics, [], part);
+        components.set(part, produced.component);
+      } else withoutComponent.push(part);
+    }
   }
   assert.deepEqual(withoutComponent.sort(), withoutIR);
   // A part that stops importing the authoring entry would leave the lists without a failure.

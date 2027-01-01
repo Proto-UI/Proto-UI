@@ -1,0 +1,430 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' as widgets;
+
+import 'proto_support.dart';
+import 'proto_overlay.dart';
+
+final class AlignmentData0 {
+  const AlignmentData0();
+
+  @override
+  bool operator ==(Object other) => other is AlignmentData0;
+
+  @override
+  int get hashCode => Object.hashAll([AlignmentData0]);
+}
+
+final class AlignmentData1 {
+  const AlignmentData1({required this.reason});
+
+  final String reason;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AlignmentData1 && reason == other.reason;
+
+  @override
+  int get hashCode => Object.hash(AlignmentData1, reason);
+}
+
+sealed class AlignmentData2 {
+  const AlignmentData2();
+
+  String get status;
+}
+
+final class AlignmentData2_applied extends AlignmentData2 {
+  const AlignmentData2_applied(this.payload);
+
+  final AlignmentData0 payload;
+
+  @override
+  String get status => 'applied';
+
+  @override
+  bool operator ==(Object other) =>
+      other is AlignmentData2_applied && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(AlignmentData2_applied, payload);
+}
+
+final class AlignmentData2_pending_target extends AlignmentData2 {
+  const AlignmentData2_pending_target(this.payload);
+
+  final AlignmentData1 payload;
+
+  @override
+  String get status => 'pending-target';
+
+  @override
+  bool operator ==(Object other) =>
+      other is AlignmentData2_pending_target && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(AlignmentData2_pending_target, payload);
+}
+
+final class AlignmentData2_unavailable extends AlignmentData2 {
+  const AlignmentData2_unavailable(this.payload);
+
+  final AlignmentData1 payload;
+
+  @override
+  String get status => 'unavailable';
+
+  @override
+  bool operator ==(Object other) =>
+      other is AlignmentData2_unavailable && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(AlignmentData2_unavailable, payload);
+}
+
+final class AlignmentData3 {
+  const AlignmentData3({
+    required this.altKey,
+    required this.code,
+    required this.ctrlKey,
+    required this.key,
+    required this.metaKey,
+    required this.repeat,
+    required this.shiftKey,
+  });
+
+  final bool altKey;
+  final String code;
+  final bool ctrlKey;
+  final String key;
+  final bool metaKey;
+  final bool repeat;
+  final bool shiftKey;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AlignmentData3 &&
+      altKey == other.altKey &&
+      code == other.code &&
+      ctrlKey == other.ctrlKey &&
+      key == other.key &&
+      metaKey == other.metaKey &&
+      repeat == other.repeat &&
+      shiftKey == other.shiftKey;
+
+  @override
+  int get hashCode => Object.hash(
+    AlignmentData3,
+    altKey,
+    code,
+    ctrlKey,
+    key,
+    metaKey,
+    repeat,
+    shiftKey,
+  );
+}
+
+abstract interface class _FloatingGeometryRootPart {}
+
+abstract interface class _FloatingGeometryReferencePart {}
+
+abstract interface class _FloatingGeometryFramePart {}
+
+abstract interface class _FloatingGeometrySurfacePart {}
+
+abstract interface class _FloatingGeometryScrollPart {}
+
+abstract interface class _FloatingGeometryRowPart {}
+
+final class _FloatingGeometryParts {
+  final root = ProtoParts<_FloatingGeometryRootPart>();
+  final reference = ProtoParts<_FloatingGeometryReferencePart>();
+  final frame = ProtoParts<_FloatingGeometryFramePart>();
+  final surface = ProtoParts<_FloatingGeometrySurfacePart>();
+  final scroll = ProtoParts<_FloatingGeometryScrollPart>();
+  final row = ProtoParts<_FloatingGeometryRowPart>();
+}
+
+class Alignment extends widgets.StatefulWidget {
+  const Alignment({super.key});
+
+  @override
+  widgets.State<Alignment> createState() => AlignmentState();
+}
+
+class AlignmentState extends widgets.State<Alignment> {
+  @override
+  widgets.Widget build(widgets.BuildContext context) {
+    return widgets.Column(
+      mainAxisSize: widgets.MainAxisSize.min,
+      children: [
+        Group(key: widgets.ValueKey<String>('Group')),
+        Reference(key: widgets.ValueKey<String>('Reference')),
+        Frame(key: widgets.ValueKey<String>('Frame')),
+        Surface(key: widgets.ValueKey<String>('Surface')),
+        Scroll(key: widgets.ValueKey<String>('Scroll')),
+        Row(key: widgets.ValueKey<String>('Row')),
+      ],
+    );
+  }
+}
+
+class Group extends widgets.StatefulWidget {
+  const Group({super.key, this.child});
+
+  final widgets.Widget? child;
+
+  @override
+  widgets.State<Group> createState() => GroupState();
+}
+
+class GroupState extends widgets.State<Group>
+    implements _FloatingGeometryRootPart {
+  final _floatingGeometry = _FloatingGeometryParts();
+
+  @override
+  void initState() {
+    super.initState();
+    _floatingGeometry.root.join(context, this);
+  }
+
+  @override
+  widgets.Widget build(widgets.BuildContext context) {
+    return ProtoPartScope(
+      parts: _floatingGeometry,
+      child: TokenStyle(
+        tokens: const <String>['geo-root'],
+        child: widget.child ?? const widgets.SizedBox.shrink(),
+      ),
+    );
+  }
+}
+
+class Reference extends widgets.StatefulWidget {
+  const Reference({super.key, this.child});
+
+  final widgets.Widget? child;
+
+  @override
+  widgets.State<Reference> createState() => ReferenceState();
+}
+
+class ReferenceState extends widgets.State<Reference>
+    implements _FloatingGeometryReferencePart {
+  late final _floatingGeometry =
+      ProtoPart<_FloatingGeometryParts, _FloatingGeometryReferencePart>(
+        this,
+        (parts) => parts.reference,
+      );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _floatingGeometry.attach(context);
+  }
+
+  @override
+  void deactivate() {
+    _floatingGeometry.detach();
+    super.deactivate();
+  }
+
+  @override
+  widgets.Widget build(widgets.BuildContext context) {
+    return TokenStyle(
+      tokens: const <String>['geo-reference'],
+      child: widget.child ?? const widgets.SizedBox.shrink(),
+    );
+  }
+}
+
+class Frame extends widgets.StatefulWidget {
+  const Frame({super.key, this.child});
+
+  final widgets.Widget? child;
+
+  @override
+  widgets.State<Frame> createState() => FrameState();
+}
+
+class FrameState extends widgets.State<Frame>
+    implements _FloatingGeometryFramePart {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
+  late final _floatingGeometry =
+      ProtoPart<_FloatingGeometryParts, _FloatingGeometryFramePart>(
+        this,
+        (parts) => parts.frame,
+      );
+  String _result = 'idle';
+  final _targetAlignment = ProtoTargetAlignment();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _floatingGeometry.attach(context);
+  }
+
+  @override
+  void deactivate() {
+    _floatingGeometry.detach();
+    super.deactivate();
+  }
+
+  @override
+  void dispose() {
+    _actions.dispose();
+    super.dispose();
+  }
+
+  ProtoActionDispatch<void> _aligned(AlignmentData2 s) {
+    return _actions.run<void>(() {
+      _result = s.status;
+      setState(() {});
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _position(AlignmentData3 key) {
+    return _actions.runWithParts<void>(() {
+      ()? pendingEffect;
+      if (key.key == 'Escape') {
+        pendingEffect = ();
+        if (pendingEffect case ()) {
+          _actions.effect(() {
+            _targetAlignment.withdraw();
+          });
+        }
+        return;
+      }
+      _floatingGeometry.parts.reference.ordered.first;
+      final rows = _floatingGeometry.parts.row.ordered;
+      final last = key.key == 'End';
+      rows.elementAt((last ? 1.0 : 0.0).toInt());
+      _actions.effect(() {
+        _targetAlignment.ask(
+          () => _aligned(
+            AlignmentData2_unavailable(
+              AlignmentData1(reason: 'unsupported-host'),
+            ),
+          ),
+        );
+      });
+      return;
+    });
+  }
+
+  @override
+  widgets.Widget build(widgets.BuildContext context) {
+    return ProtoOverlay(
+      open: true,
+      anchors: () =>
+          _floatingGeometry.maybeParts?.reference.contexts() ??
+          const <widgets.BuildContext>[],
+      position: ProtoPosition(),
+      child: ProtoFocus(
+        onKeyEvent: (_, e) {
+          if (e is KeyDownEvent || e is KeyRepeatEvent) {
+            final facts = AlignmentData3(
+              key: protoKey(e),
+              code: protoKeyCode(e),
+              repeat: e is KeyRepeatEvent,
+              altKey: HardwareKeyboard.instance.isAltPressed,
+              ctrlKey: HardwareKeyboard.instance.isControlPressed,
+              metaKey: HardwareKeyboard.instance.isMetaPressed,
+              shiftKey: HardwareKeyboard.instance.isShiftPressed,
+            );
+            _position(facts);
+          }
+          return widgets.KeyEventResult.ignored;
+        },
+        child: TokenStyle(
+          tokens: const <String>['geo-frame'],
+          child: widgets.Column(
+            mainAxisSize: widgets.MainAxisSize.min,
+            children: [
+              widgets.Text(_result),
+              widget.child ?? const widgets.SizedBox.shrink(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class Surface extends widgets.StatefulWidget {
+  const Surface({super.key, this.child});
+
+  final widgets.Widget? child;
+
+  @override
+  widgets.State<Surface> createState() => SurfaceState();
+}
+
+class SurfaceState extends widgets.State<Surface> {
+  @override
+  widgets.Widget build(widgets.BuildContext context) {
+    return TokenStyle(
+      tokens: const <String>['geo-surface'],
+      child: widget.child ?? const widgets.SizedBox.shrink(),
+    );
+  }
+}
+
+class Scroll extends widgets.StatefulWidget {
+  const Scroll({super.key, this.child});
+
+  final widgets.Widget? child;
+
+  @override
+  widgets.State<Scroll> createState() => ScrollState();
+}
+
+class ScrollState extends widgets.State<Scroll> {
+  @override
+  widgets.Widget build(widgets.BuildContext context) {
+    return TokenStyle(
+      tokens: const <String>['geo-scroll'],
+      child: widget.child ?? const widgets.SizedBox.shrink(),
+    );
+  }
+}
+
+class Row extends widgets.StatefulWidget {
+  const Row({super.key, this.child});
+
+  final widgets.Widget? child;
+
+  @override
+  widgets.State<Row> createState() => RowState();
+}
+
+class RowState extends widgets.State<Row> implements _FloatingGeometryRowPart {
+  late final _floatingGeometry =
+      ProtoPart<_FloatingGeometryParts, _FloatingGeometryRowPart>(
+        this,
+        (parts) => parts.row,
+      );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _floatingGeometry.attach(context);
+  }
+
+  @override
+  void deactivate() {
+    _floatingGeometry.detach();
+    super.deactivate();
+  }
+
+  @override
+  widgets.Widget build(widgets.BuildContext context) {
+    return TokenStyle(
+      tokens: const <String>['geo-row'],
+      child: widget.child ?? const widgets.SizedBox.shrink(),
+    );
+  }
+}

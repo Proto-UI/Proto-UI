@@ -4,6 +4,7 @@ import {
   type AnatomyFamilyDecl,
   type AnatomyFamily as CoreFamily,
   type AnatomyOrderView,
+  type AnatomyQueryOrderView,
   type AnatomyPartView,
 } from './anatomy.ts';
 import type { AuthoringPreferenceKey } from './authoring-contract.ts';
@@ -11,6 +12,7 @@ import { equals } from './authoring-values.ts';
 import type {
   AnatomyFamily,
   AnatomyOrder,
+  AnatomyScrollbars,
   FocusRequestOptions,
   KeyFacts,
   Option,
@@ -38,6 +40,7 @@ const anatomySpecs = new WeakMap<
   object,
   {
     roles: Record<string, RoleSpec>;
+    scrollbars: AnatomyScrollbars | undefined;
     captureAlignment: typeof captureParts;
   }
 >();
@@ -126,6 +129,7 @@ export function createAnatomyFamily<const R extends PartRoles>(
     cardinality?: Partial<Record<keyof R & string, Partial<AnatomyCardinality>>>;
     relations?: AnatomyFamilyDecl['relations'];
     profiles?: AnatomyFamilyDecl['profiles'];
+    scrollbars?: AnatomyScrollbars<keyof R & string>;
   }
 ): AnatomyFamily<R> {
   if (typeof debugName !== 'string' || debugName === '')
@@ -146,15 +150,31 @@ export function createAnatomyFamily<const R extends PartRoles>(
       },
     };
   }
+  const { scrollbars } = spec;
+  if (
+    scrollbars &&
+    (!Object.hasOwn(normalized, scrollbars.thumb) ||
+      scrollbars.thumb === scrollbars.scrollbar ||
+      normalized[scrollbars.scrollbar]?.states?.[scrollbars.orientation] !== 'string')
+  )
+    throw new TypeError(
+      '[Authoring] scrollbars needs two roles, and a string state of the scrollbar for its orientation'
+    );
   const family = createCoreAnatomyFamily(debugName, {
     roles: coreRoles,
     ...(spec.relations ? { relations: spec.relations } : {}),
     ...(spec.profiles ? { profiles: spec.profiles } : {}),
   }) as AnatomyFamily<R>;
   // Keep part capture with the family so entries that never define anatomy can omit it.
-  anatomySpecs.set(family, { roles: Object.freeze(normalized), captureAlignment: captureParts });
+  anatomySpecs.set(family, {
+    roles: Object.freeze(normalized),
+    scrollbars: scrollbars && Object.freeze({ ...scrollbars }),
+    captureAlignment: captureParts,
+  });
   return family;
 }
+
+export const getAnatomyScrollbars = (family: object) => anatomySpecs.get(family)?.scrollbars;
 
 export function getAnatomyRoles(family: unknown) {
   return typeof family === 'object' && family !== null
@@ -585,7 +605,9 @@ export function createAnatomyOrder({
       check();
       const role = claimedRoles.get(family);
       if (!role) throw new Error('[Authoring] anatomy.order.indexOfSelf requires a claimed role');
-      return getOrder()?.indexOfSelf(family, role) ?? -1;
+      // 订阅回调可能晚于根节点的移除，逻辑域消失时已没有当前位置。
+      const order = getOrder() as AnatomyQueryOrderView | undefined;
+      return order?.indexOfSelf(family, role, { missing: 'null' }) ?? -1;
     },
     idOfSelf<R extends PartRoles>(family: AnatomyFamily<R>) {
       check();

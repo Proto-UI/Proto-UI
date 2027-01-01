@@ -130,6 +130,8 @@ export function emitOwnedTasks(
   const delivery: TsDelivery = {
     owner,
     support: actions,
+    focusOptions: (value) =>
+      call(id(imports.add('@proto.ui/compiler/support/traits', 'focusRequestOptions')), [value]),
     partView() {
       // A connection can end before the host releases its view bindings.
       if (host.anatomy?.connectionEpoch) {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { webEdgeLayouts } from '@proto.ui/module-base';
 import {
   createWebMoveGestureHost,
   bindAxis,
@@ -230,7 +231,7 @@ function testDocument() {
   };
 }
 
-function axisFixture(document = testDocument()) {
+function axisFixture(document = testDocument(), mode: 'both' | 'vertical' = 'both') {
   const listeners = new Map<string, (event: PointerEvent) => void>();
   const captured = new Set<number>();
   const calls = { captures: [] as number[], releases: [] as number[], measurements: 0 };
@@ -307,7 +308,7 @@ function axisFixture(document = testDocument()) {
     geometry,
     input as unknown as HTMLElement,
     life.signal,
-    'both',
+    mode,
     () => {
       hooks.configure?.();
       return { ...configuration };
@@ -337,13 +338,14 @@ function axisFixture(document = testDocument()) {
     dispatch(type: string, event: PointerEvent) {
       listeners.get(type)?.(event);
     },
-    send(type: string, id = 1, x = 125, y = 75) {
+    send(type: string, id = 1, x = 125, y = 75, timeStamp = 0) {
       listeners.get(type)?.({
         pointerId: id,
         button: 0,
         isPrimary: true,
         clientX: x,
         clientY: y,
+        timeStamp,
       } as PointerEvent);
     },
   };
@@ -500,6 +502,40 @@ describe('bindAxis ownership and physical geometry', () => {
       ['start', 0.25, 0],
     ]);
     life.abort();
+  });
+
+  it('ends with the speed of the last 80 ms on both axes, and with 0 after a rest', () => {
+    const fixture = axisFixture();
+    for (const rest of [8, 200]) {
+      fixture.send('pointerdown', 1, 110, 60, 1000);
+      fixture.send('pointermove', 1, 120, 60, 1400);
+      fixture.send('pointermove', 1, 130, 70, 1420);
+      fixture.send('pointermove', 1, 140, 80, 1440);
+      fixture.send('pointerup', 1, 140, 80, 1440 + rest);
+    }
+    const speeds = fixture.reports.map((sample) =>
+      [sample.velocityX, sample.velocityY].map((speed) => Number(speed.toFixed(9)))
+    );
+    expect(speeds).toEqual([5, 0].flatMap((speed) => [...Array(4).fill([0, 0]), [speed, speed]]));
+    fixture.life.abort();
+  });
+
+  it('tells what is drawn of a settling edge panel and counts its way from the edge', () => {
+    const fixture = axisFixture(testDocument(), 'vertical');
+    let drawn: number | undefined = 0.4;
+    webEdgeLayouts.set(fixture.physical, { progress: () => drawn, gap: () => 25 });
+    fixture.send('pointerdown', 1, 110, 60);
+    fixture.send('pointermove', 1, 110, 110);
+    fixture.send('pointerup', 1, 110, 110);
+    drawn = undefined;
+    fixture.send('pointerdown', 1, 110, 60);
+    expect(fixture.reports.map((sample) => [sample.layoutProgress, sample.totalY])).toEqual([
+      [0.4, 0],
+      [-1, 0.4],
+      [-1, 0.4],
+      [-1, 0],
+    ]);
+    fixture.life.abort();
   });
 
   it('preserves the accepted physical bounds across movement and frame revisions', () => {

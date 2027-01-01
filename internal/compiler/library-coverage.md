@@ -24,12 +24,10 @@ In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-
 
 | Target | Before migration | Current parts | What the test checks |
 | --- | --: | --: | --- |
-| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 745 / 745 each | Emission and TypeScript checks on generated modules |
-| GPUI | 371 / 708 | 370 / 745 | Standalone source generation |
-| GPUI with shared modules | 426 / 708 | 706 / 745 | Source generation with shared Context and anatomy bindings |
-| Flutter | 619 / 708 | 652 / 745 | Dart source generation |
-
-Flutter refuses the Tree Root and Item: it lacks an accessible `invalid`, `posInSet` and `setSize`.
+| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 849 / 849 each | Emission and TypeScript checks on generated modules |
+| GPUI | 371 / 708 | 419 / 849 | Standalone source generation |
+| GPUI with shared modules | 426 / 708 | 849 / 849 | Source generation with shared Context and anatomy bindings |
+| Flutter | 619 / 708 | 797 / 849 | Dart source generation |
 
 Both GPUI rows describe the same target under different bindings. For every rejection the test requires a diagnostic tied to the source. Record native builds and interaction traces separately for each public identity.
 
@@ -122,7 +120,7 @@ The project build prints one more module for each Context key or anatomy family 
 
 ### Scroll and other geometry
 
-`def.view.scroll` measures the viewport and applies a normalized position. [GPUI supports one axis or both, without composed scrollbars](gpui-host.md#scroll).
+`def.view.scroll` measures the viewport and applies a normalized position. [GPUI supports one axis or both, and the scrollbars that a family draws](gpui-host.md#scroll).
 
 ### Caller-rendered window rows
 
@@ -130,7 +128,7 @@ The project build prints one more module for each Context key or anatomy family 
 
 A component that composes a keyed window passes its caller’s `renderItem` or `item` slot to that window. The React prop is required on both components. [Chromium tests](../../packages/compiler/test/presentation-hosts.node-test.mjs)
 
-`def.view.presence` keeps children mounted during exit and removes them when the current owned delay completes. Reversal cancels the superseded wait. GPUI compiles [content that leaves at once](gpui-host.md#content-that-leaves). [Receiver and ownership tests](../../packages/compiler/test/presentation.node-test.mjs)
+`def.view.presence` keeps children mounted during exit and removes them when the current owned delay completes. Reversal cancels the superseded wait. A path with `closed` and `entered` runs as browser animations. A handle can pick the translation. GPUI compiles [content that leaves at once](gpui-host.md#content-that-leaves). [Receiver and ownership tests](../../packages/compiler/test/presentation.node-test.mjs)
 
 ## Portaled surfaces and nested focus
 

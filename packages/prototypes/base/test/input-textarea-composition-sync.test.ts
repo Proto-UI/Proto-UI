@@ -195,7 +195,6 @@ describe('Input and textarea composition and sync', () => {
       if (e.type === 'next' && e.next === true && !redirected) {
         redirected = true;
         setElementProps(control, { value: 'b', disabled: false, readOnly: true, required: true });
-        control.getExposes().focusSelf();
       }
     });
     try {
@@ -214,6 +213,7 @@ describe('Input and textarea composition and sync', () => {
       expect(control.getExposes().disabled.get()).toBe(false);
       expect(control.getExposes().readOnly.get()).toBe(true);
       expect(control.getExposes().required.get()).toBe(true);
+      control.getExposes().focusSelf();
       expect(document.activeElement).toBe(target);
     } finally {
       offDisabled?.();
@@ -253,7 +253,6 @@ describe('Input and textarea composition and sync', () => {
         redirected = true;
         setElementProps(field, { disabled: false, readOnly: true, required: true, minLength: 10 });
         setElementProps(control, { value: 'b' });
-        control.getExposes().focusSelf();
       }
     });
     try {
@@ -269,6 +268,7 @@ describe('Input and textarea composition and sync', () => {
       expect(target.readOnly).toBe(true);
       expect(target.required).toBe(true);
       expect(target.minLength).toBe(10);
+      control.getExposes().focusSelf();
       expect(document.activeElement).toBe(target);
     } finally {
       offDisabled?.();
@@ -304,7 +304,6 @@ describe('Input and textarea composition and sync', () => {
       if (e.type === 'next' && e.next === true && !redirected) {
         redirected = true;
         setElementProps(control, { value: 'b', disabled: false, readOnly: true, required: true });
-        control.getExposes().focusSelf();
       }
     });
     try {
@@ -319,6 +318,7 @@ describe('Input and textarea composition and sync', () => {
       expect(target.disabled).toBe(false);
       expect(target.readOnly).toBe(true);
       expect(target.required).toBe(true);
+      control.getExposes().focusSelf();
       expect(document.activeElement).toBe(target);
     } finally {
       offDisabled?.();

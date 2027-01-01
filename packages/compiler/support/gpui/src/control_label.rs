@@ -47,6 +47,14 @@ struct Member {
     /// Elements of this view in the current element tree, and the window that shows them.
     mounted: Cell<usize>,
     window: Cell<Option<WindowId>>,
+    /// The accessible elements that hold the text of a label's slot, from their prepaint until the
+    /// frame is painted. AccessKit stops the application on the id of an element that has left.
+    nodes: RefCell<Vec<ak::NodeId>>,
+}
+
+enum Name {
+    Text(SharedString),
+    Nodes(Vec<ak::NodeId>),
 }
 
 impl ControlLabelRef {
@@ -75,13 +83,15 @@ impl ControlLabelRef {
         (label.window.get() == target.window.get()).then_some((label, target))
     }
 
-    fn name(&self) -> Option<SharedString> {
+    fn name(&self) -> Option<Name> {
         let (label, _) = self.pair()?;
+        let nodes = label.nodes.borrow().clone();
         let part = label.part.borrow();
         match &*part {
+            Some(Part::Label { naming: true, .. }) if !nodes.is_empty() => Some(Name::Nodes(nodes)),
             Some(Part::Label {
                 naming: true, text, ..
-            }) if !text.is_empty() => Some(text.clone()),
+            }) if !text.is_empty() => Some(Name::Text(text.clone())),
             _ => None,
         }
     }
@@ -137,6 +147,7 @@ impl ControlLabel {
                     part: RefCell::new(None),
                     mounted: Cell::new(0),
                     window: Cell::new(None),
+                    nodes: RefCell::default(),
                 })
             });
             let mut members = reference.0.borrow_mut();
@@ -226,6 +237,33 @@ impl ControlLabel {
         activation: bool,
         text: SharedString,
     ) -> impl IntoElement + use<E> {
+        self.associated(element, naming, activation, text, false)
+    }
+
+    /// Present `element` as a label whose slot holds text too. Its authored `name` comes first.
+    /// A control after the label takes all accessible text in it. A control before or inside the
+    /// label is drawn when only `text` is known: the label's own and a bare string in its slot.
+    pub fn label_of_slot<E: IntoElement>(
+        &self,
+        element: E,
+        naming: bool,
+        activation: bool,
+        name: SharedString,
+        text: String,
+    ) -> impl IntoElement + use<E> {
+        let reads = name.is_empty();
+        let text = if reads { text.into() } else { name };
+        self.associated(element, naming, activation, text, reads)
+    }
+
+    fn associated<E: IntoElement>(
+        &self,
+        element: E,
+        naming: bool,
+        activation: bool,
+        text: SharedString,
+        reads: bool,
+    ) -> Associated<E::Element> {
         Associated {
             element: element.into_element(),
             changed: self.member.as_ref().is_some_and(|own| {
@@ -238,6 +276,7 @@ impl ControlLabel {
                 text,
             }),
             names: false,
+            reads,
         }
     }
 
@@ -253,6 +292,7 @@ impl ControlLabel {
             binding: self.publish(Part::Target { activate }),
             changed: false,
             names: !authored_name,
+            reads: false,
         }
     }
 }
@@ -283,6 +323,8 @@ struct Associated<E> {
     binding: Option<(ControlLabelRef, Rc<Member>)>,
     changed: bool,
     names: bool,
+    /// The accessible elements in it hold its text.
+    reads: bool,
 }
 
 impl<E: Element> Element for Associated<E> {
@@ -316,7 +358,13 @@ impl<E: Element> Element for Associated<E> {
             }
         });
         if let Some(name) = reference.and_then(|(reference, _)| reference.name()) {
-            node.set_label(name.to_string());
+            match name {
+                Name::Text(text) => node.set_label(text.to_string()),
+                Name::Nodes(nodes) => {
+                    node.clear_label();
+                    node.set_labelled_by(nodes);
+                }
+            }
         }
     }
     fn a11y_synthetic_children(
@@ -325,6 +373,9 @@ impl<E: Element> Element for Associated<E> {
         builder: &mut A11ySubtreeBuilder,
     ) {
         self.element.a11y_synthetic_children(prepaint, builder);
+        if let (true, Some((_, member))) = (self.reads, &self.binding) {
+            *member.nodes.borrow_mut() = builder.parent_node().children().to_vec();
+        }
     }
 
     fn request_layout(
@@ -335,6 +386,7 @@ impl<E: Element> Element for Associated<E> {
         app: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
         if let Some((reference, member)) = &self.binding {
+            member.nodes.borrow_mut().clear();
             let shown_in = window.window_handle().window_id();
             let mut moved = member.window.replace(Some(shown_in)) != Some(shown_in);
             window.with_element_state(id.expect("control label id"), |mount: Option<Mount>, _| {
@@ -383,5 +435,8 @@ impl<E: Element> Element for Associated<E> {
     ) {
         self.element
             .paint(id, inspector, bounds, layout, prepaint, window, app);
+        if let Some((_, member)) = &self.binding {
+            member.nodes.borrow_mut().clear();
+        }
     }
 }

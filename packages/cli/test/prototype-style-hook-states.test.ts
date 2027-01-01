@@ -27,6 +27,14 @@ const SELECTABLE_ATTRIBUTE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 describe('hook states in collected style tokens', () => {
   describe('hook source provenance', () => {
+    it('keeps the variants of a rule that reads a derived handle', async () => {
+      const tokens = await collectProtoStyleTokensFromFiles([
+        path.join(REPO_ROOT, 'packages/prototypes/shadcn/src/toast/viewport.proto.ts'),
+      ]);
+      expect(tokens).toContain('data-[position=bottom-right]:bottom-6');
+      expect(tokens).toContain('data-[expanded]:data-[has-open]:pointer-events-auto');
+    });
+
     it('仅追踪父级明确公开且绑定稳定的子 hook 捕获状态', async () => {
       await withTempDir('lowered-hook-child-exposure-', async (dir) => {
         await writeFile(

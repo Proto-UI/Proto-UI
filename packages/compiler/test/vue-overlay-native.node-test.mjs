@@ -258,7 +258,11 @@ test('overlay resources lower on both standalone and composed surfaces', () => {
   const source = propOverlaySource.replace(
     'open: props.open,',
     `open: props.open, modal: true, layerRole: 'panel', availableSpace: true,
-     availableLayout: { edge: 'left', extent: 'fraction', fraction: 0.4 },`
+     availableLayout: {
+       edge: 'left', extent: 'fraction', fraction: 0.4,
+       maximum: { unit: 'root-text', value: 20 },
+       settle: { when: props.open, response: 0.3, damping: 1 },
+     },`
   );
   for (const input of [
     source,
@@ -269,7 +273,8 @@ test('overlay resources lower on both standalone and composed surfaces', () => {
   ]) {
     const ir = produce(input, 'Layer');
     const layer = ir.capabilities.find((cap) => cap.kind === 'overlay');
-    assert.equal(layer.meta.availableLayout.fraction, 0.4);
+    assert.equal(layer.policies.layoutEdge, 'left');
+    assert.ok(layer.inputs.some(({ name }) => name === 'layoutSettleWhen'));
     for (const [target, emit] of [
       ['vue3', emitVue3],
       ['vue2', emitVue2],
@@ -279,7 +284,7 @@ test('overlay resources lower on both standalone and composed surfaces', () => {
       assert.match(code, /modal: true/);
       assert.match(code, /layerRole: ["']panel/);
       assert.match(code, /availableSpace: true/);
-      assert.match(code, /fraction: 0\.4/);
+      assert.match(code, /availableLayout: \{[^]*maximum: \{[^]*root-text/);
     }
   }
   assert.throws(
@@ -289,6 +294,10 @@ test('overlay resources lower on both standalone and composed surfaces', () => {
   assert.throws(
     () => produce(source.replace('fraction: 0.4', 'fraction: 2'), 'BadLayout'),
     /Invalid availableLayout/
+  );
+  assert.throws(
+    () => produce(source.replace(', value: 20', ''), 'BadLayout'),
+    /requires maximum\.value/
   );
 });
 
@@ -409,8 +418,8 @@ test('overlay admission follows TargetDescription realizations and fails closed'
 
     assert.equal(
       localModuleBlocker(analyzeComponent(multiCap, target)),
-      'overlay with accessible on one root',
-      `${target} rejects extra capabilities`
+      undefined,
+      `${target} carries an accessible role on the root of an overlay`
     );
   }
 

@@ -143,45 +143,6 @@
     },
     {
       "binding": {
-        "id": "hlp_readBoth:6",
-        "name": "readBoth",
-        "type": "number",
-        "source": {
-          "file": "packages/compiler/test/fixtures/evaluation-provenance/helpers.ts",
-          "start": 60,
-          "end": 210
-        }
-      },
-      "phase": "pure",
-      "params": [],
-      "body": [
-        {
-          "kind": "return",
-          "value": {
-            "kind": "bin",
-            "op": "add",
-            "left": {
-              "kind": "state",
-              "id": "st_count:1"
-            },
-            "right": {
-              "kind": "state",
-              "id": "st_count:1"
-            }
-          },
-          "source": {
-            "file": "packages/compiler/test/fixtures/evaluation-provenance/helpers.ts",
-            "start": 156,
-            "end": 202
-          }
-        }
-      ],
-      "dependencies": [
-        "st_count:1"
-      ]
-    },
-    {
-      "binding": {
         "id": "act_exercise:3",
         "name": "exercise",
         "type": "number",
@@ -234,7 +195,7 @@
           "kind": "return",
           "value": {
             "kind": "call",
-            "fn": "hlp_readBoth:6",
+            "fn": "hlp_readBoth:4",
             "args": []
           },
           "source": {

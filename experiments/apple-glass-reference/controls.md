@@ -31,6 +31,7 @@ Change a number only with a new capture, and write down which one.
 | Checkbox | 14, 16 or 18; radius 4, 5 or 6; no border; off `#e6e6e6`, dark `#343434`; on `#0077f9`, dark `#077dff` |
 | Menu | 250 wide, radius 32, rows 42 |
 | Popover | opened from a toolbar button: 300 wide, radius 34, no arrow, a card with radius 26 lies 16 from the edge; with an arrow the radius is 27, and the arrow is 25.7 wide between its straight sides and 12.5 high, with a tip of radius 3 and a foot of 6 to 9, 1 from the button; both of its sides have as much light at the edge as a straight edge; its shadow is wider and darker than that of a menu |
+| Card on hover | no control of its own at Apple; Proto UI gives it the form and the glass of a popover without an arrow, and with a mouse that of the popover on macOS |
 | Alert | 320 wide, radius 34; title 17 semibold and text 15, both left, 30 from the edge; flat grey buttons 48 high in medium weight, 16 from the edge, 8 apart; a delete button has red text on the same grey |
 | Sheet | 8 from the edges; radius 37 at the top, 40 at the bottom |
 | Text field on its own, as in an alert | capsule 48 high, radius 24, text 17 and 15 from the edge, no border; fill `#767680` at 12 %, dark 24 %; no ring on focus, only the caret; disabled looks the same |
@@ -452,7 +453,8 @@ A touched tab bar lifts its selected part to clear glass, and this lens moves to
 - The light on a held bar lifts black icons from 18 to 30 levels in Apple's film and from 0 to 27 in ours.
 - On one time axis with Apple, our lens is off by this much during the drag, typical and largest: tab 1 to 3 slowly 0.9 and 2.6 pt, tab 1 to 1.4 0.4 and 1.5, tab 3 to 1.6 1.9 and 4.2, tab 3 to 1 in 0.4 s 3.4 and 13.5, tab 1 to 3 in 0.2 s 5.3 and 13.8. The large ones last a few frames.
 - The simulator answers a touch and a lift about 60 to 80 ms late, and ours does not copy that. Shifted by 60 ms, the place after a lift is within 1.1 pt of Apple's in the slow drags, and the width within 2.3.
-- Still different: our lens does not stretch in a quick drag. After a quick drag that ends between two tabs, ours takes the tab nearest to the hand, Apple's the one nearest to the lens.
+- Behind a finger our lens stretches with the speed of its own spring, by the numbers of the knob and with the same area. Over six of the drags the mean error of the width in the drag fell from 0.7–4.2 pt to 0.3–1.4 pt, and that of the height from 0.6–4.4 pt to 0.5–2.4 pt.
+- Still different: after a quick drag that ends between two tabs, ours takes the tab nearest to the hand, Apple's the one nearest to the lens.
 
 ### Light
 

@@ -653,7 +653,7 @@ test('即时与排队请求在换代后仍传播目标失败，不触发业务�
   }
 });
 
-test('GPUI 与 Flutter 拒绝未实现的部件请求', async () => {
+test('GPUI 和 Flutter 编译部件请求', async () => {
   const { emitFlutter } = await import('../src/targets/flutter.ts');
   const unit =
     checked(`import {createAnatomyFamily,definePrototype,type PartRequestResult} from '@proto.ui/core/authoring';
@@ -666,9 +666,6 @@ test('GPUI 与 Flutter 拒绝未实现的部件请求', async () => {
       return r=>r.el('div');
     }});`);
   const shared = new Map([[unit.families[0].id, 'crate::family']]);
-  assert.throws(() => emitGpui(unit, { shared }), /anatomy.request/);
-  assert.throws(
-    () => emitFlutter(unit),
-    (err) => err.code === 'host-lowering'
-  );
+  assert.match(emitGpui(unit, { shared }), /an::request\(/);
+  assert.match(emitFlutter(unit), /protoRequest\(/);
 });

@@ -135,10 +135,11 @@ it('Calendar captures valid requests before effects and owns registration for it
     setup(def) {
       const calendar = asCalendarRoot();
       register = calendar.registerSelectionCapture;
-      const capture: Parameters<typeof register>[0] = ({ id, viewEpoch, context }) => {
+      const capture: Parameters<typeof register>[0] = (read, { id, viewEpoch }) => {
         order.push('capture');
-        captures.push({ id, viewEpoch, value: context.read(CALENDAR_CONTEXT).value });
+        captures.push({ id, viewEpoch, value: read.get(calendar.value) });
       };
+      expect(register(null as never)).toBe(false);
       expect(register(capture)).toBe(true);
       expect(register(capture)).toBe(true);
       def.context.subscribe(CALENDAR_CONTEXT, () => order.push('context'));

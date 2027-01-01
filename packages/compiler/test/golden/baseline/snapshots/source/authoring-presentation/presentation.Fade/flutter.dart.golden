@@ -1,0 +1,96 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+import 'proto_overlay.dart';
+
+final class FadeData0 {
+  const FadeData0({
+    required this.generation,
+    required this.phase,
+    required this.revision,
+  });
+
+  final double generation;
+  final String phase;
+  final double revision;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FadeData0 &&
+      generation == other.generation &&
+      phase == other.phase &&
+      revision == other.revision;
+
+  @override
+  int get hashCode => Object.hash(
+    FadeData0,
+    generation == 0.0 ? 0.0 : generation,
+    phase,
+    revision == 0.0 ? 0.0 : revision,
+  );
+}
+
+class Fade extends StatefulWidget {
+  const Fade({
+    super.key,
+    this.shown = true,
+    this.ms = 80.0,
+    this.noise = 0.0,
+    this.onChanged,
+    this.child,
+  });
+
+  final bool shown;
+  final double ms;
+  final double noise;
+  final ValueChanged<FadeData0>? onChanged;
+  final Widget? child;
+
+  @override
+  State<Fade> createState() => FadeState();
+}
+
+class FadeState extends State<Fade> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
+
+  @override
+  void dispose() {
+    _actions.dispose();
+    super.dispose();
+  }
+
+  ProtoActionDispatch<void> _change(FadeData0 s) {
+    return _actions.run<void>(() {
+      final operand = s;
+      _actions.effect(() {
+        widget.onChanged?.call(operand);
+      });
+      return;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProtoPresence(
+      present: widget.shown,
+      milliseconds: widget.ms,
+      onSample: (ProtoPresenceSample sample) {
+        _change(
+          FadeData0(
+            generation: sample.generation,
+            phase: sample.phase,
+            revision: sample.revision,
+          ),
+        );
+      },
+      builder: (there) => there
+          ? ProtoGeometry(
+              revision: widget.noise,
+              child: widget.child ?? const SizedBox.shrink(),
+            )
+          : const SizedBox.shrink(),
+    );
+  }
+}

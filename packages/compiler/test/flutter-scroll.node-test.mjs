@@ -1,0 +1,225 @@
+/** A Scroll Area on Flutter: its surface moves both ways, and its own scrollbars follow and lead. */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { compile, official, project } from './fixtures/flutter-parts.mjs';
+
+const area = (part) => official(`shadcn/scroll-area/${part}`);
+
+test('the scrollbars of a Scroll Area follow and move a surface with two axes, on Flutter', async (t) => {
+  const warnings = [];
+  const dart = compile(
+    [
+      ['Area', area('root')],
+      ['Surface', area('viewport')],
+      ['Bar', area('scrollbar')],
+      ['Thumb', area('thumb')],
+    ],
+    { onWarning: (warning) => warnings.push(warning.message) }
+  );
+  assert.deepEqual(warnings, []);
+  const run = project(
+    t,
+    'scroll',
+    dart,
+    `
+const surface = GlobalObjectKey<SurfaceState>('surface');
+const across = GlobalObjectKey<BarState>('across');
+const down = GlobalObjectKey<BarState>('down');
+const thumbAcross = ValueKey('thumb across');
+const thumbDown = ValueKey('thumb down');
+
+/// An area of 200 x 100 with bars of 10. Its bars take their box from the application's tokens.
+Widget area(Widget content, {TextDirection way = TextDirection.ltr, bool bars = true}) =>
+    WidgetsApp(
+      color: const Color(0xFF000000),
+      builder: (_, __) => Directionality(
+        textDirection: way,
+        child: TokenTheme(
+          style: (tokens, child) {
+            final text = tokens.join(' ');
+            final end = RegExp(r'100%_-_([0-9.]+)px').firstMatch(text);
+            if (end == null) return child;
+            final long = double.parse(end[1]!);
+            return text.contains('w-2.5')
+                ? SizedBox(width: 10, height: 100 - long, child: child)
+                : SizedBox(width: 200 - long, height: 10, child: child);
+          },
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 200,
+              height: 100,
+              child: Area(
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: Surface(key: surface, child: content)),
+                    if (bars)
+                      Positioned(
+                        right: 0,
+                        top: 0,
+                        child: Bar(key: down, child: const Thumb(key: thumbDown)),
+                      ),
+                    if (bars)
+                      Positioned(
+                        left: 0,
+                        bottom: 0,
+                        child: Bar(
+                          key: across,
+                          orientation: 'horizontal',
+                          child: const Thumb(key: thumbAcross),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+const content = ValueKey('content');
+Widget box(double width, double height) => SizedBox(key: content, width: width, height: height);
+
+Rect thumb(WidgetTester tester, Key key) => tester.getRect(
+      find.descendant(of: find.byKey(key), matching: find.byType(TokenStyle)),
+    );
+
+void main() {
+  testWidgets('a thumb is as long as what shows and stands where the surface is', (tester) async {
+    await tester.pumpWidget(area(box(400, 400)));
+    await tester.pumpAndSettle();
+    // Each bar leaves the corner to the other one.
+    expect(tester.getSize(find.byKey(down)), const Size(10, 90));
+    expect(tester.getSize(find.byKey(across)), const Size(190, 10));
+    expect(thumb(tester, thumbDown), const Rect.fromLTWH(190, 0, 10, 22.5));
+    expect(thumb(tester, thumbAcross), const Rect.fromLTWH(0, 90, 95, 10));
+    final facts = surface.currentState!.handle;
+    expect(facts.scrollAxes, 'both');
+    expect(facts.scrollProjection, 'composed');
+    expect((facts.scrollXVisibleRatio, facts.scrollYVisibleRatio), (0.5, 0.25));
+    expect((facts.canScrollLeft, facts.canScrollRight), (false, true));
+
+    // One drag moves both axes.
+    await tester.dragFrom(const Offset(100, 60), const Offset(-60, -50));
+    await tester.pump();
+    final at = tester.getTopLeft(find.byKey(content));
+    expect(at.dx, lessThan(0));
+    expect(at.dy, lessThan(0));
+    expect(facts.scrolling, isTrue);
+    expect((facts.canScrollLeft, facts.canScrollUp), (true, true));
+    expect(facts.scrollXPosition, moreOrLessEquals(-at.dx / 200));
+    expect(facts.scrollYPosition, moreOrLessEquals(-at.dy / 300));
+    expect(thumb(tester, thumbDown).top, moreOrLessEquals(67.5 * -at.dy / 300));
+    expect(thumb(tester, thumbAcross).left, moreOrLessEquals(95 * -at.dx / 200));
+    await tester.pump(const Duration(milliseconds: 119));
+    expect(facts.scrolling, isTrue);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(facts.scrolling, isFalse);
+  });
+
+  testWidgets('a thumb keeps the place where it was taken', (tester) async {
+    await tester.pumpWidget(area(box(400, 400)));
+    await tester.pumpAndSettle();
+    final finger = await tester.startGesture(const Offset(195, 20));
+    await finger.moveBy(const Offset(0, 40));
+    await tester.pump();
+    expect(thumb(tester, thumbDown).top, moreOrLessEquals(40));
+    expect(tester.getTopLeft(find.byKey(content)).dy, moreOrLessEquals(-40 / 67.5 * 300));
+    await finger.moveBy(const Offset(0, 400));
+    await tester.pump();
+    expect(tester.getTopLeft(find.byKey(content)).dy, -300);
+    await finger.up();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 120));
+  });
+
+  testWidgets('a surface with nothing to scroll shows no thumb until its content grows', (tester) async {
+    await tester.pumpWidget(area(box(50, 50)));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(thumbDown), matching: find.byType(TokenStyle)).hitTestable(), findsNothing);
+    expect(surface.currentState!.handle.canScrollDown, isFalse);
+    await tester.pumpWidget(area(box(50, 200)));
+    await tester.pumpAndSettle();
+    expect(surface.currentState!.handle.canScrollDown, isTrue);
+    expect(surface.currentState!.handle.canScrollRight, isFalse);
+    expect(thumb(tester, thumbDown).height, 45);
+    // What was scrolled away comes back when the content shrinks again.
+    await tester.dragFrom(const Offset(60, 60), const Offset(0, -80));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(area(box(50, 50)));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byKey(content)).dy, 0);
+    await tester.pump(const Duration(milliseconds: 120));
+  });
+
+  testWidgets('a focused surface scrolls with the keys, and leaves them to a field inside', (tester) async {
+    final inside = FocusNode();
+    addTearDown(inside.dispose);
+    await tester.pumpWidget(area(Focus(focusNode: inside, child: box(400, 400))));
+    await tester.pumpAndSettle();
+    Focus.of(tester.element(find.byType(ProtoScroll))).requestFocus();
+    await tester.pump();
+    double top() => tester.getTopLeft(find.byKey(content)).dy;
+    double left() => tester.getTopLeft(find.byKey(content)).dx;
+    for (final (key, y, x) in [
+      (LogicalKeyboardKey.arrowDown, -40, 0),
+      (LogicalKeyboardKey.arrowRight, -40, -40),
+      (LogicalKeyboardKey.pageDown, -127.5, -40),
+      (LogicalKeyboardKey.end, -300, -40),
+      (LogicalKeyboardKey.home, 0, -40),
+    ]) {
+      await tester.sendKeyEvent(key);
+      await tester.pump();
+      expect((top(), left()), (y, x), reason: key.debugName);
+    }
+    inside.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    expect(top(), 0);
+    await tester.pump(const Duration(milliseconds: 120));
+  });
+
+  testWidgets('from right to left the surface and its thumb begin on the right', (tester) async {
+    await tester.pumpWidget(area(box(400, 50), way: TextDirection.rtl));
+    await tester.pumpAndSettle();
+    expect(tester.getTopRight(find.byKey(content)).dx, 200);
+    expect(thumb(tester, thumbAcross).right, moreOrLessEquals(tester.getRect(find.byKey(across)).right));
+    await tester.dragFrom(const Offset(100, 40), const Offset(80, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getTopRight(find.byKey(content)).dx, greaterThan(200));
+    expect(surface.currentState!.handle.scrollXPosition, greaterThan(0));
+    await tester.pump(const Duration(milliseconds: 120));
+  });
+
+  testWidgets('content that builds itself for its width scrolls down, and shows what is asked for', (tester) async {
+    await tester.pumpWidget(area(LayoutBuilder(
+      builder: (_, room) => Column(children: [
+        SizedBox(width: room.maxWidth, height: 400),
+        const SizedBox(key: ValueKey('last'), width: 20, height: 20),
+      ]),
+    )));
+    await tester.pumpAndSettle();
+    expect(surface.currentState!.handle.canScrollRight, isFalse);
+    await tester.ensureVisible(find.byKey(const ValueKey('last')));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byKey(const ValueKey('last'))).bottom, lessThanOrEqualTo(100));
+    await tester.pump(const Duration(milliseconds: 120));
+  });
+}
+`,
+    {},
+    [
+      "import 'package:ledger_probe/proto_support.dart';",
+      "import 'package:ledger_probe/proto_scroll.dart';",
+    ]
+  );
+  if (!run) return;
+  const thumbs = 'a thumb is as long as what shows and stands where the surface is';
+  const taken = 'a thumb keeps the place where it was taken';
+  assert.deepEqual(run.mutant('- _grab', '', 'proto_scroll.dart'), [taken]);
+  assert.ok(
+    run.mutant('milliseconds: 120', 'milliseconds: 20', 'proto_scroll.dart').includes(thumbs)
+  );
+});

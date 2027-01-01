@@ -5,6 +5,9 @@
 //! longer draws the component. A phase begins after the frame that asked for it, as on the Web.
 use gpui::*;
 use std::{
+    cell::RefCell,
+    mem,
+    rc::Rc,
     sync::atomic::{AtomicU64, Ordering},
     time::Duration,
 };
@@ -25,6 +28,90 @@ pub enum Until {
     Time(f64),
     /// When nothing moves in a later frame. It holds whether something moves in this one.
     Rest(bool),
+}
+
+/// What a new target does with the phase that runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Interrupt {
+    /// The phase turns back at once.
+    Reverse,
+    /// The phase ends first. The next frame then asks again.
+    Wait,
+    /// The content is there or gone without a phase.
+    Immediate,
+}
+
+impl Interrupt {
+    pub fn named(name: &str) -> Self {
+        match name {
+            "wait" => Self::Wait,
+            "immediate" => Self::Immediate,
+            _ => Self::Reverse,
+        }
+    }
+}
+
+/// What an action asks of the phases itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Control {
+    Enter,
+    Leave,
+    /// Ends the phase that runs.
+    Complete,
+}
+
+#[derive(Default)]
+struct Asked {
+    /// The clock that takes them. Without one nothing is drawn, and nothing is asked.
+    clock: Option<WeakEntity<Presence>>,
+    controls: Vec<Control>,
+    /// The target an action chose. It holds until the input changes.
+    target: Option<bool>,
+    input: bool,
+}
+
+/// The controls of one component. The next frame takes them in their order.
+#[derive(Clone, Default)]
+pub struct Controls(Rc<RefCell<Asked>>);
+
+impl Controls {
+    pub fn ask<T: 'static>(&self, control: Control, cx: &mut Context<T>) {
+        let mut asked = self.0.borrow_mut();
+        if asked
+            .clock
+            .as_ref()
+            .is_none_or(|clock| clock.upgrade().is_none())
+        {
+            return;
+        }
+        match control {
+            Control::Enter => asked.target = Some(true),
+            Control::Leave => asked.target = Some(false),
+            Control::Complete => {}
+        }
+        asked.controls.push(control);
+        cx.notify();
+    }
+
+    /// The target of this frame, and what was asked since the last one.
+    fn take(&self, clock: &Entity<Presence>, input: bool) -> (bool, Vec<Control>) {
+        let mut asked = self.0.borrow_mut();
+        let clock = clock.downgrade();
+        if asked.clock.as_ref() != Some(&clock) {
+            *asked = Asked {
+                clock: Some(clock),
+                input,
+                ..Asked::default()
+            };
+        }
+        if mem::replace(&mut asked.input, input) != input {
+            asked.target = None;
+        }
+        (
+            asked.target.unwrap_or(input),
+            mem::take(&mut asked.controls),
+        )
+    }
 }
 
 /// Longer waits would leave what an instant can hold.
@@ -79,10 +166,32 @@ impl Presence {
         drop(told);
     }
 
+    /// Ends the phase that runs at its own target.
+    fn complete<T: 'static>(
+        this: &Entity<Self>,
+        owner: &WeakEntity<T>,
+        report: Option<Report<T>>,
+        app: &mut App,
+    ) {
+        if let Some(end) = this.read(app).end_of_phase() {
+            this.update(app, |this, _| this.end = None);
+            Self::enter(this, end, owner, report, app);
+        }
+    }
+
+    fn end_of_phase(&self) -> Option<&'static str> {
+        match self.phase {
+            "mounting" => Some("present"),
+            "unmounting" => Some("absent"),
+            _ => None,
+        }
+    }
+
     fn commit<T: 'static>(
         this: &Entity<Self>,
         present: bool,
         until: Until,
+        interrupt: Interrupt,
         owner: WeakEntity<T>,
         report: Option<Report<T>>,
         app: &mut App,
@@ -102,6 +211,13 @@ impl Presence {
             }
             return;
         }
+        let end = this.read(app).end_of_phase();
+        if let (Interrupt::Wait, Some(end)) = (interrupt, end) {
+            if until == Until::Rest(false) {
+                Self::enter(this, end, &owner, report, app);
+            }
+            return;
+        }
         this.update(app, |this, _| {
             this.target = Some(present);
             this.end = None;
@@ -111,7 +227,7 @@ impl Presence {
             Until::Time(time) => time.is_finite() && time >= 0.,
             Until::Rest(_) => true,
         };
-        if !lasts || first && !present {
+        if !lasts || first && !present || !first && interrupt == Interrupt::Immediate {
             return Self::enter(this, settled, &owner, report, app);
         }
         Self::enter(this, passing, &owner, report, app);
@@ -137,17 +253,55 @@ pub fn view_presence<T: 'static>(
     owner: WeakEntity<T>,
     present: bool,
     until: Until,
+    interrupt: Interrupt,
+    report: Option<Report<T>>,
+    window: &mut Window,
+    cx: &mut App,
+) -> bool {
+    controlled_view_presence(None, owner, present, until, interrupt, report, window, cx)
+}
+
+/// `view_presence` of a component whose actions can also ask for a phase.
+#[allow(clippy::too_many_arguments)]
+pub fn controlled_view_presence<T: 'static>(
+    controls: Option<&Controls>,
+    owner: WeakEntity<T>,
+    present: bool,
+    until: Until,
+    interrupt: Interrupt,
     report: Option<Report<T>>,
     window: &mut Window,
     cx: &mut App,
 ) -> bool {
     let id = ("proto-view-presence", owner.entity_id());
     let presence = window.use_keyed_state(id, cx, |_, _| Presence::new());
+    let (present, asked) = match controls {
+        Some(controls) => controls.take(&presence, present),
+        None => (present, Vec::new()),
+    };
     let there = present || presence.read(cx).phase != "absent";
     let presence = presence.downgrade();
     window.defer(cx, move |_, app| {
         if let Some(presence) = presence.upgrade() {
-            Presence::commit(&presence, present, until, owner, report, app);
+            for control in asked {
+                let present = match control {
+                    Control::Complete => {
+                        Presence::complete(&presence, &owner, report, app);
+                        continue;
+                    }
+                    other => other == Control::Enter,
+                };
+                Presence::commit(
+                    &presence,
+                    present,
+                    until,
+                    interrupt,
+                    owner.clone(),
+                    report,
+                    app,
+                );
+            }
+            Presence::commit(&presence, present, until, interrupt, owner, report, app);
         }
     });
     there

@@ -4,7 +4,6 @@ import test from 'node:test';
 import { createControlLabelRef } from '../src/support/control-label.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { createParts, loadCompiled, mount, openDom, webEmitters } from './fixtures/web-hosts.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
@@ -211,15 +210,12 @@ const irs = Object.fromEntries(
   Object.keys(sources).map((name) => [name, component(`base/form-${name}`)])
 );
 
-test('the native targets compile a form control or refuse it as not lowered', () => {
-  const refuses = (emit, name) =>
-    assert.throws(
-      () => emit(irs[name], { onWarning: () => {} }),
-      (error) => error instanceof ComponentIRDiagnostic && error.category === 'backend-missing',
-      name
-    );
-  // Flutter cannot yet focus a native editor through its label.
-  refuses(emitFlutter, 'single');
+test('the native targets compile a form control', () => {
+  // The editor holds the focus node that the press on a label asks for.
+  assert.match(
+    emitFlutter(irs.single, { onWarning: () => {} }),
+    /TextField\([^;]*focusNode: _focusNode/
+  );
   const multilineWarnings = [];
   const multilineFlutter = emitFlutter(irs.multiline, {
     onWarning: (warning) => multilineWarnings.push(warning.message),

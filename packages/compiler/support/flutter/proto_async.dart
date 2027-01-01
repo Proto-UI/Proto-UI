@@ -140,6 +140,17 @@ final class ProtoActionDispatcher {
     }
   }
 
+  ProtoActionDispatch<T> runSynchronous<T>(T Function() body) {
+    if (!alive) return ProtoActionDispatch<T>.ended();
+    final outer = _running;
+    _running = true;
+    try {
+      return ProtoActionDispatch<T>.completed(_execute(body));
+    } finally {
+      if (!outer) _drain();
+    }
+  }
+
   /// [run] for a body that reads or calls other parts. While Flutter builds, they still move and
   /// none may repaint, so the body waits for the end of the frame. Entries that come after it in
   /// the same build wait behind it.
@@ -213,13 +224,14 @@ final class ProtoActionDispatcher {
   }
 
   T _execute<T>(T Function() body) {
+    final outer = _effectErrors;
     _effectErrors = [];
     try {
       final result = body();
       checkpoint<T>(result);
       return result;
     } finally {
-      _effectErrors = null;
+      _effectErrors = outer;
     }
   }
 

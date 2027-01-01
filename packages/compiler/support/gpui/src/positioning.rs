@@ -2,6 +2,7 @@
 //! The rule is `measurePosition` of `@proto.ui/module-positioning`.
 use crate::anatomy::Parts;
 use gpui::*;
+use std::{cell::Cell, rc::Rc};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Side {
@@ -55,9 +56,13 @@ pub struct Position {
     /// The top left corner of the anchor, in window coordinates. Without a size it is a point.
     pub x: f64,
     pub y: f64,
+    /// Whether that point is the anchor, and not the part that `beside` finds.
+    pub at_point: bool,
     pub anchor_width: f64,
     pub anchor_height: f64,
     pub side_offset: f64,
+    /// Whether the surface covers the anchor instead of standing beside it.
+    pub over_anchor: bool,
     pub align_offset: f64,
     pub avoid_collisions: bool,
     pub collision_padding: f64,
@@ -84,6 +89,12 @@ impl Position {
         }
         let (width, height) = (own.width.as_f32() as f64, own.height.as_f32() as f64);
         let (room_x, room_y) = (window.width.as_f32() as f64, window.height.as_f32() as f64);
+        let vertical = matches!(self.side, Side::Top | Side::Bottom);
+        let offset = match self.over_anchor {
+            true if vertical => -down,
+            true => -across,
+            false => self.side_offset,
+        };
         let space = |side| {
             let edge = match side {
                 Side::Top => top,
@@ -91,13 +102,12 @@ impl Position {
                 Side::Left => left,
                 Side::Right => room_x - right,
             };
-            edge - padding - self.side_offset
+            edge - padding - offset
         };
-        let vertical = matches!(self.side, Side::Top | Side::Bottom);
         let needed = if vertical { height } else { width };
         let other = self.side.opposite();
         let side = if self.avoid_collisions
-            && space(self.side) < needed
+            && (self.over_anchor || space(self.side) < needed)
             && space(other) > space(self.side)
         {
             other
@@ -118,21 +128,39 @@ impl Position {
             }
         };
         let (x, y) = match side {
-            Side::Top => (
-                along(left, across, width, room_x),
-                top - height - self.side_offset,
-            ),
-            Side::Bottom => (
-                along(left, across, width, room_x),
-                bottom + self.side_offset,
-            ),
-            Side::Left => (
-                left - width - self.side_offset,
-                along(top, down, height, room_y),
-            ),
-            Side::Right => (right + self.side_offset, along(top, down, height, room_y)),
+            Side::Top => (along(left, across, width, room_x), top - height - offset),
+            Side::Bottom => (along(left, across, width, room_x), bottom + offset),
+            Side::Left => (left - width - offset, along(top, down, height, room_y)),
+            Side::Right => (right + offset, along(top, down, height, room_y)),
         };
         Some((point(px(x as f32), px(y as f32)), side))
+    }
+}
+
+/// Requests to line up a part of the surface with a part of its anchor. GPUI places a surface only
+/// beside its anchor, so each request is answered once the action that made it is over.
+#[derive(Clone, Default)]
+pub struct TargetAlignment(Rc<Cell<u64>>);
+
+impl TargetAlignment {
+    /// A later request, or a withdrawal, takes the place of one without an answer so far.
+    pub fn ask<T: 'static>(
+        &self,
+        asks: bool,
+        unavailable: fn(&mut T, &mut Context<T>),
+        cx: &mut Context<T>,
+    ) {
+        let latest = self.0.clone();
+        let own = latest.get() + 1;
+        latest.set(own);
+        if asks {
+            let view = cx.weak_entity();
+            cx.defer(move |app| {
+                if latest.get() == own {
+                    let _ = view.update(app, unavailable);
+                }
+            });
+        }
     }
 }
 
@@ -146,8 +174,8 @@ pub struct Arrow {
     /// The least distance from the arrow to the ends of the edge.
     pub padding: f64,
     pub surface: Surface,
-    /// Whether the surface is drawn after the rest of the window.
-    pub deferred: bool,
+    /// The view of the surface, when it is drawn above the rest of the window.
+    pub layer: Option<EntityId>,
 }
 
 /// The colours of a surface, which its arrow continues.
@@ -252,7 +280,7 @@ impl Arrow {
         };
         let anchor = anchor + length / 2.;
         let at = anchor - start.as_f32() as f64;
-        if !(self.width > 0. && self.height > 0.) {
+        if position.over_anchor || !(self.width > 0. && self.height > 0.) {
             return None;
         }
         let curve = Curve::new(self.width / 2., self.height, self.radius);
@@ -353,9 +381,10 @@ struct Positioned {
 }
 
 impl Positioned {
-    /// The place of the anchor in this frame, if another part is the anchor.
+    /// The place of the anchor in this frame, if another part is the anchor and not the point.
     fn find(&self, window: &Window, app: &App) -> Option<Bounds<Pixels>> {
-        (self.anchor.as_ref()?)(window, app)
+        let anchor = self.anchor.as_ref().filter(|_| !self.position.at_point)?;
+        anchor(window, app)
     }
 }
 
@@ -398,7 +427,7 @@ impl Element for Positioned {
             self.position.anchor_width = anchor.size.width.as_f32() as f64;
             self.position.anchor_height = anchor.size.height.as_f32() as f64;
         }
-        let missing = self.anchor.is_some() && anchor.is_none();
+        let missing = !self.position.at_point && self.anchor.is_some() && anchor.is_none();
         let place = (!missing)
             .then(|| self.position.place(bounds.size, window.viewport_size()))
             .flatten();
@@ -413,14 +442,15 @@ impl Element for Positioned {
         let Some(shape) = arrow.shape(&self.position, side, bounds, window.rem_size()) else {
             return (anchor, None);
         };
-        if !arrow.deferred {
+        let Some(layer) = arrow.layer else {
             return (anchor, Some((arrow, shape)));
-        }
+        };
         // The surface waits for its turn, so its arrow waits behind it.
         let draw = move |_, _, window: &mut Window, _: &mut App| arrow.paint(&shape, window);
         let mut drawing = canvas(|_, _, _| (), draw).into_any_element();
         drawing.layout_as_root(AvailableSpace::min_size(), window, app);
-        window.defer_draw(drawing, origin, 0, None);
+        let priority = crate::dismissal::priority(layer, window, app);
+        window.defer_draw(drawing, origin, priority, None);
         (anchor, None)
     }
 
@@ -443,5 +473,81 @@ impl Element for Positioned {
             let window = window.window_handle();
             app.defer(move |app| drop(window.update(app, |_, window, _| window.refresh())));
         }
+    }
+}
+
+/// `element` in a frame of the size of the window, whatever is around it: in its middle, or, for one
+/// that covers the page, from its top left corner.
+pub fn framed(element: impl IntoElement, centered: bool) -> impl IntoElement {
+    Framed {
+        element: element.into_any_element(),
+        centered,
+    }
+}
+
+struct Framed {
+    element: AnyElement,
+    centered: bool,
+}
+
+impl Element for Framed {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        app: &mut App,
+    ) -> (LayoutId, ()) {
+        let child = self.element.request_layout(window, app);
+        let room = window.viewport_size();
+        let mut style = Style {
+            position: gpui::Position::Absolute,
+            size: size(room.width.into(), room.height.into()),
+            ..Style::default()
+        };
+        if self.centered {
+            style.display = Display::Flex;
+            style.align_items = Some(AlignItems::Center);
+            style.justify_content = Some(JustifyContent::Center);
+        }
+        (window.request_layout(style, [child], app), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut (),
+        window: &mut Window,
+        app: &mut App,
+    ) {
+        window.with_element_offset(-bounds.origin, |window| {
+            self.element.prepaint(window, app);
+        });
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut (),
+        window: &mut Window,
+        app: &mut App,
+    ) {
+        self.element.paint(window, app);
     }
 }

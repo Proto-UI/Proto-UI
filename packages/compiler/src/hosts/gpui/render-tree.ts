@@ -2,6 +2,7 @@
  * GPUI render tree and `impl g::Render` lowering: SVG geometry builders, recursive view element
  * construction, pointer/key/boundary listeners, host statements, geometry & epoch wrapping.
  */
+import { gpuiEdgeStmt, gpuiPresenceStmt } from './layer-place.ts';
 import {
   hasSlot,
   type EventConnection,
@@ -9,6 +10,7 @@ import {
   type HtmlView,
   type SourceSpan,
   type SvgView,
+  capabilityOf,
   type ViewNode,
 } from '../../ir.ts';
 import { svgAttributeName } from '../../capabilities.ts';
@@ -48,15 +50,17 @@ import {
   gpuiClicks,
   gpuiClosure as closure,
   gpuiDisabledFn,
+  gpuiDoublePress,
   gpuiElementRole,
   gpuiManagesFocus,
   gpuiNamedByContent,
   gpuiNamesItself,
   gpuiNeedsStatefulId,
+  gpuiDismissible,
   gpuiPortal,
+  gpuiPortalled,
   gpuiPositioned,
   gpuiPreferenceStmts,
-  gpuiPresenceStmt,
   gpuiRovingConfigExpr,
   gpuiSurfaceStmts,
   pressCommitBinding,
@@ -65,6 +69,7 @@ import {
   gpuiMotionStmt,
 } from '../gpui-bindings.ts';
 import { focusTarget, presentControlLabel, presentsLabel } from '../gpui-control-label.ts';
+import { contextMenuKeys, contextMenuPlace, contextMenuStmts } from './context-menu.ts';
 import type { GpuiComponentContext } from './component-context.ts';
 import { dispatchEntry, eventStatements } from './render-events.ts';
 import {
@@ -155,6 +160,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     x,
     scoped,
     cleanup,
+    leased,
     hasGeometry,
     hasAxis,
     hasScroll,
@@ -264,7 +270,10 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
 
   // The text of an accessible part, which names or describes its root.
   const partText = rPath('part_text');
-  const holdsText = anatomy.accessibleParts.length > 0;
+  // A part and a label hand their text on, also a bare string that the caller puts in the slot.
+  const holdsText =
+    anatomy.accessibleParts.length > 0 ||
+    (caps.controlLabel?.role === 'label' && Boolean(caps.controlLabel.opaqueText));
   const slotCall = rCall('content', [rPath('window'), cx]);
   const content = rMethod(rMethod(rField(selfPath, 'content'), 'as_ref'), 'map', [
     closure(
@@ -310,7 +319,10 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     const cancels = rootConnections.filter((c) => !c.scope && c.event === 'press.cancel');
     const pointerCancels = pointerConnections.filter((c) => c.event === 'pointer.cancel');
     const globalKeys = rootConnections.filter((c) => c.scope && c.event === 'key.down');
-    const wrapped = cancels.length > 0 || globalKeys.length > 0;
+    const wrapped =
+      cancels.length > 0 ||
+      globalKeys.length > 0 ||
+      globalPointers.some((c) => c.event === 'pointer.cancel');
     const button = gpuiActivationSurface(el, root, presses, caps);
     const role = gpuiElementRole(el, root, presses, caps);
     const namedByContent = gpuiNamedByContent(el, root, role, caps);
@@ -437,7 +449,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             },
           },
         ]);
-      if (localKeyDowns.length && !(!scoped && caps.boundary?.callback))
+      if (localKeyDowns.length)
         inputs.push(
           setNode(
             rMethod(node, 'on_key_down', [
@@ -476,19 +488,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     };
     lines.push(...applyGpuiPreChildCapabilities(b, el, root, label, caps, scoped, `${id}/style`));
     if (!scoped) {
-      lines.push(
-        ...bindGpuiElementEvents(
-          b,
-          el,
-          root,
-          button,
-          disabledFn,
-          clicks,
-          caps,
-          localKeyDowns,
-          (conns) => eventStatements(ctx, 'key.down', conns)
-        )
-      );
+      lines.push(...bindGpuiElementEvents(b, el, root, button, disabledFn, clicks, caps));
       lines.push(...pointerInputs());
     } else {
       // A button is focusable and commits on click unless its disabled value holds, which the
@@ -518,14 +518,16 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         const bindings = clicks.map((fnId, k) =>
           pressCommitBinding(b, fnId, rPath('ev'), `__pui_press_${k}`)
         );
+        const doubled = gpuiDoublePress(body, root, (fn) => dispatchEntry(ctx, fn, []));
         const listener: Expr = {
           kind: 'closure',
           params: [
             { pat: rIdent('view') },
             {
-              pat: bindings.some((binding) => binding.args.length)
-                ? rIdent('ev')
-                : { kind: 'wild' },
+              pat:
+                doubled.length || bindings.some((binding) => binding.args.length)
+                  ? rIdent('ev')
+                  : { kind: 'wild' },
               type: { kind: 'ref', to: rType('g::ClickEvent') },
             },
             { pat: { kind: 'wild' } },
@@ -540,6 +542,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
                   ...bindings[k]!.stmts,
                   dispatchEntry(ctx, fnId, bindings[k]!.args),
                 ]),
+                ...doubled,
               ],
             },
           },
@@ -645,6 +648,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       };
       lines.push(setNode(rMethod(node, 'on_key_down', [rMethod(cx, 'listener', [listener])])));
     }
+    if (root && caps.contextMenu) lines.push(contextMenuKeys());
     lines.push(...applyGpuiPostChildCapabilities(b, root, caps), ...gpuiSurfaceStmts(root, caps));
     if (root && caps.media) {
       lines.push(
@@ -859,7 +863,33 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           eventStatements(ctx, 'key.down', globalKeys, undefined, true)
         ),
       ]);
-    if (tail !== plain && caps.overlay?.portal) {
+    if (root && caps.boundary?.callback) {
+      const { callback } = caps.boundary;
+      const takes = body.behaviors.find(({ binding }) => binding.id === callback)!.params.length;
+      const reason = rPath('reason');
+      const observing = capabilityOf(body.capabilities, 'boundary')?.meta?.observation;
+      if (observing === 'focus.move')
+        tail = rCall('p::dismissal::focus_outside', [
+          tail,
+          windowListener('_', { kind: 'tuple', items: [] }, [
+            dispatchEntry(ctx, callback, [], rPath('view')),
+          ]),
+        ]);
+      else
+        tail = gpuiDismissible(
+          b,
+          caps,
+          tail,
+          caps.overlay?.regions ? anatomy.regions(caps.overlay.regions) : [],
+          windowListener(takes ? 'reason' : '_', rType('String'), [
+            ...(takes
+              ? [{ kind: 'let' as const, pat: rIdent('reason'), init: rMethod(reason, 'clone') }]
+              : []),
+            dispatchEntry(ctx, callback, takes ? [reason] : [], rPath('view')),
+          ])
+        );
+    }
+    if (tail !== plain && gpuiPortalled(caps)) {
       lines.push({ kind: 'let', pat: rIdent('shown'), init: tail });
       tail = rPath('shown');
     }
@@ -910,16 +940,32 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     : [];
 
   const joined = b.parts.joins.length > 0 || b.parts.owns.length > 0;
-  const axisTravel = caps.axis?.regions && anatomy.travel(caps.axis.regions);
-  const regions = capInput(caps.positioning, 'x') ? undefined : caps.overlay?.regions;
+  const { family, geometryRole, originRole, deltaBasisRole } = caps.axis?.regions ?? {};
+  const axisBasis = family && geometryRole && anatomy.geometry(family, geometryRole);
+  const axisParts = axisBasis || (caps.axis?.regions && anatomy.travel(caps.axis.regions));
+  // What a contact begins on and what its way is a share of, around what the axis measures.
+  const axisSource = (): Expr => {
+    const axis = (name: string, args: Expr[]) => rCall(`p::view_axis::${name}`, args);
+    let source = axisBasis
+      ? axis('of_part', [axisBasis])
+      : (axisParts ?? rPath('p::view_axis::NoTravel'));
+    if (originRole) source = axis('from_part', [source, anatomy.parts(family!, originRole)]);
+    if (deltaBasisRole) source = axis('share_of', [source, anatomy.parts(family!, deltaBasisRole)]);
+    return source;
+  };
+  const pointed = capInput(caps.positioning, 'x') && !capInput(caps.positioning, 'atPoint');
+  const regions = pointed ? undefined : caps.overlay?.regions;
   const anchor = regions && anatomy.anchor(regions);
   const rovingWrapped = Boolean(caps.roving) || Boolean(caps.rovingMember);
   const hosted =
-    cleanup ||
+    leased ||
     Boolean(caps.motion) ||
+    Boolean(caps.overlay?.edge) ||
+    Boolean(caps.presence?.path?.closed.translate) ||
     hasGeometry ||
     hasAxis ||
     hasScroll ||
+    Boolean(caps.contextMenu) ||
     joined ||
     rovingWrapped;
   // Both branches below take the one view that was built.
@@ -928,15 +974,17 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
   const wrappedTail = (): Expr => {
     let wrapped = anatomy.wrap(view);
     if (caps.axis) {
-      if (axisTravel) {
-        wrapped = rCall('p::view_axis::view_axis_with_travel', [
+      const described = originRole ?? deltaBasisRole;
+      if (axisParts || described) {
+        const name = described ? 'with' : axisBasis ? 'of_part' : 'with_travel';
+        wrapped = rCall(`p::view_axis::view_axis_${name}`, [
           wrapped,
           rMethod(rField(selfPath, 'view_axis'), 'handle'),
           rPath('__pui_axis_options'),
           rMethod(cx, 'weak_entity'),
           rMethod(cx, 'entity_id'),
           rPath('Self::__pui_axis_sample'),
-          axisTravel,
+          described ? axisSource() : axisParts!,
         ]);
       } else {
         wrapped = rCall('p::view_axis::view_axis', [
@@ -949,7 +997,17 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         ]);
       }
     }
+    if (caps.contextMenu) wrapped = contextMenuPlace(wrapped);
     if (caps.motion) wrapped = rMethod(rPath('__pui_motion'), 'place', [wrapped]);
+    if (caps.overlay?.edge) wrapped = rMethod(rPath('__pui_edge'), 'place', [wrapped]);
+    if (caps.presence?.path?.closed.translate)
+      wrapped = rMethod(
+        caps.overlay?.edge
+          ? rMethod(rPath('__pui_path'), 'past', [rMethod(rPath('__pui_edge'), 'outward')])
+          : rPath('__pui_path'),
+        'place',
+        [wrapped]
+      );
     if (caps.geometry) {
       const { callback } = caps.geometry;
       const wrap =
@@ -965,21 +1023,27 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           : rPath('None'),
       ]);
     }
-    if (cleanup) {
-      const mount = body.mounted?.length
-        ? closure(['view', 'cx'], {
-            kind: 'block',
-            block: { stmts: body.mounted.map((id) => dispatchEntry(ctx, id)) },
-          })
-        : undefined;
+    if (leased) {
+      const hook = (actions: readonly string[] = []) =>
+        actions.length
+          ? rCall('Some', [
+              closure(['view', 'cx'], {
+                kind: 'block',
+                block: { stmts: actions.map((id) => dispatchEntry(ctx, id)) },
+              }),
+            ])
+          : rPath('None');
+      const hooks = body.mounted?.length || body.updated?.length;
       wrapped = rCall(
-        mount ? 'p::view_epoch::view_epoch_with_mount' : 'p::view_epoch::view_epoch',
+        hooks ? 'p::view_epoch::view_epoch_with_hooks' : 'p::view_epoch::view_epoch',
         [
           wrapped,
           rMethod(rField(selfPath, 'view_epoch'), 'clone'),
           rMethod(cx, 'entity'),
-          rPath('Self::__pui_unmounted'),
-          ...(mount ? [rCall('Some', [mount])] : []),
+          cleanup
+            ? rPath('Self::__pui_unmounted')
+            : closure(['_', '_'], { kind: 'block', block: { stmts: [] } }),
+          ...(hooks ? [hook(body.mounted), hook(body.updated)] : []),
         ]
       );
     }
@@ -998,7 +1062,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       ]);
     }
     if (caps.scroll) {
-      const { axis, callback, publish } = caps.scroll;
+      const { axis, callback, publish, chrome, composed } = caps.scroll;
       const wrap =
         axis === 'both'
           ? 'view_scroll_surface'
@@ -1012,6 +1076,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         rMethod(cx, 'entity_id'),
         callback || publish ? rCall('Some', [rPath('Self::__pui_scroll_sample')]) : rPath('None'),
       ]);
+      if (chrome) wrapped = anatomy.chrome(wrapped, scrollHandle, chrome, composed);
     }
     return wrapped;
   };
@@ -1031,6 +1096,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               anatomy.drawn.length ||
               gpuiHasTransition(body, caps) ||
               caps.motion ||
+              caps.overlay?.edge ||
               caps.presence ||
               rovingWrapped
               ? 'window'
@@ -1057,7 +1123,9 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             ...anatomy.drawn,
             ...renderGeometryStmts,
             ...renderAxisStmts,
+            ...contextMenuStmts(ctx),
             ...gpuiMotionStmt(b, caps),
+            ...gpuiEdgeStmt(b, caps),
             ...gpuiPresenceStmt(b, caps),
             ...renderScrollStmts,
             ...(caps.roving

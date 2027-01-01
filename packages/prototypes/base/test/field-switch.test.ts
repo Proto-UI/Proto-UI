@@ -125,7 +125,7 @@ it('activates through the existing Field label only once and rejects disabled la
   );
   expect(changes).toEqual([true]);
 });
-it('does not debounce synchronous changes and validates current canonical boolean values', async () => {
+it('reports the choices of one turn once, with the value that is left', async () => {
   const m = mount();
   setElementProps(m.field, { validationMode: 'onChange', externalValidation: true });
   await flush();
@@ -137,7 +137,12 @@ it('does not debounce synchronous changes and validates current canonical boolea
   click(m.root);
   expect(changes).toEqual([true, false]);
   await flush();
-  expect(requests.map((x) => x.value)).toEqual([false, false]);
+  expect(requests).toEqual([]);
+  click(m.root);
+  click(m.root);
+  click(m.root);
+  await flush();
+  expect(requests.map((x) => x.value)).toEqual([true]);
 });
 it('reports only accepted controlled truth, never a rejected proposed value', async () => {
   const m = mount({ checked: false });

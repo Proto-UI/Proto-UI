@@ -100,6 +100,7 @@ describe('authoring input and publication boundaries', () => {
     expect(text.sliceUtf16(value, 2, Infinity)).toBe('\uFFFDb');
     expect(text.sliceUtf16(value, NaN, 2)).toBe('a\uFFFD');
     expect(text.sliceUtf16(value, 3, 1)).toBe('');
+    expect(text.keep('1a 🦀2-', '🦀0123')).toBe('1🦀2');
     expect(text.trim('\uFEFF\t\u0085\n')).toBe('\u0085');
   });
 

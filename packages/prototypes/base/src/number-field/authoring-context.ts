@@ -1,7 +1,16 @@
 import { createContextKey } from '@proto.ui/core/authoring';
 
-export type NumberFieldContextData = {
+export type NumberFieldContext = {
+  /** Null while the field is empty. */
+  value: number | null;
+  /** The last number, also while the field is empty. */
+  readout: number;
+  /** What a reset gives back. */
+  initialValue: number | null;
   draft: string;
+  /** Null where the field has no such bound. */
+  min: number | null;
+  max: number | null;
   step: number;
   disabled: boolean;
   controlDisabled: boolean;
@@ -15,14 +24,11 @@ export type NumberFieldContextData = {
   scrub: boolean;
   direction: 'ltr' | 'rtl';
   composing: boolean;
+  /** Counts what ended an edit from outside, such as a reset. */
   editRevision: number;
-};
-
-export type NumberFieldContext = NumberFieldContextData & {
-  value: number | null;
-  min: number | null;
-  max: number | null;
+  /** Counts the changes that the user or a command asked for. */
+  requests: number;
 };
 
 export const NUMBER_FIELD_AUTHORING_CONTEXT =
-  createContextKey<NumberFieldContextData>('base-number-field');
+  createContextKey<NumberFieldContext>('base-number-field');

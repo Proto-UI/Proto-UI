@@ -263,7 +263,7 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.match(badScrollRecordRejected.error.message, /ScrollSample record/);
 });
 
-test('GPUI refuses a composed component that leaves with the content', () => {
+test('GPUI refuses content that leaves with a component in it and a focus scope that it cannot keep', () => {
   const parent = JSON.parse(baseline.get('source/authoring-shelf/shelf.Shelf/ir.json.golden'));
   const present = parent.behaviors.find(
     ({ phase, binding }) => phase === 'pure' && binding.type === 'bool'
@@ -277,6 +277,12 @@ test('GPUI refuses a composed component that leaves with the content', () => {
     inputs: [input('present')],
   });
   assert.match(rejected(parent).error.message, /cannot leave with the content/);
+
+  const panel = JSON.parse(baseline.get('source/authoring-parts/bubble.Panel/ir.json.golden'));
+  const scope = { kind: 'focusScope', inputs: [], source: panel.source };
+  panel.capabilities = panel.capabilities.filter(({ kind }) => kind !== 'boundary');
+  panel.capabilities.push({ ...scope, policies: { entry: 'first', restore: 'previous' } });
+  assert.match(rejected(panel).error.message, /a focus scope needs `def.view.boundary`/);
 });
 
 test('GPUI roving admission rejects unsupported inputs, policies, callbacks, and effect forms', () => {
@@ -390,6 +396,40 @@ test('shared GPUI capability and event tables match target description and stay 
   }
   assert.deepEqual(
     [...GPUI_LOCAL_EVENTS].sort(),
-    [...GPUI_PRESS_EVENTS, ...GPUI_KEY_EVENTS, ...GPUI_POINTER_EVENTS].sort()
+    [...GPUI_PRESS_EVENTS, ...GPUI_KEY_EVENTS, ...GPUI_POINTER_EVENTS, 'host:dblclick'].sort()
   );
+});
+
+test('GPUI takes a presence path that has a time of its own and a window to stand in', () => {
+  const { component } = officialPart('duostrap/dialog/mask');
+  const change = (edit) => {
+    const ir = structuredClone(component);
+    edit(
+      ir,
+      ir.capabilities.find(({ kind }) => kind === 'presence')
+    );
+    return rejected(ir);
+  };
+  for (const [edit, reason] of [
+    [
+      (ir, use) => {
+        const { fn, source } = use.inputs[1];
+        const inputs = ['response', 'damping'].map((name) => ({ name, fn, source }));
+        ir.capabilities.push({ kind: 'motion', source, inputs });
+        use.policies.until = 'motion';
+        use.inputs.pop();
+      },
+      /a presence path ends by its own time/,
+    ],
+    [
+      (_, { meta: { path } }) =>
+        (path.closed.top = path.entered.top = { px: 0, rootText: 0, containingBlock: 0 }),
+      /a presence path moves the top of a layer that stands in the window/,
+    ],
+  ]) {
+    const { entered, error } = change(edit);
+    assert.equal(entered, false);
+    assert.equal(error.code, 'host-lowering', error.message);
+    assert.match(error.message, reason);
+  }
 });

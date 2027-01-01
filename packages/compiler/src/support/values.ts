@@ -1,5 +1,7 @@
 import { isScalarText, isStyleToken } from '@proto.ui/core/value-equality';
+export { admitData } from '@proto.ui/core/data-admission';
 export { listAncestors, listChildren, listPreorder } from '@proto.ui/core/list-hierarchy';
+export { canFormatNumber, formatNumber, parseNumber } from '@proto.ui/core/number-format';
 export { listAt, listSum, listWith, listWithoutAt } from '@proto.ui/core/list-position';
 
 export class HostValueError extends TypeError {
@@ -17,10 +19,16 @@ const fail = (expected: string, origin: string): never => {
 };
 
 export const missingInput = (origin: string): never => fail('an explicitly supplied input', origin);
-export const readObject = (v: unknown, o: string): Readonly<Record<string, unknown>> =>
-  v !== null && typeof v === 'object' && !Array.isArray(v)
-    ? (v as Readonly<Record<string, unknown>>)
-    : fail('a record', o);
+export const readObject = (
+  v: unknown,
+  o: string,
+  fields?: readonly string[]
+): Readonly<Record<string, unknown>> => {
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) return fail('a record', o);
+  if (fields && Object.keys(v).some((key) => !fields.includes(key)))
+    return fail('only declared record fields', o);
+  return v as Readonly<Record<string, unknown>>;
+};
 export const ownMember = (
   v: Readonly<Record<string, unknown>>,
   name: string,
@@ -125,6 +133,21 @@ export const readFallbackFinite = <F extends number | undefined>(
 ): number | F =>
   !present ? fallback : finite(raw) ? raw : prev === undefined ? fallback : (prev as number);
 
+/** A number, or `null` for none. Anything else keeps the last value, and `undefined` is left out. */
+export const readNullableNumber = <F extends number | undefined>(
+  present: boolean,
+  raw: unknown,
+  prev: unknown,
+  fallback: F
+): number | null | F =>
+  !present || raw === undefined
+    ? fallback
+    : raw === null || finite(raw)
+      ? raw
+      : prev === undefined
+        ? fallback
+        : (prev as number | null);
+
 export const readFallbackNumber = <F extends number | undefined>(
   present: boolean,
   raw: unknown,
@@ -187,6 +210,23 @@ export const readFallbackNumberList = <F extends readonly number[] | undefined>(
       ? fallback
       : (prev as readonly number[])
     : Object.freeze(out);
+};
+
+/** A record that `read` refuses is empty input as well. */
+export const readFallbackRecord = <T, F extends T | undefined>(
+  present: boolean,
+  raw: unknown,
+  prev: unknown,
+  fallback: F,
+  read: (value: unknown) => T
+): T | F => {
+  if (!present) return fallback;
+  try {
+    return read(raw);
+  } catch (error) {
+    if (!(error instanceof HostValueError)) throw error;
+    return prev === undefined ? fallback : (prev as T);
+  }
 };
 
 export type RuntimeNumberConstraints = Readonly<{

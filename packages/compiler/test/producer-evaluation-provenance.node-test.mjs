@@ -626,6 +626,28 @@ for (const [name, value, statement] of [
   });
 }
 
+test('immediate getExpose calls use declared role actions and reject unknown names', () => {
+  const exercise = (name) =>
+    produce(
+      anatomySource(
+        `run => {
+    const parts = run.anatomy.order.partsOf(family,'member');
+    if (parts.length > 0) parts.at(0).getExpose<() => void>('${name}')?.();
+  }`,
+        ''
+      )
+    );
+  const valid = exercise('activate');
+  assert.equal(valid.status, 'produced', JSON.stringify(valid.diagnostics));
+  const method = valid.component.actions.find((item) => item.name === 'exercise');
+  const body = valid.component.behaviors.find((fn) => fn.binding.id === method.fn).body;
+  const call = body.find((stmt) => stmt.kind === 'if').then[0];
+  assert.equal(call.cap, 'anatomy');
+  assert.equal(call.op, 'call');
+  assert.equal(call.args[1].value.value, 'activate');
+  assert.equal(exercise('undeclared').status, 'unavailable');
+});
+
 test('anatomy accepts captured and already evaluated local names without repeating initializers', async (t) => {
   const result = produce(
     anatomySource(

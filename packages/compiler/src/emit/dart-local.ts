@@ -125,6 +125,10 @@ export function lowerDartBody(
   const requested = new Set<string>();
   const actionIds = new Set<string>();
   const taskIds = new Set<string>();
+  const markActionRequested = (fnId: string) => {
+    actionIds.add(fnId);
+    requested.add(fnId);
+  };
   const markTaskRequested = (fnId: string) => {
     taskIds.add(fnId);
     requested.add(fnId);
@@ -152,6 +156,7 @@ export function lowerDartBody(
     markCasts: () => {
       casts = true;
     },
+    markActionRequested,
     markTaskRequested,
   });
 
@@ -169,8 +174,7 @@ export function lowerDartBody(
     return call(on(methodName(id)), args);
   };
   const actionCall = (id: string): Expr => {
-    actionIds.add(id);
-    requested.add(id);
+    markActionRequested(id);
     return call(name(methodName(id)));
   };
 
@@ -282,10 +286,20 @@ export function lowerDartBody(
     lowerDartMethod(methodCtx, fn, mode);
 
   const actionMethods = new Map<string, Member>();
+  const synchronousMethods = new Map<string, Member>();
   const actions = body.actions.map((a): DartAction => {
     const fn = byId.get(a.fn)!;
-    const m = method(fn, 'action') as Extract<Member, { kind: 'method' }>;
-    actionMethods.set(a.fn, m);
+    const direct = queue && a.convention === 'synchronous';
+    const table = direct ? synchronousMethods : actionMethods;
+    if (!table.has(a.fn)) {
+      const lowered = lowerDartMethod(methodCtx, fn, 'action', !!direct);
+      if (lowered.kind !== 'method') throw new Error('Expected an action method.');
+      table.set(
+        a.fn,
+        direct ? { ...lowered, name: `_${members.take(`sync_${a.name}`)}` } : lowered
+      );
+    }
+    const m = table.get(a.fn) as Extract<Member, { kind: 'method' }>;
     return { name: a.name, member: m.name, params: m.params!, ret: m.ret! };
   });
 
@@ -366,7 +380,8 @@ export function lowerDartBody(
       const order = (id: string) => body.behaviors.indexOf(byId.get(id)!);
       return [...out.keys(), ...actionMethods.keys()]
         .sort((a, b) => order(a) - order(b))
-        .map((id) => out.get(id) ?? actionMethods.get(id)!);
+        .map((id) => out.get(id) ?? actionMethods.get(id)!)
+        .concat([...synchronousMethods.values()]);
     },
   };
 }

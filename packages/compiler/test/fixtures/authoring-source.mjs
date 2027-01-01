@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
+import { withRequests } from './authoring-anatomy/requests.mjs';
 
 const examples = new URL('../../../../internal/compiler/examples/', import.meta.url);
 const root = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -214,13 +215,13 @@ export function authoredRovingSource(name = 'RovingList', publicName = name) {
 }
 
 /** The part of an official library, with the project that its package uses. */
-export function officialPart(id) {
+export function officialPart(id, exportName) {
   const file = resolve(root, `packages/prototypes/${id.replace('/', '/src/')}.proto.ts`);
   const program = createProtoProgram({
     rootNames: [file],
     project: resolve(root, 'tsconfig.json'),
   });
-  return produceComponentIR(program, { fileName: file, publicName: 'Part' });
+  return produceComponentIR(program, { fileName: file, exportName, publicName: 'Part' });
 }
 
 /** The default export is the component that holds the list and a row in one module. */
@@ -237,6 +238,48 @@ export const authoredCaption = (name) =>
 
 export const authoredBubble = (name) =>
   compileSource(new URL('./authoring-parts/bubble.proto.ts.txt', import.meta.url), name, name);
+
+/** A region that is asked for its context menu. */
+export const authoredMenuRegion = () =>
+  compileSource(
+    new URL('./authoring-pointer/menu-region.proto.ts.txt', import.meta.url),
+    'MenuRegion',
+    'default'
+  );
+
+/** A root that counts how often the focus goes elsewhere. */
+export const authoredWatcher = () =>
+  compileSource(
+    new URL('./authoring-parts/bubble.proto.ts.txt', import.meta.url),
+    'Watcher',
+    'Bubble',
+    (text) =>
+      text.replace(
+        `{ role: 'root' });`,
+        `{ role: 'root' });
+    const left = def.state.define<number>('left', { initialize: () => 0 });
+    def.expose.state('left', left);
+    const count = def.action<[], void>('count', (run) => run.set(left, run.get(left) + 1));
+    def.view.boundary({ onFocusOutside: count });`
+      )
+  );
+
+/** What the native consumer joins from separate files, by the names of the modules. */
+export const authoredSeparately = () => [
+  ...['Frame', 'Caption', 'Entry'].map((name) => [name, authoredCaption(name)]),
+  ...['Bubble', 'Pin', 'Panel'].map((name) => [name, authoredBubble(name)]),
+  ['Watcher', authoredWatcher()],
+  ['MenuRegion', authoredMenuRegion()],
+];
+
+/** The selector whose owner also asks a choice for an answer. */
+export const authoredRequests = (name) =>
+  compileSource(
+    new URL('./authoring-anatomy/selector.proto.ts.txt', import.meta.url),
+    name === 'default' ? 'Selector' : name,
+    name,
+    withRequests
+  );
 
 export function authoredSelector(name) {
   return compileSource(

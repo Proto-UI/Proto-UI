@@ -12,7 +12,7 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
-    use ::proto_ui_gpui_support::{self as p, anatomy as an, context as pc};
+    use ::proto_ui_gpui_support::{self as p, anatomy as an, context as pc, ActionOutcome};
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
@@ -39,16 +39,24 @@ mod __pui_generated {
     #[derive(Clone, Debug)]
     pub struct PanelProps {
         pub open: bool,
+        pub closable: bool,
         pub portal: bool,
         pub side: String,
+        pub x: f64,
+        pub y: f64,
+        pub atPoint: bool,
     }
 
     impl PanelProps {
         pub fn new() -> Self {
             Self {
                 open: true,
+                closable: true,
                 portal: true,
                 side: String::from("bottom"),
+                x: 0.0,
+                y: 0.0,
+                atPoint: false,
             }
         }
     }
@@ -60,14 +68,21 @@ mod __pui_generated {
     }
 
     #[derive(Clone, Debug)]
-    pub struct PanelProjection {}
+    pub struct PanelProjection {
+        closed: String,
+    }
 
-    impl PanelProjection {}
+    impl PanelProjection {
+        pub fn closed(&self) -> &str {
+            self.closed.as_str()
+        }
+    }
 
     pub struct Panel {
         props: PanelProps,
         style_projection: Option<Box<dyn Fn(&PanelProjection, &mut Sty)>>,
         content: Option<Box<dyn Fn(&mut g::Window, &mut g::App) -> g::AnyElement>>,
+        field_0: String,
         scope: ContextScope,
         retired: bool,
     }
@@ -102,10 +117,12 @@ mod __pui_generated {
         ) -> g::Entity<Self> {
             use g::AppContext as _;
             app.new(|cx| {
+                let field_0 = String::from("");
                 let owner = Self {
                     props,
                     style_projection: None,
                     content: None,
+                    field_0,
                     scope: scope.clone(),
                     retired: false,
                 };
@@ -184,8 +201,12 @@ mod __pui_generated {
             };
             let changed = if let Some(props) = pr {
                 let c = self.props.open != props.open
+                    || self.props.closable != props.closable
                     || self.props.portal != props.portal
-                    || self.props.side != props.side;
+                    || self.props.side != props.side
+                    || p::diff_f64(self.props.x, props.x)
+                    || p::diff_f64(self.props.y, props.y)
+                    || self.props.atPoint != props.atPoint;
                 self.props = props;
                 moved || c
             } else {
@@ -204,14 +225,30 @@ mod __pui_generated {
         }
 
         pub fn projection(&self) -> PanelProjection {
-            PanelProjection {}
+            PanelProjection {
+                closed: String::from(self.field_0.as_str()),
+            }
         }
 
-        pub fn set_props(&mut self, props: PanelProps, cx: &mut Cx<Self>) {
+        pub fn set_props(&mut self, props: PanelProps, cx: &mut Cx<Self>) -> ActionOutcome {
             if self.retired {
-                return;
+                return ActionOutcome::Disposed;
             }
             self.__pui_sync(None, Some(props), cx);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_10(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let __prev_0 = self.field_0.clone();
+            self.field_0 = [self.field_0.as_str(), arg_0.as_str()].concat() + " ";
+            if __prev_0 != self.field_0 {
+                self.__pui_refresh(false, cx);
+                cx.notify();
+            }
+            ActionOutcome::Committed
         }
     }
 
@@ -222,7 +259,7 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let mut node = g::div();
+            let mut node = g::div().id(("Panel", cx.entity_id()));
             node = node.absolute();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
@@ -231,21 +268,51 @@ mod __pui_generated {
                 node = node.invisible();
             }
             node = node.children(self.content.as_ref().map(|content| content(window, cx)));
+            let shown = p::dismissal::dismissible(
+                node,
+                cx.entity_id(),
+                p::dismissal::Boundary {
+                    open: self.props.open,
+                    shown: self.props.open,
+                    stacked: true,
+                    escape: true,
+                    outside_press: self.props.closable,
+                    outside_focus: false,
+                },
+                None,
+                vec![Box::new(self.scope.shared.get::<an::Parts<__PuiPart0_1>>())],
+                cx.listener(|view, reason: &String, window, cx| {
+                    if view.retired {
+                        return;
+                    }
+                    let reason = reason.clone();
+                    p::dispatch_action(
+                        !view.retired,
+                        view,
+                        cx,
+                        move |__pui_v, __pui_c| __pui_v.__pui_action_10(__pui_c, reason),
+                        |_, _| {},
+                    );
+                }),
+            );
             p::positioning::beside(
                 if self.props.portal {
-                    g::deferred(node).into_any_element()
+                    p::dismissal::in_front(shown, cx.entity_id(), self.props.open, false)
+                        .into_any_element()
                 } else {
-                    node.into_any_element()
+                    shown.into_any_element()
                 },
                 self.scope.shared.get::<an::Parts<__PuiPart0_1>>(),
                 p::positioning::Position {
                     side: p::positioning::Side::named(self.props.side.as_str()),
                     align: p::positioning::Align::Start,
-                    x: 0.0,
-                    y: 0.0,
+                    x: self.props.x,
+                    y: self.props.y,
+                    at_point: self.props.atPoint,
                     anchor_width: 0.0,
                     anchor_height: 0.0,
                     side_offset: 10.0,
+                    over_anchor: false,
                     align_offset: 0.0,
                     avoid_collisions: true,
                     collision_padding: 4.0,

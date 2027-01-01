@@ -534,7 +534,8 @@ function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL):
     const text = join(flat as string[]);
     if (
       ((items.length === 1 &&
-        (items[0]!.kind === 'binary' || (open === '[' && chainLength(items[0]!) === 1))) ||
+        (['binary', 'cast'].includes(items[0]!.kind) ||
+          (open === '[' && chainLength(items[0]!) === 1))) ||
         text.length <= limit) &&
       (c.flat || fits(`${open}${text}${close}`, c))
     ) {

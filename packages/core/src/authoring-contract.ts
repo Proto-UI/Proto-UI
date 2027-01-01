@@ -37,6 +37,11 @@ export const AUTHORING_ACCESSIBLE_STATE_SPECS = /* @__PURE__ */ Object.freeze({
     values: ['false', 'true', 'menu', 'listbox', 'tree', 'grid', 'dialog'] as const,
   },
   selected: { kind: 'boolean' },
+  current: {
+    kind: 'enum',
+    values: ['false', 'true', 'page', 'step', 'location', 'date', 'time'] as const,
+    allowEmpty: true,
+  },
   hidden: { kind: 'boolean' },
   invalid: { kind: 'boolean' },
   modal: { kind: 'boolean' },
@@ -59,7 +64,6 @@ export const AUTHORING_ACCESSIBLE_STATE_SPECS = /* @__PURE__ */ Object.freeze({
   valueMin: { kind: 'finite-number' },
   valueMax: { kind: 'finite-number' },
   valueNow: { kind: 'finite-number' },
-  current: { kind: 'text' },
   valueText: { kind: 'text' },
   rowCount: { kind: 'table-count' },
   columnCount: { kind: 'table-count' },
@@ -82,6 +86,7 @@ export const AUTHORING_ACCESSIBLE_ARIA = /* @__PURE__ */ Object.freeze({
   expanded: 'aria-expanded',
   hasPopup: 'aria-haspopup',
   selected: 'aria-selected',
+  current: 'aria-current',
   hidden: 'aria-hidden',
   invalid: 'aria-invalid',
   modal: 'aria-modal',
@@ -94,7 +99,6 @@ export const AUTHORING_ACCESSIBLE_ARIA = /* @__PURE__ */ Object.freeze({
   valueMin: 'aria-valuemin',
   valueMax: 'aria-valuemax',
   valueNow: 'aria-valuenow',
-  current: 'aria-current',
   valueText: 'aria-valuetext',
   rowCount: 'aria-rowcount',
   columnCount: 'aria-colcount',
@@ -279,7 +283,7 @@ export function motionSizeError(options: { scale?: unknown; grow?: unknown }): s
 }
 
 /** Opt-in C-PROPS-0009 empty/invalid fallback mode for 0.4 `def.props.define` descriptors. */
-export const AUTHORING_PROP_EMPTY_MODES = ['fallback'] as const;
+export const AUTHORING_PROP_EMPTY_MODES = ['fallback', 'accept'] as const;
 
 export type AuthoringPropEmptyMode = (typeof AUTHORING_PROP_EMPTY_MODES)[number];
 
@@ -296,7 +300,30 @@ export const AUTHORING_DEF_NAMESPACES = [
   'meta',
 ] as const;
 
+export const AUTHORING_DATE_OPTIONS = {
+  dateStyle: ['full', 'long', 'medium', 'short'],
+  weekday: ['long', 'short', 'narrow'],
+  year: ['numeric', '2-digit'],
+  month: ['numeric', '2-digit', 'long', 'short', 'narrow'],
+  day: ['numeric', '2-digit'],
+} as const;
+
+export const AUTHORING_NUMBER_OPTIONS = {
+  style: 'text',
+  currency: 'text',
+  currencyDisplay: 'text',
+  currencySign: 'text',
+  useGrouping: 'bool',
+  minimumIntegerDigits: 'number',
+  minimumFractionDigits: 'number',
+  maximumFractionDigits: 'number',
+  minimumSignificantDigits: 'number',
+  maximumSignificantDigits: 'number',
+  signDisplay: 'text',
+} as const;
+
 export const AUTHORING_DEF_METHODS = [
+  'callbacks',
   'declareDecoration',
   'rule',
   'observe',
@@ -345,6 +372,9 @@ export const AUTHORING_TRAIT_EXPORTS = [
 export const AUTHORING_PORTABLE_VALUE_EXPORTS = [
   'tw',
   'equals',
+  'data',
+  'date',
+  'number',
   'text',
   'list',
   'createContextKey',
@@ -375,8 +405,16 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'Result',
   'StyleTokens',
   'OwnedDecorationTarget',
+  'DataOperations',
+  'DataShape',
+  'DateOperations',
+  'DateFormatOptions',
+  'NumberFormatOptions',
+  'NumberOperations',
+  'CallbackList',
   'TextOperations',
   'ListOperations',
+  'TypedHandle',
   'PropHandle',
   'DerivedHandle',
   'ConsumedContext',
@@ -389,6 +427,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'AnatomyCardinality',
   'AnatomyRelation',
   'AnatomyFamilySpec',
+  'AnatomyScrollbars',
   'AnatomyFamily',
   'PartRequestResult',
   'PartView',
@@ -401,6 +440,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'TaskHandle',
   'ExternHandle',
   'TaskExtern',
+  'Props',
   'PropsDefinition',
   'ReadContext',
   'NumberConstraints',
@@ -412,6 +452,8 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'PresenceConfigurePatch',
   'PresenceInterrupt',
   'PresenceOwnerHandle',
+  'PresencePath',
+  'PresencePathEnd',
   'PresenceViewHandle',
   'ScrollViewHandle',
   'TaskContext',
@@ -421,6 +463,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'ImageStatus',
   'ViewStamp',
   'GeometrySample',
+  'AvailableLayoutOptions',
   'AxisSample',
   'ScrollSample',
   'ScrollAxisFacts',
@@ -521,6 +564,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'leaveDuration',
       'interrupt',
       'easing',
+      'channelEasing',
       'closed',
       'entered',
     ] as const,
@@ -529,7 +573,6 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
     ScrollViewHandle: ['request'] as const,
     OverlayViewHandle: [
       'afterViewReconciled',
-      'registerInputAnchor',
       'registerAnchorId',
       'openOverlay',
       'close',
@@ -588,10 +631,15 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'action',
     ] as const,
     ControlLabel: ['label', 'target'] as const,
+    DataOperations: ['admit'] as const,
+    DateOperations: ['format'] as const,
+    NumberOperations: ['format', 'parse', 'canFormat'] as const,
+    CallbackList: ['subscribe', 'dispatch'] as const,
     TextOperations: [
       'utf16Length',
       'sliceUtf16',
       'trim',
+      'keep',
       'lowercase',
       'fold',
       'contains',

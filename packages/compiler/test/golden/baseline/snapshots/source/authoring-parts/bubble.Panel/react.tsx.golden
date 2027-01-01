@@ -1,10 +1,11 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
-import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
-import { readBool, readEnum } from "@proto.ui/compiler/support/values";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readBool, readCallback, readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
-import { Fragment, type ReactNode, createContext, createElement, useContext, useInsertionEffect, useLayoutEffect, useState } from "react";
+import { type CSSProperties, Fragment, type ReactNode, type Ref, createContext, createElement, forwardRef, useContext, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 interface BubbleParts {
     readonly root: {};
@@ -14,12 +15,23 @@ interface BubbleParts {
 const BubbleDomain = createContext<PartScope<BubbleParts> | undefined>(undefined);
 export interface PanelProps {
     readonly open?: boolean;
+    readonly closable?: boolean;
     readonly portal?: boolean;
     readonly side?: "top" | "right" | "bottom" | "left";
+    readonly x?: number;
+    readonly y?: number;
+    readonly atPoint?: boolean;
     readonly className?: string;
+    readonly styleProjection?: (projection: PanelProjection) => CSSProperties;
+    readonly ref?: Ref<PanelHandle>;
     readonly children?: ReactNode;
 }
-function Panel(props: PanelProps) {
+export interface PanelProjection {
+    readonly closed: string;
+}
+export interface PanelHandle extends PanelProjection {
+}
+const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $geometry.attach(_root, $signal, undefined);
         $overlay.attach($geometry, _root, $overlay.owner as HTMLElement, $signal, () => {
@@ -32,15 +44,25 @@ function Panel(props: PanelProps) {
                     placement: $inputs.side,
                     sideOffset: 10,
                     collisionPadding: 4,
+                    x: $inputs.x,
+                    y: $inputs.y,
+                    atPoint: $inputs.atPoint,
                     align: "start",
                     strategy: "fixed"
+                },
+                boundary: {
+                    closeOnEscape: true,
+                    closeOnOutsidePress: $inputs.closable,
+                    closeOnFocusOutside: false
                 }
             };
         }, {
             trigger: () => {
                 return $part_fam_0.domain ? $part_fam_0.domain.surfacesOf("pin") : [];
             }
-        }, undefined, undefined);
+        }, $sample => {
+            observeNativeAction(dismiss($sample));
+        }, undefined);
         $part_fam_0.attach(_root, $signal, {});
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
@@ -48,25 +70,57 @@ function Panel(props: PanelProps) {
     const $inj_part_fam_0 = useContext(BubbleDomain);
     useLayoutEffect(() => $part_fam_0.bind($inj_part_fam_0), [$inj_part_fam_0]);
     const open = Object.hasOwn(props, "open") ? readBool(props.open, "Panel.open") : true;
+    const closable = Object.hasOwn(props, "closable") ? readBool(props.closable, "Panel.closable") : true;
     const portal = Object.hasOwn(props, "portal") ? readBool(props.portal, "Panel.portal") : true;
     const side = Object.hasOwn(props, "side") ? readEnum(props.side, ["top", "right", "bottom", "left"], "Panel.side") : "bottom";
-    const $owner = usePublishedInputs({
+    const x = Object.hasOwn(props, "x") ? readNumber(props.x, "Panel.x") : 0;
+    const y = Object.hasOwn(props, "y") ? readNumber(props.y, "Panel.y") : 0;
+    const atPoint = Object.hasOwn(props, "atPoint") ? readBool(props.atPoint, "Panel.atPoint") : false;
+    const $owner = useRetainedInputs({
         open: open,
+        closable: closable,
         portal: portal,
-        side: side
+        side: side,
+        x: x,
+        y: y,
+        atPoint: atPoint
     });
+    const [closed, set_closed] = useState<string>(() => "");
+    const closedRef = useRef(closed);
     const [$geometry] = useState(() => new ViewGeometry());
     const [$overlay] = useState(() => new OverlaySurface());
     const [$portalOwner, $setPortalOwner] = useState<HTMLElement | null>(null);
-    const $rendered: readonly unknown[] = [open, portal, side, 10, 4];
+    function $publishView(): void {
+        const $inputs = $owner.read();
+        $geometry.publishInputs($inputs.open, $inputs.portal, $inputs.side, 10, 4, $inputs.x, $inputs.y, $inputs.atPoint, true, $inputs.closable, false);
+    }
+    const $rendered: readonly unknown[] = [open, portal, side, 10, 4, x, y, atPoint, true, closable, false];
     useInsertionEffect(() => {
         $geometry.land();
     });
     useLayoutEffect(() => {
         $overlay.project();
-        $geometry.commitRender($rendered);
+        $geometry.commitRender($rendered, $publishView);
     });
-    return createElement(BubbleDomain.Provider, {
+    function dismiss(reason: string): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readText(reason, "Panel.dismiss.reason");
+        const $run = (): ActionResult<void> => {
+            set_closed(closedRef.current = closedRef.current + reason + " ");
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    const $handle = useRef<PanelHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get closed(): string {
+            $owner.read();
+            return closedRef.current;
+        }
+    }), [$owner], createElement(BubbleDomain.Provider, {
         value: $part_fam_0
     }, createElement(Fragment, null, createElement("span", {
         ref: $setPortalOwner,
@@ -75,7 +129,10 @@ function Panel(props: PanelProps) {
         }
     }), $portalOwner ? createPortal(createElement("div", {
         ref: $bindView,
-        className: props.className
-    }, ...($overlay.isOpen(open) ? [props.children] : [])), $overlay.target($portalOwner)) : null));
-}
+        className: props.className,
+        style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
+            closed: closed
+        }))
+    }, ...($overlay.isOpen(open) ? [props.children] : [])), $overlay.target($portalOwner)) : null)));
+});
 export { Panel };

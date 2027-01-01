@@ -2,8 +2,9 @@
  * Capability operation expression typing and capability command call validation
  * for Component IR behaviors.
  */
+import { AUTHORING_DATE_OPTIONS, AUTHORING_NUMBER_OPTIONS } from '@proto.ui/core/internal';
 import { CAPABILITY_REGISTRY } from '../../capabilities.ts';
-import { LIST_OPERATIONS, listItemType } from '../../ir.ts';
+import { LIST_OPERATIONS, NUMBER_OPERATIONS, listItemType } from '../../ir.ts';
 import type { DataType, Expr, SourceSpan, Stmt, ValueType } from '../../ir.ts';
 import {
   checkArity,
@@ -31,17 +32,27 @@ const FOCUS_MOVES: readonly string[] = [
 export type ExprTypeEvaluator = (e: Expr, scope: BehaviorScope, src: SourceSpan) => ValueType;
 
 const CAP_OP_ARITY: Readonly<Record<string, number>> = {
+  'value.null': 0,
+  'date.format': 3,
+  'number.format': 3,
+  'number.parse': 3,
+  'number.canFormat': 2,
   ...Object.fromEntries(
     Object.entries(LIST_OPERATIONS).map(([op, { args }]) => [`list.${op}`, args.length])
   ),
   'clock.now': 0,
+  'view.isCurrent': 0,
   'text.utf16Length': 1,
   'text.sliceUtf16': 3,
   'text.trim': 1,
+  'text.keep': 2,
   'text.lowercase': 1,
+  'data.admit': 2,
+  'data.accepted': 1,
   'text.fold': 1,
   'text.contains': 2,
   'text.fromNumber': 1,
+  'value.coalesce': 2,
   'anatomy.partsOf': 2,
   'anatomy.descendantsOf': 3,
   'anatomy.indexOfSelf': 1,
@@ -123,6 +134,63 @@ export function checkCapOpExpr(
         `${op} argument ${first + i}`
       )
     );
+  if (op === 'value.coalesce') {
+    const left = dataTypeOf(state, args[0]!);
+    const result = left?.kind === 'nullable' ? left.value : args[0]!;
+    takes(1, result);
+    return result;
+  }
+  if (op === 'value.null') {
+    if (!e.type || dataTypeOf(state, e.type)?.kind !== 'nullable')
+      return bad('Expected a nullable type.');
+    return e.type;
+  }
+  if (op === 'date.format') {
+    takes(0, 'text', 'text');
+    const options = dataTypeOf(state, args[2]!);
+    if (options?.kind !== 'record') return bad('Expected a date options record.');
+    const record = e.args[2]!;
+    for (const field of options.fields) {
+      if (!Object.hasOwn(AUTHORING_DATE_OPTIONS, field.name))
+        return bad(`Unknown date option ${field.name}.`);
+      const choices: readonly string[] =
+        AUTHORING_DATE_OPTIONS[field.name as keyof typeof AUTHORING_DATE_OPTIONS];
+      const type = dataTypeOf(state, field.type);
+      const value =
+        record.kind === 'record' && record.fields.find((item) => item.name === field.name)?.value;
+      const token =
+        value && value.kind === 'lit' && value.value.kind === 'text'
+          ? value.value.value
+          : type?.kind === 'text-literal'
+            ? type.value
+            : undefined;
+      if (field.type !== 'text' && type?.kind !== 'text-literal')
+        return bad(`Expected text for ${field.name}.`);
+      if (token !== undefined && !choices.includes(token))
+        return bad(`Invalid ${field.name} option.`);
+    }
+    return 'text';
+  }
+  if (e.cap === 'number' && Object.hasOwn(NUMBER_OPERATIONS, e.op)) {
+    const { takes: first, gives } = NUMBER_OPERATIONS[e.op as keyof typeof NUMBER_OPERATIONS];
+    takes(0, ...first);
+    const options = dataTypeOf(state, args[first.length]!);
+    if (options?.kind !== 'record') return bad('Expected a number format options record.');
+    for (const { name, type } of options.fields) {
+      if (!Object.hasOwn(AUTHORING_NUMBER_OPTIONS, name))
+        return bad(`Unknown number format option ${name}.`);
+      const expected = AUTHORING_NUMBER_OPTIONS[name as keyof typeof AUTHORING_NUMBER_OPTIONS];
+      const literal = dataTypeOf(state, type)?.kind === 'text-literal';
+      if (type !== expected && !(expected === 'text' && literal))
+        return bad(`Expected ${expected} for ${name}.`);
+    }
+    return gives;
+  }
+  if (op === 'view.isCurrent') {
+    if (isComputesPhase(state))
+      state.fail('illegal-effect', source, 'View ownership requires an action.');
+    return 'bool';
+  }
   if (op === 'clock.now') {
     if (isComputesPhase(state))
       state.fail('illegal-effect', source, 'Clock access is not allowed in pure/init phase.');
@@ -150,6 +218,16 @@ export function checkCapOpExpr(
       if (args.length) bad('expects no arguments.');
     } else bad('no result type.');
     return 'unit';
+  }
+  if (op === 'data.admit') {
+    if (state.context.partTypes.has(args[0]!)) return bad('Expected a data operand.');
+    const shape = text(1);
+    return typeOfData(state, 'admission', source, (type) => type.shape === shape);
+  }
+  if (op === 'data.accepted') {
+    if (dataTypeOf(state, args[0])?.kind !== 'admission')
+      return bad('Expected a data.admit result.');
+    return 'bool';
   }
   if (e.cap === 'list') {
     const operation = LIST_OPERATIONS[e.op]!;
@@ -276,13 +354,19 @@ export function checkCapOpExpr(
   return 'number';
 }
 
-/** Both focusSelf commands carry static request metadata through segment realization. */
+/** Static requests carry literal metadata. Dynamic requests are checked segment operands. */
 function checkFocusOptions(
   state: BehaviorCheckState,
   value: Expr,
   type: ValueType,
   source: SourceSpan
 ): void {
+  const data = dataTypeOf(state, type);
+  const record = data?.kind === 'optional' ? data.value : type;
+  if (state.context.recordFields.has(record)) {
+    checkScopeOptionRecord(state, value, record, source, 'focusSelf', FOCUS_REQUEST_FIELDS);
+    return;
+  }
   requireAssignable(state, value, type, 'text', source, 'Focus options');
   if (value.kind !== 'lit' || value.value.kind !== 'text')
     state.fail('ir-shape', source, 'focusSelf options require literal JSON text.');
@@ -350,6 +434,10 @@ function checkScopeOptionRecord(
 }
 
 const FOCUS_REASON_CHOICES = ['programmatic', 'keyboard', 'pointer'] as const;
+const FOCUS_REQUEST_FIELDS = {
+  reason: { type: 'text', choices: FOCUS_REASON_CHOICES },
+  preventScroll: { type: 'bool' },
+} as const;
 
 function checkFocusScopeOptions(
   state: BehaviorCheckState,
@@ -360,8 +448,7 @@ function checkFocusScopeOptions(
   const fields = state.context.recordFields.get(type);
   if (!fields) state.fail('type-mismatch', source, 'focusScope options require a record.');
   const spec: Record<string, ScopeOptionSpec> = {
-    reason: { type: 'text', choices: FOCUS_REASON_CHOICES },
-    preventScroll: { type: 'bool' },
+    ...FOCUS_REQUEST_FIELDS,
     entry: { type: 'text', choices: ['first', 'container', 'manual', 'configured'] },
     restore: { type: 'text', choices: ['trigger', 'previous', 'none'] },
     trap: { type: 'bool' },
@@ -457,6 +544,8 @@ export function checkCapCallStmt(
     if (!family || !caps.some((c) => c.kind === 'positioning' && c.meta?.targetAlignment))
       state.fail('ir-shape', stmt.source, 'Undeclared positioning.targetAlignment.');
     if (!args.length) return;
+    // A host that lines up nothing keeps only that it was asked.
+    if (args.length === 1 && stmt.args[0]!.kind === 'lit' && args[0] === 'bool') return;
     if (args.length < 13 || args.length > 16)
       state.fail('ir-shape', stmt.source, 'Invalid targetAlignment arity.');
     const inline = stmt.args[args.length - 1];

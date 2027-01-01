@@ -8,8 +8,8 @@ use generated_gpui_consumer::{
     },
 };
 use gpui::{
-    Bounds, Context, Entity, Pixels, StyleRefinement, TestAppContext, VisualTestContext, Window,
-    div, point, prelude::*, px, size,
+    Bounds, Context, Entity, Modifiers, Pixels, StyleRefinement, TestAppContext, VisualTestContext,
+    Window, div, point, prelude::*, px, size,
 };
 use proto_ui_gpui_support::positioning::{Align, Arrow, Position, Side, Surface};
 use std::{cell::Cell, rc::Rc};
@@ -85,6 +85,36 @@ fn a_panel_stands_beside_its_anchor_and_flips_or_stays_inside_at_the_edges(
 }
 
 #[gpui::test]
+fn a_surface_over_its_anchor_starts_at_the_edge_with_more_room(_: &mut TestAppContext) {
+    let own = size(px(300.), px(200.));
+    for (side, x, y, place) in [
+        (Side::Bottom, 100., 100., (100., 100.)),
+        // Up there is more room, though the surface fits below too.
+        (Side::Bottom, 100., 600., (100., 430.)),
+        (Side::Right, 100., 100., (100., 100.)),
+        (Side::Right, 1200., 100., (980., 100.)),
+    ] {
+        let position = Position {
+            side,
+            align: Align::Start,
+            x,
+            y,
+            at_point: true,
+            anchor_width: 80.,
+            anchor_height: 30.,
+            side_offset: 10.,
+            over_anchor: true,
+            align_offset: 0.,
+            avoid_collisions: true,
+            collision_padding: 4.,
+        };
+        let (origin, _) = position.place(own, size(px(1600.), px(900.))).unwrap();
+        let place = point(px(place.0), px(place.1));
+        assert_eq!(origin, place, "{side:?} {x} {y}");
+    }
+}
+
+#[gpui::test]
 fn the_arrow_points_at_the_anchor_or_stays_away_from_the_corners(_: &mut TestAppContext) {
     let mut style = StyleRefinement::default();
     style.border_widths.top = Some(px(2.).into());
@@ -94,7 +124,7 @@ fn the_arrow_points_at_the_anchor_or_stays_away_from_the_corners(_: &mut TestApp
         radius: 0.,
         padding: 6.,
         surface: Surface::of(&style),
-        deferred: false,
+        layer: None,
     };
     let own = size(px(300.), px(200.));
     // The last anchors are a box of 100 by 20, whose corner is half of it before the tip.
@@ -113,9 +143,11 @@ fn the_arrow_points_at_the_anchor_or_stays_away_from_the_corners(_: &mut TestApp
             align: Align::Center,
             x: x - width / 2.,
             y: if y < 450. { y - height } else { y },
+            at_point: true,
             anchor_width: width,
             anchor_height: height,
             side_offset: 10.,
+            over_anchor: false,
             align_offset: 0.,
             avoid_collisions: true,
             collision_padding: 4.,
@@ -151,7 +183,7 @@ fn bubble(
     portal: bool,
     pin_first: bool,
     pinned: bool,
-) -> (Entity<Bubble>, VisualTestContext) {
+) -> (Entity<Bubble>, Entity<Panel>, VisualTestContext) {
     let scope = root::ContextScope::default();
     let mount = |app: &mut gpui::App| Bubble::mount(root::BubbleProps::new(), &scope, app);
     let bubble = cx.update(mount).ok().unwrap();
@@ -179,6 +211,7 @@ fn bubble(
     };
     panel.update(cx, |panel, cx| panel.set_content(content, cx));
     let top = top.clone();
+    let shown = panel.clone();
     bubble.update(cx, |bubble, cx| {
         let draw = move |_: &mut Window, _: &mut gpui::App| {
             let place = div().absolute().left(px(100.)).top(px(top.get()));
@@ -197,7 +230,7 @@ fn bubble(
     let window = cx.open_window(size(px(900.), px(600.)), |_, _| Around(view));
     let ui = VisualTestContext::from_window(window.into(), cx);
     ui.run_until_parked();
-    (bubble, ui)
+    (bubble, shown, ui)
 }
 
 struct Around(Entity<Bubble>);
@@ -213,7 +246,7 @@ fn a_panel_follows_a_part_of_its_family(cx: &mut TestAppContext) {
     for portal in [false, true] {
         for pin_first in [false, true] {
             let top = Rc::new(Cell::new(50.));
-            let (bubble, mut ui) = bubble(cx, &top, portal, pin_first, true);
+            let (bubble, _, mut ui) = bubble(cx, &top, portal, pin_first, true);
             let mut place = || {
                 ui.debug_bounds("bubble")
                     .expect("the panel is drawn")
@@ -232,7 +265,7 @@ fn a_panel_follows_a_part_of_its_family(cx: &mut TestAppContext) {
                 );
             }
         }
-        let (_, mut ui) = bubble(cx, &Rc::new(Cell::new(50.)), portal, true, false);
+        let (_, _, mut ui) = bubble(cx, &Rc::new(Cell::new(50.)), portal, true, false);
         let place = ui
             .debug_bounds("bubble")
             .expect("the panel is drawn")
@@ -243,4 +276,101 @@ fn a_panel_follows_a_part_of_its_family(cx: &mut TestAppContext) {
             "without a pin it stays in its layout"
         );
     }
+}
+
+/// A menu that opens at the pointer or at its trigger changes between both while it is open.
+#[gpui::test]
+fn a_panel_stands_at_a_point_or_at_its_part(cx: &mut TestAppContext) {
+    let (_, panel, mut ui) = bubble(cx, &Rc::new(Cell::new(50.)), true, true, true);
+    for (at_point, place) in [
+        (true, point(px(300.), px(210.))),
+        (false, point(px(100.), px(90.))),
+    ] {
+        let props = panel::PanelProps {
+            x: 300.,
+            y: 200.,
+            atPoint: at_point,
+            ..Default::default()
+        };
+        panel.update(&mut ui, |panel, cx| panel.set_props(props, cx));
+        ui.run_until_parked();
+        let bounds = ui.debug_bounds("bubble").expect("the panel is drawn");
+        assert_eq!(bounds.origin, place, "at the point: {at_point}");
+    }
+}
+
+/// The pin is at 100, 50 and the panel at 100, 90. A press and Escape say what they closed.
+#[gpui::test]
+fn a_press_outside_and_escape_close_the_layer_on_top(cx: &mut TestAppContext) {
+    for portal in [false, true] {
+        let (_, panel, mut ui) = bubble(cx, &Rc::new(Cell::new(50.)), portal, true, true);
+        let press = |ui: &mut VisualTestContext, x: f32, y: f32| {
+            ui.simulate_click(point(px(x), px(y)), Modifiers::default());
+            ui.run_until_parked();
+        };
+        let closed = |ui: &VisualTestContext| {
+            panel.read_with(ui, |panel, _| panel.projection().closed().to_owned())
+        };
+        press(&mut ui, 120., 100.);
+        press(&mut ui, 120., 60.);
+        assert_eq!(closed(&ui), "", "the panel and its pin are inside");
+        press(&mut ui, 400., 400.);
+        assert_eq!(closed(&ui), "outside.press ");
+        // Nothing has the focus.
+        ui.simulate_keystrokes("escape");
+        assert_eq!(closed(&ui), "outside.press escape ");
+        let set = |ui: &mut VisualTestContext, open, closable| {
+            let props = panel::PanelProps {
+                portal,
+                open,
+                closable,
+                ..Default::default()
+            };
+            panel.update(ui, |panel, cx| panel.set_props(props, cx));
+            ui.run_until_parked();
+        };
+        set(&mut ui, true, false);
+        press(&mut ui, 400., 400.);
+        assert_eq!(closed(&ui), "outside.press escape ");
+        set(&mut ui, false, true);
+        press(&mut ui, 400., 400.);
+        ui.simulate_keystrokes("escape");
+        assert_eq!(
+            closed(&ui),
+            "outside.press escape ",
+            "a closed layer hears nothing"
+        );
+    }
+}
+
+/// A second bubble in the panel, below its own pin at 100, 150, so far outside the first panel.
+#[gpui::test]
+fn a_layer_inside_another_is_asked_first(cx: &mut TestAppContext) {
+    let (_, outer, _) = bubble(cx, &Rc::new(Cell::new(50.)), true, true, true);
+    let (inner_root, inner, _) = bubble(cx, &Rc::new(Cell::new(150.)), true, true, true);
+    let content = move |_: &mut Window, _: &mut gpui::App| {
+        let place = div().w(px(60.)).h(px(40.));
+        place.child(inner_root.clone()).into_any_element()
+    };
+    outer.update(cx, |outer, cx| outer.set_content(content, cx));
+    let view = cx.update(|cx| cx.windows()[0]);
+    let mut ui = VisualTestContext::from_window(view, cx);
+    ui.run_until_parked();
+    let closed = |ui: &VisualTestContext, panel: &Entity<Panel>| {
+        panel.read_with(ui, |panel, _| panel.projection().closed().to_owned())
+    };
+    let at = ui.debug_bounds("bubble").expect("the inner panel is drawn");
+    ui.simulate_click(at.center(), Modifiers::default());
+    ui.simulate_click(point(px(700.), px(500.)), Modifiers::default());
+    ui.simulate_keystrokes("escape");
+    assert_eq!(closed(&ui, &inner), "outside.press escape ");
+    assert_eq!(closed(&ui, &outer), "", "the inner layer is still open");
+    let props = panel::PanelProps {
+        open: false,
+        ..Default::default()
+    };
+    inner.update(&mut ui, |inner, cx| inner.set_props(props, cx));
+    ui.run_until_parked();
+    ui.simulate_keystrokes("escape");
+    assert_eq!(closed(&ui, &outer), "escape ");
 }

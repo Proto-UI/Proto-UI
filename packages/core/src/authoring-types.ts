@@ -1,5 +1,11 @@
 import type { AxisContactFacts } from './axis-input';
-import type { TargetAlignmentConstraints, TargetAlignmentStatus } from './positioning';
+import type {
+  AvailableLayoutEdge,
+  AvailableLayoutExtent,
+  AvailableLayoutUnit,
+  TargetAlignmentConstraints,
+  TargetAlignmentStatus,
+} from './positioning';
 import type {
   ContextKey as HostKey,
   EmptyBehavior,
@@ -35,6 +41,8 @@ import type {
   PresentationOwnerRef,
   PresentationReceipt,
   PresenceEndpoint,
+  PresencePresentationDeclaration,
+  Translation,
 } from './presence-presentation';
 import type { ScrollSurfaceRequest, ScrollSurfaceRequestOutcome } from './scroll';
 import type { BorrowedStateHandle, ObservedStateHandle } from './state';
@@ -62,10 +70,67 @@ export type ReadValue<T> = T extends Handle<string> | ((...args: never[]) => unk
 export type Presence<T> = Readonly<{ kind: 'present'; value: T } | { kind: 'omitted' }>;
 export type Option<T> = Readonly<{ kind: 'some'; value: ReadValue<T> } | { kind: 'none' }>;
 export type StyleTokens = StyleHandle;
+type DataFields = { readonly [name: string]: DataShape | { readonly optional: DataShape } };
+export type DataShape =
+  | 'null'
+  | 'boolean'
+  | 'string'
+  | 'number'
+  | { readonly list: DataShape }
+  | { readonly record: DataFields }
+  | { readonly plain: DataFields }
+  | { readonly oneOf: readonly DataShape[] }
+  | { readonly enum: readonly string[] };
+export interface DataOperations {
+  admit<T = unknown>(value: unknown, shape: DataShape): T | undefined;
+}
+export type DateFormatOptions = Readonly<{
+  dateStyle?: 'full' | 'long' | 'medium' | 'short';
+  weekday?: 'long' | 'short' | 'narrow';
+  year?: 'numeric' | '2-digit';
+  month?: 'numeric' | '2-digit' | 'long' | 'short' | 'narrow';
+  day?: 'numeric' | '2-digit';
+}>;
+export interface DateOperations {
+  format(civilDate: string, locale: string, options: DateFormatOptions): string;
+}
+/** How a number is written, with the values of `Intl.NumberFormat`. */
+export type NumberFormatOptions = Readonly<{
+  /** `decimal`, `currency` or `percent`. */
+  style?: string;
+  /** The code of ISO 4217; a currency style needs one. */
+  currency?: string;
+  /** `symbol`, `narrowSymbol`, `code` or `name`. */
+  currencyDisplay?: string;
+  /** `standard` or `accounting`. */
+  currencySign?: string;
+  useGrouping?: boolean;
+  minimumIntegerDigits?: number;
+  minimumFractionDigits?: number;
+  maximumFractionDigits?: number;
+  minimumSignificantDigits?: number;
+  maximumSignificantDigits?: number;
+  /** `auto`, `always`, `never`, `exceptZero` or `negative`. */
+  signDisplay?: string;
+}>;
+export interface NumberOperations {
+  /** `value` in the words of `locale`. Without a locale and options it is the text of JavaScript. */
+  format(value: number, locale: string, options: NumberFormatOptions): string;
+  /** The number that `text` writes in that format, with or without its adornments, or NaN. */
+  parse(text: string, locale: string, options: NumberFormatOptions): number;
+  /** Whether there is such a format. Without one a number is written and read as in JavaScript. */
+  canFormat(locale: string, options: NumberFormatOptions): boolean;
+}
+export interface CallbackList<Args extends readonly unknown[]> {
+  subscribe(callback: (run: ActionContext, ...args: Args) => void): boolean;
+  dispatch(run: ActionContext, ...args: Args): void;
+}
 export interface TextOperations {
   utf16Length(value: string): number;
   sliceUtf16(value: string, start: number, end: number): string;
   trim(value: string): string;
+  /** The characters of `value` that stand in `characters`, in the order of `value`. */
+  keep(value: string, characters: string): string;
   lowercase(value: string): string;
   fold(value: string): string;
   contains(value: string, query: string): boolean;
@@ -170,10 +235,17 @@ export type PartRole = {
 export type PartRoles = Record<string, PartRole> & { root: PartRole };
 export type AnatomyCardinality = Readonly<{ min: number; max: number | '*' }>;
 export type AnatomyRelation = Readonly<{ kind: 'contains'; parent: string; child: string }>;
+/** The roles that draw the scrollbars of the family's surface, and the text state with their way. */
+export type AnatomyScrollbars<Role extends string = string> = Readonly<{
+  scrollbar: Role;
+  thumb: Role;
+  orientation: string;
+}>;
 export type AnatomyFamilySpec<R extends PartRoles> = Readonly<{
   roles: R;
   cardinality?: Partial<Record<keyof R & string, Partial<AnatomyCardinality>>>;
   relations?: readonly AnatomyRelation[];
+  scrollbars?: AnatomyScrollbars<keyof R & string>;
   profiles?: CoreAnatomyFamily['decl']['profiles'];
 }>;
 type RoleStates<R extends PartRole> = R['states'] & {};
@@ -286,6 +358,12 @@ type AuthoringFieldOptions = { empty?: EmptyBehavior };
 
 export type Field =
   | ({
+      type: 'object';
+      fields?: RecordSchema;
+      optional: true;
+      controlMode?: 'dynamic' | 'fixed-instance';
+    } & AuthoringFieldOptions)
+  | ({
       type: 'string-list';
       default?: readonly string[];
       optional?: false;
@@ -346,6 +424,21 @@ export type Field =
     }[Exclude<PartScalar, 'number'>] &
       AuthoringFieldOptions);
 
+type RecordField = { type: PartScalar | 'string-list' | 'number-list'; optional?: boolean };
+type RecordSchema = Readonly<Record<string, RecordField>>;
+type RecordValue<F extends RecordField> = F['type'] extends PartScalar
+  ? Scalar[F['type']]
+  : F['type'] extends 'string-list'
+    ? readonly string[]
+    : readonly number[];
+type RecordInput<F> = F extends { fields: infer S extends RecordSchema }
+  ? {
+      readonly [K in keyof S as S[K] extends { optional: true } ? never : K]: RecordValue<S[K]>;
+    } & {
+      readonly [K in keyof S as S[K] extends { optional: true } ? K : never]?: RecordValue<S[K]>;
+    }
+  : Readonly<Record<string, unknown>>;
+
 /** Presence fixes the owner of a fixed-instance prop, so such a prop cannot recover from empty input. */
 type OptionalPropPolicy = { optional: true; default?: never } & (
   | { controlMode?: 'fixed-instance' | 'dynamic'; empty?: never }
@@ -353,6 +446,7 @@ type OptionalPropPolicy = { optional: true; default?: never } & (
 );
 
 type AuthoringPropField =
+  | ({ type: 'object'; fields?: RecordSchema } & OptionalPropPolicy)
   | {
       type: 'string-list';
       default?: readonly string[];
@@ -400,6 +494,23 @@ type AuthoringPropField =
       controlMode?: never;
       constraints?: NumberConstraints;
       empty: 'fallback';
+    }
+  /** `null` is a value of its own here: the host says that there is no number. */
+  | {
+      type: 'number';
+      default: number;
+      optional?: false;
+      controlMode?: never;
+      constraints?: never;
+      empty: 'accept';
+    }
+  | {
+      type: 'number';
+      default?: never;
+      optional: true;
+      controlMode?: 'dynamic';
+      constraints?: never;
+      empty: 'accept';
     }
   | ({ type: 'number'; constraints?: NumberConstraints } & OptionalPropPolicy)
   | {
@@ -456,23 +567,25 @@ type NullableFieldValue<T, F extends Field> = F extends { empty: 'accept' }
                 : T | null
     : T;
 
-type Input<F extends Field> = F extends { type: 'string-list'; optional: true }
-  ? Presence<NullableFieldValue<readonly string[], F>>
-  : F extends { type: 'string-list' }
-    ? NullableFieldValue<readonly string[], F>
-    : F extends { type: 'number-list'; optional: true }
-      ? Presence<NullableFieldValue<readonly number[], F>>
-      : F extends { type: 'number-list' }
-        ? NullableFieldValue<readonly number[], F>
-        : F extends { type: 'enum'; options: readonly (infer V extends string)[] }
-          ? F extends { optional: true }
-            ? Presence<NullableFieldValue<V, F>>
-            : NullableFieldValue<V, F>
-          : F extends { type: PartScalar; optional: true }
-            ? Presence<NullableFieldValue<Scalar[F['type']], F>>
-            : F extends { type: PartScalar }
-              ? NullableFieldValue<Scalar[F['type']], F>
-              : never;
+type Input<F extends Field> = F extends { type: 'object' }
+  ? Presence<NullableFieldValue<RecordInput<F>, F>>
+  : F extends { type: 'string-list'; optional: true }
+    ? Presence<NullableFieldValue<readonly string[], F>>
+    : F extends { type: 'string-list' }
+      ? NullableFieldValue<readonly string[], F>
+      : F extends { type: 'number-list'; optional: true }
+        ? Presence<NullableFieldValue<readonly number[], F>>
+        : F extends { type: 'number-list' }
+          ? NullableFieldValue<readonly number[], F>
+          : F extends { type: 'enum'; options: readonly (infer V extends string)[] }
+            ? F extends { optional: true }
+              ? Presence<NullableFieldValue<V, F>>
+              : NullableFieldValue<V, F>
+            : F extends { type: PartScalar; optional: true }
+              ? Presence<NullableFieldValue<Scalar[F['type']], F>>
+              : F extends { type: PartScalar }
+                ? NullableFieldValue<Scalar[F['type']], F>
+                : never;
 
 type DataRecord<T extends object> = T extends readonly unknown[] | ((...args: never[]) => unknown)
   ? never
@@ -597,6 +710,19 @@ export type AxisSample = Stamped<
     deltaY: number;
     totalX: number;
     totalY: number;
+    /** Only at `end`: the speed of the last 80 ms, in `totalX` per second. 0 after a rest. */
+    velocityX: number;
+    velocityY: number;
+    /**
+     * Only at `start`, of a panel that the contact catches while its edge layout settles: the
+     * share that is drawn, from 0 to 1. -1 when nothing is on its way.
+     */
+    layoutProgress: number;
+    /**
+     * With `originRole`: the place of the part that the contact began on, in the order of
+     * `partsOf`. -1 when it began on none, and without the option.
+     */
+    originIndex: number;
   } & AxisContactFacts
 >;
 export interface ScrollAxisFacts {
@@ -618,9 +744,6 @@ export interface DualAxisScrollOptions<R extends PartRoles, T> {
   chrome?: {
     scope: ContextKey<T>;
     anatomy: AnatomyFamily<R>;
-    scrollbarRole: keyof R & string;
-    thumbRole: keyof R & string;
-    orientationExpose: string;
   };
 }
 export type AuthoringScroll = {
@@ -628,7 +751,7 @@ export type AuthoringScroll = {
   declare(
     options: any,
     fact: <V>(state: ObservedStateHandle<V, PropsBaseType>) => ReadHandle<V>,
-    rolesOf: (family: object, scope: object) => Readonly<Record<string, PartRole>> | undefined
+    scrollbarsOf: (family: object, scope: object) => AnatomyScrollbars | undefined
   ): ScrollSurfaceFacts | undefined;
 };
 export type ScrollSample = Stamped<{
@@ -656,16 +779,29 @@ export interface PresenceOwnerHandle {
   isCurrent(receipt: PresentationReceipt): boolean;
 }
 
+/** One end of the path. `cases` holds a translation for each value of `source`. */
+export type PresencePathEnd = Omit<PresenceEndpoint, 'translate'> & {
+  readonly translate?:
+    | Translation
+    | Readonly<{ source: ReadHandle<string>; cases: Readonly<Record<string, Translation>> }>;
+};
+
+/** Where a view comes from and where it goes. A change of `present` turns back from where it is. */
+export type PresencePath = {
+  closed: PresencePathEnd;
+  entered: PresencePathEnd;
+  easing?: PresentationEasing;
+  /** A channel that moves differently from the others, which follow `easing`. */
+  channelEasing?: PresencePresentationDeclaration['channelEasing'];
+};
+
 export type PresenceConfigurePatch = {
   coldEntryPreparation?: boolean;
   duration?: NumIn;
   enterDuration?: NumIn;
   leaveDuration?: NumIn;
   interrupt?: InputVal<PresenceInterrupt>;
-  easing?: PresentationEasing;
-  closed?: PresenceEndpoint;
-  entered?: PresenceEndpoint;
-};
+} & Partial<PresencePath>;
 
 export interface PresenceViewHandle {
   readonly controls: Readonly<{
@@ -716,7 +852,8 @@ export type PositionSample = Stamped<{
   anchored: boolean;
 }>;
 export type FocusScopeOptions = {
-  entry?: 'first' | 'container' | 'manual';
+  /** Where the focus goes in. A handle counts when the scope becomes active, not later. */
+  entry?: InputVal<'first' | 'container' | 'manual'>;
   restore?: 'trigger' | 'previous' | 'none';
   trap?: BoolIn;
   loop?: BoolIn;
@@ -727,7 +864,6 @@ export type FocusScopeActivationOptions = FocusRequestOptions &
   Readonly<{ entry?: 'configured' | 'manual' }>;
 export interface OverlayViewHandle {
   afterViewReconciled(callback: () => void): () => void;
-  registerInputAnchor(anchor: object | null): void;
   registerAnchorId(id: string | null): void;
   openOverlay(reason?: string): void;
   close(reason?: string): void;
@@ -747,7 +883,9 @@ export interface FocusScopeViewHandle {
 }
 export type ContextMenuInputIntent = Readonly<{
   origin: 'pointer' | 'keyboard' | 'long-press';
-  anchor: object;
+  /** A point of the viewport: the press, or the lower left corner of the part for the keyboard. */
+  x: number;
+  y: number;
 }>;
 export type ContextMenuInputOptions<R extends PartRoles = PartRoles> = Readonly<{
   anatomy: AnatomyFamily<R>;
@@ -774,6 +912,24 @@ export type HitParticipationViewHandle = Readonly<{
   }): () => void;
 }>;
 
+type AvailableLayoutLengthOptions = { unit: InputVal<AvailableLayoutUnit>; value: NumIn };
+
+/** The place and the size of a panel on one edge of the available region. */
+export type AvailableLayoutOptions = {
+  edge: InputVal<AvailableLayoutEdge>;
+  /** `intrinsic` takes the size of the content, `fraction` a part of `maximum`. */
+  extent: InputVal<AvailableLayoutExtent>;
+  fraction?: NumIn;
+  minimum?: AvailableLayoutLengthOptions;
+  maximum?: AvailableLayoutLengthOptions;
+  /** How much of the panel is beyond its edge, from 0 to 1. */
+  displacement?: NumIn;
+  /** Room in px to the edge and to both sides. A `fraction` above `until` closes it evenly. */
+  inset?: { size: NumIn; until: NumIn };
+  /** While `when` is true, `fraction` and `displacement` reach a new value with this spring. */
+  settle?: { when: BoolIn; response: NumIn; damping: NumIn };
+};
+
 export interface ViewDefinition {
   overlay<R extends PartRoles>(options: {
     open: BoolIn;
@@ -783,11 +939,7 @@ export interface ViewDefinition {
     modal?: boolean;
     layerRole?: string;
     availableSpace?: boolean;
-    availableLayout?: {
-      edge: 'top' | 'right' | 'bottom' | 'left';
-      extent: 'intrinsic' | 'fraction';
-      fraction?: number;
-    };
+    availableLayout?: AvailableLayoutOptions;
     family?: AnatomyFamily<R>;
     trigger?: keyof R & string;
     anchor?: keyof R & string;
@@ -812,6 +964,8 @@ export interface ViewDefinition {
     /** With `y`, a point of the viewport that takes the place of the anchor. */
     x?: NumIn;
     y?: NumIn;
+    /** With `x` and `y`: whether that point is the anchor (the default) or the part of the overlay. */
+    atPoint?: BoolIn;
     /** With `x` and `y`, the size of an anchor whose top left corner is that point. */
     anchorWidth?: NumIn;
     anchorHeight?: NumIn;
@@ -862,6 +1016,13 @@ export interface ViewDefinition {
     inputRole?: keyof R & string;
     geometryRole?: keyof R & string;
     travelRole?: keyof R & string;
+    /** The parts that a contact can begin on. `originIndex` of a sample names the part. */
+    originRole?: keyof R & string;
+    /**
+     * The parts whose sizes together are the whole way of a movement: `deltaX` and `totalX` are
+     * shares of their sum. Without it they are shares of the measured part. One axis only.
+     */
+    deltaBasisRole?: keyof R & string;
     epoch?: NumIn;
     onSample: Handler<AxisSample>;
   }): void;
@@ -884,17 +1045,16 @@ export interface ViewDefinition {
    * `until: 'motion'`, when `def.view.motion` of the same part has come to rest. `onSample` gives
    * each phase, so a part can put it in a state for its styles and its motion.
    */
-  presence(options: {
-    present: BoolIn;
-    mode?: 'immediate' | 'transition';
-    duration?: NumIn;
-    until?: 'motion';
-    easing?: PresentationEasing;
-    closed?: PresenceEndpoint;
-    entered?: PresenceEndpoint;
-    interrupt?: InputVal<PresenceInterrupt>;
-    onSample?: Handler<PresenceSample>;
-  }): PresenceViewHandle;
+  presence(
+    options: {
+      present: BoolIn;
+      mode?: 'immediate' | 'transition';
+      duration?: NumIn;
+      until?: 'motion';
+      interrupt?: InputVal<PresenceInterrupt>;
+      onSample?: Handler<PresenceSample>;
+    } & Partial<PresencePath>
+  ): PresenceViewHandle;
   material(options: {
     source: MaterialSourceRequest;
     content?: MaterialSlot['content'];
@@ -1043,7 +1203,12 @@ export interface Focusable {
   readonly focusVisible: TypedHandle<'focus-fact', boolean>;
   readonly focusSelf: Handle<'focus-command'>;
   readonly blurSelf: Handle<'blur-command'>;
-  configure(options: { disabled: BoolIn; participates?: BoolIn }): void;
+  configure(options: {
+    disabled: BoolIn;
+    participates?: BoolIn;
+    /** A focus scope that enters at its first control enters here instead. */
+    scopeEntry?: boolean;
+  }): void;
   roving(options: {
     selected?: boolean | ReadHandle<boolean>;
     active?: boolean | ReadHandle<boolean>;
@@ -1073,6 +1238,7 @@ export type AccessibleStateValues = Readonly<{
   expanded: boolean;
   hasPopup: boolean | AccessibleHasPopupValue;
   selected: boolean;
+  current: 'false' | 'true' | 'page' | 'step' | 'location' | 'date' | 'time';
   hidden: boolean;
   invalid: boolean;
   modal: boolean;
@@ -1085,7 +1251,6 @@ export type AccessibleStateValues = Readonly<{
   valueMin: number;
   valueMax: number;
   valueNow: number;
-  current: string;
   valueText: string;
   rowCount: number;
   columnCount: number;
@@ -1103,8 +1268,8 @@ type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
   ? ReadHandle<boolean> | ReadHandle<AccessibleCheckedValue>
   : K extends 'hasPopup'
     ? ReadHandle<boolean> | ReadHandle<AccessibleHasPopupValue>
-    : K extends 'orientation'
-      ? ReadHandle<AccessibleOrientationValue | ''>
+    : K extends 'orientation' | 'current'
+      ? ReadHandle<AccessibleStateValues[K] | ''>
       : K extends 'expanded'
         ? ReadHandle<boolean> | ReadHandle<'true' | 'false' | ''>
         : ReadHandle<AccessibleStateValues[K]>;
@@ -1196,7 +1361,11 @@ export interface AsHook<T> extends Handle<'as-hook'> {
 
 export interface ExposeDefinition {
   query<T>(name: string, compute: (read: ReadContext) => T): void;
-  method<A extends readonly unknown[], R>(name: string, command: ActionHandle<A, R>): void;
+  method<A extends readonly unknown[], R>(
+    name: string,
+    command: ActionHandle<A, R>,
+    options?: { disposed?: R }
+  ): void;
   method(
     name: string,
     command: Handle<'focus-command' | 'blur-command' | 'file-reset' | 'text-reset' | 'text-select'>
@@ -1209,7 +1378,7 @@ export interface ExposeDefinition {
     options?: { legacyRequest?: true; disposed?: R }
   ): void;
   value<T>(name: string, value: T): void;
-  event<T>(name: string): EventHandle<T>;
+  event<T>(name: string, options?: { legacyCopy: true }): EventHandle<T>;
   controlled<T>(
     prop: PropHandle<Presence<T>>,
     request: EventHandle<T>,
@@ -1301,6 +1470,7 @@ export interface MetaDefinition {
 }
 
 export interface Definition {
+  callbacks<Args extends readonly unknown[]>(name: string): CallbackList<Args>;
   declareDecoration(): OwnedDecorationTarget;
   view: ViewDefinition;
   native: NativeDefinition;

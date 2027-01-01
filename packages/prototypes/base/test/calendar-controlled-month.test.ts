@@ -89,7 +89,7 @@ it('skips unavailable targets and preserves focus when constraints forbid crossi
   expect(f.tabs()).toEqual(['2026-12-01']);
   expect(document.activeElement).toBe(f.byDate('2026-12-01'));
   const g = await fixture({ max: '2026-10-31' });
-  g.key('2026-10-31', 'ArrowRight');
+  expect(g.key('2026-10-31', 'ArrowRight')).toBe(true);
   await flush();
   expect(g.requests).toEqual([]);
   expect(g.tabs()).toEqual(['2026-10-31']);

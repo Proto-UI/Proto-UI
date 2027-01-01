@@ -3,15 +3,14 @@ import {
   definePrototype,
   tw,
   type ActionContext,
-  type AnatomyFamily,
   type Definition,
   type ReadContext,
   type Renderer,
   type PartView,
 } from '@proto.ui/core/authoring';
 import type { AsHookCaller, AsHookResult, Prototype } from '@proto.ui/core';
+import type { MenuFamily } from './rows';
 
-export type MenuFamily = AnatomyFamily<any>;
 export type MenuPart = PartView<{}>;
 
 export function parts(run: ActionContext, family: MenuFamily, role: string): MenuPart[] {
@@ -26,16 +25,6 @@ export function parts(run: ActionContext, family: MenuFamily, role: string): Men
 
 export function invoke<T>(part: MenuPart | undefined, name: string, ...args: unknown[]) {
   return part?.getExpose<(...args: unknown[]) => T>(name)?.(...args);
-}
-
-// 焦点请求在关闭状态提交后送达，避免被离场中的内容覆盖。
-export function restoreTrigger(
-  run: ActionContext,
-  family: MenuFamily,
-  reason: 'keyboard' | 'pointer' | 'programmatic'
-) {
-  const trigger: PartView<{ focusSelf: true }> | undefined = parts(run, family, 'trigger')[0];
-  trigger?.focusSelf({ reason });
 }
 
 export function focused(part: MenuPart) {
@@ -82,7 +71,10 @@ export function menuPrototype<P extends object, E extends object>(
   hook: () => unknown,
   surface: 'panel' | 'separator' | 'part' = 'part'
 ) {
-  return definePrototype({ name: `base-${slug}`, setup: menuSetup(hook, surface) }) as Prototype<P, E>;
+  return definePrototype({ name: `base-${slug}`, setup: menuSetup(hook, surface) }) as Prototype<
+    P,
+    E
+  >;
 }
 
 export function collection(def: Definition, family: MenuFamily, role = 'item') {

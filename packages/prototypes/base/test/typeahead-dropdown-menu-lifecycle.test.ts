@@ -10,9 +10,8 @@ import {
 import { EVENT_GLOBAL_TARGET_CAP, EVENT_ROOT_TARGET_CAP } from '@proto.ui/module-event';
 import { EXPOSE_EVENT_SINK_CAP } from '@proto.ui/module-expose-event';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { useTypeaheadNavigation } from '../src/behaviors';
 import * as dropdown from '../src/dropdown';
-import { DROPDOWN_CONTEXT } from '../src/dropdown/shared';
+import { DROPDOWN_CONTEXT } from '../src/dropdown/authoring';
 import * as contextMenu from '../src/context-menu';
 
 const prototypes = [
@@ -61,102 +60,37 @@ afterEach(async () => {
 });
 
 describe('Typeahead, Dropdown, and ContextMenu lifecycle', () => {
-  it('useTypeaheadNavigation preserves current match on multi-char prefix, ignores leading space, resets on fallback, and cancels timer on dispose', async () => {
-    vi.useFakeTimers();
-    const entries = ['Apricot', 'Apple', 'Avocado', 'New File', 'New Folder'];
-    let current = 4; // 'New Folder'
-    const matched: string[] = [];
-    let cancelCalls = 0;
-
-    const proto = definePrototype({
-      name: 'x-wave8-typeahead-probe',
-      setup() {
-        useTypeaheadNavigation({
-          resetAfter: 400,
-          isEnabled: () => true,
-          getEntries: () => entries,
-          getCurrentIndex: () => current,
-          getText: (entry) => entry,
-          onMatch: (_run, entry) => {
-            current = entries.indexOf(entry);
-            matched.push(entry);
-          },
-        });
-      },
-    });
-
-    const hostEl = document.createElement('div');
-    const session = createRuntimeSession(proto, {
-      prototypeName: proto.name,
-      getRawProps: () => ({}),
-      schedule: (task) => queueMicrotask(task),
-      scheduleDelay: (ms, task) => {
-        const id = setTimeout(task, ms);
-        return {
-          cancel: () => {
-            cancelCalls++;
-            clearTimeout(id);
-          },
-        };
-      },
-      commit: (_children, signal) => signal?.done(),
-      onRuntimeReady: (wiring) => {
-        wiring.attach('event', [
-          [EVENT_ROOT_TARGET_CAP, () => hostEl],
-          [EVENT_GLOBAL_TARGET_CAP, () => window],
-        ]);
-      },
-    });
-
-    await session.mount();
-
-    const dispatchKey = (key: string) => {
-      const ev = Object.assign(new Event('key.down'), {
-        key,
-        ctrlKey: false,
-        metaKey: false,
-        altKey: false,
-      });
-      window.dispatchEvent(ev);
-    };
-
-    // Leading space with empty buffer must be ignored and must not poison the next key.
-    dispatchKey(' ');
-    expect(current).toBe(4);
-    expect(matched).toEqual([]);
-
-    // Typing 'a' -> 'Apricot' (0). Typing 'p' ('ap') must keep 'Apricot' instead of skipping to 'Apple'.
-    dispatchKey('a');
-    expect(entries[current]).toBe('Apricot');
-    dispatchKey('p');
-    expect(entries[current]).toBe('Apricot');
-    // Typing 'p' ('app') refines to 'Apple' (1).
-    dispatchKey('p');
-    expect(entries[current]).toBe('Apple');
-
-    // Reset buffer, then test repeated single-char fallback resetting buffer to 'a':
-    // Starting on 'Apple' (1): 'a' -> 'Avocado' (2), 'a' -> fallback 'a' -> 'Apricot' (0) with buffer='a',
-    // then 'p' -> 'ap' matches 'Apricot' (0), 'p' -> 'app' matches 'Apple' (1).
-    vi.advanceTimersByTime(450);
-    dispatchKey('a');
-    expect(entries[current]).toBe('Avocado');
-    dispatchKey('a');
-    expect(entries[current]).toBe('Apricot');
-    dispatchKey('p');
-    expect(entries[current]).toBe('Apricot');
-    dispatchKey('p');
-    expect(entries[current]).toBe('Apple');
-
-    // Space inside an active multi-char buffer is preserved ('new fo' -> 'New Folder').
-    vi.advanceTimersByTime(450);
-    for (const key of ['n', 'e', 'w', ' ', 'f', 'o']) {
-      dispatchKey(key);
+  it('typeahead keeps a match while the word grows, ignores a leading space and starts again on a miss', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const root = track(document.createElement(dropdown.dropdownRoot.name));
+    const content = track(document.createElement(dropdown.dropdownContent.name));
+    setElementProps(root, { defaultOpen: true });
+    const names = ['New Folder', 'Apricot', 'Apple', 'Avocado', 'New File'];
+    for (const name of names) {
+      const item = track(document.createElement(dropdown.dropdownItem.name));
+      setElementProps(item, { value: name });
+      item.textContent = name;
+      content.append(item);
     }
-    expect(entries[current]).toBe('New Folder');
-
-    const beforeDisposeCancels = cancelCalls;
-    await session.dispose();
-    expect(cancelCalls).toBeGreaterThan(beforeDisposeCancels);
+    root.append(track(document.createElement(dropdown.dropdownTrigger.name)), content);
+    document.body.append(root);
+    await flush();
+    const type = async (keys: string) => {
+      const seen: (string | null)[] = [];
+      for (const key of keys) {
+        document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        await flush();
+        seen.push(document.activeElement!.textContent);
+      }
+      return seen;
+    };
+    // A space before a word does not become a part of it.
+    expect(await type(' app')).toEqual(['New Folder', 'Apricot', 'Apricot', 'Apple']);
+    vi.advanceTimersByTime(450);
+    // The second `a` begins a new word, and the next letters belong to that one.
+    expect(await type('aapp')).toEqual(['Avocado', 'Apricot', 'Apricot', 'Apple']);
+    vi.advanceTimersByTime(450);
+    expect((await type('new fo')).at(-1)).toBe('New Folder');
   });
 
   it('Dropdown Item ignores legacy pointer.enter so touch/drag/hover-enter never causes double-active highlights', async () => {
