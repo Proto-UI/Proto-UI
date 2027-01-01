@@ -169,6 +169,30 @@ describe('prototypes/duostrap: select complete projection', () => {
     expect(plain.getAttribute('role')).toBe('option');
   });
 
+  it('does not move the selected indicator or lose the slotted label when an item is disabled', async () => {
+    vi.useFakeTimers();
+    const { root, trigger, alpha, beta, betaText } = createSelect();
+    await settle();
+    setElementProps(beta, { value: 'beta', textValue: 'Beta', disabled: true });
+    await settle();
+    expect(beta.getAttribute('aria-disabled')).toBe('true');
+    beta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await settle();
+    expect(root.getExposes().value.get()).toBe('alpha');
+    expect(alpha.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
+    expect(beta.querySelector('svg')).toBeNull();
+    expect(beta.querySelector(selectItemText.name)).toBe(betaText);
+    expect(trigger.textContent).toBe('Alpha');
+    setElementProps(beta, { value: 'beta', textValue: 'Beta', disabled: false });
+    await settle();
+    beta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await settle();
+    expect(root.getExposes().value.get()).toBe('beta');
+    expect(trigger.textContent).toBe('Beta');
+    expect(beta.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
+    expect(beta.querySelector(selectItemText.name)).toBe(betaText);
+  });
+
   it('withdraws ambiguous group names and rebinds the current label without changing selection', async () => {
     vi.useFakeTimers();
     const { root, group, groupLabel, beta } = createSelect();

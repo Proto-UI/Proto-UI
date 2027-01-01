@@ -397,7 +397,11 @@ const gpuiRelationWarnings = libraries
   .concat(
     'base/date-picker/date-picker#datePickerTrigger controls',
     ...calendarCurrent,
-    ...['base/field/select-trigger controls', 'base/select/trigger controls'],
+    ...[
+      'base/field/select-trigger controls',
+      'base/select/trigger controls',
+      'duostrap/select/trigger controls',
+    ],
     ...['base', 'duostrap'].flatMap((family) => [
       `${family}/select/content id`,
       `${family}/select/content target`,
@@ -485,9 +489,11 @@ const targets = {
       'base/select/content',
       'duostrap/select/content',
       'base/select/item',
+      'duostrap/select/item',
       'base/select/root',
       'duostrap/select/root',
       'base/select/trigger',
+      'duostrap/select/trigger',
       ...fieldControls,
       ...fieldRoots,
       ...codeParts,
@@ -618,7 +624,9 @@ const targets = {
       ),
       ...radioParts,
       'base/select/item',
+      'duostrap/select/item',
       'base/select/trigger',
+      'duostrap/select/trigger',
       'base/input-otp/slot',
       'shadcn/input-otp/slot',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -814,6 +822,7 @@ const targets = {
         )
       ),
       'base/select/trigger combobox',
+      'duostrap/select/trigger combobox',
       'base/field/select-trigger combobox',
       ...libraries5.map((library) => `${library}/tooltip/content tooltip`),
       'base/date-picker/date-picker#datePickerTrigger hasPopup',
@@ -887,6 +896,7 @@ const targets = {
       'liquid-glass/tabs/indicator glass',
       'liquid-glass/toggle-group/indicator glass',
       'base/select/item option',
+      'duostrap/select/item option',
       ...searchGroups.map((id) => `${id} labelledBy`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/input/root labelledBy`,
@@ -899,6 +909,7 @@ const targets = {
       ]),
       ...alertDialogTriggers.map((id) => `${id} hasPopup`),
       'base/select/trigger hasPopup',
+      'duostrap/select/trigger hasPopup',
       'liquid-glass/alert-dialog/action hoverLight',
       'liquid-glass/alert-dialog/cancel hoverLight',
       ...tooltipTriggers.map((id) => `${id} describedBy`),
@@ -1012,7 +1023,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 888;
+const partCount = 890;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
