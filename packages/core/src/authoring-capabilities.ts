@@ -36,6 +36,7 @@ import type {
   TextSelectionFacts,
 } from './authoring-types.ts';
 import type { TextControlEvent } from './text-control.ts';
+import { firstAvailableColumn, occupyGrid, type GridInterval } from './table-grid.ts';
 
 const PART_STATES = new Set<string>(['boolean', 'number', 'string', 'data']);
 const PART_SCALARS = new Set<string>(['boolean', 'number', 'string']);
@@ -286,59 +287,6 @@ export function matchOrderedPrefix(
   return -1;
 }
 
-type Interval = { start: number; end: number };
-
-function firstAvailableColumn(
-  occupied: ReadonlyMap<number, readonly Interval[]>,
-  row: number,
-  start: number,
-  rowSpan: number,
-  columnSpan: number
-): number | null {
-  let column = start;
-  for (;;) {
-    const end = column + columnSpan;
-    if (!Number.isSafeInteger(end)) return null;
-    let next = column;
-    for (let offset = 0; offset < rowSpan; offset++) {
-      for (const interval of occupied.get(row + offset) ?? []) {
-        if (interval.end <= column) continue;
-        if (interval.start >= end) break;
-        next = Math.max(next, interval.end);
-        break;
-      }
-    }
-    if (next === column) return column;
-    column = next;
-  }
-}
-
-function occupyGrid(
-  occupied: Map<number, Interval[]>,
-  row: number,
-  column: number,
-  rowSpan: number,
-  columnSpan: number
-): void {
-  const end = column + columnSpan;
-  for (let offset = 0; offset < rowSpan; offset++) {
-    const rowIndex = row + offset;
-    const intervals = occupied.get(rowIndex) ?? [];
-    let at = 0;
-    while (at < intervals.length && intervals[at]!.end < column) at++;
-    let start = column;
-    let mergedEnd = end;
-    while (at < intervals.length && intervals[at]!.start <= mergedEnd) {
-      const current = intervals[at]!;
-      start = Math.min(start, current.start);
-      mergedEnd = Math.max(mergedEnd, current.end);
-      intervals.splice(at, 1);
-    }
-    intervals.splice(at, 0, { start, end: mergedEnd });
-    occupied.set(rowIndex, intervals);
-  }
-}
-
 export function computeTableCellCoordinates(
   rows: readonly { readonly id: string }[],
   cells: readonly {
@@ -386,7 +334,7 @@ export function computeTableCellCoordinates(
     cellsByRow[rowIdx]!.push({ index: i, rowSpan: cell.rowSpan, columnSpan: cell.columnSpan });
   }
 
-  const occupied = new Map<number, Interval[]>();
+  const occupied = new Map<number, GridInterval[]>();
   const placed = new Map<
     number,
     { rowIndex: number; columnIndex: number; rowSpan: number; columnSpan: number }
