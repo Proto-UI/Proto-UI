@@ -1242,7 +1242,7 @@ test('all Web targets execute UTC formatting and ordered late subscriptions in o
           createApp(Part).mount(host);
           await nextTick();
         } else {
-          const tag = `test-operations-${crypto.randomUUID()}`;
+          const tag = `test-operations-${Math.floor(performance.now() * 1000)}`;
           customElements.define(tag, Part);
           const el = host.appendChild(document.createElement(tag));
           await Promise.resolve();
