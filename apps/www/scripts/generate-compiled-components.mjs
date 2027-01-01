@@ -19,6 +19,7 @@ import {
   ISOLATED_PREVIEW_ENTRIES,
   VIRTUAL_PREVIEW_ENTRIES,
   REQUIRED_WC_LINKS,
+  LIVE_GLASS_SELECT_IDS,
   isPreviewEntry,
   previewId,
 } from './compiled-components-manifest.mjs';
@@ -105,9 +106,13 @@ export async function compileExpectedOutputs() {
     const disk = 'surface' in entry;
     if (disk) outputs.set(`${entry.id}.ts`, printHeader(entry) + emitted);
     // 已有的 Tabs Content 和光学 Surface 由消费方连同完整的展示策略注册。
-    if (IR_ONLY_PROTOTYPE_ENTRIES.includes(entry) || (!disk && REQUIRED_WC_LINKS.has(entry)))
+    const glassSelect = LIVE_GLASS_SELECT_IDS.has(entry.id);
+    if (
+      IR_ONLY_PROTOTYPE_ENTRIES.includes(entry) ||
+      (!disk && !glassSelect && REQUIRED_WC_LINKS.has(entry))
+    )
       continue;
-    const extension = !disk || !isPreviewEntry(entry);
+    const extension = (!disk && !glassSelect) || !isPreviewEntry(entry);
     const specifier = disk ? `./${entry.id}` : `virtual:proto-ui/wc/${entry.id}`;
     if (!disk)
       virtualTypes.push(
@@ -134,11 +139,13 @@ export async function compileExpectedOutputs() {
       }
     }
     const provider = ['shadcn-style-scope', 'shadcn-card-root', 'shadcn-input-shell'].includes(id);
-    const tagName = getPreviewWcName(provider ? `compiled-${id}` : id);
+    // Public site controls can own the ordinary tag before this preview mounts.
+    // Register the compiler under a distinct, stable name; never replace a live constructor.
+    const tagName = getPreviewWcName(provider || glassSelect ? `compiled-${id}` : id);
     const propKeys = ir.props.map((p) => p.name);
     // This host callback is deliberately public only on these existing interactive products.
     if (
-      (extension && emitted.includes('set styleProjection(')) ||
+      ((extension || glassSelect) && emitted.includes('set styleProjection(')) ||
       /-(button|toggle|checkbox-root|checkbox-indicator|input-root|textarea-root|(?:progress|meter)-(?:root|track|label|indicator|value))$/.test(
         id
       )

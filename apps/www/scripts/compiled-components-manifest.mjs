@@ -25,7 +25,8 @@ export const PREVIEW_REGISTRY_FILE = 'previewer-registry.generated.ts';
 /** @param {CompiledWcEntry} entry */
 export function isPreviewEntry(entry) {
   if (entry.surface !== 'compiled-interactive-ready') return true;
-  // Select 缺 Root，ScrollArea 缺 Viewport，Switch 和 Collapsible 缺完整交互链。
+  if (LIVE_GLASS_SELECT_IDS.has(entry.id)) return true;
+  // Other Select roots have not been admitted. ScrollArea 缺 Viewport，Switch 和 Collapsible 缺完整交互链。
   // Fieldset 还要向 Adapter Field 传播 disabled。Tabs 只接纳联编且无光学依赖的组。
   if (/-(select|scroll-area|switch|collapsible|fieldset)-/.test(entry.id)) return false;
   if (entry.id.includes('-tabs-')) return false; // 在 wc-registry 中与虚拟 Content 一起注册。
@@ -33,6 +34,33 @@ export function isPreviewEntry(entry) {
 }
 
 const readoutFamilies = ['base', 'brutalist', 'duostrap', 'shadcn'];
+
+// The remaining seven Glass Select parts already have checked entries below.
+const glassSelect = familyEntries(
+  ['liquid-glass'],
+  [
+    'select/root',
+    'select/trigger',
+    'select/value',
+    'select/content',
+    'select/surface',
+    'select/viewport',
+    'select/group',
+    'select/label',
+    'select/separator',
+    'select/item',
+    'select/item-text',
+  ]
+);
+
+const glassSelectWcOnly = familyEntries(
+  ['liquid-glass'],
+  ['select/root', 'select/trigger', 'select/content', 'select/item']
+);
+// These four inputs are admitted on the WC route only. The other seven
+// already have framework products and must not lose them.
+export const GLASS_SELECT_WC_ONLY_IDS = new Set(glassSelectWcOnly.map((part) => part.id));
+export const LIVE_GLASS_SELECT_IDS = new Set(glassSelect.map((part) => part.id));
 
 const linkedReadouts = [
   ...familyEntries(readoutFamilies, [
@@ -82,6 +110,7 @@ export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
 
 // 这些组件在构建时联编。混合树的注册仍由 isPreviewEntry 单独决定。
 export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
+  ...glassSelectWcOnly,
   ...familyEntries(FAMILIES, [
     'alert-dialog/action',
     'alert-dialog/cancel',
@@ -1465,6 +1494,7 @@ for (const entry of [
 const requiredLinks = Object.freeze(
   [
     ...linkedReadouts.map((entry) => entry.id),
+    ...glassSelect.map((entry) => entry.id),
     ...FAMILIES.flatMap((family) => [`${family}-checkbox-root`, `${family}-checkbox-indicator`]),
     ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((family) => [
       `${family}-tabs-root`,
@@ -1496,7 +1526,7 @@ const requiredLinks = Object.freeze(
   })
 );
 
-// 所有目标共用同一输入集合；有些声明只有一个使用方，允许目标就地生成。
+// Canonical source inputs; a target may withhold a product not admitted for that host.
 export const COMPILER_PREVIEW_ENTRIES = Object.freeze([...entries.values()]);
 export const REQUIRED_WC_LINKS = new Set(requiredLinks);
 export const LINKED_WC_ENTRIES = Object.freeze(

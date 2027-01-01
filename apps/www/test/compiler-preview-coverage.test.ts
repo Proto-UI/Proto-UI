@@ -185,6 +185,24 @@ function dynamicIds(node: DemoChild, out = new Set<string>()) {
   return out;
 }
 
+it('keeps the authored Glass Select on existing framework Adapters until their complete tree is admitted', async () => {
+  const { root } = await loadDemo('demo-liquid-glass-select');
+  const ids = new Set<string>();
+  collectPrototypeIds(root, ids);
+  const parts = [...ids].filter((id) => id.startsWith('liquid-glass-select-'));
+  expect(parts).toContain('liquid-glass-select-root');
+  expect(parts).toContain('liquid-glass-select-item');
+  const wc = planPreviewWc(root, false);
+  expect(parts.filter((id) => !wc.deferred.has(id) || wc.ids.has(id))).toEqual([]);
+  for (const host of ['react', 'vue', 'vue2'] as const) {
+    const plan = await planCompiledHosts(host, [...ids], root);
+    expect(
+      parts.filter((id) => !plan.adapterIds.has(id)),
+      host
+    ).toEqual([]);
+  }
+});
+
 it('递归核对全站配方、投影、嵌套外壳、工具栏和动态子项的四宿主覆盖', async () => {
   const { trees, toolbar, dependencies, pages, embedded, demos } = await consumers();
   const catalog = getAvailablePrototypes();
@@ -200,9 +218,13 @@ it('递归核对全站配方、投影、嵌套外壳、工具栏和动态子项�
     string,
     { added: string[]; resolved: string[]; unexpectedRefusals: string[]; catalogChanges: string[] }
   > = {};
-  const expected = new Set(missingSources);
   const expectedCatalog = new Set(missingCatalogOnly);
   for (const host of ['wc', 'react', 'vue', 'vue2'] as const) {
+    // Four inputs are new on WC only; framework gaps remain real.
+    const wcProgress = new Set(
+      ['root', 'trigger', 'content', 'item'].map((p) => 'liquid-glass-select-' + p)
+    );
+    const expected = new Set(missingSources.filter((id) => host !== 'wc' || !wcProgress.has(id)));
     const has = (id: string) =>
       host === 'wc'
         ? Object.hasOwn(compilerPreviewWc, id) || isCompiledPreviewWc(id)
@@ -247,6 +269,17 @@ it('递归核对全站配方、投影、嵌套外壳、工具栏和动态子项�
         if (host === 'wc' ? !active!.has(id) : material!.isCompiled(id)) continue;
         if (host === 'wc' ? !isCompiledPreviewWc(id) : !mixed[host].has(id)) {
           add('compiler-only');
+          continue;
+        }
+        // A Field-select trigger is owned by its Field Adapter. Its surrounding
+        // Select must not split declarations across two runtimes. Scope this
+        // exception to that actual composition, never to ordinary Select pages.
+        if (
+          host === 'wc' &&
+          ids.has('liquid-glass-field-select-trigger') &&
+          id.startsWith('liquid-glass-select-')
+        ) {
+          add('adapter-field-select');
           continue;
         }
         refused.add(id);
