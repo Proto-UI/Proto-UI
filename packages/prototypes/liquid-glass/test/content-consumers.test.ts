@@ -366,6 +366,26 @@ describe('Liquid content: data and collection ownership survives neutral paint',
     expectNeutral(root, first, second, handle);
   });
 
+  it('reframes an existing Resizable group without replacing its panels', async () => {
+    const root = make(resize.resizableRoot, { material: 'opaque' });
+    const panel = make(resize.resizablePanel, { index: 0 });
+    const child = document.createElement('p');
+    child.textContent = 'Inspector';
+    panel.append(child);
+    root.append(panel);
+    document.body.append(root);
+    await flush();
+    expect(latest(root).style.tokens).toContain('rounded-2xl');
+    expect(latest(root).style.tokens).not.toContain('ring-inset');
+    setElementProps(root, { variant: 'nested', material: 'auto' });
+    await flush();
+    expect(latest(root).style.tokens).not.toContain('rounded-2xl');
+    expect(latest(root).style.tokens).not.toContain('ring-inset');
+    expect(latest(panel).style.tokens).toContain('overflow-hidden');
+    expect(panel.contains(child)).toBe(true);
+    expectNeutral(root, panel);
+  });
+
   it('keeps the same decorative grip when the separator changes orientation or visibility', async () => {
     const root = make(resize.resizableRoot, { defaultSizes: [50, 50] });
     const handle = make(resize.resizableHandle, { withHandle: true });

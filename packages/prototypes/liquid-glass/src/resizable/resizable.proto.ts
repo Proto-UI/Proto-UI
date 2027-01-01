@@ -1,27 +1,11 @@
 import type {
-  ResizableRootProps,
-  ResizableRootExposes,
-  ResizablePanelProps,
-  ResizablePanelExposes,
   ResizableHandleProps,
   ResizableHandleExposes,
 } from '@proto.ui/prototypes-base/resizable';
 import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asResizableRoot,
-  asResizablePanel,
-  asResizableHandle,
-} from '@proto.ui/prototypes-base/resizable';
+import { asResizableHandle } from '@proto.ui/prototypes-base/resizable';
 import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
-export type * from '@proto.ui/prototypes-base/resizable';
 
-export type LiquidGlassResizableRootProps = ResizableRootProps & {
-  /** Top-level default applies concentric rounded-2xl framing; nested groups stay unframed to avoid chrome stacking. */
-  variant?: 'default' | 'nested';
-  /** Auto enables translucent layering when user preferences allow; opaque forces solid fallback fills. */
-  material?: 'auto' | 'opaque';
-};
-export type LiquidGlassResizablePanelProps = ResizablePanelProps;
 export type LiquidGlassResizableHandleProps = ResizableHandleProps & {
   /** Show a floating rounded-full capsule grabber inside the single handle owner. */
   withHandle?: boolean;
@@ -30,58 +14,6 @@ export type LiquidGlassResizableHandleProps = ResizableHandleProps & {
   /** Auto enables translucent layering when user preferences allow; opaque forces solid fallback fills. */
   material?: 'auto' | 'opaque';
 };
-
-export const resizableRoot = definePrototype<LiquidGlassResizableRootProps, ResizableRootExposes>({
-  name: 'liquid-glass-resizable-root',
-  modules: asResizableRoot.modules,
-  setup(def) {
-    const behavior = asResizableRoot();
-    def.props.define({
-      variant: { type: 'enum', options: ['default', 'nested'], empty: 'fallback' },
-      material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
-    });
-    def.props.setDefaults({ variant: 'default', material: 'auto' });
-    def.feedback.style.use(
-      tw('h-full w-full min-w-0 min-h-0 max-w-full overflow-hidden font-sans text-foreground')
-    );
-    // Keep content panes neutral (no glass material slot) so nested split layouts
-    // never stack glass-on-glass and reduced-transparency fallbacks stay solid.
-    def.rule({
-      when: (w) => w.prop('variant').eq('default'),
-      intent: (i) =>
-        i.feedback.style.use(tw('rounded-2xl border border-border bg-secondary shadow-sm')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('variant').eq('default'),
-          w.prop('material').eq('auto'),
-          w.meta('preference.reducedTransparency').eq('no-preference'),
-          w.meta('preference.forcedColors').eq('none')
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-secondary/80 ring-1 ring-inset ring-border')),
-    });
-    return behavior.render;
-  },
-});
-export { resizableRoot as liquidGlassResizableRoot };
-
-export const resizablePanel = definePrototype<
-  LiquidGlassResizablePanelProps,
-  ResizablePanelExposes
->({
-  name: 'liquid-glass-resizable-panel',
-  modules: asResizablePanel.modules,
-  setup(def) {
-    const behavior = asResizablePanel();
-    // Keep the sizing surface free of padding so zero means physically collapsed.
-    def.feedback.style.use(
-      tw('min-w-0 min-h-0 max-w-full overflow-hidden font-sans text-foreground')
-    );
-    return behavior.render;
-  },
-});
-export { resizablePanel as liquidGlassResizablePanel };
 
 export const resizableHandle = definePrototype<
   LiquidGlassResizableHandleProps,
