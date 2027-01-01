@@ -806,6 +806,7 @@ const targets = {
         ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map((fact) => `${part} ${fact}`)
       ),
       ...['control', 'input'].map((part) => `base/number-field/${part} spinbutton`),
+      'base/number-field/input labelledBy',
       'base/field/control minLength',
       'base/field/textarea minLength',
       'base/field/textarea wrap',
