@@ -73,7 +73,18 @@ describe('adapter-web-component: privileged scroll surface', () => {
         const props = def.props.define({
           axis: { type: 'enum', options: ['vertical', 'horizontal'], default: 'vertical' },
         });
-        const surface = def.view.scroll({ mode: props.axis });
+        const turned = def.state.define('turned', { initialize: () => false });
+        const axis = def.derive('axis', (view) =>
+          view.get(turned) === (view.get(props.axis) === 'vertical') ? 'horizontal' : 'vertical'
+        );
+        const surface = def.view.scroll({ mode: axis });
+        def.expose.action(
+          'turn',
+          def.action('turn', (run, position: number, smooth: boolean) => {
+            run.set(turned, !run.get(turned));
+            surface.moveTo(position, smooth);
+          })
+        );
         def.expose.state('axes', surface.axes);
         def.expose.state('x', surface.horizontal.position);
         def.expose.state('y', surface.vertical.position);
@@ -119,9 +130,40 @@ describe('adapter-web-component: privileged scroll surface', () => {
     expect([element.scrollLeft, element.scrollTop]).toEqual([200, 400]);
     expect(facts()).toEqual(['horizontal', 1, 0, false]);
 
+    // One action chooses the other axis and where to go on it.
+    exposes.turn(0.25, false);
+    expect([element.scrollLeft, element.scrollTop]).toEqual([200, 200]);
+    expect(facts()).toEqual(['vertical', 0, 0.25, true]);
+    const moves: unknown[] = [];
+    Object.defineProperty(element, 'scrollLeft', {
+      configurable: true,
+      get: () => 200,
+      set: (to: number) => moves.push([to, element.style.scrollBehavior]),
+    });
+    exposes.turn(0, true);
+    expect(moves).toEqual([[0, 'smooth']]);
+    delete element.scrollLeft;
+    await flush();
+
+    // Another axis drops what waits for a box. What came with the axis still waits.
+    size(0, 0);
+    exposes.go(0, false);
+    element.setProps({ axis: 'vertical' });
+    await flush();
+    size(100, 200);
+    window.dispatchEvent(new Event('resize'));
+    await flush();
+    expect([element.scrollLeft, element.scrollTop]).toEqual([200, 200]);
+    size(0, 0);
+    exposes.turn(0.5, false);
+    size(100, 200);
+    window.dispatchEvent(new Event('resize'));
+    await flush();
+    expect([element.scrollLeft, element.scrollTop]).toEqual([100, 200]);
+
     element.remove();
     await flush();
     expect(() => exposes.go(0, false)).toThrow(/terminal disposal/);
-    expect(element.scrollLeft).toBe(200);
+    expect(element.scrollLeft).toBe(100);
   });
 });

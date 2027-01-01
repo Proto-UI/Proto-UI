@@ -98,7 +98,9 @@ const Rows = Vue.extend({
         const $geometry = new ViewGeometry();
         const $window = new WindowCoordinator();
         const $refresh = () => $vm.$forceUpdate();
-        const $scroll = new ScrollSurface();
+        const $scroll = new ScrollSurface(() => {
+            return ["vertical", false];
+        });
         function follow(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 const operand = $inputs.position;
@@ -206,9 +208,7 @@ const Rows = Vue.extend({
             }, $refresh, $facts => {
                 observeNativeAction(window($facts));
             });
-            $scroll.attach(_root, $signal, () => {
-                return ["vertical", false];
-            }, $facts => observeNativeAction(publishScroll($facts.axes, $facts.projection, $facts.scrolling, $facts.horizontal.position, $facts.horizontal.visibleRatio, $facts.horizontal.canScrollBefore, $facts.horizontal.canScrollAfter, $facts.vertical.position, $facts.vertical.visibleRatio, $facts.vertical.canScrollBefore, $facts.vertical.canScrollAfter)));
+            $scroll.attach(_root, $signal, $facts => observeNativeAction(publishScroll($facts.axes, $facts.projection, $facts.scrolling, $facts.horizontal.position, $facts.horizontal.visibleRatio, $facts.horizontal.canScrollBefore, $facts.horizontal.canScrollAfter, $facts.vertical.position, $facts.vertical.visibleRatio, $facts.vertical.canScrollBefore, $facts.vertical.canScrollAfter)));
         });
         Object.defineProperty($vm, RowsKey, {
             value: {

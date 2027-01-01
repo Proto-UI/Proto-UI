@@ -318,9 +318,7 @@ function Rows(props_5: RowsProps) {
         }, $refresh, $facts => {
             observeNativeAction(window($facts));
         });
-        $scroll.attach(_root_5, $signal_5, () => {
-            return ["vertical", false];
-        }, $facts => observeNativeAction(publishScroll($facts.axes, $facts.projection, $facts.scrolling, $facts.horizontal.position, $facts.horizontal.visibleRatio, $facts.horizontal.canScrollBefore, $facts.horizontal.canScrollAfter, $facts.vertical.position, $facts.vertical.visibleRatio, $facts.vertical.canScrollBefore, $facts.vertical.canScrollAfter)));
+        $scroll.attach(_root_5, $signal_5, $facts => observeNativeAction(publishScroll($facts.axes, $facts.projection, $facts.scrolling, $facts.horizontal.position, $facts.horizontal.visibleRatio, $facts.horizontal.canScrollBefore, $facts.horizontal.canScrollAfter, $facts.vertical.position, $facts.vertical.visibleRatio, $facts.vertical.canScrollBefore, $facts.vertical.canScrollAfter)));
     }));
     useInsertionEffect(() => () => $bindView_4(null), [$bindView_4]);
     const items_2 = Object.hasOwn(props_5, "items") ? readTextList(props_5.items, "Rows.items") : missingInput("Rows.items");
@@ -366,7 +364,9 @@ function Rows(props_5: RowsProps) {
         if (changed)
             observeCallback(follow());
     })), [position]);
-    const [$scroll] = useState(() => new ScrollSurface());
+    const [$scroll] = useState(() => new ScrollSurface(() => {
+        return ["vertical", false];
+    }));
     function follow(): ActionDispatch<void> {
         return dispatchAction($owner_5, $inputs_5 => {
             const operand = $inputs_5.position;

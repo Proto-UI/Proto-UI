@@ -187,16 +187,14 @@ impl ProtoScroll {
         Self(Rc::new(RefCell::new(State::new(config))))
     }
 
-    /// Follows the inputs of the component. A move along another axis ends.
+    /// Follows the inputs of the component. What was meant for another axis ends.
     pub fn publish(&self, config: ScrollConfig) {
         let mut state = self.0.borrow_mut();
         if state.disposed {
             return;
         }
         if config.axis != state.config.axis {
-            if state.attachments > 0 {
-                state.end_move();
-            }
+            state.end_move();
             state.forget_layout();
         }
         state.config = config;

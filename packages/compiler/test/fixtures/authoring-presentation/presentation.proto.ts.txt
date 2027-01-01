@@ -142,7 +142,18 @@ export const ScrollBox = definePrototype({
       axis: { type: 'enum', options: ['vertical', 'horizontal'], default: 'vertical' },
       preserveAnchor: { type: 'boolean', default: true },
     });
-    const surface = def.view.scroll({ mode: props.axis, preserveAnchor: props.preserveAnchor });
+    const turned = def.state.define('turned', { initialize: () => false });
+    const axis = def.derive('axis', (view) =>
+      view.get(turned) === (view.get(props.axis) === 'vertical') ? 'horizontal' : 'vertical'
+    );
+    const surface = def.view.scroll({ mode: axis, preserveAnchor: props.preserveAnchor });
+    def.expose.action(
+      'turn',
+      def.action('turn', (run, position: number, smooth: boolean) => {
+        run.set(turned, !run.get(turned));
+        surface.moveTo(position, smooth);
+      })
+    );
     def.expose.action(
       'go',
       def.action('go', (_run, position: number, smooth: boolean) => surface.moveTo(position, smooth))

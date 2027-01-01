@@ -15,19 +15,22 @@ type Followed = readonly [axis: string, preserveAnchor: boolean];
 /** A surface with one axis, for as long as its component lives. */
 export class ScrollSurface {
   #view?: { lease: ScrollSurfaceHostLease; now: Followed; follow(next: Followed): void };
-  #read?: () => Followed;
-  #waiting?: { position: number; behavior: 'smooth' | 'instant' };
+  #read: () => Followed;
+  #waiting?: { axis: string; position: number; behavior: 'smooth' | 'instant' };
   #retired = false;
+
+  /** `read` says what the component wants now. */
+  constructor(read: () => Followed) {
+    this.#read = read;
+  }
 
   attach(
     root: HTMLElement,
     signal: AbortSignal,
-    read: () => Followed,
     onFacts: (facts: ScrollSurfaceSnapshot) => void = () => {}
   ) {
     if (signal.aborted) return;
     this.#retired = false;
-    this.#read = read;
     const connect = ([axis, preserveAnchor]: Followed) => {
       const axes = axis as ScrollAxis;
       const config: ScrollSurfaceConfig = {
@@ -38,7 +41,7 @@ export class ScrollSurface {
       };
       return { config, projection: 'system' as const, onFacts };
     };
-    const now = read();
+    const now = this.#read();
     const lease = createWebScrollSurfaceHost(root, {}).attach(connect(now));
     if (signal.aborted) return lease.dispose();
     const view = {
@@ -54,7 +57,7 @@ export class ScrollSurface {
       'abort',
       () => {
         if (this.#view === view) {
-          this.#view = this.#read = this.#waiting = undefined;
+          this.#view = this.#waiting = undefined;
           this.#retired = true;
         }
         lease.dispose();
@@ -63,19 +66,21 @@ export class ScrollSurface {
     );
     const waiting = this.#waiting;
     this.#waiting = undefined;
-    if (waiting) this.#go(waiting);
+    if (waiting?.axis === now[0]) this.#go(waiting);
   }
 
   /** Follows what the component says now. */
   sync() {
     const view = this.#view;
-    const next = this.#read?.();
-    if (view && next && (next[0] !== view.now[0] || next[1] !== view.now[1])) view.follow(next);
+    if (!view) return;
+    const next = this.#read();
+    if (next[0] !== view.now[0] || next[1] !== view.now[1]) view.follow(next);
   }
 
   moveTo(position: number, smooth: boolean) {
     if (this.#retired) return;
-    const move = { position, behavior: smooth ? ('smooth' as const) : ('instant' as const) };
+    const [axis] = this.#read();
+    const move = { axis, position, behavior: smooth ? ('smooth' as const) : ('instant' as const) };
     if (!this.#view) this.#waiting = move;
     else {
       this.sync();
@@ -83,9 +88,8 @@ export class ScrollSurface {
     }
   }
 
-  #go(move: { position: number; behavior: 'smooth' | 'instant' }) {
-    const { lease, now } = this.#view!;
-    lease.request({ kind: 'to', axis: now[0] as ScrollAxis, ...move });
+  #go({ axis, ...move }: { axis: string; position: number; behavior: 'smooth' | 'instant' }) {
+    this.#view!.lease.request({ kind: 'to', axis: axis as ScrollAxis, ...move });
   }
 }
 

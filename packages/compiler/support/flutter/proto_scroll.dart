@@ -133,13 +133,23 @@ mixin _Watches<T extends StatefulWidget> on State<T> {
 
 /// Where a part asks its surface with one axis to go.
 final class ProtoScrollMoves {
+  ProtoScrollMoves(this._axis);
+
+  /// The axis that the part chooses now. The surface follows it with the next frame.
+  final String Function() _axis;
   _ProtoScrollLineState? _surface;
-  (double, bool)? _asked;
+  (String, double, bool)? _asked;
 
   /// Goes to [position], from 0 to 1. The last request waits until the surface has its place.
   void moveTo(double position, bool smooth) {
-    _asked = (position.isFinite ? position.clamp(0.0, 1.0) : 0.0, smooth);
+    final to = position.isFinite ? position.clamp(0.0, 1.0) : 0.0;
+    _asked = (_axis(), to, smooth);
     _surface?._move();
+  }
+
+  /// What was meant for another axis than [axis] is dropped.
+  void _follow(String axis) {
+    if (_asked?.$1 != axis) _asked = null;
   }
 }
 
@@ -171,26 +181,36 @@ class _ProtoScrollLineState extends State<ProtoScrollLine>
   /// Where the axis that is off now was left.
   double _left = 0;
 
+  /// Whether the frame that lays the surface out along its new axis still comes.
+  bool _turns = false;
+
   @override
   void initState() {
     super.initState();
-    widget.moves?._surface = this;
+    widget.moves
+      ?.._surface = this
+      .._follow(widget.axis);
   }
 
   @override
   void didUpdateWidget(ProtoScrollLine old) {
     super.didUpdateWidget(old);
+    widget.moves?._follow(widget.axis);
     if (old.axis == widget.axis || !_offset.hasClients) return;
-    // Nothing that was meant for the old axis goes on along the new one.
     final at = _offset.position, left = _left;
     _left = at.hasPixels ? at.pixels : 0;
     at.correctPixels(left);
-    widget.moves?._asked = null;
+    if (_turns) return;
+    _turns = true;
     SchedulerBinding.instance.addPostFrameCallback((_) {
+      _turns = false;
       if (!mounted || !_offset.hasClients) return;
+      // The move along the old axis ends here. One along the new axis begins after it.
+      final at = _offset.position;
       at.jumpTo(at.pixels.clamp(0.0, _range(at)));
       _moving?.cancel();
       _moving = null;
+      _move();
       _report();
     });
   }
@@ -217,10 +237,11 @@ class _ProtoScrollLineState extends State<ProtoScrollLine>
 
   void _move() {
     final at = _placed, asked = widget.moves?._asked;
-    if (at == null || asked == null) return;
+    if (at == null || asked == null || _turns || asked.$1 != widget.axis)
+      return;
     widget.moves!._asked = null;
-    final to = _range(at) * asked.$1;
-    if (asked.$2 && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+    final to = _range(at) * asked.$2;
+    if (asked.$3 && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
       unawaited(at.animateTo(to, duration: _glide, curve: Curves.easeOut));
     } else {
       at.jumpTo(to);

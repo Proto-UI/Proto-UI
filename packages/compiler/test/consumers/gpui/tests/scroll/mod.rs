@@ -65,6 +65,12 @@ fn go(scroll: &Entity<ScrollBox>, position: f64, smooth: bool, ui: &mut VisualTe
     ui.run_until_parked();
 }
 
+/// Chooses the other axis and a place on it, in one action.
+fn turn(scroll: &Entity<ScrollBox>, position: f64, smooth: bool, ui: &mut VisualTestContext) {
+    scroll.update(ui, |view, cx| view.actions(cx).turn(position, smooth));
+    ui.run_until_parked();
+}
+
 /// Where the surface is, after the frames of `millis`.
 fn offset_after(scroll: &Entity<ScrollBox>, millis: u64, ui: &mut VisualTestContext) -> (f32, f32) {
     for _ in 0..millis / 10 {
@@ -174,6 +180,57 @@ fn a_smooth_move_ends_with_its_axis_a_person_or_another_move(cx: &mut TestAppCon
     ui.update(|_, app| app.set_reduce_motion(true));
     go(&scroll, 1.0, true, ui);
     assert_eq!(offset_after(&scroll, 0, ui).0, -300.0, "reduced motion moves at once");
+}
+
+#[gpui::test]
+fn one_action_chooses_an_axis_and_where_to_go_on_it(cx: &mut TestAppContext) {
+    let scroll = scroll_box(Rc::new(Cell::new(240.0)), cx);
+    let (_, mut ui) = open(scroll.clone(), false, cx);
+    let ui = &mut ui;
+    turn(&scroll, 0.5, false, ui);
+    assert_eq!(offset_after(&scroll, 400, ui), (-150.0, 0.0));
+    turn(&scroll, 1.0, true, ui);
+    assert_eq!(offset_after(&scroll, 0, ui), (-150.0, 0.0), "a smooth move takes time");
+    assert_eq!(offset_after(&scroll, 400, ui), (-150.0, -180.0));
+    go(&scroll, 0.0, true, ui);
+    let (_, down) = offset_after(&scroll, 100, ui);
+    assert!(down > -180.0 && down < 0.0, "{down}");
+    turn(&scroll, 0.0, true, ui);
+    assert_eq!(offset_after(&scroll, 400, ui), (0.0, down));
+    scroll.read_with(ui, |view, _| assert_eq!(view.projection().axes(), "horizontal"));
+}
+
+#[gpui::test]
+fn another_axis_drops_what_waits_for_a_surface(cx: &mut TestAppContext) {
+    let scroll = scroll_box(Rc::new(Cell::new(240.0)), cx);
+    let (window, mut ui) = open(scroll.clone(), true, cx);
+    let ui = &mut ui;
+    go(&scroll, 1.0, false, ui);
+    follow(&scroll, "horizontal", true, ui);
+    window
+        .update(ui, |surface, _, cx| {
+            surface.hidden = false;
+            cx.notify();
+        })
+        .unwrap();
+    ui.run_until_parked();
+    assert_eq!(offset_after(&scroll, 0, ui), (0.0, 0.0));
+}
+
+#[gpui::test]
+fn what_comes_with_an_axis_waits_for_a_surface(cx: &mut TestAppContext) {
+    let scroll = scroll_box(Rc::new(Cell::new(240.0)), cx);
+    let (window, mut ui) = open(scroll.clone(), true, cx);
+    let ui = &mut ui;
+    turn(&scroll, 1.0, false, ui);
+    window
+        .update(ui, |surface, _, cx| {
+            surface.hidden = false;
+            cx.notify();
+        })
+        .unwrap();
+    ui.run_until_parked();
+    assert_eq!(offset_after(&scroll, 0, ui), (-300.0, 0.0));
 }
 
 #[gpui::test]
