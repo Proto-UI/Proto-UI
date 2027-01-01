@@ -166,8 +166,8 @@ Input on GPUI differs from the Web targets in these ways:
 - **Focus entry.** A key that focuses a region passes the focus on to the first stop in it, before the next frame. GPUI tells no part whether a stop is inside, so a press still focuses the region. A key that its listener stops is not passed on.
 - **Forgotten presses.** A press is forgotten when its root is disabled or its window becomes inactive. GPUI keeps a scroll offset with the press, so a root that both takes presses and scrolls goes back to the top. A disabled button gives up the focus, with or without `asFocusable`.
 - **Reduced motion.** GPUI does not read its switch from the platform. An app that never sets it reports `no-preference`.
-- **Axis gestures.** `def.view.axis` tracks primary mouse-down, window-capture move, and release against painted GPUI bounds in every axis mode. A gesture that starts at the press also takes a finger. [GPUI axis consumer](../../packages/compiler/test/consumers/gpui/tests/view_axis/mod.rs)
-- **Speed at release (approximated).** GPUI input has no time stamps, so `velocityX` and `velocityY` use the time at which the window receives an event. After a stall of the UI thread waiting movements arrive together, and the speed of that throw is wrong; it is 0 when they arrive within 8 ms.
+- **Axis gestures.** `def.view.axis` follows the left button from the press to the release, wherever it goes in the window. One that starts at the press also takes a finger. [Consumer](../../packages/compiler/test/consumers/gpui/tests/view_axis/mod.rs)
+- **Speed at release (approximated).** GPUI input has no time stamps, so `velocityX` and `velocityY` use the time at which the window receives an event. After a stall of the UI thread that speed is wrong, and 0 when the waiting movements arrive within 8 ms.
 - **Refused presses.** `axis_handle().admit(..)` lets the host refuse a press while the event is still on its way, so that a finger on empty ground scrolls instead.
 - **Positioning.** `view.positioning` places the surface in prepaint by the rule of the Web, with an arrow in its colours. The anchor is the point `x`, `y` of the window, or a box there with `anchorWidth` and `anchorHeight`. `onSample` is refused. The available size is not published, so a surface that must scroll needs its own height.
 - **Over the anchor.** `overAnchor` starts the surface at the edge of the anchor, on the side with more room, and draws no arrow.
@@ -184,9 +184,10 @@ Input on GPUI differs from the Web targets in these ways:
 - **Focus outside.** After a frame that moved the focus, the top layer closes when the focus is not in it, in one of its regions or in a layer of it. A press that closed a layer, or that began under another one, has had its answer.
 - **Focus elsewhere.** `boundary({ onFocusOutside })` on a root that is no layer runs after each frame that moved the focus to another place outside it. It is not on the stack, so a press or a key closes nothing. A window without a focus reports nothing.
 - **Global cancel.** `def.event.onGlobal('pointer.cancel', …)` runs once when a drag takes a pressed pointer anywhere in the window. GPUI reports no other lost pointer.
-- **Decorations.** `def.declareDecoration` becomes an empty `div` with the rules of its target. It has no listener, so a press goes through it, and it is not in the accessibility tree.
+- **Decorations.** `def.declareDecoration` becomes an empty `div` with the rules of its target. A press goes through it, and it is not in the accessibility tree.
 - **Held knobs.** A knob that turns into a lens while it is held keeps its fill on GPUI, with the warning `lens glass`: GPUI glass sees only the scene that the app states, not the track under the knob. A glass `fade` happens at once, with the warning `glass fade`.
-- **Double click.** `host:dblclick` runs after the press of the second click. GPUI counts clicks on a press only, so the part also needs a `press.commit`.
+- **Double click.** `host:dblclick` runs after the press of the second click, and needs a `press.commit`.
+- **Context menu.** `contextMenuInput` hears a right press as it goes down, the menu key, Shift+F10 and a long press, which GPUI times (half a second by default). A request that the action takes goes to no region around it. [Consumer](../../packages/compiler/test/consumers/gpui/tests/context_menu/mod.rs)
 - **Dates.** `date.format` writes English by itself. `p::set_date_writer` adds the languages of the application. An accessible `current` leaves a warning.
 - **`run.isCurrentView()`.** A part that asks holds a lease of its element, as a part with view hooks does. It answers false before the first frame, and at once in the frame that leaves the part out.
 - **Element ids.** An accessible `id` names nothing on GPUI and leaves a warning.
@@ -203,4 +204,4 @@ Input on GPUI differs from the Web targets in these ways:
 
 ## Observers
 
-GPUI executes committed observers, mounted-epoch cleanup and dynamic controlled publication in its pinned native SDK consumer; unsupported capability and event slices retain located diagnostics. [GPUI observer trace](../../packages/compiler/test/consumers/gpui/tests/observer_probe/mod.rs) · [GPUI epoch trace](../../packages/compiler/test/consumers/gpui/tests/lifecycle_probe/mod.rs)
+The native consumer runs observers and the cleanup of a view that leaves. [GPUI observer trace](../../packages/compiler/test/consumers/gpui/tests/observer_probe/mod.rs) · [GPUI epoch trace](../../packages/compiler/test/consumers/gpui/tests/lifecycle_probe/mod.rs)
