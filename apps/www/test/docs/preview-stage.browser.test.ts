@@ -22,14 +22,18 @@ afterAll(async () => {
   await stopServer();
 });
 
-/** The stage, and everything that the open demo put on it, in page pixels. */
+/**
+ * The stage, and everything that the open demo put on it, from the corner of the previewer. The
+ * article above it may still wrap its text anew, which moves the whole previewer.
+ */
 const measure = (target: Page) =>
   target.evaluate(() => {
+    const preview = document.querySelector('.proto-previewer')!;
+    const origin = preview.getBoundingClientRect();
     const box = (node: Element) => {
       const { x, y, width, height } = node.getBoundingClientRect();
-      return { x: x + scrollX, y: y + scrollY, width, height };
+      return { x: x - origin.x, y: y - origin.y, width, height };
     };
-    const preview = document.querySelector('.proto-previewer')!;
     const stage = preview.querySelector('[data-material-scene]')!;
     const panels = [...stage.querySelectorAll('[data-material-overlay-mount] [data-pui-root]')];
     return {
