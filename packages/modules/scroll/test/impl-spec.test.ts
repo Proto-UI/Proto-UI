@@ -6,6 +6,7 @@ import type {
   ScrollSurfaceRequest,
   ScrollSurfaceSnapshot,
 } from '@proto.ui/core';
+import type { AuthoringScroll } from '@proto.ui/core/internal';
 import { CapsVault, SYS_CAP, type ModuleDeps, type SystemCaps } from '@proto.ui/module-base';
 import type { AnatomyPort } from '@proto.ui/module-anatomy';
 import type { ContextPort } from '@proto.ui/module-context';
@@ -175,6 +176,27 @@ function createHarness(
 }
 
 describe('module-scroll: fake host contract', () => {
+  it('keeps a single-axis projection preference across axis changes and resolves it on the host', () => {
+    for (const projection of [undefined, 'auto', 'system', 'composed'] as const) {
+      const h = createHarness();
+      const api = h.module.facade as unknown as AuthoringScroll;
+      // This test observes the host attachment rather than reading authoring fact tokens.
+      const wrapFact: Parameters<AuthoringScroll['declare']>[1] = () => ({}) as never;
+      api.declare({ mode: 'horizontal', projection }, wrapFact, () => undefined);
+      h.module.hooks.onMountPhase?.('mounted', 1);
+      expect(h.connections.at(-1)).toMatchObject({
+        config: { axes: 'horizontal', projection: projection ?? 'system' },
+        projection: 'system',
+      });
+      api.follow('vertical', false);
+      expect(h.connections.at(-1)).toMatchObject({
+        config: { axes: 'vertical', projection: projection ?? 'system' },
+        projection: 'system',
+      });
+      h.module.hooks.dispose?.();
+    }
+  });
+
   it('queues semantic pause in attachment order and rejects absent or retired host support', () => {
     const h = createHarness(false);
     expect(h.surface.pauseFollowing()).toEqual({ kind: 'rejected', reason: 'not-mounted' });
