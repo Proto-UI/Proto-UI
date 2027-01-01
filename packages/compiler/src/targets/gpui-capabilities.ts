@@ -97,6 +97,7 @@ export const GPUI_PART_COMMANDS: ReadonlySet<string> = new Set([
   'presence.enter',
   'presence.leave',
   'presence.complete',
+  'scroll.moveTo',
 ]);
 
 /** Window-scoped pointer phases with a native GPUI global boundary route. */
@@ -142,19 +143,6 @@ const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
 /** Whether `type` resolves to an exact GeometrySample record accepted by GPUI geometry callbacks. */
 export const isGpuiGeometrySampleRecord = (types: readonly DataType[], type: ValueType): boolean =>
   isRecordOf(types, type, GEOMETRY_SAMPLE_FIELDS);
-
-const SCROLL_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
-  generation: 'number',
-  revision: 'number',
-  position: 'number',
-  viewportRatio: 'number',
-  atStart: 'bool',
-  atEnd: 'bool',
-};
-
-/** Whether `type` resolves to an exact ScrollSample record accepted by GPUI scroll callbacks. */
-export const isGpuiScrollSampleRecord = (types: readonly DataType[], type: ValueType): boolean =>
-  isRecordOf(types, type, SCROLL_SAMPLE_FIELDS);
 
 /** Whether `type` resolves to the record that asks for a context menu. */
 export const isContextMenuIntentRecord = (types: readonly DataType[], type: ValueType): boolean =>

@@ -1,4 +1,5 @@
 /** View-geometry followers (presence, geometry, hit/focusEntry, axis, scroll/window) and scroll effects. */
+import { scrollFactsListener } from './capabilities-attach-parts.ts';
 import { isOverlaySurface } from '../../capabilities.ts';
 import ts from 'typescript';
 import { AUTHORING_MOTION_INPUTS } from '@proto.ui/core/internal';
@@ -536,6 +537,56 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
     });
   }
 
+  if (scroll && ctx.scrollSurface) {
+    const viewCommit = viewCommitFor(scroll);
+    const surface = ctx.scrollSurface;
+    body.push(
+      host.stable(
+        surface.text,
+        f.createNewExpression(
+          id(imports.add('@proto.ui/compiler/support/viewport', 'ScrollSurface')),
+          undefined,
+          []
+        )
+      )
+    );
+    const { inputs } = scroll;
+    const followed = follow(inputs, (values) => {
+      const value = (name: string) => values[inputs.findIndex((input) => input.name === name)];
+      return f.createReturnStatement(
+        f.createArrayLiteralExpression([
+          value('mode') ?? f.createStringLiteral(scroll.mode!),
+          // The rows of a window keep their place themselves.
+          (windowCap ? undefined : value('preserveAnchor')) ?? f.createFalse(),
+        ])
+      );
+    });
+    const sync = [exprStmt(call(member(surface, 'sync')))];
+    const changes = inputs.some(({ fn }) => {
+      const facts = info.behaviors.get(fn)!;
+      return facts.readsInputs || facts.reads.size > 0;
+    });
+    const written = inputs.some(({ fn }) =>
+      [...info.behaviors.get(fn)!.reads].some((field) => info.writtenFields.has(field))
+    );
+    const publish = written ? id(ctx.names.take('$publishScroll')) : undefined;
+    if (publish) body.push(variable(publish.text, functionArrow([], block(sync))));
+    rootSyncs.push({
+      ...(publish ? { publish } : {}),
+      attach: (rootName, signalName) => [
+        exprStmt(
+          call(member(surface, 'attach'), [
+            id(rootName),
+            id(signalName),
+            functionArrow([], block(followed.latest())),
+            ...(scroll.meta?.publish ? [scrollFactsListener(ctx, scroll.meta.publish)] : []),
+          ])
+        ),
+      ],
+      commit: () => (changes ? viewCommit.commit([], sync, undefined, sync) : []),
+    });
+  }
+
   const publishRoot = (): ts.Statement[] =>
     rootSyncs.flatMap(({ publish }) => (publish ? [exprStmt(call(publish))] : []));
 
@@ -590,7 +641,6 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
 
   if (scroll && scrollGeometryName) {
     const geometry = id(scrollGeometryName);
-    const report = reportFacts(scroll.callback);
     const freshInputs = scroll.inputs.some(({ fn }) => info.behaviors.get(fn)!.readsInputs)
       ? () => [variable(id(current), readOwner())]
       : () => [];
@@ -617,17 +667,20 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
           scroll.inputs.map((input) => invokeBehavior(ctx, input.fn, [], snapshot))
         )
       ),
-      exprStmt(
-        call(id(imports.add('@proto.ui/compiler/support/viewport', 'bindScroll')), [
-          geometry,
-          id(root),
-          id(signal),
-          f.createStringLiteral(scroll.mode ?? ''),
-          readScrollInputs,
-          report,
-          ...(windowCap ? [f.createTrue()] : []),
-        ])
-      )
+      ...(ctx.scrollSurface
+        ? []
+        : [
+            exprStmt(
+              call(id(imports.add('@proto.ui/compiler/support/viewport', 'bindScroll')), [
+                geometry,
+                id(root),
+                id(signal),
+                f.createStringLiteral(scroll.mode ?? ''),
+                readScrollInputs,
+                ...(windowCap ? [f.createTrue()] : []),
+              ])
+            ),
+          ])
     );
     if (windowCap && windowName && windowRequestName && windowRefresh && windowRenderItem) {
       const windowId = id(windowName);

@@ -1,4 +1,4 @@
-//! Scroll sampling, anchor and position binding, and the scroll keys for Proto UI GPUI components.
+//! Scroll facts, the anchor, moves and the scroll keys of Proto UI GPUI components.
 //! Binds a real GPUI `ScrollHandle` to committed scroll inputs without owning the
 //! component's logical lifetime or scheduling Proto actions directly.
 use crate::scroll_chrome::Chrome;
@@ -13,6 +13,8 @@ use web_time::Instant;
 
 /// How long the offset rests before `scrolling` ends. The Web host waits as long.
 const SCROLL_END: Duration = Duration::from_millis(120);
+/// How long a smooth move takes.
+const GLIDE: Duration = Duration::from_millis(300);
 const KEY_STEP: f32 = 40.0;
 const KEY_PAGE: f32 = 0.875;
 
@@ -23,48 +25,28 @@ pub enum ScrollAxis {
     Both,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+impl ScrollAxis {
+    /// The axis that a handle of the component names.
+    pub fn named(name: &str) -> Self {
+        if name == "horizontal" { Self::Horizontal } else { Self::Vertical }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::Vertical => "vertical",
+            Self::Horizontal => "horizontal",
+            Self::Both => "both",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ScrollConfig {
+    pub axis: ScrollAxis,
     pub preserve_anchor: bool,
-    pub position: Option<f64>,
 }
 
-impl ScrollConfig {
-    fn matches(self, other: Self) -> bool {
-        self.preserve_anchor == other.preserve_anchor && same_position(self.position, other.position)
-    }
-}
-
-fn same_position(a: Option<f64>, b: Option<f64>) -> bool {
-    match (a, b) {
-        (None, None) => true,
-        (Some(a), Some(b)) => a.to_bits() == b.to_bits(),
-        _ => false,
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct ScrollSample {
-    pub generation: f64,
-    pub revision: f64,
-    pub position: f64,
-    pub viewport_ratio: f64,
-    pub at_start: bool,
-    pub at_end: bool,
-}
-
-impl ScrollSample {
-    fn matches(self, other: Self) -> bool {
-        self.generation == other.generation
-            && self.revision == other.revision
-            && self.position == other.position
-            && self.viewport_ratio == other.viewport_ratio
-            && self.at_start == other.at_start
-            && self.at_end == other.at_end
-    }
-}
-
-/// One axis of a surface that scrolls both ways.
+/// One axis of a surface. Along an axis that does not scroll these are the first values.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AxisFacts {
     pub position: f64,
@@ -75,10 +57,18 @@ pub struct AxisFacts {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SurfaceFacts {
+    pub axes: &'static str,
     pub scrolling: bool,
     pub horizontal: AxisFacts,
     pub vertical: AxisFacts,
 }
+
+const STILL: AxisFacts = AxisFacts {
+    position: 0.0,
+    visible_ratio: 1.0,
+    can_scroll_before: false,
+    can_scroll_after: false,
+};
 
 fn axis_facts(offset: Pixels, range: Pixels, viewport: Pixels) -> AxisFacts {
     let finite = |value: Pixels| {
@@ -104,23 +94,37 @@ fn clamp_ratio(value: f64) -> f64 {
     }
 }
 
+/// A place that the component asked for.
+#[derive(Clone, Copy)]
+struct Move {
+    position: f64,
+    smooth: bool,
+}
+
+/// A smooth move on its way.
+#[derive(Clone, Copy)]
+struct Glide {
+    from: f64,
+    position: f64,
+    since: Instant,
+    /// Where the last step left the surface. Anywhere else, a person has scrolled.
+    at: f64,
+}
+
 struct State {
-    axis: ScrollAxis,
+    config: ScrollConfig,
     scroll: ScrollHandle,
     generation: u64,
-    revision: u64,
     disposed: bool,
     detached: bool,
     attachments: usize,
-    published: Option<ScrollConfig>,
-    config: ScrollConfig,
-    requested_position: Option<f64>,
+    waiting: Option<Move>,
+    glide: Option<Glide>,
     last_range: Option<f64>,
     last_offset: Option<f64>,
     last_viewport: Option<f64>,
     last_children: Option<usize>,
     last_head: Option<usize>,
-    last_sample: Option<ScrollSample>,
     last_facts: Option<SurfaceFacts>,
     last_point: Option<Point<Pixels>>,
     scrolling: bool,
@@ -131,27 +135,21 @@ struct State {
 }
 
 impl State {
-    fn new(axis: ScrollAxis) -> Self {
+    fn new(config: ScrollConfig) -> Self {
         Self {
-            axis,
+            config,
             scroll: ScrollHandle::new(),
             generation: 1,
-            revision: 0,
             disposed: false,
             detached: false,
             attachments: 0,
-            published: None,
-            config: ScrollConfig {
-                preserve_anchor: false,
-                position: None,
-            },
-            requested_position: None,
+            waiting: None,
+            glide: None,
             last_range: None,
             last_offset: None,
             last_viewport: None,
             last_children: None,
             last_head: None,
-            last_sample: None,
             last_facts: None,
             last_point: None,
             scrolling: false,
@@ -160,16 +158,22 @@ impl State {
         }
     }
 
-    fn reset_detached(&mut self) {
-        self.published = None;
-        self.revision = 0;
-        self.requested_position = None;
+    fn end_move(&mut self) {
+        self.waiting = None;
+        self.glide = None;
+    }
+
+    fn forget_layout(&mut self) {
         self.last_range = None;
         self.last_offset = None;
         self.last_viewport = None;
         self.last_children = None;
         self.last_head = None;
-        self.last_sample = None;
+    }
+
+    fn reset(&mut self) {
+        self.end_move();
+        self.forget_layout();
         self.last_facts = None;
         self.last_point = None;
         self.scrolling = false;
@@ -179,25 +183,45 @@ impl State {
 pub struct ProtoScroll(Rc<RefCell<State>>);
 
 impl ProtoScroll {
-    pub fn new(axis: ScrollAxis) -> Self {
-        Self(Rc::new(RefCell::new(State::new(axis))))
+    pub fn new(config: ScrollConfig) -> Self {
+        Self(Rc::new(RefCell::new(State::new(config))))
     }
 
+    /// Follows the inputs of the component. A move along another axis ends.
     pub fn publish(&self, config: ScrollConfig) {
         let mut state = self.0.borrow_mut();
         if state.disposed {
             return;
         }
-        if let Some(published) = state.published {
-            if published.matches(config) {
-                return;
+        if config.axis != state.config.axis {
+            if state.attachments > 0 {
+                state.end_move();
             }
-            state.revision += 1;
+            state.forget_layout();
         }
-        state.published = Some(config);
         state.config = config;
-        if config.position.is_none() {
-            state.requested_position = None;
+    }
+
+    /// Goes to a place between 0 and 1 in the next frame, or moves there from then on.
+    pub fn move_to<T: 'static>(&self, position: f64, smooth: bool, cx: &mut Context<T>) {
+        let mut state = self.0.borrow_mut();
+        if state.disposed || state.detached {
+            return;
+        }
+        state.glide = None;
+        state.waiting = Some(Move {
+            position: clamp_ratio(position),
+            smooth: smooth && !cx.reduce_motion(),
+        });
+        cx.notify();
+    }
+
+    /// `element` with the overflow of an axis that can change.
+    pub fn overflow<E: StatefulInteractiveElement>(&self, element: E) -> E {
+        match self.0.borrow().config.axis {
+            ScrollAxis::Vertical => element.overflow_y_scroll(),
+            ScrollAxis::Horizontal => element.overflow_x_scroll(),
+            ScrollAxis::Both => element.overflow_scroll(),
         }
     }
 
@@ -223,7 +247,7 @@ impl ProtoScroll {
                 if state.disposed {
                     return;
                 }
-                (state.axis, state.scroll.clone())
+                (state.config.axis, state.scroll.clone())
             };
             let Some(offset) = key_offset(axis, &scroll, &event.keystroke.key) else {
                 return;
@@ -282,17 +306,7 @@ fn dispose_state(state: &mut State) {
     }
     state.disposed = true;
     state.generation += 1;
-    state.published = None;
-    state.requested_position = None;
-    state.last_range = None;
-    state.last_offset = None;
-    state.last_viewport = None;
-    state.last_children = None;
-    state.last_head = None;
-    state.last_sample = None;
-    state.last_facts = None;
-    state.last_point = None;
-    state.scrolling = false;
+    state.reset();
 }
 
 #[derive(Clone)]
@@ -346,138 +360,74 @@ impl ProtoScrollHandle {
         dispose_state(&mut self.state.borrow_mut());
     }
 
-    /// Applies the requested position or anchor adjustment and records the resulting sample.
-    /// Returns the sample when it changed since the last one, and whether the offset moved.
-    fn observe(&self, generation: u64) -> (Option<ScrollSample>, bool) {
+    /// Takes a step of a move, or keeps the anchor. Returns whether the surface must be drawn
+    /// again at its new place, and whether the move goes on.
+    fn settle(&self, now: Instant) -> (bool, bool) {
         let mut state = self.state.borrow_mut();
-        if state.disposed || state.detached || state.generation != generation {
-            return (None, false);
-        }
         let scroll = state.scroll.clone();
-        let axis = state.axis;
-        let (offset, max_offset, viewport) = match axis {
-            ScrollAxis::Vertical | ScrollAxis::Both => (
-                -scroll.offset().y.as_f32() as f64,
-                scroll.max_offset().y.as_f32() as f64,
-                scroll.bounds().size.height.as_f32() as f64,
-            ),
-            ScrollAxis::Horizontal => (
-                -scroll.offset().x.as_f32() as f64,
-                scroll.max_offset().x.as_f32() as f64,
-                scroll.bounds().size.width.as_f32() as f64,
-            ),
-        };
-        let range = if max_offset.is_finite() && max_offset > 0.0 {
-            max_offset
-        } else {
-            0.0
-        };
-        let viewport = if viewport.is_finite() && viewport > 0.0 {
-            viewport
-        } else {
-            0.0
-        };
-        let mut offset = if offset.is_finite() {
-            offset.clamp(0.0, range)
-        } else {
-            0.0
-        };
-        let mut moved = false;
-
+        let across = state.config.axis == ScrollAxis::Horizontal;
+        let along = |at: Point<Pixels>| (if across { at.x } else { at.y }).as_f32() as f64;
+        let size = scroll.bounds().size;
+        let whole = |value: f64| if value.is_finite() { value.max(0.0) } else { 0.0 };
+        let range = whole(along(scroll.max_offset()));
+        let viewport = whole((if across { size.width } else { size.height }).as_f32() as f64);
+        let before = whole(-along(scroll.offset())).min(range);
+        let mut offset = before;
         let children = scroll.children_count();
 
-        let config = state.config;
-        if let Some(position) = config.position {
-            if position.is_finite() && state.requested_position.map(|p| p.to_bits()) != Some(position.to_bits()) {
-                offset = clamp_ratio(position) * range;
-                state.requested_position = Some(position);
-                moved = true;
-            }
-        } else {
-            state.requested_position = None;
+        if state.glide.is_some_and(|glide| (glide.at.min(range) - offset).abs() > 0.5) {
+            state.glide = None;
         }
-
-        if !moved && config.preserve_anchor {
-            if let (Some(previous_range), Some(previous_offset), Some(previous_viewport)) =
+        // A surface without a box keeps the place that it was asked for.
+        if viewport > 0.0
+            && let Some(Move { position, smooth }) = state.waiting.take()
+        {
+            if smooth && (position * range - offset).abs() > 0.5 {
+                state.glide = Some(Glide { from: offset, position, since: now, at: offset });
+            } else {
+                offset = position * range;
+            }
+        } else if state.config.preserve_anchor
+            && state.glide.is_none()
+            && let (Some(last_range), Some(last_offset), Some(last_viewport)) =
                 (state.last_range, state.last_offset, state.last_viewport)
+        {
+            let head_growth = state.last_children.is_some_and(|count| children > count)
+                && self.displaced.is_some()
+                && self.displaced == state.last_head;
+            if range > last_range + f64::EPSILON
+                && (viewport - last_viewport).abs() <= 1e-3
+                && (offset - last_offset).abs() <= 1e-3
+                && head_growth
+                && last_offset > 1.0
+                && last_offset < last_range - 1.0
             {
-                let grew = range > previous_range + f64::EPSILON;
-                let viewport_unchanged = (viewport - previous_viewport).abs() <= 1e-3;
-                let offset_unchanged = (offset - previous_offset).abs() <= 1e-3;
-                let head_growth = state.last_children.is_some_and(|count| children > count)
-                    && self.displaced.is_some()
-                    && self.displaced == state.last_head;
-                if grew
-                    && viewport_unchanged
-                    && offset_unchanged
-                    && head_growth
-                    && previous_offset > 1.0
-                    && previous_offset < previous_range - 1.0
-                {
-                    offset = (offset + (range - previous_range)).clamp(0.0, range);
-                    moved = true;
-                }
+                offset = (offset + (range - last_range)).clamp(0.0, range);
             }
         }
-
-        if moved {
-            let point = match axis {
-                ScrollAxis::Vertical | ScrollAxis::Both => point(px(0.0), px(-offset as f32)),
-                ScrollAxis::Horizontal => point(px(-offset as f32), px(0.0)),
-            };
-            scroll.set_offset(point);
+        if let Some(mut glide) = state.glide {
+            let part = now.saturating_duration_since(glide.since).as_secs_f64() / GLIDE.as_secs_f64();
+            let left = (1.0 - part.min(1.0)).powi(3);
+            offset = glide.position * range + (glide.from - glide.position * range) * left;
+            glide.at = offset;
+            state.glide = (part < 1.0).then_some(glide);
+        }
+        if offset != before {
+            let mut to = scroll.offset();
+            *(if across { &mut to.x } else { &mut to.y }) = px(-offset as f32);
+            scroll.set_offset(to);
         }
         state.last_range = Some(range);
         state.last_offset = Some(offset);
         state.last_viewport = Some(viewport);
         state.last_children = Some(children);
         state.last_head = self.head;
-
-        let position = if range > 0.0 {
-            clamp_ratio(offset / range)
-        } else {
-            0.0
-        };
-        let extent = viewport + range;
-        let viewport_ratio = if extent > 0.0 {
-            (viewport / extent).clamp(0.0, 1.0)
-        } else {
-            1.0
-        };
-        let sample = ScrollSample {
-            generation: generation as f64,
-            revision: state.revision as f64,
-            position,
-            viewport_ratio,
-            at_start: offset <= 1.0,
-            at_end: offset >= range - 1.0,
-        };
-        if state.last_sample.is_some_and(|last| last.matches(sample)) {
-            return (None, moved);
-        }
-        state.last_sample = Some(sample);
-        (Some(sample), moved)
+        (offset != before, state.glide.is_some())
     }
-}
 
-/// What a scroll element reports to its component.
-trait Report: Sized + 'static {
-    /// The report when it changed since the last one, and whether the offset was moved.
-    fn observe(scroll: &ProtoScrollHandle, generation: u64, now: Instant) -> (Option<Self>, bool);
-}
-
-impl Report for ScrollSample {
-    fn observe(scroll: &ProtoScrollHandle, generation: u64, _: Instant) -> (Option<Self>, bool) {
-        scroll.observe(generation)
-    }
-}
-
-impl Report for SurfaceFacts {
-    fn observe(scroll: &ProtoScrollHandle, generation: u64, now: Instant) -> (Option<Self>, bool) {
-        if !scroll.is_live(generation) {
-            return (None, false);
-        }
-        let mut state = scroll.state.borrow_mut();
+    /// The facts when they changed since the last ones.
+    fn observe(&self, now: Instant) -> Option<SurfaceFacts> {
+        let mut state = self.state.borrow_mut();
         let (offset, range) = (state.scroll.offset(), state.scroll.max_offset());
         let view = state.scroll.bounds().size;
         if state.last_point.is_some_and(|last| last != offset) {
@@ -485,26 +435,37 @@ impl Report for SurfaceFacts {
             state.moved_at = Some(now);
         }
         state.last_point = Some(offset);
+        let axis = state.config.axis;
         let facts = SurfaceFacts {
+            axes: axis.name(),
             scrolling: state.scrolling,
-            horizontal: axis_facts(offset.x, range.x, view.width),
-            vertical: axis_facts(offset.y, range.y, view.height),
+            horizontal: if axis == ScrollAxis::Vertical {
+                STILL
+            } else {
+                axis_facts(offset.x, range.x, view.width)
+            },
+            vertical: if axis == ScrollAxis::Horizontal {
+                STILL
+            } else {
+                axis_facts(offset.y, range.y, view.height)
+            },
         };
         if state.last_facts == Some(facts) {
-            return (None, false);
+            return None;
         }
         state.last_facts = Some(facts);
-        (Some(facts), false)
+        Some(facts)
     }
 }
 
-type OnReport<T, R> = Option<fn(&mut T, &mut Context<T>, R)>;
+type OnFacts<T> = Option<fn(&mut T, &mut Context<T>, SurfaceFacts)>;
 
-fn report<T: 'static, R: Report>(
+fn report<T: 'static>(
     scroll: &ProtoScrollHandle,
     generation: u64,
     owner: &WeakEntity<T>,
-    on_report: OnReport<T, R>,
+    on_facts: OnFacts<T>,
+    window: &Window,
     app: &mut App,
 ) {
     if !scroll.is_live(generation) {
@@ -514,22 +475,30 @@ fn report<T: 'static, R: Report>(
         scroll.dispose();
         return;
     };
+    let now = app.background_executor().now();
+    let (moved, goes_on) = scroll.settle(now);
     let chrome = scroll.state.borrow().chrome.clone();
     if let Some(chrome) = chrome {
         chrome.sync(app);
     }
+    if goes_on {
+        let owner = owner.entity_id();
+        window.on_next_frame(move |_, app| app.notify(owner));
+    } else if moved {
+        app.notify(owner.entity_id());
+    }
+    let Some(on_facts) = on_facts else {
+        return;
+    };
     let was_scrolling = scroll.state.borrow().scrolling;
-    let (sample, moved) = R::observe(scroll, generation, app.background_executor().now());
+    let facts = scroll.observe(now);
     let started = !was_scrolling && scroll.state.borrow().scrolling;
-    if !moved && !started && (sample.is_none() || on_report.is_none()) {
+    if !started && facts.is_none() {
         return;
     }
     owner.update(app, |view, cx| {
-        if let (Some(on_report), Some(sample)) = (on_report, sample) {
-            on_report(view, cx, sample);
-        }
-        if moved {
-            cx.notify();
+        if let Some(facts) = facts {
+            on_facts(view, cx, facts);
         }
         if started {
             let scroll = scroll.clone();
@@ -550,9 +519,8 @@ fn report<T: 'static, R: Report>(
                     scroll.state.borrow_mut().scrolling = false;
                     let updated = owner.update(cx, |view, cx| {
                         let now = cx.background_executor().now();
-                        let (sample, _) = R::observe(&scroll, generation, now);
-                        if let (Some(on_report), Some(sample)) = (on_report, sample) {
-                            on_report(view, cx, sample);
+                        if let Some(facts) = scroll.observe(now) {
+                            on_facts(view, cx, facts);
                         }
                     });
                     // The last look can find a move that no frame has shown yet.
@@ -576,48 +544,13 @@ impl Drop for ScrollLease {
         state.attachments = state.attachments.saturating_sub(1);
         if !state.disposed && state.attachments == 0 {
             state.detached = true;
-            state.reset_detached();
+            state.reset();
         }
     }
 }
 
+/// A surface that scrolls. Its component hears the facts that it reads.
 pub fn view_scroll<T: 'static, E: IntoElement>(
-    element: E,
-    scroll: ProtoScrollHandle,
-    owner: WeakEntity<T>,
-    owner_id: EntityId,
-    on_sample: Option<fn(&mut T, &mut Context<T>, ScrollSample)>,
-) -> impl IntoElement {
-    ScrollElement {
-        element: element.into_element(),
-        scroll,
-        owner,
-        owner_id,
-        on_sample,
-        settled: false,
-    }
-}
-
-/// The same for a sample that looks up parts, which the frame places after its layout.
-pub fn view_scroll_with_parts<T: 'static, E: IntoElement>(
-    element: E,
-    scroll: ProtoScrollHandle,
-    owner: WeakEntity<T>,
-    owner_id: EntityId,
-    on_sample: Option<fn(&mut T, &mut Context<T>, ScrollSample)>,
-) -> impl IntoElement {
-    ScrollElement {
-        element: element.into_element(),
-        scroll,
-        owner,
-        owner_id,
-        on_sample,
-        settled: true,
-    }
-}
-
-/// A surface that scrolls both ways and reports its facts.
-pub fn view_scroll_surface<T: 'static, E: IntoElement>(
     element: E,
     scroll: ProtoScrollHandle,
     owner: WeakEntity<T>,
@@ -629,22 +562,19 @@ pub fn view_scroll_surface<T: 'static, E: IntoElement>(
         scroll,
         owner,
         owner_id,
-        on_sample: on_facts,
-        settled: false,
+        on_facts,
     }
 }
 
-struct ScrollElement<T: 'static, E, R> {
+struct ScrollElement<T: 'static, E> {
     element: E,
     scroll: ProtoScrollHandle,
     owner: WeakEntity<T>,
     owner_id: EntityId,
-    on_sample: OnReport<T, R>,
-    /// Whether samples wait until the parts of the frame are in order.
-    settled: bool,
+    on_facts: OnFacts<T>,
 }
 
-impl<T: 'static, E: Element, R: Report> Element for ScrollElement<T, E, R> {
+impl<T: 'static, E: Element> Element for ScrollElement<T, E> {
     type RequestLayoutState = (E::RequestLayoutState, Rc<Cell<bool>>);
     type PrepaintState = E::PrepaintState;
 
@@ -690,7 +620,6 @@ impl<T: 'static, E: Element, R: Report> Element for ScrollElement<T, E, R> {
                         if state.attachments == 0 && state.detached {
                             state.generation += 1;
                             state.detached = false;
-                            state.reset_detached();
                         }
                         state.attachments += 1;
                     }
@@ -704,22 +633,16 @@ impl<T: 'static, E: Element, R: Report> Element for ScrollElement<T, E, R> {
         );
         let scroll = self.scroll.clone();
         let owner = self.owner.clone();
-        let on_sample = self.on_sample;
+        let on_facts = self.on_facts;
         let prepainted = Rc::new(Cell::new(false));
         let reached_prepaint = prepainted.clone();
-        let sample = move |_: &mut Window, app: &mut App| {
-            // A hidden ancestor runs request_layout but skips prepaint and paint. Keep the
-            // position request pending until the scroll handle has real geometry.
+        window.defer(app, move |window, app| {
+            // A hidden ancestor runs request_layout but skips prepaint and paint. Keep a place
+            // that was asked for until the scroll handle has real geometry.
             if reached_prepaint.get() {
-                report(&scroll, generation, &owner, on_sample, app);
+                report(&scroll, generation, &owner, on_facts, window, app);
             }
-        };
-        if self.settled {
-            // The parts settle in callbacks that prepaint has yet to defer.
-            window.defer(app, move |window, app| window.defer(app, sample));
-        } else {
-            window.defer(app, sample);
-        }
+        });
         let (layout_id, inner) = self.element.request_layout(id, inspector, window, app);
         (layout_id, (inner, prepainted))
     }
@@ -753,7 +676,7 @@ impl<T: 'static, E: Element, R: Report> Element for ScrollElement<T, E, R> {
             .paint(id, inspector, bounds, &mut layout.0, prepaint, window, app);
         let scroll = self.scroll.clone();
         let owner = self.owner.clone();
-        let on_sample = self.on_sample;
+        let on_facts = self.on_facts;
         let generation = scroll.generation();
         window.on_mouse_event(move |_event: &ScrollEvent, phase, window, app| {
             if phase != DispatchPhase::Bubble {
@@ -761,8 +684,8 @@ impl<T: 'static, E: Element, R: Report> Element for ScrollElement<T, E, R> {
             }
             let scroll = scroll.clone();
             let owner = owner.clone();
-            window.defer(app, move |_, app| {
-                report(&scroll, generation, &owner, on_sample, app);
+            window.defer(app, move |window, app| {
+                report(&scroll, generation, &owner, on_facts, window, app);
             });
         });
     }

@@ -214,11 +214,10 @@ const gpui = {
   },
   scroll: {
     ...native,
-    inputs: ['preserveAnchor', 'position'],
+    inputs: ['mode', 'preserveAnchor'],
     modes: ['vertical', 'horizontal', 'both'],
     policies: { projection: ['auto', 'system', 'composed'] },
     metadata: ['publish', 'chrome'],
-    callback: 'declared',
     roots: ['element'],
   },
   window: missing('There is no keyed viewport materializer.'),
@@ -471,11 +470,10 @@ const flutter = {
   },
   scroll: {
     ...native,
-    inputs: [],
+    inputs: ['mode'],
     modes: ['vertical', 'horizontal', 'both'],
     policies: { projection: ['auto', 'system', 'composed'] },
     metadata: ['publish', 'chrome'],
-    callback: 'none',
   },
   window: missing('There is no keyed viewport materializer.'),
   presence: {

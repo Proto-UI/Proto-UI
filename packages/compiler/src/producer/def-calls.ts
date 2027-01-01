@@ -903,7 +903,7 @@ function defScrollSurface(
       },
     };
   }
-  host.lowerCap(comp, 'scroll', site, options, meta);
+  const cap = host.lowerCap(comp, 'scroll', site, options, meta);
   const result: Record<string, unknown> = {};
   const horizontal: Record<string, unknown> = {};
   const vertical: Record<string, unknown> = {};
@@ -917,11 +917,23 @@ function defScrollSurface(
     return { key, binding };
   });
   comp.domains.push({ kind: 'scroll', entries, source });
-  return host.run.obj({
+  const facts = {
     ...result,
     horizontal: host.run.obj(horizontal),
     vertical: host.run.obj(vertical),
-  });
+  };
+  if (cap.mode === 'both') return host.run.obj(facts);
+  const setupOnly = (site: ts.CallExpression) =>
+    rejectSource(
+      DIAGNOSTIC_CODES.capabilityInput,
+      'scroll-setup',
+      site,
+      'scroll.moveTo is not supported during setup; use it from an action or event handler.'
+    );
+  return host.handle(
+    { kind: 'scroll-view', cap },
+    host.run.obj({ ...facts, moveTo: host.authFn('scroll.moveTo', setupOnly) })
+  );
 }
 
 /** The entries of the authored `availableLayout` record under the names of their inputs. */
@@ -1381,16 +1393,17 @@ function defCall(
   if (ns === 'context') return defContext(host, comp, method, a, site);
   if (path === 'meta.preference') return defMetaPreference(host, comp, a, site);
   if (ns === 'view' && method === 'scroll') {
-    if (pick(a[0], 'mode') === 'both') return defScrollSurface(host, comp, site, a[0]);
-    for (const option of ['chrome', 'projection']) {
+    const both = pick(a[0], 'mode') === 'both';
+    for (const option of both ? ['preserveAnchor'] : ['chrome', 'projection']) {
       if (pick(a[0], option) !== undefined)
         rejectSource(
           DIAGNOSTIC_CODES.capabilityInput,
           'capability-input',
           host.at(a[0], option, site),
-          `scroll.${option} requires mode both.`
+          both ? `scroll.${option} requires one axis.` : `scroll.${option} requires mode both.`
         );
     }
+    return defScrollSurface(host, comp, site, a[0]);
   }
   if (ns === 'view' && method === 'focusRoving') {
     const cap = host.lowerCap(comp, 'focusRoving', site, a[0]);

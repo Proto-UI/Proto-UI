@@ -38,7 +38,6 @@ import {
   isContextMenuIntentRecord,
   isGpuiGeometrySampleRecord,
   isGpuiPresenceSampleRecord,
-  isGpuiScrollSampleRecord,
   isGpuiMediaCallback,
   isGpuiTextEditFactsRecord,
 } from './gpui-capabilities.ts';
@@ -516,8 +515,6 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
     }
     const contextMenu = capabilityOf(body.capabilities, 'contextMenuInput');
     admitSample(contextMenu, 'ContextMenuInputIntent', isContextMenuIntentRecord);
-    const scroll = capabilityOf(body.capabilities, 'scroll');
-    admitSample(scroll, 'ScrollSample', isGpuiScrollSampleRecord);
     const textControl = capabilityOf(body.capabilities, 'text-control');
     const media =
       capabilityOf(body.capabilities, 'image-view') ??

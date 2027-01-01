@@ -1,12 +1,93 @@
 import type {
   MoveGestureHost,
+  ScrollAxis,
   ScrollProjectionPreference,
   ScrollSurfaceConfig,
   ScrollSurfaceSnapshot,
 } from '@proto.ui/core';
 import type { PartDomain } from '@proto.ui/module-anatomy/web';
 import { resolveScrollProjection } from '../projection';
+import type { ScrollSurfaceHostLease } from '../caps';
 import { createWebScrollSurfaceHost } from './create-web-scroll-host';
+
+type Followed = readonly [axis: string, preserveAnchor: boolean];
+
+/** A surface with one axis, for as long as its component lives. */
+export class ScrollSurface {
+  #view?: { lease: ScrollSurfaceHostLease; now: Followed; follow(next: Followed): void };
+  #read?: () => Followed;
+  #waiting?: { position: number; behavior: 'smooth' | 'instant' };
+  #retired = false;
+
+  attach(
+    root: HTMLElement,
+    signal: AbortSignal,
+    read: () => Followed,
+    onFacts: (facts: ScrollSurfaceSnapshot) => void = () => {}
+  ) {
+    if (signal.aborted) return;
+    this.#retired = false;
+    this.#read = read;
+    const connect = ([axis, preserveAnchor]: Followed) => {
+      const axes = axis as ScrollAxis;
+      const config: ScrollSurfaceConfig = {
+        axes,
+        projection: 'system',
+        endFollow: { mode: 'off' },
+        anchor: preserveAnchor ? { mode: 'preserve-visible', axis: axes } : { mode: 'off' },
+      };
+      return { config, projection: 'system' as const, onFacts };
+    };
+    const now = read();
+    const lease = createWebScrollSurfaceHost(root, {}).attach(connect(now));
+    if (signal.aborted) return lease.dispose();
+    const view = {
+      lease,
+      now,
+      follow: (next: Followed) => {
+        view.now = next;
+        lease.update(connect(next));
+      },
+    };
+    this.#view = view;
+    signal.addEventListener(
+      'abort',
+      () => {
+        if (this.#view === view) {
+          this.#view = this.#read = this.#waiting = undefined;
+          this.#retired = true;
+        }
+        lease.dispose();
+      },
+      { once: true }
+    );
+    const waiting = this.#waiting;
+    this.#waiting = undefined;
+    if (waiting) this.#go(waiting);
+  }
+
+  /** Follows what the component says now. */
+  sync() {
+    const view = this.#view;
+    const next = this.#read?.();
+    if (view && next && (next[0] !== view.now[0] || next[1] !== view.now[1])) view.follow(next);
+  }
+
+  moveTo(position: number, smooth: boolean) {
+    if (this.#retired) return;
+    const move = { position, behavior: smooth ? ('smooth' as const) : ('instant' as const) };
+    if (!this.#view) this.#waiting = move;
+    else {
+      this.sync();
+      this.#go(move);
+    }
+  }
+
+  #go(move: { position: number; behavior: 'smooth' | 'instant' }) {
+    const { lease, now } = this.#view!;
+    lease.request({ kind: 'to', axis: now[0] as ScrollAxis, ...move });
+  }
+}
 
 export function bindScrollSurface(
   root: HTMLElement,

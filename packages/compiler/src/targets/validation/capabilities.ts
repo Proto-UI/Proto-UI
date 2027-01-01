@@ -191,8 +191,8 @@ export function validateBodyCapabilities(
     if (cap.kind === 'scroll') {
       const chrome = cap.meta?.chrome;
       if (cap.mode === 'both') {
-        if (cap.inputs.length || cap.callback || body.capabilities.some((c) => c.kind === 'window'))
-          shapeFail('Single-axis callbacks, requests and windows require one axis.');
+        if (cap.inputs.length || body.capabilities.some((c) => c.kind === 'window'))
+          shapeFail('A scroll anchor and a window require one axis.');
         if (chrome) {
           const track = families
             .get(chrome.family)
@@ -209,22 +209,24 @@ export function validateBodyCapabilities(
               'Scroll chrome requires a consumed scope, a claimed family and valid roles and orientation field.'
             );
         }
-        if (cap.meta?.publish !== undefined) {
-          const pub = actionRef(cap.meta.publish, cap.source);
-          if (
-            pub.params.length !== SCROLL_FACTS.length ||
-            pub.params.some((p, i) => p.type !== SCROLL_FACTS[i]![1])
-          )
-            fail(
-              'type-mismatch',
-              cap.source,
-              'The scroll publisher requires one complete snapshot.'
-            );
-          privatePublishers.set(cap.meta.publish, { kind: 'scroll', source: cap.source });
-        } else if (!body.domains?.some((d) => d.kind === 'scroll'))
+        if (
+          cap.meta?.publish === undefined &&
+          !body.domains?.some((domain) => domain.kind === 'scroll')
+        )
           shapeFail('Missing scroll domain.');
-      } else if (cap.meta || cap.policies?.projection)
+      } else if (chrome || cap.policies?.projection)
         shapeFail('Scroll surface options require mode both.');
+      else if (cap.mode === undefined && body.capabilities.some((c) => c.kind === 'window'))
+        shapeFail('A window requires a scroll axis that stays.');
+      if (cap.meta?.publish !== undefined) {
+        const pub = actionRef(cap.meta.publish, cap.source);
+        if (
+          pub.params.length !== SCROLL_FACTS.length ||
+          pub.params.some((p, i) => p.type !== SCROLL_FACTS[i]![1])
+        )
+          fail('type-mismatch', cap.source, 'The scroll publisher requires one complete snapshot.');
+        privatePublishers.set(cap.meta.publish, { kind: 'scroll', source: cap.source });
+      }
     }
     if (cap.kind === 'axis' && cap.meta?.regions !== undefined) {
       const { regions } = cap.meta;

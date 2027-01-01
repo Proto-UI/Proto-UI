@@ -3,7 +3,6 @@ import {
   definePrototype,
   type GeometrySample,
   type AxisSample,
-  type ScrollSample,
   type WindowSample,
   type PresenceSample,
 } from '@proto.ui/core/authoring';
@@ -56,16 +55,14 @@ export const Rows = definePrototype({
     const props = def.props.define({
       items: { type: 'string-list' },
       extent: { type: 'number', default: 20 },
-      position: { type: 'number', default: 0 },
     });
-    const windows = def.expose.event<WindowSample>('windowed'),
-      scrolls = def.expose.event<ScrollSample>('scrolled');
-    def.view.scroll({
-      mode: 'vertical',
-      preserveAnchor: true,
-      position: props.position,
-      onSample: def.action<[ScrollSample], void>('scroll', (run, s) => run.emit(scrolls, s)),
-    });
+    const windows = def.expose.event<WindowSample>('windowed');
+    const surface = def.view.scroll({ mode: 'vertical', preserveAnchor: true });
+    def.expose.state('atEnd', def.derive('atEnd', (read) => !read.get(surface.vertical.canScrollAfter)));
+    def.expose.action(
+      'go',
+      def.action('go', (_run, position: number, smooth: boolean) => surface.moveTo(position, smooth))
+    );
     def.view.window({
       keys: props.items,
       itemExtent: props.extent,
@@ -130,22 +127,28 @@ export default definePrototype({
   },
 });
 
+/** One axis that can change, its facts and its way to move. */
 export const ScrollBox = definePrototype({
   name: 'scroll-box',
   setup(def) {
     const props = def.props.define({
-      position: { type: 'number', default: 0 },
+      axis: { type: 'enum', options: ['vertical', 'horizontal'], default: 'vertical' },
       preserveAnchor: { type: 'boolean', default: true },
     });
-    const sampled = def.expose.event<ScrollSample>('sampled');
-    def.view.scroll({
-      mode: 'vertical',
-      preserveAnchor: props.preserveAnchor,
-      position: props.position,
-      onSample: def.action<[ScrollSample], void>('scroll', (run, sample) => {
-        run.emit(sampled, sample);
-      }),
-    });
+    const surface = def.view.scroll({ mode: props.axis, preserveAnchor: props.preserveAnchor });
+    def.expose.action(
+      'go',
+      def.action('go', (_run, position: number, smooth: boolean) => surface.moveTo(position, smooth))
+    );
+    def.expose.state('axes', surface.axes);
+    def.expose.state('projection', surface.projection);
+    def.expose.state('scrolling', surface.scrolling);
+    def.expose.state('x', surface.horizontal.position);
+    def.expose.state('xRatio', surface.horizontal.visibleRatio);
+    def.expose.state('xAfter', surface.horizontal.canScrollAfter);
+    def.expose.state('y', surface.vertical.position);
+    def.expose.state('yRatio', surface.vertical.visibleRatio);
+    def.expose.state('yAfter', surface.vertical.canScrollAfter);
     return (view) => view.el('section', {}, [view.slot()]);
   },
 });
@@ -157,15 +160,9 @@ export const ScrollRows = definePrototype({
       prepend: { type: 'boolean', default: false },
       append: { type: 'boolean', default: false },
     });
-    const sampled = def.expose.event<number>('sampled');
-    def.view.scroll({
-      mode: 'vertical',
-      preserveAnchor: true,
-      position: 0.5,
-      onSample: def.action<[ScrollSample], void>('scroll', (run, sample) => {
-        run.emit(sampled, sample.position);
-      }),
-    });
+    const surface = def.view.scroll({ mode: 'vertical', preserveAnchor: true });
+    def.lifecycle.onCreated(def.action('begin', () => surface.moveTo(0.5, false)));
+    def.expose.state('position', surface.vertical.position);
     return (view) => {
       const row = () => view.svg.root({ viewBox: '0 0 60 60', width: 60, height: 60 }, []);
       return view.el('section', {}, [
@@ -197,20 +194,13 @@ export const DualScroll = definePrototype({
   },
 });
 
+/** A fact without a move. */
 export const HorizontalScroll = definePrototype({
   name: 'horizontal-scroll',
   setup(def) {
-    const props = def.props.define({
-      position: { type: 'number', default: 0 },
-    });
-    const sampled = def.expose.event<ScrollSample>('sampled');
-    def.view.scroll({
-      mode: 'horizontal',
-      position: props.position,
-      onSample: def.action<[ScrollSample], void>('scroll', (run, sample) => {
-        run.emit(sampled, sample);
-      }),
-    });
+    const surface = def.view.scroll({ mode: 'horizontal' });
+    def.expose.state('position', surface.horizontal.position);
+    def.expose.state('ratio', surface.horizontal.visibleRatio);
     return (view) => view.el('section', {}, [view.slot()]);
   },
 });

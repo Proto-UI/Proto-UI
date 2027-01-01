@@ -44,7 +44,6 @@ import {
   isContextMenuIntentRecord,
   isGpuiGeometrySampleRecord,
   isGpuiPresenceSampleRecord,
-  isGpuiScrollSampleRecord,
   isGpuiMediaCallback,
   isGpuiTextEditFactsRecord,
 } from '../targets/gpui-capabilities.ts';
@@ -71,7 +70,6 @@ const SAMPLE_RECORDS: Partial<
 > = {
   geometry: isGpuiGeometrySampleRecord,
   axis: isAxisSampleRecord,
-  scroll: isGpuiScrollSampleRecord,
   presence: isGpuiPresenceSampleRecord,
   'text-control': isGpuiTextEditFactsRecord,
 };
