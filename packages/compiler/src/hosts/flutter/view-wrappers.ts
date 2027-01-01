@@ -621,6 +621,34 @@ function presenceWidget(
   ]);
 }
 
+/** Stands around the focus of the part, so that it hears the keys of everything inside. */
+function contextMenuInput(ctx: FlutterBodyContext, child: Expr): Expr {
+  const { body, lowered, host } = ctx;
+  const cap = ctx.capOf('contextMenuInput');
+  if (!cap) return child;
+  const disabled = capInputExpr(lowered, cap, 'disabled');
+  const callback = body.behaviors.find(({ binding }) => binding.id === cap.callback)!;
+  const intent = ['origin', 'x', 'y'];
+  const asked = call(lowered.entry(cap.callback!), [
+    call(
+      name(lowered.type(callback.params[0]!.type).name),
+      intent.map((field) => named(field, name(field)))
+    ),
+  ]);
+  return call(name(host.support('ProtoContextMenuInput')), [
+    ...(disabled ? [named('disabled', disabled)] : []),
+    named('onIntent', {
+      kind: 'closure',
+      params: intent.map((field) => ({ name: field })),
+      // A request that has to wait, or whose part has ended, is not taken.
+      body: lowered.queue
+        ? bin('??', member(member(asked, 'outcome'), 'value', true), { kind: 'bool', value: false })
+        : asked,
+    }),
+    named('child', child),
+  ]);
+}
+
 /** What the scrollbars of a family share with its surface, found through the parts of the root. */
 function scrollbarsOf(ctx: FlutterBodyContext, family: string): Expr {
   return call(member(name(ctx.host.support('ProtoScrollbars')), 'of'), [ctx.familyParts(family)]);
@@ -881,7 +909,7 @@ export function finishFlutterViewTree(
   // Focus, press and label of a tab belong to the one node its tab bar holds.
   if (ctx.capOf('accessible')?.meta?.role === 'tab')
     tree = call(name(fw('MergeSemantics')), [named('child', tree)]);
-  tree = scrollPart(ctx, tree);
+  tree = contextMenuInput(ctx, scrollPart(ctx, tree));
   const presence = presenceAround(ctx);
   if (presence?.meta?.path)
     tree = call(name(ctx.host.support('ProtoPresenceMove')), [named('child', tree)]);

@@ -86,6 +86,7 @@ const ADMITTED_CAPABILITIES = new Set([
   'accessible',
   'anatomy',
   'axis',
+  'contextMenuInput',
   'boundary',
   'control-label',
   'focus',

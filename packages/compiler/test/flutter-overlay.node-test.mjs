@@ -725,3 +725,159 @@ final at = ValueNotifier(false);
       ['the point holds only while it is asked for']
     );
 });
+
+/** A place with a menu of its own. It takes a request only while it is told to. */
+const ZONE = `
+import { createAnatomyFamily, definePrototype, asFocusable } from '@proto.ui/core/authoring';
+import type { ContextMenuInputIntent } from '@proto.ui/core/authoring';
+export const ZONE_FAMILY = createAnatomyFamily('zone-family', { roles: { root: {} } });
+export default definePrototype({
+  name: 'zone',
+  setup(def) {
+    def.anatomy.claim(ZONE_FAMILY, { role: 'root' });
+    const props = def.props.define({
+      disabled: { type: 'boolean', default: false },
+      takes: { type: 'boolean', default: true },
+    });
+    const origin = def.state.define<string>('origin', { initialize: () => '' });
+    const x = def.state.define<number>('x', { initialize: () => 0 });
+    const y = def.state.define<number>('y', { initialize: () => 0 });
+    const presses = def.state.define<number>('presses', { initialize: () => 0 });
+    def.expose.state('origin', origin);
+    def.expose.state('x', x);
+    def.expose.state('y', y);
+    def.expose.state('presses', presses);
+    def.expose.method('focusSelf', asFocusable().focusSelf);
+    def.event.on('press.commit', def.action('press', (run) => run.set(presses, run.get(presses) + 1)));
+    def.view.contextMenuInput({
+      anatomy: ZONE_FAMILY,
+      inputRole: 'root',
+      disabled: props.disabled,
+      onIntent: def.action<[ContextMenuInputIntent], boolean>('ask', (run, intent) => {
+        run.set(origin, intent.origin);
+        run.set(x, intent.x);
+        run.set(y, intent.y);
+        return run.get(props.takes);
+      }),
+    });
+    return (view) => view.el('div', {}, [view.slot()]);
+  },
+});
+`;
+
+test('a part is asked for its context menu by a right press, a long press and the keys, on Flutter', async (t) => {
+  const file = path.resolve('zone.proto.ts');
+  const run = project(
+    t,
+    'context_menu_input',
+    compile([['Zone', file]], { sources: { [file]: ZONE } }),
+    `
+void main() {
+  final outer = GlobalKey<ZoneState>(), inner = GlobalKey<ZoneState>();
+  Widget page({bool disabled = false, bool takes = true}) => WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (_, __) => Align(
+          alignment: Alignment.topLeft,
+          child: Zone(
+            key: outer,
+            child: SizedBox(
+              width: 200,
+              height: 200,
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Zone(
+                  key: inner,
+                  disabled: disabled,
+                  takes: takes,
+                  child: const SizedBox(width: 50, height: 40),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+  (String, double, double) asked(GlobalKey<ZoneState> key) {
+    final zone = key.currentState!.handle;
+    return (zone.origin, zone.x, zone.y);
+  }
+  const none = ('', 0.0, 0.0);
+  Future<void> rightPress(WidgetTester tester) async {
+    await tester.tapAt(const Offset(20, 10), buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+    await tester.pump();
+  }
+
+  testWidgets('the inner part takes a right press, or leaves it to the outer one', (tester) async {
+    await tester.pumpWidget(page());
+    await rightPress(tester);
+    expect(asked(inner), ('pointer', 20.0, 10.0));
+    expect(asked(outer), none);
+    await tester.pumpWidget(page(takes: false));
+    await rightPress(tester);
+    expect(asked(outer), ('pointer', 20.0, 10.0));
+  });
+
+  testWidgets('a disabled part is not asked', (tester) async {
+    await tester.pumpWidget(page(disabled: true));
+    await rightPress(tester);
+    expect(asked(inner), none);
+    expect(asked(outer), ('pointer', 20.0, 10.0));
+  });
+
+  testWidgets('a finger that rests asks and does not press', (tester) async {
+    await tester.pumpWidget(page());
+    final finger = await tester.startGesture(const Offset(20, 10));
+    await tester.pump(const Duration(milliseconds: 599));
+    expect(asked(inner), none);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(asked(inner), ('long-press', 20.0, 10.0));
+    expect(asked(outer), none);
+    await finger.up();
+    await tester.pump();
+    expect(inner.currentState!.handle.presses, 0);
+    await tester.tapAt(const Offset(20, 10));
+    await tester.pump();
+    expect(inner.currentState!.handle.presses, 1);
+    // A mouse that rests asks for nothing.
+    final mouse = await tester.startGesture(const Offset(100, 100), kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(seconds: 1));
+    await mouse.up();
+    expect(asked(outer), none);
+  });
+
+  testWidgets('the menu key and Shift+F10 ask at the lower left corner', (tester) async {
+    await tester.pumpWidget(page());
+    inner.currentState!.handle.focusSelf();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.f10);
+    await tester.pump();
+    expect(asked(inner), none);
+    await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+    await tester.pump();
+    expect(asked(inner), ('keyboard', 0.0, 40.0));
+    expect(asked(outer), none);
+    await tester.pumpWidget(page(takes: false));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.f10);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    expect(asked(outer), ('keyboard', 0.0, 200.0));
+  });
+
+  testWidgets('assistive technology can ask with its long press', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(page());
+    tester.semantics.longPress(find.semantics.byAction(SemanticsAction.longPress).last);
+    await tester.pump();
+    expect(asked(inner).\$1, 'keyboard');
+    handle.dispose();
+  });
+}
+`,
+    {},
+    ["import 'package:flutter/gestures.dart';"]
+  );
+  if (!run) return;
+  assert.deepEqual(run.mutant('|| _taken == event.pointer', '', 'proto_overlay.dart'), [
+    'the inner part takes a right press, or leaves it to the outer one',
+  ]);
+});

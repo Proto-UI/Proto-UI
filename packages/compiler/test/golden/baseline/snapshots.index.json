@@ -1255,7 +1255,7 @@
     "source/authoring-parts/rows.Rows/vue2.ts.golden",
     "source/authoring-parts/rows.Rows/vue3.ts.golden",
     "source/authoring-parts/rows.Rows/web-components.ts.golden",
-    "source/authoring-pointer/menu-region.MenuRegion/flutter.rejected.json.golden",
+    "source/authoring-pointer/menu-region.MenuRegion/flutter.dart.golden",
     "source/authoring-pointer/menu-region.MenuRegion/gpui.rs.golden",
     "source/authoring-pointer/menu-region.MenuRegion/ir.json.golden",
     "source/authoring-pointer/menu-region.MenuRegion/react.tsx.golden",

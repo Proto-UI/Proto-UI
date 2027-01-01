@@ -396,7 +396,11 @@ const flutter = {
       },
     ],
   },
-  contextMenuInput: missing('There is no context-menu input recognition.'),
+  contextMenuInput: {
+    ...translated('Recognize a right press, a long press and the menu keys.'),
+    metadata: ['regions'],
+    callback: 'declared',
+  },
   positioning: {
     ...native,
     inputs: [
