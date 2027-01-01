@@ -103,7 +103,7 @@ describe('base message scroller anchor and announce facts', () => {
     const f = await fixture();
     const { viewport, jump } = f;
     expect(viewport.scrollTop).toBe(300);
-    expect((viewport as any).getExposes().following.get()).toBe('following');
+    expect((viewport as any).getExposes().following.get()).toBe(true);
     expect((viewport as any).getExposes().atEnd.get()).toBe(true);
 
     // Reader departs the end through host-classified pointer input.
@@ -114,7 +114,7 @@ describe('base message scroller anchor and announce facts', () => {
     window.dispatchEvent(new PointerEvent('pointerup'));
     await flush();
     expect(viewport.scrollTop).toBe(100);
-    expect((viewport as any).getExposes().following.get()).toBe('paused');
+    expect((viewport as any).getExposes().following.get()).toBe(false);
     expect((viewport as any).getExposes().atEnd.get()).toBe(false);
 
     // Head growth away from end preserves the anchored visible position.
@@ -122,7 +122,7 @@ describe('base message scroller anchor and announce facts', () => {
     viewport.prepend(message);
     f.updateMetrics({ scrollHeight: 500 });
     await until(() => viewport.scrollTop === 200, 'anchor compensation');
-    expect((viewport as any).getExposes().following.get()).toBe('paused');
+    expect((viewport as any).getExposes().following.get()).toBe(false);
 
     // Application-owned announce facts travel through the scroller context.
     setElementProps(f.root, { newContentCount: 1 });
@@ -142,8 +142,7 @@ describe('base message scroller anchor and announce facts', () => {
     f.frames.runAll();
     await flush();
     expect(viewport.scrollTop).toBe(420);
-    expect((viewport as any).getExposes().following.get()).toBe('following');
-    expect((viewport as any).getExposes().requestStatus.get()).toBe('applied');
+    expect((viewport as any).getExposes().following.get()).toBe(true);
 
     const another = document.createElement('div');
     viewport.prepend(another);
@@ -155,7 +154,7 @@ describe('base message scroller anchor and announce facts', () => {
       'end-follow realignment',
       () => f.frames.runAll()
     );
-    expect((viewport as any).getExposes().following.get()).toBe('following');
+    expect((viewport as any).getExposes().following.get()).toBe(true);
     viewport.remove();
     f.root.remove();
   });

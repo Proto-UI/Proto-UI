@@ -197,6 +197,7 @@ const sliderValuesParts = ['root', 'track', 'thumb', 'indicator', 'label', 'valu
 );
 const resizableParts = ['root', 'panel', 'handle'].map((part) => `base/resizable/${part}`);
 const carouselParts = ['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`);
+const messageScrollerParts = ['root', 'viewport'].map((part) => `base/message-scroller/${part}`);
 const gpui = [
   ...calendarTexts,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -465,6 +466,7 @@ const targets = {
       ...sliderValuesParts,
       ...resizableParts,
       ...carouselParts,
+      ...messageScrollerParts,
       'base/slider/field-thumb',
       ...menuParts,
       ...calendarOwners,
@@ -592,6 +594,7 @@ const targets = {
       ...sliderValuesParts,
       ...resizableParts,
       ...carouselParts,
+      ...messageScrollerParts,
       'base/slider/field-thumb',
       ...libraries.map((library) => `${library}/drawer/handle`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
@@ -989,7 +992,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 863;
+const partCount = 865;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

@@ -178,7 +178,10 @@ it('Resizable resets on limits, disabled/readOnly interruption, and controlled e
   expect(changes).toEqual([60, 55, 60]);
 });
 it('Resizable preserves collapse normalization and rejects nonfinite requests', async () => {
-  const { api, changes, commits } = await resize({ sizes: [50, 50] }, { min: 10, collapsible: true });
+  const { api, changes, commits } = await resize(
+    { sizes: [50, 50] },
+    { min: 10, collapsible: true }
+  );
   api.requestResize(0, -10);
   api.requestResize(0, 0);
   api.requestResize(0, 50, true);

@@ -46,7 +46,7 @@ export const messageScrollerViewport = definePrototype<
   setup(def) {
     const inherited = asMessageScrollerViewport();
     const style = setupShadcnStyleSelection(def, 'new-york-v4');
-    const state = inherited.getAsHookHandle?.('as-scroll-area-viewport')?.stateHandles;
+    const state = inherited.stateHandles;
     if (!state)
       throw new Error('[shadcn-message-scroller] Required viewport focus state is unavailable.');
     // The inherited Scroll Surface alone owns while-at-end follow, requests,

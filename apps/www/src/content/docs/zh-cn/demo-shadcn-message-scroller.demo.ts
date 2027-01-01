@@ -57,18 +57,6 @@ const TURNS: readonly ChatTurn[] = [
     time: '09:17',
     body: 'Place Message Scroller inside a height-constrained parent such as a flex column or fixed-height card body so Root fills the available space and Viewport owns vertical scrolling.',
   },
-  {
-    role: 'user',
-    author: 'You',
-    time: '09:18',
-    body: 'Can we also restore reading position when reopening a long saved transcript?',
-  },
-  {
-    role: 'assistant',
-    author: 'Assistant',
-    time: '09:18',
-    body: 'Yes — compose the public Base asMessageScrollerReading hook after the Shadcn Viewport to capture stable-key anchors and restore both scroll offset and text selection.',
-  },
 ];
 
 function renderTurn(turn: ChatTurn): DemoNode {

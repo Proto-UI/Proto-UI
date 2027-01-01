@@ -6,13 +6,14 @@ import {
 
 export const MESSAGE_SCROLLER_FAMILY = createAnatomyFamily('base-message-scroller', {
   roles: {
-    root: {},
-    viewport: {
-      states: {
-        readingMode: 'string',
-      },
+    root: {
       actions: {
-        resumeReading: [],
+        /** Whether the Viewport is at its end, and whether it follows it. */
+        __see: ['boolean', 'boolean'],
+      },
+    },
+    viewport: {
+      actions: {
         jumpToEnd: [],
       },
     },
@@ -30,36 +31,10 @@ export type MessageScrollerFamily =
 
 export type MessageScrollerContext = {
   atEnd: boolean;
-  following: string;
+  following: boolean;
   newContentCount: number;
   a11yLabel: string;
 };
 
-export const MESSAGE_SCROLLER_CONTEXT = createContextKey<MessageScrollerContext>(
-  'base-message-scroller'
-);
-
-export type MessageScrollerContextPatch = {
-  atEnd?: boolean;
-  following?: string;
-  newContentCount?: number;
-  a11yLabel?: string;
-};
-
-/**
- * Root and Viewport still publish through the 0.3 context module. Plain record
- * payloads are readable by both 0.3 readers and 0.4 consumers.
- */
-export function messageScrollerContextPayload(
-  current: MessageScrollerContext,
-  patch: MessageScrollerContextPatch = {}
-): MessageScrollerContext {
-  const next: MessageScrollerContext = {
-    atEnd: current.atEnd,
-    following: current.following,
-    newContentCount: current.newContentCount,
-    a11yLabel: current.a11yLabel,
-    ...patch,
-  };
-  return next;
-}
+export const MESSAGE_SCROLLER_CONTEXT =
+  createContextKey<MessageScrollerContext>('base-message-scroller');

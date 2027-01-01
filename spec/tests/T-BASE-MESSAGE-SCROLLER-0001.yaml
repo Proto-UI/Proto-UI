@@ -1,0 +1,59 @@
+id: T-BASE-MESSAGE-SCROLLER-0001
+type: test
+title: Message Scroller follows its end and returns with Jump
+status: draft
+since: 0.4.0-alpha.0
+lifecycleRationale: The tests run in Chromium, in the Flutter SDK and in the native GPUI consumer. Stable admission needs an independent review.
+summary: Verify that the Viewport follows its end, stops when the reader leaves it, keeps its place and returns with Jump.
+cases:
+  - id: T-BASE-MESSAGE-SCROLLER-0001-CASE-FOLLOW
+    title: New messages keep the Viewport at its end until the reader leaves
+    expectation: content-growth-stays-at-end-while-following-and-moves-nothing-after-reader-intent-or-pause
+    covers: [P-BASE-MESSAGE-SCROLLER-FOLLOW]
+  - id: T-BASE-MESSAGE-SCROLLER-0001-CASE-JUMP
+    title: Jump returns to the end and shows the count of the application
+    expectation: jump-activation-reaches-the-end-and-resumes-following-while-the-count-drops-its-fraction
+    covers: [P-BASE-MESSAGE-SCROLLER-JUMP]
+  - id: T-BASE-MESSAGE-SCROLLER-0001-CASE-PLACE
+    title: Messages added above do not move what the reader sees
+    expectation: prepended-content-keeps-the-visible-content-in-place-while-not-following
+    covers: [P-BASE-MESSAGE-SCROLLER-PLACE]
+verifies:
+  prototypes: [P-BASE-MESSAGE-SCROLLER]
+exercises:
+  prototypes: [P-BASE-MESSAGE-SCROLLER]
+implementations:
+  - id: message-scroller-web-component
+    path: packages/prototypes/base/test/message-scroller-anchor.test.ts
+    status: passing
+    kind: runtime-test
+    required: true
+    consumesCases:
+      [T-BASE-MESSAGE-SCROLLER-0001-CASE-FOLLOW, T-BASE-MESSAGE-SCROLLER-0001-CASE-PLACE]
+  - id: compiled-message-scroller-web
+    path: packages/compiler/test/message-scroller-hosts.node-test.mjs
+    status: passing
+    kind: runtime-test
+    required: true
+    consumesCases:
+      [
+        T-BASE-MESSAGE-SCROLLER-0001-CASE-FOLLOW,
+        T-BASE-MESSAGE-SCROLLER-0001-CASE-JUMP,
+        T-BASE-MESSAGE-SCROLLER-0001-CASE-PLACE,
+      ]
+  - id: compiled-message-scroller-flutter
+    path: packages/compiler/test/flutter-message-scroller.node-test.mjs
+    status: passing
+    kind: runtime-test
+    required: true
+    consumesCases:
+      [
+        T-BASE-MESSAGE-SCROLLER-0001-CASE-FOLLOW,
+        T-BASE-MESSAGE-SCROLLER-0001-CASE-JUMP,
+        T-BASE-MESSAGE-SCROLLER-0001-CASE-PLACE,
+      ]
+revisions:
+  - version: 0.4.0-alpha.0
+    change: introduced
+    summary: Added the tests of the Message Scroller in a browser and on Flutter.
+tags: [message-scroller, scroll, conformance]

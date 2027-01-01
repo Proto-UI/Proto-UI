@@ -39,16 +39,15 @@ export const messageScrollerViewport = definePrototype<
   modules: asMessageScrollerViewport.modules,
   setup(def) {
     const inherited = asMessageScrollerViewport();
-    const viewport = inherited.getAsHookHandle!('as-scroll-area-viewport');
-    if (!viewport?.stateHandles)
-      throw new Error('[duostrap-message-scroller-viewport] Base focus facts required.');
+    const states = inherited.stateHandles;
+    if (!states) throw new Error('[duostrap-message-scroller-viewport] Base focus facts required.');
     def.feedback.style.use(
       tw(
         'relative h-full w-full min-h-0 min-w-0 max-w-full overflow-y-auto overscroll-contain outline-none'
       )
     );
     def.rule({
-      when: (w) => w.state(viewport.stateHandles!.focusVisible).eq(true),
+      when: (w) => w.state(states.focusVisible).eq(true),
       intent: (i) =>
         i.feedback.style.use(tw('ring-2 ring-ring ring-inset forced-colors-focus-outline')),
     });

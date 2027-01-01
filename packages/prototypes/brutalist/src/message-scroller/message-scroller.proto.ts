@@ -42,7 +42,7 @@ export const messageScrollerViewport = definePrototype<
         'relative h-full w-full min-h-0 min-w-0 max-w-full overflow-y-auto overscroll-contain rounded-none text-foreground font-sans font-medium outline-none'
       )
     );
-    const states = behavior.getAsHookHandle?.('as-scroll-area-viewport')?.stateHandles;
+    const states = behavior.stateHandles;
     if (!states)
       throw new Error('[brutalist-message-scroller] Required viewport focus state is unavailable.');
     def.rule({

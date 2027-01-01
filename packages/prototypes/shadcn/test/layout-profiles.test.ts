@@ -630,12 +630,11 @@ describe('source-bound layout profiles preserve inherited owners', () => {
     await animationFrame();
     await settle();
     const following = viewport.getExposes().following;
-    const status = viewport.getExposes().requestStatus;
     viewport.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true }));
     viewport.scrollTop = 100;
     viewport.dispatchEvent(new Event('scroll'));
     await settle();
-    expect(following.get()).toBe('paused');
+    expect(following.get()).toBe(false);
     const jumpSizes = [
       'size-8',
       'size-7',
@@ -651,8 +650,7 @@ describe('source-bound layout profiles preserve inherited owners', () => {
       setElementProps(scope, { styleProfile: profile });
       await settle();
       expect(viewport.getExposes().following).toBe(following);
-      expect(viewport.getExposes().requestStatus).toBe(status);
-      expect(following.get()).toBe('paused');
+      expect(following.get()).toBe(false);
       expect(viewport.scrollTop).toBe(100);
       expect(jump.getExposes().newContentCount.get()).toBe(4);
       expect(styleContains(root, 'overflow-hidden')).toBe(true);
@@ -665,14 +663,13 @@ describe('source-bound layout profiles preserve inherited owners', () => {
     await settle();
     expect(viewport.getAttribute('aria-label')).toBe('Team conversation');
     expect(jump.getExposes().newContentCount.get()).toBe(7);
-    expect(following.get()).toBe('paused');
+    expect(following.get()).toBe(false);
     expect(viewport.scrollTop).toBe(100);
     jump.click();
     await animationFrame();
     await settle();
     expect(viewport.scrollTop).toBe(400);
-    expect(following.get()).toBe('following');
-    expect(status.get()).toBe('applied');
+    expect(following.get()).toBe(true);
     expect(jump.getExposes().atEnd.get()).toBe(true);
   });
 

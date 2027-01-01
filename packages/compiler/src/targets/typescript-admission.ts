@@ -228,6 +228,7 @@ const SURFACE_WITH_FACTS: readonly CapabilityKind[] = [
   'axis',
   'focus',
   'anatomy',
+  'accessible',
   'preferences',
   'style-rule',
 ];

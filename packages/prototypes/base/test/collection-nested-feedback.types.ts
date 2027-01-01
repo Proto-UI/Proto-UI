@@ -62,8 +62,6 @@ const datePickerDayInvalid: number =
   datePickerDay.getAsHookHandle!('as-calendar-day')!.stateHandles!.focusVisible.get();
 
 declare const viewport: ReturnType<typeof asMessageScrollerViewport>;
-const viewportFocus: boolean =
-  viewport.getAsHookHandle!('as-scroll-area-viewport')!.stateHandles!.focusVisible.get();
+const viewportFocus: boolean = viewport.stateHandles!.focusVisible.get();
 // @ts-expect-error The ScrollArea public captured focus fact is boolean.
-const invalidViewportFocus: number =
-  viewport.getAsHookHandle!('as-scroll-area-viewport')!.stateHandles!.focusVisible.get();
+const invalidViewportFocus: number = viewport.stateHandles!.focusVisible.get();
