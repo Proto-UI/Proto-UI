@@ -210,6 +210,20 @@ const resizableParts = ['base', 'duostrap'].flatMap((family) =>
   ['root', 'panel', 'handle'].map((part) => `${family}/resizable/${part}`)
 );
 const carouselParts = ['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`);
+const shadcnLayoutParts = [
+  ...['root', 'viewport', 'slide'].map((part) => `shadcn/carousel/${part}`),
+  ...['root', 'panel', 'handle'].map((part) => `shadcn/resizable/${part}`),
+  'shadcn/slider/field-thumb',
+  ...['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
+    (part) => `shadcn/slider/values-${part}`
+  ),
+];
+// These three parts draw an owned decoration. Flutter does not lower that capability.
+const shadcnFlutterDecoratedSliders = new Set([
+  'shadcn/slider/field-thumb',
+  'shadcn/slider/values-track',
+  'shadcn/slider/values-thumb',
+]);
 const gpui = [
   ...calendarTexts,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -479,8 +493,10 @@ const targets = {
       ...sliderValuesParts,
       ...resizableParts,
       ...carouselParts,
+      ...shadcnLayoutParts,
       'base/slider/field-thumb',
       'brutalist/slider/field-thumb',
+      'duostrap/slider/field-thumb',
       ...menuParts,
       ...calendarOwners,
       ...radioParts,
@@ -605,8 +621,10 @@ const targets = {
       ...sliderValuesParts,
       ...resizableParts,
       ...carouselParts,
+      ...shadcnLayoutParts.filter((part) => !shadcnFlutterDecoratedSliders.has(part)),
       'base/slider/field-thumb',
       'brutalist/slider/field-thumb',
+      'duostrap/slider/field-thumb',
       ...libraries.map((library) => `${library}/drawer/handle`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/drawer/content`
@@ -859,6 +877,7 @@ const targets = {
         ...codeFamilies.map((family) => `${family}/control`),
         'base/slider/field-thumb',
         'brutalist/slider/field-thumb',
+        'duostrap/slider/field-thumb',
       ].flatMap((part) =>
         ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map((fact) => `${part} ${fact}`)
       ),
@@ -867,12 +886,20 @@ const targets = {
           (fact) => `${library}/slider/values-root ${fact}`
         )
       ),
+      ...['orientation', 'separator'].map((fact) => `shadcn/resizable/handle ${fact}`),
+      ...['busy', 'labelledBy', 'describedBy', 'errorMessage'].flatMap((fact) => [
+        `shadcn/slider/values-root ${fact}`,
+        `shadcn/slider/field-thumb ${fact}`,
+      ]),
+      'shadcn/slider/field-thumb orientation',
+      'shadcn/slider/values-thumb orientation',
+      'shadcn/slider/values-thumb labelledBy',
       'base/resizable/handle orientation',
       'base/resizable/handle separator',
       'duostrap/resizable/handle orientation',
       'duostrap/resizable/handle separator',
-      ...['base', 'brutalist'].map((library) => `${library}/slider/field-thumb orientation`),
       ...['base', 'brutalist', 'duostrap'].flatMap((library) => [
+        `${library}/slider/field-thumb orientation`,
         `${library}/slider/values-thumb labelledBy`,
         `${library}/slider/values-thumb orientation`,
       ]),
@@ -1016,7 +1043,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 902;
+const partCount = 916;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

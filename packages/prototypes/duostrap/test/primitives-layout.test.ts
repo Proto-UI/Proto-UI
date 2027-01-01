@@ -907,6 +907,39 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     expect(() => collection.commit(stale, stale.keys)).toThrow('after terminal disposal');
   });
 
+  it('keeps Slider FieldThumb invalid paint with Field, and its value with Slider', async () => {
+    const field = part(fieldRoot, { invalid: true });
+    const label = part(fieldLabel);
+    label.textContent = 'Volume';
+    const slider = part(sliderRoot, { value: 30 });
+    const track = part(sliderTrack);
+    const thumb = part(sliderFieldThumb);
+    const mark = document.createElement('span');
+    mark.textContent = 'authored';
+    thumb.append(mark);
+    track.append(thumb);
+    slider.append(track);
+    field.append(label, slider);
+    document.body.append(field);
+    await settle();
+    expect(thumb.getAttribute('role')).toBe('slider');
+    expect(thumb.getAttribute('aria-valuenow')).toBe('30');
+    expect(thumb.getAttribute('data-pui-style')?.split(/\s+/)).toContain('border-destructive');
+    for (const type of ['pointerdown', 'pointerup'])
+      label.dispatchEvent(pointer(type, { pointerId: 1, button: 0 }));
+    label.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, composed: true, button: 0, detail: 1 })
+    );
+    await settle();
+    expect(document.activeElement).toBe(thumb);
+    await update(field, { invalid: false });
+    await update(slider, { value: 70, readOnly: true });
+    expect(thumb.getAttribute('data-pui-style')?.split(/\s+/)).not.toContain('border-destructive');
+    expect(thumb.getAttribute('data-pui-style')?.split(/\s+/)).toContain('cursor-default');
+    expect(thumb.getAttribute('aria-valuenow')).toBe('70');
+    expect(thumb.contains(mark)).toBe(true);
+  });
+
   for (const field of [false, true]) {
     it(`keeps scalar Slider pointer ownership, controlled refusal and Thumb withdrawal, field=${field}`, async () => {
       const owner = field ? part(fieldRoot) : null;

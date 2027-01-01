@@ -5,6 +5,7 @@ import type {
   SliderRootExposes,
   SliderRootProps,
   SliderThumbExposes,
+  SliderFieldThumbExposes,
   SliderValuesPartExposes,
   SliderValuesPartProps,
   SliderValuesRootExposes,
@@ -16,6 +17,7 @@ import sliderLabelProto from './label.proto';
 import sliderTrackProto from './track.proto';
 import sliderIndicatorProto from './indicator.proto';
 import sliderThumbProto from './thumb.proto';
+import sliderFieldThumbProto from './field-thumb.proto';
 import sliderValueProto from './value.proto';
 import sliderValuesValueProto from './values-value.proto';
 import sliderValuesLabelProto from './values-label.proto';
@@ -37,7 +39,10 @@ export const sliderThumb: Prototype<SliderPartProps, SliderThumbExposes> =
 export const sliderValue: Prototype<SliderPartProps, SliderPartExposes> =
   sliderValueProto as Prototype<SliderPartProps, SliderPartExposes>;
 export type * from '@proto.ui/prototypes-base/slider';
-export { default as sliderFieldThumb } from './field-thumb.proto';
+export const sliderFieldThumb = sliderFieldThumbProto as Prototype<
+  SliderPartProps,
+  SliderFieldThumbExposes
+>;
 export const sliderValuesRoot: Prototype<SliderValuesRootProps, SliderValuesRootExposes> =
   sliderValuesRootProto as Prototype<SliderValuesRootProps, SliderValuesRootExposes>;
 export const sliderValuesTrack: Prototype<SliderValuesPartProps, SliderValuesPartExposes> =
