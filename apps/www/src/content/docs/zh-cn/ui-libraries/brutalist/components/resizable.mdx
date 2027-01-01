@@ -31,6 +31,8 @@ import {
 } from '@proto.ui/prototypes-brutalist/resizable';
 ```
 
+编译源码时，通过 `proto` 条件解析 `@proto.ui/prototypes-brutalist/resizable/proto`。Root 是默认导出，Panel 和 Handle 分别以 `resizablePanel` 和 `resizableHandle` 命名导出。Adapter 继续使用上面的入口。GPUI 的三个部件需要一起编译，共享同一个分组。
+
 ## 用法
 
 当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。

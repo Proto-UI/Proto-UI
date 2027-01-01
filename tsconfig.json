@@ -598,6 +598,9 @@
       "@proto.ui/prototypes-brutalist/checkbox-group/item/proto": [
         "packages/prototypes/brutalist/src/checkbox-group/item.proto.ts"
       ],
+      "@proto.ui/prototypes-brutalist/resizable/proto": [
+        "packages/prototypes/brutalist/src/resizable/resizable.proto.ts"
+      ],
       "@proto.ui/prototypes-brutalist/tabs/content/proto": [
         "packages/prototypes/brutalist/src/tabs/content.proto.ts"
       ],
