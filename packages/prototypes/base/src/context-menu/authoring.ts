@@ -1,7 +1,16 @@
 import { createAnatomyFamily, createContextKey } from '@proto.ui/core/authoring';
 import type { MenuFacts } from '../menu-primitives/action-menu';
 import type { MenuSubContext } from '../menu-primitives/extensions-types';
-import { MENU_ROLES } from '../menu-primitives/rows';
+import {
+  MENU_GROUP_ROLES,
+  MENU_GROUP_RULES,
+  MENU_RADIO_ROLES,
+  MENU_RADIO_RULES,
+  MENU_ROLES,
+  MENU_SUB_ROLES,
+  MENU_SUB_RULES,
+} from '../menu-primitives/rows';
+import type { MenuRadioGroupContext } from '../menu-primitives/extensions-item-helpers';
 
 export function createContextMenuContentId(rootId: string): string {
   return (rootId === '' ? 'pui-contextMenu' : rootId) + '-content';
@@ -38,3 +47,25 @@ export const CONTEXT_MENU_FAMILY = createAnatomyFamily('base-context-menu', {
 export const CONTEXT_MENU_CONTEXT = createContextKey<MenuFacts>('base-context-menu');
 
 export const CONTEXT_MENU_SUB_CONTEXT = createContextKey<MenuSubContext>('base-context-menu-sub');
+
+export const CONTEXT_MENU_GROUP_FAMILY = createAnatomyFamily('base-context-menu-group-scope', {
+  roles: MENU_GROUP_ROLES,
+  ...MENU_GROUP_RULES,
+});
+
+export const CONTEXT_MENU_RADIO_GROUP_FAMILY = createAnatomyFamily(
+  'base-context-menu-radio-group',
+  {
+    roles: MENU_RADIO_ROLES,
+    ...MENU_RADIO_RULES,
+  }
+);
+
+export const CONTEXT_MENU_RADIO_GROUP_CONTEXT = createContextKey<MenuRadioGroupContext>(
+  'base-context-menu-radio-group'
+);
+
+export const CONTEXT_MENU_SUB_FAMILY = createAnatomyFamily('base-context-menu-sub', {
+  roles: MENU_SUB_ROLES,
+  ...MENU_SUB_RULES,
+});

@@ -11,7 +11,7 @@ import { EVENT_GLOBAL_TARGET_CAP, EVENT_ROOT_TARGET_CAP } from '@proto.ui/module
 import { EXPOSE_EVENT_SINK_CAP } from '@proto.ui/module-expose-event';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as dropdown from '../src/dropdown';
-import { DROPDOWN_CONTEXT } from '../src/dropdown/shared';
+import { DROPDOWN_CONTEXT } from '../src/dropdown/authoring';
 import * as contextMenu from '../src/context-menu';
 
 const prototypes = [

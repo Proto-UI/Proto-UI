@@ -149,9 +149,9 @@ async function trace({ target }) {
   const steps = {};
   if (consumer.MenuRoot) {
     const said = [];
-    const item = (value, textValue) => [
+    const item = (value, textValue, to = said) => [
       'MenuItem',
-      { value, textValue, onSelect: (row) => said.push(`select:${row.value}`) },
+      { value, textValue, onSelect: (row) => to.push(`select:${row.value}`) },
       ['span', { title: textValue }],
     ];
     const { host, dispose } = await mount([
@@ -195,6 +195,49 @@ async function trace({ target }) {
     dispose();
     host.remove();
     steps.menu = { last, first, next, letter, word, escape, selected: said, closed };
+
+    const spoken = [];
+    const nested = await mount([
+      'MenuRoot',
+      { defaultOpen: true, onOpenChange: ({ reason }) => spoken.push(reason) },
+      ['MenuTrigger', {}],
+      [
+        'MenuContent',
+        {},
+        ['MenuCheckbox', { value: 'grid', textValue: 'Grid' }, ['span', { title: 'Grid' }]],
+        [
+          'MenuRadioGroup',
+          { defaultValue: 'a', onValueChange: ({ value }) => spoken.push(value) },
+          ['MenuRadio', { value: 'a', textValue: 'Low' }, ['span', { title: 'Low' }]],
+          ['MenuRadio', { value: 'b', textValue: 'High' }, ['span', { title: 'High' }]],
+        ],
+        [
+          'MenuSub',
+          { onOpenChange: ({ open, reason }) => spoken.push(`sub ${open}:${reason}`) },
+          ['MenuSubTrigger', { value: 'more', textValue: 'More' }, ['span', { title: 'More' }]],
+          ['MenuSubContent', {}, item('png', 'Png', spoken), item('svg', 'Svg', spoken)],
+        ],
+      ],
+    ]);
+    const checks = () =>
+      [...document.querySelectorAll('[aria-checked]')].map((row) =>
+        row.getAttribute('aria-checked')
+      );
+    for (const row of document.querySelectorAll('[aria-checked=false]')) row.click();
+    await settle();
+    const checked = checks();
+    document.querySelector('[role=menuitem][aria-haspopup]').focus();
+    await settle();
+    const path = [];
+    for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape', 'Enter']) {
+      await press(key);
+      path.push(row());
+    }
+    await press('Enter');
+    const left = document.querySelectorAll('[role=menu]:not([hidden])').length;
+    nested.dispose();
+    nested.host.remove();
+    steps.submenu = { checked, path, spoken, left };
     return steps;
   }
   if (consumer.SelectableRow) {
@@ -584,13 +627,19 @@ test('五族 Popover 根的跨部件关闭和焦点恢复以及受控多单元�
   await checkParts(t, program, files, expected);
 });
 
-test('a compiled menu takes the focus by key, finds a row by letter and gives the focus back', async (t) => {
+test('a compiled menu moves the focus by key and letter, in and out of a submenu', async (t) => {
   const base = `${repository}packages/prototypes/base/src/dropdown`;
   const files = {
     MenuRoot: `${base}/root.proto.ts`,
     MenuTrigger: `${base}/trigger.proto.ts`,
     MenuContent: `${base}/content.proto.ts`,
     MenuItem: `${base}/item.proto.ts`,
+    MenuCheckbox: `${base}/checkbox-item.proto.ts`,
+    MenuRadioGroup: `${base}/radio-group.proto.ts`,
+    MenuRadio: `${base}/radio-item.proto.ts`,
+    MenuSub: `${base}/sub.proto.ts`,
+    MenuSubTrigger: `${base}/sub-trigger.proto.ts`,
+    MenuSubContent: `${base}/sub-content.proto.ts`,
   };
   const program = createProtoProgram({
     rootNames: Object.values(files),
@@ -606,6 +655,21 @@ test('a compiled menu takes the focus by key, finds a row by letter and gives th
       escape: true,
       selected: ['open', 'closed:escape', 'open', 'select:banana', 'closed:item.select'],
       closed: true,
+    },
+    submenu: {
+      checked: ['true', 'false', 'true'],
+      path: ['Png', 'Svg', 'More', 'Png', 'More', 'Png'],
+      spoken: [
+        'b',
+        'sub true:arrow-right',
+        'sub false:arrow-left',
+        'sub true:arrow-right',
+        'sub false:escape',
+        'sub true:trigger',
+        'select:png',
+        'item.select',
+      ],
+      left: 0,
     },
   });
 });

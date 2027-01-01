@@ -69,7 +69,17 @@ verifies:
     - { id: T-BASE-CONTEXT-MENU-EXTENSIONS-0001, since: 0.3.0 }
 sources:
   - path: packages/prototypes/base/src/context-menu/
-  - path: packages/prototypes/base/src/menu-primitives/extensions.ts
+  - path: packages/prototypes/base/src/context-menu/group.proto.ts
+  - path: packages/prototypes/base/src/context-menu/label.proto.ts
+  - path: packages/prototypes/base/src/context-menu/separator.proto.ts
+  - path: packages/prototypes/base/src/context-menu/checkbox-item.proto.ts
+  - path: packages/prototypes/base/src/context-menu/radio-group.proto.ts
+  - path: packages/prototypes/base/src/context-menu/radio-item.proto.ts
+  - path: packages/prototypes/base/src/context-menu/sub.proto.ts
+  - path: packages/prototypes/base/src/context-menu/sub-trigger.proto.ts
+  - path: packages/prototypes/base/src/context-menu/sub-content.proto.ts
+  - path: packages/prototypes/base/src/menu-primitives/submenu-setup.ts
+  - path: packages/prototypes/base/src/menu-primitives/selection-items-setup.ts
 openQuestions:
   - id: P-BASE-CONTEXT-MENU-Q-ADMISSION
     question:
@@ -78,6 +88,9 @@ openQuestions:
     blocks:
       - activation:P-BASE-CONTEXT-MENU
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: A submenu asks and closes over typed part calls and keeps its request in State. The focus reason of its openChange is never null.
   - version: 0.3.0
     change: revised
     summary: Added draft Base definitions for Context Menu grouping parts, CheckboxItem, RadioGroup/RadioItem, and nested Sub/SubTrigger/SubContent.

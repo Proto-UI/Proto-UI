@@ -3,7 +3,14 @@ import {
   createContextKey,
   type AnatomyFamily,
 } from '@proto.ui/core/authoring';
-import { MENU_ROLES } from '../menu-primitives/rows';
+import {
+  MENU_RADIO_ROLES,
+  MENU_RADIO_RULES,
+  MENU_ROLES,
+  MENU_SUB_ROLES,
+  MENU_SUB_RULES,
+} from '../menu-primitives/rows';
+import type { MenuRadioGroupContext } from '../menu-primitives/extensions-item-helpers';
 import type { MenuFacts } from '../menu-primitives/action-menu';
 import type { MenuSubContext } from '../menu-primitives/extensions-types';
 
@@ -68,3 +75,17 @@ export const DROPDOWN_SUB_CONTEXT = createContextKey<MenuSubContext>('base-dropd
 export function createDropdownContentId(rootId: string): string {
   return (rootId === '' ? 'pui-dropdown' : rootId) + '-content';
 }
+
+export const DROPDOWN_RADIO_GROUP_FAMILY = createAnatomyFamily('base-dropdown-radio-group', {
+  roles: MENU_RADIO_ROLES,
+  ...MENU_RADIO_RULES,
+});
+
+export const DROPDOWN_RADIO_GROUP_CONTEXT = createContextKey<MenuRadioGroupContext>(
+  'base-dropdown-radio-group'
+);
+
+export const DROPDOWN_SUB_FAMILY = createAnatomyFamily('base-dropdown-sub', {
+  roles: MENU_SUB_ROLES,
+  ...MENU_SUB_RULES,
+});
