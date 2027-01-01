@@ -149,4 +149,4 @@ Positioning without an overlay or without an anchor is refused. `portal` and the
 - `controls.enter`, `leave` and `complete` lead the phases (`ProtoPresenceControls`). The target that an action chose holds until `present` changes. Without a mounted part they do nothing.
 - Target alignment is a warning. Each request is answered `unavailable` with the reason `unsupported-host`, once the action that asked is over. A Select in the mode `auto` then opens beside its trigger, and `item-aligned` stays closed. The middle end drops the operands that no native host reads.
 - `onUpdated` runs after a frame in which the mounted part was built again.
-- The `combobox` and `tooltip` roles are warnings: Flutter names both, but its own debug checks refuse them in every tree.
+- The `combobox`, `tooltip` and `spinbutton` roles are warnings: Flutter names all three, but its own debug checks refuse them in every tree.

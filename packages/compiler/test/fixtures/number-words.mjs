@@ -96,15 +96,22 @@ export const numberWordsCases = [
 const given = (options, named) =>
   Object.entries(options).map(([name, value]) => named(name, value));
 
+const OPTIONS = [
+  ...['style', 'currency', 'currencyDisplay', 'currencySign', 'useGrouping', 'signDisplay'],
+  ...['minimumIntegerDigits', 'minimumFractionDigits', 'maximumFractionDigits'],
+  ...['minimumSignificantDigits', 'maximumSignificantDigits'],
+];
+const rust = (value) =>
+  typeof value === 'undefined'
+    ? 'None'
+    : `Some(${typeof value === 'string' ? `"${value}".into()` : typeof value === 'number' ? `${value}f64` : value})`;
+
 export const numberWordsRust = () =>
   `vec![\n${numberWordsCases
-    .map(([{ value, typed, locale, options }, expected]) => {
-      const fields = given(options, (name, field) => {
-        const text = typeof field === 'string' ? `"${field}".into()` : undefined;
-        return `options.${name} = Some(${text ?? (typeof field === 'number' ? `${field}f64` : field)}); `;
-      }).join('');
-      return `    ({ #[allow(unused_mut)] let mut options = NumberWordsData0::default(); ${fields}NumberWordsProps { value: ${value}f64, typed: ${JSON.stringify(typed)}.into(), locale: "${locale}".into(), options: Some(options) } }, ${JSON.stringify(expected)}),`;
-    })
+    .map(
+      ([{ value, typed, locale, options }, expected]) =>
+        `    (NumberWordsProps { value: ${value}f64, typed: ${JSON.stringify(typed)}.into(), locale: "${locale}".into(), options: Some(NumberWordsData0 { ${OPTIONS.map((name) => `${name}: ${rust(options[name])}`).join(', ')} }) }, ${JSON.stringify(expected)}),`
+    )
     .join('\n')}\n]\n`;
 
 const dart = (text) => `'${text.replaceAll('$', '\\$')}'`;

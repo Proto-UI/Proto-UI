@@ -602,6 +602,7 @@ const flutter = {
       option: 'Flutter Semantics has no option role.',
       tree: 'Flutter Semantics has no tree role.',
       treeitem: 'Flutter Semantics has no treeitem role.',
+      spinbutton: 'Flutter names a spin button role that its own checks refuse in every tree.',
       combobox: 'Flutter names a combobox role that its own checks refuse in every tree.',
       tooltip: 'Flutter names a tooltip role that its own checks refuse in every tree.',
     },

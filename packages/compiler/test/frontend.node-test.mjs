@@ -1198,6 +1198,27 @@ test('== and != are admitted only where both operands have one common scalar typ
   assert.equal(result.sourceValid, false);
 });
 
+test('a nullable scalar compares strictly with null and with its own scalar alone', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `
+      declare const n: number | null;
+      declare const other: number | null;
+      declare const wide: string | number | null;
+      declare const late: number | undefined;
+      export const placed = [n === null, n !== null, n === 1, n === other];
+      export const open = [
+        wide === n,
+        late === null,
+      ];
+    `,
+  });
+  const lines = f
+    .analyze()
+    .diagnostics.filter((item) => item.capabilityKey === 'frontend/equality-domain-compatibility')
+    .map((item) => item.location.line);
+  assert.deepEqual(lines, [8, 9]);
+});
+
 test('strict equality across scalar types is defined and awaits lowering instead of being rejected', (t) => {
   const f = fixture(t, {
     'entry.ts':

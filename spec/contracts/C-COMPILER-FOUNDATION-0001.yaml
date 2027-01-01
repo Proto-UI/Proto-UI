@@ -66,11 +66,11 @@ criteria:
   - id: C-COMPILER-FOUNDATION-0001-RESULTS
     text:
       zh-CN: >-
-        缺值与失败通过 Option 和 Result 显式表达，按 schema 需要区分未传入 prop 与业务 none。 null 与 undefined 不属于任何 Proto 值域，不能作为值存储、传递、比较或返回；目标可以在宿主边界把 Option 与输入缺省投射为该宿主惯用的可选类型。 Err 是可检查和组合的普通结果，不因其存在自动中止事务；只有失败被传播到动作段边界且未被处理时才丢弃该段。 宿主异常在声明的边界转换为类型化失败，实现不变量缺陷保留为缺陷；不得使用 panic/unwind 模拟通用 JS throw。
+        缺值与失败通过 Option 和 Result 显式表达，按 schema 需要区分未传入 prop 与业务 none。 null 与 undefined 不属于任何 Proto 值域，不能作为值存储、传递、比较或返回，除非作者接口的合约把 null 接纳为某字段的值，此时它可与 null 严格比较；目标可以在宿主边界把 Option 与输入缺省投射为该宿主惯用的可选类型。 Err 是可检查和组合的普通结果，不因其存在自动中止事务；只有失败被传播到动作段边界且未被处理时才丢弃该段。 宿主异常在声明的边界转换为类型化失败，实现不变量缺陷保留为缺陷；不得使用 panic/unwind 模拟通用 JS throw。
 
 
       en: >-
-        Option and Result explicitly represent absence and failure, distinguishing omitted props from business none when the schema requires it. null and undefined belong to no Proto value domain and cannot be stored, passed, compared or returned as values; a target may project Option and input presence onto its host's idiomatic optional type at the host boundary. Err is an inspectable, composable result and does not itself abort a transaction; an unhandled failure propagated to the action-segment boundary discards that segment. Declared host boundaries convert host exceptions into typed failures while implementation invariant defects remain defects; panic/unwind does not simulate general JS throw.
+        Option and Result explicitly represent absence and failure, distinguishing omitted props from business none when the schema requires it. null and undefined belong to no Proto value domain and cannot be stored, passed, compared or returned as values, except where a contract of the authoring surface admits null as a value of a field; such a value compares strictly with null; a target may project Option and input presence onto its host's idiomatic optional type at the host boundary. Err is an inspectable, composable result and does not itself abort a transaction; an unhandled failure propagated to the action-segment boundary discards that segment. Declared host boundaries convert host exceptions into typed failures while implementation invariant defects remain defects; panic/unwind does not simulate general JS throw.
 
 
   - id: C-COMPILER-FOUNDATION-0001-PHASES
@@ -384,4 +384,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Specify common replay inputs, independent observations and first divergence. Include host entry points in reachability and align the six target obligations.
+  - version: 0.4.0-alpha.1
+    change: revised
+    summary: A field whose authoring contract admits null compares strictly with null, as source analysis now accepts.
 tags: [compiler, language, foundation, reactivity, transaction, async, context, native-source]
