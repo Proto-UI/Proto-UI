@@ -241,4 +241,4 @@ The source inventory reports bytes and file count without ceilings. Compiler sou
 
 ### Live glass
 
-[Host precision and automatic tuning](../../internal/models/liquid-glass/README.md#precision-during-refresh) apply after the host accepts a material. The same compiled part runs at each precision. Native hosts use `glass::Performance` on GPUI or `ProtoGlassPerformance` on Flutter. The Web preview and its native frames share the precision and tuning controls. Leave tuning disabled for pixel comparisons.
+[Host precision and automatic tuning](../../internal/models/liquid-glass/sampling.md) apply after the host accepts a material. The same compiled part runs at each precision. Native hosts use `glass::Performance` on GPUI or `ProtoGlassPerformance` on Flutter. The Web preview and its native frames share the precision and tuning controls. Leave tuning disabled for pixel comparisons.
