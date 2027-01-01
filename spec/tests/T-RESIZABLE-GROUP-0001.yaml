@@ -21,6 +21,8 @@ cases:
       ]
 verifies:
   contracts: [C-RESIZABLE-GROUP-0001]
+exercises:
+  prototypes: [P-BASE-RESIZABLE]
 implementations:
   - id: resizable-request-lifetime
     path: packages/prototypes/base/test/resizable-request-lifetime.test.ts

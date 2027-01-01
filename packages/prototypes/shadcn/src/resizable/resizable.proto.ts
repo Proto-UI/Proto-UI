@@ -12,6 +12,7 @@ import {
   asResizablePanel,
   asResizableHandle,
   RESIZABLE_CONTEXT,
+  type ResizableContext,
 } from '@proto.ui/prototypes-base/resizable';
 import {
   setupShadcnStyleScope,
@@ -87,7 +88,8 @@ export const resizableHandle = definePrototype<ShadcnResizableHandleProps, Resiz
       }
     };
     const syncAxis = (run: RunHandle<ShadcnResizableHandleProps>) => {
-      const nextAxis = run.context.read(RESIZABLE_CONTEXT).orientation;
+      const nextAxis = run.context.read(RESIZABLE_CONTEXT)
+        .orientation as ResizableContext['orientation'];
       if (axis.get() !== nextAxis) {
         axis.set(nextAxis, 'resizable owner axis');
         refresh(run);

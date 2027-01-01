@@ -26,7 +26,7 @@ type f0resizableRootPropsNotAny = Assert<NotAny<f0resizableRootProps>>;
 declare const f0resizableRoot: ProtoAdapterExposes<typeof f0resizable.resizableRoot>;
 type f0resizableRootExposesNotAny = Assert<NotAny<typeof f0resizableRoot>>;
 // @ts-expect-error The public atom rejects an invalid prop domain.
-const invalidf0resizableRoot: f0resizableRootProps = { value: '50' };
+const invalidf0resizableRoot: f0resizableRootProps = { step: '1' };
 // @ts-expect-error Unknown instance methods do not become any/unknown index signatures.
 f0resizableRoot.notAnExposedMethod();
 type f0resizablePanelProps = ProtoAdapterProps<typeof f0resizable.resizablePanel>;
@@ -45,15 +45,12 @@ type f0resizableHandleExposesNotAny = Assert<NotAny<typeof f0resizableHandle>>;
 const invalidf0resizableHandle: f0resizableHandleProps = { value: 50 };
 // @ts-expect-error Unknown instance methods do not become any/unknown index signatures.
 f0resizableHandle.notAnExposedMethod();
-const f0resizableRootResult: boolean = f0resizableRoot.requestValue(50, true);
-const f0resizableRootValue: number = f0resizableRoot.value.get();
-const f0resizableGroupProps: f0resizableRootProps = {
-  sizes: [25, 35, 40],
-  constraints: [
-    { min: 15, max: 50, collapsible: true, collapsedSize: 0 },
-    { min: 20 },
-    { min: 10 },
-  ],
+const f0resizableGroupProps: f0resizableRootProps = { sizes: [25, 35, 40] };
+const f0resizableLimits: f0resizablePanelProps = {
+  min: 15,
+  max: 50,
+  collapsible: true,
+  collapsedSize: 0,
 };
 const f0resizableSizes: readonly number[] = f0resizableRoot.sizes.get();
 const f0resizablePairResult: boolean = f0resizableRoot.requestResize(1, 45, true);
@@ -65,7 +62,7 @@ const invalidf0resizableSizes: f0resizableRootProps = { sizes: ['25', '75'] };
 // @ts-expect-error Indexed adjacent requests require numeric indices.
 f0resizableRoot.requestResize('1', 45);
 // @ts-expect-error Resize request and commit flag are typed.
-f0resizableRoot.requestValue('50', 'yes');
+f0resizableRoot.requestResize(0, 50, 'yes');
 const f0resizablePanelSize: number = f0resizablePanel.size.get();
 const f0resizableHandleFocus: boolean = f0resizableHandle.focusVisible.get();
 type f0carouselRootProps = ProtoAdapterProps<typeof f0carousel.carouselRoot>;
@@ -127,7 +124,7 @@ type f1resizableRootPropsNotAny = Assert<NotAny<f1resizableRootProps>>;
 declare const f1resizableRoot: ProtoAdapterExposes<typeof f1resizable.resizableRoot>;
 type f1resizableRootExposesNotAny = Assert<NotAny<typeof f1resizableRoot>>;
 // @ts-expect-error The public atom rejects an invalid prop domain.
-const invalidf1resizableRoot: f1resizableRootProps = { value: '50' };
+const invalidf1resizableRoot: f1resizableRootProps = { step: '1' };
 // @ts-expect-error Unknown instance methods do not become any/unknown index signatures.
 f1resizableRoot.notAnExposedMethod();
 type f1resizablePanelProps = ProtoAdapterProps<typeof f1resizable.resizablePanel>;
@@ -146,15 +143,12 @@ type f1resizableHandleExposesNotAny = Assert<NotAny<typeof f1resizableHandle>>;
 const invalidf1resizableHandle: f1resizableHandleProps = { value: 50 };
 // @ts-expect-error Unknown instance methods do not become any/unknown index signatures.
 f1resizableHandle.notAnExposedMethod();
-const f1resizableRootResult: boolean = f1resizableRoot.requestValue(50, true);
-const f1resizableRootValue: number = f1resizableRoot.value.get();
-const f1resizableGroupProps: f1resizableRootProps = {
-  sizes: [25, 35, 40],
-  constraints: [
-    { min: 15, max: 50, collapsible: true, collapsedSize: 0 },
-    { min: 20 },
-    { min: 10 },
-  ],
+const f1resizableGroupProps: f1resizableRootProps = { sizes: [25, 35, 40] };
+const f1resizableLimits: f1resizablePanelProps = {
+  min: 15,
+  max: 50,
+  collapsible: true,
+  collapsedSize: 0,
 };
 const f1resizableSizes: readonly number[] = f1resizableRoot.sizes.get();
 const f1resizablePairResult: boolean = f1resizableRoot.requestResize(1, 45, true);
@@ -166,7 +160,7 @@ const invalidf1resizableSizes: f1resizableRootProps = { sizes: ['25', '75'] };
 // @ts-expect-error Indexed adjacent requests require numeric indices.
 f1resizableRoot.requestResize('1', 45);
 // @ts-expect-error Resize request and commit flag are typed.
-f1resizableRoot.requestValue('50', 'yes');
+f1resizableRoot.requestResize(0, 50, 'yes');
 const f1resizablePanelSize: number = f1resizablePanel.size.get();
 const f1resizableHandleFocus: boolean = f1resizableHandle.focusVisible.get();
 type f1carouselRootProps = ProtoAdapterProps<typeof f1carousel.carouselRoot>;
@@ -228,7 +222,7 @@ type f2resizableRootPropsNotAny = Assert<NotAny<f2resizableRootProps>>;
 declare const f2resizableRoot: ProtoAdapterExposes<typeof f2resizable.resizableRoot>;
 type f2resizableRootExposesNotAny = Assert<NotAny<typeof f2resizableRoot>>;
 // @ts-expect-error The public atom rejects an invalid prop domain.
-const invalidf2resizableRoot: f2resizableRootProps = { value: '50' };
+const invalidf2resizableRoot: f2resizableRootProps = { step: '1' };
 // @ts-expect-error Unknown instance methods do not become any/unknown index signatures.
 f2resizableRoot.notAnExposedMethod();
 type f2resizablePanelProps = ProtoAdapterProps<typeof f2resizable.resizablePanel>;
@@ -247,15 +241,12 @@ type f2resizableHandleExposesNotAny = Assert<NotAny<typeof f2resizableHandle>>;
 const invalidf2resizableHandle: f2resizableHandleProps = { value: 50 };
 // @ts-expect-error Unknown instance methods do not become any/unknown index signatures.
 f2resizableHandle.notAnExposedMethod();
-const f2resizableRootResult: boolean = f2resizableRoot.requestValue(50, true);
-const f2resizableRootValue: number = f2resizableRoot.value.get();
-const f2resizableGroupProps: f2resizableRootProps = {
-  sizes: [25, 35, 40],
-  constraints: [
-    { min: 15, max: 50, collapsible: true, collapsedSize: 0 },
-    { min: 20 },
-    { min: 10 },
-  ],
+const f2resizableGroupProps: f2resizableRootProps = { sizes: [25, 35, 40] };
+const f2resizableLimits: f2resizablePanelProps = {
+  min: 15,
+  max: 50,
+  collapsible: true,
+  collapsedSize: 0,
 };
 const f2resizableSizes: readonly number[] = f2resizableRoot.sizes.get();
 const f2resizablePairResult: boolean = f2resizableRoot.requestResize(1, 45, true);
@@ -267,7 +258,7 @@ const invalidf2resizableSizes: f2resizableRootProps = { sizes: ['25', '75'] };
 // @ts-expect-error Indexed adjacent requests require numeric indices.
 f2resizableRoot.requestResize('1', 45);
 // @ts-expect-error Resize request and commit flag are typed.
-f2resizableRoot.requestValue('50', 'yes');
+f2resizableRoot.requestResize(0, 50, 'yes');
 const f2resizablePanelSize: number = f2resizablePanel.size.get();
 const f2resizableHandleFocus: boolean = f2resizableHandle.focusVisible.get();
 type f2carouselRootProps = ProtoAdapterProps<typeof f2carousel.carouselRoot>;
@@ -329,7 +320,7 @@ type f3resizableRootPropsNotAny = Assert<NotAny<f3resizableRootProps>>;
 declare const f3resizableRoot: ProtoAdapterExposes<typeof f3resizable.resizableRoot>;
 type f3resizableRootExposesNotAny = Assert<NotAny<typeof f3resizableRoot>>;
 // @ts-expect-error The public atom rejects an invalid prop domain.
-const invalidf3resizableRoot: f3resizableRootProps = { value: '50' };
+const invalidf3resizableRoot: f3resizableRootProps = { step: '1' };
 // @ts-expect-error Unknown instance methods do not become any/unknown index signatures.
 f3resizableRoot.notAnExposedMethod();
 type f3resizablePanelProps = ProtoAdapterProps<typeof f3resizable.resizablePanel>;
@@ -348,15 +339,12 @@ type f3resizableHandleExposesNotAny = Assert<NotAny<typeof f3resizableHandle>>;
 const invalidf3resizableHandle: f3resizableHandleProps = { value: 50 };
 // @ts-expect-error Unknown instance methods do not become any/unknown index signatures.
 f3resizableHandle.notAnExposedMethod();
-const f3resizableRootResult: boolean = f3resizableRoot.requestValue(50, true);
-const f3resizableRootValue: number = f3resizableRoot.value.get();
-const f3resizableGroupProps: f3resizableRootProps = {
-  sizes: [25, 35, 40],
-  constraints: [
-    { min: 15, max: 50, collapsible: true, collapsedSize: 0 },
-    { min: 20 },
-    { min: 10 },
-  ],
+const f3resizableGroupProps: f3resizableRootProps = { sizes: [25, 35, 40] };
+const f3resizableLimits: f3resizablePanelProps = {
+  min: 15,
+  max: 50,
+  collapsible: true,
+  collapsedSize: 0,
 };
 const f3resizableSizes: readonly number[] = f3resizableRoot.sizes.get();
 const f3resizablePairResult: boolean = f3resizableRoot.requestResize(1, 45, true);
@@ -368,7 +356,7 @@ const invalidf3resizableSizes: f3resizableRootProps = { sizes: ['25', '75'] };
 // @ts-expect-error Indexed adjacent requests require numeric indices.
 f3resizableRoot.requestResize('1', 45);
 // @ts-expect-error Resize request and commit flag are typed.
-f3resizableRoot.requestValue('50', 'yes');
+f3resizableRoot.requestResize(0, 50, 'yes');
 const f3resizablePanelSize: number = f3resizablePanel.size.get();
 const f3resizableHandleFocus: boolean = f3resizableHandle.focusVisible.get();
 type f3carouselRootProps = ProtoAdapterProps<typeof f3carousel.carouselRoot>;
@@ -430,7 +418,7 @@ type f4resizableRootPropsNotAny = Assert<NotAny<f4resizableRootProps>>;
 declare const f4resizableRoot: ProtoAdapterExposes<typeof f4resizable.resizableRoot>;
 type f4resizableRootExposesNotAny = Assert<NotAny<typeof f4resizableRoot>>;
 // @ts-expect-error The public atom rejects an invalid prop domain.
-const invalidf4resizableRoot: f4resizableRootProps = { value: '50' };
+const invalidf4resizableRoot: f4resizableRootProps = { step: '1' };
 // @ts-expect-error Unknown instance methods do not become any/unknown index signatures.
 f4resizableRoot.notAnExposedMethod();
 type f4resizablePanelProps = ProtoAdapterProps<typeof f4resizable.resizablePanel>;
@@ -449,15 +437,12 @@ type f4resizableHandleExposesNotAny = Assert<NotAny<typeof f4resizableHandle>>;
 const invalidf4resizableHandle: f4resizableHandleProps = { value: 50 };
 // @ts-expect-error Unknown instance methods do not become any/unknown index signatures.
 f4resizableHandle.notAnExposedMethod();
-const f4resizableRootResult: boolean = f4resizableRoot.requestValue(50, true);
-const f4resizableRootValue: number = f4resizableRoot.value.get();
-const f4resizableGroupProps: f4resizableRootProps = {
-  sizes: [25, 35, 40],
-  constraints: [
-    { min: 15, max: 50, collapsible: true, collapsedSize: 0 },
-    { min: 20 },
-    { min: 10 },
-  ],
+const f4resizableGroupProps: f4resizableRootProps = { sizes: [25, 35, 40] };
+const f4resizableLimits: f4resizablePanelProps = {
+  min: 15,
+  max: 50,
+  collapsible: true,
+  collapsedSize: 0,
 };
 const f4resizableSizes: readonly number[] = f4resizableRoot.sizes.get();
 const f4resizablePairResult: boolean = f4resizableRoot.requestResize(1, 45, true);
@@ -469,7 +454,7 @@ const invalidf4resizableSizes: f4resizableRootProps = { sizes: ['25', '75'] };
 // @ts-expect-error Indexed adjacent requests require numeric indices.
 f4resizableRoot.requestResize('1', 45);
 // @ts-expect-error Resize request and commit flag are typed.
-f4resizableRoot.requestValue('50', 'yes');
+f4resizableRoot.requestResize(0, 50, 'yes');
 const f4resizablePanelSize: number = f4resizablePanel.size.get();
 const f4resizableHandleFocus: boolean = f4resizableHandle.focusVisible.get();
 type f4carouselRootProps = ProtoAdapterProps<typeof f4carousel.carouselRoot>;
@@ -534,11 +519,11 @@ declare const carouselRootHook: ReturnType<typeof asCarouselRoot>;
 declare const carouselViewportHook: ReturnType<typeof asCarouselViewport>;
 declare const carouselSlideHook: ReturnType<typeof asCarouselSlide>;
 declare const carouselPreviousHook: ReturnType<typeof asCarouselPrevious>;
-const ratio: number | undefined = resizeRoot.stateHandles?.value.get();
+const ratio: number | undefined = resizeRoot.stateHandles?.sizes.get()[0];
 const size: number | undefined = resizePanel.stateHandles?.size.get();
 const resizeDisabled: boolean | undefined = resizeHandle.stateHandles?.disabled.get();
-// @ts-expect-error Numeric ratio state retains its domain.
-resizeRoot.stateHandles?.value.set('50');
+// @ts-expect-error A panel's size retains its domain.
+resizePanel.stateHandles?.size.set('50');
 // @ts-expect-error Empty Handle props do not claim Root ownership.
 const badHandle: ProtoAdapterProps<typeof f0resizable.resizableHandle> = { readOnly: true };
 const carouselCount: number | undefined = carouselRootHook.stateHandles?.count.get();
@@ -558,11 +543,11 @@ carouselPreviousHook.stateHandles?.disabled.get();
 carouselSlideHook.stateHandles?.hidden.set('yes');
 
 const f0resizeEventProps: ProtoReactEventProps<typeof f0resizable.resizableRoot> = {
-  onValueChange(detail) {
-    const value: number = detail.value;
+  onSizesChange(detail) {
+    const sizes: readonly number[] = detail.sizes;
   },
-  onValueCommit(detail) {
-    const value: number = detail.value;
+  onSizesCommit(detail) {
+    const sizes: readonly number[] = detail.sizes;
   },
 };
 const f0carouselEventProps: ProtoReactEventProps<typeof f0carousel.carouselRoot> = {
@@ -571,17 +556,17 @@ const f0carouselEventProps: ProtoReactEventProps<typeof f0carousel.carouselRoot>
   },
 };
 // @ts-expect-error Events project as callbacks, not imperative instance methods.
-f0resizableRoot.valueChange();
+f0resizableRoot.sizesChange();
 const f0wrongResizeEvent: ProtoReactEventProps<typeof f0resizable.resizableRoot> = {
   // @ts-expect-error Event payloads keep their numeric domain.
-  onValueChange: (detail: { value: string }) => {},
+  onSizesChange: (detail: { sizes: string[] }) => {},
 };
 const f1resizeEventProps: ProtoReactEventProps<typeof f1resizable.resizableRoot> = {
-  onValueChange(detail) {
-    const value: number = detail.value;
+  onSizesChange(detail) {
+    const sizes: readonly number[] = detail.sizes;
   },
-  onValueCommit(detail) {
-    const value: number = detail.value;
+  onSizesCommit(detail) {
+    const sizes: readonly number[] = detail.sizes;
   },
 };
 const f1carouselEventProps: ProtoReactEventProps<typeof f1carousel.carouselRoot> = {
@@ -590,17 +575,17 @@ const f1carouselEventProps: ProtoReactEventProps<typeof f1carousel.carouselRoot>
   },
 };
 // @ts-expect-error Events project as callbacks, not imperative instance methods.
-f1resizableRoot.valueChange();
+f1resizableRoot.sizesChange();
 const f1wrongResizeEvent: ProtoReactEventProps<typeof f1resizable.resizableRoot> = {
   // @ts-expect-error Event payloads keep their numeric domain.
-  onValueChange: (detail: { value: string }) => {},
+  onSizesChange: (detail: { sizes: string[] }) => {},
 };
 const f2resizeEventProps: ProtoReactEventProps<typeof f2resizable.resizableRoot> = {
-  onValueChange(detail) {
-    const value: number = detail.value;
+  onSizesChange(detail) {
+    const sizes: readonly number[] = detail.sizes;
   },
-  onValueCommit(detail) {
-    const value: number = detail.value;
+  onSizesCommit(detail) {
+    const sizes: readonly number[] = detail.sizes;
   },
 };
 const f2carouselEventProps: ProtoReactEventProps<typeof f2carousel.carouselRoot> = {
@@ -609,17 +594,17 @@ const f2carouselEventProps: ProtoReactEventProps<typeof f2carousel.carouselRoot>
   },
 };
 // @ts-expect-error Events project as callbacks, not imperative instance methods.
-f2resizableRoot.valueChange();
+f2resizableRoot.sizesChange();
 const f2wrongResizeEvent: ProtoReactEventProps<typeof f2resizable.resizableRoot> = {
   // @ts-expect-error Event payloads keep their numeric domain.
-  onValueChange: (detail: { value: string }) => {},
+  onSizesChange: (detail: { sizes: string[] }) => {},
 };
 const f3resizeEventProps: ProtoReactEventProps<typeof f3resizable.resizableRoot> = {
-  onValueChange(detail) {
-    const value: number = detail.value;
+  onSizesChange(detail) {
+    const sizes: readonly number[] = detail.sizes;
   },
-  onValueCommit(detail) {
-    const value: number = detail.value;
+  onSizesCommit(detail) {
+    const sizes: readonly number[] = detail.sizes;
   },
 };
 const f3carouselEventProps: ProtoReactEventProps<typeof f3carousel.carouselRoot> = {
@@ -628,17 +613,17 @@ const f3carouselEventProps: ProtoReactEventProps<typeof f3carousel.carouselRoot>
   },
 };
 // @ts-expect-error Events project as callbacks, not imperative instance methods.
-f3resizableRoot.valueChange();
+f3resizableRoot.sizesChange();
 const f3wrongResizeEvent: ProtoReactEventProps<typeof f3resizable.resizableRoot> = {
   // @ts-expect-error Event payloads keep their numeric domain.
-  onValueChange: (detail: { value: string }) => {},
+  onSizesChange: (detail: { sizes: string[] }) => {},
 };
 const f4resizeEventProps: ProtoReactEventProps<typeof f4resizable.resizableRoot> = {
-  onValueChange(detail) {
-    const value: number = detail.value;
+  onSizesChange(detail) {
+    const sizes: readonly number[] = detail.sizes;
   },
-  onValueCommit(detail) {
-    const value: number = detail.value;
+  onSizesCommit(detail) {
+    const sizes: readonly number[] = detail.sizes;
   },
 };
 const f4carouselEventProps: ProtoReactEventProps<typeof f4carousel.carouselRoot> = {
@@ -647,8 +632,8 @@ const f4carouselEventProps: ProtoReactEventProps<typeof f4carousel.carouselRoot>
   },
 };
 // @ts-expect-error Events project as callbacks, not imperative instance methods.
-f4resizableRoot.valueChange();
+f4resizableRoot.sizesChange();
 const f4wrongResizeEvent: ProtoReactEventProps<typeof f4resizable.resizableRoot> = {
   // @ts-expect-error Event payloads keep their numeric domain.
-  onValueChange: (detail: { value: string }) => {},
+  onSizesChange: (detail: { sizes: string[] }) => {},
 };

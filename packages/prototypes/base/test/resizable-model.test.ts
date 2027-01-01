@@ -1,15 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import {
-  normalizeResizableSizes,
-  resizableConstraints,
-  type ResizableConstraint,
-  type ResizablePanelConstraint,
-} from '../src/resizable/model';
+import { fitSizes } from '../src/resizable/layout';
+import { limitsOf } from './resizable-limits';
 
-function assertLayout(layout: readonly number[], constraints: readonly ResizableConstraint[]) {
+type Panel = { min: number; max: number; collapsible: boolean; collapsedSize: number };
+const panelsOf = (panels: readonly Partial<Panel>[]): Panel[] =>
+  panels.map((panel) => ({ min: 0, max: 100, collapsible: false, collapsedSize: 0, ...panel }));
+
+function assertLayout(layout: readonly number[], constraints: readonly Panel[]) {
   expect(layout.length).toBe(constraints.length);
-  expect(Object.isFrozen(layout)).toBe(true);
   expect(layout.reduce((sum, size) => sum + size, 0)).toBeCloseTo(100, 8);
   for (let i = 0; i < layout.length; i++) {
     expect(Object.hasOwn(layout, i)).toBe(true);
@@ -26,7 +25,7 @@ function assertLayout(layout: readonly number[], constraints: readonly Resizable
 
 // Independent finite oracle: each collapsed/expanded assignment is a product
 // of intervals, whose sum contains 100 exactly when its two bounds enclose it.
-function feasible(constraints: readonly ResizableConstraint[]) {
+function feasible(constraints: readonly Panel[]) {
   const toggles = constraints.flatMap((constraint, index) =>
     constraint.collapsible ? [index] : []
   );
@@ -49,120 +48,71 @@ function feasible(constraints: readonly ResizableConstraint[]) {
   return false;
 }
 
-describe('complete resizable vectors and constraints', () => {
-  it('rejects a sparse percentage vector instead of returning a partial snapshot', () => {
-    const input = new Array<number>(3);
-    input[0] = 50;
-    input[2] = 50;
-    expect(normalizeResizableSizes(input, resizableConstraints(3)!)).toBeNull();
-    expect(Object.hasOwn(input, 1)).toBe(false);
-  });
-
-  it('rejects a sparse constraint list rather than silently inventing an interior constraint', () => {
-    const input = new Array<ResizablePanelConstraint>(3);
-    input[0] = {};
-    input[2] = {};
-    expect(resizableConstraints(3, input)).toBeNull();
-  });
-
+describe('sizes of a whole group', () => {
   it.each([
-    null,
-    undefined,
-    [],
-    false,
-    2,
-    'panel',
-    { min: null },
-    { max: null },
-    { collapsedSize: null },
-    { collapsible: 'false' },
-    { collapsible: 1 },
     { min: NaN },
     { max: Infinity },
-    { collapsedSize: -1 },
+    { collapsible: true, collapsedSize: -2 },
     { min: 50, max: 40 },
-    { min: 10, collapsedSize: 20 },
-  ])('rejects malformed constraint %j', (input) => {
-    expect(resizableConstraints(2, [input] as any)).toBeNull();
+    { min: 10, collapsible: true, collapsedSize: 20 },
+  ])('fits nothing to the impossible limits %j', (panel) => {
+    expect(fitSizes([50, 50], limitsOf([panel, {}]))).toEqual([]);
   });
 
-  it('keeps omitted trailing constraints and omitted fields as documented defaults', () => {
-    expect(resizableConstraints(3, [{ min: 10 }])).toEqual([
-      { min: 10, max: 100, collapsible: false, collapsedSize: 0 },
-      { min: 0, max: 100, collapsible: false, collapsedSize: 0 },
-      { min: 0, max: 100, collapsible: false, collapsedSize: 0 },
-    ]);
-  });
-
-  it('rejects malformed normalized constraints without throwing', () => {
-    const c = resizableConstraints(2)!;
-    for (const invalid of [null, {}, [c[0]], [c[0], undefined], [c[0], {}]]) {
-      expect(() => normalizeResizableSizes([50, 50], invalid as any)).not.toThrow();
-      expect(normalizeResizableSizes([50, 50], invalid as any)).toBeNull();
-    }
-  });
-
-  it('returns a fresh dense immutable snapshot without changing its inputs', () => {
+  it('leaves what it was given unchanged', () => {
     const input = [1, 2, 7];
-    const c = resizableConstraints(3, [{ min: 20, max: 60 }, { min: 10, max: 40 }, {}])!;
-    const before = JSON.stringify(c);
-    const first = normalizeResizableSizes(input, c)!;
-    const second = normalizeResizableSizes(input, c)!;
-    expect(first).toEqual([20, 15, 65]);
-    expect(second).toEqual(first);
-    expect(second).not.toBe(first);
-    expect(first).not.toBe(input);
+    const limits = limitsOf([{ min: 20, max: 60 }, { min: 10, max: 40 }, {}]);
+    const before = JSON.stringify(limits);
+    expect(fitSizes(input, limits)).toEqual([20, 15, 65]);
     expect(input).toEqual([1, 2, 7]);
-    expect(JSON.stringify(c)).toBe(before);
-    assertLayout(first, c);
+    expect(JSON.stringify(limits)).toBe(before);
   });
 });
 
 describe('feasible collapsed and expanded group projection', () => {
   it('preserves a feasible preferred collapsed topology', () => {
-    const c = resizableConstraints(2, [{ min: 20, collapsible: true }])!;
-    expect(normalizeResizableSizes([0, 100], c)).toEqual([0, 100]);
+    const c = panelsOf([{ min: 20, collapsible: true }]);
+    expect(fitSizes([0, 100], limitsOf(c))).toEqual([0, 100]);
   });
 
   it('expands a preferred collapsed panel when the remaining capacity cannot reach 100', () => {
-    const c = resizableConstraints(2, [{ min: 20, collapsible: true }, { max: 90 }])!;
-    expect(normalizeResizableSizes([0, 100], c)).toEqual([20, 80]);
+    const c = panelsOf([{ min: 20, collapsible: true }, { max: 90 }]);
+    expect(fitSizes([0, 100], limitsOf(c))).toEqual([20, 80]);
   });
 
   it('collapses a preferred expanded panel when all expanded minima exceed 100', () => {
-    const c = resizableConstraints(2, [
+    const c = panelsOf([
       { min: 60, collapsible: true },
       { min: 60, collapsible: true },
-    ])!;
-    const layout = normalizeResizableSizes([50, 50], c)!;
-    expect(layout).not.toBeNull();
+    ]);
+    const layout = fitSizes([50, 50], limitsOf(c));
     expect(layout.filter((value) => value === 0)).toHaveLength(1);
     assertLayout(layout, c);
   });
 
   it('can expand more than one preferred collapsed panel', () => {
-    const c = resizableConstraints(3, [
+    const c = panelsOf([
       { min: 20, max: 30, collapsible: true },
       { min: 20, max: 30, collapsible: true },
       { max: 50 },
-    ])!;
-    expect(normalizeResizableSizes([0, 0, 100], c)).toEqual([25, 25, 50]);
+    ]);
+    expect(fitSizes([0, 0, 100], limitsOf(c))).toEqual([25, 25, 50]);
   });
 
   it('keeps nonzero collapsed stops discrete while recovering a feasible expansion', () => {
-    const c = resizableConstraints(2, [
+    const c = panelsOf([
       { min: 40, max: 60, collapsible: true, collapsedSize: 10 },
       { min: 20, max: 70 },
-    ])!;
-    expect(normalizeResizableSizes([0, 100], c)).toEqual([40, 60]);
+    ]);
+    expect(fitSizes([0, 100], limitsOf(c))).toEqual([40, 60]);
   });
 
   it('handles a collapsed stop coinciding with the expanded minimum', () => {
-    const c = resizableConstraints(2, [
+    const c = panelsOf([
       { min: 20, max: 50, collapsible: true, collapsedSize: 20 },
       { max: 60 },
-    ])!;
-    expect(normalizeResizableSizes([0, 100], c)).toEqual([40, 60]);
+    ]);
+    expect(fitSizes([0, 100], limitsOf(c))).toEqual([40, 60]);
   });
 
   it.each([
@@ -178,13 +128,13 @@ describe('feasible collapsed and expanded group projection', () => {
       { min: 60, max: 70, collapsible: true },
     ],
   ])('rejects a genuinely infeasible group %j', (...constraints) => {
-    const c = resizableConstraints(constraints.length, constraints)!;
+    const c = panelsOf(constraints);
     expect(
-      normalizeResizableSizes(
+      fitSizes(
         constraints.map(() => 1),
-        c
+        limitsOf(c)
       )
-    ).toBeNull();
+    ).toEqual([]);
   });
 
   it.each(Array.from({ length: 11 }, (_, index) => index + 2))(
@@ -198,9 +148,7 @@ describe('feasible collapsed and expanded group projection', () => {
       for (let example = 0; example < 24; example++) {
         const collapsedCount = Math.floor(count / 3);
         const witnessSize = 100 / (count - collapsedCount);
-        const c = resizableConstraints(
-          count,
-          Array.from({ length: count }, () => {
+        const c = panelsOf(Array.from({ length: count }, () => {
             // Alternate arbitrary configurations with a known feasible layout
             // so every panel count includes successful projection cases.
             if (example % 2 === 0)
@@ -218,8 +166,7 @@ describe('feasible collapsed and expanded group projection', () => {
               collapsible: random(3) !== 0,
               collapsedSize: random(min + 1),
             };
-          })
-        )!;
+          }));
         const possible = feasible(c);
         if (example % 2 === 0) {
           expect(possible).toBe(true);
@@ -227,7 +174,7 @@ describe('feasible collapsed and expanded group projection', () => {
           const witness = Array.from({ length: count }, (_, index) =>
             index < collapsedCount ? 0 : witnessSize
           );
-          assertLayout(Object.freeze(witness), c);
+          assertLayout(witness, c);
         }
         const inputs = [
           Array.from({ length: count }, () => 1),
@@ -235,9 +182,9 @@ describe('feasible collapsed and expanded group projection', () => {
           Array.from({ length: count }, () => random(100) + 1),
         ];
         for (const input of inputs) {
-          const layout = normalizeResizableSizes(input, c);
-          expect(layout !== null).toBe(possible);
-          if (layout) assertLayout(layout, c);
+          const layout = fitSizes(input, limitsOf(c));
+          expect(layout.length > 0).toBe(possible);
+          if (possible) assertLayout(layout, c);
         }
       }
     }

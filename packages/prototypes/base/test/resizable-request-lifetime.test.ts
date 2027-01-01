@@ -17,7 +17,7 @@ it.each([false, true])(
     let setupCount = 0;
     let exposes: Record<string, any> = {};
     const token = {};
-    let raw: Record<string, unknown> = { value: 50 };
+    let raw: Record<string, unknown> = { sizes: [50, 50] };
     const requests: number[] = [],
       commits: number[] = [];
     const proto = definePrototype({
@@ -51,8 +51,8 @@ it.each([false, true])(
           [
             EXPOSE_EVENT_SINK_CAP,
             (name: string, payload: any) => {
-              if (name === 'valueChange') requests.push(payload.value);
-              if (name === 'valueCommit') commits.push(payload.value);
+              if (name === 'sizesChange') requests.push(payload.sizes[0]);
+              if (name === 'sizesCommit') commits.push(payload.sizes[0]);
             },
           ],
         ]);
@@ -69,24 +69,24 @@ it.each([false, true])(
     const session = createRuntimeSession(proto, host);
     try {
       await session.mount();
-      session.invokeInCallbackScope(() => exposes.requestValue(60));
+      session.invokeInCallbackScope(() => exposes.requestResize(0, 60));
       expect(requests).toEqual([60]);
-      expect(exposes.value.get()).toBe(50);
+      expect(exposes.sizes.get()[0]).toBe(50);
       await session.unmount();
       if (updateDetached) {
-        raw = { value: 55, direction: 'rtl' };
+        raw = { sizes: [55, 45], direction: 'rtl' };
         session.controller.applyRawProps(raw);
-        expect(exposes.value.get()).toBe(55);
+        expect(exposes.sizes.get()[0]).toBe(55);
       }
-      expect(session.invokeInCallbackScope(() => exposes.requestValue(70, true))).toBe(false);
+      expect(session.invokeInCallbackScope(() => exposes.requestResize(0, 70, true))).toBe(false);
       expect(requests).toEqual([60]);
       expect(commits).toEqual([]);
       await session.mount();
-      session.invokeInCallbackScope(() => exposes.requestValue(60, true));
+      session.invokeInCallbackScope(() => exposes.requestResize(0, 60, true));
       expect(setupCount).toBe(1);
       expect(requests).toEqual([60, 60]);
       expect(commits).toEqual([60]);
-      expect(exposes.value.get()).toBe(updateDetached ? 55 : 50);
+      expect(exposes.sizes.get()[0]).toBe(updateDetached ? 55 : 50);
     } finally {
       session.dispose();
     }
