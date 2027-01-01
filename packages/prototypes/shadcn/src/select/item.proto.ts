@@ -1,11 +1,10 @@
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
-import { baseFact } from './visual-authoring';
-import { type ShadcnStyleId } from '../style-scope';
+import type { ShadcnStyleId } from '../style-scope/ids';
 import { definePrototype, tw, type Prototype, type Renderer } from '@proto.ui/core/authoring';
-import { asSelectItem } from '@proto.ui/prototypes-base/select';
+import { asSelectItem } from '@proto.ui/prototypes-base/select/item/proto';
 import type { ShadcnSelectItemExposes, ShadcnSelectItemProps } from './types';
 import {
-  SELECT_ITEM_INDICATOR_STYLE,
+  ITEM_INDICATOR_BASE,
   SELECT_ITEM_SURFACE,
   SELECT_TRANSLUCENT_STYLES,
 } from './recipes';
@@ -15,7 +14,13 @@ function renderCheck(renderer: Renderer, selected: boolean, profile: ShadcnStyle
   return renderer.el(
     'span',
     {
-      style: SELECT_ITEM_INDICATOR_STYLE[profile],
+      // Mira takes its size from the SVG; the other profiles reserve the check's width.
+      style:
+        profile === 'mira'
+          ? tw(ITEM_INDICATOR_BASE)
+          : profile === 'new-york-v4'
+            ? tw(ITEM_INDICATOR_BASE, 'size-3.5')
+            : tw(ITEM_INDICATOR_BASE, 'size-4'),
     },
     selected
       ? [
@@ -44,14 +49,7 @@ const selectItem = definePrototype({
     const style = setupShadcnStyleSelection04(def, 'new-york-v4');
     // P-SHADCN-SELECT-ITEM-BASE-INHERITANCE,
     // P-SHADCN-SELECT-ITEM-CURRENT-BASE-DEVIATIONS
-    const state = asSelectItem().stateHandles;
-    if (!state) throw new Error('[shadcn-select-item] Select Item must project option states.');
-    const disabled = baseFact(def, 'disabled', state.disabled);
-    const focused = baseFact(def, 'focused', state.focused);
-    const focusVisible = baseFact(def, 'focusVisible', state.focusVisible);
-    const pressed = baseFact(def, 'pressed', state.pressed);
-    const active = baseFact(def, 'active', state.active);
-    const selected = baseFact(def, 'selected', state.selected, true);
+    const { disabled, focused, focusVisible, pressed, active, selected } = asSelectItem();
     const highlighted = def.derive(
       'highlighted',
       (read) => read.get(active) || read.get(focused) || read.get(focusVisible)
