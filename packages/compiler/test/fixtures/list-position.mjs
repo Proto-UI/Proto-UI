@@ -15,20 +15,32 @@ const kept = 'with 3(1.5 2 4)3(a b c) without 3(1.5 2 4)3(a b c)';
 export const listPositionCases = [
   [
     { ...full, index: 1, kind: 'given' },
-    '2 b with 3(1.5 7 4)3(a z c) without 2(1.5 4 -1)2(a c ) sum 1.5 take 2(1.5 8 -1) twice 6',
+    '2 b with 3(1.5 7 4)3(a z c) without 2(1.5 4 -1)2(a c ) sum 1.5 take 2(1.5 8 -1) twice 6 joined a, b, c',
   ],
   // -0 is the first position.
   [
     { ...full, index: 0, kind: 'negative' },
-    '1.5 a with 3(7 2 4)3(z b c) without 2(2 4 -1)2(b c ) sum 0 take 1(8 -1 -1) twice 6',
+    '1.5 a with 3(7 2 4)3(z b c) without 2(2 4 -1)2(b c ) sum 0 take 1(8 -1 -1) twice 6 joined a, b, c',
   ],
-  [{ ...full, index: 1, kind: 'negative' }, `9 none ${kept} sum 0 take 1(8 -1 -1) twice 6`],
-  [{ ...full, index: 3, kind: 'given' }, `9 none ${kept} sum 7.5 take 4(1.5 2 4) twice 6`],
-  [{ ...full, index: 1.5, kind: 'given' }, `9 none ${kept} sum 1.5 take 2(1.5 8 -1) twice 6`],
-  [{ ...full, index: 0, kind: 'nan' }, `9 none ${kept} sum 0 take 1(8 -1 -1) twice 6`],
+  [
+    { ...full, index: 1, kind: 'negative' },
+    `9 none ${kept} sum 0 take 1(8 -1 -1) twice 6 joined a, b, c`,
+  ],
+  [
+    { ...full, index: 3, kind: 'given' },
+    `9 none ${kept} sum 7.5 take 4(1.5 2 4) twice 6 joined a, b, c`,
+  ],
+  [
+    { ...full, index: 1.5, kind: 'given' },
+    `9 none ${kept} sum 1.5 take 2(1.5 8 -1) twice 6 joined a, b, c`,
+  ],
+  [
+    { ...full, index: 0, kind: 'nan' },
+    `9 none ${kept} sum 0 take 1(8 -1 -1) twice 6 joined a, b, c`,
+  ],
   [
     { ...empty, index: 0, kind: 'given' },
-    '9 none with 0(-1 -1 -1)0(  ) without 0(-1 -1 -1)0(  ) sum 0 take 1(8 -1 -1) twice 0',
+    '9 none with 0(-1 -1 -1)0(  ) without 0(-1 -1 -1)0(  ) sum 0 take 1(8 -1 -1) twice 0 joined ',
   ],
 ];
 

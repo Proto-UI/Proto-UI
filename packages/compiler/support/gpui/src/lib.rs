@@ -45,7 +45,7 @@ pub use key::portable_key;
 pub use list_support::{
     list_ancestors, list_append, list_at, list_children, list_concat, list_contains, list_copy,
     list_index_of, list_preorder, list_retain, list_sum, list_take, list_unique, list_with,
-    list_without, list_without_all, list_without_at,
+    list_join, list_without, list_without_all, list_without_at,
 };
 pub use number_words::{can_format, number_from, number_text, set_number_writer, NumberOptions};
 pub use plain::Plain;

@@ -657,6 +657,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'concat',
       'retain',
       'withoutAll',
+      'join',
       'indexOf',
       'at',
       'with',

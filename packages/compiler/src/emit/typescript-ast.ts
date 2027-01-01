@@ -607,6 +607,7 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
     f.createArrayLiteralExpression([f.createSpreadElement(left!), f.createSpreadElement(right!)]),
   'list.retain': filterTextList(true),
   'list.withoutAll': filterTextList(false),
+  'list.join': ([values, separator]) => call(member(values!, 'join'), [separator!]),
   'list.indexOf': ([values, item]) => call(member(values!, 'indexOf'), [item!]),
 };
 /** Operations that call a function of `support/values`. */

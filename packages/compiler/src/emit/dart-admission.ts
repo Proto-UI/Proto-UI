@@ -46,6 +46,7 @@ const OPERATIONS = new Set([
   'list.concat',
   'list.retain',
   'list.withoutAll',
+  'list.join',
   'list.indexOf',
   'list.at',
   'list.with',

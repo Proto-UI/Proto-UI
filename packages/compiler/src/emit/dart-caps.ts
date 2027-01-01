@@ -224,7 +224,8 @@ export function lowerCapOpExpr(
     return call(name(ctx.host.support('protoFormatNumber')), [sub(e.args[0]!)]);
   if (e.cap === 'list') {
     const values = sub(e.args[0]!);
-    if (e.op === 'contains') return call(member(values, 'contains'), [sub(e.args[1]!)]);
+    if (e.op === 'contains' || e.op === 'join')
+      return call(member(values, e.op), [sub(e.args[1]!)]);
     if (e.op === 'length') return call(member(member(values, 'length'), 'toDouble'));
     if (e.op === 'indexOf')
       return call(member(call(member(values, 'indexOf'), [sub(e.args[1]!)]), 'toDouble'));

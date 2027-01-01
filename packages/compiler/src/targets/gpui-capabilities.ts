@@ -55,6 +55,7 @@ export const GPUI_CAP_OPS: ReadonlySet<string> = new Set([
   'list.concat',
   'list.retain',
   'list.withoutAll',
+  'list.join',
   'list.indexOf',
   'list.at',
   'list.with',

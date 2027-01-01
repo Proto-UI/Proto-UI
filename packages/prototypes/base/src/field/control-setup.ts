@@ -1,9 +1,11 @@
 import {
   asAccessible,
+  data,
   type ActionContext,
   type Definition,
   type DerivedHandle,
   type Focusable,
+  type PlainValue,
   type PropHandle,
   type Renderer,
   type StateHandle,
@@ -75,7 +77,7 @@ export function setupFieldPolicy(
  * Connects a part with the Field around it. Without a Field the part keeps its own policy.
  * The part owns its value; the Field reads the facts and never writes them.
  */
-export function setupFieldControl<T>(
+export function setupFieldControl<T extends PlainValue>(
   def: Definition,
   facts: FieldControlFacts<T>,
   given?: FieldPolicy
@@ -100,21 +102,21 @@ export function setupFieldControl<T>(
   def.expose.state('fieldRequired', policy.required);
   def.expose.state('invalid', invalid);
   def.expose.state('pending', pending);
-  def.expose.value('__fieldLease', {});
-  // The values stand apart, because their type is the part's own.
-  def.expose.state('__fieldValue', facts.value);
-  def.expose.state('__fieldInitialValue', facts.initialValue);
+  // What the part says of itself, without what the Field asks of it.
+  def.expose.state('__fieldActive', mounted);
   def.expose.state(
-    '__fieldSnapshot',
-    def.derive('fieldSnapshot', (read) => ({
-      focused: read.get(facts.focused),
-      composing: read.get(facts.composing),
-      disabled: read.get(facts.disabled),
-      readOnly: read.get(facts.readOnly),
-      required: read.get(facts.required),
-      active: read.get(mounted),
-    }))
+    '__fieldValue',
+    def.derive<PlainValue>('fieldValue', (read) => data.of(read.get(facts.value)))
   );
+  def.expose.state(
+    '__fieldInitialValue',
+    def.derive<PlainValue>('fieldInitialValue', (read) => data.of(read.get(facts.initialValue)))
+  );
+  def.expose.state('__fieldFocused', facts.focused);
+  def.expose.state('__fieldComposing', facts.composing);
+  def.expose.state('__fieldOwnDisabled', facts.disabled);
+  def.expose.state('__fieldOwnReadOnly', facts.readOnly);
+  def.expose.state('__fieldOwnRequired', facts.required);
 
   const accessible = asAccessible();
   accessible.part(FIELD_FAMILY, { key: 'control' });

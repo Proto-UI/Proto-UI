@@ -7,7 +7,6 @@ import {
   fieldRootMethod,
   normalizeFieldControlReport,
   rejectFieldDuplicates,
-  type FieldControlSnapshot,
 } from './shared';
 import type {
   FieldControlBindingProps,
@@ -15,10 +14,8 @@ import type {
   FieldControlBindingStates,
   FieldControlReport,
 } from './types';
-let controlSequence = 0;
 function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
   def.anatomy.claim(FIELD_FAMILY, { role: 'control' });
-  def.expose.value('__fieldLease', ++controlSequence);
   def.props.define({
     disabled: { type: 'boolean', empty: 'fallback' },
     readOnly: { type: 'boolean', empty: 'fallback' },
@@ -130,22 +127,20 @@ function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
     }
     fieldRootMethod(run, '__fieldNotify')?.(reason);
   };
-  def.expose.method(
-    '__fieldSnapshot',
-    (): FieldControlSnapshot => ({
-      value: copyFieldValue(report.value),
-      initialValue: copyFieldValue(report.initialValue ?? null),
-      focused: report.focused === true,
-      composing: report.composing === true,
-      disabled:
-        (run !== null ? run.props.get().disabled === true : false) || controlPolicy.disabled,
-      readOnly:
-        (run !== null ? run.props.get().readOnly === true : false) || controlPolicy.readOnly,
-      required:
-        (run !== null ? run.props.get().required === true : false) || controlPolicy.required,
-      active,
-    })
-  );
+  // The Root reads states. These are read from the last report instead.
+  const own = (key: 'disabled' | 'readOnly' | 'required') =>
+    (run !== null && run.props.get()[key] === true) || controlPolicy[key];
+  for (const [name, get] of Object.entries({
+    __fieldActive: () => active,
+    __fieldValue: () => copyFieldValue(report.value),
+    __fieldInitialValue: () => copyFieldValue(report.initialValue ?? null),
+    __fieldFocused: () => report.focused === true,
+    __fieldComposing: () => report.composing === true,
+    __fieldOwnDisabled: () => own('disabled'),
+    __fieldOwnReadOnly: () => own('readOnly'),
+    __fieldOwnRequired: () => own('required'),
+  }))
+    def.expose.value(name, { get });
   def.expose.method('reportField', (next: FieldControlReport): boolean => {
     if (run === null) return false;
     const previousReport = report;

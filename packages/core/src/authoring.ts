@@ -403,6 +403,7 @@ export const list: ListOperations = /* @__PURE__ */ Object.freeze({
     const drop = new Set(blocked);
     return values.filter((value) => !drop.has(value));
   },
+  join: (values: readonly string[], separator: string) => values.join(separator),
   indexOf: (values: readonly string[], item: string) => values.indexOf(item),
   at: listAt as ListOperations['at'],
   with: listWith as ListOperations['with'],
@@ -978,13 +979,19 @@ function createAuthoringOwner(
     methodObservers = observers;
     try {
       const result = next();
-      if (result.status === 'committed') {
-        for (const signal of observers) {
-          if (!alive || generation !== viewGeneration) break;
+      if (result.status === 'disposed') return result;
+      // The change stands even when someone outside fails on it, and so do its own reactions.
+      const errors = result.status === 'effect-failed' ? [...result.errors] : [];
+      for (const signal of observers) {
+        if (!alive || generation !== viewGeneration) break;
+        try {
           observeDelivery(runSegment<[], void>(undefined, signal, []));
+        } catch (error) {
+          if (!errors.length) throw error;
+          errors.push(error);
         }
       }
-      return result;
+      return result.status === 'effect-failed' ? { ...result, errors } : result;
     } finally {
       methodObservers = outer;
     }
@@ -1396,7 +1403,16 @@ function createAuthoringOwner(
       notifications.push(() => {
         if (alive) effect();
       });
-    if (bridged) notifications.push(...effectItems);
+    const publishStates = () => {
+      for (const [index, projection] of projections.entries())
+        projection.publish(projected[index], initial, notifications);
+    };
+    // Whoever an effect calls reads what this part says now. A 0.3 subscriber of the Context may
+    // act at once, and its events must not overtake those of this change.
+    if (bridged) {
+      publishStates();
+      notifications.push(...effectItems);
+    }
     for (const [index, provider] of providers.entries()) {
       // An explicit replacement lasts until the reactive projection itself changes.
       const projection = provided[index];
@@ -1429,8 +1445,7 @@ function createAuthoringOwner(
         });
       }
     }
-    for (const [index, projection] of projections.entries())
-      projection.publish(projected[index], initial, notifications);
+    if (!bridged) publishStates();
     if (!initial) geometry.schedule(needsRender, runtime, notifyModules);
     if (!bridged) notifications.push(...effectItems);
     return deliver(notifications, value);

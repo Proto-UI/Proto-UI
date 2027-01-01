@@ -135,6 +135,7 @@ export const LIST_OPERATIONS: Readonly<Record<string, ListOperation>> = {
   without: listOperation('text', 'list', 'list', 'item'),
   retain: listOperation('text', 'list', 'list', 'list'),
   withoutAll: listOperation('text', 'list', 'list', 'list'),
+  join: listOperation('text', 'item', 'list', 'item'),
   indexOf: listOperation('text', 'number', 'list', 'item'),
   children: listOperation('text', 'list', 'list', 'list', 'item'),
   ancestors: listOperation('text', 'list', 'list', 'list', 'item'),

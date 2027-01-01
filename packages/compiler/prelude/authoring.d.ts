@@ -131,6 +131,7 @@ export interface ListOperations {
   concat(left: readonly number[], right: readonly number[]): number[];
   retain(values: readonly string[], allowed: readonly string[]): string[];
   withoutAll(values: readonly string[], blocked: readonly string[]): string[];
+  join(values: readonly string[], separator: string): string;
   /** -1 when the list does not hold the item. */
   indexOf(values: readonly string[], item: string): number;
   /** The hierarchy operations take `parents[i]` as the parent of `keys[i]`, '' at the top level. */

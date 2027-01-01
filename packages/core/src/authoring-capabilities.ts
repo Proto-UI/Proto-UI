@@ -728,7 +728,9 @@ function wrapOrderedParts<R extends PartRole>(
           options === undefined ? undefined : (snapshot(options) as FocusRequestOptions);
         stage(() => {
           const fn = part.getExpose('focusSelf');
-          if (typeof fn === 'function') (fn as (opts?: FocusRequestOptions) => void)(captured);
+          // An authored action takes a left out argument, never an explicit undefined.
+          if (typeof fn === 'function')
+            (fn as (...given: FocusRequestOptions[]) => void)(...(captured ? [captured] : []));
         });
       },
     }) as PartView<R>;
