@@ -70,7 +70,7 @@ fn a_number_is_typed_in_its_format_and_committed_once(cx: &mut TestAppContext) {
     ui.update(|window, _| window.activate_window());
     assert_eq!(said(&mut ui, &heard), "");
     ui.simulate_click(point(px(1.), px(2.)), Modifiers::default());
-    ui.simulate_keystrokes("end backspace");
+    ui.simulate_keystrokes("right right right right backspace");
     assert_eq!(said(&mut ui, &heard), "Some(123.0)");
     ui.simulate_keystrokes("up");
     assert_eq!(said(&mut ui, &heard), "Some(124.0) commit Some(124.0)");
