@@ -599,6 +599,7 @@ const targets = {
         `${library}/collapsible/root`,
         `${library}/scroll-area/root`,
         `${library}/scroll-area/scrollbar`,
+        `${library}/scroll-area/viewport`,
       ]),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/toggle-group/item`,

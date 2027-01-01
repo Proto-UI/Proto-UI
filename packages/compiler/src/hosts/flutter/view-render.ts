@@ -15,7 +15,7 @@ import {
   semanticsWidget,
   type FlutterBodyContext,
 } from './ast.ts';
-import { presenceAround } from './view-wrappers.ts';
+import { presenceAround, scrollSurface } from './view-wrappers.ts';
 
 function renderNativeControlNode(ctx: FlutterBodyContext): Expr {
   const { textCap, textCtrl, host, lowered } = ctx;
@@ -451,7 +451,9 @@ export function createFlutterViewRenderer(
       node.tag === 'native-control'
         ? renderNativeControlNode(ctx)
         : renderChildren(node.children, node.tag);
-    let w: Expr = content;
+    // The style belongs to the surface, and what scrolls lies in it.
+    const scroll = root ? ctx.capOf('scroll') : undefined;
+    let w: Expr = scroll?.mode === 'both' ? scrollSurface(ctx, scroll, content) : content;
     const matRules: readonly CapabilityUse<'material-rule'>[] =
       root && ctx.capOf('material')
         ? body.capabilities.filter(

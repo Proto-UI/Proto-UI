@@ -443,6 +443,14 @@ export function familyOf(host: ProducerHost, v: unknown, at: ts.Node): IR.Anatom
       }
       return { min, max, source: host.spanOf(roleAt) };
     };
+    const barsV = pick(m.spec, 'scrollbars');
+    const bars = host.dataOf(barsV, 'The scrollbars', call);
+    const role = (key: string) => host.declName(pick(bars, key), host.at(barsV, key, call), key);
+    const scrollbars = barsV !== undefined && {
+      scrollbar: role('scrollbar'),
+      thumb: role('thumb'),
+      orientation: role('orientation'),
+    };
     const relations: IR.AnatomyRelationIR[] = Array.isArray(relationData)
       ? relationData.map((relation) => {
           const relationAt = call;
@@ -508,6 +516,7 @@ export function familyOf(host: ProducerHost, v: unknown, at: ts.Node): IR.Anatom
       debugName,
       roles,
       ...(relationsV !== undefined ? { relations } : {}),
+      ...(scrollbars ? { scrollbars } : {}),
       source: host.spanOf(call),
     };
   });

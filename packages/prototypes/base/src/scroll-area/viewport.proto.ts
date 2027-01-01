@@ -22,13 +22,7 @@ export function setupScrollAreaViewport(
   const scroll = def.view.scroll({
     mode: 'both',
     projection,
-    chrome: {
-      scope: SCROLL_AREA_CONTEXT,
-      anatomy: SCROLL_AREA_FAMILY,
-      scrollbarRole: 'scrollbar',
-      thumbRole: 'thumb',
-      orientationExpose: 'orientation',
-    },
+    chrome: { scope: SCROLL_AREA_CONTEXT, anatomy: SCROLL_AREA_FAMILY },
   });
   const focusable = asFocusable();
   const participates = def.derive(

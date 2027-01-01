@@ -80,6 +80,7 @@ import {
   type AlignmentParts,
   createAnatomyFamily,
   getAnatomyRoles,
+  getAnatomyScrollbars,
   labelOptions,
   validateLabelPair,
   normalizeKeyFacts,
@@ -210,6 +211,7 @@ export type {
   AnatomyDefinition,
   AnatomyCardinality,
   AnatomyFamilySpec,
+  AnatomyScrollbars,
   AnatomyRelation,
   AnatomyFamily,
   AnatomyOrder,
@@ -2489,13 +2491,13 @@ function createAuthoringOwner(
       scroll(options: any): any {
         claimSingletonCap('scroll');
         const scroll = facades.scroll as AuthoringScroll | undefined;
-        const rolesOf = (family: object, scope: object) =>
+        const scrollbarsOf = (family: object, scope: object) =>
           claimedRoles.has(family) && [...consumed.values()].some((e) => e.key === scope)
-            ? getAnatomyRoles(family)
+            ? getAnatomyScrollbars(family)
             : undefined;
         if (options?.mode === 'both') {
           if (!scroll) throw new Error('[Authoring] scroll unavailable');
-          return scroll.declare(options, fact, rolesOf);
+          return scroll.declare(options, fact, scrollbarsOf);
         }
         if (options?.onSample !== undefined) actions.get(options.onSample);
         return createScrollViewHandle(scroll?.getSurface(), options?.mode);

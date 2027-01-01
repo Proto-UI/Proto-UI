@@ -459,7 +459,14 @@ const flutter = {
     metadata: ['regions'],
     callback: 'declared',
   },
-  scroll: { ...native, inputs: [], callback: 'none' },
+  scroll: {
+    ...native,
+    inputs: [],
+    modes: ['vertical', 'horizontal', 'both'],
+    policies: { projection: ['auto', 'system', 'composed'] },
+    metadata: ['publish', 'chrome'],
+    callback: 'none',
+  },
   window: missing('There is no keyed viewport materializer.'),
   presence: {
     ...emulated('Retain the child while the exit transition runs.'),
