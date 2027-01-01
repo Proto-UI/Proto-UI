@@ -208,6 +208,20 @@ const sliderValuesParts = ['base', 'brutalist'].flatMap((library) =>
 );
 const resizableParts = ['root', 'panel', 'handle'].map((part) => `base/resizable/${part}`);
 const carouselParts = ['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`);
+const shadcnLayoutParts = [
+  ...['root', 'viewport', 'slide'].map((part) => `shadcn/carousel/${part}`),
+  ...['root', 'panel', 'handle'].map((part) => `shadcn/resizable/${part}`),
+  'shadcn/slider/field-thumb',
+  ...['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
+    (part) => `shadcn/slider/values-${part}`
+  ),
+];
+// These three parts draw an owned decoration. Flutter does not lower that capability.
+const shadcnFlutterDecoratedSliders = new Set([
+  'shadcn/slider/field-thumb',
+  'shadcn/slider/values-track',
+  'shadcn/slider/values-thumb',
+]);
 const gpui = [
   ...calendarTexts,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -477,6 +491,7 @@ const targets = {
       ...sliderValuesParts,
       ...resizableParts,
       ...carouselParts,
+      ...shadcnLayoutParts,
       'base/slider/field-thumb',
       'brutalist/slider/field-thumb',
       ...menuParts,
@@ -603,6 +618,7 @@ const targets = {
       ...sliderValuesParts,
       ...resizableParts,
       ...carouselParts,
+      ...shadcnLayoutParts.filter((part) => !shadcnFlutterDecoratedSliders.has(part)),
       'base/slider/field-thumb',
       'brutalist/slider/field-thumb',
       ...libraries.map((library) => `${library}/drawer/handle`),
@@ -865,6 +881,14 @@ const targets = {
           (fact) => `${library}/slider/values-root ${fact}`
         )
       ),
+      ...['orientation', 'separator'].map((fact) => `shadcn/resizable/handle ${fact}`),
+      ...['busy', 'labelledBy', 'describedBy', 'errorMessage'].flatMap((fact) => [
+        `shadcn/slider/values-root ${fact}`,
+        `shadcn/slider/field-thumb ${fact}`,
+      ]),
+      'shadcn/slider/field-thumb orientation',
+      'shadcn/slider/values-thumb orientation',
+      'shadcn/slider/values-thumb labelledBy',
       'base/resizable/handle orientation',
       'base/resizable/handle separator',
       ...['base', 'brutalist'].flatMap((library) => [
@@ -1012,7 +1036,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 893;
+const partCount = 906;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

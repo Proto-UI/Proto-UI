@@ -57,6 +57,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Shadcn Slider Values family projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.4.0
+    change: revised
+    summary: Moved the six parts to the 0.4 authoring API.
 tags:
   - prototype
   - shadcn
