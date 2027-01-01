@@ -3709,6 +3709,42 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'fileName': 'item.proto.ts',
         'sourcePath': 'packages/prototypes/base/src/context-menu/item.proto.ts',
       },
+      {
+        'fileName': 'group.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/group.proto.ts',
+      },
+      {
+        'fileName': 'label.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/label.proto.ts',
+      },
+      {
+        'fileName': 'separator.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/separator.proto.ts',
+      },
+      {
+        'fileName': 'checkbox-item.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/checkbox-item.proto.ts',
+      },
+      {
+        'fileName': 'radio-group.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/radio-group.proto.ts',
+      },
+      {
+        'fileName': 'radio-item.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/radio-item.proto.ts',
+      },
+      {
+        'fileName': 'sub.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/sub.proto.ts',
+      },
+      {
+        'fileName': 'sub-trigger.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/sub-trigger.proto.ts',
+      },
+      {
+        'fileName': 'sub-content.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/sub-content.proto.ts',
+      },
     ],
     'items': [
       {
