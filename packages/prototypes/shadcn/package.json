@@ -195,6 +195,7 @@
       "default": "./dist/field/index.js"
     },
     "./card": {
+      "proto": "./src/card/index.ts",
       "types": "./dist/card/index.d.ts",
       "import": "./dist/card/index.js",
       "default": "./dist/card/index.js"
@@ -431,6 +432,13 @@
     "src/button/paint.ts",
     "src/button/profiles.ts",
     "src/button/types.ts",
+    "src/card/authoring.ts",
+    "src/card/content.proto.ts",
+    "src/card/footer.proto.ts",
+    "src/card/header.proto.ts",
+    "src/card/index.ts",
+    "src/card/root.proto.ts",
+    "src/card/types.ts",
     "src/checkbox-group/all.proto.ts",
     "src/checkbox-group/indicator-paint.ts",
     "src/checkbox-group/item.proto.ts",
