@@ -21,6 +21,11 @@ for (const group of [
 const flush = async () => {
   for (let i = 0; i < 30; i++) await Promise.resolve();
 };
+/** A controlled owner has its turn before a commit tells what it accepted. */
+const turn = async () => {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await flush();
+};
 afterEach(async () => {
   document.body.replaceChildren();
   await flush();
@@ -199,6 +204,7 @@ describe('Number Field nullable localized ownership', () => {
     f.x.commitValue();
     await flush();
     expect(f.editor.value).toBe('12,5');
+    await turn();
     expect(f.commits).toEqual([12.5]);
     f.setProps({ value: 45.5 });
     await flush();
@@ -212,7 +218,7 @@ describe('Number Field nullable localized ownership', () => {
     await flush();
     expect(f.x.getValue()).toBeNull();
   });
-  it('keeps IME drafts and the original parsing grammar across a locale update', async () => {
+  it('neither steps nor commits while composing, and a new locale ends the composition', async () => {
     const f = await fixture({ locale: 'de-DE', step: 0.1, scrub: true });
     f.editor.focus();
     f.editor.dispatchEvent(
@@ -224,17 +230,17 @@ describe('Number Field nullable localized ownership', () => {
     expect(f.x.stepBy(1)).toBe(false);
     f.x.commitValue();
     expect(f.commits).toEqual([]);
+    // The text was typed for another way of writing numbers, so it stands for none now.
     f.setProps({ locale: 'en-US' });
     await flush();
-    expect(f.editor.value).toBe('3,5');
     f.editor.dispatchEvent(
       new CompositionEvent('compositionend', { bubbles: true, composed: true, data: '3,5' })
     );
     await flush();
+    expect(f.x.getValue()).toBe(20);
+    expect(f.editor.value).toBe('20');
+    await f.type('3.5');
     expect(f.x.getValue()).toBe(3.5);
-    expect(f.editor.value).toBe('3.5');
-    f.x.commitValue();
-    expect(f.commits).toEqual([3.5]);
   });
   it('reports invalid format configuration and restores valid formatting after repair', async () => {
     const f = await fixture({ locale: 'bad_locale' });
@@ -263,13 +269,14 @@ describe('Number Field nullable localized ownership', () => {
       else f.setProps({ disabled: true });
       await flush();
       const expected = operation === 'owner' ? 35 : 20;
-      expect(f.editor.value).toBe(String(expected));
+      expect(f.x.draft.get()).toBe(String(expected));
       f.editor.value = '3,5';
       f.editor.dispatchEvent(
         new CompositionEvent('compositionend', { bubbles: true, composed: true, data: '3,5' })
       );
       await flush();
       expect(f.x.getValue()).toBe(expected);
+      expect(f.editor.value).toBe(String(expected));
       expect(f.commits).toEqual([]);
     }
   );
@@ -372,6 +379,7 @@ describe('Number Field real AxisInput routing', () => {
     await f.move('pointerdown', 20);
     await f.move('pointermove', 100);
     await f.move('pointerup', 100);
+    await turn();
     expect(f.changes).toEqual([60]);
     expect(f.x.getValue()).toBe(20);
     expect(f.commits).toEqual([]);
@@ -382,6 +390,7 @@ describe('Number Field real AxisInput routing', () => {
     await f.move('pointermove', 100);
     await f.move('pointerup', 100);
     expect(f.x.getValue()).toBe(60);
+    await turn();
     expect(f.commits).toEqual([60]);
   });
   it('replaces a deferred controlled suggestion when the pointer returns to its accepted baseline', async () => {
