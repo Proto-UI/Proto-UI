@@ -1,14 +1,44 @@
-// Run at repository root. Optionally supply a baseline commit with the same direct paint API.
+// Run at repository root. Optionally supply a checked-out baseline revision with the same direct paint API.
 // Read one pixel to fence each WebGL draw. These figures include synchronization, not presentation.
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 
 const require = createRequire(resolve('package.json'));
 const { chromium } = require('playwright-core');
 const { build } = require('esbuild');
 const entry = 'packages/adapters/base/src/material/glass-program.ts';
-const baseline = process.argv[2];
+// The shader, optics and positioning imports must come from the same revision as the entry.
+const git = (args) => execFileSync('git', args, { encoding: 'utf8' });
+const candidate = git(['rev-parse', '--show-toplevel']).trimEnd();
+const requested = process.argv[2];
+let baseline;
+if (requested) {
+  const sha = git(['rev-parse', '--verify', '--end-of-options', requested + '^{commit}']).trimEnd();
+  for (const record of git(['worktree', 'list', '--porcelain', '-z']).split('\0\0')) {
+    const fields = record.split('\0');
+    if (fields.includes('HEAD ' + sha)) baseline = fields[0].slice('worktree '.length);
+  }
+  if (!baseline) throw new Error('Check out the baseline in a separate git worktree first: ' + sha);
+  if (git(['-C', baseline, 'status', '--porcelain', '--untracked-files=normal']).length) {
+    throw new Error('The baseline worktree is not clean: ' + sha);
+  }
+  console.log('baseline', sha);
+}
+async function bundle(root) {
+  const { outputFiles } = await build({
+    absWorkingDir: root,
+    tsconfig: resolve(root, 'tsconfig.json'),
+    entryPoints: [entry],
+    bundle: true,
+    write: false,
+    globalName: 'glass',
+    target: 'es2022',
+  });
+  return outputFiles[0].text;
+}
+const current = await bundle(candidate);
+const previous = baseline ? await bundle(baseline) : undefined;
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
 try {
   const cases = [];
@@ -19,24 +49,7 @@ try {
     ['economy', 0.5],
   ]) {
     const page = await browser.newPage();
-    const previous = label === 'baseline';
-    const source = previous
-      ? {
-          stdin: {
-            contents: execFileSync('git', ['show', baseline + ':' + entry], { encoding: 'utf8' }),
-            resolveDir: dirname(resolve(entry)),
-            loader: 'ts',
-          },
-        }
-      : { entryPoints: [entry] };
-    const { outputFiles } = await build({
-      ...source,
-      bundle: true,
-      write: false,
-      globalName: 'glass',
-      target: 'es2022',
-    });
-    await page.addScriptTag({ content: outputFiles[0].text });
+    await page.addScriptTag({ content: label === 'baseline' ? previous : current });
     const next = await page.evaluateHandle((density) => {
       const program = glass.acquireGlassProgram(document, () => {});
       if (!program.ready) throw new Error('WebGL2 is required');

@@ -18,4 +18,4 @@ The Web executor generates centre weights ahead of time and plans up to 12 pairs
 
 ## Measure synchronous frame cost
 
-Run `node experiments/glass-refresh/revisions.mjs` from the repository root, optionally followed by a trusted baseline commit with the same direct canvas API. The probe alternates two images, verifies both colours and fences each frame with a pixel read. It measures synchronous draw completion including readback. Use a fixed browser and GPU for comparisons. It does not measure presentation latency.
+Run `node experiments/glass-refresh/revisions.mjs` from the repository root, optionally followed by a trusted baseline commit with the same direct canvas API. Check out that commit in a separate, clean Git worktree with its locked dependencies installed first. The probe bundles each worktree from its own sources, including shader and optics imports. The probe alternates two images, verifies both colours and fences each frame with a pixel read. It measures synchronous draw completion including readback. Use a fixed browser and GPU for comparisons. It does not measure presentation latency.
