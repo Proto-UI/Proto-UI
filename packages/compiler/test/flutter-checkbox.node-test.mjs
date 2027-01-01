@@ -1,7 +1,9 @@
 // The official Checkbox roots with their indicators, and the facts of a press, run by the real SDK.
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import test from 'node:test';
 import { compile, official, project } from './fixtures/flutter-parts.mjs';
+import { FIELD_PROBE, fieldProbe } from './fixtures/field-probe.mjs';
 
 test('the official Checkbox roots toggle, announce themselves and leave Enter alone in the SDK', async (t) => {
   const probe = '/virtual/press.proto.ts';
@@ -389,4 +391,100 @@ export default definePrototype({
   assert.match(warning.message, /focusSelf preventScroll/);
   assert.equal(warning.source.file, 'focus-options.proto.ts');
   assert.match(source.slice(warning.source.start, warning.source.end), /preventScroll: true/);
+});
+
+test('a control takes the policy of its Field and reports to it on Flutter', (t) => {
+  const probe = path.resolve(import.meta.dirname, '../../..', FIELD_PROBE);
+  const files = compile(
+    [
+      ['FieldProbe', probe],
+      ['FieldLabel', official('base/field/label')],
+      ['FieldControl', official('base/field/control')],
+      ['FieldTextarea', official('base/field/textarea')],
+      ['FieldCheckbox', official('base/field/checkbox')],
+      ['FieldSwitch', official('base/field/switch')],
+    ],
+    { sources: { [probe]: fieldProbe }, onWarning: () => {} }
+  );
+  const run = project(
+    t,
+    'field_text',
+    files,
+    `
+void main() {
+  Future<void> mount(WidgetTester tester, Widget control, bool locked) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FieldProbe(
+          key: UniqueKey(),
+          locked: locked,
+          longest: 9,
+          child: Material(
+            child: Column(
+              children: [const FieldLabel(child: Text('Name')), control],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<String> use(WidgetTester tester, Widget control, {bool locked = false}) async {
+    await mount(tester, control, locked);
+    final editor = find.byType(EditableText);
+    expect(tester.widget<EditableText>(editor).readOnly, locked);
+    await tester.tap(find.text('Name'));
+    await tester.pumpAndSettle();
+    final focus = tester.widget<EditableText>(editor).focusNode;
+    expect(focus.hasFocus, isTrue);
+    if (!locked) {
+      await tester.enterText(editor, 'longer than nine');
+      await tester.pumpAndSettle();
+      expect(tester.widget<EditableText>(editor).controller.text, 'longer th');
+    }
+    focus.unfocus();
+    await tester.pumpAndSettle();
+    return tester.widget<Text>(find.textContaining('blur')).data!.trim();
+  }
+
+  for (final (name, control) in const [
+    ('checkbox', FieldCheckbox(child: Text('box'))),
+    ('switch', FieldSwitch(child: Text('box'))),
+  ]) {
+    testWidgets('$name reports its choices', (tester) async {
+      for (final locked in [false, true]) {
+        await mount(tester, control, locked);
+        final log = find.byType(Text).first;
+        for (final target in ['Name', 'box']) {
+          await tester.tap(find.text(target));
+          await tester.pumpAndSettle();
+        }
+        final heard = tester.widget<Text>(log).data!.trim();
+        expect(heard, locked ? '' : 'change change');
+      }
+    });
+  }
+
+  for (final (name, control) in [
+    ('control', const FieldControl(defaultValue: 'ab')),
+    ('textarea', const FieldTextarea(defaultValue: 'ab')),
+  ]) {
+    testWidgets('$name reports edits and the lost focus', (tester) async {
+      expect(await use(tester, control), 'input change blur');
+      expect(await use(tester, control, locked: true), 'blur');
+    });
+  }
+}
+`,
+    {},
+    ["import 'package:flutter/material.dart' show Material, MaterialApp;"]
+  );
+  if (!run) return;
+  assert.deepEqual(
+    run.failing({
+      'fieldcontrol.dart': files['fieldcontrol.dart'].replaceAll('.requestFocus()', '.unfocus()'),
+    }),
+    ['control reports edits and the lost focus']
+  );
 });

@@ -3,8 +3,11 @@ import {
   type ActionContext,
   type Definition,
   type DerivedHandle,
+  type Focusable,
   type PropHandle,
+  type Renderer,
   type StateHandle,
+  type TemplateNode,
 } from '@proto.ui/core/authoring';
 import { FIELD_CONTEXT, FIELD_FAMILY } from './authoring';
 
@@ -16,22 +19,56 @@ export interface FieldControlFacts<T> {
   value: Fact<T>;
   /** The value that `dirty` compares with. */
   initialValue: Fact<T>;
-  focused: Fact<boolean>;
+  focused: Fact<boolean> | Focusable['focused'];
   composing: Fact<boolean>;
   disabled: Fact<boolean>;
   readOnly: Fact<boolean>;
   required: Fact<boolean>;
 }
 
-export interface FieldControlBinding {
-  /** The control's policy together with that of the Field around it, if there is one. */
+/** The control's policy together with that of the Field around it, if there is one. */
+export interface FieldPolicy {
   disabled: DerivedHandle<boolean>;
   readOnly: DerivedHandle<boolean>;
   required: DerivedHandle<boolean>;
+  minLength: DerivedHandle<number>;
+  maxLength: DerivedHandle<number>;
+}
+
+export interface FieldControlBinding extends FieldPolicy {
   invalid: DerivedHandle<boolean>;
   pending: DerivedHandle<boolean>;
   /** Names an event that a Field validates on. Every other change of a fact reaches it by itself. */
-  notify(run: ActionContext, reason: 'input' | 'change' | 'blur' | 'compositionend'): void;
+  notify(run: ActionContext, reason: 'sync' | 'input' | 'change' | 'blur' | 'compositionend'): void;
+}
+
+/** For a part that needs the policy before it can name its facts. Pass the result on. */
+export function setupFieldPolicy(
+  def: Definition,
+  own: Pick<FieldControlFacts<unknown>, 'disabled' | 'readOnly' | 'required'>
+): FieldPolicy {
+  const context = def.context.consumeOptional(FIELD_CONTEXT);
+  const disabled = def.derive<boolean>('fieldDisabled', (read) => {
+    const field = read.get(context);
+    return read.get(own.disabled) || (field.kind === 'some' && field.value.disabled);
+  });
+  const readOnly = def.derive<boolean>('fieldReadOnly', (read) => {
+    const field = read.get(context);
+    return read.get(own.readOnly) || (field.kind === 'some' && field.value.readOnly);
+  });
+  const required = def.derive<boolean>('fieldRequired', (read) => {
+    const field = read.get(context);
+    return read.get(own.required) || (field.kind === 'some' && field.value.required);
+  });
+  const minLength = def.derive<number>('fieldMinLength', (read) => {
+    const field = read.get(context);
+    return field.kind === 'some' ? field.value.minLength : -1;
+  });
+  const maxLength = def.derive<number>('fieldMaxLength', (read) => {
+    const field = read.get(context);
+    return field.kind === 'some' ? field.value.maxLength : -1;
+  });
+  return { disabled, readOnly, required, minLength, maxLength };
 }
 
 /**
@@ -40,23 +77,13 @@ export interface FieldControlBinding {
  */
 export function setupFieldControl<T>(
   def: Definition,
-  facts: FieldControlFacts<T>
+  facts: FieldControlFacts<T>,
+  given?: FieldPolicy
 ): FieldControlBinding {
   def.anatomy.claim(FIELD_FAMILY, { role: 'control' });
   const context = def.context.consumeOptional(FIELD_CONTEXT);
   const mounted = def.state.define<boolean>('fieldActive', { initialize: () => false });
-  const disabled = def.derive<boolean>('fieldDisabled', (read) => {
-    const field = read.get(context);
-    return read.get(facts.disabled) || (field.kind === 'some' && field.value.disabled);
-  });
-  const readOnly = def.derive<boolean>('fieldReadOnly', (read) => {
-    const field = read.get(context);
-    return read.get(facts.readOnly) || (field.kind === 'some' && field.value.readOnly);
-  });
-  const required = def.derive<boolean>('fieldRequired', (read) => {
-    const field = read.get(context);
-    return read.get(facts.required) || (field.kind === 'some' && field.value.required);
-  });
+  const policy = typeof given === 'undefined' ? setupFieldPolicy(def, facts) : given;
   const invalid = def.derive<boolean>('invalid', (read) => {
     const field = read.get(context);
     return field.kind === 'some' && field.value.invalid;
@@ -68,9 +95,9 @@ export function setupFieldControl<T>(
   const errorKey = def.derive<string>('fieldErrorKey', (read) =>
     read.get(invalid) ? 'error' : ''
   );
-  def.expose.state('fieldDisabled', disabled);
-  def.expose.state('fieldReadOnly', readOnly);
-  def.expose.state('fieldRequired', required);
+  def.expose.state('fieldDisabled', policy.disabled);
+  def.expose.state('fieldReadOnly', policy.readOnly);
+  def.expose.state('fieldRequired', policy.required);
   def.expose.state('invalid', invalid);
   def.expose.state('pending', pending);
   def.expose.value('__fieldLease', {});
@@ -92,8 +119,8 @@ export function setupFieldControl<T>(
   const accessible = asAccessible();
   accessible.part(FIELD_FAMILY, { key: 'control' });
   // The part itself says that it is disabled, with or without a Field.
-  accessible.state('readOnly', readOnly);
-  accessible.state('required', required);
+  accessible.state('readOnly', policy.readOnly);
+  accessible.state('required', policy.required);
   accessible.state('invalid', invalid);
   accessible.state('busy', pending);
   accessible.relation('labelledBy', {
@@ -123,7 +150,6 @@ export function setupFieldControl<T>(
     ],
     sync
   );
-  def.observe(facts.composing, sync);
   def.lifecycle.onMounted(
     def.action('mountFieldControl', (run) => {
       run.set(mounted, true);
@@ -136,5 +162,42 @@ export function setupFieldControl<T>(
       run.set(mounted, false);
     })
   );
-  return { disabled, readOnly, required, invalid, pending, notify: report };
+  return {
+    disabled: policy.disabled,
+    readOnly: policy.readOnly,
+    required: policy.required,
+    minLength: policy.minLength,
+    maxLength: policy.maxLength,
+    invalid,
+    pending,
+    notify: report,
+  };
+}
+
+/** 0.3 skins read what the Field lends from a binding. The other states are the part's own. */
+export function projectFieldControl<
+  Captured extends {
+    stateHandles?: Record<string, unknown>;
+    getAsHookHandle?: (name: string) => unknown;
+  },
+>(captured: Captured, name: string, render: (renderer: Renderer) => TemplateNode | null) {
+  const { invalid, pending, fieldRequired, required, ...own } = captured.stateHandles!;
+  // A choice has a requirement of its own. A text only borrows the one of its Field.
+  const stateHandles = typeof fieldRequired === 'undefined' ? { ...own, required } : own;
+  const binding = {
+    state: {
+      ...stateHandles,
+      invalid,
+      pending,
+      fieldDisabled: stateHandles.disabled,
+      fieldReadOnly: stateHandles.readOnly,
+      fieldRequired: fieldRequired ?? required,
+    },
+  };
+  return {
+    ...captured,
+    stateHandles,
+    render,
+    getAsHookHandle: (key: string) => (key === name ? binding : captured.getAsHookHandle?.(key)),
+  } as never;
 }

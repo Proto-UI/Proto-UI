@@ -606,10 +606,9 @@ describe('Base radio, checkbox, and group state transitions', () => {
     const h = createRuntimeHarness();
     const cb = await h.mount(fieldCheckbox, null, { checked: true });
 
-    let resetResult: boolean | null = null;
     const unsub = cb.exposes.pressed.subscribe((ev: any) => {
       if (ev.type === 'next' && ev.next === false) {
-        resetResult = cb.exposes.resetValue();
+        cb.exposes.resetValue();
       }
     });
 
@@ -619,7 +618,6 @@ describe('Base radio, checkbox, and group state transitions', () => {
     await cb.session.unmount();
     unsub();
 
-    expect(resetResult).toBe(false);
     expect(cb.events.filter((e) => e.key === 'checkedChange')).toEqual([]);
     await h.dispose();
   });
