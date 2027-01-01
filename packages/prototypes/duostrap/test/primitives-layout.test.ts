@@ -509,6 +509,7 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     document.body.append(root);
     await settle();
     const input = editor(control);
+    expect(root.getAttribute('data-pui-style')?.split(/\s+/)).toContain('block');
     expect(root.hasAttribute('data-invalid')).toBe(false);
     expect(input.getAttribute('aria-labelledby')).toBe(label.id);
     expect(input.getAttribute('aria-describedby')).toBe(help.id);
@@ -520,11 +521,15 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     expect(input.getAttribute('aria-invalid')).not.toBe('true');
     await update(root, {
       invalid: true,
+      orientation: 'horizontal',
       errors: ['Owner rejected the account'],
       required: true,
       readOnly: true,
     });
     expect(root.getExposes().invalid.get()).toBe(true);
+    expect(root.getAttribute('data-pui-style')?.split(/\s+/)).toContain('flex-row');
+    expect(input.getAttribute('aria-labelledby')).toBe(label.id);
+    expect(editor(control)).toBe(input);
     expect(root.hasAttribute('data-invalid')).toBe(true);
 
     expect(input.getAttribute('aria-errormessage')).toBe(error.id);
@@ -535,6 +540,7 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     expect(input.hasAttribute('aria-describedby')).toBe(false);
     await update(root, { invalid: false, required: true, readOnly: false });
     expect(editor(control)).toBe(input);
+    expect(root.getAttribute('data-pui-style')?.split(/\s+/)).toContain('block');
     expect(root.hasAttribute('data-invalid')).toBe(false);
     expect(input.hasAttribute('aria-errormessage')).toBe(false);
     expect(input.readOnly).toBe(false);
@@ -569,7 +575,7 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     expect(group.getAttribute('aria-describedby')).toBe(description.id);
     expect(form.getExposes().getValues()).toEqual({ name: 'Ada' });
     await click(submit);
-    expect(submitted).toHaveLength(1);
+    expect(submitted).toEqual([{ submissionId: 1, values: { name: 'Ada' } }]);
     await update(group, { disabled: true });
     expect(editor(control).disabled).toBe(true);
     // Fieldset controls descendants; Form action policy remains independently owned.
@@ -603,7 +609,12 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     otp.append(otpControl, slot, separator);
     numberField.append(number);
     otpField.append(otp);
-    form.append(numberField, otpField);
+    const submit = part(formSubmit);
+    const submissions: unknown[] = [];
+    form.addEventListener('submit', (event) =>
+      submissions.push((event as unknown as CustomEvent<unknown>).detail)
+    );
+    form.append(numberField, otpField, submit);
     document.body.append(form);
     await settle();
     expect(form.getExposes().getValues()).toEqual({ quantity: 2, code: '12' });
@@ -616,10 +627,14 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     expect(form.getExposes().getValues()).toEqual({ quantity: 3, code: '3456' });
     expect(slot.getExposes().character.get()).toBe('3');
     expect(otp.getExposes().complete.get()).toBe(true);
+    await click(submit);
+    expect(submissions).toEqual([{ submissionId: 1, values: { quantity: 3, code: '3456' } }]);
+    const native = editor(numberControl);
     form.getExposes().requestReset();
     await settle();
     expect(form.getExposes().getValues()).toEqual({ quantity: 2, code: '12' });
-    expect(editor(numberControl).value).toBe('2');
+    expect(editor(numberControl)).toBe(native);
+    expect(native.value).toBe('2');
     expect(editor(otpControl).value).toBe('12');
     await update(number, { value: 10, min: 0, max: 10, readOnly: true });
     await click(decrement);

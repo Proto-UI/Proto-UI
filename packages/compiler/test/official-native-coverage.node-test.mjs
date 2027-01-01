@@ -66,7 +66,7 @@ const calendarCurrent = [
   'base/date-picker/date-picker#datePickerDay current',
 ];
 /** They hear a control, and have no relation of their own. */
-const fieldRoots = ['base', 'shadcn'].flatMap((library) =>
+const fieldRoots = ['base', 'duostrap', 'shadcn'].flatMap((library) =>
   ['field/root', 'form/field', 'form/root'].map((part) => `${library}/${part}`)
 );
 const radioParts = ['base', 'duostrap', 'shadcn'].flatMap((library) =>
@@ -823,6 +823,7 @@ const targets = {
     ],
     warns: [
       'base/form/root busy',
+      'duostrap/form/root busy',
       'shadcn/form/root busy',
       ...calendarCurrent,
       'base/calendar/calendar#calendarGrid multiSelectable',
@@ -1044,7 +1045,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 916;
+const partCount = 919;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

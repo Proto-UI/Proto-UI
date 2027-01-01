@@ -1,7 +1,9 @@
+import fieldRootProto, { type DuostrapFieldRootProps } from './root.proto';
 import fieldLabelProto from './label.proto';
 import fieldErrorProto from './error.proto';
 import fieldValidityProto from './validity.proto';
 import type {
+  FieldRootExposes,
   FieldLabelExposes,
   FieldDescriptionExposes,
   FieldLabelProps,
@@ -14,7 +16,8 @@ import type {
 import type { Prototype } from '@proto.ui/core';
 import fieldDescriptionProto from './description.proto';
 
-export { default as fieldRoot, default as duostrapFieldRoot } from './root.proto';
+export const fieldRoot = fieldRootProto as Prototype<DuostrapFieldRootProps, FieldRootExposes>;
+export { fieldRoot as duostrapFieldRoot };
 export const fieldLabel: Prototype<FieldLabelProps, FieldLabelExposes> =
   fieldLabelProto as Prototype<FieldLabelProps, FieldLabelExposes>;
 export { fieldLabel as duostrapFieldLabel };
