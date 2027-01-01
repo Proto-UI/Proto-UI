@@ -958,7 +958,11 @@ export const publicDocPolicy = {
       packageName: '@proto.ui/prototypes-brutalist',
       detailPrefix: 'ui-libraries/brutalist/components',
       catalogPrefix: 'P-BRUTALIST-',
-      familyAliases: { ...styledPartFamilies, dropdown: 'dropdown-menu' },
+      familyAliases: {
+        ...styledPartFamilies,
+        dropdown: 'dropdown-menu',
+        'resizable/proto': 'resizable',
+      },
       familyRoutes: {
         accordion: 'ui-libraries/brutalist/accordion',
         field: 'ui-libraries/brutalist/field',
