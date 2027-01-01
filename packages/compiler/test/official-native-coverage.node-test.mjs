@@ -66,7 +66,7 @@ const calendarCurrent = [
   'base/date-picker/date-picker#datePickerDay current',
 ];
 /** They hear a control, and have no relation of their own. */
-const fieldRoots = ['base/field/root'];
+const fieldRoots = ['base/field/root', 'base/form/field', 'base/form/root'];
 const fieldControls = [
   'base/checkbox-group/root',
   'shadcn/checkbox-group/root',
@@ -76,8 +76,6 @@ const fieldControls = [
   'base/field/select-trigger',
   'base/field/switch',
   'base/field/textarea',
-  'base/form/field',
-  'base/form/root',
 ];
 const codeParts = ['input-otp', 'number-field'].flatMap((family) =>
   ['control', 'input', 'root'].map((part) => `base/${family}/${part}`)

@@ -487,8 +487,8 @@ test('GPUI rejects what a part cannot do there, and names it cannot spell, at th
   const compared = produce(probe(act(`run.set(same, equals(${record}, ${record}));`)));
   assert.match(compared.diagnostics[0].message, /records of them have no equality/);
   const taken = `def.action<[PlainRecord], boolean>('take', (run, given) => true)`;
-  const { unit: taking } = emitted(`def.expose.method('take', ${taken});`);
-  assert.throws(() => validateComponent(taking), /Public action take cannot expose a part or take a record/);
+  const { diagnostics: refused } = produce(probe(`def.expose.method('take', ${taken});`));
+  assert.match(refused[0].message, /Public action take cannot expose part/);
   const go = act(`run.set(seen, ${rows}.length);`);
   const throwsAt = (emit, code, source) =>
     assert.throws(emit, (err) => {

@@ -53,55 +53,59 @@ preference_colorScheme),[__authoring_controlledMode]=useState(()=>init___authori
 ()=>init_value($published.value,$published.defaultValue)),valueRef=useRef(value),[__authoring_initialValue,set___authoring_initialValue]=useState(
 ()=>valueRef.current),__authoring_initialValueRef=useRef(__authoring_initialValue),[edits]=useState(()=>0),[editKind]=useState(()=>""),
 [disabled,set_disabled]=useState(()=>$published.disabled),disabledRef=useRef(disabled),[readOnly,set_readOnly]=useState(()=>$published.
-readOnly),readOnlyRef=useRef(readOnly),[composing,set_composing]=useState(()=>!1),composingRef=useRef(composing),[$focusTarget]=useState(
-()=>createFocusTarget()),[$preferences]=useState(()=>colorSchemeObserver());useLayoutEffect(()=>$preferences.update(props.preferenceSource),
-[props.preferenceSource]),useInputPublication({value:$published.value,disabled:$published.disabled,readOnly:$published.readOnly},($before,$after)=>observeCallback(
-dispatchAction($owner,()=>{const previous=$before.value,previous_2=$before.disabled,previous_3=$before.readOnly,changed=!sameData0(previous,
-$after.value),changed_2=previous_2!==$after.disabled,changed_3=previous_3!==$after.readOnly;(changed||changed_2||changed_3)&&observeCallback(
-syncProps())})),[$published.value.kind==="present"?$published.value.value:void 0,$published.disabled,$published.readOnly]);const[$nativeControl]=useState(
-()=>createTextControl(!0));useLayoutEffect(()=>{$nativeControl.update({value:$published.value,defaultValue:$published.defaultValue,disabled,
-readOnly,placeholder:$published.placeholder,required:$published.required,name:$published.name,autoComplete:$published.autoComplete,minLength:$published.
-minLength,maxLength:$published.maxLength,inputMode:$published.inputMode,enterKeyHint:$published.enterKeyHint})},[$published.value,$published.
-defaultValue,$published.placeholder,$published.required,$published.name,$published.autoComplete,$published.minLength,$published.maxLength,
-$published.inputMode,$published.enterKeyHint]);function $updateNativeControl(){const $inputs=$owner.read();$nativeControl.update({value:$inputs.
-value,defaultValue:$inputs.defaultValue,disabled:disabledRef.current,readOnly:readOnlyRef.current,placeholder:$inputs.placeholder,required:$inputs.
-required,name:$inputs.name,autoComplete:$inputs.autoComplete,minLength:$inputs.minLength,maxLength:$inputs.maxLength,inputMode:$inputs.
-inputMode,enterKeyHint:$inputs.enterKeyHint})}function onEdit(facts){return $owner.active()?(facts=readData9(facts,"BrutalistInputRo\
-ot.onEdit.facts"),dispatchAction($owner,()=>{let composing_2=composingRef.current,value_3=valueRef.current,__authoring_initialValue_2=__authoring_initialValueRef.
-current,pendingEffect,pendingEffect_2,pendingEffect_3,pendingEffect_4,pendingEffect_5;if(composing_2=facts.composing,facts.type==="r\
-eset"){value_3=facts.value,__authoring_controlledMode||(__authoring_initialValue_2=facts.value),set_composing(composingRef.current=composing_2),
-set_value(valueRef.current=value_3),set___authoring_initialValue(__authoring_initialValueRef.current=__authoring_initialValue_2);return}
-return!__authoring_controlledMode&&!disabledRef.current&&!readOnlyRef.current&&(value_3=facts.value),facts.type==="input"&&(pendingEffect=
-[Object.freeze({value:facts.value,composing:facts.composing,data:facts.data,inputType:facts.inputType})]),facts.type==="change"&&(pendingEffect_2=
-[Object.freeze({value:facts.value})]),facts.type==="compositionStart"&&(pendingEffect_3=[Object.freeze({value:facts.value,data:facts.
-data})]),facts.type==="compositionUpdate"&&(pendingEffect_4=[Object.freeze({value:facts.value,data:facts.data})]),facts.type==="comp\
-ositionEnd"&&(pendingEffect_5=[Object.freeze({value:facts.value,data:facts.data})]),set_composing(composingRef.current=composing_2),
-set_value(valueRef.current=value_3),sendSignals($owner,pendingEffect===void 0?void 0:$inputs=>{$inputs.$signal_valueChange?.(pendingEffect[0])},
-pendingEffect_2===void 0?void 0:$inputs=>{$inputs.$signal_change?.(pendingEffect_2[0])},pendingEffect_3===void 0?void 0:$inputs=>{$inputs.
-$signal_compositionStart?.(pendingEffect_3[0])},pendingEffect_4===void 0?void 0:$inputs=>{$inputs.$signal_compositionUpdate?.(pendingEffect_4[0])},
-pendingEffect_5===void 0?void 0:$inputs=>{$inputs.$signal_compositionEnd?.(pendingEffect_5[0])})})):disposed}function syncProps(){return dispatchAction(
+readOnly),readOnlyRef=useRef(readOnly),[composing,set_composing]=useState(()=>!1),composingRef=useRef(composing),[abandoned,set_abandoned]=useState(
+()=>!1),abandonedRef=useRef(abandoned),[$focusTarget]=useState(()=>createFocusTarget()),[$preferences]=useState(()=>colorSchemeObserver());
+useLayoutEffect(()=>$preferences.update(props.preferenceSource),[props.preferenceSource]),useInputPublication({value:$published.value,
+disabled:$published.disabled,readOnly:$published.readOnly},($before,$after)=>observeCallback(dispatchAction($owner,()=>{const previous=$before.
+value,previous_2=$before.disabled,previous_3=$before.readOnly,changed=!sameData0(previous,$after.value),changed_2=previous_2!==$after.
+disabled,changed_3=previous_3!==$after.readOnly;(changed||changed_2||changed_3)&&observeCallback(syncProps())})),[$published.value.kind===
+"present"?$published.value.value:void 0,$published.disabled,$published.readOnly]);const[$nativeControl]=useState(()=>createTextControl(
+!0));useLayoutEffect(()=>{$nativeControl.update({value:$published.value,defaultValue:$published.defaultValue,disabled,readOnly,placeholder:$published.
+placeholder,required:$published.required,name:$published.name,autoComplete:$published.autoComplete,minLength:$published.minLength,maxLength:$published.
+maxLength,inputMode:$published.inputMode,enterKeyHint:$published.enterKeyHint})},[$published.value,$published.defaultValue,$published.
+placeholder,$published.required,$published.name,$published.autoComplete,$published.minLength,$published.maxLength,$published.inputMode,
+$published.enterKeyHint]);function $updateNativeControl(){const $inputs=$owner.read();$nativeControl.update({value:$inputs.value,defaultValue:$inputs.
+defaultValue,disabled:disabledRef.current,readOnly:readOnlyRef.current,placeholder:$inputs.placeholder,required:$inputs.required,name:$inputs.
+name,autoComplete:$inputs.autoComplete,minLength:$inputs.minLength,maxLength:$inputs.maxLength,inputMode:$inputs.inputMode,enterKeyHint:$inputs.
+enterKeyHint})}function onEdit(facts){return $owner.active()?(facts=readData9(facts,"BrutalistInputRoot.onEdit.facts"),dispatchAction(
+$owner,()=>{let abandoned_2=abandonedRef.current,composing_2=composingRef.current,value_3=valueRef.current,__authoring_initialValue_2=__authoring_initialValueRef.
+current,pendingEffect,pendingEffect_2,pendingEffect_3,pendingEffect_4,pendingEffect_5;facts.type==="compositionStart"&&(abandoned_2=
+!1);const left=abandoned_2;if(facts.composing||(abandoned_2=!1),left){set_abandoned(abandonedRef.current=abandoned_2);return}if(composing_2=
+facts.composing,facts.type==="reset"){value_3=facts.value,__authoring_controlledMode||(__authoring_initialValue_2=facts.value),set_abandoned(
+abandonedRef.current=abandoned_2),set_composing(composingRef.current=composing_2),set_value(valueRef.current=value_3),set___authoring_initialValue(
+__authoring_initialValueRef.current=__authoring_initialValue_2);return}return!__authoring_controlledMode&&!disabledRef.current&&!readOnlyRef.
+current&&(value_3=facts.value),facts.type==="input"&&(pendingEffect=[Object.freeze({value:facts.value,composing:facts.composing,data:facts.
+data,inputType:facts.inputType})]),facts.type==="change"&&(pendingEffect_2=[Object.freeze({value:facts.value})]),facts.type==="compo\
+sitionStart"&&(pendingEffect_3=[Object.freeze({value:facts.value,data:facts.data})]),facts.type==="compositionUpdate"&&(pendingEffect_4=
+[Object.freeze({value:facts.value,data:facts.data})]),facts.type==="compositionEnd"&&(pendingEffect_5=[Object.freeze({value:facts.value,
+data:facts.data})]),set_abandoned(abandonedRef.current=abandoned_2),set_composing(composingRef.current=composing_2),set_value(valueRef.
+current=value_3),sendSignals($owner,pendingEffect===void 0?void 0:$inputs=>{$inputs.$signal_valueChange?.(pendingEffect[0])},pendingEffect_2===
+void 0?void 0:$inputs=>{$inputs.$signal_change?.(pendingEffect_2[0])},pendingEffect_3===void 0?void 0:$inputs=>{$inputs.$signal_compositionStart?.(
+pendingEffect_3[0])},pendingEffect_4===void 0?void 0:$inputs=>{$inputs.$signal_compositionUpdate?.(pendingEffect_4[0])},pendingEffect_5===
+void 0?void 0:$inputs=>{$inputs.$signal_compositionEnd?.(pendingEffect_5[0])})})):disposed}function syncProps(){return dispatchAction(
 $owner,$inputs=>{let value_3=valueRef.current,disabled_3=disabledRef.current,readOnly_3=readOnlyRef.current;if(__authoring_controlledMode){
 const controlled=$inputs.value;controlled.kind==="present"&&(value_3=controlled.value)}disabled_3=$inputs.disabled,readOnly_3=$inputs.
 readOnly,set_value(valueRef.current=value_3),set_disabled(disabledRef.current=disabled_3),set_readOnly(readOnlyRef.current=readOnly_3),
 $updateNativeControl()})}function retireComposition($dispatch=dispatchAction){return $dispatch($owner,()=>{let composing_2=composingRef.
-current;composing_2=!1,set_composing(composingRef.current=composing_2)})}function onLabelActivate(){return dispatchAction($owner,()=>{})}
-function publishFocus(value0,value1){return $owner.active()?(readBool(value0,"BrutalistInputRoot.publishFocus.value0"),readBool(value1,
-"BrutalistInputRoot.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=focusedRef.current,focusVisible_2=focusVisibleRef.
-current;focused_2=value0,focusVisible_2=value1,set_focused(focusedRef.current=focused_2),set_focusVisible(focusVisibleRef.current=focusVisible_2)})):
-disposed}function publishPreferences(value0){return $owner.active()?(readText(value0,"BrutalistInputRoot.publishPreferences.value0"),
-dispatchAction($owner,()=>{let preference_colorScheme_2=preference_colorSchemeRef.current;preference_colorScheme_2=value0,set_preference_colorScheme(
-preference_colorSchemeRef.current=preference_colorScheme_2)})):disposed}const[$partRelations]=useState(()=>createAccessiblePartRelations());
-useLayoutEffect(()=>$partRelations.sync(void 0,[{kind:"id",attribute:"aria-labelledby",targetId:$published.labelledBy,mode:"append"},
-{kind:"id",attribute:"aria-describedby",targetId:$published.describedBy,mode:"append"}]),[$published.labelledBy,$published.describedBy]);
-const[$labelParticipant]=useState(()=>createLabelParticipant());useLayoutEffect(()=>$labelParticipant.update(props.instanceAssociations),
-[props.instanceAssociations,props.instanceAssociations?.controlLabel]);const $t=[];$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15),focusVisible&&
-($t.push(16,17,18,19,20),preference_colorScheme!=="dark"?$t.push(22):$t.push(21)),readOnly&&$t.push(23),disabled&&$t.push(24,25);const $merged=new Map;
-for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);useCreatedActions($owner,()=>{observeNativeAction(syncProps())});const $handle=useRef(
-null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get value(){return $owner.read(),valueRef.current},get disabled(){
-return $owner.read(),disabledRef.current},get readOnly(){return $owner.read(),readOnlyRef.current},get composing(){return $owner.read(),
-composingRef.current},get focused(){return $owner.read(),focusedRef.current},get focusVisible(){return $owner.read(),focusVisibleRef.
-current},resetValue(value2){return $owner.active()?$nativeControl.resetValue(value2):!1},focusSelf(options){$focusTarget.focusSelf(options)},
-blurSelf(){$focusTarget.blurSelf()}}),[$owner],createElement("input",{...props.previewRoot,ref:$bindView.view,"data-pui-style":[...$merged.
-values()].join(" "),className:props.className,style:readCallback(props.styleProjection,"BrutalistInputRoot.styleProjection")?.(Object.
-freeze({value,disabled,readOnly,composing,focused,focusVisible})),tabIndex:disabled?-1:0,role:"textbox","aria-label":$published.ariaLabel||
-void 0,"aria-disabled":disabled?"true":"false","aria-readonly":readOnly?"true":"false"}))})}export{bind as default};
+current,abandoned_2=abandonedRef.current;composing_2=!1,abandoned_2=!1,set_composing(composingRef.current=composing_2),set_abandoned(
+abandonedRef.current=abandoned_2)})}function onLabelActivate(){return dispatchAction($owner,()=>{})}function publishFocus(value0,value1){
+return $owner.active()?(readBool(value0,"BrutalistInputRoot.publishFocus.value0"),readBool(value1,"BrutalistInputRoot.publishFocus.v\
+alue1"),dispatchAction($owner,()=>{let focused_2=focusedRef.current,focusVisible_2=focusVisibleRef.current;focused_2=value0,focusVisible_2=
+value1,set_focused(focusedRef.current=focused_2),set_focusVisible(focusVisibleRef.current=focusVisible_2)})):disposed}function publishPreferences(value0){
+return $owner.active()?(readText(value0,"BrutalistInputRoot.publishPreferences.value0"),dispatchAction($owner,()=>{let preference_colorScheme_2=preference_colorSchemeRef.
+current;preference_colorScheme_2=value0,set_preference_colorScheme(preference_colorSchemeRef.current=preference_colorScheme_2)})):disposed}
+const[$partRelations]=useState(()=>createAccessiblePartRelations());useLayoutEffect(()=>$partRelations.sync(void 0,[{kind:"id",attribute:"\
+aria-labelledby",targetId:$published.labelledBy,mode:"append"},{kind:"id",attribute:"aria-describedby",targetId:$published.describedBy,
+mode:"append"}]),[$published.labelledBy,$published.describedBy]);const[$labelParticipant]=useState(()=>createLabelParticipant());useLayoutEffect(
+()=>$labelParticipant.update(props.instanceAssociations),[props.instanceAssociations,props.instanceAssociations?.controlLabel]);const $t=[];
+$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15),focusVisible&&($t.push(16,17,18,19,20),preference_colorScheme!=="dark"?$t.push(22):$t.
+push(21)),readOnly&&$t.push(23),disabled&&$t.push(24,25);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);
+useCreatedActions($owner,()=>{observeNativeAction(syncProps())});const $handle=useRef(null);return useRetainedHandle($owner,ref,()=>$handle.
+current??=Object.freeze({get value(){return $owner.read(),valueRef.current},get disabled(){return $owner.read(),disabledRef.current},
+get readOnly(){return $owner.read(),readOnlyRef.current},get composing(){return $owner.read(),composingRef.current},get focused(){return $owner.
+read(),focusedRef.current},get focusVisible(){return $owner.read(),focusVisibleRef.current},resetValue(value2){return $owner.active()?
+$nativeControl.resetValue(value2):!1},focusSelf(options){$focusTarget.focusSelf(options)},blurSelf(){$focusTarget.blurSelf()}}),[$owner],
+createElement("input",{...props.previewRoot,ref:$bindView.view,"data-pui-style":[...$merged.values()].join(" "),className:props.className,
+style:readCallback(props.styleProjection,"BrutalistInputRoot.styleProjection")?.(Object.freeze({value,disabled,readOnly,composing,focused,
+focusVisible})),tabIndex:disabled?-1:0,role:"textbox","aria-label":$published.ariaLabel||void 0,"aria-disabled":disabled?"true":"fal\
+se","aria-readonly":readOnly?"true":"false"}))})}export{bind as default};

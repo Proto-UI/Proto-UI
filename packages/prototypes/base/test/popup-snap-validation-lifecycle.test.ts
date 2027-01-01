@@ -3,8 +3,6 @@ import { definePrototype } from '@proto.ui/core';
 import * as autocomplete from '../src/autocomplete';
 import * as combobox from '../src/combobox';
 import * as command from '../src/command';
-import { formRoot } from '../src/form';
-import { FORM_FAMILY } from '../src/form/shared';
 import { createRuntimeSession } from '@proto.ui/runtime';
 import {
   ANATOMY_INSTANCE_TOKEN_CAP,
