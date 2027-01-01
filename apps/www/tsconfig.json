@@ -237,6 +237,15 @@
       "@proto.ui/prototypes-base/dropdown/trigger/proto": [
         "packages/prototypes/base/src/dropdown/trigger.proto.ts"
       ],
+      "@proto.ui/prototypes-base/context-menu/trigger/proto": [
+        "packages/prototypes/base/src/context-menu/trigger.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/context-menu/item/proto": [
+        "packages/prototypes/base/src/context-menu/item.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dropdown/item/proto": [
+        "packages/prototypes/base/src/dropdown/item.proto.ts"
+      ],
       "@proto.ui/prototypes-base/field/control-setup": [
         "packages/prototypes/base/src/field/control-setup.ts"
       ],
@@ -254,6 +263,9 @@
       ],
       "@proto.ui/prototypes-base/field/switch/proto": [
         "packages/prototypes/base/src/field/switch.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/field/select-trigger/proto": [
+        "packages/prototypes/base/src/field/select-trigger.proto.ts"
       ],
       "@proto.ui/prototypes-base/field/radio-group/proto": [
         "packages/prototypes/base/src/field/radio-group.proto.ts"

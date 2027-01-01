@@ -1,3 +1,5 @@
+import { asDropdownItem as asDropdownItem04 } from './item.proto';
+import type { DropdownItemProps, DropdownItemExposes, DropdownItemAsHookContract } from './types';
 import type { AsHookCaller, Prototype, State } from '@proto.ui/core';
 import dropdownRoot from './root.proto';
 import dropdownGroupProto, { asDropdownGroup as asDropdownGroupProto } from './group.proto';
@@ -59,7 +61,12 @@ export type {
 
 export { asDropdownRoot, default as dropdownRoot } from './root.proto';
 export { asDropdownContent, default as dropdownContent } from './content.proto';
-export { asDropdownItem, default as dropdownItem } from './item.proto';
+export { default as dropdownItem } from './item.proto';
+export const asDropdownItem = asDropdownItem04 as unknown as AsHookCaller<
+  DropdownItemProps,
+  DropdownItemExposes,
+  DropdownItemAsHookContract
+>;
 export { asDropdownCheckboxItem, default as dropdownCheckboxItem } from './checkbox-item.proto';
 export { asDropdownRadioGroup, default as dropdownRadioGroup } from './radio-group.proto';
 export { asDropdownRadioItem, default as dropdownRadioItem } from './radio-item.proto';

@@ -44,7 +44,12 @@ import type {
   PresencePresentationDeclaration,
   Translation,
 } from './presence-presentation';
-import type { ScrollAxis, ScrollSurfaceRequest, ScrollSurfaceRequestOutcome } from './scroll';
+import type {
+  ScrollAxis,
+  ScrollProjectionPreference,
+  ScrollSurfaceRequest,
+  ScrollSurfaceRequestOutcome,
+} from './scroll';
 import type { BorrowedStateHandle, ObservedStateHandle } from './state';
 import type { ScrollSurfaceHandle } from './scroll';
 import type { OwnedDecorationTarget, StyleHandle } from './spec/feedback/style';
@@ -760,7 +765,7 @@ export interface ScrollSurfaceFacts {
 }
 export interface DualAxisScrollOptions<R extends PartRoles, T> {
   mode: 'both';
-  projection?: 'auto' | 'system' | 'composed';
+  projection?: ScrollProjectionPreference;
   chrome?: {
     scope: ContextKey<T>;
     anatomy: AnatomyFamily<R>;
@@ -1069,9 +1074,14 @@ export interface ViewDefinition {
   scroll(options: {
     mode: ScrollAxis;
     follow: 'end';
+    projection?: ScrollProjectionPreference;
     preserveAnchor?: BoolIn;
   }): FollowingScrollViewHandle;
-  scroll(options: { mode: InputVal<ScrollAxis>; preserveAnchor?: BoolIn }): ScrollViewHandle;
+  scroll(options: {
+    mode: InputVal<ScrollAxis>;
+    projection?: ScrollProjectionPreference;
+    preserveAnchor?: BoolIn;
+  }): ScrollViewHandle;
   window(options: {
     keys: ReadHandle<readonly string[]>;
     itemExtent: NumIn;

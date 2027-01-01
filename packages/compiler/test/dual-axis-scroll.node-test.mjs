@@ -20,6 +20,24 @@ import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const ids = ['base/scroll-area/viewport', 'shadcn/scroll-area/viewport'];
 const component = createParts(ids, {
+  'base/horizontal-composed': `import {definePrototype} from '@proto.ui/core/authoring';
+    export default definePrototype({name:'horizontal-composed',setup(def){
+      const turned = def.state.define<boolean>('turned', {initialize:()=>false});
+      const mode = def.derive<'horizontal'|'vertical'>('axis', read=>read.get(turned)?'vertical':'horizontal');
+      const surface = def.view.scroll({mode,projection:'composed'});
+      def.expose.action('turn',def.action('turn',run=>{
+        run.set(turned,true);
+        surface.moveTo(0.25,false);
+      }));
+      def.expose.state('projection', surface.projection);
+      return r=>r.el('div',{},[r.slot()]);
+    }});`,
+  'base/follow-composed': `import {definePrototype} from '@proto.ui/core/authoring';
+    export default definePrototype({name:'follow-composed',setup(def){
+      const surface = def.view.scroll({mode:'vertical',follow:'end',projection:'composed'});
+      def.expose.action('end',def.action('end',()=>surface.toEnd()));
+      return r=>r.el('div',{},[r.slot()]);
+    }});`,
   'base/illegal-single-chrome': `import {definePrototype} from '@proto.ui/core/authoring';
     export default definePrototype({name:'illegal-single-chrome',setup(def){
       def.view.scroll({mode:'horizontal',chrome:{}} as never);
@@ -179,6 +197,49 @@ async function checkSurface(page) {
   await page.evaluate(() => window.surface.root.focus());
   assert.equal(await focused(), true);
 }
+
+test('one-axis composed projection hides scrollbar chrome without losing native scrolling', async (t) => {
+  const following = component('base/follow-composed');
+  assert.equal(following.capabilities.find((cap) => cap.kind === 'scroll').meta.follow, 'end');
+  const ir = component('base/horizontal-composed');
+  assert.equal(
+    ir.capabilities.find((cap) => cap.kind === 'scroll').policies.projection,
+    'composed'
+  );
+  const { emitFlutter } = await import('../src/targets/flutter.ts');
+  const { emitGpui } = await import('../src/targets/gpui.ts');
+  assert.match(emitFlutter(ir), /hideSystemBars: true/);
+  assert.match(emitGpui(ir), /String::from\("composed"\)/);
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(webEmitters))
+    await t.test(target, async () => {
+      await inputTraces(browser, target, 'Part', { viewport: emit(ir) }, mountSurface, {
+        exercise: async (page) => {
+          const result = await page.evaluate(() => {
+            const { root, child } = window.surface;
+            child.style.cssText = 'width:500px;height:500px';
+            root.scrollLeft = 80;
+            return [
+              root.dataset.puiScrollProjection,
+              getComputedStyle(root).scrollbarWidth,
+              root.scrollLeft,
+            ];
+          });
+          assert.deepEqual(result, ['composed', 'none', 80]);
+          await page.evaluate(() => window.surface.instance.turn());
+          await page.waitForFunction(() => window.surface.root.scrollTop === 100);
+          assert.deepEqual(
+            await page.evaluate(() => [
+              window.surface.root.dataset.puiScrollProjection,
+              getComputedStyle(window.surface.root).scrollbarWidth,
+            ]),
+            ['composed', 'none']
+          );
+        },
+      });
+    });
+});
 
 test('dual-axis Web surfaces update independent RTL facts and sequential focus on resize', async (t) => {
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });

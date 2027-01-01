@@ -242,7 +242,6 @@ export const BRUTALIST_STYLE_TOKENS: string[] = [
   'data-[invalid]:not-[data-checked]:not-[data-indeterminate]:text-destructive',
   'data-[invalid]:ring-2',
   'data-[invalid]:ring-destructive/20',
-  'data-[invalid]:ring-destructive/40',
   'data-[invalid]:text-destructive-ink',
   'data-[limited]:data-[open]:invisible',
   'data-[limited]:data-[open]:opacity-0',

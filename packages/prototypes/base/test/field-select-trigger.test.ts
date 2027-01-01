@@ -1,16 +1,25 @@
 import { afterEach, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { definePrototype } from '@proto.ui/core';
+import { definePrototype as define04 } from '@proto.ui/core/authoring';
+import fieldSelectTrigger, {
+  asFieldSelectTrigger,
+} from '@proto.ui/prototypes-base/field/select-trigger/proto';
+import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field/root/proto';
 import { selectRoot, selectTrigger, SELECT_CONTEXT } from '../src/select';
 import type { SelectValueRequest } from '../src/select';
 import {
   fieldRoot,
-  fieldSelectTrigger,
+  fieldSelectTrigger as publicFieldSelectTrigger,
   fieldLabel,
   fieldDescription,
   fieldError,
 } from '../src/field';
 import type { FieldValidationRequest } from '../src/field';
+it('resolves the atomic 0.4 entry to the actual Field Select Trigger', () => {
+  expect(fieldSelectTrigger).toBe(publicFieldSelectTrigger);
+  expect(typeof asFieldSelectTrigger).toBe('function');
+});
 // A real Context subscriber that reenters the Root while an outer request is
 // still inside its own Context sync, before that request is delivered outward.
 type SelectRootElement = HTMLElement & {
@@ -42,6 +51,19 @@ const selectContextReentryProbe = definePrototype({
     });
   },
 });
+const fieldSkin = define04({
+  name: 'test-authored-field-select-skin',
+  setup(def) {
+    const { fieldInvalid } = asFieldSelectTrigger();
+    const invalid = def.derive<boolean>('skinInvalid', (read) => read.get(fieldInvalid));
+    def.expose.state('skinInvalid', invalid);
+    const field = def.context.consume(FIELD_CONTEXT);
+    const fromRoot = def.derive<boolean>('receivedInvalid', (read) => read.get(field).invalid);
+    def.expose.state('receivedInvalid', fromRoot);
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
 for (const p of [
   selectRoot,
   selectTrigger,
@@ -50,15 +72,18 @@ for (const p of [
   fieldLabel,
   fieldDescription,
   fieldError,
+  fieldSkin,
   selectContextReentryProbe,
 ])
   AdaptToWebComponent(p as any);
 const flush = () => new Promise((r) => setTimeout(r, 0));
 afterEach(() => document.body.replaceChildren());
-function mount(options: { probe?: boolean } = {}) {
+function mount(options: { probe?: boolean; skin?: boolean } = {}) {
   const field = document.createElement(fieldRoot.name),
     root = document.createElement(selectRoot.name) as any,
-    trigger = document.createElement(fieldSelectTrigger.name) as any,
+    trigger = document.createElement(
+      options.skin ? fieldSkin.name : fieldSelectTrigger.name
+    ) as any,
     label = document.createElement(fieldLabel.name),
     description = document.createElement(fieldDescription.name),
     error = document.createElement(fieldError.name);
@@ -71,6 +96,19 @@ function mount(options: { probe?: boolean } = {}) {
   document.body.append(field);
   return { field, root, trigger, label, description, error };
 }
+it('lets an authoring skin read the same live validation as the public exposure', async () => {
+  const { field, trigger } = mount({ skin: true });
+  const view = trigger as HTMLElement & {
+    getExposes(): Record<'skinInvalid' | 'receivedInvalid' | 'invalid', { get(): boolean }>;
+  };
+  for (const invalid of [false, true, false]) {
+    setElementProps(field, { invalid });
+    await flush();
+    expect(view.getExposes().skinInvalid.get()).toBe(invalid);
+    expect(view.getExposes().receivedInvalid.get()).toBe(invalid);
+    expect(view.getExposes().invalid.get()).toBe(invalid);
+  }
+});
 it('uses one canonical Field binding for invalid and relationship updates without changing selection', async () => {
   const m = mount();
   await flush();
