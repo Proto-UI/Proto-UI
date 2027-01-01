@@ -98,7 +98,7 @@ void main() {
 const PICKER = `import { asAccessible, asFocusable, createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
 export const PICKER_FAMILY = createAnatomyFamily('test-picker', {
   roles: {
-    root: { actions: { pick: ['string'] } },
+    root: { actions: { pick: ['string'], note: ['string'] } },
     item: {
       states: { label: 'string', disabled: 'boolean', seen: 'number' },
       actions: { mark: ['number'] },
@@ -127,6 +127,11 @@ export const Picker = definePrototype({
     }));
     const picked = def.state.define<string>('picked', { initialize: () => '' });
     def.expose.action('pick', def.action('pick', (run, label: string) => run.set(picked, label)));
+    const noted = def.expose.event<string>('noted');
+    const props = def.props.define({ change: { type: 'number', default: 0 } });
+    def.observe([props.change], def.action('tick', (run) =>
+      run.emit(noted, run.anatomy.order.partsOf(PICKER_FAMILY, 'item').length > 0 ? 'some' : 'none')));
+    def.expose.action('note', def.action('note', (run, label: string) => run.emit(noted, label)));
     const accessible = asAccessible();
     accessible.role('group');
     accessible.name(picked);
@@ -174,6 +179,12 @@ export const Item = definePrototype({
       run.anatomy.order.partsOf(PICKER_FAMILY, 'root').at(0).call('pick', run.get(props.label));
     }));
     def.observe([props.change], def.action('after', (run) => run.set(order, run.get(order) + '2')));
+    def.lifecycle.onUnmounted(def.action('leave', (run) => {
+      const roots = run.anatomy.order.partsOf(PICKER_FAMILY, 'root');
+      if (roots.length === 0) return;
+      roots.at(0).call('note', run.get(props.label));
+      roots.at(0).call('pick', 'left ' + run.get(props.label));
+    }));
     asAccessible().part(PICKER_FAMILY, { key: props.label });
     const focus = asFocusable();
     def.expose.method('focusSelf', focus.focusSelf);
@@ -203,13 +214,15 @@ void main() {
     changes = [];
   });
 
-  Widget picker(List<String> labels, {Set<String> disabled = const {}, Widget? nested, double change = 0, Key? keyed}) =>
+  Widget picker(List<String> labels, {Set<String> disabled = const {}, Widget? nested, double change = 0, Key? keyed, ValueChanged<String>? onNoted}) =>
       Directionality(
         textDirection: TextDirection.ltr,
         child: Picker(
+          change: change,
           onOrder: (last) => log.add('order $last'),
           onFound: (index) => log.add('found $index'),
           onFirst: (seen) => changes.add(seen),
+          onNoted: onNoted,
           child: Column(
             children: [
               for (final label in labels)
@@ -349,6 +362,23 @@ void main() {
     root(tester).last();
     expect(log, ['order ']);
   });
+  testWidgets('a part that leaves calls and repaints its root after the frame', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final noted = <String>[];
+    await tester.pumpWidget(picker(['a', 'b'], onNoted: noted.add));
+    await tester.pumpWidget(picker(['b'], onNoted: noted.add));
+    expect(noted, ['a']);
+    await tester.pump();
+    expect(find.semantics.byLabel('left a'), findsOne);
+    // An observer that the same frame asked for first also runs first.
+    await tester.pumpWidget(picker([], change: 1, onNoted: noted.add));
+    expect(noted, ['a', 'none', 'b']);
+    // A root that leaves with its parts hears nothing.
+    await tester.pumpWidget(picker(['c'], change: 1, onNoted: noted.add));
+    await tester.pumpWidget(const SizedBox());
+    expect(noted, ['a', 'none', 'b']);
+    semantics.dispose();
+  });
 }
 `
   );
@@ -378,6 +408,14 @@ void main() {
     'one frame moves parts and changes what they watch',
     'a root names each controlled part while exactly one shows',
     'a part that left refuses calls',
+    'a part that leaves calls and repaints its root after the frame',
+  ]);
+  // Without the wait, the root repaints while the tree is locked.
+  assert.deepEqual(run.mutant(' || _cleanups > 0', '', 'proto_async.dart'), [
+    'a root hears of each new order once',
+    'a root names each controlled part while exactly one shows',
+    'a part that left refuses calls',
+    'a part that leaves calls and repaints its root after the frame',
   ]);
 });
 
@@ -444,14 +482,6 @@ test('Flutter stops at anatomy that it cannot print, at its source', () => {
       'asAccessible()',
     ],
     [
-      part(`${claim('item')} def.expose.state('open', def.state.define('open', { initialize: () => false }));
-        def.expose.action('mark', def.action('mark', (_run, _by: number) => {}));
-        def.lifecycle.onUnmounted(def.action('leave', (run) => {
-          run.anatomy.order.partsOf(FAM, 'item').at(0).call('mark', 1); }));`),
-      /cannot call another part from onUnmounted/,
-      '(run) =>',
-    ],
-    [
       part(
         'def.context.provide(A, () => ({ on: true })); def.context.provide(B, () => ({ on: true }));',
         ['A', 'B']
@@ -475,6 +505,28 @@ test('Flutter stops at anatomy that it cannot print, at its source', () => {
       }
     );
   }
+});
+
+test('Flutter runs onUnmounted in place when it calls a part', () => {
+  const file = path.join(import.meta.dirname, '__flutter_parts_probe.proto.ts');
+  const source = part(`${claim('root')}
+    def.lifecycle.onUnmounted(def.action('leave', (run) => {
+      const items = run.anatomy.order.partsOf(FAM, 'item');
+      if (items.length > 0) items.at(0).call('mark', 1); }));`);
+  const files = compile([['Probe', file, 'Probe']], { sources: { [file]: source } });
+  const dart = files['probe.dart'];
+  const endView = dart.slice(dart.indexOf('void _endView('));
+  assert.match(endView, /protoCleanup\(\(\) => _\w+\.inPlace\(\(\) => _\w+\(\)\), errors\);/);
+  assert.match(dart, /\.mark\(/);
+  // The called part holds the call, even one that only writes a state that it draws.
+  const called = part(`${claim('item')}
+    const by = def.state.define<string>('by', { initialize: () => '' });
+    def.expose.state('open', def.state.define<boolean>('open', { initialize: () => false }));
+    def.expose.action('mark', def.action('mark', (run, count: number) =>
+      run.set(by, count > 0 ? 'some' : 'none')));
+    asAccessible().name(by);`);
+  const item = compile([['Probe', file, 'Probe']], { sources: { [file]: called } })['probe.dart'];
+  assert.match(item, /_mark\(double \w+\) \{\s+return _actions\.run<void>/);
 });
 
 test('names that Dart would hide still work across libraries in the SDK', (t) => {
