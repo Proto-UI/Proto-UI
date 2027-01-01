@@ -687,19 +687,6 @@
       ]
     },
     {
-      "file": "packages/prototypes/base/src/message-scroller/jump.proto.ts",
-      "entries": [
-        {
-          "kind": "asHook",
-          "name": "as-message-scroller-jump"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-message-scroller-jump"
-        }
-      ]
-    },
-    {
       "file": "packages/prototypes/base/src/meter/indicator.proto.ts",
       "entries": [
         {

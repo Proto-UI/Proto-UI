@@ -1,0 +1,62 @@
+id: T-BASE-MESSAGE-SCROLLER-READING-0001
+type: test
+title: MessageScroller stable-key reading and restoration conformance
+status: removed
+since: 0.3.0-alpha.2
+lifecycleRationale:
+  zh-CN: 按应用的 key 恢复阅读位置和选区的 Hook 已移除，这项工作由应用负责。
+  en: The Hook that restored a place and a selection by the keys of an application is removed. That is the work of the application.
+summary: Covers stable identity precedence, viewport capture, initial-hint lifetime, mount-epoch isolation and selection restoration without transferring host measurement or application storage into the prototype.
+cases:
+  - id: T-BASE-MESSAGE-SCROLLER-READING-0001-CASE-CAPTURE
+    title: Capture distinguishes first-crossing from visible-primary preference
+    covers: [P-BASE-MESSAGE-SCROLLER-KEYED-CAPTURE]
+    expectation: first-crossing-retains-inset-policy-and-visible-preferred-excludes-offscreen-entries
+  - id: T-BASE-MESSAGE-SCROLLER-READING-0001-CASE-IDENTITY
+    title: Exact key precedes predecessor and absolute fallback without substituting an index
+    covers: [P-BASE-MESSAGE-SCROLLER-KEYED-CAPTURE]
+    expectation: restored-scroll-commands-use-opaque-identities-and-relative-deltas
+  - id: T-BASE-MESSAGE-SCROLLER-READING-0001-CASE-OWNER
+    title: The opt-in reading hook composes one existing scroll surface
+    covers: [P-BASE-MESSAGE-SCROLLER-KEYED-READING-OWNER]
+    expectation: generic-preserve-visible-does-not-add-a-second-anchor-correction
+  - id: T-BASE-MESSAGE-SCROLLER-READING-0001-CASE-LIFETIME
+    title: Initial hints survive incomplete layout until explicit reader handoff
+    covers: [P-BASE-MESSAGE-SCROLLER-RESTORATION-LIFETIME]
+    expectation: empty-content-and-programmatic-scroll-preserve-hints-while-explicit-reader-input-facts-retire-them
+  - id: T-BASE-MESSAGE-SCROLLER-READING-0001-CASE-EPOCH
+    title: Retired mount epochs and selection tickets cannot change current reading
+    covers: [P-BASE-MESSAGE-SCROLLER-RESTORATION-LIFETIME]
+    expectation: stale-frame-and-selection-ticket-reports-are-refused-after-session-remount
+  - id: T-BASE-MESSAGE-SCROLLER-READING-0001-CASE-SELECTION
+    title: Selection restoration requires matching current content and is deduplicated
+    covers: [P-BASE-MESSAGE-SCROLLER-SELECTION-RESTORE]
+    expectation: invalid-host-facts-and-replayed-selection-records-do-not-reapply-or-retire-reading-hints
+implementations:
+  - id: message-scroller-reading-conformance
+    kind: adapter-test
+    status: missing
+    required: true
+    consumesCases:
+      - T-BASE-MESSAGE-SCROLLER-READING-0001-CASE-CAPTURE
+      - T-BASE-MESSAGE-SCROLLER-READING-0001-CASE-IDENTITY
+      - T-BASE-MESSAGE-SCROLLER-READING-0001-CASE-OWNER
+      - T-BASE-MESSAGE-SCROLLER-READING-0001-CASE-LIFETIME
+      - T-BASE-MESSAGE-SCROLLER-READING-0001-CASE-EPOCH
+      - T-BASE-MESSAGE-SCROLLER-READING-0001-CASE-SELECTION
+    notes:
+      - Finite host facts and deterministic DOM metrics exercise the real Hook and Web Component adapter; synthetic input records are not physical-input or native-browser acceptance.
+      - A retained RuntimeSession rejects stale mount frames and selection tickets; the Web Component fixture separately proves terminal disposal. Position-ticket replay is not asserted by this implementation.
+verifies:
+  prototypes: [P-BASE-MESSAGE-SCROLLER]
+exercises:
+  prototypes: [P-BASE-MESSAGE-SCROLLER]
+revisions:
+  - version: 0.3.0-alpha.2
+    change: introduced
+    summary: Cataloged executable coverage of the existing opt-in stable-key reading criteria and retained draft admission boundaries.
+  - version: 0.4.0-alpha.0
+    change: removed
+    summary: Removed with asMessageScrollerReading.
+tags: [test, prototype, base, message-scroller, reading, restoration]
+removedSince: 0.4.0-alpha.0
