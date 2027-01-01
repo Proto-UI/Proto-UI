@@ -77,18 +77,7 @@ const REQUIRED_PART_IDS: Readonly<Record<ProjectionComponentId, readonly string[
     'shortcut',
   ],
   select: ['root', 'trigger', 'value', 'content', 'item'],
-  dialog: [
-    'root',
-    'trigger',
-    'mask',
-    'content',
-    'title',
-    'description',
-    'close',
-    'closeIcon',
-    'header',
-    'footer',
-  ],
+  dialog: ['root', 'trigger', 'mask', 'content', 'title', 'description', 'close'],
   popover: ['root', 'trigger', 'content', 'title', 'description', 'close'],
   separator: ['root'],
   textarea: ['root'],
@@ -215,6 +204,9 @@ export function validateProjectionFamilyManifest(manifest: ProjectionFamilyManif
         ? ['surface', 'viewport', 'itemText', 'group', 'label', 'separator']
         : []),
       ...(projectionFamilyId !== 'brutalist' && familyId === 'tabs' ? ['indicator'] : []),
+      ...(projectionFamilyId !== 'liquid-glass' && familyId === 'dialog'
+        ? ['closeIcon', 'header', 'footer']
+        : []),
       ...(projectionFamilyId !== 'brutalist' && familyId === 'field'
         ? ['textarea', 'selectTrigger', 'switch']
         : []),

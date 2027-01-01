@@ -1,6 +1,7 @@
 import { SHADCN_STYLE_IDS, type ShadcnStyleId } from '@proto.ui/prototypes-shadcn/style-scope';
 import { withShadcnRheaDemo } from '../../content/docs/shadcn-demo-style';
 import { deferUntilFirstPreviewPaint } from '../docs-preview-startup';
+import { createSegments, type Segments } from './preview-segments';
 import type { DemoRuntimeApi, DemoSpec } from './demo-types';
 import { normalizeStyleChoice04 } from './shadcn-style-scope-bridge';
 
@@ -72,34 +73,13 @@ function profileLabel(id: ShadcnStyleId) {
   return id === 'new-york-v4' ? 'New York v4' : id[0]!.toUpperCase() + id.slice(1);
 }
 
-/** The compiled shadcn Select graph lacks its Root/Trigger/Content/Item hosts, and
- * mounting site-shadcn-controls here pulls adapter-web-component onto the default
- * preview path. Use a native, keyboard-complete select until the compiled Select
- * owners land; it needs no Adapter, portal or module fetch. */
-function mountSelect(mount: HTMLElement, presets: readonly ShadcnStyleId[], value: ShadcnStyleId) {
-  const doc = mount.ownerDocument;
-  const select = doc.createElement('select');
-  select.dataset.previewProfileSelect = '';
-  select.className = 'proto-previewer__profile-select';
-  select.setAttribute('aria-labelledby', mount.firstElementChild!.id);
-  for (const preset of presets) {
-    const option = doc.createElement('option');
-    option.value = preset;
-    option.textContent = profileLabel(preset);
-    select.append(option);
-  }
-  select.value = value;
-  mount.append(select);
-  return select;
-}
-
 type ProfileDemo = NonNullable<ReturnType<typeof prepareProfileDemo>>;
 
 export function createPreviewProfile(root: HTMLElement) {
   const mount = root.querySelector<HTMLElement>('[data-preview-profile]');
   if (!mount) return;
   let current: ProfileDemo | undefined;
-  let control: HTMLSelectElement | undefined;
+  let control: Segments<ShadcnStyleId> | undefined;
   let busy = false;
   let selected: ShadcnStyleId | undefined;
   let animation: Animation | undefined;
@@ -107,7 +87,7 @@ export function createPreviewProfile(root: HTMLElement) {
 
   function syncCode() {
     if (!current || !selected) return;
-    const code = root.querySelector<HTMLElement>('[data-code-content] code');
+    const code = root.querySelector<HTMLElement>('[data-code] code');
     if (!code) return;
     syncProfileSource(code, current.initial, selected);
     // Some examples omit the surrounding Style Scope entirely. Leave their
@@ -121,13 +101,7 @@ export function createPreviewProfile(root: HTMLElement) {
     scopeNote.textContent = root.ownerDocument.documentElement.lang.startsWith('zh')
       ? `预览的外层 Style Scope 使用 styleProfile="${selected}"。复制的代码不含该外层作用域。`
       : `This preview uses styleProfile="${selected}" on an outer Style Scope. The copied code omits that scope.`;
-    code.closest('[data-code-shell]')?.prepend(scopeNote);
-  }
-
-  function change() {
-    if (!control) return;
-    const next = control.value as ShadcnStyleId;
-    if (busy || !choose(next)) control.value = selected ?? current?.value ?? '';
+    code.closest('[data-code]')?.before(scopeNote);
   }
 
   function choose(next: ShadcnStyleId) {
@@ -155,11 +129,9 @@ export function createPreviewProfile(root: HTMLElement) {
     animation?.cancel();
     scopeNote?.remove();
     if (control) {
-      control.removeEventListener('change', change);
-      control.parentNode?.removeChild(control);
+      control.dispose();
       control = undefined;
     }
-    mount!.hidden = true;
   }
 
   return {
@@ -175,12 +147,32 @@ export function createPreviewProfile(root: HTMLElement) {
           current = session;
           selected = session.value;
           if (control) return;
-          const enhance = () => {
+          const enhance = async () => {
             if (current !== session || control || !mount.isConnected) return;
-            control = mountSelect(mount, session.presets, selected ?? session.value);
+            const segments = await createSegments({
+              document: root.ownerDocument,
+              family: 'shadcn',
+              name: 'styleProfile',
+              label: root.ownerDocument.documentElement.lang.startsWith('zh')
+                ? '样式预设'
+                : 'Style preset',
+              choices: session.presets.map((preset) => [preset, profileLabel(preset)] as const),
+              value: selected ?? session.value,
+              onChoose: choose,
+            });
+            // Another demo may have come while the parts loaded.
+            if (current !== session || control) return segments.dispose();
+            control = segments;
+            control.value = selected ?? session.value;
             control.disabled = busy;
-            control.addEventListener('change', change);
-            mount.hidden = false;
+            mount.prepend(control.element);
+            // On a narrow page the row scrolls. Begin with the chosen one in the middle.
+            const row = control.element;
+            const chosen = row.querySelector(`[data-value="${control.value}"]`);
+            if (chosen) {
+              const [inner, outer] = [chosen.getBoundingClientRect(), row.getBoundingClientRect()];
+              row.scrollLeft += inner.left + inner.width / 2 - outer.left - outer.width / 2;
+            }
           };
           if (!deferUntilFirstPreviewPaint(root.ownerDocument, enhance)) enhance();
         },

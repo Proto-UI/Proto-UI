@@ -29,14 +29,13 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 <CodeExample
   usage={getPrototypeUsage('duostrap/form')}
-  layout="browser"
   initialHost="wc"
   label="Duostrap Form usage example"
 />
 
 ### Anatomy & Behavior
 
-- **Validation and submission**: `Root` validates all registered `FormField` controls and emits `submit` with values keyed by field name once every enabled field passes. Disabled fields are excluded, and duplicate field names throw `FORM_DUPLICATE_NAME` during serialization. Async validations wait for the latest result and cancel stale submissions on edit, cancel, or unmount.
+- **Validation and submission**: `Root` validates all registered `FormField` controls and emits `submit` with values keyed by field name once every enabled field passes. Disabled fields are excluded, and two fields with one name both count as invalid at submission, and `getValues()` keeps the later one. Async validations wait for the latest result and cancel stale submissions on edit, cancel, or unmount.
 - **Implicit Enter submit**: Pressing `Enter` inside a focused single-line `Field`, `Number Field`, or `Input OTP` submits the form (excluding IME composition, modifier keys, and key repeats).
 - **Disabled state and reset**: Setting `disabled` on `Root` cascades to contained fields and buttons. `FormReset` or `requestReset()` restores uncontrolled initial values, proposes resets to controlled fields, cancels pending edits/validation, and emits `reset`. Call `resetValidation()` to clear errors without touching values.
 - **Action buttons**: `FormSubmit` and `FormReset` apply Duostrap 4px radius, gradients, and inset shadows, supporting `variant` (`default`, `primary`, `danger`, `success`, `info`, `warning`, `inverse`).

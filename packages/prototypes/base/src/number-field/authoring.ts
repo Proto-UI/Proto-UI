@@ -11,7 +11,20 @@ import {
 
 export const NUMBER_FIELD_FAMILY = createAnatomyFamily('base-number-field', {
   roles: {
-    root: { actions: { stepBy: ['number'] } },
+    root: {
+      states: { dragging: 'boolean' },
+      actions: {
+        stepBy: ['number'],
+        beginScrub: [],
+        scrubBy: ['number'],
+        endScrub: [],
+        cancelScrub: [],
+        requestInput: ['string', 'boolean'],
+        __toBound: ['boolean'],
+        commitValue: [],
+        resetValue: [],
+      },
+    },
     input: {},
     increment: {},
     decrement: {},
@@ -30,7 +43,7 @@ export const NUMBER_FIELD_FAMILY = createAnatomyFamily('base-number-field', {
     child,
   })),
 });
-// 数值和边界允许为 null，步进按钮只消费根部件算出的可用性。
+/** What the step buttons need to know, apart from the numbers that change while typing. */
 export const NUMBER_FIELD_STEP_CONTEXT = createContextKey<{
   incrementDisabled: boolean;
   decrementDisabled: boolean;

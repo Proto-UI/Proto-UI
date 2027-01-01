@@ -81,8 +81,9 @@ describe('prototypes/shadcn: dropdown-menu', () => {
     await flush();
     trigger.click();
     await settle();
-    content.getExposes().controls.complete();
+    await vi.advanceTimersByTimeAsync(100);
     await flush();
+    expect(content.getExposes().transitionState.get()).toBe('entered');
 
     item.click();
     await settle();

@@ -1,18 +1,19 @@
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core';
 import {
   asDataTableHeaderRow,
   type DataTableHeaderRowProps,
   type DataTableHeaderRowExposes,
 } from '@proto.ui/prototypes-base/data-table';
-export const dataTableHeaderRow = definePrototype({
+export const dataTableHeaderRow = definePrototype<
+  DataTableHeaderRowProps,
+  DataTableHeaderRowExposes
+>({
   name: 'duostrap-data-table-header-row',
+  modules: asDataTableHeaderRow.modules,
   setup(def) {
-    asDataTableHeaderRow();
-    def.rule({
-      when: () => true,
-      style: tw('table-row'),
-    });
-    return (r) => r.slot();
+    const behavior = asDataTableHeaderRow();
+    def.feedback.style.use(tw('table-row'));
+    return behavior.render;
   },
 });
 export { dataTableHeaderRow as duostrapDataTableHeaderRow };

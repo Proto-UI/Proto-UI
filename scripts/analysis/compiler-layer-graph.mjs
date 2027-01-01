@@ -7,15 +7,7 @@
  * dependency cycles (Tarjan SCC on value edges and on all edges), heuristic code
  * audit findings with stable IDs, and Mermaid / Markdown / JSON renderings.
  *
- * Layer mapping summary (full rule list in LAYER_MAPPING_DOC):
- *   entry          public API barrel (`index.ts`, `entry/**`) and CLI entry files (`*-cli.*`, `cli-entry.*`)
- *   parser         frontend TypeScript program/source construction and type queries (`frontend.ts`, `frontend/**`, `parser/**`, TS lib program lookups)
- *   semantic       IR/type/lint validation and semantic analysis (`targets/validate.ts`, `targets/validation/**`, `semantic/**`)
- *   ir             IR types, shared schema catalogs and static target descriptor contract (`ir.ts`, `ir/**`, `diagnostic-catalog.ts`, `capabilities.ts`, `sourcemap.ts`, `target-description.ts`)
- *   lowering       producer / middle / normalize / pass pipeline (`producer/**`, `middle.ts`, `passes.ts`, `lowering/**`, ...)
- *   backend        emission backends and target dispatch (`targets/**` except validate, `hosts/**`, `emit/**`, `target-dispatch.ts`); subLayer preserves targets/hosts/emit
- *   runtime-bridge runtime support bridge modules re-exporting host runtime modules (`support/**` except typescript-lib-members.ts, `runtime-bridge/**`)
- *   fallback       rule id `fallback`: genuinely unknown future paths outside documented rules map deterministically to `lowering` — never `other`/`unknown`.
+ * LAYER_MAPPING_DOC describes the file rules and fallback used by getLayerAssignment.
  */
 
 import fs from 'node:fs';
@@ -83,6 +75,12 @@ export const ALLOWED_LAYER_DIRECTIONS = Object.freeze({
   entry: Object.freeze(['parser', 'semantic', 'ir', 'lowering', 'backend', 'runtime-bridge']),
 });
 
+const TARGET_FILES = [
+  'target-dispatch.ts',
+  'target-emit-bindings.ts',
+  'multi-part.ts',
+  'shared-functions.ts',
+];
 export const LAYER_MAPPING_DOC = Object.freeze({
   canonicalLayers: [...CANONICAL_LAYERS],
   fallbackLayer: 'lowering',
@@ -93,8 +91,8 @@ export const LAYER_MAPPING_DOC = Object.freeze({
       rule: 'entry-public-api',
       layer: 'entry',
       subLayer: 'public-api',
-      pattern: 'index.(ts|tsx|mts|cts) or entry/**',
-      description: 'Public package barrel and explicit entry directory.',
+      pattern: 'index.(ts|tsx|mts|cts), browser.ts or entry/**',
+      description: 'Public package barrel, browser compiler API and explicit entry directory.',
     },
     {
       rule: 'entry-cli',
@@ -114,8 +112,9 @@ export const LAYER_MAPPING_DOC = Object.freeze({
       rule: 'ir-shared-schema',
       layer: 'ir',
       subLayer: 'shared-schema',
-      pattern: 'diagnostic-catalog.ts, capabilities.ts, sourcemap.ts',
-      description: 'Shared diagnostic codes, capability vocabulary and sourcemap contracts.',
+      pattern: 'diagnostic-catalog.ts, capabilities.ts, source-map.ts, sourcemap.ts',
+      description:
+        'Shared diagnostic codes, capability vocabulary, portable source map codec and Node source lookup.',
     },
     {
       rule: 'ir-target-description',
@@ -148,7 +147,7 @@ export const LAYER_MAPPING_DOC = Object.freeze({
       subLayer: 'parser',
       pattern: 'support/typescript-lib-members.ts',
       description:
-        'Compile-time TypeScript Program/TypeChecker lookup over lib.dom.d.ts (htmlElementMembers DOM property and custom-element lifecycle names) consumed by Web Components host binding code — runs ts.createProgram/getTypeChecker queries like frontend/program.ts rather than bridging host runtime modules. Reclassified from runtime-bridge on code evidence; consumer import from hosts/web-components.ts is canonical backend -> parser.',
+        'TypeScript Program/TypeChecker query over lib.dom.d.ts used to generate and verify the Web Components member catalog. The printer reads the catalog without creating a TypeScript program.',
     },
     {
       rule: 'semantic-validation',
@@ -169,9 +168,9 @@ export const LAYER_MAPPING_DOC = Object.freeze({
       rule: 'backend-targets',
       layer: 'backend',
       subLayer: 'targets',
-      pattern: 'targets/**, target-dispatch.ts, multi-part.ts, shared-functions.ts',
+      pattern: `targets/**, ${TARGET_FILES.join(', ')}`,
       description:
-        'Target entry points, emission dispatch and multi-part sharing planning modules.',
+        'Target entry points, lazy emitter bindings, emission dispatch and multi-part sharing planning modules.',
     },
     {
       rule: 'backend-hosts',
@@ -268,6 +267,7 @@ export function getLayerAssignment(relPath) {
 
   if (
     ['index.ts', 'index.tsx', 'index.mts', 'index.cts'].includes(rel.toLowerCase()) ||
+    rel === 'browser.ts' ||
     rel.startsWith('entry/')
   ) {
     return has('entry', rel.startsWith('entry/') ? 'entry' : 'public-api', 'entry-public-api');
@@ -288,7 +288,7 @@ export function getLayerAssignment(relPath) {
   ) {
     return has('ir', 'ir', 'ir-core');
   }
-  if (['diagnostic-catalog.ts', 'capabilities.ts', 'sourcemap.ts'].includes(rel)) {
+  if (['diagnostic-catalog.ts', 'capabilities.ts', 'source-map.ts', 'sourcemap.ts'].includes(rel)) {
     return has('ir', 'shared-schema', 'ir-shared-schema');
   }
   if (rel === 'target-description.ts') {
@@ -321,7 +321,7 @@ export function getLayerAssignment(relPath) {
   ) {
     return has('semantic', 'semantic', 'semantic-modules');
   }
-  if (/^(?:targets\/|target-dispatch\.ts$|multi-part\.ts$|shared-functions\.ts$)/.test(rel)) {
+  if (rel.startsWith('targets/') || TARGET_FILES.includes(rel)) {
     return has('backend', 'targets', 'backend-targets');
   }
   if (rel.startsWith('hosts/')) {

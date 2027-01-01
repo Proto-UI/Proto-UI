@@ -223,10 +223,9 @@ describe('Base overlay presence and transition teardown', () => {
     expect(form.getExposes().pending.get()).toBe(true);
     expect(requestId).not.toBe('');
 
-    // Rename fieldB to duplicate fieldA's name while async validation is pending.
-    expect(() => setElementProps(fieldB, { name: 'email' })).toThrow(/FORM_DUPLICATE_NAME/);
+    // Another name for a Field is no longer what the submission began with.
+    setElementProps(fieldB, { name: 'email' });
     await flush();
-    // finish() must have cancelled waiting and cleared pending instead of leaving form stuck pending.
     expect(form.getExposes().pending.get()).toBe(false);
     // Resolving the stale async request must not re-throw or leave pending stuck.
     expect(() =>

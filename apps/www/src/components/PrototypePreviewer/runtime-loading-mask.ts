@@ -249,6 +249,7 @@ export function createRuntimeLoadingMask(options: {
         runtime: 'wc',
         host: mount,
         demo,
+        automaticMaterialScene: false,
         isCurrent: () => alive && currentRevision === revision,
       });
       if (!alive || currentRevision !== revision) {

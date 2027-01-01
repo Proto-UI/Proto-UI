@@ -44,10 +44,6 @@ class PanelState extends State<Panel> {
       return;
     }
     final focused = _focusNode.hasPrimaryFocus;
-    if (focused && false) {
-      _focusNode.unfocus();
-      return;
-    }
     _publishFocus(
       focused,
       focused &&
@@ -68,7 +64,6 @@ class PanelState extends State<Panel> {
   @override
   Widget build(BuildContext context) {
     return Focus(
-      canRequestFocus: !false,
       focusNode: _focusNode,
       child: Semantics(
         header: true,

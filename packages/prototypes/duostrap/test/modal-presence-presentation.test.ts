@@ -109,14 +109,9 @@ async function fixture(
     maskPhase: () => mask.getExposes().transitionState.get(),
   };
 }
-function expectRetainedClosedView(
-  element: Host,
-  owner: unknown,
-  projectionParent: ParentNode | null
-) {
+function expectRetainedClosedView(element: Host, projectionParent: ParentNode | null) {
   expect(element.getExposes().transitionState.get()).toBe('closed');
   expect(element.getExposes().isPresent.get()).toBe(false);
-  expect(element.getExposes().getPresentationOwner()).toBe(owner);
   expect(element.hasAttribute('data-pui-view-detached')).toBe(true);
   expect(element.isConnected).toBe(true);
   expect(isWebComponentPortaled(element)).toBe(true);
@@ -155,7 +150,6 @@ describe.each(families)('Duostrap $name authored modal motion', (family) => {
       await step(316);
       expect(f.phase()).toBe('entered');
       expect(f.content.style.top).not.toBe('-250px');
-      const owner = f.content.getExposes().getPresentationOwner();
       const contentProjectionParent = f.content.parentNode;
       const maskProjectionParent = f.mask.parentNode;
       expect(contentProjectionParent).not.toBe(f.root);
@@ -174,9 +168,9 @@ describe.each(families)('Duostrap $name authored modal motion', (family) => {
       expect(f.phase()).toBe('closed');
       // Not-present intent hides paint immediately. The original two-frame
       // barrier retains the owned DOM projection, not a visible layout surface.
-      expectRetainedClosedView(f.content, owner, contentProjectionParent);
+      expectRetainedClosedView(f.content, contentProjectionParent);
       await step(632);
-      expectRetainedClosedView(f.content, owner, contentProjectionParent);
+      expectRetainedClosedView(f.content, contentProjectionParent);
       await step(648);
       expect(f.content.hasAttribute('data-pui-view-detached')).toBe(true);
       expect(f.mask.hasAttribute('data-pui-view-detached')).toBe(true);
@@ -191,15 +185,13 @@ describe.each(families)('Duostrap $name authored modal motion', (family) => {
     await f.target(true);
     await step(16);
     await step(316);
-    const owner = f.content.getExposes().getPresentationOwner();
     const contentProjectionParent = f.content.parentNode;
     expect(contentProjectionParent).not.toBe(f.root);
     await f.target(false);
     await step(616);
-    expectRetainedClosedView(f.content, owner, contentProjectionParent);
+    expectRetainedClosedView(f.content, contentProjectionParent);
     await f.target(true);
     expect(f.phase()).toBe('entering');
-    expect(f.content.getExposes().getPresentationOwner()).toBe(owner);
     expect(isWebComponentPortaled(f.content)).toBe(true);
     expect(f.content.parentNode).toBe(contentProjectionParent);
     expect(f.content.hasAttribute('data-pui-view-detached')).toBe(false);

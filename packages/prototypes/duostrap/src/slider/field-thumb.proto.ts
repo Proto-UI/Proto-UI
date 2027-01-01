@@ -1,16 +1,16 @@
 import type { SliderFieldThumbExposes } from '@proto.ui/prototypes-base/slider';
 import type { SliderPartProps } from '@proto.ui/prototypes-base/slider';
-import { definePrototype } from '@proto.ui/core/authoring';
+import { definePrototype } from '@proto.ui/core';
 import { asSliderFieldThumb } from '@proto.ui/prototypes-base/slider';
-import { useSliderThumbVisual } from './thumb-visual';
-export default definePrototype({
+import { setupSliderThumbVisual } from './thumb-visual';
+export default definePrototype<SliderPartProps, SliderFieldThumbExposes>({
   name: 'duostrap-slider-field-thumb',
-  setup() {
+  setup(def) {
     const inherited = asSliderFieldThumb();
-    const binding = inherited.getAsHookHandle!('as-field-control')!;
-    if (!Boolean(binding))
+    const binding = inherited.getAsHookHandle!('as-field-control');
+    if (!binding)
       throw new Error('[duostrap-slider-field-thumb] Base Field binding required.');
-    useSliderThumbVisual({ state: inherited.stateHandles!, invalid: binding.state.invalid });
-    return (r) => r.slot();
+    setupSliderThumbVisual(def, inherited.stateHandles!, binding.state.invalid);
+    return inherited.render;
   },
 });

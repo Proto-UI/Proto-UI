@@ -16,6 +16,8 @@ Base Button 是用于触发单次离散动作的可聚焦按钮组件。它统�
 
 `P-BASE-BUTTON` 仍处于 **early draft**，协议仍在演进。预览使用 Web Components、React、Vue 3 与 Vue 2.6 的工作区源码；接入应用时，请按安装部分选择匹配的包和宿主版本。[当前 Button 测试覆盖](https://github.com/Proto-UI/Proto-UI/blob/main/spec/tests/T-BASE-BUTTON-0001.yaml)记录了已覆盖的行为与待完成的浏览器验证。
 
+按两次 **Run action**，计数应显示「已执行 2 次」。再试 **Disabled**，计数应保持不变。
+
 <PrototypePreviewer
   demoId="demo-base-button"
   initialRuntime="wc"
@@ -43,7 +45,6 @@ React 或 Vue 3 项目请将命令中的 `wc` 替换为 `react` 或 `vue`。CLI 
 
 <CodeExample
   usage={getPrototypeUsage('base/button')}
-  layout="browser"
   initialHost="wc"
   label="Button 用法示例"
 />

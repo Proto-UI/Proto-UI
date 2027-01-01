@@ -29,27 +29,40 @@ export function createScrollModule(ctx: ModuleFactoryArgs): ScrollModule {
       return {
         facade: {
           getSurface: () => impl.getSurface(),
-          declare(options, fact, rolesOf) {
+          declare(options, fact, scrollbarsOf) {
             const surface = impl.getSurface();
-            if (options?.mode !== 'both') {
-              if (options && ('chrome' in options || 'projection' in options))
-                throw new TypeError('[Authoring] scroll requires mode both');
-              if (options?.mode) surface.configure({ axes: options.mode });
-              return;
-            }
-            if ('onSample' in options || 'position' in options || 'preserveAnchor' in options)
+            const both = options?.mode === 'both';
+            const allowed = both
+              ? ['mode', 'chrome', 'projection']
+              : ['mode', 'preserveAnchor', 'follow', 'projection'];
+            if (!options?.mode || Object.keys(options).some((name) => !allowed.includes(name)))
               throw new TypeError('[Authoring] invalid scroll options');
+            const { follow } = options;
+            if (
+              follow !== undefined &&
+              (follow !== 'end' || (options.mode !== 'horizontal' && options.mode !== 'vertical'))
+            )
+              throw new TypeError('[Authoring] scroll follow is end and needs a mode that stays');
             const { chrome, projection = 'auto' } = options;
-            if (chrome) {
-              const roles = rolesOf(chrome.anatomy, chrome.scope);
-              if (
-                !roles?.[chrome.thumbRole] ||
-                roles[chrome.scrollbarRole]?.states?.[chrome.orientationExpose] !== 'string'
-              )
-                throw new TypeError('[Authoring] invalid scroll chrome');
-            }
-            surface.configure({ axes: 'both', projection });
-            if (chrome) surface.bindComposedChrome(chrome);
+            if (projection !== 'auto' && projection !== 'system' && projection !== 'composed')
+              throw new TypeError('[Authoring] invalid scroll projection');
+            const bars = chrome && scrollbarsOf(chrome.anatomy, chrome.scope);
+            if (chrome && !bars) throw new TypeError('[Authoring] invalid scroll chrome');
+            if (both) surface.configure({ axes: 'both', projection });
+            else
+              impl.declareAxis(
+                options.mode,
+                options.preserveAnchor === true,
+                follow === 'end',
+                options.projection
+              );
+            if (bars)
+              surface.bindComposedChrome({
+                ...chrome,
+                scrollbarRole: bars.scrollbar,
+                thumbRole: bars.thumb,
+                orientationExpose: bars.orientation,
+              });
             const axis = (source: ScrollSurfaceHandle['horizontal']) => ({
               position: fact(source.position),
               visibleRatio: fact(source.visibleRatio),
@@ -64,6 +77,10 @@ export function createScrollModule(ctx: ModuleFactoryArgs): ScrollModule {
               vertical: axis(surface.vertical),
             });
           },
+          follow: (axis, preserveAnchor) => impl.followAxis(axis, preserveAnchor),
+          moveTo: (axis, position, smooth) => impl.moveTo(axis, position, smooth),
+          toEnd: () => impl.toEnd(),
+          pauseFollowing: () => impl.pauseLater(),
         },
         port: {
           configureSurface: (patch) => impl.configure(patch),

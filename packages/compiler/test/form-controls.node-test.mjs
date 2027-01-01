@@ -4,7 +4,6 @@ import test from 'node:test';
 import { createControlLabelRef } from '../src/support/control-label.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
-import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 import { createParts, loadCompiled, mount, openDom, webEmitters } from './fixtures/web-hosts.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
@@ -96,6 +95,7 @@ export default definePrototype({
     def.expose.method('focusSelf', focus.focusSelf);
     def.expose.method('blurSelf', focus.blurSelf);
     def.expose.method('resetValue', control.resetValue);
+    def.expose.method('select', control.setSelection);
 
     return (r) => r.nativeControl();
   },
@@ -210,15 +210,12 @@ const irs = Object.fromEntries(
   Object.keys(sources).map((name) => [name, component(`base/form-${name}`)])
 );
 
-test('the native targets compile a form control or refuse it as not lowered', () => {
-  const refuses = (emit, name) =>
-    assert.throws(
-      () => emit(irs[name], { onWarning: () => {} }),
-      (error) => error instanceof ComponentIRDiagnostic && error.category === 'backend-missing',
-      name
-    );
-  // Flutter cannot yet focus a native editor through its label.
-  refuses(emitFlutter, 'single');
+test('the native targets compile a form control', () => {
+  // The editor holds the focus node that the press on a label asks for.
+  assert.match(
+    emitFlutter(irs.single, { onWarning: () => {} }),
+    /TextField\([^;]*focusNode: _focusNode/
+  );
   const multilineWarnings = [];
   const multilineFlutter = emitFlutter(irs.multiline, {
     onWarning: (warning) => multilineWarnings.push(warning.message),
@@ -243,7 +240,8 @@ test('the native targets compile a form control or refuse it as not lowered', ()
   assert.match(gpuiMultiline, /min_length:/);
   assert.match(gpuiMultiline, /cols:/);
   assert.match(gpuiMultiline, /wrap:/);
-  refuses(emitGpui, 'single');
+  // The label focuses the editor, which shares the focus handle of its part.
+  assert.match(emitGpui(irs.single), /self\.__pui_focus_self\(cx\)/);
   assert.ok(emitFlutter(irs.list));
   // No key reaches a part that takes no focus. The modifiers are those held at the press.
   const press = emitFlutter(irs.press);
@@ -340,6 +338,23 @@ for (const target of Object.keys(webEmitters)) {
     assert.equal(input.value, 'seed');
     assert.equal(reset('explicit\r\nline'), true);
     assert.equal(input.value, 'explicitline');
+
+    const select = (...args) => mounted.handle('Part').select(...args);
+    const range = () => [input.selectionStart, input.selectionEnd, input.selectionDirection];
+    assert.equal(select(8, 2), true);
+    assert.deepEqual(range(), [2, 8, 'backward']);
+    for (const invalid of [
+      [-1, 2],
+      [0.5, 2],
+      [0, NaN],
+    ])
+      assert.equal(select(...invalid), false);
+    assert.deepEqual(range(), [2, 8, 'backward'], 'a refused range changes nothing');
+    assert.equal(select(0, 99), true);
+    assert.deepEqual(range(), [0, 12, 'forward']);
+    input.dispatchEvent(new window.Event('compositionstart', { bubbles: true }));
+    assert.equal(select(1, 1), false, 'a composition keeps its caret');
+    input.dispatchEvent(new window.Event('compositionend', { bubbles: true }));
     await mounted.dispose();
   });
 

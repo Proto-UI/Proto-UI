@@ -1,20 +1,20 @@
-import type { DefHandle, RunHandle, TextControlSelection } from '@proto.ui/core';
-import { asCollection } from '@proto.ui/hooks';
+import type { ActionContext, Definition, TextSelectionFacts } from '@proto.ui/core/authoring';
 import {
   applyCompletionText,
   fold,
   normalizeSelectedValues,
   resolveCompletionTarget,
-  type ResolvedCompletionTarget,
 } from './completion';
-import type { AllSearchRootProps, SearchContext, SearchFamilyEnv } from './family';
-import { indexedSearchList, searchIncludes, searchSnapshot } from './membership';
-import type * as T from './types';
+import type { SearchContext, SearchFamilyEnv, SearchItem } from './family';
+import { indexedSearchList, searchIncludes } from './membership';
+import type { ComboboxValuesChangeDetail } from './types';
 
-export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: SearchFamilyEnv) {
+type Selection = TextSelectionFacts | null;
+type ValueDetail = { value: string; textValue: string; completionText?: string; reason: string };
+
+export function setupSearchRoot(def: Definition, env: SearchFamilyEnv) {
   const {
     slug,
-    mode,
     inline,
     isAutocomplete,
     isCombobox,
@@ -26,94 +26,115 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
     itemsOf,
     inputFocus,
   } = env;
-
   def.anatomy.claim(family, { role: 'root' });
-  // Isolation barrier: a nested Root never lends orphan Labels or nested Items outward.
   def.anatomy.claim(groupScopeFamily, { role: 'root' });
-  asCollection().configure({ family, itemRole: 'item' });
-  const propSchema: Record<string, any> = {
-    value: { type: 'string', empty: 'fallback' },
-    defaultValue: { type: 'string', empty: 'fallback' },
-    inputValue: { type: 'string', empty: 'fallback' },
-    defaultInputValue: { type: 'string', empty: 'fallback' },
-    open: { type: 'boolean', empty: 'fallback' },
-    defaultOpen: { type: 'boolean', empty: 'fallback' },
-    disabled: { type: 'boolean', empty: 'fallback' },
-    readOnly: { type: 'boolean', empty: 'fallback' },
-    filter: { type: 'boolean', empty: 'fallback' },
-    loop: { type: 'boolean', empty: 'fallback' },
-    a11yLabel: { type: 'string', empty: 'fallback' },
-  };
-  const propDefaults: Record<string, any> = {
-    defaultValue: '',
-    defaultInputValue: '',
-    defaultOpen: inline,
-    disabled: false,
-    readOnly: false,
-    filter: true,
-    loop: true,
-    a11yLabel: '',
-  };
-  if (isAutocomplete) {
-    propSchema.completionMode = {
-      type: 'enum',
-      empty: 'fallback',
-      options: ['list', 'inline', 'both', 'none'],
-    };
-    propSchema.completionTarget = {
-      type: 'enum',
-      empty: 'fallback',
-      options: ['input', 'token'],
-    };
-    propSchema.completionDelimiter = { type: 'string', empty: 'fallback' };
-    propSchema.completionPrefix = { type: 'string', empty: 'fallback' };
-    propDefaults.completionMode = 'list';
-    propDefaults.completionTarget = 'input';
-    propDefaults.completionDelimiter = ' ';
-    propDefaults.completionPrefix = '';
-  }
-  if (isCombobox) {
-    propSchema.multiple = { type: 'boolean', empty: 'fallback' };
-    propSchema.values = { type: 'object', empty: 'fallback' };
-    propSchema.defaultValues = { type: 'object', empty: 'fallback' };
-    propDefaults.multiple = false;
-    propDefaults.defaultValues = [];
-  }
-  if (isCommand) {
-    propSchema.activeValue = { type: 'string', empty: 'fallback' };
-    propSchema.defaultActiveValue = { type: 'string', empty: 'fallback' };
-    propDefaults.defaultActiveValue = '';
-  }
-  def.props.define(propSchema);
-  def.props.setDefaults(propDefaults);
-  const value = def.state.string('value', ''),
-    query = def.state.string('inputValue', ''),
-    open = def.state.bool('open', inline),
-    count = def.state.numberDiscrete('visibleCount', 0);
+  const optionalString = {
+    type: 'string',
+    optional: true,
+    controlMode: 'dynamic',
+    empty: 'fallback',
+  } as const;
+  const props = def.props.define({
+    value: optionalString,
+    defaultValue: { type: 'string', default: '', empty: 'fallback' },
+    inputValue: optionalString,
+    defaultInputValue: optionalString,
+    open: { type: 'boolean', optional: true, controlMode: 'dynamic', empty: 'fallback' },
+    defaultOpen: { type: 'boolean', default: inline, empty: 'fallback' },
+    disabled: { type: 'boolean', default: false, empty: 'fallback' },
+    readOnly: { type: 'boolean', default: false, empty: 'fallback' },
+    filter: { type: 'boolean', default: true, empty: 'fallback' },
+    loop: { type: 'boolean', default: true, empty: 'fallback' },
+    a11yLabel: { type: 'string', default: '', empty: 'fallback' },
+  });
+  const autocomplete = isAutocomplete
+    ? def.props.define({
+        completionMode: {
+          type: 'enum',
+          options: ['list', 'inline', 'both', 'none'],
+          default: 'list',
+          empty: 'fallback',
+        },
+        completionTarget: {
+          type: 'enum',
+          options: ['input', 'token'],
+          default: 'input',
+          empty: 'fallback',
+        },
+        completionDelimiter: { type: 'string', default: ' ', empty: 'fallback' },
+        completionPrefix: { type: 'string', default: '', empty: 'fallback' },
+      })
+    : null;
+  const combobox = isCombobox
+    ? def.props.define({
+        multiple: { type: 'boolean', default: false, empty: 'fallback' },
+        values: { type: 'string-list', optional: true, controlMode: 'dynamic', empty: 'fallback' },
+        defaultValues: { type: 'string-list', default: [], empty: 'fallback' },
+      })
+    : null;
+  const command = isCommand
+    ? def.props.define({
+        activeValue: optionalString,
+        defaultActiveValue: { type: 'string', default: '', empty: 'fallback' },
+      })
+    : null;
+  const value = def.state.define<string>('value', { initialize: () => '' });
+  const query = def.state.define<string>('inputValue', { initialize: () => '' });
+  const open = def.state.define<boolean>('open', { initialize: () => inline });
+  const count = def.state.define<number>('visibleCount', { initialize: () => 0 });
+  const collectionCount = def.state.define<number>('collectionCount', { initialize: () => 0 });
   def.expose.state('value', value);
   def.expose.state('inputValue', query);
   def.expose.state('open', open);
   def.expose.state('visibleCount', count);
-  const completionQueryState = isAutocomplete ? def.state.string('completionQuery', '') : null;
-  const activeCompletionState = isAutocomplete ? def.state.string('activeCompletion', '') : null;
-  const completionPreviewState = isAutocomplete ? def.state.string('completionPreview', '') : null;
-  if (completionQueryState && activeCompletionState && completionPreviewState) {
-    def.expose.state('completionQuery', completionQueryState);
-    def.expose.state('activeCompletion', activeCompletionState);
-    def.expose.state('completionPreview', completionPreviewState);
+  def.expose.state('count', collectionCount);
+  def.expose.method(
+    'getCollectionCount',
+    def.action('collectionCount', (run) => run.anatomy.order.partsOf(family, 'item').length)
+  );
+  def.expose.method(
+    'getCollectionItems',
+    def.action('collectionItems', (run) => {
+      const items = itemsOf(run);
+      return items.map((item, index) => ({
+        ...item,
+        index,
+        total: items.length,
+        first: index === 0,
+        last: index === items.length - 1,
+      }));
+    })
+  );
+  const completion = autocomplete
+    ? {
+        completionQuery: def.state.define<string>('completionQuery', { initialize: () => '' }),
+        activeCompletion: def.state.define<string>('activeCompletion', { initialize: () => '' }),
+        completionPreview: def.state.define<string>('completionPreview', { initialize: () => '' }),
+      }
+    : null;
+  if (completion) {
+    def.expose.state('completionQuery', completion.completionQuery);
+    def.expose.state('activeCompletion', completion.activeCompletion);
+    def.expose.state('completionPreview', completion.completionPreview);
   }
-  const selectedCountState = isCombobox ? def.state.numberDiscrete('selectedCount', 0) : null;
-  if (selectedCountState) {
-    def.expose.state('selectedCount', selectedCountState);
-    def.expose.event('valuesChange', { payload: 'json' });
-  }
-  const activeValueState = isCommand ? def.state.string('activeValue', '') : null;
-  if (activeValueState) {
-    def.expose.state('activeValue', activeValueState);
-    def.expose.event('activeValueChange', { payload: 'json' });
-  }
-  for (const event of ['valueChange', 'inputValueChange', 'openChange', 'execute'] as const)
-    def.expose.event(event, { payload: 'json' });
+  const selectedCount = combobox
+    ? def.state.define<number>('selectedCount', { initialize: () => 0 })
+    : null;
+  const activeValue = command
+    ? def.state.define<string>('activeValue', { initialize: () => '' })
+    : null;
+  if (selectedCount) def.expose.state('selectedCount', selectedCount);
+  if (activeValue) def.expose.state('activeValue', activeValue);
+  const valuesChange = combobox
+    ? def.expose.event<ComboboxValuesChangeDetail>('valuesChange')
+    : null;
+  const activeChange = command
+    ? def.expose.event<{ value: string; reason: string }>('activeValueChange')
+    : null;
+  const valueChange = def.expose.event<ValueDetail>('valueChange');
+  const execute = def.expose.event<ValueDetail>('execute');
+  const inputChange = def.expose.event<{ value: string; composing: boolean }>('inputValueChange');
+  const openChange = def.expose.event<{ open: boolean; reason: string }>('openChange');
 
   const id = `pui-${slug}-${nextSequence()}`;
   let active = '';
@@ -122,16 +143,15 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
   let previewing = false;
   let caretOffset: number | null = null;
   let queryEdited = false;
-  let currentRun: RunHandle<AllSearchRootProps> | null = null;
-  let viewEpoch = 0;
-  let selectionSequence = 0;
-  let navigationSequence = 0;
-  let ownerQuerySequence = 0;
-  let publicationSequence = 0;
+  let live = false;
+  let generation = 0;
+  let interaction = 0;
+  let ownerQuery = 0;
+  let publication = 0;
   let published: SearchContext = {
     id,
     value: '',
-    values: searchSnapshot([]),
+    values: indexedSearchList([]),
     multiple: false,
     query: '',
     displayQuery: '',
@@ -141,594 +161,352 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
     readOnly: false,
     active: '',
     activeValue: '',
-    visible: searchSnapshot([]),
-    visibleGroups: searchSnapshot([]),
+    visible: indexedSearchList([]),
+    visibleGroups: indexedSearchList([]),
     label: '',
     completionMode: 'list',
     completionTarget: 'input',
   };
-  def.context.provide(context, published);
-
-  const resolveSpan = (
-    run: RunHandle<AllSearchRootProps>,
-    sourceText = query.get()
-  ): ResolvedCompletionTarget => {
-    if (!isAutocomplete) {
-      return { active: true, start: 0, end: sourceText.length, query: sourceText };
-    }
-    const p = run.props.get();
-    return resolveCompletionTarget(
-      sourceText,
+  const snapshot = def.state.define<SearchContext>('search', { initialize: () => published });
+  def.context.provide(context, (read) => read.get(snapshot));
+  const enabled = (run: ActionContext) =>
+    live && !run.get(props.disabled) && !run.get(props.readOnly);
+  const multiple = (run: ActionContext) => !!combobox && run.get(combobox.multiple);
+  const ownsValues = (run: ActionContext) =>
+    !!combobox && run.get(combobox.values).kind === 'present';
+  const resolveSpan = (run: ActionContext) =>
+    resolveCompletionTarget(
+      run.get(query),
       caretOffset,
-      p.completionTarget ?? 'input',
-      p.completionDelimiter ?? ' ',
-      p.completionPrefix ?? ''
+      autocomplete ? run.get(autocomplete.completionTarget) : 'input',
+      autocomplete ? run.get(autocomplete.completionDelimiter) : ' ',
+      autocomplete ? run.get(autocomplete.completionPrefix) : ''
+    );
+  const visibleItems = (run: ActionContext, items: SearchItem[], span = resolveSpan(run)) => {
+    if (!span.active) return [];
+    const q = fold(span.query.trim());
+    if (!run.get(props.filter) || !q) return items;
+    return items.filter((item) =>
+      fold(
+        isAutocomplete
+          ? `${item.text} ${item.keywords} ${item.completion}`
+          : `${item.text} ${item.keywords}`
+      ).includes(q)
     );
   };
-
-  const visibleItems = (run: RunHandle<AllSearchRootProps>, span = resolveSpan(run)) => {
-    if (!span.active) return [];
-    const items = itemsOf(run);
-    if (!run.props.get().filter) return items;
-    const q = fold(span.query.trim());
-    if (!q) return items;
-    return items.filter((i) => {
-      const haystack = isAutocomplete
-        ? `${i.text} ${i.keywords} ${i.completion}`
-        : `${i.text} ${i.keywords}`;
-      return fold(haystack).includes(q);
-    });
-  };
-
-  const publish = (run: RunHandle<AllSearchRootProps>) => {
-    const epoch = viewEpoch;
-    const publication = ++publicationSequence;
-    const navigation = navigationSequence;
-    const ownerQuery = ownerQuerySequence;
-    const current = () =>
-      currentRun === run &&
-      viewEpoch === epoch &&
-      publicationSequence === publication &&
-      navigationSequence === navigation &&
-      ownerQuerySequence === ownerQuery;
-    const initialProps = run.props.get();
+  const publish = (run: ActionContext, known?: SearchItem[]) => {
+    if (!live) return;
+    const revision = ++publication;
+    const epoch = generation;
+    const operation = interaction;
+    const items = known ?? itemsOf(run);
+    if (!live || epoch !== generation || revision !== publication || operation !== interaction)
+      return;
+    const multi = multiple(run);
+    const controlled = run.get(props.inputValue).kind === 'present';
+    const currentValue = run.get(value);
     if (
       !queryEdited &&
-      !run.props.isProvided('inputValue') &&
-      !run.props.isProvided('defaultInputValue') &&
-      !(isCombobox && initialProps.multiple) &&
-      value.get()
+      !controlled &&
+      run.get(props.defaultInputValue).kind === 'omitted' &&
+      !multi &&
+      currentValue
     ) {
-      const initial = itemsOf(run).find((i) => i.value === value.get());
-      if (!current()) return;
-      if (initial) {
-        query.set(
-          isAutocomplete ? initial.completion : initial.text,
-          'reason: search initial label'
-        );
-      }
+      const initial = items.find((item) => item.value === currentValue);
+      if (initial) run.set(query, isAutocomplete ? initial.completion : initial.text);
     }
-    if (!current()) return;
-    const p = run.props.get();
     const span = resolveSpan(run);
-    const items = visibleItems(run, span);
-    if (!current()) return;
-    if (isCommand && run.props.isProvided('activeValue')) {
-      const ownerActive = p.activeValue ?? '';
-      active = ownerActive
-        ? (items.find((i) => i.value === ownerActive && !i.disabled)?.id ?? '')
+    const choices = visibleItems(run, items, span);
+    const ownerActive = command && run.get(command.activeValue);
+    const pending =
+      pendingInitialActiveValue &&
+      choices.find((item) => item.value === pendingInitialActiveValue && !item.disabled);
+    if (ownerActive?.kind === 'present') {
+      active = ownerActive.value
+        ? (choices.find((item) => item.value === ownerActive.value && !item.disabled)?.id ?? '')
         : '';
-      if (!active) previewing = false;
-    } else if (isCommand && pendingInitialActiveValue) {
-      const matched = items.find((i) => i.value === pendingInitialActiveValue && !i.disabled);
-      if (matched) {
-        active = matched.id;
-        pendingInitialActiveValue = '';
-      } else if (!items.some((i) => i.id === active && !i.disabled)) {
-        active = items.find((i) => !i.disabled)?.id ?? '';
-      }
-    } else if (!items.some((i) => i.id === active && !i.disabled)) {
-      active = inline ? (items.find((i) => !i.disabled)?.id ?? '') : '';
-      if (!active) previewing = false;
+    } else if (pending) {
+      active = pending.id;
+      pendingInitialActiveValue = '';
+    } else if (!choices.some((item) => item.id === active && !item.disabled)) {
+      active = inline ? (choices.find((item) => !item.disabled)?.id ?? '') : '';
     }
-    count.set(items.length, 'reason: search filtered count');
-    if (!current()) return;
-    const multiple = isCombobox && !!p.multiple;
-    const currentValues = multiple ? selectedValues : value.get() ? [value.get()] : [];
-    if (selectedCountState) {
-      selectedCountState.set(currentValues.length, 'reason: combobox selected count');
-      if (!current()) return;
-    }
-    const completionMode: T.SearchCompletionMode = isAutocomplete
-      ? (p.completionMode ?? 'list')
-      : 'list';
-    const completionTarget: T.SearchCompletionTarget = isAutocomplete
-      ? (p.completionTarget ?? 'input')
-      : 'input';
-    const activeItem = open.get() ? items.find((i) => i.id === active && !i.disabled) : undefined;
-    const resolvedActiveValue = activeItem ? activeItem.value : '';
-    if (activeValueState) {
-      activeValueState.set(resolvedActiveValue, 'reason: command active value');
-      if (!current()) return;
-    }
-    const activeCompletion = activeItem ? activeItem.completion : '';
-    const completionPreview =
-      activeItem && span.active ? applyCompletionText(query.get(), span, activeCompletion) : '';
-    if (completionQueryState && activeCompletionState && completionPreviewState) {
-      completionQueryState.set(span.active ? span.query : '', 'reason: autocomplete target query');
-      if (!current()) return;
-      activeCompletionState.set(activeCompletion, 'reason: autocomplete active completion');
-      if (!current()) return;
-      completionPreviewState.set(completionPreview, 'reason: autocomplete completion preview');
-      if (!current()) return;
-    }
-    const controlledInput = run.props.isProvided('inputValue');
-    const inlinePreviewAllowed =
-      isAutocomplete &&
-      (completionMode === 'inline' || completionMode === 'both') &&
+    if (!active) previewing = false;
+    const currentValues = multi ? selectedValues : currentValue ? [currentValue] : [];
+    const activeItem = run.get(open)
+      ? choices.find((item) => item.id === active && !item.disabled)
+      : undefined;
+    const activeCompletion = activeItem?.completion ?? '';
+    const text = run.get(query);
+    const preview =
+      activeItem && span.active ? applyCompletionText(text, span, activeCompletion) : '';
+    const completionMode = autocomplete ? run.get(autocomplete.completionMode) : 'list';
+    const showPreview =
       previewing &&
-      open.get() &&
-      !controlledInput &&
-      !!completionPreview;
+      !controlled &&
+      preview &&
+      (completionMode === 'inline' || completionMode === 'both');
     const visible = indexedSearchList(
-      items.map((item) => item.id),
+      choices.map((item) => item.id),
       published.visible
     );
-    const groupParts = run.anatomy.partsOf(family, 'group');
+    const groups = run.anatomy.order.partsOf(family, 'group');
     const visibleGroups: string[] = [];
-    if (groupParts.length > 0 && items.length > 0) {
-      for (const groupPart of groupParts) {
-        const gid = groupPart.id;
-        if (typeof gid !== 'string' || !gid) continue;
-        const hasVisibleItem = run.anatomy
-          .descendantsOf(family, groupPart, 'item')
-          .some((itemPart) => {
-            const getItemId = itemPart.getExpose('__searchItemId');
-            const itemId = typeof getItemId === 'function' ? getItemId() : undefined;
-            return typeof itemId === 'string' && searchIncludes(visible, itemId);
-          });
-        if (hasVisibleItem) visibleGroups.push(gid);
+    for (let i = 0; i < groups.length && choices.length; i++) {
+      const group = groups.at(i);
+      const children = run.anatomy.order.descendantsOf(family, group, 'item');
+      for (let j = 0; j < children.length; j++) {
+        const itemId = children.at(j).getExpose<() => string>('__searchItemId')?.();
+        if (itemId && searchIncludes(visible, itemId)) {
+          visibleGroups.push(group.id());
+          break;
+        }
       }
+    }
+    if (!live || epoch !== generation || revision !== publication || operation !== interaction)
+      return;
+    run.set(collectionCount, items.length);
+    run.set(count, choices.length);
+    if (selectedCount) run.set(selectedCount, currentValues.length);
+    if (activeValue) run.set(activeValue, activeItem?.value ?? '');
+    if (completion) {
+      run.set(completion.completionQuery, span.active ? span.query : '');
+      run.set(completion.activeCompletion, activeCompletion);
+      run.set(completion.completionPreview, preview);
     }
     const next: SearchContext = {
       id,
-      value: value.get(),
+      value: currentValue,
       values: indexedSearchList([...currentValues], published.values),
-      multiple,
-      query: query.get(),
-      displayQuery: inlinePreviewAllowed ? completionPreview : query.get(),
-      activeToken: span.active ? query.get().slice(span.start, span.end) : '',
-      open: open.get(),
-      disabled: !!p.disabled,
-      readOnly: !!p.readOnly,
+      multiple: multi,
+      query: text,
+      displayQuery: showPreview ? preview : text,
+      activeToken: span.active ? text.slice(span.start, span.end) : '',
+      open: run.get(open),
+      disabled: run.get(props.disabled),
+      readOnly: run.get(props.readOnly),
       active,
-      activeValue: resolvedActiveValue,
+      activeValue: activeItem?.value ?? '',
       visible,
-      visibleGroups: searchSnapshot(visibleGroups, published.visibleGroups),
-      label: p.a11yLabel ?? '',
+      visibleGroups: indexedSearchList(visibleGroups, published.visibleGroups),
+      label: run.get(props.a11yLabel),
       completionMode,
-      completionTarget,
+      completionTarget: autocomplete ? run.get(autocomplete.completionTarget) : 'input',
     };
-    // All three ordered lists above retain identity when their contents match.
-    // The rest of SearchContext consists of strings and booleans.
     if ((Object.keys(next) as (keyof SearchContext)[]).every((key) => next[key] === published[key]))
       return;
-    published = next;
-    run.context.update(context, next);
+    run.set(snapshot, next);
+    // 后续只变更活动项时沿用消费者收到的列表快照。
+    published = run.get(snapshot);
   };
 
-  const requestOpen = (next: boolean, reason: string) => {
-    const run = currentRun;
-    if (
-      !run ||
-      inline ||
-      run.props.get().disabled ||
-      run.props.get().readOnly ||
-      next === open.get()
-    )
-      return;
-    const epoch = viewEpoch;
-    if (!run.props.isProvided('open')) {
-      open.set(next, 'reason: search open request');
-      if (currentRun !== run || viewEpoch !== epoch) return;
+  // A subscriber of `open` can take the view away. The view that comes back did not ask, so the
+  // event goes out only when the view that asked is still there.
+  const openRequests = def.state.define<number>('openRequests', { initialize: () => 0 });
+  let asked: { epoch: number; open: boolean; reason: string }[] = [];
+  def.observe(
+    openRequests,
+    def.action('reportOpen', (run) => {
+      const reports = asked;
+      asked = [];
+      for (const report of reports)
+        if (report.epoch === generation)
+          run.emit(openChange, { open: report.open, reason: report.reason });
+    })
+  );
+
+  // 事件先提交。后续操作必须重读调用方确认的 props，并在卸载或新交互后失效。
+  const step = def.state.define<number>('continuation', { initialize: () => 0 });
+  let pending: ((run: ActionContext) => void) | undefined;
+  const after = (run: ActionContext, resume: (next: ActionContext) => void) => {
+    const epoch = generation;
+    const operation = interaction;
+    pending = (next) => {
+      if (epoch === generation && operation === interaction && enabled(next)) resume(next);
+    };
+    run.set(step, run.get(step) + 1);
+  };
+  def.observe(
+    step,
+    def.action('resume', (run) => {
+      const resume = pending;
+      pending = undefined;
+      resume?.(run);
+    })
+  );
+  const requestOpen = (run: ActionContext, next: boolean, reason: string) => {
+    if (!enabled(run) || inline || next === run.get(open)) return;
+    if (run.get(props.open).kind === 'omitted') {
+      run.set(open, next);
       if (!next) {
         active = '';
         previewing = false;
       }
       publish(run);
-      if (currentRun !== run || viewEpoch !== epoch) return;
     }
-    run.expose.emit('openChange', { open: next, reason });
+    asked.push({ epoch: generation, open: next, reason });
+    run.set(openRequests, run.get(openRequests) + 1);
   };
-
-  const requestQuery = (
-    next: string,
-    composing = false,
-    selection?: TextControlSelection | null
-  ) => {
-    const run = currentRun;
-    if (!run || run.props.get().disabled || run.props.get().readOnly) return;
-    const epoch = viewEpoch;
-    const navigation = ++navigationSequence;
-    const ownerQuery = ownerQuerySequence;
-    const current = () =>
-      currentRun === run &&
-      viewEpoch === epoch &&
-      navigationSequence === navigation &&
-      ownerQuerySequence === ownerQuery;
-    const controlledInput = run.props.isProvided('inputValue');
-    if (!controlledInput) {
-      queryEdited = true;
-      caretOffset = selection ? selection.end : null;
-      if (!composing) {
-        query.set(next, 'reason: search query request');
-        if (!current()) return;
-        active = '';
-        pendingInitialActiveValue = '';
-        previewing = false;
-        publish(run);
-        if (!current()) return;
-        const targetSpan = resolveSpan(run, query.get());
-        if (targetSpan.active) requestOpen(true, 'input');
-        else if (open.get()) requestOpen(false, 'target-inactive');
-        if (!current()) return;
-      }
-      run.expose.emit('inputValueChange', { value: next, composing });
-      return;
-    }
-    // Controlled inputValue: read live item metadata before emitting so
-    // reentrant queries supersede this request without mutating local
-    // active/preview/caret state or popup openness if the owner rejects it.
-    if (!composing) {
-      itemsOf(run);
-      if (!current()) return;
-    }
-    run.expose.emit('inputValueChange', { value: next, composing });
-    if (
-      composing ||
-      currentRun !== run ||
-      viewEpoch !== epoch ||
-      navigationSequence !== navigation ||
-      run.props.get().disabled ||
-      run.props.get().readOnly
-    )
-      return;
-    if (query.get() !== next || ownerQuerySequence === ownerQuery) return;
+  const edit = (run: ActionContext, selection: Selection, items?: SearchItem[]) => {
     queryEdited = true;
-    caretOffset = selection ? selection.end : null;
+    caretOffset = selection?.end ?? null;
     active = '';
     pendingInitialActiveValue = '';
     previewing = false;
-    publish(run);
-    if (currentRun !== run || viewEpoch !== epoch || navigationSequence !== navigation) return;
-    const targetSpan = resolveSpan(run, query.get());
-    if (targetSpan.active) requestOpen(true, 'input');
-    else if (open.get()) requestOpen(false, 'target-inactive');
+    const op = interaction;
+    publish(run, items);
+    if (op !== interaction) return;
+    const target = resolveSpan(run);
+    requestOpen(run, target.active, target.active ? 'input' : 'target-inactive');
+  };
+  const requestQuery = (
+    run: ActionContext,
+    next: string,
+    composing = false,
+    selection: Selection = null
+  ) => {
+    if (!enabled(run)) return;
+    const op = ++interaction;
+    const version = ownerQuery;
+    const items = composing ? [] : itemsOf(run);
+    if (op !== interaction || version !== ownerQuery || !enabled(run)) return;
+    if (run.get(props.inputValue).kind === 'omitted') {
+      queryEdited = true;
+      caretOffset = selection?.end ?? null;
+      if (!composing) {
+        run.set(query, next);
+        edit(run, selection, items);
+        if (op !== interaction || version !== ownerQuery) return;
+      }
+    } else if (!composing) {
+      after(run, (current) => {
+        if (ownerQuery !== version && current.get(query) === next) edit(current, selection);
+      });
+    }
+    run.emit(inputChange, { value: next, composing });
   };
 
-  const select = (selectedValue: string, reason = 'programmatic') => {
-    const run = currentRun;
-    if (!run || run.props.get().disabled || run.props.get().readOnly) return false;
-    const epoch = viewEpoch;
-    const previousSelection = selectionSequence;
-    const previousNavigation = navigationSequence;
-    const ownerQuery = ownerQuerySequence;
-    const canAccept = () =>
-      currentRun === run &&
-      viewEpoch === epoch &&
-      selectionSequence === previousSelection &&
-      navigationSequence === previousNavigation &&
-      ownerQuerySequence === ownerQuery &&
-      !run.props.get().disabled &&
-      !run.props.get().readOnly;
-    const free = isAutocomplete && reason === 'free-text' && !!selectedValue;
-    if (!free && itemsOf(run).filter((i) => i.value === selectedValue).length !== 1) return false;
-    if (!canAccept()) return false;
-    const matching = visibleItems(run).filter((i) => i.value === selectedValue);
-    if (!canAccept()) return false;
+  const select = (run: ActionContext, selected: string, reason: string = 'programmatic') => {
+    if (!enabled(run)) return false;
+    const op = interaction;
+    const version = ownerQuery;
+    const items = itemsOf(run);
+    if (op !== interaction || version !== ownerQuery || !enabled(run)) return false;
+    const free = isAutocomplete && reason === 'free-text' && !!selected;
+    if (!free && items.filter((item) => item.value === selected).length !== 1) return false;
+    const span = resolveSpan(run);
+    const matching = visibleItems(run, items, span).filter((item) => item.value === selected);
     const candidate = matching.length === 1 && !matching[0].disabled ? matching[0] : null;
     if (!candidate && !free) return false;
-    // Mint a completion token only after acceptance. An invalid nested
-    // selection must not cancel a valid outer selection's notification tail.
-    const selection = ++selectionSequence;
-    const navigation = ++navigationSequence;
-    const span = resolveSpan(run);
-    const text = candidate?.text ?? selectedValue;
-    const completionText = candidate?.completion ?? selectedValue;
-    const multiSelect = isCombobox && !!run.props.get().multiple;
-    const completedInput = multiSelect
+    interaction++;
+    const text = candidate?.text ?? selected;
+    const completionText = candidate?.completion ?? selected;
+    const multi = multiple(run);
+    const completed = multi
       ? ''
       : isAutocomplete && candidate
-        ? applyCompletionText(query.get(), span, completionText)
+        ? applyCompletionText(run.get(query), span, completionText)
         : text;
-    const removing = multiSelect && selectedValues.includes(selectedValue);
-    const nextValues = multiSelect
+    const removing = multi && selectedValues.includes(selected);
+    const values = multi
       ? removing
-        ? selectedValues.filter((v) => v !== selectedValue)
-        : [...selectedValues, selectedValue]
+        ? selectedValues.filter((v) => v !== selected)
+        : [...selectedValues, selected]
       : [];
-    const multiAction = removing ? 'remove' : 'add';
-    const result = multiSelect
-      ? (nextValues[0] ?? '')
-      : isAutocomplete
-        ? completedInput
-        : selectedValue;
-    const isCurrent = () =>
-      currentRun === run &&
-      viewEpoch === epoch &&
-      selectionSequence === selection &&
-      navigationSequence === navigation &&
-      !run.props.get().disabled &&
-      !run.props.get().readOnly &&
-      // A controlled owner may acknowledge the selected label. Replacing
-      // it with a different query starts a new editing flow instead.
-      (ownerQuerySequence === ownerQuery || query.get() === completedInput);
-    const valuesControlled = multiSelect && run.props.isProvided('values');
-    if (multiSelect && !valuesControlled) selectedValues = nextValues;
-    if (mode !== 'command' && !run.props.isProvided('value') && !valuesControlled)
-      value.set(result, 'reason: search accepted selection');
-    if (!isCurrent()) return true;
-    if (mode !== 'command' && !run.props.isProvided('inputValue')) {
+    const result = multi ? (values[0] ?? '') : isAutocomplete ? completed : selected;
+    const controlled = multi && ownsValues(run);
+    if (multi && !controlled) selectedValues = values;
+    if (!isCommand && !controlled && run.get(props.value).kind === 'omitted')
+      run.set(value, result);
+    if (!isCommand && run.get(props.inputValue).kind === 'omitted') {
       previewing = false;
-      if (isAutocomplete && candidate) {
-        caretOffset = span.start + completionText.length;
-      }
-      query.set(completedInput, 'reason: search selected label');
+      if (isAutocomplete && candidate) caretOffset = span.start + completionText.length;
+      run.set(query, completed);
     }
-    if (!isCurrent()) return true;
-    publish(run);
-    if (!isCurrent()) return true;
-    if (multiSelect) {
-      run.expose.emit('valuesChange', {
-        values: nextValues,
-        value: selectedValue,
-        action: multiAction,
+    publish(run, items);
+    const detail = {
+      value: result,
+      textValue: text,
+      reason,
+      ...(isAutocomplete ? { completionText } : {}),
+    };
+    const confirmed = (current: ActionContext) =>
+      ownerQuery === version || current.get(query) === completed;
+    const notify = (current: ActionContext) => {
+      if (!confirmed(current)) return;
+      current.emit(isCommand ? execute : valueChange, detail);
+      if (inline) return;
+      after(current, (accepted) => {
+        if (!confirmed(accepted)) return;
+        if (multi) inputFocus(accepted);
+        else {
+          requestOpen(accepted, false, 'select');
+          after(accepted, (final) => {
+            if (confirmed(final)) inputFocus(final);
+          });
+        }
+      });
+    };
+    if (multi && valuesChange) {
+      run.emit<ComboboxValuesChangeDetail>(valuesChange, {
+        values,
+        value: selected,
+        action: removing ? 'remove' : 'add',
         reason,
       });
-      if (!isCurrent()) return true;
-    }
-    const detail = isAutocomplete
-      ? { value: result, textValue: text, completionText, reason }
-      : { value: result, textValue: text, reason };
-    run.expose.emit(mode === 'command' ? 'execute' : 'valueChange', detail);
-    if (!isCurrent()) return true;
-    if (multiSelect) {
-      inputFocus(run);
-    } else if (!inline) {
-      requestOpen(false, 'select');
-      if (!isCurrent()) return true;
-      inputFocus(run);
-    }
+      after(run, notify);
+    } else notify(run);
     return true;
   };
-
-  const removeValue = (itemValue: string, reason = 'programmatic') => {
-    const run = currentRun;
-    if (!isCombobox || !run || run.props.get().disabled || run.props.get().readOnly) return false;
-    if (!itemValue) return false;
-    const multiple = !!run.props.get().multiple;
-    if (multiple) {
-      if (!selectedValues.includes(itemValue)) return false;
-      const epoch = viewEpoch;
-      const nextValues = selectedValues.filter((v) => v !== itemValue);
-      const valuesControlled = run.props.isProvided('values');
-      if (!valuesControlled) selectedValues = nextValues;
-      if (!run.props.isProvided('value') && !valuesControlled)
-        value.set(nextValues[0] ?? '', 'reason: combobox remove value');
-      publish(run);
-      if (currentRun !== run || viewEpoch !== epoch) return true;
-      run.expose.emit('valuesChange', {
-        values: nextValues,
-        value: itemValue,
-        action: 'remove',
-        reason,
-      });
-      if (currentRun !== run || viewEpoch !== epoch) return true;
-      run.expose.emit('valueChange', {
-        value: nextValues[0] ?? '',
-        textValue: '',
-        reason,
-      });
-      return true;
-    }
-    if (value.get() !== itemValue) return false;
-    const epoch = viewEpoch;
-    if (!run.props.isProvided('value')) value.set('', 'reason: combobox remove value');
+  const remove = (run: ActionContext, item: string, reason: string, clear: boolean) => {
+    if (!valuesChange || !enabled(run)) return false;
+    const multi = multiple(run);
+    const values = multi ? selectedValues : run.get(value) ? [run.get(value)] : [];
+    if (clear ? !values.length : !item || !values.includes(item)) return false;
+    const next = clear ? [] : values.filter((v) => v !== item);
+    if ((multi || clear) && !ownsValues(run)) selectedValues = next;
+    if (run.get(props.value).kind === 'omitted' && !(multi && ownsValues(run)))
+      run.set(value, next[0] ?? '');
     publish(run);
-    if (currentRun !== run || viewEpoch !== epoch) return true;
-    run.expose.emit('valuesChange', {
-      values: [],
-      value: itemValue,
-      action: 'remove',
+    run.emit<ComboboxValuesChangeDetail>(valuesChange, {
+      values: next,
+      value: item,
+      action: clear ? 'clear' : 'remove',
       reason,
     });
-    if (currentRun !== run || viewEpoch !== epoch) return true;
-    run.expose.emit('valueChange', { value: '', textValue: '', reason });
-    return true;
-  };
-
-  const toggleValue = (itemValue: string, reason = 'programmatic') => {
-    const run = currentRun;
-    if (!isCombobox || !run || run.props.get().disabled || run.props.get().readOnly) return false;
-    if (!itemValue) return false;
-    const multiple = !!run.props.get().multiple;
-    if (multiple && selectedValues.includes(itemValue)) {
-      return removeValue(itemValue, reason);
-    }
-    if (!multiple && value.get() === itemValue) {
-      return removeValue(itemValue, reason);
-    }
-    return select(itemValue, reason);
-  };
-
-  const clearValues = (reason = 'programmatic') => {
-    const run = currentRun;
-    if (!isCombobox || !run || run.props.get().disabled || run.props.get().readOnly) return false;
-    const multiple = !!run.props.get().multiple;
-    if (multiple ? selectedValues.length === 0 : !value.get()) return false;
-    const epoch = viewEpoch;
-    const valuesControlled = multiple && run.props.isProvided('values');
-    if (!run.props.isProvided('values')) selectedValues = [];
-    if (!run.props.isProvided('value') && !valuesControlled)
-      value.set('', 'reason: combobox clear values');
-    publish(run);
-    if (currentRun !== run || viewEpoch !== epoch) return true;
-    run.expose.emit('valuesChange', {
-      values: [],
-      value: '',
-      action: 'clear',
-      reason,
-    });
-    if (currentRun !== run || viewEpoch !== epoch) return true;
-    run.expose.emit('valueChange', { value: '', textValue: '', reason });
-    return true;
-  };
-
-  const setActiveValue = (nextValue: string, reason = 'programmatic') => {
-    const run = currentRun;
-    if (!isCommand || !run || run.props.get().disabled || run.props.get().readOnly) return false;
-    const epoch = viewEpoch;
-    const navigation = ++navigationSequence;
-    const ownerQuery = ownerQuerySequence;
-    const items = visibleItems(run);
-    if (
-      currentRun !== run ||
-      viewEpoch !== epoch ||
-      navigationSequence !== navigation ||
-      ownerQuerySequence !== ownerQuery ||
-      run.props.get().disabled ||
-      run.props.get().readOnly
-    )
-      return false;
-    const target = nextValue ? items.find((i) => i.value === nextValue && !i.disabled) : undefined;
-    if (nextValue && !target) return false;
-    const resolvedValue = target ? target.value : '';
-    if (run.props.isProvided('activeValue')) {
-      run.expose.emit('activeValueChange', { value: resolvedValue, reason });
-      return true;
-    }
-    pendingInitialActiveValue = '';
-    active = target ? target.id : '';
-    publish(run);
-    if (
-      currentRun === run &&
-      viewEpoch === epoch &&
-      navigationSequence === navigation &&
-      ownerQuerySequence === ownerQuery
-    ) {
-      run.expose.emit('activeValueChange', { value: resolvedValue, reason });
-    }
-    return true;
-  };
-
-  def.expose.method('select', select);
-  def.expose.method('setInputValue', requestQuery);
-  def.expose.method('openPopup', () => requestOpen(true, 'programmatic'));
-  def.expose.method('close', () => requestOpen(false, 'dismiss'));
-  if (isCombobox) {
-    def.expose.method('getValues', () =>
-      published.multiple ? [...selectedValues] : value.get() ? [value.get()] : []
+    after(run, (current) =>
+      current.emit(valueChange, { value: next[0] ?? '', textValue: '', reason })
     );
-    def.expose.method('toggleValue', toggleValue);
-    def.expose.method('removeValue', removeValue);
-    def.expose.method('clearValues', clearValues);
-  }
-  if (isCommand) {
-    def.expose.method('setActiveValue', setActiveValue);
-  }
-  def.expose.method('__refresh', () => {
-    if (currentRun) publish(currentRun);
-  });
-  def.expose.method(
-    '__syncSelection',
-    (observedValue: string, selection: TextControlSelection | null) => {
-      const run = currentRun;
-      if (!isAutocomplete || !run || run.props.get().disabled || run.props.get().readOnly) return;
-      if (previewing && observedValue === published.displayQuery) return;
-      if (observedValue !== query.get()) return;
-      const nextCaret = selection ? selection.end : null;
-      if (nextCaret === caretOffset) return;
-      const epoch = viewEpoch;
-      caretOffset = nextCaret;
-      const span = resolveSpan(run);
-      if (!span.active && open.get()) {
-        requestOpen(false, 'target-inactive');
-        if (currentRun !== run || viewEpoch !== epoch) return;
-      }
-      publish(run);
-    }
-  );
-  def.expose.method('__activate', (targetId: string) => {
-    const run = currentRun;
-    if (!run || run.props.get().disabled || run.props.get().readOnly) return;
-    const epoch = viewEpoch;
-    const activation = ++navigationSequence;
-    const ownerQuery = ownerQuerySequence;
-    const candidateItem = visibleItems(run).find((i) => i.id === targetId && !i.disabled);
-    if (
-      candidateItem &&
-      currentRun === run &&
-      viewEpoch === epoch &&
-      navigationSequence === activation &&
-      ownerQuerySequence === ownerQuery &&
-      !run.props.get().disabled &&
-      !run.props.get().readOnly
-    ) {
-      if (isCommand && run.props.isProvided('activeValue')) {
-        run.expose.emit('activeValueChange', { value: candidateItem.value, reason: 'pointer' });
-        return;
-      }
+    return true;
+  };
+  const activate = (run: ActionContext, item: SearchItem | undefined, reason: string) => {
+    if (!command || run.get(command.activeValue).kind === 'omitted') {
       pendingInitialActiveValue = '';
-      active = targetId;
-      // Pointer hover highlights without overwriting the user's typed text.
-      previewing = false;
+      active = item?.id ?? '';
+      previewing = isAutocomplete && reason === 'keyboard';
       publish(run);
-      if (
-        isCommand &&
-        currentRun === run &&
-        viewEpoch === epoch &&
-        navigationSequence === activation &&
-        ownerQuerySequence === ownerQuery &&
-        active === targetId
-      ) {
-        run.expose.emit('activeValueChange', { value: candidateItem.value, reason: 'pointer' });
-      }
     }
-  });
-  def.expose.method(
-    '__navigate',
-    (direction: 'next' | 'prev' | 'first' | 'last' | 'commit' | 'escape') => {
-      const run = currentRun;
-      if (!run || run.props.get().disabled || run.props.get().readOnly) return;
-      const epoch = viewEpoch;
-      const navigation = ++navigationSequence;
-      const ownerQuery = ownerQuerySequence;
-      const isCurrentNavigation = () =>
-        currentRun === run &&
-        viewEpoch === epoch &&
-        navigationSequence === navigation &&
-        ownerQuerySequence === ownerQuery &&
-        !run.props.get().disabled &&
-        !run.props.get().readOnly;
-      const choices = visibleItems(run).filter((i) => !i.disabled);
-      // Collection metadata and owner callbacks may synchronously start a
-      // newer interaction. An older navigation must not overwrite its active
-      // item or use the choices captured before that interaction.
-      if (!isCurrentNavigation()) return;
-      if (direction === 'commit') {
-        const item = choices.find((i) => i.id === active);
-        if (item) select(item.value, 'keyboard');
-        else if (isAutocomplete) select(query.get(), 'free-text');
-        return;
-      }
-      if (direction === 'escape') {
-        requestOpen(false, 'escape');
-        return;
-      }
-      requestOpen(true, 'keyboard');
-      if (!isCurrentNavigation() || !open.get()) return;
-      if (!choices.length) return;
-      const index = choices.findIndex((i) => i.id === active);
+    if (activeChange) run.emit(activeChange, { value: item?.value ?? '', reason });
+  };
+  const navigate = (run: ActionContext, direction: string) => {
+    if (!enabled(run)) return;
+    const op = ++interaction;
+    const version = ownerQuery;
+    const choices = visibleItems(run, itemsOf(run)).filter((item) => !item.disabled);
+    if (op !== interaction || version !== ownerQuery || !enabled(run)) return;
+    if (direction === 'commit') {
+      const item = choices.find((choice) => choice.id === active);
+      if (item) select(run, item.value, 'keyboard');
+      else if (isAutocomplete) select(run, run.get(query), 'free-text');
+      return;
+    }
+    if (direction === 'escape') {
+      requestOpen(run, false, 'escape');
+      return;
+    }
+    const move = (current: ActionContext) => {
+      if (!current.get(open) || version !== ownerQuery || !choices.length) return;
+      const index = choices.findIndex((item) => item.id === active);
       const raw =
         direction === 'first'
           ? 0
@@ -739,99 +517,211 @@ export function setupSearchRoot(def: DefHandle<AllSearchRootProps, any>, env: Se
                 ? choices.length - 1
                 : 0
               : index + (direction === 'prev' ? -1 : 1);
-      const next =
-        run.props.get().loop === false
-          ? Math.max(0, Math.min(choices.length - 1, raw))
-          : (raw + choices.length) % choices.length;
-      const nextChoice = choices[next];
-      if (isCommand && run.props.isProvided('activeValue')) {
-        run.expose.emit('activeValueChange', { value: nextChoice.value, reason: 'keyboard' });
-        if (!isCurrentNavigation() || active !== nextChoice.id) return;
-        const reveal = run.anatomy.partsOf(family, 'content')[0]?.getExpose('__revealActive');
-        if (isCurrentNavigation() && active === nextChoice.id && typeof reveal === 'function')
-          reveal(nextChoice.id);
-        return;
-      }
-      pendingInitialActiveValue = '';
-      active = nextChoice.id;
-      previewing = isAutocomplete;
-      const targetId = active;
-      publish(run);
-      const current = () => isCurrentNavigation() && active === targetId;
-      if (!current()) return;
-      if (isCommand) {
-        run.expose.emit('activeValueChange', { value: nextChoice.value, reason: 'keyboard' });
-        if (!current()) return;
-      }
-      const reveal = run.anatomy.partsOf(family, 'content')[0]?.getExpose('__revealActive');
-      if (current() && typeof reveal === 'function') reveal(targetId);
+      const next = current.get(props.loop)
+        ? (raw + choices.length) % choices.length
+        : Math.max(0, Math.min(choices.length - 1, raw));
+      const choice = choices[next];
+      activate(current, choice, 'keyboard');
+      after(current, (accepted) => {
+        if (active !== choice.id || version !== ownerQuery || !accepted.get(open)) return;
+        const contents = accepted.anatomy.order.partsOf(family, 'content');
+        if (contents.length)
+          contents.at(0).getExpose<(id: string) => void>('__revealActive')?.(choice.id);
+      });
+    };
+    if (run.get(open)) move(run);
+    else {
+      requestOpen(run, true, 'keyboard');
+      after(run, move);
     }
+  };
+  def.expose.method('select', def.action('select', select));
+  def.expose.method('setInputValue', def.action('setInputValue', requestQuery));
+  def.expose.method(
+    'openPopup',
+    def.action('openPopup', (run) => requestOpen(run, true, 'programmatic'))
   );
-
-  const sync = (run: RunHandle<AllSearchRootProps>, initial = false) => {
-    currentRun = run;
-    const p = run.props.get();
-    if (isCombobox) {
-      if (run.props.isProvided('values')) {
-        selectedValues = normalizeSelectedValues(p.values);
-      } else if (initial) {
-        selectedValues = normalizeSelectedValues(p.defaultValues);
-      }
-    }
-    if (isCommand && initial && !run.props.isProvided('activeValue') && p.defaultActiveValue) {
-      pendingInitialActiveValue = p.defaultActiveValue;
-    }
-    if (initial || run.props.isProvided('value')) {
-      value.set(
-        run.props.isProvided('value')
-          ? (p.value ?? '')
-          : isCombobox && p.multiple
-            ? (selectedValues[0] ?? '')
-            : (p.defaultValue ?? ''),
-        'reason: search owner value'
+  def.expose.method(
+    'close',
+    def.action('close', (run) => requestOpen(run, false, 'dismiss'))
+  );
+  if (combobox) {
+    def.expose.method(
+      'getValues',
+      def.action('getValues', (run) =>
+        multiple(run) ? [...selectedValues] : run.get(value) ? [run.get(value)] : []
+      )
+    );
+    def.expose.method(
+      'removeValue',
+      def.action('removeValue', (run, item: string, reason: string = 'programmatic') =>
+        remove(run, item, reason, false)
+      )
+    );
+    def.expose.method(
+      'clearValues',
+      def.action('clearValues', (run, reason: string = 'programmatic') =>
+        remove(run, '', reason, true)
+      )
+    );
+    def.expose.method(
+      'toggleValue',
+      def.action('toggleValue', (run, item: string, reason: string = 'programmatic') => {
+        if (!item || !enabled(run)) return false;
+        return (multiple(run) ? selectedValues.includes(item) : run.get(value) === item)
+          ? remove(run, item, reason, false)
+          : select(run, item, reason);
+      })
+    );
+  }
+  if (command) {
+    def.expose.method(
+      'setActiveValue',
+      def.action('setActiveValue', (run, next: string, reason: string = 'programmatic') => {
+        if (!enabled(run)) return false;
+        const op = ++interaction;
+        const version = ownerQuery;
+        const target = next
+          ? visibleItems(run, itemsOf(run)).find((item) => item.value === next && !item.disabled)
+          : undefined;
+        if ((next && !target) || op !== interaction || version !== ownerQuery || !enabled(run))
+          return false;
+        activate(run, target, reason);
+        return true;
+      })
+    );
+  }
+  const refresh = def.action('refresh', (run) => publish(run));
+  def.expose.method('__refresh', refresh);
+  def.expose.method(
+    '__syncSelection',
+    def.action('syncSelection', (run, observedValue: string, selection: Selection) => {
+      if (
+        !isAutocomplete ||
+        !enabled(run) ||
+        (previewing && observedValue === published.displayQuery) ||
+        observedValue !== run.get(query)
+      )
+        return;
+      const caret = selection?.end ?? null;
+      if (caret === caretOffset) return;
+      caretOffset = caret;
+      if (!resolveSpan(run).active && run.get(open)) requestOpen(run, false, 'target-inactive');
+      publish(run);
+    })
+  );
+  def.expose.method(
+    '__activate',
+    def.action('activate', (run, targetId: string) => {
+      if (!enabled(run)) return;
+      const op = ++interaction;
+      const version = ownerQuery;
+      const target = visibleItems(run, itemsOf(run)).find(
+        (item) => item.id === targetId && !item.disabled
       );
-    } else if (isCombobox && p.multiple && run.props.isProvided('values')) {
-      value.set(selectedValues[0] ?? '', 'reason: combobox owner values');
+      if (target && op === interaction && version === ownerQuery && enabled(run))
+        activate(run, target, 'pointer');
+    })
+  );
+  def.expose.method('__navigate', def.action('navigate', navigate));
+
+  const sync = (run: ActionContext, initial = false) => {
+    if (!live) return;
+    if (combobox) {
+      const values = run.get(combobox.values);
+      if (values.kind === 'present') selectedValues = normalizeSelectedValues(values.value);
+      else if (initial) selectedValues = normalizeSelectedValues(run.get(combobox.defaultValues));
     }
-    if (initial || run.props.isProvided('inputValue')) {
-      const nextQuery = run.props.isProvided('inputValue')
-        ? (p.inputValue ?? '')
-        : run.props.isProvided('defaultInputValue')
-          ? (p.defaultInputValue ?? '')
-          : isAutocomplete
-            ? value.get()
-            : '';
-      // Accepting the requested open state with the same query continues
-      // keyboard entry. A genuinely newer owner query retires its choices.
-      if (query.get() !== nextQuery) {
-        ownerQuerySequence++;
+    if (command && initial && run.get(command.activeValue).kind === 'omitted')
+      pendingInitialActiveValue = run.get(command.defaultActiveValue);
+    const selected = run.get(props.value);
+    if (selected.kind === 'present') run.set(value, selected.value ?? '');
+    else if (multiple(run) && (initial || ownsValues(run))) run.set(value, selectedValues[0] ?? '');
+    else if (initial) run.set(value, run.get(props.defaultValue));
+    const input = run.get(props.inputValue);
+    const fallback = run.get(props.defaultInputValue);
+    if (initial || input.kind === 'present') {
+      const next =
+        input.kind === 'present'
+          ? (input.value ?? '')
+          : fallback.kind === 'present'
+            ? (fallback.value ?? '')
+            : isAutocomplete
+              ? run.get(value)
+              : '';
+      if (run.get(query) !== next) {
+        ownerQuery++;
         previewing = false;
         caretOffset = null;
       }
-      query.set(nextQuery, 'reason: search owner query');
+      run.set(query, next);
     }
-    if (initial || run.props.isProvided('open')) {
-      const nextOpen = inline || (run.props.isProvided('open') ? !!p.open : !!p.defaultOpen);
-      open.set(nextOpen, 'reason: search owner open');
-      if (!nextOpen) {
+    const shown = run.get(props.open);
+    if (initial || shown.kind === 'present') {
+      const next =
+        inline || (shown.kind === 'present' ? !!shown.value : run.get(props.defaultOpen));
+      run.set(open, next);
+      if (!next) {
         active = '';
         previewing = false;
       }
     }
     publish(run);
   };
-  def.lifecycle.onCreated((run) => sync(run, true));
-  def.lifecycle.onMounted((run) => {
-    viewEpoch++;
-    sync(run);
+  def.lifecycle.onCreated(
+    def.action('createSearch', (run) => {
+      live = true;
+      sync(run, true);
+    })
+  );
+  def.lifecycle.onMounted(
+    def.action('mountSearch', (run) => {
+      live = true;
+      generation++;
+      sync(run);
+    })
+  );
+  const retire = def.action('retireSearch', (run) => {
+    live = false;
+    // 先收回仍在 Portal 中的列表；再次挂载时从根节点的真实 open 状态恢复。
+    if (!inline && published.open) {
+      published = { ...published, open: false, active: '' };
+      run.set(snapshot, published);
+    }
+    generation++;
+    interaction++;
+    pending = undefined;
   });
-  const retireView = () => {
-    viewEpoch++;
-    currentRun = null;
+  def.lifecycle.onUnmounted(retire);
+  def.lifecycle.onBeforeDispose(retire);
+  def.observe(
+    [
+      props.value,
+      props.defaultValue,
+      props.inputValue,
+      props.defaultInputValue,
+      props.open,
+      props.defaultOpen,
+      props.disabled,
+      props.readOnly,
+      props.filter,
+      props.loop,
+      props.a11yLabel,
+      ...Object.values(autocomplete ?? {}),
+      ...Object.values(combobox ?? {}),
+      ...Object.values(command ?? {}),
+    ],
+    def.action('syncSearch', (run) => sync(run))
+  );
+  def.anatomy.subscribeParts(family, 'item', refresh);
+  def.anatomy.subscribeParts(family, 'group', refresh);
+  return {
+    value,
+    inputValue: query,
+    open,
+    visibleCount: count,
+    ...completion,
+    ...(selectedCount ? { selectedCount } : {}),
+    ...(activeValue ? { activeValue } : {}),
   };
-  def.lifecycle.onUnmounted(retireView);
-  def.lifecycle.onBeforeDispose(retireView);
-  def.props.watchAll((run) => sync(run));
-  def.anatomy.subscribeParts(family, 'item', (run) => publish(run));
-  def.anatomy.subscribeParts(family, 'group', (run) => publish(run));
 }

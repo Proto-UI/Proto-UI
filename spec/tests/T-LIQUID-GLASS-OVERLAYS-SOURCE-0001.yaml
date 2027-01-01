@@ -24,7 +24,23 @@ cases:
       - P-LIQUID-GLASS-MENUBAR-BASE
       - P-LIQUID-GLASS-NAVIGATION-MENU-BASE
     expectation: search-and-navigation-identities
+  - id: T-LIQUID-GLASS-OVERLAYS-SOURCE-0001-CASE-SHORTCUT-INK
+    title: A shortcut takes the ink of the current row in every menu
+    covers:
+      - P-LIQUID-GLASS-MENUBAR-SHORTCUT-INK
+      - P-LIQUID-GLASS-CONTEXT-MENU-SHORTCUT-INK
+    expectation: shortcut-follows-row-ink
 implementations:
+  - id: liquid-shortcut-ink
+    kind: module-test
+    status: passing
+    path: packages/prototypes/liquid-glass/test/liquid-glass-ring-cascade-contrast.test.ts
+    required: true
+    consumesCases:
+      - T-LIQUID-GLASS-OVERLAYS-SOURCE-0001-CASE-SHORTCUT-INK
+    exercises:
+      - P-LIQUID-GLASS-MENUBAR-SHORTCUT
+      - P-LIQUID-GLASS-CONTEXT-MENU-SHORTCUT
   - id: liquid-overlays-source-r91
     kind: module-test
     status: planned
@@ -55,6 +71,10 @@ exercises:
     - P-LIQUID-GLASS-COMBOBOX
     - P-LIQUID-GLASS-COMMAND
     - P-LIQUID-GLASS-CONTEXT-MENU
+    - id: P-LIQUID-GLASS-CONTEXT-MENU-SHORTCUT
+      since: 0.4.0-alpha.0
+    - id: P-LIQUID-GLASS-MENUBAR-SHORTCUT
+      since: 0.4.0-alpha.0
     - P-LIQUID-GLASS-DROPDOWN-MENU
     - P-LIQUID-GLASS-MENUBAR
     - P-LIQUID-GLASS-NAVIGATION-MENU

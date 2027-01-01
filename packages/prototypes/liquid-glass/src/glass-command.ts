@@ -5,7 +5,7 @@ import {
   type RunHandle,
   type State,
 } from '@proto.ui/core';
-import { FINE_SIZES } from './button-sizes';
+import { FINE_SIZES, SIZES } from './button-sizes';
 import { pointerForm } from './control-profile';
 import { HELD_GROWTH, PRESS, RELEASE } from './held-button';
 import { COMMAND_DISABLED_FOCUSABLE, COMMAND_FOCUS } from './interactive-surface';
@@ -82,7 +82,9 @@ export function setupGlassCommand(
   roles: readonly CommandRole[] = ['regular', 'prominent']
 ): void {
   def.feedback.style.use(tw(GLASS_COMMAND, 'shrink-0'));
-  pointerForm(def, FINE_SIZES.lg);
+  // As high as a Button beside it.
+  def.feedback.style.use(tw(SIZES.default));
+  pointerForm(def, FINE_SIZES.default);
   if (prop) {
     setupRole(def, prop, roles, GLASS);
     def.props.define({

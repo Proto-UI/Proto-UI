@@ -13,7 +13,7 @@ Object.hasOwn(props,"tone"),props.tone,prevProp($prev,"tone"),"primary",["primar
 $labelParticipant]=useState(()=>createLabelParticipant());return useLayoutEffect(()=>$labelParticipant.update(props.instanceAssociations),
 [props.instanceAssociations,props.instanceAssociations?.controlLabel]),useLayoutEffect(()=>$labelParticipant.sync({naming:$published.
 naming,activation:$published.activation}),[$published.naming,$published.activation]),createElement("span",{...props.previewRoot,ref:$bindView,
-className:[[$published.selection==="policy"&&$published.activation?"select-none":$published.selection==="auto"?"select-auto":$published.
+"data-pui-style":[$published.selection==="policy"&&$published.activation?"select-none":$published.selection==="auto"?"select-auto":$published.
 selection==="text"?"select-text":$published.selection==="none"?"select-none":"","flex w-fit max-w-full items-center gap-2 font-sans \
 text-[1.0625rem] leading-[1.375rem] font-normal text-start break-words",$published.tone==="primary"?"text-foreground":$published.tone===
-"secondary"?"text-muted-foreground":""].filter(Boolean).join(" "),props.className].filter(Boolean).join(" ")},props.children)}return LiquidGlassLabelRoot}export{bind as default};
+"secondary"?"text-muted-foreground":""].filter(Boolean).join(" "),className:props.className},props.children)}return LiquidGlassLabelRoot}export{bind as default};

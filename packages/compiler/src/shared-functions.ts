@@ -25,11 +25,14 @@ export interface SharedFunctionImport {
   readonly exportName: string;
 }
 
-/** Maps a component's local behavior id to its shared pure function import. */
-export type SharedFunctions = ReadonlyMap<string, SharedFunctionImport>;
+type SharedKey = string | readonly string[];
+export type SharedFunctions = ReadonlyMap<SharedKey, SharedFunctionImport>;
 
-/** One hoisted pure function and the representative inputs used to print its module. */
-export interface SharedPureModuleItem {
+export type SharedPureModuleItem =
+  | { readonly exportName: string; readonly options: readonly string[] }
+  | SharedBehavior;
+
+interface SharedBehavior {
   readonly exportName: string;
   readonly ir: ComponentIR;
   readonly unit: LoweredUnit;
@@ -40,7 +43,7 @@ export interface SharedPureModuleItem {
 
 /** Cross-component plan: local behavior ids mapped to export names plus one item per group. */
 export interface SharedPureFunctionPlan {
-  readonly components: readonly ReadonlyMap<string, string>[];
+  readonly components: readonly ReadonlyMap<SharedKey, string>[];
   readonly moduleItems: readonly SharedPureModuleItem[];
 }
 
@@ -59,14 +62,23 @@ function canonicalTypeKey(types: readonly DataType[], type: ValueType): string {
     if (path.has(inner)) return 'recursive';
     const next = new Set(path).add(inner);
     switch (data.kind) {
+      case 'admission':
+        return `admission(${data.shape})`;
       case 'text-list':
       case 'number-list':
+      case 'plain':
+      case 'plain-record':
         return data.kind;
+      case 'optional':
+      case 'nullable':
       case 'presence':
-        return `presence(${valueKey(data.value, next)})`;
+        return `${data.kind}(${valueKey(data.value, next)})`;
       case 'record':
         return `record({${data.fields
-          .map((field) => `${JSON.stringify(field.name)}:${valueKey(field.type, next)}`)
+          .map(
+            (field) =>
+              `${JSON.stringify(field.name)}${field.optional ? '?' : ''}:${valueKey(field.type, next)}`
+          )
           .join(',')}})`;
       case 'text-literal':
         return `text-literal(${JSON.stringify(data.value)})`;
@@ -294,8 +306,17 @@ export function planSharedPureFunctions(
     readonly key: string;
   }
   const groups = new Map<string, Candidate[]>();
+  type EnumUse = { componentIndex: number; options: readonly string[] };
+  const enums = new Map<string, EnumUse[]>();
   irs.forEach((ir, componentIndex) => {
     const unit = analyzeComponent(ir, target, () => {});
+    for (const { options } of unit.ir.props) {
+      if (!options) continue;
+      const key = JSON.stringify(options);
+      const uses = enums.get(key) ?? [];
+      uses.push({ componentIndex, options });
+      enums.set(key, uses);
+    }
     const info = unit.bodies.get(ir.id)!;
     for (const fn of ir.behaviors) {
       const shape = pureFunctionShape(ir, unit, info, fn);
@@ -320,7 +341,7 @@ export function planSharedPureFunctions(
     .sort((left, right) => compareText(left[0]!.key, right[0]!.key));
 
   const exportNames = new NameAllocator();
-  const byComponent = irs.map(() => new Map<string, string>());
+  const byComponent = irs.map(() => new Map<SharedKey, string>());
   const moduleItems: SharedPureModuleItem[] = [];
   const allocated = selected.map((list) => {
     const first = list[0]!;
@@ -341,12 +362,26 @@ export function planSharedPureFunctions(
     for (const candidate of list)
       byComponent[candidate.componentIndex]!.set(candidate.fn.binding.id, exportName);
   }
+  for (const key of [...enums.keys()].sort()) {
+    const uses = enums.get(key)!;
+    const users = new Set(uses.map((use) => use.componentIndex));
+    if (users.size < minUsers) continue;
+    const inlineTypeAndValue = 2 * uses.length * key.length;
+    const frozenDeclaration = 50 + key.length;
+    const typeQueriesAndReferences = 32 * uses.length;
+    let imports = 0;
+    for (const index of users) imports += byComponent[index]!.size ? 10 : 50;
+    if (inlineTypeAndValue <= frozenDeclaration + typeQueriesAndReferences + imports) continue;
+    const exportName = exportNames.take('$options');
+    moduleItems.push({ exportName, options: uses[0]!.options });
+    for (const use of uses) byComponent[use.componentIndex]!.set(use.options, exportName);
+  }
   return { components: byComponent, moduleItems };
 }
 
 /** Convert planner export-name mappings into emitter `SharedFunctions` for one module specifier. */
 export function sharedFunctionsForModule(
-  exportNames: ReadonlyMap<string, string>,
+  exportNames: ReadonlyMap<SharedKey, string>,
   specifier: string
 ): SharedFunctions {
   return new Map(

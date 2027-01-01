@@ -89,13 +89,13 @@ try {
     await active(false);
     await frame.click();
     await active(true);
-    await panel.locator('[data-preview-setting="glassLevel"][value="off"]').click();
+    await panel.locator('[data-preview-segments="glassLevel"] [data-value="off"]').click();
     await frame
       .contentFrame()
       .locator('html[data-material]:not([data-material="glass"])')
       .waitFor({ state: 'attached' });
     await active(true);
-    await panel.locator('[data-preview-setting="glassLevel"][value=""]').click();
+    await panel.locator('[data-preview-segments="glassLevel"] [data-value="auto"]').click();
     await material('glass');
     await active(true);
     await frame.click();
@@ -166,10 +166,10 @@ try {
     await count(1);
     await page.keyboard.press('Space');
     await count(2);
-    await panel.locator('[data-preview-setting="glassLevel"][value="off"]').click();
+    await panel.locator('[data-preview-segments="glassLevel"] [data-value="off"]').click();
     await material.waitFor({ state: 'detached' });
     await count(2);
-    await panel.locator('[data-preview-setting="glassLevel"][value=""]').click();
+    await panel.locator('[data-preview-segments="glassLevel"] [data-value="auto"]').click();
     await material.waitFor({ state: 'attached' });
     await frame.click();
     await count(3);

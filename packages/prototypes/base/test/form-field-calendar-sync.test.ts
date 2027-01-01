@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { definePrototype } from '@proto.ui/core';
+import { definePrototype as defineControl } from '@proto.ui/core/authoring';
 import { createRuntimeSession } from '@proto.ui/runtime';
 import { CONTEXT_INSTANCE_TOKEN_CAP, CONTEXT_PARENT_CAP } from '@proto.ui/module-context';
 import {
@@ -10,23 +10,41 @@ import {
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as form from '../src/form';
 import * as field from '../src/field';
+import { setupFieldControl } from '../src/field/control-setup';
 import * as checkboxGroup from '../src/checkbox-group';
 import * as calendar from '../src/calendar';
 import { addDays, addMonths, monthDays, parseDate } from '../src/calendar/model';
 
-const probeFieldControl = definePrototype({
+const probeFieldControl = defineControl({
   name: 'x-wave8-field-control-probe',
   setup(def) {
-    const binding = field.asFieldControl();
-    def.expose.method('reportValue', (value: string, initialValue?: string, reason?: any) =>
-      binding.report({
-        value,
-        ...(initialValue !== undefined ? { initialValue } : {}),
-        focused: true,
-        reason: reason ?? 'input',
+    const props = def.props.define({ disabled: { type: 'boolean', default: false } });
+    const value = def.state.define<string>('value', { initialize: () => '' });
+    const focused = def.state.define<boolean>('focused', { initialize: () => false });
+    const start = def.derive<string>('start', () => '');
+    const never = def.derive<boolean>('never', () => false);
+    const field = setupFieldControl(def, {
+      value,
+      initialValue: start,
+      focused,
+      composing: never,
+      disabled: props.disabled,
+      readOnly: never,
+      required: never,
+      reset: def.action<[], boolean>('reset', (run) => {
+        run.set(value, '');
+        return true;
+      }),
+    });
+    def.expose.action(
+      'edit',
+      def.action<[string], void>('edit', (run, next) => {
+        run.set(value, next);
+        run.set(focused, true);
+        field.notify(run, 'input');
       })
     );
-    return (r) => r.r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
@@ -112,8 +130,8 @@ describe('Form, Field, CheckboxGroup, and Calendar sync', () => {
 
     // Make fieldA already dirty + filled + focused before submit so subsequent edits change
     // FIELD_CONTEXT.status ('valid' -> 'unvalidated') without flipping any boolean state handle.
-    exposes(controlA).reportValue('alice', '', 'sync');
-    exposes(controlB).reportValue('ok', '', 'sync');
+    exposes(controlA).edit('alice');
+    exposes(controlB).edit('ok');
     await flush();
     expect(exposes(fieldA).dirty.get()).toBe(true);
     expect(exposes(fieldA).filled.get()).toBe(true);
@@ -128,13 +146,13 @@ describe('Form, Field, CheckboxGroup, and Calendar sync', () => {
     // Edit fieldA while fieldB's async validation is still in flight.
     // Regression: FormField previously only watched boolean state handles, so FormRoot stayed
     // pending=true and later emitted a spurious `invalid` when fieldA was edited back.
-    exposes(controlA).reportValue('bob', undefined, 'input');
+    exposes(controlA).edit('bob');
     await flush();
     expect(exposes(root).pending.get()).toBe(false);
 
     // Even if fieldA is edited back to 'alice' and fieldB's old async validation resolves valid,
     // the canceled submission must not emit submit or invalid.
-    exposes(controlA).reportValue('alice', undefined, 'input');
+    exposes(controlA).edit('alice');
     exposes(fieldB).resolveValidation(pendingRequests[0]!, { invalid: false, errors: [] });
     await flush();
     expect(submits).toEqual([]);

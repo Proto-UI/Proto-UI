@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { definePrototype, tw } from '@proto.ui/core';
 import { createStyleSnapshotter, renderSnapshotSelectorCss } from './snapshot-prototype-style';
-import {
-  startupButtonProps,
-  snapshotStartupStyle,
-  codeStartupPaintCss,
-} from './site-startup-paint';
+import { startupButtonProps, snapshotStartupStyle } from './site-startup-paint';
 import { readFileSync } from 'node:fs';
 
 describe('startup paint comes from actual prototype style output', () => {
@@ -51,14 +47,6 @@ describe('startup paint comes from actual prototype style output', () => {
       'background-color:'
     );
     expect(css).not.toContain(':where([data-code]::before)');
-  });
-  it('generates frame and toolbar paint without a parallel declaration recipe', async () => {
-    const css = await codeStartupPaintCss();
-    expect(css).toContain("data-site-code-surface='frame'");
-    expect(css).toContain("data-site-code-surface='toolbar'");
-    expect(css).toContain('background-color:');
-    expect(css).toContain('border-bottom-width:');
-    expect(css).not.toContain('[data-pui-style~=');
   });
   it('retains SSR semantics and never treats static search as operational', () => {
     const search = readFileSync('apps/www/src/components/override/Search.astro', 'utf8');

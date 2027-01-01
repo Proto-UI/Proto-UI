@@ -1,6 +1,5 @@
 // Compile-only consumers of real named nested public handles, not equality to unknown.
 import { asCarouselPrevious, asCarouselNext } from '../src/carousel';
-import { asTreeToggle } from '../src/tree';
 import { asMessageScrollerJump } from '../src/message-scroller';
 import { asDataTablePrevious, asDataTableNext } from '../src/data-table';
 import { asDatePickerTrigger, asDatePickerDay } from '../src/date-picker';
@@ -21,14 +20,6 @@ const carouselNextPressed: boolean =
 // @ts-expect-error A known captured state retains its boolean domain.
 const carouselNextInvalid: number =
   carouselNext.getAsHookHandle!('as-button')!.stateHandles!.focusVisible.get();
-declare const treeToggle: ReturnType<typeof asTreeToggle>;
-const treeToggleDisabled: boolean =
-  treeToggle.getAsHookHandle!('as-button')!.stateHandles!.disabled.get();
-const treeTogglePressed: boolean =
-  treeToggle.getAsHookHandle!('as-button')!.stateHandles!.pressed.get();
-// @ts-expect-error A known captured state retains its boolean domain.
-const treeToggleInvalid: number =
-  treeToggle.getAsHookHandle!('as-button')!.stateHandles!.focusVisible.get();
 declare const messageScrollerJump: ReturnType<typeof asMessageScrollerJump>;
 const messageScrollerJumpDisabled: boolean =
   messageScrollerJump.getAsHookHandle!('as-button')!.stateHandles!.disabled.get();

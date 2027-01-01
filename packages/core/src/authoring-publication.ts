@@ -100,6 +100,16 @@ export function deliver(effects: readonly Effect[], value?: unknown): Outcome {
   return errors ? { status: 'effect-failed', value, errors } : { status: 'committed', value };
 }
 
+// 只解开本层生成的包装，订阅者自己抛出的 AggregateError 也要保持身份。
+class DeliveryError extends AggregateError {}
+
+export function throwLegacyDeliveryError(errors: readonly unknown[]): never {
+  if (errors.length !== 1) throw new DeliveryError(errors, 'Post-commit delivery failed.');
+  let cause = errors[0];
+  while (cause instanceof DeliveryError && cause.errors.length === 1) cause = cause.errors[0];
+  throw cause;
+}
+
 export function observeDelivery(result: Dispatch) {
   if (result.status === 'queued') {
     void result.completion.then(observeDelivery).catch((reason) => {
@@ -108,7 +118,7 @@ export function observeDelivery(result: Dispatch) {
       });
     });
   } else if (result.status === 'effect-failed') {
-    throw new AggregateError(result.errors, 'Post-commit delivery failed.');
+    throw new DeliveryError(result.errors, 'Post-commit delivery failed.');
   }
 }
 

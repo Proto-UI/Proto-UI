@@ -7,6 +7,23 @@
   font-family: var(--font-sans);
 }
 
+/* The page knows the height of a stage before its demo loads. See preview-stage.ts. */
+.pui-runtime-box[data-preview-control-family='liquid-glass'] {
+  --stage: 15rem;
+  --runtime-box-content-min: max(var(--stage), var(--stage-wide, 0rem));
+}
+.pui-runtime-box[data-preview-stage='panel'] {
+  --stage: 28rem;
+}
+.pui-runtime-box[data-preview-stage='screen'] {
+  --stage: 36rem;
+}
+@media (max-width: 640px) {
+  .pui-runtime-box[data-preview-control-family='liquid-glass'] {
+    --runtime-box-content-min: max(var(--stage), var(--stage-narrow, 0rem));
+  }
+}
+
 .pui-runtime-box .pui-projection-control-label {
   color: var(--color-muted-foreground);
   font-size: 0.75rem;

@@ -196,6 +196,16 @@ describe('CSS inventory enumerates complete closed When alternatives', () => {
     }
   });
 
+  it('retains the Field SelectTrigger invalid selectors through the authoring bridge', async () => {
+    const tokens = await collectProtoStyleTokensFromFiles([
+      path.resolve('packages/prototypes/shadcn/src/field/select-trigger.proto.ts'),
+      path.resolve('packages/prototypes/liquid-glass/src/field/select-trigger.proto.ts'),
+    ]);
+    expect(tokens).toContain('data-[invalid]:border-2');
+    for (const paint of ['border-destructive', 'ring-1', 'ring-2', 'ring-3'])
+      expect(tokens).toContain(`dark:data-[invalid]:${paint}`);
+  });
+
   it('retains the actual Brutalist Field Textarea dark invalid guard', async () => {
     const tokens = await collectProtoStyleTokensFromFiles([
       path.resolve('packages/prototypes/brutalist/src/field/textarea.proto.ts'),

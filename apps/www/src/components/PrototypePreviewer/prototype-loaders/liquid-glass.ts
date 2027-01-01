@@ -18,6 +18,12 @@ export const liquidGlassPrototypeModules: Record<string, PrototypeModuleLoader> 
     'contextMenu',
     () => import('@proto.ui/prototypes-liquid-glass/context-menu')
   ),
+  ...modulePartLoaders(() => import('@proto.ui/prototypes-liquid-glass/menubar'), {
+    'liquid-glass-menubar-shortcut': 'menubarShortcut',
+  }),
+  ...modulePartLoaders(() => import('@proto.ui/prototypes-liquid-glass/context-menu'), {
+    'liquid-glass-context-menu-shortcut': 'contextMenuShortcut',
+  }),
   ...collectionLoaders(
     'liquid-glass',
     'autocomplete',

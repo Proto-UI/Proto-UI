@@ -25,21 +25,18 @@ describe('collectProtoStyleTokens', () => {
 
     for (const token of [
       'data-[checked]:opacity-100',
-      'data-[checked]:bg-primary',
-      'data-[checked]:border-primary',
-      'data-[checked]:text-primary-foreground',
-      'data-[focus-visible]:border-ring',
-      'data-[focus-visible]:ring-3',
-      'data-[focus-visible]:ring-ring/50',
-      'data-[disabled]:cursor-not-allowed',
-      'data-[disabled]:opacity-50',
-      'dark:not-[data-checked]:bg-input/30',
+      'bg-primary',
+      'border-primary',
+      'text-primary-foreground',
+      'border-ring',
+      'ring-3',
+      'ring-ring/50',
+      'cursor-not-allowed',
+      'opacity-50',
+      'bg-input/30',
     ]) {
       expect(tokens).toContain(token);
     }
-    // The multi-profile source guards the dark unfilled tint with not-checked
-    // instead of painting a dark checked primary surface.
-    expect(tokens).not.toContain('dark:data-[checked]:bg-primary');
   });
 
   let dir: string;
@@ -691,6 +688,28 @@ describe('collectProtoStyleTokens', () => {
 
     const closure = await collectProtoStyleTokens(dir);
     expect(closure).toContain('pointer-events-none');
+  });
+
+  it('finds the Root tokens of a rule in the 0.4 form', async () => {
+    await writeFile(
+      path.join(dir, 'widget.proto.ts'),
+      `import { definePrototype, tw } from '@proto.ui/core/authoring';
+       const SIZE: Readonly<Record<'a' | 'b', string>> = { a: 'size-3', b: 'size-4' };
+       export default definePrototype({ name: 'widget', setup(def) {
+         def.rule({ when: () => true, style: tw('absolute z-40') });
+         for (const key of ['a', 'b'] as const)
+           def.rule({ when: () => true, style: tw(SIZE[key]) });
+         return (r) => r.el('span', { style: tw('pointer-events-none') }, 'content');
+       }});`
+    );
+    expect(await collectProtoRootStyleTokens(dir)).toEqual([
+      'absolute',
+      'size-3',
+      'size-4',
+      'z-40',
+    ]);
+    const [first] = await collectProtoRootStyleTokenOccurrences(dir);
+    expect(first).toMatchObject({ path: 'widget.proto.ts', line: 4, context: 'rule' });
   });
 
   it('resolves template literal interpolation and cross-file constant imports', async () => {

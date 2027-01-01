@@ -30,15 +30,15 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 <CodeExample
   usage={getPrototypeUsage('base/toggle-group')}
-  layout="browser"
   initialHost="wc"
   label="Toggle Group usage example"
 />
 
-Compose `Root` and `Item`:
+Compose `Root`, `Item` and, for a mark that moves, `Indicator`:
 
-- **Single and multiple selection**: `value` and `defaultValue` are always string arrays. With `multiple={false}` (default), at most one value stays active and pressing it again clears selection; set `multiple={true}` to allow multiple active items.
+- **Single and multiple selection**: `value` and `defaultValue` are always string arrays. With `multiple={false}` (default), at most one value stays active and pressing it again clears selection, unless `disallowEmptySelection` is set; set `multiple={true}` to allow multiple active items.
 - **Controlled mode and navigation**: Pass `value` for controlled mode so `valueChange` emits proposed value arrays without mutating external state. Arrow keys move focus across items without toggling selection; disabled, read-only, and duplicate-valued items do not commit changes.
+- **Drag**: With an `Indicator` in a single group, hold the selected item and drag. `offset` follows the pointer, and the nearest item is chosen once on release.
 
 ## API
 
@@ -52,6 +52,8 @@ Compose `Root` and `Item`:
     { name: 'disabled', type: 'boolean', default: 'false' },
     { name: 'readOnly', type: 'boolean', default: 'false' },
     { name: 'orientation', type: "'horizontal' | 'vertical'", default: 'horizontal' },
+    { name: 'direction', type: "'ltr' | 'rtl'", default: 'ltr' },
+    { name: 'disallowEmptySelection', type: 'boolean', default: 'false' },
     { name: 'loop', type: 'boolean', default: 'true' },
     { name: 'a11yLabel', type: 'string', default: "''" },
   ]}

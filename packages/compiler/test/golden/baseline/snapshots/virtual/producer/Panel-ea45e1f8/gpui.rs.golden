@@ -79,31 +79,11 @@ mod __pui_generated {
             } else {
                 String::from("wrong")
             });
-            let text_2 = Str::from(if true {
-                String::from("on")
-            } else {
-                String::from("off")
-            });
-            let text_3 = Str::from(if false {
-                String::from("on")
-            } else {
-                String::from("off")
-            });
-            let text_4 = Str::from(if true {
-                String::from("on")
-            } else {
-                String::from("off")
-            });
-            let text_5 = Str::from(if true {
-                String::from("on")
-            } else {
-                String::from("off")
-            });
-            let text_6 = Str::from(if true {
-                String::from("on")
-            } else {
-                String::from("off")
-            });
+            let text_2 = Str::from("on");
+            let text_3 = Str::from("off");
+            let text_4 = Str::from("on");
+            let text_5 = Str::from("on");
+            let text_6 = Str::from("on");
             let mut node = g::div().flex().flex_row();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());

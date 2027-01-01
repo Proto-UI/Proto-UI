@@ -97,7 +97,9 @@ function sameGeometry(a: AlignmentInput, b: AlignmentInput): boolean {
   if (!x || !y || a.floating !== b.floating) return false;
   return (
     sameSizeMatch(x.sizeMatch, y.sizeMatch) &&
-    ([...TARGET_KEYS, 'atStart', 'atEnd'] as const).every((key) => x[key] === y[key]) &&
+    ([...TARGET_KEYS, 'atStart', 'atEnd', 'inlineStart'] as const).every(
+      (key) => x[key] === y[key]
+    ) &&
     (
       ['boundary', 'margin', 'minimumTargetSpanCount', 'inlineOverflow', 'expandOnScroll'] as const
     ).every((key) => x.constraints[key] === y.constraints[key])
@@ -277,11 +279,25 @@ export function createTargetAlignmentLease(initial: AlignmentInput): AnchoredPos
       const direction = frameStyle.direction === 'rtl' ? 'rtl' : 'ltr';
       const matchedTarget = sizeTargets.includes(targets.blockTarget);
       const targetLeft = origin + layoutInlineStart(targets.blockTarget);
+      // How much further in the target starts in the Surface than its reference does in the control.
+      const inlineTargetInset = () => {
+        const start = origin + layoutInlineStart(targets.inlineTarget);
+        const value = targets.inlineReference.getBoundingClientRect();
+        const inset =
+          direction === 'rtl'
+            ? surfaceLeft + surfaceWidth - start - targets.inlineTarget.offsetWidth
+            : start - surfaceLeft;
+        const own =
+          direction === 'rtl' ? reference.right - value.right : value.left - reference.left;
+        return Math.max(0, inset - own);
+      };
       const inlineStartInset = matchedTarget
         ? direction === 'rtl'
           ? surfaceLeft + surfaceWidth - targetLeft - targets.blockTarget.offsetWidth
           : targetLeft - surfaceLeft
-        : undefined;
+        : descriptor.inlineStart === 'target'
+          ? inlineTargetInset()
+          : undefined;
       // Resolved fixed insets expose the neutral Frame's containing block.
       // Root clientWidth excludes a classic scrollbar but does not describe
       // both reserved gutters: viewport rects then have a nonzero origin and

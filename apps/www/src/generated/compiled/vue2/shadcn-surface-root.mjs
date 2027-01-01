@@ -80,7 +80,8 @@ push(41):($renderInputs.variant==="transparent"||$renderInputs.variant==="outlin
 focusVisible?$t.push(28,29,30,31):$renderInputs.variant==="outline"&&$renderInputs.border==="all"?$t.push(15,14):$renderInputs.border===
 "bottom"&&$t.push(13,14),$renderInputs.hovered&&($renderInputs.variant==="solid"?$t.push(34):$renderInputs.variant==="secondary"?$t.
 push(33):($renderInputs.variant==="transparent"||$renderInputs.variant==="outline")&&($t.push(22,23),preference_colorScheme.value===
-"dark"&&$t.push(32))));const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("div",{class:[...$merged.
-values()].join(" ")},[...$vm.$slots.default??[]])},$vm.$watch(()=>[$frame.value.preferenceSource],()=>$preferences.update($frame.value.
-preferenceSource),{immediate:!0}),$vm.$on("hook:mounted",()=>{$viewEpoch($vm.$el)}),$vm.$on("hook:activated",()=>{$viewEpoch($vm.$el)}),
-$vm.$on("hook:deactivated",()=>{$viewEpoch(null)}),$vm.$on("hook:beforeDestroy",()=>{$viewEpoch(null),$owner.release()}),{}}})}export{bind as default};
+"dark"&&$t.push(32))));const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("div",{attrs:{"data-pu\
+i-style":[...$merged.values()].join(" ")}},[...$vm.$slots.default??[]])},$vm.$watch(()=>[$frame.value.preferenceSource],()=>$preferences.
+update($frame.value.preferenceSource),{immediate:!0}),$vm.$on("hook:mounted",()=>{$viewEpoch($vm.$el)}),$vm.$on("hook:activated",()=>{
+$viewEpoch($vm.$el)}),$vm.$on("hook:deactivated",()=>{$viewEpoch(null)}),$vm.$on("hook:beforeDestroy",()=>{$viewEpoch(null),$owner.release()}),
+{}}})}export{bind as default};

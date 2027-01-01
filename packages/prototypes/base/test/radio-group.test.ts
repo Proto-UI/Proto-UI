@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { FocusRequestOptions } from '@proto.ui/core';
 import * as radioGroupModule from '../src/radio-group';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import {
@@ -39,7 +40,7 @@ type ItemExposes = {
   focused: ReadState<boolean>;
   focusVisible: ReadState<boolean>;
   pressed: ReadState<boolean>;
-  focusSelf(): void;
+  focusSelf(options?: FocusRequestOptions): void;
 };
 
 type IndicatorExposes = {
@@ -237,6 +238,29 @@ describe('prototypes/base: radio group', () => {
     expect(itemSelections).toEqual(['b']);
   });
 
+  it('按当前顺序读取组内选项，更新和移除不会改写旧快照', async () => {
+    const root = rootElement();
+    const first = itemElement('first');
+    const second = itemElement('second', true);
+    root.append(first, second);
+    document.body.append(root);
+    await flushReconciliation();
+
+    const { getCollectionItems } = root.getExposes();
+    const before = getCollectionItems();
+    expect(before).toMatchObject([
+      { value: 'first', disabled: false, index: 0, total: 2, first: true, last: false },
+      { value: 'second', disabled: true, index: 1, total: 2, first: false, last: true },
+    ]);
+    setElementProps(second, { value: 'updated', disabled: false });
+    first.remove();
+    await flushReconciliation();
+    expect(getCollectionItems()).toMatchObject([
+      { value: 'updated', disabled: false, index: 0, total: 1, first: true, last: true },
+    ]);
+    expect(before[1]).toMatchObject({ value: 'second', disabled: true, index: 1 });
+  });
+
   it('signals controlled requests without mutating final checked state', async () => {
     const root = rootElement();
     const itemA = itemElement('a');
@@ -316,6 +340,37 @@ describe('prototypes/base: radio group', () => {
     expect(itemB.tabIndex).toBe(-1);
     expect(itemA.tabIndex).toBe(0);
     expect(changes).toEqual([]);
+  });
+
+  it('带聚焦原因和滚动选项的公开请求只移动当前项，不改变选择', async () => {
+    const root = rootElement();
+    const selected = itemElement('a');
+    const current = itemElement('b');
+    setElementProps(root, { defaultValue: 'a' });
+    root.append(selected, current);
+    document.body.append(root);
+    await flushReconciliation();
+
+    const focus = vi.spyOn(current, 'focus');
+    try {
+      current.getExposes().focusSelf({ reason: 'pointer', preventScroll: false });
+      await flushReconciliation();
+      expect(focus.mock.calls).toEqual([[{ preventScroll: false, focusVisible: false }]]);
+      expect(document.activeElement).toBe(current);
+      expect(current.tabIndex).toBe(0);
+      expect(root.getExposes().value.get()).toBe('a');
+
+      selected.getExposes().focusSelf();
+      await flushReconciliation();
+      current.getExposes().focusSelf({ reason: 'keyboard', preventScroll: true });
+      await flushReconciliation();
+      expect(focus).toHaveBeenCalledTimes(2);
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+      expect(document.activeElement).toBe(current);
+      expect(root.getExposes().value.get()).toBe('a');
+    } finally {
+      focus.mockRestore();
+    }
   });
 
   it('selects with Space and pointer commit but not Enter or canceled pointer input', async () => {

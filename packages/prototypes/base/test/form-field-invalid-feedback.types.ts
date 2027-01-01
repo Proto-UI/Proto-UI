@@ -6,17 +6,14 @@ import { formField as shadcn } from '../../shadcn/src/form';
 import { formField as neo } from '../../brutalist/src/form';
 
 function borrowed(handle: ReturnType<typeof asFormField>) {
-  const field = handle.getAsHookHandle?.('as-field-root');
-  if (!field) throw new Error('Expected the captured public FieldRoot handle');
-  const invalid: boolean = field.stateHandles!.invalid.get();
-  const borrowedInvalid: BorrowedStateHandle<boolean, FieldRootProps> = field.stateHandles!.invalid;
-  const pending: boolean = field.stateHandles!.pending.get();
-  // @ts-expect-error nested FieldRoot facts are not flattened onto FormField
-  handle.stateHandles!.invalid;
-  // @ts-expect-error known nested invalid state retains its boolean domain
-  const wrong: string = field.stateHandles!.invalid.get();
+  const invalid: boolean = handle.stateHandles!.invalid.get();
+  const borrowedInvalid: BorrowedStateHandle<boolean, FieldRootProps> =
+    handle.stateHandles!.invalid;
+  const pending: boolean = handle.stateHandles!.pending.get();
+  // @ts-expect-error the invalid state retains its boolean domain
+  const wrong: string = handle.stateHandles!.invalid.get();
   // @ts-expect-error no invented captured state
-  field.stateHandles!.formInvalid;
+  handle.stateHandles!.formInvalid;
   // @ts-expect-error the inherited borrowed state retains its boolean domain
   borrowedInvalid.set('invalid');
   return [invalid, pending, wrong];

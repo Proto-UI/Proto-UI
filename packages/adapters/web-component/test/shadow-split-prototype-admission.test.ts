@@ -18,7 +18,7 @@ const cases = [
 ];
 
 // D1 pilot boundary + D-FEEDBACK-STYLE-ROLE-RESOLUTION-0001 C/K:
-// the actual asDialogMask -> asTransition closure requires an I1 hidden recipe.
+// the open Dialog Mask requires the K1 recipe of its motion.
 describe('composed Shadow prototype admission', () => {
   it.each(cases)(
     'admits the Dialog Mask ($mode)',
@@ -28,7 +28,7 @@ describe('composed Shadow prototype admission', () => {
       setElementProps(parent, { open: true });
       document.body.append(parent);
       // This case exercises the actual public closure. A partial old hand-written
-      // token list rejected new source tokens before reaching the I1 control.
+      // token list rejected new source tokens before reaching the K1 control.
       const closure = (
         await Promise.all([
           collectProtoStyleTokens('packages/prototypes/shadcn/src/dialog'),
@@ -39,7 +39,7 @@ describe('composed Shadow prototype admission', () => {
       const oldArtifact = {
         ...artifact,
         cssText: rewriteSplitBaseDeclarations(artifact.cssText, (declarations) =>
-          declarations.replace('--pui-split-participation-coordinate-recipe: i1;', '')
+          declarations.replace('--pui-split-dialog-motion-recipe: k1;', '')
         ),
       };
       const environmentListeners = new Set<() => void>();
@@ -89,7 +89,7 @@ describe('composed Shadow prototype admission', () => {
       };
       window.addEventListener('error', capture);
       try {
-        expect(parent.getExposes().open.get()).toBe(true);
+        expect((parent.getExposes().open as { get(): unknown }).get()).toBe(true);
         // Capture native CE reports and the harness's synchronous transport;
         // neither changes the real connected Dialog provider association.
         try {
@@ -101,7 +101,7 @@ describe('composed Shadow prototype admission', () => {
         if (invalid) {
           expect(errors).toHaveLength(1);
           expect(errors[0]).toBeInstanceOf(Error);
-          expect(String(errors[0])).toMatch(/hidden.*I1 recipe/);
+          expect(String(errors[0])).toMatch(/animate-in.*K1 recipe/);
           expect(lifecycleEvents).not.toContain('mounted');
           expect(lifecycleEvents).not.toContain('mount.mounted');
           expect(readyPublications).toBe(0);

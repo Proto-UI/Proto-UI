@@ -1,17 +1,25 @@
-import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { asTableCaption } from './base';
-import type { TableCaptionProps, TableCaptionExposes } from '@proto.ui/prototypes-base/table';
+import { defineAsHook, definePrototype, tw } from '@proto.ui/core';
+import {
+  tableCaption as baseTableCaption,
+  type TableCaptionProps,
+  type TableCaptionExposes,
+} from '@proto.ui/prototypes-base/table';
 
-export const tableCaption = definePrototype({
+const asTableCaption = defineAsHook<TableCaptionProps, TableCaptionExposes, {}>({
+  ...baseTableCaption,
+  name: 'as-duostrap-table-caption-base',
+});
+
+export const tableCaption = definePrototype<TableCaptionProps, TableCaptionExposes>({
   name: 'duostrap-table-caption',
+  modules: asTableCaption.modules,
   setup(def) {
-    asTableCaption();
+    const behavior = asTableCaption();
     // Upstream does not turn the table caption into a padded panel or heading.
-    def.rule({
-      when: () => true,
-      style: tw('table-caption py-[6px] text-center font-normal text-muted-foreground'),
-    });
-    return (r) => r.slot();
+    def.feedback.style.use(
+      tw('table-caption py-[6px] text-center font-normal text-muted-foreground')
+    );
+    return behavior.render;
   },
 });
 

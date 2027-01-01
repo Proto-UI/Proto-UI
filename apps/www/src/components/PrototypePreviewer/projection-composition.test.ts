@@ -1,11 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { retainHappyDomMutationCallbacks } from '../../../../../scripts/test/happy-dom-mutation-keepalive.mjs';
-
-let observerKeeper: ReturnType<typeof retainHappyDomMutationCallbacks>;
-beforeAll(() => {
-  observerKeeper = retainHappyDomMutationCallbacks(window);
-});
-afterAll(() => observerKeeper.restore());
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   collectPrototypeIds,
@@ -1944,10 +1937,7 @@ describe('Header Select family projection', () => {
               ...config.family,
               ...headerSelectControlProps('brutalist'),
               wrapValue,
-              options: [
-                ...config.family.options,
-                { value: 'duostrap', label, disabled: true },
-              ],
+              options: [...config.family.options, { value: 'duostrap', label, disabled: true }],
             },
           },
           controlIds: ['family'],

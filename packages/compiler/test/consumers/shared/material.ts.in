@@ -293,7 +293,7 @@ export function install(render: (inputs: Inputs) => unknown, dispose: () => void
     prefSource,
     replacementPreferences: createTestPreferences(),
     glassProvider,
-    replacementProvider: createTestProvider(glassProvider.facts),
+    replacementProvider: createTestProvider(glassProvider.facts!),
     pressProvider,
     compositorProvider,
     sceneProvider,

@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
     "start": 1635,
-    "end": 2459
+    "end": 2657
   },
   "props": [
     {
@@ -50,6 +50,161 @@
   "consumes": [],
   "provides": [],
   "fields": [],
+  "domains": [
+    {
+      "kind": "scroll",
+      "entries": [
+        {
+          "key": "axes",
+          "binding": {
+            "id": "scroll_axes:4",
+            "name": "axes",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+              "start": 2001,
+              "end": 2060
+            }
+          }
+        },
+        {
+          "key": "projection",
+          "binding": {
+            "id": "scroll_projection:5",
+            "name": "projection",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+              "start": 2001,
+              "end": 2060
+            }
+          }
+        },
+        {
+          "key": "scrolling",
+          "binding": {
+            "id": "scroll_scrolling:6",
+            "name": "scrolling",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+              "start": 2001,
+              "end": 2060
+            }
+          }
+        },
+        {
+          "key": "horizontal.position",
+          "binding": {
+            "id": "scroll_horizontal_position:7",
+            "name": "horizontal_position",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+              "start": 2001,
+              "end": 2060
+            }
+          }
+        },
+        {
+          "key": "horizontal.visibleRatio",
+          "binding": {
+            "id": "scroll_horizontal_visibleRatio:8",
+            "name": "horizontal_visibleRatio",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+              "start": 2001,
+              "end": 2060
+            }
+          }
+        },
+        {
+          "key": "horizontal.canScrollBefore",
+          "binding": {
+            "id": "scroll_horizontal_canScrollBefore:9",
+            "name": "horizontal_canScrollBefore",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+              "start": 2001,
+              "end": 2060
+            }
+          }
+        },
+        {
+          "key": "horizontal.canScrollAfter",
+          "binding": {
+            "id": "scroll_horizontal_canScrollAfter:10",
+            "name": "horizontal_canScrollAfter",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+              "start": 2001,
+              "end": 2060
+            }
+          }
+        },
+        {
+          "key": "vertical.position",
+          "binding": {
+            "id": "scroll_vertical_position:11",
+            "name": "vertical_position",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+              "start": 2001,
+              "end": 2060
+            }
+          }
+        },
+        {
+          "key": "vertical.visibleRatio",
+          "binding": {
+            "id": "scroll_vertical_visibleRatio:12",
+            "name": "vertical_visibleRatio",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+              "start": 2001,
+              "end": 2060
+            }
+          }
+        },
+        {
+          "key": "vertical.canScrollBefore",
+          "binding": {
+            "id": "scroll_vertical_canScrollBefore:13",
+            "name": "vertical_canScrollBefore",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+              "start": 2001,
+              "end": 2060
+            }
+          }
+        },
+        {
+          "key": "vertical.canScrollAfter",
+          "binding": {
+            "id": "scroll_vertical_canScrollAfter:14",
+            "name": "vertical_canScrollAfter",
+            "type": "bool",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+              "start": 2001,
+              "end": 2060
+            }
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 2001,
+        "end": 2060
+      }
+    }
+  ],
   "signals": [
     {
       "id": "ev_windowed:1",
@@ -64,11 +219,11 @@
     {
       "id": "ev_scrolled:2",
       "name": "scrolled",
-      "type": "data:2",
+      "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
         "start": 1942,
-        "end": 1984
+        "end": 1979
       }
     }
   ],
@@ -77,131 +232,80 @@
       "kind": "scroll",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-        "start": 1990,
-        "end": 2192
+        "start": 2001,
+        "end": 2060
       },
       "inputs": [
         {
           "name": "preserveAnchor",
-          "fn": "scroll_preserveAnchor:4",
+          "fn": "scroll_preserveAnchor:3",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 2038,
-            "end": 2058
-          }
-        },
-        {
-          "name": "position",
-          "fn": "scroll_position:5",
-          "source": {
-            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 2066,
-            "end": 2090
+            "start": 2037,
+            "end": 2057
           }
         }
       ],
-      "callback": "act_scroll:3",
       "mode": "vertical"
     },
     {
       "kind": "window",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-        "start": 2198,
-        "end": 2409
+        "start": 2396,
+        "end": 2607
       },
       "inputs": [
         {
           "name": "keys",
-          "fn": "window_keys:7",
+          "fn": "window_keys:20",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 2222,
-            "end": 2239
+            "start": 2420,
+            "end": 2437
           }
         },
         {
           "name": "itemExtent",
-          "fn": "window_itemExtent:8",
+          "fn": "window_itemExtent:21",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 2247,
-            "end": 2271
+            "start": 2445,
+            "end": 2469
           }
         },
         {
           "name": "overscan",
-          "fn": "window_overscan:9",
+          "fn": "window_overscan:22",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 2279,
-            "end": 2290
+            "start": 2477,
+            "end": 2488
           }
         },
         {
           "name": "limit",
-          "fn": "window_limit:10",
+          "fn": "window_limit:23",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 2298,
-            "end": 2307
+            "start": 2496,
+            "end": 2505
           }
         }
       ],
-      "callback": "act_window:6"
+      "callback": "act_window:19"
     }
   ],
   "behaviors": [
     {
       "binding": {
-        "id": "act_scroll:3",
-        "name": "scroll",
-        "type": "unit",
-        "source": {
-          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-          "start": 2151,
-          "end": 2183
-        }
-      },
-      "phase": "action",
-      "params": [
-        {
-          "id": "p_0_s",
-          "name": "s",
-          "type": "data:2",
-          "source": {
-            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 2157,
-            "end": 2158
-          }
-        }
-      ],
-      "body": [
-        {
-          "kind": "emit",
-          "target": "ev_scrolled:2",
-          "value": {
-            "kind": "ref",
-            "id": "p_0_s"
-          },
-          "source": {
-            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 2163,
-            "end": 2183
-          }
-        }
-      ],
-      "dependencies": []
-    },
-    {
-      "binding": {
-        "id": "scroll_preserveAnchor:4",
+        "id": "scroll_preserveAnchor:3",
         "name": "scroll_preserveAnchor",
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-          "start": 2054,
-          "end": 2058
+          "start": 2053,
+          "end": 2057
         }
       },
       "phase": "pure",
@@ -218,8 +322,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 2054,
-            "end": 2058
+            "start": 2053,
+            "end": 2057
           }
         }
       ],
@@ -227,13 +331,57 @@
     },
     {
       "binding": {
-        "id": "scroll_position:5",
-        "name": "scroll_position",
+        "id": "act_follow:15",
+        "name": "follow",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 2128,
+          "end": 2183
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "scroll.moveTo",
+          "effect": "cap",
+          "cap": "scroll",
+          "op": "moveTo",
+          "args": [
+            {
+              "kind": "prop",
+              "id": "prop:position"
+            },
+            {
+              "kind": "lit",
+              "value": {
+                "kind": "bool",
+                "value": false
+              }
+            }
+          ],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 2137,
+            "end": 2183
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:position"
+      ]
+    },
+    {
+      "binding": {
+        "id": "obs_0:16",
+        "name": "obs_0",
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-          "start": 2076,
-          "end": 2090
+          "start": 2085,
+          "end": 2099
         }
       },
       "phase": "pure",
@@ -250,21 +398,84 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 2076,
-            "end": 2090
+            "start": 2085,
+            "end": 2099
           }
         }
       ]
     },
     {
       "binding": {
-        "id": "act_window:6",
+        "id": "act_scroll:17",
+        "name": "scroll",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 2315,
+          "end": 2383
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "emit",
+          "target": "ev_scrolled:2",
+          "value": {
+            "kind": "state",
+            "id": "scroll_vertical_canScrollAfter:14"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 2324,
+            "end": 2383
+          }
+        }
+      ],
+      "dependencies": [
+        "scroll_vertical_canScrollAfter:14"
+      ]
+    },
+    {
+      "binding": {
+        "id": "obs_0:18",
+        "name": "obs_0",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+          "start": 2255,
+          "end": 2286
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "scroll_vertical_canScrollAfter:14"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "scroll_vertical_canScrollAfter:14"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 2255,
+            "end": 2286
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_window:19",
         "name": "window",
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-          "start": 2368,
-          "end": 2400
+          "start": 2566,
+          "end": 2598
         }
       },
       "phase": "action",
@@ -275,8 +486,8 @@
           "type": "data:1",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 2374,
-            "end": 2375
+            "start": 2572,
+            "end": 2573
           }
         }
       ],
@@ -290,8 +501,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 2380,
-            "end": 2400
+            "start": 2578,
+            "end": 2598
           }
         }
       ],
@@ -299,13 +510,13 @@
     },
     {
       "binding": {
-        "id": "window_keys:7",
+        "id": "window_keys:20",
         "name": "window_keys",
         "type": "data:0",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-          "start": 2228,
-          "end": 2239
+          "start": 2426,
+          "end": 2437
         }
       },
       "phase": "pure",
@@ -322,21 +533,21 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 2228,
-            "end": 2239
+            "start": 2426,
+            "end": 2437
           }
         }
       ]
     },
     {
       "binding": {
-        "id": "window_itemExtent:8",
+        "id": "window_itemExtent:21",
         "name": "window_itemExtent",
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-          "start": 2259,
-          "end": 2271
+          "start": 2457,
+          "end": 2469
         }
       },
       "phase": "pure",
@@ -353,21 +564,21 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 2259,
-            "end": 2271
+            "start": 2457,
+            "end": 2469
           }
         }
       ]
     },
     {
       "binding": {
-        "id": "window_overscan:9",
+        "id": "window_overscan:22",
         "name": "window_overscan",
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-          "start": 2289,
-          "end": 2290
+          "start": 2487,
+          "end": 2488
         }
       },
       "phase": "pure",
@@ -384,8 +595,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 2289,
-            "end": 2290
+            "start": 2487,
+            "end": 2488
           }
         }
       ],
@@ -393,13 +604,13 @@
     },
     {
       "binding": {
-        "id": "window_limit:10",
+        "id": "window_limit:23",
         "name": "window_limit",
         "type": "number",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-          "start": 2305,
-          "end": 2307
+          "start": 2503,
+          "end": 2505
         }
       },
       "phase": "pure",
@@ -416,8 +627,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 2305,
-            "end": 2307
+            "start": 2503,
+            "end": 2505
           }
         }
       ],
@@ -426,6 +637,30 @@
   ],
   "tasks": [],
   "created": [],
+  "observers": [
+    {
+      "watched": [
+        "obs_0:16"
+      ],
+      "fn": "act_follow:15",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 2066,
+        "end": 2190
+      }
+    },
+    {
+      "watched": [
+        "obs_0:18"
+      ],
+      "fn": "act_scroll:17",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+        "start": 2236,
+        "end": 2390
+      }
+    }
+  ],
   "projections": [],
   "actions": [],
   "view": {
@@ -434,8 +669,8 @@
     "children": [],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-      "start": 2432,
-      "end": 2450
+      "start": 2630,
+      "end": 2648
     }
   },
   "types": [
@@ -509,70 +744,6 @@
         "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
         "start": 1882,
         "end": 1924
-      }
-    },
-    {
-      "kind": "record",
-      "fields": [
-        {
-          "name": "atEnd",
-          "type": "bool",
-          "source": {
-            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 1942,
-            "end": 1984
-          }
-        },
-        {
-          "name": "atStart",
-          "type": "bool",
-          "source": {
-            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 1942,
-            "end": 1984
-          }
-        },
-        {
-          "name": "generation",
-          "type": "number",
-          "source": {
-            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 1942,
-            "end": 1984
-          }
-        },
-        {
-          "name": "position",
-          "type": "number",
-          "source": {
-            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 1942,
-            "end": 1984
-          }
-        },
-        {
-          "name": "revision",
-          "type": "number",
-          "source": {
-            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 1942,
-            "end": 1984
-          }
-        },
-        {
-          "name": "viewportRatio",
-          "type": "number",
-          "source": {
-            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-            "start": 1942,
-            "end": 1984
-          }
-        }
-      ],
-      "source": {
-        "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
-        "start": 1942,
-        "end": 1984
       }
     }
   ],

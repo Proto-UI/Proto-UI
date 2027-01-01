@@ -8,8 +8,8 @@ summary: An active target leases finite host-logical geometry independently of a
 criteria:
   - id: HC-AVAILABLE-SPACE-0001-REGION
     text:
-      en: 'Frames contain a nullable logical-pixel rect with finite origin and nonnegative extent, revision and viewEpoch. Host safe insets and occlusions determine the available region; center and size derive from the same rect. Browser viewport and CSS environment objects never cross this boundary.'
-      zh-CN: 'Frame 包含可为空的逻辑像素矩形、revision 与 viewEpoch；origin 有限且尺寸非负。host 合成安全区和遮挡，中心与尺寸来自同一矩形；浏览器 viewport 和 CSS env 不跨此边界。'
+      en: 'Frames contain a nullable logical-pixel rect with finite origin and nonnegative extent, revision and viewEpoch. Host safe insets and occlusions determine the available region; center and size derive from the same rect. Browser viewport and CSS environment objects never cross this boundary. On the Web the nearest ancestor with paint containment is the screen of a target. The region is then its padding box, in its own coordinates, instead of the visible window.'
+      zh-CN: 'Frame 包含可为空的逻辑像素矩形、revision 与 viewEpoch；origin 有限且尺寸非负。host 合成安全区和遮挡，中心与尺寸来自同一矩形；浏览器 viewport 和 CSS env 不跨此边界。在 Web 上，最近的具有 paint containment 的祖先就是 target 的屏幕，此时区域是它的 padding box 并使用它自己的坐标，而不是可见窗口。'
   - id: HC-AVAILABLE-SPACE-0001-OWNERSHIP
     text:
       en: 'Only the current live target lease may project. Replacement, disposal and reader reentrancy revoke stale output. Cleanup restores only still-owned projected properties and preserves later external writes, including priority. Unknown facts revoke geometry rather than inventing zero.'
@@ -28,4 +28,7 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Added the bounded logical region lease and Web realization; GPUI translation and physical keyboard evidence remain separate obligations.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Measure the region in the nearest ancestor with paint containment.
 tags: [host-capability, positioning, available-space, geometry]

@@ -47,6 +47,17 @@ function register(scope: Element, destination: HTMLElement) {
 }
 
 describe('explicit Web portal destination policy', () => {
+  it('keeps panels inside a scope that is a screen of its own', () => {
+    const f = fixture();
+    f.scope.style.overflow = 'clip';
+    retain(registerWebPortalDestination(f.scope, f.destination, { screen: true }));
+    expect(resolveWebPortalDestination(f.origin, f.target)).toBe(document.body);
+    f.scope.style.setProperty('contain', 'paint');
+    expect(resolveWebPortalDestination(f.origin, f.target)).toBe(f.destination);
+    f.destination.style.overflow = 'hidden';
+    expect(resolveWebPortalDestination(f.origin, f.target)).toBe(document.body);
+  });
+
   it('retains viewport scroll lock but rejects a clipping box or a transformed body', () => {
     const f = fixture();
     register(f.scope, f.destination);

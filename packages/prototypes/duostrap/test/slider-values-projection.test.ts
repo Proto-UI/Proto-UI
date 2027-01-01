@@ -81,6 +81,7 @@ it('renders the real Values slots and routes each indexed keyboard request throu
   expect(commits).toEqual([[25, 80]]);
   expect(f.thumbs[0].getAttribute('role')).toBe('slider');
   expect(f.thumbs[0].getAttribute('aria-valuenow')).toBe('25');
+  expect((f.value.shadowRoot ?? f.value).textContent).toContain('25, 80');
   expect(f.thumbs[1].getAttribute('aria-valuenow')).toBe('80');
   expect(f.thumbs[0].getAttribute('aria-valuemin')).toBe('0');
   expect(f.thumbs[0].getAttribute('aria-valuemax')).toBe('100');
@@ -88,7 +89,7 @@ it('renders the real Values slots and routes each indexed keyboard request throu
   expect(f.indicator.getExposes().extent.get()).toBe(55);
 });
 
-it('keeps controlled owner order authoritative while committing ignored keyboard proposals and honoring veto', async () => {
+it('keeps controlled owner order authoritative while committing ignored keyboard proposals', async () => {
   const f = await fixture({ value: [80, 20] });
   const changes: unknown[] = [],
     commits: unknown[] = [];
@@ -106,13 +107,12 @@ it('keeps controlled owner order authoritative while committing ignored keyboard
   setElementProps(f.root, { value: [25, 80], step: 5 });
   await flush();
   expect(f.thumbs[0].getAttribute('aria-valuenow')).toBe('25');
-  const veto = () => expect(f.x.cancelValueChange()).toBe(true);
-  f.root.addEventListener('valueChange', veto);
-  expect(f.x.requestKeyboardValue(0, 'ArrowRight')).toBe(false);
+  // An owner that keeps its value is the veto.
+  expect(f.x.requestKeyboardValue(0, 'ArrowRight')).toBe(true);
+  await flush();
   expect(f.x.getValue()).toEqual([25, 80]);
-  expect(commits).toEqual([[25, 80]]);
-  f.root.removeEventListener('valueChange', veto);
-  expect(f.x.cancelValueChange()).toBe(false);
+  expect(f.thumbs[0].getAttribute('aria-valuenow')).toBe('25');
+  expect(f.x.commitValue()).toBe(false);
 });
 
 it('blocks duplicate/empty mappings and disabled/readOnly editing without removing caller nodes', async () => {
@@ -159,4 +159,18 @@ it('preserves segment selectors, root ARIA and RTL/vertical key intent', async (
   expect(segment.getExposes().startPercentage.get()).toBe(20);
   expect(segment.getExposes().extent.get()).toBe(30);
   expect(segment.getAttribute('aria-hidden')).toBe('true');
+  expect(f.root.getAttribute('data-pui-style')?.split(' ')).toContain('flex-col');
+  expect(f.track.getAttribute('data-pui-style')?.split(' ')).toContain('h-[200px]');
+  setElementProps(f.root, {
+    defaultValue: [20, 50, 80],
+    step: 5,
+    orientation: 'horizontal',
+    direction: 'rtl',
+  });
+  await flush();
+  expect(f.root.getAttribute('data-pui-style')?.split(' ')).not.toContain('flex-col');
+  expect(f.thumbs[0].getAttribute('aria-orientation')).toBe('horizontal');
+  expect(segment.getAttribute('data-pui-style')?.split(' ')).toContain(
+    'right-[calc(var(--pui-start-percentage)*1%)]'
+  );
 });

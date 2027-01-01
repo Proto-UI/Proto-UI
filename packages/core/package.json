@@ -42,6 +42,26 @@
       "import": "./dist/value-equality.js",
       "default": "./dist/value-equality.js"
     },
+    "./data-admission": {
+      "types": "./dist/data-admission.d.ts",
+      "import": "./dist/data-admission.js",
+      "default": "./dist/data-admission.js"
+    },
+    "./list-hierarchy": {
+      "types": "./dist/list-hierarchy.d.ts",
+      "import": "./dist/list-hierarchy.js",
+      "default": "./dist/list-hierarchy.js"
+    },
+    "./list-position": {
+      "types": "./dist/list-position.d.ts",
+      "import": "./dist/list-position.js",
+      "default": "./dist/list-position.js"
+    },
+    "./number-format": {
+      "types": "./dist/number-format.d.ts",
+      "import": "./dist/number-format.js",
+      "default": "./dist/number-format.js"
+    },
     "./internal": {
       "types": "./dist/internal.d.ts",
       "import": "./dist/internal.js",

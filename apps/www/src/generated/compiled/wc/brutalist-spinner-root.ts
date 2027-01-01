@@ -34,7 +34,7 @@ class BrutalistSpinnerRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "aria-hidden"];
+    static observedAttributes = ["class", "data-pui-style", "aria-hidden"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -59,8 +59,9 @@ class BrutalistSpinnerRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $admitInputs();
-            this.#hostRoot.classes(["inline-block shrink-0 rounded-full border-2 border-[transparent_currentColor_currentColor_currentColor] bg-transparent animate-spin will-change-transform", $renderInputs.size === "sm" ? "h-4 w-4" : $renderInputs.size === "md" ? "h-6 w-6" : $renderInputs.size === "lg" ? "h-8 w-8" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", ["inline-block shrink-0 rounded-full border-2 border-[transparent_currentColor_currentColor_currentColor] bg-transparent animate-spin will-change-transform", $renderInputs.size === "sm" ? "h-4 w-4" : $renderInputs.size === "md" ? "h-6 w-6" : $renderInputs.size === "lg" ? "h-8 w-8" : ""].filter(Boolean).join(" "));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
+            this.#hostRoot.classes("");
         };
         this.#root = this;
         try {

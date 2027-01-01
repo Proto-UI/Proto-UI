@@ -20,7 +20,7 @@ class BrutalistCardContent extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -53,7 +53,8 @@ class BrutalistCardContent extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $s = brutalistCardPartDensity($ctx());
-            this.#hostRoot.classes($s === "default" ? "px-6" : $s === "sm" ? "px-4" : "");
+            this.#hostRoot.attribute("data-pui-style", $s === "default" ? "px-6" : $s === "sm" ? "px-4" : "");
+            this.#hostRoot.classes("");
         };
         this.#rerender = () => {
             if (!$stale)

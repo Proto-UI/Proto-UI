@@ -11,7 +11,6 @@ export const COMPILED_WC_DIR = 'apps/www/src/generated/compiled/wc';
  *   readonly exportName: string;
  *   readonly componentName: string;
  *   readonly surface:
- *     | 'code-example-tree'
  *     | 'site-command-wc'
  *     | 'site-native-controls'
  *     | 'library-card'
@@ -163,6 +162,11 @@ export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
     'toolbar/button',
     'toolbar/root',
     'toolbar/separator',
+    'scroll-area/viewport',
+    'tree/group',
+    'tree/item',
+    'tree/root',
+    'tree/toggle',
   ]),
   ...familyEntries(['liquid-glass'], ['progress/root', 'progress/indicator']),
   ...familyEntries(['base', 'brutalist', 'duostrap', 'liquid-glass'], ['slider/thumb']),
@@ -247,62 +251,62 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     ...entry,
     surface: /** @type {const} */ ('previewer-wc'),
   })),
-  // ── Live: CodeExample / CodeFileBrowser tree icons (8) ─────────────────────
+  // ── Live: icons of the demos (8) ──────────────────────────────────────────
   {
     id: 'lucide-chevron-down-icon',
     source: 'packages/prototypes/lucide/src/icons/chevron-down.ts',
     exportName: 'default',
     componentName: 'LucideChevronDownIcon',
-    surface: 'code-example-tree',
+    surface: 'previewer-wc',
   },
   {
     id: 'lucide-chevron-right-icon',
     source: 'packages/prototypes/lucide/src/icons/chevron-right.ts',
     exportName: 'default',
     componentName: 'LucideChevronRightIcon',
-    surface: 'code-example-tree',
+    surface: 'previewer-wc',
   },
   {
     id: 'lucide-file-icon',
     source: 'packages/prototypes/lucide/src/icons/file.ts',
     exportName: 'default',
     componentName: 'LucideFileIcon',
-    surface: 'code-example-tree',
+    surface: 'previewer-wc',
   },
   {
     id: 'lucide-file-code-icon',
     source: 'packages/prototypes/lucide/src/icons/file-code.ts',
     exportName: 'default',
     componentName: 'LucideFileCodeIcon',
-    surface: 'code-example-tree',
+    surface: 'previewer-wc',
   },
   {
     id: 'lucide-file-braces-icon',
     source: 'packages/prototypes/lucide/src/icons/file-braces.ts',
     exportName: 'default',
     componentName: 'LucideFileBracesIcon',
-    surface: 'code-example-tree',
+    surface: 'previewer-wc',
   },
   {
     id: 'lucide-file-cog-icon',
     source: 'packages/prototypes/lucide/src/icons/file-cog.ts',
     exportName: 'default',
     componentName: 'LucideFileCogIcon',
-    surface: 'code-example-tree',
+    surface: 'previewer-wc',
   },
   {
     id: 'lucide-file-text-icon',
     source: 'packages/prototypes/lucide/src/icons/file-text.ts',
     exportName: 'default',
     componentName: 'LucideFileTextIcon',
-    surface: 'code-example-tree',
+    surface: 'previewer-wc',
   },
   {
     id: 'lucide-folder-icon',
     source: 'packages/prototypes/lucide/src/icons/folder.ts',
     exportName: 'default',
     componentName: 'LucideFolderIcon',
-    surface: 'code-example-tree',
+    surface: 'previewer-wc',
   },
 
   // ── Live: Site-wide chrome command icons in WC runtime (8) ─────────────────

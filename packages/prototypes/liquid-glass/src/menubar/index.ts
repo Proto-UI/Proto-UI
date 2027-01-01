@@ -15,6 +15,7 @@ export { default as menubarRoot } from './root.proto';
 export { default as menubarTrigger } from './trigger.proto';
 export { default as menubarContent } from './content.proto';
 export { default as menubarItem } from './item.proto';
+export { default as menubarShortcut } from './shortcut.proto';
 
 const extensions = createLiquidGlassMenuExtensions({
   slug: 'menubar',

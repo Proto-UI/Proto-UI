@@ -117,24 +117,6 @@ async function fixture(carrier: string, controlled = false) {
   };
 }
 for (const carrier of ['react', 'vue', 'vue2', 'wc']) {
-  it(`${carrier}: real mapped collision proposal veto preserves owner, selection and prior commit`, async () => {
-    const f = await fixture(carrier);
-    expect(f.x.beginInteraction(0)).toBe(true);
-    expect(f.x.requestInteractionValue(25)).toBe(true);
-    let calls = 0;
-    f.onChange((p) => {
-      calls++;
-      expect(p).toEqual({ value: [30, 80, 90], activeThumbIndex: 1, reason: 'interaction' });
-      expect(f.x.getValue()).toEqual([25, 40, 60]);
-      expect(f.x.activeIndex.get()).toBe(0);
-      expect(f.x.cancelValueChange()).toBe(true);
-    });
-    expect(f.x.requestInteractionValue(80)).toBe(false);
-    expect(calls).toBe(1);
-    expect(f.x.activeIndex.get()).toBe(0);
-    expect(f.x.commitValue()).toBe(true);
-    expect(f.commits[0].value).toEqual([25, 40, 60]);
-  });
   it(`${carrier}: controlled accepted swap history advances without Props echo`, async () => {
     const f = await fixture(carrier, true);
     expect(f.x.beginInteraction(0)).toBe(true);
@@ -149,19 +131,5 @@ for (const carrier of ['react', 'vue', 'vue2', 'wc']) {
       reason: 'interaction',
     });
     expect(f.x.getValue()).toEqual([20, 40, 60]);
-  });
-  it(`${carrier}: synchronous notification blocks nested begin, input and cancellation`, async () => {
-    const f = await fixture(carrier);
-    expect(f.x.beginInteraction(0)).toBe(true);
-    f.onChange(() => {
-      expect(f.x.beginInteraction(1)).toBe(false);
-      expect(f.x.requestInteractionValue(10)).toBe(false);
-      expect(f.x.cancelInteraction()).toBe(false);
-      expect(f.x.commitValue()).toBe(false);
-    });
-    expect(f.x.requestInteractionValue(80)).toBe(true);
-    expect(f.x.activeIndex.get()).toBe(1);
-    expect(f.x.commitValue()).toBe(true);
-    expect(f.commits).toHaveLength(1);
   });
 }

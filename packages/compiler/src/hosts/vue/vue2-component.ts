@@ -309,6 +309,7 @@ export function assembleVue2Module(
     ),
     ...(instance?.options ?? [])
   );
+  if (state.portalAttrs) entries.push(property('inheritAttrs', f.createFalse()));
   // Vue 2 does not infer injected instance members from the inject option.
   const ctor = contextInjections.length
     ? f.createAsExpression(

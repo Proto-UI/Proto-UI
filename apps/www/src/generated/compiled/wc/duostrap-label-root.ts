@@ -95,7 +95,7 @@ class DuostrapLabelRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -154,7 +154,8 @@ class DuostrapLabelRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostRoot.classes([$renderInputs.selection === "policy" && $renderInputs.activation ? "select-none" : $renderInputs.selection === "auto" ? "select-auto" : $renderInputs.selection === "text" ? "select-text" : $renderInputs.selection === "none" ? "select-none" : "", "inline-flex w-fit max-w-full items-center gap-2 font-sans text-[14px] font-normal leading-[20px] text-start break-words text-foreground"].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", [$renderInputs.selection === "policy" && $renderInputs.activation ? "select-none" : $renderInputs.selection === "auto" ? "select-auto" : $renderInputs.selection === "text" ? "select-text" : $renderInputs.selection === "none" ? "select-none" : "", "inline-flex w-fit max-w-full items-center gap-2 font-sans text-[14px] font-normal leading-[20px] text-start break-words text-foreground"].filter(Boolean).join(" "));
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

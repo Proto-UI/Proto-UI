@@ -1,4 +1,5 @@
-import type { ShadcnStyleId, ShadcnStyleProps } from '../style-scope';
+import type { ShadcnStyleId } from '../style-scope/ids';
+import type { ShadcnStyleProps } from '../style-scope/context';
 import type { ExposeMethod } from '@proto.ui/core';
 import type {
   SwitchRootAsHookContract,

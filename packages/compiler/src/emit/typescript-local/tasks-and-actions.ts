@@ -130,6 +130,8 @@ export function emitOwnedTasks(
   const delivery: TsDelivery = {
     owner,
     support: actions,
+    focusOptions: (value) =>
+      call(id(imports.add('@proto.ui/compiler/support/traits', 'focusRequestOptions')), [value]),
     partView() {
       // A connection can end before the host releases its view bindings.
       if (host.anatomy?.connectionEpoch) {
@@ -169,6 +171,7 @@ export function emitOwnedTasks(
     focusTarget ||
     presenceProvider ||
     ctx.targetAlignment ||
+    ctx.scrollSurface ||
     hasViewHandle
       ? {
           capability: (cap: string, op: string | undefined, args: readonly ts.Expression[]) => {
@@ -184,7 +187,7 @@ export function emitOwnedTasks(
                         'constraints',
                         f.createObjectLiteralExpression(fields(alignmentConstraints))
                       ),
-                      ...(offset < args.length
+                      ...(args.length - offset >= 2
                         ? [
                             property(
                               'sizeMatch',
@@ -192,6 +195,7 @@ export function emitOwnedTasks(
                             ),
                           ]
                         : []),
+                      ...(offset < args.length ? [property('inlineStart', args[offset]!)] : []),
                     ],
                     true
                   )
@@ -200,6 +204,9 @@ export function emitOwnedTasks(
             }
             if (cap === 'focusRoving' && op && focusRovingProvider) {
               return call(member(focusRovingProvider, op), args);
+            }
+            if (cap === 'scroll' && op && ctx.scrollSurface) {
+              return call(member(ctx.scrollSurface, op), args);
             }
             if (cap === 'presence' && op && presenceProvider) {
               return call(member(presenceProvider, op), args);

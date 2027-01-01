@@ -194,7 +194,7 @@ describe('finite homepage Hero recipes', () => {
                         : 'normal',
                 font: old.heading && family === 'brutalist' ? 'heading' : 'body',
                 leading: old.leading,
-                tracking: old.tracking,
+                tracking: family === 'shadcn' ? old.tracking : 'normal',
                 emphasis: 'normal',
                 decoration: 'none',
               });
@@ -210,7 +210,7 @@ describe('finite homepage Hero recipes', () => {
               weight: family === 'brutalist' ? 'bold' : 'semibold',
               font: family === 'brutalist' ? 'heading' : 'body',
               leading: 'tight',
-              tracking: 'tight',
+              tracking: family === 'shadcn' ? 'tight' : 'normal',
               emphasis: 'normal',
               decoration: 'none',
             });
@@ -353,6 +353,6 @@ it('document-heading inherits the single native responsive reading scale, not a 
   expect(typography).toContain('...siteTextSurfaceStyle(role, context)');
   const css = readFileSync('apps/www/src/styles/markdown.css', 'utf8');
   expect(css).toMatch(
-    /main\[data-pagefind-body\] h1\s*\{\s*@apply scroll-m-20 text-\[2rem\] leading-\[2\.5rem\] font-semibold tracking-tight md:text-\[2\.25rem\] md:leading-\[2\.75rem\];/
+    /main\[data-pagefind-body\] h1\s*\{\s*@apply scroll-m-20 text-\[2rem\] leading-\[2\.5rem\] md:text-\[2\.25rem\] md:leading-\[2\.75rem\];/
   );
 });

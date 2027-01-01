@@ -114,7 +114,7 @@ class ShadcnFieldsetDescription extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "data-pui-style", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -225,10 +225,11 @@ class ShadcnFieldsetDescription extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes([...$merged.values()].join(" "));
+            this.#hostRoot.attribute("data-pui-style", [...$merged.values()].join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnFieldsetDescription.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

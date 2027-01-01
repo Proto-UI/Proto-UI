@@ -39,7 +39,8 @@ export function compile(parts, { sources = {}, share = true, onWarning } = {}) {
   return files;
 }
 
-export function project(t, name, compiled, source) {
+/** `data` are files beside the test, `more` further imports of it. */
+export function project(t, name, compiled, source, data = {}, more = []) {
   const env = sdk(t);
   if (!env) return undefined;
   const write = (files) => {
@@ -55,13 +56,22 @@ export function project(t, name, compiled, source) {
     '--set-exit-if-changed',
     ...libraries,
   ]);
-  env.ok(env.dart, ['analyze', '--fatal-infos', ...libraries, 'lib/proto_support.dart']);
+  env.ok(env.dart, [
+    'analyze',
+    '--fatal-infos',
+    ...libraries,
+    'lib/proto_support.dart',
+    'lib/proto_overlay.dart',
+    'lib/proto_scroll.dart',
+  ]);
+  for (const [file, text] of Object.entries(data))
+    writeFileSync(path.join(env.dir, 'test', file), text);
   const imports = libraries
     .map((file) => `import 'package:ledger_probe/${file.slice('lib/'.length)}';`)
     .join('\n');
   writeFileSync(
     path.join(env.dir, `test/${name}_test.dart`),
-    `import 'package:flutter/semantics.dart';\nimport 'package:flutter/services.dart';\nimport 'package:flutter/widgets.dart';\nimport 'package:flutter_test/flutter_test.dart';\n${imports}\n${source}`
+    `${more.map((line) => `${line}\n`).join('')}import 'package:flutter/semantics.dart';\nimport 'package:flutter/services.dart';\nimport 'package:flutter/widgets.dart';\nimport 'package:flutter_test/flutter_test.dart';\n${imports}\n${source}`
   );
   const run = () =>
     env.run(flutter, ['--suppress-analytics', 'test', '-r', 'expanded', `test/${name}_test.dart`]);
@@ -75,12 +85,12 @@ export function project(t, name, compiled, source) {
     write(compiled);
     return [...new Set([...failed.stdout.matchAll(/: ([^:\n]+) \[E\]/g)].map((match) => match[1]))];
   };
-  const support = readFileSync(path.join(env.dir, 'lib/proto_support.dart'), 'utf8');
-  const mutant = (from, to) => {
+  const mutant = (from, to, file = 'proto_support.dart') => {
+    const support = readFileSync(path.join(env.dir, 'lib', file), 'utf8');
     const text = support.replace(from, to);
     assert.notEqual(text, support, `${from} mutant applies`);
-    const names = failing({ 'proto_support.dart': text });
-    write({ 'proto_support.dart': support });
+    const names = failing({ [file]: text });
+    write({ [file]: support });
     return names;
   };
   return { failing, mutant };

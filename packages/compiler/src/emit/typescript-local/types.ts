@@ -106,6 +106,14 @@ export interface LocalHostContext extends DeclarationContext {
   providesInputs?: boolean;
   readonly hasFallback: boolean;
   trustedHostTypes: boolean;
+  /**
+   * The host may draw the root as a child of its element. Style tokens are an attribute, so the
+   * class of that root belongs to the caller. A drawing keeps the class on its element, which is
+   * the box that takes part in the layout.
+   */
+  callerClass: boolean;
+  /** The root is a surface whose host writes inline style of its own. */
+  scrolls?: boolean;
 }
 
 /** Public input declaration already resolved by the language compiler. */
@@ -286,6 +294,7 @@ export interface LocalHost {
    * `bindReattachableViewEpoch`; instance end calls the epoch itself. */
   reattachableRoot?(epoch: ts.Identifier): ts.Expression;
   inactive?: ts.Expression;
+  methodConnected?(): ts.Expression;
   /** Native invalidation after the already planned commit, when storage is not reactive. */
   notify?: () => ts.Statement;
   /** Owner lease for public projections and dispatch. */
@@ -408,6 +417,8 @@ export interface LowerLocalBodyInput {
   trustedHostTypes: boolean;
   /** Pure derived behaviors imported from a shared module instead of emitted locally. */
   readonly sharedFunctions?: SharedFunctions;
+  /** The attribute that holds the style tokens of an element. */
+  readonly styleKey: 'className' | 'data-pui-style';
 }
 
 /** Explicit shared lowering state replacing the former 4,000-line `lowerLocalBody` closure. */
@@ -417,6 +428,8 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   readonly focusRovingCap: CapabilityUse<'focusRoving'> | undefined;
   readonly captureInRender: boolean;
   readonly scroll: CapabilityUse<'scroll'> | undefined;
+  /** The surface with one axis whose facts are read, or that is moved. */
+  readonly scrollSurface: ts.Identifier | undefined;
   readonly scrollGeometryName: string | undefined;
   readonly scrollRenderName: string | undefined;
   readonly windowCap: CapabilityUse<'window'> | undefined;
@@ -439,6 +452,8 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
 
   readonly functions: ReadonlyMap<string, Behavior>;
   readonly fnNames: ReadonlyMap<string, string>;
+  readonly synchronousNames: ReadonlyMap<string, string>;
+  currentView?: ts.Expression;
   readonly grouped: ReadonlySet<string>;
   readonly joined: readonly string[] | undefined;
   readonly dynamic: ReadonlyMap<string, readonly string[]>;
@@ -536,6 +551,7 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   nativeCap: CapabilityUse | undefined;
   resetCmd: string | undefined;
   textResetCmd: string | undefined;
+  textSelectCmd: string | undefined;
   nativeControlTag: string | undefined;
   nativeInputType: string | undefined;
   nativeRealization:

@@ -38,7 +38,7 @@ implementations:
     required: true
     consumesCases: [T-DRAWER-AUTO-CONSUMER-0001-CASE-RUNTIME]
     notes:
-      - Initial-invalid Content rejects and logical Content admission keeps Mask absent; the original negative control remains unchanged.
+      - A Content whose first extent is not possible stays closed, and logical Content admission keeps Mask absent.
       - Passing valid-input cases use synthetic host geometry, not native intrinsic evidence.
   - id: drawer-auto-demo-preflight
     kind: runtime-test

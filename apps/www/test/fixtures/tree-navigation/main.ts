@@ -1,5 +1,12 @@
+import type { ProtoAdapterExposes } from '@proto.ui/adapter-base';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { treeRoot, treeItem } from '@proto.ui/prototypes-base/tree';
+import type { Prototype } from '@proto.ui/core';
+import {
+  treeItem,
+  treeRoot,
+  type TreeItemExposes,
+  type TreeRootExposes,
+} from '@proto.ui/prototypes-base/tree';
 import { activationSnapshot } from './activation-snapshot';
 
 const disabledParent = new URLSearchParams(location.search).get('parent') !== 'enabled';
@@ -15,6 +22,10 @@ child.textContent = 'Child';
 setElementProps(root, { expandedKeys: ['p'], a11yLabel: 'Navigation test' });
 setElementProps(parent, { nodeKey: 'p', disabled: disabledParent });
 setElementProps(child, { nodeKey: 'c', parentKey: 'p' });
+type Exposes<T extends object> = ProtoAdapterExposes<Prototype<{}, T>>;
+const itemFacts = (item: InstanceType<typeof Item>) =>
+  item.getExposes() as Exposes<TreeItemExposes>;
+const rootFacts = () => root.getExposes() as Exposes<TreeRootExposes>;
 const changes: string[] = [];
 root.addEventListener('valueChange', (event) => {
   changes.push((event as CustomEvent<{ value: string }>).detail.value);
@@ -29,15 +40,15 @@ void activationSnapshot().then((snapshot) => {
       const items = [parent, child].map((item) => ({
         id: item.id,
         focused: document.activeElement === item,
-        focusFact: item.getExposes().focused.get(),
+        focusFact: itemFacts(item).focused.get(),
         tabIndex: item.tabIndex,
-        disabled: item.getExposes().disabled.get(),
-        hidden: item.getExposes().hidden.get(),
+        disabled: itemFacts(item).disabled.get(),
+        hidden: itemFacts(item).hidden.get(),
         selected: item.getAttribute('aria-selected'),
       }));
       return {
-        value: root.getExposes().value.get(),
-        expandedKeys: root.getExposes().getExpandedKeys(),
+        value: rootFacts().value.get(),
+        expandedKeys: rootFacts().getExpandedKeys(),
         changes: [...changes],
         items,
         tabEntries: items

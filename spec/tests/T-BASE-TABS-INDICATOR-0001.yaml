@@ -29,6 +29,10 @@ cases:
       - P-BASE-TABS-INDICATOR-NO-AUTO-POSITIONING
       - P-BASE-TABS-INDICATOR-NO-VISUAL-VARIANT-CORE
     expectation: tabs-indicator-has-no-interaction-or-layout-ownership
+  - id: T-BASE-TABS-INDICATOR-0001-CASE-PLACE
+    title: Place of the selected trigger
+    covers: [P-BASE-TABS-INDICATOR-PLACE]
+    expectation: tabs-indicator-places-the-selected-trigger-and-follows-choices-and-removals
 implementations:
   - id: prototypes-base-tabs-indicator-contract
     kind: module-test
@@ -38,6 +42,7 @@ implementations:
     consumesCases:
       - T-BASE-TABS-INDICATOR-0001-CASE-CONTEXT-CONSUMPTION
       - T-BASE-TABS-INDICATOR-0001-CASE-NO-INTERACTION-SURFACES
+      - T-BASE-TABS-INDICATOR-0001-CASE-PLACE
     exercises:
       - P-BASE-TABS-INDICATOR
 verifies:
@@ -47,6 +52,7 @@ verifies:
         - P-BASE-TABS-INDICATOR-CONTEXT-CONSUME
         - P-BASE-TABS-INDICATOR-NO-SELECTION-OWNER
         - P-BASE-TABS-INDICATOR-NO-LAYOUT-MEASUREMENT
+        - P-BASE-TABS-INDICATOR-PLACE
 exercises:
   prototypes:
     - P-BASE-TABS-INDICATOR

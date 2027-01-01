@@ -58,10 +58,10 @@ mod __pui_generated {
     impl ProbeActions<'_, '_> {
         pub fn exercise(&mut self, arg_0: f64) -> p::ValueOutcome<f64> {
             if !p::is_delivering(self.cx) {
-                return self.owner.__pui_value_4(self.cx, arg_0).into();
+                return self.owner.__pui_value_3(self.cx, arg_0).into();
             }
             p::queue_value(true, self.owner, self.cx, move |owner, cx, reply| {
-                owner.__pui_submit_value_4(cx, arg_0, reply)
+                owner.__pui_submit_value_3(cx, arg_0, reply)
             })
         }
     }
@@ -102,24 +102,28 @@ mod __pui_generated {
             ProbeActions { owner: self, cx }
         }
 
-        fn __pui_value_4(&mut self, cx: &mut Cx<Self>, arg_0: f64) -> p::ValueCompletion<f64> {
+        fn __pui_value_3(&mut self, cx: &mut Cx<Self>, arg_0: f64) -> p::ValueCompletion<f64> {
             let __prev_0 = self.field_0;
-            let local_1: f64 = self.field_0 + self.field_0 + arg_0;
+            let local_1: f64 = Self::__pui_fn_1(self.field_0) + arg_0;
             self.field_0 = local_1;
-            let local_2: f64 = self.field_0 + self.field_0;
+            let local_2: f64 = Self::__pui_fn_1(self.field_0);
             if p::diff_f64(__prev_0, self.field_0) {
                 cx.notify();
             }
             p::ValueCompletion::Committed(local_2)
         }
 
-        fn __pui_submit_value_4(
+        fn __pui_submit_value_3(
             &mut self,
             cx: &mut Cx<Self>,
             arg_0: f64,
             reply: p::ValueReply<f64>,
         ) {
-            reply.complete(self.__pui_value_4(cx, arg_0));
+            reply.complete(self.__pui_value_3(cx, arg_0));
+        }
+
+        fn __pui_fn_1(f0: f64) -> f64 {
+            f0 + f0
         }
     }
 

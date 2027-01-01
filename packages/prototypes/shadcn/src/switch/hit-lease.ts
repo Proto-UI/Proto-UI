@@ -12,7 +12,7 @@ export function createSwitchHitLease(shouldAcquire: () => boolean, register: () 
       release();
       return;
     }
-    if (current || acquiring) return;
+    if (typeof current === 'function' || acquiring) return;
     acquiring = true;
     let acquired: (() => void) | undefined;
     try {

@@ -130,6 +130,14 @@ criteria:
     dependsOn:
       knowledge:
         - K-DESIGN-TRADEOFF-0001
+  - id: P-BASE-TABS-INDICATOR-PLACE
+    since: 0.4.0-alpha.0
+    text:
+      en: 'For triggers of equal size, Tabs Indicator exposes where the selected trigger is, from the anatomy order alone: offset is the share of the list before it and extent its own share, both in percent, and placed says whether the selected value has a trigger. They follow a choice, triggers that come or go, and a trigger that changes its value. Only a choice is told to the family as moved, before the new place is published. Nothing is measured: a family with triggers of unequal size has to place its mark in another way.'
+    dependsOn:
+      contracts:
+        - C-CONTEXT-0007
+        - C-ANATOMY-0005
   - id: P-BASE-TABS-INDICATOR-NO-VISUAL-VARIANT-CORE
     text:
       zh-CN: Tabs Indicator core contract 不定义 size、motion、shape、tone、placement、transition curve 等视觉参数。
@@ -162,6 +170,9 @@ revisions:
   - version: 0.2.0-rc.0
     change: refined
     summary: Linked the concrete authoring entry and its T entity for catalog coverage enforcement.
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Added the place of the selected trigger among triggers of equal size.
 tags:
   - prototype
   - base

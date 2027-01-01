@@ -1,10 +1,11 @@
+import type { FocusRequestOptions } from '@proto.ui/core/authoring';
+// 以下类型仅描述既有调用方读取的公开状态、方法和事件。
 import type {
   ObservedStateHandle,
   ExposeEvent,
   ExposeMethod,
   ExposeState,
   State,
-  FocusRequestOptions,
 } from '@proto.ui/core';
 import type { TransitionProps, TransitionExposes } from '../transition/types';
 

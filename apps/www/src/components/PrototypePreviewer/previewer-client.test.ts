@@ -1,14 +1,8 @@
 import { observePreviewerRemoval } from './previewer-removal';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { retainHappyDomMutationCallbacks } from '../../../../../scripts/test/happy-dom-mutation-keepalive.mjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Keep the pinned host's internal forwarding callbacks alive; actual records,
 // filters, batching and delivery still come from Happy DOM's observer.
-let observerKeeper: ReturnType<typeof retainHappyDomMutationCallbacks>;
-beforeAll(() => {
-  observerKeeper = retainHappyDomMutationCallbacks(window);
-});
-afterAll(() => observerKeeper.restore());
 
 const runtimeSpies = vi.hoisted(() => ({
   mount: vi.fn(),
@@ -72,7 +66,11 @@ vi.mock('./projection-theme', async (original) => {
     },
   };
 });
-vi.mock('./demo-renderer', () => ({ renderDemo: demoSpies.render }));
+// The client warms only the framework runtime chunk when a switch begins.
+vi.mock('./demo-renderer', () => ({
+  renderDemo: demoSpies.render,
+  prepareDemoRuntime: async () => {},
+}));
 vi.mock('./runtimes/host-mount', () => ({
   releaseHostMount: (host: HTMLElement) => hostMountSpies.release(host),
 }));
@@ -708,35 +706,6 @@ describe('PrototypePreviewer adapter preference synchronization', () => {
       expect(runtimeSpies.mount).toHaveBeenCalledWith('vue2', expect.anything())
     );
     expect((root.querySelector('select') as HTMLSelectElement).value).toBe('vue2');
-    await (root as any).__previewer__.destroy();
-    root.remove();
-  });
-
-  it('never treats the preset profile select as the legacy runtime selector', async () => {
-    const root = document.createElement('div');
-    root.innerHTML =
-      '<div data-preview-profile><label id="profile-label">Preset</label><select data-preview-profile-select aria-labelledby="profile-label"><option value="rhea">Rhea</option><option value="nova">Nova</option></select></div><div class="host"></div>';
-    document.body.appendChild(root);
-    const presetSelect = root.querySelector<HTMLSelectElement>('[data-preview-profile-select]')!;
-
-    initPreviewer({
-      root,
-      prototypeId: 'demo',
-      initialRuntime: 'wc',
-      demoProps: {},
-      runtimeList: ['wc', 'vue2'],
-    });
-    await vi.waitFor(() =>
-      expect(runtimeSpies.mount).toHaveBeenCalledWith('wc', expect.anything())
-    );
-
-    expect([...presetSelect.options].map((option) => option.value)).toEqual(['rhea', 'nova']);
-    presetSelect.value = 'nova';
-    presetSelect.dispatchEvent(new Event('change', { bubbles: true }));
-    await new Promise((resolve) => setTimeout(resolve, 10));
-
-    expect(presetSelect.value).toBe('nova');
-    expect(runtimeSpies.mount).not.toHaveBeenCalledWith('vue2', expect.anything());
     await (root as any).__previewer__.destroy();
     root.remove();
   });

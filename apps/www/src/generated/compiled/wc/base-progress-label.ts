@@ -183,12 +183,16 @@ class BaseProgressLabel extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             this.#hostRoot.classes("");
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseProgressLabel.styleProjection")?.(Object.freeze({
-                value: value,
-                percentage: percentage,
-                indeterminate: indeterminate,
-                status: status
-            })));
+            this.#hostRoot.styles({
+                ...readCallback(this.#in_styleProjection, "BaseProgressLabel.styleProjection")?.(Object.freeze({
+                    value: value,
+                    percentage: percentage,
+                    indeterminate: indeterminate,
+                    status: status
+                })),
+                "--pui-value": String(value),
+                "--pui-percentage": String(percentage)
+            });
         };
         return this.#view = {
             root: this,
@@ -269,6 +273,7 @@ class BaseProgressLabel extends HTMLElement {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
+            this.#sync?.();
             this.#invalidate?.();
             $obs?.();
             if ($epoch_2 !== this.#epoch)

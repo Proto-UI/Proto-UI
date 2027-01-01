@@ -1,4 +1,4 @@
-import { definePrototype } from '@proto.ui/core/authoring';
+import { definePrototype } from '@proto.ui/core';
 import {
   asTransition,
   type TransitionProps,
@@ -8,8 +8,9 @@ import {
 // Standalone presence protocol, not a .fade or .collapse widget. Those pinned
 // Bootstrap recipes have different trajectories/durations; selecting either
 // here would invent an animation for the caller's otherwise transparent slot.
-export const transition = definePrototype({
+export const transition = definePrototype<TransitionProps, TransitionExposes>({
   name: 'duostrap-transition',
+  modules: asTransition.modules,
   setup() {
     asTransition();
     return (render) => render.slot();

@@ -1,4 +1,3 @@
-import { createWebInputOriginAnchor } from '../src/web/input-origin-anchor';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AnchoredPositionConfig } from '@proto.ui/core';
 import { platform as domPlatform } from '@floating-ui/dom';
@@ -47,6 +46,24 @@ async function flush(): Promise<void> {
 afterEach(() => document.body.replaceChildren());
 
 describe('module-positioning: Floating UI host', () => {
+  it('stands beside a point of the viewport, and at once beside the next one', async () => {
+    const floating = document.createElement('div');
+    document.body.append(floating);
+    setRect(floating, rect(0, 0, 40, 10));
+    const at = (x: number, y: number) => ({
+      anchor: floating,
+      floating,
+      config: { ...baseConfig, align: 'center' as const, x, y },
+    });
+    const lease = createFloatingUiAnchoredPositionHost().attach(at(100, 60));
+    await flush();
+    expect([floating.style.left, floating.style.top]).toEqual(['80px', '64px']);
+    lease.update(at(300, 90));
+    await flush();
+    expect([floating.style.left, floating.style.top]).toEqual(['280px', '94px']);
+    lease.dispose();
+  });
+
   it('applies side, alignment, offsets, categorical data, and non-transform coordinates', async () => {
     const anchor = document.createElement('button');
     const floating = document.createElement('div');
@@ -109,6 +126,24 @@ describe('module-positioning: Floating UI host', () => {
     expect(floating.style.left).toBe('113px');
     expect(floating.style.visibility).toBe('visible');
     expect(floating.style.getPropertyPriority('visibility')).toBe('important');
+    lease.dispose();
+  });
+
+  it('leaves a surface visible that already has the focus, because hiding it would drop the focus', async () => {
+    const anchor = document.createElement('button');
+    const floating = document.createElement('div');
+    const item = document.createElement('button');
+    floating.append(item);
+    document.body.append(anchor, floating);
+    item.focus();
+    const lease = createFloatingUiAnchoredPositionHost().attach({
+      anchor,
+      floating,
+      config: baseConfig,
+    });
+    expect(floating.style.position).toBe('fixed');
+    expect(floating.style.visibility).toBe('');
+    await flush();
     lease.dispose();
   });
 
@@ -323,6 +358,32 @@ describe('module-positioning: Floating UI host', () => {
     expect(floating.dataset.align).toBe('end');
     lease.dispose();
   });
+
+  it.each([
+    ['above', 420, 'top', 420 + 34 - 200],
+    ['below', 100, 'bottom', 100],
+  ] as const)(
+    'lies over its anchor and opens to the side with more room: %s',
+    async (_, at, side, top) => {
+      const page = document.documentElement;
+      Object.defineProperty(page, 'clientHeight', { configurable: true, value: 768 });
+      const anchor = document.createElement('button');
+      const floating = document.createElement('div');
+      document.body.append(anchor, floating);
+      setRect(anchor, rect(100, at, 90, 34));
+      setRect(floating, rect(0, 0, 250, 200));
+      const lease = createFloatingUiAnchoredPositionHost().attach({
+        anchor,
+        floating,
+        config: { ...baseConfig, avoidCollisions: true, overAnchor: true },
+      });
+      await flush();
+      expect(floating.dataset.side).toBe(side);
+      expect(floating.style.top).toBe(`${top}px`);
+      lease.dispose();
+      Reflect.deleteProperty(page, 'clientHeight');
+    }
+  );
 
   it('reconsiders intrinsic content after its previous available-space cap', async () => {
     const anchor = document.createElement('button');
@@ -938,31 +999,27 @@ it('updates a same-size anchor when only root space changes and releases that ob
   }
 });
 
-it('positions an opaque pointer origin and switches back to element geometry without changing Portal policy', async () => {
+it('positions at a point and switches back to element geometry without changing Portal policy', async () => {
   const trigger = document.createElement('button'),
     floating = document.createElement('div');
   document.body.append(trigger, floating);
   setRect(trigger, rect(100, 100, 50, 20));
   setRect(floating, rect(0, 0, 40, 10));
-  const point = createWebInputOriginAnchor(trigger, { x: 170, y: 210 });
   const lease = createFloatingUiAnchoredPositionHost().attach({
-    anchor: point.anchor,
+    anchor: trigger,
     floating,
-    config: baseConfig,
+    config: { ...baseConfig, x: 170, y: 210 },
   });
   await flush();
   expect(floating.style.left).toBe('170px');
   expect(floating.style.top).toBe('214px');
   expect(floating.style.getPropertyValue('--proto-ui-anchor-width')).toBe('0px');
   expect(floating.style.transform).toBe('');
-  point.dispose();
-  const keyboard = createWebInputOriginAnchor(trigger);
-  lease.update({ anchor: keyboard.anchor, floating, config: baseConfig });
+  lease.update({ anchor: trigger, floating, config: baseConfig });
   await flush();
   expect(floating.style.left).toBe('100px');
   expect(floating.style.top).toBe('124px');
   lease.dispose();
-  keyboard.dispose();
 });
 
 it('positions cross-realm iframe elements and retires temporary pin without unhandled rejections when compute fails', async () => {

@@ -1,6 +1,7 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asToolbarButton, type ToolbarButtonProps } from '@proto.ui/prototypes-base/toolbar';
 import { BAR_FAMILY } from '../held-bar.proto';
+import { PANEL_FILL_DESTRUCTIVE_STRONG } from '../overlay-surface';
 import { COMMAND_DISABLED, COMMAND_FOCUS, COMMAND_PRESS } from '../interactive-surface';
 import { TYPE_FINE_BODY, TYPE_FINE_SMALL, TYPE_FOOTNOTE, TYPE_SUBHEAD } from '../type-scale';
 
@@ -204,6 +205,14 @@ const toolbarButton = definePrototype({
       when: (read) =>
         read.get(props.variant) === 'destructive' && !read.get(disabled) && read.get(pressed),
       style: tw('bg-fill-pressed text-destructive-ink'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.variant) === 'destructive' &&
+        !read.get(disabled) &&
+        (read.get(hovered) || read.get(pressed)) &&
+        read.get(contrast) === 'more',
+      style: tw(PANEL_FILL_DESTRUCTIVE_STRONG),
     });
 
     def.rule({

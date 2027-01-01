@@ -277,15 +277,12 @@ class Ledger extends HTMLElement {
                 let value_2: string = value;
                 let count_2: number = count;
                 let pendingEffect: [
-                ] | undefined;
-                let pendingEffect_2: [
                     string
                 ] | undefined;
-                pendingEffect = [];
                 value_2 = $inputs.next;
                 count_2 = count_2 + 1;
                 if ($inputs.next === $inputs.allowed) {
-                    pendingEffect_2 = [value_2];
+                    pendingEffect = [value_2];
                 }
                 else {
                     return { status: "failed", reason: "not-allowed", source: { file: "packages/compiler/test/fixtures/backend-programs.ts", start: 0, end: 0 } };
@@ -295,10 +292,10 @@ class Ledger extends HTMLElement {
                     $invalidate();
                 if (!Object.is(count, count = count_2))
                     $invalidate();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                return sendSignals($owner, () => {
                     $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: "first", bubbles: true, cancelable: true }));
-                }, pendingEffect_2 === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: pendingEffect_2![0], bubbles: true, cancelable: true }));
+                }, pendingEffect === undefined ? undefined : () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
                 });
             });
         }

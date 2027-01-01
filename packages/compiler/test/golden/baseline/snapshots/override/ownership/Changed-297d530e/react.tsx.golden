@@ -112,21 +112,18 @@ const Changed = forwardRef<ChangedHandle, ChangedProps>((props, ref) => {
     function activate(): ActionDispatch<void> {
         return dispatchAction($owner, $inputs => {
             let active_3: boolean = activeRef.current;
-            let pendingEffect: [
-                boolean
-            ] | undefined;
             const next = !active_3;
             if ($inputs.active.kind === "omitted") {
                 active_3 = next;
             }
-            pendingEffect = [next];
+            const operand = next;
             const previous = activeRef.current;
             set_active(activeRef.current = active_3);
             const changed = !(previous === activeRef.current);
             if (changed)
                 observeCallback(observeActive());
-            return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                $inputs.$signal_request?.(pendingEffect![0]);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_request?.(operand);
             });
         });
     }
@@ -200,14 +197,11 @@ const Changed = forwardRef<ChangedHandle, ChangedProps>((props, ref) => {
     function disabledChanged(): ActionDispatch<void> {
         return dispatchAction($owner, $inputs => {
             let pressed_2: boolean = pressedRef.current;
-            let pendingEffect: [
-            ] | undefined;
             if ($inputs.disabled) {
                 pressed_2 = false;
             }
-            pendingEffect = [];
             set_pressed(pressedRef.current = pressed_2);
-            return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
+            return sendSignals($owner, $inputs => {
                 $inputs.$signal_entry?.("disabled");
             });
         });

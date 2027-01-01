@@ -124,6 +124,22 @@ test('the lens has the colours of the knob under a finger', () => {
   assert.ok(at(-27) > plain(-27) + 0.05, `${at(-27)} ${plain(-27)}`);
 });
 
+// The held segment of a segmented control, 121 x 44, over a white page and its grey track.
+test('a thin lens has the colours of the held segment, and no dark side', () => {
+  const size = { width: 121, height: 44, radius: 22 };
+  const over = (hex, y) => {
+    const read = () => rgb(hex);
+    return lens(size, { x: 0, y }, read, read, { thin: true })[0] * 255;
+  };
+  for (const [hex, y, level] of [
+    ['fdfdfd', -19, 229],
+    ['fdfdfd', 17, 245],
+    ['ebebeb', 0, 230],
+  ])
+    assert.ok(Math.abs(over(hex, y) - level) <= 4, `${hex} at ${y}: ${over(hex, y).toFixed(1)}`);
+  assert.ok(over('fdfdfd', -21.8) > 215, `${over('fdfdfd', -21.8)}`);
+});
+
 test('only small glass turns, and only past its limit', () => {
   assert.equal(turns('light', 56, 0x30 / 255), true);
   assert.equal(turns('light', 56, 0x40 / 255), false);

@@ -29,13 +29,7 @@ export default {
                 props: { value: 'new-tab', textValue: 'New Tab' },
                 children: [
                   'New Tab',
-                  {
-                    kind: 'box',
-                    tag: 'span',
-                    className: 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
-                    attrs: { 'aria-hidden': 'true' },
-                    children: ['⌘T'],
-                  },
+                  { kind: 'proto', prototypeId: 'liquid-glass-menubar-shortcut', children: ['⌘T'] },
                 ],
               },
               {
@@ -44,13 +38,7 @@ export default {
                 props: { value: 'new-window', textValue: 'New Window' },
                 children: [
                   'New Window',
-                  {
-                    kind: 'box',
-                    tag: 'span',
-                    className: 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
-                    attrs: { 'aria-hidden': 'true' },
-                    children: ['⌘N'],
-                  },
+                  { kind: 'proto', prototypeId: 'liquid-glass-menubar-shortcut', children: ['⌘N'] },
                 ],
               },
               {
@@ -59,24 +47,14 @@ export default {
                 props: { value: 'incognito', textValue: 'New Private Window', disabled: true },
                 children: ['New Private Window'],
               },
-              {
-                kind: 'box',
-                className: 'mx-[14px] my-2.5 h-px bg-foreground/8',
-                attrs: { role: 'separator' },
-              },
+              { kind: 'proto', prototypeId: 'liquid-glass-menubar-separator' },
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-menubar-item',
                 props: { value: 'print', textValue: 'Print' },
                 children: [
                   'Print...',
-                  {
-                    kind: 'box',
-                    tag: 'span',
-                    className: 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
-                    attrs: { 'aria-hidden': 'true' },
-                    children: ['⌘P'],
-                  },
+                  { kind: 'proto', prototypeId: 'liquid-glass-menubar-shortcut', children: ['⌘P'] },
                 ],
               },
             ],
@@ -104,11 +82,7 @@ export default {
                 props: { value: 'redo', textValue: 'Redo' },
                 children: ['Redo'],
               },
-              {
-                kind: 'box',
-                className: 'mx-[14px] my-2.5 h-px bg-foreground/8',
-                attrs: { role: 'separator' },
-              },
+              { kind: 'proto', prototypeId: 'liquid-glass-menubar-separator' },
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-menubar-item',
@@ -157,11 +131,7 @@ export default {
                 },
                 children: ['Force Reload'],
               },
-              {
-                kind: 'box',
-                className: 'mx-[14px] my-2.5 h-px bg-foreground/8',
-                attrs: { role: 'separator' },
-              },
+              { kind: 'proto', prototypeId: 'liquid-glass-menubar-separator' },
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-menubar-item',

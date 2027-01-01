@@ -264,8 +264,10 @@ function computeLastUse(stmts: readonly Stmt[]): ReadonlySet<Expr> {
         exits.delete(stmt.label);
       } else if (stmt.kind === 'exit') mergeInto(live, [exits.get(stmt.label) ?? new Set()]);
       else if (stmt.kind === 'set' || stmt.kind === 'emit') scanExpr(stmt.value, live);
-      else if (stmt.kind === 'return') {
-        if (stmt.value) scanExpr(stmt.value, live);
+      else if (stmt.kind === 'return' || stmt.kind === 'fail') {
+        // Nothing after a completed path uses a local.
+        live.clear();
+        if (stmt.kind === 'return' && stmt.value) scanExpr(stmt.value, live);
       } else if (stmt.kind === 'commit') {
         scanStmts(stmt.effects, live);
         for (const effect of stmt.effects) if (effect.guard) live.add(effect.guard);

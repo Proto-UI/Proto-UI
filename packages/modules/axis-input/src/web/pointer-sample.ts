@@ -1,3 +1,4 @@
+import type { MoveGestureInput } from '@proto.ui/core';
 /** Private Web read boundary. Missing data is not a failed property read. */
 export type PointerSampleFieldRead =
   | Readonly<{ readable: true; value: unknown }>
@@ -16,6 +17,6 @@ export function readPointerSampleField(
   }
 }
 
-export function normalizePointerType(value: unknown) {
+export function normalizePointerType(value: unknown): MoveGestureInput {
   return value === 'mouse' || value === 'touch' || value === 'pen' ? value : 'unknown';
 }

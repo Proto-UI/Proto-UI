@@ -129,7 +129,12 @@ const navigationLabel = siteShellLabels(currentLocale).primaryNavigation;
           data-site-control-family={family}
           data-site-menu-button
           data-variant={
-            family === 'brutalist' ? 'surface' : family === 'shadcn' ? 'secondary' : 'ghost'
+            {
+              brutalist: 'surface',
+              shadcn: 'secondary',
+              duostrap: 'ghost',
+              'liquid-glass': 'regular',
+            }[family]
           }
           data-size="icon"
           aria-label={menuLabel}

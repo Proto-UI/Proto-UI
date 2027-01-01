@@ -1,10 +1,4 @@
-import { retainHappyDomMutationCallbacks } from '../../../../scripts/test/happy-dom-mutation-keepalive.mjs';
-let observerKeeper: ReturnType<typeof retainHappyDomMutationCallbacks>;
-beforeAll(() => {
-  observerKeeper = retainHappyDomMutationCallbacks(window);
-});
-afterAll(() => observerKeeper.restore());
-import { afterAll, beforeAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { siteTypographyParticipant } from './site-typography';
 import { initDocumentationTypography } from './site-typography-client';
 import { prepareDemoRuntime } from './PrototypePreviewer/demo-renderer';
@@ -428,9 +422,9 @@ describe('source sibling order and immediate owner replacement', () => {
     const caption = document.createElement('figcaption');
     const source = document.createTextNode('Native caption');
     const copy = document.createElement('div');
-    copy.className = 'site-copy-mount';
+    copy.dataset.code = '';
     const code = document.createElement('div');
-    code.className = 'site-code-surface-mount';
+    code.dataset.code = '';
     caption.append(source, copy);
     flow.append(caption, code);
     const handle = initDocumentationTypography(document)!;

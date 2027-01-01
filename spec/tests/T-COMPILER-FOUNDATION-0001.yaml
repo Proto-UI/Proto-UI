@@ -98,7 +98,7 @@ cases:
         C-COMPILER-FOUNDATION-0001-NATIVE,
       ]
     expectation: >-
-      A Button and its inner Toggle reuse the same hook. Aliases install each hook once per owner. Tab and focusSelf reach one inner surface. Each member handles one activation for a completed gesture. A click on the outer box leaves both counts unchanged. The current Label names the actual surface and requests its target's existing action. Rebinding or removing the Label withdraws the old relation. Disabled targets keep their names and reject activation. Deactivating an ordered style rule restores the previous active contribution. An unimplemented target capability reports the declaration's source and owner.
+      A Button and its inner Toggle reuse the same hook. Aliases install each hook once per owner. Tab and focusSelf reach one inner surface. Self and part focus requests capture the reason and scroll policy at the call, including explicit false, before later state writes. Invalid request fields fail validation. Each member handles one activation for a completed gesture. A click on the outer box leaves both counts unchanged. The current Label names the actual surface and requests its target's existing action. Rebinding or removing the Label withdraws the old relation. Disabled targets keep their names and reject activation. Deactivating an ordered style rule restores the previous active contribution. An unimplemented target capability reports the declaration's source and owner.
 
 
   - id: T-COMPILER-FOUNDATION-0001-CASE-ANATOMY
@@ -124,6 +124,20 @@ cases:
       ]
     expectation: >-
       A portaled surface reads the nearest logical provider, resolves its trigger and flips near the viewport edge. Tab wraps in a trapped dialog. Its nested portaled popover accepts pointer and focus input and closes first on Escape, returning focus to the inner opener. A second Escape restores the external opener. A physical outside press and its default focus move dismiss one layer. A disabled opener falls back to the active parent scope. Closing, replacement and unmount retire listeners and portal nodes. Both receivers reject malformed regions, policies, coordinates and callback bindings.
+
+
+  - id: T-COMPILER-FOUNDATION-0001-CASE-ACTION-OPTIONS
+    title: Preserve omitted focus requests and supplied options
+    covers: [C-COMPILER-AUTHORING-0001-ACTION-OPTIONS]
+    expectation: >-
+      On all four Web targets, call a compiled action without an argument, with an empty options record and with explicit false and true scroll flags. Check each delivered request and reject invalid supplied fields. Require source-bound native host diagnostics.
+
+
+  - id: T-COMPILER-FOUNDATION-0001-CASE-DATA-ADMISSION
+    title: Admit external data once and preserve getter failures
+    covers: [C-COMPILER-AUTHORING-0001-DATA-ADMISSION]
+    expectation: >-
+      Compare core and Web on sparse and frozen arrays, inherited indices, mixed branches, invalid scalars, null prototypes, symbols, hidden names, deleted fields and reentrant or throwing getters. Check producer and IR rejection of invalid shapes, type-check all four Web outputs, and require explicit native host diagnostics.
 
 
   - id: T-COMPILER-FOUNDATION-0001-CASE-TEXT-SEARCH
@@ -355,18 +369,18 @@ cases:
         C-COMPILER-FOUNDATION-0001-LIFETIME,
       ]
     expectation: >-
-      Each generated panel publishes loading before its loader observes the request.
-      A provider change leaves that request alive. Its completion reports the captured and current
-      selections as stale. A reload can succeed or publish a typed business error.
-      A superseded request cannot overwrite a newer result. A cancellable transport is withdrawn.
-      An uncancellable transport actually returns after cancellation. A late completion after cancellation
-      or owner retirement cannot change the cancelled panel or its replacement.
-      Compare the panel, label and request history with independent expectations at each checkpoint.
-      Inverting the selection guard after await must first diverge on the stale completion on each host,
-      even if all mutated traces agree.
+      Each generated panel publishes loading before its loader observes the request. A provider change leaves that request alive. Its completion reports the captured and current selections as stale. A reload can succeed or publish a typed business error. A superseded request cannot overwrite a newer result. A cancellable transport is withdrawn. An uncancellable transport actually returns after cancellation. A late completion after cancellation or owner retirement cannot change the cancelled panel or its replacement. Compare the panel, label and request history with independent expectations at each checkpoint. Inverting the selection guard after await must first diverge on the stale completion on each host, even if all mutated traces agree.
 
 
 implementations:
+  - id: web-action-options
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/authoring-web-live.node-test.mjs
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-ACTION-OPTIONS]
+    notes:
+      - Chromium calls the compiled action on React, Vue 2, Vue 3 and Web Components.
   - id: react-gpui-tabs-replay
     kind: runtime-test
     status: active
@@ -543,6 +557,12 @@ implementations:
     path: packages/compiler/test/overlay-hosts.node-test.mjs
     consumesCases:
       [T-COMPILER-FOUNDATION-0001-CASE-OVERLAY, T-COMPILER-FOUNDATION-0001-CASE-TEXT-SEARCH]
+  - id: data-admission
+    kind: module-test
+    status: active
+    required: true
+    path: packages/compiler/test/data-admission.node-test.mjs
+    consumesCases: [T-COMPILER-FOUNDATION-0001-CASE-DATA-ADMISSION]
   - id: overlay-receivers
     kind: module-test
     status: active
@@ -884,4 +904,10 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Reuse the asynchronous Tabs inputs, independent expectations and negative control for Vue 2, Vue 3, Web Components and Flutter.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Exercise data admission in core, the producer, IR validation and target emission.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Exercise self and part focus requests with call-time options.
 tags: [compiler, language, foundation, conformance, transaction, async, context]

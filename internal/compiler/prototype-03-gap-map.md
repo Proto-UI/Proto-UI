@@ -32,13 +32,34 @@ A default export in `list.proto.ts` infers the class name `List`. The Flutter em
 
 ### Measure the export inventory
 
-Run the [inventory](../../packages/compiler/test/benchmarks/official-library-inventory.mjs) from the repository root. The first command reports family counts and probes one source per family. The second selects a source binding per public identity, retaining its aliases and source digest. The last command measures one shard. It shares analysis only within a single source entry and project. Each export gets its own production result, target diagnostics, output hashes and original position in the report.
+Run the [inventory](../../packages/compiler/test/benchmarks/official-library-inventory.mjs) from the repository root. The default command probes five Buttons and Lucide Activity. `--plan` selects one binding per public identity and retains its aliases. `--measure` records each binding’s source closure, configuration, producer diagnostics and six emission results. Analysis is shared only within one entry and project.
 
 ```sh
-node packages/compiler/test/benchmarks/official-library-inventory.mjs
 node packages/compiler/test/benchmarks/official-library-inventory.mjs --plan
 node packages/compiler/test/benchmarks/official-library-inventory.mjs --measure --shard 1/8 --out /tmp/proto-inventory-1.json
+node packages/compiler/test/benchmarks/official-library-inventory.mjs --measure --verify-web --out /tmp/proto-inventory.json
 ```
+
+Schema 4 counts **18,492 identity and target pairs** in `coverage.totals`, with breakdowns in `byFamily` and `byTarget`. `unmeasuredPairs` keeps the other partitions in the denominator. A source violation yields `invalid`. Incomplete analysis without a violation yields `unknown`. `producerReasons` counts the first blocking capability or code. `targetRejections` groups emission failures by diagnostic code. Warnings stay on the emitted module.
+
+`--verify-web` type-checks the emitted modules against each installed Web SDK and bundles them with esbuild. Failed batches split until each failure has its own diagnostic. `nativeBuildsVerified` counts successful builds. GPUI and Flutter stay `not-run` until their SDKs build those outputs.
+
+`independentTracesVerified` counts pairs where both the React Adapter and generated component satisfy the [Toggle expectations](../../spec/prototypes/P-BASE-TOGGLE.yaml) in happy-dom. The scenario checks initial state, press, disabled suppression, controlled requests and owner updates. The report distinguishes missing output, failed builds, missing scenarios, failed traces and checks left unrun.
+
+### Coverage by public binding
+
+At [3ed8c94693](https://github.com/Proto-UI/Proto-UI/commit/3ed8c9469325f980cba74d73287aa98e7eb1f812), all 3,082 bindings were measured. Source analysis found 1,826 valid, 992 invalid and 264 unknown. The producer could not supply IR for 1,016 bindings on any target, blocking 6,096 pairs. The most common first diagnostic was `PUI_COMPOSITE_MUTATION` on 451 bindings.
+
+| Target | Pairs | Emitted | Builds verified | Independent traces |
+| --- | ---: | ---: | ---: | ---: |
+| React, Vue 3, Vue 2, Web Components (each) | 3,082 | 2,066 | 2,066 | 5 |
+| GPUI | 3,082 | 1,885 | 0 | 0 |
+| Flutter | 3,082 | 2,024 | 0 | 0 |
+| **Total** | **18,492** | **12,173** | **8,264** | **20** |
+
+GPUI rejected 178 pairs for `host-lowering` and three for `host-name`. Flutter rejected 33 and nine respectively. Of the emitted modules, three on GPUI and 70 on Flutter carried warnings.
+
+The 20 traces cover one Toggle in each of five families on four Web hosts. Another 8,244 Web outputs lack scenarios. The 3,909 emitted GPUI and Flutter modules still need SDK builds and traces. The remaining 6,319 pairs have no output to exercise.
 
 ### Migration by source file
 

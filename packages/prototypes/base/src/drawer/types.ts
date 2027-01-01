@@ -1,16 +1,20 @@
-import type { useOpenState } from '../tools/use-open-state';
 import type {
   ObservedStateHandle,
-  BorrowedStateHandle,
-  AvailableLayoutLength,
   ExposeEvent,
   ExposeMethod,
   ExposeState,
   State,
-  Unsubscribe,
 } from '@proto.ui/core';
-import type { DrawerOpenFocusReason } from './shared';
-import type { TransitionExposes, TransitionHandles, TransitionProps } from '../transition/types';
+import type { OverlayFocusReason } from '../behaviors/overlay-root';
+import type {
+  DialogPresenceExposes as DrawerPresenceExposes,
+  DialogPresenceProps as DrawerPresenceProps,
+} from '../dialog/types';
+
+export type DrawerSide = 'top' | 'right' | 'bottom' | 'left';
+
+export type DrawerExtentUnit = 'logical' | 'root-text' | 'available' | 'available-minus-root-text';
+export type DrawerExtentLength = { unit: DrawerExtentUnit; value: number };
 
 export interface DrawerRootProps {
   open?: boolean;
@@ -20,17 +24,16 @@ export interface DrawerRootProps {
 }
 
 export type DrawerRootExposes = {
-  __admitContent: ExposeMethod<(instanceId: string) => number>;
-  __releaseContent: ExposeMethod<(instanceId: string, generation: number) => void>;
   open: ExposeState<boolean>;
   openDrawer: ExposeMethod<(reason?: string) => void>;
   close: ExposeMethod<(reason?: string) => void>;
   toggle: ExposeMethod<(reason?: string) => void>;
-
+  /** The request channel of the other parts. */
+  request: ExposeMethod<(open: boolean, reason: string, focusReason: OverlayFocusReason) => void>;
   openChange: ExposeEvent<{
     open: boolean;
-    reason: string | null;
-    focusReason: DrawerOpenFocusReason | null;
+    reason: string;
+    focusReason: OverlayFocusReason;
   }>;
 };
 
@@ -38,11 +41,8 @@ export type DrawerRootStateHandles = {
   open: State<boolean>;
 };
 
-/** Open is owned by the authored helper child, not this Root capture frame. */
 export type DrawerRootAsHookContract = {
-  asHooks: {
-    useOpenState: ReturnType<typeof useOpenState>;
-  };
+  state: DrawerRootStateHandles;
 };
 
 export interface DrawerTriggerProps {
@@ -70,93 +70,49 @@ export type DrawerCommandStateHandles = {
   pressed: State<boolean>;
 };
 
-export type DrawerMaskProps = TransitionProps & {
+export type DrawerMaskProps = DrawerPresenceProps & {
   passthrough?: boolean;
 };
 
-export type DrawerMaskExposes = TransitionExposes;
+export type DrawerMaskExposes = DrawerPresenceExposes;
 
-export type DrawerMaskStateHandles = {
-  open: State<boolean>;
-};
+export type DrawerMaskAsHookContract = {};
 
-export type DrawerMaskAsHookContract = {
-  state: DrawerMaskStateHandles;
-  asHooks: {
-    asTransition: TransitionHandles;
-  };
-};
-
-export type DrawerMaskHandles = {
-  stateHandles: {
-    open: BorrowedStateHandle<boolean, DrawerMaskProps>;
-  };
-  asTransition: TransitionHandles;
-};
-
-export type DrawerContentProps = TransitionProps & {
-  side?: 'top' | 'right' | 'bottom' | 'left';
+export type DrawerContentProps = DrawerPresenceProps & {
+  side?: DrawerSide;
   /** Vertical: absent/empty points fit content. Horizontal: absent/empty points use [1]. Explicit points are fractions of the capped full extent. */
-  snapPoints?: number[];
+  snapPoints?: readonly number[];
   /** Validated on every edge; ignored in fractional mode. */
-  minExtent?: AvailableLayoutLength;
+  minExtent?: DrawerExtentLength;
   /** Neutral extent cap, shared by sizing, edge attachment and drag. Horizontal default: 20 root-text units. */
-  maxExtent?: AvailableLayoutLength;
+  maxExtent?: DrawerExtentLength;
   snapPoint?: number;
   defaultSnapPoint?: number;
   dragDismissible?: boolean;
   /** Visible fraction below which a completed drag requests close. Default 0.25. */
   dragDismissThreshold?: number;
+  /**
+   * Room in px to the edge and to both sides. It closes between the lowest snap point and the full
+   * extent. Default 0.
+   */
+  inset?: number;
 };
 
-export type DrawerContentExposes = TransitionExposes & {
+export type DrawerContentExposes = DrawerPresenceExposes & {
   open: ExposeState<boolean>;
   snapPoint: ExposeState<number>;
   dragging: ExposeState<boolean>;
   dragProgress: ExposeState<number>;
   offsetPercentage: ExposeState<number>;
   extentValid: ExposeState<boolean>;
+  full: ExposeState<boolean>;
+  draggedOut: ExposeState<boolean>;
   requestSnapPoint: ExposeMethod<(value: number, reason?: string) => void>;
   snapPointChange: ExposeEvent<{ snapPoint: number; reason: string }>;
-  __onAxisInput: ExposeMethod<(sample: import('@proto.ui/core').AxisInputSample) => void>;
-};
-
-export type DrawerSide = 'top' | 'right' | 'bottom' | 'left';
-
-/** Read-only observation, not a Rule State token. observe is setup-only. */
-export interface DrawerAcceptedSideObservation {
-  read(): DrawerSide | null;
-  observe(listener: (side: DrawerSide | null) => void): Unsubscribe;
-}
-
-export type DrawerContentStateHandles = {
-  drawerSide: State<string>;
-  open: State<boolean>;
-  snapPoint: State<number>;
-  dragging: State<boolean>;
-  dragProgress: State<number>;
-  offsetPercentage: State<number>;
-  extentValid: State<boolean>;
 };
 
 export type DrawerContentAsHookContract = {
-  state: DrawerContentStateHandles;
-  asHooks: {
-    asTransition: TransitionHandles;
-  };
-};
-
-export type DrawerContentHandles = {
-  acceptedSide: DrawerAcceptedSideObservation;
-  stateHandles: {
-    open: BorrowedStateHandle<boolean, DrawerContentProps>;
-    snapPoint: BorrowedStateHandle<number, DrawerContentProps>;
-    dragging: BorrowedStateHandle<boolean, DrawerContentProps>;
-    dragProgress: BorrowedStateHandle<number, DrawerContentProps>;
-    offsetPercentage: BorrowedStateHandle<number, DrawerContentProps>;
-    extentValid: BorrowedStateHandle<boolean, DrawerContentProps>;
-  };
-  asTransition: TransitionHandles;
+  state: { snapPoint: State<number>; dragging: State<boolean>; draggedOut: State<boolean> };
 };
 
 export interface DrawerTitleProps {}
@@ -200,9 +156,6 @@ export type DrawerHandleExposes = {
 };
 export type DrawerHandleAsHookContract = {
   state: {
-    /** Read-only captured accepted side for optional family presentation. */
-    side: State<string>;
-    disabled: State<boolean>;
     focused: ObservedStateHandle<boolean, DrawerHandleProps>;
     focusVisible: ObservedStateHandle<boolean, DrawerHandleProps>;
   };

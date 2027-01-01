@@ -1,4 +1,5 @@
 import { confirmedLifecycleCounter } from './fixtures/native-lifecycle.mjs';
+import { NULLABLE_PROPS, NULLABLE_TEXT } from './fixtures/fallback-props.mjs';
 // The native Flutter cohort is printed from the Dart syntax tree alone. With the SDK, every native
 // golden is `dart format` output and `dart analyze` clean, and native widgets behave as the old
 // emitter's widgets for the same programs.
@@ -20,6 +21,9 @@ import test from 'node:test';
 import { analyzeComponent } from '../src/middle.ts';
 import { readBaseline } from './golden/archive.mjs';
 import { flutter, sdk } from './fixtures/flutter-sdk.mjs';
+import { numberWords, numberWordsDart } from './fixtures/number-words.mjs';
+import { listPosition, listPositionDart } from './fixtures/list-position.mjs';
+import { plainValue, plainValueDart } from './fixtures/plain-value.mjs';
 import { externBindings } from './golden/harness.mjs';
 
 const baseline = readBaseline();
@@ -452,11 +456,13 @@ test('every native Flutter golden is dart format output and dart analyze clean',
       const params = (extern.params ?? [])
         .map((param, index) => `${dartStubType(param.type)} p${index}`)
         .join(', ');
+      // The caller knows the shape of an object that it waits for, so the stub takes it from there.
       const ret = dartStubType(extern.binding.type);
-      externStubs.set(
-        binding.name,
-        `${extern.async ? `Future<${ret}>` : ret} ${binding.name}(${params}) => throw UnimplementedError();`
-      );
+      const generic = extern.async && ret === 'dynamic';
+      const signature = generic
+        ? `Future<T> ${binding.name}<T>`
+        : `${extern.async ? `Future<${ret}>` : ret} ${binding.name}`;
+      externStubs.set(binding.name, `${signature}(${params}) => throw UnimplementedError();`);
     }
   }
   if (externStubs.size) {
@@ -1337,7 +1343,7 @@ test('native Flutter C-PROPS-0009 fallback props analyze clean and distinguish m
   const repoRoot = path.resolve(import.meta.dirname, '../../..');
   const entry = path.join(import.meta.dirname, '__flutter_fallback_probe.proto.ts');
   const source = `
-    import { definePrototype } from '@proto.ui/core/authoring';
+    import { definePrototype, text } from '@proto.ui/core/authoring';
 
     export default definePrototype({
       name: 'fallback-probe',
@@ -1365,6 +1371,7 @@ test('native Flutter C-PROPS-0009 fallback props analyze clean and distinguish m
             default: [1, 2],
             empty: 'fallback',
           },
+          ${NULLABLE_PROPS}
           tone: { type: 'enum', options: ['soft', 'loud'], optional: true, empty: 'fallback' },
           marks: {
             type: 'number-list',
@@ -1384,6 +1391,8 @@ test('native Flutter C-PROPS-0009 fallback props analyze clean and distinguish m
           const tone = read.get(props.tone);
           return tone.kind === 'omitted' ? 'none' : tone.value;
         });
+        ${NULLABLE_TEXT}
+        def.expose.state('amounts', amounts);
         def.expose.state('toneText', toneText);
         def.expose.state('marks', props.marks);
         def.expose.state('size', props.size);
@@ -1431,6 +1440,8 @@ void main() {
           scores: const <double>[double.nan],
           tone: 'bogus',
           marks: const <double>[2, 1],
+          amount: double.nan,
+          bound: 'x',
         ),
       ),
     );
@@ -1440,6 +1451,7 @@ void main() {
     expect(handle.range, [0.0, 1.0]);
     expect(handle.scores, [1.0, 2.0]);
     expect(handle.countChanges, 0.0);
+    expect(handle.amounts, 'omitted|0');
     expect(handle.toneText, 'none');
     expect(handle.marks, null);
 
@@ -1447,7 +1459,7 @@ void main() {
     final mutableRange = <int>[1, 2];
     final mutableScores = <num>[3, 4.5];
     await tester.pumpWidget(
-      wrap(FallbackProbe(key: key, size: 'lg', count: 42, range: mutableRange, scores: mutableScores, tone: 'loud', marks: const <int>[1, 2])),
+      wrap(FallbackProbe(key: key, size: 'lg', count: 42, range: mutableRange, scores: mutableScores, tone: 'loud', marks: const <int>[1, 2], amount: 5, bound: 2)),
     );
     mutableRange.add(99);
     mutableScores.add(88);
@@ -1458,30 +1470,33 @@ void main() {
     expect(() => handle.range.add(3.0), throwsUnsupportedError);
     expect(() => handle.scores.add(5.0), throwsUnsupportedError);
     expect(handle.countChanges, 1.0);
+    expect(handle.amounts, '5|2');
     expect(handle.toneText, 'loud');
     expect(handle.marks, [1.0, 2.0]);
 
     // An invalid value with the same shape as the old generic sentinel retains prevValid.
     await tester.pumpWidget(
-      wrap(FallbackProbe(key: key, size: 'lg', count: const Object(), range: null, scores: null, tone: null, marks: null)),
+      wrap(FallbackProbe(key: key, size: 'lg', count: const Object(), range: null, scores: null, tone: null, marks: null, amount: const Object(), bound: double.infinity)),
     );
     expect(handle.size, 'lg');
     expect(handle.count, 42.0);
     expect(handle.range, [1.0, 2.0]);
     expect(handle.scores, [3.0, 4.5]);
     expect(handle.countChanges, 1.0);
+    expect(handle.amounts, '5|2');
     expect(handle.toneText, 'loud');
     expect(handle.marks, [1.0, 2.0]);
 
     // Explicit null retains prevValid and does not re-trigger observer
     await tester.pumpWidget(
-      wrap(FallbackProbe(key: key, size: null, count: null, range: null, scores: null, tone: null, marks: null)),
+      wrap(FallbackProbe(key: key, size: null, count: null, range: null, scores: null, tone: null, marks: null, amount: null, bound: null)),
     );
     expect(handle.size, 'lg');
     expect(handle.count, 42.0);
     expect(handle.range, [1.0, 2.0]);
     expect(handle.scores, [3.0, 4.5]);
     expect(handle.countChanges, 1.0);
+    expect(handle.amounts, 'null|null');
     expect(handle.toneText, 'loud');
     expect(handle.marks, [1.0, 2.0]);
 
@@ -1496,6 +1511,8 @@ void main() {
           scores: const <double>[double.infinity],
           tone: 'bogus',
           marks: const <double>[2, 1],
+          amount: double.nan,
+          bound: double.nan,
         ),
       ),
     );
@@ -1504,6 +1521,7 @@ void main() {
     expect(handle.range, [1.0, 2.0]);
     expect(handle.scores, [3.0, 4.5]);
     expect(handle.countChanges, 1.0);
+    expect(handle.amounts, 'null|null');
     expect(handle.toneText, 'loud');
     expect(handle.marks, [1.0, 2.0]);
 
@@ -1514,6 +1532,7 @@ void main() {
     expect(handle.range, [0.0, 1.0]);
     expect(handle.scores, [1.0, 2.0]);
     expect(handle.countChanges, 2.0);
+    expect(handle.amounts, 'omitted|0');
     expect(handle.toneText, 'none');
     expect(handle.marks, null);
 
@@ -1541,6 +1560,39 @@ void main() {
   ]);
   assert.equal(tested.status, 0, tested.stdout + tested.stderr);
   t.diagnostic(tested.stdout.trim().split('\n').at(-1));
+});
+
+test('a number is written and read in a format in Dart as on the Web', async (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  writeFileSync(path.join(env.dir, 'lib/number_words.dart'), emitFlutter(numberWords()));
+  env.ok(env.dart, ['analyze', '--fatal-infos', 'lib']);
+  writeFileSync(path.join(env.dir, 'test/number_words_test.dart'), numberWordsDart());
+  env.ok(flutter, ['--suppress-analytics', 'test', 'test/number_words_test.dart']);
+});
+
+test('list operations by position report in Dart what they report on every target', async (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  writeFileSync(
+    path.join(env.dir, 'lib/list_position.dart'),
+    emitFlutter(listPosition().component)
+  );
+  env.ok(env.dart, ['analyze', '--fatal-infos', 'lib']);
+  writeFileSync(path.join(env.dir, 'test/list_position_test.dart'), listPositionDart());
+  env.ok(flutter, ['--suppress-analytics', 'test', 'test/list_position_test.dart']);
+});
+
+test('a value of every kind a form can hold reports in Dart what it reports on every target', async (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  writeFileSync(path.join(env.dir, 'lib/plain_value.dart'), emitFlutter(plainValue().component));
+  env.ok(env.dart, ['analyze', '--fatal-infos', 'lib']);
+  writeFileSync(path.join(env.dir, 'test/plain_value_test.dart'), plainValueDart());
+  env.ok(flutter, ['--suppress-analytics', 'test', 'test/plain_value_test.dart']);
 });
 
 test('a control label names its Flutter target and runs its action in the SDK', async (t) => {
@@ -1665,7 +1717,7 @@ void main() {
   for (const [from, to] of [
     ['_labels.length != 1 ||', '_labels.isEmpty ||'],
     ['for (final target in _targets) target.markNeedsSemanticsUpdate();', ''],
-    ['keys.isShiftPressed', 'false'],
+    ['keys.isShiftPressed)) {', 'false)) {'],
   ]) {
     assert.equal(source.split(from).length, 2, from);
     writeFileSync(support, source.replace(from, to));

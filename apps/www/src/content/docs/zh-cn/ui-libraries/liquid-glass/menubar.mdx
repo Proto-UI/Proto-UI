@@ -29,7 +29,6 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/menubar')}
-  layout="browser"
   initialHost="wc"
   label="Menubar 用法示例"
 />
@@ -144,6 +143,10 @@ MenubarRoot（玻璃）
 />
 
 事件与方法：`select({ value, menuValue })`、`focusSelf(options?)`。
+
+### Label / Separator / Shortcut
+
+`Label` 是分组标题，支持 `inset`。`Separator` 是分组之间的分隔线。`Shortcut` 在菜单项末尾显示快捷键，颜色跟随该项。按键由应用处理。
 
 ## 参考
 

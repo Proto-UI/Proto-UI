@@ -99,7 +99,12 @@ export function createFocusRovingProvider() {
     if (lastFocused && !eligible.includes(lastFocused)) lastFocused = undefined;
     const tabStop = resolveTabStop(eligible);
     for (const member of list) {
-      member.root.tabIndex = member === tabStop ? 0 : -1;
+      // The attribute, not the `tabIndex` property: a DOM implementation may read
+      // `tabIndex = -1` as "no tabindex" and drop the member from every order but
+      // the one the provider keeps.
+      const tabIndex = member === tabStop ? '0' : '-1';
+      if (member.root.getAttribute('tabindex') !== tabIndex)
+        member.root.setAttribute('tabindex', tabIndex);
     }
   };
 
@@ -254,6 +259,10 @@ export function createFocusRovingProvider() {
       member.dispose = dispose;
       signal.addEventListener('abort', dispose, { once: true });
       refresh();
+      // A host may publish the status of a member after it connects: a custom element
+      // renders what its owner says once the tree is in the document. Resolve the tab
+      // stop again when that commit settles.
+      queueMicrotask(refresh);
     },
     refresh,
     focusFirst,

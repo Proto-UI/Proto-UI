@@ -1,3 +1,4 @@
+import { isSiteLibraryFamily } from './site-library-family';
 import {
   materializeProjectionCandidate,
   type MaterializedProjectionCandidate,
@@ -55,8 +56,7 @@ export function contentsCommandParticipant(header: HTMLElement) {
     },
     async materialize(request: ProjectionScopeMaterializeRequest, namespace = 'docs') {
       const { projectionFamilyId: family } = request.selection;
-      if (family !== 'shadcn' && family !== 'brutalist' && family !== 'duostrap')
-        throw new Error('Contents command family is unavailable');
+      if (!isSiteLibraryFamily(family)) throw new Error('Contents command family is unavailable');
       const origin = document.activeElement;
       rememberedFocus.clear();
       if (origin && root.contains(origin))

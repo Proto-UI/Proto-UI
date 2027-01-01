@@ -34,7 +34,19 @@ criteria:
       en: "Reentrant requestToggle calls entered during Context or valueChange delivery do not reenter the active Root action; expose.action returns a queued Dispatch ({ status: 'queued', completion }) and queues the action for FIFO drain after the outer commit finishes. The outer valueChange publishes before queued requests commit their own atomic values and valueChange notifications in FIFO order. This is a local per-owner queue rule, not a global Context order, latest-value-only policy or guarantee for author-created infinite reentry."
   - id: P-BASE-TOGGLE-GROUP-INDICATOR
     text:
-      en: 'The optional Indicator is a part of the group that says where its one selected item is. offset and extent are percentages of the group along its orientation, in document order, for items of equal size; the family recipe lays the items out that way. placed is false while no item or more than one is selected. A change of the selection while it is placed is a way from one item to another; its first place, and a new place after items came or went, are not. It is hidden from accessibility, takes no input, owns no value and never measures the page.'
+      en: 'The optional Indicator is a part of the group that says where its one selected item is. offset and extent are percentages of the group along its orientation, in document order, for items of equal size; the family recipe lays the items out that way. placed is false while no item or more than one is selected. A change of the selection while it is placed is a way from one item to another; its first place, and a new place after items came or went, are not. Before the place of the mark changes by a choice or a drag, it has published how it goes there. It is hidden from accessibility, takes no input, owns no value and never measures the page.'
+  - id: P-BASE-TOGGLE-GROUP-DRAG
+    since: 0.4.0-alpha.0
+    text:
+      en: 'In a single group with exactly one Indicator, a held drag that begins on the selected item takes the mark along the orientation. Root owns one directional Axis Input with itself as input and geometry; the travel goes from the middle of the first item to that of the last, whatever the size of the Indicator; the Indicator publishes offset and dragging. The mark stays between the first and the last item. Value, pressed state and valueChange do not change before release. On release the item nearest to the mark is requested once through requestToggle, and the item that it began with is never deselected by a drag. A disabled or refused item, cancel, a value chosen by the owner, and items that come or go send the mark back without a request. A drag that begins on another item takes nothing along and chooses that item only when it is released there. disabled, readOnly, multiple and a group without an Indicator have no drag. direction, ltr by default, says on which side a row begins and reverses the drag with it.'
+    dependsOn:
+      contracts:
+        - id: C-AXIS-INPUT-DIRECTIONAL-0001
+          since: 0.3.0-alpha.1
+  - id: P-BASE-TOGGLE-GROUP-KEEP-ONE
+    since: 0.4.0-alpha.0
+    text:
+      en: 'disallowEmptySelection keeps the selected item of a single group selected when it is activated again, by hand, key, label or requestToggle: no change, no valueChange, and requestToggle returns false. It does not apply to multiple. Omitted, it is false in Base; a family may choose another meaning for the omitted prop through asToggleGroupRoot.'
 openQuestions:
   - id: P-BASE-TOGGLE-GROUP-Q-ADMISSION
     question:
@@ -67,6 +79,9 @@ verifies:
     - id: T-TOGGLE-GROUP-INDICATOR-0001
       since: 0.4.0-alpha.0
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Take the way of a drag from the items, not from the size of the Indicator, which can grow while it is held.
   - version: 0.4.0-alpha.0
     change: revised
     summary: Add the Indicator, which says where the one selected item is.

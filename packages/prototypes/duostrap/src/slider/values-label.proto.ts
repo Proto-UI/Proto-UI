@@ -1,9 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import {
-  asSliderValuesLabel,
-  type SliderValuesPartProps,
-  type SliderValuesPartExposes,
-} from '@proto.ui/prototypes-base/slider';
+import { asSliderValuesLabel } from '@proto.ui/prototypes-base/slider/values-label/proto';
 
 export default definePrototype({
   name: 'duostrap-slider-values-label',
@@ -13,6 +9,6 @@ export default definePrototype({
       when: () => true,
       style: tw('block w-full mb-[5px] text-[14px] leading-[20px] font-normal'),
     });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

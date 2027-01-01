@@ -29,7 +29,6 @@ Liquid Glass Toggle Group 是带有等宽选项的平面轨道。`Indicator` 标
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/toggle-group')}
-  layout="browser"
   initialHost="wc"
   label="Toggle Group 用法示例"
 />
@@ -37,6 +36,7 @@ Liquid Glass Toggle Group 是带有等宽选项的平面轨道。`Indicator` 标
 ### 材质层次与无障碍
 
 - **仅在运动时呈现玻璃**：轨道与静止的标记为不透明或浅色填充。按住已选项时，以及标记移向新选项的途中，`Indicator` 变为玻璃透镜。
+- **拖动**：按住已选项即可拖动，透镜跟随手指移动，松开时选中最近的选项。单选组始终保留一个选中项；设置 `disallowEmptySelection={false}` 后再次点击可取消选中。`multiple` 组不支持拖动。
 - **尺寸**：默认轨道高 32px，标记高 28px。使用指针控件（macOS）时轨道高 24px、圆角 6px，标记为强调色的平面形状。
 - **回退与减弱动效**：`material="opaque"` 保留运动但不使用玻璃。开启减弱动态效果时，标记直接出现在新位置。轨道本身不使用材质，因此减少透明度与强制颜色模式下仍清晰可读。
 
@@ -96,6 +96,8 @@ Liquid Glass Toggle Group 是带有等宽选项的平面轨道。`Indicator` 标
     { name: 'size', type: "'default' | 'sm' | 'lg'", default: "'default'" },
     { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
     { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'" },
+    { name: 'direction', type: "'ltr' | 'rtl'", default: "'ltr'" },
+    { name: 'disallowEmptySelection', type: 'boolean', default: 'true（单选）' },
     { name: 'disabled', type: 'boolean', default: 'false' },
     { name: 'readOnly', type: 'boolean', default: 'false' },
     { name: 'loop', type: 'boolean', default: 'true' },

@@ -37,7 +37,8 @@ border==="all"?$t.push(18,17):$renderInputs.border==="bottom"?$t.push(16,17):$re
 get($renderInputs.variant);$m_2&&$t.push(...$m_2),$renderInputs.elevation==="raised"&&$t.push(28),$renderInputs.focusVisible&&$t.push(
 29,30,31,32,33),$renderInputs.elevation==="raised"&&($renderInputs.hovered&&$t.push(34,35,36,37,38),$renderInputs.pressed&&$t.push(39,
 40,41,37,38)),($renderInputs.variant==="outline"||$renderInputs.variant==="transparent")&&($renderInputs.hovered||$renderInputs.current)&&
-$t.push(23,20);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("div",{class:[...$merged.values()].
-join(" ")},[...$vm.$slots.default??[]])},$vm.$watch(()=>[$frame.value.preferenceSource],()=>$preferences.update($frame.value.preferenceSource),
-{immediate:!0}),$vm.$on("hook:mounted",()=>{$viewEpoch($vm.$el)}),$vm.$on("hook:activated",()=>{$viewEpoch($vm.$el)}),$vm.$on("hook:\
-deactivated",()=>{$viewEpoch(null)}),$vm.$on("hook:beforeDestroy",()=>{$viewEpoch(null),$owner.release()}),{}}})}export{bind as default};
+$t.push(23,20);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("div",{attrs:{"data-pui-style":[
+...$merged.values()].join(" ")}},[...$vm.$slots.default??[]])},$vm.$watch(()=>[$frame.value.preferenceSource],()=>$preferences.update(
+$frame.value.preferenceSource),{immediate:!0}),$vm.$on("hook:mounted",()=>{$viewEpoch($vm.$el)}),$vm.$on("hook:activated",()=>{$viewEpoch(
+$vm.$el)}),$vm.$on("hook:deactivated",()=>{$viewEpoch(null)}),$vm.$on("hook:beforeDestroy",()=>{$viewEpoch(null),$owner.release()}),
+{}}})}export{bind as default};

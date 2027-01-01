@@ -81,7 +81,7 @@ class LiquidGlassMeterLabel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "data-pui-style", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -182,13 +182,18 @@ class LiquidGlassMeterLabel extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes("font-sans text-sm font-medium text-foreground");
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassMeterLabel.styleProjection")?.(Object.freeze({
-                value: value,
-                percentage: percentage,
-                indeterminate: indeterminate,
-                status: status
-            })));
+            this.#hostRoot.attribute("data-pui-style", "font-sans text-sm font-medium text-foreground");
+            this.#hostRoot.styles({
+                ...readCallback(this.#in_styleProjection, "LiquidGlassMeterLabel.styleProjection")?.(Object.freeze({
+                    value: value,
+                    percentage: percentage,
+                    indeterminate: indeterminate,
+                    status: status
+                })),
+                "--pui-value": String(value),
+                "--pui-percentage": String(percentage)
+            });
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,
@@ -269,6 +274,7 @@ class LiquidGlassMeterLabel extends HTMLElement {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
+            this.#sync?.();
             this.#invalidate?.();
             $obs?.();
             if ($epoch_2 !== this.#epoch)

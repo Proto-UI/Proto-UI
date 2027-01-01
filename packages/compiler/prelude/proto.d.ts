@@ -4,6 +4,10 @@ declare const asyncResult: unique symbol;
 declare global {
   type Record<K extends string | number | symbol, V> = { [P in K]: V };
   type Readonly<T> = { readonly [P in keyof T]: T[P] };
+  type Partial<T> = { [P in keyof T]?: T[P] };
+  type ReturnType<T extends (...args: never[]) => unknown> = T extends (...args: never[]) => infer R
+    ? R
+    : never;
   type Pick<T, K extends keyof T> = { [P in K]: T[P] };
   interface Object {}
   interface Function {}
@@ -21,11 +25,13 @@ declare global {
     readonly length: number;
     readonly [i: number]: T;
     map<U>(project: (value: T, index: number, array: T[]) => U): U[];
+    includes(searchElement: T, fromIndex?: number): boolean;
   }
   interface ReadonlyArray<T> {
     readonly length: number;
     readonly [i: number]: T;
     map<U>(project: (value: T, index: number, array: readonly T[]) => U): U[];
+    includes(searchElement: T, fromIndex?: number): boolean;
   }
   // The producer lowers throws to a failure reason, including a coded Error.
   interface Error {
@@ -35,6 +41,8 @@ declare global {
   const Object: {
     assign(error: Error, fields: { code: string }): Error & { code: string };
     is(left: unknown, right: unknown): boolean;
+    // SetupRun freezes declaration records in its own realm before IR capture.
+    freeze<T extends object>(value: T): Readonly<T>;
   };
   function Boolean(value?: unknown): boolean;
   // setup 可按键连接句柄。运行期表达式仍需通过 producer 的独立检查。

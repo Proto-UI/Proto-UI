@@ -15,6 +15,9 @@ criteria:
     text:
       zh-CN: Draft 准入需要精确 head 的浏览器/native 证据和独立审查。
       en: Draft admission requires exact-head browser/native evidence and independent review.
+  - id: P-SHADCN-TREE-ROWS
+    text:
+      en: The Root has no card of its own. The arrow lies in a 28px column at the start of the row, names of one level start at the same place with or without an arrow, and a 1px line runs from the middle of the arrow along the rows below it. The chosen row has the accent colour and medium weight.
 dependsOn:
   contracts:
     - C-PROPS-0001
@@ -27,6 +30,10 @@ verifies:
     - T-SHADCN-COLLECTION-PROFILES-0001
 sources:
   - path: packages/prototypes/shadcn/src/tree/
+  - path: packages/prototypes/shadcn/src/tree/group.proto.ts
+  - path: packages/prototypes/shadcn/src/tree/item.proto.ts
+  - path: packages/prototypes/shadcn/src/tree/root.proto.ts
+  - path: packages/prototypes/shadcn/src/tree/toggle.proto.ts
 openQuestions:
   - id: P-SHADCN-TREE-Q-ADMISSION
     question:
@@ -41,6 +48,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: revised
     summary: Bound the implemented family projection to its Base draft inheritance and focused profile coverage.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Specify the rows. The Toggle draws its own arrow on the row and has no size.
 tags:
   - prototype
   - shadcn

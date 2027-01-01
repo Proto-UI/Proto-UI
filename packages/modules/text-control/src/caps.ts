@@ -13,6 +13,8 @@ export type TextControlHostConnection = Readonly<{
 export type TextControlHostLease = Readonly<{
   update(patch: TextControlPatch): void;
   snapshot(): TextControlSnapshot;
+  /** Missing on hosts that cannot select from code. */
+  setSelection?(anchor: number, focus: number): boolean;
   dispose(): void;
 }>;
 

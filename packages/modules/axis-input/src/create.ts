@@ -34,14 +34,14 @@ type Listener = (run: RunHandle<PropsBaseType>, sample: AxisInputSample) => void
 type Targets = {
   input: unknown;
   geometry: unknown;
-  travel?: unknown;
+  travel?: readonly unknown[];
   deltaBasis?: readonly unknown[];
   origins?: readonly unknown[];
   ownership?: {
     domain: unknown;
     input: unknown;
     geometry: unknown;
-    travel?: unknown;
+    travel?: readonly unknown[];
     parts: readonly AnatomyPartView[];
   };
 };
@@ -148,14 +148,12 @@ class AxisInputModuleImpl extends ModuleBase {
     const inputTarget = this.anatomy.resolvePartTarget(input);
     const geometryTarget = this.anatomy.resolvePartTarget(geometry);
     if (!inputTarget || !geometryTarget) return null;
-    let travelPart: AnatomyPartView | undefined;
-    if (binding.travelRole !== undefined) {
-      const travelParts = ownedPartsOf(binding.travelRole, geometryInstance);
-      if (travelParts.length !== 1) return null;
-      travelPart = travelParts[0];
-    }
-    const travel = travelPart ? this.anatomy.resolvePartTarget(travelPart) : undefined;
-    if (travelPart && !travel) return null;
+    const travelParts =
+      binding.travelRole === undefined
+        ? undefined
+        : ownedPartsOf(binding.travelRole, geometryInstance);
+    const travel = travelParts?.map((part) => this.anatomy.resolvePartTarget(part));
+    if (travel && (travel.length === 0 || travel.some((target) => !target))) return null;
     const basisParts =
       binding.deltaBasisRole === undefined
         ? undefined
@@ -186,11 +184,11 @@ class AxisInputModuleImpl extends ModuleBase {
         domain,
         input: self,
         geometry: geometryInstance,
-        travel: travelPart ? this.anatomy.resolvePartInstance(travelPart) : undefined,
+        travel: travelParts?.map((part) => this.anatomy.resolvePartInstance(part)),
         parts: [
           input,
           geometry,
-          ...(travelPart ? [travelPart] : []),
+          ...(travelParts ?? []),
           ...(basisParts ?? []),
           ...(originParts ?? []),
         ],
@@ -205,7 +203,7 @@ class AxisInputModuleImpl extends ModuleBase {
       !this.targets ||
       next.input !== this.targets.input ||
       next.geometry !== this.targets.geometry ||
-      next.travel !== this.targets.travel ||
+      !sameAxisTargets(next.travel, this.targets.travel) ||
       !sameAxisTargets(next.deltaBasis, this.targets.deltaBasis) ||
       !sameAxisTargets(next.origins, this.targets.origins)
     )
@@ -221,7 +219,7 @@ class AxisInputModuleImpl extends ModuleBase {
       old.domain === current.domain &&
       old.input === current.input &&
       old.geometry === current.geometry &&
-      old.travel === current.travel &&
+      sameAxisTargets(old.travel, current.travel) &&
       old.parts.every((part) => this.anatomy.isCurrentPart(this.binding!.anatomy, part))
     );
   }
@@ -238,7 +236,7 @@ class AxisInputModuleImpl extends ModuleBase {
     return {
       inputTarget: targets.input,
       geometryTarget: targets.geometry,
-      ...(targets.travel ? { travelTarget: targets.travel } : {}),
+      ...(targets.travel ? { travelTargets: targets.travel } : {}),
       ...(targets.deltaBasis ? { deltaBasisTargets: targets.deltaBasis } : {}),
       ...(targets.origins ? { originTargets: targets.origins } : {}),
       config: this.config,

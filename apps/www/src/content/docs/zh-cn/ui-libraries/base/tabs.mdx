@@ -28,7 +28,6 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <CodeExample
   usage={getPrototypeUsage('base/tabs')}
-  layout="browser"
   initialHost="wc"
   label="Tabs 用法示例"
 />
@@ -39,7 +38,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 - **List**（0–1 个）：管理漫游焦点，提供按方向自适应的箭头导航、`Home`/`End`、循环焦点（`loop`）与可选 `a11yLabel`。
 - **Trigger**（多个）：声明自身 `value` 与 `disabled`，处理点击和键盘选中并发起切换请求。
 - **Content**（多个）：按精确 `value` 与 `Trigger` 配对（如 `a+b` 与 `a b` 保持区分），暴露 `current` / `hidden` 状态。关闭时默认卸载内容节点（设置 `keepMounted` 可保留隐藏节点，同时对辅助技术不可见）。
-- **Indicator**（可选）：纯视觉指示部件，读取当前选中值、活动值与方向供样式层实现滑动指示条。
+- **Indicator**（可选）：纯视觉指示部件，读取当前选中值、活动值与方向供样式层实现滑动指示条。触发器等宽时，`offset` 与 `extent` 以列表百分比给出选中项的位置与大小；没有选中项时 `placed` 为 false。
 
 ### 激活模式与无障碍关联
 
@@ -63,7 +62,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 ### 其他部件属性
 
-- **List**：`orientation`（默认 `'horizontal'`）、`loop`（默认 `false`）、`a11yLabel`（默认 `''`）。
+- **List**：`orientation`（默认 `'horizontal'`）、`loop`（默认 `false`）、`draggable`（默认 `false`）、`direction`（`'ltr'` 或 `'rtl'`，默认 `'ltr'`）、`a11yLabel`（默认 `''`）。开启 `draggable` 且列表中有一个 `Indicator` 时，指示标记会移到按下的触发器，并跟随按住拖动，且按下改为松手时才选中；松手时标记所在的触发器被选中一次。触发器必须等宽。
 - **Trigger**：`value`（默认 `''`）、`disabled`（默认 `false`）。
 - **Content**：`value`（默认 `''`）、`keepMounted`（默认 `false`）。
 - **Indicator**：无额外属性。

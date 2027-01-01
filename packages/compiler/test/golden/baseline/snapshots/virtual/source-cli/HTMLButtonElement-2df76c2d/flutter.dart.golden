@@ -76,7 +76,6 @@ class HTMLButtonElementState extends State<HTMLButtonElement> {
         return input != null ? input : localActive;
       }
 
-      (HTMLButtonElementData1,)? pendingEffect;
       if (_inputs.disabled) {
         return;
       }
@@ -84,14 +83,12 @@ class HTMLButtonElementState extends State<HTMLButtonElement> {
       if (_inputs.active == null) {
         localActive = next;
       }
-      pendingEffect = (HTMLButtonElementData1(active: next),);
+      final operand = HTMLButtonElementData1(active: next);
       _localActive = localActive;
       setState(() {});
-      if (pendingEffect case (final prepared,)) {
-        _actions.effect(() {
-          widget.onActiveChange?.call(prepared);
-        });
-      }
+      _actions.effect(() {
+        widget.onActiveChange?.call(operand);
+      });
       return;
     });
   }

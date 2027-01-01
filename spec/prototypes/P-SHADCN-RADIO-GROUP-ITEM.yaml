@@ -35,8 +35,10 @@ criteria:
       en: >-
         The Rhea style profile paints the Item with the pinned upstream border-transparent bg-input/90 surface and rounds it with the theme radius, so an unchecked choice keeps a translucent input fill while an inherited checked choice co-selects bg-primary text-primary-foreground. The base-nova surface above describes the content-pinned base-nova comparison and does not govern the Rhea profile.
 
+
       zh-CN: >-
         Rhea style profile 按固定上游 border-transparent bg-input/90 表面投射 Item，并使用主题圆角，因此未选中选项保持半透明 input 填充，继承的 checked 选项共同选择 bg-primary text-primary-foreground。上面的 base-nova 表面描述内容固定的 base-nova 对照面，不治理 Rhea profile。
+
 sources:
   - path: packages/prototypes/shadcn/src/radio-group/item.proto.ts
   - path: packages/prototypes/shadcn/test/radio-group.test.ts
@@ -59,4 +61,7 @@ revisions:
   - version: 0.3.0-alpha.1
     change: revised
     summary: Recorded the pinned upstream Rhea Item surface separately from the base-nova comparison criterion; inherited selection, focus and disabled ownership are unchanged.
+  - version: 0.4.0
+    change: revised
+    summary: Written with the 0.4 authoring API. The Indicator follows the style of its Item in the same publication.
 tags: [prototype, shadcn, radio-group, item, focus, disabled, visual]

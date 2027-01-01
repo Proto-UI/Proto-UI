@@ -64,7 +64,7 @@ class LiquidGlassCheckboxIndicator extends HTMLElement {
                 this.#open();
             return this.#anatomyProvide0!();
         });
-        upgradeProperties(this, ["styleProjection"]);
+        upgradeProperties(this, ["styleProjection", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #in_styleProjection: ((projection: LiquidGlassCheckboxIndicatorProjection) => Partial<CSSStyleDeclaration>) | undefined;
@@ -75,13 +75,28 @@ class LiquidGlassCheckboxIndicator extends HTMLElement {
         this.#in_styleProjection = value;
         this.#invalidate?.();
     }
+    #in_surfaceClass: string | undefined;
+    get surfaceClass(): string | undefined {
+        return this.#in_surfaceClass;
+    }
+    set surfaceClass(value: string | undefined) {
+        this.#in_surfaceClass = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         styleProjection: ((projection: LiquidGlassCheckboxIndicatorProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        surfaceClass: string | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "styleProjection"))
             this.styleProjection = $nextProps["styleProjection"] as ((projection: LiquidGlassCheckboxIndicatorProjection) => Partial<CSSStyleDeclaration>) | undefined;
         else if (this.#in_styleProjection !== undefined) {
             this.#in_styleProjection = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceClass"))
+            this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
+        else if (this.#in_surfaceClass !== undefined) {
+            this.#in_surfaceClass = undefined;
             this.#invalidate?.();
         }
     }
@@ -185,7 +200,8 @@ class LiquidGlassCheckboxIndicator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            _root.className = "flex size-[16px] shrink-0 items-center justify-center";
+            _root.setAttribute("data-pui-style", "flex size-[16px] shrink-0 items-center justify-center");
+            _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "LiquidGlassCheckboxIndicator.styleProjection")?.(Object.freeze({
                 checked: checked,

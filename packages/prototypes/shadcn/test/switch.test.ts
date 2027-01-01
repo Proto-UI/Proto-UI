@@ -42,12 +42,13 @@ function envMatches(target: Element, selector: string): boolean {
 function matchingBackgrounds(target: Element) {
   const tokens = (target.getAttribute('data-pui-style') ?? '').split(/\s+/);
   return [...renderProtoStyleTokenCss(tokens).matchAll(/([^{}]+)\{([^{}]+)\}/g)]
-    .filter(([, selectors, body]) =>
-      body.includes('background-color:') &&
-      selectors.split(',\n').some((selector) => {
-        const required = /\[data-pui-style~="([^"]+)"\]/.exec(selector)?.[1];
-        return !!required && tokens.includes(required) && envMatches(target, selector.trim());
-      })
+    .filter(
+      ([, selectors, body]) =>
+        body.includes('background-color:') &&
+        selectors.split(',\n').some((selector) => {
+          const required = /\[data-pui-style~="([^"]+)"\]/.exec(selector)?.[1];
+          return !!required && tokens.includes(required) && envMatches(target, selector.trim());
+        })
     )
     .flatMap(([, , body]) => [...body.matchAll(/background-color:\s*([^;]+);/g)].map((m) => m[1]));
 }
@@ -116,7 +117,10 @@ describe('prototypes/shadcn: switch', () => {
       expect(styleContains(root, expected === 'sm' ? 'h-[1.15rem]' : 'h-3.5')).toBe(false);
       expect(root.getExposes().checked.get()).toBe(true);
       expect(thumb.getExposes().isChecked()).toBe(true);
-      expect(styleContains(thumb, 'translate-x-[calc(100%_-_2px)]')).toBe(true);
+      expect(
+        styleContains(thumb, 'translate-x-[calc((100%_-_2px)*var(--pui-percentage)/100)]')
+      ).toBe(true);
+      expect(thumb.style.getPropertyValue('--pui-percentage')).toBe('100');
     }
     setElementProps(root, { size: 'sm' });
     await settle();
@@ -253,7 +257,10 @@ describe('prototypes/shadcn: switch', () => {
     expect(styleContains(thumb, 'size-4')).toBe(true);
     expect(styleContains(thumb, 'translate-x-0')).toBe(false);
     expect(styleContains(thumb, 'ring-offset-0')).toBe(true);
-    expect(styleContains(thumb, 'translate-x-[calc(100%_-_2px)]')).toBe(true);
+    expect(styleContains(thumb, 'translate-x-[calc((100%_-_2px)*var(--pui-percentage)/100)]')).toBe(
+      true
+    );
+    expect(thumb.style.getPropertyValue('--pui-percentage')).toBe('100');
     expect(thumb.hasAttribute('data-checked')).toBe(true);
 
     root.remove();

@@ -4,22 +4,27 @@ import {
   type AnatomyFamilyDecl,
   type AnatomyFamily as CoreFamily,
   type AnatomyOrderView,
+  type AnatomyQueryOrderView,
   type AnatomyPartView,
 } from './anatomy.ts';
 import type { AuthoringPreferenceKey } from './authoring-contract.ts';
 import { equals } from './authoring-values.ts';
+import { recordPlain } from './data-admission.ts';
 import type {
   AnatomyFamily,
   AnatomyOrder,
+  AnatomyScrollbars,
   FocusRequestOptions,
   KeyFacts,
   Option,
+  PlainValue,
   OrderedParts,
   PartRequest,
   PartRequestResult,
   PartRole,
   PartRoles,
   PartScalar,
+  PartState,
   PartView,
   PointerFacts,
   ReadContext,
@@ -32,12 +37,14 @@ import type {
 } from './authoring-types.ts';
 import type { TextControlEvent } from './text-control.ts';
 
+const PART_STATES = new Set<string>(['boolean', 'number', 'string', 'data']);
 const PART_SCALARS = new Set<string>(['boolean', 'number', 'string']);
 type RoleSpec = PartRole & { wrapOrderedParts: typeof wrapOrderedParts };
 const anatomySpecs = new WeakMap<
   object,
   {
     roles: Record<string, RoleSpec>;
+    scrollbars: AnatomyScrollbars | undefined;
     captureAlignment: typeof captureParts;
   }
 >();
@@ -52,17 +59,17 @@ function validateRoleSpec(roleName: string, raw: unknown): RoleSpec {
   if (!isPlainRecord(raw))
     throw new TypeError(`[Authoring] anatomy role ${roleName} must be a plain record`);
   const statesRaw = raw.states;
-  let states: Record<string, PartScalar> | undefined;
+  let states: Record<string, PartState> | undefined;
   if (statesRaw !== undefined) {
     if (!isPlainRecord(statesRaw))
       throw new TypeError(`[Authoring] anatomy role ${roleName}.states must be a plain record`);
-    states = Object.create(null) as Record<string, PartScalar>;
+    states = Object.create(null) as Record<string, PartState>;
     for (const [key, scalar] of Object.entries(statesRaw)) {
-      if (typeof scalar !== 'string' || !PART_SCALARS.has(scalar))
+      if (typeof scalar !== 'string' || !PART_STATES.has(scalar))
         throw new TypeError(
-          `[Authoring] anatomy role ${roleName}.states.${key} needs a part scalar`
+          `[Authoring] anatomy role ${roleName}.states.${key} needs a part scalar or data`
         );
-      states[key] = scalar as PartScalar;
+      states[key] = scalar as PartState;
     }
     Object.freeze(states);
   }
@@ -126,6 +133,7 @@ export function createAnatomyFamily<const R extends PartRoles>(
     cardinality?: Partial<Record<keyof R & string, Partial<AnatomyCardinality>>>;
     relations?: AnatomyFamilyDecl['relations'];
     profiles?: AnatomyFamilyDecl['profiles'];
+    scrollbars?: AnatomyScrollbars<keyof R & string>;
   }
 ): AnatomyFamily<R> {
   if (typeof debugName !== 'string' || debugName === '')
@@ -146,15 +154,31 @@ export function createAnatomyFamily<const R extends PartRoles>(
       },
     };
   }
+  const { scrollbars } = spec;
+  if (
+    scrollbars &&
+    (!Object.hasOwn(normalized, scrollbars.thumb) ||
+      scrollbars.thumb === scrollbars.scrollbar ||
+      normalized[scrollbars.scrollbar]?.states?.[scrollbars.orientation] !== 'string')
+  )
+    throw new TypeError(
+      '[Authoring] scrollbars needs two roles, and a string state of the scrollbar for its orientation'
+    );
   const family = createCoreAnatomyFamily(debugName, {
     roles: coreRoles,
     ...(spec.relations ? { relations: spec.relations } : {}),
     ...(spec.profiles ? { profiles: spec.profiles } : {}),
   }) as AnatomyFamily<R>;
   // Keep part capture with the family so entries that never define anatomy can omit it.
-  anatomySpecs.set(family, { roles: Object.freeze(normalized), captureAlignment: captureParts });
+  anatomySpecs.set(family, {
+    roles: Object.freeze(normalized),
+    scrollbars: scrollbars && Object.freeze({ ...scrollbars }),
+    captureAlignment: captureParts,
+  });
   return family;
 }
+
+export const getAnatomyScrollbars = (family: object) => anatomySpecs.get(family)?.scrollbars;
 
 export function getAnatomyRoles(family: unknown) {
   return typeof family === 'object' && family !== null
@@ -451,6 +475,12 @@ function deliverRequest(
 }
 // The public wrapper carries no host token. Only views created here resolve to a claim.
 const rawViews = new WeakMap<object, AnatomyPartView>();
+export function resolveScrollPart(part: PartView<{}> | AnatomyPartView): AnatomyPartView {
+  const raw = rawViews.get(part);
+  if (!raw) return part as AnatomyPartView;
+  (part as PartView<{}>).id();
+  return raw;
+}
 
 type PartMap = WeakMap<object, AnatomyPartView | readonly AnatomyPartView[]>;
 export type AlignmentParts = { family: object; parts: PartMap };
@@ -483,6 +513,7 @@ function captureParts(
     inlineTarget: part(request.inlineTarget),
     atStart: request.atStart,
     atEnd: request.atEnd,
+    ...(request.inlineStart && { inlineStart: request.inlineStart }),
     constraints: snapshot(
       request.constraints
     ) as import('./positioning').TargetAlignmentConstraints,
@@ -578,15 +609,19 @@ export function createAnatomyOrder({
       check();
       const role = claimedRoles.get(family);
       if (!role) throw new Error('[Authoring] anatomy.order.indexOfSelf requires a claimed role');
-      return getOrder()?.indexOfSelf(family, role) ?? -1;
+      // 订阅回调可能晚于根节点的移除，逻辑域消失时已没有当前位置。
+      const order = getOrder() as AnatomyQueryOrderView | undefined;
+      return order?.indexOfSelf(family, role, { missing: 'null' }) ?? -1;
     },
     idOfSelf<R extends PartRoles>(family: AnatomyFamily<R>) {
       check();
       const role = claimedRoles.get(family);
       if (!role) throw new Error('[Authoring] anatomy.order.idOfSelf requires a claimed role');
-      const idx = getOrder()?.indexOfSelf(family, role) ?? -1;
+      const order = getOrder();
+      if (order?.idOfSelf) return order.idOfSelf(family, role);
+      const idx = order?.indexOfSelf(family, role) ?? -1;
       if (idx < 0) return '';
-      const rawParts = getOrder()?.partsOf(family, role) ?? [];
+      const rawParts = order?.partsOf(family, role) ?? [];
       const selfPart = rawParts[idx];
       return selfPart ? partIdOf(selfPart) : '';
     },
@@ -695,7 +730,9 @@ function wrapOrderedParts<R extends PartRole>(
           options === undefined ? undefined : (snapshot(options) as FocusRequestOptions);
         stage(() => {
           const fn = part.getExpose('focusSelf');
-          if (typeof fn === 'function') (fn as (opts?: FocusRequestOptions) => void)(captured);
+          // An authored action takes a left out argument, never an explicit undefined.
+          if (typeof fn === 'function')
+            (fn as (...given: FocusRequestOptions[]) => void)(...(captured ? [captured] : []));
         });
       },
     }) as PartView<R>;
@@ -735,6 +772,12 @@ function wrapOrderedParts<R extends PartRole>(
       values(state: string) {
         check();
         return entries.map((part) => read(part, state) as string);
+      },
+      record(key: string, value: string) {
+        check();
+        return recordPlain(
+          entries.map((part) => [read(part, key) as string, read(part, value) as PlainValue])
+        );
       },
       indexOfState(state: string, value: unknown) {
         check();

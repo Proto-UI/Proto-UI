@@ -26,8 +26,8 @@ criteria:
       en: 'Content must consume a non-modal Overlay and bind `asTransition` as its sole Presence driver; ordinary dismissal drives leave only for Root committed open=false; it then retains the configured leaving view and detaches only after reaching closed. A controlled owner refusing a close request must not transiently enter/leave, cancel preparation, or reset focus/scroll.'
   - id: P-BASE-SELECT-CONTENT-POSITION
     text:
-      zh-CN: 'Content 必须接受 side、align、sideOffset、alignOffset、avoidCollisions 与 collisionPadding，把运行时更新提交给 fixed、portal、Trigger-anchored positioning policy。'
-      en: 'Content must accept side, align, sideOffset, alignOffset, avoidCollisions, and collisionPadding and submit runtime updates to a fixed, portaled, Trigger-anchored positioning policy.'
+      zh-CN: 'Content 必须接受 side、align、sideOffset、alignOffset、avoidCollisions、collisionPadding 与 overAnchor，把运行时更新提交给 fixed、portal、Trigger-anchored positioning policy。'
+      en: 'Content must accept side, align, sideOffset, alignOffset, avoidCollisions, collisionPadding, and overAnchor and submit runtime updates to a fixed, portaled, Trigger-anchored positioning policy.'
   - id: P-BASE-SELECT-CONTENT-KEYBOARD
     text:
       zh-CN: 'open Content 必须支持 ArrowDown/ArrowUp、Home/End、Enter/Space commit 与 printable-character typeahead；typeahead expiry 必须消费 runtime delay policy，disabled Item 必须从 focus navigation 与 commit 中排除。'
@@ -51,6 +51,10 @@ criteria:
     text:
       zh-CN: '在已准入的 item-aligned 完整组合中，同一列表所有当前注册 Item 行（包括 disabled 行）按有序 collection 进入同一 Trigger 参照的中立尺寸租约；在宿主可行性容差内，各行 border-box 宽高相等并匹配 Trigger。unset 仍只按 initial intent 选取首个 enabled 对齐目标，不伪造 committed selection。尺寸集合不得改变 selected 行的 inline 起点和 block 中心对齐、导航资格、焦点归属或 family paint；不同 family 不共享硬编码尺寸，popper 及 legacy 策略不变。collection/part 更新、关闭和 mode 变更必须撤销旧租约，不能留下未选中行的尺寸或接受迟到交付。任一行的长文本、多行内容或作者约束不能满足尺寸时，保留具名 size-conflict/geometry-unavailable，禁止裁剪内容或伪造成功；不保证任意长内容适配固定 Trigger。恢复遵守既有 presentation admission，作者可显式选择已有 popper/intrinsic 布局；不得默默自动切换模式，也不把该选择声称为已验证的无障碍 fallback。'
       en: 'In an admitted complete item-aligned composition, all current registered Item rows in the same list, including disabled rows, enter one neutral Trigger-referenced size lease in collection order. Within host feasibility tolerance, their border-box widths and heights equal one another and match the Trigger. Unset still selects the first enabled alignment target only through the initial intent, without fabricating committed selection. The size set must not alter selected-row inline-start and block-center alignment, navigation eligibility, focus ownership or family paint; different families do not share hardcoded dimensions, and popper and legacy policies remain unchanged. Collection or part updates, close and mode changes retire old leases without leaving sibling size writes or admitting late delivery. If any row cannot fit long or multiline content or author constraints, retain named size-conflict/geometry-unavailable; never clip content or fabricate success, and do not guarantee arbitrary content fits a fixed Trigger. Recovery follows existing presentation admission; authors may explicitly select the existing popper/intrinsic layout. Do not silently switch modes or claim that choice is an independently verified accessible fallback.'
+  - id: P-BASE-SELECT-CONTENT-AUTO-POSITION
+    text:
+      zh-CN: '`position` 为 `auto` 时，Content 自行选择放置方式。`preference.controlProfile` 为 `fine` 且当前打开周期的部件、选择与几何允许时，采用 item-aligned，使选中行位于 Trigger 之上、其文字起点与 Trigger 中值的起点重合；各行保留自身尺寸，不进入尺寸租约。其他情况采用 popper，不报告需要作者修复的诊断。一旦在某次打开中退回 popper，本次打开内不再切换。只有 `auto` 可以这样选择；显式 `item-aligned` 与 `popper` 保持不变。`placedBy` state 报告实际采用的方式。'
+      en: 'With `position` set to `auto`, Content chooses the placement. It is item-aligned when `preference.controlProfile` is `fine` and the parts, the selection and the geometry of the current opening allow it: the chosen row lies on the Trigger, and its text starts where the value in the Trigger starts. The rows keep their own size and take no size lease. Otherwise it is popper, without a diagnostic for the author to repair. Once an opening has fallen back to popper it stays there. Only `auto` may choose like this; explicit `item-aligned` and `popper` are unchanged. The `placedBy` state reports the placement in use.'
   - id: P-BASE-SELECT-CONTENT-DEFERRED-SURFACES
     text:
       zh-CN: 'item-aligned 仅保证已准入的完整实际 parts 组合及选值范围；零 Surface legacy 不计作默认对齐完成。Scroll buttons、虚拟化及未准入的 disabled/unknown 更新兼容仍不在保证内。'
@@ -85,6 +89,9 @@ verifies:
     - id: T-TARGET-ALIGNMENT-PLAN-0001
       since: 0.3.0-alpha.1
 revisions:
+  - version: 0.3.0-alpha.1
+    change: extended
+    summary: Added `auto` placement by control profile and the `placedBy` state.
   - version: 0.3.0-alpha.1
     change: refined
     summary: Superseded selected-only sizing with uniform same-list row sizing; preserves selected alignment and explicit overflow failure without changing popper or family paint.

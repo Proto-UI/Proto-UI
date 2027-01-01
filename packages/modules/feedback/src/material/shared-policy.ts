@@ -117,7 +117,7 @@ function supportsStyleTint(provider: MaterialProviderFacts, variant: GlassVarian
       if (
         !entry?.enumerable ||
         !('value' in entry) ||
-        !['regular', 'clear', 'lens'].includes(entry.value as string)
+        !['regular', 'clear', 'frosted', 'lens'].includes(entry.value as string)
       )
         return false;
       if (entry.value === variant) supported = true;

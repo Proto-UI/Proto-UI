@@ -5805,7 +5805,14 @@ function createHookSourceSummaryContextInternal(
                 !hasBindingWrite(element.name, module)
             );
           })();
-          if (states && stablePattern) {
+          // 子 hook 的状态只建立局部绑定，由父级显式 expose 时才进入父级捕获。
+          const owner = memberName(initializer) === 'stateHandles' && memberOwner(initializer);
+          const child =
+            stablePattern && owner && ts.isCallExpression(unwrap(owner))
+              ? evaluate(owner, module.source).value
+              : null;
+          const captured = child?.kind === 'result' ? child.stateHandles : null;
+          if ((states || captured) && stablePattern) {
             for (const element of node.name.elements) {
               if (!ts.isBindingElement(element) || element.dotDotDotToken) continue;
               if (!ts.isIdentifier(element.name)) continue;
@@ -5814,9 +5821,13 @@ function createHookSourceSummaryContextInternal(
                 ts.isIdentifier(property) || ts.isStringLiteralLike(property)
                   ? property.text
                   : null;
-              const proof = key === null ? undefined : states.get(key);
-              if (proof && providerMemberIsValid(states, key)) {
-                const state = stateFromProof(proof);
+              if (key === null) continue;
+              const proof = states?.get(key);
+              const state =
+                states && proof && providerMemberIsValid(states, key)
+                  ? stateFromProof(proof)
+                  : !element.initializer && captured?.get(key);
+              if (state) {
                 localStates.set(element.name.text, state);
                 const binding = moduleContext.resolveReference(element.name, module);
                 if (binding) localStateBindings.set(symbolKey(binding), state);
@@ -5947,11 +5958,17 @@ function createHookSourceSummaryContextInternal(
             !activeStateFacade
           )
             markSetupUncertain();
+          // `def.derive(name, …)` 的结果同样是具名句柄，外部规则按同一属性读取。
+          const derived =
+            stateMethod === 'derive' &&
+            !!subfacadeBinding &&
+            activeBindings.has(symbolKey(subfacadeBinding));
           if (
             stateOwner &&
             stateMethod &&
             !stateFacadeProofInvalidated &&
-            (activeStateFacade ||
+            (derived ||
+              activeStateFacade ||
               (stateContainer && activeContainer && memberName(stateOwner) === 'state'))
           ) {
             if (
@@ -5965,7 +5982,7 @@ function createHookSourceSummaryContextInternal(
                   owner: producer.ref,
                   declaration: sourceRef(node),
                   declaredName: declared,
-                  variant: stateMethod,
+                  variant: derived ? 'define' : stateMethod,
                 };
                 recordStateHandle(state);
                 const parent = node.parent;
@@ -6492,6 +6509,20 @@ function createHookSourceSummaryContextInternal(
           return true;
         }
         if (ts.isEmptyStatement(node)) return true;
+        // A State keeps the watcher for later, so an inline watcher runs nothing here.
+        if (ts.isExpressionStatement(node) && ts.isCallExpression(unwrap(node.expression))) {
+          const call = unwrap(node.expression) as ts.CallExpression;
+          const owner = memberOwner(call.expression);
+          if (
+            memberName(call.expression) === 'watch' &&
+            owner !== null &&
+            call.arguments.length === 1 &&
+            isFunctionLike(unwrap(call.arguments[0])) &&
+            !hasEffect(owner, scope.visible) &&
+            evaluate(owner, project.module.source, scope.visible).value.kind === 'state'
+          )
+            return true;
+        }
         // Calls, writes, loops and try/finally may alter values or completion;
         // a syntactic return inside them is not a proven public caller handle.
         unprovedCompletion = true;

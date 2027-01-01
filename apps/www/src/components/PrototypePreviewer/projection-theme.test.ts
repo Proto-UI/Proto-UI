@@ -128,7 +128,8 @@ describe('Website projection theme inputs', () => {
     const theme = resolveProjectionThemeSurfaceStyle('shadcn', document.documentElement);
 
     expect(theme['--pui-background']).toBe('value-background');
-    expect(Object.keys(theme)).toHaveLength(WEBSITE_SHADCN_THEME_TOKENS.length + 2);
+    expect(Object.keys(theme)).toHaveLength(WEBSITE_SHADCN_THEME_TOKENS.length + 3);
+    expect(theme['--pui-font-mono']).toBe(SHADCN_TYPOGRAPHY['font-mono']);
     expect(theme['--pui-font-sans']).toBe(SHADCN_TYPOGRAPHY['font-sans']);
     expect(theme['--pui-font-heading']).toBe(SHADCN_TYPOGRAPHY['font-heading']);
     expect(theme).not.toHaveProperty('--page-private-token');

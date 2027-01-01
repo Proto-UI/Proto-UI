@@ -1,120 +1,105 @@
-import { defineHook } from '@proto.ui/core';
-import type { ExposeMethod, ExposeState, RunHandle, State } from '@proto.ui/core';
+import type {
+  ActionContext,
+  AsHook,
+  Definition,
+  PropHandle,
+  Presence,
+  StateHandle,
+} from '@proto.ui/core/authoring';
+import { createBehaviorInstaller } from '../behaviors/behavior-installer';
 
-export type OpenStateOptions = {
+export type OpenStateInputs = {
   prop?: string;
   defaultProp?: string;
-  disabledProp?: string;
   stateKey?: string;
+};
+
+export type OpenStateOptions = OpenStateInputs & {
+  disabledProp?: string;
   exposeStateKey?: string;
   exposeOpenMethodKey?: string;
   exposeCloseMethodKey?: string;
   exposeToggleMethodKey?: string;
-  requestOpen?: (run: RunHandle<any>, nextOpen: boolean, reason: string) => void;
-};
-
-export type OpenStateExposes = {
-  open: ExposeState<boolean>;
-  openDropdown: ExposeMethod<(reason?: string) => void>;
-  close: ExposeMethod<(reason?: string) => void>;
-  toggle: ExposeMethod<(reason?: string) => void>;
+  requestOpen?: (run: ActionContext, nextOpen: boolean, reason: string) => void;
 };
 
 export type OpenStateHandles = {
-  open: State<boolean>;
+  open: StateHandle<boolean>;
+  controlled: PropHandle<Presence<boolean>>;
+  disabled: PropHandle<boolean>;
+};
+type OpenMethod = { kind: 'method'; fn: (reason?: string) => void };
+export type OpenStateHookResult =
+  AsHook<OpenStateHandles> extends () => infer Result ? Result : never;
+
+export type OpenStateExposes = {
+  open: AsHook<OpenStateHandles> extends () => { stateHandles?: { open: infer S } }
+    ? S
+    : StateHandle<boolean>;
+  openDropdown: OpenMethod;
+  close: OpenMethod;
+  toggle: OpenMethod;
 };
 
-export const useOpenState = defineHook<
-  any,
-  OpenStateExposes,
-  OpenStateHandles,
-  OpenStateOptions | undefined
->({
-  name: 'useOpenState',
-  mode: 'configurable',
-  setup(def, options) {
-    const prop = options?.prop ?? 'open';
-    const defaultProp = options?.defaultProp ?? 'defaultOpen';
-    const disabledProp = options?.disabledProp ?? 'disabled';
-    const stateKey = options?.stateKey ?? 'open';
-    const exposeStateKey = options?.exposeStateKey ?? 'open';
-    const exposeOpenMethodKey = options?.exposeOpenMethodKey ?? 'openDropdown';
-    const exposeCloseMethodKey = options?.exposeCloseMethodKey ?? 'close';
-    const exposeToggleMethodKey = options?.exposeToggleMethodKey ?? 'toggle';
+const installOpenState = createBehaviorInstaller<OpenStateHandles>('useOpenState');
 
-    def.props.define({
-      [prop]: { type: 'boolean', empty: 'fallback' },
-      [defaultProp]: { type: 'boolean', empty: 'fallback' },
-      [disabledProp]: { type: 'boolean', empty: 'fallback' },
-    } as any);
-    def.props.setDefaults({
-      [defaultProp]: false,
-      [disabledProp]: false,
-    } as any);
+/** 只声明输入与初始状态。组合方自行决定如何同步受控值和公开操作。 */
+export function setupOpenState(def: Definition, options: OpenStateInputs = {}) {
+  const prop = options.prop ?? 'open';
+  const defaultProp = options.defaultProp ?? 'defaultOpen';
+  const input = def.props.define({
+    [prop]: { type: 'boolean', optional: true, empty: 'fallback' },
+  })[prop]!;
+  const initial = def.props.define({
+    [defaultProp]: { type: 'boolean', default: false, empty: 'fallback' },
+  })[defaultProp]!;
+  const open = def.state.define<boolean>(options.stateKey ?? 'open', {
+    initialize(read) {
+      const controlled = read.get(input);
+      return controlled.kind === 'present' ? controlled.value : read.get(initial);
+    },
+  });
+  return { open, input };
+}
 
-    const open = def.state.bool(stateKey, false);
-    let activeRun: RunHandle<any> | undefined;
-
-    const syncFromProps = (run: RunHandle<any>) => {
-      const controlled = run.props.isProvided(prop as any);
-      const nextOpen = controlled
-        ? !!run.props.get()[prop as any]
-        : !!run.props.get()[defaultProp as any];
-      open.set(nextOpen, 'reason: useOpenState.syncFromProps => initialize');
-    };
-
-    const syncControlled = (run: RunHandle<any>, nextOpen: boolean) => {
-      if (!run.props.isProvided(prop as any)) return;
-      open.set(nextOpen, 'reason: useOpenState.syncControlled => controlled sync');
-    };
-
-    const setOpen = (next: boolean, reason?: string) => {
-      open.set(next, reason ?? 'reason: useOpenState.setOpen');
-    };
-
-    const requestOpen = (next: boolean, reason: string) => {
-      const run = activeRun;
-      if (!run) return;
-      if (options?.requestOpen) {
-        options.requestOpen(run, next, reason);
-        return;
-      }
-      setOpen(next, reason);
-    };
-
-    def.expose.state(exposeStateKey as keyof OpenStateExposes & string, open);
-    def.expose.method(exposeOpenMethodKey as keyof OpenStateExposes & string, (reason?: string) => {
-      requestOpen(true, reason ?? 'reason: useOpenState.openNow');
-    });
-    def.expose.method(
-      exposeCloseMethodKey as keyof OpenStateExposes & string,
-      (reason?: string) => {
-        requestOpen(false, reason ?? 'reason: useOpenState.close');
-      }
+export function useOpenState(options: OpenStateOptions = {}) {
+  const disabledProp = options.disabledProp ?? 'disabled';
+  const requestOpen = options.requestOpen;
+  return installOpenState((def) => {
+    const { open, input: controlled } = setupOpenState(def, options);
+    const disabled = def.props.define({
+      [disabledProp]: { type: 'boolean', default: false, empty: 'fallback' },
+    })[disabledProp]!;
+    def.observe(
+      [controlled, disabled],
+      def.action('syncControlledOpen', (run) => {
+        const input = run.get(controlled);
+        if (input.kind === 'present') run.set(open, input.value);
+      })
     );
-    def.expose.method(
-      exposeToggleMethodKey as keyof OpenStateExposes & string,
-      (reason?: string) => {
-        if (!activeRun) return;
-        requestOpen(!open.get(), reason ?? 'reason: useOpenState.toggle');
-      }
+    const request = (run: ActionContext, next: boolean, reason: string) => {
+      if (typeof requestOpen === 'function') requestOpen(run, next, reason);
+      else run.set(open, next);
+    };
+    def.expose.state(options.exposeStateKey ?? 'open', open);
+    def.expose.action(
+      options.exposeOpenMethodKey ?? 'openDropdown',
+      def.action<[reason?: string], void>('openNow', (run, reason) => {
+        request(run, true, reason ?? 'reason: useOpenState.openNow');
+      })
     );
-
-    def.lifecycle.onCreated((run) => {
-      activeRun = run;
-      syncFromProps(run);
-    });
-
-    def.lifecycle.onMounted((run) => {
-      activeRun = run;
-    });
-
-    def.lifecycle.onBeforeDispose(() => {
-      activeRun = undefined;
-    });
-
-    def.props.watch([prop as any, disabledProp as any], (run, next) => {
-      syncControlled(run, !!next[prop as any]);
-    });
-  },
-});
+    def.expose.action(
+      options.exposeCloseMethodKey ?? 'close',
+      def.action<[reason?: string], void>('close', (run, reason) => {
+        request(run, false, reason ?? 'reason: useOpenState.close');
+      })
+    );
+    def.expose.action(
+      options.exposeToggleMethodKey ?? 'toggle',
+      def.action<[reason?: string], void>('toggle', (run, reason) => {
+        request(run, !run.get(open), reason ?? 'reason: useOpenState.toggle');
+      })
+    );
+    return { open, controlled, disabled };
+  });
+}

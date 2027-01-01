@@ -45,13 +45,23 @@ const tabsList = definePrototype({
         empty: 'fallback',
       },
     });
-    const { orientation } = asTabsList();
+    const { orientation, dragsByDefault } = asTabsList();
+    // The tabs of a bar are equal, so its lens can follow a hand, as Apple's does.
+    const setDrag = def.action('setDrag', (run) =>
+      run.set(
+        dragsByDefault,
+        run.get(props.variant) === 'bar' && run.get(props.appearance) === 'default'
+      )
+    );
+    def.observe([props.variant, props.appearance], setDrag);
+    def.lifecycle.onCreated(setDrag);
     const profile = def.meta.preference('preference.controlProfile');
     const contrast = def.meta.preference('preference.contrast');
     const forcedColors = def.meta.preference('preference.forcedColors');
     def.context.provide(LIQUID_GLASS_TABS_LIST_VARIANT, (read) => ({
       variant: read.get(props.variant),
       prominence: read.get(props.prominence),
+      material: read.get(props.material),
     }));
 
     // Borderless glass track; increased contrast or forced colors adds EDGE below.
@@ -136,7 +146,7 @@ const tabsList = definePrototype({
     def.rule({
       when: (read) => read.get(props.appearance) === 'default' && read.get(props.variant) === 'bar',
       style: tw(
-        'inline-flex box-border w-fit max-w-full items-center rounded-full bg-secondary px-2 py-1 font-sans text-secondary-foreground shadow-xl'
+        'relative inline-flex box-border w-fit max-w-full items-center rounded-full bg-secondary px-2 py-1 font-sans text-secondary-foreground shadow-xl'
       ),
     });
     // The glass draws its own edge. Without it the shape needs a line.

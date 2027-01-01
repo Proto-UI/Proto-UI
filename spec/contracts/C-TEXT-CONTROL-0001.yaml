@@ -24,6 +24,16 @@ criteria:
         resetValue(value?) 仅限 callback，操作当前已挂载的编辑 lease。非受控 editor 采用传入的 canonical string，省略时采用最近 defaultValue，并返回 true。 受控 editor 保留 owner truth 并返回 false；接受不同值须由调用者更新 owner Props。 两种模式均先撤销旧 composition 与 event lease，再重置编辑状态，不发出 input/change proposal。旧原生 callback 与延迟恢复不得写入重置或重挂载后的 target。缺失、未初始化、 未挂载 editor 或非字符串参数返回 false 且不重置；终态销毁保留现有能力生命周期错误。 普通 sync 仍受独立编辑会话保留规则约束。
 
 
+  - id: C-TEXT-CONTROL-0001-SELECT
+    text:
+      en: >-
+        setSelection(anchor, focus) is callback-only and selects in the current mounted editor. Both arguments are UTF-16 offsets into the canonical value. Equal offsets place the caret, and a focus before the anchor selects backward. An offset past the end stops at the end, and an offset inside a surrogate pair moves before the pair. The command returns true when the editor holds the requested selection. It returns false and leaves the selection as it is without a mounted editor, during a composition, for an offset that is not a whole number from 0, and on a host that cannot select from code. It changes neither the value nor its ownership and does not move focus. The host reports a changed selection as selectionchange, like a selection made by the user.
+
+
+      zh-CN: >-
+        setSelection(anchor, focus) 仅限 callback，在当前已挂载的 editor 中设置选区。两个参数均为 canonical value 的 UTF-16 偏移：相等时放置光标，focus 在 anchor 之前时为反向选区；超出末尾的偏移停在末尾，落在代理对中间的偏移移到该代理对之前。editor 持有所请求的选区时返回 true。没有已挂载 editor、处于 composition 期间、偏移不是从 0 起的整数，或宿主不支持以代码选择时，返回 false 且保持原选区。该命令不改变 value 及其 ownership，也不移动焦点。选区变化由宿主以 selectionchange 报告，与用户选择一致。
+
+
   - id: C-TEXT-CONTROL-0001-A
     text:
       zh-CN: Static declaration 必须只表达 plain-text、line-mode（single 或 multiline）与 host-owned engine requirement；adapter 在首次 render 前选择物理 editor。当前 Web profile 对 single-line 解析为 `HTMLInputElement`，对 multiline 解析为 `HTMLTextAreaElement`，该 target 属于 adapter infrastructure，不属于 Template children。
@@ -38,8 +48,8 @@ criteria:
       en: input, change, compositionstart, compositionupdate, and compositionend must normalize native-order value, composing, data, and inputType facts without leaking the native Event object as a prototype event payload.
   - id: C-TEXT-CONTROL-0001-D
     text:
-      zh-CN: 首次同步确定 controlled 或 uncontrolled ownership 后，该模式必须保持稳定；controlled 编辑只构成 proposal，并在 callback boundary 后恢复 owner value。在 input/change/compositionend 的回调内，未变的 owner 同步不得提前覆写不同的物理 candidate 或截断其 caret；明确的新 canonical owner 值仍立即有权更新。
-      en: The first synchronization must establish stable controlled or uncontrolled ownership; a controlled edit is only a proposal, and the owner value must be restored after the callback boundary. Within input/change/compositionend callbacks, synchronization of the unchanged owner must not prematurely replace a distinct physical candidate or truncate its caret; an explicitly different canonical owner value remains immediately authoritative.
+      zh-CN: 首次同步确定 controlled 或 uncontrolled ownership 后，该模式必须保持稳定；controlled 编辑只构成 proposal，并在 callback boundary 后恢复 owner value。在 input/change/compositionend 的回调内，未变的 owner 同步不得提前覆写不同的物理 candidate 或截断其 caret；明确的新 canonical owner 值仍立即有权更新。原生宿主上 owner 的回答可能来自另一个部件并晚几步到达；恢复须等到下一帧绘制前或下一次编辑前，届时 owner value 仍未变才算拒绝。
+      en: The first synchronization must establish stable controlled or uncontrolled ownership; a controlled edit is only a proposal, and the owner value must be restored after the callback boundary. Within input/change/compositionend callbacks, synchronization of the unchanged owner must not prematurely replace a distinct physical candidate or truncate its caret; an explicitly different canonical owner value remains immediately authoritative. On a native host the answer of the owner can come from another part, some turns later; the host restores before the next frame is drawn or the next edit begins, and only then is an unchanged owner value a refusal.
   - id: C-TEXT-CONTROL-0001-E
     text:
       zh-CN: Controlled composition 期间不得恢复旧 value 或破坏 IME candidate/cursor；composition boundary 完成后才可以恢复未被 owner 接纳的 proposal。
@@ -84,6 +94,12 @@ dependsOn:
     - C-TEMPLATE-0002
     - C-EVENT-0002
 revisions:
+  - version: 0.4.0-alpha.1
+    change: clarified
+    summary: Say when a native host takes back an edit that its owner did not accept.
+  - version: 0.4.0-alpha.0
+    change: extended
+    summary: Added setSelection, which selects a range or places the caret from code.
   - version: 0.3.0-alpha.2
     change: clarified
     summary: Catalog the existing resetValue editing-lease replacement and controlled-authority boundary.

@@ -168,13 +168,13 @@ it('DialogContent steps down to macOS fine corners and typography while keeping 
   };
 
   const coarse = await renderDialog(false);
-  expect(coarse.contentClasses).toContain('rounded-[34px]');
+  expect(coarse.contentClasses).toContain('rounded-continuous-[34px]');
   expect(coarse.contentClasses).toContain(
     'max-w-[min(32rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]'
   );
 
   const fine = await renderDialog(true);
-  expect(fine.contentClasses).toContain('rounded-[26px]');
+  expect(fine.contentClasses).toContain('rounded-continuous-[26px]');
   expect(fine.contentClasses).toContain('gap-4');
   expect(fine.contentClasses).toContain(
     'max-w-[min(32rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]'

@@ -34,11 +34,7 @@ export default {
                 props: { value: 'open-folder', textValue: 'Open Folder' },
                 children: ['Open Folder'],
               },
-              {
-                kind: 'box',
-                className: 'mx-[14px] my-2.5 h-px bg-foreground/8',
-                attrs: { role: 'separator' },
-              },
+              { kind: 'proto', prototypeId: 'liquid-glass-menubar-separator' },
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-menubar-item',
@@ -70,11 +66,7 @@ export default {
                 props: { value: 'help', textValue: 'Help' },
                 children: ['Help'],
               },
-              {
-                kind: 'box',
-                className: 'mx-[14px] my-2.5 h-px bg-foreground/8',
-                attrs: { role: 'separator' },
-              },
+              { kind: 'proto', prototypeId: 'liquid-glass-menubar-separator' },
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-menubar-item',

@@ -43,7 +43,7 @@ function declareInputRecords(ctx: LowerBodyContext): RenderInputs | undefined {
   // when no input can be rejected and no behavior reads one.
   const readsMatter =
     fixed.length > 0 ||
-    ir.props.some((input) => input.empty !== 'fallback') ||
+    ir.props.some((input) => !input.empty) ||
     [...info.behaviors.values()].some((facts) => facts.readsInputs);
   if (joined || reads(ctx.live))
     ctx.body.splice(initialRead.at, 0, variable(initial, initialRead.read));
@@ -89,6 +89,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     nativeControlTag,
     nativeInputType,
     overlayOpen,
+    styleKey,
   } = ctx;
 
   const view = (node: ViewNode): ts.Expression =>
@@ -107,7 +108,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
           .filter((cap) => cap.kind === 'style-rule')
           .filter((rule) => !rule.meta?.target);
         if (rules.length) {
-          slotAttrs.push(['className', lowerStyleRuleClassName(ctx, undefined, rules)]);
+          slotAttrs.push([styleKey, lowerStyleRuleClassName(ctx, undefined, rules)]);
         }
         if (!hasTriggerChild) {
           slotAttrs.push(...lowerRootA11yAttributes(ctx));
@@ -246,9 +247,11 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     const authored = style || rules.length ? lowerStyleRuleClassName(ctx, style, rules) : undefined;
     const className =
       node === ir.view && ctx.materialClassName ? ctx.materialClassName(authored) : authored;
+    const merged = styleKey === 'className';
+    if (className && !(merged && node === ir.view && host.rootClassName))
+      attributes.push([styleKey, className]);
     if (node === ir.view && host.rootClassName)
-      attributes.push(['className', host.rootClassName(className)]);
-    else if (className) attributes.push(['className', className]);
+      attributes.push(['className', host.rootClassName(merged ? className : undefined)]);
     if (node.kind === 'svg') {
       if (node === ir.view) attributes.push(...lowerStyleVariables(ctx));
     } else {
@@ -273,6 +276,8 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         ]);
       if (node === ir.view) attributes.push(...lowerStyleVariables(ctx));
       if (node.disabled) attributes.push(['disabled', readBehavior(ctx, node.disabled)]);
+      if (node === ir.view && focus?.meta?.scopeEntry)
+        attributes.push(['data-pui-scope-entry', f.createStringLiteral('')]);
       const participation =
         node === ir.view && focus && !hasTriggerChild && capInputFn(focus, 'participates');
       if (participation && focus) {

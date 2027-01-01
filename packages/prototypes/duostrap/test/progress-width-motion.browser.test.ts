@@ -224,6 +224,10 @@ async function createPage(
         await flush();
         return started;
       };
+      const updateIndicator = async (next: Record<string, unknown>) => {
+        p.setElementProps(indicator, next);
+        await flush();
+      };
       const trace = async (duration: number, started = performance.now()): Promise<Trace> => {
         const samples: Trace['samples'] = [];
         const take = () => {
@@ -244,6 +248,7 @@ async function createPage(
         surface,
         sample,
         update,
+        updateIndicator,
         trace,
         flush,
         installSubscriptions,
@@ -394,24 +399,56 @@ describe.each(['document', 'direct-shadow'] as const)(
           const started = await subject.update({ value: 20 });
           const outward = await subject.trace(140, started);
           const before = subject.sample();
+          const surface: HTMLElement = subject.surface(subject.indicator);
+          const widthTransition = () =>
+            surface
+              .getAnimations()
+              .find((entry) => (entry as CSSTransition).transitionProperty === 'width');
+          const original = widthTransition();
           const samplePaint = () => {
-            const { backgroundColor, backgroundImage } = getComputedStyle(
-              subject.surface(subject.indicator)
-            );
-            return { ...subject.sample(), backgroundColor, backgroundImage };
+            const { backgroundColor, backgroundImage } = getComputedStyle(surface);
+            return {
+              ...subject.sample(),
+              backgroundColor,
+              backgroundImage,
+              sameTransition: original !== undefined && original === widthTransition(),
+            };
           };
+          await subject.updateIndicator({ variant: 'danger' });
+          const override = samplePaint();
+          await subject.updateIndicator({ variant: 'unknown' });
           await subject.update({ variant: 'success' });
+          const retained = samplePaint();
+          await subject.updateIndicator({});
           const recolored = samplePaint();
           const reversedAt = await subject.update({ value: 80, variant: 'inherit' });
           const after = samplePaint();
           const returning = await subject.trace(700, reversedAt);
-          return { outward, before, recolored, after, returning, history: subject.history() };
+          return {
+            outward,
+            before,
+            override,
+            retained,
+            recolored,
+            after,
+            returning,
+            history: subject.history(),
+          };
         });
         evidence.reversal = reversal;
         expect(reversal.before.width).toBeGreaterThan(80);
         expect(reversal.before.width).toBeLessThan(320);
-        // Paint-only variant change must not reset or snap the in-flight width.
-        expect(reversal.recolored.inlineWidth).toBe('');
+        for (const sample of [reversal.override, reversal.retained, reversal.recolored]) {
+          expect(sample.sameTransition).toBe(true);
+          expect(sample.inlineWidth).toBe('');
+          expect(sample.indicatorPercentage).toBe(20);
+          expect(sample.ariaValueNow).toBe('20');
+        }
+        for (const sample of [reversal.override, reversal.retained]) {
+          expect(sample.backgroundColor).toBe('rgb(221, 81, 76)');
+          expect(sample.backgroundImage).toContain('rgb(238, 95, 91)');
+          expect(sample.backgroundImage).toContain('rgb(196, 60, 53)');
+        }
         expect(Math.abs(reversal.recolored.width - reversal.before.width)).toBeLessThan(20);
         for (const sample of [reversal.recolored, reversal.after]) {
           expect(sample.backgroundColor).toBe('rgb(94, 185, 94)');

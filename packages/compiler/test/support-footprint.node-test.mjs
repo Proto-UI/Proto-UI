@@ -1,7 +1,7 @@
 // What a compiled part takes from the compiler's support modules: only names that exist and that it
 // uses, and in a bundle only the modules that its features need.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -154,5 +154,13 @@ test('a bundle fails when support lacks a name that the part imports', async () 
       `${exported}Missing as ${exported}`
     );
     await assert.rejects(bundle(missing), /No matching export/);
+  }
+});
+
+test('the GPUI support reads only a clock that a web page has', async () => {
+  const sources = new URL('../support/gpui/src/', import.meta.url);
+  for (const name of await readdir(sources)) {
+    const code = await readFile(new URL(name, sources), 'utf8');
+    assert.doesNotMatch(code, /\btime::(\{[^}]*)?\b(Instant|SystemTime)\b/, name);
   }
 });

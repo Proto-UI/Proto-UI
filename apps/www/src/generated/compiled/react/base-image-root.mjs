@@ -17,12 +17,12 @@ fit,prevProp($prev,"fit"),"contain",["contain","cover","fill"]),$signal_loadingS
 loadingStatusRef=useRef(loadingStatus),[$nativeControl]=useState(()=>createImageView());useLayoutEffect(()=>{$nativeControl.update({
 src:$published.source,alt:$published.alternativeText,decorative:decorative($published.a11yMode),fit:$published.fit})},[$published.source,
 $published.alternativeText,decorative($published.a11yMode),$published.fit]);function handleStatus(status){return $owner.active()?(readText(
-status,"BaseImageRoot.handleStatus.status"),dispatchAction($owner,$inputs=>{let loadingStatus_2=loadingStatusRef.current,pendingEffect;
-const previousStatus=loadingStatus_2;if(previousStatus!==status)return loadingStatus_2=status,pendingEffect=[Object.freeze({source:source(
-$inputs.source,$inputs.a11yMode,$inputs.alternativeText),previousStatus,status})],set_loadingStatus(loadingStatusRef.current=loadingStatus_2),
-sendSignals($owner,pendingEffect===void 0?void 0:$inputs2=>{$inputs2.$signal_loadingStatusChange?.(pendingEffect[0])})})):disposed}const $handle=useRef(
-null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get source(){const $inputs=$owner.read();return source(
-$inputs.source,$inputs.a11yMode,$inputs.alternativeText)},get loadingStatus(){return $owner.read(),loadingStatusRef.current},get fit(){
-return $owner.read().fit}}),[$owner],createElement("img",{...props.previewRoot,ref:$bindView,className:props.className,style:readCallback(
-props.styleProjection,"BaseImageRoot.styleProjection")?.(Object.freeze({source:source($published.source,$published.a11yMode,$published.
-alternativeText),loadingStatus,fit:$published.fit}))}))})}export{bind as default};
+status,"BaseImageRoot.handleStatus.status"),dispatchAction($owner,$inputs=>{let loadingStatus_2=loadingStatusRef.current;const previousStatus=loadingStatus_2;
+if(previousStatus===status)return;loadingStatus_2=status;const operand=Object.freeze({source:source($inputs.source,$inputs.a11yMode,
+$inputs.alternativeText),previousStatus,status});return set_loadingStatus(loadingStatusRef.current=loadingStatus_2),sendSignals($owner,
+$inputs2=>{$inputs2.$signal_loadingStatusChange?.(operand)})})):disposed}const $handle=useRef(null);return useRetainedHandle($owner,
+ref,()=>$handle.current??=Object.freeze({get source(){const $inputs=$owner.read();return source($inputs.source,$inputs.a11yMode,$inputs.
+alternativeText)},get loadingStatus(){return $owner.read(),loadingStatusRef.current},get fit(){return $owner.read().fit}}),[$owner],
+createElement("img",{...props.previewRoot,ref:$bindView,className:props.className,style:readCallback(props.styleProjection,"BaseImag\
+eRoot.styleProjection")?.(Object.freeze({source:source($published.source,$published.a11yMode,$published.alternativeText),loadingStatus,
+fit:$published.fit}))}))})}export{bind as default};

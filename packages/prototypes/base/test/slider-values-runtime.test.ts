@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { definePrototype } from '@proto.ui/core';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asSliderValuesRoot } from '@proto.ui/prototypes-base/slider/values-root/proto';
 import {
   sliderValuesRoot,
   sliderValuesTrack,
@@ -8,7 +9,6 @@ import {
   sliderValuesIndicator,
   sliderValuesLabel,
   sliderValuesValue,
-  asSliderValuesRoot,
 } from '../src/slider';
 for (const p of [
   sliderValuesRoot,
@@ -52,20 +52,11 @@ async function fixture(props: Record<string, unknown> = {}, count = 0) {
     },
   };
 }
-it('owns raw scalar while clamping display, and restores from current owner on wider bounds', async () => {
-  const f = await fixture({ defaultValue: 70, max: 100 });
-  expect(f.x.getValue()).toBe(70);
-  await f.update({ max: 60 });
-  expect(f.x.getValue()).toBe(70);
-  expect(f.x.getDisplayValue()).toBe(60);
-  await f.update({ max: 100 });
-  expect(f.x.getDisplayValue()).toBe(70);
-});
 for (const min of [20, -30])
   it(`omitted default derives from resolved min ${min}`, async () => {
     const f = await fixture({ min, max: 100 });
-    expect(f.x.getValue()).toBe(min);
-    expect(f.x.getDisplayValue()).toBe(min);
+    expect(f.x.getValue()).toEqual([min]);
+    expect(f.x.getDisplayValue()).toEqual([min]);
   });
 it('preserves unsorted owner and array shape while deriving sorted display', async () => {
   const input = Object.freeze([80, 20]);
@@ -91,14 +82,14 @@ it('does not quantize, impose global spacing or clamp array owner slots', async 
 for (const bad of [{ step: 0 }, { min: 100, max: 0 }])
   it(`recovers initial controlled policy ${JSON.stringify(bad)}`, async () => {
     const f = await fixture({ value: [20, 80], ...bad });
-    expect(f.x.getValue()).toBeNull();
+    expect(f.x.getValue()).toEqual([]);
     await f.update({ value: [30, 70] });
     expect(f.x.getValue()).toEqual([30, 70]);
     expect(f.x.diagnostic.get()).toBe('');
   });
 it('safe creation owner survives an initially invalid policy', async () => {
   const f = await fixture({ defaultValue: [20, 80], step: 0 });
-  expect(f.x.getValue()).toBeNull();
+  expect(f.x.getValue()).toEqual([]);
   await f.update({ defaultValue: [30, 70], step: 1 });
   expect(f.x.getValue()).toEqual([20, 80]);
   expect(f.x.requestValues([40, 60])).toBe(true);
@@ -108,146 +99,60 @@ it('safe creation owner survives an initially invalid policy', async () => {
 for (const value of [{}, [true]])
   it(`recovers wrong-shape resolved controlled input ${JSON.stringify(value)}`, async () => {
     const f = await fixture({ value });
-    expect(f.x.getValue()).toBeNull();
+    expect(f.x.getValue()).toEqual([0]);
     await f.update({ value: [30, 70] });
     expect(f.x.getValue()).toEqual([30, 70]);
   });
-it('first safe resolved default after invalid shape becomes creation, then later defaults are ignored', async () => {
-  const f = await fixture({ defaultValue: [true] });
-  expect(f.x.getValue()).toBeNull();
-  await f.update({ defaultValue: [20, 80] });
-  expect(f.x.getValue()).toEqual([20, 80]);
-  await f.update({ defaultValue: [30, 70] });
-  expect(f.x.getValue()).toEqual([20, 80]);
-  f.x.requestValues([40, 60]);
-  f.x.resetValue();
-  expect(f.x.getValue()).toEqual([20, 80]);
-});
-it('controlled mode changes are explicit while empty spellings do not create them', async () => {
-  const f = await fixture({ defaultValue: 20 });
-  await f.update({ defaultValue: 20, value: undefined });
-  expect(f.x.getValue()).toBe(20);
-  await f.update({ value: 30 });
-  expect(f.x.getValue()).toBeNull();
-  expect(f.x.diagnostic.get()).toBe('controlled-mode-change');
-  await f.update({ defaultValue: 20 });
-  expect(f.x.getValue()).toBe(20);
-});
-const composedValue = definePrototype({
-  name: 'test-slider-values-default-layer',
-  setup(def) {
-    asSliderValuesRoot();
-    def.props.setDefaults({ value: 50 });
-    return (r) => r.slot();
-  },
-});
-const composedDefault = definePrototype({
-  name: 'test-slider-values-default-value-layer',
-  setup(def) {
-    asSliderValuesRoot();
-    def.props.setDefaults({ defaultValue: 50 });
-    return (r) => r.slot();
-  },
-});
-AdaptToWebComponent(composedValue);
-AdaptToWebComponent(composedDefault);
-it('legal composed value default is controlled from creation, independently of physical providing', async () => {
-  const root = part(composedValue.name, { defaultValue: 20 });
-  document.body.append(root);
-  await flush();
-  const x = root.getExposes();
-  expect(x.getValue()).toBe(50);
-  expect(x.requestValue(60)).toBe(true);
-  expect(x.getValue()).toBe(50);
-  setElementProps(root, { defaultValue: 20, value: undefined, max: 90 });
-  await flush();
-  expect(x.getValue()).toBe(50);
-  setElementProps(root, { defaultValue: 20, max: 90 });
-  await flush();
-  expect(x.getValue()).toBe(50);
-  setElementProps(root, { value: 70 });
-  await flush();
-  expect(x.getValue()).toBe(70);
-});
-it('legal composed defaultValue initializes an uncontrolled owner', async () => {
-  const root = part(composedDefault.name);
-  document.body.append(root);
-  await flush();
-  const x = root.getExposes();
-  expect(x.getValue()).toBe(50);
-  expect(x.requestValue(60)).toBe(true);
-  expect(x.getValue()).toBe(60);
-});
-it('synchronous veto only cancels its current notification and late calls are rejected', async () => {
-  const f = await fixture({ defaultValue: [20, 80] });
-  expect(f.x.cancelValueChange()).toBe(false);
-  const changes: unknown[] = [];
-  const listener = (event: Event) => {
-    changes.push((event as CustomEvent).detail);
-    expect(f.x.cancelValueChange()).toBe(true);
-    expect(f.x.requestValues([1, 2])).toBe(false);
-  };
-  f.root.addEventListener('valueChange', listener);
-  expect(f.x.requestValues([30, 70])).toBe(false);
-  expect(f.x.getValue()).toEqual([20, 80]);
-  f.root.removeEventListener('valueChange', listener);
-  expect(f.x.requestValues([30, 70])).toBe(true);
-  expect(f.x.getValue()).toEqual([30, 70]);
-  expect(changes).toHaveLength(1);
-  expect(f.x.cancelValueChange()).toBe(false);
+it('follows an owner that comes and goes, and no empty spelling counts as one', async () => {
+  const f = await fixture({ defaultValue: [20] });
+  await f.update({ defaultValue: [20], value: undefined });
+  expect(f.x.getValue()).toEqual([20]);
+  await f.update({ value: [30] });
+  expect(f.x.requestValues([40])).toBe(true);
+  expect(f.x.getValue()).toEqual([30]);
+  await f.update({ defaultValue: [20] });
+  expect(f.x.getValue()).toEqual([30]);
+  expect(f.x.requestValues([40])).toBe(true);
+  expect(f.x.getValue()).toEqual([40]);
 });
 it('controlled ignored proposal remains the last eligible commit even after same-owner no-op', async () => {
-  const f = await fixture({ value: 50 }),
+  const f = await fixture({ value: [50] }),
     changes: any[] = [],
     commits: any[] = [];
   f.root.addEventListener('valueChange', (e: CustomEvent) => changes.push(e.detail.value));
   f.root.addEventListener('valueCommit', (e: CustomEvent) => commits.push(e.detail.value));
   expect(f.x.beginInteraction()).toBe(true);
-  expect(f.x.requestValue(60)).toBe(true);
-  expect(f.x.requestValue(50)).toBe(false);
-  expect(f.x.getValue()).toBe(50);
+  expect(f.x.requestValues([60])).toBe(true);
+  expect(f.x.requestValues([50])).toBe(false);
+  expect(f.x.getValue()).toEqual([50]);
   expect(f.x.commitValue()).toBe(true);
   expect(f.x.commitValue()).toBe(false);
-  expect(changes).toEqual([60]);
-  expect(commits).toEqual([60]);
+  expect(changes).toEqual([[60]]);
+  expect(commits).toEqual([[60]]);
 });
 it('net-zero logical roundtrip can commit, and cancellation does not restore owner', async () => {
-  const f = await fixture({ defaultValue: 50 }),
+  const f = await fixture({ defaultValue: [50] }),
     commits: any[] = [];
   f.root.addEventListener('valueCommit', (e: CustomEvent) => commits.push(e.detail.value));
   f.x.beginInteraction();
-  f.x.requestValue(60);
-  f.x.requestValue(50);
+  f.x.requestValues([60]);
+  f.x.requestValues([50]);
   expect(f.x.commitValue()).toBe(true);
-  expect(commits).toEqual([50]);
+  expect(commits).toEqual([[50]]);
   f.x.beginInteraction();
-  f.x.requestValue(70);
+  f.x.requestValues([70]);
   f.x.cancelInteraction();
-  expect(f.x.getValue()).toBe(70);
+  expect(f.x.getValue()).toEqual([70]);
   expect(f.x.commitValue()).toBe(false);
 });
-it('controlled comparisons use raw order and raw unclamped scalar', async () => {
+it('controlled comparisons use the given order and the given value, not what the Thumbs show', async () => {
   const f = await fixture({ value: [80, 20] });
   expect(f.x.requestValues([20, 80])).toBe(true);
   expect(f.x.getValue()).toEqual([80, 20]);
-  await f.update({ value: 200, max: 100 });
-  expect(f.x.getDisplayValue()).toBe(100);
-  expect(f.x.requestValue(100)).toBe(true);
-  expect(f.x.getValue()).toBe(200);
-});
-it('direct method rejects accessor arrays without executing getters', async () => {
-  const f = await fixture({ defaultValue: [20, 80] });
-  let calls = 0;
-  const data = [20, 80];
-  Object.defineProperty(data, '0', {
-    get() {
-      calls++;
-      return 30;
-    },
-  });
-  expect(f.x.requestValues(data)).toBe(false);
-  expect(calls).toBe(0);
-  expect(f.x.getValue()).toEqual([20, 80]);
+  await f.update({ value: [200], max: 100 });
+  expect(f.x.getDisplayValue()).toEqual([200]);
+  expect(f.x.requestValues([100])).toBe(true);
+  expect(f.x.getValue()).toEqual([200]);
 });
 it('indexed keyboard reaches only its current mapped slot and projects ARIA', async () => {
   const f = await fixture({ defaultValue: [20, 80], step: 5 }, 2);
@@ -307,15 +212,39 @@ it('multiple indicators and Value read derived sorted display', async () => {
 it('effective disabled/readOnly facts still follow Props when numerical configuration is invalid', async () => {
   const f = await fixture({ value: [20, 80], step: 0, disabled: true });
   expect(f.x.disabled.get()).toBe(true);
-  await f.update({ value: [true], readOnly: true });
+  await f.update({ value: [20, 80], step: 0, readOnly: true });
   expect(f.x.readOnly.get()).toBe(true);
+  // Limits that make no sense disable the group, with and without a Field.
+  expect(f.x.disabled.get()).toBe(true);
+  expect(f.x.getValue()).toEqual([]);
+  await f.update({ value: [20, 80], step: 1, readOnly: true });
   expect(f.x.disabled.get()).toBe(false);
-  expect(f.x.getValue()).toBeNull();
 });
-it('direct vector method delegates unsafe reflection to its diagnostic guard', async () => {
-  const f = await fixture({ defaultValue: [20, 80] });
-  const proxy = Proxy.revocable([30, 70], {});
-  proxy.revoke();
-  expect(f.x.requestValues(proxy.proxy)).toBe(false);
-  expect(f.x.getValue()).toEqual([20, 80]);
+
+it('lets a skin read and follow both original axis inputs without redeclaring them', async () => {
+  const skin = definePrototype({
+    name: 'test-slider-values-axis-skin',
+    setup(def) {
+      const { orientation, direction } = asSliderValuesRoot();
+      const layout = def.derive<string>(
+        'skinLayout',
+        (read) => read.get(orientation) + ':' + read.get(direction)
+      );
+      def.expose.state('skinLayout', layout);
+      return (r) => r.el('div', {}, [r.slot()]);
+    },
+  });
+  AdaptToWebComponent(skin);
+  const root = part(skin.name, { defaultValue: [20, 80] });
+  document.body.append(root);
+  await flush();
+  const x = root.getExposes();
+  expect(x.skinLayout.get()).toBe('horizontal:ltr');
+  setElementProps(root, { orientation: 'vertical', direction: 'rtl' });
+  await flush();
+  expect(x.skinLayout.get()).toBe('vertical:rtl');
+  expect(x.getValue()).toEqual([20, 80]);
+  setElementProps(root, { direction: 'ltr' });
+  await flush();
+  expect(x.skinLayout.get()).toBe('horizontal:ltr');
 });

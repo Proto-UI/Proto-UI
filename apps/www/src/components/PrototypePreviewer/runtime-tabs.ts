@@ -1,7 +1,9 @@
-import { tabElements, type SiteTabTrigger } from '../code-example-tabs';
+import { tabElements, type SiteTabTrigger } from '../code/site-tabs';
 import {
-  UNDERLINE_TAB_TRIGGER_SURFACE_STYLE,
+  TAB_PANEL_SURFACE_STYLE,
+  UNDERLINE_TABS_PROPS,
   underlineTabsListSurfaceStyle,
+  underlineTabTriggerSurfaceStyle,
 } from '../underline-tabs-style';
 import type { ProjectionFamilyId } from './projection-families';
 import {
@@ -26,7 +28,8 @@ export type RuntimeTabsFocusLease = Readonly<{ restore(): void; cancel(): void }
 export function createRuntimeTabs<T extends PreviewTarget>(options: {
   mount: HTMLElement;
   panel: HTMLElement;
-  profileMount?: HTMLElement;
+  /** Stands beside the tabs, outside their roving focus. */
+  aside?: HTMLElement;
   family: ProjectionFamilyId;
   runtimes: readonly T[];
   value: T;
@@ -47,13 +50,10 @@ export function createRuntimeTabs<T extends PreviewTarget>(options: {
   const root = element('root', rootProps(value));
   root.dataset.runtimeTabsRoot = '';
   const list = element('list', {
-    variant: 'line',
+    ...UNDERLINE_TABS_PROPS,
     a11yLabel: 'Runtime',
     loop: true,
-    surfaceStyle: {
-      ...underlineTabsListSurfaceStyle(family),
-      ...(family === 'shadcn' ? { gap: '0.5rem' } : {}),
-    },
+    surfaceStyle: underlineTabsListSurfaceStyle(),
   });
   // The active panel is also under the Tabs root. Mark just this list so
   // preview chrome never styles a demo's own tablist or its wrappers.
@@ -62,11 +62,10 @@ export function createRuntimeTabs<T extends PreviewTarget>(options: {
   list.style.overflowX = 'auto';
   list.style.overflowY = 'hidden';
   list.style.scrollbarWidth = 'none';
-  if (options.profileMount) {
-    // The Select lives beside the tablist, outside its roving focus group.
+  if (options.aside) {
     const toolbar = mount.ownerDocument.createElement('div');
     toolbar.dataset.runtimeToolbar = '';
-    toolbar.append(list, options.profileMount);
+    toolbar.append(list, options.aside);
     root.append(toolbar);
   } else root.append(list);
   const panels = new Map<T, HTMLElement>();
@@ -80,13 +79,18 @@ export function createRuntimeTabs<T extends PreviewTarget>(options: {
     const trigger = element('trigger', {
       value: runtime,
       disabled,
-      surfaceStyle: UNDERLINE_TAB_TRIGGER_SURFACE_STYLE,
+      appearance: 'underline',
+      surfaceStyle: underlineTabTriggerSurfaceStyle(),
     });
     trigger.textContent = labels[runtime] ?? runtime;
     trigger.dataset.runtimeTab = runtime;
     list.append(trigger);
     triggers.set(runtime, trigger as SiteTabTrigger);
-    const content = element('content', { value: runtime, keepMounted: true, surfaceStyle: {} });
+    const content = element('content', {
+      value: runtime,
+      keepMounted: true,
+      surfaceStyle: TAB_PANEL_SURFACE_STYLE,
+    });
     panels.set(runtime, content);
     root.append(content);
   }

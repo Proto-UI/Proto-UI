@@ -44,6 +44,7 @@ export default definePrototype({
     const visual = def.context.consumeOptional(TOGGLE_GROUP_VISUAL_CONTEXT);
     const profile = def.meta.preference('preference.controlProfile');
     const contrast = def.meta.preference('preference.contrast');
+    const colorScheme = def.meta.preference('preference.colorScheme');
 
     const hasIndicator = def.state.define<boolean>('hasIndicator', { initialize: () => false });
     const seek = def.action('seekIndicator', (run) =>
@@ -91,7 +92,7 @@ export default definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'relative z-10 inline-flex box-border min-w-0 items-center justify-center gap-1.5 rounded-full bg-transparent font-medium text-foreground whitespace-nowrap select-none cursor-pointer outline-none'
+        'relative z-10 inline-flex box-border min-w-0 items-center justify-center gap-1.5 rounded-full bg-transparent font-normal text-foreground whitespace-nowrap select-none cursor-pointer outline-none'
       ),
     });
     def.rule({ when: (read) => read.get(vertical), style: tw('rounded-[14px]') });
@@ -106,10 +107,18 @@ export default definePrototype({
         style: tw(FINE_TOKENS[option], 'rounded-[6px]'),
       });
     }
-    def.rule({ when: (read) => read.get(active), style: tw('font-semibold') });
+    def.rule({ when: (read) => read.get(active), style: tw('font-medium') });
     def.rule({
       when: (read) => read.get(active) && !read.get(marked) && !read.get(prominent),
       style: tw('bg-segmented-selected'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(active) &&
+        !read.get(marked) &&
+        !read.get(prominent) &&
+        read.get(colorScheme) === 'dark',
+      style: tw('bg-segmented-mark/47'),
     });
     def.rule({
       when: (read) => read.get(active) && !read.get(marked) && read.get(prominent),

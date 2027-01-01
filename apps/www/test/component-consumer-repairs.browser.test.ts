@@ -717,13 +717,12 @@ it.each(cases)(
           handle.y + handle.height / 2,
           { steps: 4 }
         );
+        // The panel leaves by its edge in one piece and under the hand.
         const during = (await content.boundingBox())!;
-        expect(during.width).toBeGreaterThan(300);
-        expect(during.width).toBeLessThan(480);
-        expect(side === 'left' ? during.x : during.x + during.width).toBeCloseTo(
-          side === 'left' ? 0 : 1200,
-          1
-        );
+        expect(during.width).toBeCloseTo(480, 1);
+        expect(during.x).toBeCloseTo(side === 'left' ? -120 : 1200 - 480 + 120, 1);
+        // A hand at rest does not throw the panel out.
+        await page.waitForTimeout(150);
         await page.mouse.up();
         await check(side, 480);
         await page.evaluate(

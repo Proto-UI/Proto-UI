@@ -5,15 +5,30 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:?usage: styles-mac.sh OUTPUT_DIRECTORY}
 all="grouped columns fields focus choices dates disclosure progress buttons segments alert-1 alert-2 alert-3
-  alert-field alert-app dialog sheet popover menu popup help table sidebar search"
+  alert-field alert-app dialog sheet popover menu popup pointed pointed-plain sections sections-plain pointed-busy short-busy
+  sections-busy popover-busy help table sidebar search"
 pages=${PAGES:-$all}
 mkdir -p "$out"
 { sw_vers; xcodebuild -version; system_profiler SPDisplaysDataType; } > "$out/environment.txt"
+# A hosted machine can come with less transparency, and then its menus are no reference for the glass.
+seen() {
+  echo "$1: $(swift -e 'import AppKit
+let w = NSWorkspace.shared
+print("reduce transparency", w.accessibilityDisplayShouldReduceTransparency, "increase contrast", w.accessibilityDisplayShouldIncreaseContrast, "reduce motion", w.accessibilityDisplayShouldReduceMotion)')" >> "$out/environment.txt"
+}
+seen found
+for key in reduceTransparency increaseContrast; do
+  defaults write com.apple.universalaccess $key -bool false 2>> "$out/environment.txt" ||
+    sudo defaults write "$HOME/Library/Preferences/com.apple.universalaccess" $key -bool false 2>> "$out/environment.txt" || true
+done
+killall cfprefsd universalaccessd 2> /dev/null || true
+sleep 3
+seen used
 
 app=$(mktemp -d)/StylesMac.app/Contents
 mkdir -p "$app/MacOS"
 xcrun --sdk macosx swiftc -parse-as-library -O -target "$(uname -m)-apple-macos26.0" \
-  "$here/StylesMac.swift" -o "$app/MacOS/StylesMac"
+  "$here/StylesMac.swift" "$here/Wallpaper.swift" -o "$app/MacOS/StylesMac"
 plutil -create xml1 "$app/Info.plist"
 for entry in "CFBundleIdentifier ui.proto.apple-glass-styles-mac" "CFBundleExecutable StylesMac" \
   "CFBundleName Styles" "CFBundlePackageType APPL" "LSMinimumSystemVersion 26.0"; do
@@ -25,7 +40,7 @@ for page in $pages; do
   for scheme in light dark; do
     name="$page-$scheme"
     rm -f "$out/ready"
-    "$app/MacOS/StylesMac" -out "$out" -page "$page" -scheme $scheme -ApplePersistenceIgnoreState YES \
+    "$app/MacOS/StylesMac" -out "$out" -page "$page" -scheme $scheme -picture "$here/refraction.png" -ApplePersistenceIgnoreState YES \
       >> "$out/log.txt" 2>&1 &
     process=$!
     for try in {1..40}; do [ -e "$out/ready" ] && break; sleep 0.5; done

@@ -18,16 +18,12 @@ function sourceKey(raw: string, lang: CodeLang, highlightLines?: HighlightLinesI
 
 // Both locales render the same examples. Keep only inline panels' HTML for
 // the static build; the larger deferred catalog needs only its asset URLs.
-export function highlightInline(
-  raw: string | undefined,
-  lang: CodeLang,
-  highlightLines?: HighlightLinesInput
-) {
-  if (!directory || !raw) return highlightCode(raw, lang, { highlightLines });
+export function highlightInline(raw: string, lang: CodeLang, highlightLines?: HighlightLinesInput) {
+  if (!directory) return highlightCode(raw, lang, highlightLines);
   const key = sourceKey(raw, lang, highlightLines);
   let result = inlineHtml.get(key);
   if (!result) {
-    result = highlightCode(raw, lang, { highlightLines });
+    result = highlightCode(raw, lang, highlightLines);
     inlineHtml.set(key, result);
   }
   return result;
@@ -35,7 +31,7 @@ export function highlightInline(
 
 export function highlightAsset(raw: string, lang: CodeLang, highlightLines?: HighlightLinesInput) {
   if (!directory)
-    return highlightCode(raw, lang, { highlightLines }).then(
+    return highlightCode(raw, lang, highlightLines).then(
       (html) =>
         'data:application/json;base64,' + Buffer.from(JSON.stringify(html)).toString('base64')
     );
@@ -54,7 +50,7 @@ async function publish(
   lang: CodeLang,
   highlightLines?: HighlightLinesInput
 ) {
-  const json = JSON.stringify(await highlightCode(raw, lang, { highlightLines }));
+  const json = JSON.stringify(await highlightCode(raw, lang, highlightLines));
   const name = createHash('sha256').update(json).digest('hex').slice(0, 24) + '.json';
   await (prepared ??= mkdir(dir, { recursive: true }));
   await writeFile(join(dir, name), json);

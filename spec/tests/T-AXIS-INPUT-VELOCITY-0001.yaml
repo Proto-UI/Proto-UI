@@ -1,0 +1,53 @@
+id: T-AXIS-INPUT-VELOCITY-0001
+type: test
+title: Speed at release and what Toast and Drawer do with it
+status: draft
+since: 0.4.0-alpha.0
+lifecycleRationale: Synthetic input with fixed time stamps. A finger on a device is not part of it.
+summary: Checks the unit, the window and the rest of the hand, and that a throw decides for the consumers.
+cases:
+  - id: T-AXIS-INPUT-VELOCITY-0001-CASE-HOST
+    title: Only the last 80 ms count, and a rested contact has no speed
+    expectation: end-samples-hold-total-delta-per-second-of-the-last-movement
+    covers: [C-AXIS-INPUT-VELOCITY-0001-FACT, C-AXIS-INPUT-VELOCITY-0001-AXES]
+  - id: T-AXIS-INPUT-VELOCITY-0001-CASE-CONSUMER
+    title: A short throw dismisses a toast and moves a drawer to its next resting place
+    expectation: the-same-way-stays-when-the-hand-rests-and-goes-on-when-it-throws
+    covers: [C-AXIS-INPUT-VELOCITY-0001-CONSUMER]
+verifies:
+  contracts: [C-AXIS-INPUT-VELOCITY-0001]
+exercises:
+  prototypes: [P-BASE-TOAST, P-BASE-DRAWER]
+implementations:
+  - id: compiled-web
+    path: packages/modules/axis-input/test/web-axis.test.ts
+    status: passing
+    kind: runtime-test
+    required: true
+    consumesCases: [T-AXIS-INPUT-VELOCITY-0001-CASE-HOST]
+  - id: web-host
+    path: packages/adapters/base/test/web-axis-input-host.test.ts
+    status: passing
+    kind: runtime-test
+    required: true
+    consumesCases: [T-AXIS-INPUT-VELOCITY-0001-CASE-HOST]
+  - id: base-toast
+    path: packages/prototypes/base/test/toast-viewport-parity.test.ts
+    status: passing
+    kind: runtime-test
+    required: true
+    consumesCases: [T-AXIS-INPUT-VELOCITY-0001-CASE-CONSUMER]
+  - id: base-drawer
+    path: packages/prototypes/base/test/navigation-overlays/drawer-gesture.test.ts
+    status: passing
+    kind: runtime-test
+    required: true
+    consumesCases: [T-AXIS-INPUT-VELOCITY-0001-CASE-CONSUMER]
+revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Cover the speed on both axes and the Compiler hosts.
+  - version: 0.4.0-alpha.0
+    change: introduced
+    summary: Cover the speed at release and its first consumers.
+tags: [test, axis-input, velocity]
