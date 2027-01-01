@@ -279,6 +279,11 @@
       "reason": "Compare browser and Node emission for all six targets and verify lazy loading without Node globals in Chromium."
     },
     {
+      "file": "packages/compiler/test/vue-publication-cell-noop.node-test.mjs",
+      "required": true,
+      "reason": "Verify private cell identity and run Vue 3 and Vue 2 in Chromium to catch same-value lifecycle feedback while preserving changed values and emitted signals."
+    },
+    {
       "file": "packages/compiler/test/target-dispatch.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for compiler-owned target dispatch boundary: byte-identical emission for all six ProtoTarget values, minimumReact/trustedHostTypes/extern-binding forwarding, ComponentIRDiagnostic passthrough, lazy-load timing, and uniform generic internal descriptor and compile failure (exit 1) classification for ENOENT across all targets including GPUI through compileUnit."
