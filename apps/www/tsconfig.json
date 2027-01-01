@@ -101,6 +101,9 @@
       "@proto.ui/prototypes-base/checkbox-group/item/proto": [
         "packages/prototypes/base/src/checkbox-group/item.proto.ts"
       ],
+      "@proto.ui/prototypes-base/checkbox-group/root/proto": [
+        "packages/prototypes/base/src/checkbox-group/root.proto.ts"
+      ],
       "@proto.ui/prototypes-base/checkbox/root/proto": [
         "packages/prototypes/base/src/checkbox/root.proto.ts"
       ],

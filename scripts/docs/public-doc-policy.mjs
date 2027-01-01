@@ -6,6 +6,7 @@ const styledPartFamilies = {
   'tabs/content/proto': 'tabs',
   'checkbox-group/all/proto': 'checkbox-group',
   'checkbox-group/item/proto': 'checkbox-group',
+  'checkbox-group/root/proto': 'checkbox-group',
 };
 
 export const publicDocPolicy = {
@@ -478,6 +479,11 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Atomic 0.4 authoring subpath for Base CheckboxGroupItem and asCheckboxGroupItem. The family is documented at ./checkbox-group (P-BASE-CHECKBOX-GROUP).',
+        },
+        './checkbox-group/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base CheckboxGroupRoot and asCheckboxGroupRoot. The family is documented at ./checkbox-group (P-BASE-CHECKBOX-GROUP).',
         },
         './field/description/proto': {
           kind: 'non-component',

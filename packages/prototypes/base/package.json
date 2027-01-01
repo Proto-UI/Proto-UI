@@ -918,6 +918,12 @@
       "import": "./dist/checkbox-group/item.proto.js",
       "default": "./dist/checkbox-group/item.proto.js"
     },
+    "./checkbox-group/root/proto": {
+      "proto": "./src/checkbox-group/root.proto.ts",
+      "types": "./dist/checkbox-group/root.proto.d.ts",
+      "import": "./dist/checkbox-group/root.proto.js",
+      "default": "./dist/checkbox-group/root.proto.js"
+    },
     "./field/description/proto": {
       "proto": "./src/field/description.proto.ts",
       "types": "./dist/field/description.proto.d.ts",
@@ -1425,13 +1431,13 @@
     "src/field/checkbox.proto.ts",
     "src/field/choice-report.ts",
     "src/field/control-binding.proto.ts",
+    "src/field/control-setup.ts",
     "src/field/control.proto.ts",
     "src/field/controlled-edit-report.ts",
     "src/field/description.proto.ts",
     "src/field/error.proto.ts",
     "src/field/index.ts",
     "src/field/label.proto.ts",
-    "src/field/radio-group-setup.ts",
     "src/field/radio-group.proto.ts",
     "src/field/root.proto.ts",
     "src/field/select-trigger.proto.ts",

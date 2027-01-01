@@ -30,11 +30,7 @@ export type SelectTriggerHookResult = {
   covered: StateHandle<boolean>;
   placeholder: StateHandle<boolean>;
   expanded: StateHandle<boolean>;
-  fieldReportTick: StateHandle<number>;
   fieldChangeRequests: StateHandle<number>;
-  fieldReportReason: StateHandle<string>;
-  fieldReportValue: StateHandle<string>;
-  fieldReportFocused: StateHandle<boolean>;
   fieldValue: StateHandle<string>;
   fieldDisabled: StateHandle<boolean>;
   fieldReadOnly: StateHandle<boolean>;
@@ -42,22 +38,6 @@ export type SelectTriggerHookResult = {
   controlDisabled: StateHandle<boolean>;
   controlReadOnly: StateHandle<boolean>;
 };
-
-function queueFieldReport(
-  run: ActionContext,
-  reason: string,
-  value: string,
-  focused: boolean,
-  reportTick: StateHandle<number>,
-  reportReason: StateHandle<string>,
-  reportValue: StateHandle<string>,
-  reportFocused: StateHandle<boolean>
-): void {
-  run.set(reportReason, reason);
-  run.set(reportValue, value);
-  run.set(reportFocused, focused);
-  run.set(reportTick, run.get(reportTick) + 1);
-}
 
 function setupSelectTrigger(def: Definition, withStandaloneLabelTarget: boolean) {
   def.anatomy.claim(SELECT_FAMILY, { role: 'trigger' });
@@ -95,16 +75,8 @@ function setupSelectTrigger(def: Definition, withStandaloneLabelTarget: boolean)
   const controls = def.state.define<string>('selectContentId', { initialize: () => '' });
   const fieldValue = def.state.define<string>('fieldValue', { initialize: () => '' });
   const viewActive = def.state.define<boolean>('triggerViewActive', { initialize: () => false });
-  const fieldReportTick = def.state.define<number>('fieldReportTick', { initialize: () => 0 });
   const fieldChangeRequests = def.state.define<number>('fieldChangeRequests', {
     initialize: () => 0,
-  });
-  const fieldReportReason = def.state.define<string>('fieldReportReason', {
-    initialize: () => 'sync',
-  });
-  const fieldReportValue = def.state.define<string>('fieldReportValue', { initialize: () => '' });
-  const fieldReportFocused = def.state.define<boolean>('fieldReportFocused', {
-    initialize: () => false,
   });
 
   const focus = asFocusable();
@@ -143,16 +115,6 @@ function setupSelectTrigger(def: Definition, withStandaloneLabelTarget: boolean)
       run.set(placeholder, ctx.value.value === '');
       run.set(controls, createSelectContentId(ctx.value.rootId));
       run.set(fieldValue, ctx.value.value);
-      queueFieldReport(
-        run,
-        'sync',
-        ctx.value.value,
-        run.get(focus.focused),
-        fieldReportTick,
-        fieldReportReason,
-        fieldReportValue,
-        fieldReportFocused
-      );
     } else {
       run.set(expanded, false);
       run.set(placeholder, true);
@@ -165,24 +127,8 @@ function setupSelectTrigger(def: Definition, withStandaloneLabelTarget: boolean)
   const syncFocus = def.action('syncTriggerFocus', (run) => {
     const nextFocused = run.get(focus.focused);
     const nextVisible = run.get(focus.focusVisible);
-    const previous = run.get(focused);
     run.set(focused, nextFocused);
     run.set(focusVisible, nextVisible);
-    if (nextFocused !== previous) {
-      const ctx = run.get(context);
-      if (ctx.kind === 'some') {
-        queueFieldReport(
-          run,
-          nextFocused ? 'sync' : 'blur',
-          ctx.value.value,
-          nextFocused,
-          fieldReportTick,
-          fieldReportReason,
-          fieldReportValue,
-          fieldReportFocused
-        );
-      }
-    }
   });
 
   def.observe([context, props.accessibleLabel, props.disabled, fieldDisabled], sync);
@@ -288,27 +234,10 @@ function setupSelectTrigger(def: Definition, withStandaloneLabelTarget: boolean)
     },
   });
 
-  const applyFieldPolicy = def.action<[boolean, boolean], void>(
-    '__applyFieldPolicy',
-    (run, nextDisabled, nextReadOnly) => {
-      run.set(fieldDisabled, nextDisabled);
-      run.set(fieldReadOnly, nextReadOnly);
-      const ctx = run.get(context);
-      const nextDisabledState =
-        nextDisabled || run.get(props.disabled) || (ctx.kind === 'some' && ctx.value.disabled);
-      run.set(disabled, nextDisabledState);
-      if (nextDisabledState) {
-        run.set(hovered, false);
-        run.set(pressed, false);
-      }
-    }
-  );
-
   const fieldChange = def.action('__fieldSelectChange', (run) => {
     run.set(fieldChangeRequests, run.get(fieldChangeRequests) + 1);
   });
   def.expose.action('__fieldSelectChange', fieldChange);
-  def.expose.action('__applyFieldPolicy', applyFieldPolicy);
 
   if (withStandaloneLabelTarget) {
     const labelTarget = def.action('triggerLabelTarget', (run) => {
@@ -338,10 +267,6 @@ function setupSelectTrigger(def: Definition, withStandaloneLabelTarget: boolean)
     placeholder,
     covered,
     expanded,
-    fieldReportTick,
-    fieldReportReason,
-    fieldReportValue,
-    fieldReportFocused,
     fieldValue,
     localDisabled: props.disabled,
     fieldDisabled,
