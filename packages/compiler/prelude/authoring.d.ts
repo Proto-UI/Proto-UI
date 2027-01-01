@@ -705,9 +705,10 @@ export interface ScrollSurfaceFacts {
   readonly horizontal: ScrollAxisFacts;
   readonly vertical: ScrollAxisFacts;
 }
+type ScrollProjectionPreference = 'auto' | 'system' | 'composed';
 export interface DualAxisScrollOptions<R extends PartRoles, T> {
   mode: 'both';
-  projection?: 'auto' | 'system' | 'composed';
+  projection?: ScrollProjectionPreference;
   chrome?: {
     scope: ContextKey<T>;
     anatomy: AnatomyFamily<R>;
@@ -1079,10 +1080,12 @@ export interface ViewDefinition {
   scroll(options: {
     mode: 'horizontal' | 'vertical';
     follow: 'end';
+    projection?: ScrollProjectionPreference;
     preserveAnchor?: BoolIn;
   }): FollowingScrollViewHandle;
   scroll(options: {
     mode: InputVal<'horizontal' | 'vertical'>;
+    projection?: ScrollProjectionPreference;
     preserveAnchor?: BoolIn;
   }): ScrollViewHandle;
   window(options: {

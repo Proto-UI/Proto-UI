@@ -559,7 +559,14 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
           undefined,
           [
             functionArrow([], block(followed.latest())),
-            ...(scroll.meta?.follow ? [f.createTrue()] : []),
+            ...(scroll.policies?.projection
+              ? [
+                  scroll.meta?.follow ? f.createTrue() : f.createFalse(),
+                  f.createStringLiteral(scroll.policies.projection),
+                ]
+              : scroll.meta?.follow
+                ? [f.createTrue()]
+                : []),
           ]
         )
       )

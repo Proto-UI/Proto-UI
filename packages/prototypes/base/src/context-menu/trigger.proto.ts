@@ -1,20 +1,13 @@
-import { defineAsHook, definePrototype } from '@proto.ui/core/authoring';
-import type { AsHookCaller, Prototype } from '@proto.ui/core';
+import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import type { Prototype } from '@proto.ui/core';
 import { setupContextMenuTrigger } from './command';
-import type {
-  ContextMenuTriggerProps,
-  ContextMenuTriggerExposes,
-  ContextMenuTriggerAsHookContract,
-} from './types';
+import type { ContextMenuTriggerProps, ContextMenuTriggerExposes } from './types';
 
-export const asContextMenuTrigger = defineAsHook({
-  name: 'as-context-menu-trigger',
-  setup: (def) => setupContextMenuTrigger(def),
-}) as unknown as AsHookCaller<
-  ContextMenuTriggerProps,
-  ContextMenuTriggerExposes,
-  ContextMenuTriggerAsHookContract
->;
+export const asContextMenuTrigger: AsHook<ReturnType<typeof setupContextMenuTrigger>> =
+  defineAsHook({
+    name: 'as-context-menu-trigger',
+    setup: (def) => setupContextMenuTrigger(def),
+  });
 
 const contextMenuTrigger = definePrototype({
   name: 'base-context-menu-trigger',
