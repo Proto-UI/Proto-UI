@@ -200,6 +200,7 @@ class ProtoScrollLine extends StatefulWidget {
     required this.axis,
     this.moves,
     this.preservesAnchor = false,
+    this.hideSystemBars = false,
     this.onFacts,
     required this.child,
   });
@@ -210,6 +211,7 @@ class ProtoScrollLine extends StatefulWidget {
 
   /// Whether content that comes above leaves what shows where it is.
   final bool preservesAnchor;
+  final bool hideSystemBars;
   final ProtoScrollFacts? onFacts;
   final Widget child;
 
@@ -393,23 +395,29 @@ class _ProtoScrollLineState extends State<ProtoScrollLine>
   }
 
   @override
-  Widget build(BuildContext context) =>
-      NotificationListener<ScrollMetricsNotification>(
-        onNotification: (changed) {
-          if (changed.depth == 0) {
-            _move();
-            _tell();
-          }
-          return false;
-        },
-        child: SingleChildScrollView(
-          controller: _offset,
-          scrollDirection: widget.axis == 'horizontal'
-              ? Axis.horizontal
-              : Axis.vertical,
-          child: widget.child,
-        ),
-      );
+  Widget build(BuildContext context) {
+    final view = NotificationListener<ScrollMetricsNotification>(
+      onNotification: (changed) {
+        if (changed.depth == 0) {
+          _move();
+          _tell();
+        }
+        return false;
+      },
+      child: SingleChildScrollView(
+        controller: _offset,
+        scrollDirection: widget.axis == 'horizontal'
+            ? Axis.horizontal
+            : Axis.vertical,
+        child: widget.child,
+      ),
+    );
+    if (!widget.hideSystemBars) return view;
+    return ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+      child: view,
+    );
+  }
 }
 
 class _LineController extends ScrollController {
