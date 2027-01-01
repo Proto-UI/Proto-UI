@@ -38,7 +38,7 @@ fn props(axis: &str, preserve_anchor: bool) -> ScrollBoxProps {
 /// 100 x 60, over content that is four times as wide and as high.
 fn scroll_box(extent: Rc<Cell<f32>>, cx: &mut TestAppContext) -> Entity<ScrollBox> {
     cx.new(|_| {
-        ScrollBox::new(props("vertical", true))
+        ScrollBox::new(props("vertical", true), |_, _| {})
             .with_style_projection(|_, style: &mut StyleRefinement| {
                 style.size.width = Some(px(100.0).into());
                 style.size.height = Some(px(60.0).into());

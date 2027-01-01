@@ -124,11 +124,10 @@ AccessKit counts levels and places from zero, so the compiler subtracts one from
 
 `def.view.scroll` 在 GPUI 上支持垂直、水平和双轴滚动。
 
-- 根元素用原生 `ScrollHandle` 跟踪滚动，首次可测量时应用归一化的 `position` 请求。
+- 根元素用原生 `ScrollHandle` 跟踪滚动，`moveTo` 等到首次可测量时移动，平滑移动用时 300 毫秒，系统减少动态效果时立即到达。文字总是从左开始。
 - `preserveAnchor` 根据根节点直接子项的声明位置识别头部插入。视口和偏移不变、读者位于两端之间时，按新增范围补偿。尾部追加、视口缩放和插槽内部变化保持原偏移。
-- 每次提交渲染时发布配置，滚动或布局变化后报告 generation、revision、position、viewport ratio 及首尾标记样本。
-- 视图卸载后保留位置，重新挂载时 generation 递增且 revision 从 0 开始。
-- `mode: 'both'` 报告两轴的位置、可见比例和能否继续滚动。没有 `chrome` 时 `projection` 为 `system`。偏移停止变化 120 毫秒后，`scrolling` 结束，时长与 Web 相同。
+- 视图卸载后保留位置。
+- 滚动或布局变化后报告各轴的位置、可见比例和能否继续滚动。没有 `chrome` 时 `projection` 为 `system`。偏移停止变化 120 毫秒后，`scrolling` 结束，时长与 Web 相同。
 - 焦点在滚动区内时，方向键、Page Up、Page Down、Home 和 End 滚动内容，与浏览器一致。原型自己的按键先处理。带修饰键的按键留给应用，没有可滚动范围的轴不接收按键。双轴时 Home 和 End 走垂直方向，垂直方向没有范围时走水平方向。空格键不翻页。
 - 生成的组件用 `scroll_handle()` 给出原生 `ScrollHandle`，宿主可以接自己的滚动条，或把插槽里的内容滚进视野。
 - `chrome` 指定的滚动条和拇指由各自的组件绘制，滚动区只管它们的位置：

@@ -120,7 +120,7 @@ The project build prints one more module for each Context key or anatomy family 
 
 ### Scroll and other geometry
 
-`def.view.scroll` measures the viewport and applies a normalized position. [GPUI supports one axis or both, and the scrollbars that a family draws](gpui-host.md#scroll).
+`def.view.scroll` measures the viewport and gives its position along one axis or both. `moveTo` moves one axis, at once or smoothly. [GPUI supports one axis or both, and the scrollbars that a family draws](gpui-host.md#scroll).
 
 ### Caller-rendered window rows
 
