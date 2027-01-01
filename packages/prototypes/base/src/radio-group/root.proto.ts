@@ -4,6 +4,7 @@ import {
   definePrototype,
   delay,
   type ActionContext,
+  type ActionHandle,
   type AsHook,
   type DerivedHandle,
   type TemplateNode,
@@ -35,20 +36,22 @@ export type RadioGroupRootHookResult = {
   render: (renderer: Renderer) => TemplateNode | null;
 };
 
-type RadioFieldBinding = {
-  disabled: DerivedHandle<boolean>;
-  readOnly: DerivedHandle<boolean>;
-  present: DerivedHandle<boolean>;
-  report(data: {
-    value: string;
-    focused: boolean;
-    composing: boolean;
-    reason: 'sync' | 'change' | 'blur';
-  }): boolean;
+/** What a Field adds: its policy, and the facts that it needs to hear of a choice and of a blur. */
+type RadioGroupPolicy = { disabled: DerivedHandle<boolean>; readOnly: DerivedHandle<boolean> };
+
+export type RadioGroupFieldFacts = RadioGroupRootHookResult & {
+  initialValue: StateHandle<string>;
+  /** Choices that the owner may still answer. Zero again once they are settled or withdrawn. */
+  proposals: StateHandle<number>;
+  /** The value before the first of them. */
+  proposedFrom: StateHandle<string>;
+  /** How often the focus left the group by itself, not because of a reset or a new policy. */
+  departures: StateHandle<number>;
+  focusSelf: ActionHandle<[], void>;
 };
 
-export function setupRadioGroupRoot(def: Definition, binding?: RadioFieldBinding) {
-  const fieldBinding = typeof binding !== 'undefined';
+export function setupRadioGroupRoot(def: Definition, policy?: RadioGroupPolicy) {
+  const inField = typeof policy !== 'undefined';
   const accessible = asAccessible();
   def.anatomy.claim(RADIO_GROUP_FAMILY, { role: 'root' });
   const props = def.props.define({
@@ -56,7 +59,7 @@ export function setupRadioGroupRoot(def: Definition, binding?: RadioFieldBinding
     defaultValue: { type: 'string', default: '', empty: 'fallback' },
     a11yLabel: { type: 'string', default: '', empty: 'fallback' },
   });
-  const localPolicy = fieldBinding
+  const localPolicy = inField
     ? null
     : def.props.define({
         disabled: { type: 'boolean', default: false, empty: 'fallback' },
@@ -90,7 +93,7 @@ export function setupRadioGroupRoot(def: Definition, binding?: RadioFieldBinding
 
   accessible.role('radiogroup');
   accessible.name(a11yLabel);
-  if (!fieldBinding) {
+  if (!inField) {
     accessible.state('disabled', disabled);
     accessible.state('readOnly', readOnly);
   }
@@ -118,44 +121,16 @@ export function setupRadioGroupRoot(def: Definition, binding?: RadioFieldBinding
     initialize: () => '',
   });
 
-  const policyDisabled = fieldBinding ? binding.disabled : localPolicy!.disabled;
-  const policyReadOnly = fieldBinding ? binding.readOnly : localPolicy!.readOnly;
+  const policyDisabled = inField ? policy.disabled : localPolicy!.disabled;
+  const policyReadOnly = inField ? policy.readOnly : localPolicy!.readOnly;
 
-  const available = fieldBinding
-    ? (run: ActionContext) => run.get(active) && run.get(mounted) && run.get(binding.present)
-    : (_run: ActionContext) => false;
-
-  const reportField = fieldBinding
-    ? (run: ActionContext, reason: 'sync' | 'change' | 'blur') => {
-        if (!run.get(active)) return;
-        binding.report({
-          value: run.get(value),
-          focused: run.get(focused),
-          composing: false,
-          reason,
-        });
-      }
-    : (_run: ActionContext, _reason: 'sync' | 'change' | 'blur') => {};
-
-  const reportBefore = def.state.define<string>('__authoring_radioBefore', {
-    initialize: () => '',
-  });
-  const reportPending = def.state.define<boolean>('__authoring_radioPending', {
-    initialize: () => false,
-  });
-  const reportSignal = def.state.define<number>('reportSignal', { initialize: () => 0 });
+  const proposals = def.state.define<number>('proposals', { initialize: () => 0 });
+  const proposedFrom = def.state.define<string>('proposedFrom', { initialize: () => '' });
+  const departures = def.state.define<number>('departures', { initialize: () => 0 });
   const focusSignal = def.state.define<number>('focusSignal', { initialize: () => 0 });
   const forceSync = def.state.define<boolean>('__authoring_radioForceSync', {
     initialize: () => false,
   });
-  const reportTask = def.task<[], void>(
-    'radioGroupFieldReport',
-    { policy: 'latest', lifetime: 'view' },
-    async (task) => {
-      const waited = await task.await(delay, 0);
-      if (waited.kind === 'ok') task.set(reportSignal, task.get(reportSignal) + 1);
-    }
-  );
   const focusTask = def.task<[], void>(
     'radioGroupFocusSample',
     { policy: 'latest', lifetime: 'view' },
@@ -165,32 +140,22 @@ export function setupRadioGroupRoot(def: Definition, binding?: RadioFieldBinding
     }
   );
   def.observe(
-    reportSignal,
-    def.action('processRadioGroupReport', (run) => {
-      if (!run.get(reportPending)) return;
-      run.set(reportPending, false);
-      if (available(run))
-        reportField(run, run.get(value) !== run.get(reportBefore) ? 'change' : 'sync');
-    })
-  );
-  def.observe(
     focusSignal,
     def.action('processRadioGroupFocusSample', (run) => {
       if (!run.get(mounted)) return;
       const next = readItemFocus(run);
-      const blur = !run.get(forceSync) && run.get(focused) && !next;
+      const left = !run.get(forceSync) && run.get(focused) && !next;
       run.set(focused, next);
-      reportField(run, blur ? 'blur' : 'sync');
+      if (left) run.set(departures, run.get(departures) + 1);
     })
   );
-  const cancelReports = (run: ActionContext) => {
-    run.cancel(reportTask);
+  const withdraw = (run: ActionContext) => {
     run.cancel(focusTask);
-    run.set(reportPending, false);
+    run.set(proposals, 0);
   };
   const sampleFocus = (run: ActionContext, sync = false) => {
     if (!run.get(mounted)) return;
-    if (fieldBinding) {
+    if (inField) {
       run.set(forceSync, sync);
       run.start(focusTask);
     } else run.set(focused, readItemFocus(run));
@@ -238,22 +203,19 @@ export function setupRadioGroupRoot(def: Definition, binding?: RadioFieldBinding
     publish(run, matches.at(0).id());
     sampleFocus(run);
     run.emit(valueChange, { value: nextValue });
-    reportField(run, 'sync');
-    if (available(run)) {
-      if (!run.get(reportPending)) run.set(reportBefore, before);
-      run.set(reportPending, true);
-      run.start(reportTask);
+    if (inField) {
+      if (run.get(proposals) === 0) run.set(proposedFrom, before);
+      run.set(proposals, run.get(proposals) + 1);
     }
     return true;
   });
   const resetValueAction = def.action<[], boolean>('resetValue', (run) => {
     if (!run.get(mounted)) return false;
-    cancelReports(run);
+    withdraw(run);
     const controlled = run.get(props.value).kind === 'present';
     const initial = run.get(initialValue);
     if (!controlled) run.set(value, initial);
     publish(run, run.get(currentPreferenceId));
-    reportField(run, 'sync');
     if (controlled) run.emit(valueChange, { value: initial });
     sampleFocus(run, true);
     return true;
@@ -263,12 +225,11 @@ export function setupRadioGroupRoot(def: Definition, binding?: RadioFieldBinding
     const nextDisabled = run.get(policyDisabled);
     const nextReadOnly = run.get(policyReadOnly);
     const changed = nextDisabled !== run.get(disabled) || nextReadOnly !== run.get(readOnly);
-    if (changed) cancelReports(run);
+    if (changed) withdraw(run);
     run.set(disabled, nextDisabled);
     run.set(readOnly, nextReadOnly);
     run.set(a11yLabel, run.get(props.a11yLabel));
     publish(run, run.get(currentPreferenceId));
-    reportField(run, 'sync');
     if (changed) sampleFocus(run, true);
   };
   const syncOwnerIn = (run: ActionContext) => {
@@ -276,7 +237,6 @@ export function setupRadioGroupRoot(def: Definition, binding?: RadioFieldBinding
     const provided = run.get(props.value);
     if (provided.kind === 'present') run.set(value, provided.value);
     publish(run, run.get(currentPreferenceId));
-    reportField(run, 'sync');
   };
   const initAction = def.action('initRadioGroupRootAction', (run) => {
     run.set(active, true);
@@ -289,19 +249,18 @@ export function setupRadioGroupRoot(def: Definition, binding?: RadioFieldBinding
   const mountedAction = def.action('mountedRadioGroupRoot', (run) => {
     run.set(active, true);
     run.set(mounted, true);
+    withdraw(run);
+    run.set(focused, false);
     syncOwnerIn(run);
     syncPolicyIn(run);
     sampleFocus(run);
   });
   const retireLocal = (run: ActionContext) => {
-    cancelReports(run);
     run.set(mounted, false);
     run.set(active, false);
     run.set(currentPreferenceId, '');
-    run.set(focused, false);
   };
   const unmountedAction = def.action('unmountedRadioGroupRoot', retireLocal);
-  const disposeAction = def.action('disposeRadioGroupRoot', retireLocal);
 
   const focusSelfAction = def.action<[], void>('focusSelf', (run) => {
     if (!run.get(disabled)) roving.focusSelected();
@@ -383,7 +342,6 @@ export function setupRadioGroupRoot(def: Definition, binding?: RadioFieldBinding
   def.lifecycle.onCreated(initAction);
   def.lifecycle.onMounted(mountedAction);
   def.lifecycle.onUnmounted(unmountedAction);
-  def.lifecycle.onBeforeDispose(disposeAction);
 
   def.anatomy.subscribeParts(RADIO_GROUP_FAMILY, 'item', refreshAction);
 
@@ -399,8 +357,13 @@ export function setupRadioGroupRoot(def: Definition, binding?: RadioFieldBinding
     readOnly,
     focused,
     count,
+    initialValue,
+    proposals,
+    proposedFrom,
+    departures,
+    focusSelf: focusSelfAction,
     render: (renderer: Renderer) => renderer.slot(),
-  } satisfies RadioGroupRootHookResult;
+  } satisfies RadioGroupFieldFacts;
 }
 
 export const asRadioGroupRoot: AsHook<RadioGroupRootHookResult> =

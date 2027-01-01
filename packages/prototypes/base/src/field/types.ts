@@ -1,4 +1,9 @@
 import type {
+  RadioGroupRootAsHookContract,
+  RadioGroupRootExposes,
+  RadioGroupRootProps,
+} from '../radio-group/types';
+import type {
   ObservedStateHandle,
   BorrowedStateHandle,
   ExposeEvent,
@@ -191,3 +196,10 @@ export type FieldValidityAsHookContract = {
     'invalid' | 'pending' | 'dirty' | 'touched' | 'filled' | 'focused'
   >;
 };
+
+export type FieldRadioGroupProps = RadioGroupRootProps & FieldControlBindingProps;
+export type FieldRadioGroupExposes = RadioGroupRootExposes & {
+  invalid: ExposeState<boolean>;
+  pending: ExposeState<boolean>;
+};
+export type FieldRadioGroupAsHookContract = RadioGroupRootAsHookContract;

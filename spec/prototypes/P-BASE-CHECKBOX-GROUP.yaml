@@ -34,6 +34,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Cataloged the Base checkboxGroup family as draft.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The Root owns its value, and a reset asks a controlled owner each time.
 tags:
   - prototype
   - base
