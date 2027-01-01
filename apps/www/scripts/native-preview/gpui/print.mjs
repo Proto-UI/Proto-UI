@@ -1,0 +1,112 @@
+/** Prints planned demos as Rust. */
+import { printGpuiStyles } from '@proto.ui/compiler/native-style';
+
+const text = (value) =>
+  JSON.stringify(value)
+    .replaceAll(/\\u([\da-f]{4})/g, '\\u{$1}')
+    .replaceAll('\\b', '\\u{8}')
+    .replaceAll('\\f', '\\u{c}');
+
+function literal(type, value) {
+  if (type.kind === 'presence')
+    return value === undefined ? 'None' : `Some(${literal(type.of, value)})`;
+  if (type.kind === 'text') return `${text(value)}.into()`;
+  return type.kind === 'number' && Number.isInteger(value) ? `${value}.` : `${value}`;
+}
+
+const READ = { bool: 'read_bool', number: 'read_number', text: 'read_text' };
+
+/** `values` is what the setup has set. A property that it has not set keeps the demo's value. */
+function property({ name, type, value, optional, dynamic }) {
+  const inner = type.kind === 'presence' ? type.of : type;
+  const wrap = optional || type.kind === 'presence';
+  const own =
+    value === undefined
+      ? 'None'
+      : literal(optional ? { kind: 'presence', of: inner } : type, value);
+  if (!dynamic) return `${name}: ${optional ? `Some(${own})` : own}`;
+  const read = `${READ[inner.kind]}(values, "${name}")`;
+  const current = wrap ? `${read}.unwrap_or(${own})` : `${read}.flatten().unwrap_or(${own})`;
+  return `${name}: ${optional ? `Some(${current})` : current}`;
+}
+
+function detail(type, value) {
+  if (type.kind === 'record')
+    return `object(&[${type.fields.map(({ name, of }) => `("${name}", ${detail(of, `${value}.${name}`)})`).join(', ')}])`;
+  if (type.kind === 'unit') return 'String::new()';
+  return `Json::json(&${value})`;
+}
+
+export function printGpuiDemos({ demos, styles, used }, modules) {
+  let count = 0;
+
+  /** The statements that build one node, and the expression that is the node. */
+  function node(plan, scope) {
+    if (plan.kind === 'text') return ['', `text(${text(plan.text)})`];
+    const own = `n${count++}`;
+    if (plan.kind === 'box') {
+      const kids = plan.children.map((child) => node(child, scope));
+      const content = plan.ref
+        ? `vec![host.text(${text(plan.ref)})]`
+        : `vec![${kids.map(([, value]) => value).join(', ')}]`;
+      const tokens = `&[${plan.tokens.map(text).join(', ')}]`;
+      return [
+        kids.map(([code]) => code).join(''),
+        `boxed(host, ${tokens}, ${content}, ${plan.live})`,
+      ];
+    }
+    const module = `crate::parts::${modules.get(plan.id)}`;
+    const kids = plan.children.map((child) => node(child, `&${own}_shared`));
+    const props = plan.props.map(property).join(', ');
+    const arms = plan.signals.map(
+      ({ name, type }) =>
+        `${module}::${plan.type}Signal::${name}(value) => report_signal(${text(plan.id)}, ${text(plan.ref ?? '')}, "${name}", &${type ? detail(type, 'value') : 'String::new()'})`
+    );
+    const code = `
+    let ${own}_props = |values: &JsValue| ${module}::${plan.type}Props { ${props}${props ? ', ' : ''}..${module}::${plan.type}Props::new() };
+    let ${own} = {
+        let scope = ${module}::ContextScope::new(host.tokens()).with_shared(${scope});
+        ${module}::${plan.type}::mount(${own}_props(&JsValue::NULL), &scope, cx).map_err(|missing| format!("{missing:?}"))?
+    };
+    ${plan.children.length ? `let ${own}_shared = ${own}.read(cx).child_scope().shared().clone();` : ''}
+    ${arms.length ? `cx.subscribe(&${own}, |_, event, _| match event { ${arms.join(', ')} }).detach();` : ''}
+    ${plan.ref ? `{ let view = ${own}.clone(); host.on_props(${text(plan.ref)}, move |values, cx| { view.update(cx, |view, cx| { let _ = view.set_props(${own}_props(values), cx); }) }); }` : ''}
+    ${kids.map(([inner]) => inner).join('')}
+    ${plan.children.length ? `fill!(${own}, cx, vec![${kids.map(([, value]) => value).join(', ')}]);` : ''}
+    ${plan.material ? `{ let view = ${own}.clone(); host.on_paint(move |cx| view.read(cx).glass_report()); }` : ''}`;
+    return [code, `view(&${own})`];
+  }
+
+  const functions = demos.map(({ id, texts, root }, index) => {
+    count = 0;
+    const [code, value] = node(root, '&Shared::default()');
+    const known = Object.entries(texts).map(
+      ([ref, value]) => `    host.set_text(${text(ref)}, ${text(value)});\n`
+    );
+    return {
+      id,
+      index,
+      source: `fn demo_${index}(host: &Rc<Host>, cx: &mut App) -> Result<Node, String> {\n${known.join('')}${code}\n    Ok(${value})\n}\n`,
+    };
+  });
+  const themes = Object.keys(styles);
+  const constant = (theme, scheme) => `${theme}_${scheme}`.toUpperCase().replaceAll('-', '_');
+  return `//! Written by the preview build. Do not edit.
+#![allow(unused_imports, unused_variables)]
+use crate::host::*;
+use gpui::*;
+use proto_ui_gpui_support::context::Shared;
+use proto_ui_gpui_support::style::{Record, Shadow, Value};
+use std::rc::Rc;
+use wasm_bindgen::JsValue;
+
+pub fn find(id: &str) -> Option<(Styles, Build)> {
+    Some(match id {
+${demos.map(({ id, theme }, index) => `        ${text(id)} => ((${constant(theme, 'light')}, ${constant(theme, 'dark')}), demo_${index}),`).join('\n')}
+        _ => return None,
+    })
+}
+
+${functions.map(({ source }) => source).join('\n')}
+${themes.flatMap((theme) => ['light', 'dark'].map((scheme) => printGpuiStyles(constant(theme, scheme), styles[theme][scheme], { sans: 'Geist' }))).join('\n')}`;
+}

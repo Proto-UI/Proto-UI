@@ -1,7 +1,7 @@
-name: proto_glass_preview
+name: proto_ui_preview
 publish_to: none
 environment:
-  sdk: ^3.5.0
+  sdk: ^3.10.0
 dependencies:
   flutter:
     sdk: flutter
@@ -9,7 +9,10 @@ flutter:
   shaders:
     - shaders/proto_glass.frag
   fonts:
+    - family: Geist
+      fonts:
+        - asset: Geist-Variable.ttf
+    # The engine downloads Roboto from another origin when no family has this name.
     - family: Roboto
       fonts:
-        - asset: Roboto-Bold.ttf
-          weight: 700
+        - asset: Geist-Variable.ttf

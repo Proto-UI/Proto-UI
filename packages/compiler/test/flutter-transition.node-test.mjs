@@ -1,6 +1,6 @@
 // The timing that style tokens declare reaches a Flutter theme, which animates with it.
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { copyFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { flutter, sdk } from './fixtures/flutter-sdk.mjs';
@@ -114,4 +114,132 @@ void main() {
   );
   env.ok(env.dart, ['analyze', '--fatal-infos']);
   env.ok(flutter, ['--suppress-analytics', 'test', '--no-pub', 'test/transition_test.dart']);
+});
+
+test('the native style records have the CSS size and move in the declared time', (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  copyFileSync(
+    path.join(import.meta.dirname, '../support/flutter/proto_style.dart'),
+    path.join(env.dir, 'lib/proto_style.dart')
+  );
+  writeFileSync(
+    path.join(env.dir, 'test/style_transition_test.dart'),
+    `import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/proto_style.dart';
+import 'package:ledger_probe/proto_support.dart';
+
+const records = <String, dynamic>{
+  'opacity-50': {'order': 0, 'set': {'opacity': 0.5}},
+  'wide': {'order': 0, 'set': {'paddingLeft': [40, 0]}},
+  'fixed': {'order': 0, 'set': {'width': [64, 0], 'height': [50, 0]}},
+  'full': {'order': 0, 'set': {'width': [0, 1], 'height': [50, 0]}},
+  'narrow': {'order': 0, 'set': {'maxWidth': [30, 0], 'maxHeight': [20, 0]}},
+  'moved': {'order': 0, 'set': {'translateX': [16, 0], 'scaleX': 0.5, 'scaleY': 0.5}},
+  'transition-all': {'order': 0, 'set': <String, dynamic>{}},
+  'transition-opacity': {'order': 0, 'set': <String, dynamic>{}},
+  'duration-200': {'order': 0, 'set': <String, dynamic>{}},
+  'ease-linear': {'order': 0, 'set': <String, dynamic>{}},
+};
+
+void main() {
+  Widget app(
+    List<String> tokens, {
+    bool still = false,
+    Widget child = const SizedBox(width: 10, height: 10),
+  }) => MediaQuery(
+    data: MediaQueryData(disableAnimations: still),
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: ProtoStyleTheme(
+        styles: const ProtoStyles(records, Brightness.light),
+        child: Center(
+          child: TokenStyle(
+            tokens: tokens,
+            child: child,
+          ),
+        ),
+      ),
+    ),
+  );
+  double opacity(WidgetTester tester) =>
+      tester.widgetList<Opacity>(find.byType(Opacity)).firstOrNull?.opacity ?? 1;
+  const timed = ['transition-opacity', 'duration-200', 'ease-linear'];
+
+  testWidgets('only the named property moves', (tester) async {
+    await tester.pumpWidget(app(timed));
+    await tester.pumpWidget(app([...timed, 'opacity-50', 'wide']));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(opacity(tester), closeTo(0.75, 0.01));
+    expect(tester.getSize(find.byType(TokenStyle)).width, 50);
+    await tester.pumpAndSettle();
+    expect(opacity(tester), 0.5);
+  });
+
+  testWidgets('a box is scaled before it is moved', (tester) async {
+    await tester.pumpWidget(app(const []));
+    final rest = tester.getCenter(find.byType(SizedBox));
+    await tester.pumpWidget(app(const ['moved']));
+    expect(tester.getCenter(find.byType(SizedBox)), rest + const Offset(16, 0));
+  });
+
+  testWidgets('a size does not collapse on its way from pixels to a share', (tester) async {
+    const timed = ['transition-all', 'duration-200', 'ease-linear'];
+    await tester.pumpWidget(app(const [...timed, 'fixed']));
+    await tester.pumpWidget(app(const [...timed, 'full']));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.getSize(find.byType(TokenStyle)).width, 800);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a motion takes the opacity of the root over at once', (tester) async {
+    Widget fading(double opacity) => app(
+      const [],
+      child: ProtoRootMotion(
+        response: 0.3,
+        damping: 1,
+        opacity: opacity,
+        child: const TokenStyle(
+          tokens: [...timed, 'opacity-50'],
+          motionRoot: true,
+          child: SizedBox(width: 10, height: 10),
+        ),
+      ),
+    );
+    double root() => tester
+        .widgetList<Opacity>(
+          find.descendant(of: find.byType(TokenStyle).last, matching: find.byType(Opacity)),
+        )
+        .fold(1, (all, box) => all * box.opacity);
+    await tester.pumpWidget(fading(1));
+    expect(root(), 0.5);
+    await tester.pumpWidget(fading(0.2));
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(tester.takeException(), isNull);
+    expect(root(), 1);
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(fading(1));
+    await tester.pumpAndSettle();
+    expect(root(), 0.5);
+  });
+
+  testWidgets('a maximum limits a size', (tester) async {
+    await tester.pumpWidget(app(const ['full', 'narrow']));
+    expect(tester.getSize(find.byType(TokenStyle)), const Size(30, 20));
+  });
+
+  testWidgets('without a transition, or with reduced motion, it changes at once', (tester) async {
+    await tester.pumpWidget(app(const []));
+    await tester.pumpWidget(app(const ['opacity-50']));
+    expect(opacity(tester), 0.5);
+    await tester.pumpWidget(app(timed, still: true));
+    await tester.pumpWidget(app([...timed, 'opacity-50'], still: true));
+    expect(opacity(tester), 0.5);
+  });
+}
+`
+  );
+  env.ok(flutter, ['--suppress-analytics', 'test', '--no-pub', 'test/style_transition_test.dart']);
 });

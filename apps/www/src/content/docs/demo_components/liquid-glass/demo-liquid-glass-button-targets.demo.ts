@@ -4,10 +4,16 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
-    className: 'flex flex-col items-center justify-center gap-2 liquid-functional-demo',
+    className: 'flex flex-col items-center justify-center gap-2 p-6',
     children: [
       { kind: 'proto', prototypeId: 'liquid-glass-button', ref: 'action', children: ['Share'] },
-      { kind: 'box', ref: 'count', attrs: { role: 'status' }, children: ['0 activations'] },
+      {
+        kind: 'box',
+        ref: 'count',
+        className: 'text-[1.0625rem] leading-[1.375rem] text-foreground',
+        attrs: { role: 'status' },
+        children: ['0 activations'],
+      },
     ],
   },
   setup({ refs, api }) {

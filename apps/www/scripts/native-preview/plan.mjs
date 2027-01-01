@@ -1,0 +1,202 @@
+/** Turns a demo into the tree that a target prints, or into the first thing that the target lacks. */
+import {
+  lowerNativeStyles,
+  nativeStyleDiagnostics,
+  stylesFor,
+} from '@proto.ui/compiler/native-style';
+import { nativeThemes, tokenRule } from './styles.mjs';
+import { createBridge } from './bridge.ts';
+import { moduleName, reasonOf, typeName } from './compile.mjs';
+
+/** What a target lacks for one demo. The message is the reason that the previewer shows. */
+export class Unavailable extends Error {}
+const refuse = (reason) => {
+  throw new Unavailable(reason);
+};
+
+const tokensOf = (className = '') => className.split(/\s+/).filter(Boolean);
+
+function hasSlot(view) {
+  if (!view || typeof view !== 'object') return false;
+  if (view.kind === 'slot') return true;
+  return Object.values(view).some((value) =>
+    Array.isArray(value) ? value.some(hasSlot) : hasSlot(value)
+  );
+}
+
+/** A value type as `{ kind, of }`, or undefined for one that demo data cannot fill yet. */
+function shape(component, type) {
+  if (['bool', 'number', 'text'].includes(type)) return { kind: type };
+  if (type === 'unit') return { kind: 'unit' };
+  const declared = /^data:(\d+)$/.exec(type);
+  const data = declared && component.types[Number(declared[1])];
+  if (data?.kind === 'presence') {
+    const of = shape(component, data.value);
+    return of && { kind: 'presence', of };
+  }
+  if (data?.kind === 'record') {
+    const fields = data.fields.map(({ name, type }) => ({ name, of: shape(component, type) }));
+    return fields.every(({ of }) => of) ? { kind: 'record', fields } : undefined;
+  }
+  return undefined;
+}
+
+const fits = (value, { kind, of }) =>
+  kind === 'presence'
+    ? fits(value, of)
+    : typeof value === { bool: 'boolean', text: 'string' }[kind] || typeof value === kind;
+
+function planProps(node, component, dynamic) {
+  const given = node.props ?? {};
+  const known = new Set(component.props.map(({ name }) => name));
+  for (const name of Object.keys(given))
+    if (!known.has(name)) refuse(`${node.prototypeId} has no ${name} property on this target.`);
+  return component.props.flatMap((prop) => {
+    const type = shape(component, prop.type);
+    const value = given[prop.name];
+    if (value === undefined && (!dynamic || !type)) return [];
+    if (!type || (value !== undefined && !fits(value, type)))
+      refuse(`${node.prototypeId} takes ${prop.name} as a value that a demo cannot give yet.`);
+    const fallback = value ?? prop.default?.value;
+    return [
+      { name: prop.name, type, value: fallback, optional: prop.empty === 'fallback', dynamic },
+    ];
+  });
+}
+
+const LIVE = { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' };
+
+function planNode(node, context) {
+  if (typeof node === 'string') return { kind: 'text', text: node };
+  if (node.kind === 'text') return { kind: 'text', text: node.text };
+  const children = (node.children ?? []).map((child) => planNode(child, context));
+  const ref = context.setup ? node.ref : undefined;
+  if (node.kind === 'box') {
+    for (const feature of ['dynamicChildren', 'materialStage'])
+      if (node[feature]) refuse(`A box with ${feature} has no native equivalent yet.`);
+    for (const [name, value] of Object.entries(node.attrs ?? {}))
+      if (LIVE[name] !== value)
+        refuse(`A box with ${name}="${value}" has no native equivalent yet.`);
+    if (ref) {
+      if (children.every(({ kind }) => kind === 'text'))
+        context.texts[ref] = children.map(({ text }) => text).join('');
+    }
+    return {
+      kind: 'box',
+      tokens: tokensOf(node.className),
+      children,
+      ref: ref in context.texts ? ref : undefined,
+      live: Object.keys(node.attrs ?? {}).length > 0,
+    };
+  }
+  for (const feature of ['associations', 'className', 'rootTag', 'surfaceStyle'])
+    if (node[feature]) refuse(`A part with ${feature} has no native equivalent yet.`);
+  const part = context.parts.get(node.prototypeId);
+  if (!part) refuse(`${node.prototypeId}: no public part has this name.`);
+  const { reason } = part[context.target];
+  if (reason) refuse(reason);
+  const { component } = part;
+  const slot = hasSlot(component.view);
+  if (children.length && !slot) refuse(`${node.prototypeId} takes no content.`);
+  const props = planProps(node, component, Boolean(ref));
+  if (ref) context.props[ref] = props.map(({ name }) => name);
+  context.used.add(part);
+  return {
+    kind: 'part',
+    id: node.prototypeId,
+    module: moduleName(node.prototypeId),
+    type: typeName(node.prototypeId),
+    slot,
+    ref,
+    material: component.capabilities.some(({ kind }) => kind === 'material'),
+    props,
+    children,
+    signals: component.signals.map(({ name, type }) => ({ name, type: shape(component, type) })),
+  };
+}
+
+/** Runs the setup against an engine that keeps nothing. Everything it names has to exist. */
+function checkSetup(spec, { texts, props }) {
+  const source = spec.setup.toString();
+  for (const [, name] of source.matchAll(/\bapi\??\.(\w+)/g))
+    if (name !== 'setProps')
+      refuse(`setup() uses api.${name}, which a native preview does not have.`);
+  for (const [, ref, name] of source.matchAll(/\brefs\.(\w+)[!?]?\.(\w+)/g))
+    if (!['textContent', 'ownerDocument'].includes(name))
+      refuse(`setup() uses refs.${ref}.${name}, which a native preview does not have.`);
+  const engine = {
+    setText() {},
+    setProps(ref, json) {
+      for (const name of Object.keys(JSON.parse(json)))
+        if (!props[ref]?.includes(name))
+          refuse(`setup() sets ${name} of ${ref}, which a native preview does not have.`);
+    },
+  };
+  try {
+    const bridge = createBridge({ texts, document: { documentElement: { lang: 'en' } }, engine });
+    spec.setup(bridge.context);
+  } catch (error) {
+    refuse(error.message);
+  }
+}
+
+/** The plans of `demos` for one target, the parts and styles they use, and the reasons of the rest. */
+export function planDemos(target, demos, parts) {
+  const reasons = new Map();
+  const planned = [];
+  for (const { id, file, spec } of demos.values()) {
+    const context = { target, parts, setup: spec.setup, texts: {}, props: {}, used: new Set() };
+    try {
+      const root = planNode(spec.root, context);
+      if (spec.setup) checkSetup(spec, context);
+      const theme = [...context.used]
+        .map(({ library }) => library)
+        .find((name) => nativeThemes[name]);
+      planned.push({
+        id,
+        file,
+        root,
+        setup: Boolean(spec.setup),
+        texts: context.texts,
+        theme: theme ?? 'shadcn',
+        used: context.used,
+      });
+    } catch (error) {
+      if (!(error instanceof Unavailable)) throw error;
+      reasons.set(id, error.message);
+    }
+  }
+  const tokens = ({ root, used }) => {
+    const out = new Set([...used].flatMap((part) => part.tokens));
+    (function visit(node) {
+      for (const token of node.tokens ?? []) out.add(token);
+      node.children?.forEach(visit);
+    })(root);
+    return out;
+  };
+  const styles = {};
+  const accepted = [];
+  for (const [theme, group] of Map.groupBy(planned, (demo) => demo.theme)) {
+    const lower = (all) =>
+      stylesFor(target, lowerNativeStyles(all, { rule: tokenRule, themes: nativeThemes[theme] }));
+    const all = lower(group.flatMap((demo) => [...tokens(demo)]));
+    const drawn = group.filter((demo) => {
+      const token = [...tokens(demo)].find((name) => all.rejected.has(name));
+      const [located] = [...demo.used].flatMap(({ component }) =>
+        nativeStyleDiagnostics(component, all, target)
+      );
+      if (!token && !located) return true;
+      reasons.set(demo.id, located ? reasonOf(located) : `${token}: ${all.rejected.get(token)}`);
+      return false;
+    });
+    if (!drawn.length) continue;
+    accepted.push(...drawn);
+    styles[theme] = lower(drawn.flatMap((demo) => [...tokens(demo)]));
+  }
+  return {
+    demos: accepted,
+    styles,
+    reasons,
+    used: new Set(accepted.flatMap(({ used }) => [...used])),
+  };
+}

@@ -226,6 +226,17 @@ flutter:
 - The generated widget asks `TokenTheme.surface` for a `TokenSurface` (`fill`, `radius`, theme-stated `scheme`, and `contentTokens` without the background fill). The inner `TokenStyle` receives `contentTokens` so the content keeps its foreground above the glass, and `fallback` receives `fill` for opaque fallback painting.
 - Lowering refuses with `host-lowering` for `adaptive-blur`, `style-fill` tint on another variant than regular, `follows-glass` content, `behind-window`, `owned-scene`, non-element roots and `material` callbacks. At runtime the widget returns the plain styled `TokenStyle` with all tokens whenever `TokenTheme.surface` or its `fill` is missing, or when candidate conditions do not match exactly one rule.
 
+### Native style records
+
+A native target asks its host what a style token means. `@proto.ui/compiler/native-style` answers this from the CSS of the token vocabulary and the values of a theme:
+
+- `lowerNativeStyles(tokens, { rule, themes })` gives one table for the light and one for the dark scheme. A record holds resolved longhands: lengths as pixels plus a fraction, colors as ARGB, shadows as data. `rejected` names each token without a native form and the reason.
+- `stylesFor('gpui' | 'flutter', styles)` also rejects what that target cannot draw. `DRAWN` lists the longhands and the values that `proto_style.dart` and `style.rs` draw, and everything else is a reason, for example `absolute` or `overflow-hidden` on Flutter, a rotation on GPUI or `calc(100% - 4px)` on either. Extend the list together with the renderer.
+- A record keeps its position in the cascade, and both interpreters let the greater one win, whatever the order of the tokens.
+- `nativeStyleDiagnostics(component, styles, target)` gives a located `style-token` diagnostic for each rejected token of a component. It also refuses `pointer-events-none` on a root that has listeners, unless the rule applies only while the part is disabled. For Flutter it refuses the flow styles (`flex`, gap, alignment) of an element that holds elements of the component, because generated code gives them a fixed column or row. It refuses `hidden` on a root that receives input, because the listeners stay. The content of a slot is laid out by the caller.
+
+`support/flutter/proto_style.dart` reads the table as JSON and is a complete `TokenTheme`. It moves the longhands that a `transition-*` token names from one style to the next in the declared time. `support/gpui/src/style.rs` reads the constant that `printGpuiStyles` prints. Records exist for the `dark` variant only. Other variants and CSS custom properties that a component sets at run time are rejected.
+
 ## Lint and editor-facing analysis
 
 ```sh

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountNativeFrame } from './native-frame';
-import type { NativeComponent } from './native-targets';
 
 describe('native preview document ownership', () => {
   let owner: AbortController;
@@ -20,11 +19,11 @@ describe('native preview document ownership', () => {
     document.body.replaceChildren();
   });
 
-  function mount(component: NativeComponent) {
+  function mount(demo: string) {
     owner = new AbortController();
     const host = document.createElement('div');
     document.body.append(host);
-    const ready = mountNativeFrame(host, 'flutter', 'Flutter', component, owner.signal);
+    const ready = mountNativeFrame(host, 'flutter', 'Flutter', demo, owner.signal);
     const frame = host.querySelector('iframe')!;
     const source = frame.contentWindow!;
     // Happy DOM assigns srcdoc an opaque origin. Capture the outbound
@@ -35,50 +34,82 @@ describe('native preview document ownership', () => {
         new MessageEvent('message', {
           origin,
           source,
-          data: { type: 'proto-ui:native-preview', target: 'flutter', component, event, ...extra },
+          data: { type: 'proto-ui:native-preview', target: 'flutter', demo, event, ...extra },
         })
       );
     return { host, frame, ready, send, settings };
   }
 
-  it('counts only activations by the current component after its first frame', async () => {
-    const { host, frame, send, ready, settings } = mount('button');
-    expect(new URL(frame.src).searchParams.get('component')).toBe('button');
-    send('ready', { component: 'toggle' });
+  it('shows the engine after the first frame of its own demo and forwards the glass setting', async () => {
+    const { host, frame, send, ready, settings } = mount('demo-one');
+    expect(new URL(frame.src).searchParams.get('demo')).toBe('demo-one');
+    send('ready', { demo: 'demo-two' });
     send('ready', { target: 'gpui' });
     send('ready', {}, 'https://example.invalid');
-    send('activate');
     expect(frame.dataset.ready).toBeUndefined();
-    send('ready', { pressed: false });
+    send('ready');
     await ready;
+    expect(frame.dataset.ready).toBe('');
     expect(settings).toHaveBeenCalledWith(
       { type: 'proto-ui:native-settings', glass: 'full' },
       location.origin
     );
-    const count = host.querySelector('output')!;
-    expect(count.textContent).toContain('0');
-    send('activate', { component: 'toggle' });
-    send('activate');
-    send('change', { pressed: true });
-    expect(count.textContent).toContain('1');
-    expect(frame.dataset.pressed).toBeUndefined();
     owner.abort();
-    send('activate');
-    expect(count.textContent).toContain('1');
     expect(host.childElementCount).toBe(0);
   });
 
-  it('keeps persistent selection exclusive to Toggle and cancels unfinished documents', async () => {
-    const { host, frame, send, ready } = mount('toggle');
-    send('ready', { pressed: false });
-    await ready;
-    send('change', { pressed: true });
-    expect(frame.dataset.pressed).toBe('true');
-    expect(host.querySelector('output')).toBeNull();
+  it('gives the reason of an engine that fails and cancels an unfinished document', async () => {
+    const failed = mount('demo-one');
+    failed.send('error', { message: 'no graphics' });
+    await expect(failed.ready).rejects.toThrow('no graphics');
+    expect(failed.host.textContent).toBe('no graphics');
     owner.abort();
-    const pending = mount('button');
+    const pending = mount('demo-two');
     owner.abort();
     await expect(pending.ready).rejects.toBe(owner.signal.reason);
     expect(pending.host.childElementCount).toBe(0);
+  });
+
+  it('does not mount an already-cancelled preview', async () => {
+    owner = new AbortController();
+    owner.abort();
+    const host = document.createElement('div');
+    host.textContent = 'existing demo';
+    await expect(mountNativeFrame(host, 'flutter', 'Flutter', 'gone', owner.signal)).rejects.toBe(
+      owner.signal.reason
+    );
+    expect(host.textContent).toBe('existing demo');
+    expect(host.querySelector('iframe')).toBeNull();
+  });
+
+  it('releases the engine after timeout and cannot be revived by a late first frame', async () => {
+    vi.useFakeTimers();
+    try {
+      const { host, frame, send, ready } = mount('demo-one');
+      const failed = expect(ready).rejects.toThrow('Flutter did not render its first frame');
+      await vi.advanceTimersByTimeAsync(60_000);
+      await failed;
+      expect(host.textContent).toBe('Flutter did not render its first frame');
+      expect(host.querySelector('iframe')).toBeNull();
+      send('ready');
+      expect(frame.dataset.ready).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('releases the failed document even after ready and ignores repeated ready', async () => {
+    const { host, frame, send, ready, settings } = mount('demo-one');
+    send('ready');
+    await ready;
+    settings.mockClear();
+    send('ready');
+    expect(settings).not.toHaveBeenCalled();
+    send('error', { message: 'graphics lost' });
+    expect(host.textContent).toBe('graphics lost');
+    expect(host.querySelector('iframe')).toBeNull();
+    send('ready');
+    expect(frame.isConnected).toBe(false);
+    expect(settings).not.toHaveBeenCalled();
   });
 });

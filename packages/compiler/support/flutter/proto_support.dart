@@ -1620,6 +1620,12 @@ final class ProtoRootMotion extends StatefulWidget {
   final bool present;
   final Widget child;
 
+  /// Whether a motion draws the opacity of the root whose style [context] is in.
+  static bool fadesRoot(BuildContext context) =>
+      (context.findAncestorWidgetOfExactType<TokenStyle>()?.motionRoot ??
+          false) &&
+      (context.getInheritedWidgetOfExactType<_MotionScope>()?.fading ?? false);
+
   @override
   State<ProtoRootMotion> createState() => _ProtoRootMotionState();
 }

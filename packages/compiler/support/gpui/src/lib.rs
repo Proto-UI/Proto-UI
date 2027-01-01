@@ -29,6 +29,7 @@ pub mod roving;
 pub mod scroll;
 pub mod scroll_chrome;
 mod source;
+pub mod style;
 pub mod svg;
 pub mod text_control;
 mod text_support;

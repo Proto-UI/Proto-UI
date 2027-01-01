@@ -16,7 +16,7 @@
     "generate-code": "tsx scripts/example_code_generation/cli.ts",
     "dev": "corepack pnpm@10.32.1 run generate:proto-ui-style && astro dev",
     "start": "corepack pnpm@10.32.1 run dev",
-    "build:native-previews": "node ../../scripts/ci/compiler-gates.mjs && node ./scripts/native-preview/flutter/build.mjs && node ./scripts/native-preview/gpui/build.mjs",
+    "build:native-previews": "node ../../scripts/ci/compiler-gates.mjs && node --import tsx ./scripts/native-preview/flutter/build.mjs && node --import tsx ./scripts/native-preview/gpui/build.mjs",
     "build:with-native": "corepack pnpm@10.32.1 run build:native-previews && corepack pnpm@10.32.1 run build",
     "build": "corepack pnpm@10.32.1 run generate:proto-ui-style && node --max-old-space-size=6144 ./node_modules/astro/astro.js build && node ./scripts/clean-sitemap.mjs",
     "preview": "astro preview",

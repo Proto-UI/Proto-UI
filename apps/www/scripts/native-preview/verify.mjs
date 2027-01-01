@@ -14,6 +14,20 @@ const browser = await chromium.launch({
 
 try {
   const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1360, height: 900 } });
+  await page.addInitScript(() => {
+    window.nativeSignals = [];
+    addEventListener('message', ({ data }) => {
+      if (data?.type === 'proto-ui:native-preview' && data.event === 'signal')
+        window.nativeSignals.push(data);
+    });
+  });
+  /** Waits until the parts of the frame have reported `count` signals, and returns the last. */
+  const signals = async (count) => {
+    await page.waitForFunction((n) => window.nativeSignals.length >= n, count);
+    const seen = await page.evaluate(() => window.nativeSignals);
+    assert.equal(seen.length, count, 'one signal for each activation');
+    return seen.at(-1);
+  };
   const errors = [];
   const downloads = new Set();
   page.on('pageerror', (err) => errors.push(err.message));
@@ -85,8 +99,13 @@ try {
     assert(resources.some(({ path, bytes }) => path.endsWith('.wasm') && bytes > 0));
     assert(resources.every(({ path }) => path.startsWith(`/native-preview/${target}/`)));
     if (target === 'flutter') assert(![...downloads].some((path) => path.includes('/gpui/')));
-    const active = (value) => panel.locator(`iframe[data-pressed="${value}"]`).waitFor();
-    await active(false);
+    let presses = 0;
+    const active = async (value) => {
+      const signal = await signals(++presses);
+      assert.equal(signal.name, 'activeChange');
+      assert.deepEqual(signal.detail, { active: value });
+    };
+    await page.evaluate(() => (window.nativeSignals.length = 0));
     await frame.click();
     await active(true);
     await panel.locator('[data-preview-segments="glassLevel"] [data-value="off"]').click();
@@ -94,10 +113,9 @@ try {
       .contentFrame()
       .locator('html[data-material]:not([data-material="glass"])')
       .waitFor({ state: 'attached' });
-    await active(true);
     await panel.locator('[data-preview-segments="glassLevel"] [data-value="auto"]').click();
     await material('glass');
-    await active(true);
+    // The selection has survived both changes of the material.
     await frame.click();
     await active(false);
     await page.keyboard.press('Space');
@@ -140,6 +158,11 @@ try {
       })
     );
   }
+  // The demo is a column in the middle of the frame: the button, a gap of 8px and a text of 22px.
+  const press = async (frame) => {
+    const { width, height } = await frame.boundingBox();
+    await frame.click({ position: { x: width / 2, y: (height - 8 - 22) / 2 } });
+  };
   // Both routes use the same engine files. Open the second component in
   // this context to exercise reuse without giving a warm load a cold label.
   downloads.clear();
@@ -156,27 +179,30 @@ try {
     await tab(target).click();
     await frame.waitFor({ timeout: 65000 });
     const elapsed = await page.evaluate(() => performance.now());
-    assert.equal(new URL(await frame.getAttribute('src')).searchParams.get('component'), 'button');
+    assert.equal(
+      new URL(await frame.getAttribute('src')).searchParams.get('demo'),
+      'demo-liquid-glass-button-targets'
+    );
     const material = frame.contentFrame().locator('html[data-material="glass"]');
     await material.waitFor({ state: 'attached' });
     assert([...downloads].every((path) => path.startsWith(`/native-preview/${target}/`)));
-    const count = (n) => panel.getByText(`已触发 ${n} 次`, { exact: true }).waitFor();
-    await count(0);
-    await frame.click();
-    await count(1);
+    await page.evaluate(() => (window.nativeSignals.length = 0));
+    // The demo counts on its own text, so the picture changes with each activation.
+    const before = await frame.screenshot();
+    await press(frame);
+    assert.equal((await signals(1)).name, 'click');
     await page.keyboard.press('Space');
-    await count(2);
+    await signals(2);
+    assert(!before.equals(await frame.screenshot()), 'the demo shows its count');
     await panel.locator('[data-preview-segments="glassLevel"] [data-value="off"]').click();
     await material.waitFor({ state: 'detached' });
-    await count(2);
     await panel.locator('[data-preview-segments="glassLevel"] [data-value="auto"]').click();
     await material.waitFor({ state: 'attached' });
-    await frame.click();
-    await count(3);
-    assert.equal(await frame.getAttribute('data-pressed'), null);
+    await press(frame);
+    await signals(3);
     await tab('wc').click();
     await frame.waitFor({ state: 'detached' });
-    await count(0);
+    await panel.getByText('已触发 0 次', { exact: true }).waitFor();
     console.log(
       JSON.stringify({ target, component: 'button', repeatEngineMs: Math.round(elapsed - start) })
     );

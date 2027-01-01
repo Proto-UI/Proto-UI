@@ -1,13 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-target="flutter">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="preload" href="main.dart.wasm" as="fetch" crossorigin />
     <link rel="modulepreload" href="main.dart.mjs" />
-    <title>Liquid Glass · Flutter WebAssembly</title>
+    <title>Proto UI · Flutter</title>
   </head>
   <body>
-    <script src="flutter_bootstrap.js" async></script>
+    <script type="module">
+      import './host.js';
+      const script = document.createElement('script');
+      script.src = 'flutter_bootstrap.js';
+      script.onerror = () => protoHost.fail('The Flutter loader did not load.');
+      document.body.append(script);
+    </script>
   </body>
 </html>

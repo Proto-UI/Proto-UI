@@ -8,7 +8,11 @@ export function isNativeTarget(value: string): value is NativeTarget {
   return nativeTargets.some((target) => target === value);
 }
 
-export type NativeComponent = 'button' | 'toggle';
+/** What an engine can show of a demo: `true`, or the reason why it cannot show it. */
+export type NativeState = true | string;
+
+/** The id of the demo that a native engine shows. */
+export type NativeComponent = string;
 export function isNativeComponent(value: unknown): value is NativeComponent {
-  return value === 'button' || value === 'toggle';
+  return typeof value === 'string' && value !== '';
 }

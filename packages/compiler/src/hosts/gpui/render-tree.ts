@@ -65,8 +65,10 @@ import {
   gpuiSurfaceStmts,
   pressCommitBinding,
   wrapGpuiElement,
+  gpuiHasTokens,
   gpuiHasTransition,
   gpuiMotionStmt,
+  gpuiIsRow,
 } from '../gpui-bindings.ts';
 import { focusTarget, presentControlLabel, presentsLabel } from '../gpui-control-label.ts';
 import { contextMenuKeys, contextMenuPlace, contextMenuStmts } from './context-menu.ts';
@@ -395,7 +397,8 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     if (!inButton) labels.length = named;
     const before: Stmt[] = [];
     let base: Expr = rCall('g::div');
-    if (el.tag === 'span' || el.tag === 'i') base = rMethod(rMethod(base, 'flex'), 'flex_row');
+    if (gpuiIsRow(el) && !gpuiHasTokens(el, root, caps))
+      base = rMethod(rMethod(base, 'flex'), 'flex_row');
     if (gpuiNeedsStatefulId(el, root, presses, caps) || pointerConnections.length > 0 || wrapped) {
       base = rMethod(base, 'id', [
         { kind: 'tuple', items: [x.text(id), rMethod(cx, 'entity_id')] },

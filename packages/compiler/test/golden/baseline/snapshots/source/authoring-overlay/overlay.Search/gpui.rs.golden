@@ -100,10 +100,14 @@ mod __pui_generated {
             } else {
                 String::from("")
             });
-            let mut node = g::div().flex().flex_row();
+            let mut node = g::div();
             if Self::__pui_fn_0(__pui_cse_0, __pui_cse_1) {
                 (self.resolve_token)("match", node.style());
             }
+            node.style().display.get_or_insert(g::Display::Flex);
+            node.style()
+                .flex_direction
+                .get_or_insert(g::FlexDirection::Row);
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }

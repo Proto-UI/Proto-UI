@@ -1,35 +1,21 @@
 import 'dart:convert';
 import 'dart:js_interop';
-import 'dart:ui' as ui;
+import 'dart:js_interop_unsafe';
 import 'package:flutter/widgets.dart';
 
-import 'liquid_glass_button.dart';
-import 'liquid_glass_toggle.dart';
+import 'demos.dart';
+import 'host.dart';
 import 'proto_glass.dart';
-import 'proto_support.dart';
-
-@JS('reportPreview')
-external void reportPreview(String event, bool pressed);
-
-@JS('observeGlass')
-external void observeGlass(JSFunction listener);
-
-@JS('reportMaterial')
-external void reportMaterial(String state);
-
-@JS('recordFlutterFrame')
-external void recordFlutterFrame(double milliseconds);
-
-final palette = jsonDecode(const String.fromEnvironment('PALETTE'));
-final level = ValueNotifier<String>('full');
+import 'proto_style.dart';
 
 Future<void> main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
-  observeGlass(
-    ((String value) {
-      level.value = value;
-    }).toJS,
-  );
+  final demo = demos[page.demo];
+  if (demo == null) return page.fail('This engine has no demo ${page.demo}.');
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    page.fail(details.exceptionAsString());
+  };
   try {
     await ProtoGlass.load();
   } catch (error) {
@@ -37,36 +23,49 @@ Future<void> main() async {
     debugPrint('Glass unavailable: $error');
   }
   if (Uri.base.queryParameters['profile'] == '1') {
-    binding.addPersistentFrameCallback((time) {
-      recordFlutterFrame(time.inMicroseconds / 1000);
-    });
+    final frames = JSArray<JSNumber>();
+    globalContext['flutterFrames'] = frames;
+    binding.addPersistentFrameCallback(
+      (time) => frames.add((time.inMicroseconds / 1000).toJS),
+    );
   }
+  final host = DemoHost(demo);
+  page.attach(createJSInteropWrapper(host));
   runApp(
     WidgetsApp(
       color: const Color(0xff18181b),
-      builder: (context, _) => const GlassDemo(),
+      builder: (context, _) => Overlay(
+        initialEntries: [
+          OverlayEntry(
+            builder: (_) => ListenableBuilder(
+              listenable: host,
+              builder: (_, _) => DemoStage(demo: demo, host: host),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }
 
-class GlassDemo extends StatefulWidget {
-  const GlassDemo({super.key});
+class DemoStage extends StatefulWidget {
+  const DemoStage({super.key, required this.demo, required this.host});
+  final Demo demo;
+  final DemoHost host;
 
   @override
-  State<GlassDemo> createState() => _GlassDemoState();
+  State<DemoStage> createState() => _DemoStageState();
 }
 
-class _GlassDemoState extends State<GlassDemo> {
-  final _button = Uri.base.queryParameters['component'] == 'button';
-  final _toggle = GlobalKey<LiquidGlassToggleState>();
-  ui.Image? _image;
-  Brightness? _scheme;
+class _DemoStageState extends State<DemoStage> {
+  late final _records =
+      jsonDecode(styles[widget.demo.theme]!) as Map<String, dynamic>;
 
   @override
   void initState() {
     super.initState();
     final binding = WidgetsBinding.instance;
-    binding.waitUntilFirstFrameRasterized.then((_) => _report('ready'));
+    binding.waitUntilFirstFrameRasterized.then((_) => page.ready());
     // Flutter Web batches raster timing reports for 100 ms. A static scene
     // may otherwise receive its first report only after the first click.
     binding.addPostFrameCallback((_) async {
@@ -77,153 +76,51 @@ class _GlassDemoState extends State<GlassDemo> {
     });
   }
 
-  void _report(String event) {
-    if (!mounted) return;
-    if (_button) {
-      reportPreview(event, false);
-      return;
-    }
-    final state = _toggle.currentState;
-    if (state != null) reportPreview(event, state.handle.active);
-  }
-
   @override
-  void dispose() {
-    _image?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: level,
-    builder: (context, mode, _) => _scene(context, mode),
-  );
-
-  Widget _scene(BuildContext context, String mode) {
-    final media = MediaQuery.of(context);
-    final dark = media.platformBrightness == Brightness.dark;
-    final ratio = mode == 'light' ? 1.0 : media.devicePixelRatio;
-    final size = media.size * ratio;
-    if (!size.isEmpty &&
-        (_scheme != media.platformBrightness ||
-            _image?.width != size.width.round() ||
-            _image?.height != size.height.round())) {
-      _image?.dispose();
-      _scheme = media.platformBrightness;
-      _image = backdrop(size, dark);
-    }
-    Color color(String name) => Color(
-      0xff000000 |
-          int.parse(palette[dark ? 1 : 0][name].substring(1), radix: 16),
+  Widget build(BuildContext context) {
+    final host = widget.host;
+    final scheme = host.dark ? Brightness.dark : Brightness.light;
+    final styles = ProtoStyles(
+      _records[scheme.name] as Map<String, dynamic>,
+      scheme,
+      families: const {'sans': 'Geist'},
     );
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        RawImage(image: _image, fit: BoxFit.fill),
-        ProtoGlassPreferences(
-          reducedTransparency: mode == 'off',
-          child: ProtoGlassBackdrop(
-            image: _image,
-            pixelRatio: ratio,
-            onRefusal: (reason) => reportMaterial(reason?.name ?? 'glass'),
-            child: TokenTheme(
-              surface: (tokens) => TokenSurface(
-                scheme: media.platformBrightness,
-                radius: 24,
-                fill: color(
-                  tokens.contains('bg-primary-strong')
-                      ? 'primary-strong'
-                      : tokens.contains('bg-primary')
-                      ? 'primary'
-                      : 'secondary',
-                ),
-                contentTokens: tokens,
-              ),
-              style: (tokens, child) => Container(
-                alignment: Alignment.center,
-                width: 96,
-                height: 48,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  border: tokens.contains('ring-2') || tokens.contains('border')
-                      ? Border.all(color: color('ring'), width: 2)
-                      : null,
-                ),
+    return MediaQuery(
+      data: MediaQuery.of(
+        context,
+      ).copyWith(platformBrightness: scheme, highContrast: host.contrast),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // The picture has the size of the frame in device pixels, so nothing scales it.
+          RawImage(image: host.image, fit: BoxFit.fill),
+          ProtoGlassPreferences(
+            reducedTransparency: host.opaque || host.forcedColors,
+            child: ProtoGlassBackdrop(
+              image: host.image,
+              pixelRatio: host.image == null
+                  ? null
+                  : host.image!.width / MediaQuery.sizeOf(context).width,
+              onRefusal: (reason) => page.material(reason?.name ?? 'glass'),
+              child: ProtoStyleTheme(
+                styles: styles,
                 child: DefaultTextStyle(
                   style: TextStyle(
-                    fontFamily: 'Roboto',
-                    fontWeight: FontWeight.w700,
-                    fontSize: 18,
-                    color: color(
-                      tokens.contains('text-strong-foreground')
-                          ? 'strong-foreground'
-                          : tokens.contains('text-primary-foreground')
-                          ? 'primary-foreground'
-                          : 'secondary-foreground',
-                    ),
+                    fontFamily: 'Geist',
+                    fontSize: 16,
+                    height: 1.5,
+                    leadingDistribution: TextLeadingDistribution.even,
+                    color: host.dark
+                        ? const Color(0xffffffff)
+                        : const Color(0xff121216),
                   ),
-                  child: child,
+                  child: Center(child: widget.demo.build(host)),
                 ),
-              ),
-              child: Center(
-                child: _button
-                    ? LiquidGlassButton(
-                        onClick: () => reportPreview('activate', false),
-                        child: const Text('Share'),
-                      )
-                    : LiquidGlassToggle(
-                        key: _toggle,
-                        onActiveChange: (_) {
-                          WidgetsBinding.instance.addPostFrameCallback(
-                            (_) => _report('change'),
-                          );
-                        },
-                        child: const Text('Bold'),
-                      ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
-}
-
-ui.Image backdrop(Size size, bool dark) {
-  final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder);
-  final rect = Offset.zero & size;
-  final w = size.width, h = size.height;
-  canvas.drawRect(
-    rect,
-    Paint()
-      ..shader = ui.Gradient.linear(
-        rect.topLeft,
-        rect.bottomRight,
-        dark
-            ? const [Color(0xff11203e), Color(0xff4b3b86)]
-            : const [Color(0xffa9d5ff), Color(0xffe5ceff)],
-      ),
-  );
-  final wave = Path()
-    ..moveTo(0, h * .75)
-    ..cubicTo(w * .34, h * .98, w * .67, h * .04, w, h * .29)
-    ..lineTo(w, h)
-    ..lineTo(0, h)
-    ..close();
-  canvas.drawPath(
-    wave,
-    Paint()
-      ..shader = ui.Gradient.linear(
-        rect.topLeft,
-        rect.bottomRight,
-        dark
-            ? const [Color(0xff14678b), Color(0xff242862)]
-            : const [Color(0xff46bcd4), Color(0xff5459cf)],
-      ),
-  );
-  final picture = recorder.endRecording();
-  final image = picture.toImageSync(w.round(), h.round());
-  picture.dispose();
-  return image;
 }
