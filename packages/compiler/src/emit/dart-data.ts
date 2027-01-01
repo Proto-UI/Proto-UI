@@ -315,7 +315,7 @@ export class DartData {
       this.listKind(t) || isPlain(t)
         ? {
             kind: 'call',
-            fn: name(this.#support(isPlain(t) ? 'samePlain' : 'sameTokens')),
+            fn: name(this.#support(isPlain(t) ? 'protoEqualPlain' : 'sameTokens')),
             args: [self(field), member(name('other'), field)],
           }
         : eq(self(field), member(name('other'), field));
@@ -407,21 +407,30 @@ export class DartData {
       const cls = this.#names.get(i)!;
       if (dt.kind === 'record') {
         out.push(
-          // A list field keeps an unmodifiable copy of the caller's list.
+          // A field with a list keeps an unmodifiable copy of the caller's list.
           value(cls, [...dt.fields], {
             kind: 'ctor',
-            const: !dt.fields.some((f) => this.listKind(f.type)),
+            const: !dt.fields.some((f) => this.holdsList(f.type)),
             params: [],
             named: dt.fields.map((f) => ({
               name: f.name,
-              ...(this.listKind(f.type)
+              ...(this.holdsList(f.type)
                 ? { type: { ...this.type(f.type), ...(f.optional ? { nullable: true } : {}) } }
                 : { formal: 'this' as const }),
               required: !f.optional && this.data(f.type)?.kind !== 'presence',
             })),
             inits: dt.fields
-              .filter((f) => this.listKind(f.type))
+              .filter((f) => this.holdsList(f.type))
               .map((f) => {
+                if (isPlain(f.type))
+                  return {
+                    field: f.name,
+                    value: {
+                      kind: 'call',
+                      fn: name(this.#support('protoPlain')),
+                      args: [name(f.name)],
+                    },
+                  };
                 const copy: Expr = {
                   kind: 'call',
                   fn: member(

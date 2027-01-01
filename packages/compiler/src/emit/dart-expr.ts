@@ -364,7 +364,10 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
           if (check) return isNull(sub(check.value), check.present);
           const isPlain = dataOf(t)?.kind === 'plain';
           if (isPlain || ctx.isTokens(t)) {
-            const same = call(name(host.support(isPlain ? 'samePlain' : 'sameTokens')), [l, r]);
+            const same = call(name(host.support(isPlain ? 'protoEqualPlain' : 'sameTokens')), [
+              l,
+              r,
+            ]);
             return e.op === 'eq' ? same : { kind: 'unary', op: '!', expr: same };
           }
           return bin(e.op === 'eq' ? '==' : '!=', l, r);

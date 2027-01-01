@@ -2,6 +2,19 @@ import 'package:flutter/widgets.dart';
 
 import 'proto_support.dart';
 
+final class PlainValueData3 {
+  PlainValueData3({required Object? value}) : value = protoPlain(value);
+
+  final Object? value;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlainValueData3 && protoEqualPlain(value, other.value);
+
+  @override
+  int get hashCode => Object.hash(PlainValueData3, protoPlainHash(value));
+}
+
 class PlainValue extends StatefulWidget {
   PlainValue({
     super.key,
@@ -29,6 +42,13 @@ class PlainValue extends StatefulWidget {
 
 class PlainValueState extends State<PlainValue> {
   late final PlainValueHandle handle = PlainValueHandle._(this);
+  late Object? _kept;
+
+  @override
+  void initState() {
+    super.initState();
+    _kept = _init_kept();
+  }
 
   Object? _value() {
     final kind = widget.kind;
@@ -39,6 +59,8 @@ class PlainValueState extends State<PlainValue> {
         ? widget.amount
         : kind == 'nan'
         ? zero / zero
+        : kind == 'negative'
+        ? zero * -1.0
         : kind == 'boolean'
         ? widget.on
         : kind == 'texts'
@@ -59,17 +81,26 @@ class PlainValueState extends State<PlainValue> {
         ' length ' +
         protoFormatNumber(protoPlainTextLength(given)) +
         ' same ' +
-        _word(samePlain(given, _value())) +
+        _word(protoEqualPlain(given, _value())) +
         ' null ' +
-        _word(samePlain(given, null)) +
+        _word(protoEqualPlain(given, null)) +
         ' text ' +
-        _word(samePlain(given, widget.words)) +
+        _word(protoEqualPlain(given, widget.words)) +
         ' number ' +
-        _word(samePlain(given, widget.amount)) +
+        _word(protoEqualPlain(given, widget.amount)) +
         ' texts ' +
-        _word(samePlain(given, widget.labels)) +
+        _word(protoEqualPlain(given, widget.labels)) +
         ' numbers ' +
-        _word(samePlain(given, widget.values));
+        _word(protoEqualPlain(given, widget.values));
+  }
+
+  Object? _init_kept() {
+    return null;
+  }
+
+  ProtoActionDispatch<void> _keep(PlainValueData3 given) {
+    _kept = given.value;
+    return ProtoActionDispatch<void>.completed(null);
   }
 
   @override
@@ -83,6 +114,13 @@ class PlainValueHandle {
 
   final PlainValueState _state;
 
+  Object? get kept {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._kept;
+  }
+
   Object? get value {
     if (!_state.mounted) {
       throw StateError('Disposed.');
@@ -95,5 +133,12 @@ class PlainValueHandle {
       throw StateError('Disposed.');
     }
     return _state._report();
+  }
+
+  ProtoActionDispatch<void> keep(PlainValueData3 given) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._keep(given);
   }
 }

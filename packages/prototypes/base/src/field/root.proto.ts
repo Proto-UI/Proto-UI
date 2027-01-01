@@ -363,6 +363,8 @@ export function setupFieldRoot(def: Definition, entersForm = false) {
       [requestId: string, result: { invalid: boolean; errors?: readonly string[] }],
       boolean
     >('resolveValidation', (run, requestId, result) => {
+      // A listener of the control may answer before the control has told what it just became.
+      read(run);
       if (!canValidate(run) || requestId === '' || run.get(awaited) !== requestId) return false;
       run.set(awaited, '');
       run.set(ownInvalid, result.invalid);

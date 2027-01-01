@@ -9,8 +9,8 @@ export const plainValue = () =>
   );
 
 const given = { words: 'a', amount: 1, on: false, labels: ['a'], values: [1] };
-const report = (empty, length, is) =>
-  `empty ${empty} length ${length} same yes ${['null', 'text', 'number', 'texts', 'numbers']
+const report = (empty, length, is, same = 'yes') =>
+  `empty ${empty} length ${length} same ${same} ${['null', 'text', 'number', 'texts', 'numbers']
     .map((kind) => `${kind} ${is.includes(kind) ? 'yes' : 'no'}`)
     .join(' ')}`;
 
@@ -23,11 +23,15 @@ export const plainValueCases = [
   [{ ...given, kind: 'number' }, report('no', -1, ['number'])],
   // Zero is an answer, and an unticked box is none.
   [{ ...given, kind: 'number', amount: 0 }, report('no', -1, ['number'])],
-  [{ ...given, kind: 'nan' }, report('no', -1, [])],
+  // No language calls NaN equal to itself, and each calls zero and negative zero equal.
+  [{ ...given, kind: 'nan' }, report('no', -1, [], 'no')],
+  [{ ...given, kind: 'negative', amount: 0 }, report('no', -1, ['number'])],
   [{ ...given, kind: 'boolean', on: true }, report('no', -1, [])],
   [{ ...given, kind: 'boolean' }, report('yes', -1, [])],
   [{ ...given, kind: 'texts', labels: ['a', ''] }, report('no', -1, ['texts'])],
   [{ ...given, kind: 'texts', labels: [] }, report('yes', -1, ['texts'])],
+  // Nothing tells two empty lists apart.
+  [{ ...given, kind: 'numbers', labels: [], values: [] }, report('yes', -1, ['texts', 'numbers'])],
   [{ ...given, kind: 'numbers', values: [0, 2] }, report('no', -1, ['numbers'])],
 ];
 
@@ -67,6 +71,12 @@ ${plainValueCases
         .join(', ')}], [${values.map(f64).join(', ')}], '${expected}');`
   )
   .join('\n')}
+    // A record keeps a copy of the list that an application put into it.
+    final list = <String>['a'];
+    key.currentState!.handle.keep(PlainValueData3(value: list));
+    list.add('b');
+    await tester.pump();
+    expect(key.currentState!.handle.kept, ['a']);
   });
 }
 `;

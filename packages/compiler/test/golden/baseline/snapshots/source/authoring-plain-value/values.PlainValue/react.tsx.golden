@@ -1,8 +1,9 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
-import { isEmptyPlain, plainTextLength, readBool, readCallback, readEnum, readNumber, readNumberList, readText, readTextList } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type Ref, createElement, forwardRef, useRef } from "react";
+import { isEmptyPlain, ownMember, plainTextLength, readBool, readCallback, readEnum, readNumber, readNumberList, readObject, readPlain, readText, readTextList } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface PlainValueProps {
-    readonly kind?: "none" | "text" | "number" | "nan" | "boolean" | "texts" | "numbers";
+    readonly kind?: "none" | "text" | "number" | "nan" | "negative" | "boolean" | "texts" | "numbers";
     readonly words?: string;
     readonly amount?: number;
     readonly zero?: number;
@@ -17,12 +18,18 @@ type Data0 = readonly string[];
 type Data1 = readonly number[];
 type Data2 = string | number | boolean | readonly string[] | readonly number[] | null;
 function equalData2(a: Data2, b: Data2): boolean {
-    return Array.isArray(a) && Array.isArray(b) ? a.length === b.length && !a.some((v, i) => !Object.is(v, b[i])) : Object.is(a, b);
+    return Array.isArray(a) && Array.isArray(b) ? a.length === b.length && !a.some((v, i) => !(v === b[i])) : a === b;
+}
+type Data3 = {
+    readonly value: Data2;
+};
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => Object.freeze({ value: readPlain(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
 }
 function value(kind_2: string, words_2: string, amount_2: number, zero_2: number, on_2: boolean, labels_2: Data0, values_2: Data1): Data2 {
     const kind_3 = kind_2;
     const zero_3 = zero_2;
-    return kind_3 === "text" ? words_2 : kind_3 === "number" ? amount_2 : kind_3 === "nan" ? zero_3 / zero_3 : kind_3 === "boolean" ? on_2 : kind_3 === "texts" ? labels_2 : kind_3 === "numbers" ? values_2 : null;
+    return kind_3 === "text" ? words_2 : kind_3 === "number" ? amount_2 : kind_3 === "nan" ? zero_3 / zero_3 : kind_3 === "negative" ? zero_3 * -1 : kind_3 === "boolean" ? on_2 : kind_3 === "texts" ? labels_2 : kind_3 === "numbers" ? values_2 : null;
 }
 function word(value_2: boolean): string {
     return value_2 ? "yes" : "no";
@@ -31,14 +38,19 @@ function report(kind_2: string, words_2: string, amount_2: number, zero_2: numbe
     const given = value(kind_2, words_2, amount_2, zero_2, on_2, labels_2, values_2);
     return "empty " + word(isEmptyPlain(given)) + " length " + String(plainTextLength(given)) + " same " + word(equalData2(given, value(kind_2, words_2, amount_2, zero_2, on_2, labels_2, values_2))) + " null " + word(equalData2(given, null)) + " text " + word(equalData2(given, words_2)) + " number " + word(equalData2(given, amount_2)) + " texts " + word(equalData2(given, labels_2)) + " numbers " + word(equalData2(given, values_2));
 }
+function init_kept(): Data2 {
+    return null;
+}
 export interface PlainValueProjection {
+    readonly kept: Data2;
     readonly value: Data2;
     readonly report: string;
 }
 export interface PlainValueHandle extends PlainValueProjection {
+    keep(given: Data3): ActionDispatch<void>;
 }
 const PlainValue = forwardRef<PlainValueHandle, PlainValueProps>((props, ref) => {
-    const kind = Object.hasOwn(props, "kind") ? readEnum(props.kind, ["none", "text", "number", "nan", "boolean", "texts", "numbers"], "PlainValue.kind") : "none";
+    const kind = Object.hasOwn(props, "kind") ? readEnum(props.kind, ["none", "text", "number", "nan", "negative", "boolean", "texts", "numbers"], "PlainValue.kind") : "none";
     const words = Object.hasOwn(props, "words") ? readText(props.words, "PlainValue.words") : "";
     const amount = Object.hasOwn(props, "amount") ? readNumber(props.amount, "PlainValue.amount") : 0;
     const zero = Object.hasOwn(props, "zero") ? readNumber(props.zero, "PlainValue.zero") : 0;
@@ -54,8 +66,26 @@ const PlainValue = forwardRef<PlainValueHandle, PlainValueProps>((props, ref) =>
         labels: labels,
         values: values
     });
+    const [kept, set_kept] = useState<Data2>(() => init_kept());
+    const keptRef = useRef(kept);
+    function keep(given: Data3): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        given = readData3(given, "PlainValue.keep.given");
+        const $run = (): ActionResult<void> => {
+            set_kept(keptRef.current = given.value);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
     const $handle = useRef<PlainValueHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get kept(): Data2 {
+            $owner.read();
+            return keptRef.current;
+        },
         get value(): Data2 {
             const $inputs = $owner.read();
             return value($inputs.kind, $inputs.words, $inputs.amount, $inputs.zero, $inputs.on, $inputs.labels, $inputs.values);
@@ -63,10 +93,12 @@ const PlainValue = forwardRef<PlainValueHandle, PlainValueProps>((props, ref) =>
         get report(): string {
             const $inputs = $owner.read();
             return report($inputs.kind, $inputs.words, $inputs.amount, $inputs.zero, $inputs.on, $inputs.labels, $inputs.values);
-        }
+        },
+        keep: keep
     }), [$owner], createElement("span", {
         className: props.className,
         style: readCallback(props.styleProjection, "PlainValue.styleProjection")?.(Object.freeze({
+            kept: kept,
             value: value(kind, words, amount, zero, on, labels, values),
             report: report(kind, words, amount, zero, on, labels, values)
         }))

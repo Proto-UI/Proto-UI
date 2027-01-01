@@ -73,6 +73,26 @@ describe('Field validation interruptions (draft C-FIELD-0001)', () => {
     }
   );
 
+  it.each(['compositionStart', 'valueChange'])(
+    'takes no answer that a listener of %s gives to an older question',
+    async (name) => {
+      const f = await mount();
+      const old = f.api.validate();
+      const answers: boolean[] = [];
+      f.control.addEventListener(name, () =>
+        answers.push(f.api.resolveValidation(old, { invalid: true }))
+      );
+      if (name === 'compositionStart') compose(f.editor, 'compositionstart');
+      else {
+        f.editor.value = 'other';
+        f.editor.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      }
+      await flush();
+      expect(answers).toEqual([false]);
+      expect(f.api.getValidity().invalid).toBe(false);
+    }
+  );
+
   it.each(['defaultInvalid', 'defaultErrors'] as const)(
     'preserves a pending lease across a %s-only update',
     async (key) => {

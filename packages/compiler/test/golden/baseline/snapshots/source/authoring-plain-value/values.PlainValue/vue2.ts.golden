@@ -1,16 +1,22 @@
-import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { isEmptyPlain, plainTextLength, readBool, readCallback, readEnum, readNumber, readNumberList, readText, readTextList } from "@proto.ui/compiler/support/values";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { isEmptyPlain, ownMember, plainTextLength, readBool, readCallback, readEnum, readNumber, readNumberList, readObject, readPlain, readText, readTextList } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data0 = readonly string[];
 type Data1 = readonly number[];
 type Data2 = string | number | boolean | readonly string[] | readonly number[] | null;
 function equalData2(a: Data2, b: Data2): boolean {
-    return Array.isArray(a) && Array.isArray(b) ? a.length === b.length && !a.some((v, i) => !Object.is(v, b[i])) : Object.is(a, b);
+    return Array.isArray(a) && Array.isArray(b) ? a.length === b.length && !a.some((v, i) => !(v === b[i])) : a === b;
+}
+type Data3 = {
+    readonly value: Data2;
+};
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => Object.freeze({ value: readPlain(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
 }
 function value(kind_2: string, words_2: string, amount_2: number, zero_2: number, on_2: boolean, labels_2: Data0, values_2: Data1): Data2 {
     const kind_3 = kind_2;
     const zero_3 = zero_2;
-    return kind_3 === "text" ? words_2 : kind_3 === "number" ? amount_2 : kind_3 === "nan" ? zero_3 / zero_3 : kind_3 === "boolean" ? on_2 : kind_3 === "texts" ? labels_2 : kind_3 === "numbers" ? values_2 : null;
+    return kind_3 === "text" ? words_2 : kind_3 === "number" ? amount_2 : kind_3 === "nan" ? zero_3 / zero_3 : kind_3 === "negative" ? zero_3 * -1 : kind_3 === "boolean" ? on_2 : kind_3 === "texts" ? labels_2 : kind_3 === "numbers" ? values_2 : null;
 }
 function word(value_2: boolean): string {
     return value_2 ? "yes" : "no";
@@ -19,11 +25,16 @@ function report(kind_2: string, words_2: string, amount_2: number, zero_2: numbe
     const given = value(kind_2, words_2, amount_2, zero_2, on_2, labels_2, values_2);
     return "empty " + word(isEmptyPlain(given)) + " length " + String(plainTextLength(given)) + " same " + word(equalData2(given, value(kind_2, words_2, amount_2, zero_2, on_2, labels_2, values_2))) + " null " + word(equalData2(given, null)) + " text " + word(equalData2(given, words_2)) + " number " + word(equalData2(given, amount_2)) + " texts " + word(equalData2(given, labels_2)) + " numbers " + word(equalData2(given, values_2));
 }
+function init_kept(): Data2 {
+    return null;
+}
 export interface PlainValueProjection {
+    readonly kept: Data2;
     readonly value: Data2;
     readonly report: string;
 }
 export interface PlainValueHandle extends PlainValueProjection {
+    keep(given: Data3): ActionDispatch<void>;
 }
 const PlainValueKey = Symbol();
 const readPlainValueOwner = (vm: object) => (vm as {
@@ -38,7 +49,7 @@ const PlainValue = Vue.extend({
     name: "PlainValue",
     props: {
         kind: {
-            type: String as unknown as PropType<"none" | "text" | "number" | "nan" | "boolean" | "texts" | "numbers">,
+            type: String as unknown as PropType<"none" | "text" | "number" | "nan" | "negative" | "boolean" | "texts" | "numbers">,
             default: "none"
         },
         words: {
@@ -86,7 +97,7 @@ const PlainValue = Vue.extend({
             value: $readProps()
         });
         const $owner = new LiveInputs(() => ({
-            kind: publishedProps.value.kind as unknown === undefined ? "none" : readEnum(publishedProps.value.kind, ["none", "text", "number", "nan", "boolean", "texts", "numbers"], "PlainValue.kind"),
+            kind: publishedProps.value.kind as unknown === undefined ? "none" : readEnum(publishedProps.value.kind, ["none", "text", "number", "nan", "negative", "boolean", "texts", "numbers"], "PlainValue.kind"),
             words: publishedProps.value.words as unknown === undefined ? "" : readText(publishedProps.value.words, "PlainValue.words"),
             amount: publishedProps.value.amount as unknown === undefined ? 0 : readNumber(publishedProps.value.amount, "PlainValue.amount"),
             zero: publishedProps.value.zero as unknown === undefined ? 0 : readNumber(publishedProps.value.zero, "PlainValue.zero"),
@@ -95,18 +106,35 @@ const PlainValue = Vue.extend({
             values: publishedProps.value.values as unknown === undefined ? Object.freeze([]) : readNumberList(publishedProps.value.values, "PlainValue.values")
         }));
         $owner.read();
+        const kept = Vue.observable({
+            value: init_kept() as Data2
+        });
+        function keep(given: Data3): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            given = readData3(given, "PlainValue.keep.given");
+            return dispatchAction($owner, () => {
+                kept.value = given.value;
+                return;
+            });
+        }
         Object.defineProperty($vm, PlainValueKey, {
             value: {
                 render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("span", {
                         style: readCallback(publishedProps.value.styleProjection, "PlainValue.styleProjection")?.(Object.freeze({
+                            kept: kept.value,
                             value: value($renderInputs.kind, $renderInputs.words, $renderInputs.amount, $renderInputs.zero, $renderInputs.on, $renderInputs.labels, $renderInputs.values),
                             report: report($renderInputs.kind, $renderInputs.words, $renderInputs.amount, $renderInputs.zero, $renderInputs.on, $renderInputs.labels, $renderInputs.values)
                         }))
                     }, [report($renderInputs.kind, $renderInputs.words, $renderInputs.amount, $renderInputs.zero, $renderInputs.on, $renderInputs.labels, $renderInputs.values)]);
                 },
                 handle: Object.freeze({
+                    get kept(): Data2 {
+                        $owner.read();
+                        return kept.value;
+                    },
                     get value(): Data2 {
                         const $inputs = $owner.read();
                         return value($inputs.kind, $inputs.words, $inputs.amount, $inputs.zero, $inputs.on, $inputs.labels, $inputs.values);
@@ -114,7 +142,8 @@ const PlainValue = Vue.extend({
                     get report(): string {
                         const $inputs = $owner.read();
                         return report($inputs.kind, $inputs.words, $inputs.amount, $inputs.zero, $inputs.on, $inputs.labels, $inputs.values);
-                    }
+                    },
+                    keep: keep
                 }),
                 created() {
                     $vm.$watch($readProps, $next => {

@@ -417,8 +417,8 @@ export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
         body = [ret(conjunction([eq(member(a, 'length'), member(b, 'length')), every]))];
       } else if (dataType.kind === 'plain') {
         const isArray = (value: ts.Expression) => call(member(id('Array'), 'isArray'), [value]);
-        const same = (left: ts.Expression, right: ts.Expression) =>
-          call(member(id('Object'), 'is'), [left, right]);
+        const equal = (left: ts.Expression, right: ts.Expression) =>
+          same ? call(member(id('Object'), 'is'), [left, right]) : eq(left, right);
         const some = call(member(a, 'some'), [
           f.createArrowFunction(
             undefined,
@@ -426,7 +426,7 @@ export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
             [tsParam('v'), tsParam('i')],
             undefined,
             undefined,
-            f.createLogicalNot(same(id('v'), f.createElementAccessExpression(b, id('i'))))
+            f.createLogicalNot(equal(id('v'), f.createElementAccessExpression(b, id('i'))))
           ),
         ]);
         body = [
@@ -436,7 +436,7 @@ export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
               undefined,
               conjunction([eq(member(a, 'length'), member(b, 'length')), f.createLogicalNot(some)]),
               undefined,
-              same(a, b)
+              equal(a, b)
             )
           ),
         ];
