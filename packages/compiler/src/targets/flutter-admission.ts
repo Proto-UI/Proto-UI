@@ -190,20 +190,16 @@ export function admitFlutter(
   // 4. Validate each body's connections, topology, widget/handle surface, capOps, and views.
   for (const body of allBodies) {
     const analysis = unit.bodies.get(body.id)!;
-    for (const [kind, keys] of [
-      ['onUpdated', body.updated ?? []],
-      ['onBeforeDispose', body.beforeDispose ?? []],
-    ] as const)
-      for (const id of keys) {
-        if (kind === 'onBeforeDispose' && endsUnseen(analysis, id)) continue;
-        const fn = body.behaviors.find((item) => item.binding.id === id);
-        reject(
-          'host-lowering',
-          fn?.binding.source ?? body.source,
-          `Flutter does not lower def.lifecycle.${kind} yet.`,
-          [body.id, id]
-        );
-      }
+    for (const id of body.beforeDispose ?? []) {
+      if (endsUnseen(analysis, id)) continue;
+      const fn = body.behaviors.find((item) => item.binding.id === id);
+      reject(
+        'host-lowering',
+        fn?.binding.source ?? body.source,
+        'Flutter does not lower def.lifecycle.onBeforeDispose yet.',
+        [body.id, id]
+      );
+    }
     for (const connection of body.connections ?? []) {
       if (connection.scope && !FLUTTER_GLOBAL_EVENTS.has(connection.event)) {
         reject(
@@ -622,14 +618,6 @@ export function admitFlutter(
       }
     }
 
-    const scrollSurface = capabilityOf(body.capabilities, 'scroll');
-    if (scrollSurface?.mode === 'both')
-      reject(
-        'host-lowering',
-        scrollSurface.source,
-        'Flutter does not bind a dual-axis scroll surface.',
-        [body.id]
-      );
     const focusCap = capabilityOf(body.capabilities, 'focus');
     const participates = focusCap?.inputs.find((input) => input.name === 'participates');
     if (

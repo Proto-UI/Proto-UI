@@ -62,6 +62,7 @@ export interface FlutterImportFlags {
   usesGlass: boolean;
   usesText: boolean;
   usesOverlay: boolean;
+  usesScroll: boolean;
   usesMaterial: boolean;
   usesServices: boolean;
   usesGestures: boolean;
@@ -162,6 +163,8 @@ export interface FlutterBodyContext {
   readonly textCtrl: string;
   readonly focusNode: string;
   readonly roving: string;
+  /** The fields that take what an action asks of a capability. */
+  readonly asked: ReadonlyMap<string, string>;
   readonly entryNode: string;
   readonly syncFocus: string;
   readonly highlightChanged: string;
@@ -177,6 +180,7 @@ export interface FlutterBodyContext {
   readonly host: DartHost;
   readonly lowered: DartBody;
   capOf<K extends CapabilityKind>(kind: K): CapabilityUse<K> | undefined;
+  familyParts(id: string): Expr;
   familyParts(id: string): Expr;
   roleParts(id: string, role: string): Expr;
 }

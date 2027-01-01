@@ -41,6 +41,7 @@ import {
   GPUI_PRESS_EVENTS,
   GPUI_PART_COMMANDS,
   GPUI_ROVING_CAP_OPS,
+  isContextMenuIntentRecord,
   isGpuiGeometrySampleRecord,
   isGpuiPresenceSampleRecord,
   isGpuiScrollSampleRecord,
@@ -97,6 +98,8 @@ function supportsRustCapability(
     return fn?.params.length === 0 && !(info.serialized && fn.binding.type !== 'unit');
   if (c.kind === 'image-view' || c.kind === 'file-picker')
     return Boolean(fn && isGpuiMediaCallback(ir.types, c.kind, fn, info.serialized));
+  if (c.kind === 'contextMenuInput')
+    return fn?.params.length === 1 && isContextMenuIntentRecord(ir.types, fn.params[0]!.type);
   const takes = SAMPLE_RECORDS[c.kind];
   return Boolean(
     takes &&
@@ -158,6 +161,7 @@ function supportsRustConnection(
 const ROOTED_CAPABILITIES = new Set([
   'geometry',
   'axis',
+  'contextMenuInput',
   'scroll',
   'accessible',
   'control-label',
@@ -214,8 +218,12 @@ export function supportsRustModule(unit: LoweredUnit, shared?: SharedModules): b
       body.behaviors.some((fn) => fn.binding.id === id && fn.params.length);
     const plainEntry = (id: string) => !paramsOf(id) && !(info.serialized && valueEntry(id));
     if (
-      body.updated?.length ||
-      ![...body.created, ...(body.mounted ?? []), ...(body.unmounted ?? [])].every(plainEntry) ||
+      ![
+        ...body.created,
+        ...(body.mounted ?? []),
+        ...(body.updated ?? []),
+        ...(body.unmounted ?? []),
+      ].every(plainEntry) ||
       body.observers?.some(
         (o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)
       ) ||
@@ -295,6 +303,7 @@ export interface RustBody {
   /** Created hooks and observers that look up parts. The host runs them after a frame. */
   readonly afterFrame: readonly { fn: string; index: number; created: boolean }[];
   /** Hooks run when the rendered view leaves its window, in declaration order. */
+  readonly updated: readonly RustEntry[];
   readonly unmounted: readonly RustEntry[];
   /** Consumed context keys (indices into the unit's keys), each once, in read order. Storage
    * reads required keys from `context_<key>` and optional keys from `Option<BoundContext>`. */
@@ -447,7 +456,7 @@ function lowerBody(
   );
   const flows = createBodyFlowContext({ ...storage, ...observers });
   const ctx: BodyLoweringContext = { ...storage, ...observers, ...flows };
-  const { entry, actions, created, mounted, unmounted, entries } = lowerBodyEntries(ctx);
+  const { entry, actions, created, mounted, updated, unmounted, entries } = lowerBodyEntries(ctx);
   const tasks = lowerBodyTasks(ctx);
   const { helpers } = createBodyPureHelpers(ctx);
   const { fieldInits, observerInits, propsChanged, acceptInputs, observeInputs } =
@@ -498,6 +507,7 @@ function lowerBody(
     created,
     mounted,
     afterFrame,
+    updated,
     unmounted,
     contexts,
     optionalContexts,

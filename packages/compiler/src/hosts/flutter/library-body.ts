@@ -80,6 +80,7 @@ interface BodyPrivates {
   readonly textCtrl: FlutterBodyContext['textCtrl'];
   readonly focusNode: FlutterBodyContext['focusNode'];
   readonly requestFocus: string;
+  readonly asked: FlutterBodyContext['asked'];
   readonly roving: FlutterBodyContext['roving'];
   readonly entryNode: FlutterBodyContext['entryNode'];
   readonly syncFocus: FlutterBodyContext['syncFocus'];
@@ -155,6 +156,7 @@ function collectBodyFeatures(
   const hasCreated = body.created.length > 0;
   const hasViewEpoch =
     (body.mounted?.length ?? 0) > 0 ||
+    (body.updated?.length ?? 0) > 0 ||
     (body.unmounted?.length ?? 0) > 0 ||
     globalConnections.length > 0 ||
     viewTasks.length > 0;
@@ -283,6 +285,12 @@ function allocateBodyPrivates(
       ? takePriv('entryNode')
       : '';
   const syncFocus = focusPublish ? takePriv('syncFocus') : '';
+  const commits = (op: string) =>
+    [...info.behaviors.values()].some((facts) => facts.capOps.has(op));
+  const asked = new Map<string, string>();
+  if (['enter', 'leave', 'complete'].some((op) => commits(`presence.${op}`)))
+    asked.set('presence', takePriv('presenceControls'));
+  if (commits('positioning.targetAlignment')) asked.set('positioning', takePriv('targetAlignment'));
   const highlightChanged = syncFocus ? takePriv('highlightChanged') : '';
   // A part joins its family when some component can look it up, or when it looks parts up itself.
   const joined: JoinedFamily[] = body.capabilities.flatMap((cap) => {
@@ -293,6 +301,7 @@ function allocateBodyPrivates(
       info.controlLabel?.pair?.family === id ||
       capOf('overlay')?.meta?.regions?.family === id ||
       capOf('axis')?.meta?.regions?.family === id ||
+      capOf('scroll')?.meta?.chrome?.family === id ||
       capOf('accessible')?.meta?.relations?.some(
         ({ target }) => typeof target === 'object' && 'kind' in target && target.family === id
       ) ||
@@ -354,6 +363,7 @@ function allocateBodyPrivates(
     textCtrl,
     focusNode,
     requestFocus,
+    asked,
     roving,
     entryNode,
     syncFocus,
@@ -393,6 +403,7 @@ function buildBodyDartHost(
   } = privates;
   const host: DartHost = {
     ...(privates.requestFocus ? { requestFocus: privates.requestFocus } : {}),
+    asked: (cap) => name(privates.asked.get(cap)!),
     ...(dispatcher ? { dispatcher } : {}),
     serialize: hasDispatcher,
     ...(featureFormatting ? { transactional: true } : {}),
@@ -542,6 +553,7 @@ function buildBodyContext(
     focusNode,
     roving,
     entryNode,
+    asked,
     syncFocus,
     highlightChanged,
     joined,
@@ -645,6 +657,7 @@ function buildBodyContext(
     focusNode,
     roving,
     entryNode,
+    asked,
     syncFocus,
     highlightChanged,
     joined,

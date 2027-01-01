@@ -69,6 +69,15 @@ verifies:
     - { id: T-BASE-CONTEXT-MENU-EXTENSIONS-0001, since: 0.3.0 }
 sources:
   - path: packages/prototypes/base/src/context-menu/
+  - path: packages/prototypes/base/src/context-menu/group.proto.ts
+  - path: packages/prototypes/base/src/context-menu/label.proto.ts
+  - path: packages/prototypes/base/src/context-menu/separator.proto.ts
+  - path: packages/prototypes/base/src/context-menu/checkbox-item.proto.ts
+  - path: packages/prototypes/base/src/context-menu/radio-group.proto.ts
+  - path: packages/prototypes/base/src/context-menu/radio-item.proto.ts
+  - path: packages/prototypes/base/src/context-menu/sub.proto.ts
+  - path: packages/prototypes/base/src/context-menu/sub-trigger.proto.ts
+  - path: packages/prototypes/base/src/context-menu/sub-content.proto.ts
   - path: packages/prototypes/base/src/menu-primitives/submenu-setup.ts
   - path: packages/prototypes/base/src/menu-primitives/selection-items-setup.ts
 openQuestions:

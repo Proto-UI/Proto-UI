@@ -394,6 +394,11 @@ function chain(e: Expr, indent: number, tail: number) {
       target = on = operand(on.fn.on, 15);
     } else break;
   }
+  on = operand(on, 15);
+  if (rest && on.kind === 'list') return `${layout(on, indent, WIDTH, 0)}${rest}`;
+  // The getters of a cast that is too long take a line each.
+  if (!links.length && getters.length && on.kind === 'paren' && on.expr.kind === 'as')
+    return `${flat(on)}${getters.join('')}`;
   if (rest && on.kind === 'call' && on.args.length && fits(indent + 1, rest, tail))
     return `${layout(on, indent, WIDTH, 0)}${rest}`;
   const short = (link: string, i: number) =>
@@ -648,7 +653,8 @@ function layoutArg(a: Arg, indent: number): string {
   if (a.kind !== 'named') return layout(a, indent, indent, 1);
   const head = `${a.name}:`;
   // An operator chain that splits starts on its own line, as after `=`.
-  if (a.value.kind === 'binary' || a.value.kind === 'cond')
+  const { kind } = a.value.kind === 'unary' ? a.value.expr : a.value;
+  if (/^(binary|cond|member)$/.test(kind))
     return `${head}${assigned(a.value, indent, indent + head.length + 1, 1)}`;
   return `${head} ${layout(a.value, indent, indent + head.length + 1, 1)}`;
 }
@@ -656,6 +662,11 @@ function layoutArg(a: Arg, indent: number): string {
 /** An expression after `prefix` at `indent`, ending with `suffix`. */
 function exprLine(prefix: string, e: Expr, suffix: string, indent: number): string {
   return `${pad(indent)}${prefix}${layout(e, indent, indent + prefix.length, suffix.length)}${suffix}\n`;
+}
+
+/** Whether `e` reads getters of a cast. */
+function isCast(e: Expr): boolean {
+  return e.kind === 'member' ? isCast(e.on) : e.kind === 'as';
 }
 
 /** The value of `name = value` from column `col`: an operator chain or a leaf that does not
@@ -687,12 +698,26 @@ function assigned(e: Expr, indent: number, col: number, tail: number, afterArrow
     /^(list|closure|record|cascade)$/.test(e.kind)
   )
     return ` ${layout(e, indent, col, tail, text)}`;
+  if (e.kind === 'member' && isCast(e) && fits(indent + 4, text, tail))
+    return `\n${pad(indent + 4)}${text}`;
+  // A call of what another module declares, or of an operation, breaks before its method.
+  if (e.kind === 'call' && e.args.length && e.fn.kind === 'member' && !e.fn.nullAware) {
+    const on = operand(e.fn.on, 15);
+    const target = flat(on);
+    const method = `.${flatCall(e, e.fn.name)}`;
+    if (
+      (on.kind === 'paren' ? on.expr.kind === 'binary' : /^\w+\.\w+$/.test(target)) &&
+      fits(col, target, 0) &&
+      fits(indent + 4, method, tail)
+    )
+      return ` ${target}\n${pad(indent + 4)}${method}`;
+  }
   const split =
     e.kind === 'member' || (e.kind === 'call' && !e.args.length)
       ? chain(e, indent, tail)
       : undefined;
   if (split && col + split.indexOf('\n') <= WIDTH) return ` ${split}`;
-  const next = e.kind === 'call' ? indent + 4 : indent;
+  const next = e.kind === 'call' || e.kind === 'unary' ? indent + 4 : indent;
   return `\n${pad(indent + 4)}${layout(e, next, indent + 4, tail, text)}`;
 }
 
@@ -916,6 +941,11 @@ function printClass(c: Class): string {
     ...(c.implements?.length ? [`implements ${c.implements.map(printType).join(', ')}`] : []),
   ];
   const line = [own, ...clauses].join(' ');
+  // Roles that do not fit beside `implements` take a line each.
+  const last = clauses.at(-1);
+  if (c.implements?.length && last!.length + 6 > WIDTH)
+    clauses[clauses.length - 1] =
+      `implements\n        ${c.implements.map(printType).join(',\n        ')}`;
   // Only `implements` moves down when `extends` still fits after the name.
   const parent = [own, ...clauses.slice(0, -1)].join(' ');
   const head =

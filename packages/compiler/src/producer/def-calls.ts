@@ -881,21 +881,22 @@ function defScrollSurface(
   let meta: IR.CapabilityMetaByKind['scroll'] | undefined;
   if (chrome !== undefined) {
     const at = host.at(options, 'chrome', site);
-    host.setupOptions(
-      chrome,
-      ['scope', 'anatomy', 'scrollbarRole', 'thumbRole', 'orientationExpose'],
-      at,
-      'scroll.chrome',
-      false
-    );
-    const name = (key: string) => host.declName(pick(chrome, key), host.at(chrome, key, at), key);
+    host.setupOptions(chrome, ['scope', 'anatomy'], at, 'scroll.chrome', false);
+    const { id: family, scrollbars } = host.familyOf(pick(chrome, 'anatomy'), at);
+    if (!scrollbars)
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'scroll',
+        at,
+        'scroll.chrome needs a family that declares its scrollbars.'
+      );
     meta = {
       chrome: {
         scope: host.ctxKeyOf(pick(chrome, 'scope'), at).binding.id,
-        family: host.familyOf(pick(chrome, 'anatomy'), at).id,
-        scrollbarRole: name('scrollbarRole'),
-        thumbRole: name('thumbRole'),
-        orientationExpose: name('orientationExpose'),
+        family,
+        scrollbarRole: scrollbars.scrollbar,
+        thumbRole: scrollbars.thumb,
+        orientationExpose: scrollbars.orientation,
       },
     };
   }

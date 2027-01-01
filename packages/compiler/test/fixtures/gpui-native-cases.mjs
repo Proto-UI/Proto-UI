@@ -10,6 +10,7 @@ export const GPUI_NATIVE_CASES = [
   /^test observer_probe::observed_task_cancel_suppresses_the_next_segment \.\.\. ok\r?$/m,
   /^test observer_probe::later_native_submissions_cannot_overtake_reserved_change_observers \.\.\. ok\r?$/m,
   /^test lifecycle_probe::view_epochs_cleanup_detach_and_remount_without_recreation_or_move_cleanup \.\.\. ok\r?$/m,
+  /^test lifecycle_probe::a_view_hears_of_each_frame_that_it_asked_for \.\.\. ok\r?$/m,
   /^test lifecycle_probe::keyed_retirement_runs_cleanup_after_parent_effects_before_withdrawing_context \.\.\. ok\r?$/m,
   /^test scoped_mount::context_reader_requires_its_provider_and_repaints_on_publication_and_rebind \.\.\. ok\r?$/m,
   /^test scoped_mount::a_style_rule_follows_the_context_it_reads \.\.\. ok\r?$/m,
@@ -21,6 +22,7 @@ export const GPUI_NATIVE_CASES = [
   /^test control_label::a_label_names_its_button_and_runs_its_action \.\.\. ok\r?$/m,
   /^test control_label::a_label_names_a_root_that_declares_no_role \.\.\. ok\r?$/m,
   /^test control_label::an_association_follows_its_only_mounted_pair \.\.\. ok\r?$/m,
+  /^test control_label::a_label_names_its_button_with_what_the_caller_puts_in_it \.\.\. ok\r?$/m,
   /^test ordered_parts::official_toggle_group_normalizes_text_list_defaults \.\.\. ok\r?$/m,
   ...['separate_modules', 'one_module'].flatMap((form) =>
     [
@@ -50,6 +52,12 @@ export const GPUI_NATIVE_CASES = [
       'a_request_brings_back_the_value_of_the_action_or_says_that_the_part_was_gone',
     ].map((name) => new RegExp(`^test part_commands::${form}::${name} \\.\\.\\. ok\\r?$`, 'm'))
   ),
+  ...[
+    'a_right_press_and_the_menu_keys_ask_once_at_their_point',
+    'a_region_inside_takes_the_request_or_leaves_it_to_the_one_around_it',
+    'a_long_press_asks_and_brings_no_click',
+  ].map((name) => new RegExp(`^test context_menu::${name} \\.\\.\\. ok\\r?$`, 'm')),
+  /^test separate_modules::a_part_without_hooks_knows_whether_it_is_shown \.\.\. ok\r?$/m,
   /^test separate_modules::a_reader_follows_the_owner_that_another_file_holds \.\.\. ok\r?$/m,
   ...[
     'a_fieldset_takes_its_name_and_description_from_its_parts',
@@ -157,6 +165,9 @@ export const GPUI_NATIVE_CASES = [
   /^test dialog::a_layer_that_opens_with_its_dialog_is_above_it \.\.\. ok\r?$/m,
   /^test dialog::a_layer_stands_over_those_before_it \.\.\. ok\r?$/m,
   /^test dialog::a_panel_follows_its_path_and_goes_back \.\.\. ok\r?$/m,
+  /^test select::the_content_opens_beside_the_trigger_with_the_focus_on_the_value \.\.\. ok\r?$/m,
+  /^test select::an_alignment_that_gpui_lacks_is_reported_and_shows_nothing \.\.\. ok\r?$/m,
+  /^test select::an_action_leads_the_content_through_its_phases \.\.\. ok\r?$/m,
   /^test drawer::a_panel_slides_in_to_its_edge \.\.\. ok\r?$/m,
   /^test drawer::a_hand_leads_the_panel_and_a_spring_takes_it_on \.\.\. ok\r?$/m,
   /^test popover::the_focus_goes_in_and_comes_back \.\.\. ok\r?$/m,
@@ -164,6 +175,11 @@ export const GPUI_NATIVE_CASES = [
   /^test popover::a_focus_elsewhere_closes_and_stays_there \.\.\. ok\r?$/m,
   /^test popover::a_press_closes_once \.\.\. ok\r?$/m,
   /^test focus_watch::the_root_hears_of_each_focus_that_goes_elsewhere \.\.\. ok\r?$/m,
+  /^test calendar::a_press_selects_and_the_keys_move_over_the_edge_of_the_month \.\.\. ok\r?$/m,
+  /^test calendar::a_range_is_open_until_its_other_end_is_chosen \.\.\. ok\r?$/m,
+  /^test calendar::a_month_without_a_view_takes_no_request \.\.\. ok\r?$/m,
+  /^test calendar::an_owner_that_keeps_its_values_vetoes_a_day \.\.\. ok\r?$/m,
+  /^test calendar::the_application_writes_other_languages \.\.\. ok\r?$/m,
   /^test radio_group::a_pressed_item_asks_the_root_and_takes_its_answer \.\.\. ok\r?$/m,
   /^test select::a_pressed_item_asks_the_root_and_takes_its_answer \.\.\. ok\r?$/m,
   /^test selectable_row::a_double_click_activates_once \.\.\. ok\r?$/m,
@@ -211,3 +227,36 @@ export const GPUI_NATIVE_CASES = [
     'controlled_ime_composition_defers_and_never_reverts_accepted_candidates',
   ].map((name) => new RegExp(`^test text_control::${name} \\.\\.\\. ok\\r?$`, 'm')),
 ];
+
+/** The Base parts that the tests join from separate files, by family. */
+export const GPUI_SEPARATE_PARTS = {
+  'select': [
+    ...['root', 'trigger', 'value', 'content', 'surface', 'viewport'],
+    ...['item', 'item-text'],
+  ],
+  'collapsible': ['root', 'content'],
+  'tabs': ['root', 'indicator', 'list', 'trigger', 'content'],
+  'fieldset': ['root', 'legend', 'description'],
+  'hover-card': ['root', 'trigger', 'content'],
+  'toast': ['root', 'viewport'],
+  'popover': ['root', 'trigger', 'content'],
+  'alert-dialog': ['cancel'],
+  'slider': ['root'],
+  'progress': ['root', 'label'],
+  'dialog': ['title', 'root', 'trigger', 'overlay', 'content'],
+  'drawer': ['root', 'handle'],
+  'tree': ['root', 'item'],
+  'switch': ['root', 'thumb'],
+};
+
+/** What the separately compiled parts say that they leave out. */
+export const GPUI_UNEXPRESSED = {
+  TreeItem: ['accessible setSize', 'accessible controls'],
+  TabsTrigger: ['accessible controls'],
+  PopoverTrigger: ['accessible controls'],
+  DialogTrigger: ['accessible controls'],
+  DrawerHandle: ['accessible controls'],
+  MonthDay: ['accessible current'],
+  SelectTrigger: ['accessible controls'],
+  SelectContent: ['accessible id', 'target alignment'],
+};

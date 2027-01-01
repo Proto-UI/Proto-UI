@@ -18,6 +18,10 @@ const SCALARS = new Set<ValueType>(['bool', 'number', 'text']);
 
 /** Capability operations an expression may read here. */
 const OPERATIONS = new Set([
+  'date.format',
+  'value.null',
+  'value.coalesce',
+  'view.isCurrent',
   'text.contains',
   'text.utf16Length',
   'text.sliceUtf16',
@@ -44,6 +48,7 @@ const OPERATIONS = new Set([
   'list.preorder',
   'clock.now',
   'anatomy.partsOf',
+  'anatomy.descendantsOf',
   'anatomy.length',
   'anatomy.at',
   'anatomy.get',
@@ -70,6 +75,10 @@ const EFFECTS = new Set([
   'focusRoving.focusNext',
   'focusRoving.focusPrev',
   'focusRoving.focusSelected',
+  'positioning.targetAlignment',
+  'presence.enter',
+  'presence.leave',
+  'presence.complete',
 ]);
 
 export const supportsDartOperation = (cap: string, op: string): boolean =>
@@ -82,6 +91,7 @@ const ADMITTED_CAPABILITIES = new Set([
   'accessible',
   'anatomy',
   'axis',
+  'contextMenuInput',
   'boundary',
   'control-label',
   'focus',
@@ -192,11 +202,15 @@ function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
     const inner = lookupDataType(types, t);
     if (!inner || inner.kind === 'part' || inner.kind === 'parts') return false;
     if (inner.kind === 'text-list' || inner.kind === 'number-list') return true;
-    return inner.kind !== 'presence' || (optional && value(inner.value, false));
+    return (
+      (inner.kind !== 'presence' && inner.kind !== 'nullable') ||
+      (optional && value(inner.value, false))
+    );
   };
   if (/^(text-literal|text-list|number-list|part|parts)$/.test(dt.kind)) return true;
-  if (dt.kind === 'presence' || dt.kind === 'optional') return value(dt.value, false);
-  if (dt.kind === 'record') return dt.fields.every((f) => value(f.type));
+  if (dt.kind === 'presence' || dt.kind === 'optional' || dt.kind === 'nullable')
+    return value(dt.value, false);
+  if (dt.kind === 'record') return dt.fields.every((f) => value(f.type, !f.optional));
   if (dt.kind === 'tagged') {
     return dt.cases.every((c) => value(c.payload));
   }

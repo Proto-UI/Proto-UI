@@ -144,6 +144,7 @@ export function setupFlutterLibrary(
     usesGlass: false,
     usesText: false,
     usesOverlay: false,
+    usesScroll: false,
     usesMaterial: false,
     usesServices: false,
     usesGestures: false,
@@ -151,7 +152,8 @@ export function setupFlutterLibrary(
     emitsCasts: false,
   };
   const useSupport = (n: string) => {
-    if (n === 'protoFoldText' || n === 'protoPartsMatchPrefix') flags.usesText = true;
+    if (TEXT_SUPPORT.has(n)) flags.usesText = true;
+    else if (SCROLL_SUPPORT.has(n)) flags.usesScroll = true;
     else if (OVERLAY_SUPPORT.has(n)) flags.usesOverlay = true;
     else flags.usesSupport = true;
     return n;
@@ -194,8 +196,26 @@ export function setupFlutterLibrary(
   };
 }
 
+/** What `proto_text.dart` declares. */
+const TEXT_SUPPORT = new Set([
+  'ProtoDateOptions',
+  'protoFoldText',
+  'protoFormatDate',
+  'protoPartsMatchPrefix',
+]);
+
+/** What `proto_scroll.dart` declares. */
+const SCROLL_SUPPORT = new Set([
+  'ProtoScroll',
+  'ProtoScrollThumb',
+  'ProtoScrollbar',
+  'ProtoScrollbars',
+]);
+
 /** What `proto_overlay.dart` declares. An application adds that file only when a part needs it. */
 const OVERLAY_SUPPORT = new Set([
+  'ProtoTargetAlignment',
+  'ProtoContextMenuInput',
   'ProtoEdgePanel',
   'ProtoFocusOutside',
   'ProtoLayer',
@@ -207,6 +227,7 @@ const OVERLAY_SUPPORT = new Set([
   'ProtoPathShift',
   'ProtoPosition',
   'ProtoPresence',
+  'ProtoPresenceControls',
   'ProtoPresenceMove',
   'ProtoPresencePath',
   'ProtoPresenceSample',
@@ -249,6 +270,7 @@ export function buildFlutterLibrary(
         ? [{ uri: 'package:flutter/widgets.dart', ...(prefix ? { as: prefix } : {}) }]
         : []),
       ...(flags.usesSupport ? [{ uri: support }] : []),
+      ...(flags.usesScroll ? [{ uri: beside('proto_scroll.dart') }] : []),
       ...(flags.usesOverlay ? [{ uri: beside('proto_overlay.dart') }] : []),
       ...(flags.usesText ? [{ uri: beside('proto_text.dart') }] : []),
       ...(flags.usesGlass ? [{ uri: beside('proto_glass.dart') }] : []),

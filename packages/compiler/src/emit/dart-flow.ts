@@ -47,6 +47,12 @@ export function lowerLeafStmt(
       if (!ctx.pureExpr(s.value, env)) env.out.push({ kind: 'expr', expr: value });
       return;
     }
+    const known = ctx.constBool(s.value, env);
+    if (known !== undefined) {
+      env.locals.set(s.binding.id, { kind: 'bool', value: known });
+      ctx.localTypes.set(s.binding.id, s.binding.type);
+      return;
+    }
     const local = env.names.take(s.binding.name);
     env.locals.set(s.binding.id, name(local));
     ctx.localTypes.set(s.binding.id, s.binding.type);
@@ -265,7 +271,9 @@ export function lowerBranchStmt(
     const cond = ctx.expr(s.test, env);
     const [then, left] = sub(s.then, ctx.narrow(s.test, true, env));
     const [other, right] = sub(s.else, ctx.narrow(s.test, false, env));
-    forgetWritten([s], env);
+    // An arm that leaves tells nothing about what follows.
+    if (!left) forgetWritten(s.then, env);
+    if (!right) forgetWritten(s.else, env);
     env.out.push({
       kind: 'if',
       cond,

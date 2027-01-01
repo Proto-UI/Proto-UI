@@ -29,7 +29,7 @@ export function createScrollModule(ctx: ModuleFactoryArgs): ScrollModule {
       return {
         facade: {
           getSurface: () => impl.getSurface(),
-          declare(options, fact, rolesOf) {
+          declare(options, fact, scrollbarsOf) {
             const surface = impl.getSurface();
             if (options?.mode !== 'both') {
               if (options && ('chrome' in options || 'projection' in options))
@@ -40,16 +40,16 @@ export function createScrollModule(ctx: ModuleFactoryArgs): ScrollModule {
             if ('onSample' in options || 'position' in options || 'preserveAnchor' in options)
               throw new TypeError('[Authoring] invalid scroll options');
             const { chrome, projection = 'auto' } = options;
-            if (chrome) {
-              const roles = rolesOf(chrome.anatomy, chrome.scope);
-              if (
-                !roles?.[chrome.thumbRole] ||
-                roles[chrome.scrollbarRole]?.states?.[chrome.orientationExpose] !== 'string'
-              )
-                throw new TypeError('[Authoring] invalid scroll chrome');
-            }
+            const bars = chrome && scrollbarsOf(chrome.anatomy, chrome.scope);
+            if (chrome && !bars) throw new TypeError('[Authoring] invalid scroll chrome');
             surface.configure({ axes: 'both', projection });
-            if (chrome) surface.bindComposedChrome(chrome);
+            if (bars)
+              surface.bindComposedChrome({
+                ...chrome,
+                scrollbarRole: bars.scrollbar,
+                thumbRole: bars.thumb,
+                orientationExpose: bars.orientation,
+              });
             const axis = (source: ScrollSurfaceHandle['horizontal']) => ({
               position: fact(source.position),
               visibleRatio: fact(source.visibleRatio),

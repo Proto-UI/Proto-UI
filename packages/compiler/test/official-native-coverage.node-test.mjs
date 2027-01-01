@@ -49,6 +49,22 @@ const flutterOverlays = [
   'shadcn/command/dialog-mask',
   'shadcn/dialog/overlay',
 ];
+// The parts of a month and of a date field that a file exports by name, and their roots.
+const calendarTexts = [
+  ...['Grid', 'Heading', 'Row', 'Weekday'].map((part) => `base/calendar/calendar#calendar${part}`),
+  'base/date-picker/date-picker#datePickerValue',
+];
+const calendarOwners = [
+  'base/calendar/calendar',
+  'base/calendar/calendar#calendarDay',
+  'base/date-picker/date-picker',
+  'base/date-picker/date-picker#datePickerDay',
+  'base/date-picker/date-picker#datePickerTrigger',
+];
+const calendarCurrent = [
+  'base/calendar/calendar#calendarDay current',
+  'base/date-picker/date-picker#datePickerDay current',
+];
 const checkboxGroupParts = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap(
   (library) => [`${library}/checkbox-group/all`, `${library}/checkbox-group/item`]
 );
@@ -159,6 +175,7 @@ const both = [
   ),
 ];
 const gpui = [
+  ...calendarTexts,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/alert-dialog/root`,
     `${library}/dialog/root`,
@@ -188,7 +205,7 @@ const gpui = [
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
     (library) => `${library}/accordion/heading`
   ),
-  ...libraries5.map((library) => `${library}/scroll-area/viewport`),
+  ...libraries5.flatMap((library) => [`${library}/label/root`, `${library}/scroll-area/viewport`]),
   'base/scroll-area/root',
   'base/scroll-area/scrollbar',
   'base/scroll-area/thumb',
@@ -323,7 +340,17 @@ const gpuiOwners = [
   'popover',
 ].map((family) => `${family}/trigger`);
 const menus = ['base/context-menu', 'base/dropdown'];
-const menuParts = menus.flatMap((menu) => [`${menu}/root`, `${menu}/content`, `${menu}/item`]);
+const menuRows = ['item', 'checkbox-item', 'radio-item', 'sub-trigger'];
+const menuPanels = ['content', 'sub-content'];
+const menuParts = menus
+  .flatMap((menu) =>
+    ['root', 'radio-group', 'sub', ...menuPanels, ...menuRows].map((part) => `${menu}/${part}`)
+  )
+  .concat(['trigger', 'group', 'label', 'separator'].map((part) => `base/context-menu/${part}`));
+// The parts of a menu that GPUI compiles without a shared binding.
+const menuPartsAlone = ['dropdown/radio-group', 'context-menu/radio-group']
+  .concat(['context-menu/label', 'context-menu/separator'])
+  .map((part) => `base/${part}`);
 // GPUI names no element for another one, and AccessKit reads the size of a set from its container.
 const gpuiRelationWarnings = libraries
   .flatMap((library) =>
@@ -334,9 +361,19 @@ const gpuiRelationWarnings = libraries
       'tree/item setSize',
     ].map((warning) => `${library}/${warning}`)
   )
-  .concat('base/field/select-trigger controls', 'base/select/trigger controls')
   .concat(
-    menus.flatMap((menu) => [`${menu}/content id`, `${menu}/content excludeAnchorTranslation`])
+    'base/date-picker/date-picker#datePickerTrigger controls',
+    ...calendarCurrent,
+    ...['base/field/select-trigger controls', 'base/select/trigger controls'],
+    ...['base/select/content id', 'base/select/content target'],
+    'base/context-menu/trigger controls',
+    ...menus.flatMap((menu) => [
+      `${menu}/sub-trigger controls`,
+      ...menuPanels.flatMap((part) => [
+        `${menu}/${part} id`,
+        `${menu}/${part} excludeAnchorTranslation`,
+      ]),
+    ])
   );
 
 const gpuiMasks = [
@@ -366,7 +403,7 @@ const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
     warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
-    compiles: [...gpui, ...gpuiMasks],
+    compiles: [...gpui, ...gpuiMasks, ...menuPartsAlone],
   },
   // As in the project build: every Context key and family is a module that its users name.
   'gpui with shared modules': {
@@ -385,8 +422,10 @@ const targets = {
       ...gpuiMasks,
       ...gpuiPanels,
       ...menuParts,
+      ...calendarOwners,
       'base/radio-group/item',
       'base/radio-group/root',
+      'base/select/content',
       'base/select/item',
       'base/select/root',
       'base/select/trigger',
@@ -501,6 +540,8 @@ const targets = {
   flutter: {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     compiles: [
+      ...calendarTexts,
+      ...calendarOwners,
       ...libraries.map((library) => `${library}/drawer/handle`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/drawer/content`
@@ -575,6 +616,7 @@ const targets = {
         `${library}/collapsible/root`,
         `${library}/scroll-area/root`,
         `${library}/scroll-area/scrollbar`,
+        `${library}/scroll-area/viewport`,
       ]),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/toggle-group/item`,
@@ -690,18 +732,35 @@ const targets = {
         `${library}/data-table/next`,
         `${library}/message-scroller/jump`,
       ]),
+      'base/select/content',
     ],
     warns: [
+      ...calendarCurrent,
+      'base/calendar/calendar#calendarGrid multiSelectable',
+      ...['id', 'listbox', 'orientation', 'portal', 'target'].map(
+        (fact) => `base/select/content ${fact}`
+      ),
+      'base/select/trigger combobox',
+      'base/field/select-trigger combobox',
+      ...libraries5.map((library) => `${library}/tooltip/content tooltip`),
+      'base/date-picker/date-picker#datePickerTrigger hasPopup',
       ...flutterPanels.flatMap((part) => [`${part} describedBy`, `${part} labelledBy`]),
       ...libraries5.map((library) => `${library}/hover-card/content portal`),
       'base/toast/viewport portal',
       'base/radio-group/item focusSelf',
       ...menus.flatMap((menu) => [
-        ...['id', 'orientation', 'portal', 'excludeAnchorTranslation'].map(
-          (input) => `${menu}/content ${input}`
+        ...menuPanels.flatMap((part) =>
+          ['id', 'orientation', 'portal', 'excludeAnchorTranslation'].map(
+            (input) => `${menu}/${part} ${input}`
+          )
         ),
-        `${menu}/item focusSelf`,
+        ...menuRows.map((part) => `${menu}/${part} focusSelf`),
+        `${menu}/sub-trigger hasPopup`,
       ]),
+      'base/context-menu/trigger hasPopup',
+      'base/context-menu/group labelledBy',
+      'base/context-menu/separator orientation',
+      'base/context-menu/separator separator',
       ...['duostrap', 'liquid-glass'].flatMap((library) =>
         ['arrowHeight', 'arrowPadding', 'arrowWidth'].map(
           (input) => `${library}/popover/content ${input}`
@@ -857,7 +916,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 813;
+const partCount = 836;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
@@ -872,6 +931,29 @@ const withUnresolvedNames = [
   'shadcn/src/number-field/step-visual.ts',
   'shadcn/src/style-scope/context.ts',
 ];
+
+/** The exported prototypes of a file that its default export does not already give. */
+function namedPrototypes(checker, source) {
+  const entries = checker.getExportsOfModule(checker.getSymbolAtLocation(source));
+  const target = (entry) =>
+    entry.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(entry) : entry;
+  const main = entries.find((entry) => entry.name === 'default');
+  const given = main && target(main);
+  return entries
+    .filter((entry) => {
+      const declaration = entry.valueDeclaration;
+      return (
+        entry !== main &&
+        target(entry) !== given &&
+        declaration?.getSourceFile() === source &&
+        ts.isVariableDeclaration(declaration) &&
+        declaration.initializer &&
+        ts.isCallExpression(declaration.initializer) &&
+        declaration.initializer.expression.getText() === 'definePrototype'
+      );
+    })
+    .map((entry) => entry.name);
+}
 
 test('official parts compile and type-check, or carry a source-bound diagnostic', async (t) => {
   const sources = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) =>
@@ -921,11 +1003,18 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       .replaceAll(path.sep, '/')
       .replace('/src/', '/')
       .replace('.proto.ts', '');
-    const produced = produceComponentIR(program, { fileName, publicName: 'Part' });
-    if (produced.status === 'produced') {
-      assert.deepEqual(produced.diagnostics, [], id);
-      components.set(id, produced.component);
-    } else withoutComponent.push(id);
+    // The default export of a file, and its named prototypes as `file#name`.
+    for (const exportName of [
+      undefined,
+      ...namedPrototypes(checker, program.getSourceFile(fileName)),
+    ]) {
+      const part = exportName ? `${id}#${exportName}` : id;
+      const produced = produceComponentIR(program, { fileName, exportName, publicName: 'Part' });
+      if (produced.status === 'produced') {
+        assert.deepEqual(produced.diagnostics, [], part);
+        components.set(part, produced.component);
+      } else withoutComponent.push(part);
+    }
   }
   assert.deepEqual(withoutComponent.sort(), withoutIR);
   // A part that stops importing the authoring entry would leave the lists without a failure.

@@ -12,7 +12,11 @@ import { walkStmts } from '@proto.ui/compiler/ir';
 import { targetDeclarationModule } from '@proto.ui/compiler/target-dispatch';
 import { emitFlutter } from '@proto.ui/compiler/targets/flutter';
 import { emitGpui, emitGpuiDeclaration } from '@proto.ui/compiler/targets/gpui';
-import { GPUI_NATIVE_CASES } from './fixtures/gpui-native-cases.mjs';
+import {
+  GPUI_NATIVE_CASES,
+  GPUI_SEPARATE_PARTS,
+  GPUI_UNEXPRESSED,
+} from './fixtures/gpui-native-cases.mjs';
 import {
   C45_RULES_V1,
   C45_RULES_V2,
@@ -33,9 +37,8 @@ import {
   authoredHostBinding,
   authoredKeyedTaskSource,
   authoredPairSource,
-  authoredBubble,
+  authoredSeparately,
   authoredWatcher,
-  authoredCaption,
   authoredParts,
   authoredRovingSource,
   authoredScrollSources,
@@ -1355,25 +1358,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['LevelOwner', authoredContextSource()],
     ['LevelReader', authoredContextSource('LevelReader', 'LevelReader')],
     ['List', authoredParts('List')],
-    ...['Frame', 'Caption', 'Entry'].map((name) => [name, authoredCaption(name)]),
-    ...['Bubble', 'Pin', 'Panel'].map((name) => [name, authoredBubble(name)]),
-    ['Watcher', authoredWatcher()],
-    ...Object.entries({
-      'select': ['root', 'item'],
-      'collapsible': ['root', 'content'],
-      'tabs': ['root', 'indicator', 'list', 'trigger', 'content'],
-      'fieldset': ['root', 'legend', 'description'],
-      'hover-card': ['root', 'trigger', 'content'],
-      'toast': ['root', 'viewport'],
-      'popover': ['root', 'trigger', 'content'],
-      'alert-dialog': ['cancel'],
-      'slider': ['root'],
-      'progress': ['root', 'label'],
-      'dialog': ['title', 'root', 'trigger', 'overlay', 'content'],
-      'drawer': ['root', 'handle'],
-      'tree': ['root', 'item'],
-      'switch': ['root', 'thumb'],
-    }).flatMap(([family, roles]) =>
+    ...authoredSeparately(),
+    ...Object.entries(GPUI_SEPARATE_PARTS).flatMap(([family, roles]) =>
       roles.map((role) => [
         `-${family}-${role}`.replace(/-(\w)/g, (_, letter) => letter.toUpperCase()),
         officialPart(`base/${family}/${role}`),
@@ -1381,6 +1367,12 @@ test('external Rust consumer renders and interacts with generated views in headl
     ),
     ['RadioRoot', officialPart('base/radio-group/root')],
     ['RadioItem', officialPart('base/radio-group/item')],
+    ['Month', officialPart('base/calendar/calendar')],
+    ...['Grid', 'Row', 'Day', 'Heading', 'Weekday'].map((part) => [
+      `Month${part}`,
+      officialPart('base/calendar/calendar', `calendar${part}`),
+    ]),
+    ['MonthNext', officialPart('base/calendar/next')],
     ['SelectableRow', officialPart('base/selectable-row/root')],
     ['GlassSliderTrack', officialPart('liquid-glass/slider/track')],
     ['DuostrapDialogContent', officialPart('duostrap/dialog/content')],
@@ -1404,17 +1396,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     const missing = [];
     const onWarning = ({ message }) => missing.push(message.match(/without its (.*?)\./)[1]);
     separateFiles.set(name, emitGpui(component, { shared, onWarning }));
-    assert.deepEqual(
-      missing,
-      {
-        TreeItem: ['accessible setSize', 'accessible controls'],
-        TabsTrigger: ['accessible controls'],
-        PopoverTrigger: ['accessible controls'],
-        DialogTrigger: ['accessible controls'],
-        DrawerHandle: ['accessible controls'],
-      }[name] ?? [],
-      name
-    );
+    assert.deepEqual(missing, GPUI_UNEXPRESSED[name] ?? [], name);
   }
   mkdirSync(separate);
   for (const [name, text] of separateFiles) writeFileSync(join(separate, `${name}.rs`), text);
@@ -1441,6 +1423,7 @@ test('external Rust consumer renders and interacts with generated views in headl
         'base/live-region',
         'base/native-file-input',
         'base/checkbox',
+        'base/label',
         'brutalist/skeleton',
         'brutalist/spinner',
       ].map((part) => {

@@ -206,10 +206,17 @@ export type PartRole = {
 export type PartRoles = Record<string, PartRole> & { root: PartRole };
 export type AnatomyCardinality = Readonly<{ min: number; max: number | '*' }>;
 export type AnatomyRelation = Readonly<{ kind: 'contains'; parent: string; child: string }>;
+/** The roles that draw the scrollbars of the family's surface, and the text state with their way. */
+export type AnatomyScrollbars<Role extends string = string> = Readonly<{
+  scrollbar: Role;
+  thumb: Role;
+  orientation: string;
+}>;
 export type AnatomyFamilySpec<R extends PartRoles> = Readonly<{
   roles: R;
   cardinality?: Partial<Record<keyof R & string, Partial<AnatomyCardinality>>>;
   relations?: readonly AnatomyRelation[];
+  scrollbars?: AnatomyScrollbars<keyof R & string>;
   profiles?: CoreAnatomyFamily['decl']['profiles'];
 }>;
 type RoleStates<R extends PartRole> = R['states'] & {};
@@ -686,9 +693,6 @@ export interface DualAxisScrollOptions<R extends PartRoles, T> {
   chrome?: {
     scope: ContextKey<T>;
     anatomy: AnatomyFamily<R>;
-    scrollbarRole: keyof R & string;
-    thumbRole: keyof R & string;
-    orientationExpose: string;
   };
 }
 export type AuthoringScroll = {
@@ -696,7 +700,7 @@ export type AuthoringScroll = {
   declare(
     options: any,
     fact: <V>(state: ObservedStateHandle<V, PropsBaseType>) => ReadHandle<V>,
-    rolesOf: (family: object, scope: object) => Readonly<Record<string, PartRole>> | undefined
+    scrollbarsOf: (family: object, scope: object) => AnatomyScrollbars | undefined
   ): ScrollSurfaceFacts | undefined;
 };
 export type ScrollSample = Stamped<{

@@ -1,0 +1,12 @@
+[
+  {
+    "code": "host-unexpressed",
+    "category": "host-limit",
+    "message": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt:1638-1650: flutter compiles this part without its portal. A Flutter overlay keeps its place in the tree and shows on top."
+  },
+  {
+    "code": "host-unexpressed",
+    "category": "host-limit",
+    "message": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt:1659-1823: flutter compiles this part without its target alignment. Flutter does not size a surface around the target."
+  }
+]

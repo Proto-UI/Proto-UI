@@ -407,7 +407,11 @@ export const presenceAround = (ctx: FlutterBodyContext): CapabilityUse<'presence
   const turns =
     !presence?.inputs.some(({ name }) => name === 'interrupt') &&
     (interrupt ?? 'reverse') === 'reverse';
-  return presence?.callback || presence?.meta?.path || ctx.overlayCap || !turns
+  return ctx.asked.has('presence') ||
+    presence?.callback ||
+    presence?.meta?.path ||
+    ctx.overlayCap ||
+    !turns
     ? presence
     : undefined;
 };
@@ -609,8 +613,14 @@ function presenceWidget(
   const interrupt =
     capInputExpr(lowered, cap, 'interrupt') ??
     (cap.policies?.interrupt && { kind: 'string', value: cap.policies.interrupt });
+  const present = capInputExpr(lowered, cap, 'present') ?? { kind: 'bool' as const, value: true };
+  // A layer can open before its presence, to be measured.
+  const open = capInputExpr(lowered, ctx.capOf('overlay'), 'open');
+  const early = JSON.stringify(open) !== JSON.stringify(present);
   return call(name(host.support('ProtoPresence')), [
-    named('present', capInputExpr(lowered, cap, 'present') ?? { kind: 'bool', value: true }),
+    named('present', present),
+    ...(open && early ? [named('early', open)] : []),
+    ...(ctx.asked.has('presence') ? [named('controls', name(ctx.asked.get('presence')!))] : []),
     ...(untilRest
       ? []
       : [named('milliseconds', duration ?? { kind: 'double' as const, value: -1 })]),
@@ -626,6 +636,102 @@ function presenceWidget(
   ]);
 }
 
+/** Stands around the focus of the part, so that it hears the keys of everything inside. */
+function contextMenuInput(ctx: FlutterBodyContext, child: Expr): Expr {
+  const { body, lowered, host } = ctx;
+  const cap = ctx.capOf('contextMenuInput');
+  if (!cap) return child;
+  const disabled = capInputExpr(lowered, cap, 'disabled');
+  const callback = body.behaviors.find(({ binding }) => binding.id === cap.callback)!;
+  const intent = ['origin', 'x', 'y'];
+  const asked = call(lowered.entry(cap.callback!), [
+    call(
+      name(lowered.type(callback.params[0]!.type).name),
+      intent.map((field) => named(field, name(field)))
+    ),
+  ]);
+  return call(name(host.support('ProtoContextMenuInput')), [
+    ...(disabled ? [named('disabled', disabled)] : []),
+    named('onIntent', {
+      kind: 'closure',
+      params: intent.map((field) => ({ name: field })),
+      // A request that has to wait, or whose part has ended, is not taken.
+      body: lowered.queue
+        ? bin('??', member(member(asked, 'outcome'), 'value', true), { kind: 'bool', value: false })
+        : asked,
+    }),
+    named('child', child),
+  ]);
+}
+
+/** What the scrollbars of a family share with its surface, found through the parts of the root. */
+function scrollbarsOf(ctx: FlutterBodyContext, family: string): Expr {
+  return call(member(name(ctx.host.support('ProtoScrollbars')), 'of'), [ctx.familyParts(family)]);
+}
+
+export function scrollSurface(
+  ctx: FlutterBodyContext,
+  cap: CapabilityUse<'scroll'>,
+  child: Expr
+): Expr {
+  const { chrome, publish } = cap.meta ?? {};
+  const projection = cap.policies?.projection;
+  // Without scrollbars of its own the family leaves them to the platform.
+  const composed = projection === 'composed' || (projection !== 'system' && Boolean(chrome));
+  const facts = ['position', 'visibleRatio', 'canScrollBefore', 'canScrollAfter'];
+  return call(name(ctx.host.support('ProtoScroll')), [
+    ...(chrome ? [named('bars', scrollbarsOf(ctx, chrome.family))] : []),
+    ...(composed ? [] : [named('showsBars', { kind: 'bool', value: false })]),
+    ...(publish
+      ? [
+          named('onFacts', {
+            kind: 'closure',
+            params: ['scrolling', 'horizontal', 'vertical'].map((fact) => ({ name: fact })),
+            // In the order of SCROLL_FACTS.
+            body: [
+              {
+                kind: 'expr',
+                expr: call(ctx.lowered.entry(publish), [
+                  { kind: 'string', value: 'both' },
+                  { kind: 'string', value: composed ? 'composed' : 'system' },
+                  name('scrolling'),
+                  ...['horizontal', 'vertical'].flatMap((axis) =>
+                    facts.map((fact) => member(name(axis), fact))
+                  ),
+                ]),
+              },
+            ],
+          }),
+        ]
+      : []),
+    named('child', child),
+  ]);
+}
+
+/** A part that the family draws as a scrollbar or as its thumb. */
+function scrollPart(ctx: FlutterBodyContext, child: Expr): Expr {
+  for (const { kind, meta } of ctx.body.capabilities) {
+    if (kind !== 'anatomy' || !meta || !ctx.joined.some(({ id }) => id === meta.family)) continue;
+    const { scrollbars } = ctx.lib.unit.ir.families?.find(({ id }) => id === meta.family) ?? {};
+    if (!scrollbars) continue;
+    const bars = () => named('bars', scrollbarsOf(ctx, meta.family));
+    if (meta.role === scrollbars.thumb)
+      return call(name(ctx.host.support('ProtoScrollThumb')), [bars(), named('child', child)]);
+    if (meta.role === scrollbars.scrollbar)
+      return call(name(ctx.host.support('ProtoScrollbar')), [
+        bars(),
+        named('across', {
+          kind: 'binary',
+          op: '==',
+          left: member(name('handle'), scrollbars.orientation),
+          right: { kind: 'string', value: 'horizontal' },
+        }),
+        named('child', child),
+      ]);
+  }
+  return child;
+}
+
 function applyFlutterCapabilityWrapper(
   ctx: FlutterBodyContext,
   cap: ComponentBody['capabilities'][number],
@@ -635,6 +741,8 @@ function applyFlutterCapabilityWrapper(
   const { fw, shrink } = ctx.lib;
   switch (cap.kind) {
     case 'scroll':
+      // A surface with two axes lies inside the style of the root.
+      if (cap.mode === 'both') break;
       state.tree = call(name(fw('SingleChildScrollView')), [
         named(
           'scrollDirection',
@@ -816,6 +924,7 @@ export function finishFlutterViewTree(
   // Focus, press and label of a tab belong to the one node its tab bar holds.
   if (ctx.capOf('accessible')?.meta?.role === 'tab')
     tree = call(name(fw('MergeSemantics')), [named('child', tree)]);
+  tree = contextMenuInput(ctx, scrollPart(ctx, tree));
   const presence = presenceAround(ctx);
   if (presence?.meta?.path)
     tree = call(name(ctx.host.support('ProtoPresenceMove')), [named('child', tree)]);

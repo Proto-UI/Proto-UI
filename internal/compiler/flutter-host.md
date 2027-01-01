@@ -53,6 +53,16 @@ Inputs change during a build, while parts still move. An action that reads or ca
 
 - `host:dblclick` prints `ProtoDoublePress`. It stands outside the gesture arena, so a single press never waits for a second one.
 
+## Values and dates
+
+- `null` and an omitted field both print as a nullable Dart type. `??` stays `??`.
+- `date.format` prints `protoFormatDate` from `proto_text.dart`. It writes English by itself. The hook `protoDateFormat` adds the languages of the application.
+- A method with a result returns `ProtoActionDispatch<T>`. After the part has left, its outcome is `ended`.
+- `run.isCurrentView()` is `mounted`.
+- Flutter tells no `current` item, so an accessible `current` leaves a warning. A `grid` is a table: its cells need a row, and a row needs the table around it.
+
+[SDK test](../../packages/compiler/test/flutter-calendar.node-test.mjs)
+
 ## Size and focus of a view
 
 - `def.view.geometry` prints `ProtoGeometry`. It measures after the frame that draws a request, and again when the size changes. Requests that one frame overtakes are not told.
@@ -95,6 +105,19 @@ The target description lists each such fact with the one role that works without
 - A request that fails is reported in the part that asked.
 - A label and a target of one family pair through their nearest root. The root's parts object holds the reference, so such a part has no `associations` input.
 
+## Scroll
+
+A surface with one axis is a `SingleChildScrollView`. One with `mode: 'both'` imports `proto_scroll.dart`, which an application adds beside `proto_support.dart`.
+
+- `ProtoScroll` moves its content any way with one drag. The content is as wide as the surface, or as its widest unbreakable part. A child that builds itself for its width, such as a `LayoutBuilder`, takes the width of the surface.
+- The style of the part lies around the surface and does not scroll.
+- Arrow keys, Page Up, Page Down, Home and End move the surface while it has the focus itself, by the steps of GPUI. A field inside keeps its keys.
+- `scrolling` ends 120 ms after the last movement, as on the Web and GPUI.
+- `createAnatomyFamily({ scrollbars })` names the parts that draw the scrollbars. Each part is generated alone, so its library states its place as a fact of the family, with no search at run time.
+- A thumb is as long as the share that shows, at least 18 pixels. It keeps the point where it was taken, and is gone when there is nothing to scroll.
+- A scrollbar leaves the corner to the other one: `var(--proto-ui-scroll-track-end-inset,0px)` reaches the resolver of the application as the measured thickness.
+- Without `chrome`, or with `projection: 'system'`, the platform shows its own scrollbars. `position` and `preserveAnchor` are refused.
+
 ## Overlays
 
 A part with an overlay imports `proto_overlay.dart`, which an application adds beside `proto_support.dart`. Its content is laid out after the page, so it stands beside its trigger in the same frame in which the trigger moves. It keeps its place in the widget tree: theme, scopes and the parts of its family reach it as before.
@@ -109,3 +132,20 @@ A part with an overlay imports `proto_overlay.dart`, which an application adds b
 - `ProtoEdgePanel` lays a panel out on an edge of the page, from `availableLayout`. Its springs move the layout. What it has moved out already is no part of the way of a path in that direction.
 
 Positioning without an overlay or without an anchor is refused. `portal` and the arrow inputs are warnings: a Flutter overlay always shows on top, and only the application knows the fill that an arrow would continue.
+
+### Asking for a context menu
+
+`contextMenuInput` prints `ProtoContextMenuInput` around the focus of the part, so it hears the keys of everything inside.
+
+- A right press asks at its place, a resting finger or pen after 600 ms, as on the Web. The menu key and Shift+F10 ask at the lower left corner, and so does the long press of assistive technology.
+- One part inside another is asked first. The outer one hears a right press or a key that the inner one does not take, but no long press.
+- A long press is no press: the part does not also run its `press.commit`, even when it declines the request. The Web keeps the click of a declined one.
+- A request that has to wait behind a running action counts as declined.
+
+### The content of a Select
+
+- A layer can open before its presence: `ProtoPresence(early:)` lets the root stand, unseen by the style of the part, so that it can be measured.
+- `controls.enter`, `leave` and `complete` lead the phases (`ProtoPresenceControls`). The target that an action chose holds until `present` changes. Without a mounted part they do nothing.
+- Target alignment is a warning. Each request is answered `unavailable` with the reason `unsupported-host`, once the action that asked is over. A Select in the mode `auto` then opens beside its trigger, and `item-aligned` stays closed. The middle end drops the operands that no native host reads.
+- `onUpdated` runs after a frame in which the mounted part was built again.
+- The `combobox` and `tooltip` roles are warnings: Flutter names both, but its own debug checks refuse them in every tree.

@@ -9,12 +9,20 @@ struct State {
     generation: usize,
     painted: bool,
     ended: bool,
+    /// The owner asked for a new frame since the last one that showed it.
+    changed: bool,
 }
 
 #[derive(Clone, Default)]
 pub struct ViewEpoch(Rc<RefCell<State>>);
 
 impl ViewEpoch {
+    /// Whether the view is attached and has not been ended.
+    pub fn is_current(&self) -> bool {
+        let state = self.0.borrow();
+        state.attachments > 0 && !state.ended
+    }
+
     /// End the currently mounted epoch during logical retirement. The native
     /// element lease may still be in the outgoing frame; its later drop is inert.
     pub fn end(&self) -> bool {
@@ -32,6 +40,8 @@ struct Lease<T: 'static> {
     owner: Entity<T>,
     app: AsyncApp,
     unmounted: fn(&mut T, &mut Context<T>),
+    /// Tells a change of the owner from a frame that something else asked for.
+    _watch: Option<Subscription>,
 }
 
 impl<T: 'static> Drop for Lease<T> {
@@ -76,21 +86,25 @@ pub fn view_epoch<T: 'static, E: IntoElement>(
     owner: Entity<T>,
     unmounted: fn(&mut T, &mut Context<T>),
 ) -> impl IntoElement {
-    view_epoch_with_mount(element, epoch, owner, unmounted, None)
+    view_epoch_with_hooks(element, epoch, owner, unmounted, None, None)
 }
 
 type ViewHook<T> = fn(&mut T, &mut Context<T>);
 
-pub fn view_epoch_with_mount<T: 'static, E: IntoElement>(
+/// `mounted` runs after the first frame of an epoch, and `updated` after each later frame that the
+/// owner asked for.
+pub fn view_epoch_with_hooks<T: 'static, E: IntoElement>(
     element: E,
     epoch: ViewEpoch,
     owner: Entity<T>,
     unmounted: ViewHook<T>,
     mounted: Option<ViewHook<T>>,
+    updated: Option<ViewHook<T>>,
 ) -> impl IntoElement {
     Mounted {
         element: element.into_element(),
         mounted,
+        updated,
         epoch,
         owner,
         unmounted,
@@ -103,6 +117,7 @@ struct Mounted<T: 'static, E> {
     owner: Entity<T>,
     unmounted: ViewHook<T>,
     mounted: Option<ViewHook<T>>,
+    updated: Option<ViewHook<T>>,
 }
 
 impl<T: 'static, E: Element> Element for Mounted<T, E> {
@@ -145,11 +160,18 @@ impl<T: 'static, E: Element> Element for Mounted<T, E> {
                     state.ended = false;
                 }
                 state.attachments += 1;
+                let changes = self.epoch.clone();
+                let watch = self.updated.map(|_| {
+                    app.observe(&self.owner, move |_, _| {
+                        changes.0.borrow_mut().changed = true
+                    })
+                });
                 Lease {
                     epoch: self.epoch.clone(),
                     owner: self.owner.clone(),
                     app: app.to_async(),
                     unmounted: self.unmounted,
+                    _watch: watch,
                 }
             });
             ((), lease)
@@ -182,16 +204,18 @@ impl<T: 'static, E: Element> Element for Mounted<T, E> {
     ) {
         self.element
             .paint(id, inspector, bounds, layout, prepaint, window, app);
-        let Some(mounted) = self.mounted else {
-            return;
-        };
-        let generation = {
+        let (hook, generation) = {
             let mut state = self.epoch.0.borrow_mut();
-            if state.painted || state.ended || state.attachments == 0 {
+            if state.ended || state.attachments == 0 {
                 return;
             }
-            state.painted = true;
-            state.generation
+            let changed = std::mem::take(&mut state.changed);
+            let hook = match std::mem::replace(&mut state.painted, true) {
+                false => self.mounted,
+                true => self.updated.filter(|_| changed),
+            };
+            let Some(hook) = hook else { return };
+            (hook, state.generation)
         };
         // 绘制结束后再进入实体，已撤销或替换的视图不能接收旧回调。
         let epoch = self.epoch.clone();
@@ -205,7 +229,7 @@ impl<T: 'static, E: Element> Element for Mounted<T, E> {
                         return;
                     }
                 }
-                async_app.update(|app| owner.update(app, mounted));
+                async_app.update(|app| owner.update(app, hook));
             })
             .detach();
     }

@@ -4,14 +4,12 @@ import {
   asTrigger,
   list,
   text,
-  type StateHandle,
   type Option,
   tw,
   type ActionContext,
   type Definition,
   type KeyFacts,
   type PressCommitFacts,
-  type Renderer,
 } from '@proto.ui/core/authoring';
 import { addDays, addMonths, dateAvailable, monthDays, ordinal, truncate } from './civil';
 import { calendarDateLabel } from './labels';
@@ -136,10 +134,16 @@ export function setupDay(def: Definition) {
       run.set(navigation, { kind: 'none' });
       return;
     }
-    const { min, max, unavailable, direction, weekStartsOn } = owner.value;
+    const c = owner.value;
     run.set(navigation, {
       kind: 'some',
-      value: { min, max, unavailable, direction, weekStartsOn },
+      value: {
+        min: c.min,
+        max: c.max,
+        unavailable: c.unavailable,
+        direction: c.direction,
+        weekStartsOn: c.weekStartsOn,
+      },
     });
   });
   def.observe(context, syncNavigation);
@@ -296,7 +300,6 @@ export function setupDay(def: Definition) {
       sync(run);
     })
   );
-  def.lifecycle.onUpdated(syncDay);
   def.lifecycle.onUnmounted(
     def.action('unmountDay', (run) => {
       run.set(mounted, false);
@@ -340,7 +343,7 @@ export function setupDay(def: Definition) {
   def.event.on(
     'press.commit',
     def.action('commitDay', (run, event: PressCommitFacts) =>
-      activate(run, Boolean(event.key) ? 'keyboard' : 'pointer')
+      activate(run, event.key === '' ? 'pointer' : 'keyboard')
     )
   );
   const acceptsKey = (event: KeyFacts) => !event.ctrlKey && !event.metaKey && !event.altKey;
@@ -366,8 +369,10 @@ export function setupDay(def: Definition) {
       },
     }
   );
+  const dayNumber = def.derive('dayNumber', (read) => dayText(read.get(date)));
   return {
     ...states,
+    dayNumber,
     focused: focus.focused,
     focusVisible: focus.focusVisible,
     dateLabel,
@@ -377,8 +382,4 @@ export function setupDay(def: Definition) {
     collectionFirst,
     collectionLast,
   };
-}
-
-export function renderDay(r: Renderer, day: { date: StateHandle<string> }) {
-  return r.el('div', {}, [dayText(r.get(day.date))]);
 }

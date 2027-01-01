@@ -440,6 +440,12 @@ export function appendPartAndContextFields(
           ),
     });
   stateMembers.push(...contextFields, ...storage);
+  for (const [cap, field] of ctx.asked) {
+    const type = host.support(
+      cap === 'presence' ? 'ProtoPresenceControls' : 'ProtoTargetAlignment'
+    );
+    stateMembers.push({ kind: 'field', final: true, name: field, init: call(name(type)) });
+  }
   if (hasViewEpoch) {
     stateMembers.push(
       {

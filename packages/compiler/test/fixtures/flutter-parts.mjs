@@ -62,6 +62,7 @@ export function project(t, name, compiled, source, data = {}, more = []) {
     ...libraries,
     'lib/proto_support.dart',
     'lib/proto_overlay.dart',
+    'lib/proto_scroll.dart',
   ]);
   for (const [file, text] of Object.entries(data))
     writeFileSync(path.join(env.dir, 'test', file), text);

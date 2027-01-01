@@ -15,7 +15,7 @@ import {
   semanticsWidget,
   type FlutterBodyContext,
 } from './ast.ts';
-import { presenceAround } from './view-wrappers.ts';
+import { presenceAround, scrollSurface } from './view-wrappers.ts';
 
 function renderNativeControlNode(ctx: FlutterBodyContext): Expr {
   const { textCap, textCtrl, host, lowered } = ctx;
@@ -124,16 +124,15 @@ export function createFlutterViewRenderer(
       if (cond.kind === 'bool' && cond.value) return [{ kind: 'spread', expr: item }];
       return [{ kind: 'ifItem', cond, item: { kind: 'spread', expr: item } }];
     });
-    let tokens: Expr = rules.length
-      ? {
-          kind: 'list',
-          type: { name: 'String' },
-          items: [
-            ...(style ? [{ kind: 'spread' as const, expr: lowered.value(style) }] : []),
-            ...ruleItems,
-          ],
-        }
-      : lowered.value(style!);
+    const items: Expr[] = [
+      ...(style ? [{ kind: 'spread' as const, expr: lowered.value(style) }] : []),
+      ...ruleItems,
+    ];
+    const [first] = items;
+    let tokens: Expr =
+      items.length === 1 && first?.kind === 'spread'
+        ? first.expr
+        : { kind: 'list', type: { name: 'String' }, items };
     const variables = ctx.lib.unit.styleVariables.get(body.id) ?? [];
     if (variables.length)
       tokens = call(name(host.support('protoStyleTokens')), [
@@ -452,7 +451,9 @@ export function createFlutterViewRenderer(
       node.tag === 'native-control'
         ? renderNativeControlNode(ctx)
         : renderChildren(node.children, node.tag);
-    let w: Expr = content;
+    // The style belongs to the surface, and what scrolls lies in it.
+    const scroll = root ? ctx.capOf('scroll') : undefined;
+    let w: Expr = scroll?.mode === 'both' ? scrollSurface(ctx, scroll, content) : content;
     const matRules: readonly CapabilityUse<'material-rule'>[] =
       root && ctx.capOf('material')
         ? body.capabilities.filter(

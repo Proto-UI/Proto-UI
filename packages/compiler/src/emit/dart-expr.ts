@@ -158,9 +158,19 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
     const known = staticConstBool(e);
     if (known !== undefined) return known;
     if (e.kind === 'state' && env?.staged.has(e.id)) return env.knownBools.get(e.id);
+    if (e.kind === 'ref') {
+      const local = env?.locals.get(e.id);
+      return local?.kind === 'bool' ? local.value : undefined;
+    }
     if (e.kind === 'unary' && e.op === 'not') {
       const inner = constBool(e.value, env);
       return inner === undefined ? undefined : !inner;
+    }
+    if (e.kind === 'bin' && (e.op === 'and' || e.op === 'or')) {
+      // One side settles it: false for `and`, true for `or`.
+      const settled = e.op === 'or';
+      if (constBool(e.left, env) === settled) return settled;
+      if (env && constBool(e.right, env) === settled && pureExpr(e.left, env)) return settled;
     }
     return undefined;
   };
@@ -308,15 +318,17 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
       case 'list': {
         const isNumberList = dataOf(e.type)?.kind === 'number-list';
         const elemType = { name: isNumberList ? 'double' : 'String' };
-        return e.items.length
-          ? {
-              kind: 'call',
-              fn: member({ kind: 'name', name: 'List', types: [elemType] }, 'unmodifiable'),
-              args: [{ kind: 'list', type: elemType, items: e.items.map(sub) }],
-            }
-          : isNumberList
-            ? { kind: 'list', const: true, type: elemType, items: [] }
-            : strings([]);
+        return e.items.length && e.items.every((item) => item.kind === 'lit')
+          ? { kind: 'list', const: true, type: elemType, items: e.items.map(sub) }
+          : e.items.length
+            ? {
+                kind: 'call',
+                fn: member({ kind: 'name', name: 'List', types: [elemType] }, 'unmodifiable'),
+                args: [{ kind: 'list', type: elemType, items: e.items.map(sub) }],
+              }
+            : isNumberList
+              ? { kind: 'list', const: true, type: elemType, items: [] }
+              : strings([]);
       }
       case 'cond': {
         // Dart reports the arm a constant test never takes as dead code.
@@ -329,6 +341,13 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
       case 'bin': {
         const count = countTest(e, env);
         if (count) return count;
+        if (e.op === 'and' || e.op === 'or') {
+          const known = constBool(e, env);
+          if (known !== undefined) return { kind: 'bool', value: known };
+          // The side that is known decides nothing here.
+          if (constBool(e.left, env) !== undefined) return sub(e.right);
+          if (constBool(e.right, env) === (e.op === 'and')) return sub(e.left);
+        }
         const l = sub(e.left),
           r =
             env && (e.op === 'and' || e.op === 'or')

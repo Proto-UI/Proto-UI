@@ -21,12 +21,14 @@ import {
   rIdent,
   rMethod,
   rPath,
+  rStr,
   rType,
 } from '../../emit/rust-data.ts';
 import { rustNumberInvalid, rustNumberListInvalid } from '../../emit/rust-flow.ts';
 import { rustName } from '../../emit/rust-names.ts';
 import {
   captureFields,
+  dispatchGpuiEntry,
   gpuiAxisInitStmts,
   gpuiClosure as closure,
   gpuiGeometryInitStmts,
@@ -35,6 +37,7 @@ import {
   gpuiReportFailure as report,
   gpuiTextControlInitStmts,
 } from '../gpui-bindings.ts';
+import { taggedCase } from '../gpui-anatomy.ts';
 import { controlLabelField, focusTarget } from '../gpui-control-label.ts';
 import type { GpuiComponentContext } from './component-context.ts';
 import {
@@ -82,6 +85,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
     keyed,
     queued,
     cleanup,
+    leased,
     hasGeometry,
     hasAxis,
     hasTextControl,
@@ -240,7 +244,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
 
   // Scoped state: the view epoch, the forwarded scope, bound contexts and own providers.
   const scopeFields = [
-    ...(cleanup ? [{ name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') }] : []),
+    ...(leased ? [{ name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') }] : []),
     ...(keyed ? [{ name: 'scope', type: rType('ContextScope') }] : []),
     ...b.contexts.map((k) => ({
       name: `context_${k}`,
@@ -257,9 +261,9 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
         ...body.fields.map((f, i) => ({ name: `field_${i}`, type: ty(f.binding.type) })),
         ...b.observerFields,
         ...(queued ? [{ name: 'publication', type: rType('p::PublicationQueue', [command]) }] : []),
+        ...(leased ? [{ name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') }] : []),
         ...(cleanup
           ? [
-              { name: 'view_epoch', type: rType('p::view_epoch::ViewEpoch') },
               { name: 'ending', type: rType('bool') },
               { name: 'cleanup_pending', type: rType('usize') },
               {
@@ -613,7 +617,7 @@ export const buildGlassReport = (ctx: GpuiComponentContext): Item[] =>
 
 /** Direct (non-scoped, non-rooted) `new` and `with_<capture>` constructors. */
 export function buildDirectConstructionMethods(ctx: GpuiComponentContext): Item[] {
-  const { b, captures, caps, storage, resolvePropsInit, slotDoc } = ctx;
+  const { b, captures, caps, storage, resolvePropsInit, slotDoc, leased } = ctx;
   return [
     pubFn('new', storage!.ctorParams, rType('Self'), {
       stmts: [
@@ -625,7 +629,16 @@ export function buildDirectConstructionMethods(ctx: GpuiComponentContext): Item[
         ...gpuiTextControlInitStmts(b, caps),
         ...gpuiScrollInitStmts(b, caps),
       ],
-      tail: { kind: 'struct', path: path('Self'), fields: storage!.ctorFields },
+      tail: {
+        kind: 'struct',
+        path: path('Self'),
+        fields: [
+          ...storage!.ctorFields,
+          ...(leased
+            ? [{ name: 'view_epoch', value: rCall('p::view_epoch::ViewEpoch::default') }]
+            : []),
+        ],
+      },
     }),
     ...captures.map(({ name, bounds }) =>
       pubFn(
@@ -807,6 +820,34 @@ export function buildFacadeAccessorMethods(ctx: GpuiComponentContext): Item[] {
         ],
       })
     );
+  const aligned = ctx.caps.positioning?.meta?.targetAlignment;
+  if (aligned) {
+    const status = b.body.behaviors.find(({ binding }) => binding.id === aligned)!.params[0]?.type;
+    methods.push(
+      fn('__pui_unaligned', [selfRef(true), param('cx', cxType)], undefined, {
+        stmts: [
+          ...(ctx.scoped
+            ? [stmt({ kind: 'if', cond: ctx.inactive(selfPath), then: { stmts: [returnStmt()] } })]
+            : []),
+          dispatchGpuiEntry(
+            b,
+            aligned,
+            selfPath,
+            status
+              ? [
+                  taggedCase(
+                    b,
+                    status,
+                    'unavailable',
+                    rCall('String::from', [rStr('unsupported-host')])
+                  ),
+                ]
+              : []
+          ),
+        ],
+      })
+    );
+  }
   if (facade)
     methods.push(
       pubFn(

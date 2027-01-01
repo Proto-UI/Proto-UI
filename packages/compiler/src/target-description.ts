@@ -142,9 +142,15 @@ const gpui = {
     policies: EDGE_LAYOUT_NAMES,
     metadata: ['regions', 'boundaryStack', 'modal', 'availableSpace', 'layerRole'],
   },
-  contextMenuInput: missing('There is no context-menu input recognition.'),
+  contextMenuInput: {
+    ...native,
+    inputs: ['disabled'],
+    metadata: ['regions'],
+    callback: 'declared',
+  },
   positioning: {
     ...native,
+    unexpressedAlignment: 'GPUI does not size a surface around the target.',
     inputs: [
       'placement',
       'align',
@@ -169,7 +175,7 @@ const gpui = {
       align: ['start', 'center', 'end'],
       strategy: ['fixed'],
     },
-    metadata: [],
+    metadata: ['targetAlignment'],
     unexpressed: [{ input: 'excludeAnchorTranslation', reason: DRAWN_ANCHOR }],
     callback: 'none',
   },
@@ -335,6 +341,7 @@ const gpui = {
       'valueText',
     ],
     unexpressed: [
+      { input: 'current', reason: 'GPUI elements have no property for the current item.' },
       {
         input: 'id',
         reason: 'GPUI relates parts by no id, so the id of an element names nothing.',
@@ -391,7 +398,11 @@ const flutter = {
       },
     ],
   },
-  contextMenuInput: missing('There is no context-menu input recognition.'),
+  contextMenuInput: {
+    ...translated('Recognize a right press, a long press and the menu keys.'),
+    metadata: ['regions'],
+    callback: 'declared',
+  },
   positioning: {
     ...native,
     inputs: [
@@ -413,7 +424,8 @@ const flutter = {
       align: ['start', 'center', 'end'],
       strategy: ['fixed'],
     },
-    metadata: [],
+    unexpressedAlignment: 'Flutter does not size a surface around the target.',
+    metadata: ['targetAlignment'],
     callback: 'none',
     unexpressed: [
       { input: 'excludeAnchorTranslation', reason: DRAWN_ANCHOR },
@@ -457,7 +469,14 @@ const flutter = {
     metadata: ['regions'],
     callback: 'declared',
   },
-  scroll: { ...native, inputs: [], callback: 'none' },
+  scroll: {
+    ...native,
+    inputs: [],
+    modes: ['vertical', 'horizontal', 'both'],
+    policies: { projection: ['auto', 'system', 'composed'] },
+    metadata: ['publish', 'chrome'],
+    callback: 'none',
+  },
   window: missing('There is no keyed viewport materializer.'),
   presence: {
     ...emulated('Retain the child while the exit transition runs.'),
@@ -562,6 +581,7 @@ const flutter = {
     unexpressed: [
       { input: 'busy', reason: 'Flutter Semantics has no busy property.' },
       { input: 'orientation', reason: FLUTTER_NO_ORIENTATION },
+      { input: 'current', reason: 'Flutter Semantics has no current property.' },
       { input: 'hasPopup', reason: 'Flutter Semantics has no hasPopup property.' },
       { input: 'autocomplete', reason: 'Flutter Semantics has no autocomplete property.' },
       { input: 'multiSelectable', reason: 'Flutter Semantics has no multiSelectable property.' },
@@ -582,6 +602,8 @@ const flutter = {
       option: 'Flutter Semantics has no option role.',
       tree: 'Flutter Semantics has no tree role.',
       treeitem: 'Flutter Semantics has no treeitem role.',
+      combobox: 'Flutter names a combobox role that its own checks refuse in every tree.',
+      tooltip: 'Flutter names a tooltip role that its own checks refuse in every tree.',
     },
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
     metadataValues: {
