@@ -1,10 +1,19 @@
-import { defineAsHook, definePrototype, type Renderer } from '@proto.ui/core/authoring';
+import {
+  defineAsHook,
+  definePrototype,
+  type AsHook,
+  type Renderer,
+  type DerivedHandle,
+} from '@proto.ui/core/authoring';
+import type { CheckboxRootHookResult } from '../checkbox/root.proto';
 import { setupCheckboxRoot } from '../checkbox/root.proto';
 import { setupCheckedFieldControl } from './choice-report';
 import { projectFieldControl } from './control-setup';
 
+type FieldFacts = Record<'invalid' | 'pending', DerivedHandle<boolean>>;
+
 /** A Checkbox that is the control of the Field around it. */
-export const asFieldCheckbox = defineAsHook({
+export const asFieldCheckbox: AsHook<CheckboxRootHookResult & FieldFacts> = defineAsHook({
   name: 'as-field-checkbox',
   setup(def) {
     const { field, ...box } = setupCheckedFieldControl(def, (policy) =>

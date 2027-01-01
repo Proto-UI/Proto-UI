@@ -14,6 +14,7 @@ import {
   type PressCommitFacts,
   type StateHandle,
 } from '@proto.ui/core/authoring';
+import type { CheckedFieldFacts } from '../field/choice-report';
 import { CHECKBOX_CONTEXT, CHECKBOX_FAMILY } from './shared';
 
 export interface CheckboxRootHookResult {
@@ -34,7 +35,10 @@ export interface CheckboxRootHookResult {
 type CheckboxPolicy = Record<'disabled' | 'readOnly' | 'required', DerivedHandle<boolean>>;
 
 /** The caller names the label that `activate` answers to. */
-export function setupCheckboxRoot(def: Definition, policy?: CheckboxPolicy) {
+export function setupCheckboxRoot(
+  def: Definition,
+  policy?: CheckboxPolicy
+): CheckboxRootHookResult & CheckedFieldFacts {
   const inField = typeof policy !== 'undefined';
   def.anatomy.claim(CHECKBOX_FAMILY, { role: 'root' });
   asTrigger();

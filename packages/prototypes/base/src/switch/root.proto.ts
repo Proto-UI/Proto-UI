@@ -6,11 +6,13 @@ import {
   defineAsHook,
   definePrototype,
   type ActionContext,
+  type ActionHandle,
   type AsHook,
   type AxisSample,
   type Definition,
   type DerivedHandle,
 } from '@proto.ui/core/authoring';
+import type { CheckedFieldFacts } from '../field/choice-report';
 import { SWITCH_CONTEXT, SWITCH_FAMILY } from './shared';
 import type { SwitchRootHookResult } from './types';
 
@@ -18,7 +20,10 @@ import type { SwitchRootHookResult } from './types';
 type SwitchPolicy = Record<'disabled' | 'readOnly', DerivedHandle<boolean>>;
 
 /** The caller names the label that `activate` answers to. */
-export function setupSwitchRoot(def: Definition, policy?: SwitchPolicy) {
+export function setupSwitchRoot(
+  def: Definition,
+  policy?: SwitchPolicy
+): SwitchRootHookResult & CheckedFieldFacts & { resetValue: ActionHandle<[], boolean> } {
   const inField = typeof policy !== 'undefined';
   def.anatomy.claim(SWITCH_FAMILY, { role: 'root' });
   asTrigger();
