@@ -455,6 +455,21 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base DropdownTrigger and asDropdownTrigger used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
         },
+        './context-menu/trigger/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ContextMenuTrigger and asContextMenuTrigger used by closed-world compiler consumers; the component family is documented at ./context-menu (P-BASE-CONTEXT-MENU).',
+        },
+        './context-menu/item/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ContextMenuItem and asContextMenuItem used by closed-world compiler consumers; the component family is documented at ./context-menu (P-BASE-CONTEXT-MENU).',
+        },
+        './dropdown/item/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DropdownItem and asDropdownItem used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
+        },
         './autocomplete/empty/proto': {
           kind: 'non-component',
           reason:

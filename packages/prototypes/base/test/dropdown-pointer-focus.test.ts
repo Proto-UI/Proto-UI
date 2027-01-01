@@ -1,4 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asContextMenuTrigger } from '@proto.ui/prototypes-base/context-menu/trigger/proto';
+import { asContextMenuItem } from '@proto.ui/prototypes-base/context-menu/item/proto';
+import { asDropdownItem } from '@proto.ui/prototypes-base/dropdown/item/proto';
+import {
+  asContextMenuTrigger as legacyTrigger,
+  asContextMenuItem as legacyContextItem,
+} from '../src/context-menu';
+import { asDropdownItem as legacyDropdownItem } from '../src/dropdown';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import {
   dropdownContent,
@@ -187,3 +196,70 @@ it('does not require a collection value for pointer focus', async () => {
   expect(f.shortcutActive()).toEqual([false, false, true]);
   expect(f.requests).toEqual([]);
 });
+
+it.each([
+  ['context-trigger', asContextMenuTrigger, legacyTrigger],
+  ['context-item', asContextMenuItem, legacyContextItem],
+  ['dropdown-item', asDropdownItem, legacyDropdownItem],
+] as const)(
+  'reads live 0.4 handles from the atomic %s without replacing the legacy hook',
+  async (id, hook, legacy) => {
+    vi.useFakeTimers();
+    expect(hook).toBe(legacy);
+    const skin = definePrototype({
+      name: `test-atomic-${id}`,
+      setup(def) {
+        const item =
+          id === 'context-item'
+            ? asContextMenuItem()
+            : id === 'dropdown-item'
+              ? asDropdownItem()
+              : undefined;
+        const h = item ?? asContextMenuTrigger();
+        def.expose.state(
+          'skinDisabled',
+          def.derive('skinDisabled', (r) => r.get(h.disabled))
+        );
+        def.expose.state(
+          'skinFocusVisible',
+          def.derive('skinFocusVisible', (r) => r.get(h.focusVisible))
+        );
+        if (item) {
+          def.expose.state(
+            'skinActive',
+            def.derive('skinActive', (r) => r.get(item.active))
+          );
+          def.expose.state(
+            'skinFocused',
+            def.derive('skinFocused', (r) => r.get(item.focused))
+          );
+          def.expose.state(
+            'skinHovered',
+            def.derive('skinHovered', (r) => r.get(item.hovered))
+          );
+        }
+        return (r) => r.el('div', {}, [r.slot()]);
+      },
+    });
+    AdaptToWebComponent(skin);
+    const element = document.createElement(skin.name) as HTMLElement & {
+      getExposes(): Record<string, { get(): boolean }>;
+    };
+    document.body.append(element);
+    try {
+      for (const disabled of [false, true, false]) {
+        setElementProps(element, { disabled });
+        await vi.waitFor(() => expect(element.getExposes().skinDisabled.get()).toBe(disabled));
+        const exposed = element.getExposes();
+        expect(exposed.skinFocusVisible.get()).toBe(exposed.focusVisible.get());
+        if (id !== 'context-trigger') {
+          expect(exposed.skinActive.get()).toBe(exposed.active.get());
+          expect(exposed.skinFocused.get()).toBe(exposed.focused.get());
+          expect(exposed.skinHovered.get()).toBe(exposed.hovered.get());
+        }
+      }
+    } finally {
+      element.remove();
+    }
+  }
+);
