@@ -68,7 +68,9 @@ export function setupCarouselNavigation(
           consumed.value.disabled ||
           consumed.value.count === 0 ||
           (!consumed.value.loop &&
-            (delta < 0 ? consumed.value.index <= 0 : consumed.value.index >= consumed.value.maxIndex));
+            (delta < 0
+              ? consumed.value.index <= 0
+              : consumed.value.index >= consumed.value.maxIndex));
     run.set(disabled, next);
     if (next) {
       run.set(hovered, false);

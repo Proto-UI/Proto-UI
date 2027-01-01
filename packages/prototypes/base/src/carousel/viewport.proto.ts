@@ -42,6 +42,20 @@ export const asCarouselViewport: AsHook<CarouselViewportHookResult> =
       const focus = asFocusable();
       focus.configure({ disabled });
 
+      // What a key does by itself and what a skin reads has to be a State.
+      const orientation = def.state.define<'horizontal' | 'vertical'>('orientation', {
+        initialize: () => 'horizontal',
+      });
+      const direction = def.state.define<'ltr' | 'rtl'>('direction', { initialize: () => 'ltr' });
+      const takesKeys = def.state.define<boolean>('takesKeys', { initialize: () => false });
+      const syncLayout = def.action('syncLayout', (run) => {
+        run.set(orientation, run.get(context).orientation);
+        run.set(direction, run.get(context).direction);
+        run.set(takesKeys, !run.get(context).disabled);
+      });
+      def.observe(context, syncLayout);
+      def.lifecycle.onCreated(syncLayout);
+
       const surface = def.view.scroll({ mode: axis });
       const position = def.derive<number>('scrollPosition', (read) =>
         read.get(axis) === 'vertical'
@@ -72,10 +86,10 @@ export const asCarouselViewport: AsHook<CarouselViewportHookResult> =
       /** The Root has not answered yet, so the committed place may still change. */
       const settling = def.state.define<boolean>('settling', { initialize: () => false });
       const smooth = def.state.define<boolean>('settlesSmoothly', { initialize: () => false });
-      /** The person scrolls with the means of the host. */
-      const scrolled = def.state.define<boolean>('scrolledByHand', { initialize: () => false });
       const from = def.state.define<number>('heldFrom', { initialize: () => 0 });
       const visible = def.state.define<number>('heldSlides', { initialize: () => 1 });
+      /** Where a smooth move starts. A surface that still rests there has not begun it. */
+      const leaving = def.state.define<number>('leaving', { initialize: () => -1 });
 
       const align = (run: ActionContext, glide: boolean) => {
         if (run.get(mounted) && !run.get(dragging) && !run.get(settling))
@@ -83,7 +97,6 @@ export const asCarouselViewport: AsHook<CarouselViewportHookResult> =
       };
       const settle = (run: ActionContext, next: number, glide: boolean) => {
         run.set(dragging, false);
-        run.set(scrolled, false);
         const roots = run.anatomy.order.partsOf(CAROUSEL_FAMILY, 'root');
         if (roots.length !== 1) return;
         run.set(settling, true);
@@ -95,6 +108,7 @@ export const asCarouselViewport: AsHook<CarouselViewportHookResult> =
         def.action('followAnswer', (run) => {
           if (!run.get(settling)) return;
           run.set(settling, false);
+          if (run.get(smooth)) run.set(leaving, run.get(position));
           align(run, run.get(smooth));
         })
       );
@@ -152,7 +166,7 @@ export const asCarouselViewport: AsHook<CarouselViewportHookResult> =
             run.set(visible, root.visibleSlides);
             run.set(from, run.get(position) * run.get(travel));
             run.set(settling, false);
-            run.set(scrolled, false);
+            run.set(leaving, -1);
             run.set(dragging, true);
           }
           if (!run.get(dragging)) return;
@@ -171,7 +185,7 @@ export const asCarouselViewport: AsHook<CarouselViewportHookResult> =
         }),
       });
 
-      // Wheel, touch and the keys of the host move the surface themselves. At rest it takes a place.
+      // Wheel and touch move the surface themselves. At rest it takes a place, as after any move.
       def.observe(
         surface.scrolling,
         def.action('hearScroll', (run) => {
@@ -180,11 +194,8 @@ export const asCarouselViewport: AsHook<CarouselViewportHookResult> =
             align(run, false);
             return;
           }
-          if (run.get(surface.scrolling)) {
-            run.set(scrolled, true);
-            return;
-          }
-          if (!run.get(scrolled)) return;
+          if (run.get(surface.scrolling) || run.get(position) === run.get(leaving)) return;
+          run.set(leaving, -1);
           const way = run.get(travel);
           settle(run, carouselSnapIndex(run.get(position) * way, way), false);
         })
@@ -211,19 +222,17 @@ export const asCarouselViewport: AsHook<CarouselViewportHookResult> =
         {
           preventDefault: (read, event) =>
             read.get(focus.focused) &&
-            !read.get(disabled) &&
+            read.get(takesKeys) &&
             !event.altKey &&
             !event.ctrlKey &&
             !event.metaKey &&
-            keyStep(event.key, read.get(context).orientation, read.get(context).direction) !==
-              'none',
+            keyStep(event.key, read.get(orientation), read.get(direction)) !== 'none',
         }
       );
 
       const retire = (run: ActionContext) => {
         run.set(dragging, false);
         run.set(settling, false);
-        run.set(scrolled, false);
       };
       def.lifecycle.onMounted(
         def.action('mountViewport', (run) => {
@@ -239,17 +248,6 @@ export const asCarouselViewport: AsHook<CarouselViewportHookResult> =
         })
       );
 
-      // What comes from the Root is not known in setup, so a skin reads these States.
-      const orientation = def.state.define<'horizontal' | 'vertical'>('orientation', {
-        initialize: () => 'horizontal',
-      });
-      const direction = def.state.define<'ltr' | 'rtl'>('direction', { initialize: () => 'ltr' });
-      const syncLayout = def.action('syncLayout', (run) => {
-        run.set(orientation, run.get(context).orientation);
-        run.set(direction, run.get(context).direction);
-      });
-      def.observe(context, syncLayout);
-      def.lifecycle.onCreated(syncLayout);
       def.rule({ when: () => true, style: tw('flex min-w-0 min-h-0 overscroll-contain') });
       def.rule({ when: (read) => read.get(orientation) === 'vertical', style: tw('flex-col') });
       def.rule({ when: (read) => read.get(direction) === 'rtl', style: tw('direction-rtl') });

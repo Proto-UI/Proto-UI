@@ -54,6 +54,7 @@ export const asCarouselRoot: AsHook<CarouselRootHookResult> = defineAsHook<Carou
       return isFiniteNumber(size) && size > 0 ? size : 0;
     });
     const ratio = def.state.define<number>('viewportRatio', { initialize: () => 0 });
+    const measuredSlides = def.state.define<number>('measuredSlides', { initialize: () => 0 });
     const position = def.state.define<number>('viewportPosition', { initialize: () => 0 });
     const visibleSlides = def.derive<number>('visibleSlides', (read) =>
       carouselVisibleSlides(read.get(slideCount), read.get(requested), read.get(ratio))
@@ -73,17 +74,19 @@ export const asCarouselRoot: AsHook<CarouselRootHookResult> = defineAsHook<Carou
     def.anatomy.subscribeParts(CAROUSEL_FAMILY, 'slide', (run, parts) => {
       run.set(slideCount, parts.length);
     });
-    // What was measured holds for the Slides and sizes it was measured with.
+    // What was measured holds for the Slides and sizes it was measured with. The Viewport may have
+    // measured its Slides before the Root heard of them.
     def.observe(
       [slideCount, requested, minSize],
       def.action('measureAgain', (run) => {
-        run.set(ratio, 0);
+        if (run.get(measuredSlides) > 0) run.set(ratio, 0);
       })
     );
     def.expose.action(
       '__see',
       def.action<[number, number], void>('see', (run, share, place) => {
         run.set(ratio, share);
+        run.set(measuredSlides, run.get(slideCount));
         run.set(position, place);
       })
     );
@@ -118,35 +121,44 @@ export const asCarouselRoot: AsHook<CarouselRootHookResult> = defineAsHook<Carou
         run.set(settled, run.get(resting));
       })
     );
-    const request = (run: ActionContext, asked: number): boolean => {
+    /** The index that a request leads to, or -1 when nothing changes. */
+    const reach = (run: ActionContext, asked: number): number => {
       if (
         !run.get(mounted) ||
         run.get(props.disabled) ||
         run.get(slideCount) === 0 ||
         !isFiniteNumber(asked)
       )
-        return false;
+        return -1;
       const next = carouselIndex(asked, run.get(maxIndex), run.get(props.loop));
-      if (next === run.get(index)) return false;
+      return next === run.get(index) ? -1 : next;
+    };
+    const propose = (run: ActionContext, next: number) => {
       if (run.get(props.index).kind === 'omitted') run.set(wanted, next);
       run.set(proposal, next);
       run.set(askedView, run.get(views));
       run.set(requests, run.get(requests) + 1);
-      return true;
     };
     def.expose.action(
       'requestIndex',
-      def.action<[number], boolean>('requestIndex', (run, next) => request(run, next))
+      def.action<[number], boolean>('requestIndex', (run, asked) => {
+        const next = reach(run, asked);
+        if (next < 0) return false;
+        propose(run, next);
+        return true;
+      })
     );
     def.expose.action(
       '__settle',
-      def.action<[number], void>('settle', (run, next) => {
-        request(run, next);
+      def.action<[number], void>('settle', (run, asked) => {
+        const next = reach(run, asked);
+        if (next >= 0) propose(run, next);
         run.set(resting, run.get(resting) + 1);
       })
     );
     def.lifecycle.onMounted(
       def.action('mountCarousel', (run) => {
+        run.set(slideCount, run.anatomy.order.partsOf(CAROUSEL_FAMILY, 'slide').length);
         run.set(views, run.get(views) + 1);
         run.set(mounted, true);
       })
