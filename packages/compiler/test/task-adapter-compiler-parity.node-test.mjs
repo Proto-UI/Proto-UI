@@ -816,6 +816,14 @@ export default definePrototype({
          const kept = { h }; await h();
          const out = await kept.h(); task.set(log, String(out)); return out;`
       ),
+      'saved in a class heritage': await run(
+        'heritage',
+        `let kept: (() => Promise<string>) | undefined;
+         const save = (fn: () => Promise<string>) => { kept = fn; return class {}; };
+         async function h(): Promise<string> { return 'kept'; }
+         class C extends save(h) {} void C; await h();
+         const out = await kept!(); task.set(log, String(out)); return out;`
+      ),
       'write before a throw': await run(
         'throw',
         `async function h(): Promise<string> { throw new Error('bad'); }
@@ -838,6 +846,7 @@ export default definePrototype({
     {
       recursion: 'done',
       saved: 'saved',
+      'saved in a class heritage': 'kept',
       'write before a throw': ';loading;caught',
       'return inside try': 'finally,helper',
     }

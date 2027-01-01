@@ -173,6 +173,8 @@ export function authoringTasks(
       const references = new Map<TS.Symbol, HelperReference[]>();
       const stack: (HelperCandidate | null)[] = [];
       const walk = (node: TS.Node): void => {
+        // `extends save(h)` and `h<T>` are type nodes that hold an expression of the program.
+        if (ts.isExpressionWithTypeArguments(node)) return walk(node.expression);
         if (
           ts.isTypeNode(node) ||
           ts.isInterfaceDeclaration(node) ||
