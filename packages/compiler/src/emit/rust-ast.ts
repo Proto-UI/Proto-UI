@@ -13,7 +13,7 @@ import {
   type GeneratedSpanMark,
   type NodeOrigin,
   type SourceMapEmitOptions,
-} from '../sourcemap.ts';
+} from '../source-map.ts';
 
 type RelativeMark = { offset: number; origin: NodeOrigin };
 const rustOrigins = new WeakMap<object, NodeOrigin>();
