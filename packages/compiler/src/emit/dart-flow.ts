@@ -384,17 +384,17 @@ export function createTaskFlowHandlers(
         knownBools: new Map(),
       });
       const hasBound = Boolean(
-        s.binding && (usedLocals.has(s.binding.id) || ctx.data.listKind(s.binding.type) !== null)
+        s.binding && (usedLocals.has(s.binding.id) || ctx.data.holdsList(s.binding.type))
       );
       const valName = hasBound ? nextNames.take(s.binding!.name) : '_';
       if (s.binding && hasBound) {
         ctx.localTypes.set(s.binding.id, s.binding.type);
-        if (ctx.data.listKind(s.binding.type)) {
+        if (ctx.data.holdsList(s.binding.type)) {
           const snapshot = nextNames.take(`${valName}Snapshot`);
           resumeOut.push({
             kind: 'final',
             name: snapshot,
-            init: snapshotListExpr(ctx.data, name(valName), s.binding.type),
+            init: snapshotListExpr(ctx.data, name(valName), s.binding.type, ctx.host.support),
           });
           nextEnv.locals.set(s.binding.id, name(snapshot));
         } else {

@@ -22,6 +22,10 @@ const OPERATIONS = new Set([
   'number.format',
   'number.parse',
   'number.canFormat',
+  'data.none',
+  'data.of',
+  'data.isEmpty',
+  'data.textLength',
   'value.null',
   'value.coalesce',
   'view.isCurrent',
@@ -42,6 +46,7 @@ const OPERATIONS = new Set([
   'list.concat',
   'list.retain',
   'list.withoutAll',
+  'list.join',
   'list.indexOf',
   'list.at',
   'list.with',
@@ -206,12 +211,14 @@ function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
     const inner = lookupDataType(types, t);
     if (!inner || inner.kind === 'part' || inner.kind === 'parts') return false;
     if (inner.kind === 'text-list' || inner.kind === 'number-list') return true;
+    // Null is one of its values, so null cannot also say that there is none.
+    if (inner.kind === 'plain') return optional;
     return (
       (inner.kind !== 'presence' && inner.kind !== 'nullable') ||
       (optional && value(inner.value, false))
     );
   };
-  if (/^(text-literal|text-list|number-list|part|parts)$/.test(dt.kind)) return true;
+  if (/^(text-literal|text-list|number-list|plain|part|parts)$/.test(dt.kind)) return true;
   if (dt.kind === 'presence') {
     const inner = lookupDataType(types, dt.value);
     return inner?.kind === 'nullable' ? SCALARS.has(inner.value) : value(dt.value, false);

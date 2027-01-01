@@ -16,6 +16,7 @@ mod list_support;
 pub mod media;
 mod number_format;
 mod number_words;
+mod plain;
 /// Every constant of the model, also those that this executor does not need.
 #[allow(dead_code)]
 mod optics;
@@ -44,9 +45,10 @@ pub use key::portable_key;
 pub use list_support::{
     list_ancestors, list_append, list_at, list_children, list_concat, list_contains, list_copy,
     list_index_of, list_preorder, list_retain, list_sum, list_take, list_unique, list_with,
-    list_without, list_without_all, list_without_at,
+    list_join, list_without, list_without_all, list_without_at,
 };
 pub use number_words::{can_format, number_from, number_text, set_number_writer, NumberOptions};
+pub use plain::Plain;
 pub use number_format::format_number;
 pub use preferences::{reduced_motion, ColorScheme};
 pub use press::{on_press, press_commit_facts, PressCommitFacts};

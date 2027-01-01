@@ -1136,11 +1136,14 @@ function dropUnusedFacts(
           // The host answers without a look at what should line up.
           return { ...stmt, args: [{ kind: 'lit', value: { kind: 'bool', value: true } }] };
         }
-        if (!takesPlain || stmt.cap !== 'focus' || stmt.op !== 'focusSelf') return stmt;
-        if (!stmt.args[0] || stmt.args[0].kind === 'lit') return stmt;
+        // A request to another part names that part first.
+        const first = stmt.cap === 'anatomy' ? 1 : 0;
+        if (!takesPlain || stmt.op !== 'focusSelf') return stmt;
+        const options = stmt.args[first];
+        if (!options || options.kind === 'lit') return stmt;
         requests++;
         if (reason) warn('focusSelf preventScroll', reason, stmt.source);
-        return { ...stmt, args: [] };
+        return { ...stmt, args: stmt.args.slice(0, first) };
       });
     const behaviors =
       takesPlain || unaligned

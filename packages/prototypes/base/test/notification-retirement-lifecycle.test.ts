@@ -1104,7 +1104,8 @@ for (const boundary of ['State', 'Context'] as const)
         ).not.toThrow();
         await retirement;
         expect(observed).toBe(1);
-        expect(typeof request).toBe('string');
+        // A Root that is gone has no request that anyone could answer.
+        expect(typeof request === 'string').toBe(operation !== 'dispose');
         expect(actions.filter((name) => name === 'validationRequest')).toHaveLength(
           operation === 'normal' ? 1 : 0
         );
@@ -1176,21 +1177,15 @@ it.each(['normal', 'cancel', 'reset', 'dispose', 'newer'] as const)(
       await retirement;
       expect(observed).toBe(1);
       expect(typeof request).toBe('string');
-      expect(actions.filter((name) => name === 'validationRequest')).toHaveLength(
-        operation === 'normal' || operation === 'newer' ? 1 : 0
-      );
-      expect(emitted).toEqual(
-        operation === 'normal' ? [request] : operation === 'newer' ? [newer] : []
-      );
-      if (operation === 'normal' || operation === 'newer') {
-        let accepted = false;
-        root.session.invokeInCallbackScope(() => {
-          accepted = root.exposes.resolveValidation(operation === 'newer' ? newer : request, {
-            invalid: false,
-          });
-        });
-        expect(accepted).toBe(true);
-      }
+      // The request went out before anyone saw it pending. The newest one comes last.
+      expect(emitted).toEqual(operation === 'newer' ? [request, newer] : [request]);
+      if (operation === 'dispose') return;
+      root.session.invokeInCallbackScope(() => {
+        const answer = (id: string | null) =>
+          root.exposes.resolveValidation(id, { invalid: false });
+        expect(answer(request)).toBe(operation === 'normal');
+        if (operation === 'newer') expect(answer(newer)).toBe(true);
+      });
     } finally {
       for (const stop of stops) stop();
       await retirement;

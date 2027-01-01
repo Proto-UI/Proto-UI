@@ -1,4 +1,4 @@
-import type { DataShape } from './authoring-types.ts';
+import type { DataShape, PlainValue } from './authoring-types.ts';
 import { isScalarText } from './value-domain.ts';
 
 // 每个分支只检查一次。结构化分支位于末尾，避免回溯时再次调用 getter。
@@ -75,4 +75,18 @@ function readData(value: unknown, shape: DataShape): unknown {
     });
   }
   return copy;
+}
+
+/** Whether nothing was given. Zero and a list with an empty text are given. */
+export function isEmptyPlain(value: PlainValue): boolean {
+  return (
+    value === null ||
+    value === '' ||
+    value === false ||
+    (typeof value === 'object' && value.length === 0)
+  );
+}
+
+export function plainTextLength(value: PlainValue): number {
+  return typeof value === 'string' ? value.length : -1;
 }

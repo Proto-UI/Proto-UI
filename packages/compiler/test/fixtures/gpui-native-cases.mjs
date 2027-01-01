@@ -113,6 +113,7 @@ export const GPUI_NATIVE_CASES = [
   /^test utf16_order::string_relations_order_by_utf16_code_unit_like_javascript \.\.\. ok\r?$/m,
   /^test number_field::a_number_is_typed_in_its_format_and_committed_once \.\.\. ok\r?$/m,
   /^test number_words::numbers_in_a_format_read_as_on_every_target \.\.\. ok\r?$/m,
+  /^test plain_value::a_value_of_every_kind_reports_what_every_target_reports \.\.\. ok\r?$/m,
   /^test list_position::list_operations_by_position_report_what_every_target_reports \.\.\. ok\r?$/m,
   /^test literal_values::a_literal_type_reaches_states_events_context_and_results \.\.\. ok\r?$/m,
   /^test bidi_text::bidi_controls_in_authored_text_compile_and_render_unchanged \.\.\. ok\r?$/m,

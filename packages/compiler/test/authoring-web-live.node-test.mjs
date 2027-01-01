@@ -280,10 +280,8 @@ test('focus actions move Web focus and report distinct native limits', async () 
 
 test('自身和部件聚焦在调用时取得原因与滚动选项，提交时各交付一次', async () => {
   const ir = component('base/live-focus-request');
-  assert.throws(() => emitGpui(ir), {
-    code: 'host-lowering',
-    message: /dynamic focusSelf options/,
-  });
+  // GPUI never scrolls to a focused view, so it loses nothing here either.
+  assert.match(emitGpui(ir), /focus_self\(/);
   assert.throws(() => emitFlutter(ir), { code: 'host-unexpressed', message: /preventScroll/ });
   for (const [target, emit] of Object.entries(webEmitters)) {
     typecheckNativeModule(emit(ir), target);

@@ -66,6 +66,7 @@ function canonicalTypeKey(types: readonly DataType[], type: ValueType): string {
         return `admission(${data.shape})`;
       case 'text-list':
       case 'number-list':
+      case 'plain':
         return data.kind;
       case 'optional':
       case 'nullable':

@@ -36,6 +36,7 @@ mod one_time_code;
 mod ordered_parts;
 mod part_commands;
 mod pair_source;
+mod plain_value;
 mod decoration;
 mod focus_watch;
 mod radio_group;

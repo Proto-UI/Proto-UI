@@ -362,8 +362,12 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
         if (e.op === 'eq' || e.op === 'neq') {
           const check = presenceTest(e, env);
           if (check) return isNull(sub(check.value), check.present);
-          if (ctx.isTokens(t)) {
-            const same = call(name(host.support('sameTokens')), [l, r]);
+          const isPlain = dataOf(t)?.kind === 'plain';
+          if (isPlain || ctx.isTokens(t)) {
+            const same = call(name(host.support(isPlain ? 'protoEqualPlain' : 'sameTokens')), [
+              l,
+              r,
+            ]);
             return e.op === 'eq' ? same : { kind: 'unary', op: '!', expr: same };
           }
           return bin(e.op === 'eq' ? '==' : '!=', l, r);

@@ -65,6 +65,8 @@ const calendarCurrent = [
   'base/calendar/calendar#calendarDay current',
   'base/date-picker/date-picker#datePickerDay current',
 ];
+/** They hear a control, and have no relation of their own. */
+const fieldRoots = ['base/field/root'];
 const fieldControls = [
   'base/checkbox-group/root',
   'shadcn/checkbox-group/root',
@@ -469,6 +471,7 @@ const targets = {
       'base/select/trigger',
       'base/number-field/label',
       ...fieldControls,
+      ...fieldRoots,
       ...codeParts,
       'base/toast/root',
       'base/toast/viewport',
@@ -775,6 +778,7 @@ const targets = {
       ]),
       'base/select/content',
       ...fieldControls,
+      ...fieldRoots,
       ...codeParts,
     ],
     warns: [
@@ -969,7 +973,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 855;
+const partCount = 856;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

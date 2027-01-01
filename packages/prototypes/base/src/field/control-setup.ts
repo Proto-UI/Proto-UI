@@ -1,9 +1,12 @@
 import {
   asAccessible,
+  data,
   type ActionContext,
+  type ActionHandle,
   type Definition,
   type DerivedHandle,
   type Focusable,
+  type PlainValue,
   type PropHandle,
   type Renderer,
   type StateHandle,
@@ -24,6 +27,8 @@ export interface FieldControlFacts<T> {
   disabled: Fact<boolean>;
   readOnly: Fact<boolean>;
   required: Fact<boolean>;
+  /** How the part takes the focus when it does not hold it itself, as a group does. */
+  focus?: ActionHandle<[], void>;
 }
 
 /** The control's policy together with that of the Field around it, if there is one. */
@@ -75,7 +80,7 @@ export function setupFieldPolicy(
  * Connects a part with the Field around it. Without a Field the part keeps its own policy.
  * The part owns its value; the Field reads the facts and never writes them.
  */
-export function setupFieldControl<T>(
+export function setupFieldControl<T extends PlainValue>(
   def: Definition,
   facts: FieldControlFacts<T>,
   given?: FieldPolicy
@@ -100,20 +105,31 @@ export function setupFieldControl<T>(
   def.expose.state('fieldRequired', policy.required);
   def.expose.state('invalid', invalid);
   def.expose.state('pending', pending);
-  def.expose.value('__fieldLease', {});
-  // The values stand apart, because their type is the part's own.
-  def.expose.state('__fieldValue', facts.value);
-  def.expose.state('__fieldInitialValue', facts.initialValue);
+  // What the part says of itself, without what the Field asks of it.
+  def.expose.state('__fieldActive', mounted);
   def.expose.state(
-    '__fieldSnapshot',
-    def.derive('fieldSnapshot', (read) => ({
-      focused: read.get(facts.focused),
-      composing: read.get(facts.composing),
-      disabled: read.get(facts.disabled),
-      readOnly: read.get(facts.readOnly),
-      required: read.get(facts.required),
-      active: read.get(mounted),
-    }))
+    '__fieldValue',
+    def.derive<PlainValue>('fieldValue', (read) => data.of(read.get(facts.value)))
+  );
+  def.expose.state(
+    '__fieldInitialValue',
+    def.derive<PlainValue>('fieldInitialValue', (read) => data.of(read.get(facts.initialValue)))
+  );
+  // Copies, because a State that has a public name already must not get a second one: a skin's
+  // selector is made from its name.
+  const own = (name: string, fact: FieldControlFacts<T>['focused']) =>
+    def.derive<boolean>(name, (read) => read.get(fact));
+  def.expose.state('__fieldFocused', own('ownFocused', facts.focused));
+  def.expose.state('__fieldComposing', own('ownComposing', facts.composing));
+  def.expose.state('__fieldOwnDisabled', own('ownDisabledFact', facts.disabled));
+  def.expose.state('__fieldOwnReadOnly', own('ownReadOnlyFact', facts.readOnly));
+  def.expose.state('__fieldOwnRequired', own('ownRequiredFact', facts.required));
+  def.expose.action(
+    '__focusControl',
+    facts.focus ??
+      def.action('focusControl', (run) => {
+        run.focusSelf();
+      })
   );
 
   const accessible = asAccessible();
@@ -135,6 +151,8 @@ export function setupFieldControl<T>(
 
   const report = (run: ActionContext, reason: string) => {
     if (!run.get(mounted) || run.get(context).kind === 'none') return;
+    // A focused control that leaves the tree loses its place before its focus.
+    if (run.anatomy.order.indexOfSelf(FIELD_FAMILY) < 0) return;
     const roots = run.anatomy.order.partsOf(FIELD_FAMILY, 'root');
     if (roots.length === 1) roots.at(0).call('__fieldNotify', reason);
   };

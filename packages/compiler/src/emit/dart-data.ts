@@ -87,6 +87,11 @@ export class DartData {
     return null;
   }
 
+  /** Whether a value of `t` is or can be a list, which the caller may change later. */
+  holdsList(t: ValueType | undefined): boolean {
+    return this.listKind(t) !== null || this.data(t)?.kind === 'plain';
+  }
+
   /** Dart element type for a list type (`String` or `double`). */
   listElementType(t: ValueType | undefined): Type {
     const dt = this.data(t);
@@ -123,6 +128,7 @@ export class DartData {
       return { ...this.type(dt.value), nullable: true };
     if (dt.kind === 'text-list') return { name: 'List', args: [{ name: 'String' }] };
     if (dt.kind === 'number-list') return { name: 'List', args: [{ name: 'double' }] };
+    if (dt.kind === 'plain') return { name: 'Object', nullable: true };
     if (dt.kind !== 'record' && dt.kind !== 'tagged') return { name: 'String' };
     const foreign = this.#foreign.type?.(t);
     if (foreign) return foreign;
@@ -151,6 +157,7 @@ export class DartData {
     if (!dt || dt.kind === 'text-literal') return this.#support('sameValue');
     if (dt.kind === 'text-list') return this.#support('sameTokens');
     if (dt.kind === 'number-list') return this.#sameNumberListHelper(t);
+    if (dt.kind === 'plain') return this.#support('samePlain');
     if (isAbsentable(dt)) return this.#sameAbsentable(dt.value);
     if (dt.kind === 'record' || dt.kind === 'tagged') return this.#sameHelper(t, dt);
     return this.#support('sameValue');
@@ -301,37 +308,40 @@ export class DartData {
     const listOf = (f: { type: ValueType; optional?: true }) =>
       this.listKind(f.type) && (f.optional ? 'opt' : this.listKind(f.type));
     // A list field compares and hashes its items.
+    const isPlain = (t: ValueType) => this.data(t)?.kind === 'plain';
     const equal = (field: string, t: ValueType): Expr =>
-      this.listKind(t)
+      this.listKind(t) || isPlain(t)
         ? {
             kind: 'call',
-            fn: name(this.#support('sameTokens')),
+            fn: name(this.#support(isPlain(t) ? 'protoEqualPlain' : 'sameTokens')),
             args: [self(field), member(name('other'), field)],
           }
         : eq(self(field), member(name('other'), field));
     // `-0.0 == 0.0`, so both must hash alike.
     const hashed = (field: string, t: ValueType, list: 'req' | 'opt' | null): Expr =>
-      t === 'number'
-        ? {
-            kind: 'cond',
-            test: eq(name(field), { kind: 'double', value: 0 }),
-            then: { kind: 'double', value: 0 },
-            else: name(field),
-          }
-        : list === 'req'
-          ? { kind: 'call', fn: member(name('Object'), 'hashAll'), args: [name(field)] }
-          : list === 'opt'
-            ? {
-                kind: 'cond',
-                test: eq(name(field), { kind: 'null' }),
-                then: { kind: 'null' },
-                else: {
-                  kind: 'call',
-                  fn: member(name('Object'), 'hashAll'),
-                  args: [{ kind: 'postfix', op: '!', expr: name(field) }],
-                },
-              }
-            : name(field);
+      isPlain(t)
+        ? { kind: 'call', fn: name(this.#support('protoPlainHash')), args: [name(field)] }
+        : t === 'number'
+          ? {
+              kind: 'cond',
+              test: eq(name(field), { kind: 'double', value: 0 }),
+              then: { kind: 'double', value: 0 },
+              else: name(field),
+            }
+          : list === 'req'
+            ? { kind: 'call', fn: member(name('Object'), 'hashAll'), args: [name(field)] }
+            : list === 'opt'
+              ? {
+                  kind: 'cond',
+                  test: eq(name(field), { kind: 'null' }),
+                  then: { kind: 'null' },
+                  else: {
+                    kind: 'call',
+                    fn: member(name('Object'), 'hashAll'),
+                    args: [{ kind: 'postfix', op: '!', expr: name(field) }],
+                  },
+                }
+              : name(field);
     // `Object.hash` takes two to twenty values.
     const hash = (cls: string, parts: Expr[]): Expr =>
       parts.length && parts.length < 20
@@ -395,21 +405,30 @@ export class DartData {
       const cls = this.#names.get(i)!;
       if (dt.kind === 'record') {
         out.push(
-          // A list field keeps an unmodifiable copy of the caller's list.
+          // A field with a list keeps an unmodifiable copy of the caller's list.
           value(cls, [...dt.fields], {
             kind: 'ctor',
-            const: !dt.fields.some((f) => this.listKind(f.type)),
+            const: !dt.fields.some((f) => this.holdsList(f.type)),
             params: [],
             named: dt.fields.map((f) => ({
               name: f.name,
-              ...(this.listKind(f.type)
+              ...(this.holdsList(f.type)
                 ? { type: { ...this.type(f.type), ...(f.optional ? { nullable: true } : {}) } }
                 : { formal: 'this' as const }),
               required: !f.optional && this.data(f.type)?.kind !== 'presence',
             })),
             inits: dt.fields
-              .filter((f) => this.listKind(f.type))
+              .filter((f) => this.holdsList(f.type))
               .map((f) => {
+                if (isPlain(f.type))
+                  return {
+                    field: f.name,
+                    value: {
+                      kind: 'call',
+                      fn: name(this.#support('protoPlain')),
+                      args: [name(f.name)],
+                    },
+                  };
                 const copy: Expr = {
                   kind: 'call',
                   fn: member(

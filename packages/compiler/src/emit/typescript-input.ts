@@ -144,6 +144,7 @@ export function lowerReadValue(
     return constraints
       ? invoke('readConstrainedNumberList', [raw, constraintLiteral(constraints), origin])
       : invoke('readNumberList', [raw, origin]);
+  if (data.kind === 'plain') return invoke('readPlain', [raw, origin]);
   if (data.kind === 'text-literal') return trusted ? raw : readEnum(raw, [data.value]);
   const own = (name: string) => invoke('ownMember', [id('o'), str(name), origin]);
   const wrap = (body: ts.Expression | ts.Block) =>
