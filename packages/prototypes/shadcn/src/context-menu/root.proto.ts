@@ -8,7 +8,7 @@ const contextMenuRoot = definePrototype({
   setup(def) {
     asContextMenuRoot();
     setupShadcnStyleScope04(def);
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 }) as Prototype<ContextMenuRootProps, ContextMenuRootExposes>;
 

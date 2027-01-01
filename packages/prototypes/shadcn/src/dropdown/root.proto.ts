@@ -12,7 +12,7 @@ const dropdownRoot = definePrototype({
     // Semantic-only Root transports selection without imposing a visual default
     // on parts whose independently adopted compatibility sources differ.
     setupShadcnStyleScope04(def);
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 }) as Prototype<ShadcnDropdownRootProps, ShadcnDropdownRootExposes>;
 

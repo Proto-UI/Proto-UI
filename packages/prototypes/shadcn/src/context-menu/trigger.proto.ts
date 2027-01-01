@@ -9,7 +9,7 @@ const contextMenuTrigger = definePrototype({
     asContextMenuTrigger();
     const style = setupShadcnStyleSelection04(def, 'new-york-v4');
     def.rule({ when: (read) => read.get(style) !== 'new-york-v4', style: tw('select-none') });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 }) as Prototype<ContextMenuTriggerProps, ContextMenuTriggerExposes>;
 
