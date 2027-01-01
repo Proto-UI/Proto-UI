@@ -40330,10 +40330,19 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
     'prototypeExport': 'resizableRoot',
     'stylePreset': 'duostrap',
     'primarySource': {
-      'fileName': 'resizable.proto.ts',
-      'sourcePath': 'packages/prototypes/duostrap/src/resizable/resizable.proto.ts',
+      'fileName': 'root.proto.ts',
+      'sourcePath': 'packages/prototypes/duostrap/src/resizable/root.proto.ts',
     },
-    'extraSources': [],
+    'extraSources': [
+      {
+        'fileName': 'panel.proto.ts',
+        'sourcePath': 'packages/prototypes/duostrap/src/resizable/panel.proto.ts',
+      },
+      {
+        'fileName': 'handle.proto.ts',
+        'sourcePath': 'packages/prototypes/duostrap/src/resizable/handle.proto.ts',
+      },
+    ],
     'items': [
       {
         'prototypeImport': 'resizableRoot',

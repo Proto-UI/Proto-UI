@@ -153,6 +153,7 @@ export async function compileExpectedOutputs() {
     const lazy =
       extension ||
       /-(?:progress|meter)-|-(?:input|textarea)-root$/.test(id) ||
+      id.startsWith('duostrap-resizable-') ||
       id.startsWith('liquid-glass-');
     if (!lazy) imports.push(`import { ${componentName} } from './${entry.id}';`);
     const fields = [

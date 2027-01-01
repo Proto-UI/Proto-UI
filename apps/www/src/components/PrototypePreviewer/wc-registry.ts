@@ -295,16 +295,21 @@ function acceptsGlassContextMenu(node: Extract<DemoNode, { kind: 'proto' }>): bo
 }
 
 const readout = /-(progress|meter)-(root|track|label|indicator|value)$/;
+const resizable = /-(resizable)-(root|panel|handle)$/;
+// These parts subscribe to their owner's compiled context. Never cross into an Adapter root.
+function ownedPart(id: string) {
+  return readout.exec(id) ?? resizable.exec(id);
+}
 
 function hasUnlinkedPart(child: DemoChild, kind: string): boolean {
   if (typeof child === 'string' || child.kind === 'text') return false;
   if (child.kind === 'proto') {
-    const match = readout.exec(child.prototypeId);
+    const match = ownedPart(child.prototypeId);
     if (match?.[1] === kind) {
       if (match[2] === 'root') return false;
       if (!isCompiledPreviewWc(child.prototypeId)) return true;
     }
-  } else if (child.dynamicChildren?.prototypeIds.some((id) => readout.exec(id)?.[1] === kind))
+  } else if (child.dynamicChildren?.prototypeIds.some((id) => ownedPart(id)?.[1] === kind))
     return true;
   return child.children?.some((part) => hasUnlinkedPart(part, kind)) ?? false;
 }
@@ -334,7 +339,7 @@ export function usesCompiledWc(
     return !node.children?.some((child) => needsTabsAdapter(child, prefix, scope.material));
   }
   if (tabsPart.test(id)) return scope.compiledTabs === true;
-  const part = readout.exec(id);
+  const part = ownedPart(id);
   if (part)
     return part[2] === 'root'
       ? !node.children?.some((child) => hasUnlinkedPart(child, part[1]!))
@@ -378,7 +383,7 @@ function partChildComposition(id: string, scope: WcComposition, compiled: boolea
   if (id.endsWith('-context-menu-root'))
     return { ...next, glassContextMenu: id === glassContextPrefix + 'root' && compiled };
   if (id.endsWith('-tabs-root')) return { ...next, compiledTabs: compiled };
-  const part = readout.exec(id);
+  const part = ownedPart(id);
   if (part?.[2] === 'root')
     return { ...next, readouts: { ...scope.readouts, [part[1]!]: compiled } };
   if (id.endsWith('-checkbox-root'))

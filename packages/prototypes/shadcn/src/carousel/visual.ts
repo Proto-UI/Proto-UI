@@ -1,18 +1,9 @@
-import {
-  tw,
-  type Definition,
-  type StyleTokens,
-} from '@proto.ui/core/authoring';
+import { tw, type Definition, type StyleTokens } from '@proto.ui/core/authoring';
 import type { CarouselNavigationHookResult } from '@proto.ui/prototypes-base/carousel/previous/proto';
-import type { DefHandle, RunHandle } from '@proto.ui/core';
-import type { ContextKey, JsonObject } from '@proto.ui/types';
 import { CAROUSEL_CONTEXT } from '@proto.ui/prototypes-base/carousel/previous/proto';
 import { SHADCN_STYLE_IDS, type ShadcnStyleId } from '../style-scope/ids';
 import type { ShadcnStyleProps } from '../style-scope/context';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
-
-type LegacyCarouselOwnerContext = JsonObject & { orientation: string; direction: string };
-const LEGACY_CAROUSEL_CONTEXT = CAROUSEL_CONTEXT as unknown as ContextKey<LegacyCarouselOwnerContext>;
 
 export type ShadcnCarouselNavigationVariant = 'outline' | 'default' | 'secondary' | 'ghost';
 export type ShadcnCarouselNavigationSize = 'icon-sm' | 'icon' | 'sm' | 'default';
@@ -21,18 +12,6 @@ export type ShadcnCarouselNavigationProps = ShadcnStyleProps & {
   variant?: ShadcnCarouselNavigationVariant;
   size?: ShadcnCarouselNavigationSize;
 };
-
-export function setupCarouselAxis<
-  Props extends ShadcnStyleProps,
-  Exposes = Record<string, unknown>,
->(def: DefHandle<Props, Exposes>) {
-  const axis = def.state.string('shadcnCarouselAxis', 'horizontal');
-  const sync = (run: RunHandle<Props>) =>
-    axis.set(run.context.read(LEGACY_CAROUSEL_CONTEXT).orientation, 'carousel owner axis');
-  def.context.subscribe(LEGACY_CAROUSEL_CONTEXT, sync);
-  def.lifecycle.onCreated(sync);
-  return axis;
-}
 
 // Explicit .cn-carousel-{previous,next} and Button outline/icon-sm recipes
 // at shadcn-ui/ui@3d98900e. The independent New York control fixes size-8.
@@ -60,7 +39,7 @@ const ICON_SIZE: Record<ShadcnStyleId, StyleTokens> = {
   'new-york-v4': tw('size-9 rounded-full text-sm font-medium'),
 };
 
-function setupCarouselAxisDirection04(def: Definition) {
+export function setupCarouselAxisDirection04(def: Definition) {
   const context = def.context.consumeOptional(CAROUSEL_CONTEXT);
   const axis = def.derive<string>('shadcnCarouselAxis04', (read) => {
     const c = read.get(context);
@@ -175,7 +154,12 @@ export function setupCarouselNavigationPaint04(
   def.rule({
     when: (read) =>
       read.get(props.variant) === 'outline' &&
-      (read.get(style) === 'vega' || read.get(style) === 'nova' || read.get(style) === 'lyra' || read.get(style) === 'luma' || read.get(style) === 'rhea' || read.get(style) === 'new-york-v4'),
+      (read.get(style) === 'vega' ||
+        read.get(style) === 'nova' ||
+        read.get(style) === 'lyra' ||
+        read.get(style) === 'luma' ||
+        read.get(style) === 'rhea' ||
+        read.get(style) === 'new-york-v4'),
     style: tw('bg-background'),
   });
   def.rule({
@@ -198,9 +182,7 @@ export function setupCarouselNavigationPaint04(
   });
   def.rule({
     when: (read) =>
-      read.get(props.variant) === 'default' &&
-      read.get(state.hovered) &&
-      !read.get(state.disabled),
+      read.get(props.variant) === 'default' && read.get(state.hovered) && !read.get(state.disabled),
     style: tw('bg-primary/90'),
   });
   def.rule({
@@ -220,9 +202,7 @@ export function setupCarouselNavigationPaint04(
   });
   def.rule({
     when: (read) =>
-      read.get(props.variant) === 'ghost' &&
-      read.get(state.hovered) &&
-      !read.get(state.disabled),
+      read.get(props.variant) === 'ghost' && read.get(state.hovered) && !read.get(state.disabled),
     style: tw('bg-accent text-accent-foreground'),
   });
   def.rule({
@@ -230,7 +210,11 @@ export function setupCarouselNavigationPaint04(
       read.get(props.variant) === 'outline' &&
       read.get(state.hovered) &&
       !read.get(state.disabled) &&
-      !(read.get(style) === 'maia' || read.get(style) === 'mira' || read.get(style) === 'new-york-v4'),
+      !(
+        read.get(style) === 'maia' ||
+        read.get(style) === 'mira' ||
+        read.get(style) === 'new-york-v4'
+      ),
     style: tw('bg-muted text-foreground'),
   });
   def.rule({
@@ -253,7 +237,10 @@ export function setupCarouselNavigationPaint04(
     when: (read) =>
       read.get(props.variant) === 'outline' &&
       read.get(colorScheme) === 'dark' &&
-      (read.get(style) === 'vega' || read.get(style) === 'nova' || read.get(style) === 'lyra' || read.get(style) === 'new-york-v4'),
+      (read.get(style) === 'vega' ||
+        read.get(style) === 'nova' ||
+        read.get(style) === 'lyra' ||
+        read.get(style) === 'new-york-v4'),
     style: tw('border-input bg-input/30'),
   });
   def.rule({
@@ -276,7 +263,11 @@ export function setupCarouselNavigationPaint04(
       read.get(colorScheme) === 'dark' &&
       read.get(state.hovered) &&
       !read.get(state.disabled) &&
-      (read.get(style) === 'vega' || read.get(style) === 'nova' || read.get(style) === 'lyra' || read.get(style) === 'mira' || read.get(style) === 'new-york-v4'),
+      (read.get(style) === 'vega' ||
+        read.get(style) === 'nova' ||
+        read.get(style) === 'lyra' ||
+        read.get(style) === 'mira' ||
+        read.get(style) === 'new-york-v4'),
     style: tw('bg-input/50'),
   });
   def.rule({
@@ -290,9 +281,7 @@ export function setupCarouselNavigationPaint04(
   });
   def.rule({
     when: (read) =>
-      read.get(state.focusVisible) &&
-      !read.get(state.disabled) &&
-      read.get(style) === 'lyra',
+      read.get(state.focusVisible) && !read.get(state.disabled) && read.get(style) === 'lyra',
     style: tw('border-ring ring-1 ring-ring/50 forced-colors-focus-outline'),
   });
   def.rule({
@@ -306,7 +295,10 @@ export function setupCarouselNavigationPaint04(
     when: (read) =>
       read.get(state.focusVisible) &&
       !read.get(state.disabled) &&
-      (read.get(style) === 'vega' || read.get(style) === 'nova' || read.get(style) === 'maia' || read.get(style) === 'new-york-v4'),
+      (read.get(style) === 'vega' ||
+        read.get(style) === 'nova' ||
+        read.get(style) === 'maia' ||
+        read.get(style) === 'new-york-v4'),
     style: tw('border-ring ring-3 ring-ring/50 forced-colors-focus-outline'),
   });
   def.rule({
@@ -318,9 +310,7 @@ export function setupCarouselNavigationPaint04(
   });
   def.rule({
     when: (read) =>
-      read.get(state.pressed) &&
-      !read.get(state.disabled) &&
-      read.get(style) !== 'new-york-v4',
+      read.get(state.pressed) && !read.get(state.disabled) && read.get(style) !== 'new-york-v4',
     style: tw('translate-y-px'),
   });
   def.rule({
