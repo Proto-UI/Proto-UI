@@ -8,7 +8,6 @@ import {
   type ActionContext,
   type AsHook,
   type Definition,
-  type FocusRequestOptions,
   type PlainValue,
   type Renderer,
 } from '@proto.ui/core/authoring';
@@ -300,8 +299,7 @@ export function setupFieldRoot(def: Definition) {
     })
   );
   const sync = def.action('syncFieldControl', (run) => read(run));
-  for (const role of ['control', 'label', 'description', 'error'] as const)
-    def.anatomy.subscribeParts(FIELD_FAMILY, role, sync);
+  def.anatomy.subscribeParts(FIELD_FAMILY, 'control', sync);
   def.observe(
     required,
     def.action('requirementChanged', (run) => {
@@ -381,9 +379,9 @@ export function setupFieldRoot(def: Definition) {
   );
   def.expose.method(
     'focusControl',
-    def.action<[options?: FocusRequestOptions], boolean>('focusControl', (run, options) => {
+    def.action<[], boolean>('focusControl', (run) => {
       if (!run.get(live) || run.get(source) === '' || run.get(disabled)) return false;
-      run.anatomy.order.partsOf(FIELD_FAMILY, 'control').at(0).focusSelf(options);
+      run.anatomy.order.partsOf(FIELD_FAMILY, 'control').at(0).call('__focusControl');
       return true;
     }),
     { disposed: false }

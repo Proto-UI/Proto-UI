@@ -283,6 +283,53 @@ async function trace({ target }) {
     host.remove();
     return { ...steps, ...at, taken, range };
   }
+  if (consumer.FieldRoot) {
+    const said = [];
+    const { host, dispose } = await mount([
+      'FieldRoot',
+      {
+        required: true,
+        minLength: 2,
+        externalValidation: true,
+        onValidationRequest: ({ requestId, value, reason }) => {
+          said.push(`ask ${value} ${reason}`);
+          globalThis.fieldRequest = requestId;
+        },
+        onValidityChange: ({ status, flags }) => said.push(`${status} ${flags}`),
+      },
+      ['FieldControl', { defaultValue: '' }],
+      ['FieldError', {}],
+      ['FieldValidity', {}],
+    ]);
+    const editor = host.querySelector('input');
+    const at = {};
+    const leave = async (text) => {
+      editor.focus();
+      await settle();
+      if (text !== undefined) {
+        editor.value = text;
+        editor.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
+        await settle();
+      }
+      editor.blur();
+      await settle();
+      at[`leave ${text}`] = [
+        editor.ariaInvalid,
+        editor.ariaBusy,
+        host.textContent.trim(),
+        said.splice(0).join(' '),
+      ];
+    };
+    await settle();
+    at.rest = [editor.required, editor.ariaInvalid, editor.ariaBusy, said.splice(0).join(' ')];
+    await leave('');
+    await leave('a');
+    await leave('ab');
+    await leave();
+    dispose();
+    host.remove();
+    return { ...steps, ...at, ids: globalThis.fieldRequest.startsWith('field-') };
+  }
   if (consumer.FieldProbe) {
     for (const [part, tag] of [
       ['FieldControl', 'input'],
@@ -964,6 +1011,33 @@ test('a number is typed in its format, stepped by keys and committed once', asyn
           // Without a minimum Home belongs to the text.
           'taken': [true, true, false],
           'range': ['spinbutton', null, '5000', 'true'],
+        },
+      });
+    });
+});
+
+test('a Field judges its control when it is left and asks the application', async (t) => {
+  const parts = {
+    FieldRoot: produce('field/root', 'FieldRoot'),
+    FieldControl: produce('field/control', 'FieldControl'),
+    FieldError: produce('field/error', 'FieldError'),
+    FieldValidity: produce('field/validity', 'FieldValidity'),
+  };
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of Object.keys(emitters))
+    await t.test(target, async () => {
+      const names = Object.keys(parts);
+      const { modules, imports } = compile(target, names, parts);
+      assert.deepEqual(await inputTraces(browser, target, names, modules, trace, { imports }), {
+        parts: {
+          rest: [true, 'false', 'false', ''],
+          'leave ': ['true', 'false', 'This field is required.', 'invalid valueMissing'],
+          'leave a': ['true', 'false', 'The value is too short.', 'invalid tooShort'],
+          'leave ab': ['false', 'true', '', 'ask ab blur'],
+          // Leaving once more asks again, and only the newest request counts.
+          'leave undefined': ['false', 'true', '', 'ask ab blur'],
+          ids: true,
         },
       });
     });

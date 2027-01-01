@@ -2,6 +2,7 @@ import {
   asAccessible,
   data,
   type ActionContext,
+  type ActionHandle,
   type Definition,
   type DerivedHandle,
   type Focusable,
@@ -26,6 +27,8 @@ export interface FieldControlFacts<T> {
   disabled: Fact<boolean>;
   readOnly: Fact<boolean>;
   required: Fact<boolean>;
+  /** How the part takes the focus when it does not hold it itself, as a group does. */
+  focus?: ActionHandle<[], void>;
 }
 
 /** The control's policy together with that of the Field around it, if there is one. */
@@ -117,6 +120,13 @@ export function setupFieldControl<T extends PlainValue>(
   def.expose.state('__fieldOwnDisabled', facts.disabled);
   def.expose.state('__fieldOwnReadOnly', facts.readOnly);
   def.expose.state('__fieldOwnRequired', facts.required);
+  def.expose.action(
+    '__focusControl',
+    facts.focus ??
+      def.action('focusControl', (run) => {
+        run.focusSelf();
+      })
+  );
 
   const accessible = asAccessible();
   accessible.part(FIELD_FAMILY, { key: 'control' });

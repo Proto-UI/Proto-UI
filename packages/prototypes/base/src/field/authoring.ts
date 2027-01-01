@@ -18,7 +18,7 @@ export const FIELD_FAMILY = createAnatomyFamily('base-field', {
         __fieldOwnReadOnly: 'boolean',
         __fieldOwnRequired: 'boolean',
       },
-      focusSelf: true,
+      actions: { __focusControl: [] },
     },
     label: {},
     description: {},

@@ -1,0 +1,982 @@
+{
+  "version": 6,
+  "id": "PlainValue",
+  "name": "PlainValue",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+    "start": 289,
+    "end": 2269
+  },
+  "props": [
+    {
+      "id": "prop:kind",
+      "name": "kind",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+        "start": 388,
+        "end": 533
+      },
+      "default": {
+        "kind": "text",
+        "value": "none"
+      },
+      "options": [
+        "none",
+        "text",
+        "number",
+        "nan",
+        "boolean",
+        "texts",
+        "numbers"
+      ]
+    },
+    {
+      "id": "prop:words",
+      "name": "words",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+        "start": 541,
+        "end": 579
+      },
+      "default": {
+        "kind": "text",
+        "value": ""
+      }
+    },
+    {
+      "id": "prop:amount",
+      "name": "amount",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+        "start": 587,
+        "end": 625
+      },
+      "default": {
+        "kind": "number",
+        "bits": "0000000000000000"
+      }
+    },
+    {
+      "id": "prop:zero",
+      "name": "zero",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+        "start": 633,
+        "end": 669
+      },
+      "default": {
+        "kind": "number",
+        "bits": "0000000000000000"
+      }
+    },
+    {
+      "id": "prop:on",
+      "name": "on",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+        "start": 677,
+        "end": 716
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "prop:labels",
+      "name": "labels",
+      "type": "data:0",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+        "start": 724,
+        "end": 768
+      },
+      "default": {
+        "kind": "texts",
+        "values": []
+      }
+    },
+    {
+      "id": "prop:values",
+      "name": "values",
+      "type": "data:1",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+        "start": 776,
+        "end": 820
+      },
+      "default": {
+        "kind": "numbers",
+        "values": []
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "drv_value:1",
+        "name": "value",
+        "type": "data:2",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+          "start": 880,
+          "end": 1467
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_kind:2",
+            "name": "kind",
+            "type": "text",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+              "start": 904,
+              "end": 931
+            }
+          },
+          "value": {
+            "kind": "prop",
+            "id": "prop:kind"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+            "start": 898,
+            "end": 932
+          }
+        },
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_zero:3",
+            "name": "zero",
+            "type": "number",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+              "start": 945,
+              "end": 972
+            }
+          },
+          "value": {
+            "kind": "prop",
+            "id": "prop:zero"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+            "start": 939,
+            "end": 973
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "ref",
+                "id": "v_kind:2"
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "text"
+                }
+              },
+              "operandType": "text"
+            },
+            "then": {
+              "kind": "capOp",
+              "cap": "data",
+              "op": "of",
+              "type": "data:2",
+              "args": [
+                {
+                  "kind": "prop",
+                  "id": "prop:words"
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+                "start": 1013,
+                "end": 1043
+              }
+            },
+            "else": {
+              "kind": "cond",
+              "test": {
+                "kind": "bin",
+                "op": "eq",
+                "left": {
+                  "kind": "ref",
+                  "id": "v_kind:2"
+                },
+                "right": {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "number"
+                  }
+                },
+                "operandType": "text"
+              },
+              "then": {
+                "kind": "capOp",
+                "cap": "data",
+                "op": "of",
+                "type": "data:2",
+                "args": [
+                  {
+                    "kind": "prop",
+                    "id": "prop:amount"
+                  }
+                ],
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+                  "start": 1084,
+                  "end": 1115
+                }
+              },
+              "else": {
+                "kind": "cond",
+                "test": {
+                  "kind": "bin",
+                  "op": "eq",
+                  "left": {
+                    "kind": "ref",
+                    "id": "v_kind:2"
+                  },
+                  "right": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "nan"
+                    }
+                  },
+                  "operandType": "text"
+                },
+                "then": {
+                  "kind": "capOp",
+                  "cap": "data",
+                  "op": "of",
+                  "type": "data:2",
+                  "args": [
+                    {
+                      "kind": "bin",
+                      "op": "div",
+                      "left": {
+                        "kind": "ref",
+                        "id": "v_zero:3"
+                      },
+                      "right": {
+                        "kind": "ref",
+                        "id": "v_zero:3"
+                      }
+                    }
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+                    "start": 1157,
+                    "end": 1177
+                  }
+                },
+                "else": {
+                  "kind": "cond",
+                  "test": {
+                    "kind": "bin",
+                    "op": "eq",
+                    "left": {
+                      "kind": "ref",
+                      "id": "v_kind:2"
+                    },
+                    "right": {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "text",
+                        "value": "boolean"
+                      }
+                    },
+                    "operandType": "text"
+                  },
+                  "then": {
+                    "kind": "capOp",
+                    "cap": "data",
+                    "op": "of",
+                    "type": "data:2",
+                    "args": [
+                      {
+                        "kind": "prop",
+                        "id": "prop:on"
+                      }
+                    ],
+                    "source": {
+                      "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+                      "start": 1227,
+                      "end": 1254
+                    }
+                  },
+                  "else": {
+                    "kind": "cond",
+                    "test": {
+                      "kind": "bin",
+                      "op": "eq",
+                      "left": {
+                        "kind": "ref",
+                        "id": "v_kind:2"
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "texts"
+                        }
+                      },
+                      "operandType": "text"
+                    },
+                    "then": {
+                      "kind": "capOp",
+                      "cap": "data",
+                      "op": "of",
+                      "type": "data:2",
+                      "args": [
+                        {
+                          "kind": "prop",
+                          "id": "prop:labels"
+                        }
+                      ],
+                      "source": {
+                        "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+                        "start": 1306,
+                        "end": 1337
+                      }
+                    },
+                    "else": {
+                      "kind": "cond",
+                      "test": {
+                        "kind": "bin",
+                        "op": "eq",
+                        "left": {
+                          "kind": "ref",
+                          "id": "v_kind:2"
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "text",
+                            "value": "numbers"
+                          }
+                        },
+                        "operandType": "text"
+                      },
+                      "then": {
+                        "kind": "capOp",
+                        "cap": "data",
+                        "op": "of",
+                        "type": "data:2",
+                        "args": [
+                          {
+                            "kind": "prop",
+                            "id": "prop:values"
+                          }
+                        ],
+                        "source": {
+                          "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+                          "start": 1395,
+                          "end": 1426
+                        }
+                      },
+                      "else": {
+                        "kind": "capOp",
+                        "cap": "data",
+                        "op": "none",
+                        "type": "data:2",
+                        "args": [],
+                        "source": {
+                          "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+                          "start": 1447,
+                          "end": 1460
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+            "start": 980,
+            "end": 1461
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:kind",
+        "prop:zero",
+        "prop:words",
+        "prop:amount",
+        "prop:on",
+        "prop:labels",
+        "prop:values"
+      ]
+    },
+    {
+      "binding": {
+        "id": "fn_word:6",
+        "name": "word",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+          "start": 111,
+          "end": 161
+        }
+      },
+      "phase": "pure",
+      "params": [
+        {
+          "id": "p_0_value",
+          "name": "value",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+            "start": 112,
+            "end": 126
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "ref",
+              "id": "p_0_value"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "yes"
+              }
+            },
+            "else": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": "no"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+            "start": 139,
+            "end": 161
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "drv_report:4",
+        "name": "report",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+          "start": 1518,
+          "end": 2119
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_given:5",
+            "name": "given",
+            "type": "data:2",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+              "start": 1542,
+              "end": 1565
+            }
+          },
+          "value": {
+            "kind": "derived",
+            "id": "drv_value:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+            "start": 1536,
+            "end": 1566
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "bin",
+            "op": "concat",
+            "left": {
+              "kind": "bin",
+              "op": "concat",
+              "left": {
+                "kind": "bin",
+                "op": "concat",
+                "left": {
+                  "kind": "bin",
+                  "op": "concat",
+                  "left": {
+                    "kind": "bin",
+                    "op": "concat",
+                    "left": {
+                      "kind": "bin",
+                      "op": "concat",
+                      "left": {
+                        "kind": "bin",
+                        "op": "concat",
+                        "left": {
+                          "kind": "bin",
+                          "op": "concat",
+                          "left": {
+                            "kind": "bin",
+                            "op": "concat",
+                            "left": {
+                              "kind": "bin",
+                              "op": "concat",
+                              "left": {
+                                "kind": "bin",
+                                "op": "concat",
+                                "left": {
+                                  "kind": "bin",
+                                  "op": "concat",
+                                  "left": {
+                                    "kind": "bin",
+                                    "op": "concat",
+                                    "left": {
+                                      "kind": "bin",
+                                      "op": "concat",
+                                      "left": {
+                                        "kind": "bin",
+                                        "op": "concat",
+                                        "left": {
+                                          "kind": "lit",
+                                          "value": {
+                                            "kind": "text",
+                                            "value": "empty "
+                                          }
+                                        },
+                                        "right": {
+                                          "kind": "call",
+                                          "fn": "fn_word:6",
+                                          "args": [
+                                            {
+                                              "kind": "capOp",
+                                              "cap": "data",
+                                              "op": "isEmpty",
+                                              "args": [
+                                                {
+                                                  "kind": "ref",
+                                                  "id": "v_given:5"
+                                                }
+                                              ],
+                                              "source": {
+                                                "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+                                                "start": 1606,
+                                                "end": 1625
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "right": {
+                                        "kind": "lit",
+                                        "value": {
+                                          "kind": "text",
+                                          "value": " length "
+                                        }
+                                      }
+                                    },
+                                    "right": {
+                                      "kind": "capOp",
+                                      "cap": "text",
+                                      "op": "fromNumber",
+                                      "args": [
+                                        {
+                                          "kind": "capOp",
+                                          "cap": "data",
+                                          "op": "textLength",
+                                          "args": [
+                                            {
+                                              "kind": "ref",
+                                              "id": "v_given:5"
+                                            }
+                                          ],
+                                          "source": {
+                                            "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+                                            "start": 1666,
+                                            "end": 1688
+                                          }
+                                        }
+                                      ],
+                                      "source": {
+                                        "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+                                        "start": 1650,
+                                        "end": 1689
+                                      }
+                                    }
+                                  },
+                                  "right": {
+                                    "kind": "lit",
+                                    "value": {
+                                      "kind": "text",
+                                      "value": " same "
+                                    }
+                                  }
+                                },
+                                "right": {
+                                  "kind": "call",
+                                  "fn": "fn_word:6",
+                                  "args": [
+                                    {
+                                      "kind": "bin",
+                                      "op": "eq",
+                                      "left": {
+                                        "kind": "ref",
+                                        "id": "v_given:5"
+                                      },
+                                      "right": {
+                                        "kind": "derived",
+                                        "id": "drv_value:1"
+                                      },
+                                      "operandType": "data:2"
+                                    }
+                                  ]
+                                }
+                              },
+                              "right": {
+                                "kind": "lit",
+                                "value": {
+                                  "kind": "text",
+                                  "value": " null "
+                                }
+                              }
+                            },
+                            "right": {
+                              "kind": "call",
+                              "fn": "fn_word:6",
+                              "args": [
+                                {
+                                  "kind": "bin",
+                                  "op": "eq",
+                                  "left": {
+                                    "kind": "ref",
+                                    "id": "v_given:5"
+                                  },
+                                  "right": {
+                                    "kind": "capOp",
+                                    "cap": "data",
+                                    "op": "none",
+                                    "type": "data:2",
+                                    "args": [],
+                                    "source": {
+                                      "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+                                      "start": 1788,
+                                      "end": 1801
+                                    }
+                                  },
+                                  "operandType": "data:2"
+                                }
+                              ]
+                            }
+                          },
+                          "right": {
+                            "kind": "lit",
+                            "value": {
+                              "kind": "text",
+                              "value": " text "
+                            }
+                          }
+                        },
+                        "right": {
+                          "kind": "call",
+                          "fn": "fn_word:6",
+                          "args": [
+                            {
+                              "kind": "bin",
+                              "op": "eq",
+                              "left": {
+                                "kind": "ref",
+                                "id": "v_given:5"
+                              },
+                              "right": {
+                                "kind": "capOp",
+                                "cap": "data",
+                                "op": "of",
+                                "type": "data:2",
+                                "args": [
+                                  {
+                                    "kind": "prop",
+                                    "id": "prop:words"
+                                  }
+                                ],
+                                "source": {
+                                  "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+                                  "start": 1844,
+                                  "end": 1874
+                                }
+                              },
+                              "operandType": "data:2"
+                            }
+                          ]
+                        }
+                      },
+                      "right": {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": " number "
+                        }
+                      }
+                    },
+                    "right": {
+                      "kind": "call",
+                      "fn": "fn_word:6",
+                      "args": [
+                        {
+                          "kind": "bin",
+                          "op": "eq",
+                          "left": {
+                            "kind": "ref",
+                            "id": "v_given:5"
+                          },
+                          "right": {
+                            "kind": "capOp",
+                            "cap": "data",
+                            "op": "of",
+                            "type": "data:2",
+                            "args": [
+                              {
+                                "kind": "prop",
+                                "id": "prop:amount"
+                              }
+                            ],
+                            "source": {
+                              "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+                              "start": 1919,
+                              "end": 1950
+                            }
+                          },
+                          "operandType": "data:2"
+                        }
+                      ]
+                    }
+                  },
+                  "right": {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": " texts "
+                    }
+                  }
+                },
+                "right": {
+                  "kind": "call",
+                  "fn": "fn_word:6",
+                  "args": [
+                    {
+                      "kind": "bin",
+                      "op": "eq",
+                      "left": {
+                        "kind": "ref",
+                        "id": "v_given:5"
+                      },
+                      "right": {
+                        "kind": "capOp",
+                        "cap": "data",
+                        "op": "of",
+                        "type": "data:2",
+                        "args": [
+                          {
+                            "kind": "prop",
+                            "id": "prop:labels"
+                          }
+                        ],
+                        "source": {
+                          "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+                          "start": 1994,
+                          "end": 2025
+                        }
+                      },
+                      "operandType": "data:2"
+                    }
+                  ]
+                }
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": " numbers "
+                }
+              }
+            },
+            "right": {
+              "kind": "call",
+              "fn": "fn_word:6",
+              "args": [
+                {
+                  "kind": "bin",
+                  "op": "eq",
+                  "left": {
+                    "kind": "ref",
+                    "id": "v_given:5"
+                  },
+                  "right": {
+                    "kind": "capOp",
+                    "cap": "data",
+                    "op": "of",
+                    "type": "data:2",
+                    "args": [
+                      {
+                        "kind": "prop",
+                        "id": "prop:values"
+                      }
+                    ],
+                    "source": {
+                      "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+                      "start": 2071,
+                      "end": 2102
+                    }
+                  },
+                  "operandType": "data:2"
+                }
+              ]
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+            "start": 1573,
+            "end": 2113
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_value:1",
+        "prop:words",
+        "prop:amount",
+        "prop:labels",
+        "prop:values"
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:7",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+          "start": 2242,
+          "end": 2258
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_report:4"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+            "start": 2242,
+            "end": 2258
+          }
+        }
+      ],
+      "dependencies": [
+        "drv_report:4"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "value",
+      "fn": "drv_value:1"
+    },
+    {
+      "name": "report",
+      "fn": "drv_report:4"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "span",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:7",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+          "start": 2242,
+          "end": 2258
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+      "start": 2221,
+      "end": 2260
+    }
+  },
+  "types": [
+    {
+      "kind": "text-list",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+        "start": 724,
+        "end": 768
+      }
+    },
+    {
+      "kind": "number-list",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+        "start": 776,
+        "end": 820
+      }
+    },
+    {
+      "kind": "plain",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+        "start": 848,
+        "end": 1468
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

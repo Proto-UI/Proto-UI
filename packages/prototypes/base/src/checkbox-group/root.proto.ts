@@ -55,7 +55,15 @@ export const asCheckboxGroupRoot: AsHook<CheckboxGroupRootHookResult> =
       const indeterminate = def.state.define<boolean>('indeterminate', { initialize: () => false });
       const focused = def.state.define<boolean>('groupFocused', { initialize: () => false });
       const mounted = def.state.define<boolean>('groupMounted', { initialize: () => false });
+      // Every item of a disabled group is disabled.
+      const focusSelf = def.action('focusSelf', (run) => {
+        const items = run.anatomy.order
+          .partsOf(CHECKBOX_GROUP_FAMILY, 'item')
+          .where('disabled', false);
+        if (items.length > 0) items.at(0).focusSelf();
+      });
       const field = setupFieldControl<string[]>(def, {
+        focus: focusSelf,
         value,
         initialValue,
         focused,
@@ -233,13 +241,6 @@ export const asCheckboxGroupRoot: AsHook<CheckboxGroupRootHookResult> =
           if (run.get(mounted)) run.start(readFocusLater);
         })
       );
-      const focusSelf = def.action('focusSelf', (run) => {
-        if (run.get(field.disabled)) return;
-        const items = run.anatomy.order
-          .partsOf(CHECKBOX_GROUP_FAMILY, 'item')
-          .where('disabled', false);
-        if (items.length > 0) items.at(0).focusSelf();
-      });
       def.expose.action('focusSelf', focusSelf);
       asControlLabel().target(focusSelf, FIELD_LABEL_PAIR);
 

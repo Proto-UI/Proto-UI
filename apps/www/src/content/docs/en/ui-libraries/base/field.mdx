@@ -38,7 +38,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 Each `Root` groups one `Control` with an optional `Label`, `Description`, `Error`, and any number of passive `Validity` readers (nested `Root` instances stay isolated):
 
-- **`Root`**: manages validation and interaction states (`invalid`, `pending`, `dirty`, `touched`, `filled`, `focused`, `disabled`, `readOnly`, `required`) and exposes `validate(reason?)`, `resolveValidation(requestId, result)`, `cancelValidation()`, `resetValidation()`, `focusControl(options?)`, and `getValidity()`.
+- **`Root`**: manages validation and interaction states (`invalid`, `pending`, `dirty`, `touched`, `filled`, `focused`, `disabled`, `readOnly`, `required`) and exposes `validate(reason?)`, `resolveValidation(requestId, result)`, `cancelValidation()`, `resetValidation()`, `focusControl()`, and `getValidity()`.
 - **`Control`**: renders a single-line text input by default, or use `asFieldControl` to integrate custom controls (such as checkboxes or radio groups) with field validation and label focus.
 - **`Label`**: links `aria-labelledby` to the control and focuses it on pointer activation when `activation={true}` (default).
 - **`Description`**: passive help text linked via `aria-describedby`.

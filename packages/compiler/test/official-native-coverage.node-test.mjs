@@ -71,6 +71,7 @@ const fieldControls = [
   'base/field/checkbox',
   'base/field/control',
   'base/field/radio-group',
+  'base/field/root',
   'base/field/select-trigger',
   'base/field/switch',
   'base/field/textarea',
@@ -940,7 +941,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 849;
+const partCount = 850;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

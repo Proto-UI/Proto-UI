@@ -141,6 +141,10 @@ function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
     __fieldOwnRequired: () => own('required'),
   }))
     def.expose.value(name, { get });
+  def.expose.method('__focusControl', () => {
+    const own = run?.anatomy.partsOf(FIELD_FAMILY, 'control')[0]?.getExpose('focusSelf');
+    if (typeof own === 'function') own();
+  });
   def.expose.method('reportField', (next: FieldControlReport): boolean => {
     if (run === null) return false;
     const previousReport = report;

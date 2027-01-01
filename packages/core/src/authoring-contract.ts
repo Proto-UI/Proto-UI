@@ -431,6 +431,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'AnatomyScrollbars',
   'AnatomyFamily',
   'PartRequestResult',
+  'PartState',
   'PartView',
   'OrderedParts',
   'TableCoordinates',

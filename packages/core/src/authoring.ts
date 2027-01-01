@@ -190,6 +190,7 @@ export { equals } from './authoring-values.ts';
 export { createAnatomyFamily };
 export type {
   PartRequestResult,
+  PartState,
   Accessible,
   AccessibleAutocompleteValue,
   AccessibleCheckedValue,
