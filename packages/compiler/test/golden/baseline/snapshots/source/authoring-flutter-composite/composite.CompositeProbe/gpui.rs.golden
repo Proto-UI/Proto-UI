@@ -524,38 +524,37 @@ mod __pui_generated {
         ) -> ActionOutcome {
             let mut pending_0 = p::PendingWrite::new(&self.field_0);
             let mut pending_1 = p::PendingWrite::new(&self.field_1);
-            let mut effect_1: Option<(CompositeProbeData12,)> = None;
-            let local_2: CompositeProbeData0 = (&self.props.gate).clone();
-            match &local_2 {
+            let local_1: CompositeProbeData0 = (&self.props.gate).clone();
+            match &local_1 {
                 Some(_) => {
-                    if (&local_2).as_ref().unwrap().as_str() == "locked" {
+                    if (&local_1).as_ref().unwrap().as_str() == "locked" {
                         return ActionOutcome::Committed;
                     }
                 }
                 None => {}
             }
             match &arg_0 {
-                CompositeProbeData13::Case0(arm_3) => {
+                CompositeProbeData13::Case0(arm_2) => {
                     pending_0.write(CompositeProbeData5::Case0(CompositeProbeData1 {}));
                     pending_1.write(CompositeProbeData8::Case0(CompositeProbeData7 {
-                        error: String::from(arm_3.error.as_str()),
+                        error: String::from(arm_2.error.as_str()),
                     }));
                 }
-                CompositeProbeData13::Case1(arm_4) => {
+                CompositeProbeData13::Case1(arm_3) => {
                     pending_0.write(CompositeProbeData5::Case1(CompositeProbeData4 {
-                        value: (&arm_4.value).clone(),
+                        value: (&arm_3.value).clone(),
                     }));
                     pending_1.write(CompositeProbeData8::Case1(CompositeProbeData6 {
-                        value: arm_4.value.score,
+                        value: arm_3.value.score,
                     }));
                 }
             }
-            effect_1 = Some((Self::__pui_fn_2(
+            let local_4: CompositeProbeData12 = Self::__pui_fn_2(
                 pending_0.read(),
                 pending_1.read(),
                 self.props.leftText.as_str(),
                 self.props.leftNum,
-            ),));
+            );
             let mut changed = false;
             if let Some(next) = pending_0.finish() {
                 changed |= __pui_changed_5(&self.field_0, &next);
@@ -569,9 +568,7 @@ mod __pui_generated {
             if changed {
                 cx.notify();
             }
-            if let Some(prepared_5) = effect_1.take() {
-                cx.emit(CompositeProbeSignal::changed(prepared_5.0));
-            }
+            cx.emit(CompositeProbeSignal::changed(local_4));
             self.publication.mark(cx, true, Self::__pui_resume);
             ActionOutcome::Committed
         }

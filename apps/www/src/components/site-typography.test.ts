@@ -1,14 +1,8 @@
-import { retainHappyDomMutationCallbacks } from '../../../../scripts/test/happy-dom-mutation-keepalive.mjs';
-let observerKeeper: ReturnType<typeof retainHappyDomMutationCallbacks>;
-beforeAll(() => {
-  observerKeeper = retainHappyDomMutationCallbacks(window);
-});
-afterAll(() => observerKeeper.restore());
 import { headerSurfaceParticipant } from './site-header-surface';
 import { renderDemo } from './PrototypePreviewer/demo-renderer';
 import { loadPrototypes, prototypeModules } from './PrototypePreviewer/prototype-modules';
 import { ShadcnTextRoot } from '../generated/compiled/wc/shadcn-text-root';
-import { afterAll, beforeAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { siteTypographyParticipant, collectSiteTypographyTargets } from './site-typography';
 import { SHADCN_TYPOGRAPHY } from '../../../../packages/prototypes/shadcn/src/text/typography';
 import { THEME as BOOTSTRAP_THEME } from '../../../../packages/prototypes/duostrap/src/theme';

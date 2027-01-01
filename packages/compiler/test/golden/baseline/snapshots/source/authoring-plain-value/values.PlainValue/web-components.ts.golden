@@ -1,0 +1,289 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { isEmptyPlain, ownMember, plainTextLength, readBool, readCallback, readEnum, readNumber, readNumberList, readObject, readPlain, readText, readTextList } from "@proto.ui/compiler/support/values";
+type PlainValueKind = ("none" | "text" | "number" | "nan" | "negative" | "boolean" | "texts" | "numbers");
+type Data0 = readonly string[];
+type Data1 = readonly number[];
+type Data2 = string | number | boolean | readonly string[] | readonly number[] | null;
+function equalData2(a: Data2, b: Data2): boolean {
+    return Array.isArray(a) && Array.isArray(b) ? a.length === b.length && !a.some((v, i) => !(v === b[i])) : a === b;
+}
+type Data3 = {
+    readonly value: Data2;
+};
+function readData3($v: unknown, $o: string): Data3 {
+    return (o => Object.freeze({ value: readPlain(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
+}
+function value(kind_2: string, words_2: string, amount_2: number, zero_2: number, on_2: boolean, labels_2: Data0, values_2: Data1): Data2 {
+    const kind_3 = kind_2;
+    const zero_3 = zero_2;
+    return kind_3 === "text" ? words_2 : kind_3 === "number" ? amount_2 : kind_3 === "nan" ? zero_3 / zero_3 : kind_3 === "negative" ? zero_3 * -1 : kind_3 === "boolean" ? on_2 : kind_3 === "texts" ? labels_2 : kind_3 === "numbers" ? values_2 : null;
+}
+function word(value_2: boolean): string {
+    return value_2 ? "yes" : "no";
+}
+function report(kind_2: string, words_2: string, amount_2: number, zero_2: number, on_2: boolean, labels_2: Data0, values_2: Data1): string {
+    const given = value(kind_2, words_2, amount_2, zero_2, on_2, labels_2, values_2);
+    return "empty " + word(isEmptyPlain(given)) + " length " + String(plainTextLength(given)) + " same " + word(equalData2(given, value(kind_2, words_2, amount_2, zero_2, on_2, labels_2, values_2))) + " null " + word(equalData2(given, null)) + " text " + word(equalData2(given, words_2)) + " number " + word(equalData2(given, amount_2)) + " texts " + word(equalData2(given, labels_2)) + " numbers " + word(equalData2(given, values_2));
+}
+function init_kept(): Data2 {
+    return null;
+}
+export interface PlainValueProjection {
+    readonly kept: Data2;
+    readonly value: Data2;
+    readonly report: string;
+}
+export interface PlainValueHandle extends PlainValueProjection {
+    keep(given: Data3): ActionDispatch<void>;
+}
+type PlainValueView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly retire: () => void;
+    readonly handle: PlainValueHandle;
+};
+class PlainValue extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["kind", "words", "amount", "zero", "on", "labels", "values", "styleProjection"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_kind: PlainValueKind | undefined;
+    get kind(): PlainValueKind | undefined {
+        return this.#in_kind;
+    }
+    set kind(value: PlainValueKind | undefined) {
+        this.#in_kind = value;
+        this.#invalidate?.();
+    }
+    #in_words: string | undefined;
+    get words(): string | undefined {
+        return this.#in_words;
+    }
+    set words(value: string | undefined) {
+        this.#in_words = value;
+        this.#invalidate?.();
+    }
+    #in_amount: number | undefined;
+    get amount(): number | undefined {
+        return this.#in_amount;
+    }
+    set amount(value: number | undefined) {
+        this.#in_amount = value;
+        this.#invalidate?.();
+    }
+    #in_zero: number | undefined;
+    get zero(): number | undefined {
+        return this.#in_zero;
+    }
+    set zero(value: number | undefined) {
+        this.#in_zero = value;
+        this.#invalidate?.();
+    }
+    #in_on: boolean | undefined;
+    get on(): boolean | undefined {
+        return this.#in_on;
+    }
+    set on(value: boolean | undefined) {
+        this.#in_on = value;
+        this.#invalidate?.();
+    }
+    #in_labels: Data0 | undefined;
+    get labels(): Data0 | undefined {
+        return this.#in_labels;
+    }
+    set labels(value: Data0 | undefined) {
+        this.#in_labels = value;
+        this.#invalidate?.();
+    }
+    #in_values: Data1 | undefined;
+    get values(): Data1 | undefined {
+        return this.#in_values;
+    }
+    set values(value: Data1 | undefined) {
+        this.#in_values = value;
+        this.#invalidate?.();
+    }
+    #in_styleProjection: ((projection: PlainValueProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: PlainValueProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
+    }
+    set styleProjection(value: ((projection: PlainValueProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
+        this.#invalidate?.();
+    }
+    setProps($nextProps: Partial<{
+        kind: PlainValueKind | undefined;
+        words: string | undefined;
+        amount: number | undefined;
+        zero: number | undefined;
+        on: boolean | undefined;
+        labels: Data0 | undefined;
+        values: Data1 | undefined;
+        styleProjection: ((projection: PlainValueProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "kind"))
+            this.kind = $nextProps["kind"] as PlainValueKind | undefined;
+        else if (this.#in_kind !== undefined) {
+            this.#in_kind = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "words"))
+            this.words = $nextProps["words"] as string | undefined;
+        else if (this.#in_words !== undefined) {
+            this.#in_words = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "amount"))
+            this.amount = $nextProps["amount"] as number | undefined;
+        else if (this.#in_amount !== undefined) {
+            this.#in_amount = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "zero"))
+            this.zero = $nextProps["zero"] as number | undefined;
+        else if (this.#in_zero !== undefined) {
+            this.#in_zero = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "on"))
+            this.on = $nextProps["on"] as boolean | undefined;
+        else if (this.#in_on !== undefined) {
+            this.#in_on = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "labels"))
+            this.labels = $nextProps["labels"] as Data0 | undefined;
+        else if (this.#in_labels !== undefined) {
+            this.#in_labels = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "values"))
+            this.values = $nextProps["values"] as Data1 | undefined;
+        else if (this.#in_values !== undefined) {
+            this.#in_values = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: PlainValueProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
+            this.#invalidate?.();
+        }
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: PlainValueView | undefined;
+    #open(): PlainValueView {
+        const $owner = new LiveInputs(() => ({
+            kind: this.#in_kind as unknown === undefined ? "none" : readEnum(this.#in_kind, ["none", "text", "number", "nan", "negative", "boolean", "texts", "numbers"], "PlainValue.kind"),
+            words: this.#in_words as unknown === undefined ? "" : readText(this.#in_words, "PlainValue.words"),
+            amount: this.#in_amount as unknown === undefined ? 0 : readNumber(this.#in_amount, "PlainValue.amount"),
+            zero: this.#in_zero as unknown === undefined ? 0 : readNumber(this.#in_zero, "PlainValue.zero"),
+            on: this.#in_on as unknown === undefined ? false : readBool(this.#in_on, "PlainValue.on"),
+            labels: this.#in_labels as unknown === undefined ? Object.freeze([]) : readTextList(this.#in_labels, "PlainValue.labels"),
+            values: this.#in_values as unknown === undefined ? Object.freeze([]) : readNumberList(this.#in_values, "PlainValue.values")
+        }));
+        $owner.read();
+        let kept: Data2 = init_kept();
+        function keep(given: Data3): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            given = readData3(given, "PlainValue.keep.given");
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(kept, kept = given.value))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const _root = this.ownerDocument.createElement("span");
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "PlainValue.styleProjection")?.(Object.freeze({
+                kept: kept,
+                value: value($renderInputs.kind, $renderInputs.words, $renderInputs.amount, $renderInputs.zero, $renderInputs.on, $renderInputs.labels, $renderInputs.values),
+                report: report($renderInputs.kind, $renderInputs.words, $renderInputs.amount, $renderInputs.zero, $renderInputs.on, $renderInputs.labels, $renderInputs.values)
+            })));
+            text.data = report($renderInputs.kind, $renderInputs.words, $renderInputs.amount, $renderInputs.zero, $renderInputs.on, $renderInputs.labels, $renderInputs.values);
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get kept(): Data2 {
+                    $owner.read();
+                    return kept;
+                },
+                get value(): Data2 {
+                    const $inputs = $owner.read();
+                    return value($inputs.kind, $inputs.words, $inputs.amount, $inputs.zero, $inputs.on, $inputs.labels, $inputs.values);
+                },
+                get report(): string {
+                    const $inputs = $owner.read();
+                    return report($inputs.kind, $inputs.words, $inputs.amount, $inputs.zero, $inputs.on, $inputs.labels, $inputs.values);
+                },
+                keep: keep
+            })
+        };
+    }
+    get kept() {
+        return (this.#view ?? this.#open()).handle.kept;
+    }
+    get value() {
+        return (this.#view ?? this.#open()).handle.value;
+    }
+    get report() {
+        return (this.#view ?? this.#open()).handle.report;
+    }
+    keep(...args: Parameters<PlainValueHandle["keep"]>) {
+        return (this.#view ?? this.#open()).handle.keep(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected || this.#root)
+            return;
+        let view = this.#view;
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            _root.remove();
+            view.retire();
+        });
+    }
+}
+export { PlainValue };

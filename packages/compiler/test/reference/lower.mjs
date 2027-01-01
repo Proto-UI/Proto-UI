@@ -521,6 +521,7 @@ function lowerBody(ir, types, keys, component, root) {
               optional: outer?.kind === 'presence',
               options: prop.options ? [...prop.options] : undefined,
               constraints: prop.constraints,
+              fields: dt?.kind === 'record' ? dt.fields : undefined,
             }
           : {}),
       };

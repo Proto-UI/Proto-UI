@@ -2,7 +2,6 @@ import type { ProtoAdapterExposes } from '@proto.ui/adapter-base';
 import { afterEach, expect, it } from 'vitest';
 import { definePrototype, type AsHookResult } from '@proto.ui/core';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import * as tree from '../src/tree';
 import * as message from '../src/message-scroller';
 import * as virtual from '../src/virtual-list';
 import * as table from '../src/data-table';
@@ -41,11 +40,6 @@ function consumer(
   };
 }
 it('inspects real authored hook frames and nested child handles', async () => {
-  const tr = consumer('tree-root', tree.asTreeRoot),
-    ti = consumer('tree-item', tree.asTreeItem, { nodeKey: 'a' }),
-    tg = consumer('tree-group', tree.asTreeGroup),
-    tt = consumer('tree-toggle', tree.asTreeToggle, { nodeKey: 'a' });
-  tr.element.append(ti.element, tg.element, tt.element);
   const mr = consumer('message-root', message.asMessageScrollerRoot),
     mv = consumer('message-viewport', message.asMessageScrollerViewport),
     mj = consumer('message-jump', message.asMessageScrollerJump);
@@ -64,7 +58,7 @@ it('inspects real authored hook frames and nested child handles', async () => {
     dn = consumer('table-next', table.asDataTableNext);
   dw.element.append(dc.element);
   dr.element.append(dh.element, dw.element, dcap.element, dp.element, dn.element);
-  document.body.append(tr.element, mr.element, vr.element, dr.element);
+  document.body.append(mr.element, vr.element, dr.element);
   await flush();
   type Domains<H extends AsHookResult<any, any>> = {
     [K in keyof NonNullable<H['stateHandles']>]: NonNullable<H['stateHandles']>[K] extends {
@@ -81,35 +75,6 @@ it('inspects real authored hook frames and nested child handles', async () => {
   };
   // Exhaustive at compile time against each public contract; exact at runtime against each real frame.
   const expected = {
-    tr: {
-      a11yLabel: 'string',
-      collectionCount: 'number',
-      direction: 'string',
-      invalid: 'boolean',
-      value: 'string',
-    } satisfies Domains<ReturnType<typeof tree.asTreeRoot>>,
-    ti: {
-      branch: 'boolean',
-      collectionFirst: 'boolean',
-      collectionIndex: 'number',
-      collectionLast: 'boolean',
-      collectionTotal: 'number',
-      disabled: 'boolean',
-      expanded: 'boolean',
-      expandedText: 'string',
-      focusVisible: 'boolean',
-      focused: 'boolean',
-      hidden: 'boolean',
-      level: 'number',
-      position: 'number',
-      relationshipKey: 'string',
-      selected: 'boolean',
-      setSize: 'number',
-    } satisfies Domains<ReturnType<typeof tree.asTreeItem>>,
-    tg: { hidden: 'boolean', direction: 'string', relationshipKey: 'string' } satisfies Domains<
-      ReturnType<typeof tree.asTreeGroup>
-    >,
-    tt: {} satisfies Domains<ReturnType<typeof tree.asTreeToggle>>,
     mr: {} satisfies Domains<ReturnType<typeof message.asMessageScrollerRoot>>,
     mv: {
       '@scroll/endFollowRequestStatus': 'string',
@@ -152,46 +117,6 @@ it('inspects real authored hook frames and nested child handles', async () => {
     dn: {} satisfies Domains<ReturnType<typeof table.asDataTableNext>>,
   };
   const exposeKeys = {
-    tr: {
-      count: true,
-      getCollectionItems: true,
-      getCollectionCount: true,
-      value: true,
-      invalid: true,
-      getTree: true,
-      getExpandedKeys: true,
-      refresh: true,
-      requestValue: true,
-      requestExpanded: true,
-    } satisfies Record<keyof ProtoAdapterExposes<typeof tree.treeRoot>, true>,
-    ti: {
-      collectionIndex: true,
-      collectionTotal: true,
-      collectionFirst: true,
-      collectionLast: true,
-      getCollectionItem: true,
-      selected: true,
-      expanded: true,
-      hidden: true,
-      disabled: true,
-      level: true,
-      position: true,
-      setSize: true,
-      branch: true,
-      focused: true,
-      focusVisible: true,
-      getNode: true,
-      focusSelf: true,
-    } satisfies Record<keyof ProtoAdapterExposes<typeof tree.treeItem>, true>,
-    tg: {} satisfies Record<keyof ProtoAdapterExposes<typeof tree.treeGroup>, true>,
-    tt: {
-      disabled: true,
-      hovered: true,
-      focused: true,
-      focusVisible: true,
-      pressed: true,
-      focusSelf: true,
-    } satisfies Record<keyof ProtoAdapterExposes<typeof tree.treeToggle>, true>,
     mr: {} satisfies Record<keyof ProtoAdapterExposes<typeof message.messageScrollerRoot>, true>,
     mv: {
       focused: true,
@@ -295,7 +220,7 @@ it('inspects real authored hook frames and nested child handles', async () => {
       focusSelf: true,
     } satisfies Record<keyof ProtoAdapterExposes<typeof table.dataTableNext>, true>,
   };
-  const consumers = { tr, ti, tg, tt, mr, mv, mj, vr, vv, vc, dr, dw, dc, dh, dcap, dp, dn };
+  const consumers = { mr, mv, mj, vr, vv, vc, dr, dw, dc, dh, dcap, dp, dn };
   for (const name of Object.keys(consumers) as (keyof typeof consumers)[]) {
     const c = consumers[name],
       states = c.handle.stateHandles ?? {};
@@ -311,7 +236,7 @@ it('inspects real authored hook frames and nested child handles', async () => {
       expect(typeof state.get(), `${name}.${key}`).toBe(domain);
     }
   }
-  for (const command of [tt, mj, dp, dn]) {
+  for (const command of [mj, dp, dn]) {
     const button = command.handle.getAsHookHandle?.('as-button') as
       | ReturnType<typeof import('../src/button').asButton>
       | undefined;

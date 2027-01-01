@@ -9,8 +9,8 @@
 //! GPUI does not draw a cached view again when the scene around it changes. Notify that view.
 pub use crate::source::Source;
 use crate::{
-    source::{painted, Pixmap},
     B, G, I,
+    source::{Pixmap, painted},
 };
 use gpui::{accesskit as ak, *};
 use image::RgbaImage;
@@ -125,6 +125,8 @@ struct Scene<E>(Arc<Source>, E);
 pub enum Variant {
     Regular,
     Clear,
+    /// Strongly blurred, without a bend, and with an even line at its edge.
+    Frosted,
 }
 
 /// Everything that a picture of glass depends on. Lengths are logical pixels.

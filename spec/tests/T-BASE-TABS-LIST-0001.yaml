@@ -47,7 +47,29 @@ cases:
       - P-BASE-TABS-LIST-ORIENTATION-KEYS
       - D-FOCUS-ROVING-NAVIGATION-OWNERSHIP-0001-A
     expectation: vertical-tabs-list-roves-with-vertical-arrow-keys
+  - id: T-BASE-TABS-LIST-0001-CASE-DRAG
+    title: Held drag of the mark in a row, a row from the right and a column
+    covers: [P-BASE-TABS-LIST-DRAG, P-BASE-TABS-TRIGGER-AUTOMATIC-FOCUS-SELECTION]
+    expectation: tabs-list-moves-the-mark-with-the-hand-and-requests-once-on-release
 implementations:
+  - id: prototypes-base-tabs-drag
+    kind: module-test
+    status: passing
+    path: packages/prototypes/base/test/tabs-drag.test.ts
+    required: true
+    consumesCases: [T-BASE-TABS-LIST-0001-CASE-DRAG]
+    exercises:
+      - P-BASE-TABS-LIST
+  - id: website-tabs-drag-browser
+    kind: workspace-check
+    status: passing
+    path: apps/www/test/tabs-drag.browser.test.ts
+    required: true
+    consumesCases: [T-BASE-TABS-LIST-0001-CASE-DRAG]
+    exercises:
+      - P-BASE-TABS-LIST
+    notes:
+      - Exact list of requested values for real mouse and touch gestures in Web Components and React.
   - id: website-s3-tabs-list-native-journey
     kind: workspace-check
     status: passing
@@ -119,6 +141,7 @@ verifies:
       anchors:
         - P-BASE-TABS-LIST-FOCUS-ROVING
         - P-BASE-TABS-LIST-FOCUS-METHODS
+        - P-BASE-TABS-LIST-DRAG
         - P-BASE-TABS-LIST-ORIENTATION-KEYS
         - P-BASE-TABS-LIST-A11Y-ORIENTATION
         - P-BASE-TABS-LIST-A11Y-LABEL

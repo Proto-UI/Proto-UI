@@ -11,6 +11,11 @@ import {
   AUTHORING_PORTABLE_VALUE_EXPORTS,
 } from '@proto.ui/core/internal';
 import { AUTHORING_DECLARATIONS, createProtoProgram, PRELUDE_PATH } from '../src/frontend.ts';
+import { emitFlutter } from '../src/targets/flutter.ts';
+import { emitGpui } from '../src/targets/gpui.ts';
+import { emitters, inputTraces } from './fixtures/input-consumer.mjs';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { chromium } from 'playwright-core';
 import { produceComponentIR } from '../src/producer.ts';
 
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -138,6 +143,8 @@ import {
   defineAsHook,
   definePrototype,
   delay,
+  data,
+  type DataShape,
   equals,
   text,
   tw,
@@ -177,7 +184,7 @@ import {
   type PresenceViewHandle,
   type Result,
   type ScrollViewHandle,
-  type ScrollSample,
+  type FollowingScrollViewHandle,
   type TableCoordinates,
   type TextEditFacts,
   type WindowSample,
@@ -213,6 +220,14 @@ const sharedHook = defineAsHook({
     });
   },
 });
+
+export const schema: DataShape = { plain: { flag: { optional: 'boolean' } } };
+export const admitted: { flag?: boolean } | undefined = data.admit<{ flag?: boolean }>({}, schema);
+export const hookModules: readonly {
+  readonly id: string;
+  readonly token: { readonly id: string; readonly __type?: unknown };
+  readonly config: Readonly<unknown>;
+}[] | undefined = sharedHook.modules;
 
 export const ParitySurface = definePrototype({
   name: 'parity-surface',
@@ -294,6 +309,7 @@ export const ParitySurface = definePrototype({
     a11y.state('valueMin', count);
     a11y.state('valueMax', bounded);
     a11y.state('valueNow', numProps.meter);
+    a11y.state('valueNow', numProps.meter, { when: selected });
     a11y.state('valueText', valueText);
     a11y.state('columnCount', count);
     asTrigger();
@@ -356,12 +372,16 @@ export const ParitySurface = definePrototype({
     const onPos = def.action<[PositionSample], void>('pos', () => undefined);
     const onGeo = def.action<[GeometrySample], void>('geo', () => undefined);
     const onAxis = def.action<[AxisSample], void>('axis', () => undefined);
-    const onScroll = def.action<[ScrollSample], void>('scroll', () => undefined);
     const onWin = def.action<[WindowSample], void>('win', () => undefined);
     const onPres = def.action<[PresenceSample], void>('pres', () => undefined);
     const onMat = def.action<[MaterialSample], void>('mat', () => undefined);
 
     const overlayView: OverlayViewHandle = def.view.overlay({ open: selected, portal: true, family, trigger: 'item', anchor: 'item' });
+    def.view.overlay({ open: selected, modal: true, layerRole: 'panel', availableSpace: true,
+      availableLayout: { edge: 'right', extent: 'fraction', fraction: 0.5,
+        minimum: { unit: 'logical', value: 40 }, maximum: { unit: 'root-text', value: 20 },
+        displacement: 0, inset: { size: 8, until: 0.5 },
+        settle: { when: selected, response: 0.3, damping: 1 } } });
     overlayView.openOverlay('programmatic');
     overlayView.close('programmatic');
     overlayView.toggle('trigger.press');
@@ -379,7 +399,8 @@ export const ParitySurface = definePrototype({
     focusScopeView.focusSelected();
     const menuIntent = def.action<[ContextMenuInputIntent], boolean>('menuIntent', (_run, intent) => {
       void intent.origin;
-      void intent.anchor;
+      const _point: number = intent.x + intent.y;
+      void _point;
       return true;
     });
     const _menuOptionsType: ContextMenuInputOptions | null = null;
@@ -394,9 +415,17 @@ export const ParitySurface = definePrototype({
     def.view.boundary({ closeOnEscape: true, onDismiss });
     def.view.geometry({ revision: 1, onSample: onGeo });
     def.view.axis({ mode: 'horizontal', onSample: onAxis });
+    const basis = def.state.define<'preserve-start' | 'cancel-on-extent-change'>('basis', { initialize: () => 'preserve-start' });
+    def.view.axis({ mode: 'vertical', contactBasis: basis, onSample: onAxis });
     const scrollView: ScrollViewHandle = def.view.scroll({
-      mode: 'vertical',
-      onSample: onScroll,
+      mode: def.derive('mode', (read): 'horizontal' | 'vertical' => (read.get(selected) ? 'horizontal' : 'vertical')),
+      preserveAnchor: selected,
+    });
+    def.action('place', (run) => scrollView.moveTo(run.get(scrollView.vertical.position), run.get(scrollView.scrolling)));
+    const chatView: FollowingScrollViewHandle = def.view.scroll({ mode: 'vertical', follow: 'end' });
+    def.action('hold', (run) => {
+      if (run.get(chatView.atEnd) && run.get(chatView.following)) chatView.pauseFollowing();
+      else chatView.toEnd();
     });
     const scrollOutcome = scrollView.request({ kind: 'by', axis: 'vertical', delta: 12 });
     if (scrollOutcome.kind === 'rejected') void scrollOutcome.reason;
@@ -463,6 +492,7 @@ export const ParitySurface = definePrototype({
     });
 
     def.rule({ when: (read) => read.get(selected), style: tw('a', 'b') });
+    def.rule({ when: selected, style: tw('font-bold') });
     def.rule({
       when: (read) => read.get(motion) === 'no-preference',
       material: { intent: 'liquid-glass', variant: 'regular' },
@@ -540,6 +570,31 @@ export const NativeControlsSurface = definePrototype({
 `;
 
 const NEGATIVE_TYPE_CASES = [
+  {
+    name: 'a plain id does not supply a branded module token',
+    source: `
+      import type { AsHook } from '@proto.ui/core/authoring';
+      const modules: AsHook<void>['modules'] = [{ id: 'test', token: { id: 'test' }, config: {} }];`,
+  },
+  {
+    name: 'hook module declarations cannot be rewritten by consumers',
+    source: `
+      import type { AsHook } from '@proto.ui/core/authoring';
+      declare const hook: AsHook<void>;
+      if (hook.modules) hook.modules[0]!.id = 'other';`,
+  },
+  {
+    name: 'date rejects a time zone override',
+    source: `import { date } from '@proto.ui/core/authoring';
+      date.format('2024-02-29', 'en-US', { timeZone: 'UTC' });`,
+  },
+  {
+    name: 'dispatch requires the registered argument tuple',
+    source: `import type { CallbackList, ActionContext } from '@proto.ui/core/authoring';
+      declare const run: ActionContext;
+      declare const channel: CallbackList<[number]>;
+      channel.dispatch(run, 'wrong');`,
+  },
   {
     name: 'target alignment rejects strings as part references',
     source: `
@@ -766,6 +821,17 @@ const NEGATIVE_TYPE_CASES = [
     `,
   },
   {
+    name: 'rejects non-boolean state as a style condition',
+    source: `
+      import { definePrototype, tw } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-rule-state', setup(def) {
+        const count = def.state.define<number>('count', { initialize: () => 0 });
+        def.rule({ when: count, style: tw('font-bold') });
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
     name: 'rejects numeric constraints on boolean state',
     source: `
       import { definePrototype } from '@proto.ui/core/authoring';
@@ -883,6 +949,10 @@ const NEGATIVE_TYPE_CASES = [
         return (r) => r.el('div');
       } });
     `,
+  },
+  {
+    name: 'rejects optional outside a field',
+    source: `import { data } from '@proto.ui/core/authoring'; data.admit(1, { optional: 'number' });`,
   },
   {
     name: 'rejects text as a UTF-16 selection offset',
@@ -1025,6 +1095,7 @@ test('compiler producer accepts multi-arg tw and trait/anatomy/rule/meta minimal
         asFocusScope({ entry: 'first', restore: 'trigger', trap: false, loop: false });
         def.expose.state('active', active);
         def.expose.method('focusSelf', focus.focusSelf);
+        def.rule({ when: active, style: tw('font-bold') });
         def.rule({
           when: (read) => read.get(active) && read.get(motion) !== 'unknown',
           style: tw('px-2', 'py-1'),
@@ -1041,4 +1112,334 @@ test('compiler producer accepts multi-arg tw and trait/anatomy/rule/meta minimal
   });
   const produced = produceComponentIR(program, { fileName: entry, exportName: 'default' });
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  const { fields, behaviors, capabilities } = produced.component;
+  const active = fields.find((field) => field.binding.name === 'active');
+  const rule = capabilities.find((cap) => cap.kind === 'style-rule');
+  const when = rule.inputs.find((input) => input.name === 'when');
+  const condition = behaviors.find((fn) => fn.binding.id === when.fn);
+  assert.deepEqual(condition.dependencies, [active.binding.id]);
+  assert.deepEqual(condition.body[0].value, { kind: 'state', id: active.binding.id });
+});
+
+function produceOperations(setup) {
+  const entry = path.join(import.meta.dirname, '__operations.proto.ts');
+  const source = `
+    import { date, list, definePrototype, type ActionContext } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'operations',
+      setup(def) {
+        const label = def.state.define<string>('label', { initialize: () => '' });
+        ${setup}
+        return (r) => r.el('div', {}, [r.get(label)]);
+      },
+    });`;
+  const program = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: repoRoot,
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    sourceOverrides: { [entry]: source },
+  });
+  const produced = produceComponentIR(program, { fileName: entry, publicName: 'Operations' });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  return produced.component;
+}
+
+const formatSetup = `
+  const initial = date.format('0099-01-01', 'en-US', { weekday: 'long' });
+  const format = def.derive<string>('format', () => date.format('2024-02-29', 'bad_locale', { weekday: 'long' }));
+  def.lifecycle.onCreated(def.action('formatDay', run => {
+    run.set(label, initial + run.get(format) + date.format('1900-02-29', 'en-US', {}));
+  }));`;
+const callbackSetup = `
+  const changes = def.callbacks<[string]>('changes');
+  const publish = def.action('publish', run => changes.dispatch(run, run.get(label) + '!'));
+  const append = (run: ActionContext, value: string) => run.set(label, run.get(label) + value);
+  changes.subscribe(append);
+  def.callbacks<[string]>('changes').subscribe(append);
+  changes.subscribe((run, value) => run.set(label, run.get(label) + '/' + value));
+  def.lifecycle.onCreated(publish);`;
+
+const settledSetup = `
+  const held = def.state.define<{ kind: 'none' } | { kind: 'some'; value: string }>('held', {
+    initialize: () => ({ kind: 'some', value: 'start' }),
+  });
+  const show = (run: ActionContext) => {
+    const now = run.get(held);
+    run.set(label, run.get(label) + (now.kind === 'some' ? now.value : '-'));
+  };
+  const step = (run: ActionContext, mode: string, value: string) => {
+    if (mode !== 'keep') run.set(held, { kind: 'none' });
+    if (value !== '') run.set(held, { kind: 'some', value });
+    show(run);
+  };
+  def.lifecycle.onCreated(def.action('steps', run => {
+    step(run, 'keep', '');
+    step(run, 'clear', '');
+    // Known here, and open again once a test that only the run can answer has set it.
+    if (run.get(label) === 'start-') run.set(held, { kind: 'some', value: 'again' });
+    show(run);
+    if (run.get(label) === 'never') run.set(held, { kind: 'none' });
+    show(run);
+    step(run, 'clear', 'last');
+  }));`;
+
+test('date.format validates operand count, types and the closed set of date options', () => {
+  const component = produceOperations(formatSetup);
+  for (const change of [
+    (site) => site.args.pop(),
+    (site) => {
+      site.args[0] = { kind: 'lit', value: { kind: 'bool', value: true } };
+    },
+    (site) => {
+      site.args[2] = site.args[1];
+    },
+    (site, ir) => {
+      const record = site.args[2];
+      record.fields[0].name = 'timeZone';
+      ir.types[Number(record.type.slice(5))].fields[0].name = 'timeZone';
+    },
+    (site) => {
+      site.args[2].fields[0].value.value.value = 'huge';
+    },
+  ]) {
+    const ir = structuredClone(component);
+    const site = ir.behaviors.find((fn) => fn.binding.name === 'format').body[0].value;
+    change(site, ir);
+    assert.throws(
+      () => emitters.react(ir),
+      (error) => error.category === 'invalid-ir'
+    );
+  }
+});
+
+test('all Web targets execute UTC formatting and ordered late subscriptions in one segment', async (t) => {
+  // What a constant argument settles is known at once, until a test of the run opens it again.
+  const constant = produceOperations(settledSetup);
+  const ir = produceOperations(formatSetup + callbackSetup);
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(emitters)) {
+    const compiled = emit(ir);
+    const settled = emit(constant);
+    assert.doesNotMatch(settled, /["'](keep|clear)["']/);
+    typecheckNativeModule([compiled, settled], target);
+    const trace = await inputTraces(
+      browser,
+      target,
+      'Operations',
+      { compiled, settled },
+      async ({ target, name }) => {
+        const { createElement, createRoot, flushSync, createApp, nextTick, Vue } = window.consumer;
+        const Part = window.consumer[name];
+        const host = document.body.appendChild(document.createElement('main'));
+        if (target === 'react') {
+          const root = createRoot(host);
+          flushSync(() => root.render(createElement(Part)));
+          // React renders what an effect set in a task of its own; a busy machine runs it late.
+          for (let frame = 0; frame < 120 && !/\/Thursday|last/.test(host.textContent); frame++)
+            await new Promise(requestAnimationFrame);
+        } else if (target === 'vue2') {
+          new Vue({ render: (h) => h(Part) }).$mount(
+            host.appendChild(document.createElement('div'))
+          );
+          await Vue.nextTick();
+        } else if (target === 'vue3') {
+          createApp(Part).mount(host);
+          await nextTick();
+        } else {
+          const tag = `test-operations-${Math.floor(performance.now() * 1000)}`;
+          customElements.define(tag, Part);
+          const el = host.appendChild(document.createElement(tag));
+          await Promise.resolve();
+          return (el.shadowRoot ?? el).textContent;
+        }
+        return host.textContent;
+      }
+    );
+    const day = 'ThursdayThursday';
+    assert.equal(trace.compiled, `${day}${day}!/${day}!`, target);
+    assert.equal(trace.settled, 'start-againagainlast', target);
+  }
+});
+
+const methodSetup = `
+  const logged = def.expose.event<string>('logged');
+  def.expose.action('ordinary', def.action('ordinary', run => run.emit(logged, 'queued')));
+  def.expose.method('write', def.action<[string], string>('write', (run, next) => {
+    run.set(label, next);
+    run.emit(logged, next);
+    if (next === 'retire' || next === 'move') run.emit(logged, 'stale');
+    return run.isCurrentView() ? run.get(label) : '';
+  }), { disposed: 'retired' });`;
+const recordSetup = `
+  const fields = { from: { type: 'string', optional: true }, to: { type: 'string', optional: true } } as const;
+  const props = def.props.define({ range: { type: 'object', fields, optional: true } });
+  def.expose.state('range', props.range);
+  def.expose.method('copyRange',def.action<[{from?:string;to?:string}],{from?:string;to?:string}>('copyRange',(run,input) => {
+    const local = input;
+    return {...local};
+  }));
+  const selected = def.state.define<{ from?: string; to?: string } | null>('selected', { initialize: () => null });
+  def.expose.method('choose', def.action<[{ from?: string; to?: string } | null], { from?: string; to?: string } | null>('choose', (run, value) => {
+    run.set(selected, value);
+    return run.get(label) === 'reset' ? { from: 'reset' } : run.get(selected);
+  }), { disposed: {} });`;
+const copySetup = `
+  const edited = def.expose.event<{ items: readonly string[] }>('edited', { legacyCopy: true });
+  const items = def.state.define<readonly string[]>('items', { initialize: () => ['first'] });
+  def.expose.method('deliver', def.action<[], readonly string[]>('deliver', run => {
+    run.emit(edited, {items: [list.at(run.get(items),0,'missing'),list.at(run.get(items),1,'missing')]});
+    return run.get(items);
+  }), { disposed: [] });`;
+
+test('native targets emit list lookup with an out-of-bounds fallback', () => {
+  const ir = produceOperations(
+    "def.expose.action('pick', def.action('pick', run => run.set(label, list.at(['a'], 2, 'missing'))));"
+  );
+  for (const emit of [emitFlutter, emitGpui]) assert.doesNotThrow(() => emit(ir));
+});
+
+test('native targets print dates, callback lists, methods and nullable records, and refuse what they cannot tell', () => {
+  for (const setup of [formatSetup, callbackSetup, methodSetup, recordSetup, copySetup])
+    for (const emit of [emitFlutter, emitGpui]) emit(produceOperations(setup));
+  const show = (options) => `def.lifecycle.onCreated(def.action('show', run => {
+    run.set(label, date.format('2026-10-05', 'en-US', ${options}));
+  }));`;
+  for (const [setup, message] of [
+    [show(`{ weekday: 'long', year: 'numeric' }`), 'date.format'],
+    [show(`{ day: 'numeric', year: 'numeric' }`), 'date.format'],
+    [show(`{ dateStyle: 'long', weekday: 'long' }`), 'date.format'],
+  ]) {
+    const component = produceOperations(setup);
+    for (const emit of [emitFlutter, emitGpui])
+      assert.throws(
+        () => emit(component),
+        (error) => error.code === 'host-lowering' && error.message.includes(message)
+      );
+  }
+});
+
+test('Web methods return synchronously, defer ordinary calls, and preserve optional keys and null', async (t) => {
+  const ir = produceOperations(methodSetup + recordSetup + copySetup);
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const [target, emit] of Object.entries(emitters)) {
+    const compiled = emit(ir);
+    typecheckNativeModule([compiled], target);
+    const trace = await inputTraces(
+      browser,
+      target,
+      'Operations',
+      { compiled },
+      async ({ target, name }) => {
+        const { createElement, createRoot, flushSync, createApp, h, ref, Vue } = window.consumer;
+        const Part = window.consumer[name];
+        const host = document.body.appendChild(document.createElement('main'));
+        const steps = [];
+        let api;
+        let retire;
+        const onEdited = (value) => {
+          value.items.push('edited');
+          steps.push([...value.items]);
+        };
+        const onLogged = (value) => {
+          steps.push(value);
+          if (value === 'retire') retire();
+          if (value === 'move') {
+            api.remove();
+            host.append(api);
+          }
+          if (value === 'outer') {
+            steps.push(api.ordinary().status);
+            steps.push('returned-' + api.write('inner'));
+          }
+        };
+        const range = { from: 'first' };
+        if (target === 'react') {
+          const hold = (value) => {
+            if (value) api = value;
+          };
+          const root = createRoot(host);
+          retire = () => root.unmount();
+          flushSync(() =>
+            root.render(createElement(Part, { ref: hold, range, onLogged, onEdited }))
+          );
+        } else if (target === 'vue2') {
+          const vm = new Vue({
+            render: (create) =>
+              create(Part, {
+                ref: 'part',
+                props: { range },
+                on: { logged: onLogged, edited: onEdited },
+              }),
+          }).$mount(host.appendChild(document.createElement('div')));
+          retire = () => vm.$destroy();
+          api = vm.$refs.part.handle;
+        } else if (target === 'vue3') {
+          const held = ref();
+          const app = createApp({
+            render: () => h(Part, { ref: held, range, onLogged, onEdited }),
+          });
+          app.mount(host);
+          retire = () => app.unmount();
+          api = held.value;
+        } else {
+          customElements.define('test-methods', Part);
+          api = document.createElement('test-methods');
+          api.range = range;
+          api.addEventListener('logged', (event) => onLogged(event.detail));
+          api.addEventListener('edited', (event) => onEdited(event.detail));
+          retire = () => api.remove();
+          host.append(api);
+        }
+        steps.push('returned-' + api.write('outer'));
+        const value = api.choose(range);
+        steps.push(
+          Object.keys(value),
+          Object.isFrozen(value),
+          Object.keys(api.choose({})),
+          Object.keys(api.copyRange(range)),
+          Object.keys(api.copyRange({})),
+          api.choose(null)
+        );
+        steps.push([...api.deliver()]);
+        steps.push([...api.deliver()]);
+        if (target === 'web-components') steps.push('returned-' + api.write('move'));
+        steps.push(api.write('retire'));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        api.choose(null).from = 'edited';
+        api.deliver().push('edited');
+        steps.push(api.write('late'), api.choose(null), api.deliver());
+        return steps;
+      }
+    );
+    assert.deepEqual(
+      trace.compiled,
+      [
+        'outer',
+        'queued',
+        'inner',
+        'returned-inner',
+        'queued',
+        'returned-outer',
+        ['from'],
+        true,
+        [],
+        ['from'],
+        [],
+        null,
+        ['first', 'missing', 'edited'],
+        ['first'],
+        ['first', 'missing', 'edited'],
+        ['first'],
+        ...(target === 'web-components' ? ['move', 'returned-move'] : []),
+        'retire',
+        'retired',
+        'retired',
+        {},
+        [],
+      ],
+      target
+    );
+  }
 });

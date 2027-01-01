@@ -16,7 +16,7 @@ import { reject, unsupportedHostName } from '../targets/validate.ts';
 import { ImportBag, IDENT_RE } from './names.ts';
 import { identifier as id, sourceFile } from './typescript-ast.ts';
 import { lowerDataDeclarations, moduleValueReader, tsTypeNode } from './typescript-data.ts';
-import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
+import { bindTaskExterns, moduleExports, type StyleTokensOutput } from './typescript-extern.ts';
 import { controlledInputs, domInputGroups, inputCell, projectsInputs } from './typescript-input.ts';
 import {
   emitPartRelationsAndControlLabel,
@@ -98,6 +98,7 @@ export function lowerLocalModule(
     reservedGlobals?: readonly string[];
     shared?: SharedModules;
     sharedFunctions?: SharedFunctions;
+    styleTokens?: StyleTokensOutput;
   } = {}
 ): ts.SourceFile {
   const ir = unit.ir;
@@ -157,7 +158,7 @@ export function lowerLocalModule(
 
     // Reserve exported bindings before allocating module keys or private locals.
     const resetCmd = capabilityOf(body.capabilities, 'file-picker')?.meta?.reset;
-    const textResetCmd = capabilityOf(body.capabilities, 'text-control')?.meta?.reset;
+    const textMeta = capabilityOf(body.capabilities, 'text-control')?.meta;
     const focusCap = capabilityOf(body.capabilities, 'focus');
     const focusCmd = focusCap?.meta?.command;
     const blurCmd = focusCap?.meta?.blurCommand;
@@ -165,7 +166,8 @@ export function lowerLocalModule(
       body.projections.length ||
       body.actions.length ||
       resetCmd ||
-      textResetCmd ||
+      textMeta?.reset ||
+      textMeta?.select ||
       focusCmd ||
       blurCmd
     );
@@ -179,7 +181,7 @@ export function lowerLocalModule(
     );
     const isPublicModule = ownsPublicInstance(unit, body);
     const hasOwnerLease = isPublicModule && needsOwnerLease(body);
-    const hasFallback = component.props.some((prop) => prop.empty === 'fallback');
+    const hasFallback = component.props.some((prop) => !!prop.empty);
     const host = bindHost({
       names,
       imports,
@@ -196,6 +198,9 @@ export function lowerLocalModule(
       providesInputs: body.provides.some(({ fn }) => info.behaviors.get(fn)!.readsInputs),
       projectsInputs: !inputCell(info) && projectsInputs(component, info),
       trustedHostTypes: options.trustedHostTypes ?? false,
+      scrolls: body.capabilities.some(({ kind }) => kind === 'scroll'),
+      callerClass:
+        options.styleTokens === 'attribute' && body.view.kind === 'element' && !info.hostRoot,
     });
     return {
       ir: component,
@@ -295,6 +300,7 @@ export function lowerLocalModule(
       childBodies,
       trustedHostTypes: options.trustedHostTypes ?? false,
       sharedFunctions: options.sharedFunctions,
+      styleKey: options.styleTokens === 'attribute' ? 'data-pui-style' : 'className',
     })
   );
   const partAliases = emitPartAliases(ir, data, anatomyFamilies, imports);
@@ -321,7 +327,19 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
   const focusRovingCap = capabilityOf(ir.capabilities, 'focusRoving');
   const captureInRender = !publicOwner && host.inputAbsence === 'defined-value';
   const scroll = capabilityOf(ir.capabilities, 'scroll');
-  const scrollGeometryName = scroll && scroll.mode !== 'both' ? names.take('$geometry') : undefined;
+  // A surface with one axis that nobody reads or moves only needs its anchor.
+  const scrollSurface = Boolean(
+    scroll &&
+    scroll.mode !== 'both' &&
+    (!scroll.mode ||
+      scroll.meta?.publish ||
+      scroll.meta?.follow ||
+      [...info.behaviors.values()].some((facts) => facts.capOps.has('scroll.moveTo')))
+  );
+  const scrollGeometryName =
+    scroll && scroll.mode !== 'both' && (!scrollSurface || capabilityOf(ir.capabilities, 'window'))
+      ? names.take('$geometry')
+      : undefined;
   const scrollRenderName = scrollGeometryName ? names.take('$rendered') : undefined;
   const windowCap = capabilityOf(ir.capabilities, 'window');
   const windowName = windowCap ? names.take('$window') : undefined;
@@ -394,6 +412,7 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     focusRovingCap,
     captureInRender,
     scroll,
+    scrollSurface: scrollSurface ? id(names.take('$scroll')) : undefined,
     scrollGeometryName,
     scrollRenderName,
     windowCap,
@@ -409,6 +428,11 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     anatomySupport,
     functions,
     fnNames,
+    synchronousNames: new Map(
+      ir.actions
+        .filter((action) => action.convention === 'synchronous')
+        .map((action) => [action.name, names.take(`$method_${action.name}`)])
+    ),
     grouped,
     joined,
     dynamic,
@@ -488,6 +512,7 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     nativeCap: undefined,
     resetCmd: undefined,
     textResetCmd: undefined,
+    textSelectCmd: undefined,
     nativeControlTag: undefined,
     nativeInputType: undefined,
     nativeRealization: undefined,

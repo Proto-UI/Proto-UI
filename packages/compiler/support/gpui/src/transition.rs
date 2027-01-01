@@ -4,7 +4,8 @@
 //! element last showed and, when a render resolves a different style, moves to it over the time
 //! that the element's tokens give.
 use gpui::*;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 type Curve = [f32; 4];
 const STANDARD: Curve = [0.4, 0., 0.2, 1.];
@@ -120,7 +121,7 @@ fn parse_curve(value: &str) -> Option<Curve> {
 }
 
 /// The value of a CSS cubic Bézier curve at `x`. It can pass 1 before it ends there.
-fn ease([x1, y1, x2, y2]: Curve, x: f32) -> f32 {
+pub(crate) fn ease([x1, y1, x2, y2]: Curve, x: f32) -> f32 {
     if x <= 0. || x >= 1. {
         return x.clamp(0., 1.);
     }

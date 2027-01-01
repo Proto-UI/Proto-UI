@@ -11,6 +11,7 @@ export interface CheckboxGroupRootProps {
   defaultValue?: string[];
   disabled?: boolean;
   readOnly?: boolean;
+  required?: boolean;
   ariaLabel?: string;
 }
 export interface CheckboxGroupItemProps {
@@ -45,7 +46,6 @@ export type CheckboxGroupItemExposes = {
   focused: ExposeState<boolean>;
   focusVisible: ExposeState<boolean>;
   focusSelf: ExposeMethod<(options?: FocusRequestOptions) => void>;
-  __groupItem: ExposeMethod<() => { value: string; disabled: boolean }>;
 };
 export type CheckboxGroupRootAsHookContract = { state: CheckboxGroupState };
 export type CheckboxGroupItemAsHookContract = {

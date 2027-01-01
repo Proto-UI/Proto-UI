@@ -79,7 +79,7 @@ class DuostrapScrollAreaScrollbar extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "data-pui-style", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -135,10 +135,11 @@ class DuostrapScrollAreaScrollbar extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
-            this.#hostRoot.classes(["absolute flex touch-none select-none p-px rounded-[4px] border border-[#ccc] bg-[#eee] shadow-[inset_0_1px_2px_rgb(0_0_0/10%)]", orientation === "vertical" ? "top-0 right-0 w-[12px] h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]" : orientation === "horizontal" ? "bottom-0 left-0 h-[12px] w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))] flex-col" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", ["absolute flex touch-none select-none p-px rounded-[4px] border border-[#ccc] bg-[#eee] shadow-[inset_0_1px_2px_rgb(0_0_0/10%)]", orientation === "vertical" ? "top-0 right-0 w-[12px] h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]" : orientation === "horizontal" ? "bottom-0 left-0 h-[12px] w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))] flex-col" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapScrollAreaScrollbar.styleProjection")?.(Object.freeze({
                 orientation: orientation
             })));
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

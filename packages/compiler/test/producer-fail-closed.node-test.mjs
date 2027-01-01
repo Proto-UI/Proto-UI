@@ -4,7 +4,12 @@ import { fileURLToPath } from 'node:url';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { numberBits } from '../src/ir.ts';
 import { produceComponentIR } from '../src/producer.ts';
+import { emitFlutter } from '../src/targets/flutter.ts';
+import { emitReact } from '../src/targets/react.ts';
 import { validateComponent } from '../src/targets/validate.ts';
+import { emitVue2 } from '../src/targets/vue2.ts';
+import { emitVue3 } from '../src/targets/vue3.ts';
+import { emitWebComponents } from '../src/targets/web-components.ts';
 
 const fileName = fileURLToPath(new URL('./fixtures/fail-closed.proto.ts', import.meta.url));
 const produce = (body, declarations = '', checkInput = false) => {
@@ -140,8 +145,13 @@ for (const [name, body, diagnostic] of [
     'options',
   ],
   [
+    'a surface tells its facts and takes no sample',
+    `def.view.scroll({ mode: 'vertical', onSample: () => {} } as any); return r => r.el('div');`,
+    'options',
+  ],
+  [
     'a capability callback cannot be forged with any',
-    `def.view.scroll({ onSample: () => {} } as any); return r => r.el('div');`,
+    `def.view.geometry({ revision: 1, onSample: () => {} } as any); return r => r.el('div');`,
     'capability-callback',
   ],
   [
@@ -535,4 +545,23 @@ test('action return types are inferred from the actual callback', () => {
   `);
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   assert.equal(result.component.behaviors[0].binding.type, 'number');
+});
+
+test('a host may omit an argument that has a literal default', () => {
+  const action = (initial) =>
+    produce(`
+    const open = def.action<[reason?: string], void>('open', (run, reason = ${initial}) => {});
+    def.expose.action('open', open);
+    return r => r.el('div');
+  `);
+  const { status, component, diagnostics } = action("'method'");
+  assert.equal(status, 'produced', JSON.stringify(diagnostics));
+  assert.deepEqual(component.behaviors[0].params[0].default, { kind: 'text', value: 'method' });
+  for (const emit of [emitReact, emitVue3, emitVue2, emitWebComponents]) {
+    const output = emit(component);
+    assert.match(output, /open\(reason\?: string\): ActionDispatch<void>/);
+    assert.match(output, /open\(reason: string = "method"\)/);
+  }
+  assert.match(emitFlutter(component), /open\(\[String reason = 'method'\]\)/);
+  assert.equal(action('String(Date.now())').status, 'unavailable');
 });

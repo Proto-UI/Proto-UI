@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "entry.ts:2476-2494: flutter does not implement scroll input preserveAnchor."
+  "message": "entry.ts:2592-2712: Focus tabIndex is not supported on Flutter."
 }

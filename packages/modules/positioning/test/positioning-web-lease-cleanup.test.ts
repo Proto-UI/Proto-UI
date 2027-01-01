@@ -2,10 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AvailableLayoutFrame } from '@proto.ui/core';
 import { acquireWebTranslation } from '../src/web/translation-composition';
 import { createWebAvailableLayout } from '../src/web/available-layout-host';
-import {
-  createWebInputOriginAnchor,
-  resolveWebInputOriginAnchor,
-} from '../src/web/input-origin-anchor';
 
 const zero = { px: 0, rootText: 0, ownBox: 0 };
 
@@ -59,6 +55,7 @@ describe('module-positioning web transform lease cleanup', () => {
         minimum: { unit: 'logical', value: 0 },
         maximum: { unit: 'available-minus-root-text', value: 6 },
         displacement: 0,
+        settle: null,
       },
     };
     const rect = { x: 0, y: 0, width: 800, height: 600 };
@@ -88,47 +85,5 @@ describe('module-positioning web transform lease cleanup', () => {
     expect(el2.style.getPropertyValue('margin-top')).toBe('12px');
     expect(el2.style.getPropertyPriority('margin-top')).toBe('important');
     expect(el2.style.getPropertyValue('margin-right')).toBe('');
-  });
-
-  it('isolates listener throws, respects mid-dispose unsubscribes, tracks duplicate callbacks, and ignores post-dispose subscribers on InputOriginAnchor', () => {
-    const el = document.createElement('div');
-    document.body.append(el);
-    const { anchor, dispose } = createWebInputOriginAnchor(el, { x: 10, y: 20 });
-    const ref = resolveWebInputOriginAnchor(anchor)!;
-    expect(ref).not.toBeNull();
-
-    const called: string[] = [];
-    let off2!: () => void;
-    ref.subscribeInvalidation(() => {
-      called.push('first');
-      off2();
-      throw 0; // falsy error must still be preserved while later listeners run
-    });
-    off2 = ref.subscribeInvalidation(() => {
-      called.push('second-unsubscribed');
-    });
-    const dup = vi.fn(() => called.push('dup'));
-    const offDup1 = ref.subscribeInvalidation(dup);
-    ref.subscribeInvalidation(dup);
-    offDup1(); // removing first duplicate must keep second registration alive
-
-    let caught: unknown;
-    let threw = false;
-    try {
-      dispose();
-    } catch (error) {
-      threw = true;
-      caught = error;
-    }
-    expect(threw).toBe(true);
-    expect(caught).toBe(0);
-    expect(called).toEqual(['first', 'dup']);
-    expect(dup).toHaveBeenCalledTimes(1);
-
-    // Post-dispose subscription returns inert cleanup without retaining callback.
-    const late = vi.fn();
-    const offLate = ref.subscribeInvalidation(late);
-    offLate();
-    expect(late).not.toHaveBeenCalled();
   });
 });

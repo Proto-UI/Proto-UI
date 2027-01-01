@@ -66,6 +66,8 @@ export type SelectTriggerExposes = {
   focusVisible: ExposeState<boolean>;
   pressed: ExposeState<boolean>;
   placeholder: ExposeState<boolean>;
+  /** The open list lies over the trigger. */
+  covered: ExposeState<boolean>;
   focusSelf: ExposeMethod<(options?: FocusRequestOptions) => void>;
 };
 
@@ -77,7 +79,7 @@ export type SelectCommandStateHandles = {
   pressed: ObservedStateHandle<boolean, SelectTriggerProps>;
 };
 export type SelectTriggerAsHookContract = {
-  state: SelectCommandStateHandles & { placeholder: State<boolean> };
+  state: SelectCommandStateHandles & { placeholder: State<boolean>; covered: State<boolean> };
 };
 
 export interface SelectValueProps {
@@ -89,19 +91,24 @@ export type SelectValueStateHandles = { displayValue: State<string> };
 export type SelectValueAsHookContract = { state: SelectValueStateHandles };
 
 export type SelectContentProps = TransitionProps & {
-  position?: 'popper' | 'item-aligned';
+  /** `auto` is `item-aligned` with a precise pointer, where the parts allow it, and else `popper`. */
+  position?: 'popper' | 'item-aligned' | 'auto';
   side?: 'top' | 'right' | 'bottom' | 'left';
   align?: 'start' | 'center' | 'end';
   sideOffset?: number;
   alignOffset?: number;
   avoidCollisions?: boolean;
   collisionPadding?: number;
+  /** With `popper`, the list lies over the trigger and opens to the side with more room. */
+  overAnchor?: boolean;
 };
 
 export type SelectContentExposes = TransitionExposes & {
   /** @internal Same-domain Trigger cancels automatic focus for the current open epoch. */
   __cancelPendingEntry: ExposeMethod<() => void>;
   alignmentDiagnostic: ExposeState<string>;
+  /** What `position` is now: `popper` or `item-aligned`. */
+  placedBy: ExposeState<string>;
   open: ExposeState<boolean>;
   focusFirst: ExposeMethod<() => void>;
   focusLast: ExposeMethod<() => void>;
@@ -109,7 +116,11 @@ export type SelectContentExposes = TransitionExposes & {
   focusPrev: ExposeMethod<() => void>;
   focusSelected: ExposeMethod<() => void>;
 };
-export type SelectContentStateHandles = { open: State<boolean>; alignmentFull: State<boolean> };
+export type SelectContentStateHandles = {
+  open: State<boolean>;
+  alignmentFull: State<boolean>;
+  placedBy: State<string>;
+};
 export type SelectContentAsHookContract = {
   state: SelectContentStateHandles;
   asHooks: { asTransition: TransitionHandles };
@@ -118,6 +129,7 @@ export type SelectContentHandles = {
   stateHandles: {
     open: BorrowedStateHandle<boolean, SelectContentProps>;
     alignmentFull: BorrowedStateHandle<boolean, SelectContentProps>;
+    placedBy: BorrowedStateHandle<string, SelectContentProps>;
   };
   asTransition: TransitionHandles;
 };

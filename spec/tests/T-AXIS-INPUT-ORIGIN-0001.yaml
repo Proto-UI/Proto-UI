@@ -14,7 +14,17 @@ cases:
     title: One capture retains the original part across moves and retires reassociated targets
     covers: [C-AXIS-INPUT-ORIGIN-0001-LEASE]
     expectation: Capture retargeting cannot change origin; detach, replacement or logical owner reassociation produces one cancel and suppresses stale end.
+  - id: T-AXIS-INPUT-ORIGIN-0001-CASE-AUTHORED
+    title: An authored axis names the part that a contact began on
+    covers: [C-AXIS-INPUT-ORIGIN-0001-AUTHORED]
+    expectation: A drag from each part carries its place, also in a cancel, and a drag from the background carries -1.
 implementations:
+  - id: authored-web-targets
+    kind: runtime-test
+    status: active
+    path: packages/compiler/test/axis-travel-hosts.node-test.mjs
+    required: true
+    consumesCases: [T-AXIS-INPUT-ORIGIN-0001-CASE-AUTHORED]
   - id: module-origins
     kind: module-test
     status: active
@@ -32,11 +42,19 @@ implementations:
 verifies:
   contracts:
     - id: C-AXIS-INPUT-ORIGIN-0001
-      anchors: [C-AXIS-INPUT-ORIGIN-0001-FACT, C-AXIS-INPUT-ORIGIN-0001-LEASE]
+      anchors:
+        [
+          C-AXIS-INPUT-ORIGIN-0001-FACT,
+          C-AXIS-INPUT-ORIGIN-0001-LEASE,
+          C-AXIS-INPUT-ORIGIN-0001-AUTHORED,
+        ]
 sources:
   - path: packages/modules/axis-input/test/axis-input.test.ts
   - path: packages/adapters/base/test/fixtures/axis-input-conformance.ts
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Added the authored form on the compiled Web targets.
   - version: 0.3.0-alpha.2
     change: introduced
     summary: Added finite origin and lifetime oracles without native input or compiler equivalence claims.

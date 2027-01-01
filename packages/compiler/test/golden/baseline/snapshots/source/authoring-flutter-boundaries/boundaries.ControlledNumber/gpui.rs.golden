@@ -193,7 +193,6 @@ mod __pui_generated {
 
         fn __pui_action_4(&mut self, cx: &mut Cx<Self>, arg_0: f64) -> ActionOutcome {
             let mut pending_0 = p::PendingWrite::new(&self.field_0);
-            let mut effect_1: Option<(f64,)> = None;
             if if (&self.props.value).is_some() {
                 "present"
             } else {
@@ -202,7 +201,7 @@ mod __pui_generated {
             {
                 pending_0.write(arg_0);
             }
-            effect_1 = Some((arg_0,));
+            let local_1: f64 = arg_0;
             let mut changed = false;
             if let Some(next) = pending_0.finish() {
                 changed |= p::diff_f64(self.field_0, next);
@@ -223,9 +222,7 @@ mod __pui_generated {
             if changed {
                 cx.notify();
             }
-            if let Some(prepared_2) = effect_1.take() {
-                cx.emit(ControlledNumberSignal::request(prepared_2.0));
-            }
+            cx.emit(ControlledNumberSignal::request(local_1));
             self.publication.mark(cx, true, Self::__pui_resume);
             ActionOutcome::Committed
         }

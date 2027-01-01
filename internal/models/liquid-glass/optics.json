@@ -62,15 +62,57 @@
     "lens-rim-dark-lift": [-0.3497, "level"],
     "lens-rim-dark-gain": [1.5872, "per channel of the blurred backdrop"],
     "lens-rim-dark-luma": [-1.1966, "gain of its luma"],
-    "lens-thin-zone": [0.163, "thin lens, of the shorter side: width of the band that bends"],
-    "lens-thin-reach": [0.267, "thin lens, of the shorter side: shift at the edge"],
-    "lens-thin-gain": [0.975, "thin lens: gain of the backdrop, without a lift"],
-    "lens-thin-inner": [0.065, "thin lens: share of the light lost inside the edge"],
+    "lens-thin-side-a": [
+      44,
+      "pt, shorter side of the thin-lens values that end in -a: the held segment"
+    ],
+    "lens-thin-side-b": [
+      73,
+      "pt, shorter side of the thin-lens values that end in -b: the held tab"
+    ],
+    "lens-thin-zone-a": [5.6, "pt, width of the band that bends"],
+    "lens-thin-zone-b": [6.07, "pt"],
+    "lens-thin-reach-a": [6.8, "pt, shift at the edge"],
+    "lens-thin-reach-b": [19, "pt"],
+    "lens-thin-split-across-a": [
+      0.041,
+      "of the height above the middle: how far each of the seven rays lies beside the last, to the side"
+    ],
+    "lens-thin-split-across-b": [0.0593, "of the same"],
+    "lens-thin-split-along-a": [
+      0,
+      "of the distance from the middle to the side: how far each ray lies above the last"
+    ],
+    "lens-thin-split-along-b": [0.0138, "of the same"],
+    "lens-thin-split-fade-a": [
+      7.7,
+      "pt below the edge where the rays meet; from half of it outwards they are fully apart"
+    ],
+    "lens-thin-split-fade-b": [13.9, "pt"],
+    "lens-thin-lift": [0.005, "level, at every size"],
+    "lens-thin-gain": [0.961, "gain of the backdrop, at every size"],
+    "lens-thin-inner-a": [0.076, "share of the light lost inside the edge"],
+    "lens-thin-inner-b": [0, "share of the light lost inside the edge"],
+    "lens-thin-red-1": [
+      0.038,
+      "share of the first of the seven rays in red; blue has them in the other order"
+    ],
+    "lens-thin-red-2": [0.044, "second ray"],
+    "lens-thin-red-3": [0.032, "third ray"],
+    "lens-thin-red-4": [0.346, "middle ray"],
+    "lens-thin-red-5": [0.128, "fifth ray"],
+    "lens-thin-red-6": [0.196, "sixth ray"],
+    "lens-thin-red-7": [0.216, "last ray"],
+    "lens-thin-green-1": [0.021, "share of the first and the last ray in green"],
+    "lens-thin-green-2": [0.063, "second and sixth ray"],
+    "lens-thin-green-3": [0.148, "third and fifth ray"],
+    "lens-thin-green-4": [0.536, "middle ray"],
     "lens-shadow": [0.2078, "strength of the grey under the lens"],
     "lens-shadow-grey": [0.4154, "level"],
     "lens-shadow-blur": [0.1572, "sigma, of the shorter side"],
     "lens-shadow-down": [0.1879, "of the shorter side"],
     "blur-clear": [1.4, "pt, sigma"],
+    "blur-frosted": [10, "pt, sigma; frosted is the glass of menus and popovers on macOS"],
     "blur-regular-small": [2.2, "pt, sigma up to blur-side-small"],
     "blur-regular-large": [4.6, "pt, sigma from blur-side-large"],
     "blur-side-small": [56, "pt, shorter side"],
@@ -158,6 +200,19 @@
       "of the shorter side: how far outside small regular glass reflects the backdrop"
     ],
     "rim-outside-large": [18, "pt, the same for large regular glass"],
+
+    "frosted-rim-light-lift": [0.612, "level of the line inside the edge on light frosted glass"],
+    "frosted-rim-light-luma": [0.39, "gain of the luma of the glass"],
+    "frosted-rim-light-chroma": [1.05, "gain of its chroma"],
+    "frosted-rim-dark-lift": [0.27, "level of the same line on dark frosted glass"],
+    "frosted-rim-dark-luma": [0.88, "gain of the luma of the glass"],
+    "frosted-rim-dark-chroma": [1.6, "gain of its chroma"],
+    "frosted-line-light": [0.14, "black of the 1 pt line outside light frosted glass"],
+    "frosted-line-dark": [0.84, "the same outside dark frosted glass"],
+    "frosted-shadow-blur": [11, "pt, sigma"],
+    "frosted-shadow-down": [6, "pt"],
+    "frosted-shadow-light": [0.22, "black over the backdrop under full shadow"],
+    "frosted-shadow-dark": [0.28, "the same for dark frosted glass"],
 
     "shadow-grow": [10, "pt, added to the shape and its radius on every side; regular glass only"],
     "shadow-blur": [12, "pt, sigma"],

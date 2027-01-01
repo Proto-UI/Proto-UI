@@ -9,11 +9,11 @@ prevProp($prev,"naming"),!0),activation:readFallbackBool($frame.has("activation"
 !0),selection:readFallbackEnum($frame.has("selection"),$frame.value.selection,prevProp($prev,"selection"),"policy",["policy","auto",
 "text","none"])}))),$initialInputs=$owner.read(),$labelParticipant=createLabelParticipant(),$viewEpoch=bindViewEpoch((_root,$signal)=>{
 $labelParticipant.attach(_root,$signal,{naming:$initialInputs.naming,activation:$initialInputs.activation})});return $vm.$options.render=
-h=>{const $renderInputs=$owner.read();return h("span",{class:[$renderInputs.selection==="policy"&&$renderInputs.activation?"select-n\
-one":$renderInputs.selection==="auto"?"select-auto":$renderInputs.selection==="text"?"select-text":$renderInputs.selection==="none"?
-"select-none":"","flex w-fit max-w-full items-center gap-2 font-sans text-sm font-medium leading-none text-start break-words text-fo\
-reground"].filter(Boolean).join(" ")},[...$vm.$slots.default??[]])},$vm.$watch(()=>[$frame.value.instanceAssociations,$frame.value.instanceAssociations?.
-controlLabel],()=>$labelParticipant.update($frame.value.instanceAssociations),{immediate:!0}),$vm.$watch(()=>[$owner.read().naming,$owner.
-read().activation],()=>$labelParticipant.sync({naming:$owner.read().naming,activation:$owner.read().activation}),{immediate:!0}),$vm.
-$on("hook:mounted",()=>{$viewEpoch($vm.$el)}),$vm.$on("hook:activated",()=>{$viewEpoch($vm.$el)}),$vm.$on("hook:deactivated",()=>{$viewEpoch(
-null)}),$vm.$on("hook:beforeDestroy",()=>{$viewEpoch(null),$owner.release()}),{}}})}export{bind as default};
+h=>{const $renderInputs=$owner.read();return h("span",{attrs:{"data-pui-style":[$renderInputs.selection==="policy"&&$renderInputs.activation?
+"select-none":$renderInputs.selection==="auto"?"select-auto":$renderInputs.selection==="text"?"select-text":$renderInputs.selection===
+"none"?"select-none":"","flex w-fit max-w-full items-center gap-2 font-sans text-sm font-medium leading-none text-start break-words \
+text-foreground"].filter(Boolean).join(" ")}},[...$vm.$slots.default??[]])},$vm.$watch(()=>[$frame.value.instanceAssociations,$frame.
+value.instanceAssociations?.controlLabel],()=>$labelParticipant.update($frame.value.instanceAssociations),{immediate:!0}),$vm.$watch(
+()=>[$owner.read().naming,$owner.read().activation],()=>$labelParticipant.sync({naming:$owner.read().naming,activation:$owner.read().
+activation}),{immediate:!0}),$vm.$on("hook:mounted",()=>{$viewEpoch($vm.$el)}),$vm.$on("hook:activated",()=>{$viewEpoch($vm.$el)}),$vm.
+$on("hook:deactivated",()=>{$viewEpoch(null)}),$vm.$on("hook:beforeDestroy",()=>{$viewEpoch(null),$owner.release()}),{}}})}export{bind as default};

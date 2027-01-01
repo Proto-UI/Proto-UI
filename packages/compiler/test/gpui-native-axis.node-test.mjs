@@ -283,23 +283,30 @@ test('GPUI lowers travel-axis regions and rejects other-part regions, one-axis p
       (error) => {
         assert.equal(error.code, 'host-lowering');
         assert.equal(error.category, 'backend-missing');
-        assert.match(error.message, /listens to or measures another part/);
+        assert.match(error.message, /measures another one only without a `travelRole`/);
         return true;
       }
     );
   }
 
-  const bothTravel = structuredClone(withRegions);
-  axisCap(bothTravel).mode = 'both';
-  assert.throws(
-    () => emitGpui(bothTravel),
-    (error) => {
-      assert.equal(error.code, 'host-lowering');
-      assert.equal(error.category, 'backend-missing');
-      assert.match(error.message, /axis policy for one axis on both/);
-      return true;
-    }
-  );
+  const measured = structuredClone(withRegions);
+  axisCap(measured).meta.regions = { family: 'fam:0', inputRole: 'root', geometryRole: 'thumb' };
+  assert.match(emitGpui(measured), /p::view_axis::view_axis_of_part\(/);
+
+  for (const role of ['travelRole', 'deltaBasisRole']) {
+    const both = structuredClone(withRegions);
+    axisCap(both).mode = 'both';
+    axisCap(both).meta.regions = { family: 'fam:0', [role]: 'thumb' };
+    assert.throws(
+      () => emitGpui(both),
+      (error) => {
+        assert.equal(error.code, 'host-lowering');
+        assert.equal(error.category, 'backend-missing');
+        assert.match(error.message, /axis policy for one axis on both/);
+        return true;
+      }
+    );
+  }
 
   // Directional activation on 2D `both` mode is rejected fail-closed.
   const base = authoredPresentation('Axis');

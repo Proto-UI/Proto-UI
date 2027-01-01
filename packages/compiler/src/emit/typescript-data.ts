@@ -2,6 +2,7 @@
 import ts from 'typescript';
 import type { NumberConstraints, NumberListConstraints } from '@proto.ui/core/internal';
 import {
+  bitsToNumber,
   lookupDataType,
   type ComponentIR,
   type DataField,
@@ -103,6 +104,16 @@ export function lowerCheckedEquality(
   left: ts.Expression,
   right: ts.Expression
 ): ts.Expression {
+  // TypeScript rejects disjoint literal comparisons after inlining. Keep the
+  // ordinary equality emission for matching literals, including signed zero.
+  if (expr.left.kind === 'lit' && expr.right.kind === 'lit') {
+    const a = expr.left.value;
+    const b = expr.right.value;
+    if (a.kind === 'number' && b.kind === 'number' && bitsToNumber(a.bits) !== bitsToNumber(b.bits))
+      return f.createFalse();
+    if (a.kind === 'text' && b.kind === 'text' && a.value !== b.value) return f.createFalse();
+    if (a.kind === 'bool' && b.kind === 'bool' && a.value !== b.value) return f.createFalse();
+  }
   const tag =
     expr.left.kind === 'tag' ? expr.left : expr.right.kind === 'tag' ? expr.right : undefined;
   const literal = tag === expr.left ? expr.right : expr.left;
@@ -118,12 +129,16 @@ export function lowerCheckedEquality(
       else right = f.createAsExpression(right, scalarType('text'));
     }
   }
-  return lowerEquality(
-    ctx,
-    expr.operandType ?? checked.expressionTypes.get(expr.left),
-    left,
-    right
-  );
+  const operandType = expr.operandType ?? checked.expressionTypes.get(expr.left);
+  // Inside a guard of the same flag TypeScript refuses a comparison with the other value.
+  if (operandType === 'bool')
+    for (const [side, other] of [
+      [expr.right, left],
+      [expr.left, right],
+    ] as const)
+      if (side.kind === 'lit' && side.value.kind === 'bool')
+        return side.value.value ? other : tsFactory.createLogicalNot(other);
+  return lowerEquality(ctx, operandType, left, right);
 }
 
 export function lowerEquality(
@@ -152,20 +167,49 @@ export function lowerEquality(
 function dataTypeNode(ctx: DataContext, data: DataType): ts.TypeNode | undefined {
   const typeOf = (type: ValueType) =>
     isScalar(type) ? scalarType(type) : tsFactory.createTypeReferenceNode(dataAlias(ctx, type));
-  const field = (item: DataField) => readonlyField(item.name, typeOf(item.type));
+  const field = (item: DataField) => readonlyField(item.name, typeOf(item.type), item.optional);
   switch (data.kind) {
     case 'part':
     case 'parts':
       // Anatomy projections belong to the host API and have no data alias.
       return undefined;
+    case 'admission':
+      return tsFactory.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword);
     case 'text-list':
       return scalarType('tokens');
     case 'number-list':
       return readonlyArray(scalarType('number'));
+    case 'plain':
+      return tsFactory.createUnionTypeNode([
+        ...(['text', 'number', 'bool', 'tokens'] as const).map(scalarType),
+        readonlyArray(scalarType('number')),
+        tsFactory.createLiteralTypeNode(tsFactory.createNull()),
+      ]);
+    case 'plain-record':
+      return tsFactory.createTypeReferenceNode('Readonly', [
+        tsFactory.createTypeReferenceNode('Record', [
+          scalarType('text'),
+          tsFactory.createUnionTypeNode([
+            ...(['text', 'number', 'bool', 'tokens'] as const).map(scalarType),
+            readonlyArray(scalarType('number')),
+            tsFactory.createLiteralTypeNode(tsFactory.createNull()),
+          ]),
+        ]),
+      ]);
     case 'text-literal':
       return textType(data.value);
     case 'record':
       return tsFactory.createTypeLiteralNode(data.fields.map(field));
+    case 'optional':
+      return tsFactory.createUnionTypeNode([
+        typeOf(data.value),
+        tsFactory.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+      ]);
+    case 'nullable':
+      return tsFactory.createUnionTypeNode([
+        typeOf(data.value),
+        tsFactory.createLiteralTypeNode(tsFactory.createNull()),
+      ]);
     case 'presence':
       return tsFactory.createUnionTypeNode([
         tsFactory.createTypeLiteralNode([readonlyField('kind', textType('omitted'))]),
@@ -238,7 +282,13 @@ export function moduleValueReader(ctx: DataContext, support: (name: string) => t
         constraints
       );
     const data = lookupDataType(ctx.ir.types, type)!;
-    if (data.kind !== 'record' && data.kind !== 'presence' && data.kind !== 'tagged')
+    if (
+      data.kind !== 'record' &&
+      data.kind !== 'optional' &&
+      data.kind !== 'nullable' &&
+      data.kind !== 'presence' &&
+      data.kind !== 'tagged'
+    )
       return lowerReadValue(
         ctx.ir,
         support,
@@ -283,7 +333,7 @@ export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
         sub.same ||= usage.same;
       }
     };
-    if (dt.kind === 'presence') mark(dt.value);
+    if (dt.kind === 'presence' || dt.kind === 'nullable' || dt.kind === 'optional') mark(dt.value);
     else if (dt.kind === 'record') dt.fields.forEach((f) => mark(f.type));
     else if (dt.kind === 'tagged') {
       dt.cases.forEach((arm) => {
@@ -325,7 +375,27 @@ export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
         lowerEquality(ctx, type, left, right, same);
       const compareFields = (fields: readonly DataField[], right: ts.Expression = b) =>
         conjunction(
-          fields.map((field) => cmp(field.type, member(a, field.name), member(right, field.name)))
+          fields.map((field) => {
+            const leftValue = member(a, field.name);
+            const rightValue = member(right, field.name);
+            if (!field.optional) return cmp(field.type, leftValue, rightValue);
+            const has = (record: ts.Expression) =>
+              call(member(id('Object'), 'hasOwn'), [record, str(field.name)]);
+            return f.createConditionalExpression(
+              has(a),
+              undefined,
+              conjunction([
+                has(right),
+                cmp(
+                  field.type,
+                  f.createNonNullExpression(leftValue),
+                  f.createNonNullExpression(rightValue)
+                ),
+              ]),
+              undefined,
+              f.createLogicalNot(has(right))
+            );
+          })
         );
       let body: ts.Statement[];
       if (dataType.kind === 'number-list') {
@@ -345,8 +415,46 @@ export function lowerDataDeclarations(ctx: DataContext): ts.Statement[] {
           ),
         ]);
         body = [ret(conjunction([eq(member(a, 'length'), member(b, 'length')), every]))];
+      } else if (dataType.kind === 'plain') {
+        const isArray = (value: ts.Expression) => call(member(id('Array'), 'isArray'), [value]);
+        const equal = (left: ts.Expression, right: ts.Expression) =>
+          same ? call(member(id('Object'), 'is'), [left, right]) : eq(left, right);
+        const some = call(member(a, 'some'), [
+          f.createArrowFunction(
+            undefined,
+            undefined,
+            [tsParam('v'), tsParam('i')],
+            undefined,
+            undefined,
+            f.createLogicalNot(equal(id('v'), f.createElementAccessExpression(b, id('i'))))
+          ),
+        ]);
+        body = [
+          ret(
+            f.createConditionalExpression(
+              conjunction([isArray(a), isArray(b)]),
+              undefined,
+              conjunction([eq(member(a, 'length'), member(b, 'length')), f.createLogicalNot(some)]),
+              undefined,
+              equal(a, b)
+            )
+          ),
+        ];
       } else if (dataType.kind === 'record') body = [ret(compareFields(dataType.fields))];
-      else if (dataType.kind === 'presence')
+      else if (dataType.kind === 'nullable' || dataType.kind === 'optional') {
+        const absent = dataType.kind === 'nullable' ? f.createNull() : f.createVoidZero();
+        body = [
+          ret(
+            f.createConditionalExpression(
+              eq(a, absent),
+              undefined,
+              eq(b, absent),
+              undefined,
+              conjunction([f.createStrictInequality(b, absent), cmp(dataType.value, a, b)])
+            )
+          ),
+        ];
+      } else if (dataType.kind === 'presence')
         body = [
           ret(
             f.createConditionalExpression(

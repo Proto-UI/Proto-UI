@@ -51,20 +51,19 @@ return dispatchAction($owner,$inputs=>{let active_3=activeRef.current;const cont
 controlled.value),set_active(activeRef.current=active_3)})}function syncDisabled(){return dispatchAction($owner,$inputs=>{let disabled_3=disabledRef.
 current,hovered_2=hoveredRef.current,pressed_2=pressedRef.current;const next=$inputs.disabled;disabled_3=next,next&&(hovered_2=!1,pressed_2=
 !1),set_disabled(disabledRef.current=disabled_3),set_hovered(hoveredRef.current=hovered_2),set_pressed(pressedRef.current=pressed_2)})}
-function activate(){return dispatchAction($owner,$inputs=>{let pressed_2=pressedRef.current,active_3=activeRef.current,pendingEffect;
-if(disabledRef.current)return;pressed_2=!1;const next=!active_3;return $inputs.active.kind==="omitted"&&(active_3=next),pendingEffect=
-[Object.freeze({active:next})],set_pressed(pressedRef.current=pressed_2),set_active(activeRef.current=active_3),sendSignals($owner,pendingEffect===
-void 0?void 0:$inputs2=>{$inputs2.$signal_activeChange?.(pendingEffect[0])})})}function onKeyDown(){return dispatchAction($owner,()=>{})}
-function onPointerEnter(){return dispatchAction($owner,()=>{let hovered_2=hoveredRef.current;disabledRef.current||(hovered_2=!0,set_hovered(
-hoveredRef.current=hovered_2))})}function onPointerDown(){return dispatchAction($owner,()=>{let pressed_2=pressedRef.current;disabledRef.
-current||(pressed_2=!0,set_pressed(pressedRef.current=pressed_2))})}function onPointerUp(){return dispatchAction($owner,()=>{let pressed_2=pressedRef.
-current;pressed_2=!1,set_pressed(pressedRef.current=pressed_2)})}function publishFocus(value0,value1){return $owner.active()?(readBool(
-value0,"BrutalistToggle.publishFocus.value0"),readBool(value1,"BrutalistToggle.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=focusedRef.
-current,focusVisible_2=focusVisibleRef.current;focused_2=value0,focusVisible_2=value1,set_focused(focusedRef.current=focused_2),set_focusVisible(
-focusVisibleRef.current=focusVisible_2)})):disposed}function publishPreferences(value0){return $owner.active()?(readText(value0,"Bru\
-talistToggle.publishPreferences.value0"),dispatchAction($owner,()=>{let preference_reducedMotion_2=preference_reducedMotionRef.current;
-preference_reducedMotion_2=value0,set_preference_reducedMotion(preference_reducedMotionRef.current=preference_reducedMotion_2)})):disposed}
-const[$labelParticipant]=useState(()=>createLabelParticipant());useLayoutEffect(()=>$labelParticipant.update(props.instanceAssociations),
+function activate(){return dispatchAction($owner,$inputs=>{let pressed_2=pressedRef.current,active_3=activeRef.current;if(disabledRef.
+current)return;pressed_2=!1;const next=!active_3;$inputs.active.kind==="omitted"&&(active_3=next);const operand=Object.freeze({active:next});
+return set_pressed(pressedRef.current=pressed_2),set_active(activeRef.current=active_3),sendSignals($owner,$inputs2=>{$inputs2.$signal_activeChange?.(
+operand)})})}function onKeyDown(){return dispatchAction($owner,()=>{})}function onPointerEnter(){return dispatchAction($owner,()=>{let hovered_2=hoveredRef.
+current;disabledRef.current||(hovered_2=!0,set_hovered(hoveredRef.current=hovered_2))})}function onPointerDown(){return dispatchAction(
+$owner,()=>{let pressed_2=pressedRef.current;disabledRef.current||(pressed_2=!0,set_pressed(pressedRef.current=pressed_2))})}function onPointerUp(){
+return dispatchAction($owner,()=>{let pressed_2=pressedRef.current;pressed_2=!1,set_pressed(pressedRef.current=pressed_2)})}function publishFocus(value0,value1){
+return $owner.active()?(readBool(value0,"BrutalistToggle.publishFocus.value0"),readBool(value1,"BrutalistToggle.publishFocus.value1"),
+dispatchAction($owner,()=>{let focused_2=focusedRef.current,focusVisible_2=focusVisibleRef.current;focused_2=value0,focusVisible_2=value1,
+set_focused(focusedRef.current=focused_2),set_focusVisible(focusVisibleRef.current=focusVisible_2)})):disposed}function publishPreferences(value0){
+return $owner.active()?(readText(value0,"BrutalistToggle.publishPreferences.value0"),dispatchAction($owner,()=>{let preference_reducedMotion_2=preference_reducedMotionRef.
+current;preference_reducedMotion_2=value0,set_preference_reducedMotion(preference_reducedMotionRef.current=preference_reducedMotion_2)})):
+disposed}const[$labelParticipant]=useState(()=>createLabelParticipant());useLayoutEffect(()=>$labelParticipant.update(props.instanceAssociations),
 [props.instanceAssociations,props.instanceAssociations?.controlLabel]);const $t=[];$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16),
 preference_reducedMotion==="no-preference"&&$t.push(17,18,19),$published.size==="default"?$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,
 15,16,28,29,30,23):$published.size==="sm"?$t.push(0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,24,25,26,27):$published.size==="lg"&&$t.push(
@@ -75,7 +74,7 @@ for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);const $handle=useRef(nul
 Object.freeze({get active(){return $owner.read(),activeRef.current},get disabled(){return $owner.read(),disabledRef.current},get hovered(){
 return $owner.read(),hoveredRef.current},get focused(){return $owner.read(),focusedRef.current},get focusVisible(){return $owner.read(),
 focusVisibleRef.current},get pressed(){return $owner.read(),pressedRef.current},focusSelf(options){$focusTarget.focusSelf(options)}}),
-[$owner],createElement("div",{...props.previewRoot,ref:$bindView.view,className:[[...$merged.values()].join(" "),props.className].filter(
-Boolean).join(" "),style:readCallback(props.styleProjection,"BrutalistToggle.styleProjection")?.(Object.freeze({active,disabled,hovered,
-focused,focusVisible,pressed})),tabIndex:$published.disabled?-1:0,role:"button","aria-pressed":active?"true":"false","aria-disabled":disabled?
+[$owner],createElement("div",{...props.previewRoot,ref:$bindView.view,"data-pui-style":[...$merged.values()].join(" "),className:props.
+className,style:readCallback(props.styleProjection,"BrutalistToggle.styleProjection")?.(Object.freeze({active,disabled,hovered,focused,
+focusVisible,pressed})),tabIndex:$published.disabled?-1:0,role:"button","aria-pressed":active?"true":"false","aria-disabled":disabled?
 "true":"false","data-pui-a11y-actions":"activate"},props.children))})}export{bind as default};

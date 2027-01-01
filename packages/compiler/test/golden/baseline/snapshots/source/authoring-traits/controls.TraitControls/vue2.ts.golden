@@ -134,9 +134,6 @@ const Toggle = Vue.extend({
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner_2, $inputs_2 => {
                 let active_3: boolean = stateCell_2.value["st_active:11"];
-                let pendingEffect: [
-                    boolean
-                ] | undefined;
                 if ($inputs_2.disabled) {
                     return;
                 }
@@ -144,10 +141,10 @@ const Toggle = Vue.extend({
                 if ($inputs_2.active.kind === "omitted") {
                     active_3 = next;
                 }
-                pendingEffect = [next];
+                const operand = next;
                 stateCell_2.value = Object.freeze({ $inputs: stateCell_2.value.$inputs, "st_active:11": active_3 });
-                return sendSignals($owner_2, pendingEffect === undefined ? undefined : () => {
-                    $vm_2.$emit("request", pendingEffect![0]);
+                return sendSignals($owner_2, () => {
+                    $vm_2.$emit("request", operand);
                 });
             });
         }

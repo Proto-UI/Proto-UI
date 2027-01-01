@@ -36,7 +36,8 @@ export function internRecord(
   source: IR.SourceSpan
 ): IR.DataRef {
   let key = 'rec:';
-  for (const field of fields) key += keyPart(field.name) + keyPart(field.type);
+  for (const field of fields)
+    key += keyPart(field.name) + keyPart(field.type) + (field.optional ? '?' : '!');
   return internType(host, key, () => ({ kind: 'record', fields, source }));
 }
 
@@ -74,12 +75,45 @@ export function internPresence(
   return internType(host, `pres:${value}`, () => ({ kind: 'presence', value, source }));
 }
 
+export function internAdmission(
+  host: ProducerHost,
+  shape: string,
+  source: IR.SourceSpan
+): IR.DataRef {
+  return internType(host, `admission:${shape}`, () => ({ kind: 'admission', shape, source }));
+}
+
 export function internTextList(host: ProducerHost, source: IR.SourceSpan): IR.DataRef {
   return internType(host, 'text-list', () => ({ kind: 'text-list', source }));
 }
 
 export function internNumberList(host: ProducerHost, source: IR.SourceSpan): IR.DataRef {
   return internType(host, 'number-list', () => ({ kind: 'number-list', source }));
+}
+
+export function internPlain(host: ProducerHost, source: IR.SourceSpan): IR.DataRef {
+  return internType(host, 'plain', () => ({ kind: 'plain', source }));
+}
+
+export function internPlainRecord(host: ProducerHost, source: IR.SourceSpan): IR.DataRef {
+  return internType(host, 'plain-record', () => ({ kind: 'plain-record', source }));
+}
+
+/** Whether a union names every kind of a plain value, and nothing else. */
+function isPlainUnion(host: ProducerHost, type: ts.UnionType): boolean {
+  const kinds = type.types.map((part): string => {
+    if (part.flags & TF.Null) return 'null';
+    if (part.flags & TF.String) return 'text';
+    if (part.flags & TF.Number) return 'number';
+    if (part.flags & TF.BooleanLiteral) return 'bool';
+    const item =
+      host.checker.isArrayType(part) &&
+      host.checker.getTypeArguments(part as ts.TypeReference)[0]!.flags;
+    if (!item) return 'other';
+    return item & TF.String ? 'texts' : item & TF.Number ? 'numbers' : 'other';
+  });
+  const all = ['null', 'text', 'number', 'bool', 'texts', 'numbers'];
+  return all.every((kind) => kinds.includes(kind)) && kinds.every((kind) => all.includes(kind));
 }
 
 function lowerObjectFields(
@@ -93,17 +127,34 @@ function lowerObjectFields(
     .getPropertiesOfType(type)
     .filter((prop) => prop.name !== skipName)
     .sort((a, b) => (a.name < b.name ? -1 : 1))
-    .map((prop) => ({
-      name: prop.name,
-      type: lowerType(
-        host,
-        host.checker.getTypeOfSymbolAtLocation(prop, node),
-        node,
-        false,
-        active
-      ),
-      source: host.spanOf(node),
-    }));
+    .map((prop): IR.DataField => {
+      const field = host.checker.getTypeOfSymbolAtLocation(prop, node);
+      const optional =
+        (prop.flags & ts.SymbolFlags.Optional) !== 0 ||
+        (field.isUnion() && field.types.some((t) => t.flags & TF.Undefined));
+      const base = optional ? host.checker.getNonNullableType(field) : field;
+      let value = lowerType(host, base, node, false, active);
+      const source = host.spanOf(node);
+      if (optional && field.isUnion() && field.types.some((t) => t.flags & TF.Null))
+        value = internNullable(host, value, source);
+      return { name: prop.name, type: value, source, ...(optional ? { optional: true } : {}) };
+    });
+}
+
+export function internOptional(
+  host: ProducerHost,
+  value: IR.ValueType,
+  source: IR.SourceSpan
+): IR.DataRef {
+  return internType(host, `optional:${value}`, () => ({ kind: 'optional', value, source }));
+}
+
+export function internNullable(
+  host: ProducerHost,
+  value: IR.ValueType,
+  source: IR.SourceSpan
+): IR.DataRef {
+  return internType(host, `nullable:${value}`, () => ({ kind: 'nullable', value, source }));
 }
 
 export function lowerType(
@@ -128,6 +179,11 @@ export function lowerType(
   };
   const bad = (what: string): never =>
     fail('producer/value-type', node, `${what} ${ch.typeToString(type)}.`);
+  if (type.isUnion() && isPlainUnion(host, type)) return internPlain(host, sp());
+  if (type.isUnion() && type.types.some((t) => t.flags & TF.Null)) {
+    const base = lowerType(host, ch.getNonNullableType(type), node, widen, active);
+    return internNullable(host, base, sp());
+  }
   if (type.flags & (TF.Void | TF.Undefined)) return 'unit';
   if (
     type.flags & TF.Boolean ||
@@ -153,7 +209,9 @@ export function lowerType(
     const tupleNumbers =
       ch.isTupleType(type) && args.length > 0 && args.every((item) => item.flags & TF.Number);
     if (
-      (elem && elem.flags & TF.String) ||
+      (elem &&
+        (elem.flags & TF.StringLike ||
+          (elem.isUnion() && elem.types.every((t) => t.flags & TF.StringLike)))) ||
       (ch.isTupleType(type) && args.length > 0 && args.every((item) => item.flags & TF.StringLike))
     )
       return internTextList(host, sp());
@@ -228,6 +286,9 @@ export function lowerType(
     !isAuthHandle(type, ch) &&
     type.getCallSignatures().length === 0
   ) {
+    const named = ch.getIndexTypeOfType(type, ts.IndexKind.String);
+    if (named?.isUnion() && isPlainUnion(host, named) && type.getProperties().length === 0)
+      return internPlainRecord(host, sp());
     return guardCycle(() =>
       internRecord(host, lowerObjectFields(host, type, node, undefined, active), sp())
     );
@@ -411,6 +472,14 @@ export function familyOf(host: ProducerHost, v: unknown, at: ts.Node): IR.Anatom
       }
       return { min, max, source: host.spanOf(roleAt) };
     };
+    const barsV = pick(m.spec, 'scrollbars');
+    const bars = host.dataOf(barsV, 'The scrollbars', call);
+    const role = (key: string) => host.declName(pick(bars, key), host.at(barsV, key, call), key);
+    const scrollbars = barsV !== undefined && {
+      scrollbar: role('scrollbar'),
+      thumb: role('thumb'),
+      orientation: role('orientation'),
+    };
     const relations: IR.AnatomyRelationIR[] = Array.isArray(relationData)
       ? relationData.map((relation) => {
           const relationAt = call;
@@ -456,7 +525,9 @@ export function familyOf(host: ProducerHost, v: unknown, at: ts.Node): IR.Anatom
         });
       return {
         name,
-        states: part('states', (d, s) => ({ type: s(d) })),
+        states: part('states', (d, s) => ({
+          type: d === 'data' ? internPlain(host, host.spanOf(roleAt)) : s(d),
+        })),
         actions: [
           ...part('actions', (d, s) => ({ params: [d].flat().map(s) })),
           ...part('requests', (d, s) => {
@@ -476,6 +547,7 @@ export function familyOf(host: ProducerHost, v: unknown, at: ts.Node): IR.Anatom
       debugName,
       roles,
       ...(relationsV !== undefined ? { relations } : {}),
+      ...(scrollbars ? { scrollbars } : {}),
       source: host.spanOf(call),
     };
   });

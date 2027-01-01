@@ -445,8 +445,13 @@ test('TypeScript 校验每个演示能力声明，GPUI 拒绝尚未降低的能�
         assert.match(rust, /p::view_geometry::view_geometry\(/);
       } else if (name === 'Axis') {
         assert.match(emitGpui(unit), /p::view_axis::view_axis\(/);
+      } else if (name !== 'Rows') {
+        assert.match(emitGpui(unit), /p::view_presence::view_presence\(/);
       } else {
-        const unsupported = list.find((c) => c.kind !== 'geometry') ?? list[0];
+        const unsupported =
+          list.find((c) => c.kind === 'window') ??
+          list.find((c) => c.kind !== 'geometry') ??
+          list[0];
         assert.throws(
           () => emitGpui(unit),
           (e) => {
@@ -525,6 +530,9 @@ test('TypeScript 校验每个演示能力声明，GPUI 拒绝尚未降低的能�
           reject((u) => {
             const o = op(u);
             u.capabilities = [o];
+            u.domains = u.observers = [];
+            const used = [o.callback, ...o.inputs.map(({ fn }) => fn)];
+            u.behaviors = u.behaviors.filter(({ binding }) => used.includes(binding.id));
             return o.source;
           });
           reject((u) => {

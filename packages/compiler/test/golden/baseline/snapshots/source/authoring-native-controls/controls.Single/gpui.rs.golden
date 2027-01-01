@@ -215,6 +215,18 @@ mod __pui_generated {
             let cx = &mut *self.cx;
             window.focus(&view.focus_handle, cx);
         }
+
+        pub fn select(&mut self, anchor: f64, focus: f64) -> bool {
+            let (accepted, facts) = self
+                .owner
+                .text_control
+                .set_selection(anchor, focus, self.cx);
+            if let Some(facts) = facts {
+                self.owner.__pui_text_edit(self.cx, facts);
+            }
+            self.cx.notify();
+            accepted
+        }
     }
 
     enum SingleCommand {
@@ -403,12 +415,9 @@ mod __pui_generated {
             cx: &mut Cx<Self>,
         ) {
             if !events.is_empty() {
-                let snapshot = self.text_control.begin_edit_callback();
                 for facts in events {
                     self.__pui_text_edit(cx, facts);
                 }
-                self.text_control.end_edit_callback(snapshot);
-                self.text_control.schedule_controlled_restore(cx);
                 cx.notify();
             }
         }
@@ -515,6 +524,7 @@ mod __pui_generated {
                 let events = view.text_control.handle_key_down(ev, window, cx);
                 view.__pui_text_events(events, cx);
             }));
+            node = p::text_control::text_control_selection(node, &self.text_control);
             node = node.child(self.text_control.element(&self.focus_handle));
             p::accessible_disabled(
                 p::text_control::text_control_a11y(node, &self.text_control, window, cx),

@@ -201,20 +201,19 @@ mod __pui_generated {
 
         fn __pui_action_2(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
             let mut pending_0 = p::PendingWrite::new(&self.field_0);
-            let mut effect_1: Option<(documentData1,)> = None;
             if self.props.disabled {
                 return ActionOutcome::Committed;
             }
-            let local_2: bool = !Self::__pui_fn_1(&self.props.active, *pending_0.read());
+            let local_1: bool = !Self::__pui_fn_1(&self.props.active, *pending_0.read());
             if if (&self.props.active).is_some() {
                 "present"
             } else {
                 "omitted"
             } == "omitted"
             {
-                pending_0.write(local_2);
+                pending_0.write(local_1);
             }
-            effect_1 = Some((documentData1 { active: local_2 },));
+            let local_2: documentData1 = documentData1 { active: local_1 };
             let mut changed = false;
             if let Some(next) = pending_0.finish() {
                 changed |= self.field_0 != next;
@@ -224,9 +223,7 @@ mod __pui_generated {
             if changed {
                 cx.notify();
             }
-            if let Some(prepared_3) = effect_1.take() {
-                cx.emit(documentSignal::activeChange(prepared_3.0));
-            }
+            cx.emit(documentSignal::activeChange(local_2));
             self.publication.mark(cx, true, Self::__pui_resume);
             ActionOutcome::Committed
         }
@@ -267,15 +264,20 @@ mod __pui_generated {
                 a(&self.projection(), node.style());
             }
             node = node.tab_index(0);
-            node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
-                p::dispatch_action(
-                    !view.publication.publishing,
-                    view,
-                    cx,
-                    move |__pui_v, __pui_c| __pui_v.__pui_submit(documentCommand::Action2, __pui_c),
-                    |_, _| {},
-                );
-            }));
+            node = p::on_press(
+                node,
+                cx.listener(|view, _: &g::ClickEvent, _, cx| {
+                    p::dispatch_action(
+                        !view.publication.publishing,
+                        view,
+                        cx,
+                        move |__pui_v, __pui_c| {
+                            __pui_v.__pui_submit(documentCommand::Action2, __pui_c)
+                        },
+                        |_, _| {},
+                    );
+                }),
+            );
             node = node.child(text_1);
             node
         }

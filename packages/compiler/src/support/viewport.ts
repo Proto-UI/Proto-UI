@@ -1,6 +1,7 @@
 export {
   bindScrollSurface,
   bindScroll,
+  ScrollSurface,
   windowRange,
   WindowCoordinator,
   ElementWindowRows,

@@ -170,8 +170,8 @@ criteria:
         - C-STATE-INTERACTION-0001
   - id: P-BASE-TABS-TRIGGER-AUTOMATIC-FOCUS-SELECTION
     text:
-      zh-CN: 在 `activationMode="automatic"` 时，enabled trigger 获得 focus 可以请求 root selection。
-      en: When `activationMode="automatic"`, an enabled trigger may request root selection when it receives focus.
+      zh-CN: 在 `activationMode="automatic"` 时，enabled trigger 获得 focus 可以请求 root selection。仅当 List 可拖动时，由按下带来的 focus 不请求，按下在松开激活时只请求一次。
+      en: When `activationMode="automatic"`, an enabled trigger may request root selection when it receives focus. Only in a draggable List, the focus that a press brings does not request it; the press requests it once, when it activates on release.
     dependsOn:
       prototypes:
         - P-BASE-TABS
@@ -270,6 +270,9 @@ revisions:
   - version: 0.2.0-rc.0
     change: refined
     summary: Made keyboard activation and Space default-action control explicit.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: In a draggable List a press selects on release and not when it brings the focus.
 tags:
   - prototype
   - base

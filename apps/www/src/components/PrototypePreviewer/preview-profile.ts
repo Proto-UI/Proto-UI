@@ -87,7 +87,7 @@ export function createPreviewProfile(root: HTMLElement) {
 
   function syncCode() {
     if (!current || !selected) return;
-    const code = root.querySelector<HTMLElement>('[data-code-content] code');
+    const code = root.querySelector<HTMLElement>('[data-code] code');
     if (!code) return;
     syncProfileSource(code, current.initial, selected);
     // Some examples omit the surrounding Style Scope entirely. Leave their
@@ -101,7 +101,7 @@ export function createPreviewProfile(root: HTMLElement) {
     scopeNote.textContent = root.ownerDocument.documentElement.lang.startsWith('zh')
       ? `预览的外层 Style Scope 使用 styleProfile="${selected}"。复制的代码不含该外层作用域。`
       : `This preview uses styleProfile="${selected}" on an outer Style Scope. The copied code omits that scope.`;
-    code.closest('[data-code-shell]')?.prepend(scopeNote);
+    code.closest('[data-code]')?.before(scopeNote);
   }
 
   function choose(next: ShadcnStyleId) {
@@ -166,6 +166,13 @@ export function createPreviewProfile(root: HTMLElement) {
             control.value = selected ?? session.value;
             control.disabled = busy;
             mount.prepend(control.element);
+            // On a narrow page the row scrolls. Begin with the chosen one in the middle.
+            const row = control.element;
+            const chosen = row.querySelector(`[data-value="${control.value}"]`);
+            if (chosen) {
+              const [inner, outer] = [chosen.getBoundingClientRect(), row.getBoundingClientRect()];
+              row.scrollLeft += inner.left + inner.width / 2 - outer.left - outer.width / 2;
+            }
           };
           if (!deferUntilFirstPreviewPaint(root.ownerDocument, enhance)) enhance();
         },

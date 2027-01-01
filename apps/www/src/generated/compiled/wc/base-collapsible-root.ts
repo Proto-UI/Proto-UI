@@ -262,9 +262,6 @@ class BaseCollapsibleRoot extends HTMLElement {
             readText(rawReason, "BaseCollapsibleRoot.requestOpen.rawReason");
             return dispatchAction($owner, $inputs => {
                 let open_3: boolean = open;
-                let pendingEffect: [
-                    Data1
-                ] | undefined;
                 if (disabled || next === open_3) {
                     return;
                 }
@@ -272,74 +269,63 @@ class BaseCollapsibleRoot extends HTMLElement {
                 if ($inputs.open.kind === "omitted") {
                     open_3 = next;
                 }
-                pendingEffect = [Object.freeze({ open: next, reason: reason })];
+                const operand = Object.freeze({ open: next, reason: reason });
                 const provided = open;
                 if (!Object.is(open, open = open_3))
                     $invalidate();
                 const changed = !(provided === open);
                 if (changed)
                     $host.#provider0.publish();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("openChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("openChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }
         function openCollapsible(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let open_3: boolean = open;
-                let pendingEffect: [
-                    Data1
-                ] | undefined;
                 if (disabled || open_3) {
                     return;
                 }
                 if ($inputs.open.kind === "omitted") {
                     open_3 = true;
                 }
-                const reason: string = "programmatic";
-                pendingEffect = [Object.freeze({ open: true, reason: reason })];
+                const operand = Object.freeze({ open: true, reason: "programmatic" });
                 const provided = open;
                 if (!Object.is(open, open = open_3))
                     $invalidate();
                 const changed = !(provided === open);
                 if (changed)
                     $host.#provider0.publish();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("openChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("openChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }
         function close(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let open_3: boolean = open;
-                let pendingEffect: [
-                    Data1
-                ] | undefined;
                 if (disabled || !open_3) {
                     return;
                 }
                 if ($inputs.open.kind === "omitted") {
                     open_3 = false;
                 }
-                const reason: string = "programmatic";
-                pendingEffect = [Object.freeze({ open: false, reason: reason })];
+                const operand = Object.freeze({ open: false, reason: "programmatic" });
                 const provided = open;
                 if (!Object.is(open, open = open_3))
                     $invalidate();
                 const changed = !(provided === open);
                 if (changed)
                     $host.#provider0.publish();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("openChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("openChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }
         function toggle(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let open_3: boolean = open;
-                let pendingEffect: [
-                    Data1
-                ] | undefined;
                 if (disabled) {
                     return;
                 }
@@ -347,16 +333,15 @@ class BaseCollapsibleRoot extends HTMLElement {
                 if ($inputs.open.kind === "omitted") {
                     open_3 = next;
                 }
-                const reason: string = "programmatic";
-                pendingEffect = [Object.freeze({ open: next, reason: reason })];
+                const operand = Object.freeze({ open: next, reason: "programmatic" });
                 const provided = open;
                 if (!Object.is(open, open = open_3))
                     $invalidate();
                 const changed = !(provided === open);
                 if (changed)
                     $host.#provider0.publish();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("openChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("openChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }

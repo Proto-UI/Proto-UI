@@ -21,6 +21,7 @@ import {
   gpuiGeometryInitStmts,
   gpuiHostFields,
   gpuiReportFailure as report,
+  gpuiScrollInitStmts,
   gpuiTextControlInitStmts,
 } from '../gpui-bindings.ts';
 import { controlLabelInit } from '../gpui-control-label.ts';
@@ -61,9 +62,11 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
     x,
     queued,
     cleanup,
+    leased,
     hasGeometry,
     hasAxis,
     hasTextControl,
+    hasScroll,
     sites,
     captures,
     caps,
@@ -91,7 +94,9 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
     cleanup ||
     hasGeometry ||
     hasAxis ||
-    hasTextControl;
+    hasTextControl ||
+    hasScroll ||
+    Boolean(caps.media);
 
   const preflight = (span: SourceSpan | undefined): Stmt[] => [
     ...b.requirements.map((req) =>
@@ -157,6 +162,8 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
     ...(hasGeometry ? [stmt(rMethod(rField(selfPath, 'view_geometry'), 'dispose'))] : []),
     ...(hasAxis ? [stmt(rMethod(rField(selfPath, 'view_axis'), 'dispose'))] : []),
     ...(hasTextControl ? [stmt(rMethod(rField(selfPath, 'text_control'), 'dispose'))] : []),
+    ...(hasScroll ? [stmt(rMethod(rField(selfPath, 'scroll'), 'dispose'))] : []),
+    ...(caps.media ? [stmt(rMethod(rField(selfPath, 'media'), 'dispose', [app]))] : []),
     ...b.tasks.map((t) =>
       stmt(rMethod(rField(selfPath, `owned_task_${t.index}`), 'retire', [app]))
     ),
@@ -228,6 +235,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
           ...gpuiGeometryInitStmts(b, caps),
           ...gpuiAxisInitStmts(b, caps),
           ...gpuiTextControlInitStmts(b, caps),
+          ...gpuiScrollInitStmts(b, caps),
           ...b.provides.map(
             (pr): Stmt => ({
               kind: 'let',
@@ -268,19 +276,22 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
                 ...(queued
                   ? [{ name: 'publication', value: rCall('p::PublicationQueue::new') }]
                   : []),
+                ...(leased
+                  ? [{ name: 'view_epoch', value: rCall('p::view_epoch::ViewEpoch::default') }]
+                  : []),
                 ...(cleanup
                   ? [
-                      { name: 'view_epoch', value: rCall('p::view_epoch::ViewEpoch::default') },
                       { name: 'ending', value: rBool(false) },
                       { name: 'cleanup_pending', value: { kind: 'int' as const, value: 0 } },
                       { name: 'cleanup_owner', value: rPath('None') },
                     ]
                   : []),
                 ...gpuiHostFields(caps).map(({ name, value }) => ({ name, value })),
-                ...(caps.controlLabel ? [controlLabelInit] : []),
+                ...(caps.controlLabel ? [anatomy.labelPair ?? controlLabelInit] : []),
                 ...(hasGeometry ? [{ name: 'view_geometry' }] : []),
                 ...(hasAxis ? [{ name: 'view_axis' }] : []),
                 ...(hasTextControl ? [{ name: 'text_control' }] : []),
+                ...(hasScroll ? [{ name: 'scroll' }] : []),
                 { name: 'scope', value: rMethod(rPath('scope'), 'clone') },
                 { name: 'retired', value: rBool(false) },
                 ...b.contexts.map((k) => ({ name: `context_${k}` })),
@@ -529,39 +540,52 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
               ...(hasTextControl
                 ? [stmt(rMethod(rField(selfPath, 'text_control'), 'dispose'))]
                 : []),
+              ...(hasScroll ? [stmt(rMethod(rField(selfPath, 'scroll'), 'dispose'))] : []),
+              ...(caps.media ? [stmt(rMethod(rField(selfPath, 'media'), 'dispose', [cx]))] : []),
               ...b.tasks.map((t) =>
                 stmt(rMethod(rField(selfPath, `owned_task_${t.index}`), 'retire', [cx]))
               ),
-              {
-                kind: 'let',
-                pat: tuplePat(rIdent('cleanup'), rIdent('discarded')),
-                type: {
-                  kind: 'tuple',
-                  items: [
-                    rType('::std::collections::VecDeque', [rType('_')]),
-                    rType('::std::collections::VecDeque', [rType('_')]),
-                  ],
-                },
-                init: rMethod(
-                  rMethod(queueField(selfPath), 'drain', [
-                    { kind: 'path', path: { segments: [{ name: '..' }] } },
-                  ]),
-                  'partition',
-                  [
-                    closure(['command'], {
-                      kind: 'macro',
-                      path: path('matches'),
-                      args: [
-                        rPath('command'),
-                        [...new Set(b.unmounted.map((e) => e.index))]
-                          .map((i): Expr => rPath(`${N}Command::Unmounted${i}`))
-                          .reduce((l, r) => ({ kind: 'binary', op: '|', left: l, right: r })),
-                      ],
-                    }),
+              // Only the hooks of a leaving view still run.
+              ...(b.unmounted.length
+                ? [
+                    {
+                      kind: 'let' as const,
+                      pat: tuplePat(rIdent('cleanup'), rIdent('discarded')),
+                      type: {
+                        kind: 'tuple' as const,
+                        items: [
+                          rType('::std::collections::VecDeque', [rType('_')]),
+                          rType('::std::collections::VecDeque', [rType('_')]),
+                        ],
+                      },
+                      init: rMethod(
+                        rMethod(queueField(selfPath), 'drain', [
+                          { kind: 'path', path: { segments: [{ name: '..' }] } },
+                        ]),
+                        'partition',
+                        [
+                          closure(['command'], {
+                            kind: 'macro',
+                            path: path('matches'),
+                            args: [
+                              rPath('command'),
+                              [...new Set(b.unmounted.map((e) => e.index))]
+                                .map((i): Expr => rPath(`${N}Command::Unmounted${i}`))
+                                .reduce((l, r) => ({ kind: 'binary', op: '|', left: l, right: r })),
+                            ],
+                          }),
+                        ]
+                      ),
+                    },
+                    assign(queueField(selfPath), rPath('cleanup')),
                   ]
-                ),
-              },
-              assign(queueField(selfPath), rPath('cleanup')),
+                : [
+                    {
+                      kind: 'let' as const,
+                      pat: rIdent('discarded'),
+                      init: rCall('::std::mem::take', [mutBorrow(queueField(selfPath))]),
+                    },
+                  ]),
               stmt(rCall('p::release_after_update', [cx, rPath('discarded')])),
               {
                 kind: 'let',

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+import type { VisualFeedbackFrame } from '@proto.ui/module-feedback';
 import * as accordion from '../src/accordion';
 import * as collapsible from '../src/collapsible';
 
@@ -7,6 +8,11 @@ const flush = async () => {
   for (let i = 0; i < 12; i++) await Promise.resolve();
 };
 const tokens = (el: Element) => (el.getAttribute('data-pui-style') ?? '').split(/\s+/);
+
+const materials = new WeakMap<HTMLElement, VisualFeedbackFrame['material']>();
+function expectNoMaterial(...parts: HTMLElement[]) {
+  for (const part of parts) expect(materials.get(part)).toEqual({ slot: null, candidates: [] });
+}
 
 beforeEach(() => {
   for (const proto of [
@@ -18,15 +24,35 @@ beforeEach(() => {
     collapsible.collapsibleRoot,
     collapsible.collapsibleTrigger,
     collapsible.collapsibleContent,
-  ])
-    if (!customElements.get(proto.name)) AdaptToWebComponent(proto as any);
+  ]) {
+    if (customElements.get(proto.name)) continue;
+    AdaptToWebComponent(proto as any, {
+      createVisualSink: (host, effects) => ({
+        commit(frame) {
+          materials.set(host, frame.material);
+          effects.queueStyle({ ...frame.style, tokens: [...frame.style.tokens] });
+          effects.requestFlush();
+        },
+        release() {
+          materials.delete(host);
+        },
+      }),
+    });
+  }
   document.documentElement.dataset.controlProfile = 'coarse';
 });
 afterEach(async () => {
-  delete document.documentElement.dataset.controlProfile;
   document.body.replaceChildren();
   await flush();
+  delete document.documentElement.dataset.controlProfile;
 });
+
+async function switchProfile(profile: 'coarse' | 'fine') {
+  document.documentElement.dataset.controlProfile = profile;
+  // happy-dom 在下一轮事件循环交付根属性的 MutationObserver 通知。
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await flush();
+}
 
 async function mount(rootProps: Record<string, unknown> = {}, itemProps = {}) {
   const make = (role: string, props = {}, ...children: (Node | string)[]) => {
@@ -52,7 +78,7 @@ describe('Liquid Glass Accordion rows', () => {
     const f = await mount();
     expect(tokens(f.root)).toContain('rounded-[26px]');
     expect(tokens(f.trigger)).toEqual(expect.arrayContaining(['min-h-[52px]', 'text-[1.0625rem]']));
-    expect(document.querySelector('[data-pui-glass],[data-pui-material]')).toBeNull();
+    expectNoMaterial(f.root, f.trigger, f.content);
     expect(tokens(f.arrow())).toContain('rotate-0');
     f.trigger.dispatchEvent(new CustomEvent('pointer.down'));
     f.trigger.click();
@@ -91,27 +117,61 @@ describe('Liquid Glass Accordion rows', () => {
 });
 
 describe('Liquid Glass Collapsible', () => {
-  it('is one such row on each platform', async () => {
-    const root = document.createElement('liquid-glass-collapsible-root') as any;
-    const trigger = document.createElement('liquid-glass-collapsible-trigger') as any;
-    const content = document.createElement('liquid-glass-collapsible-content') as any;
+  async function mountRow() {
+    const root = document.createElement('liquid-glass-collapsible-root');
+    const trigger = document.createElement('liquid-glass-collapsible-trigger');
+    const content = document.createElement('liquid-glass-collapsible-content');
     trigger.append('Shipping');
     content.append('Three days');
     root.append(trigger, content);
     document.body.append(root);
     await flush();
-    const arrow = () => trigger.querySelector('svg')!.parentElement!;
+    return { root, trigger, content, arrow: () => trigger.querySelector('svg')!.parentElement! };
+  }
+
+  it.each(['coarse', 'fine'])('keeps a held %s row free of material', async (profile) => {
+    document.documentElement.dataset.controlProfile = profile;
+    const { root, trigger } = await mountRow();
+    expectNoMaterial(root, trigger);
+    expect(tokens(trigger)).not.toContain('bg-fill');
+    const pointer = { bubbles: true, isPrimary: true, pointerId: 1 };
+    trigger.dispatchEvent(new PointerEvent('pointerdown', pointer));
+    await flush();
+    expect(tokens(trigger).includes('bg-fill')).toBe(profile === 'coarse');
+    expectNoMaterial(root, trigger);
+    trigger.dispatchEvent(new PointerEvent('pointercancel', pointer));
+    await flush();
+    expect(tokens(trigger)).not.toContain('bg-fill');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('keeps the row open while moving the arrow and changing the panel inset', async () => {
+    const { root, trigger, content, arrow } = await mountRow();
     expect(tokens(root)).toContain('rounded-[26px]');
     expect(tokens(trigger)).toContain('min-h-[52px]');
-    expect(trigger.lastElementChild).toBe(arrow());
-    expect(document.querySelector('[data-pui-glass],[data-pui-material]')).toBeNull();
+    expect(tokens(arrow())).toEqual(expect.arrayContaining(['ms-auto', 'rotate-0']));
     trigger.click();
     await flush();
     expect(tokens(arrow())).toContain('rotate-90');
     expect(arrow().querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
-    document.documentElement.dataset.controlProfile = 'fine';
-    await flush();
-    expect(trigger.firstElementChild).toBe(arrow());
-    await expect.poll(() => tokens(root)).toContain('bg-transparent');
+    expect(tokens(content)).toEqual(expect.arrayContaining(['block', 'ps-9']));
+    expect(tokens(content.firstElementChild!)).toContain('border-t');
+    expectNoMaterial(root, trigger, content);
+
+    await switchProfile('fine');
+    expect(tokens(root)).toContain('bg-transparent');
+    expect(tokens(trigger)).toContain('min-h-6');
+    expect(tokens(arrow())).toEqual(expect.arrayContaining(['order-first', 'rotate-90']));
+    expect(tokens(arrow())).not.toContain('ms-auto');
+    expect(tokens(content)).toEqual(expect.arrayContaining(['block', 'ps-3']));
+    expect(tokens(content.firstElementChild!)).toContain('hidden');
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expectNoMaterial(root, trigger, content);
+
+    await switchProfile('coarse');
+    expect(tokens(arrow())).toContain('ms-auto');
+    expect(tokens(arrow())).not.toContain('order-first');
+    expect(tokens(content.firstElementChild!)).toContain('border-t');
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
   });
 });

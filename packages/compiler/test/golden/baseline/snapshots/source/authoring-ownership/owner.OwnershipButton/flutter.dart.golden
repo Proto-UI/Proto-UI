@@ -207,12 +207,11 @@ class OwnershipButtonState extends State<OwnershipButton> {
   ProtoActionDispatch<void> _activate() {
     return _actions.run<void>(() {
       var pending_active = _active;
-      (bool,)? pendingEffect;
       final next = !pending_active;
       if (_inputs.active == null) {
         pending_active = next;
       }
-      pendingEffect = (next,);
+      final operand = next;
       final beforeCommit = _active;
       _active = pending_active;
       if (!_viewRetiring) {
@@ -224,11 +223,9 @@ class OwnershipButtonState extends State<OwnershipButton> {
       if (observerChanged) {
         _observeActive();
       }
-      if (pendingEffect case (final prepared,)) {
-        _actions.effect(() {
-          widget.onRequest?.call(prepared);
-        });
-      }
+      _actions.effect(() {
+        widget.onRequest?.call(operand);
+      });
       return;
     });
   }
@@ -326,17 +323,13 @@ class OwnershipButtonState extends State<OwnershipButton> {
   ProtoActionDispatch<void> _disabledChanged() {
     return _actions.run<void>(() {
       var pending_pressed = _pressed;
-      ()? pendingEffect;
       if (_inputs.disabled) {
         pending_pressed = false;
       }
-      pendingEffect = ();
       _pressed = pending_pressed;
-      if (pendingEffect case ()) {
-        _actions.effect(() {
-          widget.onEntry?.call('disabled');
-        });
-      }
+      _actions.effect(() {
+        widget.onEntry?.call('disabled');
+      });
       return;
     });
   }

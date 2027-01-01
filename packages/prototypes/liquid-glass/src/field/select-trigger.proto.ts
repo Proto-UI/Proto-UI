@@ -1,12 +1,20 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import {
-  asFieldSelectTrigger,
   type FieldSelectTriggerProps,
   type FieldSelectTriggerExposes,
   type FieldSelectTriggerAsHookContract,
 } from '@proto.ui/prototypes-base/field';
-import { setupGlassCommand } from '../glass-command';
-import { projectBase, useBaseVisual } from './base-projection';
+import { asFieldSelectTrigger } from '@proto.ui/prototypes-base/field/select-trigger/proto';
+import { SIZES, FINE_SIZES } from '../button-sizes';
+import { moveAsButton } from '../held-button';
+import { COMMAND_DISABLED_FOCUSABLE, COMMAND_FOCUS } from '../interactive-surface';
+import {
+  GLASS_COMMAND,
+  EDGE,
+  FILL_REGULAR,
+  FILL_DISABLED,
+  FILL_DISABLED_GLASS,
+} from '../overlay-surface';
 
 export type LiquidGlassFieldSelectTriggerProps = FieldSelectTriggerProps;
 export type LiquidGlassFieldSelectTriggerExposes = FieldSelectTriggerExposes;
@@ -15,22 +23,43 @@ export type LiquidGlassFieldSelectTriggerAsHookContract = FieldSelectTriggerAsHo
 /** Field semantics and ordinary Select share both the Base request owner and the visual projection. */
 const prototype = definePrototype({
   name: 'liquid-glass-field-select-trigger',
-  setup() {
-    const trigger = asFieldSelectTrigger();
-    const binding = trigger.getAsHookHandle?.('as-optional-field-control');
-    if (!trigger.stateHandles || !binding?.state?.invalid)
-      throw new Error('[liquid-glass-field-select-trigger] Required Base/Field facts are missing.');
-    // The glass command and the Field invalid edge read the Base trigger's Core states.
-    useBaseVisual((base) => {
-      setupGlassCommand(base, trigger.stateHandles!);
-      base.feedback.style.use(
-        tw('min-w-0 max-w-full justify-between whitespace-normal text-start')
-      );
-      base.rule({
-        when: (w) => w.state(binding.state.invalid).eq(true),
-        intent: (i) => i.feedback.style.use(tw('border-2 border-destructive')),
-      });
+  setup(def) {
+    const { disabled, pressed, focusVisible, fieldInvalid, covered } = asFieldSelectTrigger();
+    const profile = def.meta.preference('preference.controlProfile');
+    const motion = def.meta.preference('preference.reducedMotion');
+    const contrast = def.meta.preference('preference.contrast');
+    const forcedColors = def.meta.preference('preference.forcedColors');
+    def.rule({
+      when: () => true,
+      style: tw(
+        GLASS_COMMAND,
+        SIZES.default,
+        FILL_REGULAR,
+        'shrink-0 min-w-0 max-w-full justify-between whitespace-normal text-start'
+      ),
     });
+    def.rule({ when: (read) => read.get(profile) === 'fine', style: tw(FINE_SIZES.default) });
+    def.rule({
+      when: (read) => read.get(contrast) === 'more' || read.get(forcedColors) === 'active',
+      style: tw(EDGE),
+    });
+    def.rule({ when: (read) => read.get(focusVisible), style: tw(COMMAND_FOCUS) });
+    def.rule({
+      when: (read) => read.get(disabled),
+      style: tw(COMMAND_DISABLED_FOCUSABLE, FILL_DISABLED, FILL_DISABLED_GLASS),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(covered) && (read.get(profile) === 'fine' || read.get(motion) !== 'no-preference'),
+      style: tw('opacity-0'),
+    });
+    def.rule({ when: (read) => read.get(fieldInvalid), style: tw('border-2 border-destructive') });
+    def.view.material({ source: { kind: 'in-app-backdrop' } });
+    def.rule({ when: () => true, material: { intent: 'liquid-glass', variant: 'regular' } });
+    moveAsButton(
+      def,
+      def.derive('held', (read) => read.get(pressed) && !read.get(disabled))
+    );
     // The same view as setupSelectTriggerVisual: the slot, then the chevron.
     return (r) =>
       r.el('div', {}, [
@@ -59,7 +88,4 @@ const prototype = definePrototype({
   },
 });
 
-export default projectBase<
-  LiquidGlassFieldSelectTriggerProps,
-  LiquidGlassFieldSelectTriggerExposes
->(prototype, asFieldSelectTrigger.modules);
+export default prototype;

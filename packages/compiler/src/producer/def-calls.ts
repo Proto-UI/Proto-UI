@@ -1,7 +1,9 @@
 /**
  * Setup-time `def.*` authoring API handlers decomposed by capability family.
  */
+import { OVERLAY_LAYOUT_INPUTS } from '../ir/overlay-layout.ts';
 import ts from 'typescript';
+import { internOptional } from './types-and-decls.ts';
 import {
   AUTHORING_HIT_PARTICIPATION_MODES,
   AUTHORING_MOTION_INPUTS,
@@ -15,23 +17,34 @@ import {
   type NumberConstraints,
   type NumberListConstraints,
 } from '@proto.ui/core/internal';
-import { CAPABILITY_REGISTRY, materialError, PREFERENCE_KEYS } from '../capabilities.ts';
+import {
+  CAPABILITY_REGISTRY,
+  materialError,
+  overlayLayoutIssue,
+  PREFERENCE_KEYS,
+  PRESENCE_CASES,
+  presencePathIssue,
+} from '../capabilities.ts';
+import { defineCallbacks } from './callbacks.ts';
 import { focusScopeViewHandle, overlayViewHandle } from './capabilities.ts';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
-import { SCROLL_FACTS, INPUT_EVENTS, inputFields, lookupDataType } from '../ir.ts';
+import { scrollFacts, INPUT_EVENTS, inputFields, lookupDataType } from '../ir.ts';
 import type * as IR from '../ir.ts';
 import {
   DEF_FNS,
   DEF_NS,
   NATIVE_CAPS,
   ROVING_MOVES,
+  bindCallArguments,
   fail,
   init,
   literal,
+  paramsOf,
   pick,
   reads,
   rejectAnatomy,
   rejectSource,
+  type CapabilityEntry,
   type CompBuilder,
   type Made,
   type ProducerHost,
@@ -85,14 +98,30 @@ function defBehavior(
     host.fnOf(a[task ? 2 : 1], site, `producer/${path}`, fnMsg) ??
     fail(`producer/${path}`, site, fnMsg);
   const t0 = path === 'action' && site.typeArguments?.[0];
+  const defaulted = new Set<ts.TypeNode>();
+  if (t0 && ts.isTupleTypeNode(t0)) {
+    // The action context occupies the first runtime argument. Bind the remaining
+    // tuple to actual parameters before deciding which omissions reach the body.
+    bindCallArguments(
+      paramsOf(fn.decl),
+      [undefined, ...t0.elements],
+      (parameter, element) => {
+        if (element && parameter.initializer) defaulted.add(element);
+      },
+      () => {}
+    );
+  }
   const argTypes =
     t0 && ts.isTupleTypeNode(t0)
-      ? t0.elements.map((el) =>
-          host.lowerType(
-            host.checker.getTypeFromTypeNode(ts.isNamedTupleMember(el) ? el.type : el),
-            el
-          )
-        )
+      ? t0.elements.map((el) => {
+          const optional = ts.isNamedTupleMember(el)
+            ? !!el.questionToken
+            : ts.isOptionalTypeNode(el);
+          const node = ts.isNamedTupleMember(el) || ts.isOptionalTypeNode(el) ? el.type : el;
+          const type = host.lowerType(host.checker.getTypeFromTypeNode(node), el);
+          if (!optional || defaulted.has(el)) return type;
+          return internOptional(host, type, host.spanOf(el));
+        })
       : undefined;
   const rt = derived
     ? host.lowerTypeArg(site, 0, () => host.returnType(fn.decl))
@@ -103,6 +132,7 @@ function defBehavior(
   comp.behaviors.push(
     host.lowerBehavior(comp, id, name, derived ? 'pure' : task ? 'task' : 'action', fn.decl, rt, {
       argTypes,
+      entry: path === 'action',
       ...fn,
       ctxSyms: host.callbackContext(fn.decl),
     })
@@ -167,9 +197,7 @@ function defRule(
       rAt,
       'A style rule needs a target declared by its owner.'
     );
-  const whenFn =
-      host.optFn(r, 'when', site) ?? fail('producer/rule', rAt, 'A rule needs a when function.'),
-    wid = comp.nextId('rule_when');
+  const condition = host.asHandle(pick(r, 'when'));
   if (style !== undefined && mv !== undefined)
     rejectSource(
       DIAGNOSTIC_CODES.ruleTarget,
@@ -196,7 +224,15 @@ function defRule(
       rAt,
       'A rule needs a style or a material candidate.'
     );
-  host.lowerFn(comp, wid, 'when', 'pure', whenFn, 'bool');
+  let wid: string;
+  if (style !== undefined && condition.kind === 'state' && condition.type === 'bool') {
+    wid = host.readOf(comp, 'rule_when', condition, 'bool', init(host.at(r, 'when', site)));
+  } else {
+    const whenFn =
+      host.optFn(r, 'when', site) ?? fail('producer/rule', rAt, 'Expected a rule predicate.');
+    wid = comp.nextId('rule_when');
+    host.lowerFn(comp, wid, 'when', 'pure', whenFn, 'bool');
+  }
   const when: IR.CapabilityProp = { name: 'when', fn: wid, source: host.spanOf(rAt) };
   comp.capabilities.push(
     style !== undefined
@@ -291,13 +327,14 @@ function defPropsDefine(
       source = host.spanOf(at);
     host.setupOptions(
       pv,
-      ['type', 'optional', 'controlMode', 'default', 'options', 'constraints', 'empty'],
+      ['type', 'optional', 'controlMode', 'default', 'options', 'constraints', 'empty', 'fields'],
       at,
       `Prop ${name}`,
       false
     );
     const {
       type: pt,
+      fields,
       optional,
       controlMode: cm,
       default: d,
@@ -306,6 +343,7 @@ function defPropsDefine(
       empty: rawEmpty,
     } = host.dataOf(pv, `Prop ${name}`, at) as {
       type?: string;
+      fields?: Record<string, { type: string; optional?: boolean }>;
       optional?: boolean;
       controlMode?: IR.InputBinding['controlMode'];
       default?: unknown;
@@ -313,7 +351,19 @@ function defPropsDefine(
       constraints?: unknown;
       empty?: unknown;
     };
-    if (!['boolean', 'number', 'string', 'string-list', 'number-list', 'enum'].includes(pt!))
+    if (fields !== undefined && pt !== 'object') badProp(at, 'Only record inputs declare fields.');
+    if (
+      pt === 'object' &&
+      (optional !== true || !fields || typeof fields !== 'object' || Array.isArray(fields))
+    )
+      fail(
+        'producer/record-input',
+        at,
+        'Record inputs require a typed field schema on component targets.'
+      );
+    if (
+      !['boolean', 'number', 'string', 'string-list', 'number-list', 'enum', 'object'].includes(pt!)
+    )
       rejectSource(
         DIAGNOSTIC_CODES.propType,
         'props',
@@ -378,8 +428,10 @@ function defPropsDefine(
         );
       }
       if (cm === 'fixed-instance') badProp(eAt, fixedEmptyMessage(name));
+      if (rawEmpty === 'accept' && (pt !== 'number' || constraints !== undefined))
+        badProp(eAt, `Prop ${name} with empty: 'accept' requires a number without constraints.`);
       if (d === undefined && !optional) {
-        badProp(eAt, `Prop ${name} with empty: 'fallback' requires a default.`);
+        badProp(eAt, `Prop ${name} with empty: '${rawEmpty}' requires a default.`);
       }
       const defaultAt = host.at(pv, 'default', at);
       if (pt === 'string-list' && !optional && !isTextList)
@@ -387,7 +439,7 @@ function defPropsDefine(
       if (pt === 'number' && !optional && !Number.isFinite(d))
         badProp(
           defaultAt,
-          `Prop ${name} with empty: 'fallback' requires a finite numeric default.`
+          `Prop ${name} with empty: '${rawEmpty}' requires a finite numeric default.`
         );
       if (pt === 'number-list' && !optional && !(Array.isArray(d) && d.every(Number.isFinite)))
         badProp(
@@ -408,7 +460,37 @@ function defPropsDefine(
             : pt === 'number-list'
               ? host.internNumberList(source)
               : 'text';
+    if (pt === 'object' && fields) {
+      vt = host.internRecord(
+        Object.keys(fields)
+          .sort()
+          .map((key): IR.DataField => {
+            const field = fields[key]!;
+            if (
+              !field ||
+              (field.optional !== undefined && typeof field.optional !== 'boolean') ||
+              Object.keys(field).some((k) => k !== 'type' && k !== 'optional')
+            )
+              badProp(at, `Invalid field ${name}.${key}.`);
+            const type =
+              field.type === 'boolean'
+                ? 'bool'
+                : field.type === 'number'
+                  ? 'number'
+                  : field.type === 'string'
+                    ? 'text'
+                    : field.type === 'string-list'
+                      ? host.internTextList(source)
+                      : field.type === 'number-list'
+                        ? host.internNumberList(source)
+                        : badProp(at, `Invalid field type for ${name}.${key}.`);
+            return { name: key, type, source, ...(field.optional ? { optional: true } : {}) };
+          }),
+        source
+      );
+    }
     const options = pt === 'enum' ? o : undefined;
+    if (empty === 'accept') vt = host.internNullable(vt, source);
     if (optional) vt = host.internPresence(vt, source);
     if (pt === 'string-list' && d !== undefined && !isTextList)
       badProp(host.at(pv, 'default', at), `Prop ${name} default must be a string list.`);
@@ -525,7 +607,14 @@ function defExpose(
   if (method === 'event') {
     const vt = host.lowerTypeArg(site, 0, () => 'unit'),
       id = comp.nextId(`ev_${name}`);
-    comp.signals.push({ id, name, type: vt, source: host.spanOf(site) });
+    const legacyCopy = pick(a[1], 'legacyCopy') === true;
+    comp.signals.push({
+      id,
+      name,
+      type: vt,
+      source: host.spanOf(site),
+      ...(legacyCopy ? { legacyCopy: true } : {}),
+    });
     return host.handle({ kind: 'event', id, type: vt });
   }
   if (method === 'state' && 'id' in x)
@@ -536,20 +625,40 @@ function defExpose(
           ? x.id
           : host.readOf(comp, `proj_${name}`, x, 'text', site.arguments[1] ?? site),
     });
-  else if (method === 'action' && x.kind === 'action') comp.actions.push({ name, fn: x.id });
-  else if (
+  else if ((method === 'action' || method === 'method') && x.kind === 'action') {
+    if (method === 'method' && a[2] !== undefined)
+      host.setupOptions(a[2], ['disposed'], site.arguments[2] ?? site, 'method', false);
+    const fallback = method === 'method' ? pick(a[2], 'disposed') : undefined;
+    comp.actions.push({
+      name,
+      fn: x.id,
+      ...(method === 'method' ? { convention: 'synchronous' } : {}),
+      ...(fallback === undefined
+        ? {}
+        : { disposed: host.dataOf(fallback, 'Method fallback', site.arguments[2] ?? site) }),
+    });
+  } else if (
     method === 'method' &&
     (x.kind === 'focus-cmd' ||
       x.kind === 'blur-cmd' ||
       x.kind === 'picker-reset' ||
-      x.kind === 'text-reset')
+      x.kind === 'text-reset' ||
+      x.kind === 'text-select')
   ) {
     const m = (x.cap.meta ??= {}) as {
         command?: string;
         blurCommand?: string;
         reset?: string;
+        select?: string;
       },
-      k = x.kind === 'focus-cmd' ? 'command' : x.kind === 'blur-cmd' ? 'blurCommand' : 'reset';
+      k =
+        x.kind === 'focus-cmd'
+          ? 'command'
+          : x.kind === 'blur-cmd'
+            ? 'blurCommand'
+            : x.kind === 'text-select'
+              ? 'select'
+              : 'reset';
     if (m[k] !== undefined) fail('producer/expose', site, 'One command exposed under two names.');
     m[k] = name;
   } else
@@ -775,29 +884,42 @@ function defScrollSurface(
   let meta: IR.CapabilityMetaByKind['scroll'] | undefined;
   if (chrome !== undefined) {
     const at = host.at(options, 'chrome', site);
-    host.setupOptions(
-      chrome,
-      ['scope', 'anatomy', 'scrollbarRole', 'thumbRole', 'orientationExpose'],
-      at,
-      'scroll.chrome',
-      false
-    );
-    const name = (key: string) => host.declName(pick(chrome, key), host.at(chrome, key, at), key);
+    host.setupOptions(chrome, ['scope', 'anatomy'], at, 'scroll.chrome', false);
+    const { id: family, scrollbars } = host.familyOf(pick(chrome, 'anatomy'), at);
+    if (!scrollbars)
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'scroll',
+        at,
+        'scroll.chrome needs a family that declares its scrollbars.'
+      );
     meta = {
       chrome: {
         scope: host.ctxKeyOf(pick(chrome, 'scope'), at).binding.id,
-        family: host.familyOf(pick(chrome, 'anatomy'), at).id,
-        scrollbarRole: name('scrollbarRole'),
-        thumbRole: name('thumbRole'),
-        orientationExpose: name('orientationExpose'),
+        family,
+        scrollbarRole: scrollbars.scrollbar,
+        thumbRole: scrollbars.thumb,
+        orientationExpose: scrollbars.orientation,
       },
     };
   }
-  host.lowerCap(comp, 'scroll', site, options, meta);
+  const follow = pick(options, 'follow');
+  if (follow !== undefined) {
+    const mode = pick(options, 'mode');
+    if (follow !== 'end' || (mode !== 'horizontal' && mode !== 'vertical'))
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'capability-input',
+        host.at(options, 'follow', site),
+        'scroll.follow is end and needs a mode that stays.'
+      );
+    meta = { follow: 'end' };
+  }
+  const cap = host.lowerCap(comp, 'scroll', site, options, meta);
   const result: Record<string, unknown> = {};
   const horizontal: Record<string, unknown> = {};
   const vertical: Record<string, unknown> = {};
-  const entries = SCROLL_FACTS.map(([key, type]) => {
+  const entries = scrollFacts(cap).map(([key, type]) => {
     const name = key.replace('.', '_');
     const binding = { id: comp.nextId(`scroll_${name}`), name, type, source };
     const handle = host.handle({ kind: 'state', id: binding.id, type });
@@ -807,10 +929,62 @@ function defScrollSurface(
     return { key, binding };
   });
   comp.domains.push({ kind: 'scroll', entries, source });
-  return host.run.obj({
+  const facts = {
     ...result,
     horizontal: host.run.obj(horizontal),
     vertical: host.run.obj(vertical),
+  };
+  if (cap.mode === 'both') return host.run.obj(facts);
+  const command = (op: IR.ScrollCommand) => {
+    const setupOnly = (site: ts.CallExpression) =>
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'scroll-setup',
+        site,
+        `scroll.${op} is not supported during setup; use it from an action or event handler.`
+      );
+    return host.handle({ kind: 'scroll-command', op, cap }, host.authFn(`scroll.${op}`, setupOnly));
+  };
+  return host.run.obj({
+    ...facts,
+    moveTo: command('moveTo'),
+    ...(cap.meta?.follow
+      ? { toEnd: command('toEnd'), pauseFollowing: command('pauseFollowing') }
+      : {}),
+  });
+}
+
+/** The entries of the authored `availableLayout` record under the names of their inputs. */
+function layoutEntries(host: ProducerHost, options: unknown, site: ts.Node): CapabilityEntry[] {
+  const layout = pick(options, 'availableLayout');
+  if (layout === undefined) return [];
+  const at = host.at(options, 'availableLayout', site);
+  const paths = Object.entries(OVERLAY_LAYOUT_INPUTS) as [string, readonly [string, string?]][];
+  const what = 'availableLayout';
+  host.setupOptions(layout, [...new Set(paths.map(([, [key]]) => key))], at, what, false);
+  return paths.flatMap(([name, [key, inner]]): CapabilityEntry[] => {
+    let record: unknown = layout,
+      leaf = key;
+    if (inner !== undefined) {
+      record = pick(layout, key);
+      if (record === undefined) return [];
+      const inners = paths.flatMap(([, path]) => (path[0] === key ? [path[1]!] : []));
+      host.setupOptions(record, inners, host.at(layout, key, at), `${what}.${key}`, false);
+      leaf = inner;
+    }
+    const node = host.at(record, leaf, at);
+    const value = pick(record, leaf);
+    if (typeof value === 'number') {
+      const share = ['fraction', 'displacement', 'until'].includes(leaf);
+      if (!Number.isFinite(value) || value < 0 || (share && value > 1))
+        rejectSource(
+          DIAGNOSTIC_CODES.capabilityInput,
+          'overlay',
+          node,
+          `Invalid availableLayout ${leaf} ${value}.`
+        );
+    }
+    return [[name, value, node]];
   });
 }
 
@@ -838,13 +1012,48 @@ function defViewCapability(
         if (role !== undefined) named[key] = host.declName(role, host.at(o, key, site), key);
       }
     }
+    const meta: IR.CapabilityMetaByKind['overlay'] = {};
+    if (named) meta.regions = named as { family: string };
+    for (const key of ['modal', 'availableSpace'] as const) {
+      const flag = val(key);
+      if (flag === undefined || flag === false) continue;
+      if (flag !== true)
+        rejectSource(
+          DIAGNOSTIC_CODES.capabilityInput,
+          'overlay',
+          host.at(o, key, site),
+          `${key} requires a static boolean.`
+        );
+      meta[key] = true;
+    }
+    const stacked = val('boundaryStack');
+    if (stacked !== undefined && typeof stacked !== 'boolean')
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'overlay',
+        host.at(o, 'boundaryStack', site),
+        'boundaryStack requires a static boolean.'
+      );
+    if (stacked === false) meta.boundaryStack = false;
+    const role = val('layerRole');
+    if (role !== undefined)
+      meta.layerRole = host.declName(role, host.at(o, 'layerRole', site), 'layerRole');
     const cap = host.lowerCap(
       comp,
       'overlay',
       site,
       o,
-      named && { regions: named as { family: string } }
+      Object.keys(meta).length ? meta : undefined,
+      layoutEntries(host, o, site)
     );
+    const issue = overlayLayoutIssue(cap);
+    if (issue)
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'overlay',
+        host.at(o, 'availableLayout', site),
+        issue
+      );
     return overlayViewHandle(host, cap);
   } else if (method === 'focusScope') {
     const cap = host.lowerCap(comp, 'focusScope', site, o);
@@ -871,7 +1080,7 @@ function defViewCapability(
       regions: { family: family.id, inputRole: role },
     });
   } else if (method === 'axis') {
-    const regions = ['inputRole', 'geometryRole', 'travelRole'];
+    const regions = ['inputRole', 'geometryRole', 'travelRole', 'originRole', 'deltaBasisRole'];
     const fv = pick(o, 'family');
     let named: Record<string, string> | undefined;
     if (fv !== undefined) {
@@ -949,7 +1158,35 @@ function defViewCapability(
         : undefined;
     host.lowerCap(comp, 'hitParticipation', site, o, meta);
   } else if (method === 'presence') {
-    const cap = host.lowerCap(comp, 'presence', site, o);
+    const picks: CapabilityEntry[] = [];
+    const path: object = Object.fromEntries(
+      ['closed', 'entered', 'easing', 'channelEasing'].flatMap((name) => {
+        const value = pick(o, name);
+        if (value === undefined) return [];
+        const translate = pick(value, 'translate');
+        const source = pick(translate, 'source');
+        if (source === undefined || !Object.hasOwn(PRESENCE_CASES, name)) return [[name, value]];
+        picks.push([
+          PRESENCE_CASES[name as keyof typeof PRESENCE_CASES],
+          source,
+          host.at(translate, 'source', site),
+        ]);
+        return [[name, { ...value, translate: { cases: pick(translate, 'cases') } }]];
+      })
+    );
+    const hasPath = Object.keys(path).length > 0;
+    const pathIssue = hasPath
+      ? presencePathIssue(path, new Set(picks.map(([name]) => name)))
+      : undefined;
+    if (pathIssue) rejectSource(DIAGNOSTIC_CODES.capabilityInput, 'presence-path', site, pathIssue);
+    const cap = host.lowerCap(
+      comp,
+      'presence',
+      site,
+      o,
+      hasPath ? { path: structuredClone(path) as IR.PresencePath } : undefined,
+      picks
+    );
     const setupOnly = (op: string) => (site: ts.CallExpression) =>
       rejectSource(
         DIAGNOSTIC_CODES.capabilityInput,
@@ -1057,7 +1294,10 @@ function defNativeCapability(
   return cap.kind === 'file-picker'
     ? host.run.obj({ reset: host.handle({ kind: 'picker-reset', cap }) })
     : cap.kind === 'text-control'
-      ? host.run.obj({ resetValue: host.handle({ kind: 'text-reset', cap }) })
+      ? host.run.obj({
+          resetValue: host.handle({ kind: 'text-reset', cap }),
+          setSelection: host.handle({ kind: 'text-select', cap }),
+        })
       : undefined;
 }
 
@@ -1151,6 +1391,7 @@ function defCall(
   site: ts.CallExpression
 ): unknown {
   const [ns, method] = path.includes('.') ? (path.split('.') as [string, string]) : ['', path];
+  if (path === 'callbacks') return defineCallbacks(host, comp, a[0], site);
   if (path === 'derive' || path === 'action' || path === 'task')
     return defBehavior(host, comp, path, a, site);
   if (path === 'observe') return defObserve(host, comp, a, site);
@@ -1170,16 +1411,17 @@ function defCall(
   if (ns === 'context') return defContext(host, comp, method, a, site);
   if (path === 'meta.preference') return defMetaPreference(host, comp, a, site);
   if (ns === 'view' && method === 'scroll') {
-    if (pick(a[0], 'mode') === 'both') return defScrollSurface(host, comp, site, a[0]);
-    for (const option of ['chrome', 'projection']) {
+    const both = pick(a[0], 'mode') === 'both';
+    for (const option of both ? ['preserveAnchor', 'follow'] : ['chrome', 'projection']) {
       if (pick(a[0], option) !== undefined)
         rejectSource(
           DIAGNOSTIC_CODES.capabilityInput,
           'capability-input',
           host.at(a[0], option, site),
-          `scroll.${option} requires mode both.`
+          both ? `scroll.${option} requires one axis.` : `scroll.${option} requires mode both.`
         );
     }
+    return defScrollSurface(host, comp, site, a[0]);
   }
   if (ns === 'view' && method === 'focusRoving') {
     const cap = host.lowerCap(comp, 'focusRoving', site, a[0]);

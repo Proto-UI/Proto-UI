@@ -147,7 +147,9 @@ function familyDecls(
     for (const action of spec.actions)
       members.push({
         kind: 'method',
-        ret: { name: 'void' },
+        ret: action.result
+          ? { name: support('ProtoActionDispatch'), args: [type(action.result)] }
+          : { name: 'void' },
         name: dartMemberName(action.name),
         params: action.params.map((t, i): Param => ({ name: `a${i}`, type: type(t) })),
       });

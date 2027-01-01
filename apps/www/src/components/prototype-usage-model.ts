@@ -42,7 +42,6 @@ export interface BuiltPrototypeUsage {
   commands: NonNullable<CodeExampleProps['commands']>;
   guidance: NonNullable<CodeExampleProps['guidance']>;
   pendingHosts: NonNullable<CodeExampleProps['pendingHosts']>;
-  layout: 'browser';
   labels: Required<NonNullable<CodeExampleProps['labels']>>;
 }
 
@@ -779,7 +778,6 @@ export function buildPrototypeUsage(
     commands,
     guidance,
     pendingHosts: [],
-    layout: 'browser',
     labels: {
       install: zh ? '安装' : 'Install',
       compile: zh ? '编译' : 'Compile',

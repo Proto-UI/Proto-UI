@@ -8,8 +8,8 @@ lifecycleRationale:
   zh-CN: 实现投影保留 draft，等待精确源码 native browser evidence、独立审查与明确稳定准入；Base draft 依赖仍是 draft。
 summary: liquid-glass presentation over independent Base Collapsible root.
 statement:
-  zh-CN: liquid-glass root 直接消费 asCollapsibleRoot，完整保留 Base root 协议。不复合第二个 Button、Toggle、Accordion 或 Overlay owner；只增加体系表现与公开源码入口。 当前只是不透明表面；显式自实现光学材质与 adaptive native blur 属于不同共享意图，此处均未完成且不能互相替换。
-  en: The liquid-glass root directly consumes asCollapsibleRoot and retains the full Base root protocol. No second Button, Toggle, Accordion or Overlay owner is composed. This projection adds only family presentation and public source entries. The current surface is opaque only. Explicit self-implemented optical material and adaptive native blur are different shared intents; neither is implemented here or interchangeable.
+  zh-CN: Liquid Glass Root 直接消费 asCollapsibleRoot，保留 Base 对展开状态的管理。粗指针下，Root 用圆角卡片包裹一行。精确指针下，行直接显示在页面上。两种模式都不请求材质。
+  en: The Liquid Glass Root uses asCollapsibleRoot to manage the open state. It presents one disclosure row in a rounded card for coarse pointers and directly on the page for fine pointers. Neither profile requests a material.
 criteria:
   - id: P-LIQUID-GLASS-COLLAPSIBLE-BASE-INHERITANCE
     text:

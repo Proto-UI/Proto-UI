@@ -26,7 +26,7 @@ implementations:
   - id: number-field-locale-model
     kind: module-test
     status: passing
-    path: packages/prototypes/base/test/number-field-format.test.ts
+    path: packages/core/test/number-format.test.ts
     required: true
     consumesCases: [T-NUMBER-FIELD-EDITING-0001-CASE-LOCALE]
   - id: number-field-capabilities-consumer
@@ -50,6 +50,9 @@ exercises:
     - P-DUOSTRAP-NUMBER-FIELD
     - P-LIQUID-GLASS-NUMBER-FIELD
 revisions:
+  - version: 0.4.0-alpha.1
+    change: revised
+    summary: The locale grammar belongs to the core, so its cases moved there.
   - version: 0.3.0-alpha.2
     change: introduced
     summary: Define discriminating nullable, locale, IME and scrub evidence routes.

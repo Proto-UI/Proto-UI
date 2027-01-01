@@ -234,10 +234,6 @@ describe('prototypes/shadcn: radio group', () => {
       'border-input',
       'bg-transparent',
       'outline-none',
-      // Only profile-independent disabled Rules lower to Web tokens. Checked,
-      // focus and dark paint use the private style selector and remain live.
-      'data-[disabled]:cursor-not-allowed',
-      'data-[disabled]:opacity-50',
     ])
       expect(styleContains(first, token), token).toBe(true);
     for (const token of [

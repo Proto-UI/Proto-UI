@@ -50,18 +50,13 @@ Available in the `0.4.0-alpha.0` workspace train. The CLI target is `base-form`.
 
 Consume from the workspace package for Web frameworks, or compile directly to native GPUI and Flutter code.
 
-<CodeExample
-  usage={getPrototypeUsage('base/form')}
-  layout="browser"
-  initialHost="wc"
-  label="Form usage example"
-/>
+<CodeExample usage={getPrototypeUsage('base/form')} initialHost="wc" label="Form usage example" />
 
 ### Anatomy
 
 Compose `Root`, `Field`, `Submit`, and `Reset`:
 
-- **`Root`**: collects uniquely named enabled `Field` controls and emits form values keyed by field name on `submit` once validation passes. Disabled fields (including those inside a disabled `Fieldset`) are omitted, and duplicate names ignore invalid serialization.
+- **`Root`**: collects uniquely named enabled `Field` controls and emits form values keyed by field name on `submit` once validation passes. Disabled fields (including those inside a disabled `Fieldset`) are omitted, and two fields with one name both count as invalid at submission, and `getValues()` keeps the later one.
 - **`Field`**: registers a named control for validation, serialization, and reset.
 - **`Submit` / `Reset`**: handle pointer and keyboard activation and expose `disabled`, `hovered`, `pressed`, `focused`, `focusVisible`, and `focusSelf()`.
 

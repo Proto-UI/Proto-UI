@@ -434,15 +434,40 @@ fn authoring_native_controls_single_and_multi_report_text_edit_facts(cx: &mut Te
     ui.run_until_parked();
 
     let recorded = facts_log.borrow();
-    assert_eq!(recorded.len(), 2);
-    assert_eq!(recorded[0].0, "input");
-    assert_eq!(recorded[0].1, "initial!");
-    assert!(!recorded[0].2);
-    assert_eq!(recorded[0].3, Some((8.0, 8.0, "none".into())));
-    assert_eq!(recorded[1].0, "selectionChange");
-    assert_eq!(recorded[1].3, Some((7.0, 8.0, "backward".into())));
+    assert_eq!(recorded.len(), 3);
+    // The focus says where the caret stands.
+    assert_eq!(recorded[0].0, "selectionChange");
+    assert_eq!(recorded[0].3, Some((7.0, 7.0, "none".into())));
+    assert_eq!(recorded[1].0, "input");
+    assert_eq!(recorded[1].1, "initial!");
+    assert!(!recorded[1].2);
+    assert_eq!(recorded[1].3, Some((8.0, 8.0, "none".into())));
+    assert_eq!(recorded[2].0, "selectionChange");
+    assert_eq!(recorded[2].3, Some((7.0, 8.0, "backward".into())));
 
     drop(recorded);
+    let mut select = |anchor: f64, focus: f64| {
+        let accepted = single.update(&mut ui, |v, cx| v.actions(cx).select(anchor, focus));
+        ui.run_until_parked();
+        accepted
+    };
+    assert!(select(5.0, 1.0));
+    assert!(
+        select(5.0, 1.0),
+        "the same range is held and not reported again"
+    );
+    assert!(!select(-1.0, 2.0) && !select(0.5, 2.0) && !select(0.0, f64::NAN));
+    assert_eq!(facts_log.borrow().len(), 4);
+    let last = facts_log.borrow().last().cloned().unwrap();
+    assert_eq!(
+        (last.0.as_str(), last.1.as_str()),
+        ("selectionChange", "initial!")
+    );
+    assert_eq!(last.3, Some((1.0, 5.0, "backward".into())));
+    assert!(select(0.0, 99.0));
+    ui.simulate_input("x");
+    ui.run_until_parked();
+    assert_eq!(facts_log.borrow().last().unwrap().1, "x");
     let multi_sub_ok = Rc::new(RefCell::new(false));
     let flag = multi_sub_ok.clone();
     let _msub = ui.cx.update(|app| {
@@ -464,6 +489,94 @@ fn authoring_native_controls_single_and_multi_report_text_edit_facts(cx: &mut Te
     second_ui.simulate_input("abc");
     second_ui.run_until_parked();
     assert!(*multi_sub_ok.borrow());
+}
+
+#[gpui::test]
+fn pointer_undo_and_assistive_technology_reach_the_selection(cx: &mut TestAppContext) {
+    use gpui::{point, px, Modifiers, MouseButton};
+    let props = InputProps {
+        defaultValue: Some(Some("one two three".into())),
+        ariaLabel: Some(Some("Words".into())),
+        ..Default::default()
+    };
+    let input = cx
+        .update(|app| OfficialInput::mount(props, &InputScope::default(), app))
+        .ok()
+        .unwrap();
+    let window = cx.add_window({
+        let input = input.clone();
+        move |_, _| Host(input)
+    });
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.simulate_accessibility_activation();
+    ui.update(|window, _| window.activate_window());
+    ui.run_until_parked();
+    let press = |ui: &mut VisualTestContext, x: f32, click_count: usize| {
+        ui.simulate_event(gpui::MouseDownEvent {
+            position: point(px(x), px(4.)),
+            modifiers: Modifiers::default(),
+            button: MouseButton::Left,
+            click_count,
+            first_mouse: false,
+        });
+        ui.run_until_parked();
+    };
+    let selection = |ui: &mut VisualTestContext| {
+        let tree = ui
+            .update(|window, _| window.debug_a11y_tree_json())
+            .unwrap();
+        assert!(
+            tree.contains("one two three"),
+            "the text run is missing in {tree}"
+        );
+        ui.simulate_keystrokes("ctrl-c");
+        ui.update(|_, cx| cx.read_from_clipboard().and_then(|item| item.text()))
+            .unwrap_or_default()
+    };
+
+    // A drag that starts before the text and ends past it takes it all.
+    press(&mut ui, 0., 1);
+    ui.simulate_mouse_move(
+        point(px(900.), px(4.)),
+        MouseButton::Left,
+        Modifiers::default(),
+    );
+    assert_eq!(selection(&mut ui), "one two three");
+    ui.simulate_mouse_up(
+        point(px(900.), px(4.)),
+        MouseButton::Left,
+        Modifiers::default(),
+    );
+    ui.simulate_mouse_move(point(px(0.), px(4.)), None, Modifiers::default());
+    assert_eq!(selection(&mut ui), "one two three");
+
+    press(&mut ui, 1., 2);
+    assert_eq!(selection(&mut ui), "one");
+    ui.simulate_input("1");
+    ui.simulate_input("2");
+    ui.run_until_parked();
+    assert_eq!(
+        input.read_with(&ui, |input, _| input.projection().value().to_owned()),
+        "12 two three"
+    );
+    // What was typed over the selection is one step.
+    ui.simulate_keystrokes("ctrl-z");
+    let value = |ui: &mut VisualTestContext| {
+        input.read_with(ui, |input, _| input.projection().value().to_owned())
+    };
+    assert_eq!(value(&mut ui), "one two three");
+
+    let word = if cfg!(target_os = "macos") {
+        "alt"
+    } else {
+        "ctrl"
+    };
+    ui.simulate_keystrokes(&format!("end {word}-shift-left"));
+    assert_eq!(selection(&mut ui), "three");
+    ui.simulate_keystrokes(&format!("{word}-left {word}-backspace"));
+    assert_eq!(value(&mut ui), "two three");
+    ui.simulate_keystrokes(&format!("{word}-right {word}-delete"));
+    assert_eq!(value(&mut ui), "two");
 }
 
 struct ImeHarness {

@@ -2,7 +2,7 @@
 
 python3 matrix.py           counts per group and part
 python3 matrix.py PART      one line per frame, separated by tabs: place, kind, name, app, screen, setting, arguments
-python3 matrix.py touch PART first|open|blind   the gestures of parts 14 to 20 for MagnetTouch.swift
+python3 matrix.py touch PART first|open|blind   the gestures of parts 14 to 21 for MagnetTouch.swift
 python3 matrix.py reacted LOG             fails when a shape of the page "touch" has the wrong size or stays still under the finger
 Only the standard library, because the runner calls it before it installs anything.
 """
@@ -228,7 +228,7 @@ for item in frames:
         trial.setdefault((item["group"], item["app"], item["setting"]), item)
 
 
-# 11. Parts 14 to 20, the set "touch": what light and shape do under a finger.
+# 11. Parts 14 to 21, the set "touch": what light and shape do under a finger.
 # Middle and size of each shape on a page that holds them all.
 FOUR = dict(capsule=(70, 150, 74, 50), system=(195, 150, 74, 50), circle=(320, 150, 56, 56), wide=(200, 320, 240, 50), tall=(195, 560, 44, 160))
 LOOKS = ["regular", "clear", "blue", "red"]
@@ -310,12 +310,20 @@ def gestures(part):
             for angle, (ux, uy) in (("right", (1, 0)), ("left", (-1, 0)), ("up", (0, -1)), ("down", (0, 1))):
                 for way in (25, 80) if angle in ("right", "up") else (80,):
                     yield top, first + [drag(f"control-{control}-{angle}-{way}", x, y, (x + ux * way, y + uy * way), 500)]
+    elif part == 21:
+        # The lens of a tab bar over photographs: at rest on a tab, and between two of them. Tabs are 86 points apart.
+        for picture in PHOTOS + CAMERA:
+            for scheme in SCHEMES:
+                top = f"page -page bars -scheme {scheme} -backdrop {picture}"
+                yield top, [path(f"lens-{picture}-{scheme}-middle", [(195, 792, 0), (195, 792, 1.5)])]
+                yield top, [drag(f"lens-{picture}-{scheme}-between", 109, 792, (152, 792), 200, rest=1.2)]
 
 
 def touches(part, kind):
-    """The plan for one part. A third of its gestures, drawn with a fixed seed, is blind."""
+    """The plan for one part. A third of its gestures, drawn with a fixed seed, is blind. In part 21 it is every
+    gesture over a blind picture, because one gesture over it would show the picture to the fit."""
     if kind == "first":
-        # One press on the middle of every shape; part 20 has other pages, so it only shows that the system button reacts.
+        # One press on the middle of every shape; parts 20 and 21 have other pages, so it only shows that the system button reacts.
         # The probes have a label without a visible word. They are only reported, and may stay still.
         first = {**FOUR, "probe-empty": (70, 460, 74, 50), "probe-faint": (320, 460, 74, 50)}
         print(page(first, LOOKS[part - 14] if part <= 17 else "blue", "light", "grey"))
@@ -324,12 +332,14 @@ def touches(part, kind):
         return
     every = list(gestures(part))
     hidden = set(random.Random(SEED + part).sample(range(len(every)), len(every) // 3))
+    if part == 21:
+        hidden = {n for n, (top, _) in enumerate(every) if top.split()[-1] in BLIND_PHOTOS}
     current = None
     for number, (top, steps) in enumerate(every):
         if (number in hidden) != (kind == "blind"):
             continue
         # A control keeps the state that a touch gave it, so its page starts again.
-        if top != current or part == 20:
+        if top != current or part >= 20:
             print(top)
         current = top
         print(*steps, sep="\n")

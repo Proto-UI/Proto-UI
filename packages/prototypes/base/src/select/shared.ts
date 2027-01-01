@@ -1,5 +1,4 @@
-import type { RunHandle } from '@proto.ui/core';
-import { createContextKey } from '@proto.ui/core';
+import { createContextKey, type ActionContext } from '@proto.ui/core/authoring';
 import {
   SELECT_AUTHORING_CONTEXT,
   SELECT_FAMILY,
@@ -37,102 +36,70 @@ export type SelectValueRequest = Readonly<{
 export type SelectContextValue = {
   rootId: string;
   /** Internal scalar collection fact revision, not part identity or readiness. */
-  collectionRevision?: number;
+  collectionRevision: number;
   /** A successful focus handoff for this opening and committed value. */
-  focusHandoff?: number;
+  focusHandoff: number;
   /** Handoffs through this epoch no longer exempt automatic entry. */
-  focusHandoffBaseline?: number;
+  focusHandoffBaseline: number;
   /** The latest controlled opening still awaits its owner prop acceptance. */
-  pendingOpen?: boolean;
+  pendingOpen: boolean;
   open: boolean;
   controlledOpen: boolean;
   value: string;
   textValue: string;
   controlledValue: boolean;
   disabled: boolean;
+  /** The placement of the list puts it over the trigger. */
+  overTrigger: boolean;
   /** Selection policy; read-only may still open for inspection and close normally. */
-  readOnly?: boolean;
+  readOnly: boolean;
   /** Uncombined Root policy, to avoid feeding inherited Field policy back as local input. */
-  controlDisabled?: boolean;
-  controlReadOnly?: boolean;
+  controlDisabled: boolean;
+  controlReadOnly: boolean;
   activeValue: string;
   closeOnSelect: boolean;
-  requestReason: string | null;
-  requestFocusReason: SelectFocusReason | null;
-  requestEntry: SelectOpenEntry | null;
+  requestReason: string;
+  requestFocusReason: string;
+  requestEntry: string;
 };
 
-let nextFocusHandoff = 0;
-
-export function recordSelectFocusHandoff(ctx: SelectContextValue): SelectContextValue {
-  if (!ctx.open && !ctx.pendingOpen) return ctx;
-  return { ...ctx, focusHandoff: ++nextFocusHandoff };
-}
-
-export function retireSelectFocusHandoff(
-  ctx: SelectContextValue,
-  handoff: number
-): SelectContextValue {
-  if ((ctx.focusHandoffBaseline ?? 0) >= handoff) return ctx;
-  return { ...ctx, focusHandoffBaseline: handoff };
-}
-
-let nextSelectRootId = 0;
-
-export function createSelectRootId(): string {
-  nextSelectRootId += 1;
-  return `pui-select-${nextSelectRootId}`;
-}
-
 export function createSelectContentId(rootId: string): string {
-  return `${rootId || 'pui-select'}-content`;
+  return rootId === '' ? 'pui-select-content' : rootId + '-content';
 }
 
-export function requestSelectOpen(run: RunHandle<any>, request: SelectOpenRequest): boolean {
-  try {
-    if (!request.open && request.reason === 'tab') {
-      const contents = run.anatomy.partsOf(SELECT_FAMILY, 'content');
-      if (contents.length === 1) {
-        const cancel = contents[0].getExpose('__cancelPendingEntry') as (() => void) | null;
-        cancel?.();
-      }
-    }
-    const root = run.anatomy.partsOf(SELECT_FAMILY, 'root')[0] ?? null;
-    const requestOpen = root?.getExpose('requestOpen') as
-      | ((nextRequest: SelectOpenRequest) => boolean)
-      | null;
-    return requestOpen?.(request) ?? false;
-  } catch (error) {
-    const code = (error as { code?: string })?.code;
-    if (code === 'CONTEXT_DISCONNECTED' || code === 'ANATOMY_CLAIM_INVALID') return false;
-    throw error;
-  }
+export function requestSelectOpen(
+  run: ActionContext,
+  open: boolean,
+  reason: string,
+  focusReason: string,
+  entry: string
+): void {
+  const roots = run.anatomy.order.partsOf(SELECT_FAMILY, 'root');
+  if (roots.length === 0) return;
+  roots.at(0).call('__requestOpen', open, reason, focusReason, entry);
 }
 
-export function requestSelectValue(run: RunHandle<any>, request: SelectValueRequest): boolean {
-  try {
-    const root = run.anatomy.partsOf(SELECT_FAMILY, 'root')[0] ?? null;
-    const requestValue = root?.getExpose('requestValue') as
-      | ((nextRequest: SelectValueRequest) => boolean)
-      | null;
-    return requestValue?.(request) ?? false;
-  } catch (error) {
-    const code = (error as { code?: string })?.code;
-    if (code === 'CONTEXT_DISCONNECTED' || code === 'ANATOMY_CLAIM_INVALID') return false;
-    throw error;
-  }
+export function requestSelectTabClose(run: ActionContext): void {
+  const contents = run.anatomy.order.partsOf(SELECT_FAMILY, 'content');
+  if (contents.length === 1) contents.at(0).call('__cancelPendingEntry');
+  requestSelectOpen(run, false, 'tab', 'keyboard', '');
 }
 
-export function notifySelectItemSnapshotChanged(run: RunHandle<any>): void {
-  try {
-    const root = run.anatomy.partsOf(SELECT_FAMILY, 'root')[0] ?? null;
-    const refresh = root?.getExpose('__refreshSelectedText') as (() => void) | null;
-    refresh?.();
-  } catch (error) {
-    const code = (error as { code?: string })?.code;
-    if (code === 'CONTEXT_DISCONNECTED' || code === 'ANATOMY_CLAIM_INVALID') return;
-    throw error;
-  }
+export function requestSelectValue(
+  run: ActionContext,
+  value: string,
+  textValue: string,
+  reason: string
+): void {
+  const roots = run.anatomy.order.partsOf(SELECT_FAMILY, 'root');
+  if (roots.length === 0) return;
+  roots.at(0).call('__requestValue', value, textValue, reason);
+}
+
+export function notifySelectItemSnapshotChanged(run: ActionContext): void {
+  const roots = run.anatomy.order.partsOf(SELECT_FAMILY, 'root');
+  if (roots.length === 0) return;
+  roots.at(0).call('__refreshSelectedText');
 }
 
 export const SELECT_CONTEXT = createContextKey<SelectContextValue>('base-select');

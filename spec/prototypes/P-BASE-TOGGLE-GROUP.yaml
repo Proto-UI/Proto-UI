@@ -38,7 +38,7 @@ criteria:
   - id: P-BASE-TOGGLE-GROUP-DRAG
     since: 0.4.0-alpha.0
     text:
-      en: 'In a single group with exactly one Indicator, a held drag that begins on the selected item takes the mark along the orientation. Root owns one directional Axis Input with itself as input and geometry and the Indicator as travel target; the Indicator publishes offset and dragging. The mark stays between the first and the last item. Value, pressed state and valueChange do not change before release. On release the item nearest to the mark is requested once through requestToggle, and the item that it began with is never deselected by a drag. A disabled or refused item, cancel, a value chosen by the owner, and items that come or go send the mark back without a request. A drag that begins on another item takes nothing along and chooses that item only when it is released there. disabled, readOnly, multiple and a group without an Indicator have no drag. direction, ltr by default, says on which side a row begins and reverses the drag with it.'
+      en: 'In a single group with exactly one Indicator, a held drag that begins on the selected item takes the mark along the orientation. Root owns one directional Axis Input with itself as input and geometry; the travel goes from the middle of the first item to that of the last, whatever the size of the Indicator; the Indicator publishes offset and dragging. The mark stays between the first and the last item. Value, pressed state and valueChange do not change before release. On release the item nearest to the mark is requested once through requestToggle, and the item that it began with is never deselected by a drag. A disabled or refused item, cancel, a value chosen by the owner, and items that come or go send the mark back without a request. A drag that begins on another item takes nothing along and chooses that item only when it is released there. disabled, readOnly, multiple and a group without an Indicator have no drag. direction, ltr by default, says on which side a row begins and reverses the drag with it.'
     dependsOn:
       contracts:
         - id: C-AXIS-INPUT-DIRECTIONAL-0001
@@ -79,6 +79,9 @@ verifies:
     - id: T-TOGGLE-GROUP-INDICATOR-0001
       since: 0.4.0-alpha.0
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Take the way of a drag from the items, not from the size of the Indicator, which can grow while it is held.
   - version: 0.4.0-alpha.0
     change: revised
     summary: Add the Indicator, which says where the one selected item is.

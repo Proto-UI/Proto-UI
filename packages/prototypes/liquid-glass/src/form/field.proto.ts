@@ -13,12 +13,10 @@ const prototype = definePrototype({
       when: () => true,
       style: tw('flex w-full min-w-0 flex-col text-foreground'),
     });
-    const field = inherited.getAsHookHandle?.('as-field-root');
-    if (!field) throw new Error('[liquid-glass-form-field] Base FieldRoot handle required.');
     // The Base Field owner supplies invalidity; its Core state carries the invalid ink.
     useBaseVisual((base) => {
       base.rule({
-        when: (w) => w.state(field.stateHandles!.invalid).eq(true),
+        when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
         intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
       });
     });

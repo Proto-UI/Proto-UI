@@ -1,5 +1,10 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { asTabsTrigger, TABS_CONTEXT, type TabsTriggerProps } from '@proto.ui/prototypes-base/tabs';
+import {
+  asTabsTrigger,
+  TABS_CONTEXT,
+  TABS_FAMILY,
+  type TabsTriggerProps,
+} from '@proto.ui/prototypes-base/tabs';
 import { BAR_FAMILY } from '../held-bar.proto';
 import { COMMAND_DISABLED, COMMAND_FOCUS, COMMAND_FOCUS_INSET } from '../interactive-surface';
 import { FILL_FLAT_PRESSED, FILL_PROMINENT, FILL_PROMINENT_STRONG } from '../overlay-surface';
@@ -19,7 +24,7 @@ const tabsTrigger = definePrototype({
         empty: 'fallback',
       },
     });
-    const { selected, hovered, pressed, focusVisible, disabled } = asTabsTrigger();
+    const { selected, marked, hovered, pressed, focusVisible, disabled } = asTabsTrigger();
     def.anatomy.claim(BAR_FAMILY, { role: 'part' });
     def.event.on(
       'pointer.down',
@@ -66,7 +71,7 @@ const tabsTrigger = definePrototype({
     def.rule({
       when: (read) => read.get(props.appearance) === 'default' && read.get(variant) === 'default',
       style: tw(
-        'inline-flex box-border flex-none items-center justify-center gap-2 whitespace-nowrap px-3.5 py-1.5 text-sm font-medium text-muted-foreground select-none outline-none cursor-pointer transition-[color,box-shadow,background-color] duration-150'
+        'inline-flex box-border flex-none items-center justify-center gap-2 whitespace-nowrap px-3.5 py-1.5 text-sm font-normal text-muted-foreground select-none outline-none cursor-pointer transition-[color,box-shadow,background-color] duration-150'
       ),
     });
     def.rule({
@@ -106,7 +111,16 @@ const tabsTrigger = definePrototype({
         read.get(variant) === 'default' &&
         read.get(selected) &&
         !read.get(blueSelected),
-      style: tw('bg-segmented-selected text-foreground font-semibold shadow-sm cursor-default'),
+      style: tw('bg-segmented-selected text-foreground font-medium shadow-sm cursor-default'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(variant) === 'default' &&
+        read.get(selected) &&
+        !read.get(blueSelected) &&
+        read.get(colorScheme) === 'dark',
+      style: tw('bg-segmented-mark/47'),
     });
     def.rule({
       when: (read) =>
@@ -114,7 +128,7 @@ const tabsTrigger = definePrototype({
         read.get(variant) === 'default' &&
         read.get(selected) &&
         read.get(blueSelected),
-      style: tw(`${FILL_PROMINENT} font-semibold shadow-none cursor-default`),
+      style: tw(`${FILL_PROMINENT} font-medium shadow-none cursor-default`),
     });
     def.rule({
       when: (read) =>
@@ -176,27 +190,45 @@ const tabsTrigger = definePrototype({
       style: tw('text-muted-foreground'),
     });
 
+    // The lens of the bar marks the tab, and the one that it is over takes the colour. Without an
+    // Indicator the selected tab marks itself.
+    const hasMark = def.state.define<boolean>('hasMark', { initialize: () => false });
+    const seek = def.action('seekMark', (run) =>
+      run.set(hasMark, run.anatomy.order.partsOf(TABS_FAMILY, 'indicator').length > 0)
+    );
+    def.lifecycle.onCreated(seek);
+    def.anatomy.subscribeParts(TABS_FAMILY, 'indicator', (run, marks) =>
+      run.set(hasMark, marks.length > 0)
+    );
+
     // Apple's tab, 94 x 54, an icon of 28 over a label of 10 on 12. Neighbours overlap by 8.
     def.rule({
       when: (read) => read.get(props.appearance) === 'default' && read.get(variant) === 'bar',
       style: tw(
-        'inline-flex box-border min-w-0 w-[94px] h-[54px] mx-[-4px] flex-col items-center justify-center gap-0.5 rounded-full text-[0.625rem] leading-[0.75rem] font-medium whitespace-nowrap select-none outline-none cursor-pointer'
+        'relative z-10 inline-flex box-border min-w-0 w-[94px] h-[54px] mx-[-4px] flex-col items-center justify-center gap-[3px] pt-px rounded-full text-[0.625rem] leading-[0.75rem] font-medium whitespace-nowrap select-none outline-none cursor-pointer'
       ),
     });
     def.rule({
       when: (read) =>
-        read.get(props.appearance) === 'default' &&
-        read.get(variant) === 'bar' &&
-        read.get(selected),
-      style: tw('bg-foreground/7 font-semibold text-primary-ink cursor-default'),
+        read.get(props.appearance) === 'default' && read.get(variant) === 'bar' && read.get(marked),
+      style: tw('font-semibold text-primary-ink'),
     });
     def.rule({
       when: (read) =>
         read.get(props.appearance) === 'default' &&
         read.get(variant) === 'bar' &&
         read.get(selected) &&
+        !read.get(hasMark),
+      style: tw('bg-foreground/9'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(variant) === 'bar' &&
+        read.get(selected) &&
+        !read.get(hasMark) &&
         read.get(colorScheme) === 'dark',
-      style: tw('bg-foreground/15'),
+      style: tw('bg-foreground/18'),
     });
     // Apple's blue reaches only about 3:1 here. Hosts that cannot say that nobody asked for more
     // contrast keep the stronger one.
@@ -204,7 +236,7 @@ const tabsTrigger = definePrototype({
       when: (read) =>
         read.get(props.appearance) === 'default' &&
         read.get(variant) === 'bar' &&
-        read.get(selected) &&
+        read.get(marked) &&
         read.get(contrast) === 'no-preference',
       style: tw('text-primary-bar'),
     });

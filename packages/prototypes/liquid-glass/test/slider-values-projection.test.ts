@@ -116,7 +116,7 @@ it('keeps one Root owner with real Values slots, derived text and independently 
   expect(f.indicator.getExposes().extent.get()).toBe(55);
 });
 
-it('retains controlled refusal and echo with vetoable proposals and immediate keyboard completion', async () => {
+it('retains controlled refusal and echo with immediate keyboard completion', async () => {
   const f = await fixture({ value: [80, 20] });
   const changes: unknown[] = [],
     commits: unknown[] = [];
@@ -134,13 +134,12 @@ it('retains controlled refusal and echo with vetoable proposals and immediate ke
   setElementProps(f.root, { value: [25, 80], step: 5 });
   await flush();
   expect(f.thumbs[0].getAttribute('aria-valuenow')).toBe('25');
-  const veto = () => expect(f.x.cancelValueChange()).toBe(true);
-  f.root.addEventListener('valueChange', veto);
-  expect(f.x.requestKeyboardValue(0, 'ArrowRight')).toBe(false);
+  // An owner that keeps its value is the veto.
+  expect(f.x.requestKeyboardValue(0, 'ArrowRight')).toBe(true);
+  await flush();
   expect(f.x.getValue()).toEqual([25, 80]);
-  expect(commits).toEqual([[25, 80]]);
-  f.root.removeEventListener('valueChange', veto);
-  expect(f.x.cancelValueChange()).toBe(false);
+  expect(f.thumbs[0].getAttribute('aria-valuenow')).toBe('25');
+  expect(f.x.commitValue()).toBe(false);
 });
 
 it('fails closed for duplicate/empty mapping and disabled/readOnly policy while retaining caller slots', async () => {

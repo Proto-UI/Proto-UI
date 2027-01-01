@@ -1,13 +1,11 @@
-import type {
-  DelayTask,
-  AttemptToken,
-  PresentationOwnerFrame,
-  PresentationOutcome,
-  PresentationCompletionConfig,
-} from '@proto.ui/core';
+import type { PresenceOwnerHandle } from '@proto.ui/core/authoring';
+import type { TransitionConfig, TransitionInterrupt, TransitionState } from './types';
 
-export type TransitionPresentationFrame = Omit<PresentationOwnerFrame, 'owner'>;
-import type { TransitionInterrupt, TransitionState } from './types';
+export type TransitionPresentationFrame = Parameters<PresenceOwnerHandle['publish']>[0];
+type AttemptToken = NonNullable<TransitionPresentationFrame['attempt']>;
+type PresentationOutcome = Parameters<PresenceOwnerHandle['settle']>[0];
+type PresentationCompletionConfig = NonNullable<TransitionConfig['completion']>;
+type DelayTask = { cancel(): void };
 
 type TransitionIntent = 'enter' | 'leave';
 type TransitionEvent = 'beforeEnter' | 'afterEnter' | 'beforeLeave' | 'afterLeave';

@@ -49,9 +49,6 @@ const ClickToggle = forwardRef<ClickToggleHandle, ClickToggleProps>((props, ref)
     function activate(): ActionDispatch<void> {
         return dispatchAction($owner, $inputs => {
             let localActive_2: boolean = localActiveRef.current;
-            let pendingEffect: [
-                Data1
-            ] | undefined;
             if ($inputs.disabled) {
                 return;
             }
@@ -59,10 +56,10 @@ const ClickToggle = forwardRef<ClickToggleHandle, ClickToggleProps>((props, ref)
             if ($inputs.active.kind === "omitted") {
                 localActive_2 = next;
             }
-            pendingEffect = [Object.freeze({ active: next })];
+            const operand = Object.freeze({ active: next });
             set_localActive(localActiveRef.current = localActive_2);
-            return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                $inputs.$signal_click?.(pendingEffect![0]);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_click?.(operand);
             });
         });
     }

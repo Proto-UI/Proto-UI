@@ -235,7 +235,7 @@ async function mountAligned(
 }
 
 describe('Liquid Select complete structural composition (intent only)', () => {
-  it('keeps popup paint on the single Surface owner and complete candidate withdrawal follows committed open', async () => {
+  it('keeps popup paint on the single Surface owner and its candidate outlives the committed open', async () => {
     const f = factory();
     try {
       const c = await mountAligned(f, {
@@ -275,10 +275,10 @@ describe('Liquid Select complete structural composition (intent only)', () => {
       expect(c.root.exposes.value.get()).toBe('v2');
       expect(c.items[2].exposes.selected.get()).toBe(true);
       expect(c.value.exposes.displayValue.get()).toBe('Option v2');
-      // Close withdraws the Surface candidate; the frame never regains paint.
+      // The Surface is still the one glass while it goes back; the frame never regains paint.
       c.root.session.invokeInCallbackScope(() => c.root.exposes.close('test'));
       expect(c.root.exposes.open.get()).toBe(false);
-      expect(c.surface.frames.at(-1)?.material.candidates).toEqual([]);
+      expect(c.surface.frames.at(-1)?.material.candidates).toEqual([{ intent: 'liquid-glass' }]);
       expect(c.surface.frames.at(-1)?.material.slot).toEqual(MATERIAL_SLOT);
       expect(c.content.feedback.exportMaterialFrame?.()).toEqual({ slot: null, candidates: [] });
       c.root.session.invokeInCallbackScope(() => c.root.exposes.openDropdown('test'));
@@ -372,7 +372,7 @@ describe('Liquid Select complete structural composition (intent only)', () => {
       expect(c.surface.feedback.exportMaterialFrame?.().candidates).toEqual([]);
       await c.surface.session.mount();
       expect(c.surface.frames.at(-1)!.view).toBeGreaterThan(oldView);
-      expect(c.surface.frames.at(-1)?.material.candidates).toEqual([]);
+      expect(c.surface.frames.at(-1)?.material.candidates).toEqual([{ intent: 'liquid-glass' }]);
       c.root.session.invokeInCallbackScope(() => c.root.exposes.openDropdown('test'));
       expect(c.surface.frames.at(-1)?.material.candidates).toEqual([{ intent: 'liquid-glass' }]);
       expect(c.surface.frames.every((frame) => frame.material.candidates.length <= 1)).toBe(true);

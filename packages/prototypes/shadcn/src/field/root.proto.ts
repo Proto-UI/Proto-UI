@@ -1,26 +1,31 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asFieldRoot, type FieldRootExposes } from '@proto.ui/prototypes-base/field';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import type { FieldRootExposes } from '@proto.ui/prototypes-base/field';
+import { asFieldRoot } from '@proto.ui/prototypes-base/field/root/proto';
 import type { ShadcnFieldRootProps } from './types';
 import { setupFieldRootVisual } from './visual';
 
-export default definePrototype<ShadcnFieldRootProps, FieldRootExposes>({
+export default definePrototype({
   name: 'shadcn-field-root',
-  modules: asFieldRoot.modules,
   setup(def) {
-    const inherited = asFieldRoot();
-    def.props.define({
-      orientation: { type: 'enum', empty: 'fallback', options: ['vertical', 'horizontal'] },
+    const { invalid, disabled } = asFieldRoot();
+    const props = def.props.define({
+      orientation: {
+        type: 'enum',
+        options: ['vertical', 'horizontal'],
+        default: 'vertical',
+        empty: 'fallback',
+      },
     });
-    def.props.setDefaults({ orientation: 'vertical' });
-    setupFieldRootVisual(def, inherited.stateHandles!.invalid, inherited.stateHandles!.disabled);
+    setupFieldRootVisual(def, invalid);
+    def.rule({ when: (read) => read.get(disabled), style: tw('opacity-50') });
     def.rule({
-      when: (w) => w.prop('orientation').eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('flex-col')),
+      when: (read) => read.get(props.orientation) === 'vertical',
+      style: tw('flex-col'),
     });
     def.rule({
-      when: (w) => w.prop('orientation').eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('flex-row items-center justify-between')),
+      when: (read) => read.get(props.orientation) === 'horizontal',
+      style: tw('flex-row items-center justify-between'),
     });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<ShadcnFieldRootProps, FieldRootExposes>;

@@ -62,7 +62,7 @@ cases:
       - P-LIQUID-GLASS-COLLAPSIBLE-ROW
       - P-LIQUID-GLASS-COLLAPSIBLE-TRIGGER-ROW
       - P-LIQUID-GLASS-COLLAPSIBLE-CONTENT-ROW
-    expectation: Card, row height, arrow and panel take the form of the pointer, no part declares glass, and the arrow turns when the row opens.
+    expectation: No part requests glass. Pressing an enabled row greys it only with a coarse pointer. The arrow turns when the row opens. Switching between coarse and fine pointers updates the card, row height, arrow position, panel inset and divider while preserving the expanded state.
 implementations:
   - id: web-component-collapsible-projections
     kind: module-test

@@ -91,7 +91,10 @@ test('Web Components reject every HTMLElement member and styleProjection across 
     .sort();
   assert.ok(members.length > 100);
   for (const member of members) {
-    for (const role of roles) assertHostName(role.make(member), member, role.name);
+    for (const role of roles)
+      // An `ariaLabel` travels through `setProps`, so the element keeps its own member.
+      if (role.name !== 'prop' || member !== 'ariaLabel')
+        assertHostName(role.make(member), member, role.name);
   }
 });
 

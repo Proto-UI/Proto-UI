@@ -75,7 +75,7 @@ class DuostrapFieldsetLegend extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "data-pui-style", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -160,10 +160,11 @@ class DuostrapFieldsetLegend extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(["block w-full m-0 mb-[20px] p-0 border-0 border-b border-border text-[21px] font-normal leading-[40px] text-foreground", disabled ? "opacity-50" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", ["block w-full m-0 mb-[20px] p-0 border-0 border-b border-border text-[21px] font-normal leading-[40px] text-foreground", disabled ? "opacity-50" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapFieldsetLegend.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,
@@ -223,6 +224,7 @@ class DuostrapFieldsetLegend extends HTMLElement {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
+            this.#sync?.();
             this.#invalidate?.();
             $obs?.();
             if ($epoch_2 !== this.#epoch)

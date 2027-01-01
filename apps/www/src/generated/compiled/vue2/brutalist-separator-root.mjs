@@ -7,9 +7,9 @@ data(){const $vm=this,$frame=vue2Inputs(Vue,$vm,"orientation","decorative","styl
 orientation:readFallbackEnum($frame.has("orientation"),$frame.value.orientation,prevProp($prev,"orientation"),"horizontal",["horizon\
 tal","vertical"]),decorative:readFallbackBool($frame.has("decorative"),$frame.value.decorative,prevProp($prev,"decorative"),!0)})));
 return $owner.read(),Object.defineProperty($vm,BrutalistSeparatorRootKey,{value:{render:h=>{const $renderInputs=$owner.read();return h(
-"div",{class:["block shrink-0 bg-foreground",$renderInputs.orientation==="horizontal"?"h-[2px] w-full":$renderInputs.orientation==="\
-vertical"?"w-[2px] self-stretch":""].filter(Boolean).join(" "),style:readCallback($frame.value.styleProjection,"BrutalistSeparatorRo\
-ot.styleProjection")?.(Object.freeze({orientation:$renderInputs.orientation,decorative:$renderInputs.decorative})),attrs:{role:($renderInputs.
+"div",{style:readCallback($frame.value.styleProjection,"BrutalistSeparatorRoot.styleProjection")?.(Object.freeze({orientation:$renderInputs.
+orientation,decorative:$renderInputs.decorative})),attrs:{"data-pui-style":["block shrink-0 bg-foreground",$renderInputs.orientation===
+"horizontal"?"h-[2px] w-full":$renderInputs.orientation==="vertical"?"w-[2px] self-stretch":""].filter(Boolean).join(" "),role:($renderInputs.
 decorative?"":"separator")||void 0,"aria-hidden":$renderInputs.decorative?"true":"false","aria-orientation":($renderInputs.decorative?
 "":$renderInputs.orientation)||void 0}},[])},handle:Object.freeze({get orientation(){return $owner.read().orientation},get decorative(){
 return $owner.read().decorative}}),beforeDestroy(){$owner.release()}}}),{}},render(h){return readBrutalistSeparatorRootOwner(this).render(

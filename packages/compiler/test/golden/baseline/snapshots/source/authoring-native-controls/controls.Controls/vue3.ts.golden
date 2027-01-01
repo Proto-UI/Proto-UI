@@ -72,6 +72,7 @@ export interface SingleProjection {
 }
 export interface SingleHandle extends SingleProjection {
     rename(next: string): ActionDispatch<void>;
+    select(anchor: number, focus: number): boolean;
     focusSelf(options?: FocusRequestOptions): void;
 }
 const Single = defineComponent({
@@ -198,6 +199,11 @@ const Single = defineComponent({
         });
         $expose({
             rename: rename,
+            select(anchor: number, focus: number): boolean {
+                if (!$owner_2.active())
+                    return false;
+                return $nativeControl.setSelection(anchor, focus);
+            },
             focusSelf(options?: FocusRequestOptions): void {
                 $focusTarget.focusSelf(options);
             }
@@ -216,6 +222,7 @@ export interface MultiProjection {
 }
 export interface MultiHandle extends MultiProjection {
     rename(next: string): ActionDispatch<void>;
+    select(anchor: number, focus: number): boolean;
     focusSelf(options?: FocusRequestOptions): void;
 }
 const Multi = defineComponent({
@@ -342,6 +349,11 @@ const Multi = defineComponent({
         });
         $expose_2({
             rename: rename_2,
+            select(anchor: number, focus: number): boolean {
+                if (!$owner_3.active())
+                    return false;
+                return $nativeControl_2.setSelection(anchor, focus);
+            },
             focusSelf(options?: FocusRequestOptions): void {
                 $focusTarget_2.focusSelf(options);
             }

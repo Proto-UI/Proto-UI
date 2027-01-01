@@ -60,6 +60,7 @@ export function buildScopedSyncAndChildrenMethods(
     hasGeometry,
     hasAxis,
     hasTextControl,
+    hasScroll,
     hasEntries,
     sites,
     rawPropsName,
@@ -84,13 +85,15 @@ export function buildScopedSyncAndChildrenMethods(
   ): Expr => {
     const sup = site.props.find((sp) => sp.name === cp.name);
     if (!sup) {
-      if (cp.empty === 'fallback') return rPath('None');
+      if (cp.empty) return rPath('None');
       if (cp.default) return x.own(x.expr({ kind: 'lit', value: cp.default }, emptyEnv), cp.type);
       if (types.data(cp.type)?.kind === 'presence') return rPath('None');
       throw new Error(`Missing required child prop ${cp.name} for ${childBody.name}`);
     }
     const owned = x.own(b.value(sup.fn, 'self'), cp.type);
-    if (cp.empty !== 'fallback') return owned;
+    if (!cp.empty) return owned;
+    if (cp.empty === 'accept')
+      return types.data(cp.type)?.kind === 'presence' ? owned : rCall('Some', [owned]);
     return types.data(cp.type)?.kind === 'presence'
       ? rMethod(owned, 'map', [rPath('Some')])
       : rCall('Some', [rCall('Some', [owned])]);
@@ -265,6 +268,8 @@ export function buildScopedSyncAndChildrenMethods(
           ...(hasGeometry ? [stmt(rMethod(selfPath, '__pui_publish_geometry'))] : []),
           ...(hasAxis ? [stmt(rMethod(selfPath, '__pui_publish_axis'))] : []),
           ...(hasTextControl ? [stmt(rMethod(selfPath, '__pui_sync_text_control', [cx]))] : []),
+          ...(hasScroll ? [stmt(rMethod(selfPath, '__pui_publish_scroll'))] : []),
+          ...(caps.media ? [stmt(rMethod(selfPath, '__pui_sync_media', [cx]))] : []),
           ...b.provides
             .filter((pr) => !pr.fixed)
             .map((pr) =>

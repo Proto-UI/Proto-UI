@@ -1,9 +1,19 @@
 import type { Prototype } from '@proto.ui/core';
 import radioGroupIndicatorProto from './indicator.proto';
-import type { ShadcnRadioGroupIndicatorExposes, ShadcnRadioGroupIndicatorProps } from './types';
+import radioGroupItemProto from './item.proto';
+import type {
+  ShadcnRadioGroupIndicatorExposes,
+  ShadcnRadioGroupIndicatorProps,
+  ShadcnRadioGroupItemExposes,
+  ShadcnRadioGroupItemProps,
+} from './types';
 
 export { default as ShadcnRadioGroupRoot, default as shadcnRadioGroupRoot } from './root.proto';
-export { default as ShadcnRadioGroupItem, default as shadcnRadioGroupItem } from './item.proto';
+export const shadcnRadioGroupItem = radioGroupItemProto as unknown as Prototype<
+  ShadcnRadioGroupItemProps,
+  ShadcnRadioGroupItemExposes
+>;
+export { shadcnRadioGroupItem as ShadcnRadioGroupItem };
 export const shadcnRadioGroupIndicator: Prototype<
   ShadcnRadioGroupIndicatorProps,
   ShadcnRadioGroupIndicatorExposes

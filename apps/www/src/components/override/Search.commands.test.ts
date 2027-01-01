@@ -13,6 +13,7 @@ import type {
   ProjectionScopeMaterializeRequest,
   ProjectionScopeSnapshot,
 } from '../PrototypePreviewer/projection-scope';
+import { styleTokens } from '../../../test/helpers/style-tokens';
 vi.setConfig({ testTimeout: 20_000 });
 
 type RuntimeRequestObservation = {
@@ -809,7 +810,7 @@ it('retains the Bootstrap documentation family through opener, lazy Dialog and r
   expect(f.root.dataset.searchFamily).toBe('duostrap');
   expect(f.trigger.dataset.siteControlFamily).toBe('duostrap');
   expect(f.trigger).toBeInstanceOf(DuostrapButton);
-  expect(f.trigger.className).toContain('linear-gradient(#fff,#e6e6e6)');
+  expect(styleTokens(f.trigger).join(' ')).toContain('linear-gradient(#fff,#e6e6e6)');
   f.trigger.focus();
   click(f.trigger);
   await vi.waitFor(() => expect(f.open).toBe(true));
@@ -851,7 +852,7 @@ it('uses declared Bootstrap action paint through failed preparation, retry and a
     const action = f.retry!;
     expect(action).toBeInstanceOf(DuostrapButton);
     expect((action as DuostrapButton).variant).toBe('default');
-    expect(action.className).toContain('linear-gradient(#fff,#e6e6e6)');
+    expect(styleTokens(action).join(' ')).toContain('linear-gradient(#fff,#e6e6e6)');
   };
   assertAction();
   f.setProbe(true);
@@ -967,7 +968,7 @@ for (const family of ['shadcn', 'brutalist'] as const) {
       expect(f.retry).toBe(document.activeElement);
       const variant = family === 'brutalist' ? 'bg-secondary-background' : 'bg-secondary';
       expect(f.retry).toBeInstanceOf(family === 'shadcn' ? ShadcnButton : BrutalistButton);
-      expect(f.retry!.classList.contains(variant)).toBe(true);
+      expect(styleTokens(f.retry).includes(variant)).toBe(true);
       f.setProbe(true);
       const release = f.holdProbe();
       click(f.retry!);

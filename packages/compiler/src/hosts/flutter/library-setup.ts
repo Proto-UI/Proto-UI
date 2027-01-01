@@ -136,19 +136,30 @@ export function setupFlutterLibrary(
     externNames.set(id, member(name(extPrefix), binding.name));
   }
 
-  const hasAnyFallback = allBodies.some((body) => body.props.some((p) => p.empty === 'fallback'));
+  const hasAnyFallback = allBodies.some((body) => body.props.some((p) => p.empty));
   const omittedSentinelType = hasAnyFallback ? topNames.take('PuiOmitted') : '';
   const omittedSentinel = hasAnyFallback ? `_${topNames.take('puiOmitted')}` : '';
   const flags: FlutterImportFlags = {
     usesSupport: false,
     usesGlass: false,
+    usesText: false,
+    usesNumber: false,
+    usesOverlay: false,
+    usesScroll: false,
     usesMaterial: false,
     usesServices: false,
     usesGestures: false,
     usesSemantics: false,
     emitsCasts: false,
   };
-  const useSupport = (n: string) => ((flags.usesSupport = true), n);
+  const useSupport = (n: string) => {
+    if (TEXT_SUPPORT.has(n)) flags.usesText = true;
+    else if (NUMBER_SUPPORT.has(n)) flags.usesNumber = true;
+    else if (SCROLL_SUPPORT.has(n)) flags.usesScroll = true;
+    else if (OVERLAY_SUPPORT.has(n)) flags.usesOverlay = true;
+    else flags.usesSupport = true;
+    return n;
+  };
   const declarations = flutterDeclarations(unit, shared, topNames, useSupport);
   const contextKey = (id: string) => declarations.key(id) ?? contextKeyName.get(id)!;
   const topReserved = [
@@ -187,6 +198,53 @@ export function setupFlutterLibrary(
   };
 }
 
+/** What `proto_text.dart` declares. */
+const TEXT_SUPPORT = new Set([
+  'ProtoDateOptions',
+  'protoFoldText',
+  'protoFormatDate',
+  'protoPartsMatchPrefix',
+]);
+
+/** What `proto_number.dart` declares. */
+const NUMBER_SUPPORT = new Set([
+  'ProtoNumberOptions',
+  'protoCanFormat',
+  'protoNumberFrom',
+  'protoNumberText',
+]);
+
+/** What `proto_scroll.dart` declares. */
+const SCROLL_SUPPORT = new Set([
+  'ProtoScroll',
+  'ProtoScrollLine',
+  'ProtoScrollMoves',
+  'ProtoScrollThumb',
+  'ProtoScrollbar',
+  'ProtoScrollbars',
+]);
+
+/** What `proto_overlay.dart` declares. An application adds that file only when a part needs it. */
+const OVERLAY_SUPPORT = new Set([
+  'ProtoTargetAlignment',
+  'ProtoContextMenuInput',
+  'ProtoEdgePanel',
+  'ProtoFocusOutside',
+  'ProtoLayer',
+  'ProtoLayerFocus',
+  'ProtoLimit',
+  'ProtoOverlay',
+  'ProtoPathChannel',
+  'ProtoPathLength',
+  'ProtoPathShift',
+  'ProtoPosition',
+  'ProtoPresence',
+  'ProtoPresenceControls',
+  'ProtoPresenceMove',
+  'ProtoPresencePath',
+  'ProtoPresenceSample',
+]);
+
 export function buildFlutterLibrary(
   setup: FlutterLibrarySetup,
   bodyDecls: Decl[],
@@ -198,6 +256,10 @@ export function buildFlutterLibrary(
   const contextDecls: Decl[] = [];
   for (const key of contextKeys)
     contextDecls.push(...contextKeyDecls({ ...key, name: key.constName }, sharedData, useSupport));
+  const beside = (file: string) =>
+    support.endsWith('proto_support.dart')
+      ? `${support.slice(0, -'proto_support.dart'.length)}${file}`
+      : file;
   const partDecls = declarations.decls((t) => sharedData.type(t));
 
   return {
@@ -220,15 +282,11 @@ export function buildFlutterLibrary(
         ? [{ uri: 'package:flutter/widgets.dart', ...(prefix ? { as: prefix } : {}) }]
         : []),
       ...(flags.usesSupport ? [{ uri: support }] : []),
-      ...(flags.usesGlass
-        ? [
-            {
-              uri: support.endsWith('proto_support.dart')
-                ? `${support.slice(0, -'proto_support.dart'.length)}proto_glass.dart`
-                : 'proto_glass.dart',
-            },
-          ]
-        : []),
+      ...(flags.usesScroll ? [{ uri: beside('proto_scroll.dart') }] : []),
+      ...(flags.usesOverlay ? [{ uri: beside('proto_overlay.dart') }] : []),
+      ...(flags.usesText ? [{ uri: beside('proto_text.dart') }] : []),
+      ...(flags.usesNumber ? [{ uri: beside('proto_number.dart') }] : []),
+      ...(flags.usesGlass ? [{ uri: beside('proto_glass.dart') }] : []),
       ...declarations.imports(),
       ...[...externImports].map(([uri, as]) => ({ uri, as })),
     ],

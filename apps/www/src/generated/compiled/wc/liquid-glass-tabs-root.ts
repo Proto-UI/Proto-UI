@@ -15,8 +15,12 @@ interface Base_tabsParts {
         readonly requestValue: (a0: string) => void;
         readonly setActiveValue: (a0: string) => void;
         readonly validateSelection: () => void;
+        readonly relabel: () => void;
     };
-    readonly list: {};
+    readonly list: {
+        readonly take: (a0: string) => void;
+        readonly letGo: () => void;
+    };
     readonly trigger: {
         readonly value: () => string;
         readonly disabled: () => boolean;
@@ -78,9 +82,11 @@ type Data2 = {
     readonly activeValue: string;
     readonly controlled: boolean;
     readonly orientation: string;
+    readonly relabelled: number;
     readonly value: string;
 };
 type Data5 = {
+    readonly material: string;
     readonly prominence: string;
     readonly variant: string;
 };
@@ -109,6 +115,7 @@ export interface LiquidGlassTabsRootHandle extends LiquidGlassTabsRootProjection
     validateSelection(): ActionDispatch<void>;
     setActiveValue(requested: string): ActionDispatch<void>;
     requestValue(requested: string): ActionDispatch<void>;
+    relabel(): ActionDispatch<void>;
 }
 type LiquidGlassTabsRootView = {
     readonly root: HTMLElement;
@@ -222,7 +229,7 @@ class LiquidGlassTabsRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -242,6 +249,7 @@ class LiquidGlassTabsRoot extends HTMLElement {
         let activeValue: string = init_activeValue($initialInputs.value, $initialInputs.defaultValue);
         let pendingDefaultValue: string = init_pendingDefaultValue($initialInputs.value, $initialInputs.defaultValue);
         let pendingControlledActive: string = init_pendingControlledActive($initialInputs.value);
+        let relabelled: number = 0;
         let $lastInputs = $readInputs();
         const $observeInputs = () => {
             if (!$owner.active())
@@ -347,9 +355,6 @@ class LiquidGlassTabsRoot extends HTMLElement {
                 let pendingControlledActive_2: string = pendingControlledActive;
                 let activeValue_2: string = activeValue;
                 let value_3: string = value;
-                let pendingEffect: [
-                    Data1
-                ] | undefined;
                 if (requested === "") {
                     return;
                 }
@@ -377,7 +382,7 @@ class LiquidGlassTabsRoot extends HTMLElement {
                 if ($inputs.value.kind === "omitted") {
                     value_3 = requested;
                 }
-                pendingEffect = [Object.freeze({ value: requested })];
+                const operand = Object.freeze({ value: requested });
                 const provided = activeValue;
                 const provided_2 = value;
                 if (!Object.is(pendingDefaultValue, pendingDefaultValue = pendingDefaultValue_2))
@@ -392,8 +397,8 @@ class LiquidGlassTabsRoot extends HTMLElement {
                 const changed_2 = !(provided_2 === value);
                 if (changed || changed_2)
                     $host.#provider0.publish();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("valueChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("valueChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }
@@ -465,10 +470,23 @@ class LiquidGlassTabsRoot extends HTMLElement {
                 return;
             });
         }
-        this.#provide1 = () => Object.freeze({ variant: "default", prominence: "regular" });
+        function relabel(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let relabelled_2: number = relabelled;
+                relabelled_2 = relabelled_2 + 1;
+                const provided = relabelled;
+                if (!Object.is(relabelled, relabelled = relabelled_2))
+                    $invalidate();
+                const changed = !Object.is(provided, relabelled);
+                if (changed)
+                    $host.#provider0.publish();
+                return;
+            });
+        }
+        this.#provide1 = () => Object.freeze({ variant: "default", prominence: "regular", material: "auto" });
         this.#provide0 = () => {
             const $inputs = $readInputs();
-            return Object.freeze({ value: value, activeValue: activeValue, orientation: $inputs.orientation, activationMode: $inputs.activationMode, controlled: $inputs.value.kind === "present" });
+            return Object.freeze({ value: value, activeValue: activeValue, orientation: $inputs.orientation, activationMode: $inputs.activationMode, controlled: $inputs.value.kind === "present", relabelled: relabelled });
         };
         this.#anatomyProvide0 = () => {
             return $part_fam_0!;
@@ -480,7 +498,7 @@ class LiquidGlassTabsRoot extends HTMLElement {
                 }, activationMode: () => {
                     const $inputs = $owner.read();
                     return $inputs.activationMode;
-                }, requestValue: (a0: string) => observeNativeAction(requestValue(a0)), setActiveValue: (a0: string) => observeNativeAction(setActiveValue(a0)), validateSelection: () => observeNativeAction(validateSelection()) }, $d => [$d.subscribe("trigger", () => observeNativeAction(validateSelection()))]);
+                }, requestValue: (a0: string) => observeNativeAction(requestValue(a0)), setActiveValue: (a0: string) => observeNativeAction(setActiveValue(a0)), validateSelection: () => observeNativeAction(validateSelection()), relabel: () => observeNativeAction(relabel()) }, $d => [$d.subscribe("trigger", () => observeNativeAction(validateSelection()))]);
         });
         let $created = false;
         let $stale = false;
@@ -498,7 +516,7 @@ class LiquidGlassTabsRoot extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             const $s = $renderInputs.orientation;
-            this.#hostRoot.classes(["flex min-w-0 gap-3 text-foreground", $s === "horizontal" ? "flex-col" : $s === "vertical" ? "flex-row items-start" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", ["flex min-w-0 gap-3 text-foreground", $s === "horizontal" ? "flex-col" : $s === "vertical" ? "flex-row items-start" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassTabsRoot.styleProjection")?.(Object.freeze({
                 value: value,
                 activeValue: activeValue,
@@ -506,6 +524,7 @@ class LiquidGlassTabsRoot extends HTMLElement {
                 activationMode: $renderInputs.activationMode
             })));
             this.#hostRoot.attribute("role", "group");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,
@@ -546,7 +565,8 @@ class LiquidGlassTabsRoot extends HTMLElement {
                 },
                 validateSelection: validateSelection,
                 setActiveValue: setActiveValue,
-                requestValue: requestValue
+                requestValue: requestValue,
+                relabel: relabel
             })
         };
     }
@@ -570,6 +590,9 @@ class LiquidGlassTabsRoot extends HTMLElement {
     }
     requestValue(...args: Parameters<LiquidGlassTabsRootHandle["requestValue"]>) {
         return (this.#view ?? this.#open()).handle.requestValue(...args);
+    }
+    relabel(...args: Parameters<LiquidGlassTabsRootHandle["relabel"]>) {
+        return (this.#view ?? this.#open()).handle.relabel(...args);
     }
     #provide1: (() => Data5) | undefined;
     #provide0: (() => Data2) | undefined;

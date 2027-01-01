@@ -1,15 +1,13 @@
-import type { NumberFieldLabelExposes } from '@proto.ui/prototypes-base/number-field';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asNumberFieldLabel } from '@proto.ui/prototypes-base/number-field';
-import { setupFieldTextVisual } from '../field/visual';
-import type { ShadcnNumberFieldPartProps } from './types';
-export default definePrototype<ShadcnNumberFieldPartProps, NumberFieldLabelExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asNumberFieldLabel } from '@proto.ui/prototypes-base/number-field/label/proto';
+import { setupFieldLabelVisual } from '../field/visual';
+
+export default definePrototype({
   name: 'shadcn-number-field-label',
-  modules: asNumberFieldLabel.modules,
   setup(def) {
-    const inherited = asNumberFieldLabel();
-    setupFieldTextVisual(def, 'label');
-    def.feedback.style.use(tw('w-full basis-full'));
-    return inherited.render;
+    asNumberFieldLabel();
+    setupFieldLabelVisual(def);
+    def.rule({ when: () => true, style: tw('w-full basis-full') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

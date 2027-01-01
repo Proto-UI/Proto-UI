@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { styleContains } from '../../test-utils/style';
+import { renderProtoStyleTokenCss } from '../../../cli/src/services/proto-style-css';
 import { BrutalistImageRoot, brutalistImageRoot } from '../src/image';
 import * as BrutalistPackage from '../src';
 import * as ImageEntry from '../src/image';
@@ -70,6 +71,8 @@ function imageExports(entry: Record<string, unknown>) {
 }
 
 afterEach(async () => {
+  delete document.documentElement.dataset.theme;
+  document.documentElement.classList.remove('dark');
   document.body.replaceChildren();
   await settle();
 });
@@ -143,6 +146,58 @@ describe('prototypes/brutalist: image', () => {
     );
     expect(owned).toEqual([]);
     expect(tokens.some((token) => /(?:animate|motion|transition)/.test(token))).toBe(false);
+  });
+
+  it('paints the frame with foreground ink under dark host markers and keeps consumer-owned size', async () => {
+    const { image } = await mount({
+      source: 'image:a',
+      alternativeText: 'Framed sample',
+    });
+    const readTokens = () =>
+      (image.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean);
+
+    const lightCss = renderProtoStyleTokenCss(readTokens());
+    expect(lightCss).not.toContain('Unsupported Proto UI style tokens');
+    for (const declaration of [
+      'display: block;',
+      'max-width: 100%;',
+      'height: auto;',
+      'border-width: 2px;',
+      'border-color: #000;',
+      '--pui-shadow: 4px 4px 0 0 #000;',
+    ]) {
+      expect(lightCss, declaration).toContain(declaration);
+    }
+    expect(styleContains(image, 'border-foreground')).toBe(false);
+    expect(styleContains(image, 'shadow-[4px_4px_0_0_var(--pui-foreground)]')).toBe(false);
+
+    document.documentElement.dataset.theme = 'dark';
+    await settle();
+    expect(styleContains(image, 'border-foreground')).toBe(true);
+    expect(styleContains(image, 'shadow-[4px_4px_0_0_var(--pui-foreground)]')).toBe(true);
+    const darkCss = renderProtoStyleTokenCss(readTokens());
+    expect(darkCss).not.toContain('Unsupported Proto UI style tokens');
+    expect(darkCss).toContain('border-color: var(--pui-foreground);');
+    expect(darkCss).toContain('--pui-shadow: 4px 4px 0 0 var(--pui-foreground);');
+    // The consumer still owns dimensions in dark mode.
+    expect(darkCss).toContain('max-width: 100%;');
+    expect(darkCss).toContain('height: auto;');
+    expect(readTokens().filter((token) => /^(?:w|h|min-w|min-h|size)-/.test(token))).toEqual([
+      'h-auto',
+    ]);
+
+    delete document.documentElement.dataset.theme;
+    await settle();
+    expect(styleContains(image, 'border-foreground')).toBe(false);
+    expect(styleContains(image, 'shadow-[4px_4px_0_0_var(--pui-foreground)]')).toBe(false);
+    expect(styleContains(image, 'border-black')).toBe(true);
+
+    document.documentElement.classList.add('dark');
+    await settle();
+    expect(styleContains(image, 'border-foreground')).toBe(true);
+    document.documentElement.classList.remove('dark');
+    await settle();
+    expect(styleContains(image, 'border-foreground')).toBe(false);
   });
 
   it('keeps source, a11y binary, fit, generation and loadingStatus Base-owned', async () => {

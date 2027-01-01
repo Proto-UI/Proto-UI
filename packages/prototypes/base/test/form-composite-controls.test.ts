@@ -7,7 +7,8 @@ import * as slider from '../src/slider';
 import * as number from '../src/number-field';
 import * as otp from '../src/input-otp';
 import * as checkbox from '../src/checkbox-group';
-for (const group of [form, field, fieldset, slider, number, otp, checkbox])
+import * as select from '../src/select';
+for (const group of [form, field, fieldset, slider, number, otp, checkbox, select])
   for (const p of Object.values(group))
     if (typeof p === 'object' && p && 'setup' in p) AdaptToWebComponent(p as any);
 const flush = async () => {
@@ -95,7 +96,6 @@ it('Form implicit Enter submits a focused single editor but ignores composition,
   }
   input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, composed: true }));
   await flush();
-  expect(control.getExposes().__implicitSubmitEligible()).toBe(false);
   input.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true })
   );
@@ -132,11 +132,14 @@ it('Number, OTP, Slider and Checkbox Group serialize canonical typed values and 
     ca = part('checkbox-group-item', { value: 'a' }),
     cb = part('checkbox-group-item', { value: 'b' });
   cr.append(ca, cb);
+  const choice = part('select-root', { defaultValue: 'x' });
+  choice.append(part('field-select-trigger'));
   const fields = [
     makeField('number', nr),
     makeField('otp', or),
     makeField('slider', sr),
     makeField('choices', cr),
+    makeField('select', choice),
   ];
   root.append(...fields.map((f) => f.container));
   document.body.append(root);
@@ -146,6 +149,7 @@ it('Number, OTP, Slider and Checkbox Group serialize canonical typed values and 
     otp: '12',
     slider: 20,
     choices: ['a'],
+    select: 'x',
   });
   expect(editor(nc).getAttribute('aria-labelledby')).toBe(fields[0].label.id);
   expect(editor(oc).getAttribute('aria-labelledby')).toBe(fields[1].label.id);
@@ -163,6 +167,7 @@ it('Number, OTP, Slider and Checkbox Group serialize canonical typed values and 
   expect(nc.getExposes().focused.get()).toBe(true);
   await type(nc, '4');
   await type(oc, '345');
+  choice.getExposes().requestValue({ value: 'y', textValue: 'Y', reason: '' });
   sr.getExposes().requestValue(70);
   cr.getExposes().requestToggle('b');
   await flush();
@@ -171,6 +176,7 @@ it('Number, OTP, Slider and Checkbox Group serialize canonical typed values and 
     otp: '345',
     slider: 70,
     choices: ['a', 'b'],
+    select: 'y',
   });
   expect(root.getExposes().requestReset()).toBe(true);
   await flush();
@@ -179,6 +185,7 @@ it('Number, OTP, Slider and Checkbox Group serialize canonical typed values and 
     otp: '12',
     slider: 20,
     choices: ['a'],
+    select: 'x',
   });
   expect(editor(nc).value).toBe('2');
   expect(editor(oc).value).toBe('12');
@@ -265,7 +272,7 @@ it.each(['number-field', 'input-otp'])(
     expect(form.getExposes().requestReset()).toBe(true);
     await flush();
     expect(editor(control).value).toBe(component === 'number-field' ? '2' : '12');
-    expect(control.getExposes().__fieldSnapshot().composing).toBe(false);
+    expect(control.getExposes().__fieldComposing.get()).toBe(false);
   }
 );
 it('Number increment requests trigger Field onChange validation of the canonical number', async () => {
@@ -280,6 +287,7 @@ it('Number increment requests trigger Field onChange validation of the canonical
   const requests: any[] = [];
   f.container.addEventListener('validationRequest', (e: CustomEvent) => requests.push(e.detail));
   root.getExposes().stepBy(1);
+  await new Promise((resolve) => setTimeout(resolve, 0));
   await flush();
   expect(requests).toHaveLength(1);
   expect(requests[0].value).toBe(3);

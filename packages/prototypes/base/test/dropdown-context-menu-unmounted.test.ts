@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { InputOriginAnchor } from '@proto.ui/core';
 import {
   ANATOMY_GET_PROTO_CAP,
   ANATOMY_INSTANCE_TOKEN_CAP,
@@ -10,9 +9,9 @@ import { EXPOSE_EVENT_SINK_CAP } from '@proto.ui/module-expose-event';
 import { EXPOSES_RECORD_SINK_CAP } from '@proto.ui/module-expose-state';
 import { createRuntimeSession } from '@proto.ui/runtime';
 import { contextMenuRoot } from '../src/context-menu';
-import { CONTEXT_MENU_CONTEXT } from '../src/context-menu/shared';
+import { CONTEXT_MENU_CONTEXT } from '../src/context-menu/authoring';
 import { dropdownRoot } from '../src/dropdown';
-import { DROPDOWN_CONTEXT } from '../src/dropdown/shared';
+import { DROPDOWN_CONTEXT } from '../src/dropdown/authoring';
 
 function mountRootSession<P extends { name: string }>(
   proto: P,
@@ -112,8 +111,8 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
       expect(h.getExposes().open.get()).toBe(false);
       expect(h.readContext<any>(DROPDOWN_CONTEXT)).toMatchObject({
         open: false,
-        requestReason: null,
-        requestFocusReason: null,
+        requestReason: '',
+        requestFocusReason: '',
       });
       expect(h.emitted).toEqual([]);
 
@@ -161,8 +160,8 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
       expect(h.readContext<any>(DROPDOWN_CONTEXT)).toMatchObject({
         open: false,
         controlled: true,
-        requestReason: null,
-        requestFocusReason: null,
+        requestReason: '',
+        requestFocusReason: '',
       });
       expect(h.emitted).toEqual([]);
     } finally {
@@ -175,7 +174,7 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
     try {
       await h.session.mount();
       expect(h.getExposes().open.get()).toBe(false);
-      const initialAnchorVersion = h.readContext<any>(CONTEXT_MENU_CONTEXT).inputAnchorVersion;
+      const initialPointVersion = h.readContext<any>(CONTEXT_MENU_CONTEXT).pointVersion;
 
       await h.session.unmount();
       h.invoke(() => h.getExposes().openContextMenu('unmounted.open'));
@@ -195,9 +194,9 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
       expect(h.getExposes().open.get()).toBe(false);
       expect(h.readContext<any>(CONTEXT_MENU_CONTEXT)).toMatchObject({
         open: false,
-        requestReason: null,
-        requestFocusReason: null,
-        inputAnchorVersion: initialAnchorVersion,
+        requestReason: '',
+        requestFocusReason: '',
+        pointVersion: initialPointVersion,
       });
       expect(h.emitted).toEqual([]);
 
@@ -233,7 +232,6 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
 
   it('ContextMenuRoot ignores unmounted imperative calls in controlled mode without mutating request metadata', async () => {
     const h = mountRootSession(contextMenuRoot, { open: false });
-    const fakeAnchor = {} as InputOriginAnchor;
     try {
       await h.session.mount();
       expect(
@@ -242,11 +240,12 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
             open: true,
             reason: 'context.menu',
             focusReason: 'pointer',
-            inputAnchor: fakeAnchor,
+            x: 50,
+            y: 60,
           })
         )
       ).toBe(true);
-      const versionBeforeUnmount = h.readContext<any>(CONTEXT_MENU_CONTEXT).inputAnchorVersion;
+      const versionBeforeUnmount = h.readContext<any>(CONTEXT_MENU_CONTEXT).pointVersion;
       expect(h.emitted).toEqual([{ open: true, reason: 'context.menu', focusReason: 'pointer' }]);
 
       await h.session.unmount();
@@ -261,7 +260,7 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
         controlled: true,
         requestReason: 'context.menu',
         requestFocusReason: 'pointer',
-        inputAnchorVersion: versionBeforeUnmount,
+        pointVersion: versionBeforeUnmount,
       });
       expect(h.emitted).toHaveLength(1);
     } finally {

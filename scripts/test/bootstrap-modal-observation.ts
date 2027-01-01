@@ -6,7 +6,6 @@ type PortalObservation = {
   connected: boolean;
   portaled: boolean;
   detached: boolean;
-  owner: number;
   viewEpoch: number | null;
   created: number;
   mounted: number;
@@ -17,8 +16,6 @@ type PortalObservation = {
 
 function hasActiveMount(value: PortalObservation) {
   return (
-    Number.isSafeInteger(value.owner) &&
-    value.owner > 0 &&
     typeof value.viewEpoch === 'number' &&
     Number.isSafeInteger(value.viewEpoch) &&
     value.viewEpoch >= 0 &&
@@ -45,7 +42,6 @@ function isEnteredReference(reference: PortalObservation) {
 
 function hasSameLifetime(value: PortalObservation, reference: PortalObservation) {
   return (
-    value.owner === reference.owner &&
     value.viewEpoch === reference.viewEpoch &&
     value.created === reference.created &&
     value.mounted === reference.mounted

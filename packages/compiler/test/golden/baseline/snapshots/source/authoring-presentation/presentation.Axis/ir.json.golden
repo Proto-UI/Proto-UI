@@ -208,6 +208,24 @@
       "kind": "record",
       "fields": [
         {
+          "name": "altKey",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "ctrlKey",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
           "name": "deltaX",
           "type": "number",
           "source": {
@@ -226,7 +244,52 @@
           }
         },
         {
+          "name": "distanceX",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "distanceY",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
           "name": "generation",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "layoutProgress",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "metaKey",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "originIndex",
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
@@ -237,6 +300,24 @@
         {
           "name": "phase",
           "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "pointerType",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "pressCount",
+          "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
             "start": 1325,
@@ -280,6 +361,15 @@
           }
         },
         {
+          "name": "shiftKey",
+          "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
           "name": "totalX",
           "type": "number",
           "source": {
@@ -290,6 +380,42 @@
         },
         {
           "name": "totalY",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "velocityX",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "velocityY",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1325,
+            "end": 1364
+          }
+        },
+        {
+          "name": "y",
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",

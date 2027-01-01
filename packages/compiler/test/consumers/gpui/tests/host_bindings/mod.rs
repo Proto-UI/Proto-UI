@@ -9,6 +9,7 @@ use generated_gpui_consumer::host_bindings::{
     press_facts::PressFacts,
     press_watch::PressWatch,
     region::{Region, RegionProps},
+    sheet::{Sheet, SheetProps},
     shortcut::Shortcut,
 };
 use generated_gpui_consumer::official::{live_region, separator, skeleton};
@@ -309,6 +310,44 @@ fn a_press_that_ends_early_keeps_focus_and_a_disabled_region_its_place(cx: &mut 
         ui.run_until_parked();
         assert_eq!(ui.debug_bounds("mark").unwrap().origin.y, px(-80.));
     }
+}
+
+#[gpui::test]
+fn a_sheet_slides_with_its_content_and_follows_a_hand(cx: &mut TestAppContext) {
+    let sheet = cx.new(|_| {
+        Sheet::new(Default::default())
+            .with_content(|_, _| {
+                div().size(px(100.)).debug_selector(|| "inside".into()).into_any_element()
+            })
+            .with_style_projection(|_, style| {
+                style.size.width = Some(px(100.).into());
+                style.size.height = Some(px(100.).into());
+            })
+    });
+    let shown = sheet.clone();
+    let window = cx.add_window(|_, _| Surface(shown.into()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    let set = |ui: &mut VisualTestContext, open, drag, held| {
+        sheet.update(ui, |view, cx| view.set_props(SheetProps { open, drag, held }, cx));
+        ui.run_until_parked();
+    };
+    let later = |ui: &mut VisualTestContext, ms| {
+        std::thread::sleep(std::time::Duration::from_millis(ms));
+        sheet.update(ui, |_, cx| cx.notify());
+        ui.run_until_parked();
+        ui.debug_bounds("inside").map(|bounds| f32::from(bounds.origin.y))
+    };
+    assert_eq!(later(&mut ui, 1), None);
+    set(&mut ui, true, 0., false);
+    let first = later(&mut ui, 5).expect("the content is there while it slides in");
+    assert!(first > 0. && first <= 100., "{first}");
+    assert_eq!(later(&mut ui, 400), Some(0.));
+    set(&mut ui, true, 30., true);
+    assert_eq!(later(&mut ui, 1), Some(30.), "a hand moves it at once");
+    set(&mut ui, false, 0., false);
+    let leaving = later(&mut ui, 5).expect("the content stays while it slides out");
+    assert!(leaving > 30. && leaving < 100., "{leaving}");
+    assert_eq!(later(&mut ui, 600), None);
 }
 
 #[gpui::test]

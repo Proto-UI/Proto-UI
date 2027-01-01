@@ -16,7 +16,7 @@ export interface RustOwnership extends Pick<
 
 /** Whether `e` can end the enclosing function, as a failed lookup of a part does. */
 const leaves = (e: object): boolean =>
-  ('kind' in e && e.kind === 'return') ||
+  ('kind' in e && (e.kind === 'return' || e.kind === 'try')) ||
   Object.values(e).some((part) => typeof part === 'object' && part !== null && leaves(part));
 
 export function createRustOwnership(types: RustTypes, source: SourceSpan): RustOwnership {
@@ -33,7 +33,15 @@ export function createRustOwnership(types: RustTypes, source: SourceSpan): RustO
     }
     return rStr(value);
   };
-  const own = ({ e, t, owned }: Val, to: ValueType): R => {
+  /** The value of a type that `to` also lets be absent. */
+  const present = (v: Val, to: ValueType): R | undefined => {
+    const inner = types.nullable(to);
+    return inner && !types.nullable(v.t) ? rCall('Some', [own(v, inner)]) : undefined;
+  };
+  const own = (v: Val, to: ValueType): R => {
+    const some = present(v, to);
+    if (some) return some;
+    const { e, t, owned } = v;
     if (types.isLiteral(to)) {
       const only: R = { kind: 'path', path: path(types.names[types.index(to)]!) };
       if (!leaves(e)) return only;
@@ -45,7 +53,10 @@ export function createRustOwnership(types: RustTypes, source: SourceSpan): RustO
   };
   const bor = ({ e, t, owned }: Val): R =>
     copy(t) || !owned ? e : t === 'text' ? rMethod(e, 'as_str') : rBorrow(e);
-  const pass = (v: Val, to: ValueType): R => (types.isLiteral(to) ? own(v, to) : bor(v));
+  const pass = (v: Val, to: ValueType): R => {
+    const some = present(v, to);
+    return some ? rBorrow(some) : types.isLiteral(to) ? own(v, to) : bor(v);
+  };
   const read = (v: Val): Val =>
     types.isLiteral(v.t)
       ? {

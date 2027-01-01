@@ -51,41 +51,41 @@ $owner,()=>{let hovered_2=hoveredRef.current,pressed_2=pressedRef.current;hovere
 set_pressed(pressedRef.current=pressed_2)})}function syncDisabled(){return dispatchAction($owner,$inputs=>{let disabled_3=disabledRef.
 current,hovered_2=hoveredRef.current,pressed_2=pressedRef.current;const nextDisabled=$inputs.disabled;disabled_3=nextDisabled,nextDisabled&&
 (hovered_2=!1,pressed_2=!1),set_disabled(disabledRef.current=disabled_3),set_hovered(hoveredRef.current=hovered_2),set_pressed(pressedRef.
-current=pressed_2)})}function activate(){return dispatchAction($owner,()=>{let pressed_2=pressedRef.current,pendingEffect;if(!disabledRef.
-current)return pressed_2=!1,pendingEffect=[],set_pressed(pressedRef.current=pressed_2),sendSignals($owner,pendingEffect===void 0?void 0:
-$inputs=>{$inputs.$signal_click?.()})})}function preventSpace(){return dispatchAction($owner,()=>{})}function pointerEnter(){return dispatchAction(
-$owner,()=>{let hovered_2=hoveredRef.current;disabledRef.current||(hovered_2=!0),set_hovered(hoveredRef.current=hovered_2)})}function pointerLeave(){
-return dispatchAction($owner,()=>{let hovered_2=hoveredRef.current,pressed_2=pressedRef.current;hovered_2=!1,pressed_2=!1,set_hovered(
-hoveredRef.current=hovered_2),set_pressed(pressedRef.current=pressed_2)})}function pointerCancel(){return dispatchAction($owner,()=>{
-let hovered_2=hoveredRef.current,pressed_2=pressedRef.current;hovered_2=!1,pressed_2=!1,set_hovered(hoveredRef.current=hovered_2),set_pressed(
-pressedRef.current=pressed_2)})}function pointerDown(){return dispatchAction($owner,()=>{let pressed_2=pressedRef.current;disabledRef.
-current||(pressed_2=!0),set_pressed(pressedRef.current=pressed_2)})}function pointerUp(){return dispatchAction($owner,()=>{let pressed_2=pressedRef.
-current;pressed_2=!1,set_pressed(pressedRef.current=pressed_2)})}function publishFocus(value0,value1){return $owner.active()?(readBool(
-value0,"BrutalistButton.publishFocus.value0"),readBool(value1,"BrutalistButton.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=focusedRef.
-current,focusVisible_2=focusVisibleRef.current;focused_2=value0,focusVisible_2=value1,set_focused(focusedRef.current=focused_2),set_focusVisible(
-focusVisibleRef.current=focusVisible_2)})):disposed}function publishPreferences(value0){return $owner.active()?(readText(value0,"Bru\
-talistButton.publishPreferences.value0"),dispatchAction($owner,()=>{let preference_reducedMotion_2=preference_reducedMotionRef.current;
-preference_reducedMotion_2=value0,set_preference_reducedMotion(preference_reducedMotionRef.current=preference_reducedMotion_2)})):disposed}
-const[$labelParticipant]=useState(()=>createLabelParticipant());useLayoutEffect(()=>$labelParticipant.update(props.instanceAssociations),
-[props.instanceAssociations,props.instanceAssociations?.controlLabel]);const $t=[];if($t.push(0,1,2,3,4,5,6,7,8,9,10,11,12),preference_reducedMotion===
-"no-preference"?$t.push(14,15,16):$t.push(13),$published.color==="main"?$published.variant==="solid"?$t.push(9,10,11,12,7,8,26,27):$published.
-variant==="noShadow"&&$t.push(26,27,19):$published.color==="mint"?$published.variant==="solid"?$t.push(9,10,11,12,7,8,24,25):$published.
-variant==="noShadow"&&$t.push(24,25,19):$published.color==="lavender"?$published.variant==="solid"?$t.push(9,10,11,12,7,8,22,23):$published.
-variant==="noShadow"&&$t.push(22,23,19):$published.color==="coral"?$published.variant==="solid"?$t.push(9,10,11,12,7,8,20,21):$published.
-variant==="noShadow"&&$t.push(20,21,19):$published.color==="sky"&&($published.variant==="solid"?$t.push(9,10,11,12,7,8,17,18):$published.
-variant==="noShadow"&&$t.push(17,18,19)),$published.variant==="surface"?$t.push(9,10,11,12,7,8,30,31):$published.variant==="destruct\
-ive"&&$t.push(9,10,11,12,7,8,28,29),$published.size==="default"?$published.wrap?$t.push(56,40,57,42,43,44,45,46,47,48):$t.push(58,57,
-43,34):$published.size==="xs"?$published.wrap?$t.push(52,40,53,54,55,44,45,46,47,48):$t.push(36,53,55,34):$published.size==="sm"?$published.
-wrap?$t.push(49,40,50,42,43,44,45,46,47,48):$t.push(51,50,43,34):$published.size==="lg"?$published.wrap?$t.push(39,40,41,42,43,44,45,
-46,47,48):$t.push(32,41,43,34):$published.size==="icon"?$t.push(38,34):$published.size==="icon-xs"?$t.push(36,37,34):$published.size===
-"icon-sm"?$t.push(35,34):$published.size==="icon-lg"&&$t.push(32,33,34),hovered&&$published.variant!=="noShadow")$t.push(65,66,67,68,
-69,70,71);else if($published.variant==="noShadow"){if(hovered||pressed){const $m=$tw.get($published.color);$m&&$t.push(...$m)}pressed&&
-$t.push(64)}pressed&&$published.variant!=="noShadow"&&$t.push(72,73,74,68,69,70,71),focusVisible&&$t.push(75,76,77,78,79),disabled&&
-$t.push(80,81);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);useCreatedActions($owner,()=>{observeNativeAction(
-syncDisabled())});const $handle=useRef(null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get disabled(){
-return $owner.read(),disabledRef.current},get hovered(){return $owner.read(),hoveredRef.current},get focused(){return $owner.read(),
-focusedRef.current},get focusVisible(){return $owner.read(),focusVisibleRef.current},get pressed(){return $owner.read(),pressedRef.current},
-focusSelf(options){$focusTarget.focusSelf(options)}}),[$owner],createElement("div",{...props.previewRoot,ref:$bindView.view,className:[
-[...$merged.values()].join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,"BrutalistButton\
-.styleProjection")?.(Object.freeze({disabled,hovered,focused,focusVisible,pressed})),tabIndex:$published.disabled?-1:0,role:"button",
-"aria-disabled":disabled?"true":"false","data-pui-a11y-actions":"activate"},props.children))})}export{bind as default};
+current=pressed_2)})}function activate(){return dispatchAction($owner,()=>{let pressed_2=pressedRef.current;if(!disabledRef.current)
+return pressed_2=!1,set_pressed(pressedRef.current=pressed_2),sendSignals($owner,$inputs=>{$inputs.$signal_click?.()})})}function preventSpace(){
+return dispatchAction($owner,()=>{})}function pointerEnter(){return dispatchAction($owner,()=>{let hovered_2=hoveredRef.current;disabledRef.
+current||(hovered_2=!0),set_hovered(hoveredRef.current=hovered_2)})}function pointerLeave(){return dispatchAction($owner,()=>{let hovered_2=hoveredRef.
+current,pressed_2=pressedRef.current;hovered_2=!1,pressed_2=!1,set_hovered(hoveredRef.current=hovered_2),set_pressed(pressedRef.current=
+pressed_2)})}function pointerCancel(){return dispatchAction($owner,()=>{let hovered_2=hoveredRef.current,pressed_2=pressedRef.current;
+hovered_2=!1,pressed_2=!1,set_hovered(hoveredRef.current=hovered_2),set_pressed(pressedRef.current=pressed_2)})}function pointerDown(){
+return dispatchAction($owner,()=>{let pressed_2=pressedRef.current;disabledRef.current||(pressed_2=!0),set_pressed(pressedRef.current=
+pressed_2)})}function pointerUp(){return dispatchAction($owner,()=>{let pressed_2=pressedRef.current;pressed_2=!1,set_pressed(pressedRef.
+current=pressed_2)})}function publishFocus(value0,value1){return $owner.active()?(readBool(value0,"BrutalistButton.publishFocus.valu\
+e0"),readBool(value1,"BrutalistButton.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=focusedRef.current,focusVisible_2=focusVisibleRef.
+current;focused_2=value0,focusVisible_2=value1,set_focused(focusedRef.current=focused_2),set_focusVisible(focusVisibleRef.current=focusVisible_2)})):
+disposed}function publishPreferences(value0){return $owner.active()?(readText(value0,"BrutalistButton.publishPreferences.value0"),dispatchAction(
+$owner,()=>{let preference_reducedMotion_2=preference_reducedMotionRef.current;preference_reducedMotion_2=value0,set_preference_reducedMotion(
+preference_reducedMotionRef.current=preference_reducedMotion_2)})):disposed}const[$labelParticipant]=useState(()=>createLabelParticipant());
+useLayoutEffect(()=>$labelParticipant.update(props.instanceAssociations),[props.instanceAssociations,props.instanceAssociations?.controlLabel]);
+const $t=[];if($t.push(0,1,2,3,4,5,6,7,8,9,10,11,12),preference_reducedMotion==="no-preference"?$t.push(14,15,16):$t.push(13),$published.
+color==="main"?$published.variant==="solid"?$t.push(9,10,11,12,7,8,26,27):$published.variant==="noShadow"&&$t.push(26,27,19):$published.
+color==="mint"?$published.variant==="solid"?$t.push(9,10,11,12,7,8,24,25):$published.variant==="noShadow"&&$t.push(24,25,19):$published.
+color==="lavender"?$published.variant==="solid"?$t.push(9,10,11,12,7,8,22,23):$published.variant==="noShadow"&&$t.push(22,23,19):$published.
+color==="coral"?$published.variant==="solid"?$t.push(9,10,11,12,7,8,20,21):$published.variant==="noShadow"&&$t.push(20,21,19):$published.
+color==="sky"&&($published.variant==="solid"?$t.push(9,10,11,12,7,8,17,18):$published.variant==="noShadow"&&$t.push(17,18,19)),$published.
+variant==="surface"?$t.push(9,10,11,12,7,8,30,31):$published.variant==="destructive"&&$t.push(9,10,11,12,7,8,28,29),$published.size===
+"default"?$published.wrap?$t.push(56,40,57,42,43,44,45,46,47,48):$t.push(58,57,43,34):$published.size==="xs"?$published.wrap?$t.push(
+52,40,53,54,55,44,45,46,47,48):$t.push(36,53,55,34):$published.size==="sm"?$published.wrap?$t.push(49,40,50,42,43,44,45,46,47,48):$t.
+push(51,50,43,34):$published.size==="lg"?$published.wrap?$t.push(39,40,41,42,43,44,45,46,47,48):$t.push(32,41,43,34):$published.size===
+"icon"?$t.push(38,34):$published.size==="icon-xs"?$t.push(36,37,34):$published.size==="icon-sm"?$t.push(35,34):$published.size==="ic\
+on-lg"&&$t.push(32,33,34),hovered&&$published.variant!=="noShadow")$t.push(65,66,67,68,69,70,71);else if($published.variant==="noSha\
+dow"){if(hovered||pressed){const $m=$tw.get($published.color);$m&&$t.push(...$m)}pressed&&$t.push(64)}pressed&&$published.variant!==
+"noShadow"&&$t.push(72,73,74,68,69,70,71),focusVisible&&$t.push(75,76,77,78,79),disabled&&$t.push(80,81);const $merged=new Map;for(const $i of $t)
+$merged.set($groups[$i],$tokens[$i]);useCreatedActions($owner,()=>{observeNativeAction(syncDisabled())});const $handle=useRef(null);
+return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get disabled(){return $owner.read(),disabledRef.current},get hovered(){
+return $owner.read(),hoveredRef.current},get focused(){return $owner.read(),focusedRef.current},get focusVisible(){return $owner.read(),
+focusVisibleRef.current},get pressed(){return $owner.read(),pressedRef.current},focusSelf(options){$focusTarget.focusSelf(options)}}),
+[$owner],createElement("div",{...props.previewRoot,ref:$bindView.view,"data-pui-style":[...$merged.values()].join(" "),className:props.
+className,style:readCallback(props.styleProjection,"BrutalistButton.styleProjection")?.(Object.freeze({disabled,hovered,focused,focusVisible,
+pressed})),tabIndex:$published.disabled?-1:0,role:"button","aria-disabled":disabled?"true":"false","data-pui-a11y-actions":"activate"},
+props.children))})}export{bind as default};

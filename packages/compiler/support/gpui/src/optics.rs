@@ -77,14 +77,60 @@ pub const GLASS_LENS_RIM_DARK_LIFT: f32 = -0.3497;
 pub const GLASS_LENS_RIM_DARK_GAIN: f32 = 1.5872;
 /// gain of its luma
 pub const GLASS_LENS_RIM_DARK_LUMA: f32 = -1.1966;
-/// thin lens, of the shorter side: width of the band that bends
-pub const GLASS_LENS_THIN_ZONE: f32 = 0.163;
-/// thin lens, of the shorter side: shift at the edge
-pub const GLASS_LENS_THIN_REACH: f32 = 0.267;
-/// thin lens: gain of the backdrop, without a lift
-pub const GLASS_LENS_THIN_GAIN: f32 = 0.975;
-/// thin lens: share of the light lost inside the edge
-pub const GLASS_LENS_THIN_INNER: f32 = 0.065;
+/// pt, shorter side of the thin-lens values that end in -a: the held segment
+pub const GLASS_LENS_THIN_SIDE_A: f32 = 44.0;
+/// pt, shorter side of the thin-lens values that end in -b: the held tab
+pub const GLASS_LENS_THIN_SIDE_B: f32 = 73.0;
+/// pt, width of the band that bends
+pub const GLASS_LENS_THIN_ZONE_A: f32 = 5.6;
+/// pt
+pub const GLASS_LENS_THIN_ZONE_B: f32 = 6.07;
+/// pt, shift at the edge
+pub const GLASS_LENS_THIN_REACH_A: f32 = 6.8;
+/// pt
+pub const GLASS_LENS_THIN_REACH_B: f32 = 19.0;
+/// of the height above the middle: how far each of the seven rays lies beside the last, to the side
+pub const GLASS_LENS_THIN_SPLIT_ACROSS_A: f32 = 0.041;
+/// of the same
+pub const GLASS_LENS_THIN_SPLIT_ACROSS_B: f32 = 0.0593;
+/// of the distance from the middle to the side: how far each ray lies above the last
+pub const GLASS_LENS_THIN_SPLIT_ALONG_A: f32 = 0.0;
+/// of the same
+pub const GLASS_LENS_THIN_SPLIT_ALONG_B: f32 = 0.0138;
+/// pt below the edge where the rays meet; from half of it outwards they are fully apart
+pub const GLASS_LENS_THIN_SPLIT_FADE_A: f32 = 7.7;
+/// pt
+pub const GLASS_LENS_THIN_SPLIT_FADE_B: f32 = 13.9;
+/// level, at every size
+pub const GLASS_LENS_THIN_LIFT: f32 = 0.005;
+/// gain of the backdrop, at every size
+pub const GLASS_LENS_THIN_GAIN: f32 = 0.961;
+/// share of the light lost inside the edge
+pub const GLASS_LENS_THIN_INNER_A: f32 = 0.076;
+/// share of the light lost inside the edge
+pub const GLASS_LENS_THIN_INNER_B: f32 = 0.0;
+/// share of the first of the seven rays in red; blue has them in the other order
+pub const GLASS_LENS_THIN_RED_1: f32 = 0.038;
+/// second ray
+pub const GLASS_LENS_THIN_RED_2: f32 = 0.044;
+/// third ray
+pub const GLASS_LENS_THIN_RED_3: f32 = 0.032;
+/// middle ray
+pub const GLASS_LENS_THIN_RED_4: f32 = 0.346;
+/// fifth ray
+pub const GLASS_LENS_THIN_RED_5: f32 = 0.128;
+/// sixth ray
+pub const GLASS_LENS_THIN_RED_6: f32 = 0.196;
+/// last ray
+pub const GLASS_LENS_THIN_RED_7: f32 = 0.216;
+/// share of the first and the last ray in green
+pub const GLASS_LENS_THIN_GREEN_1: f32 = 0.021;
+/// second and sixth ray
+pub const GLASS_LENS_THIN_GREEN_2: f32 = 0.063;
+/// third and fifth ray
+pub const GLASS_LENS_THIN_GREEN_3: f32 = 0.148;
+/// middle ray
+pub const GLASS_LENS_THIN_GREEN_4: f32 = 0.536;
 /// strength of the grey under the lens
 pub const GLASS_LENS_SHADOW: f32 = 0.2078;
 /// level
@@ -95,6 +141,8 @@ pub const GLASS_LENS_SHADOW_BLUR: f32 = 0.1572;
 pub const GLASS_LENS_SHADOW_DOWN: f32 = 0.1879;
 /// pt, sigma
 pub const GLASS_BLUR_CLEAR: f32 = 1.4;
+/// pt, sigma; frosted is the glass of menus and popovers on macOS
+pub const GLASS_BLUR_FROSTED: f32 = 10.0;
 /// pt, sigma up to blur-side-small
 pub const GLASS_BLUR_REGULAR_SMALL: f32 = 2.2;
 /// pt, sigma from blur-side-large
@@ -229,6 +277,30 @@ pub const GLASS_RIM_TINT_DARK_LUMA: f32 = -1.65;
 pub const GLASS_RIM_OUTSIDE_SMALL: f32 = 0.14;
 /// pt, the same for large regular glass
 pub const GLASS_RIM_OUTSIDE_LARGE: f32 = 18.0;
+/// level of the line inside the edge on light frosted glass
+pub const GLASS_FROSTED_RIM_LIGHT_LIFT: f32 = 0.612;
+/// gain of the luma of the glass
+pub const GLASS_FROSTED_RIM_LIGHT_LUMA: f32 = 0.39;
+/// gain of its chroma
+pub const GLASS_FROSTED_RIM_LIGHT_CHROMA: f32 = 1.05;
+/// level of the same line on dark frosted glass
+pub const GLASS_FROSTED_RIM_DARK_LIFT: f32 = 0.27;
+/// gain of the luma of the glass
+pub const GLASS_FROSTED_RIM_DARK_LUMA: f32 = 0.88;
+/// gain of its chroma
+pub const GLASS_FROSTED_RIM_DARK_CHROMA: f32 = 1.6;
+/// black of the 1 pt line outside light frosted glass
+pub const GLASS_FROSTED_LINE_LIGHT: f32 = 0.14;
+/// the same outside dark frosted glass
+pub const GLASS_FROSTED_LINE_DARK: f32 = 0.84;
+/// pt, sigma
+pub const GLASS_FROSTED_SHADOW_BLUR: f32 = 11.0;
+/// pt
+pub const GLASS_FROSTED_SHADOW_DOWN: f32 = 6.0;
+/// black over the backdrop under full shadow
+pub const GLASS_FROSTED_SHADOW_LIGHT: f32 = 0.22;
+/// the same for dark frosted glass
+pub const GLASS_FROSTED_SHADOW_DARK: f32 = 0.28;
 /// pt, added to the shape and its radius on every side; regular glass only
 pub const GLASS_SHADOW_GROW: f32 = 10.0;
 /// pt, sigma

@@ -2,6 +2,7 @@ import {
   canonicalizeLineEndings,
   canonicalizeTextControlSelection,
   canonicalizeTextControlValue,
+  resolveTextControlSelection,
   type TextControlEvent,
   type TextControlPatch,
   type TextControlSnapshot,
@@ -101,7 +102,8 @@ function attachTarget(
       event.stopPropagation();
     const selection = readSelection();
     const next = selectionKey(selection);
-    if (!options.directSelectionOnly && next === lastSelection) return;
+    // An editor that takes the focus says where its caret stands, even if it never moved.
+    if (!options.directSelectionOnly && event?.type !== 'focus' && next === lastSelection) return;
     lastSelection = next;
     send('selectionchange', null, null, selection);
   };
@@ -158,7 +160,7 @@ function attachTarget(
   ] as const;
   for (const type of eventTypes) target.addEventListener(type, emit);
   const selectionTypes = options.directSelectionOnly
-    ? (['selectionchange'] as const)
+    ? (['selectionchange', 'focus'] as const)
     : (['select', 'selectionchange', 'keyup', 'pointerup', 'focus'] as const);
   for (const type of selectionTypes) target.addEventListener(type, emitSelection);
   const documentTarget = target.ownerDocument;
@@ -183,6 +185,14 @@ function attachTarget(
         applyingPatch = false;
       }
       queueSelection();
+    },
+    setSelection(anchor, focus) {
+      if (disposed || composing) return false;
+      assertTextCompatibleTarget(target);
+      const next = resolveTextControlSelection(target.value, anchor, focus);
+      if (!next) return false;
+      target.setSelectionRange(next.start, next.end, next.direction);
+      return true;
     },
     snapshot(): TextControlSnapshot {
       if (disposed) throw new Error('[TextControl] cannot snapshot a disposed Web host lease.');
@@ -447,6 +457,9 @@ export function createWebTextControl(
       if (value !== undefined && typeof value !== 'string') return false;
       return resetActive ? resetActive(value) : false;
     },
+    setSelection(anchor: number, focus: number): boolean {
+      return lease?.setSelection?.(anchor, focus) ?? false;
+    },
     attach(root: HTMLElement, signal: AbortSignal, publish?: (facts: WebTextFacts) => void) {
       if (signal.aborted) return;
       detachActive?.();
@@ -527,16 +540,30 @@ export function createWebTextControl(
         lease = undefined;
         if (controlled) {
           mountLease(basePatch);
-          publish?.(Object.freeze({ type: 'reset', value: checkText(basePatch.value ?? '', 'text-control.value'), composing: false, selection: NONE,
-            data: NONE,
-            inputType: NONE }));
+          publish?.(
+            Object.freeze({
+              type: 'reset',
+              value: checkText(basePatch.value ?? '', 'text-control.value'),
+              composing: false,
+              selection: NONE,
+              data: NONE,
+              inputType: NONE,
+            })
+          );
           return false;
         }
         const targetValue = canonicalText(target, nextValue ?? current.defaultValue ?? '');
         mountLease({ ...basePatch, valueMode: 'uncontrolled', value: targetValue });
-        publish?.(Object.freeze({ type: 'reset', value: checkText(targetValue, 'text-control.value'), composing: false, selection: NONE,
+        publish?.(
+          Object.freeze({
+            type: 'reset',
+            value: checkText(targetValue, 'text-control.value'),
+            composing: false,
+            selection: NONE,
             data: NONE,
-            inputType: NONE }));
+            inputType: NONE,
+          })
+        );
         return true;
       };
       const detach = () => {

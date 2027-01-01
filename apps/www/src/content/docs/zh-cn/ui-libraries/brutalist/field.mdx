@@ -44,7 +44,6 @@ import {
 
 <CodeExample
   usage={getPrototypeUsage('brutalist/field')}
-  layout="browser"
   initialHost="wc"
   label="Brutalist Field 用法示例"
 />
@@ -52,7 +51,7 @@ import {
 ### 部件组成与校验
 
 - **Root**：管理校验状态（`invalid`、`errors`）、`dirty`、`touched`、`orientation`（`vertical` / `horizontal`）以及禁用/只读/必填策略。嵌套 `Root` 彼此独立。
-- **Control 与绑定控件**：默认 `Control` 为单行文本输入；也可组合 `fieldTextarea`、`fieldCheckbox`、`fieldRadioGroup` 与 `fieldSwitch`，或通过 Base 的 `asFieldControl` 桥接自定义控件。
+- **Control 与绑定控件**：默认 `Control` 为单行文本输入；也可组合 `fieldTextarea`、`fieldCheckbox`、`fieldRadioGroup` 与 `fieldSwitch`，或通过 Base 的 `setupFieldControl` 桥接自定义控件。
 - **自动无障碍关联**：自动维护 `aria-labelledby`、`aria-describedby` 与（仅在 `invalid` 为 `true` 时）`aria-errormessage`，并在卸载时自动清理。
 - **内置与异步校验**：支持 `required`、`minLength`、`maxLength`、`validationMode`（`'onBlur'` / `'onChange'` / `'manual'`）、受控 `invalid` 与 `externalValidation`。
 
@@ -172,7 +171,7 @@ import {
 - **Label**：`activation?: boolean`（默认 `true`）
 - **Error**：`message?: string`（默认 `''`），`keepMounted?: boolean`（默认 `false`）
 - **Description / Validity**：无独立属性
-- **Root 方法**：`validate(reason?)`、`resolveValidation(requestId, result)`、`cancelValidation()`、`resetValidation()`、`focusControl(options?)`、`getValidity()`
+- **Root 方法**：`validate(reason?)`、`resolveValidation(requestId, result)`、`cancelValidation()`、`resetValidation()`、`focusControl()`、`getValidity()`
 - **事件**：`validityChange`、`validationRequest`（`{ requestId, value, reason }`）
 
 ## 参考

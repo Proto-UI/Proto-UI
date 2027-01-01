@@ -7,9 +7,9 @@ styleProjection:{type:null,default:void 0}},data(){const $vm=this,$frame=vue2Inp
 $prev=>({busy:readFallbackBool($frame.has("busy"),$frame.value.busy,prevProp($prev,"busy"),!1)})),$owner=new LiveInputs($readInputs),
 $initialInputs=$readInputs(),busy=Vue.observable({value:$initialInputs.busy});function syncBusy(){return dispatchAction($owner,$inputs=>{
 let busy_3=busy.value;busy_3=$inputs.busy,busy.value=busy_3})}return Object.defineProperty($vm,BrutalistAsyncRegionRootKey,{value:{render:h=>($owner.
-read(),h("div",{class:"block min-w-0 max-w-full font-sans text-foreground",style:readCallback($frame.value.styleProjection,"Brutalis\
-tAsyncRegionRoot.styleProjection")?.(Object.freeze({busy:busy.value})),attrs:{"aria-busy":busy.value?"true":"false"}},[...$vm.$slots.
-default??[]])),handle:Object.freeze({get busy(){return $owner.read(),busy.value}}),created(){$vm.$watch($readInputs,($after,$before)=>observeCallback(
+read(),h("div",{style:readCallback($frame.value.styleProjection,"BrutalistAsyncRegionRoot.styleProjection")?.(Object.freeze({busy:busy.
+value})),attrs:{"data-pui-style":"block min-w-0 max-w-full font-sans text-foreground","aria-busy":busy.value?"true":"false"}},[...$vm.
+$slots.default??[]])),handle:Object.freeze({get busy(){return $owner.read(),busy.value}}),created(){$vm.$watch($readInputs,($after,$before)=>observeCallback(
 dispatchAction($owner,()=>{$before.busy!==$after.busy&&observeCallback(syncBusy())})))},beforeDestroy(){$owner.release()}}}),{}},render(h){
 return readBrutalistAsyncRegionRootOwner(this).render(h)},computed:{handle(){return readBrutalistAsyncRegionRootOwner(this).handle}},
 created(){readBrutalistAsyncRegionRootOwner(this).created()},beforeDestroy(){readBrutalistAsyncRegionRootOwner(this).beforeDestroy()}})}export{bind as default};

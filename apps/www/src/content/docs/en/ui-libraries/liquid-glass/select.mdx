@@ -46,7 +46,6 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/select')}
-  layout="browser"
   initialHost="wc"
   label="Select usage example"
 />
@@ -68,6 +67,8 @@ SelectRoot
 ```
 
 - **One glass surface**: `Content` owns the portal and the position and paints nothing. `Surface` is the glass panel, with the sizes of the iOS 26 menu: 250px wide or wider, 32px corners and rows 42px high. The selected `Item` has a check mark in front of its label. Opening the list with the pointer moves focus to the first row but fills no row; the fill appears under the pointer or once the keyboard is in use.
+- **Opening**: The list comes out of the trigger and lies over it, towards the side with more room; it goes back into the trigger when it closes. With reduced motion it only fades. Set `overAnchor={false}` on `Content` to place it beside the trigger. The trigger is as high as a `Button`.
+- **With a mouse**: The list lies over the trigger as on macOS, with the chosen row and its label where the trigger had them. This needs `SelectItemText` in every row; without it the list opens from the trigger as on touch. Set `position="popper"` on `Content` to turn it off.
 - **Held state**: The open menu lights up under a finger that holds one of its rows. Its size and place stay.
 - **Accessibility & preference fallbacks**: Pointer press deformation automatically withdraws when `prefers-reduced-motion: reduce` is active. A disabled trigger keeps its glass and grays its label; disabled items gray their label. Nothing is dimmed with whole-host opacity.
 - For searchable options or free text, use [Combobox](/en/ui-libraries/liquid-glass/combobox/) or [Autocomplete](/en/ui-libraries/liquid-glass/autocomplete/).
@@ -131,7 +132,7 @@ Inside a `dir="rtl"` container, text alignment and trailing indicators adapt aut
 <ApiPropsTable
   headers={{ name: 'Prop / Event', type: 'Type', default: 'Default' }}
   rows={[
-    { name: 'Content.position', type: "'popper' | 'item-aligned'", default: "'popper'" },
+    { name: 'Content.position', type: "'popper' | 'item-aligned' | 'auto'", default: "'auto'" },
     { name: 'Content.side', type: "'top' | 'right' | 'bottom' | 'left'", default: "'bottom'" },
     { name: 'Content.align', type: "'start' | 'center' | 'end'", default: "'start'" },
     { name: 'Content.sideOffset', type: 'number', default: '8' },

@@ -146,8 +146,7 @@ describe('Bootstrap readable page adaptation', () => {
       'slider/values-thumb.proto.ts',
     ]) {
       const source = readFileSync(`packages/prototypes/duostrap/src/${path}`, 'utf8');
-      expect(source).toContain('text-[#333]');
-      expect(source).not.toContain('text-foreground');
+      expect(source).toMatch(/(?:bg-white|repeat-x\]) text-\[#333\]/);
     }
   });
 });

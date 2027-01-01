@@ -42,7 +42,7 @@ class DuostrapScrollAreaRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -58,7 +58,8 @@ class DuostrapScrollAreaRoot extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const $render = () => {
-            this.#hostRoot.classes("relative min-w-0 min-h-0 overflow-hidden rounded-[4px] border border-[#ccc] bg-[#fff] text-[#333] font-sans shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]");
+            this.#hostRoot.attribute("data-pui-style", "relative min-w-0 min-h-0 overflow-hidden rounded-[4px] border border-[#ccc] bg-[#fff] text-[#333] font-sans shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

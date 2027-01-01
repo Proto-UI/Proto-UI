@@ -1,4 +1,4 @@
-@layer theme, base, starlight, proto-ui, components, utilities, code-surfaces;
+@layer theme, base, starlight, proto-ui, components, utilities, code;
 
 @import './tailwindcss.css';
 @import './proto-ui-style.css';
@@ -6,7 +6,7 @@
 @import './markdown.css';
 @import './sidebar.css';
 @import './right-sidebar.css';
-@import './code-surfaces.css';
+@import './code.css';
 @import './runtime-box.css';
 @import './site-startup.css';
 @import './site-motion.css';
@@ -192,12 +192,6 @@ proto-concept {
 
   .proto-concept[data-open='true'] .proto-concept__card {
     translate: 0 0;
-  }
-
-  /* Contain any stray inline overflow from host/mapping chrome to CodeExample
-   * itself without turning the section into a vertical scroll container. */
-  [data-code-example] {
-    overflow-x: clip;
   }
 }
 

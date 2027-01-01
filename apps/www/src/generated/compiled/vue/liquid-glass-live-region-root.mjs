@@ -5,6 +5,6 @@ const{defineComponent,getCurrentInstance,h}=runtime;return defineComponent({name
 default:void 0},atomic:{type:null,default:void 0}},setup(props,{slots:$slots}){const $vueInst=getCurrentInstance(),$admitInputs=retainInputs(
 $prev=>({politeness:readFallbackEnum(hasVueProp($vueInst?.vnode.props,"politeness"),props.politeness,prevProp($prev,"politeness"),"p\
 olite",["polite","assertive"]),atomic:readFallbackBool(hasVueProp($vueInst?.vnode.props,"atomic"),props.atomic,prevProp($prev,"atomi\
-c"),!0)}));return()=>{const $renderInputs=$admitInputs();return h("div",{class:"min-w-0 max-w-full text-foreground",role:$renderInputs.
+c"),!0)}));return()=>{const $renderInputs=$admitInputs();return h("div",{"data-pui-style":"min-w-0 max-w-full text-foreground",role:$renderInputs.
 politeness==="assertive"?"alert":"status","aria-live":$renderInputs.politeness,"aria-atomic":$renderInputs.atomic?"true":"false"},[...$slots.
 default?.()??[]])}}})}export{bind as default};

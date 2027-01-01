@@ -127,6 +127,5 @@ export interface CodeExampleProps {
   }>;
   initialHost?: CodeExampleHostId;
   label?: string;
-  layout?: 'steps' | 'browser';
   class?: string;
 }

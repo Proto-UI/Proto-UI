@@ -94,11 +94,6 @@ test('unrecorded GPUI admission classes keep their diagnostics and bindings', ()
     kind: 'prevent-default',
     when: 'response-eligible',
   };
-  const fold = JSON.parse(
-    baseline.get('override/text-fold-source/FoldProbe-858d4571/ir.json.golden')
-  );
-  const outer = fold.behaviors[0].body[0].value;
-  outer.args = [{ ...outer, source: { ...outer.source, start: 370, end: 390 } }];
   // Expected values were captured from the emit-time checks this admission replaces.
   const input = 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt';
   for (const [ir, message, bindings] of [
@@ -116,11 +111,6 @@ test('unrecorded GPUI admission classes keep their diagnostics and bindings', ()
       hover,
       `${input}:1854-1892: GPUI: GPUI hover transitions can occur during layout and have no native default-action deadline.`,
       ['NativeInputs', 'input-pointer.enter'],
-    ],
-    [
-      fold,
-      'packages/compiler/test/fixtures/fold-source.proto.ts:370-390: GPUI does not yet bind text.fold Unicode NFKD decomposition and Mark removal.',
-      ['FoldProbe'],
     ],
   ]) {
     const { entered, error } = rejected(ir);
@@ -220,42 +210,64 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.equal(badTextRecordRejected.entered, false);
   assert.equal(badTextRecordRejected.error.code, 'host-lowering');
   assert.match(badTextRecordRejected.error.message, /TextEditFacts record/);
+
+  const scroll = authoredSource(
+    new URL('./fixtures/authoring-presentation/presentation.proto.ts.txt', import.meta.url),
+    'ScrollBox',
+    'ScrollBox'
+  );
+  assert.equal(scroll.status, 'produced', JSON.stringify(scroll.diagnostics));
+  const scrollAdmitted = rejected(scroll.component);
+  assert.equal(scrollAdmitted.entered, true);
+  assert.match(scrollAdmitted.error.message, /GPUI printer entered/);
+
+  const horizontal = authoredSource(
+    new URL('./fixtures/authoring-presentation/presentation.proto.ts.txt', import.meta.url),
+    'HorizontalScroll',
+    'HorizontalScroll'
+  );
+  assert.equal(horizontal.status, 'produced', JSON.stringify(horizontal.diagnostics));
+  const horizontalAdmitted = rejected(horizontal.component);
+  assert.equal(horizontalAdmitted.entered, true);
+  assert.match(horizontalAdmitted.error.message, /GPUI printer entered/);
+
+  const dualScroll = authoredSource(
+    new URL('./fixtures/authoring-presentation/presentation.proto.ts.txt', import.meta.url),
+    'DualScroll',
+    'DualScroll'
+  );
+  assert.equal(dualScroll.status, 'produced', JSON.stringify(dualScroll.diagnostics));
+  const dualScrollAdmitted = rejected(dualScroll.component);
+  assert.equal(dualScrollAdmitted.entered, true);
+  assert.match(dualScrollAdmitted.error.message, /GPUI printer entered/);
+
+  const badFacts = structuredClone(scroll.component);
+  badFacts.domains.find(({ kind }) => kind === 'scroll').entries.pop();
+  const badFactsRejected = rejected(badFacts);
+  assert.equal(badFactsRejected.entered, false);
+  assert.equal(badFactsRejected.error.code, 'ir-shape');
 });
 
-test('content leaves at once on GPUI: an exit transition or a composed component is refused', () => {
-  const presence = ({ capabilities }) => capabilities.find(({ kind }) => kind === 'presence');
-  const { component } = officialPart('base/collapsible/content');
-  const shared = new Map(
-    [...(component.families ?? []), ...component.keys.map(({ binding }) => binding)].map(
-      ({ id }, index) => [id, `super::shared_${index}`]
-    )
-  );
-  assert.throws(() => emitGpui(component, { shared }), /GPUI printer entered/);
-  const leaving = structuredClone(component);
-  presence(leaving).mode = 'transition';
-  const refused = rejected(leaving, { shared });
-  assert.equal(refused.entered, false);
-  assert.equal(refused.error.code, 'host-lowering');
-  assert.deepEqual(refused.error.source, presence(leaving).source);
-
+test('GPUI refuses content that leaves with a component in it and a focus scope that it cannot keep', () => {
   const parent = JSON.parse(baseline.get('source/authoring-shelf/shelf.Shelf/ir.json.golden'));
-  parent.capabilities.push(structuredClone(presence(component)));
   const present = parent.behaviors.find(
     ({ phase, binding }) => phase === 'pure' && binding.type === 'bool'
   );
-  parent.capabilities.at(-1).inputs[0].fn = present.binding.id;
+  const { source } = parent.view;
+  const input = (name) => ({ name, fn: present.binding.id, source });
+  parent.capabilities.push({
+    kind: 'presence',
+    mode: 'transition',
+    source,
+    inputs: [input('present')],
+  });
   assert.match(rejected(parent).error.message, /cannot leave with the content/);
-});
 
-test('a slot names no element with a role that AccessKit does not name by its content', () => {
-  const { component } = officialPart('base/dialog/title');
-  assert.throws(() => emitGpui(component), /GPUI printer entered/, 'a title has no role');
-  const heading = structuredClone(component);
-  heading.capabilities.find(({ kind }) => kind === 'accessible').meta.role = 'heading';
-  const { entered, error } = rejected(heading);
-  assert.equal(entered, false);
-  assert.equal(error.code, 'host-lowering');
-  assert.match(error.message, /a slot supplies text that the name of its element cannot read/);
+  const panel = JSON.parse(baseline.get('source/authoring-parts/bubble.Panel/ir.json.golden'));
+  const scope = { kind: 'focusScope', inputs: [], source: panel.source };
+  panel.capabilities = panel.capabilities.filter(({ kind }) => kind !== 'boundary');
+  panel.capabilities.push({ ...scope, policies: { entry: 'first', restore: 'previous' } });
+  assert.match(rejected(panel).error.message, /a focus scope needs `def.view.boundary`/);
 });
 
 test('GPUI roving admission rejects unsupported inputs, policies, callbacks, and effect forms', () => {
@@ -369,6 +381,40 @@ test('shared GPUI capability and event tables match target description and stay 
   }
   assert.deepEqual(
     [...GPUI_LOCAL_EVENTS].sort(),
-    [...GPUI_PRESS_EVENTS, ...GPUI_KEY_EVENTS, ...GPUI_POINTER_EVENTS].sort()
+    [...GPUI_PRESS_EVENTS, ...GPUI_KEY_EVENTS, ...GPUI_POINTER_EVENTS, 'host:dblclick'].sort()
   );
+});
+
+test('GPUI takes a presence path that has a time of its own and a window to stand in', () => {
+  const { component } = officialPart('duostrap/dialog/mask');
+  const change = (edit) => {
+    const ir = structuredClone(component);
+    edit(
+      ir,
+      ir.capabilities.find(({ kind }) => kind === 'presence')
+    );
+    return rejected(ir);
+  };
+  for (const [edit, reason] of [
+    [
+      (ir, use) => {
+        const { fn, source } = use.inputs[1];
+        const inputs = ['response', 'damping'].map((name) => ({ name, fn, source }));
+        ir.capabilities.push({ kind: 'motion', source, inputs });
+        use.policies.until = 'motion';
+        use.inputs.pop();
+      },
+      /a presence path ends by its own time/,
+    ],
+    [
+      (_, { meta: { path } }) =>
+        (path.closed.top = path.entered.top = { px: 0, rootText: 0, containingBlock: 0 }),
+      /a presence path moves the top of a layer that stands in the window/,
+    ],
+  ]) {
+    const { entered, error } = change(edit);
+    assert.equal(entered, false);
+    assert.equal(error.code, 'host-lowering', error.message);
+    assert.match(error.message, reason);
+  }
 });

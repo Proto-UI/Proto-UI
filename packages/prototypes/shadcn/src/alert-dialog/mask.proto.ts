@@ -1,30 +1,30 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asAlertDialogMask,
-  type AlertDialogMaskExposes,
-} from '@proto.ui/prototypes-base/alert-dialog';
-import type { AlertDialogMaskProps } from './types';
-import { setupOverlayMask } from '../dialog/style';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { setupAlertDialogMask } from '@proto.ui/prototypes-base/alert-dialog/overlay/proto';
+import { setupOverlayMaskPaint } from '../dialog/paint';
 
-export default definePrototype<AlertDialogMaskProps, AlertDialogMaskExposes>({
+const alertDialogMask = definePrototype({
   name: 'shadcn-alert-dialog-mask',
   setup(def) {
-    const behavior = asAlertDialogMask();
-    const style = setupOverlayMask(def);
-    def.feedback.style.use(tw('z-40'));
-    const { open } = behavior.stateHandles;
+    const { open } = setupAlertDialogMask(def, { enterDuration: 150, leaveDuration: 150 });
+    const style = setupOverlayMaskPaint(def);
     def.rule({
-      when: (w) => w.not(w.state(style).eq('new-york-v4')),
-      intent: (i) => i.feedback.style.use(tw('duration-100')),
+      when: () => true,
+      style: tw('fixed inset-0 z-40'),
     });
     def.rule({
-      when: (w) => w.state(open).eq(true),
-      intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0')),
+      when: (read) => read.get(style) !== 'new-york-v4',
+      style: tw('duration-100'),
     });
     def.rule({
-      when: (w) => w.state(open).eq(false),
-      intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0')),
+      when: (read) => read.get(open),
+      style: tw('animate-in fade-in-0'),
     });
-    behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 150 });
+    def.rule({
+      when: (read) => !read.get(open),
+      style: tw('animate-out fade-out-0'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default alertDialogMask;

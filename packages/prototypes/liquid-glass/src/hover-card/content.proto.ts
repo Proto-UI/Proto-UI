@@ -1,6 +1,7 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { setupHoverCardContent } from '@proto.ui/prototypes-base/hover-card/content/proto';
 import type { HoverCardContentProps } from '@proto.ui/prototypes-base/hover-card';
+import { EDGE, FILL_PROMINENT, POPOVER } from '../overlay-surface';
 
 export interface LiquidGlassHoverCardContentProps extends HoverCardContentProps {
   /** Surface prominence hierarchy: regular floating glass or tinted prominent card. */
@@ -8,11 +9,6 @@ export interface LiquidGlassHoverCardContentProps extends HoverCardContentProps 
   /** Auto enables liquid-glass material when live host support is affirmative; opaque opts out. */
   material?: 'auto' | 'opaque';
 }
-
-const FILLS = {
-  regular: 'bg-secondary text-secondary-foreground',
-  prominent: 'bg-primary text-primary-foreground',
-} as const;
 
 const SIDES = ['bottom', 'top', 'left', 'right'] as const;
 
@@ -36,42 +32,31 @@ const hoverCardContent = definePrototype({
       },
     });
     const reducedTransparency = def.meta.preference('preference.reducedTransparency');
+    const contrast = def.meta.preference('preference.contrast');
     const forcedColors = def.meta.preference('preference.forcedColors');
-    const colorScheme = def.meta.preference('preference.colorScheme');
     const reducedMotion = def.meta.preference('preference.reducedMotion');
+    const profile = def.meta.preference('preference.controlProfile');
 
-    // Concentric outer surface (rounded-2xl + p-4 pairs with rounded-xl inner items)
-    // with complete opaque fallback when translucency is reduced or unavailable.
+    // Apple's popover without an arrow. Its corners are tighter on macOS.
     def.rule({
       when: () => true,
       style: tw(
-        'rounded-2xl border border-border shadow-md p-4 z-50 w-80 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-y-auto grid gap-3 text-sm text-start outline-none transition-none duration-150'
+        POPOVER,
+        'font-sans p-4 z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-y-auto grid gap-3 text-sm text-start outline-none transition-none duration-150'
       ),
     });
     def.rule({
-      when: (read) => read.get(props.variant) === 'regular',
-      style: tw(FILLS.regular),
+      when: (read) => read.get(profile) === 'fine',
+      style: tw('rounded-continuous-[20px]'),
     });
     def.rule({
       when: (read) => read.get(props.variant) === 'prominent',
-      style: tw(FILLS.prominent),
+      style: tw(FILL_PROMINENT),
     });
-
-    // Specular inner rim highlight and elevated floating depth when transparency is permitted.
+    // The glass draws its own edge. Without it the shape needs a line.
     def.rule({
-      when: (read) =>
-        read.get(props.material) === 'auto' &&
-        read.get(reducedTransparency) === 'no-preference' &&
-        read.get(forcedColors) === 'none',
-      style: tw('ring-1 ring-inset ring-foreground/10 shadow-lg'),
-    });
-    def.rule({
-      when: (read) =>
-        read.get(props.material) === 'auto' &&
-        read.get(colorScheme) === 'dark' &&
-        read.get(reducedTransparency) === 'no-preference' &&
-        read.get(forcedColors) === 'none',
-      style: tw('shadow-xl'),
+      when: (read) => read.get(contrast) === 'more' || read.get(forcedColors) === 'active',
+      style: tw(EDGE),
     });
 
     // Keep entry/leave keyframes inside Base's finite transition phases so no
@@ -111,18 +96,27 @@ const hoverCardContent = definePrototype({
     }
 
     def.view.material({ source: { kind: 'in-app-backdrop' } });
-    def.rule({
-      when: (read) =>
+    const glassy = def.derive<boolean>(
+      'glassy',
+      (read) =>
         read.get(open) &&
         read.get(props.material) === 'auto' &&
-        read.get(props.variant) === 'regular',
+        read.get(reducedTransparency) !== 'reduce' &&
+        read.get(forcedColors) !== 'active'
+    );
+    def.rule({
+      when: (read) =>
+        read.get(glassy) && read.get(props.variant) === 'regular' && read.get(profile) !== 'fine',
       material: { intent: 'liquid-glass' },
     });
+    // Panels of macOS are frosted: more blur, no bend and an even line at the edge.
     def.rule({
       when: (read) =>
-        read.get(open) &&
-        read.get(props.material) === 'auto' &&
-        read.get(props.variant) === 'prominent',
+        read.get(glassy) && read.get(props.variant) === 'regular' && read.get(profile) === 'fine',
+      material: { intent: 'liquid-glass', variant: 'frosted' },
+    });
+    def.rule({
+      when: (read) => read.get(glassy) && read.get(props.variant) === 'prominent',
       material: { intent: 'liquid-glass', variant: 'regular', tint: 'style-fill' },
     });
     return (r) => r.el('div', {}, [r.slot()]);

@@ -10,6 +10,7 @@ import {
 } from '../diagnostic-catalog.ts';
 import {
   accessAt,
+  callbackBinding,
   enclosingFunction,
   isAuthHandle,
   locationOf,
@@ -24,12 +25,7 @@ import {
   mutatedMember,
   persistentCaptureMessage,
 } from './captures.ts';
-import {
-  getProtoSourceClosure,
-  planSourceChecks,
-  semanticDiagnostics,
-  type SourceChecks,
-} from './closure.ts';
+import { getProtoSourceClosure, sourcesToCheck } from './closure.ts';
 import { programRecords } from './program.ts';
 import {
   checkPureCallable,
@@ -42,6 +38,7 @@ import {
   isUnknown,
   NUMERIC_OPS,
   typeDomains,
+  type Domain,
 } from './purity.ts';
 import {
   AUTHORING_DECLARATIONS,
@@ -95,9 +92,9 @@ export function analyzeProtoProgram(
     const diagnostics: ProtoDiagnostic[] = [];
     const reporter = createAnalysisReporter(checker, diagnostics);
     const domains = createDomainHelpers(checker, reporter);
-    const checks = planSourceChecks(program, closure);
-    const handledAccess = lintAuthoringSources(program, checker, reporter, domains, checks);
-    collectTypescriptDiagnostics(program, checker, reporter, handledAccess, checks);
+    const sources = sourcesToCheck(program);
+    const handledAccess = lintAuthoringSources(program, checker, reporter, domains, sources);
+    collectTypescriptDiagnostics(program, checker, reporter, handledAccess, sources);
     collectSourceClosureDiagnostics(program, closure, diagnostics);
     base = summarizeAnalysis(closure, diagnostics);
     freezeAnalysisData(base);
@@ -191,6 +188,15 @@ function createAnalysisReporter(checker: ts.TypeChecker, diagnostics: ProtoDiagn
   return { diagnostics, contextOf, reportInvalid, reportMissing };
 }
 
+/** Both sides share one scalar. Strict equality also takes null beside it. */
+function isScalarEquality(left: Set<Domain>, right: Set<Domain>, op: ts.SyntaxKind): boolean {
+  const shared = new Set([...left, ...right]);
+  if (isUnknown(shared) || shared.has('object')) return false;
+  if (op === SK.EqualsEqualsEqualsToken || op === SK.ExclamationEqualsEqualsToken)
+    shared.delete('null');
+  return shared.size === 1;
+}
+
 function createDomainHelpers(checker: ts.TypeChecker, reporter: AnalysisReporter) {
   const { reportInvalid, reportMissing } = reporter;
   const typeAt = (node: ts.Node) => checker.getTypeAtLocation(node);
@@ -235,8 +241,8 @@ interface AuthoringLintEnv {
 
 function checkAuthoringCallbacks(node: ts.Node, env: AuthoringLintEnv): void {
   const { checker, reportInvalid, typeAt } = env;
-  if (ts.isCallExpression(node)) {
-    const decl = sourceBinding(checker, node.expression);
+  if (ts.isCallExpression(node) && node.arguments.length >= 2) {
+    const decl = callbackBinding(checker, node.expression);
     if (
       decl &&
       isCanonicalTsPath(decl.getSourceFile().fileName, AUTHORING_DECLARATIONS) &&
@@ -377,15 +383,7 @@ function checkBinaryOperatorDomains(node: ts.BinaryExpression, env: AuthoringLin
   } else {
     if (isCompositeOperand(left, checker) && isCompositeOperand(right, checker))
       reportInvalid('eq', 'Use equals(left, right) for composite values.', node);
-    else if (
-      !(
-        leftDom.size === 1 &&
-        rightDom.size === 1 &&
-        [...leftDom][0] === [...rightDom][0] &&
-        !isUnknown(leftDom) &&
-        !leftDom.has('object')
-      )
-    ) {
+    else if (!isScalarEquality(leftDom, rightDom, op)) {
       if (
         (op === SK.EqualsEqualsToken || op === SK.ExclamationEqualsToken) &&
         !isUnknown(leftDom) &&
@@ -408,21 +406,24 @@ function checkBinaryOperatorDomains(node: ts.BinaryExpression, env: AuthoringLin
 
 function checkStringAndUnicodeLint(node: ts.Node, env: AuthoringLintEnv): void {
   const { checker, reportInvalid, typeAt, domsOf, handledAccess } = env;
-  if (
-    (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
-    isStringType(typeAt(node.expression), checker)
-  ) {
-    const member = ts.isPropertyAccessExpression(node)
-      ? node.name.text
-      : ts.isStringLiteralLike(node.argumentExpression)
-        ? node.argumentExpression.text
-        : undefined;
-    const arg = ts.isElementAccessExpression(node) ? node.argumentExpression : undefined;
+  if (ts.isPropertyAccessExpression(node)) {
+    const member = node.name.text;
     if (
-      member === 'length' ||
-      member === 'charAt' ||
-      (arg &&
-        (isOnly(domsOf(arg), 'number') || (ts.isStringLiteralLike(arg) && /^\d+$/.test(arg.text))))
+      (member === 'length' || member === 'charAt') &&
+      isStringType(typeAt(node.expression), checker)
+    ) {
+      handledAccess.add(node);
+      reportInvalid('text', `String ${member} uses UTF-16 code units.`, node);
+    }
+  } else if (ts.isElementAccessExpression(node)) {
+    const arg = node.argumentExpression;
+    const member = ts.isStringLiteralLike(arg) ? arg.text : undefined;
+    if (
+      (member === 'length' ||
+        member === 'charAt' ||
+        isOnly(domsOf(arg), 'number') ||
+        (member !== undefined && /^\d+$/.test(member))) &&
+      isStringType(typeAt(node.expression), checker)
     ) {
       handledAccess.add(node);
       reportInvalid('text', `String ${member ?? 'index'} uses UTF-16 code units.`, node);
@@ -443,7 +444,7 @@ function lintAuthoringSources(
   checker: ts.TypeChecker,
   reporter: AnalysisReporter,
   domains: DomainHelpers,
-  checks: SourceChecks
+  sources: readonly ts.SourceFile[]
 ): Set<ts.Node> {
   const { reportInvalid, reportMissing } = reporter;
   const { typeAt, typeText, domsOf, requireScalar } = domains;
@@ -468,16 +469,8 @@ function lintAuthoringSources(
     checkStringAndUnicodeLint(node, env);
     node.forEachChild(visit);
   };
-  for (const file of checks.sources) {
-    if (isCanonicalTsPath(file.fileName, PRELUDE_PATH) || file.isDeclarationFile) continue;
-    const before = reporter.diagnostics.length;
-    visit(file);
-    if (
-      checks.runtimeKey &&
-      before !== reporter.diagnostics.length &&
-      isTrustedRuntimeImplementationSource(file)
-    )
-      checks.runtimeKey = undefined;
+  for (const file of sources) {
+    if (!file.isDeclarationFile) visit(file);
   }
   return handledAccess;
 }
@@ -487,7 +480,7 @@ function collectTypescriptDiagnostics(
   checker: ts.TypeChecker,
   reporter: AnalysisReporter,
   handledAccess: Set<ts.Node>,
-  checks: SourceChecks
+  sources: readonly ts.SourceFile[]
 ): void {
   const { diagnostics, contextOf } = reporter;
   const syntactic = new Set<ts.Diagnostic>(program.getSyntacticDiagnostics());
@@ -495,7 +488,9 @@ function collectTypescriptDiagnostics(
     ...syntactic,
     ...program.getOptionsDiagnostics(),
     ...program.getGlobalDiagnostics(),
-    ...semanticDiagnostics(program, checks),
+    ...ts.sortAndDeduplicateDiagnostics(
+      sources.flatMap((file) => program.getSemanticDiagnostics(file))
+    ),
   ]) {
     const file = diag.file;
     if (file && isTrustedRuntimeImplementationSource(file)) continue;
@@ -513,7 +508,8 @@ function collectTypescriptDiagnostics(
             checker.isTupleType(part) ||
             part.symbol?.declarations?.some(
               (d) =>
-                !ts.isMappedTypeNode(d) && isCanonicalTsPath(d.getSourceFile().fileName, PRELUDE_PATH)
+                !ts.isMappedTypeNode(d) &&
+                isCanonicalTsPath(d.getSourceFile().fileName, PRELUDE_PATH)
             )
         );
     }

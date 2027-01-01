@@ -1,10 +1,10 @@
-import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindAxis } from "@proto.ui/compiler/support/axis-gesture";
 import { bindContentSlot, bindViewEpoch, createChild, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { missingInput, ownMember, readBool, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
-import { ElementWindowRows, WindowCoordinator, bindScroll } from "@proto.ui/compiler/support/viewport";
+import { ElementWindowRows, ScrollSurface, WindowCoordinator, bindScroll } from "@proto.ui/compiler/support/viewport";
 interface ExactEvents {
     readonly sampled: globalThis.CustomEvent<Data1>;
 }
@@ -67,7 +67,7 @@ interface Axis {
 }
 interface RowsEvents {
     readonly windowed: globalThis.CustomEvent<Data3>;
-    readonly scrolled: globalThis.CustomEvent<Data4>;
+    readonly scrolled: globalThis.CustomEvent<boolean>;
 }
 type RowsKey = keyof RowsEvents | keyof globalThis.HTMLElementEventMap;
 interface Rows {
@@ -87,7 +87,7 @@ interface Rows {
     } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
 interface FadeEvents {
-    readonly changed: globalThis.CustomEvent<Data5>;
+    readonly changed: globalThis.CustomEvent<Data4>;
 }
 type FadeKey = keyof FadeEvents | keyof globalThis.HTMLElementEventMap;
 interface Fade {
@@ -120,19 +120,33 @@ function readData1($v: unknown, $o: string): Data1 {
     return (o => Object.freeze({ generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), height: readNumber(ownMember(o, "height", $o), $o + ".height"), measurable: readBool(ownMember(o, "measurable", $o), $o + ".measurable"), requested: readNumber(ownMember(o, "requested", $o), $o + ".requested"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), status: readText(ownMember(o, "status", $o), $o + ".status"), width: readNumber(ownMember(o, "width", $o), $o + ".width") }))(readObject($v, $o));
 }
 type Data2 = {
+    readonly altKey: boolean;
+    readonly ctrlKey: boolean;
     readonly deltaX: number;
     readonly deltaY: number;
+    readonly distanceX: number;
+    readonly distanceY: number;
     readonly generation: number;
+    readonly layoutProgress: number;
+    readonly metaKey: boolean;
+    readonly originIndex: number;
     readonly phase: string;
+    readonly pointerType: string;
+    readonly pressCount: number;
     readonly ratioX: number;
     readonly ratioY: number;
     readonly reason: string;
     readonly revision: number;
+    readonly shiftKey: boolean;
     readonly totalX: number;
     readonly totalY: number;
+    readonly velocityX: number;
+    readonly velocityY: number;
+    readonly x: number;
+    readonly y: number;
 };
 function readData2($v: unknown, $o: string): Data2 {
-    return (o => Object.freeze({ deltaX: readNumber(ownMember(o, "deltaX", $o), $o + ".deltaX"), deltaY: readNumber(ownMember(o, "deltaY", $o), $o + ".deltaY"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), phase: readText(ownMember(o, "phase", $o), $o + ".phase"), ratioX: readNumber(ownMember(o, "ratioX", $o), $o + ".ratioX"), ratioY: readNumber(ownMember(o, "ratioY", $o), $o + ".ratioY"), reason: readText(ownMember(o, "reason", $o), $o + ".reason"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), totalX: readNumber(ownMember(o, "totalX", $o), $o + ".totalX"), totalY: readNumber(ownMember(o, "totalY", $o), $o + ".totalY") }))(readObject($v, $o));
+    return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), deltaX: readNumber(ownMember(o, "deltaX", $o), $o + ".deltaX"), deltaY: readNumber(ownMember(o, "deltaY", $o), $o + ".deltaY"), distanceX: readNumber(ownMember(o, "distanceX", $o), $o + ".distanceX"), distanceY: readNumber(ownMember(o, "distanceY", $o), $o + ".distanceY"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), layoutProgress: readNumber(ownMember(o, "layoutProgress", $o), $o + ".layoutProgress"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), originIndex: readNumber(ownMember(o, "originIndex", $o), $o + ".originIndex"), phase: readText(ownMember(o, "phase", $o), $o + ".phase"), pointerType: readText(ownMember(o, "pointerType", $o), $o + ".pointerType"), pressCount: readNumber(ownMember(o, "pressCount", $o), $o + ".pressCount"), ratioX: readNumber(ownMember(o, "ratioX", $o), $o + ".ratioX"), ratioY: readNumber(ownMember(o, "ratioY", $o), $o + ".ratioY"), reason: readText(ownMember(o, "reason", $o), $o + ".reason"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey"), totalX: readNumber(ownMember(o, "totalX", $o), $o + ".totalX"), totalY: readNumber(ownMember(o, "totalY", $o), $o + ".totalY"), velocityX: readNumber(ownMember(o, "velocityX", $o), $o + ".velocityX"), velocityY: readNumber(ownMember(o, "velocityY", $o), $o + ".velocityY"), x: readNumber(ownMember(o, "x", $o), $o + ".x"), y: readNumber(ownMember(o, "y", $o), $o + ".y") }))(readObject($v, $o));
 }
 type Data3 = {
     readonly available: boolean;
@@ -146,22 +160,11 @@ function readData3($v: unknown, $o: string): Data3 {
     return (o => Object.freeze({ available: readBool(ownMember(o, "available", $o), $o + ".available"), end: readNumber(ownMember(o, "end", $o), $o + ".end"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), keys: readTextList(ownMember(o, "keys", $o), $o + ".keys"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), start: readNumber(ownMember(o, "start", $o), $o + ".start") }))(readObject($v, $o));
 }
 type Data4 = {
-    readonly atEnd: boolean;
-    readonly atStart: boolean;
-    readonly generation: number;
-    readonly position: number;
-    readonly revision: number;
-    readonly viewportRatio: number;
-};
-function readData4($v: unknown, $o: string): Data4 {
-    return (o => Object.freeze({ atEnd: readBool(ownMember(o, "atEnd", $o), $o + ".atEnd"), atStart: readBool(ownMember(o, "atStart", $o), $o + ".atStart"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), position: readNumber(ownMember(o, "position", $o), $o + ".position"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), viewportRatio: readNumber(ownMember(o, "viewportRatio", $o), $o + ".viewportRatio") }))(readObject($v, $o));
-}
-type Data5 = {
     readonly generation: number;
     readonly phase: string;
     readonly revision: number;
 };
-function readData5($v: unknown, $o: string): Data5 {
+function readData4($v: unknown, $o: string): Data4 {
     return (o => Object.freeze({ generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), phase: readText(ownMember(o, "phase", $o), $o + ".phase"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision") }))(readObject($v, $o));
 }
 class Presentation extends HTMLElement {
@@ -707,6 +710,7 @@ type RowsView = {
     readonly bind: (root: Element | null) => void;
     readonly retire: () => void;
     readonly resetWindow: () => void;
+    readonly observe: () => void;
 };
 class Rows extends HTMLElement {
     constructor() {
@@ -730,6 +734,7 @@ class Rows extends HTMLElement {
     set items(value: Data0 | undefined) {
         this.#in_items = value;
         this.#invalidate?.();
+        this.#view?.observe();
     }
     #in_extent: number | undefined;
     get extent(): number | undefined {
@@ -738,6 +743,7 @@ class Rows extends HTMLElement {
     set extent(value: number | undefined) {
         this.#in_extent = value;
         this.#invalidate?.();
+        this.#view?.observe();
     }
     #in_position: number | undefined;
     get position(): number | undefined {
@@ -746,6 +752,7 @@ class Rows extends HTMLElement {
     set position(value: number | undefined) {
         this.#in_position = value;
         this.#invalidate?.();
+        this.#view?.observe();
     }
     setProps($nextProps_3: Partial<{
         renderItem: ((key: string) => HTMLElement) | undefined;
@@ -765,18 +772,21 @@ class Rows extends HTMLElement {
         else if (this.#in_items !== undefined) {
             this.#in_items = undefined;
             this.#invalidate?.();
+            this.#view?.observe();
         }
         if (Object.hasOwn($nextProps_3, "extent"))
             this.extent = $nextProps_3["extent"] as number | undefined;
         else if (this.#in_extent !== undefined) {
             this.#in_extent = undefined;
             this.#invalidate?.();
+            this.#view?.observe();
         }
         if (Object.hasOwn($nextProps_3, "position"))
             this.position = $nextProps_3["position"] as number | undefined;
         else if (this.#in_position !== undefined) {
             this.#in_position = undefined;
             this.#invalidate?.();
+            this.#view?.observe();
         }
     }
     #root: HTMLElement | undefined;
@@ -784,20 +794,54 @@ class Rows extends HTMLElement {
     #view: RowsView | undefined;
     #open(): RowsView {
         const $host_5 = this;
-        const $owner_5 = new LiveInputs(() => ({
+        const $readInputs = () => ({
             items: this.#in_items as unknown === undefined ? missingInput("Rows.items") : readTextList(this.#in_items, "Rows.items"),
             extent: this.#in_extent as unknown === undefined ? 20 : readNumber(this.#in_extent, "Rows.extent"),
             position: this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position")
-        }));
-        $owner_5.read();
+        });
+        const $owner_5 = new LiveInputs($readInputs);
+        $readInputs();
+        let axes: string = "both";
+        let projection: string = "unresolved";
+        let scrolling: boolean = false;
+        let horizontal_position: number = 0;
+        let horizontal_visibleRatio: number = 1;
+        let horizontal_canScrollBefore: boolean = false;
+        let horizontal_canScrollAfter: boolean = false;
+        let vertical_position: number = 0;
+        let vertical_visibleRatio: number = 1;
+        let vertical_canScrollBefore: boolean = false;
+        let vertical_canScrollAfter: boolean = false;
         const $geometry_4 = new ViewGeometry();
         const $window = new WindowCoordinator();
-        function scroll(s: Data4): ActionDispatch<void> {
+        let $lastInputs = $readInputs();
+        const $observeInputs = () => {
             if (!$owner_5.active())
-                return disposed;
-            s = readData4(s, "Rows.scroll.s");
+                return;
+            const $before_2 = $lastInputs;
+            const $after_2 = $readInputs();
+            $lastInputs = $after_2;
+            (($after, $before) => observeCallback(dispatchAction($owner_5, () => {
+                const previous = $before.position;
+                const changed = !Object.is(previous, $after.position);
+                if (changed)
+                    observeCallback(follow());
+            })))($after_2, $before_2);
+        };
+        const $scroll = new ScrollSurface(() => {
+            return ["vertical", false];
+        });
+        function follow(): ActionDispatch<void> {
+            return dispatchAction($owner_5, $inputs_5 => {
+                const operand = $inputs_5.position;
+                return sendSignals($owner_5, () => {
+                    $scroll.moveTo(operand, false);
+                });
+            });
+        }
+        function scroll(): ActionDispatch<void> {
             return dispatchAction($owner_5, () => {
-                const operand = s;
+                const operand = vertical_canScrollAfter;
                 return sendSignals($owner_5, () => {
                     $host_5.dispatchEvent(new ($host_5.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("scrolled", { detail: operand, bubbles: true, cancelable: true }));
                 });
@@ -814,21 +858,77 @@ class Rows extends HTMLElement {
                 });
             });
         }
-        let $rendered_2: readonly unknown[] = [true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position")];
+        function publishScroll(value0: string, value1: string, value2: boolean, value3: number, value4: number, value5: boolean, value6: boolean, value7: number, value8: number, value9: boolean, value10: boolean): ActionDispatch<void> {
+            if (!$owner_5.active())
+                return disposed;
+            readText(value0, "Rows.publishScroll.value0");
+            readText(value1, "Rows.publishScroll.value1");
+            readBool(value2, "Rows.publishScroll.value2");
+            readNumber(value3, "Rows.publishScroll.value3");
+            readNumber(value4, "Rows.publishScroll.value4");
+            readBool(value5, "Rows.publishScroll.value5");
+            readBool(value6, "Rows.publishScroll.value6");
+            readNumber(value7, "Rows.publishScroll.value7");
+            readNumber(value8, "Rows.publishScroll.value8");
+            readBool(value9, "Rows.publishScroll.value9");
+            readBool(value10, "Rows.publishScroll.value10");
+            return dispatchAction($owner_5, () => {
+                let axes_2: string = axes;
+                let projection_2: string = projection;
+                let scrolling_2: boolean = scrolling;
+                let horizontal_position_2: number = horizontal_position;
+                let horizontal_visibleRatio_2: number = horizontal_visibleRatio;
+                let horizontal_canScrollBefore_2: boolean = horizontal_canScrollBefore;
+                let horizontal_canScrollAfter_2: boolean = horizontal_canScrollAfter;
+                let vertical_position_2: number = vertical_position;
+                let vertical_visibleRatio_2: number = vertical_visibleRatio;
+                let vertical_canScrollBefore_2: boolean = vertical_canScrollBefore;
+                let vertical_canScrollAfter_2: boolean = vertical_canScrollAfter;
+                axes_2 = value0;
+                projection_2 = value1;
+                scrolling_2 = value2;
+                horizontal_position_2 = value3;
+                horizontal_visibleRatio_2 = value4;
+                horizontal_canScrollBefore_2 = value5;
+                horizontal_canScrollAfter_2 = value6;
+                vertical_position_2 = value7;
+                vertical_visibleRatio_2 = value8;
+                vertical_canScrollBefore_2 = value9;
+                vertical_canScrollAfter_2 = value10;
+                const previous = vertical_canScrollAfter;
+                if (!Object.is(axes, axes = axes_2))
+                    $invalidate_5();
+                if (!Object.is(projection, projection = projection_2))
+                    $invalidate_5();
+                if (!Object.is(scrolling, scrolling = scrolling_2))
+                    $invalidate_5();
+                if (!Object.is(horizontal_position, horizontal_position = horizontal_position_2))
+                    $invalidate_5();
+                if (!Object.is(horizontal_visibleRatio, horizontal_visibleRatio = horizontal_visibleRatio_2))
+                    $invalidate_5();
+                if (!Object.is(horizontal_canScrollBefore, horizontal_canScrollBefore = horizontal_canScrollBefore_2))
+                    $invalidate_5();
+                if (!Object.is(horizontal_canScrollAfter, horizontal_canScrollAfter = horizontal_canScrollAfter_2))
+                    $invalidate_5();
+                if (!Object.is(vertical_position, vertical_position = vertical_position_2))
+                    $invalidate_5();
+                if (!Object.is(vertical_visibleRatio, vertical_visibleRatio = vertical_visibleRatio_2))
+                    $invalidate_5();
+                if (!Object.is(vertical_canScrollBefore, vertical_canScrollBefore = vertical_canScrollBefore_2))
+                    $invalidate_5();
+                if (!Object.is(vertical_canScrollAfter, vertical_canScrollAfter = vertical_canScrollAfter_2))
+                    $invalidate_5();
+                const changed = !(previous === vertical_canScrollAfter);
+                if (changed)
+                    observeCallback(scroll());
+                return;
+            });
+        }
+        let $rendered_2: readonly unknown[] = [true];
         let $windowRequest = $window.request;
         const $bindView_4 = bindViewEpoch((_root_13, $signal_5) => {
             $geometry_4.attach(_root_13, $signal_5, undefined);
-            const $inputs_5 = $owner_5.read();
-            $geometry_4.publishInputs(true, $inputs_5.position);
-            bindScroll($geometry_4, _root_13, $signal_5, "vertical", () => {
-                const $inputs_5 = $owner_5.read();
-                return {
-                    preserveAnchor: true,
-                    position: $inputs_5.position
-                };
-            }, $facts => {
-                observeNativeAction(scroll($facts));
-            }, true);
+            $geometry_4.publishInputs(true);
             $window.attach($geometry_4, _root_13, $signal_5, "vertical", () => {
                 const $inputs_5 = $owner_5.read();
                 return {
@@ -841,6 +941,7 @@ class Rows extends HTMLElement {
             }, $invalidate_5, $facts => {
                 observeNativeAction(window($facts));
             });
+            $scroll.attach(_root_13, $signal_5, $facts => observeNativeAction(publishScroll($facts.axes, $facts.projection, $facts.scrolling, $facts.horizontal.position, $facts.horizontal.visibleRatio, $facts.horizontal.canScrollBefore, $facts.horizontal.canScrollAfter, $facts.vertical.position, $facts.vertical.visibleRatio, $facts.vertical.canScrollBefore, $facts.vertical.canScrollAfter)));
         });
         const _root_5 = this.ownerDocument.createElement("section");
         const _track = this.ownerDocument.createElement("div");
@@ -861,7 +962,7 @@ class Rows extends HTMLElement {
         const $render_5 = () => {
             $owner_5.read();
             $windowRequest = $window.request;
-            $rendered_2 = [true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position")];
+            $rendered_2 = [true];
             $geometry_4.land();
             $rows.render(_track, $window, this.#in_renderItem);
             $geometry_4.commitRender($rendered_2);
@@ -879,7 +980,8 @@ class Rows extends HTMLElement {
             resetWindow: () => {
                 $rows.clear();
                 $window.retry();
-            }
+            },
+            observe: $observeInputs
         };
     }
     connectedCallback(): void {
@@ -945,7 +1047,7 @@ class Anchored extends HTMLElement {
                 return {
                     preserveAnchor: true
                 };
-            }, undefined);
+            });
         });
         let $unslot: (() => void) | undefined;
         const _root_6 = this.ownerDocument.createElement("section");
@@ -1097,10 +1199,10 @@ class Fade extends HTMLElement {
         const $initialInputs_3 = $owner_7.read();
         const $geometry_6 = new ViewGeometry();
         const $presence = new StructuralPresence();
-        function change(s: Data5): ActionDispatch<void> {
+        function change(s: Data4): ActionDispatch<void> {
             if (!$owner_7.active())
                 return disposed;
-            s = readData5(s, "Fade.change.s");
+            s = readData4(s, "Fade.change.s");
             return dispatchAction($owner_7, () => {
                 const operand = s;
                 return sendSignals($owner_7, () => {

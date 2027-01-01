@@ -72,7 +72,7 @@ describe('Base Toast viewport, stacking, semantic type, dismissible, and action 
   });
 
   it('keeps loading toasts persistent until resolved and upgrades error toasts to assertive alert', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { Root, Title } = registerSet();
     const loadingToast = new Root();
     loadingToast.append(new Title());
@@ -97,7 +97,7 @@ describe('Base Toast viewport, stacking, semantic type, dismissible, and action 
   });
 
   it('rearms the inherited duration while preserving an explicit duration and viewport pause', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { Viewport, Root } = registerSet();
     const viewport = new Viewport();
     const inherited = new Root();
@@ -220,23 +220,26 @@ describe('Base Toast viewport, stacking, semantic type, dismissible, and action 
     mounted.push(vp);
     await flush();
 
-    const swipe = (x0: number, y0: number, x1: number, y1: number) => {
-      const send = (type: string, clientX: number, clientY: number) =>
-        root.dispatchEvent(
-          new PointerEvent(type, {
-            bubbles: true,
-            cancelable: true,
-            pointerId: 7,
-            pointerType: 'mouse',
-            isPrimary: true,
-            button: 0,
-            clientX,
-            clientY,
-          })
-        );
-      send('pointerdown', x0, y0);
-      send('pointermove', x1, y1);
-      send('pointerup', x1, y1);
+    let clock = 1000;
+    // `ms` is the time of the way. After it the hand rests, unless it throws the toast.
+    const swipe = (x0: number, y0: number, x1: number, y1: number, ms = 400, rest = 200) => {
+      const send = (type: string, clientX: number, clientY: number, after: number) => {
+        const event = new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 7,
+          pointerType: 'mouse',
+          isPrimary: true,
+          button: 0,
+          clientX,
+          clientY,
+        });
+        Object.defineProperty(event, 'timeStamp', { value: (clock += after) });
+        root.dispatchEvent(event);
+      };
+      send('pointerdown', x0, y0, 0);
+      send('pointermove', x1, y1, ms);
+      send('pointerup', x1, y1, rest);
     };
 
     // Opposite or below-threshold drag does not dismiss.
@@ -246,6 +249,18 @@ describe('Base Toast viewport, stacking, semantic type, dismissible, and action 
     swipe(100, 50, 140, 50);
     await flush();
     expect(root.getExposes().open.get()).toBe(true);
+
+    // A throw the other way stays. The same short way as above dismisses when it is a throw.
+    swipe(140, 50, 100, 50, 40, 8);
+    await flush();
+    expect(root.getExposes().open.get()).toBe(true);
+    swipe(100, 50, 140, 50, 40, 8);
+    await flush();
+    expect(root.getExposes().open.get()).toBe(false);
+    expect(events).toEqual([{ open: false, reason: 'swipe' }]);
+    root.getExposes().openToast();
+    await flush();
+    events.length = 0;
 
     // Drag >= 30% in configured direction ('right') dismisses with reason 'swipe'.
     swipe(100, 50, 170, 50);

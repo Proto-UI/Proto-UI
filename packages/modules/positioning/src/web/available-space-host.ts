@@ -194,6 +194,18 @@ export function createWebAvailableSpaceHost(
         })
       );
       let targetObserver: ResizeObserver | null = null;
+      let screen: HTMLElement | null = null;
+      let screenObserver: ResizeObserver | null = null;
+      // A screen inside the page changes its size without the window.
+      const watchScreen = (next: HTMLElement | null) => {
+        if (next === screen) return;
+        screenObserver?.disconnect();
+        screenObserver = null;
+        screen = next;
+        if (!next || typeof ResizeObserver !== 'function') return;
+        screenObserver = new ResizeObserver(() => lease.update());
+        screenObserver.observe(next);
+      };
       const lease: Lease = {
         target,
         original,
@@ -206,6 +218,7 @@ export function createWebAvailableSpaceHost(
           lease.disposed = true;
           targetObserver?.disconnect();
           targetObserver = null;
+          watchScreen(null);
           leaveTracker(lease);
           restore(lease);
           lease.layout.dispose();
@@ -227,6 +240,7 @@ export function createWebAvailableSpaceHost(
             lease.tracker = trackerFor(target.ownerDocument, read);
             lease.tracker.leases.add(lease);
           }
+          if (read === readWebRegion) watchScreen(screenElement(target));
           let measured: AvailableSpaceRect | null = null;
           try {
             measured = read(lease.tracker.document, lease.tracker.probe, target);

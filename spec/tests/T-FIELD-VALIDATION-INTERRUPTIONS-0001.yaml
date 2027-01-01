@@ -61,7 +61,7 @@ implementations:
       - Two further RuntimeSession controls cover normal and later-Context-Error delivery after an early nested validate. The current request emits, pending state and result acceptance remain usable, and the original Error identity is preserved. These controls do not identify the browser provider-missing errors.
       - Two top-level RuntimeSession controls cover normal and pending-Context-Error delivery. The current request remains reachable through its validationRequest payload and resolves once; the original Error escapes unchanged. This does not establish atomic State/Context projection after a callback failure.
 sources:
-  - path: packages/prototypes/base/src/field/control-binding.proto.ts
+  - path: packages/prototypes/base/src/field/control-setup.ts
   - path: packages/prototypes/base/src/field/root.proto.ts
 revisions:
   - version: 0.3.0-alpha.1

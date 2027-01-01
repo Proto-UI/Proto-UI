@@ -34,8 +34,11 @@ verifies:
 sources:
   - path: packages/prototypes/base/src/field/control.proto.ts
   - path: packages/prototypes/base/src/field/types.ts
-  - path: packages/prototypes/base/src/field/control-binding.proto.ts
+  - path: packages/prototypes/base/src/field/control-setup.ts
 revisions:
+  - version: 0.4.0
+    change: revised
+    summary: Custom controls connect through the setup function of the portable language. The reporting bridge of the 0.3 API is gone.
   - version: 0.3.0-alpha.2
     change: clarified
     summary: Define controlled candidate report timing across ordinary synchronous and queued framework commits while preserving canonical-value validation on rejection.
