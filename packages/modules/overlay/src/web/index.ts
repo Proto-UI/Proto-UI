@@ -484,6 +484,14 @@ export class OverlaySurface {
     }
     return this.#holder;
   }
+  /** Wrap a native authored root without making its author-facing attributes the hide boundary. */
+  wrapRoot(owner: HTMLElement, root: HTMLElement) {
+    if (root.parentNode !== owner)
+      throw new TypeError('The overlay root must belong to its declaring owner.');
+    const holder = this.target(owner);
+    owner.insertBefore(holder, root);
+    holder.append(root);
+  }
   /** A framework that owns the holder vnode delegates its movement, not its lifetime. */
   adoptHolder(owner: HTMLElement, holder: HTMLElement) {
     if (holder.parentNode !== owner || (this.#holder && this.#holder !== holder))

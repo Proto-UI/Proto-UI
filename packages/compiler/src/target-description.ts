@@ -729,7 +729,6 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
     hostRoot: true,
     realizations: {
       ...webWithRenderer,
-      presence: { ...webWithRenderer.presence, policies: defaultPresencePolicies },
       focus: {
         ...webWithRenderer.focus,
         roots: ['element', 'native-control', 'slot'],

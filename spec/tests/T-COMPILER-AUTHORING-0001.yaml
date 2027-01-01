@@ -186,7 +186,7 @@ implementations:
     path: packages/compiler/test/retained-overlay-children.node-test.mjs
     consumesCases: [T-COMPILER-AUTHORING-0001-CASE-RETAINED-CONTENT]
     notes:
-      - React, Vue 3 and Vue 2 generated consumers run their real closed Select and its default-policy control in Chromium. Vue 2 also retires an owner with an open, physically portalled holder. Other targets reject the explicit retained policy until they implement it.
+      - React, Vue 3, Vue 2 and Web Components generated consumers run their real closed Select and its default-policy control in Chromium. Vue 2 and Web Components also retire an owner with an open, physically portalled holder. Web Components exercise caller-owned slot insertions and removal while closed. Other targets reject the explicit retained policy until they implement it.
   - id: compiler-hook-identity
     kind: runtime-test
     status: active

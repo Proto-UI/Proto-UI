@@ -8,6 +8,9 @@ const makeNode = (name) => {
     name,
     parentNode: null,
     childNodes: [],
+    get parentElement() {
+      return this.parentNode;
+    },
     get firstChild() {
       return this.childNodes[0] ?? null;
     },
@@ -76,6 +79,57 @@ test('bindContentSlot preserves append order when overlay portals root out of ho
       ['start', 'X', 'C', 'D', 'end']
     );
     stop();
+  } finally {
+    globalThis.MutationObserver = OriginalMutationObserver;
+  }
+});
+
+test('bindContentSlot excludes a retained portal holder and preserves caller order across moves', () => {
+  let observe;
+  const OriginalMutationObserver = globalThis.MutationObserver;
+  globalThis.MutationObserver = class {
+    constructor(cb) {
+      observe = cb;
+    }
+    observe() {}
+    disconnect() {}
+  };
+  try {
+    const body = makeNode('body'),
+      host = makeNode('host'),
+      root = makeNode('root');
+    const holder = makeNode('holder'),
+      start = makeNode('start'),
+      end = makeNode('end');
+    root.append(start);
+    root.append(end);
+    host.append(makeNode('original'));
+    host.append(root);
+    const stop = bindContentSlot(host, root, start, end);
+    // The owned holder appears after initial slot attachment.
+    host.insertBefore(holder, root);
+    holder.append(root);
+    observe();
+    assert.deepEqual(host.childNodes, [holder]);
+    host.insertBefore(makeNode('before'), holder);
+    host.append(makeNode('after'));
+    observe();
+    assert.deepEqual(
+      root.childNodes.map((n) => n.name),
+      ['start', 'before', 'original', 'after', 'end']
+    );
+    body.append(holder);
+    host.append(makeNode('portalled'));
+    observe();
+    host.append(holder);
+    observe();
+    assert.deepEqual(host.childNodes, [holder]);
+    stop();
+    assert.deepEqual(
+      host.childNodes.map((n) => n.name),
+      ['before', 'original', 'after', 'portalled', 'holder']
+    );
+    assert.deepEqual(holder.childNodes, [root]);
   } finally {
     globalThis.MutationObserver = OriginalMutationObserver;
   }
