@@ -263,6 +263,16 @@ it('replaces all nine recipes on the same open Select, portal, scrollport, calle
     if (recipe.groupPadding) expect(tokens(m.group)).toContain(recipe.groupPadding);
     else expect(tokens(m.group).some((token) => token.startsWith('p-'))).toBe(false);
     expect(m.trigger.querySelector('svg')?.getAttribute('width')).toBe(recipe.iconPx);
+    const selectedCheck = m.items[0]!.querySelector('svg')!;
+    expect(selectedCheck.getAttribute('width')).toBe(recipe.iconPx);
+    expect(selectedCheck.getAttribute('aria-hidden')).toBe('true');
+    expect(m.items[1]!.querySelector('svg')).toBeNull();
+    const indicator = tokens(selectedCheck.parentElement!);
+    expect(indicator).toContain('end-2');
+    expect(indicator.includes('size-3.5')).toBe(recipe.profile === 'new-york-v4');
+    expect(indicator.includes('size-4')).toBe(
+      recipe.profile !== 'new-york-v4' && recipe.profile !== 'mira'
+    );
     expect(m.group.getAttribute('role')).toBe('group');
     expect(m.group.getAttribute('aria-labelledby')).toBe(m.label.id);
     expect(m.separator.getAttribute('aria-hidden')).toBe('true');
@@ -466,8 +476,8 @@ it('keeps a plain Trigger outside optional Field binding through style changes',
   }
 });
 
-it.each(['vega', 'nova', 'maia', 'lyra', 'mira', 'luma', 'sera'] as const)(
-  'rejects incomplete translucent %s composition rather than painting it as Rhea or New York',
+it.each(['vega', 'nova', 'maia', 'lyra', 'mira', 'luma', 'sera', 'rhea'] as const)(
+  'identifies the requested translucent %s profile when composition is incomplete',
   async (styleProfile) => {
     vi.useFakeTimers();
     const root = document.createElement(selectRoot.name) as WebComponentAdapterElement<
@@ -484,6 +494,10 @@ it.each(['vega', 'nova', 'maia', 'lyra', 'mira', 'luma', 'sera'] as const)(
     trigger.click();
     await settle();
     expect(root.getExposes().open.get()).toBe(true);
-    expect(() => setElementProps(root, { styleProfile })).toThrow(/requires the complete Select/);
+    expect(() => setElementProps(root, { styleProfile })).toThrow(
+      new Error(
+        `[shadcn-select] ${styleProfile} requires the complete Select Surface/Viewport/ItemText composition.`
+      )
+    );
   }
 );
