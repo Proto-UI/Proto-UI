@@ -43,23 +43,22 @@ return $dispatch($owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"],pre
 ssed:15":pressed_2})})}function syncDisabled(){return dispatchAction($owner,$inputs=>{let disabled_3=stateCell_2.value["st_disabled:\
 3"],hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];const nextDisabled=$inputs.disabled;disabled_3=
 nextDisabled,nextDisabled&&(hovered_2=!1,pressed_2=!1),stateCell_2.value=Object.freeze({"st_disabled:3":disabled_3,"st_hovered:7":hovered_2,
-"st_pressed:15":pressed_2})})}function activate(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"],
-pendingEffect;if(!stateCell_2.value["st_disabled:3"])return pressed_2=!1,pendingEffect=[],stateCell_2.value=Object.freeze({"st_disab\
-led:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":stateCell_2.value["st_hovered:7"],"st_pressed:15":pressed_2}),sendSignals($owner,
-pendingEffect===void 0?void 0:()=>{$vm.$emit("click")})})}function preventSpace(){return dispatchAction($owner,()=>{})}function pointerEnter(){
-return dispatchAction($owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"];stateCell_2.value["st_disabled:3"]||(hovered_2=!0),
-stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":stateCell_2.
-value["st_pressed:15"]})})}function pointerLeave(){return dispatchAction($owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"],
-pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=!1,pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.
-value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function pointerCancel(){return dispatchAction($owner,
-()=>{let hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=!1,pressed_2=!1,stateCell_2.
-value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function pointerDown(){
-return dispatchAction($owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"];stateCell_2.value["st_disabled:3"]||(pressed_2=!0),
-stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":stateCell_2.value["st_hovered:7"],
-"st_pressed:15":pressed_2})})}function pointerUp(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"];
-pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":stateCell_2.value["s\
-t_hovered:7"],"st_pressed:15":pressed_2})})}function publishFocus(value0,value1){return $owner.active()?(readBool(value0,"DuostrapBu\
-tton.publishFocus.value0"),readBool(value1,"DuostrapButton.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=stateCell.
+"st_pressed:15":pressed_2})})}function activate(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"];
+if(!stateCell_2.value["st_disabled:3"])return pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_di\
+sabled:3"],"st_hovered:7":stateCell_2.value["st_hovered:7"],"st_pressed:15":pressed_2}),sendSignals($owner,()=>{$vm.$emit("click")})})}
+function preventSpace(){return dispatchAction($owner,()=>{})}function pointerEnter(){return dispatchAction($owner,()=>{let hovered_2=stateCell_2.
+value["st_hovered:7"];stateCell_2.value["st_disabled:3"]||(hovered_2=!0),stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.
+value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":stateCell_2.value["st_pressed:15"]})})}function pointerLeave(){return dispatchAction(
+$owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=!1,pressed_2=!1,stateCell_2.
+value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function pointerCancel(){
+return dispatchAction($owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=
+!1,pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pre\
+ssed:15":pressed_2})})}function pointerDown(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"];stateCell_2.
+value["st_disabled:3"]||(pressed_2=!0),stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hover\
+ed:7":stateCell_2.value["st_hovered:7"],"st_pressed:15":pressed_2})})}function pointerUp(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.
+value["st_pressed:15"];pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:\
+7":stateCell_2.value["st_hovered:7"],"st_pressed:15":pressed_2})})}function publishFocus(value0,value1){return $owner.active()?(readBool(
+value0,"DuostrapButton.publishFocus.value0"),readBool(value1,"DuostrapButton.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=stateCell.
 value["st_focused:10"],focusVisible_2=stateCell.value["st_focusVisible:11"];focused_2=value0,focusVisible_2=value1,stateCell.value=Object.
 freeze({"st_focused:10":focused_2,"st_focusVisible:11":focusVisible_2})})):disposed}const $labelParticipant=createLabelParticipant(),
 $viewEpoch=bindViewEpoch((_root,$signal)=>{$focusTarget.attach(_root,$signal,(focused_2,visible)=>observeNativeAction(publishFocus(focused_2,
@@ -112,14 +111,14 @@ value["st_disabled:3"]&&$t.push(65),$renderInputs.colorContext==="default"&&stat
 !stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"])&&$t.push(67,68),stateCell_2.value["st_disabled:3"]||(!stateCell_2.
 value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])?$t.push(70,68):stateCell_2.value["st_p\
 ressed:15"]&&$t.push(69)),stateCell.value["st_focusVisible:11"]&&$t.push(71,72,73,74)),stateCell_2.value["st_disabled:3"]&&$t.push(79,
-80,81,68);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("div",{class:[...$merged.values()].
-join(" "),style:readCallback($frame.value.styleProjection,"DuostrapButton.styleProjection")?.(Object.freeze({disabled:stateCell_2.value["\
-st_disabled:3"],hovered:stateCell_2.value["st_hovered:7"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["st_\
-focusVisible:11"],pressed:stateCell_2.value["st_pressed:15"]})),attrs:{tabindex:String($renderInputs.disabled?-1:0),role:"button","a\
-ria-disabled":stateCell_2.value["st_disabled:3"]?"true":"false","data-pui-a11y-actions":"activate"}},[...$vm.$slots.default??[]])},handle:Object.
-freeze({get disabled(){return $owner.read(),stateCell_2.value["st_disabled:3"]},get hovered(){return $owner.read(),stateCell_2.value["\
-st_hovered:7"]},get focused(){return $owner.read(),stateCell.value["st_focused:10"]},get focusVisible(){return $owner.read(),stateCell.
-value["st_focusVisible:11"]},get pressed(){return $owner.read(),stateCell_2.value["st_pressed:15"]},focusSelf(options){$focusTarget.
+80,81,68);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("div",{style:readCallback($frame.value.
+styleProjection,"DuostrapButton.styleProjection")?.(Object.freeze({disabled:stateCell_2.value["st_disabled:3"],hovered:stateCell_2.value["\
+st_hovered:7"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["st_focusVisible:11"],pressed:stateCell_2.value["\
+st_pressed:15"]})),attrs:{"data-pui-style":[...$merged.values()].join(" "),tabindex:String($renderInputs.disabled?-1:0),role:"button",
+"aria-disabled":stateCell_2.value["st_disabled:3"]?"true":"false","data-pui-a11y-actions":"activate"}},[...$vm.$slots.default??[]])},
+handle:Object.freeze({get disabled(){return $owner.read(),stateCell_2.value["st_disabled:3"]},get hovered(){return $owner.read(),stateCell_2.
+value["st_hovered:7"]},get focused(){return $owner.read(),stateCell.value["st_focused:10"]},get focusVisible(){return $owner.read(),
+stateCell.value["st_focusVisible:11"]},get pressed(){return $owner.read(),stateCell_2.value["st_pressed:15"]},focusSelf(options){$focusTarget.
 focusSelf(options)}}),created(){$vm.$watch($readInputs,($after,$before)=>observeCallback(dispatchAction($owner,()=>{$before.disabled!==
 $after.disabled&&observeCallback(syncDisabled())}))),$vm.$watch(()=>[$frame.value.instanceAssociations,$frame.value.instanceAssociations?.
 controlLabel],()=>$labelParticipant.update($frame.value.instanceAssociations),{immediate:!0})},mounted(){$viewEpoch($vm.$el),observeNativeAction(

@@ -4,8 +4,7 @@ import { asContextMenuContent } from '@proto.ui/prototypes-base/context-menu';
 export default definePrototype({
   name: 'duostrap-context-menu-content',
   setup(def) {
-    const behavior = asContextMenuContent();
-    behavior.asTransition.configure({ enterDuration: 0, leaveDuration: 0 });
+    asContextMenuContent();
     def.rule({
       when: () => true,
       style: tw(

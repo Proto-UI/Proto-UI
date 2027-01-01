@@ -90,3 +90,15 @@ it('leaves the paint to the items without a mark or with several selected', asyn
   const several = await group({ multiple: true, defaultValue: ['a', 'c'] });
   expect(several.items.map(paints)).toEqual([true, false, true]);
 });
+
+it('keeps one segment selected, as Apple does, unless it is told not to', async () => {
+  const pressed = (items: HTMLElement[]) => items.map((item) => item.getAttribute('aria-pressed'));
+  const apple = await group();
+  apple.items[0]!.click();
+  await wait(20);
+  expect(pressed(apple.items)).toEqual(['true', 'false', 'false']);
+  const free = await group({ disallowEmptySelection: false });
+  free.items[0]!.click();
+  await wait(20);
+  expect(pressed(free.items)).toEqual(['false', 'false', 'false']);
+});

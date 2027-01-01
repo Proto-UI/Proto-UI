@@ -30,15 +30,15 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <CodeExample
   usage={getPrototypeUsage('base/toggle-group')}
-  layout="browser"
   initialHost="wc"
   label="Toggle Group 用法示例"
 />
 
-由 `Root` 与 `Item` 组成：
+由 `Root`、`Item` 以及可选的移动标记 `Indicator` 组成：
 
-- **单选与多选**：`value` / `defaultValue` 统一为字符串数组。默认 `multiple={false}` 时最多保留一个选中值，再次点击已选项可取消选中；开启 `multiple={true}` 可同时激活多项。
+- **单选与多选**：`value` / `defaultValue` 统一为字符串数组。默认 `multiple={false}` 时最多保留一个选中值，再次点击已选项可取消选中（设置 `disallowEmptySelection` 后保持选中）；开启 `multiple={true}` 可同时激活多项。
 - **受控模式与交互**：传入 `value` 进入受控模式，`valueChange` 仅发出候选值数组而不修改外部状态。方向键在选项间移动焦点但不自动切换选中态；禁用、只读或组内重复值的选项不会提交变更。
+- **拖动**：单选组中放置 `Indicator` 后，可按住已选项拖动；`offset` 跟随指针，松开时只选中一次最近的选项。
 
 ## API
 
@@ -52,6 +52,8 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
     { name: 'disabled', type: 'boolean', default: 'false' },
     { name: 'readOnly', type: 'boolean', default: 'false' },
     { name: 'orientation', type: "'horizontal' | 'vertical'", default: 'horizontal' },
+    { name: 'direction', type: "'ltr' | 'rtl'", default: 'ltr' },
+    { name: 'disallowEmptySelection', type: 'boolean', default: 'false' },
     { name: 'loop', type: 'boolean', default: 'true' },
     { name: 'a11yLabel', type: 'string', default: "''" },
   ]}

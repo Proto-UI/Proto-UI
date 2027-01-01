@@ -54,8 +54,9 @@ export function whenSettled(
 export function createPresence(
   immediate: boolean,
   show: (shown: boolean) => void,
-  report: (phase: PresencePhase) => void,
-  settled?: (done: () => void) => () => void,
+  report: (phase: PresencePhase, durationMs: number) => void,
+  /** Calls `end` when the phase is over. Without it, a phase lasts its duration. */
+  until?: (end: () => void) => Pick<DelayTask, 'cancel'>,
   schedule?: PresenceScheduler
 ) {
   let phase: PresencePhase | undefined;
@@ -66,6 +67,8 @@ export function createPresence(
   let interrupt: PresenceInterrupt = 'reverse';
   let pendingWait: { next: boolean; milliseconds: number } | undefined;
   let isMounted = false;
+  let coldEntryPreparation = false;
+  let preparation: { ready: boolean } | undefined;
   let unmountQuiet = false;
   let timer: Pick<DelayTask, 'cancel'> | undefined;
   let applying = false;
@@ -77,7 +80,7 @@ export function createPresence(
   const enterPhase = (next: PresencePhase) => {
     if (phase === next) return;
     phase = next;
-    report(next);
+    report(next, Math.max(0, duration));
   };
   const settle = () => {
     cancel();
@@ -91,12 +94,32 @@ export function createPresence(
   const move = () => {
     cancel();
     if (immediate || !Number.isFinite(duration) || duration < 0) return settle();
-    enterPhase(present ? 'mounting' : 'unmounting');
-    if (settled) timer = whenSettled(settled, () => guard(settle), schedule);
+    const moving = present ? 'mounting' : 'unmounting';
+    enterPhase(moving);
+    // 同步回执可能已经完成或反转当前阶段。
+    if (phase !== moving) return;
+    if (until) timer = until(() => guard(settle));
     else timer = (schedule ?? delay)(duration, () => guard(settle));
+  };
+  const startEntry = () => {
+    if (coldEntryPreparation && !immediate && (phase === undefined || phase === 'absent')) {
+      preparation = { ready: false };
+      enterPhase('preparing');
+      return;
+    }
+    if (isMounted && (!preparation || preparation.ready)) {
+      preparation = undefined;
+      move();
+    }
   };
   const applySet = (next: boolean, milliseconds: number) => {
     duration = milliseconds;
+    if (!next && preparation) {
+      preparation = undefined;
+      present = false;
+      settle();
+      return;
+    }
     if (phase !== undefined && next === present) {
       pendingWait = undefined;
       // A replacement (or a shortened exit) can settle an exit that is under way.
@@ -126,6 +149,7 @@ export function createPresence(
     if (next && !unmountQuiet) show(true);
     // Nothing can be seen to leave before its first view, and it enters when it has one.
     if (immediate || (first && !next)) settle();
+    else if (next) startEntry();
     else if (isMounted) move();
     else if (!next) settle();
   };
@@ -167,17 +191,31 @@ export function createPresence(
     setTarget(next: boolean) {
       guard(() => applySet(next, next ? enterDuration : leaveDuration));
     },
+    capturePreparation() {
+      const attempt = preparation;
+      if (!attempt) return null;
+      return () =>
+        guard(() => {
+          if (preparation !== attempt || attempt.ready) return;
+          attempt.ready = true;
+          startEntry();
+        });
+    },
     complete() {
+      if (preparation) return;
       guard(() => {
         pendingWait = undefined;
         settle();
       });
     },
     configure(patch: {
+      coldEntryPreparation?: boolean;
       enterDuration?: number;
       leaveDuration?: number;
       interrupt?: PresenceInterrupt;
     }) {
+      if (patch.coldEntryPreparation !== undefined)
+        coldEntryPreparation = patch.coldEntryPreparation;
       if (typeof patch.enterDuration === 'number') enterDuration = patch.enterDuration;
       if (typeof patch.leaveDuration === 'number') leaveDuration = patch.leaveDuration;
       if (patch.interrupt !== undefined) interrupt = patch.interrupt;
@@ -188,6 +226,7 @@ export function createPresence(
         if (!next) {
           // A teardown hook may re-sync a target; keep that update quiet because the
           // host must not change view presence after unmount or terminal disposal begins.
+          preparation = undefined;
           unmountQuiet = true;
           queueMicrotask(() => {
             unmountQuiet = false;
@@ -201,14 +240,70 @@ export function createPresence(
           if (!present) show(false);
           else if (phase !== 'present') {
             show(true);
-            move();
+            startEntry();
           }
         }
       });
     },
     dispose() {
+      preparation = undefined;
       cancel();
       pendingWait = undefined;
+    },
+  };
+}
+
+/** A path that no host finishes still ends. */
+const PATH_TIMEOUT_MS = 1000;
+
+const PATH_PHASES = {
+  absent: 'closed',
+  preparing: 'preparing',
+  mounting: 'entering',
+  present: 'entered',
+  unmounting: 'leaving',
+} as const satisfies Record<PresencePhase, PresentationOwnerFrame['phase']>;
+
+/** Leads the view along its path: tells the host each phase, and hears when it got there. */
+export function followPath(owner: PresenceOwnerHandle, schedule?: PresenceScheduler) {
+  let revision = 0;
+  let phaseAttempt = 0;
+  let timeoutMs = PATH_TIMEOUT_MS;
+  let arrived = false;
+  let end: (() => void) | undefined;
+  owner.onCompletionRequest(({ receipt }) => {
+    if (!owner.isCurrent(receipt)) return;
+    // The host can answer at once, before anyone waits.
+    arrived = true;
+    end?.();
+  });
+  return {
+    enter(phase: PresencePhase, durationMs: number) {
+      const moving = phase === 'mounting' || phase === 'unmounting';
+      arrived = false;
+      timeoutMs = Math.max(PATH_TIMEOUT_MS, durationMs * 2);
+      owner.publish({
+        revision: ++revision,
+        phase: PATH_PHASES[phase],
+        attempt: moving ? { ownerEpoch: 1, phaseAttempt: ++phaseAttempt } : null,
+        completion: 'presentation',
+        durationMs: moving ? durationMs : 0,
+        timeoutMs,
+      });
+    },
+    until(done: () => void) {
+      if (arrived) {
+        done();
+        return { cancel() {} };
+      }
+      const late = (schedule ?? delay)(timeoutMs, done);
+      end = done;
+      return {
+        cancel() {
+          if (end === done) end = undefined;
+          late.cancel();
+        },
+      };
     },
   };
 }

@@ -166,11 +166,13 @@ export function searchCommandParticipant(root: HTMLElement): SearchCommandPartic
       ? headerButtonProps(family, 'default')
       : family === 'duostrap'
         ? { variant: 'default', size: command === 'open' ? 'default' : 'small' }
-        : {
-            variant:
-              family === 'brutalist' ? 'surface' : command === 'retry' ? 'secondary' : 'ghost',
-            size: command === 'open' ? 'default' : 'sm',
-          };
+        : family === 'liquid-glass'
+          ? { variant: 'regular', size: 'sm' }
+          : {
+              variant:
+                family === 'brutalist' ? 'surface' : command === 'retry' ? 'secondary' : 'ghost',
+              size: command === 'open' ? 'default' : 'sm',
+            };
     return {
       type: 'demo',
       root: {

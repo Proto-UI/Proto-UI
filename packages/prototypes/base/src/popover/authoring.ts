@@ -3,6 +3,7 @@ import {
   createContextKey,
   type AnatomyFamily,
 } from '@proto.ui/core/authoring';
+import type { OverlayFocusReason } from '../behaviors/overlay-root';
 
 export const POPOVER_FAMILY = createAnatomyFamily('base-popover', {
   roles: {
@@ -39,7 +40,7 @@ export const POPOVER_FAMILY = createAnatomyFamily('base-popover', {
 
 export type PopoverFamily = typeof POPOVER_FAMILY extends AnatomyFamily<infer R> ? R : never;
 
-export type PopoverOpenFocusReason = 'programmatic' | 'keyboard' | 'pointer';
+export type PopoverOpenFocusReason = OverlayFocusReason;
 
 /** What the parts read of the popover. */
 export type PopoverContextValue = {

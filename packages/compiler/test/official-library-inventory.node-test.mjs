@@ -9,6 +9,7 @@ import {
   measureEntry,
   measureEntries,
   planEntries,
+  summarizeCoverage,
 } from './benchmarks/official-library-inventory.mjs';
 
 const root = path.resolve(import.meta.dirname, '../../..');
@@ -22,7 +23,7 @@ test('the public aliases select one source binding per object across disjoint sh
     base: 275,
     brutalist: 277,
     duostrap: 274,
-    'liquid-glass': 272,
+    'liquid-glass': 274,
     lucide: 1696,
     shadcn: 288,
   });
@@ -127,6 +128,7 @@ test('the public aliases select one source binding per object across disjoint sh
       [
         './checkbox-group/all/proto',
         './checkbox-group/item/proto',
+        ...(family === 'base' || family === 'shadcn' ? ['./checkbox-group/root/proto'] : []),
         ...parts.map((part) => `./tabs/${part}/proto`),
       ].sort(),
       family
@@ -166,8 +168,71 @@ test('the public aliases select one source binding per object across disjoint sh
         w.category === 'host-limit' &&
         w.code === 'host-unexpressed' &&
         w.source.file.endsWith('held-button.ts') &&
-        w.message.includes('motion')
+        w.message.includes('grow')
     )
   );
   assert.deepEqual(targets.flutter.warnings, []);
+});
+
+test('partial measurements keep unrun pairs, blocked production and independent evidence separate', async () => {
+  const inventory = discoverFamilies();
+  const { entries, totalEntries } = planEntries(inventory.families);
+  const toggle = entries.find((e) => e.family === 'base' && e.subpath === './toggle');
+  const item = entries.find(
+    (e) => e.family === 'base' && e.subpath === './checkbox-group/item/proto'
+  );
+  const missing = { ...item, exportName: 'missing', id: 'negative:missing' };
+  const rows = await measureEntries([toggle, item, missing], inventory, { verifyWeb: true });
+  const { totals, byTarget, byFamily } = summarizeCoverage(rows, inventory.families);
+  assert.equal(totals.totalPairs, totalEntries * PROTO_TARGETS.length);
+  assert.equal(totals.measuredPairs, rows.length * PROTO_TARGETS.length);
+  assert.equal(totals.unmeasuredPairs, totals.totalPairs - totals.measuredPairs);
+  assert.equal(totals.productionUnavailable, PROTO_TARGETS.length);
+  assert.equal(
+    Object.values(totals.sourceLegality).reduce((sum, n) => sum + n, 0),
+    totals.measuredPairs
+  );
+  assert.equal(rows[1].sourceLegality, rows[2].sourceLegality);
+  assert.equal(byFamily.base.measuredPairs, totals.measuredPairs);
+  assert.equal(byFamily.lucide.unmeasuredPairs, byFamily.lucide.totalPairs);
+  assert.equal(byTarget.gpui.targetRejections['host-lowering'], 1);
+  assert.equal(byTarget.gpui.nativeBuildsVerified, 0);
+  assert.equal(byTarget.flutter.independentTracesVerified, 0);
+  assert.equal(byTarget.flutter.nativeBuildGaps['not-run'], byTarget.flutter.generated);
+  for (const target of ['react', 'vue2', 'vue3', 'web-components']) {
+    const outcome = rows[0].targets[target];
+    assert.ok(outcome.nativeBuildVerified, `${target}: ${outcome.nativeBuildError}`);
+    assert.ok(outcome.independentTraceVerified, `${target}: ${outcome.independentTraceError}`);
+    assert.equal(byTarget[target].nativeBuildsVerified, 2);
+    assert.equal(byTarget[target].independentTracesVerified, 1);
+    assert.deepEqual(byTarget[target].independentTraceGaps, { 'no-scenario': 1, 'no-output': 1 });
+  }
+  assert.equal(totals.nativeBuildsVerified, 8);
+  assert.equal(totals.independentTracesVerified, 4);
+  for (const { resultSha256, ...row } of rows)
+    assert.equal(resultSha256, createHash('sha256').update(JSON.stringify(row)).digest('hex'));
+});
+
+test('a broken Web module only blocks its own build and trace', async () => {
+  const { verifyWebOutputs } = await import('./benchmarks/official-library-web.mjs');
+  const rows = ['good', 'bad'].map((id) => ({
+    id,
+    targets: Object.fromEntries(
+      PROTO_TARGETS.map((target) => [
+        target,
+        { sourceGenerated: target === 'react', nativeBuildVerified: false },
+      ])
+    ),
+  }));
+  await verifyWebOutputs(rows, [
+    { react: 'export const answer: number = 42;' },
+    { react: 'export const answer: number = "wrong";' },
+  ]);
+  const [good, bad] = rows.map((row) => row.targets.react);
+  assert.equal(good.nativeBuildVerified, true);
+  assert.equal(good.independentTraceReason, 'no-scenario');
+  assert.equal(bad.nativeBuildVerified, false);
+  assert.equal(bad.nativeBuildReason, 'build-failed');
+  assert.match(bad.nativeBuildError, /not assignable/);
+  assert.equal(bad.independentTraceReason, 'build-failed');
 });

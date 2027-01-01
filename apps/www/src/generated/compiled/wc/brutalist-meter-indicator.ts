@@ -78,7 +78,7 @@ class BrutalistMeterIndicator extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "aria-hidden", "style"];
+    static observedAttributes = ["class", "data-pui-style", "aria-hidden", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -165,7 +165,7 @@ class BrutalistMeterIndicator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(["block h-full w-[calc(var(--pui-percentage)*1%)]", status !== "suboptimal" && status !== "critical" ? "bg-primary" : status === "suboptimal" ? "bg-canary" : status === "critical" ? "bg-destructive" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", ["block h-full w-[calc(var(--pui-percentage)*1%)]", status !== "suboptimal" && status !== "critical" ? "bg-primary" : status === "suboptimal" ? "bg-canary" : status === "critical" ? "bg-destructive" : ""].filter(Boolean).join(" "));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "BrutalistMeterIndicator.styleProjection")?.(Object.freeze({
@@ -174,8 +174,10 @@ class BrutalistMeterIndicator extends HTMLElement {
                     indeterminate: indeterminate,
                     status: status
                 })),
-                "--pui-percentage": String(percentage)
+                "--pui-percentage": String(percentage),
+                "--pui-value": String(value)
             });
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

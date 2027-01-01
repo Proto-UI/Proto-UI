@@ -2,7 +2,7 @@
  * Per-component Flutter lowering: feature facts, private member names, DartHost bindings, and
  * widget/State/Handle class assembly for one component body.
  */
-import type { CapabilityKind, ComponentBody } from '../../ir.ts';
+import type { CapabilityKind, ComponentBody, ComponentIR } from '../../ir.ts';
 import { affectedObservers } from '../../middle/body-facts.ts';
 import type { BodyAnalysis } from '../../middle.ts';
 import { NameAllocator } from '../../emit/names.ts';
@@ -76,17 +76,18 @@ interface BodyPrivates {
   readonly globalViewId: FlutterBodyContext['globalViewId'];
   readonly globalAttached: FlutterBodyContext['globalAttached'];
   readonly detachInputs: FlutterBodyContext['detachInputs'];
-  readonly overlayCtrl: FlutterBodyContext['overlayCtrl'];
   readonly axisCtrl: FlutterBodyContext['axisCtrl'];
   readonly textCtrl: FlutterBodyContext['textCtrl'];
   readonly focusNode: FlutterBodyContext['focusNode'];
   readonly requestFocus: string;
+  readonly asked: FlutterBodyContext['asked'];
   readonly roving: FlutterBodyContext['roving'];
   readonly entryNode: FlutterBodyContext['entryNode'];
   readonly syncFocus: FlutterBodyContext['syncFocus'];
   readonly highlightChanged: FlutterBodyContext['highlightChanged'];
   readonly joined: FlutterBodyContext['joined'];
   readonly familyOf: (id: string) => JoinedFamily;
+  readonly familyParts: FlutterBodyContext['familyParts'];
   readonly roleParts: FlutterBodyContext['roleParts'];
   readonly controls: FlutterBodyContext['controls'];
   readonly controlsField: FlutterBodyContext['controlsField'];
@@ -101,7 +102,8 @@ interface BodyPrivates {
 function collectBodyFeatures(
   body: ComponentBody,
   info: BodyAnalysis,
-  flags: FlutterImportFlags
+  flags: FlutterImportFlags,
+  families: ComponentIR['families']
 ): BodyFeatures {
   const widget = body.name,
     stateCls = `${widget}State`,
@@ -118,8 +120,7 @@ function collectBodyFeatures(
     typeof focusCap?.meta?.blurCommand === 'string' ? focusCap.meta.blurCommand : undefined;
   const focusPublish =
     typeof focusCap?.meta?.publish === 'string' ? focusCap.meta.publish : undefined;
-  const textResetCommand =
-    typeof textCap?.meta?.reset === 'string' ? textCap.meta.reset : undefined;
+  const textCommand = textCap?.meta?.reset ?? textCap?.meta?.select;
   const prefPublish =
     prefCap && typeof prefCap.meta?.publish === 'string' && Array.isArray(prefCap.meta.items)
       ? {
@@ -133,7 +134,7 @@ function collectBodyFeatures(
     body.projections.length + body.actions.length > 0 ||
     Boolean(focusCommand) ||
     Boolean(blurCommand) ||
-    Boolean(textResetCommand);
+    Boolean(textCommand);
   /** What other parts see. A handle refuses every call after disposal. */
   const partSelf = (): Expr => name(hasHandle ? 'handle' : 'this');
   const allConnections = body.connections ?? [];
@@ -156,6 +157,7 @@ function collectBodyFeatures(
   const hasCreated = body.created.length > 0;
   const hasViewEpoch =
     (body.mounted?.length ?? 0) > 0 ||
+    (body.updated?.length ?? 0) > 0 ||
     (body.unmounted?.length ?? 0) > 0 ||
     globalConnections.length > 0 ||
     viewTasks.length > 0;
@@ -164,10 +166,18 @@ function collectBodyFeatures(
     info.observers.observers.length > 0 ||
     hasViewEpoch ||
     reachedTasks.length > 0;
+  // A part may call this one while the tree is locked. The dispatcher holds the call.
+  const takesPartCalls = body.capabilities.some(
+    ({ kind, meta }) =>
+      kind === 'anatomy' &&
+      families?.find(({ id }) => id === meta?.family)?.roles.find(({ name: n }) => n === meta?.role)
+        ?.actions.length
+  );
   // A committed effect needs the dispatcher. So does an entry that a host callback can re-enter.
   const hasDispatcher =
     reachedTasks.length > 0 ||
     info.commitsEffects ||
+    takesPartCalls ||
     (info.serialized &&
       (body.actions.length > 0 ||
         featureDispatcher ||
@@ -270,7 +280,6 @@ function allocateBodyPrivates(
   const globalViewId = globalPointer ? takePriv('inputViewId') : '';
   const globalAttached = globalConnections.length ? takePriv('inputsAttached') : '';
   const detachInputs = globalConnections.length ? takePriv('detachInputs') : '';
-  const overlayCtrl = overlayCap ? takePriv('overlayCtrl') : '';
   const axisCtrl = features.axisCap ? takePriv('axis') : '';
   const textCtrl = textCap ? takePriv('textCtrl') : '';
   const focusNode = focusCap ? takePriv('focusNode') : '';
@@ -285,6 +294,14 @@ function allocateBodyPrivates(
       ? takePriv('entryNode')
       : '';
   const syncFocus = focusPublish ? takePriv('syncFocus') : '';
+  const commits = (op: string) =>
+    [...info.behaviors.values()].some((facts) => facts.capOps.has(op));
+  const asked = new Map<string, string>();
+  if (['enter', 'leave', 'complete'].some((op) => commits(`presence.${op}`)))
+    asked.set('presence', takePriv('presenceControls'));
+  if (commits('positioning.targetAlignment')) asked.set('positioning', takePriv('targetAlignment'));
+  if (commits('scroll.moveTo') || capOf('scroll')?.meta?.follow)
+    asked.set('scroll', takePriv('moves'));
   const highlightChanged = syncFocus ? takePriv('highlightChanged') : '';
   // A part joins its family when some component can look it up, or when it looks parts up itself.
   const joined: JoinedFamily[] = body.capabilities.flatMap((cap) => {
@@ -292,6 +309,10 @@ function allocateBodyPrivates(
     const { family: id, role, subscriptions = [] } = cap.meta;
     const reads =
       subscriptions.length > 0 ||
+      info.controlLabel?.pair?.family === id ||
+      capOf('overlay')?.meta?.regions?.family === id ||
+      capOf('axis')?.meta?.regions?.family === id ||
+      capOf('scroll')?.meta?.chrome?.family === id ||
       capOf('accessible')?.meta?.relations?.some(
         ({ target }) => typeof target === 'object' && 'kind' in target && target.family === id
       ) ||
@@ -305,14 +326,15 @@ function allocateBodyPrivates(
     ];
   });
   const familyOf = (id: string) => joined.find((item) => item.id === id)!;
+  /** The parts of the nearest root, if there is one. */
+  const familyParts = (id: string): Expr => {
+    const { at, root } = familyOf(id);
+    return root ? name(at) : member(name(at), 'maybeParts');
+  };
   /** The live parts of one role, if this component has a root. */
   const roleParts = (id: string, role: string): Expr => {
-    const { at, root, family } = familyOf(id);
-    return member(
-      root ? name(at) : member(name(at), 'maybeParts'),
-      family.roles.get(role)!.member,
-      !root
-    );
+    const { root, family } = familyOf(id);
+    return member(familyParts(id), family.roles.get(role)!.member, !root);
   };
   // As on the web, a relation that replaces drops every other one, and the last of those wins.
   const allControls = (capOf('accessible')?.meta?.relations ?? []).map(({ target, mode }) => ({
@@ -325,7 +347,7 @@ function allocateBodyPrivates(
   const taskGroups = new Map(reachedTasks.map((task) => [task.fn, takePriv('tasks')]));
 
   const fixed = body.props.filter((p) => p.controlMode === 'fixed-instance');
-  const fallbackProps = body.props.filter((p) => p.empty === 'fallback');
+  const fallbackProps = body.props.filter((p) => p.empty);
   const fallbackFields = new Map(fallbackProps.map((p) => [p.name, takePriv(`prop_${p.name}`)]));
   const fallbackResolvers = new Map(
     fallbackProps.map((p) => [p.name, takePriv(`resolve_${p.name}`)])
@@ -348,17 +370,18 @@ function allocateBodyPrivates(
     globalViewId,
     globalAttached,
     detachInputs,
-    overlayCtrl,
     axisCtrl,
     textCtrl,
     focusNode,
     requestFocus,
+    asked,
     roving,
     entryNode,
     syncFocus,
     highlightChanged,
     joined,
     familyOf,
+    familyParts,
     roleParts,
     controls,
     controlsField,
@@ -391,6 +414,7 @@ function buildBodyDartHost(
   } = privates;
   const host: DartHost = {
     ...(privates.requestFocus ? { requestFocus: privates.requestFocus } : {}),
+    asked: (cap) => name(privates.asked.get(cap)!),
     ...(dispatcher ? { dispatcher } : {}),
     serialize: hasDispatcher,
     ...(featureFormatting ? { transactional: true } : {}),
@@ -535,15 +559,16 @@ function buildBodyContext(
     globalViewId,
     globalAttached,
     detachInputs,
-    overlayCtrl,
     axisCtrl,
     textCtrl,
     focusNode,
     roving,
     entryNode,
+    asked,
     syncFocus,
     highlightChanged,
     joined,
+    familyParts,
     roleParts,
     controls,
     controlsField,
@@ -638,12 +663,12 @@ function buildBodyContext(
     globalViewId,
     globalAttached,
     detachInputs,
-    overlayCtrl,
     axisCtrl,
     textCtrl,
     focusNode,
     roving,
     entryNode,
+    asked,
     syncFocus,
     highlightChanged,
     joined,
@@ -658,6 +683,7 @@ function buildBodyContext(
     host,
     lowered,
     capOf,
+    familyParts,
     roleParts,
   };
   return ctx;
@@ -713,7 +739,7 @@ export function lowerFlutterBody(setup: FlutterLibrarySetup, body: ComponentBody
   const { lib } = setup;
   const { unit, flags } = lib;
   const info = unit.bodies.get(body.id)!;
-  const features = collectBodyFeatures(body, info, flags);
+  const features = collectBodyFeatures(body, info, flags, unit.ir.families);
   const privates = allocateBodyPrivates(body, info, features, lib);
   const host = buildBodyDartHost(body, features, privates, setup);
   const ctx = buildBodyContext(setup, body, info, features, privates, host);

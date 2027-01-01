@@ -4,8 +4,8 @@
   "name": "Controls",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-    "start": 5271,
-    "end": 5682
+    "start": 5344,
+    "end": 5755
   },
   "props": [],
   "consumes": [],
@@ -21,8 +21,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 5403,
-          "end": 5411
+          "start": 5476,
+          "end": 5484
         }
       },
       "phase": "pure",
@@ -39,8 +39,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 5403,
-            "end": 5411
+            "start": 5476,
+            "end": 5484
           }
         }
       ],
@@ -53,8 +53,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 5460,
-          "end": 5467
+          "start": 5533,
+          "end": 5540
         }
       },
       "phase": "pure",
@@ -71,8 +71,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 5460,
-            "end": 5467
+            "start": 5533,
+            "end": 5540
           }
         }
       ],
@@ -85,8 +85,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 5518,
-          "end": 5527
+          "start": 5591,
+          "end": 5600
         }
       },
       "phase": "pure",
@@ -103,8 +103,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 5518,
-            "end": 5527
+            "start": 5591,
+            "end": 5600
           }
         }
       ],
@@ -117,8 +117,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 5577,
-          "end": 5585
+          "start": 5650,
+          "end": 5658
         }
       },
       "phase": "pure",
@@ -135,8 +135,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 5577,
-            "end": 5585
+            "start": 5650,
+            "end": 5658
           }
         }
       ],
@@ -149,8 +149,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 5638,
-          "end": 5649
+          "start": 5711,
+          "end": 5722
         }
       },
       "phase": "pure",
@@ -167,8 +167,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 5638,
-            "end": 5649
+            "start": 5711,
+            "end": 5722
           }
         }
       ],
@@ -190,8 +190,8 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 5377,
-          "end": 5425
+          "start": 5450,
+          "end": 5498
         }
       },
       {
@@ -201,8 +201,8 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 5435,
-          "end": 5481
+          "start": 5508,
+          "end": 5554
         }
       },
       {
@@ -212,8 +212,8 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 5491,
-          "end": 5541
+          "start": 5564,
+          "end": 5614
         }
       },
       {
@@ -223,8 +223,8 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 5551,
-          "end": 5599
+          "start": 5624,
+          "end": 5672
         }
       },
       {
@@ -234,15 +234,15 @@
         "props": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 5609,
-          "end": 5663
+          "start": 5682,
+          "end": 5736
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-      "start": 5348,
-      "end": 5673
+      "start": 5421,
+      "end": 5746
     }
   },
   "types": [
@@ -465,8 +465,8 @@
       "kind": "text-list",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-        "start": 2896,
-        "end": 2944
+        "start": 2969,
+        "end": 3017
       }
     },
     {
@@ -477,8 +477,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 2896,
-            "end": 2944
+            "start": 2969,
+            "end": 3017
           }
         },
         {
@@ -486,8 +486,8 @@
           "type": "data:8",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 2896,
-            "end": 2944
+            "start": 2969,
+            "end": 3017
           }
         },
         {
@@ -495,15 +495,15 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 2896,
-            "end": 2944
+            "start": 2969,
+            "end": 3017
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-        "start": 2896,
-        "end": 2944
+        "start": 2969,
+        "end": 3017
       }
     },
     {
@@ -514,15 +514,15 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 4177,
-            "end": 4184
+            "start": 4250,
+            "end": 4257
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-        "start": 4177,
-        "end": 4184
+        "start": 4250,
+        "end": 4257
       }
     },
     {
@@ -530,8 +530,8 @@
       "value": "invalid-duration",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-        "start": 4177,
-        "end": 4184
+        "start": 4250,
+        "end": 4257
       }
     },
     {
@@ -542,15 +542,15 @@
           "type": "data:11",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 4177,
-            "end": 4184
+            "start": 4250,
+            "end": 4257
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-        "start": 4177,
-        "end": 4184
+        "start": 4250,
+        "end": 4257
       }
     },
     {
@@ -562,8 +562,8 @@
           "payload": "data:12",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 4177,
-            "end": 4184
+            "start": 4250,
+            "end": 4257
           }
         },
         {
@@ -571,15 +571,15 @@
           "payload": "data:10",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 4177,
-            "end": 4184
+            "start": 4250,
+            "end": 4257
           }
         }
       ],
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-        "start": 4177,
-        "end": 4184
+        "start": 4250,
+        "end": 4257
       }
     }
   ],
@@ -593,8 +593,8 @@
         "type": "data:13",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 4177,
-          "end": 4184
+          "start": 4250,
+          "end": 4257
         }
       },
       "name": "delay",
@@ -605,8 +605,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 4177,
-            "end": 4184
+            "start": 4250,
+            "end": 4257
           }
         }
       ],
@@ -630,7 +630,7 @@
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
         "start": 229,
-        "end": 1756
+        "end": 1829
       },
       "props": [
         {
@@ -816,8 +816,8 @@
           "kind": "text-control",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 1386,
-            "end": 1690
+            "start": 1402,
+            "end": 1706
           },
           "inputs": [
             {
@@ -825,8 +825,8 @@
               "fn": "text-control_value:10",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1437,
-                "end": 1455
+                "start": 1453,
+                "end": 1471
               }
             },
             {
@@ -834,8 +834,8 @@
               "fn": "text-control_defaultValue:11",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1465,
-                "end": 1497
+                "start": 1481,
+                "end": 1513
               }
             },
             {
@@ -843,8 +843,8 @@
               "fn": "text-control_disabled:12",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1507,
-                "end": 1531
+                "start": 1523,
+                "end": 1547
               }
             },
             {
@@ -852,8 +852,8 @@
               "fn": "text-control_readOnly:13",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1541,
-                "end": 1565
+                "start": 1557,
+                "end": 1581
               }
             },
             {
@@ -861,8 +861,8 @@
               "fn": "text-control_placeholder:14",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1575,
-                "end": 1605
+                "start": 1591,
+                "end": 1621
               }
             },
             {
@@ -870,8 +870,8 @@
               "fn": "text-control_maxLength:15",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1615,
-                "end": 1641
+                "start": 1631,
+                "end": 1657
               }
             },
             {
@@ -879,13 +879,16 @@
               "fn": "text-control_name:16",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1651,
-                "end": 1655
+                "start": 1667,
+                "end": 1671
               }
             }
           ],
           "callback": "act_publish:6",
-          "mode": "single"
+          "mode": "single",
+          "meta": {
+            "select": "select"
+          }
         }
       ],
       "behaviors": [
@@ -1081,8 +1084,8 @@
             "type": "data:0",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 1444,
-              "end": 1455
+              "start": 1460,
+              "end": 1471
             }
           },
           "phase": "pure",
@@ -1099,8 +1102,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1444,
-                "end": 1455
+                "start": 1460,
+                "end": 1471
               }
             }
           ]
@@ -1112,8 +1115,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 1479,
-              "end": 1497
+              "start": 1495,
+              "end": 1513
             }
           },
           "phase": "pure",
@@ -1130,8 +1133,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1479,
-                "end": 1497
+                "start": 1495,
+                "end": 1513
               }
             }
           ]
@@ -1143,8 +1146,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 1517,
-              "end": 1531
+              "start": 1533,
+              "end": 1547
             }
           },
           "phase": "pure",
@@ -1161,8 +1164,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1517,
-                "end": 1531
+                "start": 1533,
+                "end": 1547
               }
             }
           ]
@@ -1174,8 +1177,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 1551,
-              "end": 1565
+              "start": 1567,
+              "end": 1581
             }
           },
           "phase": "pure",
@@ -1192,8 +1195,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1551,
-                "end": 1565
+                "start": 1567,
+                "end": 1581
               }
             }
           ]
@@ -1205,8 +1208,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 1588,
-              "end": 1605
+              "start": 1604,
+              "end": 1621
             }
           },
           "phase": "pure",
@@ -1223,8 +1226,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1588,
-                "end": 1605
+                "start": 1604,
+                "end": 1621
               }
             }
           ]
@@ -1236,8 +1239,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 1626,
-              "end": 1641
+              "start": 1642,
+              "end": 1657
             }
           },
           "phase": "pure",
@@ -1254,8 +1257,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1626,
-                "end": 1641
+                "start": 1642,
+                "end": 1657
               }
             }
           ]
@@ -1267,8 +1270,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 1651,
-              "end": 1655
+              "start": 1667,
+              "end": 1671
             }
           },
           "phase": "pure",
@@ -1285,8 +1288,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1651,
-                "end": 1655
+                "start": 1667,
+                "end": 1671
               }
             }
           ]
@@ -1307,8 +1310,8 @@
         "children": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 1719,
-          "end": 1743
+          "start": 1792,
+          "end": 1816
         }
       }
     },
@@ -1318,7 +1321,7 @@
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
         "start": 229,
-        "end": 1756
+        "end": 1829
       },
       "props": [
         {
@@ -1504,8 +1507,8 @@
           "kind": "text-control",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 1386,
-            "end": 1690
+            "start": 1402,
+            "end": 1706
           },
           "inputs": [
             {
@@ -1513,8 +1516,8 @@
               "fn": "text-control_value:10",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1437,
-                "end": 1455
+                "start": 1453,
+                "end": 1471
               }
             },
             {
@@ -1522,8 +1525,8 @@
               "fn": "text-control_defaultValue:11",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1465,
-                "end": 1497
+                "start": 1481,
+                "end": 1513
               }
             },
             {
@@ -1531,8 +1534,8 @@
               "fn": "text-control_disabled:12",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1507,
-                "end": 1531
+                "start": 1523,
+                "end": 1547
               }
             },
             {
@@ -1540,8 +1543,8 @@
               "fn": "text-control_readOnly:13",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1541,
-                "end": 1565
+                "start": 1557,
+                "end": 1581
               }
             },
             {
@@ -1549,8 +1552,8 @@
               "fn": "text-control_placeholder:14",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1575,
-                "end": 1605
+                "start": 1591,
+                "end": 1621
               }
             },
             {
@@ -1558,8 +1561,8 @@
               "fn": "text-control_maxLength:15",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1615,
-                "end": 1641
+                "start": 1631,
+                "end": 1657
               }
             },
             {
@@ -1567,13 +1570,16 @@
               "fn": "text-control_name:16",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1651,
-                "end": 1655
+                "start": 1667,
+                "end": 1671
               }
             }
           ],
           "callback": "act_publish:6",
-          "mode": "multiline"
+          "mode": "multiline",
+          "meta": {
+            "select": "select"
+          }
         }
       ],
       "behaviors": [
@@ -1769,8 +1775,8 @@
             "type": "data:0",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 1444,
-              "end": 1455
+              "start": 1460,
+              "end": 1471
             }
           },
           "phase": "pure",
@@ -1787,8 +1793,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1444,
-                "end": 1455
+                "start": 1460,
+                "end": 1471
               }
             }
           ]
@@ -1800,8 +1806,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 1479,
-              "end": 1497
+              "start": 1495,
+              "end": 1513
             }
           },
           "phase": "pure",
@@ -1818,8 +1824,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1479,
-                "end": 1497
+                "start": 1495,
+                "end": 1513
               }
             }
           ]
@@ -1831,8 +1837,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 1517,
-              "end": 1531
+              "start": 1533,
+              "end": 1547
             }
           },
           "phase": "pure",
@@ -1849,8 +1855,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1517,
-                "end": 1531
+                "start": 1533,
+                "end": 1547
               }
             }
           ]
@@ -1862,8 +1868,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 1551,
-              "end": 1565
+              "start": 1567,
+              "end": 1581
             }
           },
           "phase": "pure",
@@ -1880,8 +1886,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1551,
-                "end": 1565
+                "start": 1567,
+                "end": 1581
               }
             }
           ]
@@ -1893,8 +1899,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 1588,
-              "end": 1605
+              "start": 1604,
+              "end": 1621
             }
           },
           "phase": "pure",
@@ -1911,8 +1917,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1588,
-                "end": 1605
+                "start": 1604,
+                "end": 1621
               }
             }
           ]
@@ -1924,8 +1930,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 1626,
-              "end": 1641
+              "start": 1642,
+              "end": 1657
             }
           },
           "phase": "pure",
@@ -1942,8 +1948,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1626,
-                "end": 1641
+                "start": 1642,
+                "end": 1657
               }
             }
           ]
@@ -1955,8 +1961,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 1651,
-              "end": 1655
+              "start": 1667,
+              "end": 1671
             }
           },
           "phase": "pure",
@@ -1973,8 +1979,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 1651,
-                "end": 1655
+                "start": 1667,
+                "end": 1671
               }
             }
           ]
@@ -1995,8 +2001,8 @@
         "children": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 1719,
-          "end": 1743
+          "start": 1792,
+          "end": 1816
         }
       }
     },
@@ -2005,8 +2011,8 @@
       "name": "Picture",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-        "start": 1866,
-        "end": 2602
+        "start": 1939,
+        "end": 2675
       },
       "props": [
         {
@@ -2015,8 +2021,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 1961,
-            "end": 1997
+            "start": 2034,
+            "end": 2070
           },
           "default": {
             "kind": "text",
@@ -2029,8 +2035,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 2005,
-            "end": 2049
+            "start": 2078,
+            "end": 2122
           },
           "default": {
             "kind": "text",
@@ -2043,8 +2049,8 @@
           "type": "bool",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 2057,
-            "end": 2104
+            "start": 2130,
+            "end": 2177
           },
           "default": {
             "kind": "bool",
@@ -2057,8 +2063,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 2112,
-            "end": 2192
+            "start": 2185,
+            "end": 2265
           },
           "default": {
             "kind": "text",
@@ -2081,8 +2087,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 2222,
-            "end": 2261
+            "start": 2295,
+            "end": 2334
           }
         }
       ],
@@ -2091,8 +2097,8 @@
           "kind": "image-view",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 2386,
-            "end": 2550
+            "start": 2459,
+            "end": 2623
           },
           "inputs": [
             {
@@ -2100,8 +2106,8 @@
               "fn": "image-view_src:3",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 2415,
-                "end": 2429
+                "start": 2488,
+                "end": 2502
               }
             },
             {
@@ -2109,8 +2115,8 @@
               "fn": "image-view_alt:4",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 2437,
-                "end": 2459
+                "start": 2510,
+                "end": 2532
               }
             },
             {
@@ -2118,8 +2124,8 @@
               "fn": "image-view_decorative:5",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 2467,
-                "end": 2495
+                "start": 2540,
+                "end": 2568
               }
             },
             {
@@ -2127,8 +2133,8 @@
               "fn": "image-view_fit:6",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 2503,
-                "end": 2517
+                "start": 2576,
+                "end": 2590
               }
             }
           ],
@@ -2143,8 +2149,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 2326,
-              "end": 2374
+              "start": 2399,
+              "end": 2447
             }
           },
           "phase": "action",
@@ -2155,8 +2161,8 @@
               "type": "text",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 2332,
-                "end": 2338
+                "start": 2405,
+                "end": 2411
               }
             }
           ],
@@ -2170,8 +2176,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 2349,
-                "end": 2374
+                "start": 2422,
+                "end": 2447
               }
             }
           ],
@@ -2184,8 +2190,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 2420,
-              "end": 2429
+              "start": 2493,
+              "end": 2502
             }
           },
           "phase": "pure",
@@ -2202,8 +2208,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 2420,
-                "end": 2429
+                "start": 2493,
+                "end": 2502
               }
             }
           ]
@@ -2215,8 +2221,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 2442,
-              "end": 2459
+              "start": 2515,
+              "end": 2532
             }
           },
           "phase": "pure",
@@ -2233,8 +2239,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 2442,
-                "end": 2459
+                "start": 2515,
+                "end": 2532
               }
             }
           ]
@@ -2246,8 +2252,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 2479,
-              "end": 2495
+              "start": 2552,
+              "end": 2568
             }
           },
           "phase": "pure",
@@ -2264,8 +2270,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 2479,
-                "end": 2495
+                "start": 2552,
+                "end": 2568
               }
             }
           ]
@@ -2277,8 +2283,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 2508,
-              "end": 2517
+              "start": 2581,
+              "end": 2590
             }
           },
           "phase": "pure",
@@ -2295,8 +2301,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 2508,
-                "end": 2517
+                "start": 2581,
+                "end": 2590
               }
             }
           ]
@@ -2312,8 +2318,8 @@
         "children": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 2573,
-          "end": 2593
+          "start": 2646,
+          "end": 2666
         }
       }
     },
@@ -2322,8 +2328,8 @@
       "name": "Picker",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-        "start": 2627,
-        "end": 3346
+        "start": 2700,
+        "end": 3419
       },
       "props": [
         {
@@ -2332,8 +2338,8 @@
           "type": "text",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 2721,
-            "end": 2760
+            "start": 2794,
+            "end": 2833
           },
           "default": {
             "kind": "text",
@@ -2346,8 +2352,8 @@
           "type": "bool",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 2768,
-            "end": 2813
+            "start": 2841,
+            "end": 2886
           },
           "default": {
             "kind": "bool",
@@ -2360,8 +2366,8 @@
           "type": "bool",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 2821,
-            "end": 2866
+            "start": 2894,
+            "end": 2939
           },
           "default": {
             "kind": "bool",
@@ -2379,8 +2385,8 @@
           "type": "data:9",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 2896,
-            "end": 2944
+            "start": 2969,
+            "end": 3017
           }
         }
       ],
@@ -2389,8 +2395,8 @@
           "kind": "file-picker",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 3089,
-            "end": 3239
+            "start": 3162,
+            "end": 3312
           },
           "inputs": [
             {
@@ -2398,8 +2404,8 @@
               "fn": "file-picker_accept:3",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 3119,
-                "end": 3139
+                "start": 3192,
+                "end": 3212
               }
             },
             {
@@ -2407,8 +2413,8 @@
               "fn": "file-picker_multiple:4",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 3147,
-                "end": 3171
+                "start": 3220,
+                "end": 3244
               }
             },
             {
@@ -2416,8 +2422,8 @@
               "fn": "file-picker_disabled:5",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 3179,
-                "end": 3203
+                "start": 3252,
+                "end": 3276
               }
             }
           ],
@@ -2435,8 +2441,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 3016,
-              "end": 3062
+              "start": 3089,
+              "end": 3135
             }
           },
           "phase": "action",
@@ -2447,8 +2453,8 @@
               "type": "data:9",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 3022,
-                "end": 3027
+                "start": 3095,
+                "end": 3100
               }
             }
           ],
@@ -2462,8 +2468,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 3038,
-                "end": 3062
+                "start": 3111,
+                "end": 3135
               }
             }
           ],
@@ -2476,8 +2482,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 3127,
-              "end": 3139
+              "start": 3200,
+              "end": 3212
             }
           },
           "phase": "pure",
@@ -2494,8 +2500,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 3127,
-                "end": 3139
+                "start": 3200,
+                "end": 3212
               }
             }
           ]
@@ -2507,8 +2513,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 3157,
-              "end": 3171
+              "start": 3230,
+              "end": 3244
             }
           },
           "phase": "pure",
@@ -2525,8 +2531,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 3157,
-                "end": 3171
+                "start": 3230,
+                "end": 3244
               }
             }
           ]
@@ -2538,8 +2544,8 @@
             "type": "bool",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 3189,
-              "end": 3203
+              "start": 3262,
+              "end": 3276
             }
           },
           "phase": "pure",
@@ -2556,8 +2562,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 3189,
-                "end": 3203
+                "start": 3262,
+                "end": 3276
               }
             }
           ]
@@ -2573,8 +2579,8 @@
         "children": [],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 3317,
-          "end": 3337
+          "start": 3390,
+          "end": 3410
         }
       }
     },
@@ -2583,8 +2589,8 @@
       "name": "Countdown",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-        "start": 3374,
-        "end": 5253
+        "start": 3447,
+        "end": 5326
       },
       "props": [],
       "consumes": [],
@@ -2598,8 +2604,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 3450,
-              "end": 3512
+              "start": 3523,
+              "end": 3585
             }
           },
           "init": "init_remaining:2"
@@ -2612,8 +2618,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 3535,
-              "end": 3596
+              "start": 3608,
+              "end": 3669
             }
           },
           "init": "init_deadline:4"
@@ -2626,8 +2632,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 3616,
-              "end": 3674
+              "start": 3689,
+              "end": 3747
             }
           },
           "init": "init_fired:6"
@@ -2640,8 +2646,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 3695,
-              "end": 3759
+              "start": 3768,
+              "end": 3832
             }
           },
           "init": "init_status:8"
@@ -2654,8 +2660,8 @@
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 3782,
-            "end": 3817
+            "start": 3855,
+            "end": 3890
           }
         }
       ],
@@ -2668,8 +2674,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 3502,
-              "end": 3509
+              "start": 3575,
+              "end": 3582
             }
           },
           "phase": "init",
@@ -2686,8 +2692,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 3508,
-                "end": 3509
+                "start": 3581,
+                "end": 3582
               }
             }
           ],
@@ -2700,8 +2706,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 3586,
-              "end": 3593
+              "start": 3659,
+              "end": 3666
             }
           },
           "phase": "init",
@@ -2718,8 +2724,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 3592,
-                "end": 3593
+                "start": 3665,
+                "end": 3666
               }
             }
           ],
@@ -2732,8 +2738,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 3664,
-              "end": 3671
+              "start": 3737,
+              "end": 3744
             }
           },
           "phase": "init",
@@ -2750,8 +2756,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 3670,
-                "end": 3671
+                "start": 3743,
+                "end": 3744
               }
             }
           ],
@@ -2764,8 +2770,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 3744,
-              "end": 3756
+              "start": 3817,
+              "end": 3829
             }
           },
           "phase": "init",
@@ -2782,8 +2788,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 3750,
-                "end": 3756
+                "start": 3823,
+                "end": 3829
               }
             }
           ],
@@ -2796,8 +2802,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 3876,
-              "end": 3919
+              "start": 3949,
+              "end": 3992
             }
           },
           "phase": "action",
@@ -2812,8 +2818,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 3885,
-                "end": 3919
+                "start": 3958,
+                "end": 3992
               }
             }
           ],
@@ -2828,8 +2834,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 3842,
-              "end": 3847
+              "start": 3915,
+              "end": 3920
             }
           },
           "phase": "pure",
@@ -2846,8 +2852,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 3842,
-                "end": 3847
+                "start": 3915,
+                "end": 3920
               }
             }
           ]
@@ -2859,8 +2865,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 4021,
-              "end": 4396
+              "start": 4094,
+              "end": 4469
             }
           },
           "phase": "task",
@@ -2871,8 +2877,8 @@
               "type": "number",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 4034,
-                "end": 4042
+                "start": 4107,
+                "end": 4115
               }
             }
           ],
@@ -2890,8 +2896,8 @@
                   "args": [],
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                    "start": 4076,
-                    "end": 4086
+                    "start": 4149,
+                    "end": 4159
                   }
                 },
                 "right": {
@@ -2901,8 +2907,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 4057,
-                "end": 4099
+                "start": 4130,
+                "end": 4172
               }
             },
             {
@@ -2917,8 +2923,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 4108,
-                "end": 4136
+                "start": 4181,
+                "end": 4209
               }
             },
             {
@@ -2929,8 +2935,8 @@
                 "type": "data:13",
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                  "start": 4151,
-                  "end": 4157
+                  "start": 4224,
+                  "end": 4230
                 }
               },
               "extern": "ext:0",
@@ -2942,8 +2948,8 @@
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 4160,
-                "end": 4195
+                "start": 4233,
+                "end": 4268
               }
             },
             {
@@ -2971,16 +2977,16 @@
                       },
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                        "start": 4244,
-                        "end": 4283
+                        "start": 4317,
+                        "end": 4356
                       }
                     },
                     {
                       "kind": "return",
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                        "start": 4294,
-                        "end": 4301
+                        "start": 4367,
+                        "end": 4374
                       }
                     }
                   ]
@@ -2992,8 +2998,8 @@
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 4205,
-                "end": 4311
+                "start": 4278,
+                "end": 4384
               }
             },
             {
@@ -3009,8 +3015,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 4320,
-                "end": 4350
+                "start": 4393,
+                "end": 4423
               }
             },
             {
@@ -3025,8 +3031,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 4359,
-                "end": 4388
+                "start": 4432,
+                "end": 4461
               }
             }
           ],
@@ -3039,8 +3045,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 4484,
-              "end": 4548
+              "start": 4557,
+              "end": 4621
             }
           },
           "phase": "action",
@@ -3051,8 +3057,8 @@
               "type": "number",
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 4490,
-                "end": 4498
+                "start": 4563,
+                "end": 4571
               }
             }
           ],
@@ -3069,8 +3075,8 @@
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 4513,
-                "end": 4540
+                "start": 4586,
+                "end": 4613
               }
             }
           ],
@@ -3083,8 +3089,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 4621,
-              "end": 4760
+              "start": 4694,
+              "end": 4833
             }
           },
           "phase": "action",
@@ -3107,15 +3113,15 @@
                   "args": [],
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                    "start": 4679,
-                    "end": 4688
+                    "start": 4752,
+                    "end": 4761
                   }
                 }
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 4640,
-                "end": 4690
+                "start": 4713,
+                "end": 4763
               }
             },
             {
@@ -3125,8 +3131,8 @@
               "args": [],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 4699,
-                "end": 4717
+                "start": 4772,
+                "end": 4790
               }
             },
             {
@@ -3141,8 +3147,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 4726,
-                "end": 4752
+                "start": 4799,
+                "end": 4825
               }
             }
           ],
@@ -3157,8 +3163,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 4835,
-              "end": 4899
+              "start": 4908,
+              "end": 4972
             }
           },
           "phase": "action",
@@ -3176,8 +3182,8 @@
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 4854,
-                "end": 4891
+                "start": 4927,
+                "end": 4964
               }
             }
           ],
@@ -3192,8 +3198,8 @@
             "type": "unit",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 4970,
-              "end": 5051
+              "start": 5043,
+              "end": 5124
             }
           },
           "phase": "action",
@@ -3206,8 +3212,8 @@
               "args": [],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 4989,
-                "end": 5007
+                "start": 5062,
+                "end": 5080
               }
             },
             {
@@ -3222,8 +3228,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 5016,
-                "end": 5043
+                "start": 5089,
+                "end": 5116
               }
             }
           ],
@@ -3236,8 +3242,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 5094,
-              "end": 5103
+              "start": 5167,
+              "end": 5176
             }
           },
           "phase": "pure",
@@ -3254,8 +3260,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 5094,
-                "end": 5103
+                "start": 5167,
+                "end": 5176
               }
             }
           ]
@@ -3267,8 +3273,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 5136,
-              "end": 5141
+              "start": 5209,
+              "end": 5214
             }
           },
           "phase": "pure",
@@ -3285,8 +3291,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 5136,
-                "end": 5141
+                "start": 5209,
+                "end": 5214
               }
             }
           ]
@@ -3298,8 +3304,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 5175,
-              "end": 5181
+              "start": 5248,
+              "end": 5254
             }
           },
           "phase": "pure",
@@ -3316,8 +3322,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 5175,
-                "end": 5181
+                "start": 5248,
+                "end": 5254
               }
             }
           ]
@@ -3329,8 +3335,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 5226,
-              "end": 5242
+              "start": 5299,
+              "end": 5315
             }
           },
           "phase": "pure",
@@ -3344,8 +3350,8 @@
               },
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-                "start": 5226,
-                "end": 5242
+                "start": 5299,
+                "end": 5315
               }
             }
           ],
@@ -3360,8 +3366,8 @@
           "policy": "latest",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 3946,
-            "end": 4402
+            "start": 4019,
+            "end": 4475
           }
         }
       ],
@@ -3374,8 +3380,8 @@
           "fn": "act_report:10",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-            "start": 3823,
-            "end": 3926
+            "start": 3896,
+            "end": 3999
           }
         }
       ],
@@ -3420,15 +3426,15 @@
             "value": "text:21",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-              "start": 5226,
-              "end": 5242
+              "start": 5299,
+              "end": 5315
             }
           }
         ],
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
-          "start": 5205,
-          "end": 5244
+          "start": 5278,
+          "end": 5317
         }
       }
     }

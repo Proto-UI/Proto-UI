@@ -902,6 +902,42 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     mounted.dispose();
   });
 
+  it('样式条件与后续公开的布尔状态共享同一句柄，并随状态切换', () => {
+    const harness = createTestHarness();
+    const mounted = harness.mount(
+      definePrototype({
+        name: 'state-style-rule',
+        setup(def) {
+          const active = def.state.define<boolean>('active', { initialize: () => false });
+          def.rule({ when: active, style: tw('font-bold') });
+          def.expose.state('selected', active);
+          def.rule({ when: active, style: tw('underline') });
+          def.expose.action(
+            'toggle',
+            def.action('toggle', (run) => run.set(active, !run.get(active)))
+          );
+          return (r) => r.el('div');
+        },
+      })
+    );
+    const selected = harness.exposes.get('selected') as { get(): boolean };
+    expect(harness.rules).toHaveLength(2);
+    for (const { spec } of harness.rules) {
+      const rule = spec as { when(w: { state: typeof state }): unknown };
+      function state(handle: unknown) {
+        expect(handle).toBe(selected);
+        return { eq: (value: boolean) => selected.get() === value };
+      }
+      const toggle = harness.exposes.get('toggle') as () => void;
+      expect(rule.when({ state })).toBe(false);
+      toggle();
+      expect(rule.when({ state })).toBe(true);
+      toggle();
+      expect(rule.when({ state })).toBe(false);
+    }
+    mounted.dispose();
+  });
+
   it('焦点观察独立于关闭与层叠，忽略指针并在释放后停止交付', () => {
     const report = vi.fn();
     const observe = vi.fn(),
@@ -998,6 +1034,7 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
           openOverlay: overlayOpen,
           close: overlayClose,
         }),
+        scroll: { declare: () => ({}), getSurface: () => ({ request: () => undefined }) },
       },
     });
 

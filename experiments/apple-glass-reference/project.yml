@@ -27,6 +27,7 @@ targets:
     sources:
       - Stills.swift
       - Common.swift
+      - Wallpaper.swift
       - { path: refraction.png, buildPhase: resources }
       - { path: pictures, buildPhase: resources, optional: true }
   Styles:
@@ -37,6 +38,7 @@ targets:
     sources:
       - Motion.swift
       - Panels.swift
+      - Wallpaper.swift
       - ProbeAll.swift
       - { path: refraction.png, buildPhase: resources }
       - { path: pictures, buildPhase: resources, optional: true }

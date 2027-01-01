@@ -299,9 +299,15 @@ test('shadcn 4-part Card output stays within raw, gzip, bundled, and anti-bloat 
   }
 
   // Bundled 4-part Card minified + gzipped checks (excluding and including support).
+  const standalone = new Map();
+  const bundleRows = [
+    '| target | standalone gzip (external / included support) | shared gzip (external / included support) | shared files raw/gz |',
+    '| --- | ---: | ---: | ---: |',
+  ];
   for (const [target, budget] of Object.entries(BUNDLED_GZIP_BUDGETS)) {
     const noSupport = await bundleCardParts(target, emitted[target], false);
     const withSupport = await bundleCardParts(target, emitted[target], true);
+    standalone.set(target, { noSupport, withSupport });
     t.diagnostic(
       `shadcn/card ${target} bundled: noSupport=${noSupport.min} B min / ${noSupport.gz} B gz, withSupport=${withSupport.min} B min / ${withSupport.gz} B gz`
     );
@@ -390,7 +396,14 @@ test('shadcn 4-part Card output stays within raw, gzip, bundled, and anti-bloat 
         `${target} multi-part bundled ${key} min/gz ${measured.min}/${measured.gz} exceeds ${budget.bundled[key].min}/${budget.bundled[key].gz}`
       );
     }
-    assert.ok(budget.bundled.noSupport.gz < BUNDLED_GZIP_BUDGETS[target].noSupport);
+    const single = standalone.get(target);
+    bundleRows.push(
+      `| ${target} | ${single.noSupport.gz} / ${single.withSupport.gz} | ${noSupport.gz} / ${withSupport.gz} | ${allSum.raw}/${allSum.gz} |`
+    );
+    assert.ok(
+      noSupport.gz < single.noSupport.gz && withSupport.gz < single.withSupport.gz,
+      `${target} sharing must reduce actual bundled gzip with both external and included support`
+    );
     t.diagnostic(
       `shadcn/card multi-part ${target}: all-files raw=${allSum.raw} gz=${allSum.gz} (part files ${partSum.raw}/${partSum.gz}), bundled noSupport=${noSupport.min}/${noSupport.gz}, withSupport=${withSupport.min}/${withSupport.gz}`
     );
@@ -398,7 +411,7 @@ test('shadcn 4-part Card output stays within raw, gzip, bundled, and anti-bloat 
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
-      `### shadcn Card 4-part output size (#3131)\n\n${summaryRows.join('\n')}\n`
+      `### shadcn Card 4-part output size (#3131)\n\n${summaryRows.join('\n')}\n\n${bundleRows.join('\n')}\n`
     );
   }
 });

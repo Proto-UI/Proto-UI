@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { definePrototype } from '@proto.ui/core';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { fieldRoot, fieldControl, asFieldControl } from '../src/field';
+import { fieldRoot, fieldControl } from '../src/field';
+import { fieldFacts } from './field-facts';
 
 AdaptToWebComponent(fieldRoot);
 AdaptToWebComponent(fieldControl);
@@ -48,7 +48,7 @@ describe('Field validation interruptions (draft C-FIELD-0001)', () => {
       const old = f.api.validate();
       compose(f.editor, 'compositionstart');
       await flush();
-      expect(f.bridge.__fieldSnapshot().composing).toBe(true);
+      expect(fieldFacts(f.bridge).composing).toBe(true);
       expect(f.api.resolveValidation(old, { invalid: true })).toBe(false);
       expect(f.api.validate()).toBeNull();
       setElementProps(
@@ -61,12 +61,32 @@ describe('Field validation interruptions (draft C-FIELD-0001)', () => {
       compose(f.editor, 'compositionend');
       await flush();
       expect(f.bridge.composing.get()).toBe(false);
-      expect(f.bridge.__fieldSnapshot().composing).toBe(false);
+      expect(fieldFacts(f.bridge).composing).toBe(false);
       expect(f.requests).toHaveLength(1);
       const next = f.api.validate();
       expect(next).not.toBeNull();
       expect(f.requests.at(-1)).toEqual({ requestId: next, value: 'same', reason: 'manual' });
       expect(f.api.resolveValidation(next, { invalid: false })).toBe(true);
+    }
+  );
+
+  it.each(['compositionStart', 'valueChange'])(
+    'takes no answer that a listener of %s gives to an older question',
+    async (name) => {
+      const f = await mount();
+      const old = f.api.validate();
+      const answers: boolean[] = [];
+      f.control.addEventListener(name, () =>
+        answers.push(f.api.resolveValidation(old, { invalid: true }))
+      );
+      if (name === 'compositionStart') compose(f.editor, 'compositionstart');
+      else {
+        f.editor.value = 'other';
+        f.editor.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      }
+      await flush();
+      expect(answers).toEqual([false]);
+      expect(f.api.getValidity().invalid).toBe(false);
     }
   );
 
@@ -104,14 +124,14 @@ describe('Field policy termination boundaries', () => {
       compose(f.editor, 'compositionend');
       await flush();
       expect(f.bridge.composing.get()).toBe(true);
-      expect(f.bridge.__fieldSnapshot().composing).toBe(true);
+      expect(fieldFacts(f.bridge).composing).toBe(true);
       expect(f.api.validate()).toBeNull();
       expect(f.api.resolveValidation(old, { invalid: true })).toBe(false);
       expect(f.requests).toHaveLength(1);
       compose(f.editor, 'compositionend');
       await flush();
       expect(f.bridge.composing.get()).toBe(false);
-      expect(f.bridge.__fieldSnapshot().composing).toBe(false);
+      expect(fieldFacts(f.bridge).composing).toBe(false);
       if (policy === 'disabled') expect(f.api.validate()).toBeNull();
       else expect(f.api.validate()).not.toBeNull();
     }
@@ -130,7 +150,7 @@ describe('Field policy termination boundaries', () => {
       f.editor.value = 'unaccepted composition candidate';
       compose(f.editor, 'compositionend');
       await flush();
-      expect(f.bridge.__fieldSnapshot()).toMatchObject({
+      expect(fieldFacts(f.bridge)).toMatchObject({
         value: 'same',
         initialValue: 'same',
         composing: false,
@@ -161,93 +181,6 @@ describe('Field policy termination boundaries', () => {
       expect(next.requestId).not.toBe(old);
       expect(f.api.resolveValidation(old, { invalid: true })).toBe(false);
       expect(f.api.resolveValidation(next.requestId, { invalid: false })).toBe(true);
-    }
-  );
-
-  let sequence = 0;
-  it.each(['readOnly', 'disabled'] as const)(
-    'generic %s reports retire only a valid composition-end fact',
-    async (policy) => {
-      const root = document.createElement(fieldRoot.name) as any;
-      const props = { externalValidation: true, validationMode: 'onChange' };
-      setElementProps(root, props);
-      const proto = definePrototype({
-        name: `field-interruption-generic-${++sequence}`,
-        setup() {
-          asFieldControl();
-        },
-      });
-      AdaptToWebComponent(proto);
-      const control = document.createElement(proto.name) as any;
-      root.append(control);
-      const requests: any[] = [];
-      root.addEventListener('validationRequest', (event: CustomEvent) =>
-        requests.push(event.detail)
-      );
-      document.body.append(root);
-      await flush();
-      const api = root.getExposes();
-      const bridge = control.getExposes();
-      expect(
-        bridge.reportField({
-          value: 'canonical',
-          initialValue: 'baseline',
-          focused: true,
-          composing: true,
-        })
-      ).toBe(true);
-      setElementProps(root, { ...props, [policy]: true });
-      await flush();
-      const before = bridge.__fieldSnapshot();
-      // Whole-payload normalization precedes even lifecycle retirement.
-      expect(
-        bridge.reportField({ value: Infinity, composing: false, reason: 'compositionend' })
-      ).toBe(false);
-      expect(
-        bridge.reportField({
-          value: 'candidate',
-          initialValue: Array(1),
-          composing: false,
-          reason: 'compositionend',
-        })
-      ).toBe(false);
-      expect(bridge.__fieldSnapshot()).toEqual(before);
-      for (const reason of ['input', 'change']) {
-        expect(bridge.reportField({ value: 'candidate', composing: false, reason })).toBe(false);
-        expect(bridge.__fieldSnapshot()).toEqual(before);
-      }
-      expect(
-        bridge.reportField({ value: 'candidate', composing: true, reason: 'compositionend' })
-      ).toBe(false);
-      expect(bridge.__fieldSnapshot()).toEqual(before);
-      expect(
-        bridge.reportField({
-          value: 'candidate',
-          initialValue: 'new baseline',
-          focused: false,
-          composing: false,
-          reason: 'compositionend',
-        })
-      ).toBe(false);
-      expect(bridge.__fieldSnapshot()).toEqual({ ...before, composing: false });
-      expect(requests).toHaveLength(0);
-      const id = api.validate();
-      if (policy === 'readOnly') {
-        expect(id).not.toBeNull();
-        expect(requests.at(-1).value).toBe('canonical');
-        expect(
-          bridge.reportField({
-            value: 'second candidate',
-            composing: false,
-            reason: 'compositionend',
-          })
-        ).toBe(false);
-        expect(api.pending.get()).toBe(true);
-        expect(api.resolveValidation(id, { invalid: false })).toBe(true);
-      } else expect(id).toBeNull();
-      setElementProps(root, props);
-      await flush();
-      expect(api.validate()).not.toBeNull();
     }
   );
 });

@@ -1,7 +1,7 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { asDrawerRoot } from '@proto.ui/prototypes-base/drawer';
+import { asDrawerRoot } from '@proto.ui/prototypes-base/drawer/root/proto';
 
-export default definePrototype({
+const drawerRoot = definePrototype({
   name: 'duostrap-drawer-root',
   setup(def) {
     asDrawerRoot();
@@ -9,3 +9,5 @@ export default definePrototype({
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerRoot;

@@ -10,5 +10,5 @@ $initialInputs.busy);watch($readInputs,($after,$before)=>observeCallback(dispatc
 syncBusy())})));function syncBusy(){return dispatchAction($owner,$inputs=>{let busy_3=busy.value;busy_3=$inputs.busy,busy.value=busy_3})}
 return onBeforeUpdate(()=>{const $nextVnodeProps=$vueInst?.vnode.props;$nextVnodeProps!==$lastVnodeProps&&($lastVnodeProps=$nextVnodeProps,
 $propTick.value++)}),onBeforeUnmount(()=>{$owner.release()}),$expose({get busy(){return $owner.read(),busy.value}}),()=>($owner.read(),
-h("div",{class:"block min-w-0 max-w-full text-foreground",style:readCallback(props.styleProjection,"ShadcnAsyncRegionRoot.styleProje\
-ction")?.(Object.freeze({busy:busy.value})),"aria-busy":busy.value?"true":"false"},[...$slots.default?.()??[]]))}})}export{bind as default};
+h("div",{"data-pui-style":"block min-w-0 max-w-full text-foreground",style:readCallback(props.styleProjection,"ShadcnAsyncRegionRoot\
+.styleProjection")?.(Object.freeze({busy:busy.value})),"aria-busy":busy.value?"true":"false"},[...$slots.default?.()??[]]))}})}export{bind as default};

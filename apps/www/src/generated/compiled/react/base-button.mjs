@@ -30,24 +30,24 @@ return $dispatch($owner,()=>{let hovered_2=hoveredRef.current,pressed_2=pressedR
 current=hovered_2),set_pressed(pressedRef.current=pressed_2)})}function syncDisabled(){return dispatchAction($owner,$inputs=>{let disabled_3=disabledRef.
 current,hovered_2=hoveredRef.current,pressed_2=pressedRef.current;const nextDisabled=$inputs.disabled;disabled_3=nextDisabled,nextDisabled&&
 (hovered_2=!1,pressed_2=!1),set_disabled(disabledRef.current=disabled_3),set_hovered(hoveredRef.current=hovered_2),set_pressed(pressedRef.
-current=pressed_2)})}function activate(){return dispatchAction($owner,()=>{let pressed_2=pressedRef.current,pendingEffect;if(!disabledRef.
-current)return pressed_2=!1,pendingEffect=[],set_pressed(pressedRef.current=pressed_2),sendSignals($owner,pendingEffect===void 0?void 0:
-$inputs=>{$inputs.$signal_click?.()})})}function preventSpace(){return dispatchAction($owner,()=>{})}function pointerEnter(){return dispatchAction(
-$owner,()=>{let hovered_2=hoveredRef.current;disabledRef.current||(hovered_2=!0),set_hovered(hoveredRef.current=hovered_2)})}function pointerLeave(){
-return dispatchAction($owner,()=>{let hovered_2=hoveredRef.current,pressed_2=pressedRef.current;hovered_2=!1,pressed_2=!1,set_hovered(
-hoveredRef.current=hovered_2),set_pressed(pressedRef.current=pressed_2)})}function pointerCancel(){return dispatchAction($owner,()=>{
-let hovered_2=hoveredRef.current,pressed_2=pressedRef.current;hovered_2=!1,pressed_2=!1,set_hovered(hoveredRef.current=hovered_2),set_pressed(
-pressedRef.current=pressed_2)})}function pointerDown(){return dispatchAction($owner,()=>{let pressed_2=pressedRef.current;disabledRef.
-current||(pressed_2=!0),set_pressed(pressedRef.current=pressed_2)})}function pointerUp(){return dispatchAction($owner,()=>{let pressed_2=pressedRef.
-current;pressed_2=!1,set_pressed(pressedRef.current=pressed_2)})}function publishFocus(value0,value1){return $owner.active()?(readBool(
-value0,"BaseButton.publishFocus.value0"),readBool(value1,"BaseButton.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=focusedRef.
-current,focusVisible_2=focusVisibleRef.current;focused_2=value0,focusVisible_2=value1,set_focused(focusedRef.current=focused_2),set_focusVisible(
-focusVisibleRef.current=focusVisible_2)})):disposed}const[$labelParticipant]=useState(()=>createLabelParticipant());useLayoutEffect(
-()=>$labelParticipant.update(props.instanceAssociations),[props.instanceAssociations,props.instanceAssociations?.controlLabel]),useCreatedActions(
-$owner,()=>{observeNativeAction(syncDisabled())});const $handle=useRef(null);return useRetainedHandle($owner,ref,()=>$handle.current??=
-Object.freeze({get disabled(){return $owner.read(),disabledRef.current},get hovered(){return $owner.read(),hoveredRef.current},get focused(){
-return $owner.read(),focusedRef.current},get focusVisible(){return $owner.read(),focusVisibleRef.current},get pressed(){return $owner.
-read(),pressedRef.current},focusSelf(options){$focusTarget.focusSelf(options)}}),[$owner],createElement("div",{...props.previewRoot,
-ref:$bindView.view,className:["select-none",props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,"Bas\
-eButton.styleProjection")?.(Object.freeze({disabled,hovered,focused,focusVisible,pressed})),tabIndex:disabled_2?-1:0,role:"button","\
-aria-disabled":disabled?"true":"false","data-pui-a11y-actions":"activate"},props.children))})}export{bind as default};
+current=pressed_2)})}function activate(){return dispatchAction($owner,()=>{let pressed_2=pressedRef.current;if(!disabledRef.current)
+return pressed_2=!1,set_pressed(pressedRef.current=pressed_2),sendSignals($owner,$inputs=>{$inputs.$signal_click?.()})})}function preventSpace(){
+return dispatchAction($owner,()=>{})}function pointerEnter(){return dispatchAction($owner,()=>{let hovered_2=hoveredRef.current;disabledRef.
+current||(hovered_2=!0),set_hovered(hoveredRef.current=hovered_2)})}function pointerLeave(){return dispatchAction($owner,()=>{let hovered_2=hoveredRef.
+current,pressed_2=pressedRef.current;hovered_2=!1,pressed_2=!1,set_hovered(hoveredRef.current=hovered_2),set_pressed(pressedRef.current=
+pressed_2)})}function pointerCancel(){return dispatchAction($owner,()=>{let hovered_2=hoveredRef.current,pressed_2=pressedRef.current;
+hovered_2=!1,pressed_2=!1,set_hovered(hoveredRef.current=hovered_2),set_pressed(pressedRef.current=pressed_2)})}function pointerDown(){
+return dispatchAction($owner,()=>{let pressed_2=pressedRef.current;disabledRef.current||(pressed_2=!0),set_pressed(pressedRef.current=
+pressed_2)})}function pointerUp(){return dispatchAction($owner,()=>{let pressed_2=pressedRef.current;pressed_2=!1,set_pressed(pressedRef.
+current=pressed_2)})}function publishFocus(value0,value1){return $owner.active()?(readBool(value0,"BaseButton.publishFocus.value0"),
+readBool(value1,"BaseButton.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=focusedRef.current,focusVisible_2=focusVisibleRef.
+current;focused_2=value0,focusVisible_2=value1,set_focused(focusedRef.current=focused_2),set_focusVisible(focusVisibleRef.current=focusVisible_2)})):
+disposed}const[$labelParticipant]=useState(()=>createLabelParticipant());useLayoutEffect(()=>$labelParticipant.update(props.instanceAssociations),
+[props.instanceAssociations,props.instanceAssociations?.controlLabel]),useCreatedActions($owner,()=>{observeNativeAction(syncDisabled())});
+const $handle=useRef(null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get disabled(){return $owner.read(),
+disabledRef.current},get hovered(){return $owner.read(),hoveredRef.current},get focused(){return $owner.read(),focusedRef.current},get focusVisible(){
+return $owner.read(),focusVisibleRef.current},get pressed(){return $owner.read(),pressedRef.current},focusSelf(options){$focusTarget.
+focusSelf(options)}}),[$owner],createElement("div",{...props.previewRoot,ref:$bindView.view,"data-pui-style":"select-none",className:props.
+className,style:readCallback(props.styleProjection,"BaseButton.styleProjection")?.(Object.freeze({disabled,hovered,focused,focusVisible,
+pressed})),tabIndex:disabled_2?-1:0,role:"button","aria-disabled":disabled?"true":"false","data-pui-a11y-actions":"activate"},props.
+children))})}export{bind as default};

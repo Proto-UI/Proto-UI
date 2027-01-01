@@ -183,7 +183,7 @@ function inspectSource(program, fileName, exportName, publicName, sources) {
   return { analysis, result };
 }
 
-async function emitTargets(result, detailed) {
+async function emitTargets(result, detailed, outputs) {
   const targets = {};
   for (const target of PROTO_TARGETS) {
     const warnings = [];
@@ -192,6 +192,8 @@ async function emitTargets(result, detailed) {
       warnings,
       nativeBuildVerified: false,
       independentTraceVerified: false,
+      nativeBuildReason: 'no-output',
+      independentTraceReason: 'no-output',
     };
     if (result.status !== 'produced') {
       targets[target] = { ...outcome, reason: 'source-production-unavailable' };
@@ -204,8 +206,11 @@ async function emitTargets(result, detailed) {
         onWarning: ({ code, category, message, source, bindings }) =>
           warnings.push({ code, category, message, source, bindings }),
       });
+      if (outputs && target !== 'gpui' && target !== 'flutter') outputs[target] = output;
       targets[target] = {
         ...outcome,
+        nativeBuildReason: 'not-run',
+        independentTraceReason: 'not-run',
         sourceGenerated: true,
         bytes: Buffer.byteLength(output),
         ...(detailed ? { outputSha256: sha256(output) } : {}),
@@ -214,11 +219,11 @@ async function emitTargets(result, detailed) {
       if (!(error instanceof ComponentIRDiagnostic)) throw error;
       targets[target] = {
         ...outcome,
+        reason: 'target-rejected',
         code: error.code,
+        category: error.category,
         message: error.message,
-        ...(detailed
-          ? { category: error.category, source: error.source, bindings: error.bindings }
-          : {}),
+        ...(detailed ? { source: error.source, bindings: error.bindings } : {}),
       };
     }
   }
@@ -301,7 +306,7 @@ export async function measureEntry(entry, inventory) {
 
 // Each public barrel gets its own source closure. Combining unrelated roots would
 // let a source error in one barrel disable production for every sibling root.
-export async function measureEntries(entries, inventory) {
+export async function measureEntries(entries, inventory, { verifyWeb = false, onProgress } = {}) {
   const groups = new Map();
   for (const [index, entry] of entries.entries()) {
     const fileName = checkedFile(entry, inventory);
@@ -310,15 +315,31 @@ export async function measureEntries(entries, inventory) {
     groups.get(key).indices.push(index);
   }
   const rows = new Array(entries.length);
+  const outputs = verifyWeb ? entries.map(() => ({})) : undefined;
+  let measured = 0;
   for (const { fileName, project, indices } of groups.values()) {
     const program = openEntry(fileName, project);
     for (const index of indices)
-      rows[index] = await measureBinding(program, fileName, entries[index], inventory?.sources);
+      rows[index] = await measureBinding(
+        program,
+        fileName,
+        entries[index],
+        inventory?.sources,
+        outputs?.[index]
+      );
+    measured += indices.length;
+    if (measured === entries.length || measured % 250 < indices.length)
+      onProgress?.(`Measured ${measured}/${entries.length} public bindings`);
   }
-  return rows;
+  if (verifyWeb) {
+    onProgress?.('Checking Web builds and independent traces');
+    const { verifyWebOutputs } = await import('./official-library-web.mjs');
+    await verifyWebOutputs(rows, outputs);
+  }
+  return rows.map((row) => ({ ...row, resultSha256: sha256(JSON.stringify(row)) }));
 }
 
-async function measureBinding(program, fileName, entry, sources) {
+async function measureBinding(program, fileName, entry, sources, outputs) {
   const { analysis, result } = inspectSource(
     program,
     fileName,
@@ -334,8 +355,11 @@ async function measureBinding(program, fileName, entry, sources) {
     analysis.sourceClosure.digest !== closure.digest
   )
     throw new Error(`Source changed since planning or during analysis: ${entry.id}`);
-  const row = {
+  const invalid =
+    analysis.sourceValid === false || result.diagnostics.some((d) => d.category === 'source-invalid');
+  return {
     ...entry,
+    sourceLegality: invalid ? 'invalid' : analysis.sourceValid === true ? 'valid' : 'unknown',
     closureComplete: closure.complete,
     closureDigest: closure.digest,
     configurationHash: closure.configurationHash,
@@ -348,10 +372,56 @@ async function measureBinding(program, fileName, entry, sources) {
       analysisComplete: analysis.analysisComplete,
       ...findings(analysis.diagnostics),
     },
-    producer: { status: result.status, ...findings(result.diagnostics) },
-    targets: await emitTargets(result, true),
+    producer: {
+      status: result.status,
+      componentName: result.component?.name,
+      ...findings(result.diagnostics),
+    },
+    targets: await emitTargets(result, true, outputs),
   };
-  return { ...row, resultSha256: sha256(JSON.stringify(row)) };
+}
+
+function summarize(rows, totalEntries, targets) {
+  const outcomes = rows.flatMap((row) => targets.map((target) => row.targets[target]));
+  const generated = outcomes.filter((outcome) => outcome.sourceGenerated);
+  const rejected = outcomes.filter((outcome) => outcome.reason === 'target-rejected');
+  const unavailable = rows.filter((row) => row.producer.status !== 'produced');
+  return {
+    totalPairs: totalEntries * targets.length,
+    measuredPairs: outcomes.length,
+    unmeasuredPairs: (totalEntries - rows.length) * targets.length,
+    sourceLegality: count(rows.flatMap((row) => targets.map(() => row.sourceLegality))),
+    productionUnavailable: unavailable.length * targets.length,
+    producerReasons: count(
+      unavailable.flatMap(({ producer }) => {
+        const first = Object.values(producer.firstByCategory)[0];
+        return targets.map(() => first?.capabilityKey ?? first?.code ?? 'unknown');
+      })
+    ),
+    targetRejections: count(rejected.map(({ code }) => code)),
+    generated: generated.length,
+    generatedWithWarnings: generated.filter(({ warnings }) => warnings.length).length,
+    nativeBuildsVerified: generated.filter((outcome) => outcome.nativeBuildVerified).length,
+    nativeBuildGaps: count(outcomes.flatMap((outcome) => outcome.nativeBuildReason ?? [])),
+    independentTracesVerified: generated.filter((outcome) => outcome.independentTraceVerified).length,
+    independentTraceGaps: count(outcomes.flatMap((outcome) => outcome.independentTraceReason ?? [])),
+  };
+}
+
+export function summarizeCoverage(rows, families) {
+  const total = families.reduce((sum, family) => sum + family.prototypeCount, 0);
+  return {
+    totals: summarize(rows, total, PROTO_TARGETS),
+    byTarget: Object.fromEntries(
+      PROTO_TARGETS.map((target) => [target, summarize(rows, total, [target])])
+    ),
+    byFamily: Object.fromEntries(
+      families.map(({ family, prototypeCount }) => [
+        family,
+        summarize(rows.filter((row) => row.family === family), prototypeCount, PROTO_TARGETS),
+      ])
+    ),
+  };
 }
 
 const representativeReport = (families, probes, revision) => ({
@@ -377,8 +447,12 @@ const representativeReport = (families, probes, revision) => ({
         return outcome?.sourceGenerated && outcome.warnings.length === 0;
       })
     ).length,
-    nativeBuildsVerified: 0,
-    independentTracesVerified: 0,
+    nativeBuildsVerified: probes
+      .flatMap((probe) => Object.values(probe.targets ?? {}))
+      .filter((outcome) => outcome.nativeBuildVerified).length,
+    independentTracesVerified: probes
+      .flatMap((probe) => Object.values(probe.targets ?? {}))
+      .filter((outcome) => outcome.independentTraceVerified).length,
   },
   families: families.map(({ prototypes, ...family }) => ({
     ...family,
@@ -401,10 +475,12 @@ async function main() {
       out: { type: 'string' },
       plan: { type: 'boolean' },
       measure: { type: 'boolean' },
+      'verify-web': { type: 'boolean' },
       shard: { type: 'string' },
     },
   });
   if (values.out === '') throw new Error('--out requires a JSON path.');
+  if (values['verify-web']) values.measure = true;
   if (values.plan && values.measure) throw new Error('Choose --plan or --measure.');
   if (values.shard !== undefined && !values.plan) values.measure = true;
   const partition = /^(\d+)\/(\d+)$/.exec(values.shard ?? '1/1');
@@ -421,9 +497,19 @@ async function main() {
       shard: Number(partition[1]),
       shards: Number(partition[2]),
     });
-    if (values.measure) plan.entries = await measureEntries(plan.entries, inventory);
+    if (values.measure)
+      plan.entries = await measureEntries(plan.entries, inventory, {
+        verifyWeb: values['verify-web'],
+        onProgress: values.out ? console.error : undefined,
+      });
     report = values.measure
-      ? { schemaVersion: 3, revision, mode: 'measure', ...plan }
+      ? {
+          schemaVersion: 4,
+          revision,
+          mode: 'measure',
+          ...plan,
+          coverage: summarizeCoverage(plan.entries, families),
+        }
       : { schemaVersion: 2, revision, mode: 'plan', ...plan };
     summary = values.out
       ? { ...report, entries: undefined, selected: report.entries.length }

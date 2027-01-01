@@ -3,7 +3,13 @@ import type { AlertDialogCommand } from '@proto.ui/prototypes-base/alert-dialog/
 import { HELD_GROWTH, PRESS, RELEASE } from '../held-button';
 import { asHeldDialogPart } from '../held-panel.proto';
 import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
-import { EDGE, FILL_DISABLED, PANEL_COMMAND, PANEL_COMMAND_FINE } from '../overlay-surface';
+import {
+  EDGE,
+  FILL_DISABLED,
+  PANEL_COMMAND,
+  PANEL_COMMAND_FINE,
+  PANEL_FILL_REGULAR,
+} from '../overlay-surface';
 
 /** 面板整体的按住反馈和当前按钮的指针光分别由各自的根绘制。 */
 export function setupAlertCommand(
@@ -21,30 +27,11 @@ export function setupAlertCommand(
     (read) => read.get(contrast) === 'more' || read.get(forced) === 'active'
   );
   const lit = def.derive('lit', (read) => !read.get(disabled) && !read.get(outlined));
-  def.rule({ when: () => true, style: tw(PANEL_COMMAND, 'bg-border text-foreground') });
+  def.rule({ when: () => true, style: tw(PANEL_COMMAND, PANEL_FILL_REGULAR) });
   def.rule({ when: (read) => read.get(profile) === 'fine', style: tw(PANEL_COMMAND_FINE) });
   def.rule({ when: (read) => read.get(outlined), style: tw(EDGE) });
   def.rule({ when: (read) => read.get(focusVisible), style: tw(COMMAND_FOCUS) });
   def.rule({ when: (read) => read.get(disabled), style: tw(COMMAND_DISABLED, FILL_DISABLED) });
-  def.view.material({ source: { kind: 'in-app-backdrop' } });
-  def.rule({
-    when: (read) => !read.get(disabled) && !read.get(pressed),
-    material: {
-      intent: 'liquid-glass',
-      variant: 'regular',
-      tint: 'style-fill',
-      deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
-    },
-  });
-  def.rule({
-    when: (read) => read.get(held),
-    material: {
-      intent: 'liquid-glass',
-      variant: 'regular',
-      tint: 'style-fill',
-      deformation: { kind: 'press', phase: 'pressed', contact: 'pointer' },
-    },
-  });
   def.view.motion({
     grow: def.derive('grow', (read) =>
       read.get(held) && read.get(reduced) === 'no-preference' ? HELD_GROWTH : 0

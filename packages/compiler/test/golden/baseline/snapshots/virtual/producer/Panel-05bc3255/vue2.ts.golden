@@ -1,18 +1,4 @@
 import Vue, { type CreateElement, type VNode } from "vue";
-function label(): string {
-    const switchValue: string = "primary";
-    if (switchValue === "primary") {
-        return "First";
-    }
-    else {
-        if (switchValue === "secondary") {
-            return "Second";
-        }
-        else {
-            return "Other";
-        }
-    }
-}
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
@@ -25,7 +11,7 @@ const Panel = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => h("div", {}, [label()])
+                render: (h: CreateElement): VNode => h("div", {}, ["First"])
             }
         });
         return {};

@@ -19,76 +19,67 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
-    ref: 'heroStage',
-    className: 'min-w-0 w-full p-6',
-    materialStage: { mountRef: 'heroFlow', overlayRef: 'heroOverlay' },
+    className: 'flex flex-wrap items-center gap-3 min-w-0 w-full',
     children: [
       {
-        kind: 'box',
-        ref: 'heroFlow',
-        className: 'flex flex-wrap items-center gap-3',
+        kind: 'proto',
+        prototypeId: 'liquid-glass-select-root',
+        ref: 'fruitSelect',
+        props: { value: 'apple' },
         children: [
           {
             kind: 'proto',
-            prototypeId: 'liquid-glass-select-root',
-            ref: 'fruitSelect',
-            props: { value: 'apple' },
+            prototypeId: 'liquid-glass-select-trigger',
+            className: 'w-48',
+            props: { accessibleLabel: 'Produce selector' },
             children: [
               {
                 kind: 'proto',
-                prototypeId: 'liquid-glass-select-trigger',
-                className: 'w-48',
-                props: { accessibleLabel: 'Produce selector' },
-                children: [
-                  {
-                    kind: 'proto',
-                    prototypeId: 'liquid-glass-select-value',
-                    props: { placeholder: 'Select a fruit' },
-                  },
-                ],
+                prototypeId: 'liquid-glass-select-value',
+                props: { placeholder: 'Select a fruit' },
               },
+            ],
+          },
+          {
+            kind: 'proto',
+            prototypeId: 'liquid-glass-select-content',
+            props: { align: 'start', sideOffset: 8, collisionPadding: 12 },
+            children: [
               {
                 kind: 'proto',
-                prototypeId: 'liquid-glass-select-content',
-                props: { align: 'start', sideOffset: 8, collisionPadding: 12 },
+                prototypeId: 'liquid-glass-select-surface',
                 children: [
                   {
                     kind: 'proto',
-                    prototypeId: 'liquid-glass-select-surface',
+                    prototypeId: 'liquid-glass-select-viewport',
                     children: [
                       {
                         kind: 'proto',
-                        prototypeId: 'liquid-glass-select-viewport',
+                        prototypeId: 'liquid-glass-select-group',
                         children: [
                           {
                             kind: 'proto',
-                            prototypeId: 'liquid-glass-select-group',
-                            children: [
-                              {
-                                kind: 'proto',
-                                prototypeId: 'liquid-glass-select-label',
-                                children: ['Fruits'],
-                              },
-                              item('apple', 'Apple'),
-                              item('banana', 'Banana'),
-                              item('blueberry', 'Blueberry'),
-                            ],
+                            prototypeId: 'liquid-glass-select-label',
+                            children: ['Fruits'],
                           },
-                          { kind: 'proto', prototypeId: 'liquid-glass-select-separator' },
+                          item('apple', 'Apple'),
+                          item('banana', 'Banana'),
+                          item('blueberry', 'Blueberry'),
+                        ],
+                      },
+                      { kind: 'proto', prototypeId: 'liquid-glass-select-separator' },
+                      {
+                        kind: 'proto',
+                        prototypeId: 'liquid-glass-select-group',
+                        children: [
                           {
                             kind: 'proto',
-                            prototypeId: 'liquid-glass-select-group',
-                            children: [
-                              {
-                                kind: 'proto',
-                                prototypeId: 'liquid-glass-select-label',
-                                children: ['Vegetables'],
-                              },
-                              item('carrot', 'Carrot'),
-                              item('broccoli', 'Broccoli'),
-                              item('spinach', 'Spinach'),
-                            ],
+                            prototypeId: 'liquid-glass-select-label',
+                            children: ['Vegetables'],
                           },
+                          item('carrot', 'Carrot'),
+                          item('broccoli', 'Broccoli'),
+                          item('spinach', 'Spinach'),
                         ],
                       },
                     ],
@@ -97,15 +88,14 @@ export default {
               },
             ],
           },
-          {
-            kind: 'proto',
-            prototypeId: 'liquid-glass-button',
-            ref: 'resetProduce',
-            children: ['Reset'],
-          },
         ],
       },
-      { kind: 'box', ref: 'heroOverlay', children: [] },
+      {
+        kind: 'proto',
+        prototypeId: 'liquid-glass-button',
+        ref: 'resetProduce',
+        children: ['Reset'],
+      },
     ],
   },
   setup({ api }) {

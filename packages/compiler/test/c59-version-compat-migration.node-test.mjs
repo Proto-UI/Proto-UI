@@ -4145,9 +4145,13 @@ function c59ExtCreateEmittedProgram(target, modules) {
     noEmit: true,
     skipLibCheck: true,
     allowImportingTsExtensions: true,
-    ...(target === 'vue2' && {
-      paths: { vue: [toTsPath(require.resolve('vue2/types/index.d.ts'))] },
-    }),
+    paths: {
+      // Without the support types an input reads as `any`, and so does what is computed from it.
+      '@proto.ui/compiler/support/*': [
+        toTsPath(fileURLToPath(new URL('../src/support/*', import.meta.url))),
+      ],
+      ...(target === 'vue2' && { vue: [toTsPath(require.resolve('vue2/types/index.d.ts'))] }),
+    },
   };
   const files = new Map(modules.map((m) => [toTsPath(m.fileName), m.code]));
   const host = ts.createCompilerHost(options, true);
@@ -4367,10 +4371,18 @@ function c59ExtExtractVue2TargetAbi(sourceFile, checker, ctx) {
             if (payloadArg) {
               const t = checker.getTypeAtLocation(payloadArg);
               const aliasSym = t.aliasSymbol ?? t.symbol;
-              const aliasDecl = aliasSym?.declarations?.find(ts.isTypeAliasDeclaration);
+              // Only an alias of this file names the payload. `Readonly` from the library says how it
+              // was built, so its members are read instead.
+              const aliasDecl = aliasSym?.declarations?.find(
+                (decl) => ts.isTypeAliasDeclaration(decl) && decl.getSourceFile() === sourceFile
+              );
               payloadType = aliasDecl
                 ? c59ExtNormalizeTypeText(aliasDecl.type, ctx)
-                : checker.typeToString(t, undefined, ts.TypeFormatFlags.NoTruncation);
+                : checker.typeToString(
+                    t,
+                    undefined,
+                    ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.InTypeAlias
+                  );
             }
             eventMap.set(evName + ':' + payloadType, { name: evName, payloadType });
           }

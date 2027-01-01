@@ -5,7 +5,8 @@ import {
   type DropdownContentExposes,
 } from '@proto.ui/prototypes-base/dropdown';
 import { asHeldMenu } from '../held-panel.proto';
-import { pointerForm } from '../control-profile';
+import { menuGlass, pointerForm } from '../control-profile';
+import { setupMenuPanel } from '../menu-row';
 import { EDGE, MENU, MENU_FINE } from '../overlay-surface';
 
 export interface DropdownContentProps extends BaseDropdownContentProps {
@@ -23,9 +24,10 @@ export default definePrototype<DropdownContentProps, DropdownContentExposes>({
     def.props.setDefaults({ material: 'auto' });
     const behavior = asDropdownContent();
     asHeldMenu();
+    setupMenuPanel(def);
     // Keep the existing entry animation within Base's finite perceptual phase.
     // A forwards-filled identity transform must not survive into optical rest.
-    behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 0 });
+    def.props.setDefaults({ appear: true, enterDuration: 150, leaveDuration: 0 });
     def.feedback.style.use(
       tw(
         MENU,
@@ -50,16 +52,14 @@ export default definePrototype<DropdownContentProps, DropdownContentExposes>({
       source: { kind: 'in-app-backdrop' },
       fallback: { fill: 'style', foreground: 'style' },
     });
-    def.rule({
-      when: (w) =>
-        w.all(w.prop('material').eq('auto'), w.state(behavior.stateHandles.open).eq(true)),
-      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
-    });
+    menuGlass(def, (w) =>
+      w.all(w.prop('material').eq('auto'), w.state(behavior.stateHandles.open).eq(true))
+    );
     def.rule({
       when: (w) =>
         w.all(
           w.state(behavior.stateHandles.open).eq(true),
-          w.state(behavior.asTransition.transitionState).eq('entering'),
+          w.state(behavior.stateHandles.transitionState).eq('entering'),
           w.meta('preference.reducedMotion').eq('no-preference')
         ),
       intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95 duration-150')),

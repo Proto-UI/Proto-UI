@@ -39,8 +39,6 @@ const APPROVED_DEMONSTRATION_ENTRY_FACADES = new Set([
   // mounts each isolated React/Vue/Vue2 Adapter runtime to compare style
   // projection across hosts.
   'apps/www/src/pages/en/test/style-isolation.astro?astro&type=script&index=0&lang.ts',
-  // Exact native test entries retain the existing lazy renderer owner.
-  'apps/www/src/pages/en/test/liquid-glass-portal.astro?astro&type=script&index=0&lang.ts',
   ...REVIEWED_SINGLE_HOST_DEMONSTRATIONS.keys(),
 ]);
 // Sitewide runtime consumers are admitted as exact entry/owner pairs, never
@@ -61,10 +59,6 @@ const REVIEWED_SITE_RUNTIME_OWNERS = new Map([
   [
     'apps/www/src/components/override/Search.astro?astro&type=script&index=0&lang.ts',
     'apps/www/src/components/site-search-commands.ts',
-  ],
-  [
-    'apps/www/src/components/SiteCopyBootstrap.astro?astro&type=script&index=0&lang.ts',
-    'apps/www/src/components/site-copy-client.ts',
   ],
   [
     'apps/www/src/components/SiteTypographyBootstrap.astro?astro&type=script&index=0&lang.ts',
@@ -130,6 +124,8 @@ const REVIEWED_WEBSITE_CONTROL_ADAPTER_MODULES = new Set([
   'packages/adapters/base/src/host/view-visibility.ts',
   'packages/adapters/base/src/index.ts',
   'packages/adapters/base/src/lifecycle/teardown.ts',
+  // Tells the canvas of a glass part from its content; it draws nothing.
+  'packages/adapters/base/src/material/glass-mark.ts',
   // Sprint 4 source-reviewed default WC shader capability. Only this exact
   // public-entry closure is admitted; legacy optical/program modules stay lazy.
   'packages/adapters/base/src/material/shader-webgl2.ts',
@@ -229,7 +225,6 @@ const REVIEWED_WEBSITE_CONTROL_STATIC_ADAPTER_MODULES = new Set([
 // Exact entry/owner pairs whose reviewed runtime owner and renderer are reached
 // through the entry's complete (static plus dynamic) chunk closure.
 const REVIEWED_DYNAMIC_SITE_RUNTIME_OWNERS = new Set([
-  'apps/www/src/components/SiteCopyBootstrap.astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/components/SiteTypographyBootstrap.astro?astro&type=script&index=0&lang.ts',
 ]);
 
@@ -541,10 +536,95 @@ function closure(chunksByFileName, rootFileName, edgeFields) {
   return seen;
 }
 
+const NATIVE_PREVIEW_PREFIX = '/native-preview/';
+const SCRIPT_SRC_PATTERN = /<script\b[^>]*\bsrc="([^"]+)"/g;
+const LINK_HREF_PATTERN = /<link\b[^>]*\bhref="([^"]+)"/g;
+const ASSET_REFERENCE_PATTERN = /<(?:script|link|iframe)\b[^>]*\b(?:src|href)="([^"]+)"/g;
+
+function listEmittedDocuments(distDir) {
+  const documents = [];
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith('.html')) documents.push(full);
+    }
+  };
+  walk(distDir);
+  return documents.sort();
+}
+
+// The module graph cannot see what a shipped document downloads before any
+// interaction. A preload hint, a static entry script or an asset reference can
+// pull a lazy framework runtime or a native engine onto the default path
+// without adding a single edge the graph rules above would reject.
+export function collectWebsiteDocumentIssues({
+  rootDir = process.cwd(),
+  graphPath = DEFAULT_GRAPH_PATH,
+  graph,
+} = {}) {
+  const issues = [];
+  if (!graph || !Array.isArray(graph.chunks)) return issues;
+  const chunksByFileName = new Map(graph.chunks.map((chunk) => [chunk.fileName, chunk]));
+  const distDir = path.dirname(path.join(rootDir, graphPath));
+  const documents = listEmittedDocuments(distDir);
+  if (documents.length === 0) return issues;
+  // A native-enabled build stages its engines and keeps them behind the
+  // renderer. Only a default build can prove that nothing native is referenced.
+  const nativeStaged = fs.existsSync(path.join(distDir, 'native-preview'));
+  for (const document of documents) {
+    const html = fs.readFileSync(document, 'utf8');
+    const identity = path.relative(distDir, document).replaceAll('\\', '/');
+    const references = [];
+    for (const match of html.matchAll(SCRIPT_SRC_PATTERN)) references.push(match[1]);
+    for (const match of html.matchAll(LINK_HREF_PATTERN)) references.push(match[1]);
+    const families = new Map();
+    for (const reference of references) {
+      const fileName = reference.replace(/^\//, '');
+      if (!chunksByFileName.has(fileName)) continue;
+      for (const file of closure(chunksByFileName, fileName, ['imports'])) {
+        for (const moduleId of emittedModuleIds(chunksByFileName.get(file))) {
+          const family = forbiddenFrameworkFamily(moduleId);
+          if (!family || families.has(family)) continue;
+          families.set(family, moduleIdWithoutQuery(moduleId));
+        }
+      }
+    }
+    if (families.size > 0) {
+      const summary = [...families]
+        .map(([family, moduleId]) => `${family} (${moduleId})`)
+        .sort()
+        .join(', ');
+      issues.push(
+        `emitted document \`${identity}\` statically references a lazy framework runtime: ${summary}`
+      );
+    }
+    if (!nativeStaged) {
+      let native = null;
+      for (const match of html.matchAll(ASSET_REFERENCE_PATTERN)) {
+        if (match[1].startsWith(NATIVE_PREVIEW_PREFIX)) native = match[1];
+      }
+      if (native) {
+        issues.push(
+          `emitted document \`${identity}\` references native preview asset \`${native}\` without staged native assets`
+        );
+      }
+    }
+  }
+  return [...new Set(issues)];
+}
+
 export function collectWebsiteProductionBundleIssues({
   rootDir = process.cwd(),
   graph,
   graphPath = DEFAULT_GRAPH_PATH,
+  documents = false,
 } = {}) {
   const issues = [];
   const bundleGraph = graph ?? loadGraph(rootDir, graphPath, issues);
@@ -733,18 +813,20 @@ export function collectWebsiteProductionBundleIssues({
   }
 
   const hasProvenWebComponentDemonstrationHost = routeOwnedDemoRoots.some((demoRoot) => {
-    const moduleIds = [...closure(chunksByFileName, demoRoot.fileName, ['imports'])].flatMap(
-      (fileName) => chunksByFileName.get(fileName)?.moduleIds ?? []
-    );
+    const modulesOver = (edges) =>
+      [...closure(chunksByFileName, demoRoot.fileName, edges)].flatMap(
+        (fileName) => chunksByFileName.get(fileName)?.moduleIds ?? []
+      );
+    // Demonstrations start with compiled parts, so the Adapter may come later.
     return (
-      moduleIds.some(
+      modulesOver(['imports']).some(
         (moduleId) => moduleIdWithoutQuery(moduleId) === REVIEWED_WEB_COMPONENT_HOST_MODULE
-      ) && moduleIds.some(isWebComponentAdapterModule)
+      ) && modulesOver(['imports', 'dynamicImports']).some(isWebComponentAdapterModule)
     );
   });
   if (!hasProvenWebComponentDemonstrationHost) {
     issues.push(
-      'production bundle graph has no route-owned demonstration entry with static module-level evidence for both the reviewed Web Component facade registry and Web Component Adapter'
+      'production bundle graph has no route-owned demonstration entry that holds the reviewed Web Component facade registry and reaches the Web Component Adapter'
     );
   }
 
@@ -1102,7 +1184,11 @@ export function collectWebsiteProductionBundleIssues({
     }
   }
 
-  return [...new Set(issues)];
+  const collected = [...new Set(issues)];
+  if (documents) {
+    collected.push(...collectWebsiteDocumentIssues({ rootDir, graphPath, graph: bundleGraph }));
+  }
+  return [...new Set(collected)];
 }
 
 export function validateWebsiteProductionBundle(options = {}) {
@@ -1124,7 +1210,7 @@ function isMainModule() {
 
 if (isMainModule()) {
   try {
-    const result = validateWebsiteProductionBundle();
+    const result = validateWebsiteProductionBundle({ documents: true });
     console.log(
       `[website-production-bundle] OK (${result.shellRuntime} shell; ${result.primaryDemonstrationHost} primary demonstration host; ${result.isolatedDemonstrationRuntimes} isolated demonstration runtimes)`
     );

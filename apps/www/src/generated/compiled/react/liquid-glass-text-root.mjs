@@ -13,7 +13,7 @@ no"]),leading:readFallbackEnum(Object.hasOwn(props,"leading"),props.leading,prev
 ght","snug","normal","relaxed"]),tracking:readFallbackEnum(Object.hasOwn(props,"tracking"),props.tracking,prevProp($prev,"tracking"),
 "normal",["normal","tight","tighter"]),emphasis:readFallbackEnum(Object.hasOwn(props,"emphasis"),props.emphasis,prevProp($prev,"emph\
 asis"),"normal",["normal","italic"]),decoration:readFallbackEnum(Object.hasOwn(props,"decoration"),props.decoration,prevProp($prev,"\
-decoration"),"none",["none","underline","line-through"])}));return createElement("span",{...props.previewRoot,className:[[$published.
+decoration"),"none",["none","underline","line-through"])}));return createElement("span",{...props.previewRoot,"data-pui-style":[$published.
 size==="xs"?["text-[0.75rem]",$published.leading==="size"?"leading-[1rem]":""].filter(Boolean).join(" "):$published.size==="sm"?["te\
 xt-[0.9375rem]",$published.leading==="size"?"leading-[1.25rem]":""].filter(Boolean).join(" "):$published.size==="base"?["text-[1.062\
 5rem]",$published.leading==="size"?"leading-[1.375rem]":""].filter(Boolean).join(" "):$published.size==="lg"?["text-[1.25rem]",$published.
@@ -27,5 +27,4 @@ Boolean).join(" "):$published.size==="5xl"?["text-[3rem]",$published.leading==="
 font==="mono"?"font-mono":"",$tw_2.get($published.leading)??"",$published.tracking==="normal"?"tracking-normal":$published.tracking===
 "tight"?"tracking-tight":$published.tracking==="tighter"?"tracking-tighter":"",$published.emphasis==="normal"?"not-italic":$published.
 emphasis==="italic"?"italic":"",$published.decoration==="none"?"no-underline":$published.decoration==="underline"?"underline":$published.
-decoration==="line-through"?"line-through":""].filter(Boolean).join(" "),props.className].filter(Boolean).join(" ")},props.children)}
-return LiquidGlassTextRoot}export{bind as default};
+decoration==="line-through"?"line-through":""].filter(Boolean).join(" "),className:props.className},props.children)}return LiquidGlassTextRoot}export{bind as default};

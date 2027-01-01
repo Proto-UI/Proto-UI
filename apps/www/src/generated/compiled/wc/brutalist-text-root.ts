@@ -170,7 +170,7 @@ class BrutalistTextRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -202,7 +202,8 @@ class BrutalistTextRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $admitInputs();
-            this.#hostRoot.classes([$tw.get($renderInputs.size) ?? "", $renderInputs.tone === "default" ? "text-foreground" : $renderInputs.tone === "muted" ? "text-muted-foreground" : $renderInputs.tone === "inherit" ? "text-inherit" : "", $tw_2.get($renderInputs.weight) ?? "", $renderInputs.font === "body" ? "font-sans" : $renderInputs.font === "heading" ? "font-heading" : $renderInputs.font === "mono" ? "font-mono" : "", $tw_3.get($renderInputs.leading) ?? "", $renderInputs.tracking === "normal" ? "tracking-normal" : $renderInputs.tracking === "tighter" ? "tracking-tighter" : $renderInputs.tracking === "tight" ? "tracking-tight" : "", $renderInputs.emphasis === "normal" ? "not-italic" : $renderInputs.emphasis === "italic" ? "italic" : "", $renderInputs.decoration === "none" ? "no-underline" : $renderInputs.decoration === "underline" ? "underline" : $renderInputs.decoration === "line-through" ? "line-through" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", [$tw.get($renderInputs.size) ?? "", $renderInputs.tone === "default" ? "text-foreground" : $renderInputs.tone === "muted" ? "text-muted-foreground" : $renderInputs.tone === "inherit" ? "text-inherit" : "", $tw_2.get($renderInputs.weight) ?? "", $renderInputs.font === "body" ? "font-sans" : $renderInputs.font === "heading" ? "font-heading" : $renderInputs.font === "mono" ? "font-mono" : "", $tw_3.get($renderInputs.leading) ?? "", $renderInputs.tracking === "normal" ? "tracking-normal" : $renderInputs.tracking === "tighter" ? "tracking-tighter" : $renderInputs.tracking === "tight" ? "tracking-tight" : "", $renderInputs.emphasis === "normal" ? "not-italic" : $renderInputs.emphasis === "italic" ? "italic" : "", $renderInputs.decoration === "none" ? "no-underline" : $renderInputs.decoration === "underline" ? "underline" : $renderInputs.decoration === "line-through" ? "line-through" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes("");
         };
         this.#root = this;
         try {

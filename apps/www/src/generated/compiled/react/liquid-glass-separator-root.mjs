@@ -26,7 +26,7 @@ $published.material==="auto"&&preference_reducedTransparency==="no-preference"&&
 l"?$t.push(7,8):$published.orientation==="vertical"&&$t.push(5,6);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);
 const $handle=useRef(null);return useRetainedHandle($owner,ref,()=>$handle.current??=Object.freeze({get orientation(){return $owner.
 read().orientation},get decorative(){return $owner.read().decorative}}),[$owner],createElement("div",{...props.previewRoot,ref:$bindView,
-className:[[...$merged.values()].join(" "),props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,"Liqu\
-idGlassSeparatorRoot.styleProjection")?.(Object.freeze({orientation:$published.orientation,decorative:$published.decorative})),role:($published.
+"data-pui-style":[...$merged.values()].join(" "),className:props.className,style:readCallback(props.styleProjection,"LiquidGlassSepa\
+ratorRoot.styleProjection")?.(Object.freeze({orientation:$published.orientation,decorative:$published.decorative})),role:($published.
 decorative?"":"separator")||void 0,"aria-hidden":$published.decorative?"true":"false","aria-orientation":($published.decorative?"":$published.
 orientation)||void 0}))})}export{bind as default};

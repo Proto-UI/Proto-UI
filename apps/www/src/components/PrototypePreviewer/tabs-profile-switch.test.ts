@@ -123,7 +123,9 @@ for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
       expect(api.call('billingTab', 'disabled.get')).toBe(true);
     }
     expect(changes).toBe(0);
-    handle.unsubscribe(off);
+    // The compiled engine answers with the function that ends it, the Adapter with its number.
+    if (typeof off === 'function') off();
+    else handle.unsubscribe(off);
     // Normal activation still works after the visual-only transitions.
     refs.accountTab.click();
     await vi.waitFor(() => expect(api.call('tabs', 'value.get')).toBe('account'));

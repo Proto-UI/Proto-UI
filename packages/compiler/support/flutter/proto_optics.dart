@@ -31,6 +31,12 @@ const glassCornerSinkAt = 0.885;
 /// of the radius: how far it reaches to both sides of that place
 const glassCornerSinkWidth = 0.424;
 
+/// of the radius: the `border-radius` that draws the outline of the system with corner-shape
+const glassCornerCssBox = 1.37;
+
+/// the number of its `superellipse()`; off by 0.5 % of the radius
+const glassCornerCssShape = 1.55;
+
 /// large regular glass only: weight of the direction to the centre beside the inward direction
 const glassLensPull = 0.9;
 
@@ -109,6 +115,87 @@ const glassLensRimDarkGain = 1.5872;
 /// gain of its luma
 const glassLensRimDarkLuma = -1.1966;
 
+/// pt, shorter side of the thin-lens values that end in -a: the held segment
+const glassLensThinSideA = 44.0;
+
+/// pt, shorter side of the thin-lens values that end in -b: the held tab
+const glassLensThinSideB = 73.0;
+
+/// pt, width of the band that bends
+const glassLensThinZoneA = 5.6;
+
+/// pt
+const glassLensThinZoneB = 6.07;
+
+/// pt, shift at the edge
+const glassLensThinReachA = 6.8;
+
+/// pt
+const glassLensThinReachB = 19.0;
+
+/// of the height above the middle: how far each of the seven rays lies beside the last, to the side
+const glassLensThinSplitAcrossA = 0.041;
+
+/// of the same
+const glassLensThinSplitAcrossB = 0.0593;
+
+/// of the distance from the middle to the side: how far each ray lies above the last
+const glassLensThinSplitAlongA = 0.0;
+
+/// of the same
+const glassLensThinSplitAlongB = 0.0138;
+
+/// pt below the edge where the rays meet; from half of it outwards they are fully apart
+const glassLensThinSplitFadeA = 7.7;
+
+/// pt
+const glassLensThinSplitFadeB = 13.9;
+
+/// level, at every size
+const glassLensThinLift = 0.005;
+
+/// gain of the backdrop, at every size
+const glassLensThinGain = 0.961;
+
+/// share of the light lost inside the edge
+const glassLensThinInnerA = 0.076;
+
+/// share of the light lost inside the edge
+const glassLensThinInnerB = 0.0;
+
+/// share of the first of the seven rays in red; blue has them in the other order
+const glassLensThinRed1 = 0.038;
+
+/// second ray
+const glassLensThinRed2 = 0.044;
+
+/// third ray
+const glassLensThinRed3 = 0.032;
+
+/// middle ray
+const glassLensThinRed4 = 0.346;
+
+/// fifth ray
+const glassLensThinRed5 = 0.128;
+
+/// sixth ray
+const glassLensThinRed6 = 0.196;
+
+/// last ray
+const glassLensThinRed7 = 0.216;
+
+/// share of the first and the last ray in green
+const glassLensThinGreen1 = 0.021;
+
+/// second and sixth ray
+const glassLensThinGreen2 = 0.063;
+
+/// third and fifth ray
+const glassLensThinGreen3 = 0.148;
+
+/// middle ray
+const glassLensThinGreen4 = 0.536;
+
 /// strength of the grey under the lens
 const glassLensShadow = 0.2078;
 
@@ -123,6 +210,9 @@ const glassLensShadowDown = 0.1879;
 
 /// pt, sigma
 const glassBlurClear = 1.4;
+
+/// pt, sigma; frosted is the glass of menus and popovers on macOS
+const glassBlurFrosted = 10.0;
 
 /// pt, sigma up to blur-side-small
 const glassBlurRegularSmall = 2.2;
@@ -324,6 +414,42 @@ const glassRimOutsideSmall = 0.14;
 
 /// pt, the same for large regular glass
 const glassRimOutsideLarge = 18.0;
+
+/// level of the line inside the edge on light frosted glass
+const glassFrostedRimLightLift = 0.612;
+
+/// gain of the luma of the glass
+const glassFrostedRimLightLuma = 0.39;
+
+/// gain of its chroma
+const glassFrostedRimLightChroma = 1.05;
+
+/// level of the same line on dark frosted glass
+const glassFrostedRimDarkLift = 0.27;
+
+/// gain of the luma of the glass
+const glassFrostedRimDarkLuma = 0.88;
+
+/// gain of its chroma
+const glassFrostedRimDarkChroma = 1.6;
+
+/// black of the 1 pt line outside light frosted glass
+const glassFrostedLineLight = 0.14;
+
+/// the same outside dark frosted glass
+const glassFrostedLineDark = 0.84;
+
+/// pt, sigma
+const glassFrostedShadowBlur = 11.0;
+
+/// pt
+const glassFrostedShadowDown = 6.0;
+
+/// black over the backdrop under full shadow
+const glassFrostedShadowLight = 0.22;
+
+/// the same for dark frosted glass
+const glassFrostedShadowDark = 0.28;
 
 /// pt, added to the shape and its radius on every side; regular glass only
 const glassShadowGrow = 10.0;

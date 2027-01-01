@@ -1,10 +1,10 @@
 ---
 import { AdapterIds, InternalAdapterIds, selectRuntimeIds, type RuntimeId } from './runtimes/ids';
-import PreviewSettings from './PreviewSettings.astro';
-import CodePanel from './CodePanel.astro';
+import CodeBlock from '../code/CodeBlock.astro';
 import { formatPreviewCode } from './code-format';
 import { codeLangForRuntime, previewCode } from './preview-code-catalog';
 import { resolvePreviewControlFamily } from '../site-library-family';
+import { stageSize, stageStyle } from './preview-stage';
 
 import { nativeNames, type NativeComponent, type NativeTarget } from './native-targets';
 
@@ -142,10 +142,13 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
   data-code-sources={sources ? JSON.stringify(sources.links) : undefined}
   data-lazy={lazy === undefined ? 'auto' : String(lazy)}
   data-preview-control-family={controlFamily}
+  data-preview-stage={stageSize(demoId ?? prototypeId ?? '')}
+  style={stageStyle(demoId ?? prototypeId ?? '')}
 >
   {
     toolbar && (
       <div class="proto-previewer__runtime-tabs" data-runtime-tabs-mount>
+        <div class="proto-previewer__engine" data-preview-engine />
         <div class="proto-previewer__runtime-fallback" aria-label="Runtime">
           {[...effectiveRuntimes, ...(native?.targets ?? [])].map((runtime) => (
             <span aria-current={runtime === effectiveInitialRuntime ? 'true' : undefined}>
@@ -153,16 +156,6 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
             </span>
           ))}
         </div>
-      </div>
-    )
-  }
-
-  {toolbar && controlFamily === 'liquid-glass' && <PreviewSettings />}
-
-  {
-    toolbar && controlFamily === 'shadcn' && (
-      <div class="proto-previewer__profile" data-preview-profile hidden>
-        <span id={`${rid}-profile-label`}>{isZh ? '样式预设' : 'Style preset'}</span>
       </div>
     )
   }
@@ -204,13 +197,25 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
   </div>
 
   {
+    toolbar && (
+      <div
+        class="proto-previewer__look"
+        data-preview-look
+        data-preview-profile={controlFamily === 'shadcn' ? '' : undefined}
+        data-has-choices={controlFamily === 'shadcn' || controlFamily === 'liquid-glass'}
+      >
+        <p data-preview-engine-note aria-live="polite" />
+      </div>
+    )
+  }
+
+  {
     effectiveHasCode && (
-      <CodePanel
-        code={effectiveCode}
-        lang={codeLangForRuntime(effectiveInitialRuntime)}
-        framed={false}
-        scrollLimit="preview"
-        controlFamily={controlFamily}
+      <CodeBlock
+        files={[{ code: effectiveCode ?? '', lang: codeLangForRuntime(effectiveInitialRuntime) }]}
+        label={isZh ? '示例源码' : 'Example source'}
+        visible={6}
+        family={controlFamily}
       />
     )
   }
@@ -229,28 +234,58 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
       min-width: 0;
       overflow: visible;
     }
-    .proto-previewer :global([data-runtime-toolbar]),
-    .proto-previewer__profile:not([hidden]) {
+    .proto-previewer :global([data-runtime-toolbar]) {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       flex-wrap: wrap;
       min-width: 0;
       gap: 0.5rem 0.75rem;
     }
-    .proto-previewer__profile {
-      margin-inline-start: auto;
+    .proto-previewer :global([data-runtime-toolbar] > [data-runtime-tablist]) {
+      flex: 0 1 auto;
+      width: auto;
+      min-width: 0;
+    }
+    .proto-previewer__engine {
+      display: flex;
+      align-items: center;
+      flex: none;
+      min-height: 2rem;
+    }
+    /* The choices stand under the stage, so nothing above it can move it. */
+    .proto-previewer__look {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      min-width: 0;
       color: var(--color-muted-foreground);
       font-size: 0.8125rem;
     }
-    .proto-previewer__profile :global(.proto-previewer__profile-select) {
-      min-inline-size: min(8.75rem, 100%);
-      block-size: 2rem;
-      padding-inline: 0.5rem;
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md, 0.5rem);
-      background: var(--color-background);
-      color: var(--color-foreground);
-      font: inherit;
+    .proto-previewer__look[data-has-choices='true'] {
+      min-height: 2rem;
+    }
+    /* Many choices scroll in their own row and do not widen the page. */
+    .proto-previewer__look > :global([data-preview-segments]) {
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .proto-previewer__look [data-preview-engine-note] {
+      flex: 1 1 14rem;
+      min-width: 0;
+      margin: 0;
+      overflow-wrap: anywhere;
+      order: 1;
+    }
+    .proto-previewer__look [data-preview-engine-note]:empty {
+      display: none;
+    }
+    .proto-previewer :global(.proto-previewer__setting) {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
     }
     .proto-previewer :global([data-preview-scope-note]) {
       margin: 0;
@@ -259,17 +294,6 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
       font-size: 0.8125rem;
       overflow-wrap: anywhere;
     }
-    @media (prefers-reduced-motion: no-preference) {
-      .proto-previewer__profile:not([hidden]) {
-        animation: profile-enter 160ms ease-out;
-      }
-      @keyframes profile-enter {
-        from {
-          opacity: 0;
-          transform: translateY(-0.2rem);
-        }
-      }
-    }
     .proto-previewer__runtime-fallback::-webkit-scrollbar {
       display: none;
       width: 0;
@@ -277,9 +301,8 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
     }
     .proto-previewer__runtime-fallback {
       display: flex;
-      min-height: 2.25rem;
-      align-items: center;
-      gap: 1rem;
+      height: 2.25rem;
+      gap: 1.25rem;
       overflow-x: auto;
       overflow-y: hidden;
       scrollbar-width: none;
@@ -290,7 +313,8 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
       white-space: nowrap;
     }
     .proto-previewer__runtime-fallback > span {
-      padding-block: 0.375rem;
+      padding-top: 2px;
+      line-height: 2rem;
       border-bottom: 2px solid transparent;
     }
     .proto-previewer__runtime-fallback [aria-current] {
@@ -347,6 +371,8 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
 
     .host :global([data-native-scene]) {
       display: grid;
+      grid-template-rows: minmax(0, 1fr);
+      height: var(--runtime-box-content-min, 15rem);
       width: 100%;
       min-width: 0;
       place-items: center;
@@ -367,7 +393,7 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
     .host :global(iframe[data-native-preview]) {
       border: 0;
       width: 100%;
-      height: 220px;
+      height: 100%;
       min-width: 0;
     }
     .host :global(iframe[data-native-preview]:not([data-ready])) {
@@ -389,9 +415,6 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
       font-size: 0.8125rem;
       max-inline-size: 36ch;
     }
-    .proto-previewer[data-native-targets] {
-      --runtime-box-content-min: 220px;
-    }
     .proto-previewer[data-native-targets] :global([data-runtime-tablist]) {
       scrollbar-width: thin !important;
       overscroll-behavior-inline: contain;
@@ -401,22 +424,8 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
       flex-shrink: 0;
     }
     .proto-previewer[data-native-targets]:has(iframe)
-      :global([data-preview-setting='controlProfile']) {
+      :global(.proto-previewer__setting:has([data-preview-segments='controlProfile'])) {
       display: none;
-    }
-    .proto-previewer[data-native-targets]:has(iframe)
-      :global(.preview-settings__group:has([data-preview-setting='controlProfile'])) {
-      display: none;
-    }
-
-    @media (max-width: 640px) {
-      .proto-previewer__preview {
-        padding: 0;
-      }
-
-      .proto-previewer__preview .host {
-        min-height: var(--runtime-box-content-min, 10rem);
-      }
     }
   </style>
 

@@ -47,7 +47,7 @@
 
 .pui-preview-progress__count {
   flex: none;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 11px;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;

@@ -9,9 +9,9 @@ prevProp($prev,"naming"),!0),activation:readFallbackBool($frame.has("activation"
 !0),selection:readFallbackEnum($frame.has("selection"),$frame.value.selection,prevProp($prev,"selection"),"policy",["policy","auto",
 "text","none"])}))),$initialInputs=$owner.read(),$labelParticipant=createLabelParticipant(),$viewEpoch=bindViewEpoch((_root,$signal)=>{
 $labelParticipant.attach(_root,$signal,{naming:$initialInputs.naming,activation:$initialInputs.activation})});return $vm.$options.render=
-h=>{const $renderInputs=$owner.read();return h("span",{class:$renderInputs.selection==="policy"&&$renderInputs.activation?"select-no\
-ne":$renderInputs.selection==="auto"?"select-auto":$renderInputs.selection==="text"?"select-text":$renderInputs.selection==="none"?"\
-select-none":""},[...$vm.$slots.default??[]])},$vm.$watch(()=>[$frame.value.instanceAssociations,$frame.value.instanceAssociations?.
+h=>{const $renderInputs=$owner.read();return h("span",{attrs:{"data-pui-style":$renderInputs.selection==="policy"&&$renderInputs.activation?
+"select-none":$renderInputs.selection==="auto"?"select-auto":$renderInputs.selection==="text"?"select-text":$renderInputs.selection===
+"none"?"select-none":""}},[...$vm.$slots.default??[]])},$vm.$watch(()=>[$frame.value.instanceAssociations,$frame.value.instanceAssociations?.
 controlLabel],()=>$labelParticipant.update($frame.value.instanceAssociations),{immediate:!0}),$vm.$watch(()=>[$owner.read().naming,$owner.
 read().activation],()=>$labelParticipant.sync({naming:$owner.read().naming,activation:$owner.read().activation}),{immediate:!0}),$vm.
 $on("hook:mounted",()=>{$viewEpoch($vm.$el)}),$vm.$on("hook:activated",()=>{$viewEpoch($vm.$el)}),$vm.$on("hook:deactivated",()=>{$viewEpoch(

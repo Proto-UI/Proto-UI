@@ -4,7 +4,7 @@ import UIKit
 
 // Shows more of the system's own controls at rest and writes down the view tree of every page.
 // Launch arguments: -page fields|form|disclosure|progress|date|calendar|toolbar|search|tabs|menu|feed -scheme light|dark
-// -backdrop plain|demo|refraction, or any picture of the bundle.
+// -backdrop plain|demo|wallpaper|refraction, or any picture of the bundle.
 // "feed" scrolls the picture under a navigation bar and a tab bar: -scroll POINTS, or -speed POINTS_PER_SECOND.
 
 /// The scene behind the demos of the website, without its slow drift.
@@ -72,6 +72,30 @@ private struct MenuButton: UIViewRepresentable {
       UIAction(title: "One", state: .on) { _ in }, UIAction(title: "Two") { _ in },
       UIAction(title: "Three", attributes: .disabled) { _ in }, more, group,
     ])
+    button.showsMenuAsPrimaryAction = true
+    if UserDefaults.standard.bool(forKey: "open") {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { button.performPrimaryAction() }
+    }
+    return button
+  }
+  func updateUIView(_ view: UIButton, context: Context) {}
+}
+
+/// A pop-up button: its title is the choice, and its menu has a tick and two sections with a header.
+private struct ChoiceButton: UIViewRepresentable {
+  func makeUIView(context: Context) -> UIButton {
+    let button = UIButton(configuration: .glass())
+    func section(_ title: String, _ names: [String]) -> UIMenu {
+      UIMenu(
+        title: title, options: .displayInline,
+        children: names.map { name in UIAction(title: name, state: name == "Apple" ? .on : .off) { _ in } })
+    }
+    button.menu = UIMenu(
+      options: .singleSelection,
+      children: [
+        section("Fruits", ["Apple", "Banana", "Blueberry"]), section("Vegetables", ["Carrot", "Broccoli", "Spinach"]),
+      ])
+    button.changesSelectionAsPrimaryAction = true
     button.showsMenuAsPrimaryAction = true
     if UserDefaults.standard.bool(forKey: "open") {
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { button.performPrimaryAction() }
@@ -193,6 +217,7 @@ private struct Page: View {
         Tab("Three", systemImage: "gearshape.fill", value: 3) { Color.clear }
         Tab(value: 4, role: .search) { Color.clear }
       }
+    case "popup": ChoiceButton().fixedSize().padding(.top, 20)
     default:
       MenuButton().fixedSize().padding(.top, 20)
     }
@@ -272,6 +297,8 @@ private struct Page: View {
       ZStack(alignment: .top) {
         if options.string(forKey: "backdrop") == "demo" {
           Scenery(dark: dark)
+        } else if options.string(forKey: "backdrop") == "wallpaper" {
+          Wallpaper(dark: dark)
         } else if let picture = stored(options.string(forKey: "backdrop") ?? "plain") {
           // An overlay, because a picture higher than the screen would stretch the page and move its bars away.
           Color.clear.overlay(alignment: .topLeading) { picture }.ignoresSafeArea()

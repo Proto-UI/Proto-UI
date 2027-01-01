@@ -1,13 +1,13 @@
-import { loadHighlight } from './load-highlight';
-import { refreshCodePanel } from './code-panel-client';
+import { setSource } from '../code/code-client';
+import { loadHighlight } from '../code/load-highlight';
 import type { RuntimeId } from './runtimes/ids';
 
 /** The initial source is already visible without JS. Only an actual change
  * needs another highlighted snippet. Source failure never unmounts a demo. */
 export function previewCodePanel(root: HTMLElement, initial: RuntimeId, sync: () => void) {
-  const content = root.querySelector<HTMLElement>('[data-code-content]');
-  const shell = content?.closest<HTMLElement>('[data-code-shell]');
-  if (!content || !shell || !root.dataset.codeSources) return;
+  const block = root.querySelector<HTMLElement>('[data-code]');
+  if (!block || !root.dataset.codeSources) return;
+  const source = () => block.querySelector('.code__text')!.outerHTML;
   const links: Partial<Record<RuntimeId, string>> = JSON.parse(root.dataset.codeSources);
   const cache = new Map<RuntimeId, string>();
   let request: AbortController | undefined;
@@ -16,33 +16,32 @@ export function previewCodePanel(root: HTMLElement, initial: RuntimeId, sync: ()
   const cancel = () => {
     request?.abort();
     request = undefined;
-    shell.removeAttribute('aria-busy');
+    block.removeAttribute('aria-busy');
   };
   const show = (runtime: RuntimeId, html: string) => {
     current = runtime;
-    shell.hidden = !html;
-    content.innerHTML = html;
+    block.hidden = false;
+    setSource(block, html);
     sync();
-    refreshCodePanel(shell, { reset: true });
   };
   return {
     cancel,
     async select(runtime: RuntimeId) {
       cancel();
       if (current === runtime) {
-        shell.hidden = !content.childElementCount;
+        block.hidden = false;
         sync();
         return;
       }
-      if (!cache.has(initial)) cache.set(initial, content.innerHTML);
+      if (!cache.has(initial)) cache.set(initial, source());
       const cached = cache.get(runtime);
       if (cached !== undefined) return show(runtime, cached);
-      shell.hidden = true;
+      block.hidden = true;
       const url = links[runtime];
       if (!url) return;
       const owner = new AbortController();
       request = owner;
-      shell.setAttribute('aria-busy', 'true');
+      block.setAttribute('aria-busy', 'true');
       try {
         const html = await loadHighlight(url, owner.signal);
         if (owner.signal.aborted) return;

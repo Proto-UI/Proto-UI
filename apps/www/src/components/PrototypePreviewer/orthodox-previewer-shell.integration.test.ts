@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { initPreviewer } from './previewer-client';
 import { previewerFixture, currentRuntime } from './previewer-test-fixture';
 import type { DemoSetupContext } from './demo-types';
+import { styleTokens } from '../../../test/helpers/style-tokens';
 
 const cleanup = vi.hoisted(() => vi.fn());
 vi.mock('./demo-modules', async (original) => {
@@ -379,18 +380,18 @@ it('keeps the Text tab strip and updates the highlighted source through repeated
     vue2: 'Vue.component("Text")',
   };
   const highlight = (id: (typeof runtimes)[number]) =>
-    `<pre><code>${code[id].replaceAll('<', '&lt;')}</code></pre>`;
+    `<pre class="code__text"><code>${code[id].replaceAll('<', '&lt;')}</code></pre>`;
   root.dataset.codeSources = JSON.stringify({ react: 'react', vue: 'vue', vue2: 'vue2' });
   const request = vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation(async (url) => Response.json(highlight(url as (typeof runtimes)[number])));
   root.insertAdjacentHTML(
     'beforeend',
-    `<figure data-code-shell data-code-expanded="false"><div data-code-inner><div data-code-content>${highlight('wc')}</div><button data-code-toggle></button></div></figure>`
+    `<figure data-code><div class="code__body">${highlight('wc')}</div></figure>`
   );
   document.body.append(root);
   roots.push(root);
-  const shell = root.querySelector<HTMLElement>('[data-code-shell]')!;
+  const shell = root.querySelector<HTMLElement>('[data-code]')!;
   const host = root.querySelector<HTMLElement>('.host')!;
   const mount = root.querySelector<HTMLElement>('[data-runtime-tabs-mount]')!;
   expect(host.contains(mount)).toBe(false);
@@ -419,19 +420,16 @@ it('keeps the Text tab strip and updates the highlighted source through repeated
     ).toBeNull();
     const selected = mount.querySelector<HTMLElement>('[aria-selected=true][role=tab]')!;
     expect(selected.dataset.runtimeTab).toBe(id);
-    expect(selected.classList.contains('border-primary')).toBe(true);
-    expect(selected.classList.contains('border-b-2')).toBe(true);
+    expect(styleTokens(selected).includes('border-primary')).toBe(true);
+    expect(styleTokens(selected).includes('border-b-2')).toBe(true);
     expect(host.closest('[role=tabpanel]')?.id).toBe(selected.getAttribute('aria-controls'));
     expect(shell.querySelector('code')?.textContent).toBe(code[id]);
-    expect(shell.dataset.codeExpanded).toBe('false');
-    expect(shell.querySelector('[data-code-toggle]')?.hasAttribute('hidden')).toBe(false);
   };
   await check('wc');
   const list = mount.querySelector('pui-runtime-liquid-glass-tabs-list[role=tablist]')!;
-  expect(list.classList.contains('gap-6')).toBe(true);
+  expect(styleTokens(list).includes('gap-6')).toBe(true);
   for (let round = 0; round < 3; round++) {
     for (const id of ['react', 'vue', 'vue2', 'wc'] as const) {
-      shell.dataset.codeExpanded = 'true';
       list.querySelector<HTMLElement>(`[data-runtime-tab=${id}]`)!.click();
       await check(id);
       expect(mount.querySelector('[role=tablist]')).toBe(list);

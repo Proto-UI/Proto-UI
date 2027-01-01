@@ -109,18 +109,21 @@ mod __pui_generated {
             let disabled = self.props.disabled;
             if !disabled {
                 node = node.tab_index(0);
-                node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
-                    if view.props.disabled {
-                        return;
-                    }
-                    p::dispatch_action(
-                        true,
-                        view,
-                        cx,
-                        move |__pui_v, __pui_c| __pui_v.__pui_action_2(__pui_c),
-                        |_, _| {},
-                    );
-                }));
+                node = p::on_press(
+                    node,
+                    cx.listener(|view, _: &g::ClickEvent, _, cx| {
+                        if view.props.disabled {
+                            return;
+                        }
+                        p::dispatch_action(
+                            true,
+                            view,
+                            cx,
+                            move |__pui_v, __pui_c| __pui_v.__pui_action_2(__pui_c),
+                            |_, _| {},
+                        );
+                    }),
+                );
             }
             p::button_availability(node, disabled)
         }

@@ -1,7 +1,10 @@
-import { tw, type WhenBuilder } from '@proto.ui/core';
+import { definePrototype } from '@proto.ui/core';
+import { tw, type ReadContext } from '@proto.ui/core/authoring';
 import {
   createStyledMenuExtensions,
   defineStyledMenuItemProps,
+  type MenuSubContentProps,
+  type MenuSubContentExposes,
   type MenuCheckboxItemProps,
   type MenuExtensionHooks,
   type MenuRadioItemProps,
@@ -27,52 +30,43 @@ function setupBrutalistItemRules(
   states: StyledMenuItemStates,
   defaultInset: boolean
 ) {
-  defineStyledMenuItemProps(def, defaultInset);
-  def.feedback.style.use(tw(ITEM_BASE_TOKENS));
+  const { variant, inset } = defineStyledMenuItemProps(def, defaultInset);
+  def.rule({ when: () => true, style: tw(ITEM_BASE_TOKENS) });
   def.rule({
-    when: (w) => w.prop('inset').eq(false),
-    intent: (i) => i.feedback.style.use(tw('pl-2')),
+    when: (w) => w.get(inset) === false,
+    style: tw('pl-2'),
   });
   def.rule({
-    when: (w) => w.prop('inset').eq(true),
-    intent: (i) => i.feedback.style.use(tw('pl-8')),
+    when: (w) => w.get(inset) === true,
+    style: tw('pl-8'),
   });
   def.rule({
-    when: (w) => w.prop('variant').eq('destructive'),
-    intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
+    when: (w) => w.get(variant) === 'destructive',
+    style: tw('text-destructive-ink'),
   });
   if (states.checked) {
     const { checked, indeterminate } = states;
     def.rule({
-      when: (w) =>
-        indeterminate
-          ? w.any(w.state(checked).eq(true), w.state(indeterminate).eq(true))
-          : w.state(checked).eq(true),
-      intent: (i) => i.feedback.style.use(tw('font-bold')),
+      when: indeterminate ? (w) => w.get(checked) || w.get(indeterminate) : checked,
+      style: tw('font-bold'),
     });
   }
   const { highlighted } = states;
-  const activeCond = (w: WhenBuilder<StyledMenuItemProps>) =>
+  const activeCond = (w: ReadContext) =>
     highlighted
-      ? w.any(
-          w.state(states.focused).eq(true),
-          w.state(states.focusVisible).eq(true),
-          w.state(highlighted).eq(true)
-        )
-      : w.any(w.state(states.focused).eq(true), w.state(states.focusVisible).eq(true));
+      ? w.get(states.focused) || w.get(states.focusVisible) || w.get(highlighted)
+      : w.get(states.focused) || w.get(states.focusVisible);
   def.rule({
-    when: (w) => w.all(w.prop('variant').eq('default'), activeCond(w)),
-    intent: (i) => i.feedback.style.use(tw('bg-main text-main-foreground border-black')),
+    when: (w) => w.get(variant) === 'default' && activeCond(w),
+    style: tw('bg-main text-main-foreground border-black'),
   });
   def.rule({
-    when: (w) => w.all(w.prop('variant').eq('destructive'), activeCond(w)),
-    intent: (i) =>
-      i.feedback.style.use(tw('bg-destructive text-destructive-foreground border-black')),
+    when: (w) => w.get(variant) === 'destructive' && activeCond(w),
+    style: tw('bg-destructive text-destructive-foreground border-black'),
   });
   def.rule({
-    when: (w) => w.state(states.disabled).eq(true),
-    intent: (i) =>
-      i.feedback.style.use(tw('pointer-events-none bg-secondary-background text-muted-foreground')),
+    when: (w) => w.get(states.disabled),
+    style: tw('pointer-events-none bg-secondary-background text-muted-foreground'),
   });
 }
 
@@ -84,41 +78,48 @@ export function createBrutalistMenuExtensions(config: {
     family: 'brutalist',
     slug: config.slug,
     hooks: config.hooks,
-    setupLabel(def) {
-      def.feedback.style.use(tw('pr-2 py-1.5 text-sm font-heading font-bold'));
+    setupLabel(def, inset) {
+      def.rule({ when: () => true, style: tw('pr-2 py-1.5 text-sm font-heading font-bold') });
       def.rule({
-        when: (w) => w.prop('inset').eq(false),
-        intent: (i) => i.feedback.style.use(tw('pl-2')),
+        when: (w) => w.get(inset) === false,
+        style: tw('pl-2'),
       });
       def.rule({
-        when: (w) => w.prop('inset').eq(true),
-        intent: (i) => i.feedback.style.use(tw('pl-8')),
+        when: (w) => w.get(inset) === true,
+        style: tw('pl-8'),
       });
     },
     setupSeparator(def) {
-      def.feedback.style.use(tw('-mx-1 my-1 h-0.5 bg-border'));
+      def.rule({ when: () => true, style: tw('-mx-1 my-1 h-0.5 bg-border') });
     },
     setupItem: setupBrutalistItemRules,
-    setupSubContent(def, open) {
-      def.feedback.style.use(
-        tw(
-          `z-50 max-h-[var(--proto-ui-available-height)] min-w-32 overflow-x-hidden overflow-y-auto p-1 outline-none transition-none ${BRUTALIST_PANEL_TOKENS}`
-        )
-      );
-      def.rule({
-        when: (w) =>
-          w.all(w.state(open).eq(true), w.not(w.meta('preference.reducedMotion').eq('reduce'))),
-        intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95')),
-      });
-      def.rule({
-        when: (w) =>
-          w.all(w.state(open).eq(false), w.not(w.meta('preference.reducedMotion').eq('reduce'))),
-        intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95')),
-      });
-      def.rule({
-        when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-        intent: (i) => i.feedback.style.use(tw('animate-none transition-none')),
-      });
-    },
+    subContent: definePrototype<MenuSubContentProps, MenuSubContentExposes>({
+      name: `brutalist-${config.slug}-sub-content`,
+      modules: config.hooks.subContent.modules,
+      setup(def) {
+        const behavior = config.hooks.subContent();
+        const open = behavior.getState!('open')!;
+        def.feedback.style.use(
+          tw(
+            `z-50 max-h-[var(--proto-ui-available-height)] min-w-32 overflow-x-hidden overflow-y-auto p-1 outline-none transition-none ${BRUTALIST_PANEL_TOKENS}`
+          )
+        );
+        def.rule({
+          when: (w) =>
+            w.all(w.state(open).eq(true), w.not(w.meta('preference.reducedMotion').eq('reduce'))),
+          intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95')),
+        });
+        def.rule({
+          when: (w) =>
+            w.all(w.state(open).eq(false), w.not(w.meta('preference.reducedMotion').eq('reduce'))),
+          intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95')),
+        });
+        def.rule({
+          when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+          intent: (i) => i.feedback.style.use(tw('animate-none transition-none')),
+        });
+        return behavior.render;
+      },
+    }),
   });
 }

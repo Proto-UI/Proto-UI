@@ -1,0 +1,218 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
+import { readBool, readCallback, readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { type CSSProperties, type InjectionKey, type PropType, Teleport, defineComponent, h, inject, mergeProps, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, provide, shallowRef, watch } from "vue";
+interface BubbleParts {
+    readonly root: {};
+    readonly pin: {};
+    readonly panel: {};
+}
+const BubbleDomain: InjectionKey<PartScope<BubbleParts> | undefined> = Symbol("BubbleDomain");
+export interface PanelProjection {
+    readonly closed: string;
+}
+export interface PanelHandle extends PanelProjection {
+}
+const Panel = defineComponent({
+    name: "Panel",
+    props: {
+        open: {
+            type: null as unknown as PropType<boolean>,
+            default: true
+        },
+        closable: {
+            type: null as unknown as PropType<boolean>,
+            default: true
+        },
+        portal: {
+            type: null as unknown as PropType<boolean>,
+            default: true
+        },
+        side: {
+            type: String as unknown as PropType<"top" | "right" | "bottom" | "left">,
+            default: "bottom"
+        },
+        x: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        y: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        atPoint: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        styleProjection: {
+            type: null as unknown as PropType<(projection: PanelProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    inheritAttrs: false,
+    setup(props, { slots: $slots, attrs: $attrs, expose: $expose }) {
+        let $rendered: readonly unknown[];
+        const $part_fam_0 = new PartParticipant<BubbleParts, "panel">("panel", false);
+        const $inj_part_fam_0 = inject(BubbleDomain, undefined);
+        $part_fam_0.bind($inj_part_fam_0);
+        const $owner = new LiveInputs(() => ({
+            open: props.open as unknown === undefined ? true : readBool(props.open, "Panel.open"),
+            closable: props.closable as unknown === undefined ? true : readBool(props.closable, "Panel.closable"),
+            portal: props.portal as unknown === undefined ? true : readBool(props.portal, "Panel.portal"),
+            side: props.side as unknown === undefined ? "bottom" : readEnum(props.side, ["top", "right", "bottom", "left"], "Panel.side"),
+            x: props.x as unknown === undefined ? 0 : readNumber(props.x, "Panel.x"),
+            y: props.y as unknown === undefined ? 0 : readNumber(props.y, "Panel.y"),
+            atPoint: props.atPoint as unknown === undefined ? false : readBool(props.atPoint, "Panel.atPoint")
+        }));
+        const $initialInputs = $owner.read();
+        const closed = shallowRef<string>("");
+        const $geometry = new ViewGeometry();
+        const $overlay = new OverlaySurface();
+        const $portalOwner = shallowRef<HTMLElement>();
+        function $publishView(): void {
+            const $inputs = $owner.read();
+            $geometry.publishInputs($inputs.open, $inputs.portal, $inputs.side, 10, 4, $inputs.x, $inputs.y, $inputs.atPoint, true, $inputs.closable, false);
+        }
+        const $commitView = () => {
+            $overlay.project();
+            $geometry.commitRender($rendered, $publishView);
+        };
+        $geometry.publishInputs($initialInputs.open, $initialInputs.portal, $initialInputs.side, 10, 4, $initialInputs.x, $initialInputs.y, $initialInputs.atPoint, true, $initialInputs.closable, false);
+        function dismiss(reason: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(reason, "Panel.dismiss.reason");
+            return dispatchAction($owner, () => {
+                closed.value = closed.value + reason + " ";
+                return;
+            });
+        }
+        provide(BubbleDomain, $part_fam_0);
+        let $needsNativeCommit = false;
+        let $mountedRoot: HTMLElement | null = null;
+        let $mountedOwner: HTMLElement | null = null;
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $geometry.attach(_root, $signal, undefined);
+            $overlay.attach($geometry, _root, $portalOwner.value as HTMLElement, $signal, () => {
+                const $inputs = $owner.read();
+                return {
+                    open: $inputs.open,
+                    portal: $inputs.portal,
+                    shown: $inputs.open,
+                    position: {
+                        placement: $inputs.side,
+                        sideOffset: 10,
+                        collisionPadding: 4,
+                        x: $inputs.x,
+                        y: $inputs.y,
+                        atPoint: $inputs.atPoint,
+                        align: "start",
+                        strategy: "fixed"
+                    },
+                    boundary: {
+                        closeOnEscape: true,
+                        closeOnOutsidePress: $inputs.closable,
+                        closeOnFocusOutside: false
+                    }
+                };
+            }, {
+                trigger: () => {
+                    return $part_fam_0.domain ? $part_fam_0.domain.surfacesOf("pin") : [];
+                }
+            }, $sample => {
+                observeNativeAction(dismiss($sample));
+            }, undefined);
+            $part_fam_0.attach(_root, $signal, {});
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        watch($bindView, ($el, $prev) => {
+            if ($el && (!$prev || $el !== $prev)) {
+                if ($el && $portalOwner.value && ($el !== $mountedRoot || $portalOwner.value !== $mountedOwner)) {
+                    $needsNativeCommit = false;
+                    $viewEpoch($el);
+                    $commitView();
+                    $mountedRoot = $el;
+                    $mountedOwner = $portalOwner.value;
+                }
+            }
+        }, {
+            flush: "post"
+        });
+        watch($portalOwner, ($owner_2, $previousOwner) => {
+            if ($owner_2 && $owner_2 !== $previousOwner) {
+                if ($bindView.value && $owner_2 && ($bindView.value !== $mountedRoot || $owner_2 !== $mountedOwner)) {
+                    $needsNativeCommit = false;
+                    $viewEpoch($bindView.value);
+                    $commitView();
+                    $mountedRoot = $bindView.value;
+                    $mountedOwner = $owner_2;
+                }
+            }
+        }, {
+            flush: "post"
+        });
+        onMounted(() => {
+            ;
+        });
+        onUpdated(() => {
+            if ($needsNativeCommit && $mountedRoot && $bindView.value === $mountedRoot && $mountedOwner && $portalOwner.value === $mountedOwner) {
+                $needsNativeCommit = false;
+                $commitView();
+            }
+        });
+        onActivated(() => {
+            if ($bindView.value && $portalOwner.value && ($bindView.value !== $mountedRoot || $portalOwner.value !== $mountedOwner)) {
+                $needsNativeCommit = false;
+                $viewEpoch($bindView.value);
+                $commitView();
+                $mountedRoot = $bindView.value;
+                $mountedOwner = $portalOwner.value;
+            }
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+            $mountedRoot = null;
+            $mountedOwner = null;
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+            $mountedRoot = null;
+            $mountedOwner = null;
+        });
+        $expose({
+            get closed(): string {
+                $owner.read();
+                return closed.value;
+            }
+        });
+        return () => {
+            $needsNativeCommit = true;
+            const $renderInputs = $owner.read();
+            $rendered = [$renderInputs.open, $renderInputs.portal, $renderInputs.side, 10, 4, $renderInputs.x, $renderInputs.y, $renderInputs.atPoint, true, $renderInputs.closable, false];
+            $geometry.land();
+            return h("span", {
+                ref: $portalOwner,
+                style: {
+                    display: "contents"
+                }
+            }, $portalOwner.value ? [(() => {
+                    const $portalTarget = $overlay.target($portalOwner.value);
+                    if (!$portalTarget.parentNode)
+                        $portalOwner.value.append($portalTarget);
+                    return h(Teleport, {
+                        to: $portalTarget
+                    }, [h("div", mergeProps({
+                            ref: $bindView,
+                            style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
+                                closed: closed.value
+                            }))
+                        }, $attrs), [...($overlay.isOpen($renderInputs.open) ? [...$slots.default?.() ?? []] : [])])]);
+                })()] : []);
+        };
+    }
+});
+export { Panel };

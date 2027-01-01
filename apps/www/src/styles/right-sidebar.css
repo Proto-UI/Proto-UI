@@ -24,6 +24,6 @@
   }
 
   .right-sidebar h2 {
-    @apply mt-8 flex items-center text-muted-foreground bg-background pl-4 h-6 text-xs -mb-1;
+    @apply mt-8 flex items-center text-muted-foreground pl-4 h-6 text-xs -mb-1;
   }
 }

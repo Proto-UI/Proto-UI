@@ -16,6 +16,6 @@ description: 'Official entry points, community channels, and contribution links 
 
 ## Contributing
 
-- Contribution Guide: https://www.proto-ui.com/zh-cn/ecosystem/contribute/
+- Contribution Guide: https://www.proto-ui.com/en/contribute/
 - Issues: https://github.com/Proto-UI/Proto-UI/issues
 - Pull Requests: https://github.com/Proto-UI/Proto-UI/pulls

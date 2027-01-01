@@ -29,7 +29,6 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/alert-dialog')}
-  layout="browser"
   initialHost="wc"
   label="Alert Dialog usage example"
 />
@@ -37,7 +36,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 ### Material & Layering
 
 - **One sheet of glass**: `Content` is glass while it is open, with an opaque fill as its fallback. The glass draws edge and shadow, so there is no border. `Mask` dims the page to 80 % in light and 52 % in dark.
-- `Cancel` and `Action` request glass and show a soft spot under the pointer even on the opaque fallback. Pressing brightens the spot and applies Button’s spring response. Increased contrast and forced colors turn the spot off. `prominent` uses blue with a fine pointer and a neutral fill on touch. `destructive` uses red in both profiles.
+- `Cancel` and `Action` are flat, as in Apple’s alert, and show a soft spot under the pointer. Pressing brightens the spot and applies Button’s spring response. Increased contrast and forced colors turn the spot off. `prominent` is blue with a white label for a fine pointer and grey on touch. `destructive` has a red label, on grey for touch and on pale red for a fine pointer.
 - **Held panel feel**: Holding `Content` or any `Cancel`/`Action` command swells the whole glass panel by 1.50 % as one rigid body, follows a dragged pointer lightly (pull 0.45), and lights under the fingertip. Reduced motion stops the swell and pull while keeping touch light.
 - **Accessibility fallbacks**: Pass `material="opaque"` to opt out explicitly; reduced-transparency and high-contrast preferences fall back automatically to the style-owned opaque palette. Increased contrast and forced colors add a line around panel and commands.
 

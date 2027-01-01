@@ -15,11 +15,12 @@ const LINGER_MS = 170;
 export default definePrototype({
   name: 'liquid-glass-toggle-group-indicator',
   setup(def) {
-    const { offset, placed, moved, orientation } = asToggleGroupIndicator();
+    const { offset, placed, moved, orientation, direction, dragging } = asToggleGroupIndicator();
     def.anatomy.claim(SEGMENTS_FAMILY, { role: 'indicator' });
     const visual = def.context.consumeOptional(TOGGLE_GROUP_VISUAL_CONTEXT);
     const profile = def.meta.preference('preference.controlProfile');
     const reducedMotion = def.meta.preference('preference.reducedMotion');
+    const colorScheme = def.meta.preference('preference.colorScheme');
 
     // The curve stays within 1.1 % of Apple's slide, a spring of response 0.42 and damping 0.88.
     def.rule({
@@ -47,12 +48,25 @@ export default definePrototype({
         'top-[calc(var(--pui-offset)*1%)] left-0 right-0 h-[calc(var(--pui-extent)*1%)] rounded-[6px]'
       ),
     });
+    const mirrored = def.derive(
+      'mirrored',
+      (read) => read.get(direction) === 'rtl' && read.get(orientation) === 'horizontal'
+    );
+    def.rule({
+      when: (read) => read.get(mirrored) && !read.get(fine),
+      style: tw('left-auto right-[calc(2px_+_(100%_-_4px)_*_var(--pui-offset)_/_100)]'),
+    });
+    def.rule({
+      when: (read) => read.get(mirrored) && read.get(fine),
+      style: tw('left-auto right-[calc(var(--pui-offset)*1%)]'),
+    });
     def.rule({ when: (read) => !read.get(placed), style: tw('hidden') });
     def.rule({
       when: (read) =>
         read.get(moved) &&
         read.get(reducedMotion) === 'no-preference' &&
-        read.get(orientation) === 'horizontal',
+        read.get(orientation) === 'horizontal' &&
+        read.get(direction) === 'ltr',
       style: tw('transition-[left] duration-400 ease-[cubic-bezier(0.2,0.1,0.25,1.09)]'),
     });
     def.rule({
@@ -61,6 +75,30 @@ export default definePrototype({
         read.get(reducedMotion) === 'no-preference' &&
         read.get(orientation) === 'vertical',
       style: tw('transition-[top] duration-400 ease-[cubic-bezier(0.2,0.1,0.25,1.09)]'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(moved) && read.get(reducedMotion) === 'no-preference' && read.get(mirrored),
+      style: tw('transition-[right] duration-400 ease-[cubic-bezier(0.2,0.1,0.25,1.09)]'),
+    });
+    // Apple's mark is 76 to 88 ms behind the finger over the whole way. A straight transition that
+    // begins anew at every step gives that lag.
+    const pulled = def.derive(
+      'pulled',
+      (read) => read.get(dragging) && read.get(reducedMotion) === 'no-preference'
+    );
+    def.rule({
+      when: (read) =>
+        read.get(pulled) && read.get(orientation) === 'horizontal' && !read.get(mirrored),
+      style: tw('transition-[left] duration-100 ease-linear'),
+    });
+    def.rule({
+      when: (read) => read.get(pulled) && read.get(mirrored),
+      style: tw('transition-[right] duration-100 ease-linear'),
+    });
+    def.rule({
+      when: (read) => read.get(pulled) && read.get(orientation) === 'vertical',
+      style: tw('transition-[top] duration-100 ease-linear'),
     });
     // Apple marks it with the accent colour in a window, and flat.
     const prominent = def.derive('prominent', (read) => {
@@ -71,6 +109,11 @@ export default definePrototype({
     def.rule({ when: (read) => read.get(prominent), style: tw('bg-primary') });
 
     const lifted = def.state.define<boolean>('lifted', { initialize: () => false });
+    // At rest Apple's dark mark lets the page through. The glass needs an opaque fill to fall back to.
+    def.rule({
+      when: (read) => read.get(colorScheme) === 'dark' && !read.get(prominent) && !read.get(lifted),
+      style: tw('bg-segmented-mark/47'),
+    });
     const letGo = def.task('letGo', { policy: 'latest', lifetime: 'view' }, async (task) => {
       await task.await(delay, LINGER_MS);
       task.set(lifted, false);
@@ -107,12 +150,26 @@ export default definePrototype({
       damping: def.derive('damping', (read) => (read.get(lifted) ? LIFT.damping : LAND.damping)),
     });
     def.view.material({ source: { kind: 'in-app-backdrop' } });
+    const glassy = def.derive('glassy', (read) => {
+      const group = read.get(visual);
+      return read.get(lifted) && group.kind === 'some' && group.value.material === 'auto';
+    });
+    // Apple's glass shows the track smaller here, so the page appears above and below.
     def.rule({
-      when: (read) => {
-        const group = read.get(visual);
-        return read.get(lifted) && group.kind === 'some' && group.value.material === 'auto';
+      when: (read) => read.get(glassy) && read.get(reducedMotion) === 'no-preference',
+      material: {
+        intent: 'liquid-glass',
+        variant: 'lens',
+        thickness: 'thin',
+        fade: FADE,
+        minify: { x: 0.965, y: 0.81, rest: 96 / 121 },
+        // Apple bends the labels at the round ends and keeps their size.
+        labels: { grow: 1 },
       },
-      material: { intent: 'liquid-glass', variant: 'lens', fade: FADE },
+    });
+    def.rule({
+      when: (read) => read.get(glassy) && read.get(reducedMotion) !== 'no-preference',
+      material: { intent: 'liquid-glass', variant: 'lens', thickness: 'thin', fade: FADE },
     });
 
     return (r) => r.el('div', {}, [r.slot()]);

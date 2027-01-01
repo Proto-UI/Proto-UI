@@ -121,6 +121,7 @@ export default defineConfig({
   ],
   test: {
     environment: 'happy-dom',
+    setupFiles: ['./scripts/test/hold-mutation-observers.ts'],
     include: [...RUNTIME_TEST_INCLUDES],
   },
 });

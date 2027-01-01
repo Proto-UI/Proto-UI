@@ -3,7 +3,7 @@
   "id": "Alignment",
   "name": "Alignment",
   "source": {
-    "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+    "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
     "start": 3046,
     "end": 3491
   },
@@ -20,7 +20,7 @@
         "name": "child_key",
         "type": "text",
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 3176,
           "end": 3183
         }
@@ -38,7 +38,7 @@
             }
           },
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 3176,
             "end": 3183
           }
@@ -52,7 +52,7 @@
         "name": "child_key",
         "type": "text",
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 3233,
           "end": 3244
         }
@@ -70,7 +70,7 @@
             }
           },
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 3233,
             "end": 3244
           }
@@ -84,7 +84,7 @@
         "name": "child_key",
         "type": "text",
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 3290,
           "end": 3297
         }
@@ -102,7 +102,7 @@
             }
           },
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 3290,
             "end": 3297
           }
@@ -116,7 +116,7 @@
         "name": "child_key",
         "type": "text",
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 3345,
           "end": 3354
         }
@@ -134,7 +134,7 @@
             }
           },
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 3345,
             "end": 3354
           }
@@ -148,7 +148,7 @@
         "name": "child_key",
         "type": "text",
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 3401,
           "end": 3409
         }
@@ -166,7 +166,7 @@
             }
           },
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 3401,
             "end": 3409
           }
@@ -180,7 +180,7 @@
         "name": "child_key",
         "type": "text",
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 3453,
           "end": 3458
         }
@@ -198,7 +198,7 @@
             }
           },
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 3453,
             "end": 3458
           }
@@ -221,7 +221,7 @@
         "key": "child_key:1",
         "props": [],
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 3154,
           "end": 3197
         }
@@ -232,7 +232,7 @@
         "key": "child_key:2",
         "props": [],
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 3207,
           "end": 3258
         }
@@ -243,7 +243,7 @@
         "key": "child_key:3",
         "props": [],
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 3268,
           "end": 3311
         }
@@ -254,7 +254,7 @@
         "key": "child_key:4",
         "props": [],
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 3321,
           "end": 3368
         }
@@ -265,7 +265,7 @@
         "key": "child_key:5",
         "props": [],
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 3378,
           "end": 3423
         }
@@ -276,14 +276,14 @@
         "key": "child_key:6",
         "props": [],
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 3433,
           "end": 3472
         }
       }
     ],
     "source": {
-      "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+      "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
       "start": 3128,
       "end": 3482
     }
@@ -299,7 +299,7 @@
           "actions": [],
           "focusSelf": false,
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 208,
             "end": 216
           }
@@ -310,7 +310,7 @@
           "actions": [],
           "focusSelf": false,
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 218,
             "end": 231
           }
@@ -321,7 +321,7 @@
           "actions": [],
           "focusSelf": false,
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 233,
             "end": 242
           }
@@ -332,7 +332,7 @@
           "actions": [],
           "focusSelf": false,
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 244,
             "end": 255
           }
@@ -343,7 +343,7 @@
           "actions": [],
           "focusSelf": false,
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 257,
             "end": 267
           }
@@ -354,14 +354,14 @@
           "actions": [],
           "focusSelf": false,
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 269,
             "end": 276
           }
         }
       ],
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 154,
         "end": 282
       }
@@ -372,7 +372,7 @@
       "kind": "record",
       "fields": [],
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 1717,
         "end": 1738
       }
@@ -384,14 +384,14 @@
           "name": "reason",
           "type": "text",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 1717,
             "end": 1738
           }
         }
       ],
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 1717,
         "end": 1738
       }
@@ -404,7 +404,7 @@
           "tag": "applied",
           "payload": "data:0",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 1717,
             "end": 1738
           }
@@ -413,7 +413,7 @@
           "tag": "pending-target",
           "payload": "data:1",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 1717,
             "end": 1738
           }
@@ -422,14 +422,14 @@
           "tag": "unavailable",
           "payload": "data:1",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 1717,
             "end": 1738
           }
         }
       ],
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 1717,
         "end": 1738
       }
@@ -441,7 +441,7 @@
           "name": "altKey",
           "type": "bool",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 1879,
             "end": 1887
           }
@@ -450,7 +450,7 @@
           "name": "code",
           "type": "text",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 1879,
             "end": 1887
           }
@@ -459,7 +459,7 @@
           "name": "ctrlKey",
           "type": "bool",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 1879,
             "end": 1887
           }
@@ -468,7 +468,7 @@
           "name": "key",
           "type": "text",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 1879,
             "end": 1887
           }
@@ -477,7 +477,7 @@
           "name": "metaKey",
           "type": "bool",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 1879,
             "end": 1887
           }
@@ -486,7 +486,7 @@
           "name": "repeat",
           "type": "bool",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 1879,
             "end": 1887
           }
@@ -495,14 +495,14 @@
           "name": "shiftKey",
           "type": "bool",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 1879,
             "end": 1887
           }
         }
       ],
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 1879,
         "end": 1887
       }
@@ -512,7 +512,7 @@
       "family": "fam:0",
       "role": "reference",
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 2051,
         "end": 2097
       }
@@ -522,7 +522,7 @@
       "family": "fam:0",
       "role": "reference",
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 2051,
         "end": 2103
       }
@@ -532,7 +532,7 @@
       "family": "fam:0",
       "role": "row",
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 2126,
         "end": 2166
       }
@@ -542,7 +542,7 @@
       "family": "fam:0",
       "role": "row",
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 2228,
         "end": 2249
       }
@@ -552,7 +552,7 @@
       "family": "fam:0",
       "role": "surface",
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 2300,
         "end": 2344
       }
@@ -562,7 +562,7 @@
       "family": "fam:0",
       "role": "surface",
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 2300,
         "end": 2350
       }
@@ -572,7 +572,7 @@
       "family": "fam:0",
       "role": "scroll",
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 2374,
         "end": 2417
       }
@@ -582,7 +582,7 @@
       "family": "fam:0",
       "role": "scroll",
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 2374,
         "end": 2423
       }
@@ -595,7 +595,7 @@
       "id": "Group",
       "name": "Group",
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 305,
         "end": 489
       },
@@ -608,7 +608,7 @@
         {
           "kind": "anatomy",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 367,
             "end": 410
           },
@@ -626,7 +626,7 @@
             "name": "style",
             "type": "tokens",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 451,
               "end": 465
             }
@@ -646,7 +646,7 @@
                 }
               },
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 451,
                 "end": 465
               }
@@ -666,14 +666,14 @@
           {
             "kind": "slot",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 470,
               "end": 478
             }
           }
         ],
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 430,
           "end": 480
         },
@@ -684,7 +684,7 @@
       "id": "Reference",
       "name": "Reference",
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 516,
         "end": 718
       },
@@ -697,7 +697,7 @@
         {
           "kind": "anatomy",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 583,
             "end": 631
           },
@@ -715,7 +715,7 @@
             "name": "style",
             "type": "tokens",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 675,
               "end": 694
             }
@@ -735,7 +735,7 @@
                 }
               },
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 675,
                 "end": 694
               }
@@ -755,14 +755,14 @@
           {
             "kind": "slot",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 699,
               "end": 707
             }
           }
         ],
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 651,
           "end": 709
         },
@@ -773,7 +773,7 @@
       "id": "Frame",
       "name": "Frame",
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 1379,
         "end": 3029
       },
@@ -788,7 +788,7 @@
             "name": "result",
             "type": "text",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 1507,
               "end": 1571
             }
@@ -801,7 +801,7 @@
         {
           "kind": "anatomy",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 1442,
             "end": 1486
           },
@@ -814,7 +814,7 @@
         {
           "kind": "overlay",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 1577,
             "end": 1653
           },
@@ -823,7 +823,7 @@
               "name": "open",
               "fn": "overlay_open:3",
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 1596,
                 "end": 1606
               }
@@ -832,7 +832,7 @@
               "name": "portal",
               "fn": "overlay_portal:4",
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 1638,
                 "end": 1650
               }
@@ -848,7 +848,7 @@
         {
           "kind": "positioning",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 1659,
             "end": 1823
           },
@@ -865,7 +865,7 @@
             "name": "init_result",
             "type": "text",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 1556,
               "end": 1568
             }
@@ -883,7 +883,7 @@
                 }
               },
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 1562,
                 "end": 1568
               }
@@ -897,7 +897,7 @@
             "name": "overlay_open",
             "type": "bool",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 1602,
               "end": 1606
             }
@@ -915,7 +915,7 @@
                 }
               },
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 1602,
                 "end": 1606
               }
@@ -929,7 +929,7 @@
             "name": "overlay_portal",
             "type": "bool",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 1646,
               "end": 1650
             }
@@ -947,7 +947,7 @@
                 }
               },
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 1646,
                 "end": 1650
               }
@@ -961,7 +961,7 @@
             "name": "aligned",
             "type": "unit",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 1758,
               "end": 1814
             }
@@ -973,7 +973,7 @@
               "name": "s",
               "type": "data:2",
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 1764,
                 "end": 1765
               }
@@ -992,7 +992,7 @@
                 "discriminant": "status"
               },
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 1780,
                 "end": 1806
               }
@@ -1006,7 +1006,7 @@
             "name": "position",
             "type": "unit",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 1908,
               "end": 2897
             }
@@ -1018,7 +1018,7 @@
               "name": "key",
               "type": "data:3",
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 1914,
                 "end": 1917
               }
@@ -1056,7 +1056,7 @@
                   "op": "targetAlignment",
                   "args": [],
                   "source": {
-                    "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     "start": 1970,
                     "end": 1996
                   }
@@ -1064,7 +1064,7 @@
                 {
                   "kind": "return",
                   "source": {
-                    "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     "start": 2007,
                     "end": 2014
                   }
@@ -1072,7 +1072,7 @@
               ],
               "else": [],
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 1932,
                 "end": 2024
               }
@@ -1084,7 +1084,7 @@
                 "name": "reference",
                 "type": "data:5",
                 "source": {
-                  "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                  "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                   "start": 2039,
                   "end": 2103
                 }
@@ -1115,7 +1115,7 @@
                       }
                     ],
                     "source": {
-                      "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                      "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                       "start": 2051,
                       "end": 2097
                     }
@@ -1129,13 +1129,13 @@
                   }
                 ],
                 "source": {
-                  "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                  "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                   "start": 2051,
                   "end": 2103
                 }
               },
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 2033,
                 "end": 2104
               }
@@ -1147,7 +1147,7 @@
                 "name": "rows",
                 "type": "data:6",
                 "source": {
-                  "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                  "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                   "start": 2119,
                   "end": 2166
                 }
@@ -1173,13 +1173,13 @@
                   }
                 ],
                 "source": {
-                  "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                  "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                   "start": 2126,
                   "end": 2166
                 }
               },
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 2113,
                 "end": 2167
               }
@@ -1191,7 +1191,7 @@
                 "name": "last",
                 "type": "bool",
                 "source": {
-                  "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                  "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                   "start": 2182,
                   "end": 2206
                 }
@@ -1217,7 +1217,7 @@
                 "operandType": "text"
               },
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 2176,
                 "end": 2207
               }
@@ -1229,7 +1229,7 @@
                 "name": "row",
                 "type": "data:7",
                 "source": {
-                  "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                  "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                   "start": 2222,
                   "end": 2249
                 }
@@ -1266,13 +1266,13 @@
                   }
                 ],
                 "source": {
-                  "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                  "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                   "start": 2228,
                   "end": 2249
                 }
               },
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 2216,
                 "end": 2250
               }
@@ -1310,7 +1310,7 @@
                         }
                       ],
                       "source": {
-                        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                         "start": 2300,
                         "end": 2344
                       }
@@ -1324,7 +1324,7 @@
                     }
                   ],
                   "source": {
-                    "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     "start": 2300,
                     "end": 2350
                   }
@@ -1355,7 +1355,7 @@
                         }
                       ],
                       "source": {
-                        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                         "start": 2374,
                         "end": 2417
                       }
@@ -1369,7 +1369,7 @@
                     }
                   ],
                   "source": {
-                    "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     "start": 2374,
                     "end": 2423
                   }
@@ -1447,7 +1447,7 @@
                 }
               ],
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 2259,
                 "end": 2889
               }
@@ -1461,7 +1461,7 @@
             "name": "text",
             "type": "text",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 2993,
               "end": 3006
             }
@@ -1476,7 +1476,7 @@
                 "id": "st_result:1"
               },
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 2993,
                 "end": 3006
               }
@@ -1492,7 +1492,7 @@
             "name": "style",
             "type": "tokens",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 2955,
               "end": 2970
             }
@@ -1512,7 +1512,7 @@
                 }
               },
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 2955,
                 "end": 2970
               }
@@ -1529,7 +1529,7 @@
           "payload": "data:3",
           "fn": "act_position:6",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 1829,
             "end": 2904
           }
@@ -1549,14 +1549,14 @@
                 "kind": "text",
                 "value": "text:11",
                 "source": {
-                  "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                  "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                   "start": 2993,
                   "end": 3006
                 }
               }
             ],
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 2975,
               "end": 3008
             }
@@ -1564,14 +1564,14 @@
           {
             "kind": "slot",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 3010,
               "end": 3018
             }
           }
         ],
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 2930,
           "end": 3020
         },
@@ -1582,7 +1582,7 @@
       "id": "Surface",
       "name": "Surface",
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 743,
         "end": 936
       },
@@ -1595,7 +1595,7 @@
         {
           "kind": "anatomy",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 808,
             "end": 854
           },
@@ -1613,7 +1613,7 @@
             "name": "style",
             "type": "tokens",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 895,
               "end": 912
             }
@@ -1633,7 +1633,7 @@
                 }
               },
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 895,
                 "end": 912
               }
@@ -1653,14 +1653,14 @@
           {
             "kind": "slot",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 917,
               "end": 925
             }
           }
         ],
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 874,
           "end": 927
         },
@@ -1671,7 +1671,7 @@
       "id": "Scroll",
       "name": "Scroll",
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 960,
         "end": 1154
       },
@@ -1684,7 +1684,7 @@
         {
           "kind": "anatomy",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 1024,
             "end": 1069
           },
@@ -1702,7 +1702,7 @@
             "name": "style",
             "type": "tokens",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 1114,
               "end": 1130
             }
@@ -1722,7 +1722,7 @@
                 }
               },
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 1114,
                 "end": 1130
               }
@@ -1742,14 +1742,14 @@
           {
             "kind": "slot",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 1135,
               "end": 1143
             }
           }
         ],
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 1089,
           "end": 1145
         },
@@ -1760,7 +1760,7 @@
       "id": "Row",
       "name": "Row",
       "source": {
-        "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+        "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
         "start": 1175,
         "end": 1356
       },
@@ -1773,7 +1773,7 @@
         {
           "kind": "anatomy",
           "source": {
-            "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+            "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
             "start": 1236,
             "end": 1278
           },
@@ -1791,7 +1791,7 @@
             "name": "style",
             "type": "tokens",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 1319,
               "end": 1332
             }
@@ -1811,7 +1811,7 @@
                 }
               },
               "source": {
-                "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                 "start": 1319,
                 "end": 1332
               }
@@ -1831,14 +1831,14 @@
           {
             "kind": "slot",
             "source": {
-              "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+              "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
               "start": 1337,
               "end": 1345
             }
           }
         ],
         "source": {
-          "file": "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+          "file": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
           "start": 1298,
           "end": 1347
         },

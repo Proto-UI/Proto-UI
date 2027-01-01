@@ -15,6 +15,7 @@ export { default as contextMenuRoot } from './root.proto';
 export { default as contextMenuTrigger } from './trigger.proto';
 export { default as contextMenuContent, type ContextMenuContentProps } from './content.proto';
 export { default as contextMenuItem, type ContextMenuItemProps } from './item.proto';
+export { default as contextMenuShortcut } from './shortcut.proto';
 
 const extensions = createLiquidGlassMenuExtensions({
   slug: 'context-menu',

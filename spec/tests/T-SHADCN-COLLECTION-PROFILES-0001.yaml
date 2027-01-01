@@ -16,6 +16,9 @@ cases:
       - P-SHADCN-TOOLBAR-ADMISSION
       - P-SHADCN-TREE-ADMISSION
     expectation: collection-profiles-preserve-owners
+exercises:
+  prototypes:
+    - P-SHADCN-TREE
 implementations:
   - id: shadcn-collection-profiles-r91
     kind: module-test

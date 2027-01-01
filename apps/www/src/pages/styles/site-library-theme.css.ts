@@ -1,5 +1,6 @@
 import { renderThemeCss as renderBootstrapThemeCss } from '@proto.ui/prototypes-duostrap/theme';
 import { renderBrutalistThemeCss } from '@proto.ui/prototypes-brutalist/theme';
+import { renderThemeCss as renderLiquidGlassThemeCss } from '@proto.ui/prototypes-liquid-glass/theme';
 import { SHADCN_TYPOGRAPHY } from '@proto.ui/prototypes-shadcn/text';
 
 export function GET() {
@@ -16,11 +17,22 @@ export function GET() {
       lightSelector: ':root',
       darkSelector: ":root.dark, :root[data-theme='dark']",
     }),
+    renderLiquidGlassThemeCss({
+      variablePrefix: 'site-liquid-glass-',
+      lightSelector: ':root',
+      darkSelector: ":root.dark, :root[data-theme='dark']",
+    }),
     renderBrutalistThemeCss({
       variablePrefix: 'site-brutalist-',
       includeSelection: false,
       lightSelector: ':root',
       darkSelector: ":root.dark, :root[data-theme='dark']",
+    }),
+    renderLiquidGlassThemeCss({
+      variablePrefix: 'pui-',
+      lightSelector: "[data-site-control-family='liquid-glass']",
+      darkSelector:
+        ":root.dark [data-site-control-family='liquid-glass'], :root[data-theme='dark'] [data-site-control-family='liquid-glass']",
     }),
     renderBrutalistThemeCss({
       variablePrefix: 'pui-',

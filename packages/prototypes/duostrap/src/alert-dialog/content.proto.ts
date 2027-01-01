@@ -1,14 +1,22 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { asAlertDialogContent } from '@proto.ui/prototypes-base/alert-dialog';
-import { useModalPresence } from '../dialog/presence';
+import { setupAlertDialogContent } from '@proto.ui/prototypes-base/alert-dialog/content/proto';
 
-export default definePrototype({
+const alertDialogContent = definePrototype({
   name: 'duostrap-alert-dialog-content',
   setup(def) {
-    const props = def.props.define({
-      size: { type: 'enum', empty: 'fallback', options: ['default', 'sm'], default: 'default' },
+    setupAlertDialogContent(def, {
+      enterDuration: 300,
+      leaveDuration: 300,
+      path: {
+        closed: { opacity: 0, top: { px: 0, rootText: 0, containingBlock: -0.25 } },
+        entered: { opacity: 1, top: { px: 0, rootText: 0, containingBlock: 0.1 } },
+        easing: [0, 0, 1, 1],
+        channelEasing: { top: [0, 0, 0.58, 1] },
+      },
     });
-    const behavior = asAlertDialogContent();
+    const props = def.props.define({
+      size: { type: 'enum', options: ['default', 'sm'], default: 'default', empty: 'fallback' },
+    });
     // b4c4072 less/modals.less: .modal's entered geometry and palette. The
     // available-region cap is a Proto safety constraint, not a Bootstrap rule.
     def.rule({
@@ -25,19 +33,8 @@ export default definePrototype({
       when: (read) => read.get(props.size) === 'sm',
       style: tw('w-[360px] max-w-[min(360px,var(--proto-ui-available-region-width,100%))]'),
     });
-    // Top and opacity borrow the same Transition attempt and independent deadline.
-    behavior.asTransition.configure({
-      enterDuration: 300,
-      leaveDuration: 300,
-      completion: { kind: 'presentation', timeoutMs: 1000 },
-    });
-    useModalPresence({
-      owner: behavior.asTransition.presentationOwner,
-      closed: { opacity: 0, top: { px: 0, rootText: 0, containingBlock: -0.25 } },
-      entered: { opacity: 1, top: { px: 0, rootText: 0, containingBlock: 0.1 } },
-      easing: [0, 0, 1, 1],
-      channelEasing: { top: [0, 0, 0.58, 1] },
-    });
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default alertDialogContent;

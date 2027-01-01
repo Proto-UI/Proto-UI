@@ -21,6 +21,10 @@ export const LIQUID_GLASS_OPTICS = {
   cornerSinkAt: 0.885,
   /** of the radius: how far it reaches to both sides of that place */
   cornerSinkWidth: 0.424,
+  /** of the radius: the `border-radius` that draws the outline of the system with corner-shape */
+  cornerCssBox: 1.37,
+  /** the number of its `superellipse()`; off by 0.5 % of the radius */
+  cornerCssShape: 1.55,
   /** large regular glass only: weight of the direction to the centre beside the inward direction */
   lensPull: 0.9,
   /** of the shorter side */
@@ -73,6 +77,60 @@ export const LIQUID_GLASS_OPTICS = {
   lensRimDarkGain: 1.5872,
   /** gain of its luma */
   lensRimDarkLuma: -1.1966,
+  /** pt, shorter side of the thin-lens values that end in -a: the held segment */
+  lensThinSideA: 44,
+  /** pt, shorter side of the thin-lens values that end in -b: the held tab */
+  lensThinSideB: 73,
+  /** pt, width of the band that bends */
+  lensThinZoneA: 5.6,
+  /** pt */
+  lensThinZoneB: 6.07,
+  /** pt, shift at the edge */
+  lensThinReachA: 6.8,
+  /** pt */
+  lensThinReachB: 19,
+  /** of the height above the middle: how far each of the seven rays lies beside the last, to the side */
+  lensThinSplitAcrossA: 0.041,
+  /** of the same */
+  lensThinSplitAcrossB: 0.0593,
+  /** of the distance from the middle to the side: how far each ray lies above the last */
+  lensThinSplitAlongA: 0,
+  /** of the same */
+  lensThinSplitAlongB: 0.0138,
+  /** pt below the edge where the rays meet; from half of it outwards they are fully apart */
+  lensThinSplitFadeA: 7.7,
+  /** pt */
+  lensThinSplitFadeB: 13.9,
+  /** level, at every size */
+  lensThinLift: 0.005,
+  /** gain of the backdrop, at every size */
+  lensThinGain: 0.961,
+  /** share of the light lost inside the edge */
+  lensThinInnerA: 0.076,
+  /** share of the light lost inside the edge */
+  lensThinInnerB: 0,
+  /** share of the first of the seven rays in red; blue has them in the other order */
+  lensThinRed1: 0.038,
+  /** second ray */
+  lensThinRed2: 0.044,
+  /** third ray */
+  lensThinRed3: 0.032,
+  /** middle ray */
+  lensThinRed4: 0.346,
+  /** fifth ray */
+  lensThinRed5: 0.128,
+  /** sixth ray */
+  lensThinRed6: 0.196,
+  /** last ray */
+  lensThinRed7: 0.216,
+  /** share of the first and the last ray in green */
+  lensThinGreen1: 0.021,
+  /** second and sixth ray */
+  lensThinGreen2: 0.063,
+  /** third and fifth ray */
+  lensThinGreen3: 0.148,
+  /** middle ray */
+  lensThinGreen4: 0.536,
   /** strength of the grey under the lens */
   lensShadow: 0.2078,
   /** level */
@@ -83,6 +141,8 @@ export const LIQUID_GLASS_OPTICS = {
   lensShadowDown: 0.1879,
   /** pt, sigma */
   blurClear: 1.4,
+  /** pt, sigma; frosted is the glass of menus and popovers on macOS */
+  blurFrosted: 10,
   /** pt, sigma up to blur-side-small */
   blurRegularSmall: 2.2,
   /** pt, sigma from blur-side-large */
@@ -217,6 +277,30 @@ export const LIQUID_GLASS_OPTICS = {
   rimOutsideSmall: 0.14,
   /** pt, the same for large regular glass */
   rimOutsideLarge: 18,
+  /** level of the line inside the edge on light frosted glass */
+  frostedRimLightLift: 0.612,
+  /** gain of the luma of the glass */
+  frostedRimLightLuma: 0.39,
+  /** gain of its chroma */
+  frostedRimLightChroma: 1.05,
+  /** level of the same line on dark frosted glass */
+  frostedRimDarkLift: 0.27,
+  /** gain of the luma of the glass */
+  frostedRimDarkLuma: 0.88,
+  /** gain of its chroma */
+  frostedRimDarkChroma: 1.6,
+  /** black of the 1 pt line outside light frosted glass */
+  frostedLineLight: 0.14,
+  /** the same outside dark frosted glass */
+  frostedLineDark: 0.84,
+  /** pt, sigma */
+  frostedShadowBlur: 11,
+  /** pt */
+  frostedShadowDown: 6,
+  /** black over the backdrop under full shadow */
+  frostedShadowLight: 0.22,
+  /** the same for dark frosted glass */
+  frostedShadowDark: 0.28,
   /** pt, added to the shape and its radius on every side; regular glass only */
   shadowGrow: 10,
   /** pt, sigma */

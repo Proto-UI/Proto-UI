@@ -6,7 +6,7 @@ import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anat
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
 interface Base_alert_dialogParts {
     readonly root: {
-        readonly requestFromCommand: (a0: boolean, a1: string, a2: string) => void;
+        readonly request: (a0: boolean, a1: string, a2: string) => void;
     };
     readonly trigger: {};
     readonly mask: {};
@@ -39,7 +39,7 @@ class BrutalistAlertDialogFooter extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -54,7 +54,8 @@ class BrutalistAlertDialogFooter extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const $render = () => {
-            this.#hostRoot.classes("flex min-w-0 flex-wrap-reverse gap-3 items-center justify-end");
+            this.#hostRoot.attribute("data-pui-style", "flex min-w-0 flex-wrap-reverse gap-3 items-center justify-end");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

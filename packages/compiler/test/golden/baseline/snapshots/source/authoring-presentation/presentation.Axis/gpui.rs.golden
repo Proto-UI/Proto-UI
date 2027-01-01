@@ -20,16 +20,30 @@ mod __pui_generated {
 
     #[derive(Clone, Debug, PartialEq)]
     pub struct AxisData0 {
+        pub altKey: bool,
+        pub ctrlKey: bool,
         pub deltaX: f64,
         pub deltaY: f64,
+        pub distanceX: f64,
+        pub distanceY: f64,
         pub generation: f64,
+        pub layoutProgress: f64,
+        pub metaKey: bool,
+        pub originIndex: f64,
         pub phase: String,
+        pub pointerType: String,
+        pub pressCount: f64,
         pub ratioX: f64,
         pub ratioY: f64,
         pub reason: String,
         pub revision: f64,
+        pub shiftKey: bool,
         pub totalX: f64,
         pub totalY: f64,
+        pub velocityX: f64,
+        pub velocityY: f64,
+        pub x: f64,
+        pub y: f64,
     }
 
     #[derive(Clone, Debug)]
@@ -90,6 +104,7 @@ mod __pui_generated {
                 read_only: false,
                 direction_rtl: false,
                 vertical: None,
+                contact_basis: None,
                 epoch: None,
             });
             Self {
@@ -167,22 +182,37 @@ mod __pui_generated {
                 read_only: false,
                 direction_rtl: false,
                 vertical: None,
+                contact_basis: None,
                 epoch: None,
             });
         }
 
         fn __pui_axis_sample(&mut self, cx: &mut Cx<Self>, sample: p::view_axis::AxisSample) {
             let sample = AxisData0 {
+                altKey: sample.alt_key,
+                ctrlKey: sample.ctrl_key,
                 deltaX: sample.delta_x,
                 deltaY: sample.delta_y,
+                distanceX: sample.distance_x,
+                distanceY: sample.distance_y,
                 generation: sample.generation,
+                layoutProgress: sample.layout_progress,
+                metaKey: sample.meta_key,
+                originIndex: sample.origin_index,
                 phase: String::from(sample.phase),
+                pointerType: String::from(sample.pointer_type),
+                pressCount: sample.press_count,
                 ratioX: sample.ratio_x,
                 ratioY: sample.ratio_y,
                 reason: String::from(sample.reason),
                 revision: sample.revision,
+                shiftKey: sample.shift_key,
                 totalX: sample.total_x,
                 totalY: sample.total_y,
+                velocityX: sample.velocity_x,
+                velocityY: sample.velocity_y,
+                x: sample.x,
+                y: sample.y,
             };
             p::dispatch_action(
                 true,
@@ -191,6 +221,10 @@ mod __pui_generated {
                 move |__pui_v, __pui_c| __pui_v.__pui_submit(AxisCommand::Action0(sample), __pui_c),
                 |_, _| {},
             );
+        }
+
+        pub fn axis_handle(&self) -> p::view_axis::ViewAxisHandle {
+            self.view_axis.handle()
         }
     }
 
@@ -207,6 +241,7 @@ mod __pui_generated {
                 read_only: false,
                 direction_rtl: false,
                 vertical: None,
+                contact_basis: None,
                 epoch: None,
             };
             self.view_axis.publish(__pui_axis_options);

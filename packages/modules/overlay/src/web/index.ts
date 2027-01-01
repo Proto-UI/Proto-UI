@@ -1,4 +1,6 @@
 import {
+  createWebAvailableSpaceHost,
+  readAvailableLayout,
   measurePosition,
   type PositionOptions,
   type PositionSample,
@@ -6,6 +8,8 @@ import {
 } from '@proto.ui/module-positioning/web';
 
 import { createWebBoundaryHostBridge } from '@proto.ui/module-boundary';
+import { createWebOverlayModal } from './modal-lock';
+import { createZIndexOverlayLayerScheduler } from './z-index-layer-scheduler';
 import type { TargetAlignmentStatus } from '@proto.ui/core';
 import { portalOwners, type AlignmentOwner, type WebTargetAlignment } from './target-alignment';
 export { WebTargetAlignment } from './target-alignment';
@@ -88,6 +92,12 @@ export interface OverlayScope {
 export interface OverlayLayerInputs {
   open: boolean;
   shown: boolean;
+  modal?: boolean;
+  /** `false` keeps a passive layer out of the arbitration of outside presses and focus. */
+  boundaryStack?: boolean;
+  layerRole?: string;
+  availableSpace?: boolean;
+  availableLayout?: import('@proto.ui/core').AvailableLayoutValues;
   portal?: boolean;
   container?: string;
   scope?: OverlayScope;
@@ -221,8 +231,17 @@ function enter(layer: Layer, container = false, last = false, reason?: OverlaySc
   return focusEl((last ? els.at(-1) : els[0]) ?? layer.root, reason);
 }
 
+/** Where the focus goes when a scope opens: to the part that asks for it, else as `enter` does. */
+function enterOpened(layer: Layer, container: boolean, reason?: OverlayScope['reason']) {
+  const asks = container
+    ? undefined
+    : tabbable(layer.root).find((element) => element.getAttribute('data-pui-scope-entry') !== null);
+  return (asks !== undefined && focusEl(asks, reason)) || enter(layer, container, false, reason);
+}
+
 class LayerStack {
   readonly layers: Layer[] = [];
+  scheduler?: ReturnType<typeof createZIndexOverlayLayerScheduler>;
   readonly life = new AbortController();
   readonly doc: LayerDocument;
   #press?: { owner?: HTMLElement; dismissed: boolean };
@@ -237,7 +256,7 @@ class LayerStack {
       (e) => {
         this.#press = undefined;
         if (e.isComposing) return;
-        const top = this.dismissTop();
+        const top = this.escapeTop();
         if (top && e.key === 'Escape' && top.read().boundary?.closeOnEscape && top.dismiss) {
           e.preventDefault();
           top.dismiss('escape');
@@ -344,7 +363,21 @@ class LayerStack {
     return this.#last(this.#isLive);
   }
   dismissTop() {
-    return this.#last((l) => this.#isLive(l) && !l.read().scopeOnly);
+    return this.#last((l) => {
+      if (!this.#isLive(l)) return false;
+      const inputs = l.read();
+      return !inputs.scopeOnly && inputs.boundaryStack !== false;
+    });
+  }
+  /** A layer outside the arbitration of presses still takes Escape when it asks for it. */
+  escapeTop() {
+    return this.#last((l) => {
+      if (!this.#isLive(l)) return false;
+      const inputs = l.read();
+      return (
+        !inputs.scopeOnly && (inputs.boundaryStack !== false || inputs.boundary?.closeOnEscape)
+      );
+    });
   }
   focusScope() {
     return this.#last((l) => {
@@ -511,7 +544,7 @@ export class OverlaySurface {
     const entry = options?.entry && options.entry !== 'configured' ? options.entry : scope?.entry;
     if (!wasActive && layer.read().scopeOnly) layer.previous = activeEl(layer.owner.ownerDocument);
     if (entry === 'manual') return;
-    enter(layer, entry === 'container', false, options?.reason ?? scope?.reason);
+    enterOpened(layer, entry === 'container', options?.reason ?? scope?.reason);
   }
   deactivateScope(options?: { reason?: OverlayScope['reason']; preventScroll?: boolean }) {
     const wasActive = this.#scopeActive;
@@ -715,6 +748,8 @@ export class OverlaySurface {
     let activeWin: Document['defaultView'] = null;
     let anchor: HTMLElement | undefined;
     let entering = false;
+    let space: ReturnType<ReturnType<typeof createWebAvailableSpaceHost>['attach']> | undefined;
+    let shownLayout: string | undefined;
     let observer: ResizeObserver | undefined;
     let scrollFrame: number | undefined;
     let scrollFrameWin: Document['defaultView'] = null;
@@ -825,8 +860,31 @@ export class OverlaySurface {
             signal: life.signal,
           });
         }
+        const modal = inputs.modal ? createWebOverlayModal(doc) : undefined;
+        const releaseLayer = inputs.layerRole
+          ? (stack.scheduler ??= createZIndexOverlayLayerScheduler()).attach(root, {
+              role: inputs.layerRole,
+              offset: 0,
+              modal: inputs.modal ?? false,
+              portal: inputs.portal ?? true,
+            })
+          : undefined;
+        modal?.lock();
+        shownLayout = JSON.stringify(inputs.availableLayout);
+        space = inputs.availableSpace
+          ? createWebAvailableSpaceHost().attach({
+              target: root,
+              boundary: 'root-content',
+              viewEpoch: frame.generation,
+              layout: inputs.availableLayout && readAvailableLayout(inputs.availableLayout),
+            })
+          : undefined;
         this.#stop = (restore) => {
           this.#stop = this.#layer = undefined;
+          space?.dispose();
+          space = undefined;
+          releaseLayer?.();
+          modal?.unlock();
           alignment?.clear();
           cancelScrollFrame();
           life!.abort();
@@ -839,6 +897,11 @@ export class OverlaySurface {
           if (inputs.position) styleNames.forEach((k, i) => root.style.setProperty(k, styles[i]!));
           stack.remove(layer, restore);
         };
+      }
+      const layout = inputs.availableLayout && JSON.stringify(inputs.availableLayout);
+      if (layout !== shownLayout && inputs.availableLayout) {
+        shownLayout = layout;
+        space?.updateLayout?.(readAvailableLayout(inputs.availableLayout));
       }
       if (alignment?.active) {
         last = undefined;
@@ -877,7 +940,7 @@ export class OverlaySurface {
           entry !== 'manual' &&
           doc[stackKey]?.focusScope() === this.#layer
         )
-          enter(this.#layer, entry === 'container', false, pending?.reason ?? scope.reason);
+          enterOpened(this.#layer, entry === 'container', pending?.reason ?? scope.reason);
       }
     };
     this.#refresh = update;

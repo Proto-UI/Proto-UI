@@ -50,6 +50,9 @@ verifies:
   tests: [{ id: T-BASE-CAROUSEL-CONTINUOUS-0001, since: 0.3.0-alpha.2 }]
 sources:
   - path: packages/prototypes/base/src/carousel/
+  - path: packages/prototypes/base/src/carousel/root.proto.ts
+  - path: packages/prototypes/base/src/carousel/viewport.proto.ts
+  - path: packages/prototypes/base/src/carousel/slide.proto.ts
 openQuestions:
   - id: P-BASE-CAROUSEL-Q-ADMISSION
     question:
@@ -58,6 +61,9 @@ openQuestions:
     blocks:
       - activation:P-BASE-CAROUSEL
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: A surface that comes to rest takes the nearest index whatever moved it, and the viewport goes to the place that holds after the owner has heard. The collection members of the Root and the Slides are removed. Slides are counted by slideCount.
   - version: 0.3.0-alpha.2
     change: revised
     summary: Defined continuous drag/native scroll, controlled snapping, responsive equal-slide viewports and cancellation separately from stable admission.

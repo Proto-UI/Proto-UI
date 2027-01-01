@@ -1,4 +1,5 @@
-import { RootMotion } from '@proto.ui/module-feedback/web';
+import { RootMotion, shownTouchLight } from '@proto.ui/module-feedback/web';
+import { isBentLabel } from './lens-labels';
 import { readPaintedGlass, type PaintedGlass } from './painted-glass';
 
 type Corner = Readonly<{ x: number; y: number }>;
@@ -19,6 +20,8 @@ export type FlatBox = Readonly<{
   shadow?: Readonly<{ x: number; y: number; blur: number }>;
   /** Replaces the colour: where it runs to, as a vector, and its colours along the way. */
   gradient?: Gradient;
+  /** Replaces the colour: a round light, with its colours from the middle outwards. */
+  light?: Readonly<{ x: number; y: number; radius: number; stops: Gradient['stops'] }>;
   /** Replaces the colour once it is decoded. */
   glass?: PaintedGlass;
   color: string;
@@ -241,6 +244,19 @@ function flatPaint(
   ];
 }
 
+/** The light of a finger on the element. It lies over the fill and under everything in the element. */
+function lightOf(element: Element, css: CSSStyleDeclaration, box: DOMRect, scale: Scale) {
+  const light = shownTouchLight(element as HTMLElement);
+  if (!light) return [];
+  const { inner } = shapes(css, box, scale);
+  const { x, y, radius, stops, fill } = light;
+  const spot = { x: inner.x + x * scale[0], y: inner.y + y * scale[1], radius: radius * scale[0] };
+  return [
+    ...(fill ? [{ shape: widen(inner, -scale[0]), color: fill }] : []),
+    { shape: inner, light: { ...spot, stops }, color: '' },
+  ];
+}
+
 /** Whether a line of the text that stands directly in the element lies in the area. */
 function hasTextIn(
   element: Element,
@@ -257,6 +273,12 @@ function hasTextIn(
     });
   });
 }
+
+/**
+ * The glass is a picture inside its host, so a plain blur of the host blurs both alike.
+ */
+export const isBlurred = (css: { filter?: string }): boolean =>
+  /^blur\([\d.]+px\)$/.test(css.filter ?? '');
 
 /** What makes a layer besides position, level, opacity, scale and place, with its initial value. */
 const ORDER_EFFECTS = [
@@ -382,7 +404,9 @@ export function createFlatBoxes(
       const css = style(node) as unknown as Record<string, string | undefined>;
       return (
         !!node.shadowRoot ||
-        ORDER_EFFECTS.some(([key, initial]) => set(css[key], initial)) ||
+        ORDER_EFFECTS.some(
+          ([key, initial]) => set(css[key], initial) && !(key === 'filter' && isBentLabel(node))
+        ) ||
         /matrix3d/.test(css.transform ?? '') ||
         TOP_LAYER.some((state) => matches(node, state))
       );
@@ -526,7 +550,9 @@ export function createFlatBoxes(
   function paintOf(element: Element, box: DOMRect, fromAncestor: boolean) {
     const factor = scale(element);
     if (!factor) return null;
-    if (!isGlass(element as HTMLElement)) return flatPaint(style(element), box, factor);
+    const lit = (paint: ReturnType<typeof flatPaint>) =>
+      paint && [...paint, ...lightOf(element, style(element), box, factor)];
+    if (!isGlass(element as HTMLElement)) return lit(flatPaint(style(element), box, factor));
     if (fromAncestor) {
       if (!allowAncestorGlass) return null;
       if (overGlass === true && lowers.length > 0 && !lowers.includes(element)) return null;
@@ -551,7 +577,7 @@ export function createFlatBoxes(
     const shows = (element as HTMLElement).dataset.materialQuality === 'self-optical';
     const paint = shows && !glass ? null : flatPaint(style(element), box, factor, glass);
     if (paint && !lowers.includes(element)) lowers.push(element);
-    return paint;
+    return lit(paint);
   }
 
   const found: Array<{ element: Element; boxes: FlatBox[] }> = [];
@@ -638,10 +664,15 @@ export function signFlatBoxes(
   ];
   return boxes.length
     ? JSON.stringify(
-        boxes.map(({ shape, hole, shadow, gradient, glass, color, opacity, clips }) => [
+        boxes.map(({ shape, hole, shadow, gradient, light, glass, color, opacity, clips }) => [
           place(shape),
           shadow,
           gradient,
+          light && {
+            ...light,
+            x: number(light.x - origin.left),
+            y: number(light.y - origin.top),
+          },
           glass?.id,
           hole && place(hole),
           color,
@@ -680,7 +711,7 @@ export function composeFlatBackdrop(
   context.setTransform(dpr, 0, 0, dpr, -(origin.left * dpr + x), -(origin.top * dpr + y));
   const trace = (shape: Shape) =>
     context.roundRect(shape.x, shape.y, shape.width, shape.height, shape.corners);
-  for (const { shape, hole, shadow, gradient, glass, color, opacity, clips } of boxes) {
+  for (const { shape, hole, shadow, gradient, light, glass, color, opacity, clips } of boxes) {
     context.save();
     for (const clip of clips) {
       context.beginPath();
@@ -712,6 +743,11 @@ export function composeFlatBackdrop(
         const [dx, dy] = [gradient.x / 2, gradient.y / 2];
         const run = context.createLinearGradient(x - dx, y - dy, x + dx, y + dy);
         for (const { at, color } of gradient.stops) run.addColorStop(at, color);
+        context.fillStyle = run;
+      } else if (light) {
+        const { x, y, radius, stops } = light;
+        const run = context.createRadialGradient(x, y, 0, x, y, radius);
+        for (const { at, color } of stops) run.addColorStop(at, color);
         context.fillStyle = run;
       } else context.fillStyle = color;
       context.beginPath();

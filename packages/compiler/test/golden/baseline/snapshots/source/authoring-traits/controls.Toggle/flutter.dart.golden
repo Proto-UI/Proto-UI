@@ -139,7 +139,6 @@ class ToggleState extends State<Toggle> {
   ProtoActionDispatch<void> _activate() {
     return _actions.run<void>(() {
       var pending_active = _active;
-      (bool,)? pendingEffect;
       if (widget.disabled) {
         return;
       }
@@ -147,16 +146,14 @@ class ToggleState extends State<Toggle> {
       if (widget.active == null) {
         pending_active = next;
       }
-      pendingEffect = (next,);
+      final operand = next;
       _active = pending_active;
       if (!_viewRetiring) {
         setState(() {});
       }
-      if (pendingEffect case (final prepared,)) {
-        _actions.effect(() {
-          widget.onRequest?.call(prepared);
-        });
-      }
+      _actions.effect(() {
+        widget.onRequest?.call(operand);
+      });
       return;
     });
   }

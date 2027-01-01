@@ -1,7 +1,7 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { asDialogRoot } from '@proto.ui/prototypes-base/dialog';
+import { asDialogRoot } from '@proto.ui/prototypes-base/dialog/root/proto';
 
-export default definePrototype({
+const dialogRoot = definePrototype({
   name: 'duostrap-dialog-root',
   setup(def) {
     asDialogRoot();
@@ -9,3 +9,5 @@ export default definePrototype({
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dialogRoot;

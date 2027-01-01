@@ -20,9 +20,10 @@ export function reference(input: {
   width: number;
   height: number;
   radius: number;
+  continuous?: boolean;
   scale: number;
   scheme: 'light' | 'dark';
-  variant: 'regular' | 'clear' | 'lens';
+  variant: 'regular' | 'clear' | 'frosted' | 'lens';
   view?: readonly [number, number];
   tint?: readonly [number, number, number];
 }): ReferenceImage;

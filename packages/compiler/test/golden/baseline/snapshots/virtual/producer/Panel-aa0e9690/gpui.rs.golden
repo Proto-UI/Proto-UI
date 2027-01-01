@@ -1,0 +1,579 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, context as pc, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    pub use pc::MissingContext;
+
+    #[derive(Clone, Default, PartialEq)]
+    pub struct ContextSlots {}
+
+    pub type ContextScope = pc::Scope<ContextSlots>;
+
+    impl pc::ClearSlots for ContextSlots {
+        fn clear_slots(&mut self) {}
+    }
+
+    impl pc::BindShared for ContextSlots {
+        fn bind_shared(&mut self, shared: &pc::Shared) {}
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct PanelProps {
+        pub label: String,
+        pub size: f64,
+    }
+
+    impl PanelProps {
+        pub fn new() -> Self {
+            Self {
+                label: String::from("a"),
+                size: 2.0,
+            }
+        }
+    }
+
+    impl Default for PanelProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct PanelProjection {
+        bagged: f64,
+    }
+
+    impl PanelProjection {
+        pub fn bagged(&self) -> f64 {
+            self.bagged
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub enum PanelSignal {
+        made(String),
+    }
+
+    impl g::EventEmitter<PanelSignal> for Panel {}
+
+    pub struct Panel {
+        props: PanelProps,
+        style_projection: Option<Box<dyn Fn(&PanelProjection, &mut Sty)>>,
+        field_0: f64,
+        field_1: f64,
+        publication: p::PublicationQueue<PanelCommand>,
+        scroll: p::scroll::ProtoScroll,
+        scope: ContextScope,
+        retired: bool,
+        child_0: Option<(Str, g::Entity<Kid>)>,
+    }
+
+    pub struct PanelActions<'a, 'app> {
+        owner: &'a mut Panel,
+        cx: &'a mut Cx<'app, Panel>,
+    }
+
+    impl PanelActions<'_, '_> {
+        pub fn on(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(PanelCommand::Action5, __pui_c),
+                |_, _| {},
+            )
+        }
+    }
+
+    enum PanelCommand {
+        Sync(Option<ContextScope>, Option<PanelProps>),
+        Action5,
+    }
+
+    impl Panel {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.publication.retire(app);
+            self.scroll.dispose();
+            if let Some((_, ch)) = self.child_0.take() {
+                ch.update(app, |o, c| o.__pui_retire(c));
+            }
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: PanelProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: PanelProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let field_0 = 0.0;
+                let field_1 = 0.0;
+                let scroll = p::scroll::ProtoScroll::new(p::scroll::ScrollConfig {
+                    axis: p::scroll::ScrollAxis::Vertical,
+                    preserve_anchor: true,
+                    follow: false,
+                });
+                Self::__pui_observe_release(cx);
+                let mut owner = Self {
+                    props,
+                    style_projection: None,
+                    field_0,
+                    field_1,
+                    publication: p::PublicationQueue::new(),
+                    scroll,
+                    scope: scope.clone(),
+                    retired: false,
+                    child_0: None,
+                };
+                owner.__pui_children(cx);
+                owner
+            })
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&PanelProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            self.scope.clone()
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_submit(PanelCommand::Sync(Some(scope.clone()), None), cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<PanelProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.__pui_publish_scroll();
+            if moved {
+                self.__pui_children(cx);
+            }
+        }
+
+        fn __pui_children(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            let key_0 = Str::from("k");
+            let scope = self.child_scope();
+            let mut prev_1 = [self.child_0.take()];
+            {
+                let props = KidProps {};
+                let mut ret = None;
+                for slot in &mut prev_1 {
+                    if slot.as_ref().is_some_and(|(k, _)| *k == key_0) {
+                        ret = slot.take();
+                        break;
+                    }
+                }
+                let ch = if let Some((_, c)) = ret {
+                    c.update(cx, |v, c| v.__pui_link(props, &scope, c));
+                    c
+                } else {
+                    Kid::__pui_mount(props, &scope, cx)
+                };
+                self.child_0 = Some((key_0, ch));
+            }
+            for (_, ch) in prev_1.into_iter().flatten() {
+                ch.update(cx, |o, c| o.__pui_retire(c));
+            }
+        }
+
+        fn __pui_link(&mut self, props: PanelProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_submit(PanelCommand::Sync(Some(scope.clone()), Some(props)), cx);
+        }
+
+        pub fn projection(&self) -> PanelProjection {
+            PanelProjection {
+                bagged: self.field_1,
+            }
+        }
+
+        pub fn set_props(&mut self, props: PanelProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(PanelCommand::Sync(None, Some(props)), cx)
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> PanelActions<'a, 'app> {
+            PanelActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: PanelCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: PanelCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                PanelCommand::Sync(s, p) => {
+                    self.__pui_sync(s.as_ref(), p, cx);
+                    ActionOutcome::Committed
+                }
+                PanelCommand::Action5 => self.__pui_action_5(cx),
+            }
+        }
+
+        fn __pui_action_5(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_publish_scroll(&self) {
+            self.scroll.publish(p::scroll::ScrollConfig {
+                axis: p::scroll::ScrollAxis::Vertical,
+                preserve_anchor: true,
+                follow: false,
+            });
+        }
+
+        pub fn scroll_handle(&self) -> g::ScrollHandle {
+            self.scroll.gpui_handle()
+        }
+
+        fn __pui_fn_13(arg_0: f64) -> String {
+            if arg_0 > 0.0 {
+                return String::from("y");
+            }
+            String::from("n")
+        }
+    }
+
+    impl g::Render for Panel {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            self.__pui_publish_scroll();
+            let text_1 = Str::from("x");
+            let text_5 = Str::from(Self::__pui_fn_13(1.0));
+            let mut node = g::div()
+                .flex()
+                .flex_row()
+                .id(("Panel", cx.entity_id()))
+                .overflow_y_scroll()
+                .track_scroll(&self.scroll.gpui_handle());
+            let tab_index = 0.0 as isize;
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.tab_index(tab_index).tab_stop(tab_index >= 0);
+            node = node.on_key_down(self.scroll.keys(cx.entity_id()));
+            node = node.child(g::Text::new(("Panel/1", cx.entity_id()).into(), text_1));
+            node = node.children(self.child_0.as_ref().map(|(_, c)| c.clone()));
+            node = node.child({
+                let mut node = g::div();
+                node = node.child(
+                    p::SvgBuilder::new("svg")
+                        .attr("viewBox", "0 0 1 1")
+                        .child(p::SvgBuilder::new("path").attr("d", "M0 0"))
+                        .build(),
+                );
+                node
+            });
+            node = node.child({
+                let mut node = g::div().flex().flex_row();
+                let tab_index = 1.0 as isize;
+                node = node.tab_index(tab_index).tab_stop(tab_index >= 0);
+                node = node.child(g::Text::new(("Panel/5", cx.entity_id()).into(), text_5));
+                node
+            });
+            if self.retired {
+                node.into_any_element()
+            } else {
+                p::scroll::view_scroll(
+                    node,
+                    self.scroll.handle(),
+                    cx.weak_entity(),
+                    cx.entity_id(),
+                    None,
+                )
+                .into_any_element()
+            }
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct KidProps {}
+
+    impl KidProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for KidProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct KidProjection {}
+
+    impl KidProjection {}
+
+    pub struct Kid {
+        props: KidProps,
+        style_projection: Option<Box<dyn Fn(&KidProjection, &mut Sty)>>,
+        scope: ContextScope,
+        retired: bool,
+    }
+
+    impl Kid {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: KidProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(props: KidProps, scope: &ContextScope, app: &mut g::App) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let owner = Self {
+                    props,
+                    style_projection: None,
+                    scope: scope.clone(),
+                    retired: false,
+                };
+                owner
+            })
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&KidProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            if self.style_projection.is_none() {
+                Self::__pui_observe_release(cx);
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            self.scope.clone()
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_sync(Some(scope), None, cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<KidProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+        }
+
+        fn __pui_link(&mut self, props: KidProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_sync(Some(scope), Some(props), cx);
+        }
+
+        pub fn projection(&self) -> KidProjection {
+            KidProjection {}
+        }
+
+        pub fn set_props(&mut self, props: KidProps, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.__pui_sync(None, Some(props), cx);
+        }
+    }
+
+    impl g::Render for Kid {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from("k");
+            let mut node = g::div().flex().flex_row();
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(("Kid/1", cx.entity_id()).into(), text_1));
+            node
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

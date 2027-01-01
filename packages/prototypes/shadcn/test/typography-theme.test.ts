@@ -3,10 +3,10 @@ import { SHADCN_TYPOGRAPHY } from '../src/text/typography';
 import { SHADCN_TYPOGRAPHY as publicPreset } from '../src/text';
 
 describe('opt-in Shadcn typography preset', () => {
-  it('exports one immutable pair through the existing public Text entry', () => {
+  it('exports one immutable set through the existing public Text entry', () => {
     expect(publicPreset).toBe(SHADCN_TYPOGRAPHY);
     expect(Object.isFrozen(publicPreset)).toBe(true);
-    expect(Object.keys(publicPreset)).toEqual(['font-sans', 'font-heading']);
+    expect(Object.keys(publicPreset)).toEqual(['font-sans', 'font-heading', 'font-mono']);
     expect(publicPreset['font-heading']).toBe(publicPreset['font-sans']);
   });
   it('selects Geist only when consumed and retains explicit platform fallbacks', () => {

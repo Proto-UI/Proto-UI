@@ -5,20 +5,84 @@ import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAct
 import { PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
 interface Base_selectParts {
-    readonly root: {};
-    readonly trigger: {};
+    readonly root: {
+        readonly open: () => boolean;
+        readonly value: () => string;
+        readonly textValue: () => string;
+        readonly disabled: () => boolean;
+        readonly readOnly: () => boolean;
+        readonly closeOnSelect: () => boolean;
+        readonly activeValue: () => string;
+        readonly pendingOpen: () => boolean;
+        readonly rootId: () => string;
+        readonly count: () => number;
+        readonly __reportPlacement: (a0: boolean) => void;
+        readonly __requestOpen: (a0: boolean, a1: string, a2: string, a3: string) => void;
+        readonly __requestValue: (a0: string, a1: string, a2: string) => void;
+        readonly __resetValue: (a0: string) => void;
+        readonly __setCommitReason: (a0: string) => void;
+        readonly __refreshSelectedText: () => void;
+        readonly __setActiveValue: (a0: string, a1: boolean) => void;
+        readonly __clearActiveValue: (a0: string) => void;
+        readonly __recordFocusHandoff: () => void;
+        readonly __retireFocusHandoff: (a0: number, a1: string, a2: boolean, a3: string) => void;
+        readonly __pointerMove: (a0: string) => void;
+        readonly __flushEvents: (a0: string, a1: number, a2: number, a3: boolean, a4: string) => void;
+        readonly __afterValueEvent: (a0: number, a1: number, a2: boolean, a3: string) => void;
+        readonly __flushNotifications: () => void;
+        readonly commit: (a0: string) => ActionDispatch<boolean>;
+    };
+    readonly trigger: {
+        readonly disabled: () => boolean;
+        readonly hovered: () => boolean;
+        readonly pressed: () => boolean;
+        readonly focused: () => boolean;
+        readonly focusVisible: () => boolean;
+        readonly covered: () => boolean;
+        readonly placeholder: () => boolean;
+        readonly expanded: () => boolean;
+        readonly selectFieldDisabled: () => boolean;
+        readonly selectFieldReadOnly: () => boolean;
+        readonly __fieldSelectChange: () => void;
+        readonly focusSelf: (options?: FocusRequestOptions) => void;
+    };
     readonly value: {};
-    readonly content: {};
+    readonly content: {
+        readonly __cancelPendingEntry: () => void;
+    };
     readonly surface: {};
     readonly viewport: {};
     readonly "item-text": {};
     readonly group: {};
     readonly label: {};
     readonly separator: {};
-    readonly item: {};
+    readonly item: {
+        readonly value: () => string;
+        readonly textValue: () => string;
+        readonly disabled: () => boolean;
+        readonly hovered: () => boolean;
+        readonly pressed: () => boolean;
+        readonly focused: () => boolean;
+        readonly focusVisible: () => boolean;
+        readonly active: () => boolean;
+        readonly selected: () => boolean;
+        readonly liveValue: () => string;
+        readonly liveTextValue: () => string;
+        readonly liveDisabled: () => boolean;
+        readonly effectiveValue: () => string;
+        readonly effectiveTextValue: () => string;
+        readonly effectiveDisabled: () => boolean;
+        readonly snapshotEntry: () => string;
+        readonly alignmentEntry: () => string;
+        readonly collectionIndex: () => number;
+        readonly collectionTotal: () => number;
+        readonly collectionFirst: () => boolean;
+        readonly collectionLast: () => boolean;
+        readonly focusSelf: (options?: FocusRequestOptions) => void;
+    };
 }
 interface Base_select_group_scopeParts {
     readonly root: {};
@@ -26,6 +90,8 @@ interface Base_select_group_scopeParts {
 }
 const Base_selectDomain = createElementContext<PartScope<Base_selectParts>>("Base_selectDomain");
 const Base_select_group_scopeDomain = createElementContext<PartScope<Base_select_group_scopeParts>>("Base_select_group_scopeDomain");
+const $tokens = ["pr-[18px]", "pt-px", "pb-[11.5px]", "font-sans", "font-medium", "text-[0.8125rem]", "leading-4", "text-muted-foreground", "pl-[30px]", "text-secondary-label", "pr-2.5", "pt-[7px]", "pb-[3px]", "font-semibold", "text-[0.6875rem]", "leading-[0.875rem]", "pl-[18px]", "text-secondary-foreground/26"];
+const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 0, 1, 2, 4, 5, 6, 8, 7];
 type LiquidGlassSelectLabelView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -74,7 +140,7 @@ class LiquidGlassSelectLabel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -86,7 +152,8 @@ class LiquidGlassSelectLabel extends HTMLElement {
             preferenceSource: this.#in_preferenceSource
         }));
         let preference_controlProfile: string = "unknown";
-        const $preferences = new PreferenceObserver(["preference.controlProfile"]);
+        let preference_contrast: string = "unknown";
+        const $preferences = new PreferenceObserver(["preference.controlProfile", "preference.contrast"]);
         const $syncDeps = () => [this.#in_preferenceSource];
         const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
         let $prevDeps = $syncDeps();
@@ -98,12 +165,15 @@ class LiquidGlassSelectLabel extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
-        function publishPreferences(value0: string): ActionDispatch<void> {
+        function publishPreferences(value0: string, value1: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
             readText(value0, "LiquidGlassSelectLabel.publishPreferences.value0");
+            readText(value1, "LiquidGlassSelectLabel.publishPreferences.value1");
             const $run = (): ActionResult<void> => {
                 if (!Object.is(preference_controlProfile, preference_controlProfile = value0))
+                    $invalidate();
+                if (!Object.is(preference_contrast, preference_contrast = value1))
                     $invalidate();
                 return committed;
             };
@@ -135,7 +205,7 @@ class LiquidGlassSelectLabel extends HTMLElement {
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $preferences.attach(_root_2, $signal, $preferenceValues => {
-                observeNativeAction(publishPreferences($preferenceValues[0]));
+                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1]));
             }, $owner.read().preferenceSource);
             $part_fam_0.attach(_root_2, $signal, {}, $d => [$partRelations.join("fam:0", $d)]);
             $part_fam_1.attach(_root_2, $signal, {}, $d => [$partRelations.join("fam:1", $d)]);
@@ -154,7 +224,20 @@ class LiquidGlassSelectLabel extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0(["pr-[18px]", "py-1.5", "font-sans", "font-normal", "text-muted-foreground", "text-[0.9375rem]", "leading-[1.25rem]", "pl-[30px]", ...(preference_controlProfile === "fine" ? ["pr-2.5", "py-[5px]", "font-semibold", "text-[0.6875rem]", "leading-[0.875rem]", "pl-[18px]"] : [])]).tokens.join(" "));
+            const $t: number[] = [];
+            $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8);
+            if (preference_contrast === "no-preference")
+                $t.push(9);
+            if (preference_controlProfile === "fine") {
+                $t.push(10, 11, 12, 13, 14, 15, 16);
+                if (preference_contrast === "no-preference")
+                    $t.push(17);
+            }
+            const $merged = new Map<number, string>();
+            for (const $i of $t)
+                $merged.set($groups[$i]!, $tokens[$i]!);
+            this.#hostRoot.attribute("data-pui-style", [...$merged.values()].join(" "));
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

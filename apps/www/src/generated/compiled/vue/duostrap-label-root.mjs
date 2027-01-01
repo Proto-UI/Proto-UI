@@ -16,7 +16,7 @@ activation],()=>$labelParticipant.sync({naming:$owner.read().naming,activation:$
 null);return onMounted(()=>{$viewEpoch($bindView.value)}),onBeforeUpdate(()=>{const $nextVnodeProps=$vueInst?.vnode.props;$nextVnodeProps!==
 $lastVnodeProps&&($lastVnodeProps=$nextVnodeProps,$propTick.value++)}),onActivated(()=>{$viewEpoch($bindView.value)}),onDeactivated(
 ()=>{$viewEpoch(null)}),onBeforeUnmount(()=>{$viewEpoch(null),$owner.release()}),()=>{const $renderInputs=$owner.read();return h("sp\
-an",{ref:$bindView,class:[$renderInputs.selection==="policy"&&$renderInputs.activation?"select-none":$renderInputs.selection==="auto"?
-"select-auto":$renderInputs.selection==="text"?"select-text":$renderInputs.selection==="none"?"select-none":"","inline-flex w-fit ma\
-x-w-full items-center gap-2 font-sans text-[14px] font-normal leading-[20px] text-start break-words text-foreground"].filter(Boolean).
-join(" ")},[...$slots.default?.()??[]])}}})}export{bind as default};
+an",{ref:$bindView,"data-pui-style":[$renderInputs.selection==="policy"&&$renderInputs.activation?"select-none":$renderInputs.selection===
+"auto"?"select-auto":$renderInputs.selection==="text"?"select-text":$renderInputs.selection==="none"?"select-none":"","inline-flex w\
+-fit max-w-full items-center gap-2 font-sans text-[14px] font-normal leading-[20px] text-start break-words text-foreground"].filter(
+Boolean).join(" ")},[...$slots.default?.()??[]])}}})}export{bind as default};

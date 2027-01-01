@@ -3,8 +3,7 @@ type: prototype
 title: Liquid Glass Tree projection
 status: draft
 since: 0.3.0-alpha.1
-lifecycleRationale:
-    Draft catalog relation for an implemented family projection. Stable admission requires real consumers, browser/native and material-host evidence plus independent review; source presence, private package availability and intent frames are not release, conformance or Apple-equivalence admission.
+lifecycleRationale: Draft catalog relation for an implemented family projection. Stable admission requires real consumers, browser/native and material-host evidence plus independent review; source presence, private package availability and intent frames are not release, conformance or Apple-equivalence admission.
 summary: Liquid Glass Tree family over P-BASE-TREE.
 statement:
   en: The family parts each invoke their matching public Base hook exactly once and preserve the complete Base protocol. Root/Item/Group/Toggle preserve selection, expansion, hierarchy and focus owners; tree content stays neutral without a glass coating.
@@ -21,6 +20,9 @@ criteria:
   - id: P-LIQUID-GLASS-TREE-BOUNDARY
     text:
       en: Exact-head browser, native, material-provider and Compiler evidence plus independent review remain open; the package is private and source-only. Apple documentation is a design reference, not implementation, asset or equivalence evidence. Catalog presence is a draft relation, not acceptance.
+  - id: P-LIQUID-GLASS-TREE-ROWS
+    text:
+      en: With a coarse control profile the Root is a card of rows at least 52px high with lines between them and the arrow at the end. With a fine profile the Root has no surface, rows are at least 24px high and the arrow stands before the name. Names of one level start at the same place with or without an arrow.
 dependsOn:
   contracts:
     - C-AS-HOOK-0001
@@ -33,6 +35,10 @@ verifies:
     - T-LIQUID-GLASS-CONTENT-SOURCE-0001
 sources:
   - path: packages/prototypes/liquid-glass/src/tree/
+  - path: packages/prototypes/liquid-glass/src/tree/group.proto.ts
+  - path: packages/prototypes/liquid-glass/src/tree/item.proto.ts
+  - path: packages/prototypes/liquid-glass/src/tree/root.proto.ts
+  - path: packages/prototypes/liquid-glass/src/tree/toggle.proto.ts
   - path: packages/prototypes/liquid-glass/src/tree/index.ts
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
@@ -40,6 +46,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Liquid Glass Tree projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Specify the rows. The Toggle draws its own arrow on the row and has no size.
 tags:
   - prototype
   - liquid-glass

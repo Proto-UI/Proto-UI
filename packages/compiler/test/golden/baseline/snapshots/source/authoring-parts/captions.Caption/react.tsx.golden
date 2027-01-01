@@ -1,0 +1,71 @@
+import { type ActionDispatch, type ActionResult, actionValue, committed, dispatchAction, inputGeneration, runSynchronous } from "@proto.ui/compiler/support/actions";
+import { PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
+import { type InstanceAssociations, createAnatomyLabelParticipant } from "@proto.ui/compiler/support/control-label";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readBool } from "@proto.ui/compiler/support/values";
+import { type ReactNode, type Ref, createContext, createElement, forwardRef, useContext, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
+interface FrameParts {
+    readonly root: {};
+    readonly caption: {};
+    readonly entry: {};
+}
+const FrameDomain = createContext<PartScope<FrameParts> | undefined>(undefined);
+export interface CaptionProps {
+    readonly active?: boolean;
+    readonly className?: string;
+    readonly instanceAssociations?: InstanceAssociations;
+    readonly ref?: Ref<CaptionHandle>;
+    readonly children?: ReactNode;
+}
+export interface CaptionProjection {
+}
+export interface CaptionHandle extends CaptionProjection {
+    shown(): boolean;
+}
+const Caption = forwardRef<CaptionHandle, CaptionProps>((props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $part_fam_0.attach(_root, $signal, {}, $d => [$labelParticipant.join($d), $partRelations.join("fam:0", $d)]);
+        $partRelations.attach({ family: "fam:0", role: "caption" }, _root, $signal);
+        $labelParticipant.attach(_root, $signal, { naming: false, activation: active });
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const [$part_fam_0] = useState(() => new PartParticipant<FrameParts, "caption">("caption", false));
+    const $inj_part_fam_0 = useContext(FrameDomain);
+    useLayoutEffect(() => $part_fam_0.bind($inj_part_fam_0), [$inj_part_fam_0]);
+    const active = Object.hasOwn(props, "active") ? readBool(props.active, "Caption.active") : true;
+    const $owner = useRetainedInputs({
+        active: active
+    });
+    function shown(): ActionDispatch<boolean> {
+        const $generation = inputGeneration($owner);
+        return dispatchAction($owner, (): ActionResult<boolean> => {
+            const operand = $owner.active() && $generation === inputGeneration($owner);
+            return actionValue(committed, operand);
+        });
+    }
+    function $method_shown(): boolean {
+        if (!$owner.active())
+            return false;
+        const $generation = inputGeneration($owner);
+        return runSynchronous($owner, (): ActionResult<boolean> => {
+            const operand = $owner.active() && $generation === inputGeneration($owner);
+            return actionValue(committed, operand);
+        }, () => (false));
+    }
+    const [$partRelations] = useState(() => createAccessiblePartRelations());
+    useLayoutEffect(() => $partRelations.sync("caption", []), ["caption"]);
+    const [$labelParticipant] = useState(() => createAnatomyLabelParticipant("caption", "entry"));
+    useLayoutEffect(() => $labelParticipant.update(props.instanceAssociations), [props.instanceAssociations, props.instanceAssociations?.controlLabel]);
+    useLayoutEffect(() => $labelParticipant.sync({ naming: false, activation: active }), [false, active]);
+    const $handle = useRef<CaptionHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        shown: $method_shown
+    }), [$owner], createElement(FrameDomain.Provider, {
+        value: $part_fam_0
+    }, createElement("div", {
+        ref: $bindView,
+        className: props.className
+    }, props.children)));
+});
+export { Caption };

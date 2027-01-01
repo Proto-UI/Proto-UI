@@ -1,23 +1,14 @@
-import type { InputOtpControlExposes } from '@proto.ui/prototypes-base/input-otp';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asInputOtpControl } from '@proto.ui/prototypes-base/input-otp';
-import { setupInputVisual } from '../input/visual';
-import type { ShadcnInputOtpInputProps } from './types';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asInputOtpControl } from '@proto.ui/prototypes-base/input-otp/control/proto';
+import { setupInputVisual04 } from '../input/visual04';
+import { setupCodeInputVisual } from './visual';
 
-export default definePrototype<ShadcnInputOtpInputProps, InputOtpControlExposes>({
+export default definePrototype({
   name: 'shadcn-input-otp-control',
-  modules: asInputOtpControl.modules,
   setup(def) {
-    const inherited = asInputOtpControl();
-    const binding = inherited.getAsHookHandle?.('as-field-control');
-    if (!inherited.stateHandles || !binding)
-      throw new Error('[shadcn-input-otp-control] Missing Base editor or Field binding.');
-    setupInputVisual(def, inherited.stateHandles, binding.state.invalid, true);
-    def.feedback.style.use(tw('block flex-1 mr-2 tabular-nums'));
-    def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
-    });
-    return inherited.render;
+    const state = asInputOtpControl();
+    setupInputVisual04(def, state, { kind: 'some', value: state.invalid }, true);
+    setupCodeInputVisual(def);
+    return (r) => r.nativeControl();
   },
 });

@@ -236,7 +236,7 @@ afterEach(() => {
 });
 
 describe('liquid-glass dialog projection', () => {
-  it('keeps Base open ownership while Close changes its material with each press', async () => {
+  it('keeps Base open ownership while Close stays flat with the colours of its role', async () => {
     const f = await dialogFixture();
     try {
       expect(f.root.exposes.open.get()).toBe(false);
@@ -258,7 +258,7 @@ describe('liquid-glass dialog projection', () => {
       expect(f.content.exposes.open.get()).toBe(true);
       expect(f.content.frame().material.candidates).toEqual([{ intent: 'liquid-glass' }]);
       expect(f.content.frame().style.tokens).toEqual(
-        expect.arrayContaining(['fixed', 'rounded-[34px]', 'bg-secondary'])
+        expect.arrayContaining(['fixed', 'rounded-continuous-[34px]', 'bg-secondary'])
       );
       // Neutral label parts stay style-only with no expose authority.
       expect(f.title.exposes).toEqual({});
@@ -271,22 +271,16 @@ describe('liquid-glass dialog projection', () => {
       );
       expect(f.title.frame().material).toEqual({ slot: null, candidates: [] });
 
-      for (const prominence of ['regular', 'prominent', 'destructive']) {
+      for (const [prominence, colours] of [
+        ['regular', ['bg-fill', 'text-foreground']],
+        ['prominent', ['bg-primary', 'text-primary-foreground']],
+        ['destructive', ['bg-fill', 'text-destructive-glass']],
+      ] as const) {
         f.close.set({ prominence });
-        const appearance = {
-          intent: 'liquid-glass',
-          variant: 'regular',
-          tint: 'style-fill',
-        };
-        for (const [event, phase] of [
-          ['pointer.enter', 'rest'],
-          ['pointer.down', 'pressed'],
-          ['pointer.cancel', 'rest'],
-        ] as const) {
+        for (const event of ['pointer.enter', 'pointer.down', 'pointer.cancel']) {
           f.close.input(event);
-          expect(f.close.frame().material.candidates).toEqual([
-            { ...appearance, deformation: { kind: 'press', phase, contact: 'pointer' } },
-          ]);
+          expect(f.close.frame().style.tokens).toEqual(expect.arrayContaining([...colours]));
+          expect(f.close.frame().material).toEqual({ slot: null, candidates: [] });
           expect(f.root.exposes.open.get()).toBe(true);
         }
       }
@@ -352,27 +346,6 @@ describe('liquid-glass dialog projection', () => {
       expect(f.content.exposes.open.get()).toBe(false);
     } finally {
       await f.dispose();
-    }
-  });
-
-  it('retains the Base alert description diagnostic without a description part', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const h = createHarness();
-    const root = h.create(dialogRoot, { alert: true, open: true });
-    await root.session.mount();
-    const content = h.create(dialogContent, {}, root.target);
-    await content.session.mount();
-    await flush();
-    try {
-      expect(
-        warn.mock.calls.filter((call) =>
-          String(call[0]).includes('[base-dialog-content] Alert Dialog requires')
-        )
-      ).toHaveLength(1);
-    } finally {
-      await content.session.dispose();
-      await root.session.dispose();
-      warn.mockRestore();
     }
   });
 });

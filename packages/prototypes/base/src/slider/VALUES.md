@@ -1,49 +1,42 @@
-# Slider Values: draft owner, input and grouped Field
+# Slider Values
 
-Import matching `sliderValuesRoot`, `sliderValuesTrack`, `sliderValuesThumb`, `sliderValuesIndicator`, `sliderValuesLabel`, and `sliderValuesValue` from `@proto.ui/prototypes-base/slider`. Matching `asSliderValues*` hooks compose the same static definitions. These entries use `SLIDER_VALUES_FAMILY`; do not mix them with the unchanged scalar `sliderRoot` parts. Ordinary CLI workspace-source generation accepts `base-slider-values`; it is not an installed-release component choice.
+Import `sliderValuesRoot`, `sliderValuesTrack`, `sliderValuesThumb`, `sliderValuesIndicator`, `sliderValuesLabel` and `sliderValuesValue` from `@proto.ui/prototypes-base/slider`. The `asSliderValues*` hooks compose the same parts. They belong to `SLIDER_VALUES_FAMILY` and do not mix with the parts of the scalar `sliderRoot`, which is the Slider for one number. CLI workspace generation accepts `base-slider-values`; it is not a component choice of an installed release.
 
-## Composition and ownership
+## Composition and values
 
-- `defaultValue: [20, 80]` with two Thumbs (`index: 0` and `index: 1`) creates two editable sorted display slots. Omitted indices use public Anatomy order. Explicit indices are selectors, not host-node keys.
-- Each value slot needs exactly one live Thumb for indexed editing. Duplicate, missing or out-of-range mappings disable editing until repaired. Every enabled Thumb has ordinary Tab access.
-- `value: [0.3, 0.7]`, `min: 0`, `max: 1`, `step: 0.1` is controlled. `[]` remains an empty array with zero editable slots; render zero Thumbs. Retained unmapped nodes become disabled; Root does not remove or hide caller-owned children.
-- The sole current list State preserves unwrapped scalar values or original array order. Display clamps a scalar or sorts an array copy without quantizing owner input or repairing initial spacing. With owner `70`, narrowing `max` to `60` displays `60`; restoring `max` to `100` displays `70` from the same owner.
-- With no resolved `defaultValue`, uncontrolled initialization uses resolved `min`, including nonzero and negative minima. Later defaults are ignored after a safe creation snapshot exists.
-- Ownership mode is fixed from non-null resolved `value`, never raw key presence. A hook wrapper's `setDefaults({ value: 50 })` supplies controlled constant `50`. `setDefaults({ defaultValue: 50 })` initializes an uncontrolled owner. Real mode changes receive `controlled-mode-change` instead of silent transfer.
-- Mode and safe creation intent are captured even if policy is invalid. Wrong-shaped JSON input can recover; if creation input itself was invalid, its first later safe resolved value becomes the reset snapshot. Generic Props fallback may already handle non-JSON host input. The Root does not reconstruct raw NaN, holes or accessors.
+- `value` and `defaultValue` are lists of finite numbers: `defaultValue: [20, 80]` with two Thumbs (`index: 0` and `index: 1`). A Thumb without an index takes its place among the other Thumbs.
+- The Root keeps the list in the order of its owner and does not round, clamp or space it. The Thumbs show a sorted copy.
+- Each value needs exactly one Thumb. Missing, doubled or unknown indices disable indexed edits until they are repaired. `[]` has no slot, so render no Thumb. A Thumb without a slot stays where it is and is disabled.
+- Without `defaultValue` the list starts as `[min]`. Later defaults are ignored.
+- A present `value` controls the Root; `null` and `undefined` are no value. When the owner goes, its last values stay.
+- Limits that make no sense (`min > max`, `step: 0`, …) disable the group. `ready` is then false, `diagnostic` names the reason, and both reads give `[]`. Repaired limits show the values again.
 
-Track is optional for keyboard-only composition. To accept pointer input, place the Thumbs inside one Track. Track owns one shared AxisInput lease with `originRole: 'thumb'`; Thumbs do not install a second recognizer. A direct Track contact seeks the nearest editable slot (lower slot on a tie). An off-center Thumb grab retains its starting value plus normalized displacement. Pointer intent is quantized relative to `min` using `step` before the independent collision operation. Disabled/readOnly Thumb origins reject without falling through to another slot. Indicator defaults to first-to-last range (min-to-value for scalar/single arrays); additional Indicators select `startIndex`/`endIndex`. Value renders the sorted display. Orientation, direction, disabled/readOnly, local Thumb labels/valueText and root ARIA min/max are projected through existing public protocols. Root explicitly registers as one optional Field control. Put the complete Values Root inside Field or FormField to report a canonical scalar or homogeneous finite `number[]`, its creation baseline, grouped focus, policy and relationships. FieldLabel focuses the first enabled Thumb; moving between Thumbs is not a group blur. A rejected controlled proposal never becomes a Field change or validation request. Same-turn canonical changes coalesce into one validation report for the latest snapshot; earlier queued reports are revoked.
+The Track is optional for keyboard use. For pointers the Thumbs go inside one Track, which owns the contact. A press on the Track seeks the nearest Thumb that can be edited, the lower one of two equals. A press on a Thumb keeps its value, and the travel moves it from there. A press on a disabled or read-only Thumb does nothing.
+
+The Indicator spans from the first to the last value, or from `min` to the value of a one-item list. `startIndex` and `endIndex` choose another stretch. Value shows the sorted list.
+
+Inside a Field the Root reports the list, its creation values, its policy and the focus of the group. The FieldLabel focuses the first enabled Thumb, and a step between two Thumbs is no blur. The Field hears one report per turn, after the owner had its turn, and only when the values really changed.
 
 ## Events and methods
 
-`valueChange` and `valueCommit` carry `{ value, activeThumbIndex, reason }`, where value is `number | readonly number[]`. New callbacks must accept that union. Old scalar callbacks retain their number-only type.
+`valueChange` and `valueCommit` carry `{ value, activeThumbIndex, reason }`, and `value` is always a list. The owner hears of a request after the Root followed it. A controlled Root does not write the values itself: an owner that keeps its `value` refuses the request. What a callback returns or throws changes no value.
 
-`valueChange` is a proposal notification before publication. Call the same Root's `cancelValueChange()` synchronously to veto that notification. It returns false outside the receiver's notifying window. Nested edits are rejected. Returning false or throwing is not a cancellation protocol. Calling a receiver does not prove which other Root initiated the call. Async/message hosts have no admitted synchronous-veto guarantee.
+- `getValue()` gives the list of the owner, `getDisplayValue()` the sorted one. `values` and `displayValues` are the same as read-only States.
+- `requestValues(list)` asks for a whole list, without sorting or spacing it.
+- `requestThumbValue(index, value)` moves one slot between its neighbours. `requestKeyboardValue(index, key, shift?)` does what the key does and completes at once.
+- `beginInteraction(index?)` starts an interaction, `requestInteractionValue(value)` moves its slot, and `commitValue()` completes the last request once. This also holds when the owner did not answer, or when the value came back to the start.
+- `cancelInteraction()` drops the completion and restores nothing. `resetValue()` asks for the creation values. It also works while the group is disabled or read-only.
 
-- `getValue()` returns a copied unwrapped owner in its current shape, or null while invalid. Exposed `values` is the same owner's read-only number-list view. `getDisplayValue()` names the fresh sorted/clamped projection.
-- `requestValue(number)` requires scalar shape. `requestValues(array)` requires array shape and proposes a whole safe owner snapshot without sorting, quantization or pointer collision simulation.
-- `requestThumbValue(index, value)` constrains one mapped sorted slot. `requestKeyboardValue(index, key, shift?)` additionally implements key intent and immediately commits a changed uncanceled proposal.
-- `beginInteraction(index?)` starts a logical session, not physical capture. `commitValue()` completes its last uncanceled proposal once. An ignored controlled proposal can commit without owner echo; a later same-owner no-op or veto does not erase it. A roundtrip to the initial value can commit.
-- `cancelInteraction()` discards pending completion without restoring already accepted values. `resetValue()` first retires capture and pending validation, then proposes the creation snapshot through the veto/ownership path; it remains available for disabled/readOnly Form reset. A no-op pointer release retires the session without `valueCommit`.
+A change of the limits, the policy, the number of values, the orientation, the direction, the collision mode or the mapping of the active slot ends the interaction.
 
-Policy, cardinality and part changes invalidate an old logical interaction. Owner Props received during notification or publication remain authoritative and are reconciled. Explicit phase/dirty/revision facts guard reentry; individual State observers can see publishing. An idle edge is a quiescent observation boundary, not an atomic multi-slot transaction. Nonconvergent synchronous feedback produces `reentrant-props-limit` and disables editing.
+## Numbers
 
-## Numerical and safety scope
+Keys count from `min` in steps before they add one. Home and End go to the neighbour minus or plus the smallest distance, or to the end of the range. `largeStep` is absolute (10 by default), and `minStepsBetweenValues` may be a fraction. Keys never push a neighbour: a request that would break the distance is refused, and `diagnostic` says `minimum-distance`.
 
-Finite own-data owner inputs are copied without caller mutation. The direct methods/local copying helper do not invoke ordinary getters or inherited iterators; this does not guarantee earlier Adapter/Props intake had no getter effects, or that Proxy reflection has no effects. Negative zero follows number-list canonicalization.
+`thumbCollisionBehavior` applies to pointers and to `requestInteractionValue`:
 
-Keyboard requests use an operational Number implementation. Min-relative rounding precedes ordinary increments; Home/End use adjacent gap bounds or root endpoints. Root/neighbor constraints and whole-vector distance checks apply; keyboard never pushes neighbors. `largeStep` is absolute (default `10`), and nonnegative fractional `minStepsBetweenValues` is allowed. Unsupported decimal precision or nonfinite intermediate arithmetic is diagnosed.
+- `push` moves the neighbours to keep the distance. When the Thumb comes back they stay where they were pushed.
+- `none` stops at the neighbour.
+- `swap` changes places with one neighbour per sample, and the others return to where the interaction began. The Track moves the focus along.
 
-## Bounded collision numerical operation
-
-`values-collision.ts` implements the draft `C-SLIDER-VALUE-0001-COLLISION-*` operation consumed by the Root logical-session entry. It is an internal pure helper, not a new public host or input API. Inputs name the latest uncanceled proposal (or initial display), the session-start display, an index, an already-converted numeric request, and policy. Output is a fresh proposal and index. No State, focus, DOM, coordinates, event-origin identity or capture is created or mutated.
-
-- `push` preserves the selected index and displaces neighbors to keep the gap. Pulling back uses the last proposal, so displaced neighbors stay displaced.
-- `none` constrains the selected value by adjacent values plus/minus gap. It does not replace the keyboard's distinct same-slot validation path.
-- `swap` crosses at most one adjacent index per call; restoration uses the session-start vector. A result is only a proposal, never an accepted selection.
-
-The source-informed references are Base UI v1.6.0 [resolveThumbCollision](https://github.com/mui/base-ui/blob/v1.6.0/packages/react/src/slider/utils/resolveThumbCollision.ts) and [getPushedThumbValues](https://github.com/mui/base-ui/blob/v1.6.0/packages/react/src/slider/utils/getPushedThumbValues.ts). Their MIT notice is retained in `licenses/base-ui-MIT.txt`. They were inspected statically, not run. This independent bounded operation uses exact crossing comparisons and no fixed-decimal quantization; it does not promise upstream floating-point equivalence. Unlike the reference helper, this operation always returns a vector (including a clamped singleton), rejects empty selection and unknown modes rather than falling back, and validates history/cardinality and final bounds/gaps. Finite arithmetic, feasible reserved intervals, final Root bounds and every adjacent gap are checked. A floating-point gap shortfall is diagnosed rather than hidden by an epsilon. Fractional minimum steps can produce off-step-grid results; no projected-grid closure is promised. Incoming owner vectors may be outside bounds or initially lack the gap. Push can repair those values; any final invalid value or gap is rejected in every mode.
-
-The Root exposes `requestInteractionValue(value)` after `beginInteraction(index)` selects a live editable slot. `thumbCollisionBehavior` defaults to `push`; changing it cancels the old session. The method reads Root history itself; callers do not supply a replacement owner or an invented host session. A successful logical swap changes `activeIndex`; the Track consumer follows it to the matching Thumb focus while retaining the original capture lease. The current and target slots must be editable; other mapped neighbors can be displaced by push even when individually disabled. Existing keyboard and `requestThumbValue(index, value)` keep their same-slot behavior.
-
-Controlled display stays owned by resolved `value` Props. Subsequent samples use the latest uncanceled proposal as history even without echo, and `commitValue()` reports the last changed uncanceled proposal once. Veto leaves the preceding proposal and selected index unchanged. An owner-equivalent sample is a no-op before notification.
+The idea of these modes comes from Base UI v1.6.0, [resolveThumbCollision](https://github.com/mui/base-ui/blob/v1.6.0/packages/react/src/slider/utils/resolveThumbCollision.ts) and [getPushedThumbValues](https://github.com/mui/base-ui/blob/v1.6.0/packages/react/src/slider/utils/getPushedThumbValues.ts). Their MIT notice is in `licenses/base-ui-MIT.txt`. Unlike them, this code uses exact comparisons without an epsilon, checks the bounds and every distance of the result, and refuses a list it cannot place. A fractional distance can give values off the step grid.

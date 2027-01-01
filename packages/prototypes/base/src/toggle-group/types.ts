@@ -7,7 +7,7 @@ import type {
   State,
 } from '@proto.ui/core';
 import type { ActionHandle, Focusable, StateHandle } from '@proto.ui/core/authoring';
-import type { ToggleGroupOrientation } from './shared';
+import type { ToggleGroupDirection, ToggleGroupOrientation } from './shared';
 
 export interface ToggleGroupRootProps {
   value?: readonly string[];
@@ -16,6 +16,10 @@ export interface ToggleGroupRootProps {
   disabled?: boolean;
   readOnly?: boolean;
   orientation?: ToggleGroupOrientation;
+  /** Lays a row out from the left or from the right. */
+  direction?: ToggleGroupDirection;
+  /** In a single group, the selected item stays selected when it is chosen again. */
+  disallowEmptySelection?: boolean;
   loop?: boolean;
   a11yLabel?: string;
 }
@@ -37,6 +41,10 @@ export interface ToggleGroupRootHookResult {
   readonly value: StateHandle<string[]>;
   readonly disabled: StateHandle<boolean>;
   readonly orientation: StateHandle<ToggleGroupOrientation>;
+  readonly direction: StateHandle<ToggleGroupDirection>;
+  readonly dragging: StateHandle<boolean>;
+  /** What an omitted disallowEmptySelection means. A family may set it. */
+  readonly keepsSelectionByDefault: StateHandle<boolean>;
   readonly count: StateHandle<number>;
   readonly setCurrent: ActionHandle<[string], void>;
   readonly requestToggle: ActionHandle<[string], boolean>;
@@ -85,6 +93,7 @@ export type ToggleGroupIndicatorExposes = {
   offset: ExposeState<number>;
   extent: ExposeState<number>;
   placed: ExposeState<boolean>;
+  dragging: ExposeState<boolean>;
 };
 
 export interface ToggleGroupIndicatorHookResult {
@@ -94,4 +103,7 @@ export interface ToggleGroupIndicatorHookResult {
   /** The last change was a choice, so the mark goes there instead of appearing there. */
   readonly moved: StateHandle<boolean>;
   readonly orientation: StateHandle<ToggleGroupOrientation>;
+  readonly direction: StateHandle<ToggleGroupDirection>;
+  /** A hand has the mark, and offset follows it. */
+  readonly dragging: StateHandle<boolean>;
 }

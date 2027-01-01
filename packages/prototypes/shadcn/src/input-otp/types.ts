@@ -3,7 +3,7 @@ import type {
   InputOtpInputProps,
   InputOtpSlotProps,
 } from '@proto.ui/prototypes-base/input-otp';
-import type { ShadcnStyleProps } from '../style-scope';
+import type { ShadcnStyleProps } from '../style-scope/context';
 export type ShadcnInputOtpRootProps = InputOtpRootProps &
   ShadcnStyleProps & {
     /** Paint-only invalid flag projected onto child slots and standalone editor. */

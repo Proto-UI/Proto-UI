@@ -37,7 +37,6 @@ import {
 
 <CodeExample
   usage={getPrototypeUsage('duostrap/resizable')}
-  layout="browser"
   initialHost="wc"
   label="Resizable 用法示例"
 />
@@ -53,7 +52,7 @@ DuostrapResizableRoot
 
 - **多面板编号**：`N` 个 `Panel` 使用 `index: 0..N-1`，`N - 1` 个 `Handle` 使用 `index: 0..N-2`。每个分隔柄只调整相邻两个面板，并默认提供无障碍名称 `Resize panels`。
 - **视觉与交互**：分隔柄在水平/垂直布局下自动切换 `ew-resize` / `ns-resize` 光标；键盘聚焦时呈现 Duostrap 经典的 `#52a8ec` 外发光；禁用时切换为平铺 `#e6e6e6` 与 `opacity-65`。
-- **约束与受控**：通过 `constraints` 按索引配置 `min`、`max`、`collapsible` 与 `collapsedSize`；传入 `sizes` 进入受控模式并响应 `sizesChange` / `sizesCommit`。
+- **约束与受控**：在每个 `Panel` 上配置 `min`、`max`、`collapsible` 与 `collapsedSize`；传入 `sizes` 进入受控模式并响应 `sizesChange` / `sizesCommit`。
 
 ## 示例
 
@@ -105,14 +104,8 @@ DuostrapResizableRoot
   headers={{ name: '属性', type: '类型', default: '默认值' }}
   rows={[
     { name: 'sizes', type: 'readonly number[]', default: '—' },
-    { name: 'defaultSizes', type: 'readonly number[]', default: '—' },
-    { name: 'constraints', type: 'readonly ResizablePanelConstraint[]', default: '[]' },
-    { name: 'value', type: 'number', default: '—' },
-    { name: 'defaultValue', type: 'number', default: '50' },
-    { name: 'min', type: 'number', default: '10' },
-    { name: 'max', type: 'number', default: '90' },
+    { name: 'defaultSizes', type: 'readonly number[]', default: '[50, 50]' },
     { name: 'step', type: 'number', default: '1' },
-    { name: 'collapsible', type: 'boolean', default: 'false' },
     { name: 'disabled', type: 'boolean', default: 'false' },
     { name: 'readOnly', type: 'boolean', default: 'false' },
     { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'" },
@@ -126,13 +119,17 @@ DuostrapResizableRoot
   headers={{ name: '属性', type: '类型', default: '默认值' }}
   rows={[
     { name: 'Panel.index', type: 'number', default: '0' },
+    { name: 'Panel.min', type: 'number', default: '0' },
+    { name: 'Panel.max', type: 'number', default: '100' },
+    { name: 'Panel.collapsible', type: 'boolean', default: 'false' },
+    { name: 'Panel.collapsedSize', type: 'number', default: '0' },
     { name: 'Handle.index', type: 'number', default: '0' },
     { name: 'Handle.withHandle', type: 'boolean', default: 'false' },
   ]}
 />
 
 - **暴露状态**：Root 暴露 `value`、`sizes`；Panel 暴露 `size`；Handle 暴露 `value`、`focusVisible`、`disabled`。
-- **事件与方法**：Root 触发 `sizesChange` / `sizesCommit` / `valueChange` / `valueCommit`，并暴露 `requestResize(index, next, commit?)`、`requestSizes(next, commit?)`、`requestValue(next, commit?)` 与 `cancelResize()`。
+- **事件与方法**：Root 触发 `sizesChange` / `sizesCommit`，并暴露 `requestResize(index, next, commit?)`、`requestSizes(next, commit?)` 与 `cancelResize()`。
 
 ## 参考
 

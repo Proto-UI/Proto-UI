@@ -1,24 +1,14 @@
-import type { NumberFieldControlExposes } from '@proto.ui/prototypes-base/number-field';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asNumberFieldControl } from '@proto.ui/prototypes-base/number-field';
-import { setupInputVisual } from '../input/visual';
-import type { ShadcnNumberFieldPartProps } from './types';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asNumberFieldControl } from '@proto.ui/prototypes-base/number-field/control/proto';
+import { setupInputVisual04 } from '../input/visual04';
+import { setupNumberInputVisual } from './input-visual';
 
-export default definePrototype<ShadcnNumberFieldPartProps, NumberFieldControlExposes>({
+export default definePrototype({
   name: 'shadcn-number-field-control',
-  modules: asNumberFieldControl.modules,
   setup(def) {
-    const inherited = asNumberFieldControl();
-    const binding = inherited.getAsHookHandle?.('as-field-control');
-    if (!inherited.stateHandles || !binding)
-      throw new Error('[shadcn-number-field-control] Missing Base editor or Field binding.');
-    const state = inherited.stateHandles;
-    setupInputVisual(def, state, binding.state.invalid, true);
-    def.feedback.style.use(tw('block flex-1 tabular-nums'));
-    def.rule({
-      when: (w) => w.all(w.state(state.readOnly).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-muted/50 text-muted-foreground')),
-    });
-    return inherited.render;
+    const state = asNumberFieldControl();
+    setupInputVisual04(def, state, { kind: 'some', value: state.invalid }, true);
+    setupNumberInputVisual(def, state);
+    return (r) => r.nativeControl();
   },
 });

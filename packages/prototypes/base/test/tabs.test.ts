@@ -731,6 +731,70 @@ describe('prototypes/base: tabs', () => {
     await Promise.resolve();
   });
 
+  it('indicator says where the selected trigger is, and forgets it without one', async () => {
+    // T-BASE-TABS-INDICATOR-0001-CASE-PLACE
+    const root = document.createElement('base-tabs-root') as any;
+    const list = document.createElement('base-tabs-list') as any;
+    const indicator = document.createElement('base-tabs-indicator') as any;
+    const triggers = ['a', 'b', 'c', 'd'].map((value) => {
+      const trigger = document.createElement('base-tabs-trigger') as any;
+      setElementProps(trigger, { value });
+      return trigger;
+    });
+    setElementProps(root, { defaultValue: 'b' });
+    list.append(indicator, ...triggers);
+    root.append(list);
+    document.body.appendChild(root);
+    const settle = () => new Promise((done) => setTimeout(done));
+    await settle();
+    const place = () => {
+      const { offset, extent, placed } = indicator.getExposes();
+      return [placed.get(), offset.get(), extent.get()];
+    };
+    expect(place()).toEqual([true, 25, 25]);
+    triggers[3].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(place()).toEqual([true, 75, 25]);
+    triggers[0].remove();
+    triggers[1].remove();
+    await settle();
+    expect(place()).toEqual([true, 50, 50]);
+    setElementProps(root, { value: 'none' });
+    await settle();
+    expect(place()[0]).toBe(false);
+    root.remove();
+    await settle();
+  });
+
+  it('indicator forgets its place when the value of the selected trigger changes', async () => {
+    // T-BASE-TABS-INDICATOR-0001-CASE-PLACE
+    const root = document.createElement('base-tabs-root') as any;
+    const list = document.createElement('base-tabs-list') as any;
+    const indicator = document.createElement('base-tabs-indicator') as any;
+    const [a, b] = ['a', 'b'].map((value) => {
+      const trigger = document.createElement('base-tabs-trigger') as any;
+      setElementProps(trigger, { value });
+      return trigger;
+    });
+    setElementProps(root, { value: 'a', activationMode: 'manual' });
+    list.append(indicator, a, b);
+    root.append(list);
+    document.body.appendChild(root);
+    const settle = () => new Promise((done) => setTimeout(done));
+    await settle();
+    b.focus();
+    await settle();
+    const { placed, offset } = indicator.getExposes();
+    expect([placed.get(), offset.get()]).toEqual([true, 0]);
+    setElementProps(a, { value: 'c' });
+    await settle();
+    expect(placed.get()).toBe(false);
+    setElementProps(b, { value: 'a' });
+    await settle();
+    expect([placed.get(), offset.get()]).toEqual([true, 50]);
+    root.remove();
+    await settle();
+  });
+
   it('uncontrolled tabs preserves defaultValue when it is not the first enabled trigger', async () => {
     // T-BASE-TABS-0001-CASE-UNCONTROLLED-VALUE-CHANGE
     // T-BASE-TABS-0001-CASE-SELECTION-FALLBACK

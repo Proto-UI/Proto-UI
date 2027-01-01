@@ -2,7 +2,7 @@
 export type PaintedGlass = Readonly<{
   /** Another number for every picture. */
   id: number;
-  image: HTMLImageElement | null;
+  image: HTMLImageElement | HTMLCanvasElement | null;
   color: string;
 }>;
 

@@ -64,6 +64,18 @@ export function colorContrast(a: Rgba, b: Rgba) {
 }
 /** Resolves only the governed, already post-patch token IR. Computed CSS is not
  * used to invent an owner, select a palette role, or complete a missing fill. */
+/** The fill of a style, which may let through what lies behind it, or nothing if it is no such fill. */
+export function resolveRestFill(
+  tokens: readonly string[],
+  palette: MaterialPalette
+): readonly [number, number, number, number] | null {
+  const fills = tokens.filter((token) => getSemanticGroupKeyV0(token) === 'bg-');
+  const [, role, share = '100'] = /^bg-([a-z-]+)(?:\/(\d+))?$/.exec(fills[0] ?? '') ?? [];
+  if (fills.length !== 1 || !role || !Object.hasOwn(palette, role)) return null;
+  const color = resolvePaletteColor(palette[role], palette);
+  return color && [color[0], color[1], color[2], Number(share) / 100];
+}
+
 export function resolveMaterialStyle(
   tokens: readonly string[],
   palette: MaterialPalette,

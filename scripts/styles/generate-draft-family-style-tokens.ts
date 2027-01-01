@@ -14,8 +14,10 @@ for (const family of ['duostrap', 'liquid-glass']) {
     path.join(root, 'packages/prototypes', family, 'src'),
     path.join(root, 'packages/prototypes/base/src')
   );
-  if (renderProtoStyleTokenCss(tokens).includes('Unsupported Proto UI style tokens')) {
-    throw new Error(`Draft family ${family} contains an unsupported physical style token.`);
+  const css = renderProtoStyleTokenCss(tokens);
+  const unsupported = css.match(/Unsupported Proto UI style tokens[\s\S]*?(?=\*\/)/)?.[0];
+  if (unsupported) {
+    throw new Error(`Draft family ${family}: ${unsupported.trim()}`);
   }
   entries[family] = tokens;
 }

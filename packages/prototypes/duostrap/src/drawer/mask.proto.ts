@@ -1,26 +1,17 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { asDrawerMask } from '@proto.ui/prototypes-base/drawer';
-import { useModalPresence } from '../dialog/presence';
+import { setupDrawerMask } from '@proto.ui/prototypes-base/drawer/overlay/proto';
 
-export default definePrototype({
+const drawerMask = definePrototype({
   name: 'duostrap-drawer-mask',
   setup(def) {
-    const behavior = asDrawerMask();
-    def.rule({
-      when: () => true,
-      style: tw('fixed inset-0 bg-black/80'),
-    });
-    behavior.asTransition.configure({
+    setupDrawerMask(def, {
       enterDuration: 150,
       leaveDuration: 150,
-      completion: { kind: 'presentation', timeoutMs: 400 },
+      path: { closed: { opacity: 0 }, entered: { opacity: 1 }, easing: [0, 0, 1, 1] },
     });
-    useModalPresence({
-      owner: behavior.asTransition.presentationOwner,
-      closed: { opacity: 0 },
-      entered: { opacity: 1 },
-      easing: [0, 0, 1, 1],
-    });
+    def.rule({ when: () => true, style: tw('fixed inset-0 bg-black/80') });
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerMask;

@@ -16,7 +16,6 @@ function borrowed(handle: ReturnType<typeof asFieldTextControl>) {
   const invalid: boolean = child.state.invalid.get();
   const pending: boolean = child.state.pending.get();
   const required: boolean = child.state.fieldRequired.get();
-  const report: boolean = child.report({ value: 'Ada', reason: 'input' });
   // @ts-expect-error authored child states are not flattened
   own.invalid;
   // @ts-expect-error authored child states are not flattened
@@ -29,7 +28,7 @@ function borrowed(handle: ReturnType<typeof asFieldTextControl>) {
   child.state.invalid.set('invalid');
   // @ts-expect-error no invented public child member
   child.imaginaryValidationOwner();
-  return [value, focus, invalid, pending, required, report, wrong];
+  return [value, focus, invalid, pending, required, wrong];
 }
 void borrowed;
 

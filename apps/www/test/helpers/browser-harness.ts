@@ -672,6 +672,8 @@ export async function choosePreviewRuntime(
   runtime: RuntimeId
 ): Promise<void> {
   const trigger = runtimeSelectTrigger(previewer);
+  // A preview starts when a reader comes near it.
+  await previewer.scrollIntoViewIfNeeded();
   // Wait for hydration through the declared shell. A Tabs marker prohibits the
   // legacy branch even while no usable tab exists. Strict locators reject ambiguity.
   await trigger.waitFor({ state: 'visible' });
@@ -817,15 +819,13 @@ async function waitForRuntimeAt(
       )
         return false;
       // RuntimeBox adds one reserved passive boundary; original demo counts stay exact.
-      const firstRoot = surface.querySelector<HTMLElement>(
-        '[data-pui-root],[data-projection-prototype]'
-      );
-      if (surface.querySelectorAll(selector).length !== count || !firstRoot) return false;
-      const framework = firstRoot.tagName.startsWith('WC-')
+      // Compiled Web Components carry no marker, so the surface tells the framework.
+      if (surface.querySelectorAll(selector).length !== count) return false;
+      const framework = surface.tagName.startsWith('WC-')
         ? 'wc'
-        : (firstRoot as HTMLElement & { __vue__?: unknown }).__vue__
+        : (surface as HTMLElement & { __vue__?: unknown }).__vue__
           ? 'vue2'
-          : host.hasAttribute('data-v-app') || firstRoot.closest('[data-v-app]')
+          : host.hasAttribute('data-v-app') || surface.closest('[data-v-app]')
             ? 'vue'
             : Object.keys(surface).some((key) => key.startsWith('__reactFiber$'))
               ? 'react'

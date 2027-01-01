@@ -108,6 +108,26 @@ test('a root publishes the number states that a style in or under it reads, and 
     }
 });
 
+test('style tokens as an attribute leave the class to the caller and publish every number state', async () => {
+  // A custom element that draws its root as a child has a class of its own.
+  const own = { react: { className: 'mine' }, 'web-components': { surfaceClass: 'mine' } };
+  for (const target of Object.keys(webEmitters)) {
+    const { Part } = loadCompiled(target, component('base/level-own'), {
+      styleTokens: 'attribute',
+    });
+    const mounted = await mount(target, {
+      name: 'Part',
+      use: Part,
+      props: { at: 2, ...own[target] },
+    });
+    const root = mounted.host.querySelector('[data-pui-style]');
+    assert.match(root.getAttribute('data-pui-style'), /^w-\[calc\(.*\)\] rounded-/, target);
+    assert.equal(root.getAttribute('class') ?? '', own[target] ? 'mine' : '', target);
+    assert.match(root.getAttribute('style'), /--pui-stack-index: ?2;.*--pui-unread: ?2/, target);
+    await mounted.dispose();
+  }
+});
+
 test('a slot root publishes on the custom element, and Vue has no element for it', async () => {
   const ir = component('base/level-slot');
   const { Part } = loadCompiled('web-components', ir);

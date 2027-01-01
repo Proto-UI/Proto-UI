@@ -29,7 +29,6 @@ Liquid Glass Alert Dialog 用于需要用户显式确认的重要或破坏性操
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/alert-dialog')}
-  layout="browser"
   initialHost="wc"
   label="Alert Dialog 用法示例"
 />
@@ -37,7 +36,7 @@ Liquid Glass Alert Dialog 用于需要用户显式确认的重要或破坏性操
 ### 材质与层级原则
 
 - **单层浮层玻璃**：`Content` 打开时是玻璃，并带有不透明回退色。边缘与阴影由玻璃绘制，因此没有边框。`Mask` 把页面压暗到浅色 80%、深色 52%。
-- `Cancel` 和 `Action` 请求玻璃材质，回退到不透明填充时仍有跟随指针的柔和光斑。按下时光斑增强，按钮沿用 Button 的弹簧反馈。高对比度和强制颜色模式关闭光斑。`prominent` 在精细指针下用蓝色，触控下用中性色。`destructive` 在两种档位下都用红色。
+- `Cancel` 和 `Action` 与苹果的提醒一样是平面按钮，有跟随指针的柔和光斑。按下时光斑增强，按钮沿用 Button 的弹簧反馈。高对比度和强制颜色模式关闭光斑。`prominent` 在精细指针下是蓝底白字，触控下是灰底。`destructive` 用红字，触控下是灰底，精细指针下是浅红底。
 - **按住整板动效**：按住 `Content` 面板或其 `Cancel` / `Action` 按钮时，整个玻璃面板会作为刚体微膨 1.50%、随拖拽轻跟手（pull 0.45）并在指下点亮光斑；开启减弱动态效果后停止微膨与跟手，仍保留非运动指下光斑。
 - **材质回退**：通过 `material="opaque"` 可显式退回到不透明表面；在开启“降低透明度”或高对比度系统偏好时由宿主材质提供方自动使用样式回退色。高对比度与强制颜色模式会为面板和按钮加上描边。
 

@@ -10,7 +10,15 @@ import * as bootstrap from '../../duostrap/src/calendar';
 import * as bootstrapPicker from '../../duostrap/src/date-picker';
 import * as liquid from '../../liquid-glass/src/calendar';
 import * as liquidPicker from '../../liquid-glass/src/date-picker';
-import { calendarRangeNights, isCalendarRange, isCalendarValues } from '../src/calendar/selection';
+import {
+  calendarRangeNights,
+  isCalendarRange,
+  isCalendarValues,
+  validDates,
+  normalizeCalendarValues,
+  calendarRangeAvailable,
+  calendarValuesAvailable,
+} from '../src/calendar/selection';
 
 const families = [
   { name: 'base', calendar: base, picker: basePicker },
@@ -356,8 +364,21 @@ describe('Calendar inclusive range selection', () => {
     expect(f.day('2026-10-03').getExposes().rangeMiddle.get()).toBe(true);
   });
   it('rejects malformed modes of direct input instead of coercing arbitrary records', async () => {
-    for (const value of [null, {}, ['bad'], ['2026-02-30'], Array(2), [23]])
+    const inherited = Object.setPrototypeOf(Array(1), ['2026-10-01']);
+    for (const value of [
+      null,
+      {},
+      { length: 0 },
+      { 0: '2026-10-01', length: 1 },
+      inherited,
+      ['bad'],
+      ['2026-02-30'],
+      Array(2),
+      [23],
+    ])
       expect(isCalendarValues(value)).toBe(false);
+    expect(isCalendarValues([])).toBe(true);
+    expect(isCalendarValues(Object.freeze(['2026-10-01']))).toBe(true);
     for (const value of [
       null,
       [],
@@ -551,3 +572,18 @@ for (const family of families.slice(1)) {
     }
   });
 }
+
+it('bounds recursion for large external selections and exclusions', () => {
+  const sorted = Array.from(
+    { length: 12000 },
+    (_, i) =>
+      `${String(Math.floor(i / 12)).padStart(4, '0')}-${String(1 + (i % 12)).padStart(2, '0')}-01`
+  );
+  const input = sorted.map((_, i) => sorted[(i * 7919) % sorted.length]!);
+  expect(validDates(input)).toBe(true);
+  expect(normalizeCalendarValues([...input, input[0]!])).toEqual(sorted);
+  expect(calendarValuesAvailable(input, {})).toBe(true);
+  const range = { from: '2026-01-01', to: '2026-01-03' };
+  expect(calendarRangeAvailable(range, { unavailable: input })).toBe(true);
+  expect(calendarRangeAvailable(range, { unavailable: [...input, '2026-01-02'] })).toBe(false);
+});

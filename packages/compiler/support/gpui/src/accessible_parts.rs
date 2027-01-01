@@ -1,85 +1,121 @@
-//! The names and descriptions that a root takes from the parts inside it.
+//! The names and descriptions that one part takes from other parts of its family.
 //!
-//! GPUI gives no element the identity of another one. A part adds what it holds while its root is being drawn, and the root reads it when its
-//! content is done. Nothing outlives that: AccessKit stops the application on the id of an element
-//! that is not in the same tree. So a part that is drawn after its root, as deferred content is,
-//! adds nothing.
-use crate::anatomy::{Parts, Tree};
+//! GPUI gives no element the identity of another one. A part adds what it holds when it has been
+//! drawn, and a part that is drawn after it, or around it, reads that. The identities serve only
+//! the frame that they come from: AccessKit stops the application on the id of an element that is
+//! not in the same tree. A part that is drawn earlier, as the trigger of deferred content is, takes
+//! the text that the other one had in the frame before, and asks for a frame when that is over.
+use crate::anatomy::Parts;
 use gpui::{accesskit as ak, *};
-use std::{any::TypeId, cell::RefCell, panic::Location, rc::Rc};
+use std::{any::TypeId, cell::RefCell, mem, panic::Location, rc::Rc};
+
+type Key = (TypeId, String);
 
 struct Held {
-    of: Source,
+    of: Key,
     /// The accessible elements directly inside the part, whose names make its text.
     nodes: Vec<ak::NodeId>,
     /// The text that the part itself knows.
     text: String,
 }
 
+#[derive(Default)]
+struct Frames {
+    now: Vec<Held>,
+    /// The texts of the frame before.
+    before: Vec<(Key, String)>,
+}
+
 /// What the parts below one root hold in the frame being drawn.
 #[derive(Clone, Default)]
-pub(crate) struct Drawn(Rc<RefCell<Vec<Held>>>);
+pub(crate) struct Drawn(Rc<RefCell<Frames>>);
+
+/// The one entry of a key. Two parts with one key name nothing.
+fn only<'a, T>(entries: &'a [T], key: &Key, of: impl Fn(&T) -> &Key) -> Option<&'a T> {
+    let mut found = entries.iter().filter(|entry| of(entry) == key);
+    found.next().filter(|_| found.next().is_none())
+}
 
 impl Drawn {
-    /// The root clears it before it is drawn.
+    /// The root begins a frame before it is drawn.
     pub(crate) fn clear(&self) {
-        self.0.borrow_mut().clear();
-    }
-
-    /// The parts that `sources` name, in that order. Two parts with one key name nothing.
-    fn read<T>(&self, sources: &[Source], mut each: impl FnMut(&Held) -> T) -> Vec<T> {
-        let held = self.0.borrow();
-        let only = |source: &Source| {
-            let mut found = held.iter().filter(|held| held.of == *source);
-            found.next().filter(|_| found.next().is_none())
-        };
-        sources.iter().filter_map(only).map(&mut each).collect()
+        let mut frames = self.0.borrow_mut();
+        let now = mem::take(&mut frames.now);
+        frames.before = now.into_iter().map(|held| (held.of, held.text)).collect();
     }
 }
 
-/// A part, by its role and its accessible key.
-#[derive(PartialEq)]
-pub struct Source(TypeId, String);
-
-pub fn source<P: 'static>(key: impl Into<String>) -> Source {
-    Source(TypeId::of::<P>(), key.into())
+/// A part, by its role and its accessible key, below the root in reach.
+pub struct Source {
+    drawn: Option<Drawn>,
+    key: Key,
 }
 
-/// `element` as a part that a root can name itself with. Without a root in reach it is plain.
+pub fn source<P: Clone + PartialEq + 'static>(
+    root: Option<Entity<Parts<P>>>,
+    key: impl Into<String>,
+    app: &App,
+) -> Source {
+    Source {
+        drawn: root.map(|parts| parts.read(app).tree().drawn()),
+        key: (TypeId::of::<P>(), key.into()),
+    }
+}
+
+impl Source {
+    fn now<T>(&self, read: impl FnOnce(&Held) -> T) -> Option<T> {
+        let frames = self.drawn.as_ref()?.0.borrow();
+        only(&frames.now, &self.key, |held| &held.of).map(read)
+    }
+    fn before(&self) -> Option<String> {
+        let frames = self.drawn.as_ref()?.0.borrow();
+        only(&frames.before, &self.key, |(key, _)| key).map(|(_, text)| text.clone())
+    }
+}
+
+/// `element` as a part that another one can name itself with. Without a root in reach it is plain.
 pub fn part<P: Clone + PartialEq + 'static>(
-    element: impl Element,
+    element: impl IntoElement,
     root: Option<Entity<Parts<P>>>,
     key: impl Into<String>,
     text: &str,
     app: &App,
 ) -> impl Element {
     let held = Held {
-        of: source::<P>(key),
+        of: (TypeId::of::<P>(), key.into()),
         nodes: Vec::new(),
         text: text.to_owned(),
     };
     Joined {
-        element,
+        element: element.into_element(),
         role: Some(ak::Role::GenericContainer),
         link: Part(root.map(|parts| (parts.read(app).tree().drawn(), held))),
     }
 }
 
-/// `element` as a root that takes its name and its description from parts inside it.
+/// `element` with the name and the description that it takes from parts of its family.
 pub fn related(
-    element: impl Element,
-    tree: &Tree,
+    element: impl IntoElement,
     names: Vec<Source>,
     descriptions: Vec<Source>,
 ) -> impl Element {
     Joined {
-        element,
+        element: element.into_element(),
         role: None,
-        link: Root {
-            drawn: tree.drawn(),
+        link: Related {
             names,
             descriptions,
+            guessed: Vec::new(),
         },
+    }
+}
+
+/// `element` named by the accessible elements directly in it. A label of its own stays.
+pub fn named_by_content(element: impl IntoElement) -> impl Element {
+    Joined {
+        element: element.into_element(),
+        role: None,
+        link: Content,
     }
 }
 
@@ -94,6 +130,7 @@ pub fn slot_text(mut content: AnyElement, text: &mut String) -> AnyElement {
 trait Link: 'static {
     /// The content is drawn, and `node` lists the accessible elements in it.
     fn end(&mut self, node: &mut ak::Node);
+    fn painted(&mut self, _: &mut Window, _: &mut App) {}
 }
 
 struct Part(Option<(Drawn, Held)>);
@@ -109,37 +146,73 @@ impl Link for Part {
             held.nodes.clear();
             held.text = label.to_owned();
         }
-        drawn.0.borrow_mut().push(held);
+        drawn.0.borrow_mut().now.push(held);
     }
 }
 
-struct Root {
-    drawn: Drawn,
+struct Related {
     names: Vec<Source>,
     descriptions: Vec<Source>,
+    /// The sources without a place in the frame so far, each with the text of the frame before.
+    guessed: Vec<(Source, Option<String>)>,
 }
 
-impl Link for Root {
+impl Link for Related {
     fn end(&mut self, node: &mut ak::Node) {
-        let text = |sources: &[Source]| {
-            let mut texts = self.drawn.read(sources, |held| held.text.clone());
-            texts.retain(|text| !text.is_empty());
+        let mut guessed = Vec::new();
+        let mut text = |sources: Vec<Source>| {
+            let texts = sources.into_iter().filter_map(|source| {
+                source.now(|held| held.text.clone()).or_else(|| {
+                    let text = source.before();
+                    guessed.push((source, text.clone()));
+                    text
+                })
+            });
+            let texts: Vec<_> = texts.filter(|text| !text.is_empty()).collect();
             texts.join(" ")
         };
-        let named = self.drawn.read(&self.names, |held| held.nodes.clone());
-        // The parts replace a name that the root has, which AccessKit would prefer.
-        if !named.is_empty() && named.iter().all(|nodes| !nodes.is_empty()) {
-            node.clear_label();
-            node.set_labelled_by(named.concat());
-        } else {
-            let name = text(&self.names);
-            if !name.is_empty() {
-                node.set_label(name);
+        let nodes = |source: &Source| source.now(|held| held.nodes.clone());
+        let named: Option<Vec<_>> = self.names.iter().map(nodes).collect();
+        // The parts replace a name that the element has, which AccessKit would prefer.
+        match named {
+            Some(nodes) if !nodes.is_empty() && nodes.iter().all(|nodes| !nodes.is_empty()) => {
+                node.clear_label();
+                node.set_labelled_by(nodes.concat());
+            }
+            _ => {
+                let name = text(mem::take(&mut self.names));
+                if !name.is_empty() {
+                    node.set_label(name);
+                }
             }
         }
-        let description = text(&self.descriptions);
+        let description = text(mem::take(&mut self.descriptions));
         if !description.is_empty() {
             node.set_description(description);
+        }
+        self.guessed = guessed;
+    }
+
+    fn painted(&mut self, window: &mut Window, app: &mut App) {
+        let guessed = mem::take(&mut self.guessed);
+        if guessed.is_empty() {
+            return;
+        }
+        window.defer(app, move |window, _| {
+            let held = |source: &Source| source.now(|held| held.text.clone());
+            if guessed.iter().any(|(source, text)| held(source) != *text) {
+                window.refresh();
+            }
+        });
+    }
+}
+
+struct Content;
+
+impl Link for Content {
+    fn end(&mut self, node: &mut ak::Node) {
+        if node.label().is_none() {
+            node.set_labelled_by(node.children().to_vec());
         }
     }
 }
@@ -211,5 +284,6 @@ impl<E: Element, L: Link> Element for Joined<E, L> {
     ) {
         self.element
             .paint(id, inspector, bounds, layout, prepaint, window, app);
+        self.link.painted(window, app);
     }
 }

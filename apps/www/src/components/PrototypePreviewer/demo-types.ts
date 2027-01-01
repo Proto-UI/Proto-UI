@@ -21,8 +21,6 @@ export type DemoNode =
       className?: string;
       attrs?: DemoBoxAttrs;
       ref?: string;
-      /** Static website-owned visible source; preserved through projection cloning. */
-      materialStage?: Readonly<{ mountRef: string; overlayRef: string }>;
       /** Explicit initially empty author slot; every future prototype must be declared. */
       dynamicChildren?: { prototypeIds: readonly string[] };
       children?: DemoChild[];
@@ -383,12 +381,16 @@ export function collectPrototypeIds(node: DemoChild, out: Set<string>) {
   for (const child of kids) collectPrototypeIds(child, out);
 }
 
-export type DemoProgressStage = 'load' | 'adapt' | 'render';
+export type DemoProgressStage = 'load' | 'adapt' | 'compile' | 'render';
+
+export type PreviewEngine = 'compiler' | 'adapter';
 
 export type DemoRenderOptions = {
-  /** Composition-owned opt-out for an automatic backdrop only; explicit stages remain enabled. */
+  /** Controls of the page itself lie on the page and get no stage. */
   automaticMaterialScene?: boolean;
   runtime: RuntimeId;
+  /** Compiler output where it exists, or the Adapter for every part. */
+  engine?: PreviewEngine;
   demo: DemoSpec;
   host: HTMLElement;
   /** Reports real stage transitions without delaying module loads or mount. */

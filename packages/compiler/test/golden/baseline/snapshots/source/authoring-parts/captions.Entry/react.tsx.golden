@@ -1,0 +1,113 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
+import { type InstanceAssociations, createAnatomyLabelParticipant } from "@proto.ui/compiler/support/control-label";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { readBool, readCallback } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createContext, createElement, forwardRef, useContext, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
+interface FrameParts {
+    readonly root: {};
+    readonly caption: {};
+    readonly entry: {};
+}
+const FrameDomain = createContext<PartScope<FrameParts> | undefined>(undefined);
+export interface EntryProps {
+    readonly disabled?: boolean;
+    readonly className?: string;
+    readonly styleProjection?: (projection: EntryProjection) => CSSProperties;
+    readonly instanceAssociations?: InstanceAssociations;
+    readonly ref?: Ref<EntryHandle>;
+}
+export interface EntryProjection {
+    readonly calls: number;
+    readonly focused: boolean;
+}
+export interface EntryHandle extends EntryProjection {
+}
+const Entry = forwardRef<EntryHandle, EntryProps>((props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $focusTarget.attach(_root, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
+            const $inputs = $owner.read();
+            return !$inputs.disabled;
+        });
+        $part_fam_0.attach(_root, $signal, {}, $d => [$labelParticipant.join($d), $partRelations.join("fam:0", $d)]);
+        $partRelations.attach(undefined, _root, $signal);
+        $labelParticipant.attach(_root, $signal, { naming: false, activation: false }, (cur, src) => {
+            if (!cur() || !$owner.active())
+                return;
+            $focusTarget.focusSelf({
+                reason: src === "pointer" ? "pointer" : "programmatic"
+            });
+            if (!cur() || !$owner.active())
+                return;
+            observeNativeAction(enter());
+        });
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const [$part_fam_0] = useState(() => new PartParticipant<FrameParts, "entry">("entry", false));
+    const $inj_part_fam_0 = useContext(FrameDomain);
+    useLayoutEffect(() => $part_fam_0.bind($inj_part_fam_0), [$inj_part_fam_0]);
+    const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Entry.disabled") : false;
+    const $owner = useRetainedInputs({
+        disabled: disabled
+    });
+    const [focused, set_focused] = useState<boolean>(() => false);
+    const focusedRef = useRef(focused);
+    const [focusVisible, set_focusVisible] = useState<boolean>(() => false);
+    const focusVisibleRef = useRef(focusVisible);
+    const [calls, set_calls] = useState<number>(() => 0);
+    const callsRef = useRef(calls);
+    const [$focusTarget] = useState(() => createFocusTarget());
+    function enter(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            let calls_2: number = callsRef.current;
+            calls_2 = calls_2 + 1;
+            set_calls(callsRef.current = calls_2);
+            return sendSignals($owner, () => {
+                $focusTarget.focusSelf({ reason: "programmatic" });
+            });
+        });
+    }
+    function publishFocus(value0: boolean, value1: boolean): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readBool(value0, "Entry.publishFocus.value0");
+        readBool(value1, "Entry.publishFocus.value1");
+        const $run = (): ActionResult<void> => {
+            set_focused(focusedRef.current = value0);
+            set_focusVisible(focusVisibleRef.current = value1);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    const [$partRelations] = useState(() => createAccessiblePartRelations());
+    useLayoutEffect(() => $partRelations.sync(void 0, [{ kind: "part", family: "fam:0", attribute: "aria-labelledby", role: "caption", targetKey: "caption", mode: "append" }]), ["caption"]);
+    const [$labelParticipant] = useState(() => createAnatomyLabelParticipant("caption", "entry"));
+    useLayoutEffect(() => $labelParticipant.update(props.instanceAssociations), [props.instanceAssociations, props.instanceAssociations?.controlLabel]);
+    const $handle = useRef<EntryHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get calls(): number {
+            $owner.read();
+            return callsRef.current;
+        },
+        get focused(): boolean {
+            $owner.read();
+            return focusedRef.current;
+        }
+    }), [$owner], createElement(FrameDomain.Provider, {
+        value: $part_fam_0
+    }, createElement("div", {
+        ref: $bindView,
+        className: props.className,
+        style: readCallback(props.styleProjection, "Entry.styleProjection")?.(Object.freeze({
+            calls: calls,
+            focused: focused
+        })),
+        tabIndex: disabled ? -1 : 0,
+        role: "group"
+    })));
+});
+export { Entry };

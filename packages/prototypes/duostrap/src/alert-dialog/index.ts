@@ -1,10 +1,10 @@
 import type { Prototype } from '@proto.ui/core';
 import type {
-  AlertDialogRootProps,
-  AlertDialogRootExposes,
   AlertDialogContentExposes,
-  AlertDialogMaskProps,
   AlertDialogMaskExposes,
+  AlertDialogMaskProps,
+  AlertDialogRootExposes,
+  AlertDialogRootProps,
   AlertDialogTriggerExposes,
   AlertDialogActionExposes,
   AlertDialogCancelExposes,
@@ -14,30 +14,31 @@ import type {
   AlertDialogTitleExposes,
   AlertDialogTitleProps,
 } from '@proto.ui/prototypes-base/alert-dialog';
+import alertDialogRootProto from './root.proto';
+import alertDialogMaskProto from './mask.proto';
+import alertDialogContentProto from './content.proto';
 import alertDialogTriggerProto from './trigger.proto';
 import alertDialogActionProto from './action.proto';
 import alertDialogCancelProto from './cancel.proto';
 import type {
-  DuostrapAlertDialogContentProps,
   DuostrapAlertDialogTriggerProps,
   DuostrapAlertDialogActionProps,
+  DuostrapAlertDialogContentProps,
 } from './types';
 import alertDialogTitleProto from './title.proto';
 import alertDialogDescriptionProto from './description.proto';
 import alertDialogFooterProto from './footer.proto';
-import alertDialogRootProto from './root.proto';
-import alertDialogContentProto from './content.proto';
-import alertDialogMaskProto from './mask.proto';
 
-export const alertDialogRoot = alertDialogRootProto as Prototype<
-  AlertDialogRootProps,
-  AlertDialogRootExposes
->;
+export const alertDialogRoot: Prototype<AlertDialogRootProps, AlertDialogRootExposes> =
+  alertDialogRootProto as Prototype<AlertDialogRootProps, AlertDialogRootExposes>;
 export const alertDialogTrigger = alertDialogTriggerProto as Prototype<
   DuostrapAlertDialogTriggerProps,
   AlertDialogTriggerExposes
 >;
-export const alertDialogContent = alertDialogContentProto as Prototype<
+export const alertDialogContent: Prototype<
+  DuostrapAlertDialogContentProps,
+  AlertDialogContentExposes
+> = alertDialogContentProto as Prototype<
   DuostrapAlertDialogContentProps,
   AlertDialogContentExposes
 >;
@@ -58,10 +59,8 @@ export const alertDialogAction = alertDialogActionProto as Prototype<
   DuostrapAlertDialogActionProps,
   AlertDialogActionExposes
 >;
-export const alertDialogMask = alertDialogMaskProto as Prototype<
-  AlertDialogMaskProps,
-  AlertDialogMaskExposes
->;
+export const alertDialogMask: Prototype<AlertDialogMaskProps, AlertDialogMaskExposes> =
+  alertDialogMaskProto as Prototype<AlertDialogMaskProps, AlertDialogMaskExposes>;
 export default alertDialogRoot;
 export type {
   DuostrapAlertDialogButtonVariant,

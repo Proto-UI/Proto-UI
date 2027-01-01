@@ -38,4 +38,4 @@ border==="none"&&$t.push(15);const $m_2=$tw_2.get($published.variant);$m_2&&$t.p
 28),$published.focusVisible&&$t.push(29,30,31,32,33),$published.elevation==="raised"&&($published.hovered&&$t.push(34,35,36,37,38),$published.
 pressed&&$t.push(39,40,41,37,38)),($published.variant==="outline"||$published.variant==="transparent")&&($published.hovered||$published.
 current)&&$t.push(23,20);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return createElement("div",{...props.
-previewRoot,ref:$bindView,className:[[...$merged.values()].join(" "),props.className].filter(Boolean).join(" ")},props.children)}return BrutalistSurfaceRoot}export{bind as default};
+previewRoot,ref:$bindView,"data-pui-style":[...$merged.values()].join(" "),className:props.className},props.children)}return BrutalistSurfaceRoot}export{bind as default};

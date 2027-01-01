@@ -17,7 +17,7 @@ it('shares identical inline renders during a build and keeps deferred URLs separ
   try {
     vi.stubEnv('PREVIEW_SOURCE_DIR', directory);
     const highlighter = await import('./code-highlight');
-    const expected = await highlighter.highlightCode(source, 'typescript', { highlightLines: [1] });
+    const expected = await highlighter.highlightCode(source, 'typescript', [1]);
     const render = vi.spyOn(highlighter, 'highlightCode');
     const { highlightInline, highlightAsset } = await import('./highlight-assets');
     const repeat = () => highlightInline(source, 'typescript', [1]);

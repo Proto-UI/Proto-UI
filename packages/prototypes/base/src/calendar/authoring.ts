@@ -9,11 +9,13 @@ export const CALENDAR_FAMILY = createAnatomyFamily('base-calendar', {
     root: {
       actions: {
         requestMonth: ['string'],
+        navigate: ['string', 'string'],
+        requestValue: ['string', 'string'],
       },
     },
     grid: {},
     row: {},
-    day: {},
+    day: { states: { date: 'string', disabled: 'boolean', focused: 'boolean' } },
     heading: {},
     caption: {},
     weekdays: {},
@@ -45,10 +47,9 @@ export const CALENDAR_FAMILY = createAnatomyFamily('base-calendar', {
 
 export type CalendarFamily = typeof CALENDAR_FAMILY extends AnatomyFamily<infer R> ? R : never;
 
-// 只读取叶部件所需的 Calendar Root 字段，与完整的上下文共用同一把键。
-export const CALENDAR_CONTEXT = createContextKey<{
-  weekCount: number;
+// 导航按钮只消费禁用状态和相邻月份，不依赖选择、提案或焦点请求。
+export const CALENDAR_NAVIGATION_CONTEXT = createContextKey<{
   disabled: boolean;
   previousMonth: string;
   nextMonth: string;
-}>('base-calendar');
+}>('base-calendar-navigation');

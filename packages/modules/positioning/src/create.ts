@@ -1,5 +1,4 @@
 import { runAllSteps } from '@proto.ui/core/internal';
-import type { StatePort } from '@proto.ui/module-state';
 import type { AnatomyPort } from '@proto.ui/module-anatomy';
 import { ContextMenuInputModuleImpl } from './context-menu-input';
 import { GeometryAuthoringModuleImpl } from './geometry-authoring';
@@ -9,7 +8,7 @@ import type { PositioningFacade, PositioningModule, PositioningPort } from './ty
 
 export function createPositioningModule(ctx: ModuleFactoryArgs): PositioningModule {
   const { init, caps, deps } = ctx;
-  const impl = new PositioningModuleImpl(caps, deps.requirePort<StatePort>('state'));
+  const impl = new PositioningModuleImpl(caps);
   const input = new ContextMenuInputModuleImpl(caps, deps.requirePort<AnatomyPort>('anatomy'));
   const geometry = new GeometryAuthoringModuleImpl(caps);
 
@@ -54,6 +53,6 @@ export function createPositioningModule(ctx: ModuleFactoryArgs): PositioningModu
 export const PositioningModuleDef = defineModule({
   name: 'positioning',
   resourceOwnership: 'mixed',
-  deps: ['anatomy', 'state'],
+  deps: ['anatomy'],
   create: createPositioningModule,
 });

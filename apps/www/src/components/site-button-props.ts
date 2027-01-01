@@ -1,9 +1,9 @@
-import type { PreviewControlFamily } from './site-library-family';
+import type { SiteLibraryFamily } from './site-library-family';
 
 /** Shared site Button recipe mapping for compiled Button hosts and fallback tabs.
  * Kept free of runtime prototype/adapter imports so leaf clients can reuse it. */
 export function mapSiteButtonProps(
-  family: PreviewControlFamily,
+  family: SiteLibraryFamily,
   rawVariant?: string,
   rawSize?: string
 ): Record<string, unknown> {

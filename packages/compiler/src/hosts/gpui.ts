@@ -120,10 +120,17 @@ export function lowerGpuiDeclaration(ir: ComponentIR, id: string): Item[] {
 
 export const gpuiHost: RustHost = {
   storage: gpuiStorage,
-  repaint: (scoped, publishes, geometry, axis, textControl) =>
+  repaint: (scoped, publishes, geometry, axis, textControl, scroll, media) =>
     scoped
       ? [stmt(rMethod(selfPath, '__pui_refresh', [rBool(false), cx])), notify]
-      : repaintStmts(publishes, Boolean(geometry), Boolean(axis), Boolean(textControl)),
+      : repaintStmts(
+          publishes,
+          Boolean(geometry),
+          Boolean(axis),
+          Boolean(textControl),
+          Boolean(scroll),
+          Boolean(media)
+        ),
   committed: () => rPath('ActionOutcome::Committed'),
   failed: (reason) => rCall('ActionOutcome::Failed', [reason]),
   delivery: () => [
@@ -180,6 +187,27 @@ export const gpuiHost: RustHost = {
   cancelTask: (taskIndex) =>
     stmt(rMethod(rField(selfPath, `owned_task_${taskIndex}`), 'defer_cancel', [cx])),
   capEffect: (cap, op, args) => {
+    if (cap === 'focus' && op === 'focusSelf')
+      return stmt(rMethod(selfPath, '__pui_focus_self', [cx]));
+    if (cap === 'positioning' && op === 'targetAlignment')
+      return stmt(
+        rMethod(rField(selfPath, 'target_alignment'), 'ask', [
+          { kind: 'bool', value: args.length > 0 },
+          rPath('Self::__pui_unaligned'),
+          cx,
+        ])
+      );
+    if (cap === 'scroll') {
+      const method = op.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+      return stmt(rMethod(rField(selfPath, 'scroll'), method, [...args, cx]));
+    }
+    if (cap === 'presence')
+      return stmt(
+        rMethod(rField(selfPath, 'presence_controls'), 'ask', [
+          rPath(`p::view_presence::Control::${op[0]!.toUpperCase()}${op.slice(1)}`),
+          cx,
+        ])
+      );
     const names: Record<string, string> = {
       focusFirst: 'roving_focus_first',
       focusLast: 'roving_focus_last',
@@ -191,6 +219,24 @@ export const gpuiHost: RustHost = {
     if (!fn) throw new Error(`GPUI internal error: unsupported capability effect ${cap}.${op}`);
     return stmt(rCall(`p::${fn}`, [rBorrow(rField(selfPath, 'roving_group')), cx]));
   },
+  callPart: (target, command) =>
+    stmt(rCall('an::call', [selfPath, cx, target, command, rPath('Self::__pui_live')])),
+  requestPart: (target, command, reply) =>
+    stmt(
+      rCall('an::request', [
+        selfPath,
+        cx,
+        target,
+        {
+          kind: 'closure',
+          move: true,
+          params: [{ pat: rIdent('answer') }],
+          body: command(rPath('answer')),
+        },
+        rPath('Self::__pui_live'),
+        rPath(`Self::__pui_reply_${reply}`),
+      ])
+    ),
   taskComplete: (value) =>
     rCall('Ok', [rCall('ot::TaskStep::complete', [value ?? { kind: 'tuple', items: [] }])]),
   taskFail: (failure) => rCall('Err', [failure]),
@@ -213,7 +259,7 @@ export const gpuiHost: RustHost = {
               kind: 'block',
               block: {
                 stmts: [
-                  { kind: 'let', pat: rIdent('ms'), init: args[0]! },
+                  { kind: 'let', pat: rIdent('ms'), type: rType('f64'), init: args[0]! },
                   {
                     kind: 'let',
                     pat: rIdent('bg'),

@@ -96,9 +96,6 @@ const Toggle = defineComponent({
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let active_3: boolean = stateCell_2.value["st_active:11"];
-                let pendingEffect: [
-                    boolean
-                ] | undefined;
                 if ($inputs.disabled) {
                     return;
                 }
@@ -106,13 +103,13 @@ const Toggle = defineComponent({
                 if ($inputs.active.kind === "omitted") {
                     active_3 = next;
                 }
-                pendingEffect = [next];
+                const operand = next;
                 stateCell_2.value = Object.freeze({ $inputs: stateCell_2.value.$inputs, "st_active:11": active_3 });
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                return sendSignals($owner, () => {
                     ((value: boolean) => {
                         $emit("request", value);
                         $emit("update:active", value);
-                    })(pendingEffect![0]);
+                    })(operand);
                 });
             });
         }

@@ -3,7 +3,7 @@ import { deferUntilDocsHeaderPrepared } from './docs-header-preparation';
 import { isRuntimeId, type RuntimeId } from './PrototypePreviewer/runtimes/ids';
 import { createProjectionScopeController } from './PrototypePreviewer/projection-scope';
 import { watchProjectionThemeSurfaceStyle } from './PrototypePreviewer/projection-theme';
-import { resolveSiteLibraryFamily } from './site-library-family';
+import { isSiteLibraryFamily, resolveSiteLibraryFamily } from './site-library-family';
 import { isPrivateTypographyMutation, siteTypographyParticipant } from './site-typography';
 
 type DocumentationTypographyHandle = { destroy(): Promise<void>; ready: Promise<unknown> };
@@ -37,7 +37,7 @@ export function initDocumentationTypography(doc: Document = document) {
   let alive = true;
   const family = () => {
     const committed = root.dataset.siteLibraryFamily;
-    return committed === 'shadcn' || committed === 'brutalist' || committed === 'duostrap'
+    return isSiteLibraryFamily(committed)
       ? committed
       : resolveSiteLibraryFamily(view.location.pathname);
   };
@@ -45,11 +45,7 @@ export function initDocumentationTypography(doc: Document = document) {
     initialSelection: { runtimeId: runtime, projectionFamilyId: family() },
     async materialize(request) {
       const selectedFamily = request.selection.projectionFamilyId;
-      if (
-        selectedFamily !== 'shadcn' &&
-        selectedFamily !== 'brutalist' &&
-        selectedFamily !== 'duostrap'
-      )
+      if (!isSiteLibraryFamily(selectedFamily))
         throw new Error('[SiteTypography] Unsupported documentation typography family.');
       const candidate = await participant.materialize(request);
       let stop: () => void;

@@ -2,8 +2,6 @@ import type { Prototype } from '@proto.ui/core';
 import {
   type DropdownRootProps,
   type DropdownRootExposes,
-  type DropdownContentProps,
-  type DropdownContentExposes,
   type DropdownItemExposes,
   asDropdownCheckboxItem,
   asDropdownRadioGroup,
@@ -24,7 +22,6 @@ import dropdownLabelProto, { type DuostrapDropdownLabelProps } from './label.pro
 import dropdownSeparatorProto from './separator.proto';
 import dropdownShortcutProto from './shortcut.proto';
 import dropdownRootProto from './root.proto';
-import dropdownContentProto from './content.proto';
 import dropdownItemProto, { type DuostrapDropdownItemProps } from './item.proto';
 
 const dropdownGroup: Prototype<DropdownGroupProps> =
@@ -46,10 +43,7 @@ const dropdownTrigger: Prototype<DropdownTriggerProps, DropdownTriggerExposes> =
 
 export { dropdownTrigger };
 
-export const dropdownContent = dropdownContentProto as Prototype<
-  DropdownContentProps,
-  DropdownContentExposes
->;
+export { default as dropdownContent } from './content.proto';
 
 export const dropdownItem = dropdownItemProto as Prototype<
   DuostrapDropdownItemProps,

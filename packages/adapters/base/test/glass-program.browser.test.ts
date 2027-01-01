@@ -25,8 +25,40 @@ const shapes = [
   { x: 40, y: 60, width: 240, height: 56, radius: 28, variant: 'regular' },
   { x: 40, y: 40, width: 240, height: 120, radius: 24, variant: 'regular' },
   { x: 40, y: 40, width: 240, height: 120, radius: 24, variant: 'clear' },
+  {
+    x: 40,
+    y: 40,
+    width: 240,
+    height: 120,
+    radius: 24,
+    variant: 'regular',
+    continuous: true,
+  },
+  { x: 40, y: 40, width: 240, height: 120, radius: 13, variant: 'frosted', continuous: true },
+  { x: 40, y: 60, width: 156, height: 58, radius: 13, variant: 'frosted' },
   { x: 60, y: 60, width: 58, height: 37, radius: 18.5, variant: 'lens' },
   { x: 60, y: 60, width: 37, height: 58, radius: 18.5, variant: 'lens', view: [1.1, 1.4] },
+  {
+    x: 60,
+    y: 60,
+    width: 121,
+    height: 44,
+    radius: 22,
+    variant: 'lens',
+    view: [1.04, 1.23],
+    thin: true,
+  },
+  {
+    x: 60,
+    y: 60,
+    width: 121,
+    height: 66,
+    radius: 33,
+    variant: 'lens',
+    view: [1.04, 1.12],
+    thin: true,
+    out: 0.5,
+  },
   { x: 40, y: 60, width: 91, height: 50, radius: 25, variant: 'regular', tint: [0, 0.533, 1] },
   {
     x: 40,
@@ -71,6 +103,17 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
           reads++;
           return read.apply(this, args);
         } as typeof read;
+        // The width of every pass, to see at which resolution a glass blurs its backdrop.
+        const viewport = WebGL2RenderingContext.prototype.viewport;
+        let widths: number[] = [];
+        WebGL2RenderingContext.prototype.viewport = function (
+          this: WebGL2RenderingContext,
+          ...args: Parameters<typeof viewport>
+        ) {
+          widths.push(args[2]);
+          return viewport.apply(this, args);
+        };
+        const passes: number[][] = [];
         for (const { x, y, ...shape } of [...frames, ...frames]) {
           const { image, color } = program.render({
             ...shape,
@@ -84,6 +127,8 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
             ],
           });
           if (images.length === frames.length) continue;
+          passes.push(widths);
+          widths = [];
           colors.push(color);
           const picture = new Image();
           picture.src = image;
@@ -101,6 +146,7 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
         return {
           images,
           colors,
+          passes,
           reads,
           counts: (window as any).glass.inspectGlassProgram(document),
         };
@@ -112,9 +158,15 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
         scale,
       }
     );
-    // Small, large and clear glass and the lens need a blur each, and large regular glass a wide one.
-    expect(drawn.counts).toMatchObject({ blurs: 5, paints: 2 * frames.length });
+    // Small, large, clear and frosted glass and the lens need a blur each. Large regular glass needs a
+    // wide one, which frosted glass of that size shares; frosted glass of another size has its own.
+    expect(drawn.counts).toMatchObject({ blurs: 7, paints: 2 * frames.length });
     expect(drawn.reads).toBeLessThanOrEqual(2 * drawn.counts.paints);
+    // The first glass is a button. From its radius on half the pixels are enough; clear glass, which
+    // shows sharp text, keeps them all.
+    const clear = frames.findIndex(({ variant }) => variant === 'clear');
+    expect(drawn.passes[0]).toContain(scene.width / 2);
+    expect(drawn.passes[clear]).not.toContain(scene.width / 2);
     frames.forEach((frame, index) => {
       const image = Buffer.from(drawn.images[index]!, 'base64');
       // The nine fallback samples are in WebGL coordinates, from the bottom.
@@ -146,6 +198,17 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
     expect(difference(Buffer.from(drawn.images[4]!, 'base64'), wrong).inside.rms).toBeGreaterThan(
       5
     );
+    // Frosted glass that is as small as a button would then have the tone and the edge of one.
+    const low = frames.findIndex((frame) => frame.variant === 'frosted' && frame.height === 58);
+    const button = reference({ ...frames[low]!, scene, scale, variant: 'regular' });
+    const other = difference(Buffer.from(drawn.images[low]!, 'base64'), button);
+    expect(Math.min(other.inside.rms, other.rim.rms)).toBeGreaterThan(5);
+    // And a panel whose corners are circles.
+    const continuous = frames.findIndex((frame) => 'continuous' in frame);
+    const circular = reference({ ...frames[continuous]!, scene, scale, continuous: false });
+    expect(
+      difference(Buffer.from(drawn.images[continuous]!, 'base64'), circular).rim.rms
+    ).toBeGreaterThan(1.5);
   } finally {
     await browser.close();
   }
@@ -441,6 +504,208 @@ it('preserves fine lines inside a held lens without splitting their sharp edges 
     [246, 25, 25, 246].forEach((value, i) =>
       expect(Math.abs(result.line[i]! - value)).toBeLessThan(4)
     );
+  } finally {
+    await browser.close();
+  }
+}, 120_000);
+
+it('draws a box that is given as distances like the box itself, with its shadow around it', async () => {
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/material/glass-program.ts', import.meta.url))],
+    bundle: true,
+    write: false,
+    globalName: 'glass',
+    target: 'es2022',
+  });
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><body></body>');
+    await page.addScriptTag({ content: outputFiles[0]!.text });
+    const seen = await page.evaluate(
+      ({ bytes, wide, high }) => {
+        const program = (window as any).glass.acquireGlassProgram(document, () => {});
+        const pixels = Uint8Array.from(atob(bytes), (char) => char.charCodeAt(0));
+        const source = { width: wide, height: high, pixels, revision: 1 };
+        const box = { x: 20, y: 20, width: 160, height: 100 };
+        const area = { x: 0, y: 0, width: 200, height: 140 };
+        const radius = 30;
+        const draw = ({ x, y, width, height }: typeof area, more: object) => {
+          let data!: Uint8ClampedArray;
+          const bounds = [(2 * x) / wide, (2 * y) / high, (2 * width) / wide, (2 * height) / high];
+          const frame = { variant: 'regular', scheme: 'light', radius, dpr: 2, source };
+          program.render(
+            { ...frame, width, height, bounds, ...more },
+            (drawn: HTMLCanvasElement) => {
+              const copy = document.createElement('canvas');
+              [copy.width, copy.height] = [drawn.width, drawn.height];
+              const context = copy.getContext('2d')!;
+              context.drawImage(drawn, 0, 0);
+              data = context.getImageData(0, 0, copy.width, copy.height).data;
+            }
+          );
+          return (px: number, py: number) => {
+            const at = 4 * (4 * py * width + 2 * px);
+            return [...data.slice(at, at + 4)];
+          };
+        };
+        const [columns, rows, step] = [101, 71, 2];
+        const values = new Float32Array(columns * rows);
+        for (let row = 0; row < rows; row++)
+          for (let column = 0; column < columns; column++) {
+            const across = Math.abs(column * step - 100) - (80 - radius);
+            const down = Math.abs(row * step - 70) - (50 - radius);
+            values[row * columns + column] =
+              Math.hypot(Math.max(across, 0), Math.max(down, 0)) +
+              Math.min(Math.max(across, down), 0) -
+              radius;
+          }
+        const plain = draw(box, {});
+        const shadow = { shape: '', color: [0, 0, 0], alpha: 0.2 };
+        const melted = draw(area, {
+          melt: { values, columns, rows, step, shadow, rest: 100, body: [100, 70, 160, 100] },
+        });
+        let [total, count] = [0, 0];
+        for (let y = 3; y < 97; y += 5)
+          for (let x = 3; x < 157; x += 5) {
+            const [one, other] = [plain(x, y), melted(x + 20, y + 20)];
+            if (one[3] !== 255) continue;
+            one.forEach((channel, i) => (total += Math.abs(channel - other[i]!)));
+            count += 4;
+          }
+        return { mean: total / count, below: melted(100, 128)[3]!, far: melted(2, 2)[3]! };
+      },
+      {
+        bytes: Buffer.from(scene.pixels).toString('base64'),
+        wide: scene.width,
+        high: scene.height,
+      }
+    );
+    expect(seen.mean).toBeLessThan(2);
+    expect(seen.below).toBeGreaterThan(Math.max(8, seen.far));
+  } finally {
+    await browser.close();
+  }
+}, 60_000);
+
+it('draws an arrow on any edge in the outline that its shadow is cut to', async () => {
+  const { outputFiles } = await build({
+    stdin: {
+      resolveDir: fileURLToPath(new URL('../src/material', import.meta.url)),
+      contents: `export * from './glass-program'; export * from './glass-outline';`,
+      loader: 'ts',
+    },
+    bundle: true,
+    write: false,
+    globalName: 'glass',
+    target: 'es2022',
+  });
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><body></body>');
+    await page.addScriptTag({ content: outputFiles[0]!.text });
+    const worst = await page.evaluate(() => {
+      const { acquireGlassProgram, glassOutline } = (window as any).glass;
+      const program = acquireGlassProgram(document, () => {});
+      const read = (paint: (context: CanvasRenderingContext2D) => void, w: number, h: number) => {
+        const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
+        const context = canvas.getContext('2d')!;
+        paint(context);
+        return context.getImageData(0, 0, w, h).data;
+      };
+      return ['top', 'right', 'bottom', 'left'].map((edge) => {
+        const upright = edge === 'top' || edge === 'bottom';
+        const [width, height] = upright ? [160, 113] : [173, 100];
+        const arrow = { edge, at: 60, width: 26, height: 13, radius: 3 };
+        const shape = { width, height, radius: 20, continuous: true, arrow };
+        const pixels = new Uint8Array(4 * 200 * 200).fill(255);
+        const glass = read(
+          (context) =>
+            program.render(
+              {
+                ...shape,
+                source: { width: 200, height: 200, pixels },
+                bounds: [0.05, 0.05, width / 200, height / 200],
+                dpr: 2,
+                variant: 'regular',
+                scheme: 'light',
+              },
+              (drawn: HTMLCanvasElement) => context.drawImage(drawn, 0, 0)
+            ),
+          2 * width,
+          2 * height
+        );
+        const outline = read(
+          (context) => {
+            context.scale(2, 2);
+            context.beginPath();
+            glassOutline(shape, 0, context);
+            context.fill();
+          },
+          2 * width,
+          2 * height
+        );
+        let most = 0;
+        for (let i = 3; i < glass.length; i += 4)
+          most = Math.max(most, Math.abs(glass[i]! - outline[i]!));
+        return most;
+      });
+    });
+    // A pixel on a slope is covered a little differently by a path. A tenth of a pixel is 25.
+    for (const most of worst) expect(most).toBeLessThan(40);
+  } finally {
+    await browser.close();
+  }
+});
+
+it('keeps one blur while a held button slides through a spring sigma range', async () => {
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL('../src/material/glass-program.ts', import.meta.url))],
+    bundle: true,
+    write: false,
+    globalName: 'glass',
+    target: 'es2022',
+  });
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage();
+    await page.addScriptTag({ content: outputFiles[0]!.text });
+    const seen = await page.evaluate(() => {
+      const glass = (window as any).glass;
+      const program = glass.acquireGlassProgram(document, () => {});
+      const width = 240,
+        height = 240;
+      const pixels = new Uint8Array(width * height * 4);
+      for (let i = 0; i < pixels.length; i += 4) {
+        const x = (i / 4) % width,
+          y = Math.floor(i / (4 * width));
+        pixels.set([(x * 3) & 255, (y * 5) & 255, 128, 255], i);
+      }
+      const source = { width, height, pixels, revision: 1 };
+      const images: string[] = [];
+      // A 100×50 button growing to 100×60 at 2× moves sigma 4.40→4.60.
+      for (let h = 50; h <= 60; h += 0.5) {
+        program.render(
+          {
+            source,
+            bounds: [70 / width, 80 / height, 100 / width, h / height],
+            width: 100,
+            height: h,
+            radius: 25,
+            dpr: 2,
+            variant: 'regular',
+            scheme: 'light',
+          },
+          (picture: HTMLCanvasElement) => images.push(picture.toDataURL())
+        );
+      }
+      const counts = glass.inspectGlassProgram(document);
+      program.release();
+      return { counts, frames: images.length, first: images[0], last: images.at(-1) };
+    });
+    expect(seen.counts).toMatchObject({ blurs: 1, paints: seen.frames });
+    expect(seen.first).not.toBe(seen.last);
   } finally {
     await browser.close();
   }

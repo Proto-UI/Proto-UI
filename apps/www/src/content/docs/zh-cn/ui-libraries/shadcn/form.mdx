@@ -27,16 +27,11 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
-<CodeExample
-  usage={getPrototypeUsage('shadcn/form')}
-  layout="browser"
-  initialHost="wc"
-  label="Form 用法示例"
-/>
+<CodeExample usage={getPrototypeUsage('shadcn/form')} initialHost="wc" label="Form 用法示例" />
 
 ### 部件结构
 
-- **Root**：收集内部显式注册的 `FormField`，全部启用字段校验通过后通过 `submit` 事件输出按字段名组织的数据。禁用字段（含被父级 `Fieldset` 禁用的字段）自动排除；重复字段名会在序列化时抛出 `FORM_DUPLICATE_NAME` 错误。设置 `disabled` 会向下级联禁用所有内部字段与操作按钮。
+- **Root**：收集内部显式注册的 `FormField`，全部启用字段校验通过后通过 `submit` 事件输出按字段名组织的数据。禁用字段（含被父级 `Fieldset` 禁用的字段）自动排除；两个字段同名时，提交时都算无效，`getValues()` 保留后一个。设置 `disabled` 会向下级联禁用所有内部字段与操作按钮。
 - **Field**：继承 `FieldRoot` 能力并声明提交键名 `name`。独立的 `Checkbox`、`RadioGroup` 或 `Switch` 不会自动注册，如需接入表单请使用 `@proto.ui/prototypes-shadcn/field` 导出的 `fieldCheckbox`、`fieldRadioGroup` 或 `fieldSwitch`。
 - **Submit / Reset**：支持指针与键盘激活，支持 `variant`、`size` 与 `styleProfile`，并暴露 `disabled`、`hovered`、`pressed`、`focused`、`focusVisible` 与 `focusSelf()`。
 

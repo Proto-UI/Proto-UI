@@ -14,16 +14,16 @@ const { hasSidebar } = Astro.locals.starlightRoute;
 <div
   data-site-family-scope
   data-site-library-family={siteLibraryFamily}
-  class="site-page-frame bg-background text-foreground group/body overscroll-none font-sans antialiased [--footer-height:calc(var(--spacing)*14)] xl:[--footer-height:calc(var(--spacing)*24)]"
+  class="site-page-frame bg-(--color-background) text-(--color-foreground) group/body overscroll-none font-sans antialiased [--footer-height:calc(var(--spacing)*14)] xl:[--footer-height:calc(var(--spacing)*24)]"
 >
   <script>
     import '../../scripts/proto-concept';
   </script>
   <!-- Header owns the full-width chrome; reading content keeps its own canvas. -->
-  <header class="bg-background sticky top-0 z-50 w-full"><slot name="header" /></header>
+  <header class="bg-(--color-background) sticky top-0 z-50 w-full"><slot name="header" /></header>
   <div
     class:list={[
-      'bg-background container-wrapper flex flex-1 flex-col',
+      'bg-(--color-background) container-wrapper flex flex-1 flex-col',
       { 'docs-shell': hasSidebar },
     ]}
   >
@@ -64,12 +64,12 @@ const { hasSidebar } = Astro.locals.starlightRoute;
     </noscript>
     <div
       data-page-frame-layout
-      class="bg-background group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar flex min-w-0 w-full min-h-min flex-1 items-start px-0 [--sidebar-width:220px] [--top-spacing:0] lg:grid lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] lg:[--sidebar-width:15rem] lg:[--top-spacing:calc(var(--spacing)*4)]"
+      class="bg-(--color-background) group/sidebar-wrapper has-data-[variant=inset]:bg-(--color-sidebar) flex min-w-0 w-full min-h-min flex-1 items-start px-0 [--sidebar-width:220px] [--top-spacing:0] lg:grid lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] lg:[--sidebar-width:15rem] lg:[--top-spacing:calc(var(--spacing)*4)]"
     >
       {
         hasSidebar && (
           <nav
-            class="docs-sidebar text-sidebar-foreground"
+            class="docs-sidebar text-(--color-sidebar-foreground)"
             aria-label={Astro.locals.t('sidebarNav.accessibleLabel')}
           >
             <div id="starlight__sidebar" class="mobile-sidebar-pane sidebar-pane">

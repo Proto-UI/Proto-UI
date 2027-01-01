@@ -19,75 +19,66 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
-    ref: 'rtlStage',
     attrs: { dir: 'rtl' },
-    className: 'min-w-0 w-full p-6',
-    materialStage: { mountRef: 'rtlFlow', overlayRef: 'rtlOverlay' },
+    className: 'flex items-center min-w-0 w-full',
     children: [
       {
-        kind: 'box',
-        ref: 'rtlFlow',
-        className: 'flex items-center',
+        kind: 'proto',
+        prototypeId: 'liquid-glass-select-root',
+        props: { defaultValue: 'apple' },
         children: [
           {
             kind: 'proto',
-            prototypeId: 'liquid-glass-select-root',
-            props: { defaultValue: 'apple' },
+            prototypeId: 'liquid-glass-select-trigger',
+            className: 'w-48',
+            props: { accessibleLabel: 'اختر فاكهة' },
             children: [
               {
                 kind: 'proto',
-                prototypeId: 'liquid-glass-select-trigger',
-                className: 'w-48',
-                props: { accessibleLabel: 'اختر فاكهة' },
-                children: [
-                  {
-                    kind: 'proto',
-                    prototypeId: 'liquid-glass-select-value',
-                    props: { placeholder: 'اختر فاكهة' },
-                  },
-                ],
+                prototypeId: 'liquid-glass-select-value',
+                props: { placeholder: 'اختر فاكهة' },
               },
+            ],
+          },
+          {
+            kind: 'proto',
+            prototypeId: 'liquid-glass-select-content',
+            props: { align: 'start', sideOffset: 8, collisionPadding: 12 },
+            children: [
               {
                 kind: 'proto',
-                prototypeId: 'liquid-glass-select-content',
-                props: { align: 'start', sideOffset: 8, collisionPadding: 12 },
+                prototypeId: 'liquid-glass-select-surface',
                 children: [
                   {
                     kind: 'proto',
-                    prototypeId: 'liquid-glass-select-surface',
+                    prototypeId: 'liquid-glass-select-viewport',
                     children: [
                       {
                         kind: 'proto',
-                        prototypeId: 'liquid-glass-select-viewport',
+                        prototypeId: 'liquid-glass-select-group',
                         children: [
                           {
                             kind: 'proto',
-                            prototypeId: 'liquid-glass-select-group',
-                            children: [
-                              {
-                                kind: 'proto',
-                                prototypeId: 'liquid-glass-select-label',
-                                children: ['الفواكه'],
-                              },
-                              rtlItem('apple', 'تفاح'),
-                              rtlItem('banana', 'موز'),
-                              rtlItem('blueberry', 'توت أزرق'),
-                            ],
+                            prototypeId: 'liquid-glass-select-label',
+                            children: ['الفواكه'],
                           },
-                          { kind: 'proto', prototypeId: 'liquid-glass-select-separator' },
+                          rtlItem('apple', 'تفاح'),
+                          rtlItem('banana', 'موز'),
+                          rtlItem('blueberry', 'توت أزرق'),
+                        ],
+                      },
+                      { kind: 'proto', prototypeId: 'liquid-glass-select-separator' },
+                      {
+                        kind: 'proto',
+                        prototypeId: 'liquid-glass-select-group',
+                        children: [
                           {
                             kind: 'proto',
-                            prototypeId: 'liquid-glass-select-group',
-                            children: [
-                              {
-                                kind: 'proto',
-                                prototypeId: 'liquid-glass-select-label',
-                                children: ['الخضروات'],
-                              },
-                              rtlItem('carrot', 'جزر'),
-                              rtlItem('broccoli', 'بروكلي'),
-                            ],
+                            prototypeId: 'liquid-glass-select-label',
+                            children: ['الخضروات'],
                           },
+                          rtlItem('carrot', 'جزر'),
+                          rtlItem('broccoli', 'بروكلي'),
                         ],
                       },
                     ],
@@ -98,7 +89,6 @@ export default {
           },
         ],
       },
-      { kind: 'box', ref: 'rtlOverlay', children: [] },
     ],
   },
 } satisfies DemoSpec;

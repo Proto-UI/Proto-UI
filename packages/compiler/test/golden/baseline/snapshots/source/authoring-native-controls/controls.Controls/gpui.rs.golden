@@ -1,0 +1,2791 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, context as pc, owned_tasks as ot, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+    pub type ControlsData0 = Option<String>;
+
+    fn __pui_changed_0(l: &ControlsData0, r: &ControlsData0) -> bool {
+        match (l, r) {
+            (Some(a), Some(b)) => a != b,
+            (None, None) => false,
+            _ => true,
+        }
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct ControlsData1 {}
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct ControlsData2 {
+        pub value: String,
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum ControlsData3 {
+        Case0(ControlsData1),
+        Case1(ControlsData2),
+    }
+
+    impl ControlsData3 {
+        pub fn kind(&self) -> &'static str {
+            match self {
+                Self::Case0(_) => "none",
+                Self::Case1(_) => "some",
+            }
+        }
+
+        pub fn none() -> Self {
+            Self::Case0(ControlsData1 {})
+        }
+
+        pub fn as_none(&self) -> Option<&ControlsData1> {
+            match self {
+                Self::Case0(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn some(a0: String) -> Self {
+            Self::Case1(ControlsData2 { value: a0 })
+        }
+
+        pub fn as_some(&self) -> Option<&ControlsData2> {
+            match self {
+                Self::Case1(p) => Some(p),
+                _ => None,
+            }
+        }
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct ControlsData4 {
+        pub direction: String,
+        pub end: f64,
+        pub start: f64,
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct ControlsData5 {
+        pub value: ControlsData4,
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum ControlsData6 {
+        Case0(ControlsData1),
+        Case1(ControlsData5),
+    }
+
+    impl ControlsData6 {
+        pub fn kind(&self) -> &'static str {
+            match self {
+                Self::Case0(_) => "none",
+                Self::Case1(_) => "some",
+            }
+        }
+
+        pub fn none() -> Self {
+            Self::Case0(ControlsData1 {})
+        }
+
+        pub fn as_none(&self) -> Option<&ControlsData1> {
+            match self {
+                Self::Case0(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn some(a0: ControlsData4) -> Self {
+            Self::Case1(ControlsData5 { value: a0 })
+        }
+
+        pub fn as_some(&self) -> Option<&ControlsData5> {
+            match self {
+                Self::Case1(p) => Some(p),
+                _ => None,
+            }
+        }
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct ControlsData7 {
+        pub composing: bool,
+        pub data: ControlsData3,
+        pub inputType: ControlsData3,
+        pub selection: ControlsData6,
+        pub r#type: String,
+        pub value: String,
+    }
+
+    pub type ControlsData8 = Vec<String>;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct ControlsData9 {
+        pub count: f64,
+        pub names: ControlsData8,
+        pub totalBytes: f64,
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct ControlsData10 {
+        pub value: f64,
+    }
+
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct ControlsData11;
+
+    impl ControlsData11 {
+        pub const fn as_str(&self) -> &'static str {
+            "invalid-duration"
+        }
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct ControlsData12 {
+        pub error: ControlsData11,
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub enum ControlsData13 {
+        Case0(ControlsData12),
+        Case1(ControlsData10),
+    }
+
+    impl ControlsData13 {
+        pub fn kind(&self) -> &'static str {
+            match self {
+                Self::Case0(_) => "err",
+                Self::Case1(_) => "ok",
+            }
+        }
+
+        pub fn err(a0: ControlsData11) -> Self {
+            Self::Case0(ControlsData12 { error: a0 })
+        }
+
+        pub fn as_err(&self) -> Option<&ControlsData12> {
+            match self {
+                Self::Case0(p) => Some(p),
+                _ => None,
+            }
+        }
+
+        pub fn ok(a0: f64) -> Self {
+            Self::Case1(ControlsData10 { value: a0 })
+        }
+
+        pub fn as_ok(&self) -> Option<&ControlsData10> {
+            match self {
+                Self::Case1(p) => Some(p),
+                _ => None,
+            }
+        }
+    }
+
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct ChildKeyConflict {
+        pub key: Str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
+    }
+
+    pub use pc::MissingContext;
+
+    #[derive(Clone, Default, PartialEq)]
+    pub struct ContextSlots {}
+
+    pub type ContextScope = pc::Scope<ContextSlots>;
+
+    impl pc::ClearSlots for ContextSlots {
+        fn clear_slots(&mut self) {}
+    }
+
+    impl pc::BindShared for ContextSlots {
+        fn bind_shared(&mut self, shared: &pc::Shared) {}
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ControlsProps {}
+
+    impl ControlsProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for ControlsProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ControlsProjection {}
+
+    impl ControlsProjection {}
+    impl g::EventEmitter<ChildKeyConflict> for Controls {}
+
+    pub struct Controls {
+        props: ControlsProps,
+        style_projection: Option<Box<dyn Fn(&ControlsProjection, &mut Sty)>>,
+        scope: ContextScope,
+        retired: bool,
+        child_0: Option<(Str, g::Entity<Single>)>,
+        child_1: Option<(Str, g::Entity<Multi>)>,
+        child_2: Option<(Str, g::Entity<Picture>)>,
+        child_3: Option<(Str, g::Entity<Picker>)>,
+        child_4: Option<(Str, g::Entity<Countdown>)>,
+    }
+
+    impl Controls {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            if let Some((_, ch)) = self.child_0.take() {
+                ch.update(app, |o, c| o.__pui_retire(c));
+            }
+            if let Some((_, ch)) = self.child_1.take() {
+                ch.update(app, |o, c| o.__pui_retire(c));
+            }
+            if let Some((_, ch)) = self.child_2.take() {
+                ch.update(app, |o, c| o.__pui_retire(c));
+            }
+            if let Some((_, ch)) = self.child_3.take() {
+                ch.update(app, |o, c| o.__pui_retire(c));
+            }
+            if let Some((_, ch)) = self.child_4.take() {
+                ch.update(app, |o, c| o.__pui_retire(c));
+            }
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: ControlsProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: ControlsProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                Self::__pui_observe_release(cx);
+                let mut owner = Self {
+                    props,
+                    style_projection: None,
+                    scope: scope.clone(),
+                    retired: false,
+                    child_0: None,
+                    child_1: None,
+                    child_2: None,
+                    child_3: None,
+                    child_4: None,
+                };
+                owner.__pui_children(cx);
+                owner
+            })
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&ControlsProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            self.scope.clone()
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_sync(Some(scope), None, cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<ControlsProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            if moved {
+                self.__pui_children(cx);
+            }
+        }
+
+        fn __pui_children(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            let key_0 = Str::from("single");
+            let key_1 = Str::from("multi");
+            let key_2 = Str::from("picture");
+            let key_3 = Str::from("picker");
+            let key_4 = Str::from("countdown");
+            let keys = [
+                (
+                    &key_0,
+                    "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+                    5450,
+                    5498,
+                ),
+                (
+                    &key_1,
+                    "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+                    5508,
+                    5554,
+                ),
+                (
+                    &key_2,
+                    "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+                    5564,
+                    5614,
+                ),
+                (
+                    &key_3,
+                    "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+                    5624,
+                    5672,
+                ),
+                (
+                    &key_4,
+                    "packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt",
+                    5682,
+                    5736,
+                ),
+            ];
+            for (i, &(k, file, start, end)) in keys.iter().enumerate() {
+                if keys.iter().take(i).any(|e| e.0 == k) {
+                    cx.emit(ChildKeyConflict {
+                        key: k.clone(),
+                        file,
+                        start,
+                        end,
+                    });
+                    return;
+                }
+            }
+            let scope = self.child_scope();
+            let mut prev_1 = [self.child_0.take()];
+            let mut prev_2 = [self.child_1.take()];
+            let mut prev_3 = [self.child_2.take()];
+            let mut prev_4 = [self.child_3.take()];
+            let mut prev_5 = [self.child_4.take()];
+            {
+                let props = SingleProps {
+                    value: None,
+                    defaultValue: String::from("initial"),
+                    disabled: false,
+                    readOnly: false,
+                    placeholder: String::from(""),
+                    maxLength: 64.0,
+                    fieldName: String::from(""),
+                };
+                let mut ret = None;
+                for slot in &mut prev_1 {
+                    if slot.as_ref().is_some_and(|(k, _)| *k == key_0) {
+                        ret = slot.take();
+                        break;
+                    }
+                }
+                let ch = if let Some((_, c)) = ret {
+                    c.update(cx, |v, c| v.__pui_link(props, &scope, c));
+                    c
+                } else {
+                    Single::__pui_mount(props, &scope, cx)
+                };
+                self.child_0 = Some((key_0, ch));
+            }
+            {
+                let props = MultiProps {
+                    value: None,
+                    defaultValue: String::from("initial"),
+                    disabled: false,
+                    readOnly: false,
+                    placeholder: String::from(""),
+                    maxLength: 64.0,
+                    fieldName: String::from(""),
+                };
+                let mut ret = None;
+                for slot in &mut prev_2 {
+                    if slot.as_ref().is_some_and(|(k, _)| *k == key_1) {
+                        ret = slot.take();
+                        break;
+                    }
+                }
+                let ch = if let Some((_, c)) = ret {
+                    c.update(cx, |v, c| v.__pui_link(props, &scope, c));
+                    c
+                } else {
+                    Multi::__pui_mount(props, &scope, cx)
+                };
+                self.child_1 = Some((key_1, ch));
+            }
+            {
+                let props = PictureProps {
+                    uri: String::from(""),
+                    description: String::from(""),
+                    decorative: false,
+                    fit: String::from("contain"),
+                };
+                let mut ret = None;
+                for slot in &mut prev_3 {
+                    if slot.as_ref().is_some_and(|(k, _)| *k == key_2) {
+                        ret = slot.take();
+                        break;
+                    }
+                }
+                let ch = if let Some((_, c)) = ret {
+                    c.update(cx, |v, c| v.__pui_link(props, &scope, c));
+                    c
+                } else {
+                    Picture::__pui_mount(props, &scope, cx)
+                };
+                self.child_2 = Some((key_2, ch));
+            }
+            {
+                let props = PickerProps {
+                    accept: String::from(""),
+                    multiple: false,
+                    disabled: false,
+                };
+                let mut ret = None;
+                for slot in &mut prev_4 {
+                    if slot.as_ref().is_some_and(|(k, _)| *k == key_3) {
+                        ret = slot.take();
+                        break;
+                    }
+                }
+                let ch = if let Some((_, c)) = ret {
+                    c.update(cx, |v, c| v.__pui_link(props, &scope, c));
+                    c
+                } else {
+                    Picker::__pui_mount(props, &scope, cx)
+                };
+                self.child_3 = Some((key_3, ch));
+            }
+            {
+                let props = CountdownProps {};
+                let mut ret = None;
+                for slot in &mut prev_5 {
+                    if slot.as_ref().is_some_and(|(k, _)| *k == key_4) {
+                        ret = slot.take();
+                        break;
+                    }
+                }
+                let ch = if let Some((_, c)) = ret {
+                    c.update(cx, |v, c| v.__pui_link(props, &scope, c));
+                    c
+                } else {
+                    Countdown::__pui_mount(props, &scope, cx)
+                };
+                self.child_4 = Some((key_4, ch));
+            }
+            for (_, ch) in prev_1.into_iter().flatten() {
+                ch.update(cx, |o, c| o.__pui_retire(c));
+            }
+            for (_, ch) in prev_2.into_iter().flatten() {
+                ch.update(cx, |o, c| o.__pui_retire(c));
+            }
+            for (_, ch) in prev_3.into_iter().flatten() {
+                ch.update(cx, |o, c| o.__pui_retire(c));
+            }
+            for (_, ch) in prev_4.into_iter().flatten() {
+                ch.update(cx, |o, c| o.__pui_retire(c));
+            }
+            for (_, ch) in prev_5.into_iter().flatten() {
+                ch.update(cx, |o, c| o.__pui_retire(c));
+            }
+        }
+
+        fn __pui_link(&mut self, props: ControlsProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_sync(Some(scope), Some(props), cx);
+        }
+
+        pub fn projection(&self) -> ControlsProjection {
+            ControlsProjection {}
+        }
+
+        pub fn set_props(&mut self, props: ControlsProps, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.__pui_sync(None, Some(props), cx);
+        }
+    }
+
+    impl g::Render for Controls {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let mut node = g::div();
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.children(self.child_0.as_ref().map(|(_, c)| c.clone()));
+            node = node.children(self.child_1.as_ref().map(|(_, c)| c.clone()));
+            node = node.children(self.child_2.as_ref().map(|(_, c)| c.clone()));
+            node = node.children(self.child_3.as_ref().map(|(_, c)| c.clone()));
+            node = node.children(self.child_4.as_ref().map(|(_, c)| c.clone()));
+            node
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct SingleProps {
+        pub value: ControlsData0,
+        pub defaultValue: String,
+        pub disabled: bool,
+        pub readOnly: bool,
+        pub placeholder: String,
+        pub maxLength: f64,
+        pub fieldName: String,
+    }
+
+    impl SingleProps {
+        pub fn new() -> Self {
+            Self {
+                value: None,
+                defaultValue: String::from("initial"),
+                disabled: false,
+                readOnly: false,
+                placeholder: String::from(""),
+                maxLength: 64.0,
+                fieldName: String::from(""),
+            }
+        }
+    }
+
+    impl Default for SingleProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct SingleProjection {}
+
+    impl SingleProjection {}
+
+    #[derive(Clone, Debug)]
+    pub enum SingleSignal {
+        edited(ControlsData7),
+    }
+
+    impl g::EventEmitter<SingleSignal> for Single {}
+
+    pub struct Single {
+        props: SingleProps,
+        style_projection: Option<Box<dyn Fn(&SingleProjection, &mut Sty)>>,
+        field_0: bool,
+        field_1: bool,
+        field_2: String,
+        publication: p::PublicationQueue<SingleCommand>,
+        focus_handle: g::FocusHandle,
+        focus_events: p::FocusEvents,
+        text_control: p::text_control::ProtoTextControl,
+        scope: ContextScope,
+        retired: bool,
+    }
+
+    pub struct SingleActions<'a, 'app> {
+        owner: &'a mut Single,
+        cx: &'a mut Cx<'app, Single>,
+    }
+
+    impl SingleActions<'_, '_> {
+        pub fn rename(&mut self, arg_0: String) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(SingleCommand::Action2(arg_0), __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+
+        pub fn focusSelf(&mut self, window: &mut g::Window) {
+            let view = &*self.owner;
+            if view.props.disabled {
+                return;
+            }
+            if view.props.disabled {
+                return;
+            }
+            let cx = &mut *self.cx;
+            window.focus(&view.focus_handle, cx);
+        }
+
+        pub fn select(&mut self, anchor: f64, focus: f64) -> bool {
+            if self.owner.retired {
+                return false;
+            }
+            let (accepted, facts) = self
+                .owner
+                .text_control
+                .set_selection(anchor, focus, self.cx);
+            if let Some(facts) = facts {
+                self.owner.__pui_text_edit(self.cx, facts);
+            }
+            self.cx.notify();
+            accepted
+        }
+    }
+
+    enum SingleCommand {
+        Sync(Option<ContextScope>, Option<SingleProps>),
+        Action2(String),
+        Action14(bool, bool),
+        Action3(ControlsData7),
+    }
+
+    impl Single {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.publication.retire(app);
+            self.text_control.dispose();
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: SingleProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: SingleProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let field_0 = false;
+                let field_1 = false;
+                let field_2 = String::from("");
+                let text_control = p::text_control::ProtoTextControl::new(
+                    p::text_control::ProtoTextConfig {
+                        multiline: false,
+                        value: (&props.value).clone(),
+                        default_value: String::from(props.defaultValue.as_str()),
+                        disabled: props.disabled,
+                        read_only: props.readOnly,
+                        placeholder: String::from(props.placeholder.as_str()),
+                        required: false,
+                        min_length: None,
+                        max_length: p::text_control::normalize_max_length(props.maxLength),
+                        labelled_by: String::new(),
+                        described_by: String::new(),
+                        hints: p::text_control::TextInputHints {
+                            name: Self::__pui_fn_1(props.fieldName.as_str(), field_2.as_str()),
+                            auto_complete: String::new(),
+                            input_mode: String::new(),
+                            wrap: String::new(),
+                            cols: None,
+                        },
+                        enter_key_hint: String::new(),
+                        rows: None,
+                    },
+                    cx.weak_entity(),
+                    Some(Self::__pui_text_edit),
+                    cx,
+                );
+                Self::__pui_observe_release(cx);
+                let owner = Self {
+                    props,
+                    style_projection: None,
+                    field_0,
+                    field_1,
+                    field_2,
+                    publication: p::PublicationQueue::new(),
+                    focus_handle: cx.focus_handle().tab_stop(true),
+                    focus_events: p::FocusEvents::default(),
+                    text_control,
+                    scope: scope.clone(),
+                    retired: false,
+                };
+                owner
+            })
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&SingleProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            self.scope.clone()
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_submit(SingleCommand::Sync(Some(scope.clone()), None), cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<SingleProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                let c = __pui_changed_0(&self.props.value, &props.value)
+                    || self.props.defaultValue != props.defaultValue
+                    || self.props.disabled != props.disabled
+                    || self.props.readOnly != props.readOnly
+                    || self.props.placeholder != props.placeholder
+                    || p::diff_f64(self.props.maxLength, props.maxLength)
+                    || self.props.fieldName != props.fieldName;
+                self.props = props;
+                moved || c
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.__pui_sync_text_control(cx);
+        }
+
+        fn __pui_link(&mut self, props: SingleProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_submit(SingleCommand::Sync(Some(scope.clone()), Some(props)), cx);
+        }
+
+        pub fn projection(&self) -> SingleProjection {
+            SingleProjection {}
+        }
+
+        pub fn set_props(&mut self, props: SingleProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(SingleCommand::Sync(None, Some(props)), cx)
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> SingleActions<'a, 'app> {
+            SingleActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: SingleCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: SingleCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                SingleCommand::Sync(s, p) => {
+                    self.__pui_sync(s.as_ref(), p, cx);
+                    ActionOutcome::Committed
+                }
+                SingleCommand::Action2(arg_0) => self.__pui_action_2(cx, arg_0),
+                SingleCommand::Action14(arg_0, arg_1) => self.__pui_action_14(cx, arg_0, arg_1),
+                SingleCommand::Action3(arg_0) => self.__pui_action_3(cx, arg_0),
+            }
+        }
+
+        fn __pui_action_2(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let __prev_2 = self.field_2.clone();
+            self.field_2 = arg_0;
+            if __prev_2 != self.field_2 {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_14(
+            &mut self,
+            cx: &mut Cx<Self>,
+            arg_0: bool,
+            arg_1: bool,
+        ) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            self.field_0 = arg_0;
+            self.field_1 = arg_1;
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_3(&mut self, cx: &mut Cx<Self>, arg_0: ControlsData7) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let local_1: ControlsData7 = arg_0;
+            p::begin_delivery(cx);
+            cx.emit(SingleSignal::edited(local_1));
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_sync_text_control(&self, cx: &mut Cx<Self>) {
+            self.text_control.sync(
+                p::text_control::ProtoTextConfig {
+                    multiline: false,
+                    value: (&self.props.value).clone(),
+                    default_value: String::from(self.props.defaultValue.as_str()),
+                    disabled: self.props.disabled,
+                    read_only: self.props.readOnly,
+                    placeholder: String::from(self.props.placeholder.as_str()),
+                    required: false,
+                    min_length: None,
+                    max_length: p::text_control::normalize_max_length(self.props.maxLength),
+                    labelled_by: String::new(),
+                    described_by: String::new(),
+                    hints: p::text_control::TextInputHints {
+                        name: Self::__pui_fn_1(
+                            self.props.fieldName.as_str(),
+                            self.field_2.as_str(),
+                        ),
+                        auto_complete: String::new(),
+                        input_mode: String::new(),
+                        wrap: String::new(),
+                        cols: None,
+                    },
+                    enter_key_hint: String::new(),
+                    rows: None,
+                },
+                cx,
+            );
+        }
+
+        fn __pui_text_events(
+            &mut self,
+            events: Vec<p::text_control::ProtoTextEditFacts>,
+            cx: &mut Cx<Self>,
+        ) {
+            if !events.is_empty() {
+                for facts in events {
+                    self.__pui_text_edit(cx, facts);
+                }
+                cx.notify();
+            }
+        }
+
+        fn __pui_text_blur(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            let events = self.text_control.handle_blur(cx);
+            self.__pui_text_events(events, cx);
+        }
+
+        fn __pui_text_edit(
+            &mut self,
+            cx: &mut Cx<Self>,
+            facts: p::text_control::ProtoTextEditFacts,
+        ) {
+            if self.retired {
+                return;
+            }
+            let facts = ControlsData7 {
+                composing: facts.composing,
+                data: match facts.data {
+                    Some(v) => ControlsData3::Case1(ControlsData2 { value: v }),
+                    None => ControlsData3::Case0(ControlsData1 {}),
+                },
+                inputType: match facts.input_type {
+                    Some(v) => ControlsData3::Case1(ControlsData2 { value: v }),
+                    None => ControlsData3::Case0(ControlsData1 {}),
+                },
+                selection: match facts.selection {
+                    Some(v) => ControlsData6::Case1(ControlsData5 {
+                        value: ControlsData4 {
+                            direction: String::from(v.direction),
+                            end: v.end,
+                            start: v.start,
+                        },
+                    }),
+                    None => ControlsData6::Case0(ControlsData1 {}),
+                },
+                r#type: String::from(facts.kind),
+                value: facts.value,
+            };
+            p::dispatch_action(
+                !self.retired,
+                self,
+                cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(SingleCommand::Action3(facts), __pui_c)
+                },
+                |_, _| {},
+            );
+        }
+
+        fn __pui_focus_changed(&mut self, focused: bool, visible: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            p::dispatch_action(
+                !self.retired,
+                self,
+                cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(SingleCommand::Action14(focused, visible), __pui_c)
+                },
+                |_, _| {},
+            );
+        }
+
+        fn __pui_fn_1(p6: &str, f2: &str) -> String {
+            [p6, f2].concat()
+        }
+    }
+
+    impl g::Render for Single {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            self.__pui_sync_text_control(cx);
+            self.text_control
+                .watch_blur(&self.focus_handle, window, cx, Self::__pui_text_blur);
+            if self.props.disabled && self.focus_handle.is_focused(window) {
+                window.blur(cx);
+            }
+            if self.props.disabled && self.focus_handle.is_focused(window) {
+                window.blur(cx);
+            }
+            self.focus_events
+                .watch(&self.focus_handle, window, cx, Self::__pui_focus_changed);
+            let mut node = g::div()
+                .id(("Single", cx.entity_id()))
+                .role(g::Role::TextInput);
+            if !self.props.disabled {
+                node = node.track_focus(&self.focus_handle);
+            }
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            let disabled = self.props.disabled;
+            node = node.on_mouse_down(
+                g::MouseButton::Left,
+                cx.listener(|view, ev: &g::MouseDownEvent, window, cx| {
+                    if view.retired {
+                        return;
+                    }
+                    let events =
+                        view.text_control
+                            .handle_mouse_down(ev, &view.focus_handle, window, cx);
+                    view.__pui_text_events(events, cx);
+                }),
+            );
+            node = node.on_key_down(cx.listener(|view, ev: &g::KeyDownEvent, window, cx| {
+                if view.retired {
+                    return;
+                }
+                let events = view.text_control.handle_key_down(ev, window, cx);
+                view.__pui_text_events(events, cx);
+            }));
+            node = p::text_control::text_control_selection(node, &self.text_control);
+            node = node.child(self.text_control.element(&self.focus_handle));
+            p::accessible_disabled(
+                p::text_control::text_control_a11y(node, &self.text_control, window, cx),
+                disabled,
+            )
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct MultiProps {
+        pub value: ControlsData0,
+        pub defaultValue: String,
+        pub disabled: bool,
+        pub readOnly: bool,
+        pub placeholder: String,
+        pub maxLength: f64,
+        pub fieldName: String,
+    }
+
+    impl MultiProps {
+        pub fn new() -> Self {
+            Self {
+                value: None,
+                defaultValue: String::from("initial"),
+                disabled: false,
+                readOnly: false,
+                placeholder: String::from(""),
+                maxLength: 64.0,
+                fieldName: String::from(""),
+            }
+        }
+    }
+
+    impl Default for MultiProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct MultiProjection {}
+
+    impl MultiProjection {}
+
+    #[derive(Clone, Debug)]
+    pub enum MultiSignal {
+        edited(ControlsData7),
+    }
+
+    impl g::EventEmitter<MultiSignal> for Multi {}
+
+    pub struct Multi {
+        props: MultiProps,
+        style_projection: Option<Box<dyn Fn(&MultiProjection, &mut Sty)>>,
+        field_0: bool,
+        field_1: bool,
+        field_2: String,
+        publication: p::PublicationQueue<MultiCommand>,
+        focus_handle: g::FocusHandle,
+        focus_events: p::FocusEvents,
+        text_control: p::text_control::ProtoTextControl,
+        scope: ContextScope,
+        retired: bool,
+    }
+
+    pub struct MultiActions<'a, 'app> {
+        owner: &'a mut Multi,
+        cx: &'a mut Cx<'app, Multi>,
+    }
+
+    impl MultiActions<'_, '_> {
+        pub fn rename(&mut self, arg_0: String) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(MultiCommand::Action2(arg_0), __pui_c),
+                |_, _| {},
+            )
+        }
+
+        pub fn focusSelf(&mut self, window: &mut g::Window) {
+            let view = &*self.owner;
+            if view.props.disabled {
+                return;
+            }
+            if view.props.disabled {
+                return;
+            }
+            let cx = &mut *self.cx;
+            window.focus(&view.focus_handle, cx);
+        }
+
+        pub fn select(&mut self, anchor: f64, focus: f64) -> bool {
+            if self.owner.retired {
+                return false;
+            }
+            let (accepted, facts) = self
+                .owner
+                .text_control
+                .set_selection(anchor, focus, self.cx);
+            if let Some(facts) = facts {
+                self.owner.__pui_text_edit(self.cx, facts);
+            }
+            self.cx.notify();
+            accepted
+        }
+    }
+
+    enum MultiCommand {
+        Sync(Option<ContextScope>, Option<MultiProps>),
+        Action2(String),
+        Action14(bool, bool),
+        Action3(ControlsData7),
+    }
+
+    impl Multi {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.publication.retire(app);
+            self.text_control.dispose();
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: MultiProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: MultiProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let field_0 = false;
+                let field_1 = false;
+                let field_2 = String::from("");
+                let text_control = p::text_control::ProtoTextControl::new(
+                    p::text_control::ProtoTextConfig {
+                        multiline: true,
+                        value: (&props.value).clone(),
+                        default_value: String::from(props.defaultValue.as_str()),
+                        disabled: props.disabled,
+                        read_only: props.readOnly,
+                        placeholder: String::from(props.placeholder.as_str()),
+                        required: false,
+                        min_length: None,
+                        max_length: p::text_control::normalize_max_length(props.maxLength),
+                        labelled_by: String::new(),
+                        described_by: String::new(),
+                        hints: p::text_control::TextInputHints {
+                            name: Self::__pui_fn_1(props.fieldName.as_str(), field_2.as_str()),
+                            auto_complete: String::new(),
+                            input_mode: String::new(),
+                            wrap: String::new(),
+                            cols: None,
+                        },
+                        enter_key_hint: String::new(),
+                        rows: None,
+                    },
+                    cx.weak_entity(),
+                    Some(Self::__pui_text_edit),
+                    cx,
+                );
+                Self::__pui_observe_release(cx);
+                let owner = Self {
+                    props,
+                    style_projection: None,
+                    field_0,
+                    field_1,
+                    field_2,
+                    publication: p::PublicationQueue::new(),
+                    focus_handle: cx.focus_handle().tab_stop(true),
+                    focus_events: p::FocusEvents::default(),
+                    text_control,
+                    scope: scope.clone(),
+                    retired: false,
+                };
+                owner
+            })
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&MultiProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            self.scope.clone()
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_submit(MultiCommand::Sync(Some(scope.clone()), None), cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<MultiProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                let c = __pui_changed_0(&self.props.value, &props.value)
+                    || self.props.defaultValue != props.defaultValue
+                    || self.props.disabled != props.disabled
+                    || self.props.readOnly != props.readOnly
+                    || self.props.placeholder != props.placeholder
+                    || p::diff_f64(self.props.maxLength, props.maxLength)
+                    || self.props.fieldName != props.fieldName;
+                self.props = props;
+                moved || c
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.__pui_sync_text_control(cx);
+        }
+
+        fn __pui_link(&mut self, props: MultiProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_submit(MultiCommand::Sync(Some(scope.clone()), Some(props)), cx);
+        }
+
+        pub fn projection(&self) -> MultiProjection {
+            MultiProjection {}
+        }
+
+        pub fn set_props(&mut self, props: MultiProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(MultiCommand::Sync(None, Some(props)), cx)
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> MultiActions<'a, 'app> {
+            MultiActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: MultiCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: MultiCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                MultiCommand::Sync(s, p) => {
+                    self.__pui_sync(s.as_ref(), p, cx);
+                    ActionOutcome::Committed
+                }
+                MultiCommand::Action2(arg_0) => self.__pui_action_2(cx, arg_0),
+                MultiCommand::Action14(arg_0, arg_1) => self.__pui_action_14(cx, arg_0, arg_1),
+                MultiCommand::Action3(arg_0) => self.__pui_action_3(cx, arg_0),
+            }
+        }
+
+        fn __pui_action_2(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let __prev_2 = self.field_2.clone();
+            self.field_2 = arg_0;
+            if __prev_2 != self.field_2 {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_14(
+            &mut self,
+            cx: &mut Cx<Self>,
+            arg_0: bool,
+            arg_1: bool,
+        ) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            self.field_0 = arg_0;
+            self.field_1 = arg_1;
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_3(&mut self, cx: &mut Cx<Self>, arg_0: ControlsData7) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let local_1: ControlsData7 = arg_0;
+            p::begin_delivery(cx);
+            cx.emit(MultiSignal::edited(local_1));
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_sync_text_control(&self, cx: &mut Cx<Self>) {
+            self.text_control.sync(
+                p::text_control::ProtoTextConfig {
+                    multiline: true,
+                    value: (&self.props.value).clone(),
+                    default_value: String::from(self.props.defaultValue.as_str()),
+                    disabled: self.props.disabled,
+                    read_only: self.props.readOnly,
+                    placeholder: String::from(self.props.placeholder.as_str()),
+                    required: false,
+                    min_length: None,
+                    max_length: p::text_control::normalize_max_length(self.props.maxLength),
+                    labelled_by: String::new(),
+                    described_by: String::new(),
+                    hints: p::text_control::TextInputHints {
+                        name: Self::__pui_fn_1(
+                            self.props.fieldName.as_str(),
+                            self.field_2.as_str(),
+                        ),
+                        auto_complete: String::new(),
+                        input_mode: String::new(),
+                        wrap: String::new(),
+                        cols: None,
+                    },
+                    enter_key_hint: String::new(),
+                    rows: None,
+                },
+                cx,
+            );
+        }
+
+        fn __pui_text_events(
+            &mut self,
+            events: Vec<p::text_control::ProtoTextEditFacts>,
+            cx: &mut Cx<Self>,
+        ) {
+            if !events.is_empty() {
+                for facts in events {
+                    self.__pui_text_edit(cx, facts);
+                }
+                cx.notify();
+            }
+        }
+
+        fn __pui_text_blur(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            let events = self.text_control.handle_blur(cx);
+            self.__pui_text_events(events, cx);
+        }
+
+        fn __pui_text_edit(
+            &mut self,
+            cx: &mut Cx<Self>,
+            facts: p::text_control::ProtoTextEditFacts,
+        ) {
+            if self.retired {
+                return;
+            }
+            let facts = ControlsData7 {
+                composing: facts.composing,
+                data: match facts.data {
+                    Some(v) => ControlsData3::Case1(ControlsData2 { value: v }),
+                    None => ControlsData3::Case0(ControlsData1 {}),
+                },
+                inputType: match facts.input_type {
+                    Some(v) => ControlsData3::Case1(ControlsData2 { value: v }),
+                    None => ControlsData3::Case0(ControlsData1 {}),
+                },
+                selection: match facts.selection {
+                    Some(v) => ControlsData6::Case1(ControlsData5 {
+                        value: ControlsData4 {
+                            direction: String::from(v.direction),
+                            end: v.end,
+                            start: v.start,
+                        },
+                    }),
+                    None => ControlsData6::Case0(ControlsData1 {}),
+                },
+                r#type: String::from(facts.kind),
+                value: facts.value,
+            };
+            p::dispatch_action(
+                !self.retired,
+                self,
+                cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(MultiCommand::Action3(facts), __pui_c),
+                |_, _| {},
+            );
+        }
+
+        fn __pui_focus_changed(&mut self, focused: bool, visible: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            p::dispatch_action(
+                !self.retired,
+                self,
+                cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(MultiCommand::Action14(focused, visible), __pui_c)
+                },
+                |_, _| {},
+            );
+        }
+
+        fn __pui_fn_1(p6: &str, f2: &str) -> String {
+            [p6, f2].concat()
+        }
+    }
+
+    impl g::Render for Multi {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            self.__pui_sync_text_control(cx);
+            self.text_control
+                .watch_blur(&self.focus_handle, window, cx, Self::__pui_text_blur);
+            if self.props.disabled && self.focus_handle.is_focused(window) {
+                window.blur(cx);
+            }
+            if self.props.disabled && self.focus_handle.is_focused(window) {
+                window.blur(cx);
+            }
+            self.focus_events
+                .watch(&self.focus_handle, window, cx, Self::__pui_focus_changed);
+            let mut node = g::div()
+                .id(("Multi", cx.entity_id()))
+                .role(g::Role::MultilineTextInput);
+            if !self.props.disabled {
+                node = node.track_focus(&self.focus_handle);
+            }
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            let disabled = self.props.disabled;
+            node = node.on_mouse_down(
+                g::MouseButton::Left,
+                cx.listener(|view, ev: &g::MouseDownEvent, window, cx| {
+                    if view.retired {
+                        return;
+                    }
+                    let events =
+                        view.text_control
+                            .handle_mouse_down(ev, &view.focus_handle, window, cx);
+                    view.__pui_text_events(events, cx);
+                }),
+            );
+            node = node.on_key_down(cx.listener(|view, ev: &g::KeyDownEvent, window, cx| {
+                if view.retired {
+                    return;
+                }
+                let events = view.text_control.handle_key_down(ev, window, cx);
+                view.__pui_text_events(events, cx);
+            }));
+            node = p::text_control::text_control_selection(node, &self.text_control);
+            node = node.child(self.text_control.element(&self.focus_handle));
+            p::accessible_disabled(
+                p::text_control::text_control_a11y(node, &self.text_control, window, cx),
+                disabled,
+            )
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct PictureProps {
+        pub uri: String,
+        pub description: String,
+        pub decorative: bool,
+        pub fit: String,
+    }
+
+    impl PictureProps {
+        pub fn new() -> Self {
+            Self {
+                uri: String::from(""),
+                description: String::from(""),
+                decorative: false,
+                fit: String::from("contain"),
+            }
+        }
+    }
+
+    impl Default for PictureProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct PictureProjection {}
+
+    impl PictureProjection {}
+
+    #[derive(Clone, Debug)]
+    pub enum PictureSignal {
+        status(String),
+    }
+
+    impl g::EventEmitter<PictureSignal> for Picture {}
+
+    pub struct Picture {
+        props: PictureProps,
+        style_projection: Option<Box<dyn Fn(&PictureProjection, &mut Sty)>>,
+        publication: p::PublicationQueue<PictureCommand>,
+        media: p::media::ImageView,
+        scope: ContextScope,
+        retired: bool,
+    }
+
+    enum PictureCommand {
+        Sync(Option<ContextScope>, Option<PictureProps>),
+        Action0(String),
+    }
+
+    impl Picture {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.publication.retire(app);
+            self.media.dispose(app);
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: PictureProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: PictureProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                Self::__pui_observe_release(cx);
+                let owner = Self {
+                    props,
+                    style_projection: None,
+                    publication: p::PublicationQueue::new(),
+                    media: p::media::ImageView::default(),
+                    scope: scope.clone(),
+                    retired: false,
+                };
+                owner
+            })
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&PictureProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            self.scope.clone()
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_submit(PictureCommand::Sync(Some(scope.clone()), None), cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<PictureProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                let c = self.props.uri != props.uri
+                    || self.props.description != props.description
+                    || self.props.decorative != props.decorative
+                    || self.props.fit != props.fit;
+                self.props = props;
+                moved || c
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.__pui_sync_media(cx);
+        }
+
+        fn __pui_link(&mut self, props: PictureProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_submit(PictureCommand::Sync(Some(scope.clone()), Some(props)), cx);
+        }
+
+        pub fn projection(&self) -> PictureProjection {
+            PictureProjection {}
+        }
+
+        pub fn set_props(&mut self, props: PictureProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(PictureCommand::Sync(None, Some(props)), cx)
+        }
+
+        fn __pui_submit(&mut self, cmd: PictureCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: PictureCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                PictureCommand::Sync(s, p) => {
+                    self.__pui_sync(s.as_ref(), p, cx);
+                    ActionOutcome::Committed
+                }
+                PictureCommand::Action0(arg_0) => self.__pui_action_0(cx, arg_0),
+            }
+        }
+
+        fn __pui_action_0(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let local_1: String = arg_0;
+            p::begin_delivery(cx);
+            cx.emit(PictureSignal::status(local_1));
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_sync_media(&mut self, cx: &mut Cx<Self>) {
+            let config = p::media::ImageViewConfig {
+                src: String::from(self.props.uri.as_str()),
+                alt: String::from(self.props.description.as_str()),
+                decorative: self.props.decorative,
+                fit: String::from(self.props.fit.as_str()),
+            };
+            self.media.sync(config, cx);
+        }
+
+        fn __pui_media_event(&mut self, cx: &mut Cx<Self>, facts: String) {
+            if self.retired {
+                return;
+            }
+            p::dispatch_action(
+                !self.retired,
+                self,
+                cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(PictureCommand::Action0(facts), __pui_c)
+                },
+                |_, _| {},
+            );
+        }
+    }
+
+    impl g::Render for Picture {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            self.__pui_sync_media(cx);
+            let mut node = g::div().id(("Picture", cx.entity_id()));
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = self
+                .media
+                .render(node, window, cx, Some(Self::__pui_media_event));
+            node
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct PickerProps {
+        pub accept: String,
+        pub multiple: bool,
+        pub disabled: bool,
+    }
+
+    impl PickerProps {
+        pub fn new() -> Self {
+            Self {
+                accept: String::from(""),
+                multiple: false,
+                disabled: false,
+            }
+        }
+    }
+
+    impl Default for PickerProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct PickerProjection {}
+
+    impl PickerProjection {}
+
+    #[derive(Clone, Debug)]
+    pub enum PickerSignal {
+        selected(ControlsData9),
+    }
+
+    impl g::EventEmitter<PickerSignal> for Picker {}
+
+    pub struct Picker {
+        props: PickerProps,
+        style_projection: Option<Box<dyn Fn(&PickerProjection, &mut Sty)>>,
+        publication: p::PublicationQueue<PickerCommand>,
+        media: p::media::FilePicker,
+        focus_handle: g::FocusHandle,
+        scope: ContextScope,
+        retired: bool,
+    }
+
+    pub struct PickerActions<'a, 'app> {
+        owner: &'a mut Picker,
+        cx: &'a mut Cx<'app, Picker>,
+    }
+
+    impl PickerActions<'_, '_> {
+        pub fn resetSelection(&mut self) {
+            self.owner.media.reset(self.cx);
+        }
+    }
+
+    enum PickerCommand {
+        Sync(Option<ContextScope>, Option<PickerProps>),
+        Action0(ControlsData9),
+    }
+
+    impl Picker {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.publication.retire(app);
+            self.media.dispose(app);
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: PickerProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: PickerProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                Self::__pui_observe_release(cx);
+                let owner = Self {
+                    props,
+                    style_projection: None,
+                    publication: p::PublicationQueue::new(),
+                    media: p::media::FilePicker::default(),
+                    focus_handle: cx.focus_handle().tab_stop(true),
+                    scope: scope.clone(),
+                    retired: false,
+                };
+                owner
+            })
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&PickerProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            self.scope.clone()
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_submit(PickerCommand::Sync(Some(scope.clone()), None), cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<PickerProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                let c = self.props.accept != props.accept
+                    || self.props.multiple != props.multiple
+                    || self.props.disabled != props.disabled;
+                self.props = props;
+                moved || c
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.__pui_sync_media(cx);
+        }
+
+        fn __pui_link(&mut self, props: PickerProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_submit(PickerCommand::Sync(Some(scope.clone()), Some(props)), cx);
+        }
+
+        pub fn projection(&self) -> PickerProjection {
+            PickerProjection {}
+        }
+
+        pub fn set_props(&mut self, props: PickerProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(PickerCommand::Sync(None, Some(props)), cx)
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> PickerActions<'a, 'app> {
+            PickerActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: PickerCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: PickerCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                PickerCommand::Sync(s, p) => {
+                    self.__pui_sync(s.as_ref(), p, cx);
+                    ActionOutcome::Committed
+                }
+                PickerCommand::Action0(arg_0) => self.__pui_action_0(cx, arg_0),
+            }
+        }
+
+        fn __pui_action_0(&mut self, cx: &mut Cx<Self>, arg_0: ControlsData9) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let local_1: ControlsData9 = arg_0;
+            p::begin_delivery(cx);
+            cx.emit(PickerSignal::selected(local_1));
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_sync_media(&mut self, cx: &mut Cx<Self>) {
+            let config = p::media::FilePickerConfig {
+                accept: String::from(self.props.accept.as_str()),
+                multiple: self.props.multiple,
+                disabled: self.props.disabled,
+            };
+            self.media.sync(config, cx);
+        }
+
+        fn __pui_media_event(&mut self, cx: &mut Cx<Self>, facts: p::media::FileSelection) {
+            if self.retired {
+                return;
+            }
+            p::dispatch_action(
+                !self.retired,
+                self,
+                cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(
+                        PickerCommand::Action0(ControlsData9 {
+                            count: facts.count,
+                            names: facts.names,
+                            totalBytes: facts.total_bytes,
+                        }),
+                        __pui_c,
+                    )
+                },
+                |_, _| {},
+            );
+        }
+    }
+
+    impl g::Render for Picker {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            self.__pui_sync_media(cx);
+            if self.props.disabled && self.focus_handle.is_focused(window) {
+                window.blur(cx);
+            }
+            let mut node = g::div()
+                .id(("Picker", cx.entity_id()))
+                .role(g::Role::Button);
+            if !self.props.disabled {
+                node = node.track_focus(&self.focus_handle);
+            }
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            let disabled = self.props.disabled;
+            node = self
+                .media
+                .render(node, window, cx, Some(Self::__pui_media_event));
+            p::accessible_disabled(node, disabled)
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct CountdownProps {}
+
+    impl CountdownProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for CountdownProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct CountdownProjection {
+        remaining: f64,
+        fired: f64,
+        status: String,
+    }
+
+    impl CountdownProjection {
+        pub fn remaining(&self) -> f64 {
+            self.remaining
+        }
+
+        pub fn fired(&self) -> f64 {
+            self.fired
+        }
+
+        pub fn status(&self) -> &str {
+            self.status.as_str()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub enum CountdownSignal {
+        elapsed(f64),
+    }
+
+    impl g::EventEmitter<CountdownSignal> for Countdown {}
+
+    pub struct Countdown {
+        props: CountdownProps,
+        style_projection: Option<Box<dyn Fn(&CountdownProjection, &mut Sty)>>,
+        field_0: f64,
+        field_1: f64,
+        field_2: f64,
+        field_3: String,
+        observer_value_0: f64,
+        publication: p::PublicationQueue<CountdownCommand>,
+        scope: ContextScope,
+        retired: bool,
+        owned_task_0: ot::OwnedTaskGroup<Self, (), p::SegmentFailure>,
+    }
+
+    pub struct CountdownTasks<'a> {
+        owner: &'a Countdown,
+    }
+
+    impl CountdownTasks<'_> {
+        pub fn timer(&self) -> Option<ot::TaskHandle<Countdown, (), p::SegmentFailure>> {
+            self.owner.owned_task_0.latest()
+        }
+    }
+
+    pub struct CountdownActions<'a, 'app> {
+        owner: &'a mut Countdown,
+        cx: &'a mut Cx<'app, Countdown>,
+    }
+
+    impl CountdownActions<'_, '_> {
+        pub fn start(&mut self, arg_0: f64) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(CountdownCommand::Action7(arg_0), __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+
+        pub fn pause(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(CountdownCommand::Action8, __pui_c),
+                |_, _| {},
+            )
+        }
+
+        pub fn resume(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(CountdownCommand::Action9, __pui_c),
+                |_, _| {},
+            )
+        }
+
+        pub fn stop(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(CountdownCommand::Action10, __pui_c),
+                |_, _| {},
+            )
+        }
+    }
+
+    enum CountdownCommand {
+        Sync(Option<ContextScope>, Option<CountdownProps>),
+        Action7(f64),
+        Action8,
+        Action9,
+        Action10,
+        Action4,
+    }
+
+    impl Countdown {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.publication.retire(app);
+            self.owned_task_0.retire(app);
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+        }
+
+        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
+            self.__pui_release(cx);
+        }
+
+        pub fn mount(
+            props: CountdownProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: CountdownProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let field_0 = 0.0;
+                let field_1 = 0.0;
+                let field_2 = 0.0;
+                let field_3 = String::from("idle");
+                let observer_value_0 = field_2;
+                Self::__pui_observe_release(cx);
+                let owner = Self {
+                    props,
+                    style_projection: None,
+                    field_0,
+                    field_1,
+                    field_2,
+                    field_3,
+                    observer_value_0,
+                    publication: p::PublicationQueue::new(),
+                    scope: scope.clone(),
+                    retired: false,
+                    owned_task_0: ot::OwnedTaskGroup::new(cx, ot::TaskPolicy::Latest),
+                };
+                owner
+            })
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&CountdownProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            self.scope.clone()
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_submit(CountdownCommand::Sync(Some(scope.clone()), None), cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<CountdownProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                self.props = props;
+                moved
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+        }
+
+        fn __pui_link(&mut self, props: CountdownProps, scope: &ContextScope, cx: &mut Cx<Self>) {
+            self.__pui_submit(CountdownCommand::Sync(Some(scope.clone()), Some(props)), cx);
+        }
+
+        pub fn projection(&self) -> CountdownProjection {
+            CountdownProjection {
+                remaining: self.field_0,
+                fired: self.field_2,
+                status: String::from(self.field_3.as_str()),
+            }
+        }
+
+        pub fn set_props(&mut self, props: CountdownProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(CountdownCommand::Sync(None, Some(props)), cx)
+        }
+
+        pub fn tasks(&self) -> CountdownTasks<'_> {
+            CountdownTasks { owner: self }
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> CountdownActions<'a, 'app> {
+            CountdownActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: CountdownCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: CountdownCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                CountdownCommand::Sync(s, p) => {
+                    self.__pui_sync(s.as_ref(), p, cx);
+                    ActionOutcome::Committed
+                }
+                CountdownCommand::Action7(arg_0) => self.__pui_action_7(cx, arg_0),
+                CountdownCommand::Action8 => self.__pui_action_8(cx),
+                CountdownCommand::Action9 => self.__pui_action_9(cx),
+                CountdownCommand::Action10 => self.__pui_action_10(cx),
+                CountdownCommand::Action4 => self.__pui_action_4(cx),
+            }
+        }
+
+        fn __pui_action_7(&mut self, cx: &mut Cx<Self>, arg_0: f64) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let local_1: f64 = arg_0;
+            p::begin_delivery(cx);
+            let start_arg_2 = local_1;
+            {
+                let start = move |owner: &mut Self, cx: &mut Cx<Self>| {
+                    owner.__pui_task_6_entry(cx, start_arg_2)
+                };
+                self.owned_task_0.defer(cx, start);
+            }
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_8(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_3 = p::PendingWrite::new(&self.field_3);
+            pending_0.write(
+                self.field_1
+                    - ::std::time::SystemTime::now()
+                        .duration_since(::std::time::UNIX_EPOCH)
+                        .map_or(0.0, |d| d.as_secs_f64() * 1000.0),
+            );
+            pending_3.write(String::from("paused"));
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= p::diff_f64(self.field_0, next);
+                self.field_0 = next;
+            }
+            if let Some(next) = pending_3.finish() {
+                changed |= self.field_3 != next;
+                self.field_3 = next;
+            }
+            p::begin_delivery(cx);
+            if changed {
+                self.__pui_refresh(false, cx);
+                cx.notify();
+            }
+            self.owned_task_0.defer_cancel(cx);
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_9(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let local_1: f64 = self.field_0;
+            p::begin_delivery(cx);
+            let start_arg_2 = local_1;
+            {
+                let start = move |owner: &mut Self, cx: &mut Cx<Self>| {
+                    owner.__pui_task_6_entry(cx, start_arg_2)
+                };
+                self.owned_task_0.defer(cx, start);
+            }
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_10(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let mut pending_3 = p::PendingWrite::new(&self.field_3);
+            pending_3.write(String::from("stopped"));
+            let mut changed = false;
+            if let Some(next) = pending_3.finish() {
+                changed |= self.field_3 != next;
+                self.field_3 = next;
+            }
+            p::begin_delivery(cx);
+            if changed {
+                self.__pui_refresh(false, cx);
+                cx.notify();
+            }
+            self.owned_task_0.defer_cancel(cx);
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_4(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let local_1: f64 = self.field_2;
+            p::begin_delivery(cx);
+            cx.emit(CountdownSignal::elapsed(local_1));
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_task_6_seg_1(
+            &mut self,
+            cx: &mut Cx<Self>,
+            aw_1: ControlsData13,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            let mut pending_3 = p::PendingWrite::new(&self.field_3);
+            let mut pending_2 = p::PendingWrite::new(&self.field_2);
+            match &aw_1 {
+                ControlsData13::Case0(arm_1) => {
+                    pending_3.write(String::from(arm_1.error.as_str()));
+                    let mut changed = false;
+                    if let Some(next) = pending_3.finish() {
+                        changed |= self.field_3 != next;
+                        self.field_3 = next;
+                    }
+                    if changed {
+                        p::begin_delivery(cx);
+                        self.__pui_refresh(false, cx);
+                        cx.notify();
+                        self.publication.mark(cx, true, Self::__pui_resume);
+                    }
+                    return Ok(ot::TaskStep::complete(()));
+                }
+                ControlsData13::Case1(arm_2) => {}
+            }
+            pending_2.write((&aw_1).as_ok().unwrap().value);
+            pending_3.write(String::from("finished"));
+            let mut changed = false;
+            if let Some(next) = pending_2.finish() {
+                changed |= p::diff_f64(self.field_2, next);
+                self.field_2 = next;
+            }
+            if let Some(next) = pending_3.finish() {
+                changed |= self.field_3 != next;
+                self.field_3 = next;
+            }
+            let observer_changed_0 = {
+                let next = self.field_2;
+                let changed = p::diff_f64(self.observer_value_0, next);
+                self.observer_value_0 = next;
+                changed
+            };
+            if changed || observer_changed_0 {
+                p::begin_delivery(cx);
+                if observer_changed_0 {
+                    self.publication.q.push_back(CountdownCommand::Action4);
+                }
+                if changed {
+                    self.__pui_refresh(false, cx);
+                    cx.notify();
+                }
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            Ok(ot::TaskStep::complete(()))
+        }
+
+        fn __pui_task_6_entry(
+            &mut self,
+            cx: &mut Cx<Self>,
+            cap_0: f64,
+        ) -> Result<ot::TaskStep<Self, (), p::SegmentFailure>, p::SegmentFailure> {
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            let mut pending_3 = p::PendingWrite::new(&self.field_3);
+            let mut pending_2 = p::PendingWrite::new(&self.field_2);
+            pending_1.write(
+                ::std::time::SystemTime::now()
+                    .duration_since(::std::time::UNIX_EPOCH)
+                    .map_or(0.0, |d| d.as_secs_f64() * 1000.0)
+                    + cap_0,
+            );
+            pending_3.write(String::from("waiting"));
+            let local_1: f64 = cap_0;
+            let mut changed = false;
+            if let Some(next) = pending_1.finish() {
+                self.field_1 = next;
+            }
+            if let Some(next) = pending_3.finish() {
+                changed |= self.field_3 != next;
+                self.field_3 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            let ext_arg_2_0 = local_1;
+            Ok(ot::TaskStep::awaiting(
+                move |cx| {
+                    let ms: f64 = ext_arg_2_0;
+                    let bg = cx.background_executor();
+                    let dur = ::std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0);
+                    let timer = bg.timer(dur);
+                    let task = bg.spawn(async move {
+                        timer.await;
+                        ControlsData13::ok(ms)
+                    });
+                    ot::TaskOperation::cancellable(task)
+                },
+                move |owner: &mut Self, cx, aw_1| owner.__pui_task_6_seg_1(cx, aw_1),
+            ))
+        }
+    }
+
+    impl g::Render for Countdown {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from(self.field_3.as_str());
+            let mut node = g::div().flex().flex_row();
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(("Countdown/1", cx.entity_id()).into(), text_1));
+            node
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

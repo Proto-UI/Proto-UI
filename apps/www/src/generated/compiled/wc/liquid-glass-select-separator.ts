@@ -5,20 +5,84 @@ import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAct
 import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
 interface Base_selectParts {
-    readonly root: {};
-    readonly trigger: {};
+    readonly root: {
+        readonly open: () => boolean;
+        readonly value: () => string;
+        readonly textValue: () => string;
+        readonly disabled: () => boolean;
+        readonly readOnly: () => boolean;
+        readonly closeOnSelect: () => boolean;
+        readonly activeValue: () => string;
+        readonly pendingOpen: () => boolean;
+        readonly rootId: () => string;
+        readonly count: () => number;
+        readonly __reportPlacement: (a0: boolean) => void;
+        readonly __requestOpen: (a0: boolean, a1: string, a2: string, a3: string) => void;
+        readonly __requestValue: (a0: string, a1: string, a2: string) => void;
+        readonly __resetValue: (a0: string) => void;
+        readonly __setCommitReason: (a0: string) => void;
+        readonly __refreshSelectedText: () => void;
+        readonly __setActiveValue: (a0: string, a1: boolean) => void;
+        readonly __clearActiveValue: (a0: string) => void;
+        readonly __recordFocusHandoff: () => void;
+        readonly __retireFocusHandoff: (a0: number, a1: string, a2: boolean, a3: string) => void;
+        readonly __pointerMove: (a0: string) => void;
+        readonly __flushEvents: (a0: string, a1: number, a2: number, a3: boolean, a4: string) => void;
+        readonly __afterValueEvent: (a0: number, a1: number, a2: boolean, a3: string) => void;
+        readonly __flushNotifications: () => void;
+        readonly commit: (a0: string) => ActionDispatch<boolean>;
+    };
+    readonly trigger: {
+        readonly disabled: () => boolean;
+        readonly hovered: () => boolean;
+        readonly pressed: () => boolean;
+        readonly focused: () => boolean;
+        readonly focusVisible: () => boolean;
+        readonly covered: () => boolean;
+        readonly placeholder: () => boolean;
+        readonly expanded: () => boolean;
+        readonly selectFieldDisabled: () => boolean;
+        readonly selectFieldReadOnly: () => boolean;
+        readonly __fieldSelectChange: () => void;
+        readonly focusSelf: (options?: FocusRequestOptions) => void;
+    };
     readonly value: {};
-    readonly content: {};
+    readonly content: {
+        readonly __cancelPendingEntry: () => void;
+    };
     readonly surface: {};
     readonly viewport: {};
     readonly "item-text": {};
     readonly group: {};
     readonly label: {};
     readonly separator: {};
-    readonly item: {};
+    readonly item: {
+        readonly value: () => string;
+        readonly textValue: () => string;
+        readonly disabled: () => boolean;
+        readonly hovered: () => boolean;
+        readonly pressed: () => boolean;
+        readonly focused: () => boolean;
+        readonly focusVisible: () => boolean;
+        readonly active: () => boolean;
+        readonly selected: () => boolean;
+        readonly liveValue: () => string;
+        readonly liveTextValue: () => string;
+        readonly liveDisabled: () => boolean;
+        readonly effectiveValue: () => string;
+        readonly effectiveTextValue: () => string;
+        readonly effectiveDisabled: () => boolean;
+        readonly snapshotEntry: () => string;
+        readonly alignmentEntry: () => string;
+        readonly collectionIndex: () => number;
+        readonly collectionTotal: () => number;
+        readonly collectionFirst: () => boolean;
+        readonly collectionLast: () => boolean;
+        readonly focusSelf: (options?: FocusRequestOptions) => void;
+    };
 }
 const Base_selectDomain = createElementContext<PartScope<Base_selectParts>>("Base_selectDomain");
 type LiquidGlassSelectSeparatorView = {
@@ -64,7 +128,7 @@ class LiquidGlassSelectSeparator extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "aria-hidden"];
+    static observedAttributes = ["class", "data-pui-style", "aria-hidden"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -123,8 +187,9 @@ class LiquidGlassSelectSeparator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0(["mx-[14px]", "my-2.5", "h-px", "bg-foreground/8", ...(preference_controlProfile === "fine" ? ["mx-[11px]", "my-[5px]"] : [])]).tokens.join(" "));
+            this.#hostRoot.attribute("data-pui-style", mergeTwTokensV0(["mx-[14px]", "my-2.5", "h-px", "bg-foreground/8", ...(preference_controlProfile === "fine" ? ["mx-[11px]", "my-[5px]", "bg-foreground/12"] : [])]).tokens.join(" "));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

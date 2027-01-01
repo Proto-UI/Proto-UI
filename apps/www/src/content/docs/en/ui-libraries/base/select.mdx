@@ -47,7 +47,6 @@ In each host, Web Components supply `accessibleLabel`, `placeholder`, and item v
 
 <CodeExample
   usage={getPrototypeUsage('base/select')}
-  layout="browser"
   initialHost="wc"
   label="Select usage example"
 />
@@ -95,7 +94,7 @@ Pass `open` or `value` to control popup visibility or the selected value.
 
 - **Trigger**: `accessibleLabel` (default `''`).
 - **Value**: `placeholder` (default `''`).
-- **Content**: Accepts `Transition` props plus `position` (default `'popper'`), `side` (default `'bottom'`), `align` (default `'center'`), `sideOffset` (default `4`), `alignOffset` (default `0`), `avoidCollisions` (default `true`), and `collisionPadding` (default `10`).
+- **Content**: Accepts `Transition` props plus `position` (`'popper'`, `'item-aligned'` or `'auto'`, default `'popper'`; `'auto'` puts the chosen row on the trigger when a mouse is in use and the parts allow it), `side` (default `'bottom'`), `align` (default `'center'`), `sideOffset` (default `4`), `alignOffset` (default `0`), `avoidCollisions` (default `true`), and `collisionPadding` (default `10`).
 - **Item**: `disabled` (default `false`), `value` (default `''`), `textValue` (default `''`), `closeOnSelect` (inherits `Root` when omitted).
 - **Group**, **Label**, **Surface**, **ItemText**, **Viewport**, **Separator**: No additional props.
 

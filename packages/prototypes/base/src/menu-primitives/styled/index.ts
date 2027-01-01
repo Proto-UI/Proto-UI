@@ -1,11 +1,13 @@
 import {
   definePrototype,
-  type AsHookCaller,
-  type DefHandle,
-  type Prototype,
-  type RenderFn,
-  type State,
-} from '@proto.ui/core';
+  type PropHandle,
+  type ReadHandle,
+  type StateHandle,
+  type Definition,
+  type Renderer,
+  type TemplateNode,
+} from '@proto.ui/core/authoring';
+import type { AsHookCaller, Prototype } from '@proto.ui/core';
 import type {
   MenuCheckboxItemAsHookContract,
   MenuCheckboxItemExposes,
@@ -104,220 +106,121 @@ export type StyledMenuItemProps = {
 };
 
 export type StyledMenuItemStates = {
-  disabled: State<boolean>;
-  focused: State<boolean>;
-  focusVisible: State<boolean>;
-  hovered: State<boolean>;
-  pressed: State<boolean>;
-  highlighted?: State<boolean>;
-  checked?: State<boolean>;
-  indeterminate?: State<boolean>;
+  disabled: ReadHandle<boolean>;
+  focused: ReadHandle<boolean>;
+  focusVisible: ReadHandle<boolean>;
+  hovered: ReadHandle<boolean>;
+  pressed: ReadHandle<boolean>;
+  highlighted?: ReadHandle<boolean>;
+  checked?: StateHandle<boolean>;
+  indeterminate?: ReadHandle<boolean>;
 };
 
-export type StyledMenuItemDef = DefHandle<StyledMenuItemProps>;
+export type StyledMenuItemDef = Definition;
 
+type Paint = (def: Definition) => void;
+type Render = (renderer: Renderer) => TemplateNode;
 export interface StyledMenuExtensionsConfig<
   SubContentProps extends MenuSubContentProps = MenuSubContentProps,
 > {
   family: string;
   slug: string;
   hooks: MenuExtensionHooks;
-  setupGroup?: (def: DefHandle<MenuGroupProps, MenuGroupExposes>) => void;
-  setupLabel: (def: DefHandle<StyledMenuLabelProps, MenuLabelExposes>) => void;
-  setupSeparator: (def: DefHandle<MenuSeparatorProps, MenuSeparatorExposes>) => void;
-  /** May return a render that adds family marks around the slotted label. */
-  setupItem: (
-    def: StyledMenuItemDef,
-    states: StyledMenuItemStates,
-    defaultInset: boolean
-  ) => RenderFn | void;
-  setupRadioGroup?: (def: DefHandle<MenuRadioGroupProps, MenuRadioGroupExposes>) => void;
-  setupSub?: (def: DefHandle<MenuSubProps, MenuSubExposes>) => void;
-  setupSubContent: (
-    def: DefHandle<SubContentProps, MenuSubContentExposes>,
-    open: State<boolean>
-  ) => void;
+  setupGroup?: Paint;
+  setupLabel(def: Definition, inset: ReadHandle<boolean>): void;
+  setupSeparator: Paint;
+  setupItem(def: Definition, states: StyledMenuItemStates, defaultInset: boolean): Render | void;
+  setupRadioGroup?: Paint;
+  setupSub?: Paint;
+  setupSubContent?: (def: Definition, open: ReadHandle<boolean>) => void;
+  subContent?: Prototype<SubContentProps, MenuSubContentExposes>;
 }
 
-export function defineStyledMenuItemProps<
-  Props extends StyledMenuItemProps,
-  Exposes = Record<string, unknown>,
->(def: DefHandle<Props, Exposes>, defaultInset: boolean): void {
-  const cdef = def as unknown as StyledMenuItemDef;
-  cdef.props.define({
-    inset: { type: 'boolean', empty: 'fallback' },
-    variant: { type: 'enum', empty: 'fallback', options: ['default', 'destructive'] },
+export function defineStyledMenuItemProps(
+  def: Definition,
+  defaultInset: boolean
+): {
+  readonly inset: PropHandle<boolean>;
+  readonly variant: PropHandle<'default' | 'destructive'>;
+} {
+  return def.props.define({
+    inset: { type: 'boolean', empty: 'fallback', default: defaultInset },
+    variant: {
+      type: 'enum',
+      empty: 'fallback',
+      options: ['default', 'destructive'],
+      default: 'default',
+    },
   });
-  cdef.props.setDefaults({ inset: defaultInset, variant: 'default' });
 }
 
 export function createStyledMenuExtensions<
   SubContentProps extends MenuSubContentProps = MenuSubContentProps,
 >(config: StyledMenuExtensionsConfig<SubContentProps>) {
-  const {
-    family,
-    slug,
-    hooks,
-    setupGroup,
-    setupLabel,
-    setupSeparator,
-    setupItem,
-    setupRadioGroup,
-    setupSub,
-    setupSubContent,
-  } = config;
-  const prefix = `${family}-${slug}`;
-
-  const group: Prototype<MenuGroupProps, MenuGroupExposes> | undefined = hooks.group
-    ? definePrototype<MenuGroupProps, MenuGroupExposes>({
-        name: `${prefix}-group`,
-        modules: hooks.group.modules,
-        setup(def) {
-          const behavior = hooks.group!();
-          setupGroup?.(def);
-          return behavior.render;
-        },
-      })
-    : undefined;
-
-  const label: Prototype<StyledMenuLabelProps, MenuLabelExposes> | undefined = hooks.label
-    ? definePrototype<StyledMenuLabelProps, MenuLabelExposes>({
-        name: `${prefix}-label`,
-        modules: hooks.label.modules,
-        setup(def) {
-          const behavior = hooks.label!();
-          def.props.define({ inset: { type: 'boolean', empty: 'fallback' } });
-          def.props.setDefaults({ inset: false });
-          setupLabel(def);
-          return behavior.render;
-        },
-      })
-    : undefined;
-
-  const separator: Prototype<MenuSeparatorProps, MenuSeparatorExposes> | undefined = hooks.separator
-    ? definePrototype<MenuSeparatorProps, MenuSeparatorExposes>({
-        name: `${prefix}-separator`,
-        modules: hooks.separator.modules,
-        setup(def) {
-          const behavior = hooks.separator!();
-          setupSeparator(def);
-          return behavior.render;
-        },
-      })
-    : undefined;
-
-  const checkboxItem = definePrototype<
-    MenuCheckboxItemProps & StyledMenuItemProps,
-    MenuCheckboxItemExposes
-  >({
-    name: `${prefix}-checkbox-item`,
-    modules: hooks.checkboxItem.modules,
-    setup(def) {
-      const behavior = hooks.checkboxItem();
-      const render = setupItem(
-        def as unknown as StyledMenuItemDef,
-        {
-          disabled: behavior.getState!('disabled')!,
-          focused: behavior.getState!('focused')!,
-          focusVisible: behavior.getState!('focusVisible')!,
-          hovered: behavior.getState!('hovered')!,
-          pressed: behavior.getState!('pressed')!,
-          checked: behavior.getState!('checked')!,
-          indeterminate: behavior.getState!('indeterminate')!,
-        },
-        true
-      );
-      return render ?? behavior.render;
-    },
-  });
-
-  const radioGroup = definePrototype<MenuRadioGroupProps, MenuRadioGroupExposes>({
-    name: `${prefix}-radio-group`,
-    modules: hooks.radioGroup.modules,
-    setup(def) {
-      const behavior = hooks.radioGroup();
-      setupRadioGroup?.(def);
-      return behavior.render;
-    },
-  });
-
-  const radioItem = definePrototype<MenuRadioItemProps & StyledMenuItemProps, MenuRadioItemExposes>(
-    {
-      name: `${prefix}-radio-item`,
-      modules: hooks.radioItem.modules,
+  const { hooks } = config;
+  const prefix = `${config.family}-${config.slug}`;
+  function part<P extends object, E>(suffix: string, setup: (def: Definition) => Render | void) {
+    return definePrototype({
+      name: `${prefix}-${suffix}`,
       setup(def) {
-        const behavior = hooks.radioItem();
-        const render = setupItem(
-          def as unknown as StyledMenuItemDef,
-          {
-            disabled: behavior.getState!('disabled')!,
-            focused: behavior.getState!('focused')!,
-            focusVisible: behavior.getState!('focusVisible')!,
-            hovered: behavior.getState!('hovered')!,
-            pressed: behavior.getState!('pressed')!,
-            checked: behavior.getState!('checked')!,
-          },
-          true
-        );
-        return render ?? behavior.render;
+        const render = setup(def);
+        return render ?? ((r) => r.el('div', {}, suffix === 'separator' ? [] : [r.slot()]));
       },
-    }
-  );
-
-  const sub = definePrototype<MenuSubProps, MenuSubExposes>({
-    name: `${prefix}-sub`,
-    modules: hooks.sub.modules,
-    setup(def) {
-      const behavior = hooks.sub();
-      setupSub?.(def);
-      return behavior.render;
-    },
-  });
-
-  const subTrigger = definePrototype<
-    MenuSubTriggerProps & StyledMenuItemProps,
-    MenuSubTriggerExposes
-  >({
-    name: `${prefix}-sub-trigger`,
-    modules: hooks.subTrigger.modules,
-    setup(def) {
-      const behavior = hooks.subTrigger();
-      const render = setupItem(
-        def as unknown as StyledMenuItemDef,
-        {
-          disabled: behavior.getState!('disabled')!,
-          focused: behavior.getState!('focused')!,
-          focusVisible: behavior.getState!('focusVisible')!,
-          hovered: behavior.getState!('hovered')!,
-          pressed: behavior.getState!('pressed')!,
-          highlighted: behavior.getState!('expanded')!,
-        },
-        false
-      );
-      return render ?? behavior.render;
-    },
-  });
-
-  const subContent = definePrototype<SubContentProps, MenuSubContentExposes>({
-    name: `${prefix}-sub-content`,
-    modules: hooks.subContent.modules,
-    setup(def) {
-      const behavior = hooks.subContent();
-      const open = behavior.getState!('open')!;
-      setupSubContent(def, open);
-      return behavior.render;
-    },
-  });
-
+    }) as Prototype<P, E>;
+  }
+  // 旧调用签名描述捕获帧。在 authoring 内部调用同一钩子会直接取得声明句柄。
+  function row<P extends object, E>(suffix: string, hook: () => unknown, defaultInset: boolean) {
+    return part<P & StyledMenuItemProps, E>(suffix, (def) => {
+      const state = hook() as StyledMenuItemStates & { expanded?: ReadHandle<boolean> };
+      return config.setupItem(def, { ...state, highlighted: state.expanded }, defaultInset);
+    });
+  }
   return {
-    group,
-    label,
-    separator,
-    checkboxItem,
-    radioGroup,
-    radioItem,
-    sub,
-    subTrigger,
-    subContent,
+    group:
+      hooks.group &&
+      part<MenuGroupProps, MenuGroupExposes>('group', (def) => {
+        hooks.group!();
+        config.setupGroup?.(def);
+      }),
+    label:
+      hooks.label &&
+      part<StyledMenuLabelProps, MenuLabelExposes>('label', (def) => {
+        hooks.label!();
+        const { inset } = def.props.define({
+          inset: { type: 'boolean', default: false, empty: 'fallback' },
+        });
+        config.setupLabel(def, inset);
+      }),
+    separator:
+      hooks.separator &&
+      part<MenuSeparatorProps, MenuSeparatorExposes>('separator', (def) => {
+        hooks.separator!();
+        config.setupSeparator(def);
+      }),
+    checkboxItem: row<MenuCheckboxItemProps, MenuCheckboxItemExposes>(
+      'checkbox-item',
+      hooks.checkboxItem,
+      true
+    ),
+    radioGroup: part<MenuRadioGroupProps, MenuRadioGroupExposes>('radio-group', (def) => {
+      hooks.radioGroup();
+      config.setupRadioGroup?.(def);
+    }),
+    radioItem: row<MenuRadioItemProps, MenuRadioItemExposes>('radio-item', hooks.radioItem, true),
+    sub: part<MenuSubProps, MenuSubExposes>('sub', (def) => {
+      hooks.sub();
+      config.setupSub?.(def);
+    }),
+    subTrigger: row<MenuSubTriggerProps, MenuSubTriggerExposes>(
+      'sub-trigger',
+      hooks.subTrigger,
+      false
+    ),
+    subContent:
+      config.subContent ??
+      part<SubContentProps, MenuSubContentExposes>('sub-content', (def) => {
+        const { open } = hooks.subContent() as unknown as { open: ReadHandle<boolean> };
+        config.setupSubContent?.(def, open);
+      }),
   };
 }

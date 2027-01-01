@@ -1,149 +1,521 @@
 import {
+  asAccessible,
   defineAsHook,
   definePrototype,
   delay,
+  list,
   tw,
-  type DefHandle,
-  type RunHandle,
-  type DelayTask,
-} from '@proto.ui/core';
-import { asAccessible, asAxisInput } from '@proto.ui/hooks';
-import { asTransition } from '../tools';
+  type AccessibleRoleValue,
+  type AccessibleLiveValue,
+  type ActionContext,
+  type AxisSample,
+  type Definition,
+  type GeometrySample,
+  type KeyFacts,
+  type PointerFacts,
+  type PresenceConfigurePatch,
+} from '@proto.ui/core/authoring';
+import { setupOverlayPresence } from '../behaviors/overlay-presence';
+import { coast } from '../tools/coast';
 import {
   TOAST_CONTEXT,
+  TOAST_DEFAULT_DURATION,
   TOAST_FAMILY,
-  TOAST_POSITIONS,
-  TOAST_STACK_TIERS,
-  TOAST_TYPES,
+  TOAST_STACK_FAMILY,
   TOAST_VIEWPORT_CONTEXT,
-  createToastId,
-  resolveToastGap,
-  type ToastViewportContextValue,
-} from './shared';
-import { measureToastElement } from './measure';
-import type {
-  ToastPosition,
-  ToastStackTier,
-  ToastSwipeDirection,
-  ToastType,
-  ToastRootProps,
-  ToastRootExposes,
-  ToastRootAsHookContract,
-} from './types';
+} from './authoring';
+import type { ToastPosition, ToastStackTier, ToastSwipeDirection, ToastType } from './types';
 
-const USER_DISMISS_REASONS = ['close', 'escape', 'swipe'] as const;
-
-function resolveType(raw: unknown): ToastType {
-  return typeof raw === 'string' && (TOAST_TYPES as readonly string[]).includes(raw)
-    ? (raw as ToastType)
-    : 'default';
-}
-
-function resolvePosition(raw: unknown, fallback: ToastPosition): ToastPosition {
-  return typeof raw === 'string' && (TOAST_POSITIONS as readonly string[]).includes(raw)
-    ? (raw as ToastPosition)
-    : fallback;
-}
-
-function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
+function setupToastRoot(def: Definition) {
   def.anatomy.claim(TOAST_FAMILY, { role: 'root' });
-  // Reconcile retained facts and controlled open props before Transition starts or leaves.
-  def.lifecycle.onMounted((run) => {
-    currentRun = run;
-    const view = viewEpoch,
-      next = open.get();
-    if (run.context.read(TOAST_CONTEXT).open !== next) {
-      run.context.update(TOAST_CONTEXT, {
-        id,
-        open: next,
-        type: toastType.get(),
-        dismissible: dismissible.get(),
-      });
-    }
-    if (currentRun !== run || viewEpoch !== view) return;
-    if (next) transition.controls.enter();
-    else transition.controls.leave();
+  def.anatomy.claim(TOAST_STACK_FAMILY, { role: 'toast' });
+  const props = def.props.define({
+    open: { type: 'boolean', optional: true, empty: 'fallback' },
+    defaultOpen: { type: 'boolean', default: true, empty: 'fallback' },
+    duration: { type: 'number', optional: true, empty: 'fallback' },
+    paused: { type: 'boolean', default: false, empty: 'fallback' },
+    politeness: {
+      type: 'enum',
+      options: ['polite', 'assertive'],
+      optional: true,
+      empty: 'fallback',
+    },
+    type: {
+      type: 'enum',
+      options: ['default', 'success', 'info', 'warning', 'error', 'loading'],
+      default: 'default',
+      empty: 'fallback',
+    },
+    dismissible: { type: 'boolean', default: true, empty: 'fallback' },
+    position: {
+      type: 'enum',
+      options: [
+        'top-left',
+        'top-center',
+        'top-right',
+        'bottom-left',
+        'bottom-center',
+        'bottom-right',
+      ],
+      optional: true,
+      empty: 'fallback',
+    },
+    hideOverflow: { type: 'boolean', default: true, empty: 'fallback' },
+    interrupt: {
+      type: 'enum',
+      options: ['reverse', 'wait', 'immediate'],
+      default: 'reverse',
+      empty: 'fallback',
+    },
   });
-  def.props.define({
-    open: { type: 'boolean', empty: 'fallback' },
-    duration: { type: 'number', empty: 'fallback' },
-    paused: { type: 'boolean', empty: 'fallback' },
-    politeness: { type: 'enum', empty: 'fallback', options: ['polite', 'assertive'] },
-    type: { type: 'enum', empty: 'fallback', options: [...TOAST_TYPES] },
-    dismissible: { type: 'boolean', empty: 'fallback' },
-    position: { type: 'enum', empty: 'fallback', options: [...TOAST_POSITIONS] },
-    hideOverflow: { type: 'boolean', empty: 'fallback' },
+  const viewport = def.context.consumeOptional(TOAST_VIEWPORT_CONTEXT);
+
+  const open = def.state.define<boolean>('open', {
+    initialize: (read) => {
+      const owned = read.get(props.open);
+      return owned.kind === 'present' ? owned.value : read.get(props.defaultOpen);
+    },
   });
-  def.props.watch(
-    ['open', 'duration', 'paused', 'politeness', 'type', 'dismissible', 'position', 'hideOverflow'],
-    (run, next, prev) => onPropsChange(run, next, prev)
+  const toastId = def.state.define<string>('toastId', { initialize: () => '' });
+  const mounted = def.state.define<boolean>('mounted', { initialize: () => false });
+  const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
+  const manualPause = def.state.define<boolean>('manualPause', { initialize: () => false });
+  const focusedItems = def.state.define<readonly string[]>('focusedItems', {
+    initialize: () => [],
+  });
+  const swiping = def.state.define<boolean>('swiping', { initialize: () => false });
+  // Whether the press that is ending was a swipe and not a tap.
+  const swiped = def.state.define<boolean>('swiped', { initialize: () => false });
+  const swipeOffset = def.state.define<number>('swipeOffset', { initialize: () => 0 });
+  // Where a controlled toast was let go. Its owner may still accept the dismissal.
+  const releasedAt = def.state.define<number>('releasedAt', { initialize: () => 0 });
+  const measuredWidth = def.state.define<number>('measuredWidth', { initialize: () => 0 });
+  const measuredHeight = def.state.define<number>('measuredHeight', { initialize: () => 0 });
+  // A new view is measured again.
+  const views = def.state.define<number>('views', { initialize: () => 0 });
+  const seenDismissEpoch = def.state.define<number>('seenDismissEpoch', { initialize: () => 0 });
+  const requests = def.state.define<number>('requests', { initialize: () => 0 });
+  const askedOpen = def.state.define<boolean>('askedOpen', { initialize: () => false });
+  const askedReason = def.state.define<string>('askedReason', { initialize: () => '' });
+  const askedView = def.state.define<number>('askedView', { initialize: () => 0 });
+  const openChange = def.expose.event<{ open: boolean; reason: string }>('openChange');
+
+  const toastType = def.derive<ToastType>('type', (read) => read.get(props.type));
+  const dismissible = def.derive<boolean>('dismissible', (read) => read.get(props.dismissible));
+  const position = def.derive<ToastPosition>('position', (read) => {
+    const own = read.get(props.position);
+    if (own.kind === 'present') return own.value;
+    const facts = read.get(viewport);
+    return facts.kind === 'some' ? facts.value.position : 'bottom-right';
+  });
+  const expanded = def.derive<boolean>('expanded', (read) => {
+    const facts = read.get(viewport);
+    return facts.kind === 'some' && facts.value.expanded;
+  });
+  const swipeDirection = def.derive<ToastSwipeDirection>('swipeDirection', (read) => {
+    const facts = read.get(viewport);
+    return facts.kind === 'some' ? facts.value.swipeDirection : 'right';
+  });
+  // -1 while the toast is not in the pile. A toast without a viewport is its own pile.
+  const stackIndex = def.derive<number>('stackIndex', (read) => {
+    const facts = read.get(viewport);
+    if (facts.kind === 'none') return 0;
+    return read.get(open) ? list.indexOf(facts.value.openIds, read.get(toastId)) : -1;
+  });
+  const visibleToasts = def.derive<number>('visibleToasts', (read) => {
+    const facts = read.get(viewport);
+    return facts.kind === 'some' ? facts.value.visibleToasts : 1;
+  });
+  const limited = def.derive<boolean>(
+    'limited',
+    (read) => read.get(stackIndex) >= read.get(visibleToasts)
   );
-  const transition = asTransition();
-  transition.configure({ enterDuration: 0, leaveDuration: 0 });
-  def.props.setDefaults({
-    defaultOpen: true,
-    paused: false,
-    type: 'default',
-    dismissible: true,
-    hideOverflow: true,
+  const stackTier = def.derive<ToastStackTier>('stackTier', (read) => {
+    const index = read.get(stackIndex);
+    if (index <= 0) return 'front';
+    if (read.get(limited)) return 'overflow';
+    return index === 1 ? 'second' : index === 2 ? 'third' : 'back';
+  });
+  const stackOffset = def.derive<number>('stackOffset', (read) => {
+    const facts = read.get(viewport);
+    const index = read.get(stackIndex);
+    if (facts.kind === 'none' || index <= 0) return 0;
+    return list.sum(facts.value.heights, index) + index * facts.value.gap;
+  });
+  const cardHeight = def.derive<number>('cardHeight', (read) =>
+    read.get(open) ? read.get(measuredHeight) : 0
+  );
+  const frontHeight = def.derive<number>('frontHeight', (read) => {
+    const facts = read.get(viewport);
+    return facts.kind === 'some' ? list.at(facts.value.heights, 0, 0) : read.get(cardHeight);
   });
 
-  const open = def.state.bool('open', true),
-    paused = def.state.bool('paused', false),
-    toastType = def.state.enum('type', 'default', { options: TOAST_TYPES }),
-    dismissible = def.state.bool('dismissible', true),
-    position = def.state.enum('position', 'bottom-right', {
-      options: TOAST_POSITIONS,
-    }),
-    expanded = def.state.bool('expanded', false),
-    stackTier = def.state.enum('stackTier', 'front', { options: TOAST_STACK_TIERS }),
-    stackIndex = def.state.numberDiscrete('stackIndex', 0),
-    stackOffset = def.state.numberRange('stackOffset', 0, {
-      min: 0,
-      max: 1_000_000,
-      clamp: true,
-    }),
-    frontHeight = def.state.numberRange('frontHeight', 0, {
-      min: 0,
-      max: 1_000_000,
-      clamp: true,
-    }),
-    cardHeight = def.state.numberRange('cardHeight', 0, {
-      min: 0,
-      max: 1_000_000,
-      clamp: true,
-    }),
-    swipeOffset = def.state.numberRange('swipeOffset', 0, {
-      min: -1_000_000,
-      max: 1_000_000,
-      clamp: true,
-    }),
-    swipingState = def.state.bool('swiping', false),
-    limited = def.state.bool('limited', false),
-    role = def.state.string('role', 'status'),
-    live = def.state.string('live', 'polite'),
-    atomic = def.state.bool('atomic', true);
-
-  const a11y = asAccessible();
-  a11y.role(role);
-  a11y.state('live', live);
-  a11y.state('atomic', atomic);
-  a11y.tree({ hidden: limited });
-
-  const swipeInput = asAxisInput<ToastRootProps>();
-  swipeInput.configure({ anatomy: TOAST_FAMILY, inputRole: 'root', geometryRole: 'root' });
-
-  const id = createToastId();
-  def.context.provide(TOAST_CONTEXT, { id, open: true, type: 'default', dismissible: true });
-  def.context.subscribe(TOAST_CONTEXT);
-
-  a11y.relation('labelledBy', {
+  const politeness = def.derive<AccessibleLiveValue>('politeness', (read) => {
+    const own = read.get(props.politeness);
+    if (own.kind === 'present') return own.value;
+    return read.get(props.type) === 'error' ? 'assertive' : 'polite';
+  });
+  const role = def.derive<AccessibleRoleValue>('role', (read) =>
+    read.get(politeness) === 'assertive' ? 'alert' : 'status'
+  );
+  const atomic = def.derive<boolean>('atomic', () => true);
+  const accessible = asAccessible();
+  accessible.role(role);
+  accessible.state('live', politeness);
+  accessible.state('atomic', atomic);
+  accessible.tree({ hidden: limited });
+  accessible.relation('labelledBy', {
     target: { kind: 'part', family: TOAST_FAMILY, role: 'title', key: 'title' },
   });
-  a11y.relation('describedBy', {
+  accessible.relation('describedBy', {
     target: { kind: 'part', family: TOAST_FAMILY, role: 'description', key: 'description' },
   });
 
+  def.context.provide(TOAST_CONTEXT, (read) => ({
+    id: read.get(toastId),
+    open: read.get(open),
+    type: read.get(toastType),
+    dismissible: read.get(dismissible),
+  }));
+
+  // How long the toast stays. A pause keeps what is left of it.
+  const duration = def.derive<number>('duration', (read) => {
+    const own = read.get(props.duration);
+    if (own.kind === 'present')
+      return own.value >= 0 && own.value < Infinity ? own.value : TOAST_DEFAULT_DURATION;
+    if (read.get(props.type) === 'loading') return 0;
+    const facts = read.get(viewport);
+    return facts.kind === 'some' && facts.value.duration >= 0
+      ? facts.value.duration
+      : TOAST_DEFAULT_DURATION;
+  });
+  const paused = def.derive<boolean>('paused', (read) => {
+    const facts = read.get(viewport);
+    return (
+      read.get(props.paused) ||
+      read.get(manualPause) ||
+      read.get(hovered) ||
+      read.get(swiping) ||
+      list.length(read.get(focusedItems)) > 0 ||
+      (facts.kind === 'some' && facts.value.paused)
+    );
+  });
+  const remaining = def.state.define<number>('remaining', {
+    initialize: (read) => read.get(duration),
+  });
+  const startedAt = def.state.define<number>('startedAt', { initialize: () => 0 });
+  const running = def.state.define<boolean>('running', { initialize: () => false });
+  const timeouts = def.state.define<number>('timeouts', { initialize: () => 0 });
+  const timer = def.task<[number], void>(
+    'timer',
+    { policy: 'latest', lifetime: 'view' },
+    async (task, duration) => {
+      const waited = await task.await(delay, duration);
+      if (waited.kind === 'ok') task.set(timeouts, task.get(timeouts) + 1);
+    }
+  );
+  const stopTimer = (run: ActionContext) => {
+    run.cancel(timer);
+    run.set(running, false);
+  };
+  const startTimer = (run: ActionContext) => {
+    if (run.get(running) || !run.get(mounted) || !run.get(open) || run.get(paused)) return;
+    if (run.get(duration) === 0) return;
+    run.set(running, true);
+    run.set(startedAt, run.now());
+    run.start(timer, run.get(remaining));
+  };
+  const renewTimer = (run: ActionContext) => {
+    stopTimer(run);
+    run.set(remaining, run.get(duration));
+    startTimer(run);
+  };
+  def.observe([duration, props.duration, toastType], def.action('durationChanged', renewTimer));
+  def.observe(
+    paused,
+    def.action('pauseChanged', (run) => {
+      if (!run.get(paused)) {
+        startTimer(run);
+        return;
+      }
+      if (!run.get(running)) return;
+      const left = run.get(remaining) - (run.now() - run.get(startedAt));
+      run.set(remaining, left > 0 ? left : 0);
+      stopTimer(run);
+    })
+  );
+
+  const joinStack = (run: ActionContext) => {
+    if (run.get(viewport).kind === 'none') return;
+    const viewports = run.anatomy.order.partsOf(TOAST_STACK_FAMILY, 'root');
+    if (viewports.length > 0)
+      viewports.at(0).call('__join', run.get(toastId), run.get(measuredHeight));
+  };
+  const leaveStack = (run: ActionContext) => {
+    if (run.get(viewport).kind === 'none') return;
+    const viewports = run.anatomy.order.partsOf(TOAST_STACK_FAMILY, 'root');
+    if (viewports.length > 0) viewports.at(0).call('__leave', run.get(toastId));
+  };
+  const applyOpen = (run: ActionContext, next: boolean, keepOffset: boolean) => {
+    const changed = run.get(open) !== next;
+    run.set(open, next);
+    if (!keepOffset) run.set(swipeOffset, 0);
+    if (!changed) return;
+    if (next) {
+      joinStack(run);
+      renewTimer(run);
+      return;
+    }
+    stopTimer(run);
+    run.set(hovered, false);
+    run.set(swiping, false);
+    run.set(focusedItems, []);
+    leaveStack(run);
+  };
+  const request = (run: ActionContext, next: boolean, reason: string, keepOffset: boolean) => {
+    if (run.get(open) === next) return;
+    const byUser = reason === 'close' || reason === 'escape' || reason === 'swipe';
+    if (!next && byUser && !run.get(dismissible)) return;
+    if (run.get(props.open).kind === 'omitted') applyOpen(run, next, keepOffset);
+    run.set(askedOpen, next);
+    run.set(askedReason, reason);
+    run.set(askedView, run.get(views));
+    run.set(requests, run.get(requests) + 1);
+  };
+  // The owner hears of a request after the toast has followed it, unless its view is gone by then.
+  def.observe(
+    requests,
+    def.action('reportRequest', (run) => {
+      if (run.get(askedView) !== run.get(views)) return;
+      run.emit(openChange, { open: run.get(askedOpen), reason: run.get(askedReason) });
+    })
+  );
+  def.observe(
+    timeouts,
+    def.action('timedOut', (run) => {
+      if (!run.get(running)) return;
+      run.set(remaining, 0);
+      if (run.get(open) && !run.get(paused)) request(run, false, 'timeout', false);
+    })
+  );
+  def.observe(
+    props.open,
+    def.action('syncOpen', (run) => {
+      const owned = run.get(props.open);
+      if (owned.kind === 'omitted') return;
+      const released = run.get(releasedAt);
+      if (!owned.value && run.get(open) && released !== 0) {
+        run.set(swipeOffset, released);
+        run.set(releasedAt, 0);
+        applyOpen(run, false, true);
+        return;
+      }
+      applyOpen(run, owned.value, false);
+    })
+  );
+  def.observe(
+    viewport,
+    def.action('viewportChanged', (run) => {
+      const facts = run.get(viewport);
+      if (facts.kind === 'none' || facts.value.dismissEpoch <= run.get(seenDismissEpoch)) return;
+      run.set(seenDismissEpoch, facts.value.dismissEpoch);
+      request(run, false, facts.value.dismissReason, false);
+    })
+  );
+
+  const presence = setupOverlayPresence(
+    def,
+    open,
+    { enterDuration: 0, leaveDuration: 0 },
+    props.interrupt,
+    true
+  );
+  def.observe(
+    presence.transitionState,
+    def.action('presenceChanged', (run) => {
+      if (run.get(presence.transitionState) === 'closed') run.set(swipeOffset, 0);
+    })
+  );
+
+  // Half-pixel steps, so that layout jitter does not animate.
+  const toHalfPixels = (value: number) => {
+    const steps = value * 2 + 0.5;
+    return (steps - (steps % 1)) / 2;
+  };
+  def.view.geometry({
+    revision: views,
+    onSample: def.action<[GeometrySample], void>('measured', (run, sample) => {
+      if (!sample.measurable) return;
+      run.set(measuredWidth, toHalfPixels(sample.width));
+      // A library may cut a card behind the front one to its height. What was measured before
+      // stays, so that the open pile has the size of the real cards.
+      const whole = run.get(expanded) || run.get(stackIndex) <= 0 || run.get(measuredHeight) === 0;
+      if (!whole) return;
+      run.set(measuredHeight, toHalfPixels(sample.height));
+      if (run.get(open)) joinStack(run);
+    }),
+  });
+
+  const horizontal = def.derive<boolean>(
+    'horizontal',
+    (read) => read.get(swipeDirection) === 'left' || read.get(swipeDirection) === 'right'
+  );
+  const backwards = def.derive<boolean>(
+    'backwards',
+    (read) => read.get(swipeDirection) === 'left' || read.get(swipeDirection) === 'up'
+  );
+  const swipeAxis = def.derive<'horizontal' | 'vertical'>('swipeAxis', (read) =>
+    read.get(horizontal) ? 'horizontal' : 'vertical'
+  );
+  const swipeDisabled = def.derive<boolean>(
+    'swipeDisabled',
+    (read) => !read.get(open) || !read.get(dismissible) || read.get(swipeDirection) === 'none'
+  );
+  const forgetRelease = def.task<[], void>(
+    'forgetRelease',
+    { policy: 'latest', lifetime: 'view' },
+    async (task) => {
+      const waited = await task.await(delay, 0);
+      if (waited.kind === 'ok') task.set(releasedAt, 0);
+    }
+  );
+  const swipe = def.action<[AxisSample], void>('swipe', (run, sample) => {
+    if (!run.get(open)) return;
+    if (sample.phase === 'start') {
+      run.set(swiped, true);
+      run.set(swiping, true);
+      run.set(swipeOffset, 0);
+      run.set(releasedAt, 0);
+      return;
+    }
+    if (sample.phase === 'cancel') {
+      run.set(swiping, false);
+      run.set(swipeOffset, 0);
+      return;
+    }
+    const across = run.get(horizontal);
+    const total = across ? sample.totalX : sample.totalY;
+    if (sample.phase === 'move') {
+      const extent = across ? run.get(measuredWidth) : run.get(measuredHeight);
+      const way = total * extent;
+      run.set(swiping, true);
+      run.set(swipeOffset, way === 0 ? 0 : run.get(backwards) ? -way : way);
+      return;
+    }
+    const velocity = across ? sample.velocityX : sample.velocityY;
+    // Far enough, or thrown so that it would come to rest past its middle. A throw back stays.
+    const dismiss =
+      run.get(swiping) && ((total >= 0.3 && velocity >= 0) || coast(total, velocity) >= 0.5);
+    const offset = run.get(swipeOffset);
+    run.set(swiping, false);
+    if (!dismiss) {
+      run.set(swipeOffset, 0);
+      return;
+    }
+    if (run.get(props.open).kind === 'present') {
+      run.set(releasedAt, offset);
+      run.set(swipeOffset, 0);
+      run.start(forgetRelease);
+    }
+    request(run, false, 'swipe', true);
+  });
+  def.view.axis({
+    // A tap belongs to nested Action and Close controls until a drag along the axis wins.
+    activation: 'directional',
+    mode: swipeAxis,
+    direction: 'ltr',
+    disabled: swipeDisabled,
+    reverse: backwards,
+    family: TOAST_FAMILY,
+    inputRole: 'root',
+    geometryRole: 'root',
+    onSample: swipe,
+  });
+
+  const reportHover = (run: ActionContext, present: boolean) => {
+    if (run.get(viewport).kind === 'none') return;
+    const viewports = run.anatomy.order.partsOf(TOAST_STACK_FAMILY, 'root');
+    if (viewports.length > 0) viewports.at(0).call('__hover', run.get(toastId), present);
+  };
+  def.event.on(
+    'pointer.enter',
+    def.action<[PointerFacts], void>('pointerEntered', (run, event) => {
+      if (!run.get(open)) return;
+      run.set(hovered, true);
+      // A finger only comes to press or swipe.
+      if (event.pointerType !== 'touch') reportHover(run, true);
+    })
+  );
+  def.event.on(
+    'pointer.up',
+    def.action<[PointerFacts], void>('pointerReleased', (run, event) => {
+      const taps = event.pointerType === 'touch' && !run.get(swiped);
+      run.set(swiped, false);
+      if (!taps || !run.get(open) || run.get(expanded)) return;
+      if (run.get(viewport).kind === 'none') return;
+      const viewports = run.anatomy.order.partsOf(TOAST_STACK_FAMILY, 'root');
+      if (viewports.length > 0) viewports.at(0).call('__tap');
+    })
+  );
+  def.event.on(
+    'pointer.leave',
+    def.action('pointerLeft', (run) => {
+      run.set(hovered, false);
+      reportHover(run, false);
+    })
+  );
+  def.event.on(
+    'pointer.cancel',
+    def.action('pointerCancelled', (run) => {
+      run.set(swiped, false);
+      run.set(hovered, false);
+      reportHover(run, false);
+    })
+  );
+  def.event.onGlobal(
+    'key.down',
+    def.action<[KeyFacts], void>('dismissOnEscape', (run, event) => {
+      if (event.key !== 'Escape') return;
+      if (run.get(hovered) || list.length(run.get(focusedItems)) > 0)
+        request(run, false, 'escape', false);
+    })
+  );
+
+  def.lifecycle.onCreated(
+    def.action('toastCreated', (run) => {
+      run.set(toastId, run.anatomy.order.idOfSelf(TOAST_FAMILY));
+      const facts = run.get(viewport);
+      if (facts.kind === 'some') run.set(seenDismissEpoch, facts.value.dismissEpoch);
+      run.set(remaining, run.get(duration));
+      if (run.get(open)) joinStack(run);
+    })
+  );
+  def.lifecycle.onMounted(
+    def.action('toastMounted', (run) => {
+      run.set(mounted, true);
+      if (run.get(open)) joinStack(run);
+      startTimer(run);
+    })
+  );
+  def.lifecycle.onUnmounted(
+    def.action('toastUnmounted', (run) => {
+      stopTimer(run);
+      leaveStack(run);
+      run.set(mounted, false);
+      run.set(hovered, false);
+      run.set(swiping, false);
+      run.set(swiped, false);
+      run.set(swipeOffset, 0);
+      run.set(releasedAt, 0);
+      run.set(focusedItems, []);
+      run.set(views, run.get(views) + 1);
+      run.set(measuredWidth, 0);
+      run.set(measuredHeight, 0);
+      run.set(remaining, run.get(duration));
+    })
+  );
+
+  def.expose.state('toastId', toastId);
   def.expose.state('open', open);
   def.expose.state('paused', paused);
   def.expose.state('type', toastType);
@@ -156,610 +528,94 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
   def.expose.state('frontHeight', frontHeight);
   def.expose.state('cardHeight', cardHeight);
   def.expose.state('swipeOffset', swipeOffset);
-  def.expose.state('swiping', swipingState);
+  def.expose.state('swiping', swiping);
   def.expose.state('limited', limited);
-  def.expose.event('openChange', { payload: 'json' });
+  def.expose.action(
+    'openToast',
+    def.action('openToast', (run) => request(run, true, 'programmatic', false))
+  );
+  def.expose.action(
+    'close',
+    def.action<[reason?: string], void>('close', (run, reason = 'programmatic') =>
+      request(run, false, reason, false)
+    )
+  );
+  def.expose.action(
+    'pause',
+    def.action('pause', (run) => run.set(manualPause, true))
+  );
+  def.expose.action(
+    'resume',
+    def.action('resume', (run) => run.set(manualPause, false))
+  );
+  def.expose.action(
+    '__setFocused',
+    def.action<[string, boolean], void>('__setFocused', (run, id, focused) => {
+      if (!run.get(mounted) || !run.get(open)) return;
+      const rest = list.without(run.get(focusedItems), id);
+      run.set(focusedItems, focused ? list.append(rest, id) : rest);
+    })
+  );
 
-  let currentRun: RunHandle<ToastRootProps> | null = null,
-    task: DelayTask | null = null,
-    started = 0,
-    remaining = 5000,
-    mounted = false,
-    hovered = false,
-    swiping = false,
-    manualPause = false,
-    viewportPaused = false,
-    viewportDuration: number | null = null,
-    swipeDirection: ToastSwipeDirection = 'right',
-    seenDismissEpoch = 0,
-    expired = false;
-  let epoch = 0;
-  let viewEpoch = 0;
-  let measuredWidth = 0;
-  let measuredHeight = 0;
-  let observedHost: Element | null = null;
-  let resizeObserver: ResizeObserver | null = null;
-  let measurementRetryScheduled = false;
-  let measurementRetries = 0;
-  const focusedItems = new Set<string>();
-
-  const duration = () => {
-    const run = currentRun;
-    if (!run) return 5000;
-    if (run.props.isProvided('duration')) {
-      const n = run.props.get().duration;
-      return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : 5000;
-    }
-    if (toastType.get() === 'loading') return 0;
-    if (viewportDuration !== null) return viewportDuration;
-    return 5000;
-  };
-
-  const syncPoliteness = (run: RunHandle<ToastRootProps>) => {
-    const p = run.props.get();
-    const resolved = run.props.isProvided('politeness')
-      ? (p.politeness ?? 'polite')
-      : toastType.get() === 'error'
-        ? 'assertive'
-        : 'polite';
-    live.set(resolved, 'reason: toast live priority');
-    role.set(resolved === 'assertive' ? 'alert' : 'status', 'reason: toast role');
-  };
-
-  const cancel = (preserve = false) => {
-    if (task && preserve) remaining = Math.max(0, remaining - Math.max(0, Date.now() - started));
-    task?.cancel();
-    task = null;
-    epoch++;
-  };
-
-  const request = (
-    next: boolean,
-    reason: string,
-    options: { preserveSwipeOffset?: boolean } = {}
-  ) => {
-    const run = currentRun;
-    if (!run || open.get() === next) return;
-    if (!next && !dismissible.get() && (USER_DISMISS_REASONS as readonly string[]).includes(reason))
-      return;
-    const view = viewEpoch;
-    if (!run.props.isProvided('open')) apply(next, options);
-    if (currentRun !== run || viewEpoch !== view) return;
-    run.expose.emit('openChange', { open: next, reason });
-  };
-
-  const schedule = () => {
-    cancel();
-    if (!mounted || !open.get() || paused.get() || expired || duration() === 0) return;
-    const generation = epoch;
-    started = Date.now();
-    task = delay(remaining, () => {
-      if (generation !== epoch || !mounted || !open.get() || paused.get()) return;
-      task = null;
-      expired = true;
-      request(false, 'timeout');
-    });
-  };
-
-  const syncViewportMembership = (run: RunHandle<ToastRootProps> | null, isOpen: boolean) => {
-    if (!run) return;
-    const vp = run.context.tryRead(TOAST_VIEWPORT_CONTEXT);
-    if (!vp) return;
-    if (isOpen) {
-      // Membership synchronization is not a new opening. In particular,
-      // controlled prop updates must preserve the existing notification order.
-      if (vp.openIds.includes(id)) return;
-      run.context.tryUpdate(TOAST_VIEWPORT_CONTEXT, (prev) =>
-        prev.openIds.includes(id) ? prev : { ...prev, openIds: [id, ...prev.openIds] }
-      );
-      return;
-    }
-    const inOpen = vp.openIds.includes(id);
-    const hasHeight = Object.prototype.hasOwnProperty.call(vp.heights, id);
-    const hasHover = vp.hoveredIds.includes(id);
-    if (!inOpen && !hasHeight && !hasHover) return;
-    run.context.tryUpdate(TOAST_VIEWPORT_CONTEXT, (prev) => {
-      const nextInOpen = prev.openIds.includes(id);
-      const nextHasHeight = Object.prototype.hasOwnProperty.call(prev.heights, id);
-      const nextHasHover = prev.hoveredIds.includes(id);
-      if (!nextInOpen && !nextHasHeight && !nextHasHover) return prev;
-      let heights = prev.heights;
-      if (nextHasHeight) {
-        heights = { ...prev.heights };
-        delete heights[id];
-      }
-      return {
-        ...prev,
-        openIds: nextInOpen ? prev.openIds.filter((item) => item !== id) : prev.openIds,
-        heights,
-        hoveredIds: nextHasHover ? prev.hoveredIds.filter((item) => item !== id) : prev.hoveredIds,
-      };
-    });
-  };
-
-  const applyStackMetrics = (vp: ToastViewportContextValue | null, idxOverride?: number) => {
-    const openNow = open.get();
-    const openIds = vp?.openIds ?? [];
-    const heights = vp?.heights ?? {};
-    const gap = resolveToastGap(vp?.gap);
-    const idx = typeof idxOverride === 'number' ? idxOverride : vp ? openIds.indexOf(id) : 0;
-    const ownHeight = openNow ? (vp ? (heights[id] ?? measuredHeight) : measuredHeight) : 0;
-    const front = vp
-      ? openIds.length > 0
-        ? (heights[openIds[0]] ?? 0)
-        : 0
-      : openNow
-        ? measuredHeight
-        : 0;
-    cardHeight.set(ownHeight, 'reason: toast measured card height');
-    frontHeight.set(front, 'reason: toast measured front height');
-    let offset = 0;
-    if (vp && openNow && idx > 0) {
-      for (let index = 0; index < idx; index++) {
-        offset += (heights[openIds[index]] ?? 0) + gap;
-      }
-    }
-    stackOffset.set(offset, 'reason: toast cumulative stack offset');
-  };
-
-  const unregisterHeight = (run: RunHandle<ToastRootProps> | null) => {
-    if (!run) return;
-    run.context.tryUpdate(TOAST_VIEWPORT_CONTEXT, (prev) => {
-      const prevHeights = prev.heights ?? {};
-      if (!Object.prototype.hasOwnProperty.call(prevHeights, id)) return prev;
-      const heights = { ...prevHeights };
-      delete heights[id];
-      return { ...prev, heights };
-    });
-  };
-
-  const registerHeight = (run: RunHandle<ToastRootProps> | null, height: number) => {
-    if (!run) return;
-    run.context.tryUpdate(TOAST_VIEWPORT_CONTEXT, (prev) => {
-      const prevHeights = prev.heights ?? {};
-      if (prevHeights[id] === height) return prev;
-      return { ...prev, heights: { ...prevHeights, [id]: height } };
-    });
-  };
-
-  const syncHoveredRegistration = (run: RunHandle<ToastRootProps> | null, present: boolean) => {
-    if (!run) return;
-    run.context.tryUpdate(TOAST_VIEWPORT_CONTEXT, (prev) => {
-      const prevHovered = prev.hoveredIds ?? [];
-      const has = prevHovered.includes(id);
-      if (present === has) return prev;
-      return present
-        ? { ...prev, hoveredIds: [...prevHovered, id] }
-        : { ...prev, hoveredIds: prevHovered.filter((item) => item !== id) };
-    });
-  };
-
-  const readHostElement = (run: RunHandle<ToastRootProps> | null): Element | null => {
-    if (!run) return null;
-    let raw: unknown;
-    try {
-      raw = run.host?.get?.();
-    } catch {
-      return null;
-    }
-    if (!raw || typeof raw !== 'object') return null;
-    if (typeof (raw as Element).getBoundingClientRect !== 'function') return null;
-    return raw as Element;
-  };
-
-  const detachMeasurement = () => {
-    try {
-      resizeObserver?.disconnect?.();
-    } catch {
-      /* observer may already be torn down by its owner */
-    }
-    resizeObserver = null;
-    observedHost = null;
-  };
-
-  const requestMeasurement = (run: RunHandle<ToastRootProps> | null) => {
-    // ResizeObserver and microtask callbacks run outside an owner update phase.
-    // Re-entering through run.update() lets onUpdated publish measurements in a
-    // legal state/context phase instead of mutating from an external callback.
-    if (!mounted || !run) return;
-    try {
-      run.update();
-    } catch {
-      /* the owner may already be retiring */
-    }
-  };
-
-  const ensureSizeObserver = (host: Element) => {
-    if (observedHost === host) return;
-    detachMeasurement();
-    observedHost = host;
-    const view = host.ownerDocument?.defaultView as
-      | (Window & { ResizeObserver?: typeof ResizeObserver })
-      | null
-      | undefined;
-    const Observer = typeof ResizeObserver !== 'undefined' ? ResizeObserver : view?.ResizeObserver;
-    if (typeof Observer !== 'function') return;
-    try {
-      const observer = new Observer(() => {
-        requestMeasurement(currentRun);
-      });
-      observer.observe(host);
-      resizeObserver = observer;
-    } catch {
-      resizeObserver = null;
-    }
-  };
-
-  const measureNow = (run: RunHandle<ToastRootProps> | null) => {
-    if (!mounted || !run) return;
-    const host = readHostElement(run);
-    if (!host) return;
-    ensureSizeObserver(host);
-    const size = measureToastElement(host);
-    measuredWidth = size.width;
-    // Collapsed back cards may be height-clamped to the front card by styled
-    // libraries. Keep the previously measured natural height so expanded
-    // offsets and viewport extents still reflect the real card.
-    const canMeasureHeight = expanded.get() || stackIndex.get() === 0 || measuredHeight === 0;
-    if (canMeasureHeight) {
-      measuredHeight = size.height;
-      if (open.get()) registerHeight(run, measuredHeight);
-    }
-    applyStackMetrics(run.context.tryRead(TOAST_VIEWPORT_CONTEXT));
-  };
-
-  const retryAttachMeasurement = (run: RunHandle<ToastRootProps> | null) => {
-    if (!mounted || !run) return;
-    if (readHostElement(run)) {
-      measurementRetries = 0;
-      measureNow(run);
-      return;
-    }
-    if (measurementRetryScheduled || measurementRetries >= 2) return;
-    measurementRetries++;
-    measurementRetryScheduled = true;
-    queueMicrotask(() => {
-      measurementRetryScheduled = false;
-      if (!mounted) return;
-      const active = currentRun ?? run;
-      if (!active) return;
-      if (readHostElement(active)) {
-        measurementRetries = 0;
-        requestMeasurement(active);
-      } else {
-        retryAttachMeasurement(active);
-      }
-    });
-  };
-
-  const setSwiping = (next: boolean) => {
-    swiping = next;
-    swipingState.set(next, 'reason: toast swipe active');
-  };
-
-  transition.transitionState.watch((_run, event) => {
-    if (event.type === 'next' && event.next === 'closed') {
-      swipeOffset.set(0, 'reason: toast swipe offset');
-    }
-  });
-
-  const apply = (next: boolean, options: { preserveSwipeOffset?: boolean } = {}) => {
-    const run = currentRun,
-      view = viewEpoch;
-    const changed = open.get() !== next;
-    open.set(next, 'reason: toast open owner');
-    if (currentRun !== run || viewEpoch !== view) return;
-    currentRun?.context.update(TOAST_CONTEXT, {
-      id,
-      open: next,
-      type: toastType.get(),
-      dismissible: dismissible.get(),
-    });
-    if (currentRun !== run || viewEpoch !== view) return;
-    syncViewportMembership(currentRun, next);
-    if (currentRun !== run || viewEpoch !== view) return;
-    if (next) {
-      swipeOffset.set(0, 'reason: toast swipe offset');
-      if (changed) {
-        remaining = duration();
-        expired = false;
-      }
-      transition.controls.enter();
-      if (changed && currentRun === run && viewEpoch === view) {
-        schedule();
-      }
-      retryAttachMeasurement(currentRun);
-    } else {
-      cancel();
-      hovered = false;
-      setSwiping(false);
-      if (!options.preserveSwipeOffset) {
-        swipeOffset.set(0, 'reason: toast swipe offset');
-      }
-      syncHoveredRegistration(currentRun, false);
-      unregisterHeight(currentRun);
-      focusedItems.clear();
-      syncPaused();
-      if (currentRun !== run || viewEpoch !== view) return;
-      transition.controls.leave();
-    }
-    if (run && currentRun === run && viewEpoch === view) {
-      applyStackMetrics(run.context.tryRead(TOAST_VIEWPORT_CONTEXT));
-    }
-    syncSwipeInput();
-  };
-
-  const syncSwipeInput = () => {
-    const enabled = mounted && open.get() && dismissible.get() && swipeDirection !== 'none';
-    const horizontal = swipeDirection === 'left' || swipeDirection === 'right';
-    swipeInput.sync({
-      // A tap belongs to nested Action/Close controls until a directional drag wins.
-      activation: 'directional',
-      axis: horizontal ? 'horizontal' : 'vertical',
-      direction: 'ltr',
-      disabled: !enabled,
-      readOnly: false,
-      reverse: swipeDirection === 'left' || swipeDirection === 'up',
-    });
-  };
-
-  const syncPaused = () => {
-    const next =
-      manualPause ||
-      hovered ||
-      swiping ||
-      viewportPaused ||
-      focusedItems.size > 0 ||
-      !!currentRun?.props.get().paused;
-    if (next === paused.get()) return;
-    const run = currentRun,
-      view = viewEpoch;
-    paused.set(next, 'reason: toast interaction pause');
-    if (currentRun !== run || viewEpoch !== view) return;
-    if (next) cancel(true);
-    else schedule();
-  };
-
-  const syncViewport = (run: RunHandle<ToastRootProps>) => {
-    const view = viewEpoch;
-    const previousDuration = duration();
-    const vp = run.context.tryRead(TOAST_VIEWPORT_CONTEXT);
-    const vpPos = vp?.position ?? 'bottom-right';
-    const nextPos = run.props.isProvided('position')
-      ? resolvePosition(run.props.get().position, vpPos)
-      : vpPos;
-    position.set(nextPos, 'reason: toast position');
-    expanded.set(!!vp?.expanded, 'reason: toast viewport expanded');
-    const idx = vp ? vp.openIds.indexOf(id) : 0;
-    const limit = vp?.visibleToasts ?? 3;
-    stackIndex.set(idx, 'reason: toast opening chronology');
-    limited.set(idx >= limit, 'reason: toast visible window');
-    const nextTier: ToastStackTier =
-      idx <= 0
-        ? 'front'
-        : idx >= limit
-          ? 'overflow'
-          : idx === 1
-            ? 'second'
-            : idx === 2
-              ? 'third'
-              : 'back';
-    stackTier.set(nextTier, 'reason: toast stack tier');
-    applyStackMetrics(vp, idx);
-    viewportPaused = !!vp?.paused;
-    viewportDuration = vp?.duration ?? null;
-    const nextDuration = duration();
-    const durationChanged = nextDuration !== previousDuration;
-    if (durationChanged) {
-      cancel();
-      remaining = nextDuration;
-      expired = false;
-    }
-    swipeDirection = vp?.swipeDirection ?? 'right';
-    syncSwipeInput();
-    syncPaused();
-    if (currentRun !== run || viewEpoch !== view) return;
-    if (durationChanged && !task) schedule();
-    if (vp && vp.dismissEpoch > seenDismissEpoch) {
-      seenDismissEpoch = vp.dismissEpoch;
-      if (open.get()) request(false, vp.dismissReason || 'viewport-dismiss');
-    }
-  };
-
-  def.context.trySubscribe(TOAST_VIEWPORT_CONTEXT, (run) => {
-    currentRun = run;
-    syncViewport(run);
-  });
-
-  def.expose.method('openToast', () => request(true, 'programmatic'));
-  def.expose.method('close', (reason = 'programmatic') => request(false, reason));
-  def.expose.method('pause', () => {
-    manualPause = true;
-    syncPaused();
-  });
-  def.expose.method('resume', () => {
-    manualPause = false;
-    syncPaused();
-  });
-
-  def.lifecycle.onCreated((run) => {
-    currentRun = run;
-    const p = run.props.get();
-    const vp = run.context.tryRead(TOAST_VIEWPORT_CONTEXT);
-    seenDismissEpoch = vp?.dismissEpoch ?? 0;
-    toastType.set(resolveType(p.type), 'reason: toast semantic type');
-    dismissible.set(p.dismissible !== false, 'reason: toast dismissible');
-    syncViewport(run);
-    remaining = duration();
-    syncPoliteness(run);
-    apply(run.props.isProvided('open') ? !!p.open : p.defaultOpen !== false);
-    syncPaused();
-  });
-
-  def.lifecycle.onMounted((run) => {
-    currentRun = run;
-    mounted = true;
-    if (open.get()) syncViewportMembership(run, true);
-    syncViewport(run);
-    syncPaused();
-    schedule();
-    retryAttachMeasurement(run);
-  });
-
-  def.lifecycle.onUpdated((run) => {
-    currentRun = run;
-    if (mounted && open.get()) measureNow(run);
-  });
-
-  def.lifecycle.onUnmounted((run) => {
-    syncViewportMembership(run, false);
-    unregisterHeight(run);
-    syncHoveredRegistration(run, false);
-    detachMeasurement();
-    measuredWidth = 0;
-    measuredHeight = 0;
-    measurementRetries = 0;
-    measurementRetryScheduled = false;
-    viewEpoch++;
-    mounted = false;
-    hovered = false;
-    setSwiping(false);
-    swipeOffset.set(0, 'reason: toast swipe offset');
-    cardHeight.set(0, 'reason: toast measured card height');
-    frontHeight.set(0, 'reason: toast measured front height');
-    stackOffset.set(0, 'reason: toast cumulative stack offset');
-    viewportPaused = false;
-    focusedItems.clear();
-    syncSwipeInput();
-    syncPaused();
-    cancel();
-  });
-
-  def.lifecycle.onBeforeDispose(() => {
-    detachMeasurement();
-    currentRun = null;
-  });
-
-  const onPropsChange = (
-    run: RunHandle<ToastRootProps>,
-    next: Readonly<ToastRootProps>,
-    prev: Readonly<ToastRootProps>
-  ) => {
-    currentRun = run;
-    const view = viewEpoch;
-    const nextType = resolveType(next.type);
-    const nextDismissible = next.dismissible !== false;
-    const typeChanged = toastType.get() !== nextType;
-    toastType.set(nextType, 'reason: toast semantic type');
-    dismissible.set(nextDismissible, 'reason: toast dismissible');
-    syncPoliteness(run);
-    if (!run.props.isProvided('open')) {
-      run.context.update(TOAST_CONTEXT, {
-        id,
-        open: open.get(),
-        type: nextType,
-        dismissible: nextDismissible,
-      });
-    }
-    syncViewport(run);
-    if (run.props.isProvided('open'))
-      apply(!!next.open, {
-        preserveSwipeOffset: !next.open && !swiping && swipeOffset.get() !== 0,
-      });
-    if (currentRun !== run || viewEpoch !== view) return;
-    if (next.duration !== prev.duration || typeChanged) {
-      remaining = duration();
-      expired = false;
-      schedule();
-    }
-    syncSwipeInput();
-    syncPaused();
-  };
-
-  def.expose.method('__setFocused', (itemId, focused) => {
-    if (!mounted || !open.get()) return;
-    if (focused) focusedItems.add(itemId);
-    else focusedItems.delete(itemId);
-    syncPaused();
-  });
-
-  swipeInput.on((run, sample) => {
-    currentRun = run;
-    if (!mounted || !open.get()) return;
-    if (sample.phase === 'start') {
-      setSwiping(true);
-      swipeOffset.set(0, 'reason: toast swipe offset');
-      syncPaused();
-      return;
-    }
-    if (sample.phase === 'cancel') {
-      setSwiping(false);
-      swipeOffset.set(0, 'reason: toast swipe offset');
-      syncPaused();
-      return;
-    }
-    if (sample.phase === 'move') {
-      setSwiping(true);
-      const directionSign = swipeDirection === 'left' || swipeDirection === 'up' ? -1 : 1;
-      const horizontal = swipeDirection === 'left' || swipeDirection === 'right';
-      const extent = horizontal ? measuredWidth : measuredHeight;
-      const delta = sample.totalDelta;
-      const offset = extent > 0 && Number.isFinite(delta) ? delta * extent * directionSign : 0;
-      swipeOffset.set(Object.is(offset, -0) ? 0 : offset, 'reason: toast swipe offset');
-      return;
-    }
-    if (sample.phase === 'end') {
-      const active = swiping;
-      const dismiss =
-        active &&
-        currentRun === run &&
-        Number.isFinite(sample.totalDelta) &&
-        sample.totalDelta >= 0.3;
-      setSwiping(false);
-      if (!dismiss) swipeOffset.set(0, 'reason: toast swipe offset');
-      syncPaused();
-      if (dismiss) {
-        const view = viewEpoch;
-        request(false, 'swipe', { preserveSwipeOffset: true });
-        if (currentRun === run && viewEpoch === view && open.get() && !swiping)
-          swipeOffset.set(0, 'reason: toast swipe dismissal refused');
-      }
-    }
-  });
-
-  def.event.on('pointer.enter', () => {
-    if (!open.get()) return;
-    hovered = true;
-    syncPaused();
-    syncHoveredRegistration(currentRun, true);
-  });
-  def.event.on('pointer.leave', () => {
-    hovered = false;
-    syncPaused();
-    syncHoveredRegistration(currentRun, false);
-  });
-  def.event.on('pointer.cancel', () => {
-    hovered = false;
-    syncPaused();
-    syncHoveredRegistration(currentRun, false);
-  });
-  def.event.onGlobal('key.down', (_run, event) => {
-    if (event.key === 'Escape' && (focusedItems.size > 0 || hovered) && open.get()) {
-      request(false, 'escape');
-    }
+  def.rule({
+    when: (read) => !read.get(open) && !read.get(presence.isPresent),
+    style: tw('hidden'),
   });
   def.rule({
-    when: (w) => w.state(transition.isPresent).eq(false),
-    intent: (i) => i.feedback.style.use(tw('hidden')),
+    when: (read) => read.get(limited) && read.get(props.hideOverflow),
+    style: tw('hidden'),
   });
-  def.rule({
-    when: (w) => w.all(w.state(limited).eq(true), w.prop('hideOverflow').eq(true)),
-    intent: (i) => i.feedback.style.use(tw('hidden')),
-  });
+
+  return {
+    open,
+    paused,
+    type: toastType,
+    dismissible,
+    position,
+    expanded,
+    stackTier,
+    stackIndex,
+    stackOffset,
+    frontHeight,
+    cardHeight,
+    swipeOffset,
+    swiping,
+    limited,
+    transitionState: presence.transitionState,
+    isPresent: presence.isPresent,
+  };
 }
 
-export const asToastRoot = defineAsHook<ToastRootProps, ToastRootExposes, ToastRootAsHookContract>({
+export const asToastRoot = defineAsHook({
   name: 'as-toast-root',
-  setup,
+  setup: setupToastRoot,
+  projectHandle(captured, result, setPropDefaults) {
+    const asTransition = {
+      // Setup-time defaults. The props of a host take precedence.
+      configure(config: PresenceConfigurePatch & { appear?: boolean }) {
+        const { appear, enterDuration, leaveDuration, interrupt } = config;
+        setPropDefaults({
+          ...(typeof appear === 'boolean' ? { appear } : {}),
+          ...(typeof enterDuration === 'number' ? { enterDuration } : {}),
+          ...(typeof leaveDuration === 'number' ? { leaveDuration } : {}),
+          ...(typeof interrupt === 'string' ? { interrupt } : {}),
+        });
+      },
+      transitionState: captured.getState?.('transitionState'),
+      isPresent: captured.getState?.('isPresent'),
+    };
+    return {
+      ...result,
+      getAsHookHandle: (name: string) =>
+        name === 'asTransition' ? asTransition : captured.getAsHookHandle?.(name),
+    };
+  },
 });
-export default definePrototype({ name: 'base-toast-root', setup });
+
+export default definePrototype({
+  name: 'base-toast-root',
+  setup() {
+    asToastRoot();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});

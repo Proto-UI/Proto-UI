@@ -1,0 +1,99 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class ListPosition extends StatefulWidget {
+  ListPosition({
+    super.key,
+    List<double> values = const <double>[],
+    List<String> labels = const <String>[],
+    this.index = 0.0,
+    this.zero = 0.0,
+    this.kind = 'given',
+  }) : values = List<double>.unmodifiable(values),
+       labels = List<String>.unmodifiable(labels);
+
+  final List<double> values;
+  final List<String> labels;
+  final double index;
+  final double zero;
+  final String kind;
+
+  @override
+  State<ListPosition> createState() => ListPositionState();
+}
+
+class ListPositionState extends State<ListPosition> {
+  late final ListPositionHandle handle = ListPositionHandle._(this);
+
+  String _numbers(List<double> values) {
+    return protoFormatNumber(values.length.toDouble()) +
+        '(' +
+        protoFormatNumber(protoListAt(values, 0.0, -1.0)) +
+        ' ' +
+        protoFormatNumber(protoListAt(values, 1.0, -1.0)) +
+        ' ' +
+        protoFormatNumber(protoListAt(values, 2.0, -1.0)) +
+        ')';
+  }
+
+  String _names(List<String> values) {
+    return protoFormatNumber(values.length.toDouble()) +
+        '(' +
+        protoListAt(values, 0.0, '') +
+        ' ' +
+        protoListAt(values, 1.0, '') +
+        ' ' +
+        protoListAt(values, 2.0, '') +
+        ')';
+  }
+
+  String _report() {
+    final values = widget.values;
+    final labels = widget.labels;
+    final zero = widget.zero;
+    final kind = widget.kind;
+    final index = kind == 'nan'
+        ? zero / zero
+        : kind == 'negative'
+        ? -widget.index
+        : widget.index;
+    return protoFormatNumber(protoListAt(values, index, 9.0)) +
+        ' ' +
+        protoListAt(labels, index, 'none') +
+        ' with ' +
+        _numbers(protoListWith(values, index, 7.0)) +
+        _names(protoListWith(labels, index, 'z')) +
+        ' without ' +
+        _numbers(protoListWithoutAt(values, index)) +
+        _names(protoListWithoutAt(labels, index)) +
+        ' sum ' +
+        protoFormatNumber(protoListSum(values, index)) +
+        ' take ' +
+        _numbers(protoListAppend(protoListTake(values, index), 8.0)) +
+        ' twice ' +
+        protoFormatNumber(
+          protoListConcat(values, protoListCopy(values)).length.toDouble(),
+        ) +
+        ' joined ' +
+        labels.join(', ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_report());
+  }
+}
+
+class ListPositionHandle {
+  ListPositionHandle._(this._state);
+
+  final ListPositionState _state;
+
+  String get report {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._report();
+  }
+}

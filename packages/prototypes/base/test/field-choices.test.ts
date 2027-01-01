@@ -383,7 +383,7 @@ for (const family of Object.keys(libraries) as Array<keyof typeof libraries>)
       document.body.append(form);
       await flush();
       expect(form.getExposes().getValues()).toEqual({});
-      expect(checkbox.getExposes().__fieldSnapshot).toBeUndefined();
-      expect(radio.getExposes().__fieldSnapshot).toBeUndefined();
+      expect(checkbox.getExposes().__fieldActive).toBeUndefined();
+      expect(radio.getExposes().__fieldActive).toBeUndefined();
     });
   });

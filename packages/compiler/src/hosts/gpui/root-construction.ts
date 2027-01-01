@@ -11,6 +11,7 @@ import {
   gpuiClosure as closure,
   gpuiGeometryInitStmts,
   gpuiReportFailure as report,
+  gpuiScrollInitStmts,
 } from '../gpui-bindings.ts';
 import type { GpuiComponentContext } from './component-context.ts';
 import { buildRootMountItems } from './root-construction-mount.ts';
@@ -35,6 +36,7 @@ export function buildRootConstruction(ctx: GpuiComponentContext): Item[] {
       dispatchGpuiEntry,
       gpuiGeometryInitStmts,
       gpuiAxisInitStmts,
+      gpuiScrollInitStmts,
       captureInits,
     }),
     ...buildReleaseItems(ctx),

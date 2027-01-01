@@ -1,0 +1,39 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { type InjectionKey, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef } from "vue";
+interface BubbleParts {
+    readonly root: {};
+    readonly pin: {};
+    readonly panel: {};
+}
+const BubbleDomain: InjectionKey<PartScope<BubbleParts> | undefined> = Symbol("BubbleDomain");
+const Bubble = defineComponent({
+    name: "Bubble",
+    setup(props, { slots: $slots }) {
+        const $part_fam_0 = new PartParticipant<BubbleParts, "root">("root", true);
+        const $owner = new LiveInputs(() => undefined);
+        provide(BubbleDomain, $part_fam_0);
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $part_fam_0.attach(_root, $signal, {});
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        return () => h("div", {
+            ref: $bindView
+        }, [...$slots.default?.() ?? []]);
+    }
+});
+export { Bubble };

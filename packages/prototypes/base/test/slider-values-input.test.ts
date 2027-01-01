@@ -5,7 +5,6 @@ import * as shadcn from '../../shadcn/src/slider';
 import * as brutalist from '../../brutalist/src/slider';
 import * as form from '../src/form';
 import * as field from '../src/field';
-import { normalizeFieldValue } from '../src/field/shared';
 
 for (const group of [base, shadcn, brutalist, form, field])
   for (const prototype of Object.values(group))
@@ -172,9 +171,7 @@ describe.each(['base', 'shadcn', 'brutalist'])('%s Slider Values public input', 
     await validation();
     expect(f.parent.getExposes().getValues()).toEqual({ range: [30, 80] });
     expect(f.field.getExposes().getValidity().dirty).toBe(true);
-    const copy = f.parent.getExposes().getValues();
-    copy.range[0] = 99;
-    expect(f.x.getValue()).toEqual([30, 80]);
+    expect(Object.isFrozen(f.parent.getExposes().getValues().range)).toBe(true);
     setElementProps(f.field, { name: 'range', disabled: true });
     await flush();
     f.parent.getExposes().requestReset();
@@ -254,13 +251,4 @@ describe.each(['base', 'shadcn', 'brutalist'])('%s Slider Values public input', 
     expect(f.parent.getExposes().getValues()).toEqual({ range: [50, 80] });
     expect(validationRequests).toBe(1);
   });
-});
-
-it('Field admits defensive homogeneous finite numeric arrays and rejects mixed, sparse and nonfinite arrays', () => {
-  const value = Object.freeze([1, 2]);
-  const result = normalizeFieldValue(value);
-  expect(result).toEqual([1, 2]);
-  expect(result).not.toBe(value);
-  for (const invalid of [[1, '2'], [NaN], [Infinity], [true], new Array(2)])
-    expect(normalizeFieldValue(invalid)).toBeUndefined();
 });

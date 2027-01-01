@@ -33,7 +33,7 @@ function editor(lineMode: 'single' | 'multiline') {
       const focus = asFocusable();
       focus.configure({ disabled: props.disabled });
       def.expose.method('focusSelf', focus.focusSelf);
-      def.native.textControl({
+      const control = def.native.textControl({
         lineMode,
         value: props.value,
         defaultValue: props.defaultValue,
@@ -44,6 +44,7 @@ function editor(lineMode: 'single' | 'multiline') {
         name,
         onEdit: publish,
       });
+      def.expose.method('select', control.setSelection);
       return (renderer) => renderer.nativeControl();
     },
   });

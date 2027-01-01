@@ -144,19 +144,18 @@ describe('default Web color scheme source', () => {
     const first = subscribe();
     const second = subscribe();
     document.documentElement.className = 'dark';
-    host.mutate();
     document.documentElement.dataset.theme = 'dark';
     host.mutate();
+    // At once, before anyone else measures the page.
+    expect(first.invalidate).toHaveBeenCalledTimes(1);
     host.setDark(true);
-    expect(first.invalidate).not.toHaveBeenCalled();
     await Promise.resolve();
     expect(first.invalidate).toHaveBeenCalledTimes(1);
     expect(second.invalidate).toHaveBeenCalledTimes(1);
 
     document.documentElement.className = 'light';
-    document.documentElement.dataset.theme = 'light';
-    host.mutate();
     document.documentElement.className = 'dark unrelated';
+    document.documentElement.dataset.theme = 'dark';
     host.mutate();
     await Promise.resolve();
     expect(first.invalidate).toHaveBeenCalledTimes(1);
@@ -167,6 +166,7 @@ describe('default Web color scheme source', () => {
 
     first.off();
     document.documentElement.className = 'light';
+    document.documentElement.dataset.theme = 'light';
     host.mutate();
     await Promise.resolve();
     expect(first.invalidate).toHaveBeenCalledTimes(1);
@@ -202,13 +202,13 @@ describe('default Web color scheme source', () => {
     }
   });
 
-  it('invalidates queued and late callbacks after final release and reconnects freshly', async () => {
+  it('ignores late callbacks after final release and reconnects freshly', async () => {
     const host = createHost();
     const first = subscribe();
     const oldObserver = host.observers[0];
     const oldMediaListener = [...host.mediaListeners][0];
-    host.setDark(true);
     first.off();
+    host.setDark(true);
     const second = subscribe();
     expect(second.getter('colorScheme')).toBe('dark');
     expect(second.invalidate).not.toHaveBeenCalled();

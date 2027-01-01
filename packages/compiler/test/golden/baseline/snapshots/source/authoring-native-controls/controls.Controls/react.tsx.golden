@@ -121,6 +121,7 @@ export interface SingleProjection {
 }
 export interface SingleHandle extends SingleProjection {
     rename(next: string): ActionDispatch<void>;
+    select(anchor: number, focus: number): boolean;
     focusSelf(options?: FocusRequestOptions): void;
 }
 const Single = forwardRef<SingleHandle, SingleProps>((props_2, ref) => {
@@ -207,6 +208,11 @@ const Single = forwardRef<SingleHandle, SingleProps>((props_2, ref) => {
     const $handle = useRef<SingleHandle | null>(null);
     return useRetainedHandle($owner_2, ref, () => $handle.current ??= Object.freeze({
         rename: rename,
+        select(anchor: number, focus: number): boolean {
+            if (!$owner_2.active())
+                return false;
+            return $nativeControl.setSelection(anchor, focus);
+        },
         focusSelf(options?: FocusRequestOptions): void {
             $focusTarget.focusSelf(options);
         }
@@ -221,6 +227,7 @@ export interface MultiProjection {
 }
 export interface MultiHandle extends MultiProjection {
     rename(next: string): ActionDispatch<void>;
+    select(anchor: number, focus: number): boolean;
     focusSelf(options?: FocusRequestOptions): void;
 }
 const Multi = forwardRef<MultiHandle, MultiProps>((props_3, ref_2) => {
@@ -307,6 +314,11 @@ const Multi = forwardRef<MultiHandle, MultiProps>((props_3, ref_2) => {
     const $handle_2 = useRef<MultiHandle | null>(null);
     return useRetainedHandle($owner_3, ref_2, () => $handle_2.current ??= Object.freeze({
         rename: rename_2,
+        select(anchor: number, focus: number): boolean {
+            if (!$owner_3.active())
+                return false;
+            return $nativeControl_2.setSelection(anchor, focus);
+        },
         focusSelf(options?: FocusRequestOptions): void {
             $focusTarget_2.focusSelf(options);
         }

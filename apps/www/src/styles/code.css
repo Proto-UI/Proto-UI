@@ -1,0 +1,444 @@
+/*
+ * The one container of source code. `src/components/code/code-block.mjs` makes the markup.
+ * A library only sets the variables below; it has no layout of its own here.
+ */
+@layer code {
+  :root {
+    --code-surface: var(--color-code, var(--color-muted));
+    --code-border: transparent;
+    --code-border-width: 1px;
+    --code-rule: color-mix(in oklab, var(--color-foreground) 9%, transparent);
+    --code-radius: 0.75rem;
+    /* The line under the open tab, before the Tabs of the library draw it. */
+    --code-accent: var(--color-foreground);
+    --code-foreground: #1f2328;
+    --code-token-comment: #59636e;
+    --code-token-keyword: #cf222e;
+    --code-token-string: #0a3069;
+    --code-token-string-expression: #0550ae;
+    --code-token-constant: #0550ae;
+    --code-token-function: #6639ba;
+    --code-token-parameter: #953800;
+    --code-token-punctuation: #1f2328;
+    --code-token-link: #0550ae;
+    --code-token-inserted: #116329;
+    --code-token-deleted: #82071e;
+    --code-token-changed: #953800;
+    --code-mark: color-mix(in oklab, var(--color-foreground) 5%, transparent);
+    --code-mark-edge: color-mix(in oklab, var(--color-foreground) 55%, transparent);
+  }
+  [data-theme='dark'] {
+    --code-foreground: #e6edf3;
+    --code-token-comment: #9198a1;
+    --code-token-keyword: #ff7b72;
+    --code-token-string: #a5d6ff;
+    --code-token-string-expression: #79c0ff;
+    --code-token-constant: #79c0ff;
+    --code-token-function: #d2a8ff;
+    --code-token-parameter: #ffa657;
+    --code-token-punctuation: #e6edf3;
+    --code-token-link: #79c0ff;
+    --code-token-inserted: #7ee787;
+    --code-token-deleted: #ffa198;
+    --code-token-changed: #ffa657;
+  }
+
+  [data-site-library-family='brutalist'] {
+    --code-surface: var(--site-brutalist-card);
+    --code-border: var(--site-brutalist-border);
+    --code-border-width: 2px;
+    --code-rule: var(--site-brutalist-border);
+    --code-radius: var(--site-brutalist-radius, 5px);
+    --code-foreground: #000000;
+    --code-token-comment: #5c5c5c;
+    --code-token-keyword: #c2185b;
+    --code-token-string: #0a6b2d;
+    --code-token-string-expression: #1746c9;
+    --code-token-constant: #a33c00;
+    --code-token-function: #6a1fc2;
+    --code-token-parameter: #a33c00;
+    --code-token-punctuation: #000000;
+    --code-token-link: #1746c9;
+    --code-mark: color-mix(in oklab, var(--site-brutalist-main) 30%, transparent);
+    --code-mark-edge: var(--site-brutalist-border);
+  }
+  [data-theme='dark'][data-site-library-family='brutalist'],
+  [data-theme='dark'] [data-site-library-family='brutalist'] {
+    --code-foreground: #f5f5f5;
+    --code-token-comment: #b0b0b0;
+    --code-token-keyword: #ff8fb8;
+    --code-token-string: #7fe3a1;
+    --code-token-string-expression: #9dbbff;
+    --code-token-constant: #ffb37a;
+    --code-token-function: #d0a8ff;
+    --code-token-parameter: #ffb37a;
+    --code-token-punctuation: #f5f5f5;
+    --code-token-link: #9dbbff;
+  }
+
+  /* The code of Bootstrap 2, with comments dark enough to read. */
+  [data-site-library-family='duostrap'] {
+    --code-surface: #f7f7f9;
+    --code-border: #e1e1e8;
+    --code-rule: #e1e1e8;
+    --code-radius: 4px;
+    --code-accent: #0044cc;
+    --code-foreground: #333333;
+    --code-token-comment: #5f6b6b;
+    --code-token-keyword: #1e347b;
+    --code-token-string: #c7103c;
+    --code-token-string-expression: #c7103c;
+    --code-token-constant: #195f91;
+    --code-token-function: #007070;
+    --code-token-parameter: #195f91;
+    --code-token-punctuation: #48484c;
+    --code-token-link: #0069a6;
+    --code-mark: color-mix(in oklab, #0088cc 11%, transparent);
+    --code-mark-edge: #0088cc;
+  }
+  [data-theme='dark'][data-site-library-family='duostrap'],
+  [data-theme='dark'] [data-site-library-family='duostrap'] {
+    --code-surface: var(--color-muted);
+    --code-border: var(--color-border);
+    --code-rule: var(--color-border);
+    --code-accent: #7abfff;
+    --code-foreground: #eeeeee;
+    --code-token-comment: #a9b4b4;
+    --code-token-keyword: #9cc4ff;
+    --code-token-string: #ff9db1;
+    --code-token-string-expression: #ff9db1;
+    --code-token-constant: #8fd0f5;
+    --code-token-function: #7fdcd2;
+    --code-token-parameter: #8fd0f5;
+    --code-token-punctuation: #dddddd;
+    --code-token-link: #8fd0f5;
+  }
+
+  /* A card of a grouped page in iOS, with the colours of code in Xcode. */
+  [data-site-library-family='liquid-glass'] {
+    --code-surface: var(--site-liquid-glass-secondary);
+    --code-radius: 1.25rem;
+    --code-accent: var(--color-primary);
+    --code-foreground: #000000;
+    --code-token-comment: #5d6c79;
+    --code-token-keyword: #9b2393;
+    --code-token-string: #c41a16;
+    --code-token-string-expression: #c41a16;
+    --code-token-constant: #1c00cf;
+    --code-token-function: #326d74;
+    --code-token-parameter: #0f68a0;
+    --code-token-punctuation: #000000;
+    --code-token-link: #0e0eff;
+    --code-mark: color-mix(in oklab, var(--color-primary) 12%, transparent);
+    --code-mark-edge: var(--color-primary);
+  }
+  [data-theme='dark'][data-site-library-family='liquid-glass'],
+  [data-theme='dark'] [data-site-library-family='liquid-glass'] {
+    --code-foreground: #ffffff;
+    --code-token-comment: #98a5b1;
+    --code-token-keyword: #ff7ab2;
+    --code-token-string: #ff8170;
+    --code-token-string-expression: #ff8170;
+    --code-token-constant: #d9c97c;
+    --code-token-function: #78c2b3;
+    --code-token-parameter: #6bdfff;
+    --code-token-punctuation: #ffffff;
+    --code-token-link: #6699ff;
+  }
+
+  .code {
+    --code-line: 1.375rem;
+    --code-inset: 1rem;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    margin: 1.25rem 0;
+    overflow: clip;
+    border: var(--code-border-width) solid var(--code-border);
+    border-radius: var(--code-radius);
+    background: var(--code-surface);
+    color: var(--code-foreground);
+  }
+  :is(.proto-previewer, .code-example__host) > .code,
+  .code-example__host [role='tabpanel'] .code {
+    margin: 0;
+  }
+  /* Without a bar, the controls have a column of their own, so they never cover the text. */
+  .code[data-bare] {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .code__side {
+    display: flex;
+    grid-area: 1 / 2;
+    align-items: center;
+    align-self: start;
+    gap: 0.5rem;
+    height: 2.875rem;
+    padding-inline: 0.25rem 0.5rem;
+    z-index: 1;
+  }
+  .code[data-bare] .code__body:not([hidden]) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.75rem;
+  }
+  .code[data-bare]:has(.code__side .code__tabs) .code__body:not([hidden]) {
+    grid-column: 1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .code[data-bare] .code__more {
+    grid-column: 1 / -1;
+  }
+  /* On a phone the command needs the whole width. */
+  @media (width < 40rem) {
+    .code[data-bare]:has(.code__side .code__tabs) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .code__side:has(.code__tabs) {
+      grid-area: 1 / 1;
+      justify-content: space-between;
+      height: 2.5rem;
+      padding-inline-start: var(--code-inset);
+    }
+    .code[data-bare]:has(.code__side .code__tabs) .code__body:not([hidden]) {
+      grid-row: 2;
+    }
+    .code__side:has(.code__tabs) ~ * .code__text,
+    .code__side:has(.code__tabs) ~ .code__body .code__text {
+      padding-top: 0.25rem;
+    }
+  }
+
+  .code__bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    height: 2.75rem;
+    padding-inline: var(--code-inset) 0.5rem;
+    border-bottom: var(--code-border-width) solid var(--code-rule);
+    font: 500 0.8125rem / 1.25rem var(--font-sans);
+  }
+  .code__title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .code__source {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.125rem;
+    flex: none;
+    color: var(--color-muted-foreground);
+    font-size: 0.75rem;
+    text-decoration: none;
+  }
+  .code__source:hover {
+    color: var(--code-foreground);
+  }
+  .code__out {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  /* The links before the Tabs of the library take their place, in the same box.
+     The measures are those of `underline-tabs-style.ts`. */
+  .code__tabs {
+    display: flex;
+    gap: 1.25rem;
+    min-width: 0;
+    height: 2.25rem;
+    margin-inline: -3px;
+    padding-inline: 3px;
+    overflow: auto hidden;
+    scrollbar-width: none;
+    font: 500 0.875rem / 1.25rem var(--font-sans);
+  }
+  .code .code__tabs {
+    flex: 1;
+    gap: 1rem;
+    height: 100%;
+    font-size: 0.8125rem;
+  }
+  .code__side .code__tabs {
+    flex: none;
+    font-size: 0.75rem;
+  }
+  .code__tabs > a {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    padding-top: 2px;
+    border-bottom: 2px solid transparent;
+    color: var(--color-muted-foreground);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .code__tabs > a[aria-current] {
+    border-color: var(--code-accent);
+    color: var(--color-foreground);
+  }
+  /* A choice beside a command is no set of pages, so it has no line to stand on. */
+  .code__side .code__tabs > :is(a, [role='tab']) {
+    border-color: transparent;
+  }
+  .code__tabs small {
+    margin-inline-start: 0.25rem;
+    font-size: 0.75em;
+    opacity: 0.7;
+  }
+
+  /* Buttons of the library, as quiet as the bar they stand in until they are used. */
+  :is(.code__copy, .code__more > [data-site-button]) {
+    flex: none;
+    justify-content: center;
+    gap: 0;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    color: var(--color-muted-foreground);
+  }
+  .code__more > [data-site-button] {
+    font: 500 0.8125rem / 1.25rem var(--font-sans);
+  }
+  .code__copy {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+  }
+  :is(.code__copy, .code__more > [data-site-button]):hover {
+    background: var(--code-mark);
+    color: var(--code-foreground);
+  }
+  :is(.code__idle, .code__done) {
+    width: 1rem;
+    height: 1rem;
+    transition:
+      opacity 0.15s,
+      scale 0.15s;
+  }
+  /* Both icons lie on each other. */
+  .code__done {
+    margin-inline-start: -1rem;
+    opacity: 0;
+    scale: 0.6;
+  }
+  .code__copy[data-copy-state='done'] .code__done {
+    opacity: 1;
+    scale: 1;
+  }
+  .code__copy[data-copy-state='done'] .code__idle {
+    opacity: 0;
+    scale: 0.6;
+  }
+  .code__copy[data-copy-state='failed'] {
+    color: var(--color-destructive, #d1242f);
+  }
+
+  .code__body {
+    min-width: 0;
+  }
+  .code__text {
+    min-width: 0;
+    max-height: min(44rem, 75svh);
+    margin: 0;
+    padding: 0.75rem 0;
+    overflow: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--code-foreground) 25%, transparent) transparent;
+    background: none;
+    color: inherit;
+    font: 0.8125rem / var(--code-line) var(--font-mono);
+    tab-size: 2;
+    white-space: pre;
+  }
+  .code__text:focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: -2px;
+  }
+  .code__text code {
+    display: block;
+    width: max-content;
+    min-width: 100%;
+    font: inherit;
+    counter-reset: line;
+  }
+  .code__text .line {
+    display: inline-block;
+    box-sizing: border-box;
+    min-width: 100%;
+    padding-inline: var(--code-inset);
+  }
+  .code__text .line[data-marked] {
+    background: var(--code-mark);
+    box-shadow: inset 2px 0 var(--code-mark-edge);
+  }
+
+  .code__more {
+    display: flex;
+    justify-content: center;
+    padding: 0.25rem;
+    border-top: var(--code-border-width) solid var(--code-rule);
+  }
+  .code__more[hidden] {
+    display: none;
+  }
+  .code__body[data-folded] > .code__text {
+    max-height: calc(var(--code-visible) * var(--code-line) + 0.75rem);
+    padding-bottom: 0;
+    overflow-y: hidden;
+    mask-image: linear-gradient(to top, transparent, #000 calc(2 * var(--code-line)));
+  }
+
+  .code-example {
+    min-width: 0;
+    margin-block: 1.5rem;
+  }
+  .code-example__host:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    padding-top: 0.75rem;
+  }
+  .code-example__host > p {
+    margin: 0;
+    color: var(--color-muted-foreground);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+  }
+
+  @media (scripting: none) {
+    .code__text,
+    .code__body[data-folded] > .code__text {
+      max-height: none;
+    }
+    :is(.code__copy, .code__more) {
+      display: none;
+    }
+  }
+  @media print {
+    .code__text,
+    .code__body[data-folded] > .code__text {
+      max-height: none;
+      white-space: pre-wrap;
+    }
+    :is(.code__copy, .code__more) {
+      display: none;
+    }
+  }
+}
+
+/* Without scripts every panel shows. The base styles hide with `!important`, and of two such rules
+   the one in the earlier layer counts. */
+@layer theme {
+  @media (scripting: none) {
+    [data-code-panel][hidden] {
+      display: block !important;
+    }
+  }
+}

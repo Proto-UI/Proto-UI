@@ -7,7 +7,12 @@ import {
   type AsHook,
   type KeyFacts,
 } from '@proto.ui/core/authoring';
-import { TABS_AUTHORING_CONTEXT, TABS_FAMILY, type TabsContextValue } from './shared';
+import {
+  TABS_AUTHORING_CONTEXT,
+  TABS_FAMILY,
+  TABS_HOLD_CONTEXT,
+  type TabsContextValue,
+} from './shared';
 import type { TabsTriggerHookResult } from './types';
 
 export const asTabsTrigger: AsHook<TabsTriggerHookResult> = defineAsHook<TabsTriggerHookResult>({
@@ -32,6 +37,7 @@ export const asTabsTrigger: AsHook<TabsTriggerHookResult> = defineAsHook<TabsTri
     const focus = asFocusable();
     focus.configure({ disabled: props.disabled });
     const context = def.context.consume(TABS_AUTHORING_CONTEXT);
+    const hand = def.context.consumeOptional(TABS_HOLD_CONTEXT);
     const click = def.expose.event<void>('click');
     const sync = def.action('syncContext', (run) => {
       const next: TabsContextValue = run.get(context);
@@ -53,6 +59,11 @@ export const asTabsTrigger: AsHook<TabsTriggerHookResult> = defineAsHook<TabsTri
     });
     def.observe([context, props.value, props.disabled], sync);
     def.observe([props.value, props.disabled], notifyValidation);
+    const relabel = def.action('relabel', (run) => {
+      const roots = run.anatomy.order.partsOf(TABS_FAMILY, 'root');
+      if (roots.length > 0) roots.at(0).call('relabel');
+    });
+    def.observe(props.value, relabel);
     def.lifecycle.onCreated(sync);
     focus.roving({ selected, active });
 
@@ -73,11 +84,27 @@ export const asTabsTrigger: AsHook<TabsTriggerHookResult> = defineAsHook<TabsTri
       if (roots.length === 0) return;
       roots.at(0).call('setActiveValue', next);
       const nextContext = run.get(context);
+      // Where a press may become a drag, it selects on release, not when it brings the focus.
+      const hold = run.get(hand);
+      if (run.get(pressed) && hold.kind === 'some' && hold.value.draggable) return;
       if (nextContext.activationMode === 'automatic' && next !== nextContext.value) {
         roots.at(0).call('requestValue', next);
       }
     });
     def.observe(focus.focused, onFocus);
+
+    const underHand = def.derive('underHand', (read) => {
+      const hold = read.get(hand);
+      return (
+        hold.kind === 'some' && hold.value.over !== '' && hold.value.over === read.get(props.value)
+      );
+    });
+    const marked = def.derive('marked', (read) => {
+      const hold = read.get(hand);
+      return hold.kind === 'some' && hold.value.over !== ''
+        ? read.get(underHand)
+        : read.get(selected);
+    });
 
     const accessible = asAccessible();
     accessible.part(TABS_FAMILY, { key: relationshipKey });
@@ -98,6 +125,14 @@ export const asTabsTrigger: AsHook<TabsTriggerHookResult> = defineAsHook<TabsTri
       }
     );
     def.event.on('press.commit', requestSelection);
+    // The list moves the mark to the trigger under a hand, and back unless that is chosen.
+    const letGo = def.action('letGo', (run) => {
+      const lists = run.anatomy.order.partsOf(TABS_FAMILY, 'list');
+      if (lists.length > 0) lists.at(0).call('letGo');
+    });
+    def.event.on('press.commit', letGo);
+    def.event.on('press.cancel', letGo);
+    def.event.on('pointer.cancel', letGo);
     def.event.on(
       'pointer.enter',
       def.action('pointerEnter', (run) => {
@@ -114,7 +149,10 @@ export const asTabsTrigger: AsHook<TabsTriggerHookResult> = defineAsHook<TabsTri
     def.event.on(
       'pointer.down',
       def.action('pointerDown', (run) => {
-        if (!run.get(disabled)) run.set(pressed, true);
+        if (run.get(disabled)) return;
+        run.set(pressed, true);
+        const lists = run.anatomy.order.partsOf(TABS_FAMILY, 'list');
+        if (lists.length > 0) lists.at(0).call('take', run.get(props.value));
       })
     );
     def.event.on(
@@ -139,6 +177,8 @@ export const asTabsTrigger: AsHook<TabsTriggerHookResult> = defineAsHook<TabsTri
       focusVisible: focus.focusVisible,
       pressed,
       selected,
+      marked,
+      underHand,
       focusSelf: focus.focusSelf,
       click,
     };

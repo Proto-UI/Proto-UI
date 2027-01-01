@@ -450,16 +450,22 @@ it('keeps context intent distinct from click and retains controlled open through
   item.getExposes().focusSelf({ reason: 'keyboard' });
   await flush();
   expect(document.activeElement).toBe(item);
-  setElementProps(item, { value: 'copy', disabled: true });
+  setElementProps(item, { value: 'copy', disabled: true, variant: 'destructive', inset: true });
   await flush();
   expect(item.getExposes().disabled.get()).toBe(true);
+  expect(tokens(item)).toEqual(expect.arrayContaining(['cursor-default', 'text-[#999]', 'pl-7']));
+  expect(tokens(item)).not.toContain('text-destructive');
   const selected = requests(item, 'select');
   item.click();
   await flush();
   expect(selected).toHaveLength(0);
   expect(root.getExposes().open.get()).toBe(true);
-  setElementProps(item, { value: 'copy' });
+  setElementProps(item, { value: 'copy', variant: 'destructive' });
   await flush();
+  expect(tokens(item)).toEqual(
+    expect.arrayContaining(['text-primary-foreground', 'bg-destructive'])
+  );
+  expect(tokens(item)).not.toContain('text-[#999]');
   item.click();
   await flush();
   expect(selected).toHaveLength(1);
@@ -496,15 +502,24 @@ it('keeps dropdown group naming, caller shortcut content and disabled actions sc
   expect(item.contains(shortcut)).toBe(true);
   const selected = requests(item, 'select');
   const opens = requests(root, 'openChange');
-  setElementProps(item, { value: 'copy', disabled: true });
+  setElementProps(item, { value: 'copy', disabled: true, variant: 'destructive', inset: true });
   await flush();
   expect(item.getAttribute('aria-disabled')).toBe('true');
+  expect(tokens(item)).toEqual(expect.arrayContaining(['cursor-default', 'text-[#999]', 'pl-9']));
+  expect(tokens(item)).not.toContain('text-destructive');
   item.click();
   await flush();
   expect(selected).toHaveLength(0);
   expect(opens).toHaveLength(0);
-  setElementProps(item, { value: 'copy' });
+  setElementProps(item, { value: 'copy', variant: 'destructive' });
   await flush();
+  expect(tokens(item)).toEqual(
+    expect.arrayContaining([
+      'text-primary-foreground',
+      'bg-[#da4f49_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x]',
+    ])
+  );
+  expect(tokens(item)).not.toContain('text-[#999]');
   item.click();
   await flush();
   expect(selected).toHaveLength(1);

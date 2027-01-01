@@ -83,6 +83,7 @@ class ScopedEffects extends HTMLElement {
             return dispatchAction($owner, (): ActionResult<number> => {
                 let value_2: number = value;
                 let pendingEffect: [
+                    number
                 ] | undefined;
                 let pendingEffect_2: [
                     number
@@ -90,45 +91,38 @@ class ScopedEffects extends HTMLElement {
                 let pendingEffect_3: [
                     number
                 ] | undefined;
-                let pendingEffect_4: [
-                    number
-                ] | undefined;
-                let pendingEffect_5: [
-                    number
-                ] | undefined;
-                pendingEffect = [];
                 inline_1_exit: {
                     value_2 = amount;
-                    pendingEffect_2 = [value_2];
+                    pendingEffect = [value_2];
                     if (early) {
                         break inline_1_exit;
                     }
                     value_2 = value_2 + 10;
-                    pendingEffect_3 = [value_2];
+                    pendingEffect_2 = [value_2];
                 }
                 if (extra) {
-                    pendingEffect_4 = [value_2 + 100];
+                    pendingEffect_3 = [value_2 + 100];
                 }
                 value_2 = value_2 + 1;
-                pendingEffect_5 = [value_2];
                 const operand = value_2;
+                const operand_2 = value_2;
                 const previous = value;
                 if (!Object.is(value, value = value_2))
                     $invalidate();
                 const changed = !Object.is(previous, value);
                 if (changed)
                     observeCallback(observed());
-                return actionValue(sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                return actionValue(sendSignals($owner, () => {
                     $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: -1, bubbles: true, cancelable: true }));
+                }, pendingEffect === undefined ? undefined : () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
                 }, pendingEffect_2 === undefined ? undefined : () => {
                     $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: pendingEffect_2![0], bubbles: true, cancelable: true }));
                 }, pendingEffect_3 === undefined ? undefined : () => {
                     $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: pendingEffect_3![0], bubbles: true, cancelable: true }));
-                }, pendingEffect_4 === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: pendingEffect_4![0], bubbles: true, cancelable: true }));
-                }, pendingEffect_5 === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: pendingEffect_5![0], bubbles: true, cancelable: true }));
-                }), operand);
+                }, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("notice", { detail: operand, bubbles: true, cancelable: true }));
+                }), operand_2);
             });
         }
         const _root = this.ownerDocument.createElement("span");

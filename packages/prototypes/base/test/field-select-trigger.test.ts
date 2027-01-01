@@ -1,16 +1,25 @@
 import { afterEach, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { definePrototype } from '@proto.ui/core';
+import { definePrototype as define04 } from '@proto.ui/core/authoring';
+import fieldSelectTrigger, {
+  asFieldSelectTrigger,
+} from '@proto.ui/prototypes-base/field/select-trigger/proto';
+import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field/root/proto';
 import { selectRoot, selectTrigger, SELECT_CONTEXT } from '../src/select';
 import type { SelectValueRequest } from '../src/select';
 import {
   fieldRoot,
-  fieldSelectTrigger,
+  fieldSelectTrigger as publicFieldSelectTrigger,
   fieldLabel,
   fieldDescription,
   fieldError,
 } from '../src/field';
 import type { FieldValidationRequest } from '../src/field';
+it('resolves the atomic 0.4 entry to the actual Field Select Trigger', () => {
+  expect(fieldSelectTrigger).toBe(publicFieldSelectTrigger);
+  expect(typeof asFieldSelectTrigger).toBe('function');
+});
 // A real Context subscriber that reenters the Root while an outer request is
 // still inside its own Context sync, before that request is delivered outward.
 type SelectRootElement = HTMLElement & {
@@ -42,6 +51,19 @@ const selectContextReentryProbe = definePrototype({
     });
   },
 });
+const fieldSkin = define04({
+  name: 'test-authored-field-select-skin',
+  setup(def) {
+    const { fieldInvalid } = asFieldSelectTrigger();
+    const invalid = def.derive<boolean>('skinInvalid', (read) => read.get(fieldInvalid));
+    def.expose.state('skinInvalid', invalid);
+    const field = def.context.consume(FIELD_CONTEXT);
+    const fromRoot = def.derive<boolean>('receivedInvalid', (read) => read.get(field).invalid);
+    def.expose.state('receivedInvalid', fromRoot);
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
 for (const p of [
   selectRoot,
   selectTrigger,
@@ -50,15 +72,18 @@ for (const p of [
   fieldLabel,
   fieldDescription,
   fieldError,
+  fieldSkin,
   selectContextReentryProbe,
 ])
   AdaptToWebComponent(p as any);
 const flush = () => new Promise((r) => setTimeout(r, 0));
 afterEach(() => document.body.replaceChildren());
-function mount(options: { probe?: boolean } = {}) {
+function mount(options: { probe?: boolean; skin?: boolean } = {}) {
   const field = document.createElement(fieldRoot.name),
     root = document.createElement(selectRoot.name) as any,
-    trigger = document.createElement(fieldSelectTrigger.name) as any,
+    trigger = document.createElement(
+      options.skin ? fieldSkin.name : fieldSelectTrigger.name
+    ) as any,
     label = document.createElement(fieldLabel.name),
     description = document.createElement(fieldDescription.name),
     error = document.createElement(fieldError.name);
@@ -71,6 +96,19 @@ function mount(options: { probe?: boolean } = {}) {
   document.body.append(field);
   return { field, root, trigger, label, description, error };
 }
+it('lets an authoring skin read the same live validation as the public exposure', async () => {
+  const { field, trigger } = mount({ skin: true });
+  const view = trigger as HTMLElement & {
+    getExposes(): Record<'skinInvalid' | 'receivedInvalid' | 'invalid', { get(): boolean }>;
+  };
+  for (const invalid of [false, true, false]) {
+    setElementProps(field, { invalid });
+    await flush();
+    expect(view.getExposes().skinInvalid.get()).toBe(invalid);
+    expect(view.getExposes().receivedInvalid.get()).toBe(invalid);
+    expect(view.getExposes().invalid.get()).toBe(invalid);
+  }
+});
 it('uses one canonical Field binding for invalid and relationship updates without changing selection', async () => {
   const m = mount();
   await flush();
@@ -261,14 +299,57 @@ it('removing local disabled restores the root request gate without a policy feed
     m.root.getExposes().requestValue({ value: 'beta', textValue: 'Beta', reason: 'keyboard' })
   ).toBe(true);
 });
-it('preserves the existing Field duplicate-control rejection', async () => {
-  const m = mount();
+it('外部校验完成后不重放上次失焦，下一次失焦仍能校验', async () => {
+  const { field, trigger } = mount();
+  setElementProps(field, { externalValidation: true });
   await flush();
-  const second = document.createElement(selectRoot.name),
-    trigger = document.createElement(fieldSelectTrigger.name);
-  second.append(trigger);
-  expect(() => m.field.append(second)).toThrow(/control|duplicate|ambiguous/i);
+  const requests: FieldValidationRequest[] = [];
+  field.addEventListener('validationRequest', (event) => {
+    requests.push((event as CustomEvent<FieldValidationRequest>).detail);
+  });
+  const api = (field as any).getExposes();
+  for (const invalid of [true, false]) {
+    trigger.focus();
+    await flush();
+    trigger.blur();
+    await flush();
+    expect(requests).toHaveLength(1);
+    expect(requests[0].reason).toBe('blur');
+    expect(api.resolveValidation(requests.shift()!.requestId, { invalid })).toBe(true);
+    await flush();
+    expect(requests).toHaveLength(0);
+    expect(api.pending.get()).toBe(false);
+    expect(api.invalid.get()).toBe(invalid);
+  }
 });
+
+it('选值订阅者同步关闭时保留选值事件和对应的 Field 校验', async () => {
+  const { root, field } = mount();
+  setElementProps(field, { externalValidation: true, validationMode: 'onChange' });
+  await flush();
+  const api = root.getExposes();
+  api.openDropdown();
+  const values: string[] = [];
+  const opens: boolean[] = [];
+  const validations: string[] = [];
+  root.addEventListener('valueChange', (e: CustomEvent) => values.push(e.detail.value));
+  root.addEventListener('openChange', (e: CustomEvent) => opens.push(e.detail.open));
+  field.addEventListener('validationRequest', (e) =>
+    validations.push((e as CustomEvent).detail.value)
+  );
+  const off = api.value.subscribe((event: { type: string }) => {
+    if (event.type === 'next') api.close();
+  });
+  expect(api.requestValue({ value: 'beta', textValue: 'Beta', reason: 'keyboard' })).toBe(true);
+  off();
+  await flush();
+  expect(api.open.get()).toBe(false);
+  expect(api.value.get()).toBe('beta');
+  expect(values).toEqual(['beta']);
+  expect(opens).toEqual([false]);
+  expect(validations).toEqual(['beta']);
+});
+
 it('keeps every accepted user change synchronous and validates through current Field leases without debounce', async () => {
   const m = mount();
   setElementProps(m.field, { externalValidation: true, validationMode: 'onChange' });

@@ -364,12 +364,12 @@ test('native React anatomy lowering produces synthetic TypeScript', async (t) =>
       `${name} should print with 4-space native AST indentation`
     );
     assert.match(printed, /PartParticipant/);
-    assert.match(printed, /createContext<PartDomain</);
+    assert.match(printed, /createContext<PartScope</);
     assert.match(printed, /bindViewEpoch/);
   }
-  // Verify the subscription `parts` alias uses valid parenthesized readonly function-array syntax.
+  // A subscription reads its parts through leases.
   const selectorCode = emitReact(selectorIr);
-  assert.match(selectorCode, /type Data\d+ = readonly \(\(\) => SelectorParts\["choice"\]\)\[\];/);
+  assert.match(selectorCode, /type Data\d+ = readonly Lease<SelectorParts\["choice"\]>\[\];/);
 });
 
 test('anatomy admission has no predicate weakening across targets and excluded capabilities', async (t) => {

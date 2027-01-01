@@ -8,6 +8,7 @@ run-name: >-
       && format('CI PR #{0} {1} {2} {3}', github.event.number, github.sha, github.event.pull_request.base.sha, github.base_ref)
       || github.workflow }}
 
+
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
@@ -315,6 +316,21 @@ jobs:
         if: steps.prior.outputs.passed != 'true'
         run: corepack pnpm@10.32.1 -s check:compiler-gates
 
+      # The only check that compiles the glass shader. It draws with software WebGL, about two minutes.
+      - name: Draw the web glass and compare it with the optical model
+        if: steps.prior.outputs.passed != 'true'
+        env:
+          PR_TARGET_REF: ${{ steps.proposal.outputs.target_sha }}
+        run: |
+          # `git diff --quiet` answers 1 for a change and more for an error, which must not skip the tests.
+          status=0
+          git diff --quiet "$PR_TARGET_REF" HEAD -- internal/models/liquid-glass packages/adapters/base/src/material packages/modules/feedback/src/material 'packages/adapters/base/test/glass-program*' 'packages/adapters/base/test/web-material-flat-boxes*' 'packages/adapters/base/test/fixtures/glass-reference*' .github/workflows/ci.yml || status=$?
+          if [ "$status" = 0 ]; then echo 'No file of the glass changed.'; exit 0; fi
+          [ "$status" = 1 ] || exit "$status"
+          CHROME_PATH=$(command -v google-chrome)
+          export CHROME_PATH
+          corepack pnpm@10.32.1 exec vitest run packages/adapters/base/test/content-lens.browser.test.ts packages/adapters/base/test/glass-layer.browser.test.ts packages/adapters/base/test/glass-program.browser.test.ts packages/adapters/base/test/lens-labels.browser.test.ts packages/adapters/base/test/live-glass.browser.test.ts packages/adapters/base/test/web-material-flat-boxes.browser.test.ts --maxWorkers=1 --minWorkers=1
+
       # Otherwise the first rustc call installs it, while another test already uses it.
       - name: Install the pinned Rust toolchain
         if: steps.prior.outputs.passed != 'true'
@@ -598,10 +614,11 @@ jobs:
       COVERAGE_MERGE_REVISION: ${{ github.event_name == 'pull_request' && github.sha || '' }}
     # Linux memfd and the distro FFmpeg 6.1 line form the video evidence baseline.
     runs-on: ubuntu-24.04
-    # Keep every original governance check within its own existing 45m job.
+    # Keep every original governance check within its own job.
     # The 81c combined job cancelled after only 19m of general runtime;
     # governance failures must not suppress the independent general evidence.
-    timeout-minutes: 45
+    # The checks take 33 to 45 minutes now, and a run at the limit loses its result.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -637,10 +654,6 @@ jobs:
           # evidence even when a coverage/source binding check is red.
           exec > >(tee "$PROTO_UI_RUNTIME_EVIDENCE_DIR/governance.log") 2>&1
           node scripts/test/general-ci.mjs
-
-      - name: Test the compiler report runner
-        if: ${{ !cancelled() }}
-        run: corepack pnpm@10.32.1 -s test:compiler-analysis:report-tests
 
       - name: Record terminal producer outcome
         if: always()

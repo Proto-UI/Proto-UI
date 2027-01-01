@@ -245,7 +245,7 @@ test('GPUI capability and activation bindings lower natively', async (t) => {
   }
 
   // 4. `overlay` (`open` + `portal`) + `disabled`: `invisible()` runs after children, and
-  //    `g::deferred` wraps the element marked disabled with `.into_any_element()` on both arms.
+  //    `in_front` wraps the element marked disabled with `.into_any_element()` on both arms.
   {
     const ir = readonlyBadge();
     const src = ir.source;
@@ -272,7 +272,7 @@ test('GPUI capability and activation bindings lower natively', async (t) => {
     ];
     const rust = emitNative('overlay-portal-disabled', ir);
     assert.match(rust, /if !self\.props\.open \{\s*node = node\.invisible\(\);\s*\}/);
-    assert.match(rust, /g::deferred\(p::\w+\(node, disabled\)\)\.into_any_element\(\)/);
+    assert.match(rust, /in_front\(\s*p::\w+\(node, disabled\),[^;]*?\)\s*\.into_any_element\(\)/);
     assert.match(rust, /^\s*p::\w+\(node, disabled\)\.into_any_element\(\)/m);
   }
 
@@ -343,9 +343,8 @@ test('GPUI capability and activation bindings lower natively', async (t) => {
     const rust = emitNative('all-six-capabilities-failing-boundary', ir);
     assert.match(rust, /impl g::EventEmitter<p::SegmentFailure> for DeliveryBadge \{\}/);
     assert.match(rust, /pub fn set_props\([^)]*\) -> ActionOutcome/);
-    assert.match(rust, /node = node\.on_key_down\(cx\.listener\(/);
-    assert.match(rust, /ev: &g::KeyDownEvent/);
-    assert.match(rust, /true && ev\.keystroke\.key == "escape"/);
+    assert.match(rust, /p::dismissal::dismissible\(/);
+    assert.match(rust, /escape: true/);
     assert.match(rust, /if let ActionOutcome::Failed\(f\) = p::dispatch_action\(/);
     assert.match(rust, /cx\.emit\(f\);/);
   }
@@ -384,8 +383,8 @@ test('GPUI capability and activation bindings lower natively', async (t) => {
     };
     const rust = emitNative('nested-activate-and-value-boundary', ir);
     assert.match(rust, /\.role\(g::Role::Button\)/);
-    assert.match(rust, /node = node\.on_click\(/);
-    assert.match(rust, /if ev\.keystroke\.key == "escape"/);
+    assert.match(rust, /node = p::on_press\(/);
+    assert.match(rust, /p::dismissal::dismissible\(/);
     assert.match(rust, /p::ValueCompletion::Failed\(f\)/);
   }
 

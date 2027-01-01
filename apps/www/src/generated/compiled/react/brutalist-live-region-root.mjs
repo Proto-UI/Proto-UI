@@ -5,6 +5,5 @@ const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useF
 previewLayout(()=>{const attach=props.previewRef;if(attach)return attach({}),()=>attach(null)},[props.previewRef]);const $published=useFallbackInputs(
 $prev=>({politeness:readFallbackEnum(Object.hasOwn(props,"politeness"),props.politeness,prevProp($prev,"politeness"),"polite",["poli\
 te","assertive"]),atomic:readFallbackBool(Object.hasOwn(props,"atomic"),props.atomic,prevProp($prev,"atomic"),!0)}));return createElement(
-"div",{...props.previewRoot,className:["min-w-0 max-w-full text-foreground",props.className].filter(Boolean).join(" "),role:$published.
-politeness==="assertive"?"alert":"status","aria-live":$published.politeness,"aria-atomic":$published.atomic?"true":"false"},props.children)}
-return BrutalistLiveRegionRoot}export{bind as default};
+"div",{...props.previewRoot,"data-pui-style":"min-w-0 max-w-full text-foreground",className:props.className,role:$published.politeness===
+"assertive"?"alert":"status","aria-live":$published.politeness,"aria-atomic":$published.atomic?"true":"false"},props.children)}return BrutalistLiveRegionRoot}export{bind as default};

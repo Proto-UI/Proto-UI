@@ -1,8 +1,9 @@
 import {
+  asFocusable,
   definePrototype,
+  tw,
   type GeometrySample,
   type AxisSample,
-  type ScrollSample,
   type WindowSample,
   type PresenceSample,
 } from '@proto.ui/core/authoring';
@@ -58,13 +59,17 @@ export const Rows = definePrototype({
       position: { type: 'number', default: 0 },
     });
     const windows = def.expose.event<WindowSample>('windowed'),
-      scrolls = def.expose.event<ScrollSample>('scrolled');
-    def.view.scroll({
-      mode: 'vertical',
-      preserveAnchor: true,
-      position: props.position,
-      onSample: def.action<[ScrollSample], void>('scroll', (run, s) => run.emit(scrolls, s)),
-    });
+      scrolls = def.expose.event<boolean>('scrolled');
+    const surface = def.view.scroll({ mode: 'vertical', preserveAnchor: true });
+    def.observe(
+      props.position,
+      def.action('follow', (run) => surface.moveTo(run.get(props.position), false))
+    );
+    // Whether something is left below.
+    def.observe(
+      surface.vertical.canScrollAfter,
+      def.action('scroll', (run) => run.emit(scrolls, run.get(surface.vertical.canScrollAfter)))
+    );
     def.view.window({
       keys: props.items,
       itemExtent: props.extent,
@@ -126,5 +131,112 @@ export default definePrototype({
         v.child(Fade, { key: 'f', props: {} }),
         v.child(Quiet, { key: 'q', props: {} }),
       ]);
+  },
+});
+
+/** One axis that can change, its facts and its way to move. */
+export const ScrollBox = definePrototype({
+  name: 'scroll-box',
+  setup(def) {
+    const props = def.props.define({
+      axis: { type: 'enum', options: ['vertical', 'horizontal'], default: 'vertical' },
+      preserveAnchor: { type: 'boolean', default: true },
+    });
+    const turned = def.state.define('turned', { initialize: () => false });
+    const axis = def.derive('axis', (view) =>
+      view.get(turned) === (view.get(props.axis) === 'vertical') ? 'horizontal' : 'vertical'
+    );
+    const surface = def.view.scroll({ mode: axis, preserveAnchor: props.preserveAnchor });
+    def.expose.action(
+      'turn',
+      def.action('turn', (run, position: number, smooth: boolean) => {
+        run.set(turned, !run.get(turned));
+        surface.moveTo(position, smooth);
+      })
+    );
+    def.expose.action(
+      'go',
+      def.action('go', (_run, position: number, smooth: boolean) => surface.moveTo(position, smooth))
+    );
+    def.expose.state('axes', surface.axes);
+    def.expose.state('projection', surface.projection);
+    def.expose.state('scrolling', surface.scrolling);
+    def.expose.state('x', surface.horizontal.position);
+    def.expose.state('xRatio', surface.horizontal.visibleRatio);
+    def.expose.state('xAfter', surface.horizontal.canScrollAfter);
+    def.expose.state('y', surface.vertical.position);
+    def.expose.state('yRatio', surface.vertical.visibleRatio);
+    def.expose.state('yAfter', surface.vertical.canScrollAfter);
+    return (view) => view.el('section', { style: tw('relative') }, [view.slot()]);
+  },
+});
+
+export const ScrollRows = definePrototype({
+  name: 'scroll-rows',
+  setup(def) {
+    const props = def.props.define({
+      prepend: { type: 'boolean', default: false },
+      append: { type: 'boolean', default: false },
+    });
+    const surface = def.view.scroll({ mode: 'vertical', preserveAnchor: true });
+    def.lifecycle.onCreated(def.action('begin', () => surface.moveTo(0.5, false)));
+    def.expose.state('position', surface.vertical.position);
+    return (view) => {
+      const row = () => view.svg.root({ viewBox: '0 0 60 60', width: 60, height: 60 }, []);
+      return view.el('section', {}, [
+        view.get(props.prepend) ? [row()] : [],
+        row(), row(), row(),
+        view.get(props.append) ? [row()] : [],
+      ]);
+    };
+  },
+});
+
+export const DualScroll = definePrototype({
+  name: 'dual-scroll',
+  setup(def) {
+    const surface = def.view.scroll({ mode: 'both' });
+    asFocusable();
+    def.expose.state('axes', surface.axes);
+    def.expose.state('projection', surface.projection);
+    def.expose.state('scrolling', surface.scrolling);
+    def.expose.state('x', surface.horizontal.position);
+    def.expose.state('xRatio', surface.horizontal.visibleRatio);
+    def.expose.state('xBefore', surface.horizontal.canScrollBefore);
+    def.expose.state('xAfter', surface.horizontal.canScrollAfter);
+    def.expose.state('y', surface.vertical.position);
+    def.expose.state('yRatio', surface.vertical.visibleRatio);
+    def.expose.state('yBefore', surface.vertical.canScrollBefore);
+    def.expose.state('yAfter', surface.vertical.canScrollAfter);
+    return (view) => view.el('section', {}, [view.slot()]);
+  },
+});
+
+/** A fact without a move. */
+export const HorizontalScroll = definePrototype({
+  name: 'horizontal-scroll',
+  setup(def) {
+    const surface = def.view.scroll({ mode: 'horizontal' });
+    def.expose.state('position', surface.horizontal.position);
+    def.expose.state('ratio', surface.horizontal.visibleRatio);
+    return (view) => view.el('section', {}, [view.slot()]);
+  },
+});
+
+/** A surface that stays at its end while its content grows. */
+export const ChatBox = definePrototype({
+  name: 'chat-box',
+  setup(def) {
+    const surface = def.view.scroll({ mode: 'vertical', follow: 'end', preserveAnchor: true });
+    def.expose.action('toEnd', def.action('toEnd', () => surface.toEnd()));
+    def.expose.action('pause', def.action('pause', () => surface.pauseFollowing()));
+    def.expose.action(
+      'go',
+      def.action('go', (_run, position: number, smooth: boolean) => surface.moveTo(position, smooth))
+    );
+    def.expose.state('atEnd', surface.atEnd);
+    def.expose.state('following', surface.following);
+    def.expose.state('position', surface.vertical.position);
+    return (view) => view.el('section', {}, [view.slot()]);
   },
 });

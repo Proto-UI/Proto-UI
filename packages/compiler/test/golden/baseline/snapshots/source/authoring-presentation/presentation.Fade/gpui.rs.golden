@@ -1,0 +1,226 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct FadeData0 {
+        pub generation: f64,
+        pub phase: String,
+        pub revision: f64,
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct FadeProps {
+        pub shown: bool,
+        pub ms: f64,
+        pub noise: f64,
+    }
+
+    impl FadeProps {
+        pub fn new() -> Self {
+            Self {
+                shown: true,
+                ms: 80.0,
+                noise: 0.0,
+            }
+        }
+    }
+
+    impl Default for FadeProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct FadeProjection {}
+
+    impl FadeProjection {}
+
+    #[derive(Clone, Debug)]
+    pub enum FadeSignal {
+        changed(FadeData0),
+    }
+
+    impl g::EventEmitter<FadeSignal> for Fade {}
+
+    pub struct Fade {
+        props: FadeProps,
+        style_projection: Option<Box<dyn Fn(&FadeProjection, &mut Sty)>>,
+        content: Option<Box<dyn Fn(&mut g::Window, &mut g::App) -> g::AnyElement>>,
+        publication: p::PublicationQueue<FadeCommand>,
+        view_geometry: p::view_geometry::ViewGeometry,
+    }
+
+    enum FadeCommand {
+        Props(FadeProps),
+        Action1(FadeData0),
+    }
+
+    impl Fade {
+        pub fn new(props: FadeProps) -> Self {
+            let view_geometry =
+                p::view_geometry::ViewGeometry::new(p::view_geometry::GeometryMode::AtLeast);
+            view_geometry.publish(props.noise, props.noise);
+            Self {
+                props,
+                style_projection: None,
+                content: None,
+                publication: p::PublicationQueue::new(),
+                view_geometry,
+            }
+        }
+
+        pub fn with_style_projection(
+            mut self,
+            s: impl Fn(&FadeProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.style_projection = Some(Box::new(s));
+            self
+        }
+
+        pub fn with_content(
+            mut self,
+            c: impl Fn(&mut g::Window, &mut g::App) -> g::AnyElement + 'static,
+        ) -> Self {
+            self.content = Some(Box::new(c));
+            self
+        }
+
+        pub fn projection(&self) -> FadeProjection {
+            FadeProjection {}
+        }
+
+        pub fn set_props(&mut self, props: FadeProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(FadeCommand::Props(props), cx)
+        }
+
+        fn __pui_submit(&mut self, cmd: FadeCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: FadeCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                FadeCommand::Props(props) => {
+                    let changed = self.props.shown != props.shown
+                        || p::diff_f64(self.props.ms, props.ms)
+                        || p::diff_f64(self.props.noise, props.noise);
+                    self.props = props;
+                    if changed {
+                        p::begin_delivery(cx);
+                        self.__pui_publish_geometry();
+                        cx.notify();
+                        self.publication.mark(cx, true, Self::__pui_resume);
+                    }
+                    ActionOutcome::Committed
+                }
+                FadeCommand::Action1(arg_0) => self.__pui_action_1(cx, arg_0),
+            }
+        }
+
+        fn __pui_action_1(&mut self, cx: &mut Cx<Self>, arg_0: FadeData0) -> ActionOutcome {
+            let local_1: FadeData0 = arg_0;
+            p::begin_delivery(cx);
+            cx.emit(FadeSignal::changed(local_1));
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_publish_geometry(&self) {
+            self.view_geometry
+                .publish(self.props.noise, self.props.noise);
+        }
+
+        fn __pui_presence_sample(
+            &mut self,
+            cx: &mut Cx<Self>,
+            sample: p::view_presence::PresenceSample,
+        ) {
+            let sample = FadeData0 {
+                generation: sample.generation,
+                phase: String::from(sample.phase),
+                revision: sample.revision,
+            };
+            p::dispatch_action(
+                true,
+                self,
+                cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(FadeCommand::Action1(sample), __pui_c),
+                |_, _| {},
+            );
+        }
+    }
+
+    impl g::Render for Fade {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let __pui_geometry_revision = self.props.noise;
+            self.view_geometry
+                .publish(__pui_geometry_revision, __pui_geometry_revision);
+            let __pui_present = p::view_presence::view_presence(
+                cx.weak_entity(),
+                self.props.shown,
+                p::view_presence::Until::Time(self.props.ms),
+                p::view_presence::Interrupt::Reverse,
+                Some(Self::__pui_presence_sample),
+                window,
+                cx,
+            );
+            let mut node = g::div().id(("Fade", cx.entity_id())).role(g::Role::Section);
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            if __pui_present {
+                node = node.child({
+                    let mut node = g::div().flex().flex_row();
+                    node = node.children(self.content.as_ref().map(|content| content(window, cx)));
+                    node
+                });
+            }
+            p::view_geometry::view_geometry(
+                node,
+                self.view_geometry.handle(),
+                __pui_geometry_revision,
+                cx.weak_entity(),
+                cx.entity_id(),
+                None,
+            )
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

@@ -199,7 +199,7 @@ export function isValidRustPath(path: string): boolean {
   return start < segs.length && segs.slice(start).every(isRustPathIdent);
 }
 
-/** Whether a component has an actions facade: public actions, a public focus command, or text reset. */
+/** Whether a component has an actions facade: public actions, a public focus command, or native control reset. */
 export const hasGpuiActions = (body: ComponentBody): boolean => {
   const focus = capabilityOf(body.capabilities, 'focus');
   const textControl = capabilityOf(body.capabilities, 'text-control');
@@ -207,7 +207,9 @@ export const hasGpuiActions = (body: ComponentBody): boolean => {
     body.actions.length > 0 ||
     focus?.meta?.command !== undefined ||
     focus?.meta?.blurCommand !== undefined ||
-    textControl?.meta?.reset !== undefined
+    textControl?.meta?.reset !== undefined ||
+    textControl?.meta?.select !== undefined ||
+    capabilityOf(body.capabilities, 'file-picker')?.meta?.reset !== undefined
   );
 };
 
@@ -270,7 +272,7 @@ export function validateGpuiNames(unit: LoweredUnit): void {
       claimType(`${stem}Actions`, `${body.name}Actions`, body.id, body.source);
     if (body.props.some((p) => p.controlMode === 'fixed-instance'))
       claimType(`${stem}InputError`, `${body.name}InputError`, body.id, body.source);
-    if (body.props.some((p) => p.empty === 'fallback'))
+    if (body.props.some((p) => p.empty))
       claimType(`${stem}ResolvedProps`, `${body.name}ResolvedProps`, body.id, body.source);
     if (body.tasks.length > 0) claimType(`${stem}Tasks`, `${body.name}Tasks`, body.id, body.source);
     const bodyInfo = unit.bodies.get(body.id);

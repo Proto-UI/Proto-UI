@@ -1,20 +1,14 @@
 import {
   type createContextKey,
-  type RenderFn,
-  defineAsHook,
-  definePrototype,
-  type AnatomyFamily,
-  type AsHookCaller,
-  type DefHandle,
+  type ActionContext,
+  type AsHook,
   type Prototype,
-  type RunHandle,
-} from '@proto.ui/core';
-import {
+  type StateHandle,
   createAnatomyFamily,
   type Definition,
   createContextKey as createAuthoringKey,
-  defineAsHook as defineAuthoringHook,
-  definePrototype as defineAuthoringPrototype,
+  defineAsHook,
+  definePrototype,
 } from '@proto.ui/core/authoring';
 import {
   SEARCH_GROUP_SCOPE_SPEC,
@@ -31,12 +25,11 @@ import {
   type SearchContext,
   type SearchChipContext,
 } from './authoring';
-import { declareTextControl } from '@proto.ui/module-text-control';
 import { setupSearchChip } from './chips-setup';
 import { setupSearchContent } from './content-setup';
 import { setupSearchItem } from './item-setup';
 import { setupSearchRoot } from './root-setup';
-import { setupTextTarget } from './text-target-setup';
+import { setupTextTarget, type SearchTextTarget } from './text-target-setup';
 import type * as T from './types';
 
 export {
@@ -56,7 +49,6 @@ export type SearchItem = {
 };
 
 export type SearchFamilyMode = 'autocomplete' | 'combobox' | 'command';
-export type AllSearchRootProps = T.AutocompleteRootProps & T.ComboboxRootProps & T.CommandRootProps;
 
 export type SearchFamilyEnv = Readonly<{
   slug: string;
@@ -65,14 +57,14 @@ export type SearchFamilyEnv = Readonly<{
   isAutocomplete: boolean;
   isCombobox: boolean;
   isCommand: boolean;
-  family: AnatomyFamily;
-  groupScopeFamily: AnatomyFamily;
+  family: SearchFamily;
+  groupScopeFamily: SearchGroupScopeFamily;
   context: ReturnType<typeof createContextKey<SearchContext>>;
   chipContext: ReturnType<typeof createContextKey<SearchChipContext>>;
   nextSequence: () => number;
-  invoke: (run: RunHandle<any>, method: string, ...args: unknown[]) => any;
-  itemsOf: (run: RunHandle<any>) => SearchItem[];
-  inputFocus: (run: RunHandle<any>) => void;
+  invoke: (run: ActionContext, method: string, ...args: unknown[]) => unknown;
+  itemsOf: (run: ActionContext) => SearchItem[];
+  inputFocus: (run: ActionContext) => void;
 }>;
 
 type ModeRootProps<M extends SearchFamilyMode> = M extends 'autocomplete'
@@ -85,56 +77,41 @@ type ModeRootExposes<M extends SearchFamilyMode> = M extends 'autocomplete'
   : M extends 'combobox'
     ? T.ComboboxRootExposes
     : T.CommandRootExposes;
-type ModeRootContract<M extends SearchFamilyMode> = M extends 'autocomplete'
-  ? T.AutocompleteRootAsHookContract
+type RootStates<M extends SearchFamilyMode> = {
+  value: StateHandle<string>;
+  inputValue: StateHandle<string>;
+  open: StateHandle<boolean>;
+  visibleCount: StateHandle<number>;
+} & (M extends 'autocomplete'
+  ? {
+      completionQuery: StateHandle<string>;
+      activeCompletion: StateHandle<string>;
+      completionPreview: StateHandle<string>;
+    }
   : M extends 'combobox'
-    ? T.ComboboxRootAsHookContract
-    : T.CommandRootAsHookContract;
+    ? { selectedCount: StateHandle<number> }
+    : { activeValue: StateHandle<string> });
 type ModeItemProps<M extends SearchFamilyMode> = M extends 'autocomplete'
   ? T.AutocompleteItemProps
   : T.SearchItemProps;
 
 export type SearchFamilyProtocol<M extends SearchFamilyMode> = {
-  family: AnatomyFamily;
-  groupScopeFamily: AnatomyFamily;
+  family: SearchFamily;
+  groupScopeFamily: SearchGroupScopeFamily;
   context: ReturnType<typeof createContextKey<SearchContext>>;
-  rootHook: AsHookCaller<ModeRootProps<M>, ModeRootExposes<M>, ModeRootContract<M>>;
-  inputHook: AsHookCaller<T.SearchInputProps, T.SearchInputExposes, T.SearchInputAsHookContract>;
-  textareaHook: AsHookCaller<
-    T.AutocompleteTextareaProps,
-    T.AutocompleteTextareaExposes,
-    T.AutocompleteTextareaAsHookContract
-  >;
-  contentHook: AsHookCaller<
-    T.SearchContentProps,
-    T.SearchContentExposes,
-    T.SearchContentAsHookContract
-  >;
-  itemHook: AsHookCaller<ModeItemProps<M>, T.SearchItemExposes, T.SearchItemAsHookContract>;
-  emptyHook: AsHookCaller<T.SearchEmptyProps, T.SearchEmptyExposes, T.SearchEmptyAsHookContract>;
-  triggerHook: AsHookCaller<
-    T.SearchTriggerProps,
-    T.SearchTriggerExposes,
-    T.SearchTriggerAsHookContract
-  >;
-  groupHook: AsHookCaller<T.SearchGroupProps, T.SearchGroupExposes, T.SearchGroupAsHookContract>;
-  labelHook: AsHookCaller<T.SearchLabelProps, T.SearchLabelExposes, T.SearchLabelAsHookContract>;
-  separatorHook: AsHookCaller<
-    T.SearchSeparatorProps,
-    T.SearchSeparatorExposes,
-    T.SearchSeparatorAsHookContract
-  >;
-  chipsHook: AsHookCaller<
-    T.ComboboxChipsProps,
-    T.ComboboxChipsExposes,
-    T.ComboboxChipsAsHookContract
-  >;
-  chipHook: AsHookCaller<T.ComboboxChipProps, T.ComboboxChipExposes, T.ComboboxChipAsHookContract>;
-  chipRemoveHook: AsHookCaller<
-    T.ComboboxChipRemoveProps,
-    T.ComboboxChipRemoveExposes,
-    T.ComboboxChipRemoveAsHookContract
-  >;
+  rootHook: AsHook<RootStates<M>>;
+  inputHook: AsHook<SearchTextTarget>;
+  textareaHook: AsHook<SearchTextTarget>;
+  contentHook: AsHook<ReturnType<typeof setupSearchContent>>;
+  itemHook: AsHook<ReturnType<typeof setupSearchItem>>;
+  emptyHook: AsHook<ReturnType<typeof setupEmpty>>;
+  triggerHook: AsHook<ReturnType<typeof setupTrigger>>;
+  groupHook: AsHook<ReturnType<typeof setupGroup>>;
+  labelHook: AsHook<{}>;
+  separatorHook: AsHook<{}>;
+  chipsHook: AsHook<ReturnType<typeof setupChips>>;
+  chipHook: AsHook<ReturnType<typeof setupSearchChip>>;
+  chipRemoveHook: AsHook<ReturnType<typeof setupChipRemove>>;
   root: Prototype<ModeRootProps<M>, ModeRootExposes<M>>;
   input: Prototype<T.SearchInputProps, T.SearchInputExposes>;
   textarea: Prototype<T.AutocompleteTextareaProps, T.AutocompleteTextareaExposes>;
@@ -198,10 +175,8 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     identity?.groupScopeFamily ??
     createAnatomyFamily(`base-${slug}-group-scope`, SEARCH_GROUP_SCOPE_SPEC);
   const key = identity?.context ?? createAuthoringKey<SearchContext>(`base-${slug}`);
-  const context = key as unknown as SearchFamilyEnv['context'];
   const chipKey =
     identity?.chipContext ?? createAuthoringKey<SearchChipContext>(`base-${slug}-chip`);
-  const chipContext = chipKey as unknown as SearchFamilyEnv['chipContext'];
 
   const env: SearchFamilyEnv = Object.freeze({
     slug,
@@ -212,12 +187,13 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     isCommand: mode === 'command',
     family,
     groupScopeFamily,
-    context,
-    chipContext,
+    context: key,
+    chipContext: chipKey,
     nextSequence: () => ++sequence,
-    invoke: (run: RunHandle<any>, method: string, ...args: unknown[]): any => {
+    invoke: (run: ActionContext, method: string, ...args: unknown[]): unknown => {
       try {
-        const fn = run.anatomy.partsOf(family, 'root')[0]?.getExpose(method);
+        const roots = run.anatomy.order.partsOf(family, 'root');
+        const fn = roots.length ? roots.at(0).getExpose(method) : undefined;
         return typeof fn === 'function' ? fn(...args) : undefined;
       } catch (error) {
         if (
@@ -229,9 +205,11 @@ export function createSearchFamily<M extends SearchFamilyMode>(
         throw error;
       }
     },
-    itemsOf: (run: RunHandle<any>): SearchItem[] => {
+    itemsOf: (run: ActionContext): SearchItem[] => {
       const items: SearchItem[] = [];
-      for (const part of run.anatomy.order.partsOf(family, 'item')) {
+      const parts = run.anatomy.order.partsOf(family, 'item');
+      for (let index = 0; index < parts.length; index++) {
+        const part = parts.at(index);
         const raw = part.getExpose('__collectionItem');
         const item = typeof raw === 'function' ? raw() : raw;
         if (!item || typeof item !== 'object') continue;
@@ -253,9 +231,10 @@ export function createSearchFamily<M extends SearchFamilyMode>(
       }
       return items;
     },
-    inputFocus: (run: RunHandle<any>) => {
+    inputFocus: (run: ActionContext) => {
       try {
-        const fn = run.anatomy.partsOf(family, 'input')[0]?.getExpose('focusSelf');
+        const inputs = run.anatomy.order.partsOf(family, 'input');
+        const fn = inputs.length ? inputs.at(0).getExpose('focusSelf') : undefined;
         if (typeof fn === 'function') fn({ reason: 'programmatic' });
       } catch (error) {
         const code = (error as { code?: string })?.code;
@@ -264,109 +243,47 @@ export function createSearchFamily<M extends SearchFamilyMode>(
     },
   });
 
-  const setupRoot = (def: DefHandle<AllSearchRootProps, any>) => setupSearchRoot(def, env);
-  const setupInput = (def: DefHandle<T.SearchInputProps, T.SearchInputExposes>) =>
-    setupTextTarget(def, env, 'single');
-  const setupTextarea = (
-    def: DefHandle<T.AutocompleteTextareaProps, T.AutocompleteTextareaExposes>
-  ) => setupTextTarget(def, env, 'multiline');
-  const setupContent = (def: DefHandle<T.SearchContentProps, T.SearchContentExposes>) =>
-    setupSearchContent(def, env);
-  const setupItem = (def: DefHandle<T.AutocompleteItemProps, T.SearchItemExposes>) =>
-    setupSearchItem(def, env);
-  const setupChip = (def: DefHandle<T.ComboboxChipProps, T.ComboboxChipExposes>) =>
-    setupSearchChip(def, env);
-  const rootHook = defineAsHook<ModeRootProps<M>, ModeRootExposes<M>, ModeRootContract<M>>({
-    name: `as-${slug}-root`,
-    setup: setupRoot as any,
-  });
-  const inputHook = defineAsHook<
-    T.SearchInputProps,
-    T.SearchInputExposes,
-    T.SearchInputAsHookContract
-  >({
-    name: `as-${slug}-input`,
-    modules: [declareTextControl({ content: 'plain-text', lineMode: 'single', engine: 'host' })],
-    setup: setupInput,
-  });
-  const textareaHook = defineAsHook<
-    T.AutocompleteTextareaProps,
-    T.AutocompleteTextareaExposes,
-    T.AutocompleteTextareaAsHookContract
-  >({
-    name: `as-${slug}-textarea`,
-    modules: [declareTextControl({ content: 'plain-text', lineMode: 'multiline', engine: 'host' })],
-    setup: setupTextarea,
-  });
-  const contentHook = defineAsHook<
-    T.SearchContentProps,
-    T.SearchContentExposes,
-    T.SearchContentAsHookContract
-  >({ name: `as-${slug}-content`, setup: setupContent });
-  const itemHook = defineAsHook<ModeItemProps<M>, T.SearchItemExposes, T.SearchItemAsHookContract>({
-    name: `as-${slug}-item`,
-    setup: setupItem as any,
-  });
-  const chipHook = defineAsHook<
-    T.ComboboxChipProps,
-    T.ComboboxChipExposes,
-    T.ComboboxChipAsHookContract
-  >({ name: `as-${slug}-chip`, setup: setupChip });
-  const parts: SearchParts<M> = {
-    family,
-    groupScopeFamily,
-    context,
-    rootHook,
-    inputHook,
-    textareaHook,
-    contentHook,
-    itemHook,
-    chipHook,
-    root: definePrototype<ModeRootProps<M>, ModeRootExposes<M>>({
-      name: `base-${slug}-root`,
-      setup: setupRoot as any,
-    }),
-    input: definePrototype<T.SearchInputProps, T.SearchInputExposes>({
-      name: `base-${slug}-input`,
-      modules: inputHook.modules,
-      setup: setupInput,
-    }),
-    textarea: definePrototype<T.AutocompleteTextareaProps, T.AutocompleteTextareaExposes>({
-      name: `base-${slug}-textarea`,
-      modules: textareaHook.modules,
-      setup: setupTextarea,
-    }),
-    content: definePrototype({ name: `base-${slug}-content`, setup: setupContent }),
-    item: definePrototype<ModeItemProps<M>, T.SearchItemExposes>({
-      name: `base-${slug}-item`,
-      setup: setupItem as any,
-    }),
-    chip: definePrototype({ name: `base-${slug}-chip`, setup: setupChip }),
-  };
-  if (identity) return parts;
-
-  function leaf<
-    K extends 'group' | 'label' | 'separator' | 'trigger' | 'empty' | 'chips' | 'chipRemove',
-  >(name: K, setup: (def: Definition) => object | void, suffix: string = name) {
-    const render: RenderFn = name === 'separator' ? () => null : (r) => [r.slot()];
-    const hook = defineAuthoringHook({
+  function leaf<K extends keyof SearchFamilyProtocol<M> & string>(
+    name: K,
+    setup: (def: Definition) => object | void,
+    suffix: string = name
+  ) {
+    const editor = name === 'input' || name === 'textarea';
+    const hook = defineAsHook({
       name: `as-${slug}-${suffix}`,
-      setup(def) {
-        return { ...setup(def), render };
+      setup: (def) => setup(def) ?? {},
+      projectHandle(_captured, result) {
+        const render =
+          editor || name === 'separator' ? () => null : (r: { slot(): unknown }) => [r.slot()];
+        return { ...result, render };
       },
     });
-    const prototype = defineAuthoringPrototype({
+    const prototype = definePrototype({
       name: `base-${slug}-${suffix}`,
       setup() {
         hook();
+        if (editor) return (r) => r.nativeControl();
         return name === 'separator' ? () => null : (r) => r.el('div', {}, [r.slot()]);
       },
     });
     return { [name]: prototype, [`${name}Hook`]: hook } as unknown as Pick<
       SearchFamilyProtocol<M>,
-      K | `${K}Hook`
+      K | (`${K}Hook` & keyof SearchFamilyProtocol<M>)
     >;
   }
+
+  const parts: SearchParts<M> = {
+    family,
+    groupScopeFamily,
+    context: key,
+    ...leaf('root', (def) => setupSearchRoot(def, env)),
+    ...leaf('input', (def) => setupTextTarget(def, env, 'single')),
+    ...leaf('textarea', (def) => setupTextTarget(def, env, 'multiline')),
+    ...leaf('content', (def) => setupSearchContent(def, env)),
+    ...leaf('item', (def) => setupSearchItem(def, env)),
+    ...leaf('chip', (def) => setupSearchChip(def, env)),
+  };
+  if (identity) return parts;
 
   return {
     ...parts,
