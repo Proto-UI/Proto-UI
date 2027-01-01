@@ -56,7 +56,7 @@ export function buildStateStorage(ctx: FlutterBodyContext): {
 
 export function buildStateHooks(ctx: FlutterBodyContext) {
   const { lowered } = ctx;
-  const { nativeInitStmts, nativeUpdateStmts } = buildNativeLifecycleStmts(ctx);
+  const { nativeInitStmts, nativeUpdateStmts, nativeBuildStmts } = buildNativeLifecycleStmts(ctx);
   const { depStmts, updateStmts, oldWidgetName } = buildDepAndUpdateStmts(ctx, nativeUpdateStmts);
   const endViewMethod = buildEndViewMethod(ctx);
   const globalInputMethods = buildGlobalInputMethods(ctx);
@@ -68,6 +68,7 @@ export function buildStateHooks(ctx: FlutterBodyContext) {
   const methods = lowered.methods();
   return {
     nativeInitStmts,
+    nativeBuildStmts,
     depStmts,
     updateStmts,
     oldWidgetName,

@@ -21,6 +21,7 @@ mod host_bindings;
 mod keyed_task_source;
 mod list_detail_edit;
 mod list_position;
+mod number_field;
 mod number_words;
 mod literal_values;
 mod observer_probe;

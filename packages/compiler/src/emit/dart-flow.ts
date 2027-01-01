@@ -280,6 +280,9 @@ export function lowerBranchStmt(
       then,
       ...(other.length ? { else: other } : {}),
     });
+    // What follows an arm that ends knows what the other one knew.
+    if (left !== right)
+      for (const id of ctx.narrow(s.test, !left, env).promoted) env.promoted.add(id);
     return left && right;
   }
   if (s.mode !== 'presence') return lowerUnionMatch(ctx, s, env, arm, usedLocals);
