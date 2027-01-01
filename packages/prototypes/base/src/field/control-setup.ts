@@ -52,10 +52,10 @@ export interface FieldPolicy {
   required: DerivedHandle<boolean>;
   minLength: DerivedHandle<number>;
   maxLength: DerivedHandle<number>;
+  invalid: DerivedHandle<boolean>;
 }
 
 export interface FieldControlBinding extends FieldPolicy {
-  invalid: DerivedHandle<boolean>;
   pending: DerivedHandle<boolean>;
   /** Names an event that a Field validates on. Every other change of a fact reaches it by itself. */
   notify(run: ActionContext, reason: 'sync' | 'input' | 'change' | 'blur' | 'compositionend'): void;
@@ -87,7 +87,11 @@ export function setupFieldPolicy(
     const field = read.get(context);
     return field.kind === 'some' ? field.value.maxLength : -1;
   });
-  return { disabled, readOnly, required, minLength, maxLength };
+  const invalid = def.derive<boolean>('invalid', (read) => {
+    const field = read.get(context);
+    return field.kind === 'some' && field.value.invalid;
+  });
+  return { disabled, readOnly, required, invalid, minLength, maxLength };
 }
 
 /**
@@ -103,21 +107,17 @@ export function setupFieldControl<T extends PlainValue>(
   const context = def.context.consumeOptional(FIELD_CONTEXT);
   const mounted = def.state.define<boolean>('fieldActive', { initialize: () => false });
   const policy = typeof given === 'undefined' ? setupFieldPolicy(def, facts) : given;
-  const invalid = def.derive<boolean>('invalid', (read) => {
-    const field = read.get(context);
-    return field.kind === 'some' && field.value.invalid;
-  });
   const pending = def.derive<boolean>('pending', (read) => {
     const field = read.get(context);
     return field.kind === 'some' && field.value.pending;
   });
   const errorKey = def.derive<string>('fieldErrorKey', (read) =>
-    read.get(invalid) ? 'error' : ''
+    read.get(policy.invalid) ? 'error' : ''
   );
   def.expose.state('fieldDisabled', policy.disabled);
   def.expose.state('fieldReadOnly', policy.readOnly);
   def.expose.state('fieldRequired', policy.required);
-  def.expose.state('invalid', invalid);
+  def.expose.state('invalid', policy.invalid);
   def.expose.state('pending', pending);
   // What the part says of itself, without what the Field asks of it.
   def.expose.state('__fieldActive', mounted);
@@ -152,7 +152,7 @@ export function setupFieldControl<T extends PlainValue>(
   // The part itself says that it is disabled, with or without a Field.
   accessible.state('readOnly', policy.readOnly);
   accessible.state('required', policy.required);
-  accessible.state('invalid', invalid);
+  accessible.state('invalid', policy.invalid);
   accessible.state('busy', pending);
   accessible.relation('labelledBy', {
     target: { kind: 'part', family: FIELD_FAMILY, role: 'label', key: 'label' },
@@ -222,7 +222,7 @@ export function setupFieldControl<T extends PlainValue>(
     required: policy.required,
     minLength: policy.minLength,
     maxLength: policy.maxLength,
-    invalid,
+    invalid: policy.invalid,
     pending,
     notify: report,
   };

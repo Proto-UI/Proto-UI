@@ -214,8 +214,7 @@ export function validateBodyCapabilities(
           !body.domains?.some((domain) => domain.kind === 'scroll')
         )
           shapeFail('Missing scroll domain.');
-      } else if (chrome || cap.policies?.projection)
-        shapeFail('Scroll surface options require mode both.');
+      } else if (chrome) shapeFail('A scroll chrome binding requires mode both.');
       else if (cap.mode === undefined && body.capabilities.some((c) => c.kind === 'window'))
         shapeFail('A window requires a scroll axis that stays.');
       if (cap.meta?.follow && (cap.meta.follow !== 'end' || !cap.mode || cap.mode === 'both'))

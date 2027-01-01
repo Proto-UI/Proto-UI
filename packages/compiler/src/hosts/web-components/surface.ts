@@ -5,7 +5,7 @@ import type { LoweredUnit } from '../../middle.ts';
 import { ownsPublicInstance } from '../../targets/typescript-admission.ts';
 import { reject, unsupportedHostName } from '../../targets/validate.ts';
 import { checkViewChildParents } from '../../targets/host-props.ts';
-import { htmlElementMembers } from '../../support/typescript-lib-members.ts';
+import { HTML_ELEMENT_MEMBERS } from './html-element-members.generated.ts';
 import { ACCESSIBLE_ROOT_INPUTS, NATIVE_CONTROL_INPUTS } from './state.ts';
 import type {
   DeclarationBinding,
@@ -26,7 +26,7 @@ function checkWebComponentsName(
 ): void {
   if (
     conflict ||
-    (htmlElementMembers().has(name) && !platformSafe) ||
+    (HTML_ELEMENT_MEMBERS.has(name) && !platformSafe) ||
     name === 'setProps' ||
     reserved.includes(name)
   )

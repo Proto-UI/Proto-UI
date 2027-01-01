@@ -395,10 +395,20 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base MeterValue and asMeterValue used by closed-world compiler consumers; the component family is documented at ./meter (P-BASE-METER).',
         },
+        './select/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectContent and asSelectContent used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
         './select/group/proto': {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base SelectGroup and asSelectGroup used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
+        './select/item/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectItem and asSelectItem used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
         },
         './select/item-text/proto': {
           kind: 'non-component',
@@ -410,6 +420,11 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base SelectLabel and asSelectLabel used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
         },
+        './select/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectRoot and asSelectRoot used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
         './select/separator/proto': {
           kind: 'non-component',
           reason:
@@ -419,6 +434,11 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base SelectSurface and asSelectSurface used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
+        './select/trigger/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectTrigger and asSelectTrigger used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
         },
         './select/value/proto': {
           kind: 'non-component',
@@ -454,6 +474,21 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base DropdownTrigger and asDropdownTrigger used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
+        },
+        './context-menu/trigger/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ContextMenuTrigger and asContextMenuTrigger used by closed-world compiler consumers; the component family is documented at ./context-menu (P-BASE-CONTEXT-MENU).',
+        },
+        './context-menu/item/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ContextMenuItem and asContextMenuItem used by closed-world compiler consumers; the component family is documented at ./context-menu (P-BASE-CONTEXT-MENU).',
+        },
+        './dropdown/item/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DropdownItem and asDropdownItem used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
         },
         './autocomplete/empty/proto': {
           kind: 'non-component',
@@ -554,6 +589,101 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Setup function that connects a custom 0.4 control with a Field. It is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldRoot. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/control/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldControl. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/textarea/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldTextarea. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/checkbox/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldCheckbox. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/switch/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldSwitch. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/select-trigger/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldSelectTrigger. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/radio-group/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldRadioGroup. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './form/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FormRoot. The family is documented at ./form (P-BASE-FORM).',
+        },
+        './form/field/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FormField. The family is documented at ./form (P-BASE-FORM).',
+        },
+        './radio-group/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base RadioGroupRoot. The family is documented at ./radio-group (P-BASE-RADIO-GROUP).',
+        },
+        './number-field/label/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base NumberFieldLabel. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
+        },
+        './radio-group/item/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base RadioGroupItem. The family is documented at ./radio-group (P-BASE-RADIO-GROUP).',
+        },
+        './input-otp/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base InputOtpRoot. The family is documented at ./input-otp (P-BASE-INPUT-OTP).',
+        },
+        './input-otp/input/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base InputOtpInput. The family is documented at ./input-otp (P-BASE-INPUT-OTP).',
+        },
+        './input-otp/control/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base InputOtpControl. The family is documented at ./input-otp (P-BASE-INPUT-OTP).',
+        },
+        './input-otp/slot/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base InputOtpSlot. The family is documented at ./input-otp (P-BASE-INPUT-OTP).',
+        },
+        './number-field/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base NumberFieldRoot. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
+        },
+        './number-field/input/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base NumberFieldInput. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
+        },
+        './number-field/control/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base NumberFieldControl. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
         },
         './field/description/proto': {
           kind: 'non-component',

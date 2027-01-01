@@ -256,7 +256,7 @@ function setupInputOtpRoot(def: Definition) {
       run.set(focused, false);
     })
   );
-  return { value, complete, disabled, readOnly, focused };
+  return { value, complete, disabled, readOnly, focused, invalid: policy.invalid };
 }
 
 export const asInputOtpRoot: AsHook<ReturnType<typeof setupInputOtpRoot>> = defineAsHook({

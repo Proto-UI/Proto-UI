@@ -5,6 +5,7 @@ import {
   text,
   type AsHook,
   type Definition,
+  type DerivedHandle,
   type StateHandle,
 } from '@proto.ui/core/authoring';
 import { INPUT_OTP_FAMILY } from './authoring';
@@ -14,6 +15,10 @@ export interface InputOtpSlotHookResult {
   readonly character: StateHandle<string>;
   readonly active: StateHandle<boolean>;
   readonly filled: StateHandle<boolean>;
+  readonly disabled: DerivedHandle<boolean>;
+  /** The place in the code, for the edges of the row. */
+  readonly first: DerivedHandle<boolean>;
+  readonly last: DerivedHandle<boolean>;
 }
 
 function setup(def: Definition) {
@@ -62,7 +67,17 @@ function setup(def: Definition) {
       run.set(active, false);
     })
   );
-  return { character, active, filled };
+  return {
+    character,
+    active,
+    filled,
+    disabled: def.derive<boolean>('slotDisabled', (read) => read.get(context).disabled),
+    first: def.derive<boolean>('slotFirst', (read) => read.get(props.index) === 0),
+    last: def.derive<boolean>(
+      'slotLast',
+      (read) => read.get(props.index) === read.get(context).length - 1
+    ),
+  };
 }
 
 export const asInputOtpSlot: AsHook<InputOtpSlotHookResult> = defineAsHook<InputOtpSlotHookResult>({

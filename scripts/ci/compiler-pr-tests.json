@@ -159,6 +159,11 @@
       "reason": "A fixed and the dynamic Lucide icon render like the React and Web Components Adapters."
     },
     {
+      "file": "packages/compiler/test/brutalist-number-field.node-test.mjs",
+      "required": true,
+      "reason": "Brutalist Number Field shares Base hooks across all six targets and type-checks the four Web outputs."
+    },
+    {
       "file": "packages/compiler/test/official-native-coverage.node-test.mjs",
       "required": true,
       "reason": "Every official part compiles to each target or carries a source-bound diagnostic. Web modules type-check."
@@ -267,6 +272,11 @@
       "file": "packages/compiler/test/ir-version-contract.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for the shared Structured HIR IR_VERSION contract across ComponentIR, producer construction, and fail-closed validator/target version admission."
+    },
+    {
+      "file": "packages/compiler/test/browser.node-test.mjs",
+      "required": true,
+      "reason": "Compare browser and Node emission for all six targets and verify lazy loading without Node globals in Chromium."
     },
     {
       "file": "packages/compiler/test/target-dispatch.node-test.mjs",

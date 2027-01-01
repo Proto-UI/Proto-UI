@@ -3,8 +3,6 @@ import { SHADCN_STYLE_IDS } from '../style-scope/ids';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import { TEXTAREA_FOCUS, TEXTAREA_INVALID, TEXTAREA_SURFACE } from './paint';
 
-export const TEXTAREA_PROJECTED_STYLES = SHADCN_STYLE_IDS;
-
 /** Same Base editor and optional Field binding; no value/focus/validation ownership here. */
 export function setupTextareaVisual04(
   def: Definition,

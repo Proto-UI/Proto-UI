@@ -44,10 +44,12 @@ criteria:
 
       zh-CN: >-
         不增加 asChild、form submission/validation、required/invalid state、native input、Toolbar、公开 orientation/loop、callback prop 或视觉 variant/size API。Base 不拥有相应语义，因此不投射 upstream aria-invalid 样式或 prop forwarding。显式 Indicator 与 host-neutral 居中为有意呈现差异，不构成 Radix 兼容性声明。
+
   - id: P-SHADCN-RADIO-GROUP-RHEA-ROOT-SPACING
     text:
       en: >-
         The Rhea style profile projects the pinned upstream Root grid with gap-3, so the density rows keep a 0.75rem gap. The base-nova gap-2 criterion above describes the content-pinned base-nova comparison surface and does not govern the Rhea profile.
+
 
       zh-CN: >-
         Rhea style profile 投射固定上游 Root grid 的 gap-3，密度行保持 0.75rem 间距。上面的 base-nova gap-2 准则描述内容固定的 base-nova 对照面，不治理 Rhea profile。
@@ -82,4 +84,7 @@ revisions:
   - version: 0.3.0-alpha.1
     change: revised
     summary: Recorded the pinned upstream Rhea Root gap-3 spacing separately from the base-nova comparison criterion; Base and public anatomy ownership are unchanged.
+  - version: 0.4.0
+    change: revised
+    summary: The Root lends its style through the 0.4 scope.
 tags: [prototype, shadcn, radio-group, selection, focus, visual, compatibility]
