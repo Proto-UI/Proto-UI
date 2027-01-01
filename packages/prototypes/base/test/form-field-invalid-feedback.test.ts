@@ -66,6 +66,8 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
     family === 'brutalist' || family === 'liquid-glass'
       ? 'text-destructive-ink'
       : 'text-destructive';
+  // A 0.4 rule puts the paint on while it holds; a 0.3 rule is addressed by the attribute.
+  const invalidInk = family === 'shadcn' ? ink : `data-[invalid]:${ink}`;
   it(`${family} FormField keeps validation, error relations and reset under the inherited owner`, async () => {
     const { form, field, control, error, editor } = mount(family);
     const invalid: unknown[] = [],
@@ -88,7 +90,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
     expect(editor().getAttribute('aria-errormessage')).toBe(error.id);
     expect(error.textContent).toMatch(/required/i);
     expect(control.getExposes().focused.get()).toBe(true);
-    expect(tokens(field)).toContain(`data-[invalid]:${ink}`);
+    expect(tokens(field)).toContain(invalidInk);
     expect(field.hasAttribute('data-invalid')).toBe(true);
     editor().value = 'Ada';
     editor().dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
@@ -99,12 +101,14 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
     expect(form.getExposes().getValues()).toEqual({ displayName: 'Ada' });
     expect(field.getExposes().invalid.get()).toBe(false);
     expect(field.hasAttribute('data-invalid')).toBe(false);
+    if (family === 'shadcn') expect(tokens(field)).not.toContain(ink);
     expect(editor().hasAttribute('aria-errormessage')).toBe(false);
     expect(form.getExposes().requestReset()).toBe(true);
     await flush();
     expect(editor().value).toBe('');
     expect(field.getExposes().invalid.get()).toBe(false);
     expect(field.hasAttribute('data-invalid')).toBe(false);
+    if (family === 'shadcn') expect(tokens(field)).not.toContain(ink);
     expect(form.getExposes().submitted.get()).toBe(false);
   });
   it(`${family} FormField paint follows controlled owner acceptance, never the validation proposal`, async () => {
@@ -119,16 +123,18 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
     expect(proposals).toHaveLength(1);
     expect(field.getExposes().invalid.get()).toBe(false);
     expect(field.hasAttribute('data-invalid')).toBe(false);
+    if (family === 'shadcn') expect(tokens(field)).not.toContain(ink);
     setElementProps(field, { invalid: true, errors: ['Owner rejected this value'] });
     await flush();
     expect(field.getExposes().invalid.get()).toBe(true);
-    expect(tokens(field)).toContain(`data-[invalid]:${ink}`);
+    expect(tokens(field)).toContain(invalidInk);
     expect(field.hasAttribute('data-invalid')).toBe(true);
     expect(editor().getAttribute('aria-invalid')).toBe('true');
     expect(error.textContent).toContain('Owner rejected this value');
     setElementProps(field, { invalid: false, errors: [] });
     await flush();
     expect(field.hasAttribute('data-invalid')).toBe(false);
+    if (family === 'shadcn') expect(tokens(field)).not.toContain(ink);
     expect(editor().hasAttribute('aria-errormessage')).toBe(false);
     expect(proposals).toHaveLength(1);
   });

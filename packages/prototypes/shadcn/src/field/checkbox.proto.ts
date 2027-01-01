@@ -1,21 +1,16 @@
-import { definePrototype } from '@proto.ui/core';
-import {
-  asFieldCheckbox,
-  type FieldCheckboxProps,
-  type FieldCheckboxExposes,
-} from '@proto.ui/prototypes-base/field';
-import type { ShadcnCheckboxRootProps, ShadcnCheckboxRootExposes } from '../checkbox/types';
-import { setupCheckboxRootVisual } from '../checkbox/root-visual';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import type { FieldCheckboxExposes, FieldCheckboxProps } from '@proto.ui/prototypes-base/field';
+import { asFieldCheckbox } from '@proto.ui/prototypes-base/field/checkbox/proto';
+import { setupCheckboxRootVisual04 } from '../checkbox/root-visual04';
+import type { ShadcnCheckboxRootExposes, ShadcnCheckboxRootProps } from '../checkbox/types';
+
 export type ShadcnFieldCheckboxProps = FieldCheckboxProps & ShadcnCheckboxRootProps;
 export type ShadcnFieldCheckboxExposes = FieldCheckboxExposes & ShadcnCheckboxRootExposes;
-export default definePrototype<ShadcnFieldCheckboxProps, ShadcnFieldCheckboxExposes>({
+export default definePrototype({
   name: 'shadcn-field-checkbox',
   setup(def) {
-    const control = asFieldCheckbox();
-    const binding = control.getAsHookHandle!('as-optional-field-control');
-    if (!control.stateHandles || !binding)
-      throw new Error('[shadcn-field-checkbox] Missing Base/Field facts.');
-    setupCheckboxRootVisual(def, control.stateHandles, binding.state.invalid);
-    return control.render;
+    const state = asFieldCheckbox();
+    setupCheckboxRootVisual04(def, state, { kind: 'some', value: state.invalid });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<ShadcnFieldCheckboxProps, ShadcnFieldCheckboxExposes>;

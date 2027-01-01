@@ -12,7 +12,7 @@ import type {
   RadioGroupRootProps,
   RadioGroupRootStateHandles,
 } from '@proto.ui/prototypes-base/radio-group';
-import type { ShadcnStyleProps } from '../style-scope';
+import type { ShadcnStyleProps } from '../style-scope/context';
 
 export interface ShadcnRadioGroupRootProps extends RadioGroupRootProps, ShadcnStyleProps {}
 export type ShadcnRadioGroupRootExposes = RadioGroupRootExposes;

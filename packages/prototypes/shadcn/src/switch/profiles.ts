@@ -1,7 +1,5 @@
 import { SHADCN_STYLE_IDS, type ShadcnStyleId } from '../style-scope/ids';
 
-export const SWITCH_PROJECTED_STYLES = SHADCN_STYLE_IDS;
-
 /**
  * Per-profile surface carrier tokens from the pinned upstream recipes:
  * apps/v4/registry/styles/style-{vega,nova,maia,lyra,mira,luma,sera,rhea}.css

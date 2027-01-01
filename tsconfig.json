@@ -278,6 +278,60 @@
       "@proto.ui/prototypes-base/field/control-setup": [
         "packages/prototypes/base/src/field/control-setup.ts"
       ],
+      "@proto.ui/prototypes-base/field/root/proto": [
+        "packages/prototypes/base/src/field/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/field/control/proto": [
+        "packages/prototypes/base/src/field/control.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/field/textarea/proto": [
+        "packages/prototypes/base/src/field/textarea.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/field/checkbox/proto": [
+        "packages/prototypes/base/src/field/checkbox.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/field/switch/proto": [
+        "packages/prototypes/base/src/field/switch.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/field/radio-group/proto": [
+        "packages/prototypes/base/src/field/radio-group.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/form/root/proto": [
+        "packages/prototypes/base/src/form/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/form/field/proto": [
+        "packages/prototypes/base/src/form/field.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/radio-group/root/proto": [
+        "packages/prototypes/base/src/radio-group/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/number-field/label/proto": [
+        "packages/prototypes/base/src/number-field/label.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/radio-group/item/proto": [
+        "packages/prototypes/base/src/radio-group/item.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/input-otp/root/proto": [
+        "packages/prototypes/base/src/input-otp/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/input-otp/input/proto": [
+        "packages/prototypes/base/src/input-otp/input.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/input-otp/control/proto": [
+        "packages/prototypes/base/src/input-otp/control.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/input-otp/slot/proto": [
+        "packages/prototypes/base/src/input-otp/slot.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/number-field/root/proto": [
+        "packages/prototypes/base/src/number-field/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/number-field/input/proto": [
+        "packages/prototypes/base/src/number-field/input.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/number-field/control/proto": [
+        "packages/prototypes/base/src/number-field/control.proto.ts"
+      ],
       "@proto.ui/prototypes-base/field/description/proto": [
         "packages/prototypes/base/src/field/description.proto.ts"
       ],
