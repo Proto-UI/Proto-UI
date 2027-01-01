@@ -207,7 +207,12 @@ const sliderValuesParts = ['base', 'brutalist'].flatMap((library) =>
   )
 );
 const resizableParts = ['root', 'panel', 'handle'].map((part) => `base/resizable/${part}`);
-const carouselParts = ['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`);
+const carouselParts = [
+  ...['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`),
+  'brutalist/carousel/carousel',
+  'brutalist/carousel/carousel#carouselViewport',
+  'brutalist/carousel/carousel#carouselSlide',
+];
 const gpui = [
   ...calendarTexts,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -1012,7 +1017,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 893;
+const partCount = 896;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
