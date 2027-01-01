@@ -13,6 +13,9 @@ export const Frame = definePrototype({
   name: 'caption-frame',
   setup(def) {
     def.anatomy.claim(frame, { role: 'root' });
+    def.expose.method('shown', def.action('shown', (run) => run.isCurrentView()), {
+      disposed: false,
+    });
     return (view) => view.el('div', {}, [view.slot()]);
   },
 });
@@ -21,6 +24,9 @@ export const Caption = definePrototype({
   name: 'frame-caption',
   setup(def) {
     def.anatomy.claim(frame, { role: 'caption' });
+    def.expose.method('shown', def.action('shown', (run) => run.isCurrentView()), {
+      disposed: false,
+    });
     const props = def.props.define({ active: { type: 'boolean', default: true } });
     asAccessible().part(frame, { key: 'caption' });
     asControlLabel().label({ naming: false, activation: props.active }, pair);

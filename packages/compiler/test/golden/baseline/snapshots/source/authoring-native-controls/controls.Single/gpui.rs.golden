@@ -415,12 +415,9 @@ mod __pui_generated {
             cx: &mut Cx<Self>,
         ) {
             if !events.is_empty() {
-                let snapshot = self.text_control.begin_edit_callback();
                 for facts in events {
                     self.__pui_text_edit(cx, facts);
                 }
-                self.text_control.end_edit_callback(snapshot);
-                self.text_control.schedule_controlled_restore(cx);
                 cx.notify();
             }
         }

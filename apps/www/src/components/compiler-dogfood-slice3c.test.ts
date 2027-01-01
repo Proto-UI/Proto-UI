@@ -14,6 +14,7 @@ import { initSiteControls, registerSiteControls } from './site-shadcn-controls';
 import { mapSiteButtonProps } from './site-button-props';
 import {
   ensurePreviewWcRegistered,
+  prepareCompiledPreviewWc,
   isCompiledPreviewWc,
   usesCompiledWc,
 } from './PrototypePreviewer/wc-registry';
@@ -123,6 +124,7 @@ describe('compiled website controls', () => {
       ['duostrap-button', DuostrapButton],
       ['liquid-glass-button', LiquidGlassButton],
     ] as const) {
+      await prepareCompiledPreviewWc(id);
       const tag = ensurePreviewWcRegistered(id);
       expect(tag).not.toBe(`wc-site-${id}`);
       const button = document.createElement(tag);

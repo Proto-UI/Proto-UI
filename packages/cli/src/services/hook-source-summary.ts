@@ -5958,11 +5958,17 @@ function createHookSourceSummaryContextInternal(
             !activeStateFacade
           )
             markSetupUncertain();
+          // `def.derive(name, …)` 的结果同样是具名句柄，外部规则按同一属性读取。
+          const derived =
+            stateMethod === 'derive' &&
+            !!subfacadeBinding &&
+            activeBindings.has(symbolKey(subfacadeBinding));
           if (
             stateOwner &&
             stateMethod &&
             !stateFacadeProofInvalidated &&
-            (activeStateFacade ||
+            (derived ||
+              activeStateFacade ||
               (stateContainer && activeContainer && memberName(stateOwner) === 'state'))
           ) {
             if (
@@ -5976,7 +5982,7 @@ function createHookSourceSummaryContextInternal(
                   owner: producer.ref,
                   declaration: sourceRef(node),
                   declaredName: declared,
-                  variant: stateMethod,
+                  variant: derived ? 'define' : stateMethod,
                 };
                 recordStateHandle(state);
                 const parent = node.parent;
@@ -6503,6 +6509,20 @@ function createHookSourceSummaryContextInternal(
           return true;
         }
         if (ts.isEmptyStatement(node)) return true;
+        // A State keeps the watcher for later, so an inline watcher runs nothing here.
+        if (ts.isExpressionStatement(node) && ts.isCallExpression(unwrap(node.expression))) {
+          const call = unwrap(node.expression) as ts.CallExpression;
+          const owner = memberOwner(call.expression);
+          if (
+            memberName(call.expression) === 'watch' &&
+            owner !== null &&
+            call.arguments.length === 1 &&
+            isFunctionLike(unwrap(call.arguments[0])) &&
+            !hasEffect(owner, scope.visible) &&
+            evaluate(owner, project.module.source, scope.visible).value.kind === 'state'
+          )
+            return true;
+        }
         // Calls, writes, loops and try/finally may alter values or completion;
         // a syntactic return inside them is not a proven public caller handle.
         unprovedCompletion = true;

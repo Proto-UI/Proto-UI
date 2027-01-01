@@ -1,25 +1,19 @@
-import { definePrototype } from '@proto.ui/core';
-import { asDrawerMask, type DrawerMaskExposes } from '@proto.ui/prototypes-base/drawer';
-import { setupDrawerLeaveDuration } from './motion';
-import type { DrawerMaskProps } from './types';
-import { setupOverlayMask } from '../dialog/style';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { setupDrawerMask } from '@proto.ui/prototypes-base/drawer/overlay/proto';
+import { setupOverlayMaskPaint } from '../dialog/paint';
+import { DRAWER_EASING, DRAWER_TIMING } from './motion';
 
-export default definePrototype<DrawerMaskProps, DrawerMaskExposes>({
+const drawerMask = definePrototype({
   name: 'shadcn-drawer-mask',
   setup(def) {
-    const leaveDuration = setupDrawerLeaveDuration(def);
-    const behavior = asDrawerMask();
-    setupOverlayMask(def);
-    behavior.asTransition.configure({
-      enterDuration: 500,
-      leaveDuration,
-      completion: { kind: 'presentation', timeoutMs: 1000 },
+    setupDrawerMask(def, {
+      ...DRAWER_TIMING,
+      path: { closed: { opacity: 0 }, entered: { opacity: 1 }, easing: DRAWER_EASING },
     });
-    def.feedback.style.presence({
-      owner: behavior.asTransition.presentationOwner,
-      closed: { opacity: 0 },
-      entered: { opacity: 1 },
-      easing: [0.32, 0.72, 0, 1],
-    });
+    def.rule({ when: () => true, style: tw('fixed inset-0') });
+    setupOverlayMaskPaint(def);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerMask;

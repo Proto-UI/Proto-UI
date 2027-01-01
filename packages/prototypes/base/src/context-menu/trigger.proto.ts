@@ -1,4 +1,5 @@
-import { defineMenuPart } from '../menu-primitives/parts';
+import { defineAsHook, definePrototype } from '@proto.ui/core/authoring';
+import type { AsHookCaller, Prototype } from '@proto.ui/core';
 import { setupContextMenuTrigger } from './command';
 import type {
   ContextMenuTriggerProps,
@@ -6,10 +7,21 @@ import type {
   ContextMenuTriggerAsHookContract,
 } from './types';
 
-const trigger = defineMenuPart<
+export const asContextMenuTrigger = defineAsHook({
+  name: 'as-context-menu-trigger',
+  setup: (def) => setupContextMenuTrigger(def),
+}) as unknown as AsHookCaller<
   ContextMenuTriggerProps,
   ContextMenuTriggerExposes,
   ContextMenuTriggerAsHookContract
->('as-context-menu-trigger', 'base-context-menu-trigger', setupContextMenuTrigger);
-export const asContextMenuTrigger = trigger.hook;
-export default trigger.prototype;
+>;
+
+const contextMenuTrigger = definePrototype({
+  name: 'base-context-menu-trigger',
+  setup() {
+    asContextMenuTrigger();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+}) as Prototype<ContextMenuTriggerProps, ContextMenuTriggerExposes>;
+
+export default contextMenuTrigger;

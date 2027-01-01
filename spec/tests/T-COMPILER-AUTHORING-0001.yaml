@@ -14,6 +14,18 @@ lifecycleRationale:
 
 summary: Validate authoring phases, readonly props, controlled ownership, typed public projections and Context/owned-async composition without using current implementation as an oracle.
 cases:
+  - id: T-COMPILER-AUTHORING-0001-CASE-METHOD-RECORD
+    title: Synchronous methods preserve optional data and isolate queued observers
+    covers: [C-COMPILER-AUTHORING-0001-RECORDS, C-COMPILER-AUTHORING-0001-DELIVERY]
+    expectation: Trace a nested call from an event listener before the queued ordinary action. Check fresh fallbacks on disposal during and before calls, and inline void methods on native targets. Compare the keys of an empty record and a partial record, round-trip null, reject invalid fields, and verify that changing a legacy copy leaves frozen event data intact.
+  - id: T-COMPILER-AUTHORING-0001-CASE-DATE
+    title: UTC civil dates and closed formatting options
+    covers: [C-COMPILER-AUTHORING-0001-DATE]
+    expectation: Compare leap days, early years and malformed input across setup and Web behavior. An invalid locale produces the en-US value. Reject unknown option names in IR and report missing native lowering.
+  - id: T-COMPILER-AUTHORING-0001-CASE-CALLBACKS
+    title: Ordered setup subscriptions use the current action segment
+    covers: [C-COMPILER-AUTHORING-0001-CALLBACKS]
+    expectation: Declare dispatch before subscription. Register a writer twice and then a reader. The reader sees one pending write. A throwing callback aborts publication. Verify owner isolation, late subscription failure, disposal and native rejection.
   - id: T-COMPILER-AUTHORING-0001-CASE-TARGET-ALIGNMENT
     title: Target alignment follows the submitting view and current anatomy members
     covers: [C-COMPILER-AUTHORING-0001-POSITIONING, C-COMPILER-AUTHORING-0001-OVERLAY]
@@ -136,6 +148,24 @@ cases:
 
 
 implementations:
+  - id: compiler-date-and-callbacks
+    kind: adapter-test
+    status: active
+    required: false
+    path: packages/compiler/test/authoring-contract-parity.node-test.mjs
+    consumesCases:
+      - T-COMPILER-AUTHORING-0001-CASE-DATE
+      - T-COMPILER-AUTHORING-0001-CASE-CALLBACKS
+      - T-COMPILER-AUTHORING-0001-CASE-METHOD-RECORD
+  - id: runtime-date-and-callbacks
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/core/test/authoring-record-request.test.ts
+    consumesCases:
+      - T-COMPILER-AUTHORING-0001-CASE-DATE
+      - T-COMPILER-AUTHORING-0001-CASE-CALLBACKS
+      - T-COMPILER-AUTHORING-0001-CASE-METHOD-RECORD
   - id: compiler-target-alignment
     kind: adapter-test
     status: active

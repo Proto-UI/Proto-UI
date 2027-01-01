@@ -152,6 +152,9 @@ export function buildContextSubscription(
     readers,
     anatomyBindings,
     liveViewPublishes,
+    syncs,
+    syncAfterInputs,
+    synchronizer,
     inputObserver,
   } = state;
   // Readers subscribe per connection under the element's epoch, which a nested
@@ -181,6 +184,8 @@ export function buildContextSubscription(
       ...(liveViewPublishes.length
         ? [stmt(memberIfSet(opened, 'publishView')), leave(superseded())]
         : []),
+      // A draw alone does not reach what is kept in step outside it, such as the text of an editor.
+      ...(syncs.length && !syncAfterInputs ? [stmt(callIfSet(synchronizer))] : []),
       ...(schedules ? [stmt(callIfSet(scheduler))] : []),
       ...dependents.flatMap((at) => [publishProvider(state, at), leave(superseded())]),
       ...(obs ? [stmt(callIfSet(id(obs))), leave(superseded())] : []),

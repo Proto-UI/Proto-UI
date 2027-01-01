@@ -34,7 +34,7 @@ verifies:
 sources:
   - path: packages/prototypes/shadcn/src/alert-dialog/header.proto.ts
   - path: packages/prototypes/shadcn/src/alert-dialog/recipes.ts
-  - path: packages/prototypes/base/src/alert-dialog/shared.ts
+  - path: packages/prototypes/base/src/alert-dialog/authoring.ts
   - path: packages/prototypes/shadcn/test/alert-dialog.test.ts
   - path: packages/prototypes/shadcn/THIRD_PARTY_NOTICES.md
   - path: https://github.com/shadcn-ui/ui/blob/02cad61166c4c20edbc8a3f71bd720eed4c1f49b/apps/v4/registry/new-york-v4/ui/alert-dialog.tsx

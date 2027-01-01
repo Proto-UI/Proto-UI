@@ -81,6 +81,7 @@
     "./support/axis-gesture": "./src/support/axis-gesture.ts",
     "./support/viewport": "./src/support/viewport.ts",
     "./support/structural-presence": "./src/support/structural-presence.ts",
+    "./support/presence-path": "./src/support/presence-path.ts",
     "./support/preferences": "./src/support/preferences.ts",
     "./support/material": "./src/support/material.ts",
     "./support/native-controls": "./src/support/native-controls.ts",

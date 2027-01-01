@@ -28,12 +28,25 @@ Portable `.proto.ts` modules compile under a closed-world TypeScript program (`n
 
 ### Portable Surface
 
-- **15 portable value exports**: `tw`, `equals`, `text`, `list`, `createContextKey`, `createAnatomyFamily`, `declareExtern`, `delay`, `asFocusScope`, `asFocusable`, `asAccessible`, `asTrigger`, `asControlLabel`, `defineAsHook`, `definePrototype`.
-- **Portable namespace operations**: `text.fromNumber`, and `list.contains` / `list.unique` / `list.without` / `list.append` / `list.take` for ordered string lists.
+- **18 portable value exports**: `tw`, `equals`, `date`, `number`, `text`, `list`, `data`, `createContextKey`, `createAnatomyFamily`, `declareExtern`, `delay`, `asFocusScope`, `asFocusable`, `asAccessible`, `asTrigger`, `asControlLabel`, `defineAsHook`, `definePrototype`.
+- **Portable namespace operations** include `data.admit` for checking and copying external values against a static shape and `text.fromNumber` for formatting numbers. `list.contains`, `list.unique` and `list.without` operate on ordered string lists. `list.copy`, `list.append`, `list.take`, `list.concat`, `list.length`, `list.at`, `list.with` and `list.withoutAt` accept both string and number lists. `list.sum` takes a number list.
 - **3 host-only exports** (valid in host bootstrap code, rejected inside portable `.proto.ts`): `bindAuthoring`, `bindTaskExtern`, `InputRejection`.
 - **`Definition` namespaces**: `view`, `native`, `anatomy`, `props`, `state`, `expose`, `event`, `lifecycle`, `context`, `meta`.
-- **`Definition` methods**: `rule`, `observe`, `derive`, `action`, `task`.
+- `Definition` provides `declareDecoration`, `rule`, `observe`, `derive`, `action`, `task` and `callbacks`.
+- `def.expose.method(name, action)` executes a synchronous segment, including when called from a listener. It returns the committed result. On failure or disposal before commit, it returns the optional third argument’s `disposed` value, defaulting to `undefined`. A mounted method also returns its explicit fallback if disposal occurs during delivery. A request committed before first mount retains its result. Withdrawing the view stops remaining method notifications even if it remounts. Each fallback record or array is a fresh deep copy. Delivery errors propagate to the caller. `run.isCurrentView()` checks the initiating view lease. Ordinary actions wait for the outermost synchronous call to finish.
+- Optional object inputs need `fields` on component targets. A field can declare a scalar or list type and `optional: true`. A missing key stays absent. Nullable values retain `null`. Event data is frozen by default. Declare `{ legacyCopy: true }` on a compatibility event when an existing listener edits its own copy.
+- Flutter and GPUI run synchronous void methods inline. Their notification lifetime is limited to the native owner. Flutter checks dispatcher liveness before each effect. GPUI forwards signals to the entity event queue. Neither backend cancels pending signals by the initiating view generation when an owner survives a detach and remount. They report `host-lowering` for synchronous methods returning values, `run.isCurrentView()`, optional record fields, nullable data, `??` and mutable event copies.
+- `date.format(civilDate, locale, options)` formats a valid Gregorian `YYYY-MM-DD` at UTC midnight. Invalid dates produce empty text. An invalid locale falls back to `en-US`. The supported options are `dateStyle`, `weekday`, `year`, `month` and `day`.
+- `number.format(value, locale, options)` and `number.parse(text, locale, options)` write and read a number with the options of `Intl.NumberFormat`. A text that is no number reads as `NaN`. `number.canFormat(locale, options)` tells whether the host knows that format. The options may be a record that the part received.
+- `def.callbacks<Args>(name)` shares a callback list within an owner. Subscribe during setup. `dispatch(run, ...args)` invokes each distinct function synchronously in registration order in the current action, including functions registered after the action declaration. A thrown error aborts the segment. Disposal releases all subscriptions.
+- React, Vue 3, Vue 2 and Web Components lower both operations. Flutter and GPUI report `host-lowering` for these capabilities.
 - **Portable view nodes**: HTML elements (`span`, `i`, `section`, `div`, `button`, plus `native-control` exclusively via `renderer.nativeControl()`), SVG geometry (`svg`, `g`, `path`, `circle`, `rect`, `line`, `polyline`, `ellipse`, `polygon`), `renderer.slot()`, and `renderer.child()`.
+
+`data.admit(value, shape)` accepts an inline descriptor or a statically resolved module constant. A mismatch returns `undefined`. Successful reads copy lists and records, and getter exceptions propagate unchanged. Use `typeof result !== 'undefined'` to test for success, since `false`, `0` and `null` can all be valid values. A `oneOf` descriptor may contain one structured alternative in the final position so a getter runs at most once per field or index.
+
+The four Web targets emit the descriptor as a literal and use the shared reader. A compiled admission result is local to the behavior. Flutter and GPUI report a `host-lowering` diagnostic for `data.admit`.
+
+`run.focusSelf(options)` and `part.focusSelf(options)` accept call-time records on all four Web targets. A trailing optional action argument may be omitted. Web handles preserve `undefined` separately from `{}` and validate each supplied field. The action captures `reason` and `preventScroll` once and delivers the request after commit. Flutter and GPUI report `host-lowering` for dynamic requests. Static requests retain each target's existing focus behavior.
 
 ### Explicit Rejection Boundaries
 
@@ -44,7 +57,7 @@ The compiler rejects invalid or legacy source fail-closed with located diagnosti
 - Persistent mutable `let` captures written across actions, tasks, or callbacks (`proto/persistent-capture-state`).
 - Reference equality `===` on records, lists, `Option`, `Presence`, or `Result` (`proto/composite-value-semantics`; use `equals`).
 - Implicit coercions and non-boolean conditions (`proto/explicit-bool-condition`, `proto/no-implicit-coercion`).
-- `null` or `undefined` as business values (express absence with `Option<T>` or `Presence<T>`).
+- `null` or `undefined` as business values (express absence with `Option<T>` or `Presence<T>`; a number prop with `empty: 'accept'` takes `null`).
 - Dynamic or unsupported element tags, unknown prop schemas, forged handles, unknown lifecycle hooks (such as `onMounted`), or extra option keys asserted through `as any`.
 
 ## Emitted ABI Guarantees (6 Official Targets)

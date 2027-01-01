@@ -1,5 +1,0 @@
-{
-  "code": "host-lowering",
-  "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-parts/captions.proto.ts.txt:779-795: Flutter does not implement anatomy label pairs."
-}

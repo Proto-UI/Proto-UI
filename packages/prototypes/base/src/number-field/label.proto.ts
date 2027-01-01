@@ -1,101 +1,122 @@
-import type { NumberFieldPartProps } from './types';
-import type { NumberFieldLabelExposes } from './types';
 import {
+  asAccessible,
   defineAsHook,
   definePrototype,
   tw,
-  type DefHandle,
-  type RendererHandle,
-  type RunHandle,
-} from '@proto.ui/core';
-import { asAccessible, asAxisInput } from '@proto.ui/hooks';
-import {
-  NUMBER_FIELD_CONTEXT,
-  NUMBER_FIELD_FAMILY,
-  numberFieldMethod,
-  type NumberFieldContext,
-} from './shared';
-function setup(def: DefHandle<{}>) {
+  type AsHook,
+  type AxisSample,
+  type Definition,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
+import { NUMBER_FIELD_FAMILY } from './authoring';
+import { NUMBER_FIELD_AUTHORING_CONTEXT, type NumberFieldContext } from './authoring-context';
+
+export interface NumberFieldLabelHookResult {
+  readonly scrub: StateHandle<boolean>;
+}
+
+function setup(def: Definition) {
   def.anatomy.claim(NUMBER_FIELD_FAMILY, { role: 'label' });
   asAccessible().part(NUMBER_FIELD_FAMILY, { key: 'label' });
-  const input = asAxisInput();
-  input.configure({ anatomy: NUMBER_FIELD_FAMILY, inputRole: 'label', geometryRole: 'label' });
-  const scrub = def.state.bool('scrub', false);
-  def.rule({
-    when: (w) => w.state(scrub).eq(true),
-    intent: (i) => i.feedback.style.use(tw('cursor-ew-resize select-none')),
+  const context = def.context.consumeOptional<NumberFieldContext>(NUMBER_FIELD_AUTHORING_CONTEXT);
+  const scrub = def.state.define<boolean>('scrub', { initialize: () => false });
+  const sessionActive = def.state.define<boolean>('scrubSessionActive', {
+    initialize: () => false,
   });
-  let accepted = false;
-  let cancelOwner: (() => unknown) | null = null;
-  const cancelActive = () => {
-    const cancel = cancelOwner;
-    accepted = false;
-    cancelOwner = null;
-    cancel?.();
-  };
-  input.on((run, sample) => {
+  def.rule({
+    when: (read) => read.get(scrub),
+    style: tw('cursor-ew-resize select-none'),
+  });
+  const enabled = def.derive<boolean>('scrubEnabled', (read) => {
+    const c = read.get(context);
+    return (
+      c.kind === 'some' &&
+      c.value.scrub &&
+      !c.value.disabled &&
+      !c.value.readOnly &&
+      !c.value.composing
+    );
+  });
+  const direction = def.derive<'ltr' | 'rtl'>('scrubDirection', (read) => {
+    const c = read.get(context);
+    return c.kind === 'some' ? c.value.direction : 'ltr';
+  });
+  const axisReadOnly = def.derive<boolean>('scrubReadOnly', (read) => {
+    const c = read.get(context);
+    return c.kind === 'some' ? c.value.readOnly : false;
+  });
+  const sync = def.action('syncLabel', (run) => {
+    run.set(scrub, run.get(enabled));
+  });
+  def.observe(context, sync);
+  def.lifecycle.onCreated(sync);
+  // The unmount clears the affordance, and an unchanged context does not run the observer again.
+  def.lifecycle.onMounted(sync);
+  const onAxis = def.action<[AxisSample], void>('onAxis', (run, sample) => {
     if (sample.phase === 'cancel') {
-      // Retain only the scoped semantic cancellation command, never a host
-      // target. Detaching this Label must still end its original Root session.
-      cancelActive();
+      // A refused start owns nothing, so its cancel must leave the running scrub alone.
+      if (!run.get(sessionActive)) return;
+      run.set(sessionActive, false);
+      // Detaching the Label retires its own axis session; the Root cancels the
+      // active scrub from its part subscription while this instance has no domain.
+      if (sample.reason === 'target-detached' || sample.reason === 'disposed') return;
+      const roots = run.anatomy.order.partsOf(NUMBER_FIELD_FAMILY, 'root');
+      if (roots.length > 0) roots.at(0).call('cancelScrub');
+      return;
+    }
+    const roots = run.anatomy.order.partsOf(NUMBER_FIELD_FAMILY, 'root');
+    if (roots.length === 0) {
+      run.set(sessionActive, false);
       return;
     }
     if (sample.phase === 'start') {
-      let owner: ReturnType<typeof run.anatomy.partsOf>[number] | undefined;
-      try {
-        owner = run.anatomy.partsOf(NUMBER_FIELD_FAMILY, 'root')[0];
-      } catch (error) {
-        if ((error as { code?: string })?.code !== 'ANATOMY_CLAIM_INVALID') throw error;
+      const root = roots.at(0);
+      if (root.get('dragging')) {
+        run.set(sessionActive, false);
+        return;
       }
-      const cancel = owner?.getExpose('cancelScrub');
-      cancelOwner = typeof cancel === 'function' ? () => cancel() : null;
-      accepted = !!numberFieldMethod(run, 'beginScrub');
-      if (!accepted) cancelOwner = null;
+      run.set(sessionActive, true);
+      root.call('beginScrub');
       return;
     }
-    if (!accepted) return;
+    if (!run.get(sessionActive)) return;
+    roots.at(0).call('scrubBy', sample.totalX);
     if (sample.phase === 'end') {
-      accepted = false;
-      cancelOwner = null;
-      numberFieldMethod(run, 'scrubBy', sample.totalDelta);
-      numberFieldMethod(run, 'endScrub');
-      return;
+      run.set(sessionActive, false);
+      roots.at(0).call('endScrub');
     }
-    numberFieldMethod(run, 'scrubBy', sample.totalDelta);
   });
-  const sync = (run: RunHandle<NumberFieldPartProps>) => {
-    let c: NumberFieldContext | null = null;
-    try {
-      c = run.context.read(NUMBER_FIELD_CONTEXT);
-    } catch (error) {
-      if ((error as { code?: string })?.code !== 'CONTEXT_DISCONNECTED') throw error;
-    }
-    if (!c) {
-      scrub.set(false, 'reason: number label disconnected');
-      input.sync({ disabled: true });
-      return;
-    }
-    const enabled = c.scrub && !c.disabled && !c.readOnly && !c.composing;
-    scrub.set(enabled, 'reason: number label scrub affordance');
-    input.sync({
-      axis: 'horizontal',
-      direction: c.direction,
-      disabled: !enabled,
-      readOnly: c.readOnly,
-    });
-  };
-  def.context.subscribe(NUMBER_FIELD_CONTEXT, sync);
-  def.lifecycle.onMounted(sync);
-  def.lifecycle.onUpdated(sync);
-  def.lifecycle.onUnmounted(cancelActive);
-  def.lifecycle.onBeforeDispose(cancelActive);
-  return (r: RendererHandle<any>) => r.slot();
+  def.view.axis({
+    mode: 'horizontal',
+    direction,
+    disabled: def.derive<boolean>('scrubAxisDisabled', (read) => !read.get(enabled)),
+    readOnly: axisReadOnly,
+    family: NUMBER_FIELD_FAMILY,
+    inputRole: 'label',
+    geometryRole: 'label',
+    onSample: onAxis,
+  });
+  def.lifecycle.onUnmounted(
+    def.action('clearLabelScrub', (run) => {
+      run.set(scrub, false);
+    })
+  );
+  return { scrub };
 }
-export const asNumberFieldLabel = defineAsHook<NumberFieldPartProps, NumberFieldLabelExposes>({
-  name: 'as-number-field-label',
-  setup,
-});
-export default definePrototype<NumberFieldPartProps, NumberFieldLabelExposes>({
+
+export const asNumberFieldLabel: AsHook<NumberFieldLabelHookResult> =
+  defineAsHook<NumberFieldLabelHookResult>({
+    name: 'as-number-field-label',
+    setup,
+    projectHandle(_captured, result) {
+      return { ...result, render: (r: { slot(): unknown }) => r.slot() };
+    },
+  });
+
+export default definePrototype({
   name: 'base-number-field-label',
-  setup,
+  setup() {
+    asNumberFieldLabel();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });

@@ -9,7 +9,7 @@ cases:
   - id: T-CALENDAR-SELECTION-0001-CASE-CAPTURE
     title: Valid request capture precedes observable effects and follows setup lifetime
     covers: [C-CALENDAR-SELECTION-0001-CAPTURE]
-    expectation: request-bound-read-only-capture-without-invalid-or-no-op-notifications
+    expectation: Register one function twice in setup. It receives a separate ReadContext and an id and viewEpoch record once per valid request. The reader sees the previous value before State, Context and proposals. Invalid and no-op requests do not notify. A failed capture rolls back the request, late registration fails and disposal releases subscriptions.
   - id: T-CALENDAR-SELECTION-0001-CASE-SESSIONS
     title: Reentrant request completion matches actual controlled and uncontrolled opening sessions
     covers: [C-CALENDAR-SELECTION-0001-PICKER, P-BASE-POPOVER-OPEN-SESSION]

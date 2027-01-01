@@ -184,7 +184,9 @@ An unoptimized build draws glass many times slower. An application can optimize 
 opt-level = 3
 ```
 
-Flutter consumers place both `support/flutter/proto_support.dart` and `support/flutter/proto_async.dart` beside generated Dart modules that import support. The latter contains typed dispatch and owned-task primitives. Components proven local-only import neither file.
+Flutter consumers place both `support/flutter/proto_support.dart` and `support/flutter/proto_async.dart` beside generated Dart modules that import support. The latter contains typed dispatch and owned-task primitives. Components proven local-only import neither file. A component that finds items by typed letters or writes a date also imports `support/flutter/proto_text.dart`, one that writes or reads numbers in a format `support/flutter/proto_number.dart`, one with an overlay `support/flutter/proto_overlay.dart`, and one that scrolls both ways `support/flutter/proto_scroll.dart`.
+
+Dates and formatted numbers are written in English. An application with other languages sets `protoDateFormat` and `protoNumberFormat` on Flutter, or calls `set_date_writer` and `set_number_writer` on GPUI, once, before the first part is shown.
 
 Glass at rest on Flutter is in four more files of `support/flutter`, which an application adds only when it draws glass. `proto_glass.dart` and `proto_optics.dart` go beside the others, `proto_glass.frag` and `proto_optics.glsl` into `shaders/`, and the application names the shader in its own manifest:
 
@@ -200,9 +202,11 @@ flutter:
 - Parts that do not overlap can share one copy of the backdrop below a `BackdropGroup`. The application adds the group, because only it knows what overlaps.
 - No ancestor may clip the shadow, or save a layer with `Clip.antiAliasWithSaveLayer`.
 - Small glass keeps the scheme of the theme and averages its backdrop once per part, sharing that mean across tint shade, small colour and shadow. Every glass subtracts the system's corner sink from the circular depth, so a capsule keeps the outline of the system. Lens shapes that melt together and perspective are not drawn.
-- The Flutter compiler lowers a `material` slot with an `in-app-backdrop` source on an element root to `ProtoGlass` and adds `import 'proto_glass.dart';` beside `proto_support.dart`. Regular and clear candidates are admitted, with `tint: 'style-fill'` on regular glass and press deformation. Tinted candidates pass `tint: fill` and pressed-phase candidates pass `pressed`.
+- The Flutter compiler lowers a `material` slot with an `in-app-backdrop` source on an element root to `ProtoGlass` and adds `import 'proto_glass.dart';` beside `proto_support.dart`. All variants are admitted, with `tint: 'style-fill'` on regular glass and press deformation. Tinted candidates pass `tint: fill` and pressed-phase candidates pass `pressed`.
+- The `lens` of a held control has its measures on the screen, so it follows the scale of the part. It reads the live backdrop and never shares a copy, because it may lie over other glass. `labels` is a warning: Flutter paints them after the lens.
+- With `fade`, `ProtoGlassFade` keeps the style over the glass and lets it go on a spring. The tokens for place and size then lie around the glass, all others inside it.
 - The generated widget asks `TokenTheme.surface` for a `TokenSurface` (`fill`, `radius`, theme-stated `scheme`, and `contentTokens` without the background fill). The inner `TokenStyle` receives `contentTokens` so the content keeps its foreground above the glass, and `fallback` receives `fill` for opaque fallback painting.
-- Lowering refuses with `host-lowering` for `adaptive-blur`, `lens`, `fade`, `minify`, `labels`, `style-fill` tint on `clear`, `follows-glass` content, `behind-window`, `owned-scene`, non-element roots and `material` callbacks. At runtime the widget returns the plain styled `TokenStyle` with all tokens whenever `TokenTheme.surface` or its `fill` is missing, or when candidate conditions do not match exactly one rule.
+- Lowering refuses with `host-lowering` for `adaptive-blur`, `style-fill` tint on another variant than regular, `follows-glass` content, `behind-window`, `owned-scene`, non-element roots and `material` callbacks. At runtime the widget returns the plain styled `TokenStyle` with all tokens whenever `TokenTheme.surface` or its `fill` is missing, or when candidate conditions do not match exactly one rule.
 
 ## Lint and editor-facing analysis
 

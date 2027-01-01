@@ -1,4 +1,5 @@
 /** Portable capability declarations and validation of the selected host binding. */
+import { OVERLAY_LAYOUT_INPUTS, overlayLayoutNames } from './ir/overlay-layout.ts';
 import {
   snapshotMaterialCandidate,
   snapshotMaterialSlot,
@@ -70,6 +71,13 @@ export interface CapabilityTargetBinding {
   unexpressed?: readonly UnexpressedFact[];
   /** Static roles the host has no role value for, with the reason, which compile without the role. */
   unexpressedRoles?: Readonly<Record<string, string>>;
+  /**
+   * Glass that the host does not draw: a `lens` leaves the fill, a `fade` happens at once, and
+   * `labels` over a lens stay as they are.
+   */
+  unexpressedGlass?: Readonly<Partial<Record<'lens' | 'fade' | 'labels', string>>>;
+  /** Why the host lines up no target, so that each request is answered with `unsupported-host`. */
+  unexpressedAlignment?: string;
   modes?: readonly string[];
   policies?: Readonly<Record<string, readonly string[]>>;
   metadata?: readonly string[];
@@ -98,32 +106,66 @@ interface CapabilityDeclaration {
   metadata?: Readonly<Record<string, CapabilityMetadataShape>>;
 }
 
-export function overlayLayoutIssue(layout: unknown, space?: boolean): string | undefined {
-  if (!space) return 'availableLayout requires availableSpace.';
-  if (!layout || typeof layout !== 'object' || Array.isArray(layout))
-    return 'availableLayout requires a static layout record.';
-  const { edge, extent, fraction } = layout as Record<string, unknown>;
-  if (
-    Object.keys(layout).some((key) => !['edge', 'extent', 'fraction'].includes(key)) ||
-    typeof edge !== 'string' ||
-    !['top', 'right', 'bottom', 'left'].includes(edge) ||
-    (extent !== 'intrinsic' && extent !== 'fraction') ||
-    (fraction !== undefined &&
-      (typeof fraction !== 'number' || !Number.isFinite(fraction) || fraction < 0 || fraction > 1))
-  )
-    return 'Invalid availableLayout edge, extent or fraction.';
+/** An overlay on a root with more than its own hit region shares one surface with the rest. */
+export function isOverlaySurface(capabilities: readonly { readonly kind: string }[]): boolean {
+  return (
+    capabilities.some(({ kind }) => kind === 'overlay') &&
+    capabilities.some(({ kind }) => kind !== 'overlay' && kind !== 'hitParticipation')
+  );
+}
+
+/** Whether an overlay lays its root out on one edge of the available region. */
+export const hasEdgeLayout = ({ inputs, policies }: CapabilityUse<'overlay'>): boolean =>
+  inputs.some(({ name }) => Object.hasOwn(OVERLAY_LAYOUT_INPUTS, name)) ||
+  Object.keys(policies ?? {}).some((name) => Object.hasOwn(OVERLAY_LAYOUT_INPUTS, name));
+
+/** What keeps the layout inputs of an overlay from being a whole layout. */
+export function overlayLayoutIssue(use: CapabilityUse<'overlay'>): string | undefined {
+  const given = new Set([
+    ...use.inputs.map(({ name }) => name),
+    ...Object.keys(use.policies ?? {}),
+  ]);
+  const names = Object.keys(OVERLAY_LAYOUT_INPUTS) as (keyof typeof OVERLAY_LAYOUT_INPUTS)[];
+  const used = names.filter((name) => given.has(name));
+  if (!used.length) return;
+  if (!use.meta?.availableSpace) return 'availableLayout requires availableSpace.';
+  const groups = new Set(used.map((name) => OVERLAY_LAYOUT_INPUTS[name][0]));
+  for (const name of names) {
+    const path = OVERLAY_LAYOUT_INPUTS[name];
+    const needed = path.length === 2 ? groups.has(path[0]) : /Edge|Extent/.test(name);
+    if (needed && !given.has(name)) return `availableLayout requires ${path.join('.')}.`;
+  }
 }
 
 const CAPABILITY_ROWS = {
   overlay: {
     category: 'presentation',
-    inputs: { open: 'bool', portal: 'bool', container: 'text' },
+    inputs: {
+      open: 'bool',
+      portal: 'bool',
+      container: 'text',
+      layoutEdge: 'text',
+      layoutExtent: 'text',
+      layoutFraction: 'number',
+      layoutMinimumUnit: 'text',
+      layoutMinimumValue: 'number',
+      layoutMaximumUnit: 'text',
+      layoutMaximumValue: 'number',
+      layoutDisplacement: 'number',
+      layoutInsetSize: 'number',
+      layoutInsetUntil: 'number',
+      layoutSettleWhen: 'bool',
+      layoutSettleResponse: 'number',
+      layoutSettleDamping: 'number',
+    },
+    policies: overlayLayoutNames,
     required: ['open'],
     sourceOptions: [
       'family',
       'trigger',
       'anchor',
       'modal',
+      'boundaryStack',
       'layerRole',
       'availableSpace',
       'availableLayout',
@@ -131,9 +173,9 @@ const CAPABILITY_ROWS = {
     metadata: {
       regions: 'record',
       modal: 'bool',
+      boundaryStack: 'bool',
       layerRole: 'text',
       availableSpace: 'bool',
-      availableLayout: 'record',
     },
   },
   contextMenuInput: {
@@ -146,12 +188,13 @@ const CAPABILITY_ROWS = {
   positioning: {
     category: 'presentation',
     inputsTogether: [['x', 'y']],
-    inputNeeds: { anchorWidth: 'x', anchorHeight: 'x' },
+    inputNeeds: { anchorWidth: 'x', anchorHeight: 'x', atPoint: 'x' },
     inputs: {
       placement: 'text',
       align: 'text',
       x: 'number',
       y: 'number',
+      atPoint: 'bool',
       anchorWidth: 'number',
       anchorHeight: 'number',
       sideOffset: 'number',
@@ -159,6 +202,7 @@ const CAPABILITY_ROWS = {
       avoidCollisions: 'bool',
       overAnchor: 'bool',
       collisionPadding: 'number',
+      excludeAnchorTranslation: 'bool',
       arrowWidth: 'number',
       arrowHeight: 'number',
       arrowRadius: 'number',
@@ -182,7 +226,7 @@ const CAPABILITY_ROWS = {
   },
   focusScope: {
     category: 'presentation',
-    inputs: { trap: 'bool', loop: 'bool', reason: 'text' },
+    inputs: { entry: 'text', trap: 'bool', loop: 'bool', reason: 'text' },
     policies: {
       entry: ['first', 'container', 'manual'],
       restore: ['trigger', 'previous', 'none'],
@@ -213,7 +257,14 @@ const CAPABILITY_ROWS = {
       activation: ['immediate', 'directional'],
       contactBasis: ['preserve-start', 'cancel-on-extent-change'],
     },
-    sourceOptions: ['family', 'inputRole', 'geometryRole', 'travelRole'],
+    sourceOptions: [
+      'family',
+      'inputRole',
+      'geometryRole',
+      'travelRole',
+      'originRole',
+      'deltaBasisRole',
+    ],
     metadata: { regions: 'record' },
     callbackKey: 'onSample',
   },
@@ -234,11 +285,19 @@ const CAPABILITY_ROWS = {
   },
   presence: {
     category: 'presentation',
-    inputs: { present: 'bool', duration: 'number', interrupt: 'text' },
+    inputs: {
+      present: 'bool',
+      duration: 'number',
+      interrupt: 'text',
+      closedCase: 'text',
+      enteredCase: 'text',
+    },
     required: ['present'],
     modes: ['transition', 'immediate'],
     policies: { until: ['motion'], interrupt: ['reverse', 'wait', 'immediate'] },
     callbackKey: 'onSample',
+    sourceOptions: ['closed', 'entered', 'easing', 'channelEasing'],
+    metadata: { path: 'record' },
   },
   material: {
     category: 'presentation',
@@ -322,7 +381,7 @@ const CAPABILITY_ROWS = {
   focus: {
     category: 'trait',
     inputs: { disabled: 'bool', participates: 'bool', selected: 'bool', active: 'bool' },
-    metadata: { publish: 'text', command: 'text', blurCommand: 'text' },
+    metadata: { publish: 'text', command: 'text', blurCommand: 'text', scopeEntry: 'bool' },
   },
   focusRoving: {
     category: 'presentation',
@@ -406,6 +465,10 @@ export type CapabilitySlice<K extends CapabilityKind> = {
   readonly hostLimits?: { readonly [N in keyof Row<K>['inputs'] & string]?: string };
   readonly unexpressed?: readonly UnexpressedFact<keyof Row<K>['inputs'] & string>[];
   readonly unexpressedRoles?: Readonly<Record<string, string>>;
+  readonly unexpressedGlass?: K extends 'material-rule'
+    ? CapabilityTargetBinding['unexpressedGlass']
+    : never;
+  readonly unexpressedAlignment?: K extends 'positioning' ? string : never;
   readonly modes?: Row<K> extends { modes: readonly (infer M)[] } ? readonly M[] : never;
   readonly policies?: Row<K> extends { policies: infer P extends Record<string, readonly string[]> }
     ? { readonly [N in keyof P]?: readonly P[N][number][] }
@@ -453,6 +516,71 @@ export function capabilityInputIssue(
     if (supplied.has(name) && !supplied.has(other))
       return `${kind} input ${name} requires input ${other}.`;
   return undefined;
+}
+
+const finite = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value);
+const isPlain = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+const isLength = (value: unknown, share: string): boolean =>
+  isPlain(value) &&
+  Object.keys(value).sort().join() === ['px', 'rootText', share].sort().join() &&
+  Object.values(value).every(finite);
+const isTranslation = (value: unknown): boolean =>
+  Array.isArray(value) && value.length === 2 && value.every((axis) => isLength(axis, 'ownBox'));
+const PRESENCE_CHANNELS: Readonly<Record<string, (value: unknown) => boolean>> = {
+  opacity: (value) => finite(value) && value >= 0 && value <= 1,
+  top: (value) => isLength(value, 'containingBlock'),
+  translate: (value) =>
+    isPlain(value)
+      ? Object.keys(value).join() === 'cases' &&
+        isPlain(value.cases) &&
+        Object.values(value.cases).every(isTranslation)
+      : isTranslation(value),
+};
+const isEasing = (value: unknown): boolean =>
+  Array.isArray(value) &&
+  value.length === 4 &&
+  value.every(finite) &&
+  [value[0], value[2]].every((x) => x >= 0 && x <= 1);
+
+/** The input that picks the translation at each end of a presence path. */
+export const PRESENCE_CASES = { closed: 'closedCase', entered: 'enteredCase' } as const;
+
+/** What keeps a presence path from compiling, or nothing. `inputs` holds the names that are given. */
+export function presencePathIssue(
+  path: object | undefined,
+  inputs: ReadonlySet<string>
+): string | undefined {
+  for (const [end, input] of Object.entries(PRESENCE_CASES)) {
+    const translate = (path as Record<string, { translate?: unknown }> | undefined)?.[end]
+      ?.translate;
+    if (isPlain(translate) !== inputs.has(input))
+      return `The cases of the ${end} translation and the input ${input} need each other.`;
+  }
+  if (!path) return;
+  const { closed, entered, easing, channelEasing } = path as Readonly<Record<string, unknown>>;
+  if (!isPlain(closed) || !isPlain(entered))
+    return 'A presence path needs both `closed` and `entered` as constant records.';
+  const channels = Object.keys(closed).sort();
+  if (!channels.length || channels.join() !== Object.keys(entered).sort().join())
+    return 'Both ends of a presence path need the same channels.';
+  for (const name of channels) {
+    const fits = PRESENCE_CHANNELS[name];
+    if (!fits) return `The compiler has no presence path for ${name}.`;
+    if (!fits(closed[name]) || !fits(entered[name]))
+      return `The presence path of ${name} needs constant, finite values at both ends.`;
+  }
+  if (easing !== undefined && !isEasing(easing))
+    return 'The easing of a presence path needs four constant numbers of a cubic curve.';
+  if (
+    channelEasing !== undefined &&
+    (!isPlain(channelEasing) ||
+      !Object.entries(channelEasing).every(
+        ([name, value]) => channels.includes(name) && isEasing(value)
+      ))
+  )
+    return 'The channel easing of a presence path needs a cubic curve for channels of the path.';
 }
 
 /** Check portable metadata before applying any target's narrower supported slice. */

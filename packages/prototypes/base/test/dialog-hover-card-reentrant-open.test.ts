@@ -10,7 +10,7 @@ import {
 import { EVENT_GLOBAL_TARGET_CAP, EVENT_ROOT_TARGET_CAP } from '@proto.ui/module-event';
 import { EXPOSES_RECORD_SINK_CAP } from '@proto.ui/module-expose-state';
 import { dialogContent, dialogMask, dialogRoot, dialogTrigger } from '../src/dialog';
-import { DIALOG_CONTEXT } from '../src/dialog/shared';
+import { DIALOG_CONTEXT } from '../src/dialog/authoring';
 import { hoverCardContent, hoverCardRoot, hoverCardTrigger } from '../src/hover-card';
 
 for (const proto of [
@@ -64,7 +64,7 @@ describe('Dialog and HoverCard reentrant open state', () => {
     ]);
   });
 
-  it('dialogRoot clears stale openFocusReason/returnFocusReason on programmatic controlled prop changes', async () => {
+  it('dialogRoot does not keep the focus reason of a request for programmatic controlled prop changes', async () => {
     const root = document.createElement('base-dialog-root') as any;
     const trigger = document.createElement('base-dialog-trigger') as any;
     const content = document.createElement('base-dialog-content') as any;
@@ -89,15 +89,14 @@ describe('Dialog and HoverCard reentrant open state', () => {
     expect(root.getExposes().open.get()).toBe(false);
 
     // Inspect DIALOG_CONTEXT via a lightweight subscriber probe on programmatic open/close.
-    const seenReasons: Array<{ open: boolean; openFocus: unknown; returnFocus: unknown }> = [];
+    const seenReasons: Array<{ open: boolean; focusReason: unknown }> = [];
     const probeProto = {
       name: 'wave5-dialog-context-probe',
       setup(def: any) {
         def.context.subscribe(DIALOG_CONTEXT, (_run: any, next: any) => {
           seenReasons.push({
             open: next.open,
-            openFocus: next.openFocusReason,
-            returnFocus: next.returnFocusReason,
+            focusReason: next.focusReason,
           });
         });
       },
@@ -107,7 +106,7 @@ describe('Dialog and HoverCard reentrant open state', () => {
     root.append(probe);
     await flush();
 
-    // Programmatic controlled open & close without requestDialogOpen.
+    // Programmatic controlled open & close without a request.
     setElementProps(root, { open: true });
     await flush();
     setElementProps(root, { open: false });
@@ -115,8 +114,8 @@ describe('Dialog and HoverCard reentrant open state', () => {
 
     const openStep = seenReasons.find((s) => s.open === true);
     const closeStep = [...seenReasons].reverse().find((s) => s.open === false);
-    expect(openStep).toEqual({ open: true, openFocus: null, returnFocus: null });
-    expect(closeStep).toEqual({ open: false, openFocus: null, returnFocus: null });
+    expect(openStep).toEqual({ open: true, focusReason: 'programmatic' });
+    expect(closeStep).toEqual({ open: false, focusReason: 'programmatic' });
   });
 
   it('dialogMask does not preventDefault pointerdown while closed and syncs live DIALOG_CONTEXT.open on mount', async () => {

@@ -263,29 +263,26 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.match(badScrollRecordRejected.error.message, /ScrollSample record/);
 });
 
-test('content leaves at once on GPUI: an exit transition or a composed component is refused', () => {
-  const presence = ({ capabilities }) => capabilities.find(({ kind }) => kind === 'presence');
-  const { component } = officialPart('base/collapsible/content');
-  const shared = new Map(
-    [...(component.families ?? []), ...component.keys.map(({ binding }) => binding)].map(
-      ({ id }, index) => [id, `super::shared_${index}`]
-    )
-  );
-  assert.throws(() => emitGpui(component, { shared }), /GPUI printer entered/);
-  const leaving = structuredClone(component);
-  presence(leaving).mode = 'transition';
-  const refused = rejected(leaving, { shared });
-  assert.equal(refused.entered, false);
-  assert.equal(refused.error.code, 'host-lowering');
-  assert.deepEqual(refused.error.source, presence(leaving).source);
-
+test('GPUI refuses content that leaves with a component in it and a focus scope that it cannot keep', () => {
   const parent = JSON.parse(baseline.get('source/authoring-shelf/shelf.Shelf/ir.json.golden'));
-  parent.capabilities.push(structuredClone(presence(component)));
   const present = parent.behaviors.find(
     ({ phase, binding }) => phase === 'pure' && binding.type === 'bool'
   );
-  parent.capabilities.at(-1).inputs[0].fn = present.binding.id;
+  const { source } = parent.view;
+  const input = (name) => ({ name, fn: present.binding.id, source });
+  parent.capabilities.push({
+    kind: 'presence',
+    mode: 'transition',
+    source,
+    inputs: [input('present')],
+  });
   assert.match(rejected(parent).error.message, /cannot leave with the content/);
+
+  const panel = JSON.parse(baseline.get('source/authoring-parts/bubble.Panel/ir.json.golden'));
+  const scope = { kind: 'focusScope', inputs: [], source: panel.source };
+  panel.capabilities = panel.capabilities.filter(({ kind }) => kind !== 'boundary');
+  panel.capabilities.push({ ...scope, policies: { entry: 'first', restore: 'previous' } });
+  assert.match(rejected(panel).error.message, /a focus scope needs `def.view.boundary`/);
 });
 
 test('GPUI roving admission rejects unsupported inputs, policies, callbacks, and effect forms', () => {
@@ -399,6 +396,40 @@ test('shared GPUI capability and event tables match target description and stay 
   }
   assert.deepEqual(
     [...GPUI_LOCAL_EVENTS].sort(),
-    [...GPUI_PRESS_EVENTS, ...GPUI_KEY_EVENTS, ...GPUI_POINTER_EVENTS].sort()
+    [...GPUI_PRESS_EVENTS, ...GPUI_KEY_EVENTS, ...GPUI_POINTER_EVENTS, 'host:dblclick'].sort()
   );
+});
+
+test('GPUI takes a presence path that has a time of its own and a window to stand in', () => {
+  const { component } = officialPart('duostrap/dialog/mask');
+  const change = (edit) => {
+    const ir = structuredClone(component);
+    edit(
+      ir,
+      ir.capabilities.find(({ kind }) => kind === 'presence')
+    );
+    return rejected(ir);
+  };
+  for (const [edit, reason] of [
+    [
+      (ir, use) => {
+        const { fn, source } = use.inputs[1];
+        const inputs = ['response', 'damping'].map((name) => ({ name, fn, source }));
+        ir.capabilities.push({ kind: 'motion', source, inputs });
+        use.policies.until = 'motion';
+        use.inputs.pop();
+      },
+      /a presence path ends by its own time/,
+    ],
+    [
+      (_, { meta: { path } }) =>
+        (path.closed.top = path.entered.top = { px: 0, rootText: 0, containingBlock: 0 }),
+      /a presence path moves the top of a layer that stands in the window/,
+    ],
+  ]) {
+    const { entered, error } = change(edit);
+    assert.equal(entered, false);
+    assert.equal(error.code, 'host-lowering', error.message);
+    assert.match(error.message, reason);
+  }
 });

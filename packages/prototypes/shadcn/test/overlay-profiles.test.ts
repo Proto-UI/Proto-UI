@@ -132,9 +132,9 @@ describe('source-bound overlay style owners', () => {
         expect.arrayContaining([
           'transition-opacity',
           profile === 'new-york-v4' ? 'duration-200' : 'duration-100',
-          'data-[open]:animate-in',
-          'data-[open]:fade-in-0',
-          'data-[open]:zoom-in-95',
+          'animate-in',
+          'fade-in-0',
+          'zoom-in-95',
         ])
       );
       expect(tokens(content)).not.toContain('transition-all');

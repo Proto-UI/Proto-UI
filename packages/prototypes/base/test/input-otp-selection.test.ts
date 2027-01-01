@@ -53,6 +53,16 @@ describe.each(['base', 'shadcn', 'brutalist'])('%s OTP selection consumer', (fam
     return { root, input, slots, editor, active, select, field };
   };
 
+  it('draws the characters that each slot holds after an edit', async () => {
+    const m = await mount();
+    const drawn = () => m.slots.map((s: any) => (s.shadowRoot ?? s).textContent.trim());
+    expect(drawn()).toEqual(['1', '2', '3', '4']);
+    m.editor.value = '98';
+    m.editor.dispatchEvent(new InputEvent('input', { bubbles: true, data: '98' }));
+    await flush();
+    expect(drawn()).toEqual(['9', '8', '', '']);
+  });
+
   it('uses the real middle caret and selected range without value or completion proposals', async () => {
     const m = await mount();
     const changed: unknown[] = [],

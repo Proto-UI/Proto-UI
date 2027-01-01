@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { definePrototype } from '@proto.ui/core';
+import { definePrototype } from '@proto.ui/core/authoring';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as base from '../src/drawer';
+import { asDrawerAcceptedSide } from '../src/drawer/accepted-side.proto';
 import * as shadcn from '../../shadcn/src/drawer';
 
 const roots: HTMLElement[] = [];
@@ -46,35 +47,39 @@ function fixture(side = 'bottom', mixed = false) {
   roots.push(root);
   return { root, content, header };
 }
-function probe(target: { handle?: base.DrawerAcceptedSideObservation; values: unknown[] }) {
+type Facts = { read?: () => string; values: string[] };
+function probe(facts: Facts) {
   const name = `x-drawer-side-probe-${++id}`;
   register(
     definePrototype({
       name,
-      setup() {
-        const a = base.asDrawerAcceptedSide();
-        expect(base.asDrawerAcceptedSide()).toBe(a);
-        target.handle = a;
-        a.observe((value) => target.values.push(value));
+      setup(def) {
+        const { side } = asDrawerAcceptedSide();
+        def.expose.state('side', side);
+        def.observe(
+          side,
+          def.action('seen', (run) => void facts.values.push(run.get(side)))
+        );
+        return (r) => r.el('div', {}, [r.slot()]);
       },
     })
   );
-  return document.createElement(name);
+  const element = document.createElement(name) as any;
+  facts.read = () => element.getExposes().side.get();
+  return element as HTMLElement;
 }
 const tokens = (node: Element) => (node.getAttribute('data-pui-style') ?? '').split(' ');
 
-describe('owner-local read-only Drawer direction', () => {
+describe('owner-local Drawer direction', () => {
   it.each(['top', 'right', 'bottom', 'left'])(
-    'initial %s side reaches Header through accepted Content, without public write authority',
+    'initial %s side reaches Header through accepted Content',
     async (side) => {
       const p = fixture(side),
-        facts = { values: [] } as Parameters<typeof probe>[0];
+        facts = { values: [] } as Facts;
       p.header.append(probe(facts));
       document.body.append(p.root);
       await flush();
-      expect(facts.handle?.read()).toBe(side);
-      expect(Object.keys(facts.handle!)).toEqual(['read', 'observe']);
-      expect(Object.isFrozen(facts.handle)).toBe(true);
+      expect(facts.read!()).toBe(side);
       expect(Object.keys(p.header.getExposes())).toEqual([]);
       expect(tokens(p.header)).toEqual(
         expect.arrayContaining(['flex', 'flex-col', 'gap-0.5', 'p-4'])
@@ -107,23 +112,23 @@ describe('owner-local read-only Drawer direction', () => {
       inner = fixture('right', true);
     const emptyRoot = document.createElement(base.drawerRoot.name);
     roots.push(emptyRoot);
-    const a = { values: [] } as Parameters<typeof probe>[0],
-      b = { values: [] } as Parameters<typeof probe>[0];
-    const missing = { values: [] } as Parameters<typeof probe>[0];
+    const a = { values: [] } as Facts,
+      b = { values: [] } as Facts;
+    const missing = { values: [] } as Facts;
     outer.header.append(probe(a));
     inner.header.append(probe(b));
     emptyRoot.append(probe(missing));
     outer.content.append(inner.root, emptyRoot);
     document.body.append(outer.root);
     await flush();
-    expect(a.handle?.read()).toBe('top');
-    expect(b.handle?.read()).toBe('right');
-    expect(missing.handle?.read()).toBeNull();
+    expect(a.read!()).toBe('top');
+    expect(b.read!()).toBe('right');
+    expect(missing.read!()).toBe('');
     setElementProps(outer.content, { side: 'left' });
     await flush();
-    expect(a.handle?.read()).toBe('left');
-    expect(b.handle?.read()).toBe('right');
-    expect(missing.handle?.read()).toBeNull();
+    expect(a.read!()).toBe('left');
+    expect(b.read!()).toBe('right');
+    expect(missing.read!()).toBe('');
     inner.root.remove();
     await flush();
     const count = b.values.length;
@@ -134,97 +139,63 @@ describe('owner-local read-only Drawer direction', () => {
   it('an early observer binds late Content, releases replacement, and does not retain retired subscriptions', async () => {
     const root = document.createElement(base.drawerRoot.name);
     roots.push(root);
-    const facts = { values: [] } as Parameters<typeof probe>[0];
+    const facts = { values: [] } as Facts;
     root.append(probe(facts));
     document.body.append(root);
     await flush();
-    expect(facts.handle?.read()).toBeNull();
+    expect(facts.read!()).toBe('');
     const old = document.createElement(base.drawerContent.name) as any;
     setElementProps(old, { side: 'top', enterDuration: 0, leaveDuration: 0 });
     old.append(root.firstElementChild!);
     root.append(old);
     await flush();
-    expect(facts.handle?.read()).toBe('top');
+    expect(facts.read!()).toBe('top');
     root.append(old.firstElementChild!);
     old.remove();
     await flush();
-    expect(facts.handle?.read()).toBeNull();
+    expect(facts.read!()).toBe('');
     const next = document.createElement(base.drawerContent.name);
     setElementProps(next, { side: 'right', enterDuration: 0, leaveDuration: 0 });
     next.append(root.firstElementChild!);
     root.append(next);
     await flush();
-    expect(facts.handle?.read()).toBe('right');
-  });
-  it('Content hook projects frozen observation without a raw state capture escape', async () => {
-    let handle: base.DrawerContentHandles | undefined;
-    const name = `x-drawer-content-observation-${++id}`;
-    register(
-      definePrototype<base.DrawerContentProps>({
-        name,
-        setup() {
-          handle = base.asDrawerContent();
-          expect(base.asDrawerContent()).toBe(handle);
-        },
-      })
-    );
-    const root = document.createElement(base.drawerRoot.name),
-      content = document.createElement(name);
-    roots.push(root);
-    setElementProps(content, { side: 'left' });
-    root.append(content);
-    document.body.append(root);
-    await flush();
-    expect(handle?.acceptedSide.read()).toBe('left');
-    expect(Object.keys(handle!.acceptedSide)).toEqual(['read', 'observe']);
-    expect(handle).not.toHaveProperty('getState');
-    expect(handle!.stateHandles).not.toHaveProperty('drawerSide');
-    expect(handle!.acceptedSide).not.toHaveProperty('set');
-    expect(handle!.acceptedSide).not.toHaveProperty('setDefault');
+    expect(facts.read!()).toBe('right');
   });
   it('retained observer reparent clears stale context and rebinds only once', async () => {
     const p = fixture('top');
-    const facts = { values: [] } as Parameters<typeof probe>[0];
+    const facts = { values: [] } as Facts;
     const observer = probe(facts);
     p.header.append(observer);
     document.body.append(p.root);
     await flush();
-    expect(facts.handle?.read()).toBe('top');
+    expect(facts.read!()).toBe('top');
     p.root.append(observer);
     await flush();
-    expect(facts.handle?.read()).toBeNull();
+    expect(facts.read!()).toBe('');
     p.header.append(observer);
     await flush();
-    expect(facts.handle?.read()).toBe('top');
+    expect(facts.read!()).toBe('top');
     const before = facts.values.length;
     setElementProps(p.content, { side: 'left' });
     await flush();
-    expect(facts.handle?.read()).toBe('left');
+    expect(facts.read!()).toBe('left');
     expect(facts.values.slice(before)).toEqual(['left']);
   });
-  it('removing the owner during direction publication stops later observation callbacks', async () => {
+  it('removing the owner during direction publication stops later observation', async () => {
     const p = fixture('top');
-    const name = `x-drawer-reentrant-side-${++id}`;
-    let calls = 0;
-    register(
-      definePrototype({
-        name,
-        setup() {
-          base.asDrawerAcceptedSide().observe((side) => {
-            calls++;
-            if (side === 'left') p.root.remove();
-          });
-        },
-      })
-    );
-    p.header.append(document.createElement(name));
+    const facts = { values: [] } as Facts;
+    const observer = probe(facts);
+    p.header.append(observer);
     document.body.append(p.root);
     await flush();
+    (observer as any).getExposes().side.subscribe((event: any) => {
+      if (event.type === 'next' && event.next === 'left') p.root.remove();
+    });
     setElementProps(p.content, { side: 'left' });
     await flush();
     expect(p.root.isConnected).toBe(false);
-    const count = calls;
+    const count = facts.values.length;
     await flush();
-    expect(calls).toBe(count);
+    expect(facts.values).toHaveLength(count);
   });
 });

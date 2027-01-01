@@ -300,6 +300,21 @@ export function setupSearchRoot(def: Definition, env: SearchFamilyEnv) {
     published = run.get(snapshot);
   };
 
+  // A subscriber of `open` can take the view away. The view that comes back did not ask, so the
+  // event goes out only when the view that asked is still there.
+  const openRequests = def.state.define<number>('openRequests', { initialize: () => 0 });
+  let asked: { epoch: number; open: boolean; reason: string }[] = [];
+  def.observe(
+    openRequests,
+    def.action('reportOpen', (run) => {
+      const reports = asked;
+      asked = [];
+      for (const report of reports)
+        if (report.epoch === generation)
+          run.emit(openChange, { open: report.open, reason: report.reason });
+    })
+  );
+
   // 事件先提交。后续操作必须重读调用方确认的 props，并在卸载或新交互后失效。
   const step = def.state.define<number>('continuation', { initialize: () => 0 });
   let pending: ((run: ActionContext) => void) | undefined;
@@ -329,7 +344,8 @@ export function setupSearchRoot(def: Definition, env: SearchFamilyEnv) {
       }
       publish(run);
     }
-    run.emit(openChange, { open: next, reason });
+    asked.push({ epoch: generation, open: next, reason });
+    run.set(openRequests, run.get(openRequests) + 1);
   };
   const edit = (run: ActionContext, selection: Selection, items?: SearchItem[]) => {
     queryEdited = true;

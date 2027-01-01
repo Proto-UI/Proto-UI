@@ -6,6 +6,7 @@ const styledPartFamilies = {
   'tabs/content/proto': 'tabs',
   'checkbox-group/all/proto': 'checkbox-group',
   'checkbox-group/item/proto': 'checkbox-group',
+  'checkbox-group/root/proto': 'checkbox-group',
 };
 
 export const publicDocPolicy = {
@@ -44,10 +45,6 @@ export const publicDocPolicy = {
         '.': {
           kind: 'library-root',
           reason: 'The root export aggregates the documented component families.',
-        },
-        './behaviors': {
-          kind: 'non-component',
-          reason: 'Reusable behavior hooks are authoring utilities, not a component family.',
         },
         './tools': {
           kind: 'non-component',
@@ -483,6 +480,11 @@ export const publicDocPolicy = {
           reason:
             'Atomic 0.4 authoring subpath for Base CheckboxGroupItem and asCheckboxGroupItem. The family is documented at ./checkbox-group (P-BASE-CHECKBOX-GROUP).',
         },
+        './checkbox-group/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base CheckboxGroupRoot and asCheckboxGroupRoot. The family is documented at ./checkbox-group (P-BASE-CHECKBOX-GROUP).',
+        },
         './field/description/proto': {
           kind: 'non-component',
           reason:
@@ -547,6 +549,31 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base ToastTitle and asToastTitle used by closed-world compiler consumers; the component family is documented at ./toast (P-BASE-TOAST).',
+        },
+        './drawer/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Drawer Root used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
+        './drawer/overlay/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Drawer Mask used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
+        './drawer/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Drawer Content used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
+        './drawer/handle/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Drawer Handle used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
+        './drawer/accepted-side/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base Drawer AcceptedSide used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
         },
         './drawer/description/proto': {
           kind: 'non-component',
@@ -622,6 +649,36 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 anatomy family entry for Base Dialog used by closed-world compiler consumers; the component family is documented at ./dialog (P-BASE-DIALOG).',
+        },
+        './alert-dialog/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base AlertDialogRoot and asAlertDialogRoot used by closed-world compiler consumers; the component family is documented at ./alert-dialog (P-BASE-ALERT-DIALOG).',
+        },
+        './alert-dialog/overlay/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base AlertDialogMask and asAlertDialogMask used by closed-world compiler consumers; the component family is documented at ./alert-dialog (P-BASE-ALERT-DIALOG).',
+        },
+        './alert-dialog/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base AlertDialogContent and asAlertDialogContent used by closed-world compiler consumers; the component family is documented at ./alert-dialog (P-BASE-ALERT-DIALOG).',
+        },
+        './dialog/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DialogRoot and asDialogRoot used by closed-world compiler consumers; the component family is documented at ./dialog (P-BASE-DIALOG).',
+        },
+        './dialog/overlay/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DialogMask and asDialogMask used by closed-world compiler consumers; the component family is documented at ./dialog (P-BASE-DIALOG).',
+        },
+        './dialog/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DialogContent and asDialogContent used by closed-world compiler consumers; the component family is documented at ./dialog (P-BASE-DIALOG).',
         },
         './dialog/title/proto': {
           kind: 'non-component',

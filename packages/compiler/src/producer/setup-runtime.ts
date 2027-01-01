@@ -3,6 +3,12 @@
  */
 import ts from 'typescript';
 import { AUTHORING_TRAIT_EXPORTS } from '@proto.ui/core/internal';
+import {
+  date,
+  number,
+  type DateFormatOptions,
+  type NumberFormatOptions,
+} from '@proto.ui/core/authoring';
 import { equalValues } from '@proto.ui/core/value-equality';
 import { writtenTargets } from '../frontend.ts';
 import type * as IR from '../ir.ts';
@@ -332,6 +338,27 @@ export function makeAuthoringLib(host: ProducerHost): object {
       TW.set(o, tokens);
       host.run.watch(o, host.run.site, false);
       return o;
+    }),
+    data: host.run.obj({
+      admit: host.run.fn(() =>
+        fail('producer/data', host.run.site ?? host.entryFile, 'Use data.admit in a behavior.')
+      ),
+    }),
+    date: host.run.obj({
+      format: host.run.fn((value: unknown, locale: unknown, options: unknown) =>
+        date.format(textOf(host, value), textOf(host, locale), options as DateFormatOptions)
+      ),
+    }),
+    number: host.run.obj({
+      format: host.run.fn((value: unknown, locale: unknown, options: unknown) =>
+        number.format(numberOf(host, value), textOf(host, locale), options as NumberFormatOptions)
+      ),
+      parse: host.run.fn((value: unknown, locale: unknown, options: unknown) =>
+        number.parse(textOf(host, value), textOf(host, locale), options as NumberFormatOptions)
+      ),
+      canFormat: host.run.fn((locale: unknown, options: unknown) =>
+        number.canFormat(textOf(host, locale), options as NumberFormatOptions)
+      ),
     }),
     text: host.run.obj({
       utf16Length: host.run.fn((v: unknown) => textOf(host, v).length),

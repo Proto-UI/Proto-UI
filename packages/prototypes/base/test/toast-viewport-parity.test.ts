@@ -72,7 +72,7 @@ describe('Base Toast viewport, stacking, semantic type, dismissible, and action 
   });
 
   it('keeps loading toasts persistent until resolved and upgrades error toasts to assertive alert', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { Root, Title } = registerSet();
     const loadingToast = new Root();
     loadingToast.append(new Title());
@@ -97,7 +97,7 @@ describe('Base Toast viewport, stacking, semantic type, dismissible, and action 
   });
 
   it('rearms the inherited duration while preserving an explicit duration and viewport pause', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { Viewport, Root } = registerSet();
     const viewport = new Viewport();
     const inherited = new Root();

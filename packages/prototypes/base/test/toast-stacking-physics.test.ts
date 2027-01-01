@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { toastClose, toastRoot, toastViewport, type ToastViewportProps } from '../src/toast';
-import { measureToastElement } from '../src/toast/measure';
 import { styleContains } from '../../test-utils/style';
 
 class ProbeResizeObserver {
@@ -261,16 +260,6 @@ describe('Base Toast stacking physics', () => {
     expect(api.stackOffset.get()).toBe(0);
     expect(viewport.getExposes().frontHeight.get()).toBe(0);
     expect(viewport.getExposes().stackHeight.get()).toBe(0);
-  });
-
-  it('returns a DOM-free zero measurement and rounds raw extents to half pixels', () => {
-    expect(measureToastElement(null)).toEqual({ width: 0, height: 0 });
-    expect(measureToastElement({})).toEqual({ width: 0, height: 0 });
-    const element = document.createElement('div');
-    sizeRoot(element, 123.4, 56.7);
-    document.body.append(element);
-    expect(measureToastElement(element)).toEqual({ width: 123.5, height: 56.5 });
-    element.remove();
   });
 
   it('expands from toast-root hover and pauses the stack until the pointer leaves', async () => {
@@ -560,7 +549,7 @@ describe('Base Toast stacking physics', () => {
   });
 
   it('preserves swipeOffset while a swipe-dismiss leaves and resets it at closed', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     try {
       const { set, viewport } = await mountFixture({ swipeDirection: 'right' });
       const root = createRoot(set, 200, 100, { duration: 60_000, leaveDuration: 200 });

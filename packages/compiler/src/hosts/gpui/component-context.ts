@@ -64,6 +64,8 @@ export interface GpuiComponentContext {
   readonly keyed: boolean;
   readonly queued: boolean;
   readonly cleanup: boolean;
+  /** Whether the part holds the lease of its view: for its hooks, or to tell whether it is current. */
+  readonly leased: boolean;
   readonly hasGeometry: boolean;
   readonly hasAxis: boolean;
   readonly hasTextControl: boolean;
@@ -132,7 +134,11 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
           ? {
               doc: 'The text inside can name the root of this part, where nested text must be a `gpui::Text`. Only a plain string can describe it.',
             }
-          : {};
+          : caps.controlLabel?.role === 'label'
+            ? {
+                doc: 'The text inside names the control. Nested text must be a `gpui::Text`, and reaches only a control that comes after the label.',
+              }
+            : {};
   const hasGeometry = Boolean(caps.geometry);
   const hasAxis = Boolean(caps.axis);
   const hasTextControl = Boolean(caps.textControl);
@@ -165,7 +171,12 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
   // lifecycle hooks. Only a parent's retirement could end it before release, and a root has none.
   const rooted = mod.rooted;
   const keyed = !scoped && b.unit.ir.keys.length > 0;
-  const cleanup = b.mounted.length > 0 || b.unmounted.length > 0;
+  const cleanup = b.mounted.length > 0 || b.updated.length > 0 || b.unmounted.length > 0;
+  const leased =
+    cleanup ||
+    [...b.unit.bodies.get(body.id)!.behaviors.values()].some((facts) =>
+      facts.capOpSites.some((site) => site.cap === 'view' && site.op === 'isCurrent')
+    );
   if (cleanup && !queued)
     throw new Error(`GPUI internal error: ${N} has view hooks outside a publication queue.`);
 
@@ -257,7 +268,7 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
         ]
       : [...b.acceptInputs(), ...b.observeInputs(), ...repaint];
 
-  const hasFallback = body.props.some((p) => p.empty === 'fallback');
+  const hasFallback = body.props.some((p) => p.empty);
   const rawPropsName = hasFallback ? 'raw_props' : 'props';
   const resolvedPropsType = rType(`${N}ResolvedProps`);
 
@@ -361,6 +372,7 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
     keyed,
     queued,
     cleanup,
+    leased,
     hasGeometry,
     hasAxis,
     hasTextControl,

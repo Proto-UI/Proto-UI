@@ -31,6 +31,7 @@ Change a number only with a new capture, and write down which one.
 | Checkbox | 14, 16 or 18; radius 4, 5 or 6; no border; off `#e6e6e6`, dark `#343434`; on `#0077f9`, dark `#077dff` |
 | Menu | 250 wide, radius 32, rows 42 |
 | Popover | opened from a toolbar button: 300 wide, radius 34, no arrow, a card with radius 26 lies 16 from the edge; with an arrow the radius is 27, and the arrow is 25.7 wide between its straight sides and 12.5 high, with a tip of radius 3 and a foot of 6 to 9, 1 from the button; both of its sides have as much light at the edge as a straight edge; its shadow is wider and darker than that of a menu |
+| Card on hover | no control of its own at Apple; Proto UI gives it the form and the glass of a popover without an arrow, and with a mouse that of the popover on macOS |
 | Alert | 320 wide, radius 34; title 17 semibold and text 15, both left, 30 from the edge; flat grey buttons 48 high in medium weight, 16 from the edge, 8 apart; a delete button has red text on the same grey |
 | Sheet | 8 from the edges; radius 37 at the top, 40 at the bottom |
 | Text field on its own, as in an alert | capsule 48 high, radius 24, text 17 and 15 from the edge, no border; fill `#767680` at 12 %, dark 24 %; no ring on focus, only the caret; disabled looks the same |
@@ -317,7 +318,7 @@ Measured on 40 drags on the iOS 26.2 simulator in two recordings, and fitted on 
 
 The typical error (root mean square) is 0.005, or 0.3 pt. The end of the blue fill stays in the middle of the knob, sharp, and only its edge bends the picture.
 
-In a segmented control the glass passes over the labels. The selected label is medium (UIKit states 0.23), the others are regular (0), all at 13 pt. Letters are bent and split into colours only in the outermost part of the glass.
+In a segmented control the glass passes over the labels. The selected label is medium (UIKit states 0.23), the others are regular (0), all at 13 pt. Letters are bent and split into colours only in the outermost part of the glass. They keep their size, unlike those of a tab bar. When the glass is half over the T of "Two" (part 20 of the matrix, 0.49 s after the touch, lens in the middle at 132 pt), the T is a short dark dash that rises to the right, and "wo" outside is not bent. The label under the lens turns medium during the drag; ours does so at the lift.
 
 Apple states the same in words: sliders "now preserve momentum and stretch when they are moved" ([Build a UIKit app with the new design](https://developer.apple.com/videos/play/wwdc2025/284/)).
 
@@ -445,14 +446,15 @@ A touched tab bar lifts its selected part to clear glass, and this lens moves to
 - The blue of the selected tab is (0, 110, 229) in light and (67, 210, 252) in dark. Over a plain page it was #007ef5 and #1bacff, so it depends on what lies behind.
 - **Labels under the lens**: blue inside its outline, black or white outside. At its round ends they come from further in, over the outer 12.9 pt and by up to 15.7 pt: `15.7 · (1 − (1 − t^1.62)^(1/1.62))`, with `t` from 0 to 1 at the edge. This is fitted to the icons and letters at both ends of the frames at 900 and 1830 ms, light and dark; the squared error of the coverage is 0.049 without a bend, 0.041 with that of the page, 0.021 with our earlier 13 pt and 0.017 now.
 - The ends of the lens keep this shape while it grows. Ours drew the bend for the resting mark and stretched it with the lens, which took the arc off the star. At equal places of the lens the mean error at the ends is now 12.9 to 13.7 levels; it was 13.1 to 14.8.
-- Their colours part as those of the page do, sideways in proportion to the height above the middle. Ours draws one ray for each colour, at the middle of its share of the seven: 0.057 of the height for red and blue.
+- Their colours part as those of the page do, sideways in proportion to the height above the middle. Ours draws three rays, one for the middle and one for the three on each side, and gives each colour its share of all three. One ray for each colour, as before, made a rainbow of a thin stroke at the end, where Apple's is almost black. In light and dark at 900, 1633 and 1833 ms the mean error at the ends of the lens fell from 12.2 to 11.4 levels, most in dark (15.5 to 13.5 and 13.7 to 11.3), and rose nowhere.
 - They are blurred by 0.5 pt in ours. That is by eye: less gives stepped edges, and the 0.8 pt of an earlier fit hid the colours. In the letter T at 1830 ms the spread of the colour is 14 to 20 levels in Apple's film, 6 to 18 in ours and was 3 to 13. The mean error fell from 17 and 18 to 15 and 17 at the right end, but rose from 22 and 20 to 26 and 23 at the left, where the bent T has another shape.
 - The labels end with the bar: its own edge mirrors none of them.
 - Ours draws a label that the lens touches 1.16 times as large and shrinks its part outside again, so the letters inside stay sharp.
 - The light on a held bar lifts black icons from 18 to 30 levels in Apple's film and from 0 to 27 in ours.
 - On one time axis with Apple, our lens is off by this much during the drag, typical and largest: tab 1 to 3 slowly 0.9 and 2.6 pt, tab 1 to 1.4 0.4 and 1.5, tab 3 to 1.6 1.9 and 4.2, tab 3 to 1 in 0.4 s 3.4 and 13.5, tab 1 to 3 in 0.2 s 5.3 and 13.8. The large ones last a few frames.
 - The simulator answers a touch and a lift about 60 to 80 ms late, and ours does not copy that. Shifted by 60 ms, the place after a lift is within 1.1 pt of Apple's in the slow drags, and the width within 2.3.
-- Still different: our lens does not stretch in a quick drag. After a quick drag that ends between two tabs, ours takes the tab nearest to the hand, Apple's the one nearest to the lens.
+- Behind a finger our lens stretches with the speed of its own spring, by the numbers of the knob and with the same area. Over six of the drags the mean error of the width in the drag fell from 0.7–4.2 pt to 0.3–1.4 pt, and that of the height from 0.6–4.4 pt to 0.5–2.4 pt.
+- Still different: after a quick drag that ends between two tabs, ours takes the tab nearest to the hand, Apple's the one nearest to the lens.
 
 ### Light
 

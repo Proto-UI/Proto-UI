@@ -14,11 +14,10 @@ import type {
 } from './types';
 export { FIELD_FAMILY };
 export type FieldContext = FieldValiditySnapshot &
-  Pick<FieldFeedback, 'disabled' | 'readOnly' | 'errorMessage'> & {
-    required: boolean;
-    minLength: number;
-    maxLength: number;
-  };
+  Pick<
+    FieldFeedback,
+    'disabled' | 'readOnly' | 'required' | 'errorMessage' | 'minLength' | 'maxLength'
+  >;
 export const FIELD_CONTEXT = AUTHORING_FIELD_CONTEXT as unknown as ContextKey<FieldContext>;
 export const EMPTY_VALIDITY: FieldValiditySnapshot = {
   status: 'unvalidated',
@@ -167,5 +166,18 @@ export type FieldControlSnapshot = {
   required: boolean;
   active: boolean;
 };
+
+/** What the control says. A 0.3 control answers a call; a 0.4 control shows states. */
+export function readFieldControl(part: {
+  getExpose(key: string): unknown;
+}): FieldControlSnapshot | null {
+  const stateOf = <T>(name: string) => (part.getExpose(name) as { get?(): T } | null)?.get?.();
+  const read = part.getExpose('__fieldSnapshot');
+  if (typeof read === 'function') return read() as FieldControlSnapshot;
+  const facts = stateOf<FieldControlSnapshot>('__fieldSnapshot');
+  const value = stateOf<FieldValue>('__fieldValue');
+  if (!facts || value === undefined) return facts ?? null;
+  return { ...facts, value, initialValue: stateOf<FieldValue>('__fieldInitialValue') ?? null };
+}
 
 export const FIELD_LABEL_PAIR = Object.freeze(AUTHORING_FIELD_LABEL_PAIR);

@@ -14,9 +14,19 @@ cases:
     title: Nested groups supply only their nearest geometry owner's parts
     expectation: nested-resizing-excludes-outer-and-foreign-panel-geometry
     covers: [C-AXIS-INPUT-DELTA-BASIS-0001-SCOPE]
+  - id: T-AXIS-INPUT-DELTA-BASIS-0001-CASE-AUTHORED
+    title: An authored axis moves in shares of the named parts
+    expectation: a-drag-by-half-of-the-summed-size-totals-one-half-and-a-resized-part-cancels-it
+    covers: [C-AXIS-INPUT-DELTA-BASIS-0001-AUTHORED]
 verifies:
   contracts: [C-AXIS-INPUT-DELTA-BASIS-0001]
 implementations:
+  - id: authored-web-targets
+    kind: runtime-test
+    status: passing
+    path: packages/compiler/test/axis-travel-hosts.node-test.mjs
+    required: true
+    consumesCases: [T-AXIS-INPUT-DELTA-BASIS-0001-CASE-AUTHORED]
   - id: host-delta-basis
     path: packages/adapters/base/test/web-axis-delta-basis.test.ts
     status: passing
@@ -30,6 +40,9 @@ implementations:
     required: true
     consumesCases: [T-AXIS-INPUT-DELTA-BASIS-0001-CASE-OWNER]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Add the authored form on the compiled Web targets.
   - version: 0.3.0-alpha.2
     change: introduced
     summary: Add independent host geometry and real family composition fixtures.

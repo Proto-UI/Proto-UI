@@ -540,8 +540,10 @@ export const asSelectContent = defineAsHook({
 
 export default definePrototype({
   name: 'base-select-content',
-  setup() {
+  setup(def) {
     asSelectContent();
-    return (r) => r.el('div', { style: tw('absolute z-40') }, [r.slot()]);
+    def.rule({ when: () => true, style: tw('absolute z-40') });
+    // A root without a style is the element of the host. The items stay in place on first opening.
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

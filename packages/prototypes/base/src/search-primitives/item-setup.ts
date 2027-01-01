@@ -48,10 +48,10 @@ export function setupSearchItem(def: Definition, env: SearchFamilyEnv) {
       disabled: run.get(props.disabled),
     };
   };
-  const position = (run: ActionContext) => {
+  const position = (run: ActionContext, items = run.anatomy.order.partsOf(family, 'item')) => {
     try {
-      const index = run.anatomy.order.indexOfSelf(family);
-      const total = run.anatomy.order.partsOf(family, 'item').length;
+      const index = items.indexOfId(run.anatomy.order.idOfSelf(family));
+      const total = items.length;
       return { index, total, first: index === 0, last: index >= 0 && index === total - 1 };
     } catch (error) {
       // 根节点先卸载时，最后一次顺序通知可能晚于当前条目的域失效。
@@ -63,15 +63,14 @@ export function setupSearchItem(def: Definition, env: SearchFamilyEnv) {
   const total = def.state.define<number>('collectionTotal', { initialize: () => 0 });
   const first = def.state.define<boolean>('collectionFirst', { initialize: () => false });
   const last = def.state.define<boolean>('collectionLast', { initialize: () => false });
-  const syncPosition = def.action('syncPosition', (run) => {
-    const pos = position(run);
+  const place = (run: ActionContext, pos: ReturnType<typeof position>) => {
     run.set(index, pos.index);
     run.set(total, pos.total);
     run.set(first, pos.first);
     run.set(last, pos.last);
-  });
-  def.lifecycle.onMounted(syncPosition);
-  def.anatomy.subscribeParts(family, 'item', syncPosition);
+  };
+  def.lifecycle.onMounted(def.action('syncPosition', (run) => place(run, position(run))));
+  def.anatomy.subscribeParts(family, 'item', (run, items) => place(run, position(run, items)));
   def.expose.state('collectionIndex', index);
   def.expose.state('collectionTotal', total);
   def.expose.state('collectionFirst', first);
