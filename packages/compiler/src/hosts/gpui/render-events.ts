@@ -470,10 +470,7 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
               kind: 'if',
               cond: { kind: 'unary', op: '!', expr: rMethod(events, 'is_empty') },
               then: {
-                stmts: [
-                  ...deliver,
-                  notify,
-                ],
+                stmts: [...deliver, notify],
               },
             }),
           ],
