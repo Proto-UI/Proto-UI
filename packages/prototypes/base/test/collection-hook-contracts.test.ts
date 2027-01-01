@@ -225,7 +225,11 @@ it('inspects real authored hook frames and nested child handles', async () => {
     // Parts of one family call each other by names with two underscores. They are not public.
     const names = Object.keys(exposed).filter((key) => !key.startsWith('__'));
     expect(names.sort(), `${name} public exposes`).toEqual(Object.keys(exposeKeys[name]).sort());
-    expect(Object.keys(states).sort(), name).toEqual(Object.keys(expected[name]).sort());
+    const facts = Object.keys(expected[name]);
+    // The frame of a surface also holds the States of its modules and its own ones.
+    expect(Object.keys(states).sort(), name).toEqual(
+      name === 'mv' ? expect.arrayContaining(facts) : facts.sort()
+    );
     for (const [key, domain] of Object.entries(expected[name])) {
       const state = (states as Record<string, { get(): unknown }>)[key];
       expect(typeof state.get(), `${name}.${key}`).toBe(domain);

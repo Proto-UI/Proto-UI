@@ -60,7 +60,7 @@ import {
 
 ### 组件结构与行为
 
-- **Root**：提供 `rounded-base`、2px 黑框与 4px 硬阴影外框，并协调末端跟随状态、`newContentCount` 与无障碍名称 `a11yLabel`。
+- **Root**：提供 `rounded-base`、2px 黑框与 4px 硬阴影外框，并协调是否正在跟随末尾、`newContentCount` 与无障碍名称 `a11yLabel`。
 - **Viewport**：保持直角内边界与 `overflow-y-auto`，负责纵向滚动与历史位置保持。
 - **Jump**：主色抬起型操作按钮，按压即时落入阴影；点击回到底部且不抢占键盘焦点。
 
@@ -104,16 +104,11 @@ import {
   headers={{ name: '暴露能力', type: '类型', description: '说明' }}
   rows={[
     { name: 'atEnd', type: 'ExposeState<boolean>', description: '当前是否位于列表底部' },
-    { name: 'following', type: 'ExposeState<ScrollEndFollowState>', description: '末端跟随状态' },
-    {
-      name: 'requestStatus',
-      type: 'ExposeState<ScrollEndFollowRequestStatus>',
-      description: '最近一次滚底请求状态',
-    },
+    { name: 'following', type: 'ExposeState<boolean>', description: '是否正在跟随末尾' },
     { name: 'jumpToEnd()', type: '() => void', description: '显式滚动到底部' },
     {
       name: 'pauseFollowing()',
-      type: '() => ScrollSurfaceRequestOutcome',
+      type: '() => void',
       description: '暂停自动跟随',
     },
   ]}

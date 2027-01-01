@@ -29,7 +29,7 @@ fn messages(cx: &mut TestAppContext) -> (Messages, VisualTestContext) {
     let (root, viewport, jump) = cx.update(|app| {
         let scope = root::ContextScope::new(|_, _| {});
         let mut props = root::PartProps::new();
-        props.newContentCount = Some(2.5);
+        props.newContentCount = Some(Some(2.5));
         let root = root::Part::mount(props, &scope, app).ok().unwrap();
         let around = root.read(app).child_scope();
         let scope = viewport::ContextScope::new(|_, _| {}).with_shared(around.shared());

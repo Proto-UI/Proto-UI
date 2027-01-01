@@ -35,13 +35,15 @@ export const asMessageScrollerViewport: AsHook<MessageScrollerViewportHookResult
         ),
       });
 
+      const mounted = def.state.define<boolean>('mounted', { initialize: () => false });
       const tellRoot = def.action('tellRoot', (run) => {
-        if (run.get(context).kind !== 'some') return;
+        if (!run.get(mounted) || run.get(context).kind !== 'some') return;
         const roots = run.anatomy.order.partsOf(MESSAGE_SCROLLER_FAMILY, 'root');
         if (roots.length === 1) roots.at(0).call('__see', run.get(atEnd), run.get(following));
       });
-      def.observe([atEnd, following], tellRoot);
-      def.lifecycle.onMounted(tellRoot);
+      def.observe([atEnd, following, mounted], tellRoot);
+      def.lifecycle.onMounted(def.action('enter', (run) => run.set(mounted, true)));
+      def.lifecycle.onUnmounted(def.action('leave', (run) => run.set(mounted, false)));
 
       def.expose.action(
         'jumpToEnd',

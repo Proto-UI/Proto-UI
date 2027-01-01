@@ -109,18 +109,13 @@ import {
     { name: 'atEnd', type: 'ExposeState<boolean>', description: '当前视口是否位于底部' },
     {
       name: 'following',
-      type: 'ExposeState<ScrollEndFollowState>',
-      description: '末端自动跟随状态',
-    },
-    {
-      name: 'requestStatus',
-      type: 'ExposeState<ScrollEndFollowRequestStatus>',
-      description: '最近一次滚底请求状态',
+      type: 'ExposeState<boolean>',
+      description: '是否正在跟随末尾',
     },
     { name: 'jumpToEnd()', type: '() => void', description: '显式滚动至末尾' },
     {
       name: 'pauseFollowing()',
-      type: '() => ScrollSurfaceRequestOutcome',
+      type: '() => void',
       description: '暂停自动跟随',
     },
   ]}

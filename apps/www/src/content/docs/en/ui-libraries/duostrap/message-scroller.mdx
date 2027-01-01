@@ -110,18 +110,13 @@ Click **Append message** to stream new lines. Scroll up first to keep your readi
     },
     {
       name: 'following',
-      type: 'ExposeState<ScrollEndFollowState>',
-      description: 'Current end-follow state',
-    },
-    {
-      name: 'requestStatus',
-      type: 'ExposeState<ScrollEndFollowRequestStatus>',
-      description: 'Status of the latest end-follow request',
+      type: 'ExposeState<boolean>',
+      description: 'Whether the surface follows its end',
     },
     { name: 'jumpToEnd()', type: '() => void', description: 'Programmatically scroll to the end' },
     {
       name: 'pauseFollowing()',
-      type: '() => ScrollSurfaceRequestOutcome',
+      type: '() => void',
       description: 'Pause automatic end-following',
     },
   ]}

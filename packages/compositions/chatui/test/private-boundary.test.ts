@@ -49,8 +49,9 @@ describe('@proto.ui/compositions-chatui: private package boundary', () => {
     for (const collection of ['prototypes', 'tests']) {
       expect(
         readdirSync(resolve(process.cwd(), 'spec', collection)).filter((file) => {
-          // This draft covers the independent Base Message Scroller, not this private composition.
-          if (collection === 'prototypes' && file === 'P-BASE-MESSAGE-SCROLLER.yaml') return false;
+          // These drafts cover the independent Base Message Scroller, not this private composition.
+          if (/^(?:P-BASE-MESSAGE-SCROLLER|T-BASE-MESSAGE-SCROLLER-0001)\.yaml$/.test(file))
+            return false;
           return /^[PT]-(?:BASE|CHATUI)-(?:MESSAGE|CODE-BLOCK)(?:[-.])/.test(file);
         })
       ).toEqual([]);
