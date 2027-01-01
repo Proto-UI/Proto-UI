@@ -1559,7 +1559,6 @@
     "src/form/action-setup.ts",
     "src/form/field.proto.ts",
     "src/form/index.ts",
-    "src/form/method.ts",
     "src/form/reset.proto.ts",
     "src/form/root.proto.ts",
     "src/form/shared.ts",

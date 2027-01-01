@@ -27,6 +27,8 @@ function setupInputOtpControl(def: Definition) {
       initialValue: def.derive<string>('codeInitial', (read) => read.get(context).initialValue),
       focused: editor.focused,
       composing: editor.composing,
+      reset: editor.reset,
+      submits: editor.submits,
       ...own,
     },
     policy

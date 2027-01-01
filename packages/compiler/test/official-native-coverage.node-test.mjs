@@ -66,7 +66,7 @@ const calendarCurrent = [
   'base/date-picker/date-picker#datePickerDay current',
 ];
 /** They hear a control, and have no relation of their own. */
-const fieldRoots = ['base/field/root'];
+const fieldRoots = ['base/field/root', 'base/form/field', 'base/form/root'];
 const fieldControls = [
   'base/checkbox-group/root',
   'shadcn/checkbox-group/root',
@@ -793,6 +793,7 @@ const targets = {
       ...codeParts,
     ],
     warns: [
+      'base/form/root busy',
       ...calendarCurrent,
       'base/calendar/calendar#calendarGrid multiSelectable',
       ...['id', 'listbox', 'orientation', 'portal', 'target'].map(

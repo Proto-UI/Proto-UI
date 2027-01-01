@@ -150,6 +150,7 @@ import type {
   DateFormatOptions,
   NumberFormatOptions,
   NumberOperations,
+  PlainRecord,
   PlainValue,
   CallbackList,
   TextOperations,
@@ -301,6 +302,7 @@ export type {
   DateFormatOptions,
   NumberFormatOptions,
   NumberOperations,
+  PlainRecord,
   PlainValue,
   CallbackList,
   TextOperations,
@@ -866,6 +868,8 @@ type ReactiveSync = {
   interrupted?: boolean;
   /** Applying it can release the view as part of this very publication, as presence does. */
   movesView?: boolean;
+  /** A public state. Whoever this publication calls may read it. */
+  isState?: boolean;
 };
 
 type FocusRuntimeFacade = {
@@ -1184,7 +1188,9 @@ function createAuthoringOwner(
     }
     addSync(
       (read) => snapshot(read.get(handle as ReadHandle<unknown>)),
-      (next) => setCoreState(coreState, next)
+      (next) => setCoreState(coreState, next),
+      false,
+      true
     );
   }
   function checkConstrainedStateValue(state: object, value: unknown): void {
@@ -1214,9 +1220,10 @@ function createAuthoringOwner(
   function addSync(
     compute: (read: ReadContext) => unknown,
     apply: (value: unknown) => void,
-    movesView = false
+    movesView = false,
+    isState = false
   ): void {
-    syncs.push({ compute, apply, movesView });
+    syncs.push({ compute, apply, movesView, isState });
   }
   function isOwnedReadHandle(value: unknown): value is ReadHandle<unknown> {
     if (typeof value !== 'object' || value === null) return false;
@@ -1414,27 +1421,8 @@ function createAuthoringOwner(
       for (const [index, projection] of projections.entries())
         projection.publish(projected[index], initial, notifications);
     };
-    // Whoever an effect calls reads what this part says now. A 0.3 subscriber of the Context may
-    // act at once, and its events must not overtake those of this change.
-    if (bridged) {
-      publishStates();
-      notifications.push(...effectItems);
-    }
-    for (const [index, provider] of providers.entries()) {
-      // An explicit replacement lasts until the reactive projection itself changes.
-      const projection = provided[index];
-      const changedProjection = !unchanged(provider.projection, projection);
-      if (!changedProjection && !contextWrites?.has(provider.key)) continue;
-      provider.projection = projection;
-      const next = changedProjection ? projection : contextWrites!.get(provider.key);
-      // A descendant may have replaced the host value since our last publication.
-      provider.current = next;
-      notifyModules(() => {
-        if (!unchanged(provider.current, next)) return;
-        runtime.context.update(provider.key, wrapProvidedContext(next));
-      });
-    }
-    for (const [index, entry] of syncs.entries()) {
+    const applySync = (index: number) => {
+      const entry = syncs[index]!;
       const next = synced[index];
       if (initial || !unchanged(entry.current, next)) {
         entry.current = next;
@@ -1452,8 +1440,30 @@ function createAuthoringOwner(
           if (entry.movesView) generation = viewGeneration;
         });
       }
+    };
+    // Whoever an effect calls reads what this part says now. A 0.3 subscriber of the Context may
+    // act at once, and its events must not overtake those of this change.
+    if (bridged) {
+      publishStates();
+      for (const index of syncs.keys()) if (syncs[index]!.isState) applySync(index);
+      notifications.push(...effectItems);
+    }
+    for (const [index, provider] of providers.entries()) {
+      // An explicit replacement lasts until the reactive projection itself changes.
+      const projection = provided[index];
+      const changedProjection = !unchanged(provider.projection, projection);
+      if (!changedProjection && !contextWrites?.has(provider.key)) continue;
+      provider.projection = projection;
+      const next = changedProjection ? projection : contextWrites!.get(provider.key);
+      // A descendant may have replaced the host value since our last publication.
+      provider.current = next;
+      notifyModules(() => {
+        if (!unchanged(provider.current, next)) return;
+        runtime.context.update(provider.key, wrapProvidedContext(next));
+      });
     }
     if (!bridged) publishStates();
+    for (const index of syncs.keys()) if (!bridged || !syncs[index]!.isState) applySync(index);
     if (!initial) geometry.schedule(needsRender, runtime, notifyModules);
     if (!bridged) notifications.push(...effectItems);
     return deliver(notifications, value);

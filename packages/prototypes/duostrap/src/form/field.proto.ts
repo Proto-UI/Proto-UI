@@ -7,14 +7,11 @@ export default definePrototype<FormFieldProps, FormFieldExposes>({
   modules: asFormField.modules,
   setup(def) {
     const inherited = asFormField();
-    const field = inherited.getAsHookHandle!('as-field-root');
-    if (!field?.stateHandles)
-      throw new Error('[duostrap-form-field] Base Field facts required.');
     def.feedback.style.use(
       tw('block min-w-0 mb-[10px] text-foreground text-[14px] leading-[20px]')
     );
     def.rule({
-      when: (w) => w.state(field.stateHandles!.invalid).eq(true),
+      when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
       intent: (i) => i.feedback.style.use(tw('text-destructive')),
     });
     return inherited.render;

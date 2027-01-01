@@ -317,6 +317,13 @@ List<String> protoListPreorder(
 List<String> protoPartsValues<T>(List<T> parts, String Function(T) read) =>
     parts.map(read).toList();
 
+/// Plain values by the name that each part gives; the later of two parts stays.
+Map<String, Object?> protoPartsRecord<T>(
+  List<T> parts,
+  String Function(T) name,
+  Object? Function(T) value,
+) => Map.unmodifiable({for (final part in parts) name(part): value(part)});
+
 double protoPartsIndexOfId<T extends Object>(List<T> parts, String id) =>
     id.isEmpty
     ? -1

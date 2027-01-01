@@ -48,7 +48,7 @@ pub use list_support::{
     list_join, list_without, list_without_all, list_without_at,
 };
 pub use number_words::{can_format, number_from, number_text, set_number_writer, NumberOptions};
-pub use plain::Plain;
+pub use plain::{Plain, PlainRecord};
 pub use number_format::format_number;
 pub use preferences::{reduced_motion, ColorScheme};
 pub use press::{on_press, press_commit_facts, PressCommitFacts};

@@ -8,9 +8,7 @@ export default definePrototype<ShadcnFormFieldProps, FormFieldExposes>({
   modules: asFormField.modules,
   setup(def) {
     const inherited = asFormField();
-    const field = inherited.getAsHookHandle?.('as-field-root');
-    if (!field) throw new Error('[form-field] Base FieldRoot handle required.');
-    setupFieldRootVisual(def, field.stateHandles!.invalid);
+    setupFieldRootVisual(def, inherited.stateHandles!.invalid);
     def.feedback.style.use(tw('flex-col'));
     return inherited.render;
   },

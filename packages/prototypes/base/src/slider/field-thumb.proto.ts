@@ -12,10 +12,11 @@ import { setupSliderThumb } from './thumb-setup';
 export const asSliderFieldThumb = defineAsHook({
   name: 'as-slider-field-thumb',
   setup(def) {
-    const { facts, context, focus } = setupSliderThumb(def, true);
+    const { facts, context, focus, reset } = setupSliderThumb(def, true);
     const field = setupFieldControl<number>(def, {
       value: facts.value,
       initialValue: def.derive<number>('initialValue', (read) => read.get(context).initial),
+      reset,
       focused: focus.focused,
       composing: def.derive<boolean>('thumbComposing', () => false),
       disabled: def.derive<boolean>('ownDisabled', (read) => read.get(context).controlDisabled),

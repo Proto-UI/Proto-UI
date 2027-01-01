@@ -3,7 +3,7 @@
  */
 import ts from 'typescript';
 import { staticDataShape } from './data-shape.ts';
-import { internAdmission, internPlain } from './types-and-decls.ts';
+import { internAdmission, internPlain, internPlainRecord } from './types-and-decls.ts';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import { contextLocation, isActionContext } from './action-context.ts';
 import { isCanonicalTsPath, PRELUDE_PATH, staticPropertyName, unwrap } from '../frontend.ts';
@@ -76,7 +76,8 @@ export interface BehaviorEnv {
   staticName(node: ts.Expression | undefined, key: string, at: ts.Node, message: string): string;
   namedState(
     dt: { family: string; role: string },
-    call: ts.CallExpression
+    call: ts.CallExpression,
+    at?: number
   ): { name: string; type: IR.ValueType | undefined };
   unknownState(call: ts.CallExpression, name: string): never;
   lowerHelperCall(
@@ -468,6 +469,29 @@ function lowerPartsMethodCall(
       'values',
       [base.expr, env.text(state.name)],
       host.internTextList(host.spanOf(expr))
+    );
+  }
+  if (method === 'record') {
+    checkArguments(expr, 2);
+    const key = env.namedState(dt, expr);
+    const value = env.namedState(dt, expr, 1);
+    if (
+      key.type !== 'text' ||
+      !value.type ||
+      lookupDataType(host.types, value.type)?.kind !== 'plain'
+    )
+      rejectAnatomy(
+        DIAGNOSTIC_CODES.anatomyState,
+        expr,
+        `OrderedParts.record requires a string state and a data state, got ${key.name} and ${value.name}.`
+      );
+    return capExpr(
+      env,
+      expr,
+      'anatomy',
+      'record',
+      [base.expr, env.text(key.name), env.text(value.name)],
+      internPlainRecord(host, host.spanOf(expr))
     );
   }
   if (method === 'at') {

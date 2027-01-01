@@ -31,7 +31,8 @@ type Validity = {
 };
 
 /** The Root owns what is known about the value. The control alone owns the value. */
-export function setupFieldRoot(def: Definition) {
+/** `entersForm` tells whether Enter in its control submits the Form around it. */
+export function setupFieldRoot(def: Definition, entersForm = false) {
   def.anatomy.claim(FIELD_FAMILY, { role: 'root' });
   const length = { type: 'number', default: -1, empty: 'fallback' } as const;
   const props = def.props.define({
@@ -120,6 +121,7 @@ export function setupFieldRoot(def: Definition) {
     return now === 'valid' && read.get(pending) ? 'unvalidated' : now;
   });
   const filled = def.derive<boolean>('filled', (read) => !data.isEmpty(read.get(value)));
+  const enters = def.state.define<number>('fieldEnters', { initialize: () => 0 });
   const disabled = def.derive<boolean>('disabled', (read) => {
     const group = read.get(fieldset);
     const around = read.get(form);
@@ -179,6 +181,7 @@ export function setupFieldRoot(def: Definition) {
     required: read.get(required),
     minLength: read.get(props.minLength),
     maxLength: read.get(props.maxLength),
+    submits: entersForm && read.get(form).kind === 'some',
   }));
 
   const forget = (run: ActionContext) => {
@@ -321,13 +324,21 @@ export function setupFieldRoot(def: Definition) {
     })
   );
 
+  const validate = (run: ActionContext, why: FieldValidationReason) => {
+    // The control may not have told its last change yet.
+    read(run);
+    if (canValidate(run)) check(run, why);
+  };
+  const clear = (run: ActionContext) => {
+    run.set(awaited, '');
+    run.set(touched, false);
+    forget(run);
+  };
   def.expose.method(
     'validate',
     def.action<[why?: FieldValidationReason], string | null>('validate', (run, why = 'manual') => {
-      // The control may not have told its last change yet.
-      read(run);
+      validate(run, why);
       if (!canValidate(run)) return null;
-      check(run, why);
       return run.get(awaited) === '' ? null : run.get(awaited);
     }),
     { disposed: null }
@@ -371,14 +382,7 @@ export function setupFieldRoot(def: Definition) {
       run.set(awaited, '');
     })
   );
-  def.expose.method(
-    'resetValidation',
-    def.action('resetValidation', (run) => {
-      run.set(awaited, '');
-      run.set(touched, false);
-      forget(run);
-    })
-  );
+  def.expose.method('resetValidation', def.action('resetValidation', clear));
   def.expose.method(
     'focusControl',
     def.action<[], boolean>('focusControl', (run) => {
@@ -393,6 +397,7 @@ export function setupFieldRoot(def: Definition) {
     def.action<[string], void>('fieldNotify', (run, why) => {
       read(run);
       if (run.get(source) === '' || run.get(disabled)) return;
+      if (why === 'enter') run.set(enters, run.get(enters) + 1);
       if (why === 'blur') run.set(touched, true);
       if (!canValidate(run)) return;
       const mode = run.get(props.validationMode);
@@ -414,12 +419,21 @@ export function setupFieldRoot(def: Definition) {
       run.set(awaited, '');
     })
   );
-  return { invalid, pending, dirty, touched, filled, focused, disabled, readOnly, required };
+  return {
+    states: { invalid, pending, dirty, touched, filled, focused, disabled, readOnly, required },
+    live,
+    source,
+    value,
+    status,
+    enters,
+    validate,
+    clear,
+  };
 }
 
-export const asFieldRoot: AsHook<ReturnType<typeof setupFieldRoot>> = defineAsHook({
+export const asFieldRoot: AsHook<ReturnType<typeof setupFieldRoot>['states']> = defineAsHook({
   name: 'as-field-root',
-  setup: setupFieldRoot,
+  setup: (def) => setupFieldRoot(def).states,
   // A 0.3 skin draws the slot of the part itself.
   projectHandle: (captured) =>
     ({ ...captured, render: (renderer: Renderer) => renderer.slot() }) as never,

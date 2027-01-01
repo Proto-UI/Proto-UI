@@ -516,6 +516,7 @@ class BrutalistInputRoot extends HTMLElement {
         let disabled: boolean = $initialInputs.disabled;
         let readOnly: boolean = $initialInputs.readOnly;
         let composing: boolean = false;
+        let abandoned: boolean = false;
         const $focusTarget = createFocusTarget();
         const $preferences = colorSchemeObserver();
         const $syncDeps = () => [this.#in_preferenceSource];
@@ -570,6 +571,7 @@ class BrutalistInputRoot extends HTMLElement {
                 return disposed;
             facts = readData9(facts, "BrutalistInputRoot.onEdit.facts");
             return dispatchAction($owner, () => {
+                let abandoned_2: boolean = abandoned;
                 let composing_2: boolean = composing;
                 let value_3: string = value;
                 let __authoring_initialValue_2: string = __authoring_initialValue;
@@ -588,12 +590,26 @@ class BrutalistInputRoot extends HTMLElement {
                 let pendingEffect_5: [
                     Data5
                 ] | undefined;
+                if (facts.type === "compositionStart") {
+                    abandoned_2 = false;
+                }
+                const left = abandoned_2;
+                if (!facts.composing) {
+                    abandoned_2 = false;
+                }
+                if (left) {
+                    if (!Object.is(abandoned, abandoned = abandoned_2))
+                        $invalidate();
+                    return;
+                }
                 composing_2 = facts.composing;
                 if (facts.type === "reset") {
                     value_3 = facts.value;
                     if (!__authoring_controlledMode) {
                         __authoring_initialValue_2 = facts.value;
                     }
+                    if (!Object.is(abandoned, abandoned = abandoned_2))
+                        $invalidate();
                     if (!Object.is(composing, composing = composing_2))
                         $invalidate();
                     if (!Object.is(value, value = value_3))
@@ -620,6 +636,8 @@ class BrutalistInputRoot extends HTMLElement {
                 if (facts.type === "compositionEnd") {
                     pendingEffect_5 = [Object.freeze({ value: facts.value, data: facts.data })];
                 }
+                if (!Object.is(abandoned, abandoned = abandoned_2))
+                    $invalidate();
                 if (!Object.is(composing, composing = composing_2))
                     $invalidate();
                 if (!Object.is(value, value = value_3))
@@ -663,8 +681,12 @@ class BrutalistInputRoot extends HTMLElement {
         function retireComposition($dispatch = dispatchAction): ActionDispatch<void> {
             return $dispatch($owner, () => {
                 let composing_2: boolean = composing;
+                let abandoned_2: boolean = abandoned;
                 composing_2 = false;
+                abandoned_2 = false;
                 if (!Object.is(composing, composing = composing_2))
+                    $invalidate();
+                if (!Object.is(abandoned, abandoned = abandoned_2))
                     $invalidate();
                 return;
             });

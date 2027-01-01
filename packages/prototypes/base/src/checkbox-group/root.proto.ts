@@ -13,7 +13,7 @@ import {
   type TemplateNode,
 } from '@proto.ui/core/authoring';
 import { FIELD_LABEL_PAIR } from '../field/authoring';
-import { setupFieldControl } from '../field/control-setup';
+import { setupFieldControl, setupFieldPolicy } from '../field/control-setup';
 import { CHECKBOX_GROUP_CONTEXT, CHECKBOX_GROUP_FAMILY } from './authoring';
 
 export interface CheckboxGroupRootHookResult {
@@ -62,28 +62,19 @@ export const asCheckboxGroupRoot: AsHook<CheckboxGroupRootHookResult> =
           .where('disabled', false);
         if (items.length > 0) items.at(0).focusSelf();
       });
-      const field = setupFieldControl<string[]>(def, {
-        focus: focusSelf,
-        value,
-        initialValue,
-        focused,
-        composing: def.derive<boolean>('groupComposing', () => false),
-        disabled: props.disabled,
-        readOnly: props.readOnly,
-        required: props.required,
-      });
       def.expose.state('checked', checked);
       def.expose.state('indeterminate', indeterminate);
-      def.expose.state('disabled', field.disabled);
-      def.expose.state('readOnly', field.readOnly);
+      const policy = setupFieldPolicy(def, props);
+      def.expose.state('disabled', policy.disabled);
+      def.expose.state('readOnly', policy.readOnly);
       const accessible = asAccessible();
       accessible.role('group');
-      accessible.state('disabled', field.disabled);
+      accessible.state('disabled', policy.disabled);
       accessible.name(props.ariaLabel);
       def.context.provide(CHECKBOX_GROUP_CONTEXT, (read) => ({
         value: list.copy(read.get(value)),
-        disabled: read.get(field.disabled),
-        readOnly: read.get(field.readOnly),
+        disabled: read.get(policy.disabled),
+        readOnly: read.get(policy.readOnly),
         checked: read.get(checked),
         indeterminate: read.get(indeterminate),
       }));
@@ -117,15 +108,6 @@ export const asCheckboxGroupRoot: AsHook<CheckboxGroupRootHookResult> =
         run.cancel(reportLater);
         run.set(waiting, false);
       };
-      def.observe(
-        reportTick,
-        def.action('deliverGroupChange', (run) => {
-          if (!run.get(waiting)) return;
-          run.set(waiting, false);
-          if (!sameSelection(run.get(before), run.get(value))) field.notify(run, 'change');
-        })
-      );
-
       // The owner hears of a request after the group has followed it, unless its view is gone by then.
       const valueChange = def.expose.event<{ value: string[] }>('valueChange');
       const views = def.state.define<number>('groupViews', { initialize: () => 0 });
@@ -144,6 +126,41 @@ export const asCheckboxGroupRoot: AsHook<CheckboxGroupRootHookResult> =
             run.emit(valueChange, { value: list.copy(run.get(asked)) });
         })
       );
+      const resetValue = def.action<[], boolean>('resetValue', (run) => {
+        if (!run.get(mounted)) return false;
+        forgetReport(run);
+        const initial = list.copy(run.get(initialValue));
+        if (run.get(props.value).kind === 'omitted') {
+          run.set(value, initial);
+          count(run);
+        } else tellOwner(run, initial);
+        return true;
+      });
+      def.expose.action('resetValue', resetValue);
+      const field = setupFieldControl<string[]>(
+        def,
+        {
+          reset: resetValue,
+          focus: focusSelf,
+          value,
+          initialValue,
+          focused,
+          composing: def.derive<boolean>('groupComposing', () => false),
+          disabled: props.disabled,
+          readOnly: props.readOnly,
+          required: props.required,
+        },
+        policy
+      );
+      def.observe(
+        reportTick,
+        def.action('deliverGroupChange', (run) => {
+          if (!run.get(waiting)) return;
+          run.set(waiting, false);
+          if (!sameSelection(run.get(before), run.get(value))) field.notify(run, 'change');
+        })
+      );
+
       const request = (run: ActionContext, next: string[]) => {
         const previous = run.get(value);
         tellOwner(run, next);
@@ -158,7 +175,7 @@ export const asCheckboxGroupRoot: AsHook<CheckboxGroupRootHookResult> =
         run.start(reportLater);
       };
       const refuses = (run: ActionContext) =>
-        !run.get(mounted) || run.get(field.disabled) || run.get(field.readOnly);
+        !run.get(mounted) || run.get(policy.disabled) || run.get(policy.readOnly);
       def.expose.action(
         'requestToggle',
         def.action<[string], boolean>('requestToggle', (run, key) => {
@@ -190,19 +207,6 @@ export const asCheckboxGroupRoot: AsHook<CheckboxGroupRootHookResult> =
               ? list.withoutAll(current, enabled)
               : list.unique(list.concat(current, enabled))
           );
-          return true;
-        })
-      );
-      def.expose.action(
-        'resetValue',
-        def.action<[], boolean>('resetValue', (run) => {
-          if (!run.get(mounted)) return false;
-          forgetReport(run);
-          const initial = list.copy(run.get(initialValue));
-          if (run.get(props.value).kind === 'omitted') {
-            run.set(value, initial);
-            count(run);
-          } else tellOwner(run, initial);
           return true;
         })
       );
@@ -261,7 +265,10 @@ export const asCheckboxGroupRoot: AsHook<CheckboxGroupRootHookResult> =
           count(run);
         })
       );
-      def.observe([field.disabled, field.readOnly], def.action('forgetGroupReport', forgetReport));
+      def.observe(
+        [policy.disabled, policy.readOnly],
+        def.action('forgetGroupReport', forgetReport)
+      );
       def.lifecycle.onMounted(
         def.action('mountGroup', (run) => {
           run.set(mounted, true);
@@ -279,8 +286,8 @@ export const asCheckboxGroupRoot: AsHook<CheckboxGroupRootHookResult> =
       return {
         checked,
         indeterminate,
-        disabled: field.disabled,
-        readOnly: field.readOnly,
+        disabled: policy.disabled,
+        readOnly: policy.readOnly,
         render: (renderer: Renderer) => renderer.slot(),
       };
     },
