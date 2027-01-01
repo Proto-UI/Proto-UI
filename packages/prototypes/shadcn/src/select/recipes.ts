@@ -1,4 +1,3 @@
-import { tw, type StyleHandle } from '@proto.ui/core';
 import type { ShadcnStyleId } from '../style-scope';
 
 // P-SHADCN-SELECT-STYLE: pinned shadcn-ui/ui 3d98900e9b73c45f035f8109e9d41ba6a51685e7
@@ -53,9 +52,7 @@ export const SELECT_TRIGGER_SIZE: Record<SelectTranslucentStyle, { default: stri
   };
 
 /** Nova sm additionally caps the theme radius at the pinned 10px limit. */
-export const SELECT_TRIGGER_SM_RADIUS: Readonly<
-  Partial<Record<SelectTranslucentStyle, string>>
-> = {
+export const SELECT_TRIGGER_SM_RADIUS: Readonly<Partial<Record<SelectTranslucentStyle, string>>> = {
   nova: 'rounded-[min(var(--pui-radius-md),10px)]',
 };
 
@@ -73,39 +70,39 @@ export const SELECT_TRIGGER_FOCUS: Record<SelectTranslucentStyle, string> = {
 
 /** aria-invalid ring/border per pinned recipe, split by light/dark meta. */
 export const SELECT_TRIGGER_INVALID: Readonly<
-  Record<SelectTranslucentStyle, { readonly light: StyleHandle; readonly dark: StyleHandle }>
+  Record<SelectTranslucentStyle, { readonly light: string; readonly dark: string }>
 > = {
   vega: {
-    light: tw('border-destructive ring-3 ring-destructive/20'),
-    dark: tw('border-destructive/50 ring-3 ring-destructive/40'),
+    light: 'border-destructive ring-3 ring-destructive/20',
+    dark: 'border-destructive/50 ring-3 ring-destructive/40',
   },
   nova: {
-    light: tw('border-destructive ring-3 ring-destructive/20'),
-    dark: tw('border-destructive/50 ring-3 ring-destructive/40'),
+    light: 'border-destructive ring-3 ring-destructive/20',
+    dark: 'border-destructive/50 ring-3 ring-destructive/40',
   },
   maia: {
-    light: tw('border-destructive ring-3 ring-destructive/20'),
-    dark: tw('border-destructive/50 ring-3 ring-destructive/40'),
+    light: 'border-destructive ring-3 ring-destructive/20',
+    dark: 'border-destructive/50 ring-3 ring-destructive/40',
   },
   lyra: {
-    light: tw('border-destructive ring-1 ring-destructive/20'),
-    dark: tw('border-destructive/50 ring-1 ring-destructive/40'),
+    light: 'border-destructive ring-1 ring-destructive/20',
+    dark: 'border-destructive/50 ring-1 ring-destructive/40',
   },
   mira: {
-    light: tw('border-destructive ring-2 ring-destructive/20'),
-    dark: tw('border-destructive/50 ring-2 ring-destructive/40'),
+    light: 'border-destructive ring-2 ring-destructive/20',
+    dark: 'border-destructive/50 ring-2 ring-destructive/40',
   },
   luma: {
-    light: tw('border-destructive ring-3 ring-destructive/20'),
-    dark: tw('border-destructive/50 ring-3 ring-destructive/40'),
+    light: 'border-destructive ring-3 ring-destructive/20',
+    dark: 'border-destructive/50 ring-3 ring-destructive/40',
   },
   sera: {
-    light: tw('border-b-destructive'),
-    dark: tw('border-b-destructive/50'),
+    light: 'border-b-destructive',
+    dark: 'border-b-destructive/50',
   },
   rhea: {
-    light: tw('border-destructive ring-3 ring-destructive/20'),
-    dark: tw('border-destructive/50 ring-3 ring-destructive/40'),
+    light: 'border-destructive ring-3 ring-destructive/20',
+    dark: 'border-destructive/50 ring-3 ring-destructive/40',
   },
 };
 

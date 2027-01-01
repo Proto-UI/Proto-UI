@@ -119,3 +119,27 @@ it('rejects Rhea ghost without redefining the New York extension', async () => {
   expect(trigger.getAttribute('data-pui-style')).toContain('border-transparent');
   expect(() => setElementProps(root, { styleProfile: 'rhea' })).toThrow(/does not define ghost/);
 });
+
+it('does not borrow a keyboard ring width for an invalid, unfocused New York Field', async () => {
+  vi.useFakeTimers();
+  const field = document.createElement(fieldRoot.name);
+  const root = document.createElement(selectRoot.name);
+  const trigger = document.createElement(fieldSelectTrigger.name);
+  setElementProps(field, { invalid: true });
+  setElementProps(root, { defaultValue: 'alpha', styleProfile: 'new-york-v4' });
+  root.append(trigger);
+  field.append(root);
+  document.body.append(field);
+  await vi.advanceTimersByTimeAsync(0);
+
+  const tokens = () => trigger.getAttribute('data-pui-style')!.split(/\s+/);
+  expect(trigger.getAttribute('aria-invalid')).toBe('true');
+  expect(tokens()).toContain('border-destructive');
+  expect(tokens()).not.toContain('ring-3');
+
+  setElementProps(field, { invalid: false });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(tokens()).toContain('border-input');
+  expect(tokens()).not.toContain('border-destructive');
+  expect(document.activeElement).not.toBe(trigger);
+});
