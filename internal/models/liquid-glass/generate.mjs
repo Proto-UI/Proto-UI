@@ -11,8 +11,12 @@ import { camel, declarations, printDart, printRust, printTypeScript } from './de
 import { optics, ranges } from './optics.mjs';
 import { printShaders } from './shaders.ts';
 
-const model = declarations(optics);
-const { glsl, wgsl } = printShaders(model);
+// Only hosts make scheduling decisions. Keep performance policy out of fragment shaders.
+const { glsl, wgsl } = printShaders(declarations(optics));
+const model = declarations({
+  ...optics,
+  constants: { ...optics.constants, ...optics.performance },
+});
 
 /** `gain * luma + chroma * (channel - luma) + lift` as the 20 values of an SVG colour matrix. */
 function matrix(gain, chroma, lift) {
@@ -59,7 +63,19 @@ const rounded = Object.fromEntries(
     ),
   ])
 );
-const source = printTypeScript(model, rounded, filter, glsl);
+// The fixed centre-colour estimator samples a separable Gaussian in eighths of sigma.
+const web = declarations({
+  ...optics,
+  constants: { ...optics.constants, ...optics.performance },
+  tables: {
+    ...optics.tables,
+    'centre-weights': {
+      what: 'One axis of the centre-colour Gaussian, from zero to three sigma.',
+      values: Array.from({ length: 25 }, (_, i) => Math.exp(-(i * i) / 128)),
+    },
+  },
+});
+const source = printTypeScript(web, rounded, filter, glsl);
 const format = {
   ...(await prettier.resolveConfig(fileURLToPath(import.meta.url))),
   parser: 'typescript',

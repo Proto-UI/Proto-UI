@@ -1,3 +1,4 @@
+import { GlassSampling } from './glass-sampling';
 import { advanceSpring } from '@proto.ui/core';
 import type { EffectsPort, MaterialCandidate, Spring, SpringState } from '@proto.ui/core';
 import type { VisualFeedbackFrame, VisualFeedbackSink } from '@proto.ui/module-feedback';
@@ -299,6 +300,7 @@ function bindDocument(
   const document = host.ownerDocument;
   const window = document.defaultView;
   if (!window) throw new Error('Material owner document unavailable');
+  const sampling = new GlassSampling();
   const preferences = resolveWebMaterialPreferences(options.preferences, window);
   const program = acquireGlassProgram(document, () => refresh());
   let retired = false;
@@ -609,6 +611,11 @@ function bindDocument(
     report('materialIntent', policy.requestedIntent ?? undefined);
     report('materialMotion', policy.effectiveMotion ?? undefined);
     const level = preferences.level?.() ?? 'full';
+    const density =
+      level === 'off'
+        ? sampling.configure()
+        : sampling.configure(preferences.quality?.(), preferences.adaptive?.());
+    const outputDpr = (level === 'light' ? Math.min(dpr, 1) : dpr) * density;
     if (level === 'off' && policy.requestedIntent)
       return { kind: 'fallback', fill, reason: 'glass-level-off', passing: false };
     const glass = candidate?.intent === 'liquid-glass' ? candidate : null;
@@ -624,7 +631,7 @@ function bindDocument(
         ...(continuous ? { continuous } : {}),
         ...(outline ? { arrow: outline } : {}),
         ...(variant === 'frosted' ? { frosted: true } : {}),
-        dpr: level === 'light' ? Math.min(dpr, 1) : dpr,
+        dpr: outputDpr,
         scheme: palette.scheme,
         plate: rgbaCss(fill),
       };
@@ -657,7 +664,8 @@ function bindDocument(
       radius,
       ...(continuous ? { continuous } : {}),
       ...(arrow ? { arrow } : {}),
-      dpr: level === 'light' ? Math.min(dpr, 1) : dpr,
+      dpr: outputDpr,
+      density,
       ratio: source?.ratio ?? dpr,
       variant,
       zoom: larger,
@@ -923,7 +931,9 @@ function bindDocument(
     layer?.remove();
     setPaintedGlass(host, null);
     setGlassFill(host, { color: rgbaCss(fill), tinted: false });
+    const start = sampling.start();
     own('backdrop-filter', liveGlassFilter(document, shape));
+    sampling.finish(start);
     own('background-image', 'none');
     if (veil) own(COVER, String(cover.position));
     own(
@@ -1030,6 +1040,7 @@ function bindDocument(
     if (pending?.look === admission.look) return;
     let paint: GlassPaint;
     try {
+      const start = sampling.start();
       const flat = withFlatBoxes(admission);
       paint = program.render(
         emerging
@@ -1037,6 +1048,7 @@ function bindDocument(
           : flat,
         direct ? direct.draw : undefined
       );
+      sampling.finish(start);
     } catch (error) {
       pending = null;
       return refuse(error instanceof Error ? error.message : 'optical-render-failed');
@@ -1196,6 +1208,7 @@ function bindDocument(
               ],
             },
           };
+          const start = sampling.start();
           program.render(picture, (drawn) => {
             context.globalCompositeOperation = 'copy';
             context.drawImage(drawn, 0, 0, element.width, element.height);
@@ -1213,6 +1226,7 @@ function bindDocument(
             context.fill();
             context.globalAlpha = 1;
           });
+          sampling.finish(start);
         } catch {
           // The last drawing stays until the picture at rest takes over.
         }

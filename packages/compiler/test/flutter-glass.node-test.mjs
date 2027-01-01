@@ -442,6 +442,178 @@ ${scenes
     ]);
   });
 
+  testWidgets('precision adapts to the display budget only when enabled', (tester) async {
+    tester.view.display.refreshRate = 120;
+    addTearDown(tester.view.display.resetRefreshRate);
+    final previous = tester.platformDispatcher.onReportTimings;
+    const full = ProtoGlassQuality.full;
+    const balanced = ProtoGlassQuality.balanced;
+    const economy = ProtoGlassQuality.economy;
+    late ProtoGlassQuality selected;
+    final probe = Builder(builder: (context) {
+      selected = ProtoGlassPerformance.of(context);
+      return const SizedBox();
+    });
+    Future<void> show({ProtoGlassQuality quality = full, bool adaptive = false}) =>
+        tester.pumpWidget(ProtoGlassPerformance(
+          adaptive: adaptive,
+          quality: quality,
+          child: probe,
+        ));
+    Future<void> report(List<int> samples) async {
+      tester.platformDispatcher.onReportTimings!([
+        for (final time in samples)
+          ui.FrameTiming(vsyncStart: 0, buildStart: 0, buildFinish: 0,
+              rasterStart: 0, rasterFinish: time, rasterFinishWallTime: time),
+      ]);
+      await tester.pump();
+    }
+    await show();
+    expect(selected, full);
+    expect(tester.platformDispatcher.onReportTimings, previous);
+    await show(adaptive: true);
+    await report([9000, 9000, 7000, 9000, 9000]);
+    expect(selected, full);
+    await report([0, 9000, 9000, 9000, 9000]); // One step per batch.
+    expect(selected, balanced);
+    await report([9000, 9000, 9000]);
+    expect(selected, economy);
+    final fast = List.filled(44, 6000);
+    await report([...fast, 7000, ...fast]);
+    expect(selected, economy);
+    await report([6000]);
+    expect(selected, balanced);
+    await report([...fast, 6000]);
+    expect(selected, full);
+    await show(adaptive: true, quality: balanced);
+    await report([...fast, 6000]);
+    expect(selected, balanced);
+    tester.view.display.refreshRate = 60;
+    await report([9000, 9000, 9000]);
+    expect(selected, balanced);
+    await report([17000, 17000, 17000]);
+    expect(selected, economy);
+    await show(quality: balanced);
+    expect(selected, balanced);
+    expect(tester.platformDispatcher.onReportTimings, previous);
+    await show(adaptive: true);
+    await tester.pumpWidget(const SizedBox());
+    expect(tester.platformDispatcher.onReportTimings, previous);
+  });
+
+  testWidgets('one live Skia blur per image, precision and radius', skip: impeller, (tester) async {
+    await tester.runAsync(ProtoGlass.load);
+    view(tester, 1);
+    ui.Image backdrop(Color color) {
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawColor(color, BlendMode.src);
+      final picture = recorder.endRecording();
+      final image = picture.toImageSync(400, 300);
+      picture.dispose();
+      addTearDown(image.dispose);
+      return image;
+    }
+    final red = backdrop(const Color(0xffcc3322));
+    final blue = backdrop(const Color(0xff2233cc));
+    final textures = <ui.Image>[];
+    final previous = ui.Image.onCreate;
+    ui.Image.onCreate = (image) {
+      previous?.call(image);
+      textures.add(image);
+    };
+    addTearDown(() => ui.Image.onCreate = previous);
+    Future<void> show(ui.Image source, ProtoGlassQuality quality,
+        {int count = 8, bool contrast = false, ProtoGlassVariant variant = ProtoGlassVariant.regular}) async {
+      textures.clear();
+      await tester.pumpWidget(ProtoGlassPerformance(
+        quality: quality,
+        child: ProtoGlassBackdrop(
+          image: source,
+          pixelRatio: 1,
+          child: app(Positioned.fill(child: Stack(children: [
+            for (var i = 0; i < count; i++)
+              glass(Rect.fromLTWH(10 + 95.0 * (i % 4), 40 + 140.0 * (i ~/ 4), 84, 48),
+                  radius: 18, variant: variant),
+          ])), contrast: contrast),
+        ),
+      ));
+    }
+    final areas = <int>[];
+    ui.Image? last;
+    for (final (quality, width, height) in [
+      (ProtoGlassQuality.full, 400, 300),
+      (ProtoGlassQuality.balanced, 300, 225),
+      (ProtoGlassQuality.economy, 200, 150),
+    ]) {
+      await show(red, quality);
+      if (last != null) expect(last.debugDisposed, isTrue);
+      final blur = textures.single;
+      expect((blur.width, blur.height), (width, height));
+      areas.add(blur.width * blur.height);
+      await show(red, quality, count: 1);
+      expect(textures, isEmpty);
+      expect(blur.debugDisposed, isFalse);
+      last = blur;
+    }
+    // Real allocations, independent of the machine or the frame scheduler.
+    print(['glass-work: 8 panels, derived pixels per refresh', ...areas].join(' '));
+    final before = await shoot(tester);
+    await show(blue, ProtoGlassQuality.economy);
+    expect(last!.debugDisposed, isTrue);
+    final replacement = textures.single;
+    final after = await shoot(tester);
+    const pixel = (64 * 400 + 52) * 4;
+    expect(before[pixel], greaterThan(before[pixel + 2]));
+    expect(after[pixel], lessThan(after[pixel + 2]));
+    await show(blue, ProtoGlassQuality.economy, contrast: true);
+    expect(textures, isEmpty);
+    expect(replacement.debugDisposed, isTrue);
+    await show(blue, ProtoGlassQuality.full, variant: ProtoGlassVariant.lens);
+    expect(textures, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+    expect(red.debugDisposed, isFalse);
+    expect(blue.debugDisposed, isFalse);
+  });
+
+  testWidgets('changing precision preserves the scene and returns to full exactly', (tester) async {
+    await tester.runAsync(ProtoGlass.load);
+    view(tester, 1);
+    final recorder = ui.PictureRecorder();
+    Scenery().paint(Canvas(recorder), const Size(400, 300));
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(400, 300);
+    picture.dispose();
+    addTearDown(image.dispose);
+    for (final variant in [ProtoGlassVariant.regular, ProtoGlassVariant.lens]) {
+      final child = ProtoGlassBackdrop(
+        image: image,
+        pixelRatio: 1,
+        child: app(glass(const Rect.fromLTWH(80, 90, 240, 120), variant: variant)),
+      );
+      Future<Uint8List> render(ProtoGlassQuality quality) async {
+        await tester.pumpWidget(ProtoGlassPerformance(quality: quality, child: child));
+        return shoot(tester);
+      }
+      final full = await render(ProtoGlassQuality.full);
+      for (final quality in [ProtoGlassQuality.balanced, ProtoGlassQuality.economy]) {
+        final adjusted = await render(quality);
+        var difference = 0;
+        for (var y = 90; y < 210; y++) {
+          final row = (y * 400 + 80) * 4;
+          for (var i = row; i < row + 240 * 4; i += 4) {
+            for (var channel = 0; channel < 3; channel++) {
+              difference += (adjusted[i + channel] - full[i + channel]).abs();
+            }
+          }
+        }
+        final mean = difference / (240 * 120 * 3);
+        expect(mean, greaterThan(0), reason: 'A cheaper kernel must be active');
+        expect(mean, lessThan(8), reason: 'Keep the original geometry and colours');
+      }
+      expect(await render(ProtoGlassQuality.full), full);
+    }
+  });
+
   testWidgets('it shows glass unless a preference or the engine refuses, and says why', (tester) async {
     await tester.runAsync(ProtoGlass.load);
     view(tester, 1);
@@ -706,6 +878,7 @@ test('glass on Impeller follows the optical model, and Skia keeps the fallback',
   const passes = (...options) => {
     const { status, stdout, stderr } = run(...options);
     assert.equal(status, 0, stdout + stderr);
+    for (const line of stdout.split('\n')) if (line.includes('glass-work:')) t.diagnostic(line);
     t.diagnostic(stdout.trim().split('\n').at(-1));
   };
   passes();

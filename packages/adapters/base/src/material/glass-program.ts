@@ -1,3 +1,4 @@
+import { glassKernel, type GlassDensity, type GlassKernel } from './glass-sampling';
 import { LIQUID_GLASS_OPTICS as K } from './liquid-glass-optics.generated';
 import { LIQUID_GLASS_SHADER } from './liquid-glass-shader.generated';
 import type { CanvasBackdropFrame } from './source';
@@ -21,6 +22,7 @@ export type GlassFrame = Readonly<{
   /** Part of the same outline. The size above then holds the body and the arrow. */
   arrow?: SurfaceArrow;
   dpr: number;
+  density?: GlassDensity;
   /** Pixels of the source per CSS pixel, when it has another resolution than the picture. */
   ratio?: number;
   variant: GlassVariant;
@@ -102,21 +104,16 @@ uniform sampler2D image;
 uniform vec2 size;
 uniform vec2 stride;
 uniform float level;
-uniform float sigma;
+uniform vec2 taps[12];
+uniform int pairs;
+uniform float weight;
 out vec4 color;
 void main() {
   vec2 place = gl_FragCoord.xy / size;
   vec3 total = textureLod(image, place, level).rgb;
-  float weight = 1.0;
-  // One linear sample between two neighbours, at the balance of their shares, reads both.
-  int reach = int(ceil(3.0 * sigma));
-  for (int i = 1; i <= reach; i += 2) {
-    float near = exp(-float(i * i) / (2.0 * sigma * sigma));
-    float far = i < reach ? exp(-float((i + 1) * (i + 1)) / (2.0 * sigma * sigma)) : 0.0;
-    float share = near + far;
-    vec2 step = (float(i) + far / share) * stride;
-    total += share * (textureLod(image, place + step, level).rgb + textureLod(image, place - step, level).rgb);
-    weight += 2.0 * share;
+  for (int i = 0; i < pairs; i++) {
+    vec2 step = taps[i].x * stride;
+    total += taps[i].y * (textureLod(image, place + step, level).rgb + textureLod(image, place - step, level).rgb);
   }
   color = vec4(total / weight, 1.0);
 }`;
@@ -484,17 +481,21 @@ function centreColour({ source, bounds, width, height }: GlassFrame, sigma: numb
   const total = [0, 0, 0];
   let weight = 0;
   // Steps of an eighth of sigma. The edge of the source goes on beyond it, as in the blur.
+  const columns = new Int32Array(49);
+  for (let i = -24; i <= 24; i++)
+    columns[i + 24] = Math.min(
+      source.width - 1,
+      Math.max(0, Math.round(middleX + (i / 8) * sigma * scaleX))
+    );
   for (let down = -24; down <= 24; down++) {
     const row = Math.min(
       source.height - 1,
       Math.max(0, Math.round(middleY + (down / 8) * sigma * scaleY))
     );
+    const y = K.centreWeights[Math.abs(down)]!;
     for (let across = -24; across <= 24; across++) {
-      const column = Math.min(
-        source.width - 1,
-        Math.max(0, Math.round(middleX + (across / 8) * sigma * scaleX))
-      );
-      const share = Math.exp(-(down * down + across * across) / 128);
+      const column = columns[across + 24]!;
+      const share = y * K.centreWeights[Math.abs(across)]!;
       const at = 4 * (row * source.width + column);
       for (let i = 0; i < 3; i++) total[i]! += share * source.pixels[at + i]!;
       weight += share;
@@ -565,9 +566,8 @@ type Layer = { frame?: GlassFrame['source']; picture?: Picture; mipmapped?: bool
 type Region = { left: number; top: number; right: number; bottom: number };
 type Blur = {
   layer: Layer | null;
-  key: string;
+  key: GlassKernel;
   picture: Picture;
-  sigma: number;
   regions: Region[];
 };
 
@@ -715,7 +715,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
     return { texture, width, height };
   }
 
-  function pass(from: Picture, to: Picture, across: boolean, level: number, sigma: number) {
+  function pass(from: Picture, to: Picture, across: boolean, level: number, kernel: GlassKernel) {
     gl!.useProgram(blurring.program);
     gl!.bindFramebuffer(gl!.FRAMEBUFFER, target);
     gl!.framebufferTexture2D(gl!.FRAMEBUFFER, gl!.COLOR_ATTACHMENT0, gl!.TEXTURE_2D, to.texture, 0);
@@ -726,7 +726,9 @@ function createRenderer(canvas: HTMLCanvasElement) {
     gl!.uniform2f(blurring.at('size'), to.width, to.height);
     gl!.uniform2f(blurring.at('stride'), across ? 1 / to.width : 0, across ? 0 : 1 / to.height);
     gl!.uniform1f(blurring.at('level'), level);
-    gl!.uniform1f(blurring.at('sigma'), sigma);
+    gl!.uniform1i(blurring.at('pairs'), kernel.taps.length / 2);
+    gl!.uniform1f(blurring.at('weight'), kernel.weight);
+    if (kernel.taps.length) gl!.uniform2fv(blurring.at('taps[0]'), kernel.taps);
     gl!.drawArrays(gl!.TRIANGLES, 0, 3);
   }
 
@@ -753,19 +755,11 @@ function createRenderer(canvas: HTMLCanvasElement) {
   /** Each sigma keeps up to eight computed rectangles, then finishes the whole texture. */
   function blur(layer: Layer, frame: GlassFrame, sigma: number): Picture {
     const source = layer.picture!;
-    // A growing part slides sigma through a continuous range; quantising to
-    // 0.25 px keeps the 8-entry LRU from churning on every spring frame.
-    // The backdrop blur is invisible at this step, and both blurs share it.
-    sigma = Math.round(sigma * 4) / 4;
-    const key = sigma.toFixed(2);
+    const key = glassKernel(sigma, frame.density);
+    const { level, scale } = key;
     const index = blurs.findIndex((entry) => entry.layer === layer && entry.key === key);
-    // Extensions must use the same kernel as the first region of this rounded key.
-    if (index >= 0) sigma = blurs[index]!.sigma;
-    // Half the resolution cannot be told apart from this radius on, a quarter of it from 16 px on.
-    // Clear glass, through which sharp text can be read, keeps all pixels up to 3 pixels per point.
-    const level = Math.max(sigma < 4.3 ? 0 : 1, Math.floor(Math.log2(sigma / 4)));
-    const width = Math.max(1, source.width >> level);
-    const height = Math.max(1, source.height >> level);
+    const width = Math.max(1, Math.floor(source.width * scale));
+    const height = Math.max(1, Math.floor(source.height * scale));
     let entry: Blur;
     if (index >= 0) {
       entry = blurs.splice(index, 1)[0]!;
@@ -774,7 +768,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
       const retired = blurs.findIndex((item) => !item.layer);
       const reuse =
         retired >= 0 ? blurs.splice(retired, 1)[0] : blurs.length >= 8 ? blurs.shift() : undefined;
-      entry = { layer, key, sigma, picture: picture(width, height, reuse?.picture), regions: [] };
+      entry = { layer, key, picture: picture(width, height, reuse?.picture), regions: [] };
       counts.blurs++;
     }
     blurs.push(entry);
@@ -802,18 +796,15 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.LINEAR_MIPMAP_NEAREST);
       layer.mipmapped = true;
     }
-    const step = 2 ** level;
-    const already = level ? (step * step - 1) / 12 + (step * step) / 6 : 0;
-    const rest = Math.sqrt(sigma * sigma - already) / step;
     scratch = picture(width, height, scratch);
     // The vertical pass needs extra rows of the horizontal pass, including linear filtering.
-    const rows = Math.ceil(3 * rest) + 2;
+    const rows = key.reach + 2;
     const { left, top, right, bottom } = area;
     gl!.enable(gl!.SCISSOR_TEST);
     gl!.scissor(left - 1, top - rows, right - left + 2, bottom - top + 2 * rows);
-    pass(source, scratch, true, level, rest);
+    pass(source, scratch, true, level, key);
     gl!.scissor(left, top, right - left, bottom - top);
-    pass(scratch, whole, false, 0, rest);
+    pass(scratch, whole, false, 0, key);
     gl!.disable(gl!.SCISSOR_TEST);
     entry.regions.push(area);
     return whole;

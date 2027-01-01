@@ -1,7 +1,8 @@
 {{flutter_js}}
 {{flutter_build_config}}
 
-const component = new URLSearchParams(location.search).get('component') === 'button' ? 'button' : 'toggle';
+const params = new URLSearchParams(location.search);
+const component = params.get('component') === 'button' ? 'button' : 'toggle';
 function reportPreview(event, pressed, message) {
   const { material } = document.documentElement.dataset;
   parent.postMessage(
@@ -26,10 +27,16 @@ function recordFlutterFrame(milliseconds) {
 const reduced = matchMedia(
   '(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)'
 );
-let level = new URLSearchParams(location.search).get('glass') ?? 'full';
+let level = params.get('glass') ?? 'full';
+let quality = params.get('quality');
+let adaptive = params.get('adaptive');
 let updateLevel;
 function observeGlass(callback) {
-  updateLevel = () => callback(reduced.matches ? 'off' : level);
+  updateLevel = () => callback(
+    reduced.matches ? 'off' : level,
+    ['balanced', 'economy'].includes(quality) ? quality : 'full',
+    adaptive === 'on'
+  );
   reduced.addEventListener('change', updateLevel);
   updateLevel();
 }
@@ -38,6 +45,8 @@ window.addEventListener('message', ({ origin, source, data }) => {
   if (origin !== location.origin || source !== parent || data?.type !== 'proto-ui:native-settings') return;
   if (!['full', 'light', 'off'].includes(data.glass)) return;
   level = data.glass;
+  quality = data.quality;
+  adaptive = data.adaptive;
   updateLevel?.();
 });
 window.addEventListener('error', (event) => fail(event.message));

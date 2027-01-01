@@ -17,6 +17,8 @@ describe('native preview document ownership', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     owner.abort();
+    delete document.documentElement.dataset.glassQuality;
+    delete document.documentElement.dataset.glassAdaptive;
     document.body.replaceChildren();
   });
 
@@ -40,6 +42,37 @@ describe('native preview document ownership', () => {
       );
     return { host, frame, ready, send, settings };
   }
+
+  it('applies precision on first paint and resets live without replacing the native document', async () => {
+    const root = document.documentElement.dataset;
+    root.glassQuality = 'balanced';
+    root.glassAdaptive = 'on';
+    const { frame, settings, send, ready } = mount('toggle');
+    const initial = frame.src;
+    const params = new URL(initial).searchParams;
+    expect(params.get('quality')).toBe('balanced');
+    expect(params.get('adaptive')).toBe('on');
+    send('ready');
+    await ready;
+    expect(settings).toHaveBeenLastCalledWith(
+      {
+        type: 'proto-ui:native-settings',
+        glass: 'full',
+        quality: 'balanced',
+        adaptive: 'on',
+      },
+      location.origin
+    );
+    delete root.glassQuality;
+    delete root.glassAdaptive;
+    await vi.waitFor(() =>
+      expect(settings).toHaveBeenLastCalledWith(
+        { type: 'proto-ui:native-settings', glass: 'full' },
+        location.origin
+      )
+    );
+    expect(frame.src).toBe(initial);
+  });
 
   it('counts only activations by the current component after its first frame', async () => {
     const { host, frame, send, ready, settings } = mount('button');

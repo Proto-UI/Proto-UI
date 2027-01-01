@@ -25,6 +25,7 @@ pub mod positioning;
 pub mod presence_path;
 mod preferences;
 mod press;
+mod quality;
 pub mod roving;
 pub mod scroll;
 pub mod scroll_chrome;

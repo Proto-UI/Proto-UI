@@ -238,3 +238,7 @@ node --test packages/compiler/test/slim-budget.node-test.mjs
 The established consumer suites cover source-to-host execution and require their actual browser/native environments. `PUI_CHROMIUM_EXECUTABLE` selects Chromium; `PUI_FLUTTER` enables optional Flutter SDK checks. A skipped SDK test is not native acceptance.
 
 The source inventory reports bytes and file count without ceilings. Compiler source follows normal formatting. Generated artifact size and runtime costs need equivalent handwritten host baselines; they are separate from the number of characters in compiler source.
+
+### Live glass
+
+[Host precision and automatic tuning](../../internal/models/liquid-glass/README.md#precision-during-refresh) apply after the host accepts a material. The same compiled part runs at each precision. Native hosts use `glass::Performance` on GPUI or `ProtoGlassPerformance` on Flutter. The Web preview and its native frames share the precision and tuning controls. Leave tuning disabled for pixel comparisons.
