@@ -185,6 +185,17 @@ function dataTypeNode(ctx: DataContext, data: DataType): ts.TypeNode | undefined
         readonlyArray(scalarType('number')),
         tsFactory.createLiteralTypeNode(tsFactory.createNull()),
       ]);
+    case 'plain-record':
+      return tsFactory.createTypeReferenceNode('Readonly', [
+        tsFactory.createTypeReferenceNode('Record', [
+          scalarType('text'),
+          tsFactory.createUnionTypeNode([
+            ...(['text', 'number', 'bool', 'tokens'] as const).map(scalarType),
+            readonlyArray(scalarType('number')),
+            tsFactory.createLiteralTypeNode(tsFactory.createNull()),
+          ]),
+        ]),
+      ]);
     case 'text-literal':
       return textType(data.value);
     case 'record':

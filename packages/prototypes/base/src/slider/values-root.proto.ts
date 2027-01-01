@@ -11,7 +11,7 @@ import {
 } from '@proto.ui/core/authoring';
 import { FIELD_LABEL_PAIR } from '../field/authoring';
 import { reportChoices } from '../field/choice-report';
-import { setupFieldControl } from '../field/control-setup';
+import { setupFieldControl, setupFieldPolicy } from '../field/control-setup';
 import { clamp, isFiniteNumber, percentage, quantize } from '../progress/range';
 import { SLIDER_VALUES_CONTEXT, SLIDER_VALUES_FAMILY } from './values-authoring';
 import {
@@ -129,40 +129,29 @@ export const asSliderValuesRoot: AsHook<SliderValuesRootHookResult> =
           .where('disabled', false);
         if (thumbs.length > 0) thumbs.at(0).focusSelf();
       });
-      const field = setupFieldControl<number[]>(def, {
-        focus: focusSelf,
-        value: values,
-        initialValue: initial,
-        focused,
-        composing: def.derive<boolean>('valuesComposing', () => false),
+      const own = {
         disabled: def.derive<boolean>(
           'ownDisabled',
           (read) => read.get(props.disabled) || !read.get(ready)
         ),
         readOnly: props.readOnly,
         required: props.required,
-      });
+      };
+      const policy = setupFieldPolicy(def, own);
       const openChoices = def.state.define<number>('openChoices', { initialize: () => 0 });
       const chosenFrom = def.state.define<number[]>('chosenFrom', { initialize: () => [] });
-      reportChoices(def, field, {
-        proposals: openChoices,
-        moved: def.derive<boolean>(
-          'valuesMoved',
-          (read) => !sameValues(read.get(values), read.get(chosenFrom))
-        ),
-      });
 
       const accessible = asAccessible();
       accessible.role('group');
       accessible.name(props.ariaLabel);
-      accessible.state('disabled', field.disabled);
+      accessible.state('disabled', policy.disabled);
       def.context.provide(SLIDER_VALUES_CONTEXT, (read) => ({
         values: list.copy(read.get(displayValues)),
         editable: read.get(editable),
         min: read.get(props.min),
         max: read.get(props.max),
-        disabled: read.get(field.disabled),
-        readOnly: read.get(field.readOnly),
+        disabled: read.get(policy.disabled),
+        readOnly: read.get(policy.readOnly),
         orientation: read.get(props.orientation),
         direction: read.get(props.direction),
         label: read.get(props.ariaLabel),
@@ -223,7 +212,10 @@ export const asSliderValuesRoot: AsHook<SliderValuesRootHookResult> =
         gap: run.get(props.step) * run.get(props.minStepsBetweenValues),
       });
       const refuses = (run: ActionContext) =>
-        !run.get(mounted) || !run.get(ready) || run.get(field.disabled) || run.get(field.readOnly);
+        !run.get(mounted) ||
+        !run.get(ready) ||
+        run.get(policy.disabled) ||
+        run.get(policy.readOnly);
       const thumbAt = (run: ActionContext, index: number) =>
         run.anatomy.order
           .partsOf(SLIDER_VALUES_FAMILY, 'thumb')
@@ -263,6 +255,37 @@ export const asSliderValuesRoot: AsHook<SliderValuesRootHookResult> =
         run.set(tellChange, true);
         tell(run);
       };
+      const resetValue = def.action<[], boolean>('resetValue', (run) => {
+        if (!run.get(mounted) || !run.get(ready)) return false;
+        endSession(run);
+        const before = run.get(requests);
+        propose(run, run.get(initial), -1, 'reset');
+        // A reset waits for no commit, and the Field does not take it for a choice.
+        run.set(uncommitted, false);
+        run.set(openChoices, 0);
+        return run.get(requests) !== before;
+      });
+      def.expose.action('resetValue', resetValue);
+      const field = setupFieldControl<number[]>(
+        def,
+        {
+          reset: resetValue,
+          focus: focusSelf,
+          value: values,
+          initialValue: initial,
+          focused,
+          composing: def.derive<boolean>('valuesComposing', () => false),
+          ...own,
+        },
+        policy
+      );
+      reportChoices(def, field, {
+        proposals: openChoices,
+        moved: def.derive<boolean>(
+          'valuesMoved',
+          (read) => !sameValues(read.get(values), read.get(chosenFrom))
+        ),
+      });
       const commit = (run: ActionContext) => {
         if (run.get(uncommitted)) {
           run.set(tellCommit, true);
@@ -392,19 +415,6 @@ export const asSliderValuesRoot: AsHook<SliderValuesRootHookResult> =
           if (!run.get(mounted)) return false;
           endSession(run);
           return true;
-        })
-      );
-      def.expose.action(
-        'resetValue',
-        def.action<[], boolean>('resetValue', (run) => {
-          if (!run.get(mounted) || !run.get(ready)) return false;
-          endSession(run);
-          const before = run.get(requests);
-          propose(run, run.get(initial), -1, 'reset');
-          // A reset waits for no commit, and the Field does not take it for a choice.
-          run.set(uncommitted, false);
-          run.set(openChoices, 0);
-          return run.get(requests) !== before;
         })
       );
 
@@ -557,7 +567,7 @@ export const asSliderValuesRoot: AsHook<SliderValuesRootHookResult> =
         def.action('takeLimits', endSession)
       );
       def.observe(
-        [field.disabled, field.readOnly],
+        [policy.disabled, policy.readOnly],
         def.action('takePolicy', (run) => {
           endSession(run);
           run.set(openChoices, 0);
@@ -582,8 +592,8 @@ export const asSliderValuesRoot: AsHook<SliderValuesRootHookResult> =
 
       def.expose.state('values', values);
       def.expose.state('displayValues', displayValues);
-      def.expose.state('disabled', field.disabled);
-      def.expose.state('readOnly', field.readOnly);
+      def.expose.state('disabled', policy.disabled);
+      def.expose.state('readOnly', policy.readOnly);
       def.expose.state('ready', ready);
       def.expose.state('diagnostic', diagnostic);
       def.expose.state('activeIndex', activeIndex);
@@ -591,8 +601,8 @@ export const asSliderValuesRoot: AsHook<SliderValuesRootHookResult> =
       return {
         values,
         displayValues,
-        disabled: field.disabled,
-        readOnly: field.readOnly,
+        disabled: policy.disabled,
+        readOnly: policy.readOnly,
         ready,
         diagnostic,
         activeIndex,

@@ -162,7 +162,6 @@ export type FieldControlExposes = {
   focusSelf: ExposeMethod<(options?: FocusRequestOptions) => void>;
   blurSelf: ExposeMethod<() => void>;
   resetValue: ExposeMethod<() => boolean>;
-  __implicitSubmitEligible: ExposeMethod<() => boolean>;
   valueChange: ExposeEvent<FieldControlValueChangeDetail>;
   change: ExposeEvent<FieldControlChangeDetail>;
   compositionStart: ExposeEvent<FieldControlCompositionDetail>;

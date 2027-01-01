@@ -17,7 +17,7 @@ export default definePrototype({
       status: 'idle', invalid: true, pending: false, dirty: false, touched: false, filled: false,
       focused: false, flags: [], errors: [], errorMessage: '', disabled: read.get(props.off),
       readOnly: read.get(props.locked), required: true, minLength: -1,
-      maxLength: read.get(props.longest),
+      maxLength: read.get(props.longest), submits: false,
     }));
     def.expose.action('__fieldNotify', def.action<[string], void>('notify', (run, reason) => {
       if (reason !== 'sync') run.set(log, run.get(log) + reason + ' ');

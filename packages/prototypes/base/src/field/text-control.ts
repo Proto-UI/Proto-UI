@@ -6,7 +6,9 @@ import { setupFieldControl, setupFieldPolicy } from './control-setup';
 /** Makes a text editor the control of the Field around it. Alone it keeps its own policy. */
 export function setupTextFieldControl(
   def: Definition,
-  editor: (policy: TextEditingPolicy) => TextEditing
+  editor: (policy: TextEditingPolicy) => TextEditing,
+  /** In one line, Enter submits the Form. In many it starts a new one. */
+  oneLine: boolean
 ) {
   const props = def.props.define({
     disabled: { type: 'boolean', default: false, empty: 'fallback' },
@@ -15,6 +17,10 @@ export function setupTextFieldControl(
   });
   const policy = setupFieldPolicy(def, props);
   const editing = editor(policy);
+  const submits = def.derive<boolean>(
+    'textSubmits',
+    (read) => oneLine && read.get(editing.focused) && !read.get(editing.composing)
+  );
   const field = setupFieldControl<string>(
     def,
     {
@@ -25,6 +31,8 @@ export function setupTextFieldControl(
       disabled: props.disabled,
       readOnly: props.readOnly,
       required: props.required,
+      reset: editing.reset,
+      submits,
     },
     policy
   );

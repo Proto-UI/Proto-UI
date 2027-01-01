@@ -131,7 +131,7 @@ function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
   const own = (key: 'disabled' | 'readOnly' | 'required') =>
     (run !== null && run.props.get()[key] === true) || controlPolicy[key];
   for (const [name, get] of Object.entries({
-    __fieldActive: () => active,
+    __fieldActive: (): boolean => active,
     __fieldValue: () => copyFieldValue(report.value),
     __fieldInitialValue: () => copyFieldValue(report.initialValue ?? null),
     __fieldFocused: () => report.focused === true,
@@ -139,12 +139,17 @@ function setup(def: DefHandle<FieldControlBindingProps>, optional = false) {
     __fieldOwnDisabled: () => own('disabled'),
     __fieldOwnReadOnly: () => own('readOnly'),
     __fieldOwnRequired: () => own('required'),
+    __fieldSubmits: (): boolean => false,
   }))
     def.expose.value(name, { get });
-  def.expose.method('__focusControl', () => {
-    const own = run?.anatomy.partsOf(FIELD_FAMILY, 'control')[0]?.getExpose('focusSelf');
-    if (typeof own === 'function') own();
-  });
+  for (const [name, method] of [
+    ['__focusControl', 'focusSelf'],
+    ['__resetControl', 'resetValue'],
+  ] as const)
+    def.expose.method(name, () => {
+      const command = run?.anatomy.partsOf(FIELD_FAMILY, 'control')[0]?.getExpose(method);
+      if (typeof command === 'function') command();
+    });
   def.expose.method('reportField', (next: FieldControlReport): boolean => {
     if (run === null) return false;
     const previousReport = report;

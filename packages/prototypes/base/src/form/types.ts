@@ -6,8 +6,12 @@ import type {
   State,
   FocusRequestOptions,
 } from '@proto.ui/core';
-import type { FieldRootProps, FieldRootExposes, FieldValue } from '../field/types';
-import type { FormFieldSnapshot } from './shared';
+import type {
+  FieldRootAsHookContract,
+  FieldRootProps,
+  FieldRootExposes,
+  FieldValue,
+} from '../field/types';
 export interface FormRootProps {
   disabled?: boolean;
   ariaLabel?: string;
@@ -22,7 +26,6 @@ export type FormRootExposes = {
   resetValidation: ExposeMethod<() => void>;
   requestReset: ExposeMethod<() => boolean>;
   cancelSubmit: ExposeMethod<() => void>;
-  __fieldChanged: ExposeMethod<() => void>;
   submit: ExposeEvent<{ values: FormValues; submissionId: number }>;
   invalid: ExposeEvent<{ names: string[] }>;
   reset: ExposeEvent<{}>;
@@ -33,14 +36,8 @@ export type FormRootAsHookContract = {
 export interface FormFieldProps extends FieldRootProps {
   name?: string;
 }
-export type FormFieldExposes = FieldRootExposes & {
-  __formField: ExposeMethod<() => FormFieldSnapshot>;
-  __formReset: ExposeMethod<() => boolean>;
-};
-/** FormField adds registration, while FieldRoot remains the captured validity owner. */
-export type FormFieldAsHookContract = {
-  asHooks: { 'as-field-root': ReturnType<typeof import('../field').asFieldRoot> };
-};
+export type FormFieldExposes = FieldRootExposes;
+export type FormFieldAsHookContract = FieldRootAsHookContract;
 export interface FormActionProps {
   disabled?: boolean;
 }

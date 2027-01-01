@@ -43,23 +43,25 @@ $prev,"labelledBy"),""),describedBy:readFallbackText($frame.has("describedBy"),$
 ""),preferenceSource:$frame.value.preferenceSource})),$owner=new LiveInputs($readInputs),$initialInputs=$readInputs(),focused=!1,focusVisible=!1,
 preference_colorScheme=Vue.observable({value:"unknown"}),__authoring_controlledMode=init___authoring_controlledMode($initialInputs.value),
 value=init_value($initialInputs.value,$initialInputs.defaultValue),__authoring_initialValue=Vue.observable({value}),edits=0,editKind="",
-disabled=$initialInputs.disabled,readOnly=$initialInputs.readOnly,composing=!1,stateCell=Vue.observable({value:Object.freeze({"st_fo\
-cused:18":focused,"st_focusVisible:19":focusVisible})}),stateCell_2=Vue.observable({value:Object.freeze({"st_value:3":value,"st_disa\
-bled:12":disabled,"st_readOnly:14":readOnly,"st_composing:16":composing})}),$focusTarget=createFocusTarget(),$preferences=colorSchemeObserver(),
-$nativeControl=createTextControl(!0);function $updateNativeControl(){const $inputs=$owner.read();$nativeControl.update({value:$inputs.
-value,defaultValue:$inputs.defaultValue,disabled:stateCell_2.value["st_disabled:12"],readOnly:stateCell_2.value["st_readOnly:14"],placeholder:$inputs.
-placeholder,required:$inputs.required,name:$inputs.name,autoComplete:$inputs.autoComplete,minLength:$inputs.minLength,maxLength:$inputs.
-maxLength,inputMode:$inputs.inputMode,enterKeyHint:$inputs.enterKeyHint})}function onEdit(facts){return $owner.active()?(facts=readData9(
-facts,"BrutalistInputRoot.onEdit.facts"),dispatchAction($owner,()=>{let composing_2=stateCell_2.value["st_composing:16"],value_3=stateCell_2.
-value["st_value:3"],__authoring_initialValue_2=__authoring_initialValue.value,pendingEffect,pendingEffect_2,pendingEffect_3,pendingEffect_4,
-pendingEffect_5;if(composing_2=facts.composing,facts.type==="reset"){value_3=facts.value,__authoring_controlledMode||(__authoring_initialValue_2=
-facts.value),stateCell_2.value=Object.freeze({"st_value:3":value_3,"st_disabled:12":stateCell_2.value["st_disabled:12"],"st_readOnly\
-:14":stateCell_2.value["st_readOnly:14"],"st_composing:16":composing_2}),__authoring_initialValue.value=__authoring_initialValue_2;return}
-return!__authoring_controlledMode&&!stateCell_2.value["st_disabled:12"]&&!stateCell_2.value["st_readOnly:14"]&&(value_3=facts.value),
-facts.type==="input"&&(pendingEffect=[Object.freeze({value:facts.value,composing:facts.composing,data:facts.data,inputType:facts.inputType})]),
-facts.type==="change"&&(pendingEffect_2=[Object.freeze({value:facts.value})]),facts.type==="compositionStart"&&(pendingEffect_3=[Object.
-freeze({value:facts.value,data:facts.data})]),facts.type==="compositionUpdate"&&(pendingEffect_4=[Object.freeze({value:facts.value,data:facts.
-data})]),facts.type==="compositionEnd"&&(pendingEffect_5=[Object.freeze({value:facts.value,data:facts.data})]),stateCell_2.value=Object.
+disabled=$initialInputs.disabled,readOnly=$initialInputs.readOnly,composing=!1,abandoned=Vue.observable({value:!1}),stateCell=Vue.observable(
+{value:Object.freeze({"st_focused:18":focused,"st_focusVisible:19":focusVisible})}),stateCell_2=Vue.observable({value:Object.freeze(
+{"st_value:3":value,"st_disabled:12":disabled,"st_readOnly:14":readOnly,"st_composing:16":composing})}),$focusTarget=createFocusTarget(),
+$preferences=colorSchemeObserver(),$nativeControl=createTextControl(!0);function $updateNativeControl(){const $inputs=$owner.read();
+$nativeControl.update({value:$inputs.value,defaultValue:$inputs.defaultValue,disabled:stateCell_2.value["st_disabled:12"],readOnly:stateCell_2.
+value["st_readOnly:14"],placeholder:$inputs.placeholder,required:$inputs.required,name:$inputs.name,autoComplete:$inputs.autoComplete,
+minLength:$inputs.minLength,maxLength:$inputs.maxLength,inputMode:$inputs.inputMode,enterKeyHint:$inputs.enterKeyHint})}function onEdit(facts){
+return $owner.active()?(facts=readData9(facts,"BrutalistInputRoot.onEdit.facts"),dispatchAction($owner,()=>{let abandoned_2=abandoned.
+value,composing_2=stateCell_2.value["st_composing:16"],value_3=stateCell_2.value["st_value:3"],__authoring_initialValue_2=__authoring_initialValue.
+value,pendingEffect,pendingEffect_2,pendingEffect_3,pendingEffect_4,pendingEffect_5;facts.type==="compositionStart"&&(abandoned_2=!1);
+const left=abandoned_2;if(facts.composing||(abandoned_2=!1),left){abandoned.value=abandoned_2;return}if(composing_2=facts.composing,
+facts.type==="reset"){value_3=facts.value,__authoring_controlledMode||(__authoring_initialValue_2=facts.value),abandoned.value=abandoned_2,
+stateCell_2.value=Object.freeze({"st_value:3":value_3,"st_disabled:12":stateCell_2.value["st_disabled:12"],"st_readOnly:14":stateCell_2.
+value["st_readOnly:14"],"st_composing:16":composing_2}),__authoring_initialValue.value=__authoring_initialValue_2;return}return!__authoring_controlledMode&&
+!stateCell_2.value["st_disabled:12"]&&!stateCell_2.value["st_readOnly:14"]&&(value_3=facts.value),facts.type==="input"&&(pendingEffect=
+[Object.freeze({value:facts.value,composing:facts.composing,data:facts.data,inputType:facts.inputType})]),facts.type==="change"&&(pendingEffect_2=
+[Object.freeze({value:facts.value})]),facts.type==="compositionStart"&&(pendingEffect_3=[Object.freeze({value:facts.value,data:facts.
+data})]),facts.type==="compositionUpdate"&&(pendingEffect_4=[Object.freeze({value:facts.value,data:facts.data})]),facts.type==="comp\
+ositionEnd"&&(pendingEffect_5=[Object.freeze({value:facts.value,data:facts.data})]),abandoned.value=abandoned_2,stateCell_2.value=Object.
 freeze({"st_value:3":value_3,"st_disabled:12":stateCell_2.value["st_disabled:12"],"st_readOnly:14":stateCell_2.value["st_readOnly:14"],
 "st_composing:16":composing_2}),sendSignals($owner,pendingEffect===void 0?void 0:()=>{$vm.$emit("value-change",pendingEffect[0])},pendingEffect_2===
 void 0?void 0:()=>{$vm.$emit("change",pendingEffect_2[0])},pendingEffect_3===void 0?void 0:()=>{$vm.$emit("composition-start",pendingEffect_3[0])},
@@ -69,13 +71,14 @@ value["st_value:3"],disabled_3=stateCell_2.value["st_disabled:12"],readOnly_3=st
 const controlled=$inputs.value;controlled.kind==="present"&&(value_3=controlled.value)}disabled_3=$inputs.disabled,readOnly_3=$inputs.
 readOnly,stateCell_2.value=Object.freeze({"st_value:3":value_3,"st_disabled:12":disabled_3,"st_readOnly:14":readOnly_3,"st_composing\
 :16":stateCell_2.value["st_composing:16"]}),$updateNativeControl()})}function retireComposition($dispatch=dispatchAction){return $dispatch(
-$owner,()=>{let composing_2=stateCell_2.value["st_composing:16"];composing_2=!1,stateCell_2.value=Object.freeze({"st_value:3":stateCell_2.
-value["st_value:3"],"st_disabled:12":stateCell_2.value["st_disabled:12"],"st_readOnly:14":stateCell_2.value["st_readOnly:14"],"st_co\
-mposing:16":composing_2})})}function onLabelActivate(){return dispatchAction($owner,()=>{})}function publishFocus(value0,value1){return $owner.
-active()?(readBool(value0,"BrutalistInputRoot.publishFocus.value0"),readBool(value1,"BrutalistInputRoot.publishFocus.value1"),dispatchAction(
-$owner,()=>{let focused_2=stateCell.value["st_focused:18"],focusVisible_2=stateCell.value["st_focusVisible:19"];focused_2=value0,focusVisible_2=
-value1,stateCell.value=Object.freeze({"st_focused:18":focused_2,"st_focusVisible:19":focusVisible_2})})):disposed}function publishPreferences(value0){
-return $owner.active()?(readText(value0,"BrutalistInputRoot.publishPreferences.value0"),dispatchAction($owner,()=>{let preference_colorScheme_2=preference_colorScheme.
+$owner,()=>{let composing_2=stateCell_2.value["st_composing:16"],abandoned_2=abandoned.value;composing_2=!1,abandoned_2=!1,stateCell_2.
+value=Object.freeze({"st_value:3":stateCell_2.value["st_value:3"],"st_disabled:12":stateCell_2.value["st_disabled:12"],"st_readOnly:\
+14":stateCell_2.value["st_readOnly:14"],"st_composing:16":composing_2}),abandoned.value=abandoned_2})}function onLabelActivate(){return dispatchAction(
+$owner,()=>{})}function publishFocus(value0,value1){return $owner.active()?(readBool(value0,"BrutalistInputRoot.publishFocus.value0"),
+readBool(value1,"BrutalistInputRoot.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=stateCell.value["st_focused:18"],
+focusVisible_2=stateCell.value["st_focusVisible:19"];focused_2=value0,focusVisible_2=value1,stateCell.value=Object.freeze({"st_focus\
+ed:18":focused_2,"st_focusVisible:19":focusVisible_2})})):disposed}function publishPreferences(value0){return $owner.active()?(readText(
+value0,"BrutalistInputRoot.publishPreferences.value0"),dispatchAction($owner,()=>{let preference_colorScheme_2=preference_colorScheme.
 value;preference_colorScheme_2=value0,preference_colorScheme.value=preference_colorScheme_2})):disposed}const $partRelations=createAccessiblePartRelations(),
 $labelParticipant=createLabelParticipant(),$viewEpoch=bindViewEpoch((_root,$signal)=>{$focusTarget.attach(_root,$signal,(focused_2,visible)=>observeNativeAction(
 publishFocus(focused_2,visible)),()=>!(stateCell_2.value["st_disabled:12"]||stateCell_2.value["st_disabled:12"])),$preferences.attach(

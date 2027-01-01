@@ -1,6 +1,7 @@
 import {
   asAccessible,
   asFocusable,
+  type ActionContext,
   type ActionHandle,
   type Definition,
   type DerivedHandle,
@@ -42,6 +43,8 @@ export interface TextEditingFacts {
   focusVisible: Focusable['focusVisible'];
   focusSelf: Focusable['focusSelf'];
   blurSelf: Focusable['blurSelf'];
+  /** In a Field only: back to the default. An owner is asked for its first value instead. */
+  reset: ActionHandle<[], boolean>;
 }
 
 /** The props of every text control. What differs between one line and many stays with the part. */
@@ -134,7 +137,20 @@ export function setupTextEditing(
     'compositionEnd'
   );
 
+  const proposeStart = (run: ActionContext) =>
+    run.emit(valueChange, {
+      value: run.get(initialValue),
+      composing: false,
+      data: { kind: 'none' },
+      inputType: { kind: 'none' },
+    });
+  /** A reset ended the composition that the host still runs. What it gives is not taken. */
+  const abandoned = def.state.define<boolean>('abandoned', { initialize: () => false });
   const onEdit = def.action<[TextEditFacts], void>('onEdit', (run, facts) => {
+    if (facts.type === 'compositionStart') run.set(abandoned, false);
+    const left = run.get(abandoned);
+    if (!facts.composing) run.set(abandoned, false);
+    if (left) return;
     run.set(composing, facts.composing);
     if (inField) {
       run.set(editKind, facts.type);
@@ -144,14 +160,7 @@ export function setupTextEditing(
       run.set(value, facts.value);
       // A reset is a new start, so a Field compares later edits with this value.
       if (!run.get(controlledMode)) run.set(initialValue, facts.value);
-      else if (proposesReset) {
-        run.emit(valueChange, {
-          value: run.get(initialValue),
-          composing: false,
-          data: facts.data,
-          inputType: facts.inputType,
-        });
-      }
+      else if (proposesReset) proposeStart(run);
       return;
     }
     // A composition may end after the text was locked. Its candidate is then not taken.
@@ -192,6 +201,22 @@ export function setupTextEditing(
   });
   const retireComposition = def.action('retireComposition', (run) => {
     run.set(composing, false);
+    run.set(abandoned, false);
+  });
+  const reset = def.action<[], boolean>('resetText', (run) => {
+    const owned = run.get(controlledMode);
+    if (run.get(composing)) run.set(abandoned, true);
+    run.set(composing, false);
+    run.set(editKind, 'reset');
+    run.set(edits, run.get(edits) + 1);
+    if (owned) proposeStart(run);
+    else {
+      const next = run.get(props.defaultValue);
+      run.set(value, next);
+      // A reset is a new start, so a Field compares later edits with this value.
+      run.set(initialValue, next);
+    }
+    return !owned;
   });
 
   def.observe([props.value, policy.disabled, policy.readOnly], syncProps);
@@ -222,5 +247,6 @@ export function setupTextEditing(
     focusSelf: focusable.focusSelf,
     blurSelf: focusable.blurSelf,
     onEdit,
+    reset,
   };
 }

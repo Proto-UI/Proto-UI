@@ -39,7 +39,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 ### Anatomy & Behavior
 
-- **Root**: Collects registered `FormField` items, runs synchronous and async validation, and emits `submit` with named values once all enabled fields pass. Disabled fields are excluded, duplicate field names throw `FORM_DUPLICATE_NAME` during serialization, and `disabled` cascades to contained fields.
+- **Root**: Collects registered `FormField` items, runs synchronous and async validation, and emits `submit` with named values once all enabled fields pass. Disabled fields are excluded, two fields with one name both count as invalid at submission, and `getValues()` keeps the later one, and `disabled` cascades to contained fields.
 - **Field**: Extends `FieldRoot` with a submission `name`, using DM Sans typography and high-contrast error ink.
 - **Submit / Reset**: Apply Brutalist 2px black borders and 4px hard shadows, supporting pointer/keyboard activation and live `prefers-reduced-motion` timing.
 - **Implicit Enter submit & reset**: Pressing `Enter` in a focused single-line `Field`, `Number Field`, or `Input OTP` triggers submission; `requestReset()` restores uncontrolled initial values and proposes resets to controlled owners, while `resetValidation()` clears validation state only.

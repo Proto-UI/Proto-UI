@@ -600,6 +600,15 @@ pub fn values<P, T>(parts: &[P], value: impl Fn(&P) -> T) -> Vec<T> {
     parts.iter().map(value).collect()
 }
 
+/// Plain values by the name that each part gives; the later of two parts stays.
+pub fn record<P>(
+    parts: &[P],
+    name: impl Fn(&P) -> String,
+    value: impl Fn(&P) -> crate::Plain,
+) -> crate::PlainRecord {
+    parts.iter().map(|part| (name(part), value(part))).collect()
+}
+
 type Receive<C> = Rc<dyn Fn(C, &mut App)>;
 
 /// Where one part takes the commands of other parts. It never keeps the part alive.

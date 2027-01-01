@@ -129,8 +129,10 @@ async function trace({ target }) {
       dispose = () => host.remove();
       const make = ([part, inputs, ...children]) => {
         const name = part.replace(/(?!^)[A-Z]/g, '-$&').toLowerCase();
-        if (!customElements.get(name)) customElements.define(name, consumer[part]);
+        if (consumer[part] && !customElements.get(name))
+          customElements.define(name, consumer[part]);
         const element = Object.assign(document.createElement(name), inputs);
+        if (!consumer[part]) element.className = inputs.class;
         for (const [key, listen] of Object.entries(inputs).filter(([key]) => /^on[A-Z]/.test(key)))
           element.addEventListener(key[2].toLowerCase() + key.slice(3), (e) => listen(e.detail));
         element.append(...children.map(make));
@@ -282,6 +284,71 @@ async function trace({ target }) {
     dispose();
     host.remove();
     return { ...steps, ...at, taken, range };
+  }
+  if (consumer.FormRoot) {
+    const said = [];
+    const tell = (word) => (detail) => said.push([word, detail]);
+    const field = (name, required, defaultValue) => [
+      'FormField',
+      { name, required },
+      ['FieldControl', { defaultValue }],
+    ];
+    const { host, dispose } = await mount([
+      'FormRoot',
+      { onSubmit: tell('submit'), onInvalid: tell('invalid'), onReset: tell('reset') },
+      field('name', true, ''),
+      field('__proto__', false, 'x'),
+      field('', false, 'nameless'),
+      ['FormSubmit', {}, ['span', { class: 'send' }]],
+      ['FormReset', {}, ['span', { class: 'clear' }]],
+    ]);
+    const editors = [...host.querySelectorAll('input')];
+    const after = async (act) => {
+      act?.();
+      await settle();
+      const heard = said
+        .splice(0)
+        .map(([word, { values, submissionId, names }]) =>
+          [word, submissionId, names, values && Object.entries(values)].filter(
+            (part) => part !== undefined
+          )
+        );
+      return [
+        heard,
+        editors.map((editor) => editor.value),
+        editors.indexOf(document.activeElement),
+      ];
+    };
+    const enter = () =>
+      editors[1].dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true })
+      );
+    const type = (text) => {
+      editors[0].value = text;
+      editors[0].dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }));
+    };
+    const press = async (name) => {
+      await gesture(host.querySelector(name), [[1, 1]]);
+      host
+        .querySelector(name)
+        .dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, detail: 1 }));
+    };
+    const at = {};
+    at.rest = await after();
+    editors[1].focus();
+    at.refused = await after(enter);
+    at.typed = await after(() => type('a'));
+    editors[1].focus();
+    at.sent = await after(enter);
+    await press('.clear');
+    at.cleared = await after();
+    type('b');
+    await settle();
+    await press('.send');
+    at.pressed = (await after())[0];
+    dispose();
+    host.remove();
+    return { ...steps, ...at };
   }
   if (consumer.FieldRoot) {
     const said = [];
@@ -1038,6 +1105,35 @@ test('a Field judges its control when it is left and asks the application', asyn
           // Leaving once more asks again, and only the newest request counts.
           'leave undefined': ['false', 'true', '', 'ask ab blur'],
           ids: true,
+        },
+      });
+    });
+});
+
+test('a Form gathers, refuses, submits and resets the values of its Fields', async (t) => {
+  const parts = {
+    FormRoot: produce('form/root', 'FormRoot'),
+    FormField: produce('form/field', 'FormField'),
+    FormSubmit: produce('form/submit', 'FormSubmit'),
+    FormReset: produce('form/reset', 'FormReset'),
+    FieldControl: produce('field/control', 'FieldControl'),
+  };
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of Object.keys(emitters))
+    await t.test(target, async () => {
+      const names = Object.keys(parts);
+      const { modules, imports } = compile(target, names, parts);
+      const proto = ['__proto__', 'x'];
+      assert.deepEqual(await inputTraces(browser, target, names, modules, trace, { imports }), {
+        parts: {
+          rest: [[], ['', 'x', 'nameless'], -1],
+          // The first Field that has no valid value takes the focus.
+          refused: [[['invalid', ['name']]], ['', 'x', 'nameless'], 0],
+          typed: [[], ['a', 'x', 'nameless'], 0],
+          sent: [[['submit', 2, [['name', 'a'], proto]]], ['a', 'x', 'nameless'], 1],
+          cleared: [[['reset']], ['', 'x', 'nameless'], 1],
+          pressed: [['submit', 3, [['name', 'b'], proto]]],
         },
       });
     });

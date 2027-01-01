@@ -48,6 +48,7 @@ export type RadioGroupFieldFacts = RadioGroupRootHookResult & {
   /** How often the focus left the group by itself, not because of a reset or a new policy. */
   departures: StateHandle<number>;
   focusSelf: ActionHandle<[], void>;
+  resetValue: ActionHandle<[], boolean>;
 };
 
 export function setupRadioGroupRoot(def: Definition, policy?: RadioGroupPolicy) {
@@ -362,6 +363,7 @@ export function setupRadioGroupRoot(def: Definition, policy?: RadioGroupPolicy) 
     proposedFrom,
     departures,
     focusSelf: focusSelfAction,
+    resetValue: resetValueAction,
     render: (renderer: Renderer) => renderer.slot(),
   } satisfies RadioGroupFieldFacts;
 }

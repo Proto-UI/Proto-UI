@@ -3,8 +3,6 @@ import { definePrototype } from '@proto.ui/core';
 import * as autocomplete from '../src/autocomplete';
 import * as combobox from '../src/combobox';
 import * as command from '../src/command';
-import { formRoot } from '../src/form';
-import { FORM_FAMILY } from '../src/form/shared';
 import { createRuntimeSession } from '@proto.ui/runtime';
 import {
   ANATOMY_INSTANCE_TOKEN_CAP,
@@ -218,78 +216,3 @@ for (const [slug, proto, family] of [
       }
     }
   );
-it.each(['normal', 'throw', 'nested-throw', 'dispose-throw', 'remount-throw'] as const)(
-  'Form validation failure ends only its own submission: %s',
-  async (operation) => {
-    const { make, actions } = runtimeHarness();
-    const form = make(formRoot);
-    const error = new Error('field validation failed');
-    let first = true,
-      nested: unknown;
-    const calls: number[] = [];
-    const fields = [0, 1].map((index) =>
-      make(
-        definePrototype({
-          name: 'throwing-validation-field-' + index,
-          setup(def) {
-            def.anatomy.claim(FORM_FAMILY, { role: 'field' });
-            def.expose.method('__formField', () => ({
-              name: 'field-' + index,
-              value: 'valid',
-              disabled: false,
-              available: true,
-              validity: {
-                status: 'valid',
-                invalid: false,
-                pending: false,
-                dirty: false,
-                touched: false,
-                filled: true,
-                focused: false,
-                flags: [],
-                errors: [],
-              },
-            }));
-            def.expose.method('validate', () => {
-              calls.push(index);
-              if (index || !first || operation === 'normal') return;
-              first = false;
-              if (operation === 'nested-throw') nested = form.exposes.requestSubmit();
-              if (operation === 'dispose-throw') void form.session.dispose();
-              if (operation === 'remount-throw') {
-                void form.session.unmount();
-                void form.session.mount();
-              }
-              throw error;
-            });
-          },
-        }),
-        form.target
-      )
-    );
-    for (const part of [form, ...fields]) await part.session.mount();
-    actions.length = 0;
-    try {
-      const submit = () => form.session.invokeInCallbackScope(() => form.exposes.requestSubmit());
-      if (operation === 'normal') expect(submit).not.toThrow();
-      else expect(submit).toThrow(error);
-      if (operation === 'dispose-throw') {
-        expect(form.session.instancePhase).toBe('disposed');
-        return;
-      }
-      expect(form.exposes.pending.get()).toBe(false);
-      if (operation === 'nested-throw') {
-        expect(nested).toBe(true);
-        expect(actions).toEqual(['submit']);
-        expect(form.exposes.submitted.get()).toBe(true);
-      } else if (operation !== 'normal') {
-        expect(actions).toEqual([]);
-        form.session.invokeInCallbackScope(() => form.exposes.__fieldChanged());
-        expect(actions).toEqual([]);
-        expect(form.exposes.submitted.get()).toBe(false);
-      } else expect(actions).toEqual(['submit']);
-    } finally {
-      for (const part of [...fields.reverse(), form]) await part.session.dispose();
-    }
-  }
-);

@@ -156,3 +156,9 @@ Positioning without an overlay or without an anchor is refused. `portal` and the
 - Target alignment is a warning. Each request is answered `unavailable` with the reason `unsupported-host`, once the action that asked is over. A Select in the mode `auto` then opens beside its trigger, and `item-aligned` stays closed. The middle end drops the operands that no native host reads.
 - `onUpdated` runs after a frame in which the mounted part was built again.
 - The `combobox`, `tooltip` and `spinbutton` roles are warnings: Flutter names all three, but its own debug checks refuse them in every tree.
+
+### Values of a form
+
+- A `PlainValue` is `Object?` that holds null, a bool, a number, a text, or a list of texts or numbers. Two of them are equal by `protoEqualPlain`, and a value class copies a list that it takes.
+- A `PlainRecord` is a `Map<String, Object?>` that nobody can change. It is a result or a payload, never a state.
+- An optional or nullable field of type `PlainValue` is refused, because null is one of its values.

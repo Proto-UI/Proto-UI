@@ -1,4 +1,4 @@
-import type { DataShape, PlainValue } from './authoring-types.ts';
+import type { DataShape, PlainRecord, PlainValue } from './authoring-types.ts';
 import { isScalarText } from './value-domain.ts';
 
 // 每个分支只检查一次。结构化分支位于末尾，避免回溯时再次调用 getter。
@@ -90,3 +90,7 @@ export function isEmptyPlain(value: PlainValue): boolean {
 export function plainTextLength(value: PlainValue): number {
   return typeof value === 'string' ? value.length : -1;
 }
+
+/** Every name is a plain one, also `__proto__`. The later of two entries stays. */
+export const recordPlain = (entries: readonly (readonly [string, PlainValue])[]): PlainRecord =>
+  Object.freeze(Object.fromEntries(entries));

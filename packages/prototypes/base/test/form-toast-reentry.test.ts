@@ -34,7 +34,7 @@ afterEach(async () => {
   await flush();
 });
 it.each(['pending', 'submitted'])(
-  'Form emits only the validated value when %s observers change the control',
+  'Form never submits a value that it has not validated when %s observers change the control',
   async (state) => {
     const root = part('form-root');
     const field = part('form-field', { name: 'name', required: true });
@@ -65,8 +65,10 @@ it.each(['pending', 'submitted'])(
     off();
     expect(changed).toBe(true);
     expect(root.getExposes().getValues()).toEqual({ name: 'unvalidated' });
-    expect(results).toHaveLength(1);
-    expect(results[0].values).toEqual({ name: 'validated' });
+    // Until the submission is told, a change takes it back.
+    expect(results.map(({ values }) => values)).toEqual(
+      state === 'pending' ? [] : [{ name: 'validated' }]
+    );
   }
 );
 it.each(['action', 'root'])(

@@ -9,6 +9,7 @@ import {
 } from './anatomy.ts';
 import type { AuthoringPreferenceKey } from './authoring-contract.ts';
 import { equals } from './authoring-values.ts';
+import { recordPlain } from './data-admission.ts';
 import type {
   AnatomyFamily,
   AnatomyOrder,
@@ -16,6 +17,7 @@ import type {
   FocusRequestOptions,
   KeyFacts,
   Option,
+  PlainValue,
   OrderedParts,
   PartRequest,
   PartRequestResult,
@@ -770,6 +772,12 @@ function wrapOrderedParts<R extends PartRole>(
       values(state: string) {
         check();
         return entries.map((part) => read(part, state) as string);
+      },
+      record(key: string, value: string) {
+        check();
+        return recordPlain(
+          entries.map((part) => [read(part, key) as string, read(part, value) as PlainValue])
+        );
       },
       indexOfState(state: string, value: unknown) {
         check();

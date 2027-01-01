@@ -71,6 +71,7 @@ const OPERATIONS = new Set([
   'anatomy.step',
   'anatomy.matchPrefix',
   'anatomy.values',
+  'anatomy.record',
 ]);
 
 /** Capability operations a commit may deliver here. */
@@ -211,7 +212,7 @@ function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
     if (SCALARS.has(t) || t === 'tokens') return true;
     const inner = lookupDataType(types, t);
     if (!inner || inner.kind === 'part' || inner.kind === 'parts') return false;
-    if (inner.kind === 'text-list' || inner.kind === 'number-list') return true;
+    if (/^(text-list|number-list|plain-record)$/.test(inner.kind)) return true;
     // Null is one of its values, so null cannot also say that there is none.
     if (inner.kind === 'plain') return optional;
     return (
@@ -219,7 +220,8 @@ function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
       (optional && value(inner.value, false))
     );
   };
-  if (/^(text-literal|text-list|number-list|plain|part|parts)$/.test(dt.kind)) return true;
+  if (/^(text-literal|text-list|number-list|plain|plain-record|part|parts)$/.test(dt.kind))
+    return true;
   if (dt.kind === 'presence') {
     const inner = lookupDataType(types, dt.value);
     return inner?.kind === 'nullable' ? SCALARS.has(inner.value) : value(dt.value, false);

@@ -104,6 +104,15 @@ export function lowerAnatomyExpr(
       },
     ]);
   }
+  if (e.op === 'record') {
+    const item = (env ? env.names.scope() : ctx.locals()).take('part');
+    const read = (state: IrExpr | undefined): Expr => ({
+      kind: 'closure',
+      params: [{ name: item }],
+      body: member(name(item), dartMemberName(textOf(state))),
+    });
+    return call(name(ctx.host.support('protoPartsRecord')), [on, read(second), read(third)]);
+  }
   if (e.op === 'matchPrefix') {
     const item = (env ? env.names.scope() : ctx.locals()).take('part');
     const body = member(name(item), dartMemberName(textOf(second)));

@@ -79,6 +79,7 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'anatomy.partId': 1,
   'anatomy.get': 2,
   'anatomy.values': 2,
+  'anatomy.record': 3,
   'overlay.isOpen': 0,
   'overlay.openOverlay': 1,
   'overlay.close': 1,
@@ -367,6 +368,12 @@ export function checkCapOpExpr(
     case 'values':
       if (stateType() !== 'text') bad(`state ${text(1)} is not text.`);
       return typeOfData(state, 'text-list', source);
+    case 'record': {
+      if (stateType() !== 'text') bad(`state ${text(1)} is not text.`);
+      const value = roleOf(state, { family, role })?.states.find(({ name }) => name === text(2));
+      if (dataTypeOf(state, value?.type)?.kind !== 'plain') bad(`state ${text(2)} is not data.`);
+      return typeOfData(state, 'plain-record', source);
+    }
     case 'length':
       break;
     default:
