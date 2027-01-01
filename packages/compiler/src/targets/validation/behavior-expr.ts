@@ -112,8 +112,9 @@ function inferExprType(
     return fn.binding.type;
   }
   if (e.kind === 'hasValue') {
-    if (dataTypeOf(state, checkExprType(state, e.value, scope, src))?.kind !== 'presence')
-      state.fail('type-mismatch', src, 'hasValue requires presence value.');
+    const kind = e.nullable ? 'nullable' : 'presence';
+    if (dataTypeOf(state, checkExprType(state, e.value, scope, src))?.kind !== kind)
+      state.fail('type-mismatch', src, `hasValue requires a ${kind} value.`);
     return 'bool';
   }
   if (e.kind === 'record') {
@@ -171,7 +172,12 @@ function inferExprType(
     const type = dataTypeOf(state, owner);
     const reference = state.references.get(e.value);
     const tags = reference ? scope.tags.get(reference.key) : undefined;
-    if (type?.kind === 'presence' && tags?.size === 1 && tags.has('present') && e.field === 'value')
+    if (
+      type?.kind === (e.nullable ? 'nullable' : 'presence') &&
+      tags?.size === 1 &&
+      tags.has('present') &&
+      e.field === 'value'
+    )
       return type.value;
     if (type?.kind === 'tagged') {
       let common: ValueType | undefined;

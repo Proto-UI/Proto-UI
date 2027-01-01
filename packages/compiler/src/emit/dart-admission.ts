@@ -196,7 +196,7 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
 }
 
 /** Value classes hold scalars, literals, string lists, other value classes and their presence;
- * a nested presence has no Dart spelling. Parts are only read where they are looked up. */
+ * of nested ones only a presence of a nullable scalar has a Dart spelling. Parts are only read where they are looked up. */
 function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
   const value = (t: ValueType, optional = true): boolean => {
     if (SCALARS.has(t) || t === 'tokens') return true;
@@ -209,8 +209,11 @@ function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
     );
   };
   if (/^(text-literal|text-list|number-list|part|parts)$/.test(dt.kind)) return true;
-  if (dt.kind === 'presence' || dt.kind === 'optional' || dt.kind === 'nullable')
-    return value(dt.value, false);
+  if (dt.kind === 'presence') {
+    const inner = lookupDataType(types, dt.value);
+    return inner?.kind === 'nullable' ? SCALARS.has(inner.value) : value(dt.value, false);
+  }
+  if (dt.kind === 'optional' || dt.kind === 'nullable') return value(dt.value, false);
   if (dt.kind === 'record') return dt.fields.every((f) => value(f.type, !f.optional));
   if (dt.kind === 'tagged') {
     return dt.cases.every((c) => value(c.payload));

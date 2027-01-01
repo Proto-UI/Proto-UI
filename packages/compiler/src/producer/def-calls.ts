@@ -428,8 +428,10 @@ function defPropsDefine(
         );
       }
       if (cm === 'fixed-instance') badProp(eAt, fixedEmptyMessage(name));
+      if (rawEmpty === 'accept' && (pt !== 'number' || constraints !== undefined))
+        badProp(eAt, `Prop ${name} with empty: 'accept' requires a number without constraints.`);
       if (d === undefined && !optional) {
-        badProp(eAt, `Prop ${name} with empty: 'fallback' requires a default.`);
+        badProp(eAt, `Prop ${name} with empty: '${rawEmpty}' requires a default.`);
       }
       const defaultAt = host.at(pv, 'default', at);
       if (pt === 'string-list' && !optional && !isTextList)
@@ -437,7 +439,7 @@ function defPropsDefine(
       if (pt === 'number' && !optional && !Number.isFinite(d))
         badProp(
           defaultAt,
-          `Prop ${name} with empty: 'fallback' requires a finite numeric default.`
+          `Prop ${name} with empty: '${rawEmpty}' requires a finite numeric default.`
         );
       if (pt === 'number-list' && !optional && !(Array.isArray(d) && d.every(Number.isFinite)))
         badProp(
@@ -488,6 +490,7 @@ function defPropsDefine(
       );
     }
     const options = pt === 'enum' ? o : undefined;
+    if (empty === 'accept') vt = host.internNullable(vt, source);
     if (optional) vt = host.internPresence(vt, source);
     if (pt === 'string-list' && d !== undefined && !isTextList)
       badProp(host.at(pv, 'default', at), `Prop ${name} default must be a string list.`);

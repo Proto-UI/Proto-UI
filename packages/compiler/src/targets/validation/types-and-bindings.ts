@@ -488,8 +488,14 @@ export function validateBodyBindings(
         body.controlled?.some((pair) => pair.prop === p.id && pair.local === undefined)
       )
         fail('ir-shape', p.source, `Fixed-instance prop ${p.name} cannot declare empty.`);
+      const nullable = dtOf(unwrappedPropType);
+      if (
+        (p.empty === 'accept') !== (nullable?.kind === 'nullable') ||
+        (nullable?.kind === 'nullable' && nullable.value !== 'number')
+      )
+        fail('type-mismatch', p.source, `Prop ${p.name} does not match its empty policy.`);
       if (p.default === undefined && dtOf(p.type)?.kind !== 'presence') {
-        fail('ir-shape', p.source, `Prop ${p.name} with empty: 'fallback' requires a default.`);
+        fail('ir-shape', p.source, `Prop ${p.name} with empty: '${p.empty}' requires a default.`);
       }
       if (p.default !== undefined && !defaultType)
         fail('ir-shape', p.source, `Invalid default literal for ${p.name}.`);
@@ -503,7 +509,7 @@ export function validateBodyBindings(
         fail(
           'ir-shape',
           p.source,
-          `Prop ${p.name} with empty: 'fallback' requires a finite default.`
+          `Prop ${p.name} with empty: '${p.empty}' requires a finite default.`
         );
     }
     if (p.default !== undefined) {
@@ -517,7 +523,7 @@ export function validateBodyBindings(
             ? p.default.kind === 'texts'
             : type?.kind === 'number-list'
               ? p.default.kind === 'numbers'
-              : p.type === actual;
+              : p.type === actual || (type?.kind === 'nullable' && type.value === actual);
       if (!matchesDefault) fail('type-mismatch', p.source, 'Default value mismatch.');
       if (p.options && p.default.kind === 'text' && !p.options.includes(p.default.value))
         fail('ir-shape', p.source, `Invalid enum default ${p.default.value}.`);

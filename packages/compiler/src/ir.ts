@@ -192,9 +192,11 @@ export type Expr =
   | { kind: 'prepared'; slot: string; index: number }
   | { kind: 'bin'; op: BinOp; left: Expr; right: Expr; operandType?: ValueType }
   | { kind: 'unary'; op: 'not' | 'neg'; value: Expr }
-  | { kind: 'field'; value: Expr; field: string }
+  /** `nullable`: what a nullable value holds, where a test has shown that it is not null. */
+  | { kind: 'field'; value: Expr; field: string; nullable?: true }
   | { kind: 'tag'; value: Expr; discriminant?: string }
-  | { kind: 'hasValue'; value: Expr }
+  /** Whether an optional value was given or, with `nullable`, whether a value is not null. */
+  | { kind: 'hasValue'; value: Expr; nullable?: true }
   | {
       kind: 'record';
       type: DataRef;

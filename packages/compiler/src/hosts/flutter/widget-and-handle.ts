@@ -33,7 +33,7 @@ export function buildWidgetClass(ctx: FlutterBodyContext): Class {
     checkDartName(p.name, WIDGET_MEMBERS, 'Reserved Widget member.', p.source, [p.id]);
     widgetFields.add(p.name);
     const t = type(p.type);
-    const isFallback = p.empty === 'fallback';
+    const isFallback = Boolean(p.empty);
     const fieldType: Type = isFallback ? { name: 'Object', nullable: true } : t;
     const listKind = sharedData.listKind(p.type);
     const optional = fieldType.nullable || p.default;
@@ -395,8 +395,11 @@ export function buildFallbackPropSupport(ctx: FlutterBodyContext): {
       { name: 'v', type: { name: 'Object', nullable: true } },
       { name: 'fallback', type: t },
     ];
-    if (inner === 'number') {
+    if (inner === 'number' || p.empty === 'accept') {
       const n = name('n');
+      /** What an optional prop that may be null holds: a record, so that null is not left out. */
+      const held = (value: Expr): Expr =>
+        p.empty === 'accept' && data?.kind === 'presence' ? sharedData.boxed(value) : value;
       const validCond: Expr = p.constraints
         ? { kind: 'unary', op: '!', expr: lowered.numberInvalid(n, p.constraints) }
         : member(n, 'isFinite');
@@ -406,6 +409,15 @@ export function buildFallbackPropSupport(ctx: FlutterBodyContext): {
         name: fallbackResolvers.get(p.name)!,
         params,
         body: [
+          ...(p.empty === 'accept'
+            ? [
+                {
+                  kind: 'if' as const,
+                  cond: bin('==', v, { kind: 'null' }),
+                  then: [{ kind: 'return' as const, value: held({ kind: 'null' }) }],
+                },
+              ]
+            : []),
           {
             kind: 'if',
             cond: { kind: 'is', expr: v, type: { name: 'num' } },
@@ -416,7 +428,7 @@ export function buildFallbackPropSupport(ctx: FlutterBodyContext): {
                 type: { name: 'double' },
                 init: call(member(v, 'toDouble'), []),
               },
-              { kind: 'if', cond: validCond, then: [{ kind: 'return', value: n }] },
+              { kind: 'if', cond: validCond, then: [{ kind: 'return', value: held(n) }] },
             ],
           },
           { kind: 'return', value: name('fallback') },

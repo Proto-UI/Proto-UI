@@ -10,6 +10,8 @@ fn fallback_props_distinguish_missing_from_provided_empty_and_invalid(cx: &mut T
             range: Some(Some(vec![5.0, 1.0])),
             tone: Some(Some("bogus".into())),
             marks: Some(Some(vec![2.0, 1.0])),
+            amount: Some(Some(f64::NAN)),
+            bound: Some(Some(f64::INFINITY)),
         })
     });
     cx.run_until_parked();
@@ -21,6 +23,7 @@ fn fallback_props_distinguish_missing_from_provided_empty_and_invalid(cx: &mut T
         assert_eq!(p.changes(), 0.0);
         assert_eq!(p.tone(), "none");
         assert_eq!(p.marks(), &None);
+        assert_eq!(p.amounts(), "omitted|0");
     });
 
     // Valid update accepts all fallback props and notifies the observer once.
@@ -32,6 +35,8 @@ fn fallback_props_distinguish_missing_from_provided_empty_and_invalid(cx: &mut T
                 range: Some(Some(vec![1.0, 2.0])),
                 tone: Some(Some("loud".into())),
                 marks: Some(Some(vec![1.0, 2.0])),
+                amount: Some(Some(5.0)),
+                bound: Some(Some(2.0)),
             },
             cx,
         );
@@ -45,6 +50,7 @@ fn fallback_props_distinguish_missing_from_provided_empty_and_invalid(cx: &mut T
         assert_eq!(p.changes(), 1.0);
         assert_eq!(p.tone(), "loud");
         assert_eq!(p.marks(), &Some(vec![1.0, 2.0]));
+        assert_eq!(p.amounts(), "5|2");
     });
 
     // Provided-empty (Some(None)) retains prevValid and does not re-trigger the observer.
@@ -56,6 +62,8 @@ fn fallback_props_distinguish_missing_from_provided_empty_and_invalid(cx: &mut T
                 range: Some(None),
                 tone: Some(None),
                 marks: Some(None),
+                amount: Some(None),
+                bound: Some(None),
             },
             cx,
         );
@@ -69,6 +77,7 @@ fn fallback_props_distinguish_missing_from_provided_empty_and_invalid(cx: &mut T
         assert_eq!(p.changes(), 1.0);
         assert_eq!(p.tone(), "loud");
         assert_eq!(p.marks(), &Some(vec![1.0, 2.0]));
+        assert_eq!(p.amounts(), "null|null");
     });
 
     // Invalid provided values retain prevValid and keep the observer quiet.
@@ -80,6 +89,8 @@ fn fallback_props_distinguish_missing_from_provided_empty_and_invalid(cx: &mut T
                 range: Some(Some(vec![9.0, 1.0])),
                 tone: Some(Some("bogus".into())),
                 marks: Some(Some(vec![2.0, 1.0])),
+                amount: Some(Some(f64::NAN)),
+                bound: Some(Some(f64::NAN)),
             },
             cx,
         );
@@ -93,6 +104,7 @@ fn fallback_props_distinguish_missing_from_provided_empty_and_invalid(cx: &mut T
         assert_eq!(p.changes(), 1.0);
         assert_eq!(p.tone(), "loud");
         assert_eq!(p.marks(), &Some(vec![1.0, 2.0]));
+        assert_eq!(p.amounts(), "null|null");
     });
 
     // Missing / omitted snapshot (None via Default) resets to declared defaults,
@@ -109,6 +121,7 @@ fn fallback_props_distinguish_missing_from_provided_empty_and_invalid(cx: &mut T
         assert_eq!(p.changes(), 2.0);
         assert_eq!(p.tone(), "none");
         assert_eq!(p.marks(), &None);
+        assert_eq!(p.amounts(), "omitted|0");
     });
 
     // Provided-empty after omission stays on declared defaults (prevValid was cleared).
@@ -120,6 +133,8 @@ fn fallback_props_distinguish_missing_from_provided_empty_and_invalid(cx: &mut T
                 range: Some(None),
                 tone: Some(None),
                 marks: Some(None),
+                amount: Some(Some(0.0)),
+                bound: Some(Some(7.0)),
             },
             cx,
         );
@@ -133,5 +148,6 @@ fn fallback_props_distinguish_missing_from_provided_empty_and_invalid(cx: &mut T
         assert_eq!(p.changes(), 2.0);
         assert_eq!(p.tone(), "none");
         assert_eq!(p.marks(), &None);
+        assert_eq!(p.amounts(), "0|7");
     });
 }

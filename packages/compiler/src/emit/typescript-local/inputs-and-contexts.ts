@@ -104,7 +104,7 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
       domain,
       type,
       optional: presence || input.default !== undefined,
-      ...(input.empty === 'fallback' ? { fallback: true } : {}),
+      ...(input.empty ? { fallback: true } : {}),
       ...(input.default
         ? {
             defaultValue: literalNode(input.default),
@@ -126,7 +126,7 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
       support,
       trustedHostTypes,
       host.inputAbsence,
-      input.empty === 'fallback'
+      input.empty
         ? (host.hasFallbackInput?.(input.name) ?? host.hasOwnInput?.(input.name))
         : host.hasOwnInput?.(input.name),
       readValue,

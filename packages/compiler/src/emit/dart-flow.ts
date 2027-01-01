@@ -292,7 +292,9 @@ export function lowerBranchStmt(
   let bind: string | undefined;
   if (bound) {
     bind = env.names.take(present.binding!.name);
-    inner.locals.set(present.binding!.id, name(bind));
+    const held = name(bind);
+    const boxed = ctx.data.boxes(ctx.typeOf(s.value, env));
+    inner.locals.set(present.binding!.id, boxed ? ctx.data.unboxed(held) : held);
     ctx.localTypes.set(present.binding!.id, present.binding!.type);
   }
   if (s.value.kind === 'ref') inner.promoted.add(s.value.id);

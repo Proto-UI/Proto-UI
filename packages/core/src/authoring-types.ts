@@ -468,6 +468,23 @@ type AuthoringPropField =
       constraints?: NumberConstraints;
       empty: 'fallback';
     }
+  /** `null` is a value of its own here: the host says that there is no number. */
+  | {
+      type: 'number';
+      default: number;
+      optional?: false;
+      controlMode?: never;
+      constraints?: never;
+      empty: 'accept';
+    }
+  | {
+      type: 'number';
+      default?: never;
+      optional: true;
+      controlMode?: 'dynamic';
+      constraints?: never;
+      empty: 'accept';
+    }
   | ({ type: 'number'; constraints?: NumberConstraints } & OptionalPropPolicy)
   | {
       [K in Exclude<PartScalar, 'number'>]:

@@ -283,7 +283,7 @@ export function motionSizeError(options: { scale?: unknown; grow?: unknown }): s
 }
 
 /** Opt-in C-PROPS-0009 empty/invalid fallback mode for 0.4 `def.props.define` descriptors. */
-export const AUTHORING_PROP_EMPTY_MODES = ['fallback'] as const;
+export const AUTHORING_PROP_EMPTY_MODES = ['fallback', 'accept'] as const;
 
 export type AuthoringPropEmptyMode = (typeof AUTHORING_PROP_EMPTY_MODES)[number];
 

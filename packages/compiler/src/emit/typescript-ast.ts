@@ -652,15 +652,19 @@ export function lowerExpression(expr: Expr, ops: ExpressionLowering): ts.Express
       if (!ops.prepared) throw new TypeError('Prepared operand has no guarded effect scope.');
       return ops.prepared(expr);
     case 'unary':
+      if (expr.op === 'not' && expr.value.kind === 'hasValue' && expr.value.nullable)
+        return f.createStrictEquality(lower(expr.value.value), f.createNull());
       return f.createPrefixUnaryExpression(
         expr.op === 'not' ? ts.SyntaxKind.ExclamationToken : ts.SyntaxKind.MinusToken,
         lower(expr.value)
       );
     case 'field':
+      if (expr.nullable) return f.createNonNullExpression(lower(expr.value));
       return member(lower(expr.value), expr.field);
     case 'tag':
       return member(lower(expr.value), expr.discriminant ?? 'kind');
     case 'hasValue':
+      if (expr.nullable) return f.createStrictInequality(lower(expr.value), f.createNull());
       return f.createBinaryExpression(
         member(lower(expr.value), 'kind'),
         ts.SyntaxKind.EqualsEqualsEqualsToken,

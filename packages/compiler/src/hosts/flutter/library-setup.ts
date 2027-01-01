@@ -136,7 +136,7 @@ export function setupFlutterLibrary(
     externNames.set(id, member(name(extPrefix), binding.name));
   }
 
-  const hasAnyFallback = allBodies.some((body) => body.props.some((p) => p.empty === 'fallback'));
+  const hasAnyFallback = allBodies.some((body) => body.props.some((p) => p.empty));
   const omittedSentinelType = hasAnyFallback ? topNames.take('PuiOmitted') : '';
   const omittedSentinel = hasAnyFallback ? `_${topNames.take('puiOmitted')}` : '';
   const flags: FlutterImportFlags = {

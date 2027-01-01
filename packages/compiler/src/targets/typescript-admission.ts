@@ -64,7 +64,7 @@ export function needsOwnerLease(body: ComponentBody): boolean {
 function ownsInstance(body: ComponentBody): boolean {
   return Boolean(
     coreOwnsInstance(body) ||
-    body.props.some((input) => input.controlMode === 'fixed-instance' || input.empty === 'fallback')
+    body.props.some((input) => input.controlMode === 'fixed-instance' || input.empty)
   );
 }
 

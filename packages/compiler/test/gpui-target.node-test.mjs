@@ -49,6 +49,7 @@ import {
   authoredUtf16OrderSource,
   officialPart,
 } from './fixtures/authoring-source.mjs';
+import { NULLABLE_PROPS, NULLABLE_TEXT } from './fixtures/fallback-props.mjs';
 import { listPosition, listPositionRust } from './fixtures/list-position.mjs';
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
@@ -318,7 +319,7 @@ function fallbackProbe() {
   const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
   const entry = fileURLToPath(new URL('./__gpui_fallback_probe.proto.ts', import.meta.url));
   const source = `
-    import { definePrototype } from '@proto.ui/core/authoring';
+    import { definePrototype, text } from '@proto.ui/core/authoring';
 
     export default definePrototype({
       name: 'fallback-probe',
@@ -341,6 +342,7 @@ function fallbackProbe() {
             constraints: { minLength: 2, sorted: 'asc' },
             empty: 'fallback',
           },
+          ${NULLABLE_PROPS}
           tone: { type: 'enum', options: ['soft', 'loud'], optional: true, empty: 'fallback' },
           marks: {
             type: 'number-list',
@@ -360,6 +362,8 @@ function fallbackProbe() {
           const tone = read.get(props.tone);
           return tone.kind === 'omitted' ? 'none' : tone.value;
         });
+        ${NULLABLE_TEXT}
+        def.expose.state('amounts', amounts);
         def.expose.state('tone', toneText);
         def.expose.state('marks', props.marks);
         def.expose.state('size', props.size);

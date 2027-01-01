@@ -56,7 +56,7 @@ The compiler rejects invalid or legacy source fail-closed with located diagnosti
 - Persistent mutable `let` captures written across actions, tasks, or callbacks (`proto/persistent-capture-state`).
 - Reference equality `===` on records, lists, `Option`, `Presence`, or `Result` (`proto/composite-value-semantics`; use `equals`).
 - Implicit coercions and non-boolean conditions (`proto/explicit-bool-condition`, `proto/no-implicit-coercion`).
-- `null` or `undefined` as business values (express absence with `Option<T>` or `Presence<T>`).
+- `null` or `undefined` as business values (express absence with `Option<T>` or `Presence<T>`; a number prop with `empty: 'accept'` takes `null`).
 - Dynamic or unsupported element tags, unknown prop schemas, forged handles, unknown lifecycle hooks (such as `onMounted`), or extra option keys asserted through `as any`.
 
 ## Emitted ABI Guarantees (6 Official Targets)
