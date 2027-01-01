@@ -669,6 +669,11 @@ final class ProtoParts<T extends Object> {
     for (final member in _members.values) member.at,
   ];
 
+  /// [contexts] in tree order, which is the order of [ordered].
+  List<BuildContext> orderedContexts() => [
+    for (final part in ordered) _members[part]!.at,
+  ];
+
   /// The semantics identifier of the part with [key].
   String? idOf(String key) => key.isEmpty ? null : 'proto-$_id-$key';
 
@@ -3224,6 +3229,7 @@ final class ProtoAxisSample {
     this.velocityX = 0,
     this.velocityY = 0,
     this.layoutProgress = -1,
+    this.originIndex = -1,
     required this.x,
     required this.y,
     required this.distanceX,
@@ -3253,6 +3259,9 @@ final class ProtoAxisSample {
 
   /// The drawn share of an edge panel that a press has caught on its way, or -1.
   final double layoutProgress;
+
+  /// The place of the part that the contact began on among the origin parts, or -1.
+  final double originIndex;
 
   /// The contact in the region, in logical pixels, whatever the mode and its reversal.
   final double x;
@@ -3330,6 +3339,8 @@ final class ProtoAxis extends StatefulWidget {
     this.contactBasisValue,
     this.region,
     this.travel,
+    this.origin,
+    this.deltaBasis,
     required this.onSample,
     required this.child,
   });
@@ -3357,6 +3368,12 @@ final class ProtoAxis extends StatefulWidget {
 
   /// The travel handle, or the parts that the travel goes along, when the axis measures them.
   final List<BuildContext> Function()? travel;
+
+  /// The parts that a contact can begin on, in their order.
+  final List<BuildContext> Function()? origin;
+
+  /// The parts whose sizes together are the whole way of a movement.
+  final List<BuildContext> Function()? deltaBasis;
   final void Function(ProtoAxisSample sample) onSample;
   final Widget child;
 
@@ -3400,6 +3417,8 @@ final class _ProtoAxisMeasure {
     required this.progress,
     required this.gap,
     required this.travel,
+    required this.origins,
+    required this.share,
   });
 
   final double left;
@@ -3412,7 +3431,30 @@ final class _ProtoAxisMeasure {
   final double progress;
   final double gap;
   final List<BuildContext> travel;
+  final List<BuildContext> origins;
+
+  /// What the parts of the delta basis measure, where the axis has one.
+  final _ProtoAxisShare? share;
+
+  /// The pixels of the whole way of a movement along an axis of [size].
+  double way(double size) => share?.extent ?? size + gap;
+
+  bool sameParts(_ProtoAxisMeasure other) =>
+      listEquals(travel, other.travel) &&
+      listEquals(origins, other.origins) &&
+      listEquals(share?.parts, other.share?.parts);
+
+  bool sameBasis(_ProtoAxisMeasure other) =>
+      _sameAxisExtent(basisSpan, other.basisSpan) &&
+      _sameAxisExtent(share?.basis ?? 0, other.share?.basis ?? 0);
 }
+
+/// The sizes of some parts together, on the screen and in the layout.
+typedef _ProtoAxisShare = ({
+  List<BuildContext> parts,
+  double extent,
+  double basis,
+});
 
 final class _ProtoAxisPending {
   _ProtoAxisPending({
@@ -3423,9 +3465,11 @@ final class _ProtoAxisPending {
     required this.policy,
     required this.measure,
     required this.horizontal,
+    required this.origin,
   });
 
   final int pointer;
+  final double origin;
   final _ProtoAxisPress press;
   final double downX;
   final double downY;
@@ -3604,6 +3648,42 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     );
   }
 
+  /// The sizes of the delta basis together, or null where it cannot be measured.
+  _ProtoAxisShare? _share(List<BuildContext> parts, bool horizontal) {
+    var extent = 0.0;
+    var basis = 0.0;
+    for (final part in parts) {
+      final object = part.mounted ? part.findRenderObject() : null;
+      if (object is! RenderBox || !object.attached || !object.hasSize) {
+        return null;
+      }
+      final size = horizontal ? object.size.width : object.size.height;
+      // A collapsed part has no size and still counts.
+      if (size == 0) continue;
+      final box = _protoAxisBox(object);
+      if (box == null) return null;
+      extent += horizontal ? box.width : box.height;
+      basis += size;
+    }
+    if (!extent.isFinite || extent <= 0) return null;
+    return (parts: parts, extent: extent, basis: basis);
+  }
+
+  /// The origin part under a press. Of several it is the one in front, or inside of the other.
+  double _originAt(Offset place, List<BuildContext> parts) {
+    for (var index = parts.length - 1; index >= 0; index--) {
+      final part = parts[index];
+      final object = part.mounted ? part.findRenderObject() : null;
+      if (object is RenderBox &&
+          object.attached &&
+          object.hasSize &&
+          object.size.contains(object.globalToLocal(place))) {
+        return index.toDouble();
+      }
+    }
+    return -1;
+  }
+
   _ProtoAxisMeasure? _measure(String mode) {
     final rootContext = _rootKey.currentContext;
     if (rootContext == null) return null;
@@ -3615,6 +3695,13 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     final vertical = mode != 'horizontal';
     if (horizontal && !(rootBox.width > 0)) return null;
     if (vertical && !(rootBox.height > 0)) return null;
+    final origins = widget.origin?.call() ?? const <BuildContext>[];
+    _ProtoAxisShare? share;
+    if (widget.deltaBasis case final deltaBasis?) {
+      if (mode == 'both') return null;
+      share = _share(deltaBasis(), horizontal);
+      if (share == null) return null;
+    }
     final travel = widget.travel;
     if (travel != null) {
       if (mode == 'both') return null;
@@ -3672,6 +3759,8 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
         progress: progress,
         gap: 0,
         travel: parts,
+        origins: origins,
+        share: share,
       );
     }
     final basisSpan = horizontal
@@ -3689,6 +3778,8 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       progress: progress,
       gap: mode == 'both' ? 0 : gap,
       travel: const [],
+      origins: origins,
+      share: share,
     );
   }
 
@@ -3721,6 +3812,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     required double previousY,
     required double x,
     required double y,
+    required double origin,
     Duration? endsAt,
     _ProtoAxisContact? held,
   }) {
@@ -3739,10 +3831,10 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     final signX = policy.flipX ? -1.0 : 1.0;
     final signY = policy.flipY ? -1.0 : 1.0;
     final totalX = horizontal
-        ? _axisSigned(signX * (x - firstX) / (measure.width + measure.gap))
+        ? _axisSigned(signX * (x - firstX) / measure.way(measure.width))
         : 0.0;
     final totalY = vertical
-        ? _axisSigned(signY * (y - firstY) / (measure.height + measure.gap))
+        ? _axisSigned(signY * (y - firstY) / measure.way(measure.height))
         : 0.0;
     return ProtoAxisSample(
       generation: _generation,
@@ -3756,18 +3848,17 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
           ? ratio((y - measure.top) / measure.height, policy.flipY)
           : 0.0,
       deltaX: horizontal
-          ? _axisSigned(signX * (x - previousX) / (measure.width + measure.gap))
+          ? _axisSigned(signX * (x - previousX) / measure.way(measure.width))
           : 0.0,
       deltaY: vertical
-          ? _axisSigned(
-              signY * (y - previousY) / (measure.height + measure.gap),
-            )
+          ? _axisSigned(signY * (y - previousY) / measure.way(measure.height))
           : 0.0,
       totalX: totalX,
       totalY: totalY,
       velocityX: endsAt == null ? 0 : held!.traceX.end(endsAt, totalX),
       velocityY: endsAt == null ? 0 : held!.traceY.end(endsAt, totalY),
       layoutProgress: phase == 'start' ? measure.progress : -1,
+      originIndex: origin,
       x: x - measure.regionLeft,
       y: y - measure.regionTop,
       distanceX: x - firstX,
@@ -3793,6 +3884,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
         deltaY: 0,
         totalX: last.totalX,
         totalY: last.totalY,
+        originIndex: last.originIndex,
         x: last.x,
         y: last.y,
         distanceX: last.distanceX,
@@ -3815,6 +3907,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     _ProtoAxisPress press,
     _ProtoAxisPolicy policy,
     _ProtoAxisMeasure measure,
+    double origin,
     double x,
     double y,
   ) {
@@ -3830,6 +3923,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       previousY: y,
       x: x,
       y: y,
+      origin: origin,
     );
     return _ProtoAxisContact(
       pointer: pointer,
@@ -3851,16 +3945,14 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     if (config.disabled || !pending.policy.sameAs(config.policy)) return false;
     final now = _measure(pending.policy.mode);
     if (now == null) return false;
-    if (!listEquals(now.travel, pending.measure.travel)) return false;
-    if (_cancelsOnBasisChange &&
-        !_sameAxisExtent(now.basisSpan, pending.measure.basisSpan)) {
-      return false;
-    }
+    if (!now.sameParts(pending.measure)) return false;
+    if (_cancelsOnBasisChange && !now.sameBasis(pending.measure)) return false;
     final contact = _openContact(
       pending.pointer,
       pending.press,
       pending.policy,
       pending.measure,
+      pending.origin,
       pending.downX,
       pending.downY,
     );
@@ -3876,9 +3968,8 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     if (!held.policy.sameAs(config.policy)) return 'configuration-changed';
     final now = _measure(held.policy.mode);
     if (now == null) return 'invalid-geometry';
-    if (!listEquals(now.travel, held.measure.travel)) return 'target-replaced';
-    if (_cancelsOnBasisChange &&
-        !_sameAxisExtent(now.basisSpan, held.measure.basisSpan)) {
+    if (!now.sameParts(held.measure)) return 'target-replaced';
+    if (_cancelsOnBasisChange && !now.sameBasis(held.measure)) {
       return 'basis-changed';
     }
     return null;
@@ -3916,6 +4007,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       previousY: held.y,
       x: x,
       y: y,
+      origin: held.last.originIndex,
       endsAt: finish ? at : null,
       held: held,
     );
@@ -3980,6 +4072,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
     final x = event.position.dx;
     final y = event.position.dy;
     if (!x.isFinite || !y.isFinite) return;
+    final origin = _originAt(event.position, measure.origins);
     if (widget.activation == ProtoAxisActivation.directional) {
       _pending = _ProtoAxisPending(
         pointer: event.pointer,
@@ -3989,6 +4082,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
         policy: config.policy,
         measure: measure,
         horizontal: mode != 'vertical',
+        origin: origin,
       );
       _scheduleCheck();
       return;
@@ -3998,6 +4092,7 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       _press(event),
       config.policy,
       measure,
+      origin,
       x,
       y,
     );
@@ -4059,9 +4154,8 @@ class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
       } else {
         final now = _measure(pending.policy.mode);
         if (now == null ||
-            !listEquals(now.travel, pending.measure.travel) ||
-            (_cancelsOnBasisChange &&
-                !_sameAxisExtent(now.basisSpan, pending.measure.basisSpan))) {
+            !now.sameParts(pending.measure) ||
+            (_cancelsOnBasisChange && !now.sameBasis(pending.measure))) {
           pending.invalidated = true;
         }
       }

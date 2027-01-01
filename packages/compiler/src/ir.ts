@@ -466,7 +466,16 @@ export interface CapabilityMetaByKind {
   };
   contextMenuInput: { regions?: { family: string; inputRole: string } };
   axis: {
-    regions?: { family: string; inputRole?: string; geometryRole?: string; travelRole?: string };
+    regions?: {
+      family: string;
+      inputRole?: string;
+      geometryRole?: string;
+      travelRole?: string;
+      /** The parts that a contact can begin on. */
+      originRole?: string;
+      /** The parts whose sizes together are the whole way of a movement. */
+      deltaBasisRole?: string;
+    };
   };
   material: { material?: MaterialSlot };
   hitParticipation: {

@@ -499,7 +499,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
             'GPUI: an axis listens to its own part, and measures another one only without a `travelRole`.',
             [body.id]
           );
-        if (axis.mode === 'both' && regions.travelRole)
+        if (axis.mode === 'both' && (regions.travelRole || regions.deltaBasisRole))
           reject('host-lowering', axis.source, 'GPUI: an axis policy for one axis on both.', [
             body.id,
           ]);

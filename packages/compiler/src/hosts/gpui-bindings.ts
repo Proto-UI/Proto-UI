@@ -426,6 +426,8 @@ export interface GpuiCapabilities {
               readonly travelRole?: string;
               /** The part that it measures, where that is another one. */
               readonly geometryRole?: string;
+              readonly originRole?: string;
+              readonly deltaBasisRole?: string;
             }
           | undefined;
         readonly callback: string;
@@ -652,6 +654,8 @@ export function resolveGpuiCapabilities(
                     axis.meta.regions.geometryRole === axis.meta.regions.inputRole
                       ? undefined
                       : axis.meta.regions.geometryRole,
+                  originRole: axis.meta.regions.originRole,
+                  deltaBasisRole: axis.meta.regions.deltaBasisRole,
                 }
               : undefined,
             callback: axis.callback,

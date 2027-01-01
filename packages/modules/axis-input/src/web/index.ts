@@ -39,6 +39,8 @@ export type AxisSample = AxisContactFacts & {
   readonly velocityY: number;
   /** Only at `start`: the drawn share of a panel whose edge layout settles, otherwise -1. */
   readonly layoutProgress: number;
+  /** The place of the part that the contact began on among the origin parts, or -1. */
+  readonly originIndex: number;
 };
 export interface AxisLayoutFrame {
   readonly generation: number;
@@ -64,6 +66,10 @@ export interface AxisPolicy {
   readonly travel?: () => readonly HTMLElement[];
   /** The part that is measured in place of the root. Of several it is the first. */
   readonly region?: () => readonly HTMLElement[];
+  /** The parts that a contact can begin on, in their order. */
+  readonly origin?: () => readonly HTMLElement[];
+  /** The parts whose sizes together are the whole way of a movement. One axis only. */
+  readonly deltaBasis?: () => readonly HTMLElement[];
 }
 
 /** The frames of a part that listens, with the place of the one that it measures. */
@@ -91,6 +97,15 @@ function regionGeometry(
   };
 }
 
+/** The nearest of these parts on the way of the press, or -1. */
+function startsOn(path: readonly EventTarget[] = [], parts: readonly HTMLElement[] = []): number {
+  for (const target of path) {
+    const index = parts.indexOf(target as HTMLElement);
+    if (index >= 0) return index;
+  }
+  return -1;
+}
+
 const dragged = new WeakSet<Event>();
 /** Skip a press whose contact a directional axis recognized as a movement. */
 export const unlessDragged = (press: (event: Event) => void) => (event: Event) => {
@@ -114,7 +129,7 @@ export function bindAxis(
     epoch?: number;
   },
   report: (sample: AxisSample) => void,
-  { activation, contactBasis, travel, region }: AxisPolicy = {}
+  { activation, contactBasis, travel, region, origin, deltaBasis }: AxisPolicy = {}
 ) {
   const geometry = region ? regionGeometry(own, region) : own;
   const directional = activation === 'directional';
@@ -134,7 +149,8 @@ export function bindAxis(
     inputDocument: Document | undefined;
     geometryDocument: Document | undefined;
   };
-  type Measured = AxisGeometry & { travel: readonly HTMLElement[] | undefined };
+  type Parts = readonly HTMLElement[] | undefined;
+  type Measured = AxisGeometry & { travel: Parts; origins: Parts; basis: Parts };
   type Contact = {
     id: number;
     /** The top left corner of the region, whatever part of it the travel takes. */
@@ -184,19 +200,32 @@ export function bindAxis(
   const measure = ({ mode, contactBasis }: Policy): Measured | undefined => {
     const handles = travel?.();
     if (handles && !handles.length) return;
+    const origins = origin?.();
+    const basis = deltaBasis?.();
     const facts = axisGeometry(
       region?.()[0] ?? root,
       { axis: mode === 'vertical' ? 'vertical' : 'horizontal', contactBasis },
-      handles
+      handles,
+      basis
     );
-    return facts ? { ...facts, travel: handles } : undefined;
+    return facts ? { ...facts, travel: handles, origins, basis } : undefined;
   };
   const basisFailure = (measured: Measured, policy: Policy) => {
     const now = measure(policy);
     if (!now) return 'invalid-geometry';
-    if (!sameAxisTargets(now.travel, measured.travel)) return 'target-replaced';
+    if (
+      !sameAxisTargets(now.travel, measured.travel) ||
+      !sameAxisTargets(now.origins, measured.origins) ||
+      !sameAxisTargets(now.basis, measured.basis)
+    )
+      return 'target-replaced';
+    if (now.basisSpan === undefined) return;
     const error = (now.basisError ?? 0) + (measured.basisError ?? 0);
-    if (now.basisSpan !== undefined && !sameExtent(now.basisSpan, measured.basisSpan!, error))
+    const deltaError = (now.basisDeltaError ?? 0) + (measured.basisDeltaError ?? 0);
+    if (
+      !sameExtent(now.basisSpan, measured.basisSpan!, error) ||
+      !sameExtent(now.basisDeltaSpan!, measured.basisDeltaSpan!, deltaError)
+    )
       return 'basis-changed';
   };
   const countPress = createPressCounter();
@@ -352,7 +381,9 @@ export function bindAxis(
       const box = identity.root ? identity.root.getBoundingClientRect() : frame.bounds;
       const { mode } = policy;
       const horizontal = mode !== 'vertical';
-      const measures = travel !== undefined || policy.contactBasis === 'cancel-on-extent-change';
+      const measures =
+        (travel ?? origin ?? deltaBasis) !== undefined ||
+        policy.contactBasis === 'cancel-on-extent-change';
       const measured = measures ? measure(policy) : undefined;
       if (measures && !measured) return;
       const b = { left: box.left, top: box.top, width: box.width, height: box.height };
@@ -385,6 +416,7 @@ export function bindAxis(
         velocityX: 0,
         velocityY: 0,
         layoutProgress: edge?.progress() ?? -1,
+        originIndex: startsOn(dispatchPath, measured?.origins),
         x: x - box.left,
         y: y - box.top,
         distanceX: 0,
@@ -413,7 +445,7 @@ export function bindAxis(
           lease,
           corner: { left: box.left, top: box.top },
           bounds: b,
-          gap: travel || mode === 'both' ? 0 : (edge?.gap() ?? 0),
+          gap: travel || deltaBasis || mode === 'both' ? 0 : (edge?.gap() ?? 0),
           measured,
           generation: identity.generation,
           inputDocument,
@@ -569,8 +601,9 @@ export function bindAxis(
     const sign = (axis: number) => (policy.flip & axis ? -1 : 1);
     const ratio = (pos: number, axis: number) =>
       Math.max(0, Math.min(1, policy.flip & axis ? 1 - pos : pos));
-    const width = b.width + held.gap;
-    const height = b.height + held.gap;
+    const way = deltaBasis && held.measured?.deltaSpan;
+    const width = way ?? b.width + held.gap;
+    const height = way ?? b.height + held.gap;
     const totalX = mode === 'vertical' ? 0 : (sign(FLIP_X) * (x - held.firstX)) / width;
     const totalY = mode === 'horizontal' ? 0 : (sign(FLIP_Y) * (y - held.firstY)) / height;
     const at = event.timeStamp;
@@ -593,6 +626,7 @@ export function bindAxis(
       velocityX: ends ? speedAt(held.traceX, at, totalX) : 0,
       velocityY: ends ? speedAt(held.traceY, at, totalY) : 0,
       layoutProgress: -1,
+      originIndex: held.last.originIndex,
       x: x - held.corner.left,
       y: y - held.corner.top,
       distanceX: x - held.firstX,

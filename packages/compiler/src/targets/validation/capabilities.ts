@@ -229,7 +229,13 @@ export function validateBodyCapabilities(
     if (cap.kind === 'axis' && cap.meta?.regions !== undefined) {
       const { regions } = cap.meta;
       if (!families.has(regions.family)) shapeFail('Axis regions require a declared family.');
-      for (const name of ['inputRole', 'geometryRole', 'travelRole'] as const)
+      for (const name of [
+        'inputRole',
+        'geometryRole',
+        'travelRole',
+        'originRole',
+        'deltaBasisRole',
+      ] as const)
         if (regions[name] !== undefined && !hasRole(regions.family, regions[name]))
           shapeFail(`Axis ${name} must name a declared role of its family.`);
     }

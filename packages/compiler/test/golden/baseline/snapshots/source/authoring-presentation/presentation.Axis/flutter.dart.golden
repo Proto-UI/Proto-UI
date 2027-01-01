@@ -13,6 +13,7 @@ final class AxisData0 {
     required this.generation,
     required this.layoutProgress,
     required this.metaKey,
+    required this.originIndex,
     required this.phase,
     required this.pointerType,
     required this.pressCount,
@@ -38,6 +39,7 @@ final class AxisData0 {
   final double generation;
   final double layoutProgress;
   final bool metaKey;
+  final double originIndex;
   final String phase;
   final String pointerType;
   final double pressCount;
@@ -65,6 +67,7 @@ final class AxisData0 {
       generation == other.generation &&
       layoutProgress == other.layoutProgress &&
       metaKey == other.metaKey &&
+      originIndex == other.originIndex &&
       phase == other.phase &&
       pointerType == other.pointerType &&
       pressCount == other.pressCount &&
@@ -92,6 +95,7 @@ final class AxisData0 {
     generation == 0.0 ? 0.0 : generation,
     layoutProgress == 0.0 ? 0.0 : layoutProgress,
     metaKey,
+    originIndex == 0.0 ? 0.0 : originIndex,
     phase,
     pointerType,
     pressCount == 0.0 ? 0.0 : pressCount,
@@ -168,6 +172,7 @@ class AxisState extends State<Axis> {
             generation: sample.generation,
             layoutProgress: sample.layoutProgress,
             metaKey: sample.metaKey,
+            originIndex: sample.originIndex,
             phase: sample.phase,
             pointerType: sample.pointerType,
             pressCount: sample.pressCount,

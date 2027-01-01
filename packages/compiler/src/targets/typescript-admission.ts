@@ -378,7 +378,8 @@ function capabilityBlocker(
           (activation === 'directional' ||
             contactBasis === 'cancel-on-extent-change' ||
             use.inputs.some((input) => input.name === 'contactBasis') ||
-            regions?.travelRole)
+            regions?.travelRole ||
+            regions?.deltaBasisRole)
         )
           return 'an axis policy for one axis on both';
         if (activation === 'directional' && element?.activate)

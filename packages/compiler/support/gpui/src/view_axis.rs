@@ -76,6 +76,8 @@ pub struct AxisSample {
     pub velocity_y: f64,
     /// At `start`, the drawn share of an edge panel that this contact has caught on its way. Else -1.
     pub layout_progress: f64,
+    /// The place of the part that the contact began on among the origin parts, or -1.
+    pub origin_index: f64,
     /// The contact in the region, in logical pixels, whatever the mode and its reversal.
     pub x: f64,
     pub y: f64,
@@ -187,6 +189,10 @@ fn basis_changed(mode: AxisMode, start: AxisRect, current: AxisRect) -> bool {
     }
 }
 
+fn way_changed(start: Option<f64>, current: Option<f64>) -> bool {
+    !same_extent(start.unwrap_or(0.0), current.unwrap_or(0.0))
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum DirectionVerdict {
     Pending,
@@ -234,6 +240,92 @@ pub trait AxisTravelSource: Clone + 'static {
     fn basis(&self, _: &App, _: WindowId) -> Basis {
         Basis::Region
     }
+    /// The parts that a contact can begin on.
+    fn origins(&self, _: &App, _: WindowId) -> Places {
+        Places::new()
+    }
+    /// The parts whose sizes together are the whole way of a movement, where that is not the
+    /// measured part.
+    fn shares(&self, _: &App, _: WindowId) -> Option<Places> {
+        None
+    }
+}
+
+type Places = Vec<(EntityId, Bounds<Pixels>)>;
+
+fn places<P: Clone + PartialEq + 'static>(
+    parts: &Option<Entity<Parts<P>>>,
+    app: &App,
+    window: WindowId,
+) -> Places {
+    let parts = parts.as_ref();
+    parts.map_or_else(Places::new, |parts| parts.read(app).surfaces(window))
+}
+
+/// As `of`, where a contact also tells which of some parts it began on.
+#[derive(Clone)]
+pub struct FromPart<D, P> {
+    of: D,
+    parts: Option<Entity<Parts<P>>>,
+}
+
+pub fn from_part<D, P>(of: D, parts: Option<Entity<Parts<P>>>) -> FromPart<D, P> {
+    FromPart { of, parts }
+}
+
+impl<D: AxisTravelSource, P: Clone + PartialEq + 'static> AxisTravelSource for FromPart<D, P> {
+    fn required(&self) -> bool {
+        self.of.required()
+    }
+
+    fn measure(&self, app: &App, window: WindowId) -> Option<[(EntityId, Bounds<Pixels>); 2]> {
+        self.of.measure(app, window)
+    }
+
+    fn basis(&self, app: &App, window: WindowId) -> Basis {
+        self.of.basis(app, window)
+    }
+
+    fn origins(&self, app: &App, window: WindowId) -> Places {
+        places(&self.parts, app, window)
+    }
+
+    fn shares(&self, app: &App, window: WindowId) -> Option<Places> {
+        self.of.shares(app, window)
+    }
+}
+
+/// As `of`, where the sizes of some parts together are the whole way of a movement.
+#[derive(Clone)]
+pub struct ShareOf<D, P> {
+    of: D,
+    parts: Option<Entity<Parts<P>>>,
+}
+
+pub fn share_of<D, P>(of: D, parts: Option<Entity<Parts<P>>>) -> ShareOf<D, P> {
+    ShareOf { of, parts }
+}
+
+impl<D: AxisTravelSource, P: Clone + PartialEq + 'static> AxisTravelSource for ShareOf<D, P> {
+    fn required(&self) -> bool {
+        self.of.required()
+    }
+
+    fn measure(&self, app: &App, window: WindowId) -> Option<[(EntityId, Bounds<Pixels>); 2]> {
+        self.of.measure(app, window)
+    }
+
+    fn basis(&self, app: &App, window: WindowId) -> Basis {
+        self.of.basis(app, window)
+    }
+
+    fn origins(&self, app: &App, window: WindowId) -> Places {
+        self.of.origins(app, window)
+    }
+
+    fn shares(&self, app: &App, window: WindowId) -> Option<Places> {
+        Some(places(&self.parts, app, window))
+    }
 }
 
 /// What the way of a contact is a share of.
@@ -247,7 +339,12 @@ pub enum Basis {
 
 /// The first part of a role, whose bounds a region in another part moves.
 #[derive(Clone)]
-struct OfPart<P>(Option<Entity<Parts<P>>>);
+pub struct OfPart<P>(Option<Entity<Parts<P>>>);
+
+/// What moves the first of `parts`, and is measured by it.
+pub fn of_part<P>(parts: Option<Entity<Parts<P>>>) -> OfPart<P> {
+    OfPart(parts)
+}
 
 impl<P: Clone + PartialEq + 'static> AxisTravelSource for OfPart<P> {
     fn required(&self) -> bool {
@@ -292,11 +389,13 @@ impl<P: Clone + PartialEq + 'static> AxisTravelSource for Option<Entity<Parts<P>
 }
 
 /// What other parts say about the way of a contact in this frame.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 struct Measured {
     travel_required: bool,
     travel: Option<Travel>,
     basis: Basis,
+    origins: Places,
+    shares: Option<Places>,
 }
 
 impl Measured {
@@ -309,21 +408,54 @@ impl Measured {
                 ends: ends.map(|(_, bounds)| AxisRect::from_bounds(bounds)),
             }),
             basis: source.basis(app, window),
+            origins: source.origins(app, window),
+            shares: source.shares(app, window),
         }
     }
 
+    /// The origin part at a place. Of several it is the one in front, or inside of the other.
+    fn origin_at(&self, position: Point<Pixels>) -> f64 {
+        let at = |(_, bounds): &(EntityId, Bounds<Pixels>)| bounds.contains(&position);
+        self.origins
+            .iter()
+            .rposition(at)
+            .map_or(-1.0, |index| index as f64)
+    }
+
+    /// The origin parts and those of the delta basis, which a contact keeps.
+    fn parts(&self) -> Rc<[EntityId]> {
+        let parts = self.origins.iter().chain(self.shares.iter().flatten());
+        parts.map(|(part, _)| *part).collect()
+    }
+
+    /// The whole way of a movement, where parts give it. None: they have no size.
+    fn way(&self, mode: AxisMode) -> Option<Option<f64>> {
+        let Some(parts) = &self.shares else {
+            return Some(None);
+        };
+        let sizes = parts.iter().map(|(_, bounds)| match mode {
+            AxisMode::Vertical => bounds.size.height.as_f32() as f64,
+            _ => bounds.size.width.as_f32() as f64,
+        });
+        let way: f64 = sizes.sum();
+        (way.is_finite() && way > 0.0 && mode != AxisMode::Both).then_some(Some(way))
+    }
+
     fn geometry(&self, mode: AxisMode, region: AxisRect) -> Option<AxisGeometry> {
-        match self.basis {
+        let way = self.way(mode)?;
+        let geometry = match self.basis {
             Basis::Region => measured_geometry(mode, region, self.travel_required, self.travel),
             Basis::Part(part, bounds) => {
                 let bounds = AxisRect::from_bounds(bounds);
                 bounds.valid_for(mode).then_some(AxisGeometry {
                     bounds,
                     travel: Some([part; 2]),
+                    way: None,
                 })
             }
             Basis::Missing => None,
-        }
+        };
+        geometry.map(|geometry| AxisGeometry { way, ..geometry })
     }
 }
 
@@ -337,6 +469,8 @@ struct Travel {
 struct AxisGeometry {
     bounds: AxisRect,
     travel: Option<[EntityId; 2]>,
+    /// The whole way of a movement, where that is not the size of `bounds`.
+    way: Option<f64>,
 }
 
 fn measured_geometry(
@@ -352,6 +486,7 @@ fn measured_geometry(
         return Some(AxisGeometry {
             bounds: root,
             travel: None,
+            way: None,
         });
     }
     let Travel { owners, ends } = travel?;
@@ -374,6 +509,7 @@ fn measured_geometry(
         return bounds.valid_for(mode).then_some(AxisGeometry {
             bounds,
             travel: Some(owners),
+            way: None,
         });
     }
     let handle = ends[0];
@@ -400,17 +536,21 @@ fn measured_geometry(
     Some(AxisGeometry {
         bounds,
         travel: Some(owners),
+        way: None,
     })
 }
 
 /// What stays the same from the press to the release.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 struct Press {
     generation: u64,
     revision: u64,
     region: AxisRect,
     bounds: AxisRect,
     travel: Option<[EntityId; 2]>,
+    way: Option<f64>,
+    parts: Rc<[EntityId]>,
+    origin_index: f64,
     layout_progress: f64,
     policy: AxisPolicy,
     x: f64,
@@ -473,9 +613,9 @@ impl ActiveContact {
             press.modifiers,
         );
         Self {
-            press,
             last_x: press.x,
             last_y: press.y,
+            press,
             last,
             trace: SpeedTrace::default(),
         }
@@ -524,14 +664,14 @@ fn sample(
     let vertical = policy.mode != AxisMode::Horizontal;
     let along_x = |way: f64| {
         if horizontal && way != 0.0 {
-            sign(policy.flip_x) * way / bounds.width
+            sign(policy.flip_x) * way / press.way.unwrap_or(bounds.width)
         } else {
             0.0
         }
     };
     let along_y = |way: f64| {
         if vertical && way != 0.0 {
-            sign(policy.flip_y) * way / bounds.height
+            sign(policy.flip_y) * way / press.way.unwrap_or(bounds.height)
         } else {
             0.0
         }
@@ -562,6 +702,7 @@ fn sample(
         } else {
             -1.0
         },
+        origin_index: press.origin_index,
         x: x - region.left,
         y: y - region.top,
         distance_x: x - press.x,
@@ -639,7 +780,7 @@ impl State {
     fn check_active_invalidation(
         &self,
         window_active: bool,
-        measured: Measured,
+        measured: &Measured,
     ) -> Option<&'static str> {
         let held = &self.contact.as_ref()?.press;
         if self.disposed || self.detached {
@@ -663,22 +804,19 @@ impl State {
         let Some(geometry) = measured.geometry(self.mode, bounds) else {
             return Some("invalid-geometry");
         };
-        if geometry.travel != held.travel {
+        if geometry.travel != held.travel || measured.parts() != held.parts {
             return Some("target-replaced");
         }
         if self.contact_basis == AxisContactBasis::CancelOnExtentChange
-            && basis_changed(self.mode, held.bounds, geometry.bounds)
+            && (basis_changed(self.mode, held.bounds, geometry.bounds)
+                || way_changed(held.way, geometry.way))
         {
             return Some("basis-changed");
         }
         None
     }
 
-    fn pending_is_valid(
-        &self,
-        window_active: bool,
-        measured: Measured,
-    ) -> bool {
+    fn pending_is_valid(&self, window_active: bool, measured: &Measured) -> bool {
         let Some(pending) = self.pending.as_ref() else {
             return false;
         };
@@ -700,11 +838,12 @@ impl State {
         let Some(geometry) = measured.geometry(self.mode, bounds) else {
             return false;
         };
-        if geometry.travel != pending.travel {
+        if geometry.travel != pending.travel || measured.parts() != pending.parts {
             return false;
         }
         if self.contact_basis == AxisContactBasis::CancelOnExtentChange
-            && basis_changed(self.mode, pending.bounds, geometry.bounds)
+            && (basis_changed(self.mode, pending.bounds, geometry.bounds)
+                || way_changed(pending.way, geometry.way))
         {
             return false;
         }
@@ -953,6 +1092,27 @@ pub fn view_axis_of_part<T: 'static, E: IntoElement, P: Clone + PartialEq + 'sta
     }
 }
 
+/// As `view_axis`, for a region whose contact `travel` describes.
+pub fn view_axis_with<T: 'static, E: IntoElement, D: AxisTravelSource>(
+    element: E,
+    axis: ViewAxisHandle,
+    options: AxisOptions,
+    owner: WeakEntity<T>,
+    owner_id: EntityId,
+    on_sample: fn(&mut T, &mut Context<T>, AxisSample),
+    travel: D,
+) -> impl IntoElement {
+    AxisElement {
+        element: element.into_element(),
+        axis,
+        options,
+        owner,
+        owner_id,
+        on_sample,
+        travel,
+    }
+}
+
 struct AxisElement<T: 'static, E, D> {
     element: E,
     axis: ViewAxisHandle,
@@ -1051,13 +1211,13 @@ impl<T: 'static, E: Element, D: AxisTravelSource> Element for AxisElement<T, E, 
                 if was_active && !is_active {
                     state.pending = None;
                 }
-                if !state.pending_is_valid(is_active, measured) {
+                if !state.pending_is_valid(is_active, &measured) {
                     state.pending = None;
                 }
                 let reason = if was_active && !is_active && state.contact.is_some() {
                     Some("blur")
                 } else {
-                    state.check_active_invalidation(is_active, measured)
+                    state.check_active_invalidation(is_active, &measured)
                 };
                 reason.and_then(|why| state.take_cancel(why))
             };
@@ -1308,6 +1468,9 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
                 layout_progress,
                 bounds: geometry.bounds,
                 travel: geometry.travel,
+                way: geometry.way,
+                parts: measured.parts(),
+                origin_index: measured.origin_at(position),
                 policy: state.policy(),
                 x,
                 y,
@@ -1345,8 +1508,8 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
         let taken = self.mouse_taken(app);
         let start = {
             let mut state = self.axis.0.borrow_mut();
-            if let Some(press) = state.pending {
-                if taken || !state.pending_is_valid(active, measured) {
+            if let Some(press) = state.pending.clone() {
+                if taken || !state.pending_is_valid(active, &measured) {
                     state.pending = None;
                     return;
                 }
@@ -1373,7 +1536,7 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
         let now = app.background_executor().now();
         let next = {
             let mut state = self.axis.0.borrow_mut();
-            match state.check_active_invalidation(active, measured) {
+            match state.check_active_invalidation(active, &measured) {
                 Some(reason) => state.take_cancel(reason),
                 None => state
                     .contact
@@ -1397,8 +1560,8 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
         let taken = self.mouse_taken(app);
         let start = {
             let mut state = self.axis.0.borrow_mut();
-            if let Some(press) = state.pending {
-                let valid = !taken && state.pending_is_valid(active, measured);
+            if let Some(press) = state.pending.clone() {
+                let valid = !taken && state.pending_is_valid(active, &measured);
                 state.pending = None;
                 match place {
                     Some((x, y))
@@ -1419,7 +1582,7 @@ impl<T: 'static, D: AxisTravelSource> Tracker<T, D> {
         let now = app.background_executor().now();
         let last = {
             let mut state = self.axis.0.borrow_mut();
-            let reason = state.check_active_invalidation(active, measured);
+            let reason = state.check_active_invalidation(active, &measured);
             match (place, reason) {
                 (None, _) => state.take_cancel("invalid-geometry"),
                 (_, Some(reason)) => state.take_cancel(reason),

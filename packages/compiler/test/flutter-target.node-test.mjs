@@ -1128,6 +1128,42 @@ void main() {
     expect(samples.last, 'cancel:0.75:basis-changed');
     await gesture.up();
   });
+
+  testWidgets('ProtoAxis tells the part of a contact and moves in shares of the named parts', (tester) async {
+    final samples = <String>[];
+    final panes = [GlobalKey(), GlobalKey()];
+    List<BuildContext> contexts() => [for (final pane in panes) pane.currentContext!];
+    await tester.pumpWidget(Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(
+        child: ProtoAxis(
+          controller: ProtoAxisController(),
+          mode: 'horizontal',
+          origin: contexts,
+          deltaBasis: contexts,
+          onSample: (sample) => samples.add(
+            '\${sample.phase}:\${sample.originIndex}:\${sample.totalX}',
+          ),
+          child: SizedBox(
+            width: 100,
+            height: 20,
+            child: Row(children: [
+              SizedBox(key: panes[0], width: 20, height: 20),
+              SizedBox(key: panes[1], width: 30, height: 20),
+            ]),
+          ),
+        ),
+      ),
+    ));
+    final left = tester.getTopLeft(find.byType(ProtoAxis));
+    for (final (from, origin) in [(10.0, 0.0), (30.0, 1.0), (70.0, -1.0)]) {
+      samples.clear();
+      final gesture = await tester.startGesture(left + Offset(from, 10));
+      await gesture.moveBy(const Offset(25, 0));
+      await gesture.up();
+      expect(samples, ['start:\$origin:0.0', 'move:\$origin:0.5', 'end:\$origin:0.5']);
+    }
+  });
 }
 `
   );

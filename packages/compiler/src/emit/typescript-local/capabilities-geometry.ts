@@ -554,6 +554,10 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
           policy.push(property('region', surfacesOf(regions.family, regions.geometryRole)));
         if (regions?.travelRole)
           policy.push(property('travel', surfacesOf(regions.family, regions.travelRole)));
+        if (regions?.originRole)
+          policy.push(property('origin', surfacesOf(regions.family, regions.originRole)));
+        if (regions?.deltaBasisRole)
+          policy.push(property('deltaBasis', surfacesOf(regions.family, regions.deltaBasisRole)));
         return [
           ...followed.attach(rootName, signalName),
           exprStmt(

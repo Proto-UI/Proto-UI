@@ -14,6 +14,7 @@ const AXIS_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   velocityX: 'number',
   velocityY: 'number',
   layoutProgress: 'number',
+  originIndex: 'number',
   x: 'number',
   y: 'number',
   distanceX: 'number',
