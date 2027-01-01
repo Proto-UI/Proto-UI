@@ -461,6 +461,7 @@ const targets = {
       ...gpuiMasks,
       ...gpuiPanels,
       ...sliderValuesParts,
+      'base/slider/field-thumb',
       ...menuParts,
       ...calendarOwners,
       'base/radio-group/item',
@@ -585,6 +586,7 @@ const targets = {
       ...calendarTexts,
       ...calendarOwners,
       ...sliderValuesParts,
+      'base/slider/field-thumb',
       ...libraries.map((library) => `${library}/drawer/handle`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/drawer/content`
@@ -830,12 +832,18 @@ const targets = {
         `${library}/drawer/handle separator`,
       ]),
       'liquid-glass/slider/thumb stretch',
-      ...[...fieldControls, 'base/input-otp/control', 'base/number-field/control'].flatMap((part) =>
+      ...[
+        ...fieldControls,
+        'base/input-otp/control',
+        'base/number-field/control',
+        'base/slider/field-thumb',
+      ].flatMap((part) =>
         ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map((fact) => `${part} ${fact}`)
       ),
       ...['busy', 'describedBy', 'errorMessage', 'labelledBy'].map(
         (fact) => `base/slider/values-root ${fact}`
       ),
+      'base/slider/field-thumb orientation',
       'base/slider/values-thumb labelledBy',
       'base/slider/values-thumb orientation',
       ...['control', 'input'].map((part) => `base/number-field/${part} spinbutton`),
@@ -973,7 +981,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 856;
+const partCount = 857;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

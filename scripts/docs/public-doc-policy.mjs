@@ -285,6 +285,11 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base SliderTrack and asSliderTrack used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER).',
         },
+        './slider/field-thumb/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderFieldThumb and asSliderFieldThumb used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER).',
+        },
         './slider/thumb/proto': {
           kind: 'non-component',
           reason:
