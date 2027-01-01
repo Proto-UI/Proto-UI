@@ -154,7 +154,7 @@ export function setupFlutterLibrary(
   };
   const useSupport = (n: string) => {
     if (TEXT_SUPPORT.has(n)) flags.usesText = true;
-    if (NUMBER_SUPPORT.has(n)) flags.usesNumber = true;
+    else if (NUMBER_SUPPORT.has(n)) flags.usesNumber = true;
     else if (SCROLL_SUPPORT.has(n)) flags.usesScroll = true;
     else if (OVERLAY_SUPPORT.has(n)) flags.usesOverlay = true;
     else flags.usesSupport = true;
