@@ -1044,6 +1044,12 @@
       "import": "./dist/field/switch.proto.js",
       "default": "./dist/field/switch.proto.js"
     },
+    "./field/select-trigger/proto": {
+      "proto": "./src/field/select-trigger.proto.ts",
+      "types": "./dist/field/select-trigger.proto.d.ts",
+      "import": "./dist/field/select-trigger.proto.js",
+      "default": "./dist/field/select-trigger.proto.js"
+    },
     "./field/radio-group/proto": {
       "proto": "./src/field/radio-group.proto.ts",
       "types": "./dist/field/radio-group.proto.d.ts",

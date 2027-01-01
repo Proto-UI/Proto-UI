@@ -53,7 +53,7 @@ import {
 - **Wrapping action labels**: `ShadcnButtonProps.wrap` allows multi-line button labels within bounded containers (such as `DialogFooter`).
 - **Field (`./field`)**: Exports `fieldRoot`, `fieldLabel`, `fieldControl`, `fieldDescription`, `fieldError`, `fieldValidity`, `fieldTextarea`, `fieldSelectTrigger`, and `fieldSwitch`.
 - **Card (`./card`) & Input Shell (`./input-shell`)**: Styled passive Card parts and reusable single-control input shell (`inputShellControl`, `bindInputShellControl`).
-- **Authored source entries (`proto` export condition)**: Declared on `button`, `checkbox`, `dialog`, `input`, `select`, `separator`, `switch`, `tabs`, `textarea`, `toggle`, `scroll-area`, `label`, `collapsible`, `drawer`, `toggle-group`, `number-field`, `message-scroller`, and `data-table`.
+- **Authored source entries (`proto` export condition)**: Declared on `button`, `card`, `checkbox`, `dialog`, `input`, `select`, `separator`, `switch`, `tabs`, `textarea`, `toggle`, `scroll-area`, `label`, `collapsible`, `drawer`, `toggle-group`, `number-field`, `message-scroller`, and `data-table`.
 
 ## Related Internal Packages
 

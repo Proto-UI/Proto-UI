@@ -615,6 +615,11 @@ export const publicDocPolicy = {
           reason:
             'Atomic 0.4 authoring subpath for Base FieldSwitch. The family is documented at ./field (P-BASE-FIELD).',
         },
+        './field/select-trigger/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldSelectTrigger. The family is documented at ./field (P-BASE-FIELD).',
+        },
         './field/radio-group/proto': {
           kind: 'non-component',
           reason:

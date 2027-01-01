@@ -314,6 +314,9 @@
       "@proto.ui/prototypes-base/field/switch/proto": [
         "packages/prototypes/base/src/field/switch.proto.ts"
       ],
+      "@proto.ui/prototypes-base/field/select-trigger/proto": [
+        "packages/prototypes/base/src/field/select-trigger.proto.ts"
+      ],
       "@proto.ui/prototypes-base/field/radio-group/proto": [
         "packages/prototypes/base/src/field/radio-group.proto.ts"
       ],
