@@ -50,33 +50,12 @@ class SwitchProbe extends HTMLElement {
             const $run = (): ActionResult<string> => {
                 if (!Object.is(log, log = ""))
                     $invalidate();
-                const switchValue: string = "z";
-                if (switchValue === "a") {
-                    if (!Object.is(log, log = log + "a"))
-                        $invalidate();
-                }
-                else {
-                    if (switchValue === "b") {
-                        if (!Object.is(log, log = log + "b"))
-                            $invalidate();
-                        if (!Object.is(log, log = log + "c"))
-                            $invalidate();
-                    }
-                    else {
-                        if (switchValue === "c") {
-                            if (!Object.is(log, log = log + "c"))
-                                $invalidate();
-                        }
-                        else {
-                            if (!Object.is(log, log = log + "d"))
-                                $invalidate();
-                            if (!Object.is(log, log = log + "b"))
-                                $invalidate();
-                            if (!Object.is(log, log = log + "c"))
-                                $invalidate();
-                        }
-                    }
-                }
+                if (!Object.is(log, log = log + "d"))
+                    $invalidate();
+                if (!Object.is(log, log = log + "b"))
+                    $invalidate();
+                if (!Object.is(log, log = log + "c"))
+                    $invalidate();
                 if (!Object.is(log, log = log + "!"))
                     $invalidate();
                 const operand = log;

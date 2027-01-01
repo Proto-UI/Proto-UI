@@ -8,7 +8,6 @@ export const FLUTTER_SEMANTICS_ROLES = {
   alertdialog: 'alertDialog',
   cell: 'cell',
   columnheader: 'columnHeader',
-  combobox: 'comboBox',
   dialog: 'dialog',
   form: 'form',
   // A grid is a table to Flutter: its rows stand in it and its cells in them.
@@ -21,7 +20,6 @@ export const FLUTTER_SEMANTICS_ROLES = {
   row: 'row',
   status: 'status',
   table: 'table',
-  tooltip: 'tooltip',
 } as const;
 
 /** Roles Flutter expresses through Semantics flags or asserts role-specific state itself. */

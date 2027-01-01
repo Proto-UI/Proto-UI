@@ -340,7 +340,9 @@ const gpuiOwners = [
   'popover',
 ].map((family) => `${family}/trigger`);
 const menus = ['base/context-menu', 'base/dropdown'];
-const menuParts = menus.flatMap((menu) => [`${menu}/root`, `${menu}/content`, `${menu}/item`]);
+const menuParts = menus
+  .flatMap((menu) => [`${menu}/root`, `${menu}/content`, `${menu}/item`])
+  .concat('base/context-menu/trigger');
 // GPUI names no element for another one, and AccessKit reads the size of a set from its container.
 const gpuiRelationWarnings = libraries
   .flatMap((library) =>
@@ -356,6 +358,7 @@ const gpuiRelationWarnings = libraries
     ...calendarCurrent,
     ...['base/field/select-trigger controls', 'base/select/trigger controls'],
     ...['base/select/content id', 'base/select/content target'],
+    'base/context-menu/trigger controls',
     ...menus.flatMap((menu) => [`${menu}/content id`, `${menu}/content excludeAnchorTranslation`])
   );
 
@@ -715,10 +718,17 @@ const targets = {
         `${library}/data-table/next`,
         `${library}/message-scroller/jump`,
       ]),
+      'base/select/content',
     ],
     warns: [
       ...calendarCurrent,
       'base/calendar/calendar#calendarGrid multiSelectable',
+      ...['id', 'listbox', 'orientation', 'portal', 'target'].map(
+        (fact) => `base/select/content ${fact}`
+      ),
+      'base/select/trigger combobox',
+      'base/field/select-trigger combobox',
+      ...libraries5.map((library) => `${library}/tooltip/content tooltip`),
       'base/date-picker/date-picker#datePickerTrigger hasPopup',
       ...flutterPanels.flatMap((part) => [`${part} describedBy`, `${part} labelledBy`]),
       ...libraries5.map((library) => `${library}/hover-card/content portal`),
@@ -730,6 +740,7 @@ const targets = {
         ),
         `${menu}/item focusSelf`,
       ]),
+      'base/context-menu/trigger hasPopup',
       ...['duostrap', 'liquid-glass'].flatMap((library) =>
         ['arrowHeight', 'arrowPadding', 'arrowWidth'].map(
           (input) => `${library}/popover/content ${input}`

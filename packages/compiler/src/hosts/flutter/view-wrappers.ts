@@ -402,7 +402,11 @@ export const presenceAround = (ctx: FlutterBodyContext): CapabilityUse<'presence
   const turns =
     !presence?.inputs.some(({ name }) => name === 'interrupt') &&
     (interrupt ?? 'reverse') === 'reverse';
-  return presence?.callback || presence?.meta?.path || ctx.overlayCap || !turns
+  return ctx.asked.has('presence') ||
+    presence?.callback ||
+    presence?.meta?.path ||
+    ctx.overlayCap ||
+    !turns
     ? presence
     : undefined;
 };
@@ -604,8 +608,14 @@ function presenceWidget(
   const interrupt =
     capInputExpr(lowered, cap, 'interrupt') ??
     (cap.policies?.interrupt && { kind: 'string', value: cap.policies.interrupt });
+  const present = capInputExpr(lowered, cap, 'present') ?? { kind: 'bool' as const, value: true };
+  // A layer can open before its presence, to be measured.
+  const open = capInputExpr(lowered, ctx.capOf('overlay'), 'open');
+  const early = JSON.stringify(open) !== JSON.stringify(present);
   return call(name(host.support('ProtoPresence')), [
-    named('present', capInputExpr(lowered, cap, 'present') ?? { kind: 'bool', value: true }),
+    named('present', present),
+    ...(open && early ? [named('early', open)] : []),
+    ...(ctx.asked.has('presence') ? [named('controls', name(ctx.asked.get('presence')!))] : []),
     ...(untilRest
       ? []
       : [named('milliseconds', duration ?? { kind: 'double' as const, value: -1 })]),
@@ -618,6 +628,34 @@ function presenceWidget(
       ? [named('onSample', sampleClosure(ctx, cap.callback, 'ProtoPresenceSample'))]
       : []),
     named('builder', { kind: 'closure', params: [{ name: 'there' }], body: inner(name('there')) }),
+  ]);
+}
+
+/** Stands around the focus of the part, so that it hears the keys of everything inside. */
+function contextMenuInput(ctx: FlutterBodyContext, child: Expr): Expr {
+  const { body, lowered, host } = ctx;
+  const cap = ctx.capOf('contextMenuInput');
+  if (!cap) return child;
+  const disabled = capInputExpr(lowered, cap, 'disabled');
+  const callback = body.behaviors.find(({ binding }) => binding.id === cap.callback)!;
+  const intent = ['origin', 'x', 'y'];
+  const asked = call(lowered.entry(cap.callback!), [
+    call(
+      name(lowered.type(callback.params[0]!.type).name),
+      intent.map((field) => named(field, name(field)))
+    ),
+  ]);
+  return call(name(host.support('ProtoContextMenuInput')), [
+    ...(disabled ? [named('disabled', disabled)] : []),
+    named('onIntent', {
+      kind: 'closure',
+      params: intent.map((field) => ({ name: field })),
+      // A request that has to wait, or whose part has ended, is not taken.
+      body: lowered.queue
+        ? bin('??', member(member(asked, 'outcome'), 'value', true), { kind: 'bool', value: false })
+        : asked,
+    }),
+    named('child', child),
   ]);
 }
 
@@ -881,7 +919,7 @@ export function finishFlutterViewTree(
   // Focus, press and label of a tab belong to the one node its tab bar holds.
   if (ctx.capOf('accessible')?.meta?.role === 'tab')
     tree = call(name(fw('MergeSemantics')), [named('child', tree)]);
-  tree = scrollPart(ctx, tree);
+  tree = contextMenuInput(ctx, scrollPart(ctx, tree));
   const presence = presenceAround(ctx);
   if (presence?.meta?.path)
     tree = call(name(ctx.host.support('ProtoPresenceMove')), [named('child', tree)]);

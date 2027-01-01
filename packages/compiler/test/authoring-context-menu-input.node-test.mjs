@@ -76,17 +76,27 @@ test('view.contextMenuInput lowers to a contextMenuInput capability and emits it
   assert.match(react, /new ContextMenuInputTarget\(\)/);
 });
 
-test('GPUI and Flutter reject contextMenuInput with explicit diagnostics', () => {
+test('Flutter hears every way to ask', () => {
   const result = produce(CONTEXT_MENU_INPUT_SOURCE, 'ContextMenuInputNative');
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
-  assert.throws(
-    () => emitGpui(result.component),
-    (error) => /context-menu input recognition|contextMenuInput/.test(error.message)
-  );
-  assert.throws(
-    () => emitFlutter(result.component),
-    (error) => /context-menu input recognition|contextMenuInput/.test(error.message)
-  );
+  // `flutter-overlay.node-test.mjs` runs what it prints.
+  assert.match(emitFlutter(result.component), /ProtoContextMenuInput\(/);
+});
+
+test('GPUI asks the action at once, also where a body queues its publications', () => {
+  const direct = emitGpui(produce(CONTEXT_MENU_INPUT_SOURCE, 'ContextMenuInputGpui').component);
+  assert.match(direct, /p::context_menu::ContextMenuInput::new\(/);
+  assert.match(direct, /match self\.__pui_value_\d+\(cx, sample\)/);
+
+  const observed = CONTEXT_MENU_INPUT_SOURCE.replace(
+    'def.view.contextMenuInput(',
+    `def.observe(disabled, def.action('note', (run) => run.set(disabled, false)));
+    def.view.contextMenuInput(`
+  )
+    .replace('return intent', 'run.set(disabled, true);\n      return intent')
+    .replace('(_run,', '(run,');
+  const { component } = produce(observed, 'ContextMenuInputQueued');
+  assert.match(emitGpui(component), /__pui_submit_value_\d+\(cx, sample, reply\)/);
 });
 
 test('contextMenuInput requires an anatomy family, a declared role, and the claimed input role', () => {

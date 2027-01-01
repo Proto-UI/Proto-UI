@@ -48,6 +48,7 @@ const OPERATIONS = new Set([
   'list.preorder',
   'clock.now',
   'anatomy.partsOf',
+  'anatomy.descendantsOf',
   'anatomy.length',
   'anatomy.at',
   'anatomy.get',
@@ -74,6 +75,10 @@ const EFFECTS = new Set([
   'focusRoving.focusNext',
   'focusRoving.focusPrev',
   'focusRoving.focusSelected',
+  'positioning.targetAlignment',
+  'presence.enter',
+  'presence.leave',
+  'presence.complete',
 ]);
 
 export const supportsDartOperation = (cap: string, op: string): boolean =>
@@ -86,6 +91,7 @@ const ADMITTED_CAPABILITIES = new Set([
   'accessible',
   'anatomy',
   'axis',
+  'contextMenuInput',
   'boundary',
   'control-label',
   'focus',
