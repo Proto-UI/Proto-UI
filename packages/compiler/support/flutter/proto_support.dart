@@ -349,6 +349,12 @@ String protoSliceUtf16(String value, double start, double end) {
 final _unpairedSurrogate = RegExp(r'[\uD800-\uDFFF]', unicode: true);
 final _textSpace = RegExp(r'\s');
 
+/// The characters of [value] that stand in [characters], in the order of [value].
+String protoKeepText(String value, String characters) {
+  final kept = characters.runes.toSet();
+  return String.fromCharCodes(value.runes.where(kept.contains));
+}
+
 String protoTrimText(String value) {
   var start = 0;
   var end = value.length;
@@ -2375,6 +2381,7 @@ final class ProtoTextController extends TextEditingController {
   bool _dirty = false;
   bool _emitting = false;
   bool _selectedWhileEmitting = false;
+  bool _selectionQueued = false;
   bool _disposed = false;
   TextEditingValue? _previous;
 
@@ -2397,7 +2404,7 @@ final class ProtoTextController extends TextEditingController {
       return;
     }
     _pendingText = null;
-    _applyOwnerText(text);
+    _takeOwnerText(text);
   }
 
   bool resetValue([String? value]) {
@@ -2438,6 +2445,21 @@ final class ProtoTextController extends TextEditingController {
       _previous = value;
     }
     return true;
+  }
+
+  /// The owner's text moves the caret too, and nobody else says where it stands now. The
+  /// owner writes during a build, so the report waits for its end.
+  void _takeOwnerText(String text) {
+    if (value.text == text) return _applyOwnerText(text);
+    _applyOwnerText(text);
+    if (!_listening || _selectionQueued) return;
+    _selectionQueued = true;
+    scheduleMicrotask(() {
+      _selectionQueued = false;
+      if (_disposed) return;
+      _selectedWhileEmitting = true;
+      _reportSelection();
+    });
   }
 
   void _applyOwnerText(String text) {
@@ -2660,7 +2682,7 @@ final class ProtoTextController extends TextEditingController {
             latest != null &&
             value.text != latest &&
             !_composing(value)) {
-          _applyOwnerText(latest);
+          _takeOwnerText(latest);
         }
       });
     }

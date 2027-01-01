@@ -20,7 +20,7 @@ export const asSliderFieldThumb = defineAsHook<
       hovered: State<boolean>;
       pressed: State<boolean>;
     };
-    asHooks: { 'as-field-control': import('../field').FieldControlBindingHandles };
+    asHooks: { 'as-field-control': Pick<import('../field').FieldControlBindingHandles, 'state'> };
   }
 >({ name: 'as-slider-field-thumb', setup });
 export default definePrototype<SliderPartProps, SliderFieldThumbExposes>({

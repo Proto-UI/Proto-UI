@@ -199,9 +199,10 @@ test('editor offsets preserve scalar text in recorded setup and reactive Web out
         value: {type: 'string', default: ''},
         start: {type: 'number', default: 0},
         end: {type: 'number', default: 0},
+        kept: {type: 'string', default: '🦀abe\\u0301'},
       });
       const label = def.derive<string>('label', read => {
-        const value = text.trim(read.get(props.value));
+        const value = text.keep(text.trim(read.get(props.value)), read.get(props.kept));
         const piece = text.sliceUtf16(value, read.get(props.start), read.get(props.end));
         return seed + ':' + text.fromNumber(text.utf16Length(value)) + ':' + piece;
       });
@@ -216,7 +217,7 @@ test('editor offsets preserve scalar text in recorded setup and reactive Web out
       const code = emit(ir);
       typecheckNativeModule(code, target);
       const mounted = await mountCompiled(target, code, 'EditorRange', {
-        value: '\uFEFFa🦀b\n',
+        value: '\uFEFFa-🦀b\n',
         start: 1.5,
         end: -1,
       });

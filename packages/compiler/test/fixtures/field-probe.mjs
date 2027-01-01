@@ -26,3 +26,21 @@ export default definePrototype({
   },
 });
 `;
+
+export const OTP_PROBE = 'packages/prototypes/base/src/input-otp/probe.proto.ts';
+
+/** A slot that shows its character, and a star while the caret or the selection stands in it. */
+export const otpProbe = `
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asInputOtpSlot } from './slot.proto';
+export default definePrototype({
+  name: 'otp-probe',
+  setup(def) {
+    const slot = asInputOtpSlot();
+    const drawn = def.derive<string>('drawn', (read) =>
+      (read.get(slot.filled) ? read.get(slot.character) : '_') + (read.get(slot.active) ? '*' : '')
+    );
+    return (r) => r.el('span', {}, [r.get(drawn)]);
+  },
+});
+`;

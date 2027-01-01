@@ -352,6 +352,10 @@ export const text: TextOperations = /* @__PURE__ */ Object.freeze({
   sliceUtf16: (value: string, start: number, end: number) =>
     value.slice(start, end).replace(/[\uD800-\uDFFF]/gu, '\uFFFD'),
   trim: (value: string) => value.trim(),
+  keep: (value: string, characters: string) =>
+    Array.from(value)
+      .filter((character) => characters.includes(character))
+      .join(''),
   lowercase: (value: string) => value.toLowerCase(),
   fold: (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase(),
   contains: (value: string, query: string) => value.includes(query),

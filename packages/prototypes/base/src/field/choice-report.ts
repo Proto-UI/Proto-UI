@@ -21,6 +21,8 @@ export interface ChoiceFacts {
   proposals: StateHandle<number>;
   /** The value differs from the one before the first of them. */
   moved: DerivedHandle<boolean>;
+  /** What the Field is told. A finished choice, if the part names nothing else. */
+  reason?: StateHandle<'input' | 'change' | 'compositionend'>;
 }
 
 /**
@@ -28,6 +30,11 @@ export interface ChoiceFacts {
  * one report, and a choice that the owner refused is none.
  */
 export function reportChoices(def: Definition, field: FieldControlBinding, facts: ChoiceFacts) {
+  const given = facts.reason;
+  const reason =
+    typeof given === 'undefined'
+      ? def.derive<'input' | 'change' | 'compositionend'>('choiceReason', () => 'change')
+      : given;
   const settled = def.state.define<number>('proposalsSettled', { initialize: () => 0 });
   const settle = def.task<[], void>(
     'settleProposals',
@@ -50,7 +57,7 @@ export function reportChoices(def: Definition, field: FieldControlBinding, facts
       if (run.get(facts.proposals) === 0) return;
       const moved = run.get(facts.moved);
       run.set(facts.proposals, 0);
-      if (moved) field.notify(run, 'change');
+      if (moved) field.notify(run, run.get(reason));
     })
   );
 }

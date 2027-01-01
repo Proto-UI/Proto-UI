@@ -1521,6 +1521,7 @@
     "src/input-otp/authoring-context.ts",
     "src/input-otp/authoring.ts",
     "src/input-otp/control.proto.ts",
+    "src/input-otp/editor.ts",
     "src/input-otp/index.ts",
     "src/input-otp/input.proto.ts",
     "src/input-otp/root.proto.ts",

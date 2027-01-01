@@ -2,8 +2,15 @@ import { createAnatomyFamily, type AnatomyFamily } from '@proto.ui/core/authorin
 
 export const INPUT_OTP_FAMILY = createAnatomyFamily('base-input-otp', {
   roles: {
-    root: {},
-    input: {},
+    root: {
+      actions: {
+        requestValue: ['string'],
+        resetValue: [],
+        __focus: ['boolean'],
+        __selection: ['boolean', 'number', 'number', 'string', 'string'],
+      },
+    },
+    input: { focusSelf: true },
     slot: {},
     separator: {},
   },
