@@ -56,7 +56,7 @@ revisions:
     summary: Bound the implemented family projection to its Base draft inheritance and focused profile coverage.
   - version: 0.4.0
     change: revised
-    summary: Moved Root and Slide to the 0.4 authoring API. The Viewport stays in the 0.3 form because it hides the platform scrollbar.
+    summary: Moved Root, Slide and Viewport to the 0.4 authoring API. Viewport selects composed scrollbar chrome on the Base-owned scrolling surface.
 tags:
   - prototype
   - shadcn

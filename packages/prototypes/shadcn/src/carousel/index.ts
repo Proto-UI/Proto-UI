@@ -46,6 +46,8 @@ export const carouselSlide = slideProto as unknown as Prototype<
   CarouselSlideExposes
 >;
 export { carouselSlide as shadcnCarouselSlide };
-export const carouselViewport: Prototype<ShadcnCarouselViewportProps, CarouselViewportExposes> =
-  viewportProto;
+export const carouselViewport = viewportProto as unknown as Prototype<
+  ShadcnCarouselViewportProps,
+  CarouselViewportExposes
+>;
 export { carouselViewport as shadcnCarouselViewport };
