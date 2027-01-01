@@ -313,6 +313,7 @@ const gpui = {
     ...native,
     inputs: [
       'name',
+      'id',
       'pressed',
       'disabled',
       'checked',
@@ -342,10 +343,6 @@ const gpui = {
     unexpressed: [
       { input: 'current', reason: 'GPUI elements have no property for the current item.' },
       {
-        input: 'id',
-        reason: 'GPUI relates parts by no id, so the id of an element names nothing.',
-      },
-      {
         input: 'setSize',
         reason:
           'AccessKit reads the size of a set from an element around the set, not from its members.',
@@ -355,7 +352,7 @@ const gpui = {
         reason: 'GPUI gives no part the identity of another one, which AccessKit relates parts by.',
       },
     ],
-    metadata: ['role', 'nameFromContent', 'parts', 'relations'],
+    metadata: ['role', 'id', 'nameFromContent', 'parts', 'relations'],
     metadataValues: { role: Object.keys(GPUI_ROLES) },
     callback: 'nullary',
   },
@@ -553,6 +550,7 @@ const flutter = {
     ...native,
     inputs: [
       'name',
+      'id',
       'role',
       'orientation',
       'pressed',
@@ -585,7 +583,11 @@ const flutter = {
       { input: 'multiSelectable', reason: 'Flutter Semantics has no multiSelectable property.' },
       { input: 'atomic', reason: 'Flutter Semantics has no atomic property.' },
       { input: 'level', role: 'treeitem', reason: 'Flutter Semantics levels only headings.' },
-      { input: 'id', reason: 'Flutter Semantics has one identifier, the key of the part.' },
+      {
+        input: 'id',
+        withPart: true,
+        reason: 'Flutter reserves its one identifier for the key of the part.',
+      },
       { input: 'posInSet', reason: FLUTTER_COUNTS_SCROLLED },
       { input: 'setSize', reason: FLUTTER_COUNTS_SCROLLED },
       { relation: 'describedBy', reason: 'Flutter Semantics has no describedBy relation.' },
@@ -604,7 +606,7 @@ const flutter = {
       combobox: 'Flutter names a combobox role that its own checks refuse in every tree.',
       tooltip: 'Flutter names a tooltip role that its own checks refuse in every tree.',
     },
-    metadata: ['role', 'nameFromContent', 'parts', 'relations'],
+    metadata: ['role', 'id', 'nameFromContent', 'parts', 'relations'],
     metadataValues: {
       role: FLUTTER_ROLES,
     },

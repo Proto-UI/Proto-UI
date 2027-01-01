@@ -48,6 +48,8 @@ const ACCESSIBLE_STATE_INPUTS = Object.fromEntries(
 
 /** One input or relation, dropped with a warning on one static role, or on every role when omitted. */
 export type UnexpressedFact<Input extends string = string> = {
+  /** The host uses this slot for membership in a keyed accessibility family. */
+  readonly withPart?: true;
   readonly role?: string;
   readonly reason: string;
 } & (

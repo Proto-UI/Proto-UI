@@ -88,7 +88,7 @@ Inputs change during a build, while parts still move. An action that reads or ca
 - `Semantics` has no orientation property and no `labelledBy` or `errorMessage` relation.
 - It has no `tree`, `treeitem`, `listbox` or `option` role. A Tree Item keeps its name, its selected and its expanded state.
 - It counts only the children of a scrolled list, so `posInSet` and `setSize` go. It levels only headings.
-- An accessible `id` names nothing: `identifier` holds the key of the part.
+- When a part has a family key, Flutter reserves its one `identifier` for that key and warns about a competing accessible `id`. On other nodes a static or changing `id` becomes `Semantics.identifier`.
 - A focus request has no options in Flutter, so `preventScroll` goes.
 
 The target description lists each such fact with the one role that works without it. A shared pass drops the fact and gives the warning `host-unexpressed` (`host-limit`) at its source. The panel gets no label in exchange: a tab's name is its content, which the panel cannot read.
@@ -164,3 +164,7 @@ Positioning without an overlay or without an anchor is refused. `portal` and the
 - A `PlainValue` is `Object?` that holds null, a bool, a number, a text, or a list of texts or numbers. Two of them are equal by `protoEqualPlain`, and a value class copies a list that it takes.
 - A `PlainRecord` is a `Map<String, Object?>` that nobody can change. It is a result or a payload, never a state.
 - An optional or nullable field of type `PlainValue` is refused, because null is one of its values.
+
+### Raster precision
+
+[Glass performance settings](../models/liquid-glass/sampling.md) are scoped to a subtree. Input, semantic bounds and reduced-transparency rules apply at every precision.

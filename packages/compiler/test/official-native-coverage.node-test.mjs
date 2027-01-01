@@ -388,14 +388,11 @@ const gpuiRelationWarnings = libraries
     'base/date-picker/date-picker#datePickerTrigger controls',
     ...calendarCurrent,
     ...['base/field/select-trigger controls', 'base/select/trigger controls'],
-    ...['base/select/content id', 'base/select/content target'],
+    'base/select/content target',
     'base/context-menu/trigger controls',
     ...menus.flatMap((menu) => [
       `${menu}/sub-trigger controls`,
-      ...menuPanels.flatMap((part) => [
-        `${menu}/${part} id`,
-        `${menu}/${part} excludeAnchorTranslation`,
-      ]),
+      ...menuPanels.map((part) => `${menu}/${part} excludeAnchorTranslation`),
     ])
   );
 
@@ -793,7 +790,7 @@ const targets = {
       'base/form/root busy',
       ...calendarCurrent,
       'base/calendar/calendar#calendarGrid multiSelectable',
-      ...['id', 'listbox', 'orientation', 'portal', 'target'].map(
+      ...['listbox', 'orientation', 'portal', 'target'].map(
         (fact) => `base/select/content ${fact}`
       ),
       'base/select/trigger combobox',
@@ -806,7 +803,7 @@ const targets = {
       'base/radio-group/item focusSelf',
       ...menus.flatMap((menu) => [
         ...menuPanels.flatMap((part) =>
-          ['id', 'orientation', 'portal', 'excludeAnchorTranslation'].map(
+          ['orientation', 'portal', 'excludeAnchorTranslation'].map(
             (input) => `${menu}/${part} ${input}`
           )
         ),

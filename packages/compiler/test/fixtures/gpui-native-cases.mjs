@@ -275,5 +275,5 @@ export const GPUI_UNEXPRESSED = {
   DrawerHandle: ['accessible controls'],
   MonthDay: ['accessible current'],
   SelectTrigger: ['accessible controls'],
-  SelectContent: ['accessible id', 'target alignment'],
+  SelectContent: ['target alignment'],
 };

@@ -160,6 +160,26 @@ test('GPUI capability and activation bindings lower natively', async (t) => {
     assert.doesNotMatch(rust, /g::Role::Button/);
   }
 
+  // A fixed or changing author id must never replace the GPUI key that holds the view's state.
+  for (const fixed of [true, false]) {
+    const ir = readonlyBadge();
+    ir.view = { kind: 'element', tag: 'div', source: ir.source, children: [] };
+    ir.capabilities = [
+      {
+        kind: 'accessible',
+        ...(fixed ? { meta: { id: 'delivery' } } : {}),
+        inputs: fixed ? [] : [{ name: 'id', fn: 'badgeLabel', source: ir.source }],
+        source: ir.source,
+      },
+    ];
+    const rust = emitNative(fixed ? 'fixed-author-id' : 'bound-author-id', ir);
+    assert.match(rust, /\.id\(\("DeliveryBadge", cx\.entity_id\(\)\)\)/);
+    assert.match(rust, /\.role\(g::Role::Group\)/);
+    assert.match(rust, /p::accessible_id\(/);
+    if (fixed) assert.match(rust, /Str::from\("delivery"\)/);
+    assert.doesNotMatch(rust, /g::Role::Button/);
+  }
+
   // 2. `accessible` (`disabled`, `pressed`, `name` override) + `press.commit`: confers button
   //    role, emits `aria_toggled`, overrides text label with explicit `aria_label`, guards
   //    clicks on `disabled`, and wraps with `p::button_availability`.
