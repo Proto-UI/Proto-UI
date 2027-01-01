@@ -6,6 +6,7 @@ import { selectContent, selectItem, selectRoot, selectTrigger, selectValue } fro
 import {
   defineAsHook,
   definePrototype as defineAuthoringPrototype,
+  text,
 } from '@proto.ui/core/authoring';
 import { setupSelectContent } from '@proto.ui/prototypes-base/select/content/proto';
 import { SELECT_CONTEXT } from '../src/select/shared';
@@ -1149,8 +1150,18 @@ const asTimedPanel = defineAsHook({
 const TimedPanel = AdaptToWebComponent(
   defineAuthoringPrototype({
     name: 'base-select-timed-skin-test',
-    setup() {
-      asTimedPanel();
+    setup(def) {
+      const panel = asTimedPanel();
+      const placementInput = def.derive(
+        'testPlacementInput',
+        (read) =>
+          read.get(panel.position) +
+          ':' +
+          read.get(panel.side) +
+          ':' +
+          text.fromNumber(read.get(panel.sideOffset))
+      );
+      def.expose.state('testPlacementInput', placementInput);
       return (r) => r.el('div', {}, [r.slot()]);
     },
   })
@@ -1178,3 +1189,48 @@ it.each([undefined, 25])(
     expect(content.getExposes().isPresent.get()).toBe(false);
   }
 );
+
+const asAlignedPanel = defineAsHook({
+  name: 'as-test-aligned-select-panel',
+  setup(def) {
+    return setupSelectContent(def, {
+      position: 'item-aligned',
+      overAnchor: false,
+      sideOffset: 0,
+      enterDuration: 150,
+      leaveDuration: 0,
+    });
+  },
+});
+const AlignedPanel = AdaptToWebComponent(
+  defineAuthoringPrototype({
+    name: 'base-select-aligned-skin-test',
+    setup(def) {
+      const panel = asAlignedPanel();
+      const placementInput = def.derive(
+        'testPlacementInput',
+        (read) =>
+          read.get(panel.position) +
+          ':' +
+          read.get(panel.side) +
+          ':' +
+          text.fromNumber(read.get(panel.sideOffset))
+      );
+      def.expose.state('testPlacementInput', placementInput);
+      return (r) => r.el('div', {}, [r.slot()]);
+    },
+  })
+);
+
+it('exposes the same requested placement inputs with skin defaults and per-instance overrides', async () => {
+  vi.useFakeTimers();
+  const defaultGap = createSelect({ contentElement: new TimedPanel() });
+  const skin = createSelect({ contentElement: new AlignedPanel() });
+  await settle();
+  expect(defaultGap.content.getExposes().testPlacementInput.get()).toBe('auto:bottom:4');
+  expect(skin.content.getExposes().testPlacementInput.get()).toBe('item-aligned:bottom:0');
+  setElementProps(skin.content, { position: 'popper', side: 'left', sideOffset: 8 });
+  await settle();
+  expect(skin.content.getExposes().testPlacementInput.get()).toBe('popper:left:8');
+  expect(defaultGap.content.getExposes().testPlacementInput.get()).toBe('auto:bottom:4');
+});
