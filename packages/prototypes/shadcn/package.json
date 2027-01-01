@@ -273,6 +273,12 @@
       "import": "./dist/checkbox-group/item.proto.js",
       "default": "./dist/checkbox-group/item.proto.js"
     },
+    "./checkbox-group/root/proto": {
+      "proto": "./src/checkbox-group/root.proto.ts",
+      "types": "./dist/checkbox-group/root.proto.d.ts",
+      "import": "./dist/checkbox-group/root.proto.js",
+      "default": "./dist/checkbox-group/root.proto.js"
+    },
     "./autocomplete": {
       "types": "./dist/autocomplete/index.d.ts",
       "import": "./dist/autocomplete/index.js",

@@ -262,6 +262,9 @@
       "@proto.ui/prototypes-base/checkbox-group/item/proto": [
         "packages/prototypes/base/src/checkbox-group/item.proto.ts"
       ],
+      "@proto.ui/prototypes-base/checkbox-group/root/proto": [
+        "packages/prototypes/base/src/checkbox-group/root.proto.ts"
+      ],
       "@proto.ui/prototypes-base/field/description/proto": [
         "packages/prototypes/base/src/field/description.proto.ts"
       ],
@@ -458,6 +461,9 @@
       ],
       "@proto.ui/prototypes-shadcn/checkbox-group/item/proto": [
         "packages/prototypes/shadcn/src/checkbox-group/item.proto.ts"
+      ],
+      "@proto.ui/prototypes-shadcn/checkbox-group/root/proto": [
+        "packages/prototypes/shadcn/src/checkbox-group/root.proto.ts"
       ],
       "@proto.ui/prototypes-shadcn/tabs/content/proto": [
         "packages/prototypes/shadcn/src/tabs/content.proto.ts"

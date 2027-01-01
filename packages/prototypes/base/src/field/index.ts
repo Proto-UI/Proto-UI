@@ -110,9 +110,19 @@ export type {
   FieldCheckboxExposes,
   FieldCheckboxAsHookContract,
 } from './checkbox.proto';
-export { default as fieldRadioGroup, asFieldRadioGroup } from './radio-group.proto';
-export type {
+import radioGroupProto, { asFieldRadioGroup as radioGroupHook } from './radio-group.proto';
+import type {
   FieldRadioGroupProps,
   FieldRadioGroupExposes,
   FieldRadioGroupAsHookContract,
-} from './radio-group.proto';
+} from './types';
+export const fieldRadioGroup = radioGroupProto as unknown as Prototype<
+  FieldRadioGroupProps,
+  FieldRadioGroupExposes
+>;
+export const asFieldRadioGroup = radioGroupHook as unknown as AsHookCaller<
+  FieldRadioGroupProps,
+  FieldRadioGroupExposes,
+  FieldRadioGroupAsHookContract
+>;
+export type { FieldRadioGroupProps, FieldRadioGroupExposes, FieldRadioGroupAsHookContract };

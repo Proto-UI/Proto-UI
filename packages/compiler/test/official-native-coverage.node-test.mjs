@@ -65,9 +65,18 @@ const calendarCurrent = [
   'base/calendar/calendar#calendarDay current',
   'base/date-picker/date-picker#datePickerDay current',
 ];
-const checkboxGroupParts = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap(
-  (library) => [`${library}/checkbox-group/all`, `${library}/checkbox-group/item`]
-);
+const fieldControls = [
+  'base/checkbox-group/root',
+  'shadcn/checkbox-group/root',
+  'base/field/radio-group',
+  'base/field/select-trigger',
+];
+const checkboxGroupParts = [
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/checkbox-group/all`,
+    `${library}/checkbox-group/item`,
+  ]),
+];
 const numberFieldSteps = ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap(
   (library) => [`${library}/number-field/decrement`, `${library}/number-field/increment`]
 );
@@ -430,7 +439,7 @@ const targets = {
       'base/select/root',
       'base/select/trigger',
       'base/number-field/label',
-      'base/field/select-trigger',
+      ...fieldControls,
       'base/toast/root',
       'base/toast/viewport',
       ...libraries.map((library) => `${library}/drawer/root`),
@@ -733,6 +742,7 @@ const targets = {
         `${library}/message-scroller/jump`,
       ]),
       'base/select/content',
+      ...fieldControls,
     ],
     warns: [
       ...calendarCurrent,
@@ -783,10 +793,10 @@ const targets = {
         `${library}/drawer/handle separator`,
       ]),
       'liquid-glass/slider/thumb stretch',
-      ...['busy', 'describedBy', 'hasPopup', 'labelledBy'].map(
-        (fact) => `base/field/select-trigger ${fact}`
+      ...fieldControls.flatMap((part) =>
+        ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map((fact) => `${part} ${fact}`)
       ),
-      'base/field/select-trigger errorMessage',
+      'base/field/select-trigger hasPopup',
       ...['atomic', 'describedBy', 'labelledBy'].map((fact) => `base/toast/root ${fact}`),
       'liquid-glass/tabs/indicator glass',
       'liquid-glass/toggle-group/indicator glass',
@@ -916,7 +926,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 836;
+const partCount = 839;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
