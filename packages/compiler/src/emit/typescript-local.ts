@@ -332,6 +332,7 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     scroll &&
     scroll.mode !== 'both' &&
     (!scroll.mode ||
+      scroll.policies?.projection ||
       scroll.meta?.publish ||
       scroll.meta?.follow ||
       [...info.behaviors.values()].some((facts) => facts.capOps.has('scroll.moveTo')))
