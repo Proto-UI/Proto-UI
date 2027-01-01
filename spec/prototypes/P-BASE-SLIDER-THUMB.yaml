@@ -26,6 +26,7 @@ sources:
   - path: packages/prototypes/base/src/slider/root.proto.ts
   - path: packages/prototypes/base/src/slider/track.proto.ts
   - path: packages/prototypes/base/src/slider/thumb.proto.ts
+  - path: packages/prototypes/base/src/slider/thumb-setup.ts
   - path: packages/prototypes/base/src/slider/authoring.ts
   - path: packages/prototypes/base/src/slider/part.ts
   - path: packages/prototypes/base/src/slider/types.ts

@@ -431,6 +431,9 @@
       "@proto.ui/prototypes-base/slider/track/proto": [
         "packages/prototypes/base/src/slider/track.proto.ts"
       ],
+      "@proto.ui/prototypes-base/slider/field-thumb/proto": [
+        "packages/prototypes/base/src/slider/field-thumb.proto.ts"
+      ],
       "@proto.ui/prototypes-base/slider/thumb/proto": [
         "packages/prototypes/base/src/slider/thumb.proto.ts"
       ],

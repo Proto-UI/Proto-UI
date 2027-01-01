@@ -870,6 +870,12 @@
       "import": "./dist/slider/track.proto.js",
       "default": "./dist/slider/track.proto.js"
     },
+    "./slider/field-thumb/proto": {
+      "proto": "./src/slider/field-thumb.proto.ts",
+      "types": "./dist/slider/field-thumb.proto.d.ts",
+      "import": "./dist/slider/field-thumb.proto.js",
+      "default": "./dist/slider/field-thumb.proto.js"
+    },
     "./slider/thumb/proto": {
       "proto": "./src/slider/thumb.proto.ts",
       "types": "./dist/slider/thumb.proto.d.ts",
@@ -1659,7 +1665,6 @@
     "src/separator/root.proto.ts",
     "src/separator/types.ts",
     "src/slider/authoring.ts",
-    "src/slider/field-thumb-setup.ts",
     "src/slider/field-thumb-types.ts",
     "src/slider/field-thumb.proto.ts",
     "src/slider/index.ts",
@@ -1667,7 +1672,7 @@
     "src/slider/label.proto.ts",
     "src/slider/part.ts",
     "src/slider/root.proto.ts",
-    "src/slider/shared.ts",
+    "src/slider/thumb-setup.ts",
     "src/slider/thumb.proto.ts",
     "src/slider/track.proto.ts",
     "src/slider/types.ts",
