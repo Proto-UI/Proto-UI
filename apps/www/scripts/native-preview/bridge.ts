@@ -23,16 +23,18 @@ const refuse = (path: string): never => {
 function only<T extends object>(path: string, members: T): T {
   return new Proxy(members, {
     get: (target, key) =>
-      key in target || typeof key === 'symbol'
+      Object.hasOwn(target, key) || typeof key === 'symbol'
         ? Reflect.get(target, key)
         : refuse(`${path}.${key}`),
     set: (target, key, value) =>
-      key in target ? Reflect.set(target, key, value) : refuse(`${path}.${String(key)}`),
+      Object.hasOwn(target, key)
+        ? Reflect.set(target, key, value)
+        : refuse(`${path}.${String(key)}`),
   });
 }
 
 export function createBridge({ texts, document, engine }: BridgeTarget) {
-  const callbacks = new Map<string, Record<string, Callback>>();
+  const callbacks = new Map<string, Map<string, Callback>>();
   const refs = new Proxy(
     {},
     {
@@ -44,7 +46,7 @@ export function createBridge({ texts, document, engine }: BridgeTarget) {
             return current[ref] ?? '';
           },
           set textContent(text: string) {
-            if (!(ref in texts)) refuse(`refs.${ref}.textContent`);
+            if (!Object.hasOwn(texts, ref)) refuse(`refs.${ref}.textContent`);
             current[ref] = String(text);
             engine.setText(ref, current[ref]!);
           },
@@ -53,15 +55,15 @@ export function createBridge({ texts, document, engine }: BridgeTarget) {
       },
     }
   );
-  const current: Record<string, string> = { ...texts };
+  const current = Object.assign(Object.create(null) as Record<string, string>, texts);
   const api = only('api', {
     setProps(ref: string, next: Record<string, unknown>) {
-      const values: Record<string, unknown> = {};
-      const own = callbacks.get(ref) ?? {};
+      const values = Object.create(null) as Record<string, unknown>;
+      const own = callbacks.get(ref) ?? new Map<string, Callback>();
       for (const [name, value] of Object.entries(next)) {
-        if (typeof value === 'function') own[name] = value as Callback;
+        if (typeof value === 'function') own.set(name, value as Callback);
         else {
-          delete own[name];
+          own.delete(name);
           values[name] = value ?? null;
         }
       }
@@ -73,7 +75,7 @@ export function createBridge({ texts, document, engine }: BridgeTarget) {
     context: { refs, api, host: only('host', { ownerDocument: document }) },
     /** Delivers a signal such as `click` to the callback that the setup gave as `onClick`. */
     signal(ref: string, name: string, detail: unknown) {
-      callbacks.get(ref)?.[`on${name[0]!.toUpperCase()}${name.slice(1)}`]?.(detail);
+      if (name) callbacks.get(ref)?.get(`on${name[0]!.toUpperCase()}${name.slice(1)}`)?.(detail);
     },
   };
 }

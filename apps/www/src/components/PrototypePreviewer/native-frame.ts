@@ -9,6 +9,7 @@ export function mountNativeFrame(
   demoId: string,
   signal: AbortSignal
 ) {
+  if (signal.aborted) return Promise.reject(signal.reason);
   const doc = host.ownerDocument;
   const win = doc.defaultView!;
   const origin = win.location.origin;
@@ -24,13 +25,28 @@ export function mountNativeFrame(
   scene.dataset.nativeScene = '';
   scene.append(status, frame);
   const ready = new Promise<void>((resolve, reject) => {
-    const timer = win.setTimeout(() => {
-      reject(new Error(zh ? `${label} 首帧超时` : `${label} did not render its first frame`));
-    }, 60000);
+    const lifetime = new win.AbortController();
+    let state: 'starting' | 'ready' | 'stopped' = 'starting';
+    const stop = () => {
+      state = 'stopped';
+      win.clearTimeout(timer);
+      lifetime.abort();
+      frame.remove();
+    };
+    const fail = (message: string) => {
+      stop();
+      status.textContent = message;
+      status.hidden = false;
+      reject(new Error(message));
+    };
+    const timer = win.setTimeout(
+      () => fail(zh ? `${label} 首帧超时` : `${label} did not render its first frame`),
+      60000
+    );
     signal.addEventListener(
       'abort',
       () => {
-        win.clearTimeout(timer);
+        stop();
         scene.remove();
         reject(signal.reason);
       },
@@ -40,7 +56,8 @@ export function mountNativeFrame(
     win.addEventListener(
       'message',
       (event) => {
-        if (event.origin !== origin || event.source !== frame.contentWindow) return;
+        if (state === 'stopped' || event.origin !== origin || event.source !== frame.contentWindow)
+          return;
         const data = event.data;
         if (
           data?.type !== 'proto-ui:native-preview' ||
@@ -49,15 +66,15 @@ export function mountNativeFrame(
         )
           return;
         if (data.event === 'error') {
-          win.clearTimeout(timer);
-          const message = data.message || `${label} WebAssembly error`;
-          status.textContent = message;
-          status.hidden = false;
-          frame.hidden = true;
-          reject(new Error(message));
+          fail(
+            typeof data.message === 'string' && data.message
+              ? data.message
+              : `${label} WebAssembly error`
+          );
           return;
         }
-        if (data.event === 'ready') {
+        if (data.event === 'ready' && state === 'starting') {
+          state = 'ready';
           win.clearTimeout(timer);
           status.hidden = true;
           frame.dataset.ready = '';
@@ -65,12 +82,13 @@ export function mountNativeFrame(
           resolve();
         }
       },
-      { signal }
+      { signal: lifetime.signal }
     );
     const opaque = win.matchMedia(
       '(forced-colors: active), (prefers-contrast: more), (prefers-reduced-transparency: reduce)'
     );
     const settings = () => {
+      if (state === 'stopped') return;
       const level = doc.documentElement.dataset.glassLevel;
       const glass = opaque.matches ? 'off' : level === 'off' || level === 'light' ? level : 'full';
       const url = new URL(`/native-preview/${target}/index.html`, origin);
@@ -84,8 +102,8 @@ export function mountNativeFrame(
       attributes: true,
       attributeFilter: ['data-glass-level'],
     });
-    opaque.addEventListener('change', settings, { signal });
-    signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+    opaque.addEventListener('change', settings, { signal: lifetime.signal });
+    lifetime.signal.addEventListener('abort', () => observer.disconnect(), { once: true });
     settings();
     host.replaceChildren(scene);
   });

@@ -69,4 +69,47 @@ describe('native preview document ownership', () => {
     await expect(pending.ready).rejects.toBe(owner.signal.reason);
     expect(pending.host.childElementCount).toBe(0);
   });
+
+  it('does not mount an already-cancelled preview', async () => {
+    owner = new AbortController();
+    owner.abort();
+    const host = document.createElement('div');
+    host.textContent = 'existing demo';
+    await expect(mountNativeFrame(host, 'flutter', 'Flutter', 'gone', owner.signal)).rejects.toBe(
+      owner.signal.reason
+    );
+    expect(host.textContent).toBe('existing demo');
+    expect(host.querySelector('iframe')).toBeNull();
+  });
+
+  it('releases the engine after timeout and cannot be revived by a late first frame', async () => {
+    vi.useFakeTimers();
+    try {
+      const { host, frame, send, ready } = mount('demo-one');
+      const failed = expect(ready).rejects.toThrow('Flutter did not render its first frame');
+      await vi.advanceTimersByTimeAsync(60_000);
+      await failed;
+      expect(host.textContent).toBe('Flutter did not render its first frame');
+      expect(host.querySelector('iframe')).toBeNull();
+      send('ready');
+      expect(frame.dataset.ready).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('releases the failed document even after ready and ignores repeated ready', async () => {
+    const { host, frame, send, ready, settings } = mount('demo-one');
+    send('ready');
+    await ready;
+    settings.mockClear();
+    send('ready');
+    expect(settings).not.toHaveBeenCalled();
+    send('error', { message: 'graphics lost' });
+    expect(host.textContent).toBe('graphics lost');
+    expect(host.querySelector('iframe')).toBeNull();
+    send('ready');
+    expect(frame.isConnected).toBe(false);
+    expect(settings).not.toHaveBeenCalled();
+  });
 });

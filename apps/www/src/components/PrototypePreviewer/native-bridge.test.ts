@@ -34,4 +34,23 @@ describe('the setup of a demo in a native preview', () => {
     expect(() => (refs.action.textContent = 'x')).toThrow('refs.action.textContent');
     expect(() => host.querySelector('x')).toThrow('host.querySelector');
   });
+
+  it('does not treat inherited object members as bridge members or text refs', () => {
+    const { api, refs } = bridge().context as any;
+    expect(() => api.toString).toThrow('api.toString');
+    expect(() => (refs.toString.textContent = 'x')).toThrow('refs.toString.textContent');
+  });
+
+  it('replaces callbacks with ordinary properties and ignores nameless signals', () => {
+    const { context, engine, signal } = bridge();
+    const action = vi.fn();
+    context.api.setProps('action', { onClick: action });
+    signal('action', 'click', 2);
+    expect(action.mock.calls).toEqual([[2]]);
+    context.api.setProps('action', { onClick: null });
+    signal('action', 'click', 3);
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(engine.setProps).toHaveBeenCalledWith('action', '{"onClick":null}');
+    expect(() => signal('action', '', undefined)).not.toThrow();
+  });
 });
