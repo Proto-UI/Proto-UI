@@ -447,14 +447,12 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
     const editor = rField(selfPath, 'text_control');
     const deliver: Stmt[] = tc.callback
       ? [
-          { kind: 'let', pat: rIdent('snapshot'), init: rMethod(editor, 'begin_edit_callback') },
           stmt({
             kind: 'for',
             pat: rIdent('facts'),
             iter: events,
             body: { stmts: [stmt(rMethod(selfPath, '__pui_text_edit', [cx, rPath('facts')]))] },
           }),
-          stmt(rMethod(editor, 'end_edit_callback', [rPath('snapshot')])),
         ]
       : [];
     methods.push(
@@ -472,11 +470,7 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
               kind: 'if',
               cond: { kind: 'unary', op: '!', expr: rMethod(events, 'is_empty') },
               then: {
-                stmts: [
-                  ...deliver,
-                  stmt(rMethod(editor, 'schedule_controlled_restore', [cx])),
-                  notify,
-                ],
+                stmts: [...deliver, notify],
               },
             }),
           ],

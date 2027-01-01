@@ -4,6 +4,10 @@ export type InputOtpSelectionDirection = 'forward' | 'backward' | 'none';
 
 export type InputOtpContextData = {
   value: string;
+  /** The value that a reset gives back. */
+  initialValue: string;
+  /** Counts the resets, so that the editor forgets what it still wanted to report. */
+  resets: number;
   length: number;
   disabled: boolean;
   controlDisabled: boolean;
@@ -20,12 +24,6 @@ export type InputOtpContextData = {
   selectionDirection: InputOtpSelectionDirection;
 };
 
-export type InputOtpContext = InputOtpContextData & {
-  selection: {
-    start: number;
-    end: number;
-    direction: InputOtpSelectionDirection;
-  } | null;
-};
+export type InputOtpContext = InputOtpContextData;
 
 export const INPUT_OTP_AUTHORING_CONTEXT = createContextKey<InputOtpContextData>('base-input-otp');

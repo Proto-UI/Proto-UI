@@ -131,7 +131,7 @@ criteria:
 
   - id: C-COMPILER-AUTHORING-0001-TEXT-SEARCH
     text: >-
-      text.lowercase takes Text and applies Unicode default lowercase conversion with contextual mappings, without normalization or removal of Marks. text.fold takes Text and returns its Unicode NFKD decomposition with every Mark removed and locale-independent lowercase applied. text.contains takes a Text value and Text query and returns their substring relation as Bool. text.trim removes leading and trailing ECMAScript WhiteSpace and LineTerminator characters without normalization. For native editor offsets, text.utf16Length counts UTF-16 code units and text.sliceUtf16(value, start, end) returns the half-open range in those units. Indices truncate toward zero, NaN becomes zero, negative indices count from the end and both bounds clamp to the input length. An inverted range yields empty text. Each unpaired surrogate produced by the cut becomes U+FFFD. These pure operations track reads from their operands in derivations, actions and rules. Receivers validate each operand independently at the expression source.
+      text.lowercase takes Text and applies Unicode default lowercase conversion with contextual mappings, without normalization or removal of Marks. text.fold takes Text and returns its Unicode NFKD decomposition with every Mark removed and locale-independent lowercase applied. text.contains takes a Text value and Text query and returns their substring relation as Bool. text.keep(value, characters) returns the characters of value that stand in characters, in their order, where a character is a Unicode scalar value and both texts are well-formed. text.trim removes leading and trailing ECMAScript WhiteSpace and LineTerminator characters without normalization. For native editor offsets, text.utf16Length counts UTF-16 code units and text.sliceUtf16(value, start, end) returns the half-open range in those units. Indices truncate toward zero, NaN becomes zero, negative indices count from the end and both bounds clamp to the input length. An inverted range yields empty text. Each unpaired surrogate produced by the cut becomes U+FFFD. These pure operations track reads from their operands in derivations, actions and rules. Receivers validate each operand independently at the expression source.
 
 
   - id: C-COMPILER-AUTHORING-0001-LIST-POSITION
@@ -303,4 +303,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Name the parts that draw scrollbars in the anatomy family instead of in the scroll chrome.
+  - version: 0.4.0
+    change: revised
+    summary: Keep only the characters of a text that a second text lists.
 tags: [compiler, authoring, language, migration, controlled, context, async]

@@ -644,11 +644,15 @@ function lowerCallExpr(
         method === 'fold' ||
         method === 'contains' ||
         method === 'trim' ||
+        method === 'keep' ||
         method === 'utf16Length' ||
         method === 'sliceUtf16' ||
         method === 'fromNumber'
       ) {
-        checkArguments(expr, method === 'contains' ? 2 : method === 'sliceUtf16' ? 3 : 1);
+        checkArguments(
+          expr,
+          method === 'contains' || method === 'keep' ? 2 : method === 'sliceUtf16' ? 3 : 1
+        );
         const args = expr.arguments.map(
           (arg, index) =>
             lowerExpr(

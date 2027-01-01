@@ -824,6 +824,8 @@ const cases = [
     state: 'value',
     request: (x: any) => x.requestValue('123456'),
     event: 'valueChange',
+    // The code and its event are one step. Only a disposed root says nothing any more.
+    atomic: true,
   },
 ];
 for (const test of cases)
@@ -886,7 +888,7 @@ for (const test of cases)
         ).not.toThrow();
         expect(observed).toBe(1);
         expect(actions.filter((name) => name === test.event)).toHaveLength(
-          operation === 'normal' ? 1 : 0
+          operation === 'normal' || (test.atomic && operation !== 'dispose') ? 1 : 0
         );
       } finally {
         for (const part of [...parts].reverse()) await part.session.dispose();

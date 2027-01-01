@@ -26,6 +26,7 @@ const OPERATIONS = new Set([
   'text.utf16Length',
   'text.sliceUtf16',
   'text.trim',
+  'text.keep',
   'text.fold',
   'text.fromNumber',
   'list.contains',

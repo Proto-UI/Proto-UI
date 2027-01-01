@@ -193,6 +193,8 @@ export function lowerCapOpExpr(
     return call(name(ctx.host.support('protoSliceUtf16')), e.args.map(sub));
   if (e.cap === 'text' && e.op === 'trim')
     return call(name(ctx.host.support('protoTrimText')), [sub(e.args[0]!)]);
+  if (e.cap === 'text' && e.op === 'keep')
+    return call(name(ctx.host.support('protoKeepText')), e.args.map(sub));
   if (e.cap === 'text' && e.op === 'fold')
     return call(name(ctx.host.support('protoFoldText')), [sub(e.args[0]!)]);
   if (e.cap === 'text' && e.op === 'fromNumber')

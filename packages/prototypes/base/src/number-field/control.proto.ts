@@ -17,7 +17,7 @@ export const asNumberFieldControl = defineAsHook<
       required: State<boolean>;
       focused: ObservedStateHandle<boolean, NumberFieldPartProps>;
     };
-    asHooks: { 'as-field-control': import('../field').FieldControlBindingHandles };
+    asHooks: { 'as-field-control': Pick<import('../field').FieldControlBindingHandles, 'state'> };
   }
 >({
   name: 'as-number-field-control',
