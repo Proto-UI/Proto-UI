@@ -11,7 +11,7 @@ const exposeGet = (handle: unknown): unknown => {
 };
 
 const display = (value: unknown): string =>
-  Array.isArray(value) ? value.join(' – ') : value == null ? '—' : String(value);
+  Array.isArray(value) && value.length > 0 ? value.join(' – ') : '—';
 
 /**
  * Slider Values is the additive multi-thumb draft: Root is the sole value and
@@ -19,7 +19,7 @@ const display = (value: unknown): string =>
  * Track owns shared input with portable Thumb-origin facts. The demo
  * composes all six parts with explicit indexed Thumbs and exercises the real
  * public methods (requestThumbValue, requestKeyboardValue, resetValue) plus
- * real pointer input and the union-valued valueChange/valueCommit events.
+ * real pointer input and the list-valued valueChange/valueCommit events.
  */
 export function createSliderValuesDemo(family: string): DemoSpec {
   const component = 'slider-values';
@@ -77,7 +77,7 @@ export function createSliderValuesDemo(family: string): DemoSpec {
           refs.rangeValues.textContent = `values=${display(values)} activeIndex=${String(active ?? -1)}`;
         }
       };
-      const recordCommit = (event: { value: number | readonly number[] }) => {
+      const recordCommit = (event: { value: readonly number[] }) => {
         if (refs.commitLog) refs.commitLog.textContent = `commit ${display(event.value)}`;
         renderRange();
       };
@@ -114,10 +114,10 @@ export function createSliderValuesDemo(family: string): DemoSpec {
       });
       const frame = requestAnimationFrame(renderRange);
       // Controlled root: the owner accepts every proposal by writing the
-      // union-valued payload back through props. setProps patches, so the
+      // payload back through props. setProps patches, so the
       // callback persists without re-registration.
       api.setProps('controlled', {
-        onValueChange: (event: { value: number | readonly number[] }) => {
+        onValueChange: (event: { value: readonly number[] }) => {
           api.setProps('controlled', { value: event.value });
           if (refs.controlledDisplay) refs.controlledDisplay.textContent = display(event.value);
         },

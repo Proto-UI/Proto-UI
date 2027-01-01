@@ -1260,17 +1260,16 @@ function dropUnusedFacts(
 
 interface LoweringContext {
   readonly description: TargetDescription;
-  readonly warnings: ComponentIRDiagnostic[];
   readonly bodies: Map<string, BodyAnalysis>;
 }
 
-const lowerForTarget = planComponentPasses<LoweringContext>([
+/** Target-independent lowering through segment realization, shared across targets. */
+const lowerToSegments = planComponentPasses<null>([
   {
     id: 'domains',
     requires: ['semantic'],
     produces: 'domains',
-    run: ({ ir }, { description, warnings }) =>
-      foldConstantHelpers(lowerDomains(dropUnusedFacts(ir, description, warnings))),
+    run: ({ ir }) => foldConstantHelpers(lowerDomains(ir)),
   },
   {
     id: 'expression-occurrences',
@@ -1297,58 +1296,74 @@ const lowerForTarget = planComponentPasses<LoweringContext>([
     produces: 'segments',
     run: ({ ir, expressionTypes }) => resolveSegments(ir, expressionTypes),
   },
-  {
-    id: 'host-selection',
-    requires: ['segments'],
-    produces: 'host-analysis',
-    run: ({ ir, expressionTypes }, { description, bodies }) => {
-      const all = componentBodies(ir);
-      const children = new Map<string, string[]>();
-      const windows = new Set<string>();
-      for (const body of all) {
-        if (
-          (body.mounted?.length || body.updated?.length || body.beforeDispose?.length) &&
-          body.view.kind === 'slot' &&
-          !description.hostRoot
-        )
-          reject(
-            'host-lowering',
-            body.view.source ?? body.source,
-            `The ${description.name} target cannot confirm a mounted action without a physical root.`,
-            [body.id]
-          );
-        children.set(body.id, childIds(body));
-        if (capabilityOf(body.capabilities, 'window')) windows.add(body.id);
-      }
-      checkComposedRootInput(all, children, description);
-      if (windows.size && all.length > 1) {
-        const parents = new Map<string, string[]>();
-        for (const [id, ids] of children)
-          for (const child of ids) {
-            const list = parents.get(child);
-            if (list) list.push(id);
-            else parents.set(child, [id]);
-          }
-        // Set iteration visits appended ancestors once, independent of declaration order.
-        for (const id of windows) for (const parent of parents.get(id) ?? []) windows.add(parent);
-      }
-      const select = <T extends ComponentBody>(body: T): T => {
-        const analysis = selectBody(
-          body,
-          description,
-          children.get(body.id)!.length > 0,
-          windows.has(body.id),
-          expressionTypes
-        );
-        bodies.set(body.id, analysis);
-        if (!body.tasks.length) return body;
-        const tasks = body.tasks.filter((task) => analysis.reachedBehaviors.has(task.fn));
-        return tasks.length === body.tasks.length ? body : { ...body, tasks };
-      };
-      return { ...select(ir), components: ir.components.map(select) };
-    },
-  },
 ]);
+
+const hostSelectionTrace: PassTrace = Object.freeze({
+  id: 'host-selection',
+  requires: Object.freeze(['segments' as const]),
+  produces: 'host-analysis',
+});
+const loweringPasses = Object.freeze([...lowerToSegments.trace, hostSelectionTrace]);
+
+function selectHost(
+  ir: ComponentIR,
+  expressionTypes: ReadonlyMap<Expr, ValueType>,
+  { description, bodies }: LoweringContext
+): ComponentIR {
+  const all = componentBodies(ir);
+  const children = new Map<string, string[]>();
+  const windows = new Set<string>();
+  for (const body of all) {
+    if (
+      (body.mounted?.length || body.updated?.length || body.beforeDispose?.length) &&
+      body.view.kind === 'slot' &&
+      !description.hostRoot
+    )
+      reject(
+        'host-lowering',
+        body.view.source ?? body.source,
+        `The ${description.name} target cannot confirm a mounted action without a physical root.`,
+        [body.id]
+      );
+    children.set(body.id, childIds(body));
+    if (capabilityOf(body.capabilities, 'window')) windows.add(body.id);
+  }
+  checkComposedRootInput(all, children, description);
+  if (windows.size && all.length > 1) {
+    const parents = new Map<string, string[]>();
+    for (const [id, ids] of children)
+      for (const child of ids) {
+        const list = parents.get(child);
+        if (list) list.push(id);
+        else parents.set(child, [id]);
+      }
+    // Set iteration visits appended ancestors once, independent of declaration order.
+    for (const id of windows) for (const parent of parents.get(id) ?? []) windows.add(parent);
+  }
+  const select = <T extends ComponentBody>(body: T): T => {
+    const analysis = selectBody(
+      body,
+      description,
+      children.get(body.id)!.length > 0,
+      windows.has(body.id),
+      expressionTypes
+    );
+    bodies.set(body.id, analysis);
+    if (!body.tasks.length) return body;
+    const tasks = body.tasks.filter((task) => analysis.reachedBehaviors.has(task.fn));
+    return tasks.length === body.tasks.length ? body : { ...body, tasks };
+  };
+  return { ...select(ir), components: ir.components.map(select) };
+}
+
+interface CachedPreHost {
+  readonly shape: InputShape;
+  readonly checked: CheckedComponent;
+}
+
+// Cross-target lowering shares the target-independent passes when a target keeps
+// the authored IR unchanged. Shape checks detect in-place edits before reuse.
+const preHostUnits = new WeakMap<ComponentIR, CachedPreHost>();
 
 /** Analyze `ir` for `target`. Every emitter passes its `onWarning` here. */
 export function analyzeComponent(
@@ -1402,7 +1417,30 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
   const description = TARGET_DESCRIPTIONS[target];
   const bodies = new Map<string, BodyAnalysis>();
   const warnings: ComponentIRDiagnostic[] = [];
-  const result = lowerForTarget(ir, { description, warnings, bodies });
+  const trimmed = dropUnusedFacts(ir, description, warnings);
+  const cachedPreHost =
+    shape && trimmed === ir && standardPrototypes() ? preHostUnits.get(ir) : undefined;
+  let checked: CheckedComponent;
+  // The lowering keeps objects of its input, so an equal copy must not reuse it.
+  if (cachedPreHost && matchesInput(cachedPreHost.shape) === 'same')
+    checked = cachedPreHost.checked;
+  else {
+    checked = lowerToSegments(trimmed, null);
+    if (shape && trimmed === ir) preHostUnits.set(ir, { shape, checked });
+  }
+  const selected = selectHost(checked.ir, checked.expressionTypes, { description, bodies });
+  const expressionTypes = new Map<Expr, ValueType>();
+  const reachedExterns = validateComponent(selected, {
+    expanded: true,
+    realized: true,
+    expressionTypes,
+  });
+  const result = {
+    ir: selected,
+    expressionTypes,
+    reachedExterns,
+    passes: loweringPasses,
+  };
   const unit = {
     ...result,
     target,

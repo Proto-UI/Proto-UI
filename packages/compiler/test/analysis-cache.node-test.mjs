@@ -81,6 +81,37 @@ test('analysis cache reuses unchanged content and recomputes after nested in-pla
   assert.equal(analyzeComponent(ir, 'vue2'), updated);
 });
 
+test('cross-target pre-host lowering sees edits made after another target analysis', () => {
+  const ir = capturedPair();
+  ir.tasks = [];
+  ir.externs = [];
+  ir.behaviors = ir.behaviors.filter((fn) => fn.phase !== 'task');
+  ir.projections = ir.projections.filter((p) => p.fn === 'readFirst');
+  const begin = ir.behaviors.find((fn) => fn.binding.id === 'begin');
+  const writeFirst = (count) => {
+    begin.body = ['left', 'right'].slice(0, count).map((id) => ({
+      kind: 'set',
+      target: 'first',
+      value: { kind: 'ref', id },
+      source: ir.source,
+    }));
+  };
+
+  writeFirst(1);
+  const react = analyzeComponent(ir, 'react');
+  assert.equal(react.bodies.get(ir.id).behaviors.get('begin').execution.stageWrites, false);
+
+  writeFirst(2);
+  const vue = analyzeComponent(ir, 'vue2');
+  assert.equal(vue.bodies.get(ir.id).behaviors.get('begin').execution.stageWrites, true);
+  const fresh = analyzeComponent(structuredClone(ir), 'vue2');
+  assert.deepEqual(vue.ir, fresh.ir);
+  assert.deepEqual(
+    [...vue.bodies.get(ir.id).behaviors.keys()],
+    [...fresh.bodies.get(ir.id).behaviors.keys()]
+  );
+});
+
 test('equal view replacement cannot keep a detached tag alive in any target', () => {
   const ir = localComponent();
   const original = ir.view;
@@ -90,6 +121,16 @@ test('equal view replacement cannot keep a detached tag alive in any target', ()
   assert.equal(analyzeComponent(ir, 'vue2'), vue);
   original.tag = original.tag === 'section' ? 'main' : 'section';
   assert.equal(emitReact(ir), react);
+  assert.deepEqual(analyzeComponent(ir, 'vue2').ir.view, ir.view);
+});
+
+test('a new target does not reuse a lowering that kept a replaced view', () => {
+  const ir = localComponent();
+  const original = ir.view;
+  analyzeComponent(ir, 'react');
+  ir.view = structuredClone(original);
+  analyzeComponent(ir, 'vue2');
+  original.tag = original.tag === 'section' ? 'main' : 'section';
   assert.deepEqual(analyzeComponent(ir, 'vue2').ir.view, ir.view);
 });
 

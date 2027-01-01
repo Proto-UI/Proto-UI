@@ -42,14 +42,14 @@ it('collects the actual passive Slider paint and emits its dimensions and ring C
 it('closes borrowed-state Slider Rule tokens without relying on other components to seed CSS', async () => {
   const tokens = await collect();
   const expected = [
-    'data-[orientation=vertical]:min-h-40',
     'data-[orientation=vertical]:h-full',
-    'data-[orientation=vertical]:w-3',
     'data-[orientation=vertical]:bottom-[calc(var(--pui-display-percentage)*1%)]',
     'data-[disabled]:opacity-50',
     'data-[disabled]:pointer-events-none',
     'data-[direction=rtl]:data-[orientation=horizontal]:right-[calc(var(--pui-display-percentage)*1%)]',
   ];
+  // The Track of several values reads a State of its own, so its sizes are ordinary tokens.
+  for (const token of ['min-h-40', 'w-3']) expected.push(token);
   // Profile-conditioned rail/range widths are applied as ordinary live tokens;
   // their physical dimensions and both axes are covered by slider-upstream-paint.
   expect(expected.filter((token) => !tokens.includes(token))).toEqual([]);

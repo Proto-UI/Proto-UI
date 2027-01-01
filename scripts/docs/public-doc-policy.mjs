@@ -305,6 +305,36 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base SliderValue and asSliderValue used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER).',
         },
+        './slider/values-root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderValuesRoot and asSliderValuesRoot used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER-VALUES).',
+        },
+        './slider/values-track/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderValuesTrack and asSliderValuesTrack used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER-VALUES).',
+        },
+        './slider/values-thumb/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderValuesThumb and asSliderValuesThumb used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER-VALUES).',
+        },
+        './slider/values-indicator/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderValuesIndicator and asSliderValuesIndicator used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER-VALUES).',
+        },
+        './slider/values-label/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderValuesLabel and asSliderValuesLabel used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER-VALUES).',
+        },
+        './slider/values-value/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderValuesValue and asSliderValuesValue used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER-VALUES).',
+        },
         './meter/root/proto': {
           kind: 'non-component',
           reason:

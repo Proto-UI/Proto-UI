@@ -536,10 +536,95 @@ function closure(chunksByFileName, rootFileName, edgeFields) {
   return seen;
 }
 
+const NATIVE_PREVIEW_PREFIX = '/native-preview/';
+const SCRIPT_SRC_PATTERN = /<script\b[^>]*\bsrc="([^"]+)"/g;
+const LINK_HREF_PATTERN = /<link\b[^>]*\bhref="([^"]+)"/g;
+const ASSET_REFERENCE_PATTERN = /<(?:script|link|iframe)\b[^>]*\b(?:src|href)="([^"]+)"/g;
+
+function listEmittedDocuments(distDir) {
+  const documents = [];
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith('.html')) documents.push(full);
+    }
+  };
+  walk(distDir);
+  return documents.sort();
+}
+
+// The module graph cannot see what a shipped document downloads before any
+// interaction. A preload hint, a static entry script or an asset reference can
+// pull a lazy framework runtime or a native engine onto the default path
+// without adding a single edge the graph rules above would reject.
+export function collectWebsiteDocumentIssues({
+  rootDir = process.cwd(),
+  graphPath = DEFAULT_GRAPH_PATH,
+  graph,
+} = {}) {
+  const issues = [];
+  if (!graph || !Array.isArray(graph.chunks)) return issues;
+  const chunksByFileName = new Map(graph.chunks.map((chunk) => [chunk.fileName, chunk]));
+  const distDir = path.dirname(path.join(rootDir, graphPath));
+  const documents = listEmittedDocuments(distDir);
+  if (documents.length === 0) return issues;
+  // A native-enabled build stages its engines and keeps them behind the
+  // renderer. Only a default build can prove that nothing native is referenced.
+  const nativeStaged = fs.existsSync(path.join(distDir, 'native-preview'));
+  for (const document of documents) {
+    const html = fs.readFileSync(document, 'utf8');
+    const identity = path.relative(distDir, document).replaceAll('\\', '/');
+    const references = [];
+    for (const match of html.matchAll(SCRIPT_SRC_PATTERN)) references.push(match[1]);
+    for (const match of html.matchAll(LINK_HREF_PATTERN)) references.push(match[1]);
+    const families = new Map();
+    for (const reference of references) {
+      const fileName = reference.replace(/^\//, '');
+      if (!chunksByFileName.has(fileName)) continue;
+      for (const file of closure(chunksByFileName, fileName, ['imports'])) {
+        for (const moduleId of emittedModuleIds(chunksByFileName.get(file))) {
+          const family = forbiddenFrameworkFamily(moduleId);
+          if (!family || families.has(family)) continue;
+          families.set(family, moduleIdWithoutQuery(moduleId));
+        }
+      }
+    }
+    if (families.size > 0) {
+      const summary = [...families]
+        .map(([family, moduleId]) => `${family} (${moduleId})`)
+        .sort()
+        .join(', ');
+      issues.push(
+        `emitted document \`${identity}\` statically references a lazy framework runtime: ${summary}`
+      );
+    }
+    if (!nativeStaged) {
+      let native = null;
+      for (const match of html.matchAll(ASSET_REFERENCE_PATTERN)) {
+        if (match[1].startsWith(NATIVE_PREVIEW_PREFIX)) native = match[1];
+      }
+      if (native) {
+        issues.push(
+          `emitted document \`${identity}\` references native preview asset \`${native}\` without staged native assets`
+        );
+      }
+    }
+  }
+  return [...new Set(issues)];
+}
+
 export function collectWebsiteProductionBundleIssues({
   rootDir = process.cwd(),
   graph,
   graphPath = DEFAULT_GRAPH_PATH,
+  documents = false,
 } = {}) {
   const issues = [];
   const bundleGraph = graph ?? loadGraph(rootDir, graphPath, issues);
@@ -1099,7 +1184,11 @@ export function collectWebsiteProductionBundleIssues({
     }
   }
 
-  return [...new Set(issues)];
+  const collected = [...new Set(issues)];
+  if (documents) {
+    collected.push(...collectWebsiteDocumentIssues({ rootDir, graphPath, graph: bundleGraph }));
+  }
+  return [...new Set(collected)];
 }
 
 export function validateWebsiteProductionBundle(options = {}) {
@@ -1121,7 +1210,7 @@ function isMainModule() {
 
 if (isMainModule()) {
   try {
-    const result = validateWebsiteProductionBundle();
+    const result = validateWebsiteProductionBundle({ documents: true });
     console.log(
       `[website-production-bundle] OK (${result.shellRuntime} shell; ${result.primaryDemonstrationHost} primary demonstration host; ${result.isolatedDemonstrationRuntimes} isolated demonstration runtimes)`
     );
