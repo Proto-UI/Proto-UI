@@ -89,6 +89,7 @@ pub mod text_multi;
 pub mod text_single;
 pub mod utf16_order;
 pub mod view_axis_both;
+pub mod view_axis_panes;
 pub mod view_axis_surface;
 pub mod view_axis_vertical;
 pub mod separate_modules;

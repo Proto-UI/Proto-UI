@@ -536,7 +536,7 @@ test('Flutter lowers axis options and the AxisSample callback record natively', 
   assert.match(dart, /contactBasis: ProtoAxisContactBasis\.preserveStart/);
   assert.match(
     dart,
-    /onSample: \(ProtoAxisSample sample\) \{\s*\w+\(\s*\w+Data\d+\((?:\s*(\w+): sample\.\1,?){23}\s*\),?\s*\);?\s*\}/
+    /onSample: \(ProtoAxisSample sample\) \{\s*\w+\(\s*\w+Data\d+\((?:\s*(\w+): sample\.\1,?){24}\s*\),?\s*\);?\s*\}/
   );
 });
 
@@ -590,6 +590,14 @@ test('Flutter refuses axis configurations it cannot express without losing behav
       'travel both',
       axisSource({
         axis: `mode: 'both', family, inputRole: 'root', geometryRole: 'root', travelRole: 'thumb', disabled: props.disabled, epoch`,
+        setup: `def.anatomy.claim(family, { role: 'root' });`,
+      }),
+      /an axis policy for one axis on both/,
+    ],
+    [
+      'delta basis both',
+      axisSource({
+        axis: `mode: 'both', family, deltaBasisRole: 'thumb', disabled: props.disabled, epoch`,
         setup: `def.anatomy.claim(family, { role: 'root' });`,
       }),
       /an axis policy for one axis on both/,

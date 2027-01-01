@@ -181,6 +181,7 @@ export function axisInputConformance(
           mode: 'both',
           reverse: true,
           family,
+          originRole: 'root',
           onSample: def.action<[AxisSample], void>('sample', (_run, sample) => {
             samples.push(sample);
           }),
@@ -222,7 +223,8 @@ export function axisInputConformance(
       await pointer('pointermove', 60, 20, true);
       await pointer('pointercancel', 60, 20);
       await m.flush();
-      const facts = { pointerType: 'pen', altKey: false, ctrlKey: false, metaKey: false };
+      const keys = { altKey: false, ctrlKey: false, metaKey: false };
+      const facts = { pointerType: 'pen', originIndex: 0, ...keys };
       const moved = { ratioX: 0.5, ratioY: 1, totalX: -0.25, totalY: 0.25, x: 50, y: 0 };
       const way = { distanceX: 25, distanceY: -50, pressCount: 2, shiftKey: true };
       expect(samples.slice(2)).toMatchObject([

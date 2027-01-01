@@ -384,6 +384,8 @@ export function anatomyBody(
       travelRole === undefined ? undefined : reach(roleOf(family, travelRole)),
     /** The parts whose first member an axis moves and measures, where that is not this part. */
     geometry: (family: string, role: string): Expr | undefined => reach(roleOf(family, role)),
+    /** The parts of one role, as far as this body stands among them. */
+    parts: (family: string, role: string): Expr => reach(roleOf(family, role)),
     /** The parts whose first member is the anchor of an overlay. */
     anchor: ({ family, trigger, anchor = trigger }: OverlayRegions): Expr | undefined =>
       anchor === undefined ? undefined : reach(roleOf(family, anchor)),

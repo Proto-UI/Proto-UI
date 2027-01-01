@@ -940,9 +940,19 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     : [];
 
   const joined = b.parts.joins.length > 0 || b.parts.owns.length > 0;
-  const { family, geometryRole } = caps.axis?.regions ?? {};
+  const { family, geometryRole, originRole, deltaBasisRole } = caps.axis?.regions ?? {};
   const axisBasis = family && geometryRole && anatomy.geometry(family, geometryRole);
   const axisParts = axisBasis || (caps.axis?.regions && anatomy.travel(caps.axis.regions));
+  // What a contact begins on and what its way is a share of, around what the axis measures.
+  const axisSource = (): Expr => {
+    const axis = (name: string, args: Expr[]) => rCall(`p::view_axis::${name}`, args);
+    let source = axisBasis
+      ? axis('of_part', [axisBasis])
+      : (axisParts ?? rPath('p::view_axis::NoTravel'));
+    if (originRole) source = axis('from_part', [source, anatomy.parts(family!, originRole)]);
+    if (deltaBasisRole) source = axis('share_of', [source, anatomy.parts(family!, deltaBasisRole)]);
+    return source;
+  };
   const pointed = capInput(caps.positioning, 'x') && !capInput(caps.positioning, 'atPoint');
   const regions = pointed ? undefined : caps.overlay?.regions;
   const anchor = regions && anatomy.anchor(regions);
@@ -964,15 +974,17 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
   const wrappedTail = (): Expr => {
     let wrapped = anatomy.wrap(view);
     if (caps.axis) {
-      if (axisParts) {
-        wrapped = rCall(`p::view_axis::view_axis_${axisBasis ? 'of_part' : 'with_travel'}`, [
+      const described = originRole ?? deltaBasisRole;
+      if (axisParts || described) {
+        const name = described ? 'with' : axisBasis ? 'of_part' : 'with_travel';
+        wrapped = rCall(`p::view_axis::view_axis_${name}`, [
           wrapped,
           rMethod(rField(selfPath, 'view_axis'), 'handle'),
           rPath('__pui_axis_options'),
           rMethod(cx, 'weak_entity'),
           rMethod(cx, 'entity_id'),
           rPath('Self::__pui_axis_sample'),
-          axisParts,
+          described ? axisSource() : axisParts!,
         ]);
       } else {
         wrapped = rCall('p::view_axis::view_axis', [

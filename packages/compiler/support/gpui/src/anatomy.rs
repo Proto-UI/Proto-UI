@@ -321,6 +321,13 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         Some([end(first), end(last)])
     }
 
+    /// Every part with a drawn place in `window`, with its bounds, in order.
+    pub(crate) fn surfaces(&self, window: WindowId) -> Vec<(EntityId, Bounds<Pixels>)> {
+        let shown = self.windows.iter().find(|shown| shown.window == window);
+        let bounds = |part: &EntityId| Some((*part, shown?.members.get(part)?.bounds));
+        self.order.iter().filter_map(bounds).collect()
+    }
+
     fn first(&self, window: WindowId) -> Option<(EntityId, &Member)> {
         let shown = self.windows.iter().find(|shown| shown.window == window)?;
         let place =

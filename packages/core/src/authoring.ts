@@ -2403,6 +2403,10 @@ function createAuthoringOwner(
             inputRole: options.inputRole ?? 'root',
             geometryRole: options.geometryRole ?? 'root',
             ...(options.travelRole !== undefined ? { travelRole: options.travelRole } : {}),
+            ...(options.originRole !== undefined ? { originRole: options.originRole } : {}),
+            ...(options.deltaBasisRole !== undefined
+              ? { deltaBasisRole: options.deltaBasisRole }
+              : {}),
           });
         }
         // The axis of the configuration in force, which is also the axis of its samples.
@@ -2442,6 +2446,7 @@ function createAuthoringOwner(
               velocityX: along?.velocity ?? 0,
               velocityY: across?.velocity ?? 0,
               layoutProgress: sample.layoutProgress ?? -1,
+              originIndex: sample.originIndex ?? -1,
               ...sample.contact,
             });
           }
