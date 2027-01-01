@@ -138,6 +138,7 @@ export const asSliderRoot: AsHook<SliderRootHookResult> = defineAsHook<SliderRoo
       const authoredText = read.get(props.valueText);
       return {
         value: read.get(value),
+        initial: read.get(initial),
         interactionPhase: read.get(phase),
         session: read.get(session),
         changes: read.get(changes),
