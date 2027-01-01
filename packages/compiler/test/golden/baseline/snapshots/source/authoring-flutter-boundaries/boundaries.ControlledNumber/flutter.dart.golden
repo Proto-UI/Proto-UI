@@ -85,11 +85,10 @@ class ControlledNumberState extends State<ControlledNumber> {
   ProtoActionDispatch<void> _change(double next) {
     return _actions.run<void>(() {
       var pending_local = _local;
-      (double,)? pendingEffect;
       if (widget.value == null) {
         pending_local = next;
       }
-      pendingEffect = (next,);
+      final operand = next;
       final beforeCommit = _local;
       _local = pending_local;
       if (!_viewRetiring) {
@@ -101,11 +100,9 @@ class ControlledNumberState extends State<ControlledNumber> {
       if (observerChanged) {
         _changed();
       }
-      if (pendingEffect case (final prepared,)) {
-        _actions.effect(() {
-          widget.onRequest?.call(prepared);
-        });
-      }
+      _actions.effect(() {
+        widget.onRequest?.call(operand);
+      });
       return;
     });
   }

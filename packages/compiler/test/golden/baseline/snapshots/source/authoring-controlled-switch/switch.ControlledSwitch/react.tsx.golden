@@ -46,9 +46,6 @@ const ControlledSwitch = forwardRef<ControlledSwitchHandle, ControlledSwitchProp
     function activate(): ActionDispatch<void> {
         return dispatchAction($owner, $inputs => {
             let localActive_2: boolean = localActiveRef.current;
-            let pendingEffect: [
-                boolean
-            ] | undefined;
             if ($inputs.disabled) {
                 return;
             }
@@ -56,10 +53,10 @@ const ControlledSwitch = forwardRef<ControlledSwitchHandle, ControlledSwitchProp
             if ($inputs.active.kind === "omitted") {
                 localActive_2 = next;
             }
-            pendingEffect = [next];
+            const operand = next;
             set_localActive(localActiveRef.current = localActive_2);
-            return sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
-                $inputs.$signal_activeChange?.(pendingEffect![0]);
+            return sendSignals($owner, $inputs => {
+                $inputs.$signal_activeChange?.(operand);
             });
         });
     }

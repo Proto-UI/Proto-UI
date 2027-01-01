@@ -1,0 +1,61 @@
+import {
+  asAccessible,
+  asControlLabel,
+  asFocusable,
+  createAnatomyFamily,
+  definePrototype,
+} from '@proto.ui/core/authoring';
+
+const frame = createAnatomyFamily('Frame', { roles: { root: {}, caption: {}, entry: {} } });
+const pair = { family: frame, labelRole: 'caption', targetRole: 'entry' } as const;
+
+export const Frame = definePrototype({
+  name: 'caption-frame',
+  setup(def) {
+    def.anatomy.claim(frame, { role: 'root' });
+    def.expose.method('shown', def.action('shown', (run) => run.isCurrentView()), {
+      disposed: false,
+    });
+    return (view) => view.el('div', {}, [view.slot()]);
+  },
+});
+
+export const Caption = definePrototype({
+  name: 'frame-caption',
+  setup(def) {
+    def.anatomy.claim(frame, { role: 'caption' });
+    def.expose.method('shown', def.action('shown', (run) => run.isCurrentView()), {
+      disposed: false,
+    });
+    const props = def.props.define({ active: { type: 'boolean', default: true } });
+    asAccessible().part(frame, { key: 'caption' });
+    asControlLabel().label({ naming: false, activation: props.active }, pair);
+    return (view) => view.el('div', {}, [view.slot()]);
+  },
+});
+
+export const Entry = definePrototype({
+  name: 'frame-entry',
+  setup(def) {
+    def.anatomy.claim(frame, { role: 'entry' });
+    const props = def.props.define({ disabled: { type: 'boolean', default: false } });
+    const calls = def.state.define<number>('calls', { initialize: () => 0 });
+    const focus = asFocusable();
+    focus.configure({ disabled: props.disabled });
+    const a11y = asAccessible();
+    a11y.role('group');
+    a11y.relation('labelledBy', {
+      target: { kind: 'part', family: frame, role: 'caption', key: 'caption' },
+    });
+    asControlLabel().target(
+      def.action('enter', (run) => {
+        run.set(calls, run.get(calls) + 1);
+        run.focusSelf({ reason: 'programmatic' });
+      }),
+      pair
+    );
+    def.expose.state('calls', calls);
+    def.expose.state('focused', focus.focused);
+    return (view) => view.el('div', {}, []);
+  },
+});

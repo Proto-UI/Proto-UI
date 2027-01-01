@@ -39,7 +39,9 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
 
 ### 层次原则与交互语义
 
-- **中性内容层与同心几何**：Tree 属于内容浏览视图，默认不申报 `liquid-glass` 材质候选，确保位于悬浮导航玻璃层之下的文本与图标始终清晰；外层容器圆角与内边距及子行圆角保持同心对应。
+- **一行一项**：把 `Item` 和它的 `Toggle` 放进同一个无间距的 flex 行。`Toggle` 自己在行上画箭头，所以同一层级的文字无论有没有箭头都从同一位置开始。`Toggle` 的内容只用作无障碍名称。
+- **两种形态**：触摸配置下是一张卡片，行高 52px，行间有分隔线，箭头在行尾，与 iOS 列表里的大纲一致。鼠标配置下是 macOS 大纲：行高 24px，直接铺在页面上，箭头在名称前面。
+- **没有玻璃**：树是内容，自身不使用材质，也不遮挡上层的玻璃。
 - **高对比度与无障碍**：聚焦使用内嵌焦点环并保留 `forced-colors` 系统高亮轮廓；禁用态使用语义弱化文字色而非整体降低不透明度，确保在高对比度与不透明回退环境下保持可读性。
 - **键盘导航与 RTL**：支持上下方向键、`Home` / `End` 与首字母跳转；设置 `direction="rtl"` 自动镜像层级导轨与左右方向键映射。
 
@@ -104,7 +106,6 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
     { name: 'Item.disabled', type: 'boolean', default: 'false' },
     { name: 'Group.nodeKey', type: 'string', default: "''" },
     { name: 'Toggle.nodeKey', type: 'string', default: "''" },
-    { name: 'Toggle.size', type: "'default' | 'icon'", default: 'default' },
     { name: 'Toggle.disabled', type: 'boolean', default: 'false' },
   ]}
 />
@@ -120,7 +121,11 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
       type: '{ expandedKeys: string[] }',
       description: '请求展开或折叠分支时触发',
     },
-    { name: 'getTree', type: '() => TreeEntry[]', description: '返回当前有效节点的层级快照' },
+    {
+      name: 'getKeys',
+      type: '() => string[]',
+      description: '返回全部节点的键，父节点在前；层级无效时为空',
+    },
     { name: 'getExpandedKeys', type: '() => string[]', description: '返回当前已展开分支的键列表' },
     {
       name: 'requestValue',

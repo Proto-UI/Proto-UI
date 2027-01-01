@@ -16,6 +16,7 @@ import type {
   OverlayReason,
   OverlayRegistration,
   AnchoredPositionHandle,
+  AvailableLayoutFrame,
   AvailableSpaceHandle,
   AnchoredPositionSnapshot,
   AnatomyPartView,
@@ -79,13 +80,21 @@ const CONFIG_PATCH_FIELDS = [
   'alignOffset',
   'anchored',
   'availableSpace',
-  'availableLayout',
   'strategy',
   'avoidCollisions',
   'collisionBoundary',
   'collisionPadding',
   'excludeAnchorTranslation',
   'overAnchor',
+  'x',
+  'y',
+  'atPoint',
+  'anchorWidth',
+  'anchorHeight',
+  'arrowWidth',
+  'arrowHeight',
+  'arrowRadius',
+  'arrowPadding',
   'entry',
   'restore',
   'portal',
@@ -262,7 +271,6 @@ export class OverlayModuleImpl extends ModuleBase {
   private anchorPart: AnatomyPartView | null = null;
   private readonly targetAlignment: OverlayTargetAlignment;
   private readonly sizeMatch: OverlaySizeMatch;
-  private inputAnchor: import('@proto.ui/core').InputOriginAnchor | null = null;
   private layerLease: HostResourceLease | null = null;
   private modalLease: HostResourceLease | null = null;
   private readonly boundaryDisposers: Record<
@@ -791,16 +799,6 @@ export class OverlayModuleImpl extends ModuleBase {
   configure(patch: OverlayConfigPatch): void {
     this.ensureSetup('overlay.configure');
 
-    const layout = patch.availableLayout ?? this.config.availableLayout;
-    const hasAvailableSpace = patch.availableSpace ?? this.config.availableSpace;
-    if (layout && !hasAvailableSpace)
-      throw new Error('[Overlay] availableLayout requires availableSpace.');
-    if (patch.availableLayout !== undefined) {
-      if (!this.availableSpace?.bindLayout)
-        throw new Error('[Overlay] available layout capability unavailable.');
-      this.availableSpace.bindLayout(patch.availableLayout);
-    }
-
     for (let index = 0; index < CONFIG_PATCH_FIELDS.length; index++) {
       const field = CONFIG_PATCH_FIELDS[index]!;
       this.patchValue(field, patch[field]);
@@ -834,12 +832,29 @@ export class OverlayModuleImpl extends ModuleBase {
       'collisionPadding',
       'excludeAnchorTranslation',
       'overAnchor',
+      'x',
+      'y',
+      'atPoint',
+      'anchorWidth',
+      'anchorHeight',
+      'arrowWidth',
+      'arrowHeight',
+      'arrowRadius',
+      'arrowPadding',
     ] as const) {
       const value = patch[field];
       if (value !== undefined) (next as Record<string, unknown>)[field] = value;
     }
     this.config = Object.freeze(next);
     if (this.viewActive) this.reconcileViewResourcesAfterCallback();
+  }
+
+  setAvailableLayout(layout: AvailableLayoutFrame): void {
+    if (!this.config.availableSpace)
+      throw new Error('[Overlay] availableLayout requires availableSpace.');
+    if (!this.availableSpace?.setLayout)
+      throw new Error('[Overlay] available layout capability unavailable.');
+    this.availableSpace.setLayout(layout);
   }
 
   setPortal(portal: boolean): void {
@@ -918,8 +933,12 @@ export class OverlayModuleImpl extends ModuleBase {
       return;
     }
     const alignment = this.targetAlignment.resolve();
+    const { x, y, atPoint } = this.config;
+    const point = atPoint !== false && x !== undefined && y !== undefined;
     const anchor =
-      this.inputAnchor ?? this.resolveAnchorTarget() ?? alignment?.targetAlignment.blockReference;
+      this.resolveAnchorTarget() ??
+      alignment?.targetAlignment.blockReference ??
+      (point ? availableTarget : undefined);
     if (!current()) return;
     const openRevision = this.openRevision;
     const sizing = this.sizeMatch.resolve(anchor);
@@ -958,6 +977,22 @@ export class OverlayModuleImpl extends ModuleBase {
         collisionPadding: this.config.collisionPadding,
         excludeAnchorTranslation: this.config.excludeAnchorTranslation,
         overAnchor: this.config.overAnchor,
+        ...(this.config.arrowWidth && this.config.arrowHeight
+          ? {
+              arrowWidth: this.config.arrowWidth,
+              arrowHeight: this.config.arrowHeight,
+              arrowRadius: this.config.arrowRadius,
+              arrowPadding: this.config.arrowPadding,
+            }
+          : {}),
+        ...(point
+          ? {
+              x: this.config.x,
+              y: this.config.y,
+              anchorWidth: this.config.anchorWidth,
+              anchorHeight: this.config.anchorHeight,
+            }
+          : {}),
       },
     });
   }
@@ -970,12 +1005,6 @@ export class OverlayModuleImpl extends ModuleBase {
   registerAnchor(target: unknown): void {
     this.anchorPart = null;
     this.replaceRegistration({ anchor: target });
-    if (this.viewActive) this.reconcileViewResourcesAfterCallback();
-  }
-
-  registerInputAnchor(anchor: import('@proto.ui/core').InputOriginAnchor | null): void {
-    if (this.inputAnchor === anchor) return;
-    this.inputAnchor = anchor;
     if (this.viewActive) this.reconcileViewResourcesAfterCallback();
   }
 
@@ -1032,9 +1061,9 @@ export class OverlayModuleImpl extends ModuleBase {
     },
     updatePosition: (patch: OverlayPositionPatch) => this.updatePosition(patch),
     setPortal: (portal: boolean) => this.setPortal(portal),
+    setAvailableLayout: (layout) => this.setAvailableLayout(layout),
     registerTrigger: (target: unknown) => this.registerTrigger(target),
     registerAnchor: (target: unknown) => this.registerAnchor(target),
-    registerInputAnchor: (anchor) => this.registerInputAnchor(anchor),
     registerAnchorPart: (part: AnatomyPartView) => this.registerAnchorPart(part),
     registerContent: (target: unknown) => this.registerContent(target),
     registerTargetAlignment: (binding) => this.registerTargetAlignment(binding),

@@ -4,9 +4,17 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
 interface Base_input_otpParts {
-    readonly root: {};
-    readonly input: {};
+    readonly root: {
+        readonly requestValue: (a0: string) => void;
+        readonly resetValue: () => void;
+        readonly __focus: (a0: boolean) => void;
+        readonly __selection: (a0: boolean, a1: number, a2: number, a3: string, a4: string) => void;
+    };
+    readonly input: {
+        readonly focusSelf: (options?: FocusRequestOptions) => void;
+    };
     readonly slot: {};
     readonly separator: {};
 }
@@ -31,7 +39,7 @@ class LiquidGlassInputOtpSeparator extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "aria-hidden"];
+    static observedAttributes = ["class", "data-pui-style", "aria-hidden"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -46,8 +54,9 @@ class LiquidGlassInputOtpSeparator extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const $render = () => {
-            this.#hostRoot.classes("inline-flex shrink-0 items-center justify-center px-1 font-sans text-muted-foreground select-none");
+            this.#hostRoot.attribute("data-pui-style", "inline-flex shrink-0 items-center justify-center px-1 font-sans text-muted-foreground select-none");
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

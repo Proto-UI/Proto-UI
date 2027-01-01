@@ -5,7 +5,7 @@ import { createRuntimeTabs, type RuntimeTabsFocusLease } from './runtime-tabs';
 // src/next-www/src/components/PrototypePreviewer/previewer-client.ts
 import { loadPrototype, loadPrototypes } from './preview-prototype-loader';
 import { loadDemo } from './demo-modules';
-import { renderDemo } from './demo-renderer';
+import { prepareDemoRuntime, renderDemo } from './demo-renderer';
 import type { DemoSpec } from './demo-types';
 import { collectPrototypeIds } from './demo-types';
 import { previewSources } from './preview-sources';
@@ -382,6 +382,11 @@ export function initPreviewer(options: PreviewerOptions) {
           runtime,
           theme: () => progressTheme ?? {},
         });
+        // The framework runtime chunk never depends on the recipe, so start its
+        // download now instead of after source acquisition. Only the runtime is
+        // warmed here: the Adapter module stays unloaded until this composition's
+        // plan explicitly declares an Adapter host.
+        void prepareDemoRuntime(runtime, true).catch(() => {});
       }
       // Recipe acquisition is pure module work; overlap it with tearing down the
       // previous runtime tree instead of serializing network/chunk latency.
@@ -434,16 +439,13 @@ export function initPreviewer(options: PreviewerOptions) {
           runtime
         );
         const { engine } = settings;
-        const { ids, compiledOnly } = await previewSources(
+        const { ids, stages } = await previewSources(
           surface.demo.root,
           runtime,
           engine === 'adapter'
         );
         if (destroyed || myVersion !== version) return;
-        const stagePlan = compiledOnly
-          ? (['load', 'render'] as const)
-          : (['load', 'adapt', 'render'] as const);
-        progress.update(myVersion, { plan: stagePlan, stage: 'load' });
+        progress.update(myVersion, { plan: stages, stage: 'load' });
         // Loading below consumes the set. The shell of the page is not a part of the demo.
         const adapterParts = [...ids].filter((id) => demoParts.has(id));
         if (!demoId && prototypeId && ids.has(prototypeId)) {
@@ -453,7 +455,6 @@ export function initPreviewer(options: PreviewerOptions) {
         }
         if (ids.size) await loadPrototypes(Array.from(ids));
         if (destroyed || myVersion !== version) return;
-        const stageRank = { load: 0, adapt: 1, render: 2 } as const;
         let maxStageRank = 0;
         const result = await renderDemo({
           runtime,
@@ -461,11 +462,13 @@ export function initPreviewer(options: PreviewerOptions) {
           demo: surface.demo,
           host,
           isCurrent: () => !destroyed && myVersion === version,
-          onProgress: ({ stage }) => {
-            // Material-scene re-entry can restart renderDemo. Advance only once per stage.
-            if (stageRank[stage] <= maxStageRank) return;
-            maxStageRank = stageRank[stage];
-            progress.update(myVersion, { plan: stagePlan, stage });
+          onProgress: ({ plan, stage }) => {
+            // The renderer owns the plan; this generation only forwards it.
+            // Material-scene re-entry can restart renderDemo, so advance once per stage.
+            const rank = plan.indexOf(stage);
+            if (rank <= maxStageRank) return;
+            maxStageRank = rank;
+            progress.update(myVersion, { plan, stage });
           },
         });
         const themeWatch: {

@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 // The system's own controls on a plain page, for films of their motion. MotionTouch.swift touches them.
-// Launch arguments: -page controls|menu|popover|alert|sheet|glow|magnet|magnet-alert|bars|touch|touch-sheet|panels,
+// Launch arguments: -page controls|menu|popover|alert|sheet|glow|magnet|magnet-alert|bars|touch|touch-sheet|panels|banner,
 // -scheme light|dark, -backdrop refraction|grey|wallpaper (page "panels")|NAME of a picture (the page is plain without it), -speed 0.1 (every window ten times slower),
 // -slow YES (the animations of UIKit ten times slower, also those that no window speed reaches),
 // -hold SECONDS (how long a popover, alert or sheet stays open and closed), -parts YES (also writes down
@@ -443,6 +443,7 @@ func picture(_ name: String) -> Image {
         case "touch": Touched()
         case "touch-sheet": TouchedSheet()
         case "panels": Panels()
+        case "banner": Banners()
         case let name? where name.hasPrefix("probe-"): ProbeAllRoot(name: name)
         case let name: Page(name: name ?? "controls")
         }

@@ -24,8 +24,7 @@ const tabsTrigger = definePrototype({
         empty: 'fallback',
       },
     });
-    const { selected, marked, underHand, hovered, pressed, focusVisible, disabled } =
-      asTabsTrigger();
+    const { selected, marked, hovered, pressed, focusVisible, disabled } = asTabsTrigger();
     def.anatomy.claim(BAR_FAMILY, { role: 'part' });
     def.event.on(
       'pointer.down',
@@ -72,7 +71,7 @@ const tabsTrigger = definePrototype({
     def.rule({
       when: (read) => read.get(props.appearance) === 'default' && read.get(variant) === 'default',
       style: tw(
-        'inline-flex box-border flex-none items-center justify-center gap-2 whitespace-nowrap px-3.5 py-1.5 text-sm font-medium text-muted-foreground select-none outline-none cursor-pointer transition-[color,box-shadow,background-color] duration-150'
+        'inline-flex box-border flex-none items-center justify-center gap-2 whitespace-nowrap px-3.5 py-1.5 text-sm font-normal text-muted-foreground select-none outline-none cursor-pointer transition-[color,box-shadow,background-color] duration-150'
       ),
     });
     def.rule({
@@ -112,7 +111,16 @@ const tabsTrigger = definePrototype({
         read.get(variant) === 'default' &&
         read.get(selected) &&
         !read.get(blueSelected),
-      style: tw('bg-segmented-selected text-foreground font-semibold shadow-sm cursor-default'),
+      style: tw('bg-segmented-selected text-foreground font-medium shadow-sm cursor-default'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(variant) === 'default' &&
+        read.get(selected) &&
+        !read.get(blueSelected) &&
+        read.get(colorScheme) === 'dark',
+      style: tw('bg-segmented-mark/47'),
     });
     def.rule({
       when: (read) =>
@@ -120,7 +128,7 @@ const tabsTrigger = definePrototype({
         read.get(variant) === 'default' &&
         read.get(selected) &&
         read.get(blueSelected),
-      style: tw(`${FILL_PROMINENT} font-semibold shadow-none cursor-default`),
+      style: tw(`${FILL_PROMINENT} font-medium shadow-none cursor-default`),
     });
     def.rule({
       when: (read) =>
@@ -197,7 +205,7 @@ const tabsTrigger = definePrototype({
     def.rule({
       when: (read) => read.get(props.appearance) === 'default' && read.get(variant) === 'bar',
       style: tw(
-        'relative z-10 inline-flex box-border min-w-0 w-[94px] h-[54px] mx-[-4px] flex-col items-center justify-center gap-0.5 rounded-full text-[0.625rem] leading-[0.75rem] font-medium whitespace-nowrap select-none outline-none cursor-pointer'
+        'relative z-10 inline-flex box-border min-w-0 w-[94px] h-[54px] mx-[-4px] flex-col items-center justify-center gap-[3px] pt-px rounded-full text-[0.625rem] leading-[0.75rem] font-medium whitespace-nowrap select-none outline-none cursor-pointer'
       ),
     });
     def.rule({
@@ -245,23 +253,6 @@ const tabsTrigger = definePrototype({
         read.get(variant) === 'bar' &&
         read.get(disabled),
       style: tw(`${COMMAND_DISABLED} text-muted-foreground`),
-    });
-
-    // Apple's icon and label grow under the lens, 1.16 times.
-    def.rule({
-      when: (read) =>
-        read.get(props.appearance) === 'default' &&
-        read.get(variant) === 'bar' &&
-        read.get(reducedMotion) === 'no-preference',
-      style: tw('transition-transform duration-200'),
-    });
-    def.rule({
-      when: (read) =>
-        read.get(props.appearance) === 'default' &&
-        read.get(variant) === 'bar' &&
-        read.get(underHand) &&
-        read.get(reducedMotion) === 'no-preference',
-      style: tw('scale-[1.16]'),
     });
 
     // P-LIQUID-GLASS-TABS-TRIGGER-VARIANT — Liquid Glass line trigger.

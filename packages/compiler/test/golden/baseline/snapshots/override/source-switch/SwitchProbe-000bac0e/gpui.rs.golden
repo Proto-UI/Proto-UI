@@ -105,29 +105,13 @@ mod __pui_generated {
         fn __pui_value_1(&mut self, cx: &mut Cx<Self>) -> p::ValueCompletion<String> {
             let __prev_0 = self.field_0.clone();
             self.field_0 = String::from("");
-            let local_1: String = String::from("c");
-            if local_1.as_str() == "a" {
-                self.field_0 = [self.field_0.as_str(), "a"].concat();
-            } else {
-                if local_1.as_str() == "b" {
-                    self.field_0 = [self.field_0.as_str(), "b"].concat();
-                    self.field_0 = [self.field_0.as_str(), "c"].concat();
-                } else {
-                    if local_1.as_str() == "c" {
-                        self.field_0 = [self.field_0.as_str(), "c"].concat();
-                    } else {
-                        self.field_0 = [self.field_0.as_str(), "d"].concat();
-                        self.field_0 = [self.field_0.as_str(), "b"].concat();
-                        self.field_0 = [self.field_0.as_str(), "c"].concat();
-                    }
-                }
-            }
+            self.field_0 = [self.field_0.as_str(), "c"].concat();
             self.field_0 = [self.field_0.as_str(), "!"].concat();
-            let local_2: String = String::from(self.field_0.as_str());
+            let local_1: String = String::from(self.field_0.as_str());
             if __prev_0 != self.field_0 {
                 cx.notify();
             }
-            p::ValueCompletion::Committed(local_2)
+            p::ValueCompletion::Committed(local_1)
         }
 
         fn __pui_submit_value_1(&mut self, cx: &mut Cx<Self>, reply: p::ValueReply<String>) {

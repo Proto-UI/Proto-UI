@@ -1,4 +1,4 @@
-import { type ActionDispatch, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, dispatchAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
@@ -36,8 +36,6 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
             return {
                 preserveAnchor: true
             };
-        }, () => {
-            observeNativeAction(on());
         });
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);

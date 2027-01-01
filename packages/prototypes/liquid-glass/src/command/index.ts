@@ -1,30 +1,14 @@
 import type { Prototype } from '@proto.ui/core';
 import type * as Contracts from '@proto.ui/prototypes-base/command';
-import commandRootProto from './root.proto';
-import commandInputProto from './input.proto';
-import commandContentProto from './content.proto';
-import commandItemProto from './item.proto';
 import commandEmptyProto from './empty.proto';
 import commandGroupProto from './group.proto';
 import commandLabelProto from './label.proto';
 import commandSeparatorProto from './separator.proto';
 
-export const commandRoot = commandRootProto as Prototype<
-  Contracts.CommandRootProps,
-  Contracts.CommandRootExposes
->;
-export const commandInput = commandInputProto as Prototype<
-  Contracts.CommandInputProps,
-  Contracts.CommandInputExposes
->;
-export const commandContent = commandContentProto as Prototype<
-  Contracts.CommandContentProps,
-  Contracts.CommandContentExposes
->;
-export const commandItem = commandItemProto as Prototype<
-  Contracts.CommandItemProps,
-  Contracts.CommandItemExposes
->;
+export { default as commandRoot } from './root.proto';
+export { default as commandInput } from './input.proto';
+export { default as commandContent } from './content.proto';
+export { default as commandItem } from './item.proto';
 export const commandEmpty = commandEmptyProto as Prototype<
   Contracts.CommandEmptyProps,
   Contracts.CommandEmptyExposes
@@ -43,7 +27,7 @@ export const commandSeparator = commandSeparatorProto as Prototype<
   Contracts.CommandSeparatorExposes
 >;
 
-export { commandRootProto as default };
+export { default } from './root.proto';
 export type {
   CommandRootProps,
   CommandRootExposes,

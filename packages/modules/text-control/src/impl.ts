@@ -83,6 +83,7 @@ export class TextControlModuleImpl extends ModuleBase {
       on: (type, callback) => this.on(type, callback),
       sync: (patch) => this.sync(patch),
       resetValue: (value) => this.resetValue(value),
+      setSelection: (anchor, focus) => this.setSelection(anchor, focus),
       snapshot: () => this.snapshot(),
     };
   }
@@ -157,6 +158,12 @@ export class TextControlModuleImpl extends ModuleBase {
     this.composing = false;
     this.attachLease();
     return !controlled;
+  }
+
+  private setSelection(anchor: number, focus: number): boolean {
+    this.sys.ensureCallback('textControl.setSelection');
+    if (this.composing || this.mountPhase !== 'mounted') return false;
+    return this.lease?.setSelection?.(anchor, focus) ?? false;
   }
 
   snapshot(): TextControlSnapshot | null {

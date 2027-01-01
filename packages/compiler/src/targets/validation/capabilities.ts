@@ -9,11 +9,13 @@ import {
   capabilityMetadataIssue,
   materialError,
   nativeControlIssue,
+  overlayLayoutIssue,
   PREFERENCE_KEYS,
+  presencePathIssue,
 } from '../../capabilities.ts';
 import {
   viewNodes,
-  SCROLL_FACTS,
+  scrollFacts,
   walkStmts,
   type CapabilityUse,
   type ComponentBody,
@@ -101,10 +103,19 @@ export function validateBodyCapabilities(
       !body.capabilities.some((other) => other.kind === 'motion')
     )
       shapeFail("presence until 'motion' requires def.view.motion.");
+    if (cap.kind === 'presence') {
+      const given = new Set(cap.inputs.map(({ name }) => name));
+      const issue = presencePathIssue(cap.meta?.path, given);
+      if (issue) shapeFail(issue);
+    }
     if (cap.policies)
       for (const [k, v] of Object.entries(cap.policies)) {
         if (!spec.policies?.[k]?.includes?.(v)) shapeFail(`Invalid ${cap.kind} policy ${k}=${v}.`);
       }
+    if (cap.kind === 'overlay') {
+      const issue = overlayLayoutIssue(cap);
+      if (issue) shapeFail(issue);
+    }
     if (cap.kind === 'overlay' && cap.meta?.regions !== undefined) {
       const reg: unknown = cap.meta.regions;
       if (
@@ -133,16 +144,16 @@ export function validateBodyCapabilities(
         const intent = dtOf(action.params[0]?.type);
         const fields = intent?.kind === 'record' ? intent.fields : undefined;
         const origin = fields?.find((field) => field.name === 'origin');
-        const anchor = fields?.find((field) => field.name === 'anchor');
+        const point = fields?.filter((field) => field.name === 'x' || field.name === 'y');
         if (
           action.params.length !== 1 ||
           action.binding.type !== 'bool' ||
           !fields ||
-          fields.length !== 2 ||
+          fields.length !== 3 ||
           !origin ||
           !(isText(origin.type) || dtOf(origin.type)?.kind === 'text-literal') ||
-          !anchor ||
-          dtOf(anchor.type)?.kind !== 'record'
+          point?.length !== 2 ||
+          point.some((field) => field.type !== 'number')
         )
           fail('type-mismatch', cap.source, 'Invalid contextMenuInput callback type.');
       }
@@ -180,8 +191,8 @@ export function validateBodyCapabilities(
     if (cap.kind === 'scroll') {
       const chrome = cap.meta?.chrome;
       if (cap.mode === 'both') {
-        if (cap.inputs.length || cap.callback || body.capabilities.some((c) => c.kind === 'window'))
-          shapeFail('Single-axis callbacks, requests and windows require one axis.');
+        if (cap.inputs.length || body.capabilities.some((c) => c.kind === 'window'))
+          shapeFail('A scroll anchor and a window require one axis.');
         if (chrome) {
           const track = families
             .get(chrome.family)
@@ -198,27 +209,37 @@ export function validateBodyCapabilities(
               'Scroll chrome requires a consumed scope, a claimed family and valid roles and orientation field.'
             );
         }
-        if (cap.meta?.publish !== undefined) {
-          const pub = actionRef(cap.meta.publish, cap.source);
-          if (
-            pub.params.length !== SCROLL_FACTS.length ||
-            pub.params.some((p, i) => p.type !== SCROLL_FACTS[i]![1])
-          )
-            fail(
-              'type-mismatch',
-              cap.source,
-              'The scroll publisher requires one complete snapshot.'
-            );
-          privatePublishers.set(cap.meta.publish, { kind: 'scroll', source: cap.source });
-        } else if (!body.domains?.some((d) => d.kind === 'scroll'))
+        if (
+          cap.meta?.publish === undefined &&
+          !body.domains?.some((domain) => domain.kind === 'scroll')
+        )
           shapeFail('Missing scroll domain.');
-      } else if (cap.meta || cap.policies?.projection)
-        shapeFail('Scroll surface options require mode both.');
+      } else if (chrome) shapeFail('A scroll chrome binding requires mode both.');
+      else if (cap.mode === undefined && body.capabilities.some((c) => c.kind === 'window'))
+        shapeFail('A window requires a scroll axis that stays.');
+      if (cap.meta?.follow && (cap.meta.follow !== 'end' || !cap.mode || cap.mode === 'both'))
+        shapeFail('A surface that follows its end requires one axis that stays.');
+      if (cap.meta?.publish !== undefined) {
+        const pub = actionRef(cap.meta.publish, cap.source);
+        const facts = scrollFacts(cap);
+        if (
+          pub.params.length !== facts.length ||
+          pub.params.some((p, i) => p.type !== facts[i]![1])
+        )
+          fail('type-mismatch', cap.source, 'The scroll publisher requires one complete snapshot.');
+        privatePublishers.set(cap.meta.publish, { kind: 'scroll', source: cap.source });
+      }
     }
     if (cap.kind === 'axis' && cap.meta?.regions !== undefined) {
       const { regions } = cap.meta;
       if (!families.has(regions.family)) shapeFail('Axis regions require a declared family.');
-      for (const name of ['inputRole', 'geometryRole', 'travelRole'] as const)
+      for (const name of [
+        'inputRole',
+        'geometryRole',
+        'travelRole',
+        'originRole',
+        'deltaBasisRole',
+      ] as const)
         if (regions[name] !== undefined && !hasRole(regions.family, regions[name]))
           shapeFail(`Axis ${name} must name a declared role of its family.`);
     }
@@ -267,6 +288,8 @@ export function validateBodyCapabilities(
       )
         fail('type-mismatch', inp.source, `Capability input ${inp.name} requires ${want}.`);
     }
+    if (cap.kind === 'axis' && seenIn.has('contactBasis') && cap.policies?.contactBasis)
+      shapeFail('Axis cannot declare both static and dynamic contactBasis.');
     const inputIssue = capabilityInputIssue(cap.kind, seenIn);
     if (inputIssue) shapeFail(inputIssue);
     if (
@@ -274,6 +297,8 @@ export function validateBodyCapabilities(
       cap.meta?.reset?.trim() === ''
     )
       shapeFail(`Invalid ${cap.kind} reset command.`);
+    if (cap.kind === 'text-control' && cap.meta?.select?.trim() === '')
+      shapeFail('Invalid text-control selection command.');
     /** A field of the record the callback takes; none when it takes no record. */
     const callbackField = (name: string) => {
       const type = fns.get(cap.callback!)?.params[0]?.type;

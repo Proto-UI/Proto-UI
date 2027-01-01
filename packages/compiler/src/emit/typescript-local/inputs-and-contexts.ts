@@ -89,13 +89,22 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
   for (const input of ir.props) {
     const { inner, presence, domain } = inputShape(ir, input);
     if (input.controlMode) controlledNames.set(input.id, input.name);
-    const type = input.options ? f.createUnionTypeNode(input.options.map(textType)) : typeOf(inner);
+    const shared = input.options && ctx.sharedFunctions?.get(input.options);
+    const choices = shared && id(imports.add(shared.specifier, shared.exportName));
+    const type = choices
+      ? f.createIndexedAccessTypeNode(
+          f.createTypeQueryNode(choices),
+          f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword)
+        )
+      : input.options
+        ? f.createUnionTypeNode(input.options.map(textType))
+        : typeOf(inner);
     const raw = host.input({
       name: input.name,
       domain,
       type,
       optional: presence || input.default !== undefined,
-      ...(input.empty === 'fallback' ? { fallback: true } : {}),
+      ...(input.empty ? { fallback: true } : {}),
       ...(input.default
         ? {
             defaultValue: literalNode(input.default),
@@ -117,11 +126,12 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
       support,
       trustedHostTypes,
       host.inputAbsence,
-      input.empty === 'fallback'
+      input.empty
         ? (host.hasFallbackInput?.(input.name) ?? host.hasOwnInput?.(input.name))
         : host.hasOwnInput?.(input.name),
       readValue,
-      prevInput
+      prevInput,
+      choices
     );
     inputs.push(variable(name, value));
     inputReads.set(input.id, value);
@@ -193,7 +203,9 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
   const signals = new Map<string, (value: () => ts.Expression) => ts.Expression>();
   const current = names.take('$inputs');
   const listeners: ts.PropertyAssignment[] = [];
-  for (const { id: target, name, type } of ir.signals) {
+  for (const { id: target, name, type, legacyCopy } of ir.signals) {
+    const payload = (value: () => ts.Expression) =>
+      legacyCopy ? call(id('structuredClone'), [value()]) : value();
     const unit = type === 'unit';
     const callback = host.signal(
       { name, type: typeOf(type), unit, model: models.get(target) },
@@ -201,7 +213,7 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
     );
     if (!callback) continue;
     if (typeof callback === 'function') {
-      signals.set(target, (value) => callback(unit ? [] : [value()]));
+      signals.set(target, (value) => callback(unit ? [] : [payload(value)]));
       continue;
     }
     if (!publicOwner) {
@@ -215,7 +227,7 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
         member(id(current), key),
         f.createToken(ts.SyntaxKind.QuestionDotToken),
         undefined,
-        unit ? [] : [value()]
+        unit ? [] : [payload(value)]
       )
     );
     listeners.push(property(key, callback));

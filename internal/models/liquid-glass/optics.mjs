@@ -145,10 +145,11 @@ function sevenRays(read) {
  * where red and blue part. `sharp` and `soft` give the backdrop and its blur at a place, which counts
  * from the centre of the shape. `view` is how many times as far it reads across and down, which makes
  * the backdrop look smaller. The look is the same in both schemes, and the rim is part of it. A
- * `thin` lens bends in a narrower band, adds no haze and has no dark side of the rim. It parts the
- * light into seven rays, whose shares give red, green and blue, where the thick lens has three.
+ * `thin` lens bends in a narrower band, adds no haze and has the rim of clear glass. It parts the
+ * light into seven rays, whose shares give red, green and blue, where the thick lens has three. `out`
+ * is how far a thin lens has come out of its fill: at 0 it shows the backdrop as it is.
  */
-export function lens(size, place, sharp, soft, { view = [1, 1], thin = false } = {}) {
+export function lens(size, place, sharp, soft, { view = [1, 1], thin = false, out = 1 } = {}) {
   const side = Math.min(size.width, size.height);
   const grown = clamp(
     (side - k['lens-thin-side-a']) / (k['lens-thin-side-b'] - k['lens-thin-side-a'])
@@ -156,7 +157,7 @@ export function lens(size, place, sharp, soft, { view = [1, 1], thin = false } =
   const ofThin = (name) => mix(k[`lens-thin-${name}-a`], k[`lens-thin-${name}-b`], grown);
   const sizes = thin ? { zone: ofThin('zone'), reach: ofThin('reach') } : measures('lens', side);
   const [lift, ofLuma, ofChroma] = thin
-    ? [ofThin('lift'), ofThin('gain'), ofThin('gain')]
+    ? [k['lens-thin-lift'], k['lens-thin-gain'], k['lens-thin-gain']]
     : [k['lens-lift'], k['lens-luma'], k['lens-chroma']];
   const { depth, ...inward } = lensEdge(size, place);
   const inside = Math.max(depth, 0);
@@ -164,13 +165,16 @@ export function lens(size, place, sharp, soft, { view = [1, 1], thin = false } =
   const split = k['lens-split'] * band ** k['lens-split-fall'];
   const apart = clamp(2 - (2 * inside) / ofThin('split-fade'));
   const [across, along] = thin
-    ? [apart * ofThin('split-across'), apart * ofThin('split-along')]
+    ? [out * apart * ofThin('split-across'), out * apart * ofThin('split-along')]
     : [(split * size.width) / size.height, (split * size.height) / size.width];
   const from = (part) => {
     const at = { x: place.x + part * across * place.y, y: place.y + part * along * place.x };
     const { depth: below, ...to } = lensEdge(size, at);
-    const way = shift(sizes, Math.max(below, 0));
-    return [(at.x * k['lens-zoom'] + to.x * way) * view[0], (at.y + to.y * way) * view[1]];
+    const way = shift(sizes, Math.max(below, 0)) * out;
+    return [
+      (at.x * mix(1, k['lens-zoom'], out) + to.x * way) * view[0],
+      (at.y + to.y * way) * view[1],
+    ];
   };
   const [x, y] = from(0);
   const behind = soft(x, y);
@@ -193,10 +197,14 @@ export function lens(size, place, sharp, soft, { view = [1, 1], thin = false } =
   let glass = local.map(
     (channel) => clamp(lift + ofLuma * near + ofChroma * (channel - near)) * dim
   );
+  if (thin) {
+    glass = glass.map((channel, index) => mix(local[index], channel, out));
+    return withRim({ variant: 'clear' }, glass, { local: glass }, out * rim(inside, inward));
+  }
   const turn = (k['rim-angle'] * Math.PI) / 180;
   const facing = -(inward.x * Math.cos(turn) + inward.y * Math.sin(turn));
   for (const [name, faces] of [
-    ['dark', thin ? 0 : -facing],
+    ['dark', -facing],
     ['light', facing + k['lens-rim-shift']],
   ]) {
     const of = (part) => k[`lens-rim-${name}${part}`];

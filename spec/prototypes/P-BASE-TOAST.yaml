@@ -31,6 +31,10 @@ criteria:
     text:
       zh-CN: Viewport 必须实时暴露当前是否存在已打开 Toast 的公开状态事实（`hasOpen`）。当 `openIds` 清空时必须清除悬停展开态，确保空 Viewport 不会残留悬停/拦截状态；在存在打开消息且因悬停展开期间，供各家族投影保持连续命中区域，避免卡片间距造成展开与折叠之间的反复抖动。
       en: The Viewport exposes whether any open Toast is currently present (`hasOpen`). When `openIds` becomes empty, hover expansion must clear so an empty Viewport never retains a sticky hover or hit-capture state; while open messages are expanded by hover, family projections consume this fact to maintain a continuous hit surface across inter-toast gaps without expand/collapse oscillation.
+  - id: P-BASE-TOAST-TAP
+    text:
+      zh-CN: 手指没有悬停。手指在折叠的通知叠上点按即展开并暂停计时，滑动不算点按；在别处按下、调用 setExpanded(false) 或只剩一条时收起。
+      en: A finger does not hover. Its tap on a collapsed pile of more than one message spreads the pile and pauses the timers; a swipe is not a tap. A press elsewhere, setExpanded(false) or a single remaining message closes it up.
   - id: P-BASE-TOAST-ADMISSION
     text:
       zh-CN: Draft 准入需要精确 head 的浏览器/native 证据和独立审查。
@@ -57,7 +61,13 @@ openQuestions:
 revisions:
   - version: 0.4.0-alpha.0
     change: refined
+    summary: Root and Viewport use the authoring API. The Viewport Context carries heights beside openIds and a duration of -1 for none, Root exposes its toastId, and a swipe is measured by the geometry of the host.
+  - version: 0.4.0-alpha.0
+    change: refined
     summary: The speed at release decides on a swipe with its way.
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: A tap of a finger spreads the pile.
   - version: 0.3.0
     change: refined
     summary: Expose open-stack presence (`hasOpen`) on Viewport and clear hover expansion when empty so family projections can maintain oscillation-free hover hit surfaces.

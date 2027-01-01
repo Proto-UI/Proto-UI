@@ -23,6 +23,7 @@ on:
             matrix,
             styles,
             panels,
+            sheets,
             droplets,
             tabs,
             probe-all,

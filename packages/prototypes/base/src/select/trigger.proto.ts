@@ -1,206 +1,298 @@
-import type { RunHandle } from '@proto.ui/core';
-import { asOptionalFieldControl } from '../field/control-binding.proto';
-import { FIELD_LABEL_PAIR } from '../field/shared';
-import { asAccessible, asControlLabel } from '@proto.ui/hooks';
 import {
+  asAccessible,
+  asControlLabel,
+  asFocusable,
+  asTrigger,
   defineAsHook,
   definePrototype,
-  delay,
-  type DefHandle,
-  type DelayTask,
-} from '@proto.ui/core';
-import { setupSelectCommand } from './command';
+  type ActionContext,
+  type AsHook,
+  type Definition,
+  type KeyFacts,
+  type PressCommitFacts,
+  type PropHandle,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
 import {
   createSelectContentId,
   requestSelectOpen,
+  requestSelectTabClose,
   SELECT_CONTEXT,
   SELECT_FAMILY,
-  type SelectContextValue,
 } from './shared';
-import type {
-  SelectTriggerAsHookContract,
-  SelectTriggerExposes,
-  SelectTriggerProps,
-} from './types';
 
-export function setupSelectTrigger(
-  def: DefHandle<SelectTriggerProps, SelectTriggerExposes>,
-  options: Readonly<{ fieldBinding?: boolean }> = {}
-): void {
-  const binding = options.fieldBinding ? asOptionalFieldControl() : null;
-  const accessible = asAccessible();
-  def.props.define({ accessibleLabel: { type: 'string', empty: 'fallback' } });
-  def.props.setDefaults({ accessibleLabel: '' });
-  const accessibleLabel = def.state.string('selectAccessibleLabel', '');
+export type SelectTriggerHookResult = {
+  disabled: StateHandle<boolean>;
+  hovered: StateHandle<boolean>;
+  focused: StateHandle<boolean>;
+  focusVisible: StateHandle<boolean>;
+  pressed: StateHandle<boolean>;
+  covered: StateHandle<boolean>;
+  placeholder: StateHandle<boolean>;
+  expanded: StateHandle<boolean>;
+  fieldChangeRequests: StateHandle<number>;
+  fieldValue: StateHandle<string>;
+  fieldDisabled: StateHandle<boolean>;
+  fieldReadOnly: StateHandle<boolean>;
+  localDisabled: PropHandle<boolean>;
+  controlDisabled: StateHandle<boolean>;
+  controlReadOnly: StateHandle<boolean>;
+};
+
+function setupSelectTrigger(def: Definition, withStandaloneLabelTarget: boolean) {
   def.anatomy.claim(SELECT_FAMILY, { role: 'trigger' });
-  const command = setupSelectCommand(def, 'select trigger');
-  const expanded = def.state.bool('selectExpanded', false);
-  const hasPopup = def.state.string('selectHasPopup', 'listbox');
-  const controls = def.state.string('selectContentId', '');
-  const placeholder = def.state.bool('placeholder', true);
-  def.expose.state('placeholder', placeholder);
-  const covered = def.state.bool('covered', false);
-  def.expose.state('covered', covered);
+  asTrigger();
 
+  const props = def.props.define({
+    accessibleLabel: { type: 'string', default: '', empty: 'fallback' },
+    disabled: { type: 'boolean', default: false, empty: 'fallback' },
+  });
+
+  const context = def.context.consumeOptional(SELECT_CONTEXT);
+
+  const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+  const fieldDisabled = def.state.define<boolean>('selectFieldDisabled', {
+    initialize: () => false,
+  });
+  const fieldReadOnly = def.state.define<boolean>('selectFieldReadOnly', {
+    initialize: () => false,
+  });
+  const controlDisabled = def.state.define<boolean>('controlDisabled', { initialize: () => false });
+  const controlReadOnly = def.state.define<boolean>('controlReadOnly', { initialize: () => false });
+  const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
+  const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
+  const focused = def.state.define<boolean>('focused', { initialize: () => false });
+  const focusVisible = def.state.define<boolean>('focusVisible', { initialize: () => false });
+  const placeholder = def.state.define<boolean>('placeholder', { initialize: () => true });
+  const covered = def.state.define<boolean>('covered', { initialize: () => false });
+  const expanded = def.state.define<boolean>('expanded', { initialize: () => false });
+  const accessibleLabel = def.state.define<string>('selectAccessibleLabel', {
+    initialize: () => '',
+  });
+  const hasPopup = def.state.define<'listbox'>('selectHasPopup', {
+    initialize: () => 'listbox',
+  });
+  const controls = def.state.define<string>('selectContentId', { initialize: () => '' });
+  const fieldValue = def.state.define<string>('fieldValue', { initialize: () => '' });
+  const viewActive = def.state.define<boolean>('triggerViewActive', { initialize: () => false });
+  const fieldChangeRequests = def.state.define<number>('fieldChangeRequests', {
+    initialize: () => 0,
+  });
+
+  const focus = asFocusable();
+  focus.configure({ disabled });
+
+  const accessible = asAccessible();
   accessible.role('combobox');
-  // Combobox names come from the author, not from its current selected content.
-  // A resolved Field labelledBy relation remains authoritative over this label.
   accessible.name(accessibleLabel);
-  accessible.state('disabled', command.disabled);
+  accessible.state('disabled', disabled);
   accessible.state('expanded', expanded);
   accessible.state('hasPopup', hasPopup);
   accessible.relation('controls', { target: controls });
-  accessible.action('activate', { event: 'click' });
 
-  const readContext = (run: RunHandle<SelectTriggerProps>): SelectContextValue | null => {
-    try {
-      return run.context.read(SELECT_CONTEXT);
-    } catch (error) {
-      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
-      throw error;
+  const applySync = (run: ActionContext) => {
+    const ctx = run.get(context);
+    run.set(covered, ctx.kind === 'some' && ctx.value.open && ctx.value.overTrigger === true);
+    run.set(accessibleLabel, run.get(props.accessibleLabel));
+    if (ctx.kind === 'some') {
+      run.set(controlDisabled, ctx.value.controlDisabled);
+      run.set(controlReadOnly, ctx.value.controlReadOnly);
+    } else {
+      run.set(controlDisabled, false);
+      run.set(controlReadOnly, false);
+    }
+    const nextDisabled =
+      run.get(fieldDisabled) ||
+      run.get(props.disabled) ||
+      (ctx.kind === 'some' && ctx.value.disabled);
+    run.set(disabled, nextDisabled);
+    if (nextDisabled) {
+      run.set(hovered, false);
+      run.set(pressed, false);
+    }
+    if (ctx.kind === 'some') {
+      run.set(expanded, ctx.value.open);
+      run.set(placeholder, ctx.value.value === '');
+      run.set(controls, createSelectContentId(ctx.value.rootId));
+      run.set(fieldValue, ctx.value.value);
+    } else {
+      run.set(expanded, false);
+      run.set(placeholder, true);
+      run.set(controls, '');
+      run.set(fieldValue, '');
     }
   };
-  let currentRun: RunHandle<SelectTriggerProps> | null = null;
-  let viewEpoch = 0;
-  const reportTasks = new Set<DelayTask>();
-  const report = (reason: 'sync' | 'change' | 'blur' = 'sync') => {
-    if (!binding || !currentRun) return;
-    const ctx = readContext(currentRun);
-    if (!ctx) return;
-    binding.report({
-      value: ctx.value,
-      focused: command.focused.get(),
-      composing: false,
-      reason,
-    });
-  };
-  if (binding) {
-    asControlLabel().target((_, request) => {
-      if (!command.disabled.get() && request.isCurrent())
-        command.focusSelf({ reason: request.source === 'pointer' ? 'pointer' : 'programmatic' });
-    }, FIELD_LABEL_PAIR);
-    def.expose.method('__selectFieldPolicy' as any, () => ({
-      disabled: binding.state.fieldDisabled.get(),
-      readOnly: binding.state.fieldReadOnly.get(),
-    }));
-    def.expose.method('__fieldSelectChange' as any, () => {
-      const epoch = viewEpoch;
-      const task = delay(0, () => {
-        reportTasks.delete(task);
-        if (currentRun && epoch === viewEpoch) report('change');
-      });
-      reportTasks.add(task);
-    });
-    binding.state.fieldDisabled.watch(() => {
-      if (currentRun) command.syncDisabled(binding.state.fieldDisabled.get());
-    });
-    command.focused.watch((_, event) => {
-      if (event.type === 'next') report(event.next ? 'sync' : 'blur');
-    });
-  } else {
-    asControlLabel().target((_, request) => {
-      if (!command.disabled.get() && request.isCurrent())
-        command.focusSelf({ reason: request.source === 'pointer' ? 'pointer' : 'programmatic' });
-    });
-  }
-  const sync = (run: RunHandle<SelectTriggerProps>, ctx: SelectContextValue) => {
-    currentRun = run;
-    accessibleLabel.set(run.props.get().accessibleLabel ?? '', 'reason: select author label');
-    const epoch = viewEpoch;
-    const current = () => currentRun === run && viewEpoch === epoch;
-    binding?.setPolicy({ disabled: !!ctx.controlDisabled, readOnly: !!ctx.controlReadOnly });
-    if (!current()) return;
-    command.syncDisabled(
-      binding ? binding.state.fieldDisabled.get() : !!run.props.get().disabled || ctx.disabled
-    );
-    if (!current()) return;
-    expanded.set(ctx.open, 'reason: select trigger expanded sync');
-    if (!current()) return;
-    covered.set(ctx.open && !!ctx.overTrigger, 'reason: select trigger covered sync');
-    if (!current()) return;
-    placeholder.set(!ctx.value, 'reason: select trigger placeholder sync');
-    if (!current()) return;
-    controls.set(createSelectContentId(ctx.rootId), 'reason: select trigger controls sync');
-    if (current()) report();
-  };
-  const syncFromCurrent = (run: RunHandle<SelectTriggerProps>) => {
-    const ctx = readContext(run);
-    if (ctx) sync(run, ctx);
-  };
-  def.context.subscribe(SELECT_CONTEXT, (run, next) => sync(run, next));
-  def.lifecycle.onCreated(syncFromCurrent);
-  def.lifecycle.onUnmounted(() => {
-    viewEpoch++;
-    for (const task of reportTasks) task.cancel();
-    reportTasks.clear();
-    currentRun = null;
-  });
-  def.lifecycle.onBeforeDispose(() => {
-    viewEpoch++;
-    for (const task of reportTasks) task.cancel();
-    reportTasks.clear();
-    currentRun = null;
-  });
-  def.lifecycle.onMounted(syncFromCurrent);
-  def.lifecycle.onUpdated(syncFromCurrent);
-  def.props.watch(['disabled', 'accessibleLabel'], syncFromCurrent);
+  const sync = def.action('syncTrigger', (run) => applySync(run));
 
-  def.event.on('press.commit', (run, ev) => {
-    if (command.disabled.get()) return;
-    const ctx = readContext(run);
-    if (!ctx) return;
-    const key = ev?.key;
-    if (key === 'Enter' || key === ' ') {
-      requestSelectOpen(run, {
-        open: true,
-        reason: 'trigger.press',
-        focusReason: 'keyboard',
-        entry: 'selected-or-first',
-      });
+  const syncFocus = def.action('syncTriggerFocus', (run) => {
+    const nextFocused = run.get(focus.focused);
+    const nextVisible = run.get(focus.focusVisible);
+    run.set(focused, nextFocused);
+    run.set(focusVisible, nextVisible);
+  });
+
+  def.observe([context, props.accessibleLabel, props.disabled, fieldDisabled], sync);
+  def.observe([focus.focused, focus.focusVisible], syncFocus);
+
+  def.lifecycle.onCreated(
+    def.action('triggerCreated', (run) => {
+      run.set(viewActive, true);
+      applySync(run);
+    })
+  );
+  def.lifecycle.onMounted(
+    def.action('triggerMounted', (run) => {
+      applySync(run);
+    })
+  );
+  def.lifecycle.onUnmounted(
+    def.action('triggerUnmounted', (run) => {
+      run.set(viewActive, false);
+      run.set(hovered, false);
+      run.set(pressed, false);
+    })
+  );
+
+  const clearTransient = def.action('clearTriggerTransient', (run) => {
+    run.set(hovered, false);
+    run.set(pressed, false);
+  });
+  def.event.on(
+    'pointer.enter',
+    def.action('triggerPointerEnter', (run) => {
+      if (!run.get(disabled)) run.set(hovered, true);
+    })
+  );
+  def.event.on('pointer.leave', clearTransient);
+  def.event.on('pointer.cancel', clearTransient);
+  def.event.on('press.cancel', clearTransient);
+  def.event.on(
+    'pointer.down',
+    def.action('triggerPointerDown', (run) => {
+      if (!run.get(disabled)) run.set(pressed, true);
+    })
+  );
+  def.event.on(
+    'pointer.up',
+    def.action('triggerPointerUp', (run) => {
+      run.set(pressed, false);
+    })
+  );
+
+  const pressCommit = def.action<[PressCommitFacts], void>('triggerPressCommit', (run, facts) => {
+    run.set(pressed, false);
+    if (run.get(disabled)) return;
+    const ctx = run.get(context);
+    if (ctx.kind === 'none') return;
+    if (facts.key === 'Enter' || facts.key === ' ') {
+      requestSelectOpen(run, true, 'trigger.press', 'keyboard', 'selected-or-first');
       return;
     }
-    requestSelectOpen(run, {
-      open: !ctx.open,
-      reason: 'trigger.press',
-      focusReason: 'pointer',
-      entry: 'selected-or-first',
-    });
+    requestSelectOpen(
+      run,
+      !ctx.value.open,
+      'trigger.press',
+      facts.key === '' ? 'pointer' : 'keyboard',
+      'selected-or-first'
+    );
   });
+  def.event.on('press.commit', pressCommit);
+  const activate = def.action('triggerActivate', (run) => {
+    run.set(pressed, false);
+    if (run.get(disabled)) return;
+    const ctx = run.get(context);
+    if (ctx.kind === 'none') return;
+    requestSelectOpen(run, !ctx.value.open, 'trigger.press', 'pointer', 'selected-or-first');
+  });
+  accessible.action('activate', activate);
 
-  def.event.on('key.down', (run, ev) => {
-    if (command.disabled.get()) return;
-    const key = ev?.key;
-    if (key === 'Tab') {
-      if (readContext(run)?.open && command.focused.get()) {
-        requestSelectOpen(run, { open: false, reason: 'tab', focusReason: 'keyboard' });
+  const keyDown = def.action<[KeyFacts], void>('triggerKeyDown', (run, facts) => {
+    if (run.get(disabled)) return;
+    const ctx = run.get(context);
+    if (ctx.kind === 'none') return;
+    if (facts.key === 'Tab') {
+      if (ctx.value.open && run.get(focused)) {
+        requestSelectTabClose(run);
       }
       return;
     }
-    if (key !== 'ArrowDown' && key !== 'ArrowUp') return;
-    ev.control.requestDefaultActionPrevention({
-      reason: 'select.arrow-open',
-      source: 'base-select-trigger',
-    });
-    const ctx = readContext(run);
-    if (!ctx || ctx.open) return;
-    requestSelectOpen(run, {
-      open: true,
-      reason: `trigger.${key}`,
-      focusReason: 'keyboard',
-      entry: key === 'ArrowUp' ? 'selected-or-last' : 'selected-or-first',
-    });
+    if (facts.key !== 'ArrowDown' && facts.key !== 'ArrowUp') return;
+    if (ctx.value.open) return;
+    requestSelectOpen(
+      run,
+      true,
+      facts.key === 'ArrowUp' ? 'trigger.ArrowUp' : 'trigger.ArrowDown',
+      'keyboard',
+      facts.key === 'ArrowUp' ? 'selected-or-last' : 'selected-or-first'
+    );
   });
+  def.event.on('key.down', keyDown, {
+    preventDefault: (read, facts) => {
+      if (read.get(disabled)) return false;
+      if (facts.key === ' ') return read.get(focus.focused);
+      return facts.key === 'ArrowDown' || facts.key === 'ArrowUp';
+    },
+  });
+
+  const fieldChange = def.action('__fieldSelectChange', (run) => {
+    run.set(fieldChangeRequests, run.get(fieldChangeRequests) + 1);
+  });
+  def.expose.action('__fieldSelectChange', fieldChange);
+
+  if (withStandaloneLabelTarget) {
+    const labelTarget = def.action('triggerLabelTarget', (run) => {
+      if (!run.get(disabled)) run.focusSelf();
+    });
+    asControlLabel().target(labelTarget);
+  }
+
+  def.expose.state('disabled', disabled);
+  def.expose.state('selectFieldDisabled', fieldDisabled);
+  def.expose.state('selectFieldReadOnly', fieldReadOnly);
+  def.expose.state('hovered', hovered);
+  def.expose.state('focused', focused);
+  def.expose.state('focusVisible', focusVisible);
+  def.expose.state('pressed', pressed);
+  def.expose.state('placeholder', placeholder);
+  def.expose.state('covered', covered);
+  def.expose.state('expanded', expanded);
+  def.expose.method('focusSelf', focus.focusSelf);
+
+  return {
+    disabled,
+    hovered,
+    focused,
+    focusVisible,
+    pressed,
+    placeholder,
+    covered,
+    expanded,
+    fieldValue,
+    localDisabled: props.disabled,
+    fieldDisabled,
+    fieldReadOnly,
+    fieldChangeRequests,
+    controlDisabled,
+    controlReadOnly,
+  };
 }
 
-export const asSelectTrigger = defineAsHook<
-  SelectTriggerProps,
-  SelectTriggerExposes,
-  SelectTriggerAsHookContract
->({
+export const asSelectTrigger: AsHook<SelectTriggerHookResult> = defineAsHook({
   name: 'as-select-trigger',
-  setup: setupSelectTrigger,
+  setup: (def) => setupSelectTrigger(def, true),
 });
 
-const selectTrigger = definePrototype({ name: 'base-select-trigger', setup: setupSelectTrigger });
+export const asFieldSelectTriggerCore: AsHook<SelectTriggerHookResult> = defineAsHook({
+  name: 'as-field-select-trigger-core',
+  setup: (def) => setupSelectTrigger(def, false),
+});
+
+const selectTrigger = definePrototype({
+  name: 'base-select-trigger',
+  setup() {
+    asSelectTrigger();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
 
 export default selectTrigger;

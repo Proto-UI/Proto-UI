@@ -121,6 +121,26 @@ Rules of the layer:
 
 The shader is one program for each kind of glass, and the blur reads two texels with one sample. Both leave the pixels within 2 of 255.
 
+## Glass that leaves its scene (2026-12-30)
+
+Executor A now runs. A part uses it when only the browser knows what lies behind: the part is over the page instead of the scene, or text lies between the scene and the part. Every other part stays with executor B. `live-glass.ts` decides, `live-filter.ts` holds the model as a filter.
+
+| Difference from the model, levels of 255 | Root mean square inside | At the rim |
+| ---------------------------------------- | ----------------------- | ---------- |
+| Regular 120 × 56, dark                   | 1.4                     | 10.3       |
+| Regular 240 × 120, light                 | 5.9                     | 6.7        |
+| Frosted 240 × 120, dark                  | 7.2                     | 15.0       |
+
+_Measured_ over text and coloured rows in Chromium at scale 2. The rim lies within 1.5 device pixels. Most of the rest comes from the backdrop that the browser cuts at the box: a wide blur has less to read near the edge.
+
+- The filter sits on the part itself, not on a layer of its own. Glass inside other glass therefore keeps its opaque fallback, as before.
+- A private layer 40 px larger than the part brings the inside of large glass to 3.9 and of frosted glass to 4.2, and the rim to 4.7 and 6.4. It also filters more than twice the area of a toast. The part keeps its own box until that is worth its price.
+- A part on its way in passes the edge of its scene. The two executors differ a little, so the picture stays until the part rests. This way a toast changes no more than once.
+- A counts as `self-optical` in Chromium with these numbers. `live-glass.browser.test.ts` holds them, and the change between both executors in every frame.
+- Three moving panels on a hosted Mac: 26 updates per second, against 42 for executor B. That is why B stays first.
+- The shadow keeps the colour that it had over the scene. A part that never was over one gets the shadow of a middle grey.
+- Safari and Firefox draw no such filter and keep the opaque fallback.
+
 ## Portable interface
 
 The record that every executor takes, and the facts it returns, are in [the grammar note](2026-12-24-liquid-glass-grammar.md).
@@ -129,7 +149,7 @@ The record that every executor takes, and the facts it returns, are in [the gram
 
 | Question | Waits for |
 | --- | --- |
-| A as `self-optical` and as the default | Frames against the reference, per engine |
+| A as the default, also over a scene | The speed of B, and the edge that a larger layer gives |
 | A separate `unsupported` value for the transparency query | Its own contract change, together with B on Safari and Firefox |
 | A flip of small glass with its backdrop | The proposal in [the grammar note](2026-12-24-liquid-glass-grammar.md) |
 | Dimming or lift under content on clear glass | A comparison with and without it; Apple's exact picture stays the target |

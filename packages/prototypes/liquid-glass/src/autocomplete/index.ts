@@ -1,10 +1,5 @@
 import type { Prototype } from '@proto.ui/core';
 import type * as Contracts from '@proto.ui/prototypes-base/autocomplete';
-import autocompleteRootProto from './root.proto';
-import autocompleteInputProto from './input.proto';
-import autocompleteTextareaProto from './textarea.proto';
-import autocompleteContentProto, { type LiquidGlassAutocompleteContentProps } from './content.proto';
-import autocompleteItemProto from './item.proto';
 import autocompleteEmptyProto from './empty.proto';
 import type { LiquidGlassAutocompleteTriggerProps } from './trigger.proto';
 import autocompleteTriggerProto from './trigger.proto';
@@ -12,26 +7,11 @@ import autocompleteGroupProto from './group.proto';
 import autocompleteLabelProto from './label.proto';
 import autocompleteSeparatorProto from './separator.proto';
 
-export const autocompleteRoot = autocompleteRootProto as Prototype<
-  Contracts.AutocompleteRootProps,
-  Contracts.AutocompleteRootExposes
->;
-export const autocompleteInput = autocompleteInputProto as Prototype<
-  Contracts.AutocompleteInputProps,
-  Contracts.AutocompleteInputExposes
->;
-export const autocompleteTextarea = autocompleteTextareaProto as Prototype<
-  Contracts.AutocompleteTextareaProps,
-  Contracts.AutocompleteTextareaExposes
->;
-export const autocompleteContent = autocompleteContentProto as Prototype<
-  LiquidGlassAutocompleteContentProps,
-  Contracts.AutocompleteContentExposes
->;
-export const autocompleteItem = autocompleteItemProto as Prototype<
-  Contracts.AutocompleteItemProps,
-  Contracts.AutocompleteItemExposes
->;
+export { default as autocompleteRoot } from './root.proto';
+export { default as autocompleteInput } from './input.proto';
+export { default as autocompleteTextarea } from './textarea.proto';
+export { default as autocompleteContent } from './content.proto';
+export { default as autocompleteItem } from './item.proto';
 export const autocompleteEmpty = autocompleteEmptyProto as Prototype<
   Contracts.AutocompleteEmptyProps,
   Contracts.AutocompleteEmptyExposes
@@ -54,7 +34,7 @@ export const autocompleteSeparator = autocompleteSeparatorProto as Prototype<
   Contracts.AutocompleteSeparatorExposes
 >;
 
-export { autocompleteRootProto as default };
+export { default } from './root.proto';
 export type {
   AutocompleteRootProps,
   AutocompleteRootExposes,

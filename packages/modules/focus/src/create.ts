@@ -168,6 +168,7 @@ class FocusModuleImpl extends ModuleBase {
   private keyboardModality = false;
   private currentHostFocusTarget: unknown = null;
   private hostFocusTargetGeneration = 0;
+  private projectingAgain = false;
   private focusApplicationVersion = 0;
   private entryAcquisitionVersion = 0;
   private focusOperation: FocusOperation | undefined;
@@ -312,9 +313,7 @@ class FocusModuleImpl extends ModuleBase {
         // after logical focus was already granted. Re-project that established
         // owner without synthesizing or changing the semantic focus facts.
         if (this.focusedState.get()) {
-          this.requestNativeFocus({
-            reason: this.focusVisibleState.get() ? 'keyboard' : 'programmatic',
-          });
+          this.projectFocusAgain();
         }
       });
     });
@@ -409,9 +408,7 @@ class FocusModuleImpl extends ModuleBase {
       try {
         if (this.pendingFocusRequest) this.fulfillPendingFocus();
         else if (this.focusedState.get()) {
-          this.requestNativeFocus({
-            reason: this.focusVisibleState.get() ? 'keyboard' : 'programmatic',
-          });
+          this.projectFocusAgain();
         }
       } catch (error) {
         if (!failed) throw error;
@@ -951,6 +948,7 @@ class FocusModuleImpl extends ModuleBase {
       'autoFocus',
       'disabled',
       'navParticipation',
+      'scopeEntry',
       'scopeKey',
       'groupKey',
     ]);
@@ -1127,6 +1125,7 @@ class FocusModuleImpl extends ModuleBase {
       }
       operation.preflight = false;
       this.focusApplicationVersion += 1;
+      const beforeFocus = this.hostFocusTargetGeneration;
       const applied = this.caps.get(FOCUS_REQUEST_FOCUS_CAP)(
         target,
         options,
@@ -1134,6 +1133,15 @@ class FocusModuleImpl extends ModuleBase {
       );
       if (!current()) return 'rejected';
       if (applied === false) {
+        // 原生焦点已到达又在回调内交给别处，后续就绪信号不能重放这次请求。
+        if (
+          !syncFacts &&
+          this.hostFocusTargetGeneration !== beforeFocus &&
+          !this.currentHostFocusTarget
+        ) {
+          this.clearPendingFocus();
+          return 'rejected';
+        }
         this.queuePendingFocus(options, syncFacts);
         return 'pending';
       }
@@ -1160,7 +1168,8 @@ class FocusModuleImpl extends ModuleBase {
       )
         return 'rejected';
       if (!current()) return 'rejected';
-      markKeyDownSampleConsumed(this.eventPort.getActiveKeyDownSample?.());
+      if (!this.projectingAgain)
+        markKeyDownSampleConsumed(this.eventPort.getActiveKeyDownSample?.());
       return 'applied';
     } catch (error) {
       failed = true;
@@ -1305,6 +1314,22 @@ class FocusModuleImpl extends ModuleBase {
       // target is still absent. Coalesce nested signals rather than retrying
       // the same unresolved intent recursively.
       if (!intent?.replay) this.settleDeferredReadiness(operation, applicationVersion, failed);
+    }
+  }
+
+  /**
+   * Puts native focus back on the part that owns it, after its view was replaced or moved. Nobody
+   * asked for this, so a key that is being handled can still move the focus from here.
+   */
+  private projectFocusAgain(): void {
+    const outer = this.projectingAgain;
+    this.projectingAgain = true;
+    try {
+      this.requestNativeFocus({
+        reason: this.focusVisibleState.get() ? 'keyboard' : 'programmatic',
+      });
+    } finally {
+      this.projectingAgain = outer;
     }
   }
 

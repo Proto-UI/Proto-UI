@@ -1,201 +1,69 @@
-import type { ExposeMethod, RunHandle } from '@proto.ui/core';
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
-import { useOpenState } from '../tools';
 import {
-  createDrawerRootId,
-  DRAWER_CONTEXT,
-  DRAWER_FAMILY,
-  requestDrawerOpen,
-  type DrawerContextValue,
-} from './shared';
-import type { DrawerRootAsHookContract, DrawerRootExposes, DrawerRootProps } from './types';
+  defineAsHook,
+  definePrototype,
+  type AsHook,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
+import { setupOverlayRoot } from '../behaviors/overlay-root';
+import { DRAWER_CONTEXT, DRAWER_FAMILY, DRAWER_SIDE_CONTEXT } from './authoring';
+import type { DrawerSide } from './types';
 
-function sameContext(a: DrawerContextValue, b: DrawerContextValue): boolean {
-  return (
-    a.rootId === b.rootId &&
-    a.open === b.open &&
-    a.contentAdmitted === b.contentAdmitted &&
-    a.openFocusReason === b.openFocusReason &&
-    a.returnFocusReason === b.returnFocusReason &&
-    a.controlled === b.controlled &&
-    a.disabled === b.disabled &&
-    a.alert === b.alert &&
-    a.a11yLabel === b.a11yLabel &&
-    a.requestedOpen === b.requestedOpen &&
-    a.requestReason === b.requestReason &&
-    a.requestFocusReason === b.requestFocusReason &&
-    a.requestVersion === b.requestVersion
-  );
-}
+export type DrawerRoot = { open: StateHandle<boolean> };
 
-type RootCommands = {
-  requestFromCommand: ExposeMethod<
-    (open: boolean, reason: string, source: 'pointer' | 'keyboard') => void
-  >;
-};
-
-function setupDrawerRoot(def: DefHandle<DrawerRootProps, DrawerRootExposes & RootCommands>): void {
-  def.anatomy.claim(DRAWER_FAMILY, { role: 'root' });
-  const rootId = createDrawerRootId();
-
-  def.props.define({
-    open: { type: 'boolean', empty: 'fallback' },
-    defaultOpen: { type: 'boolean', empty: 'fallback' },
-    disabled: { type: 'boolean', empty: 'fallback' },
-    a11yLabel: { type: 'string', empty: 'fallback' },
-  });
-  def.props.setDefaults({
-    defaultOpen: false,
-    disabled: false,
-    a11yLabel: '',
-  });
-
-  def.context.provide(DRAWER_CONTEXT, {
-    rootId,
-    open: false,
-    contentAdmitted: false,
-    openFocusReason: null,
-    returnFocusReason: null,
-    controlled: false,
-    disabled: false,
-    alert: false,
-    a11yLabel: '',
-    requestedOpen: false,
-    requestReason: null,
-    requestFocusReason: null,
-    requestVersion: 0,
-  });
-
-  const openState = useOpenState({
-    exposeOpenMethodKey: 'openDrawer',
-    requestOpen(run, nextOpen, reason) {
-      const ctx = run.context.read(DRAWER_CONTEXT);
-      if (ctx.disabled) return;
-      requestDrawerOpen(run, nextOpen, reason, 'programmatic');
-    },
-  });
-  const open = openState.getState?.('open');
-
-  def.expose.event('openChange', { payload: 'json' });
-
-  let lastRequestVersion = 0;
-
-  let currentRun: RunHandle<DrawerRootProps> | null = null;
-  let contentId: string | null = null;
-  let generation = 0;
-  let dead = false;
-  const syncContext = (run: RunHandle<DrawerRootProps>) => {
-    if (dead) return;
-    currentRun = run;
-    const current = run.context.read(DRAWER_CONTEXT);
-    const controlled = run.props.isProvided('open');
-    const nextOpen =
-      !controlled && current.requestVersion > lastRequestVersion
-        ? current.open
-        : (open?.get() ?? false);
-    const next: DrawerContextValue = {
-      ...current,
-      open: nextOpen,
-      contentAdmitted: contentId !== null,
-      controlled,
-      disabled: !!run.props.get().disabled,
-      alert: false,
-      a11yLabel: run.props.get().a11yLabel ?? '',
-    };
-    if (sameContext(current, next)) return;
-    run.context.update(DRAWER_CONTEXT, next);
-  };
-
-  def.expose.method('__admitContent', (instanceId) => {
-    if (dead || !currentRun) throw new Error('[Drawer] Content admission requires a live Root.');
-    if (contentId !== null && contentId !== instanceId)
-      throw new Error('[Drawer] Only one live Content may be admitted by a Root.');
-    if (contentId === instanceId) return generation;
-    contentId = instanceId;
-    const acceptedGeneration = ++generation;
-    try {
-      syncContext(currentRun);
-    } catch (error) {
-      if (!dead && contentId === instanceId && generation === acceptedGeneration) {
-        contentId = null;
-        generation++;
-        try {
-          if (currentRun) syncContext(currentRun);
-        } catch (rollbackError) {
-          throw new AggregateError(
-            [error, rollbackError],
-            '[Drawer] Admission publication and rollback failed.'
-          );
-        }
-      }
-      throw error;
-    }
-    if (dead || contentId !== instanceId || generation !== acceptedGeneration)
-      throw new Error('[Drawer] Content admission was interrupted.');
-    return acceptedGeneration;
-  });
-  def.expose.method('__releaseContent', (instanceId, leaseGeneration) => {
-    if (dead || !currentRun || contentId !== instanceId || generation !== leaseGeneration) return;
-    contentId = null;
-    generation++;
-    syncContext(currentRun);
-  });
-  def.lifecycle.onMounted((run) => {
-    if (!dead) currentRun = run;
-  });
-  def.expose.method('requestFromCommand', (next, reason, source) => {
-    if (dead || !currentRun || currentRun.context.read(DRAWER_CONTEXT).disabled) return;
-    requestDrawerOpen(currentRun, next, reason, source);
-  });
-  def.lifecycle.onBeforeDispose(() => {
-    dead = true;
-    contentId = null;
-    generation++;
-    currentRun = null;
-  });
-
-  def.context.subscribe(DRAWER_CONTEXT, (run, next) => {
-    const current = run.context.read(DRAWER_CONTEXT);
-    if (next.requestVersion > lastRequestVersion) {
-      lastRequestVersion = next.requestVersion;
-      if (!current.controlled) {
-        open?.set(current.open, 'reason: drawer open request => uncontrolled sync');
-      }
-      run.expose.emit('openChange', {
-        open: next.requestedOpen,
-        reason: next.requestReason,
-        focusReason: next.requestFocusReason,
-      });
-      return;
-    }
-    if (!current.controlled) {
-      open?.set(current.open, 'reason: drawer context sync => open');
-    }
-  });
-
-  def.lifecycle.onCreated(syncContext);
-
-  def.props.watch(['open', 'disabled', 'a11yLabel'], syncContext);
-
-  open?.watch((run, event) => {
-    if (event.type !== 'next') return;
-    syncContext(run);
-  });
-}
-
-export const asDrawerRoot = defineAsHook<
-  DrawerRootProps,
-  DrawerRootExposes,
-  DrawerRootAsHookContract
->({
+export const asDrawerRoot: AsHook<DrawerRoot> = defineAsHook<DrawerRoot>({
   name: 'as-drawer-root',
-  setup: setupDrawerRoot,
+  setup(def) {
+    def.anatomy.claim(DRAWER_FAMILY, { role: 'root' });
+    const root = setupOverlayRoot(def);
+    def.expose.method('openDrawer', root.openByMethod);
+
+    // C-DRAWER-CONTENT-ADMISSION-0001: `open` stays as asked while no Content can be shown.
+    const contentId = def.state.define<string>('contentId', { initialize: () => '' });
+    const admitted = def.state.define<boolean>('contentAdmitted', { initialize: () => false });
+    const seekContent = def.action('seekContent', (run) => {
+      const contents = run.anatomy.order.partsOf(DRAWER_FAMILY, 'content');
+      const id = contents.length === 0 ? '' : contents.at(0).id();
+      if (id === run.get(contentId)) return;
+      run.set(contentId, id);
+      run.set(admitted, false);
+      if (contents.length > 0) contents.at(0).call('adopt');
+    });
+    def.lifecycle.onCreated(seekContent);
+    def.anatomy.subscribeParts(DRAWER_FAMILY, 'content', seekContent);
+    def.expose.method(
+      'admit',
+      def.action<[string, boolean], void>('admit', (run, id, next) => {
+        // A second Content is a mistake, and does not speak for the first.
+        if (id === run.get(contentId)) run.set(admitted, next);
+      })
+    );
+
+    def.expose.action(
+      'dismiss',
+      def.action<[string], boolean>('dismiss', (run, reason) => {
+        root.ask(run, false, reason, 'pointer');
+        return true;
+      })
+    );
+
+    def.context.provide(DRAWER_SIDE_CONTEXT, (): { side: DrawerSide | '' } => ({ side: '' }));
+    def.context.provide(DRAWER_CONTEXT, (read) => ({
+      open: read.get(root.open),
+      contentAdmitted: read.get(admitted),
+      disabled: read.get(root.disabled),
+      a11yLabel: read.get(root.a11yLabel),
+      requestReason: read.get(root.requestReason),
+      focusReason: read.get(root.focusReason),
+    }));
+    return { open: root.open };
+  },
 });
 
 const drawerRoot = definePrototype({
   name: 'base-drawer-root',
-  setup(def) {
-    setupDrawerRoot(def);
+  setup() {
+    asDrawerRoot();
+    return (r) => r.slot();
   },
 });
 

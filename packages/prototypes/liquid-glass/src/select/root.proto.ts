@@ -1,5 +1,5 @@
 import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import { asSelectRoot } from '@proto.ui/prototypes-base/select';
+import { asSelectRoot } from '@proto.ui/prototypes-base/select/root/proto';
 import type { LiquidGlassSelectRootProps, LiquidGlassSelectRootExposes } from './types';
 
 export default definePrototype({
@@ -11,6 +11,6 @@ export default definePrototype({
       when: () => true,
       style: tw('inline-flex min-w-0 max-w-full'),
     });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 }) as Prototype<LiquidGlassSelectRootProps, LiquidGlassSelectRootExposes>;

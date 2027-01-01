@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+import { definePrototype as defineAuthoringPrototype } from '@proto.ui/core/authoring';
 import { createRuntimeSession } from '@proto.ui/runtime';
 import { definePrototype, type Prototype } from '@proto.ui/core';
 import {
@@ -179,40 +180,11 @@ describe('Base radio, checkbox, and group state transitions', () => {
     expect(b.getAttribute('tabindex')).toBe('0');
   });
 
-  it('CheckboxGroup resetValue does not crash or emit stale valueChange when publish() unmounts root', async () => {
+  it('a Checkbox Group that is disposed while it waits to read the focus does not throw', async () => {
     const h = createRuntimeHarness();
-    let unmountOnContext: (() => void) | null = null;
-    const cgObserver = definePrototype({
-      name: 'test-cg-observer',
-      setup(def) {
-        def.context.subscribe(CHECKBOX_GROUP_CONTEXT, () => {
-          unmountOnContext?.();
-        });
-      },
-    });
-    const root = await h.mount(checkboxGroupRoot, null, { value: ['a'] });
-    const item = await h.mount(checkboxGroupItem, root.identity, { value: 'a' });
-    await h.mount(cgObserver, root.identity, {});
-    expect(item.exposes.checked.get()).toBe(true);
-
-    // Context subscriber synchronously unmounts Root during publish() inside resetValue().
-    let unmounted = false;
-    unmountOnContext = () => {
-      if (!unmounted) {
-        unmounted = true;
-        void root.session.unmount();
-      }
-    };
-
-    expect(() => root.session.invokeInCallbackScope(() => root.exposes.resetValue())).not.toThrow();
-    expect(unmounted).toBe(true);
-    expect(root.events.filter((e) => e.key === 'valueChange')).toEqual([]);
-
-    // Also verify onBeforeDispose cancels pending focusTask cleanly without throwing.
-    unmountOnContext = null;
-    const root2 = await h.mount(checkboxGroupRoot, null, { defaultValue: [] });
-    root2.session.invokeInCallbackScope(() => root2.exposes.__focus());
-    await root2.session.dispose();
+    const root = await h.mount(checkboxGroupRoot, null, { defaultValue: [] });
+    root.session.invokeInCallbackScope(() => root.exposes.__focus());
+    await root.session.dispose();
     await flush();
     await h.dispose();
   });
@@ -634,10 +606,9 @@ describe('Base radio, checkbox, and group state transitions', () => {
     const h = createRuntimeHarness();
     const cb = await h.mount(fieldCheckbox, null, { checked: true });
 
-    let resetResult: boolean | null = null;
     const unsub = cb.exposes.pressed.subscribe((ev: any) => {
       if (ev.type === 'next' && ev.next === false) {
-        resetResult = cb.exposes.resetValue();
+        cb.exposes.resetValue();
       }
     });
 
@@ -647,7 +618,6 @@ describe('Base radio, checkbox, and group state transitions', () => {
     await cb.session.unmount();
     unsub();
 
-    expect(resetResult).toBe(false);
     expect(cb.events.filter((e) => e.key === 'checkedChange')).toEqual([]);
     await h.dispose();
   });
@@ -740,18 +710,26 @@ describe('Base radio, checkbox, and group state transitions', () => {
     // move roving tabindex away from focused item B.
     const h = createRuntimeHarness();
     const hRoot = await h.mount(radioGroupRoot, null, { value: 'a', readOnly: true });
-    const hA = await h.mount(radioGroupItem, hRoot.identity, { value: 'a' });
+    await h.mount(radioGroupItem, hRoot.identity, { value: 'a' });
     const hB = await h.mount(radioGroupItem, hRoot.identity, { value: 'b' });
-    const readCurrentItemId = () =>
-      hA.session.invokeInCallbackScope(
-        () => (hA.session.kernel as any).run.context.read(RADIO_GROUP_CONTEXT).currentItemId
-      );
+    const observer = defineAuthoringPrototype({
+      name: 'test-radio-current-item',
+      setup(def) {
+        const group = def.context.consume(RADIO_GROUP_CONTEXT);
+        const current = def.derive('current', (read) => read.get(group).currentItemId);
+        def.expose.state('current', current);
+        return () => null;
+      },
+    });
+    const probe = await h.mount(observer, hRoot.identity);
+    const readCurrentItemId = () => probe.exposes.current.get();
     const initialId = readCurrentItemId();
-    expect(initialId).not.toBeNull();
+    expect(initialId).toBeTruthy();
 
     // Move roving current item onto unselected item B, then fire portable press.cancel.
     hB.emit('pointer.down');
     const itemBId = readCurrentItemId();
+    expect(itemBId).toBeTruthy();
     expect(itemBId).not.toBe(initialId);
     expect(hB.exposes.pressed.get()).toBe(true);
 

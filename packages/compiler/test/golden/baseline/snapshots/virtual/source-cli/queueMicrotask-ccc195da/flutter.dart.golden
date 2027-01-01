@@ -76,7 +76,6 @@ class queueMicrotaskState extends State<queueMicrotask> {
         return input != null ? input : localActive;
       }
 
-      (queueMicrotaskData1,)? pendingEffect;
       if (_inputs.disabled) {
         return;
       }
@@ -84,14 +83,12 @@ class queueMicrotaskState extends State<queueMicrotask> {
       if (_inputs.active == null) {
         localActive = next;
       }
-      pendingEffect = (queueMicrotaskData1(active: next),);
+      final operand = queueMicrotaskData1(active: next);
       _localActive = localActive;
       setState(() {});
-      if (pendingEffect case (final prepared,)) {
-        _actions.effect(() {
-          widget.onActiveChange?.call(prepared);
-        });
-      }
+      _actions.effect(() {
+        widget.onActiveChange?.call(operand);
+      });
       return;
     });
   }

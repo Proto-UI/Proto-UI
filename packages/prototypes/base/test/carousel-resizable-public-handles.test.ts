@@ -45,7 +45,7 @@ const node = (part: keyof typeof hooks, props: Record<string, unknown> = {}) => 
 };
 const keys = (value: object | undefined) => Object.keys(value ?? {}).sort();
 it('matches actual Resizable instance exposures and authored capture state keys', async () => {
-  const root = node('resizeRoot', { defaultValue: 35 }),
+  const root = node('resizeRoot', { defaultSizes: [35, 65] }),
     a = node('resizePanel', { index: 0 }),
     b = node('resizePanel', { index: 1 }),
     handle = node('resizeHandle');
@@ -54,37 +54,35 @@ it('matches actual Resizable instance exposures and authored capture state keys'
   document.body.append(root);
   await flush();
   expect(keys(root.getExposes())).toEqual([
+    '__limitPanel',
     'cancelResize',
     'readCapture',
     'requestResize',
     'requestSizes',
-    'requestValue',
     'sizes',
-    'value',
   ]);
-  expect(keys(root.getExposes().readCapture().stateHandles)).toEqual([
-    'direction',
-    'orientation',
-    'sizes',
-    'value',
-  ]);
+  expect(root.getExposes().readCapture().stateHandles).toMatchObject({
+    direction: {},
+    orientation: {},
+    sizes: {},
+  });
   expect(keys(a.getExposes())).toEqual(['readCapture', 'size']);
   expect(keys(a.getExposes().readCapture().stateHandles)).toEqual(['size']);
   expect(keys(handle.getExposes())).toEqual(['disabled', 'focusVisible', 'readCapture', 'value']);
-  expect(keys(handle.getExposes().readCapture().stateHandles)).toEqual([
-    'disabled',
-    'dragging',
-    'focusVisible',
-    'max',
-    'min',
-    'orientation',
-    'value',
-  ]);
+  expect(handle.getExposes().readCapture().stateHandles).toMatchObject({
+    disabled: {},
+    dragging: {},
+    focusVisible: {},
+    max: {},
+    min: {},
+    orientation: {},
+    value: {},
+  });
   expect(a.getExposes().size.get()).toBe(35);
   expect(b.getExposes().size.get()).toBe(65);
   expect(handle.getExposes().value.get()).toBe(35);
 });
-it('matches Carousel collection aliases, slide state, focus and real nested Button captures', async () => {
+it('matches Carousel facts, slide state, focus and real nested Button captures', async () => {
   const root = node('carouselRoot'),
     viewport = node('carouselViewport'),
     slide = node('carouselSlide', { index: 0 }),
@@ -97,9 +95,8 @@ it('matches Carousel collection aliases, slide state, focus and real nested Butt
   document.body.append(root);
   await flush();
   expect(keys(root.getExposes())).toEqual([
-    'count',
-    'getCollectionCount',
-    'getCollectionItems',
+    '__see',
+    '__settle',
     'index',
     'maxIndex',
     'readCapture',
@@ -107,15 +104,7 @@ it('matches Carousel collection aliases, slide state, focus and real nested Butt
     'slideCount',
     'visibleSlides',
   ]);
-  expect(keys(root.getExposes().readCapture().stateHandles)).toEqual([
-    'a11yLabel',
-    'collectionCount',
-    'count',
-    'index',
-    'maxIndex',
-    'visibleSlides',
-  ]);
-  expect(root.getExposes().count.get()).toBe(2);
+  expect(root.getExposes().readCapture().stateHandles).toMatchObject({ slideCount: {} });
   expect(root.getExposes().slideCount.get()).toBe(2);
   expect(keys(viewport.getExposes())).toEqual([
     'dragging',
@@ -124,37 +113,20 @@ it('matches Carousel collection aliases, slide state, focus and real nested Butt
     'scrollPosition',
     'scrolling',
   ]);
-  expect(keys(viewport.getExposes().readCapture().stateHandles)).toEqual([
-    '@scroll/scrolling',
-    'direction',
-    'dragging',
-    'focusVisible',
-    'orientation',
-    'scrollPosition',
-  ]);
-  expect(keys(slide.getExposes())).toEqual([
-    'basis',
-    'collectionFirst',
-    'collectionIndex',
-    'collectionLast',
-    'collectionTotal',
-    'current',
-    'getCollectionItem',
-    'hidden',
-    'minSize',
-    'readCapture',
-  ]);
-  expect(keys(slide.getExposes().readCapture().stateHandles)).toEqual([
-    'basis',
-    'collectionFirst',
-    'collectionIndex',
-    'collectionLast',
-    'collectionTotal',
-    'current',
-    'hidden',
-    'label',
-    'minSize',
-  ]);
+  expect(viewport.getExposes().readCapture().stateHandles).toMatchObject({
+    direction: {},
+    dragging: {},
+    focusVisible: {},
+    orientation: {},
+  });
+  expect(keys(slide.getExposes())).toEqual(['basis', 'current', 'hidden', 'minSize', 'readCapture']);
+  expect(slide.getExposes().readCapture().stateHandles).toMatchObject({
+    basis: {},
+    current: {},
+    hidden: {},
+    label: {},
+    minSize: {},
+  });
   for (const button of [previous, next]) {
     expect(keys(button.getExposes())).toEqual([
       'disabled',

@@ -1,4 +1,5 @@
 import { webAnchors } from '@proto.ui/module-base';
+import { arrowRoom, drawArrow, surfaceRest } from './surface-arrow';
 import { composedParent, observeAnchorMotion } from './anchor-motion';
 import {
   createTargetAlignmentLease,
@@ -6,7 +7,6 @@ import {
   observeResizeBoxes,
   sameSizeMatch,
 } from './target-alignment-host';
-import { resolveWebInputOriginAnchor } from './input-origin-anchor';
 import { observeRootSpace } from './root-space-observer';
 import {
   createBorderBoxSizeLease,
@@ -28,6 +28,7 @@ import {
   type Middleware,
   type Placement,
   type Platform,
+  type VirtualElement,
 } from '@floating-ui/dom';
 import type {
   AnchoredPositionAlign,
@@ -37,6 +38,8 @@ import type {
   TargetAlignmentStatus,
 } from '@proto.ui/core';
 import type { AnchoredPositionHost, AnchoredPositionHostLease } from '../caps';
+import { anchorBox } from './anchored-position';
+import { ownAnchorTranslation } from './anchor-translation';
 
 function toPlacement(config: AnchoredPositionConfig): Placement {
   return config.align === 'center' ? config.side : `${config.side}-${config.align}`;
@@ -124,11 +127,21 @@ function observePositionScroll(reference: HTMLElement, floating: HTMLElement, up
   };
 }
 
+/** Measures a surface without the room of its arrow and with what a motion hides of it. */
+const surfacePlatform: Platform = {
+  ...domPlatform,
+  getDimensions(element) {
+    const { width, height } = domPlatform.getDimensions(element) as Dimensions;
+    const room = surfaceRest(element as HTMLElement);
+    return { width: width - room.width, height: height - room.height };
+  },
+};
+
 /** Only the first rect measurement uses natural size; size() must read the real capped box. */
 function intrinsicPlatform(initial: Dimensions): Platform {
   let first = true;
   return {
-    ...domPlatform,
+    ...surfacePlatform,
     async getElementRects(input) {
       const rects = await domPlatform.getElementRects.call(this, input);
       if (!first) return rects;
@@ -167,47 +180,13 @@ function virtualReferenceFor(anchor: HTMLElement) {
   };
 }
 
-/**
- * The anchor's own paint translation, not an ancestor's. `transform` matrices
- * do not include the independent CSS `translate` property, which still shifts
- * `getBoundingClientRect` and would otherwise move the popper basis.
- */
-function ownAnchorTranslation(anchor: HTMLElement): { x: number; y: number } {
-  let x = 0;
-  let y = 0;
-  const view = anchor.ownerDocument?.defaultView;
-  const readStyle =
-    view?.getComputedStyle ?? (typeof getComputedStyle === 'function' ? getComputedStyle : null);
-  if (typeof readStyle !== 'function') return { x, y };
-  const style = readStyle(anchor);
-  const transform = style.transform;
-  const Matrix =
-    view?.DOMMatrixReadOnly ??
-    (typeof DOMMatrixReadOnly !== 'undefined' ? DOMMatrixReadOnly : undefined);
-  if (transform && transform !== 'none' && Matrix) {
-    const matrix = new Matrix(transform);
-    x += matrix.m41;
-    y += matrix.m42;
-  }
-  const translate = style.translate;
-  if (translate && translate !== 'none') {
-    const [tx, ty] = translate.trim().split(/\s+/);
-    x += cssLengthToPx(tx, rectBasis(anchor, 'x'));
-    y += cssLengthToPx(ty ?? '0px', rectBasis(anchor, 'y'));
-  }
-  return { x, y };
-}
-
-function rectBasis(anchor: HTMLElement, axis: 'x' | 'y'): number {
-  const rect = anchor.getBoundingClientRect();
-  return axis === 'x' ? rect.width : rect.height;
-}
-
-function cssLengthToPx(value: string | undefined, basis: number): number {
-  const text = value?.trim();
-  if (!text || text === 'none') return 0;
-  const n = Number.parseFloat(text);
-  return Number.isFinite(n) ? (text.endsWith('%') ? (n / 100) * basis : n) : 0;
+/** A box of the viewport. It moves with nothing. */
+function boxReference(element: HTMLElement, box: ReturnType<typeof anchorBox>) {
+  const reference: VirtualElement = {
+    contextElement: element,
+    getBoundingClientRect: () => box,
+  };
+  return { element, reference, isLive: () => true };
 }
 
 function positionReference(anchor: HTMLElement, config: AnchoredPositionConfig) {
@@ -288,15 +267,16 @@ function middlewareFor(
       boundary,
       rootBoundary: 'viewport',
       padding: config.collisionPadding,
-      apply({ availableWidth, availableHeight, rects }) {
+      apply({ availableWidth, availableHeight, rects, elements }) {
         if (!isCurrent()) return;
         available?.(availableWidth, availableHeight);
         if (!isCurrent()) return;
+        const room = arrowRoom(elements.floating);
         for (const [name, value] of [
           ['--proto-ui-anchor-width', `${rects.reference.width}px`],
           ['--proto-ui-anchor-height', `${rects.reference.height}px`],
-          ['--proto-ui-available-width', `${availableWidth}px`],
-          ['--proto-ui-available-height', `${availableHeight}px`],
+          ['--proto-ui-available-width', `${availableWidth + room.width}px`],
+          ['--proto-ui-available-height', `${availableHeight + room.height}px`],
         ]) {
           if (!isCurrent()) return;
           if (!projected.write(name, value)) return;
@@ -306,15 +286,22 @@ function middlewareFor(
   );
   middleware.push({
     name: 'growthOrigin',
-    fn({ x, y, placement, rects: { reference, floating } }) {
+    fn({ x, y, placement, elements, rects: { reference, floating } }) {
       if (!isCurrent()) return {};
       const { side } = fromPlacement(placement);
+      const vertical = side === 'top' || side === 'bottom';
+      drawArrow(
+        elements.floating,
+        side,
+        vertical ? reference.x + reference.width / 2 - x : reference.y + reference.height / 2 - y,
+        vertical ? floating.width : floating.height,
+        config.overAnchor ? {} : config
+      );
       const along = (start: number, size: number, own: number, room: number) =>
         `${Math.min(room, Math.max(0, start + size / 2 - own))}px`;
-      const origin =
-        side === 'top' || side === 'bottom'
-          ? `${along(reference.x, reference.width, x, floating.width)} ${side === 'top' ? '100%' : '0%'}`
-          : `${side === 'left' ? '100%' : '0%'} ${along(reference.y, reference.height, y, floating.height)}`;
+      const origin = vertical
+        ? `${along(reference.x, reference.width, x, floating.width)} ${side === 'top' ? '100%' : '0%'}`
+        : `${side === 'left' ? '100%' : '0%'} ${along(reference.y, reference.height, y, floating.height)}`;
       projected.write('--proto-ui-transform-origin', origin);
       return {};
     },
@@ -478,8 +465,11 @@ function pinAnchoredStrategy(
     : side === 'top'
       ? anchor.top - height - sideOffset
       : anchor.bottom + sideOffset;
+  const root = floating.getRootNode() as Document | ShadowRoot;
+  // A hidden element cannot keep focus. A reopened surface may already have it when it is placed.
+  const hide = !floating.contains(root.activeElement ?? null);
   for (const [name, value] of [
-    ['visibility', 'hidden'],
+    ...(hide ? [['visibility', 'hidden']] : []),
     ['position', config.strategy],
     ['left', `${x}px`],
     ['top', `${y}px`],
@@ -567,13 +557,19 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         previous?.dispose();
       };
       const referenceFor = (anchor: unknown, config: AnchoredPositionConfig) => {
+        const { floating } = connection;
+        if (config.x !== undefined && config.y !== undefined && isElement(floating))
+          return boxReference(
+            floating.ownerDocument.documentElement,
+            anchorBox(config.x, config.y, config.anchorWidth, config.anchorHeight)
+          );
         if (isElement(anchor))
           return {
             element: anchor,
             reference: positionReference(anchor, config),
             isLive: () => true,
           };
-        return resolveWebInputOriginAnchor(anchor);
+        return null;
       };
 
       const position = async (moving = false) => {
@@ -649,6 +645,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
               result = await computePosition(reference.reference, floating, {
                 placement: toPlacement(config),
                 strategy: config.strategy,
+                platform: surfacePlatform,
                 middleware: middlewareFor(
                   config,
                   isCurrent,
@@ -707,6 +704,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         // from being overwritten by this measurement's continuation.
         const scroll = { left: floating.scrollLeft, top: floating.scrollTop };
         const measurement = { changed: false, restored: false };
+        const room = surfaceRest(floating);
         let naturalDimensions: Dimensions | undefined;
         let failed = false;
         try {
@@ -715,8 +713,8 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           if (
             moving &&
             natural &&
-            floating.offsetWidth === Math.round(natural.width) &&
-            floating.offsetHeight === Math.round(natural.height) &&
+            floating.offsetWidth === Math.round(natural.width + room.width) &&
+            floating.offsetHeight === Math.round(natural.height + room.height) &&
             floating.scrollWidth <= floating.clientWidth &&
             floating.scrollHeight <= floating.clientHeight
           ) {
@@ -730,7 +728,10 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
               // a native viewport uncapped while awaiting one of those.
               if ('then' in measured)
                 throw new TypeError('Floating UI DOM dimensions must be synchronous');
-              return measured;
+              return {
+                width: measured.width - room.width,
+                height: measured.height - room.height,
+              };
             },
             isCurrent,
             measurement
@@ -886,15 +887,12 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         const ownScroll = observePositionScroll(reference.element, floating, () =>
           ownMotion.invalidate()
         );
-        const stopInvalidation =
-          resolveWebInputOriginAnchor(anchor)?.subscribeInvalidation(retireAll);
         const teardown = () => {
           webAnchors.delete(floating);
           stopAuto();
           ownMotion.dispose();
           if (motion === ownMotion) motion = null;
           stopRoot();
-          stopInvalidation?.();
           ownScroll.dispose();
           if (scrollObservation === ownScroll) scrollObservation = null;
         };
@@ -902,7 +900,8 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           teardown();
           return;
         }
-        webAnchors.set(floating, reference.element);
+        // A point is no control that the surface could grow out of.
+        if (reference.element === anchor) webAnchors.set(floating, reference.element);
         motion = ownMotion;
         scrollObservation = ownScroll;
         cleanup = teardown;
@@ -919,7 +918,10 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
             !Object.is(connection.floating, next.floating) ||
             Boolean(connection.targetAlignment) !== Boolean(next.targetAlignment) ||
             !sameSizeMatch(connection.sizeMatch, next.sizeMatch);
-          if (!Object.is(connection.anchor, next.anchor)) {
+          const moved = (['x', 'y', 'anchorWidth', 'anchorHeight'] as const).some(
+            (name) => connection.config[name] !== next.config[name]
+          );
+          if (moved || !Object.is(connection.anchor, next.anchor)) {
             // Another anchor is a new opening, so the surface appears in its place.
             glide?.dispose();
             glide = null;
@@ -928,7 +930,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           // A new explicit sizing connection is a new owner generation even
           // when its element identities stay equal. Reentrant config/status
           // handoffs must not leave the prior synchronous size writer current.
-          if (targetsChanged || next.sizeMatch) restart();
+          if (targetsChanged || moved || next.sizeMatch) restart();
           else invalidate();
         },
         requestUpdate() {

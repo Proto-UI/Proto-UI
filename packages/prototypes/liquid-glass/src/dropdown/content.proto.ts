@@ -27,7 +27,7 @@ export default definePrototype<DropdownContentProps, DropdownContentExposes>({
     setupMenuPanel(def);
     // Keep the existing entry animation within Base's finite perceptual phase.
     // A forwards-filled identity transform must not survive into optical rest.
-    behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 0 });
+    def.props.setDefaults({ appear: true, enterDuration: 150, leaveDuration: 0 });
     def.feedback.style.use(
       tw(
         MENU,
@@ -59,7 +59,7 @@ export default definePrototype<DropdownContentProps, DropdownContentExposes>({
       when: (w) =>
         w.all(
           w.state(behavior.stateHandles.open).eq(true),
-          w.state(behavior.asTransition.transitionState).eq('entering'),
+          w.state(behavior.stateHandles.transitionState).eq('entering'),
           w.meta('preference.reducedMotion').eq('no-preference')
         ),
       intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95 duration-150')),

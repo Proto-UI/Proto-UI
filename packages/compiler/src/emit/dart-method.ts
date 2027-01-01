@@ -129,13 +129,13 @@ export function snapshotParams(
   out: Stmt[] = env.out
 ): void {
   for (const p of fn.params) {
-    if (!ctx.data.listKind(p.type)) continue;
+    if (!ctx.data.holdsList(p.type)) continue;
     const current = (env.locals.get(p.id)! as Extract<Expr, { kind: 'name' }>).name;
     const snapshot = env.names.take(`${current}Snapshot`);
     out.push({
       kind: 'final',
       name: snapshot,
-      init: snapshotListExpr(ctx.data, name(current), p.type),
+      init: snapshotListExpr(ctx.data, name(current), p.type, ctx.host.support),
     });
     env.locals.set(p.id, name(snapshot));
   }
@@ -144,7 +144,8 @@ export function snapshotParams(
 export function lowerDartMethod(
   ctx: DartMethodContext,
   fn: Behavior,
-  mode: 'pure' | 'action' | 'task'
+  mode: 'pure' | 'action' | 'task',
+  synchronous = false
 ): Member {
   const env = emptyEnv(ctx.locals());
   const params = bindParams(ctx, fn, env);
@@ -189,7 +190,11 @@ export function lowerDartMethod(
     kind: 'call',
     fn: member(
       name(ctx.queue.name),
-      ctx.info.partActions.has(fn.binding.id) ? 'runWithParts' : 'run'
+      synchronous
+        ? 'runSynchronous'
+        : ctx.info.partActions.has(fn.binding.id)
+          ? 'runWithParts'
+          : 'run'
     ),
     types: [ret],
     args: [{ kind: 'closure', body: env.out }],

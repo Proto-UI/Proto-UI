@@ -67,7 +67,33 @@ cases:
     title: Edge and target placements follow the rendered reference and stop sampling at rest
     covers: [C-ANCHORED-POSITIONING-0001-E, C-ANCHORED-POSITIONING-0001-G]
     expectation: track-each-transformed-frame-stop-at-rest-and-revoke-on-disposal
+  - id: T-ANCHORED-POSITIONING-0001-CASE-POINT
+    title: A panel at a point or beside a box has one place on the Web and in GPUI
+    covers: [C-ANCHORED-POSITIONING-0001-POINT]
+    expectation: the-same-fourteen-places-with-and-without-a-portal-in-the-first-frame
+  - id: T-ANCHORED-POSITIONING-0001-CASE-ARROW
+    title: The arrow points at the anchor in the colours of the surface
+    covers: [C-ANCHORED-POSITIONING-0001-ARROW]
+    expectation: tip-at-the-anchor-base-over-the-border-and-nothing-near-a-corner
 implementations:
+  - id: positioning-arrow-web
+    kind: module-test
+    status: passing
+    path: packages/modules/positioning/test/surface-arrow.test.ts
+    required: true
+    consumesCases: [T-ANCHORED-POSITIONING-0001-CASE-ARROW]
+  - id: positioning-point-web
+    kind: module-test
+    status: passing
+    path: packages/modules/positioning/test/anchored-position-realm.test.ts
+    required: true
+    consumesCases: [T-ANCHORED-POSITIONING-0001-CASE-POINT]
+  - id: positioning-point-gpui
+    kind: runtime-test
+    status: passing
+    path: packages/compiler/test/consumers/gpui/tests/positioning/mod.rs
+    required: true
+    consumesCases: [T-ANCHORED-POSITIONING-0001-CASE-POINT, T-ANCHORED-POSITIONING-0001-CASE-ARROW]
   - id: positioning-anchor-motion
     kind: module-test
     status: passing
@@ -190,10 +216,18 @@ verifies:
         - C-ANCHORED-POSITIONING-0001-F
         - C-ANCHORED-POSITIONING-0001-G
         - C-ANCHORED-POSITIONING-0001-I
+        - C-ANCHORED-POSITIONING-0001-POINT
+        - C-ANCHORED-POSITIONING-0001-ARROW
 exercises:
   modules: [M-POSITIONING-0001]
   hostCaps: [HC-ANCHORED-POSITION-0001]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: extended
+    summary: Place a panel beside a box of the viewport on the Web and in GPUI.
+  - version: 0.4.0-alpha.0
+    change: extended
+    summary: Place a panel at a point, with an arrow, on the Web and in GPUI.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Exercise per-frame anchor tracking and observation cleanup for both placement policies.

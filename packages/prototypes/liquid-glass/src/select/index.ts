@@ -1,8 +1,4 @@
 import type { Prototype } from '@proto.ui/core';
-import selectRootProto from './root.proto';
-import selectTriggerProto from './trigger.proto';
-import selectContentProto from './content.proto';
-import selectItemProto from './item.proto';
 import selectSurfaceProto from './surface.proto';
 import selectViewportProto from './viewport.proto';
 import selectItemTextProto from './item-text.proto';
@@ -11,49 +7,23 @@ import selectLabelProto from './label.proto';
 import selectSeparatorProto from './separator.proto';
 import selectValueProto from './value.proto';
 import type {
-  LiquidGlassSelectContentExposes,
-  LiquidGlassSelectContentProps,
   LiquidGlassSelectGroupExposes,
   LiquidGlassSelectGroupProps,
-  LiquidGlassSelectItemExposes,
-  LiquidGlassSelectItemProps,
   LiquidGlassSelectItemTextProps,
   LiquidGlassSelectLabelExposes,
   LiquidGlassSelectLabelProps,
-  LiquidGlassSelectRootExposes,
-  LiquidGlassSelectRootProps,
   LiquidGlassSelectSeparatorExposes,
   LiquidGlassSelectSeparatorProps,
   LiquidGlassSelectSurfaceProps,
-  LiquidGlassSelectTriggerExposes,
-  LiquidGlassSelectTriggerProps,
   LiquidGlassSelectValueExposes,
   LiquidGlassSelectValueProps,
   LiquidGlassSelectViewportProps,
 } from './types';
 
-export const selectRoot: Prototype<LiquidGlassSelectRootProps, LiquidGlassSelectRootExposes> =
-  selectRootProto as Prototype<LiquidGlassSelectRootProps, LiquidGlassSelectRootExposes>;
-export const liquidGlassSelectRoot = selectRoot;
-export const selectTrigger: Prototype<
-  LiquidGlassSelectTriggerProps,
-  LiquidGlassSelectTriggerExposes
-> = selectTriggerProto as Prototype<
-  LiquidGlassSelectTriggerProps,
-  LiquidGlassSelectTriggerExposes
->;
-export const liquidGlassSelectTrigger = selectTrigger;
-export const selectContent: Prototype<
-  LiquidGlassSelectContentProps,
-  LiquidGlassSelectContentExposes
-> = selectContentProto as Prototype<
-  LiquidGlassSelectContentProps,
-  LiquidGlassSelectContentExposes
->;
-export const liquidGlassSelectContent = selectContent;
-export const selectItem: Prototype<LiquidGlassSelectItemProps, LiquidGlassSelectItemExposes> =
-  selectItemProto as Prototype<LiquidGlassSelectItemProps, LiquidGlassSelectItemExposes>;
-export const liquidGlassSelectItem = selectItem;
+export { default as selectRoot, default as liquidGlassSelectRoot } from './root.proto';
+export { default as selectTrigger, default as liquidGlassSelectTrigger } from './trigger.proto';
+export { default as selectContent, default as liquidGlassSelectContent } from './content.proto';
+export { default as selectItem, default as liquidGlassSelectItem } from './item.proto';
 
 const selectValue: Prototype<LiquidGlassSelectValueProps, LiquidGlassSelectValueExposes> =
   selectValueProto as Prototype<LiquidGlassSelectValueProps, LiquidGlassSelectValueExposes>;

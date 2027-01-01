@@ -92,7 +92,10 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
       const host = document.createElement('div');
       document.body.append(host);
       const entries = Object.entries(duostrapButtonRestFill);
-      const css = readFileSync(process.cwd() + '/apps/www/src/styles/tailwindcss.css', 'utf8');
+      const css = readFileSync(
+        process.cwd() + '/apps/www/src/styles/proto-ui-tokens.generated.css',
+        'utf8'
+      );
       views.push(
         await renderDemo({
           runtime,
@@ -121,7 +124,7 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
           duostrapButtonPressedFill,
         ]) {
           const token = recipe[variant as keyof typeof recipe];
-          const rule = css.split(`[class~='${token}']`)[1]?.split('}')[0];
+          const rule = css.split(`[data-pui-style~="${token}"]`)[1]?.split('}')[0];
           const [color, image, , offset] = token.slice(4, -1).split('_');
           expect(rule, token).toContain(`background-color: ${color};`);
           expect(rule, token).toContain(`background-position: 0 ${offset};`);
@@ -169,6 +172,47 @@ for (const runtime of ['react', 'vue', 'vue2'] as const)
       expect(context.refs['base-textarea-root']!.localName).toBe('textarea');
       expect(context.refs['lucide-search-icon']!.querySelector('path')).toBeTruthy();
     }, 60000);
+
+    it('sees the parts that the framework attached first', async () => {
+      const host = document.createElement('div');
+      document.body.append(host);
+      const part = (prototypeId: string, ref: string, props = {}, children: any[] = []) => ({
+        kind: 'proto' as const,
+        prototypeId,
+        ref,
+        props,
+        children,
+      });
+      let refs!: DemoSetupContext['refs'];
+      const demo = {
+        type: 'demo' as const,
+        root: {
+          kind: 'box' as const,
+          children: [
+            part('liquid-glass-toggle-group-root', 'group', { defaultValue: ['day'] }, [
+              part('liquid-glass-toggle-group-indicator', 'mark'),
+              part('liquid-glass-toggle-group-item', 'day', { value: 'day' }, ['Day']),
+              part('liquid-glass-toggle-group-item', 'week', { value: 'week' }, ['Week']),
+            ]),
+            part('base-popover-root', 'popover', { open: true, a11yLabel: 'Fallback' }, [
+              part('base-popover-content', 'panel', {}, [
+                part('base-popover-title', 'title', {}, ['Share']),
+              ]),
+            ]),
+          ],
+        },
+        setup: (context: DemoSetupContext) => void ({ refs } = context),
+      };
+      views.push(await renderDemo({ runtime, host, automaticMaterialScene: false, demo }));
+      // The segment leaves its fill to the mark, and the title names the panel alone.
+      await vi.waitFor(() => {
+        const tokens = refs.day!.getAttribute('data-pui-style')?.split(' ');
+        expect(tokens).toContain('text-primary-foreground');
+        expect(tokens).toContain('bg-transparent');
+        expect(refs.panel!.getAttribute('aria-labelledby')).toBe(refs.title!.id);
+        expect(refs.panel!.hasAttribute('aria-label')).toBe(false);
+      });
+    });
 
     it('commits props, projected style and events without replacing a public handle', async () => {
       const host = document.createElement('div');

@@ -7,14 +7,14 @@ lifecycleRationale:
   en: Draft catalog relation for an implemented family projection against the pinned Duostrap vocabulary. Stable admission requires real consumers, browser/native evidence and independent review; source presence and private package availability are not release or conformance admission.
 summary: Bootstrap Popover family over P-BASE-POPOVER with pinned vocabulary.
 statement:
-  en: 'The family parts each invoke their matching public Base hook exactly once and preserve the complete Base protocol. Root is semantic-only; Content owns the pinned popover shell (1px border, 276px cap with available-space clamp, rgba .2 border, 6px radius, source shadow, default right placement and 10px offset). Title retains its 8px/14px header inset and #ebebeb divider, with paired semantic secondary fill and foreground for the Proto UI light/dark adaptation; Close stays a requester.'
+  en: 'The family parts each invoke their matching public Base hook exactly once and preserve the complete Base protocol. Root is semantic-only; Content owns the pinned popover shell (1px border, 276px cap with available-space clamp, rgba .2 border, 6px radius, source shadow, default right placement, 10px offset and the arrow of 20px by 10px in it). Title retains its 8px/14px header inset and #ebebeb divider, with paired semantic secondary fill and foreground for the Proto UI light/dark adaptation; Close stays a requester.'
 criteria:
   - id: P-DUOSTRAP-POPOVER-BASE
     text:
       en: Invoke asPopover* hooks() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias, jQuery/plugin API or Base.setup call.
   - id: P-DUOSTRAP-POPOVER-VISUAL
     text:
-      en: 'Root is semantic-only; Content owns the pinned popover shell (1px border, 276px cap with available-space clamp, rgba .2 border, 6px radius, source shadow, default right placement and 10px offset). Title retains its 8px/14px header inset and #ebebeb divider, with paired semantic secondary fill and foreground for the Proto UI light/dark adaptation; Close stays a requester.'
+      en: 'Root is semantic-only; Content owns the pinned popover shell (1px border, 276px cap with available-space clamp, rgba .2 border, 6px radius, source shadow, default right placement, 10px offset and the arrow of 20px by 10px in it). Title retains its 8px/14px header inset and #ebebeb divider, with paired semantic secondary fill and foreground for the Proto UI light/dark adaptation; Close stays a requester.'
   - id: P-DUOSTRAP-POPOVER-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens and Rules with explicit finite physical translation; no website-only CSS, Glyphicons, upstream JavaScript or Adapter component-name dispatch may supply default intent.
@@ -43,6 +43,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: revised
     summary: Define the paired semantic title palette used by the readable light/dark adaptation while retaining header geometry and divider.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Content has the arrow of the pinned source and scrolls inside, so that the arrow is not cut.
 tags:
   - prototype
   - duostrap

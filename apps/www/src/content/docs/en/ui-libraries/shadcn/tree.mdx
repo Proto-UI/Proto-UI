@@ -31,17 +31,14 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
 
 Consume from the workspace package for Web frameworks, or compile directly to native GPUI and Flutter code.
 
-<CodeExample
-  usage={getPrototypeUsage('shadcn/tree')}
-  initialHost="wc"
-  label="Tree usage example"
-/>
+<CodeExample usage={getPrototypeUsage('shadcn/tree')} initialHost="wc" label="Tree usage example" />
 
 ### Structure & Accessibility
 
 - Give each `Item` a unique `nodeKey` and set `parentKey` to its parent branch's key. Invalid configurations such as duplicate keys, missing parents, or cycles are ignored so the active tree stays valid.
 - Place child items inside a `TreeGroup` whose `nodeKey` matches its branch `Item`; Tree automatically links and cleans up `aria-controls` and `aria-labelledby` attributes as nodes mount and unmount.
 - Collapsing a branch hides its `TreeGroup` without removing the underlying hierarchy. If focus was inside the collapsed branch, focus moves to the visible ancestor without stealing focus from outside the tree.
+- **One line per row**: Put `Item` and its `Toggle` side by side in one flex row without a gap. The Item keeps a column free at its start and the Toggle draws its own arrow there, so names of one level start at the same place with or without an arrow. The content of a `Toggle` is only its accessible name.
 - **Keyboard navigation**: `ArrowUp` / `ArrowDown`, `Home` / `End`, and first-letter typeahead move focus in visual order. In LTR mode, `ArrowRight` expands a branch or enters its first child and `ArrowLeft` collapses or moves to the parent; `direction="rtl"` mirrors indentation guides and swaps horizontal arrow mappings.
 
 ### Style Profiles (`styleProfile`)
@@ -50,9 +47,9 @@ Supports `vega`, `nova`, `maia`, `lyra`, `mira`, `luma`, `sera`, `rhea`, and `ne
 
 ## Examples
 
-### Embedded Sidebar Appearance
+### In a sidebar
 
-Set `appearance="embedded"` on `Root` to strip the outer card border and propagate a subtle sidebar row style automatically to descendant `Item`s (any individual `Item` can still override `appearance`).
+Set `appearance="embedded"` on `Root` when the tree stands in a sidebar or card. Hover and selection are then tints of the text colour instead of the page's accent colours, so they show on any surface. Every `Item` takes the value of its `Root` unless it sets its own.
 
 <PrototypePreviewer
   demoId="demo-shadcn-tree-embedded"
@@ -131,7 +128,6 @@ Set `direction="rtl"` on `Root` to mirror indentation guides and swap Left/Right
   rows={[
     { name: 'Group.nodeKey', type: 'string', default: "''" },
     { name: 'Toggle.nodeKey', type: 'string', default: "''" },
-    { name: 'Toggle.size', type: "'default' | 'icon'", default: 'default' },
     { name: 'Toggle.disabled', type: 'boolean', default: 'false' },
     {
       name: 'Toggle.styleProfile',
@@ -157,9 +153,9 @@ Set `direction="rtl"` on `Root` to mirror indentation guides and swap Left/Right
       description: 'Emitted when branch expansion changes are requested',
     },
     {
-      name: 'getTree',
-      type: '() => TreeEntry[]',
-      description: 'Returns the current validated tree snapshot',
+      name: 'getKeys',
+      type: '() => string[]',
+      description: 'Every key, parents before their children. Empty while the hierarchy is invalid',
     },
     {
       name: 'getExpandedKeys',

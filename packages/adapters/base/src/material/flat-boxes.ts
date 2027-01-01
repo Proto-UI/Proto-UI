@@ -1,4 +1,5 @@
 import { RootMotion, shownTouchLight } from '@proto.ui/module-feedback/web';
+import { isBentLabel } from './lens-labels';
 import { readPaintedGlass, type PaintedGlass } from './painted-glass';
 
 type Corner = Readonly<{ x: number; y: number }>;
@@ -273,6 +274,12 @@ function hasTextIn(
   });
 }
 
+/**
+ * The glass is a picture inside its host, so a plain blur of the host blurs both alike.
+ */
+export const isBlurred = (css: { filter?: string }): boolean =>
+  /^blur\([\d.]+px\)$/.test(css.filter ?? '');
+
 /** What makes a layer besides position, level, opacity, scale and place, with its initial value. */
 const ORDER_EFFECTS = [
   ['filter', 'none'],
@@ -397,7 +404,9 @@ export function createFlatBoxes(
       const css = style(node) as unknown as Record<string, string | undefined>;
       return (
         !!node.shadowRoot ||
-        ORDER_EFFECTS.some(([key, initial]) => set(css[key], initial)) ||
+        ORDER_EFFECTS.some(
+          ([key, initial]) => set(css[key], initial) && !(key === 'filter' && isBentLabel(node))
+        ) ||
         /matrix3d/.test(css.transform ?? '') ||
         TOP_LAYER.some((state) => matches(node, state))
       );

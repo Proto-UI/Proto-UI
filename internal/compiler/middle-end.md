@@ -114,7 +114,11 @@ For example, `emit(changed, get(count)); set(count, 2)` captures the earlier cou
 
 ### Conditional effect preparation
 
-For structured action/task bodies, each deferred effect has a fixed optional typed tuple. The empty tuple also records whether a zero-operand or literal-only effect was reached. Literals remain literals in the committed operation, preserving static host operation selection. A `prepared` operand can only be read inside the matching guarded commit.
+In a structured body, a deferred effect that a later commit may not have reached has a fixed optional typed tuple. An empty tuple still records that the effect was reached.
+
+An action commits once per path, so an effect of its outermost block needs no tuple: it keeps its operands in locals. A task can commit in one branch only and keeps them.
+
+Literals stay literal in the commit. A `prepared` operand is read only inside its guarded commit.
 
 These forms are rejected in authored semantic HIR; the existing validator checks their declaration, types, scope and consuming guard after realization.
 

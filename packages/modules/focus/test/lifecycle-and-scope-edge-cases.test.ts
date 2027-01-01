@@ -1,8 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CapsVault, SYS_CAP } from '@proto.ui/module-base';
-import { FocusCenter, FOCUS_CENTER, type FocusCenterEntry } from '../src/center';
+import {
+  FocusCenter,
+  FOCUS_CENTER,
+  isKeyDownSampleConsumed,
+  type FocusCenterEntry,
+} from '../src/center';
 import {
   FOCUS_INSTANCE_TOKEN_CAP,
+  FOCUS_REQUEST_FOCUS_CAP,
   FOCUS_ROOT_TARGET_CAP,
   FOCUS_SET_ENTRY_FOCUSABLE_CAP,
   FOCUS_SET_FOCUSABLE_CAP,
@@ -240,7 +246,7 @@ describe('FocusCenter & FocusModule lifecycle edge cases', () => {
     expect((FOCUS_CENTER as any).entries.has(token)).toBe(false);
   });
 
-  function createBareFocusHarness() {
+  function createBareFocusHarness(keySample: () => object | null = () => null) {
     const caps = new CapsVault();
     caps.attachBase([
       [
@@ -286,7 +292,7 @@ describe('FocusCenter & FocusModule lifecycle edge cases', () => {
           return {
             on: () => ({ desc: () => ({}) }),
             onGlobal: () => ({ desc: () => ({}) }),
-            getActiveKeyDownSample: () => null,
+            getActiveKeyDownSample: keySample,
           };
         }
         throw new Error(`unexpected port ${name}`);
@@ -361,6 +367,47 @@ describe('FocusCenter & FocusModule lifecycle edge cases', () => {
       }
     }
   );
+
+  it('lets a key move on after its render has put focus back on the same part', () => {
+    let key: object | null = null;
+    const { caps, deps } = createBareFocusHarness(() => key);
+    const root = document.createElement('div');
+    const request = vi.fn(() => true);
+    let ready!: () => void;
+    caps.attach([
+      [FOCUS_ROOT_TARGET_CAP, () => root],
+      [FOCUS_REQUEST_FOCUS_CAP, request],
+      [
+        FOCUS_TARGET_READY_CAP,
+        (notify: () => void) => {
+          ready = notify;
+          return () => {};
+        },
+      ],
+    ]);
+    const mod = createFocusModule({
+      init: { prototypeName: 'focus-again', declarations: [] },
+      caps,
+      deps,
+    });
+    const part = mod.facade.getFocusable();
+    mod.hooks.onInstancePhase?.('alive');
+    mod.hooks.onMountPhase?.('mounted', 1);
+    try {
+      part.focus();
+      expect(part.isFocused()).toBe(true);
+      key = {};
+      request.mockClear();
+      ready();
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(isKeyDownSampleConsumed(key)).toBe(false);
+      // Focus that somebody asks for is the one step of this key.
+      part.focusSelf();
+      expect(isKeyDownSampleConsumed(key)).toBe(true);
+    } finally {
+      mod.hooks.onInstancePhase?.('disposing');
+    }
+  });
 
   it('removes FOCUS_CENTER entries and active scopes on disposing even after caps.resetAttached()', () => {
     const { caps, deps } = createBareFocusHarness();

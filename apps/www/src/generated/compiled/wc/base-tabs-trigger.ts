@@ -344,12 +344,6 @@ class BaseTabsTrigger extends HTMLElement {
         }
         function requestSelection(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
-                let pendingEffect: [
-                ] | undefined;
-                let pendingEffect_2: [
-                    Data6,
-                    string
-                ] | undefined;
                 if (disabled) {
                     return;
                 }
@@ -361,23 +355,19 @@ class BaseTabsTrigger extends HTMLElement {
                 if (roots.length === 0) {
                     return;
                 }
-                pendingEffect = [];
-                pendingEffect_2 = [roots[0]!, value_2];
+                const operand = roots[0]!;
+                const operand_2 = value_2;
                 const sourceView = readConnection();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                return sendSignals($owner, () => {
                     $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("click", { detail: null, bubbles: true, cancelable: true }));
-                }, pendingEffect_2 === undefined ? undefined : () => {
-                    sourceView === readConnection() && pendingEffect_2![0]().requestValue(pendingEffect_2![1]);
+                }, () => {
+                    sourceView === readConnection() && operand().requestValue(operand_2);
                 });
             });
         }
         function onFocus(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let pendingEffect: [
-                    Data6,
-                    string
-                ] | undefined;
-                let pendingEffect_2: [
                     Data6,
                     string
                 ] | undefined;
@@ -392,23 +382,24 @@ class BaseTabsTrigger extends HTMLElement {
                 if (roots.length === 0) {
                     return;
                 }
-                pendingEffect = [roots[0]!, next];
+                const operand = roots[0]!;
+                const operand_2 = next;
                 const nextContext = $inputs.context_base_tabs();
                 const hold = $inputs.$ctx();
                 if (pressed && hold.kind === "some" && hold.value.draggable) {
                     const sourceView = readConnection();
-                    return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                        sourceView === readConnection() && pendingEffect![0]().setActiveValue(pendingEffect![1]);
+                    return sendSignals($owner, () => {
+                        sourceView === readConnection() && operand().setActiveValue(operand_2);
                     });
                 }
                 if (nextContext.activationMode === "automatic" && next !== nextContext.value) {
-                    pendingEffect_2 = [roots[0]!, next];
+                    pendingEffect = [roots[0]!, next];
                 }
                 const sourceView = readConnection();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    sourceView === readConnection() && pendingEffect![0]().setActiveValue(pendingEffect![1]);
-                }, pendingEffect_2 === undefined ? undefined : () => {
-                    sourceView === readConnection() && pendingEffect_2![0]().requestValue(pendingEffect_2![1]);
+                return sendSignals($owner, () => {
+                    sourceView === readConnection() && operand().setActiveValue(operand_2);
+                }, pendingEffect === undefined ? undefined : () => {
+                    sourceView === readConnection() && pendingEffect![0]().requestValue(pendingEffect![1]);
                 });
             });
         }

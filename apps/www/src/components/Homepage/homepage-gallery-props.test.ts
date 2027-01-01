@@ -25,6 +25,7 @@ import { createHomepageShowcase } from './homepage-showcase';
 import { homepageButtonVariant } from './homepage-button-variants';
 import { installGeneratedProtoUiStylesheet } from '../../../test/helpers/generated-stylesheet';
 import type { ProjectionFamilyId } from '../PrototypePreviewer/projection-families';
+import { styleTokens } from '../../../test/helpers/style-tokens';
 
 /**
  * Each family's declared Button `variant` enum, transcribed from that
@@ -159,7 +160,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
       expect(settingsFeedback.hasAttribute('tabindex')).toBe(false);
       if (family === 'shadcn') {
         for (const name of ['settings-note', 'editor-text']) {
-          const tokens = [...input(name).classList];
+          const tokens = styleTokens(input(name));
           expect(tokens).toContain('rounded-[var(--pui-radius-2xl)]');
           expect(tokens).toContain('resize-none');
           expect(tokens).toContain('bg-input/50');
@@ -178,7 +179,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
         expect(ref(name).hasAttribute('data-pui-root')).toBe(false);
         for (const property of ['height', 'minHeight', 'whiteSpace', 'overflowWrap'] as const)
           expect(ref(name).style[property]).toBe('');
-        const tokens = [...ref(name).classList];
+        const tokens = styleTokens(ref(name));
         expect(tokens).toContain('h-auto');
         expect(tokens).toContain('whitespace-normal');
         expect(tokens).not.toContain('whitespace-nowrap');
@@ -286,7 +287,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
         const text = roots[0]!;
         expect(text.localName).toBe(`wc-${family}-text-root`);
         expect(text.hasAttribute('data-pui-root')).toBe(false);
-        expect(text.className).toContain('font-');
+        expect(styleTokens(text).join(' ')).toContain('font-');
         expect(text.querySelectorAll('[data-home-text-slot]')).toHaveLength(1);
       }
     };
@@ -343,7 +344,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
         expect(control.querySelector(`wc-${family}-checkbox-indicator`)).toBeInstanceOf(Indicator);
         expect(control.querySelector('[data-pui-root]')).toBeNull();
         expect(label.closest('[data-home-text]')).toBeNull();
-        expect(label.className).toContain('font-');
+        expect(styleTokens(label).join(' ')).toContain('font-');
         expect(control.getAttribute('role')).toBe('checkbox');
         expect(control.getAttribute('aria-labelledby')?.split(/\s+/)).toEqual([label.id]);
         for (const other of labels.filter((other) => other !== label)) {
@@ -408,7 +409,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
         expect(tile.querySelectorAll('wc-shadcn-card-header').length).toBe(headless ? 0 : 1);
         expect(tile.querySelectorAll('wc-shadcn-card-content').length).toBeGreaterThanOrEqual(1);
         const tokens = compiled
-          ? [...surface.classList]
+          ? styleTokens(surface)
           : surface.getAttribute('data-pui-style')!.split(/\s+/);
         expect(tokens).toContain('rounded-[var(--pui-radius-4xl)]');
         expect(tokens).toContain(id === 'shortcuts' ? 'py-4' : 'py-6');
@@ -419,14 +420,14 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
       } else if (family === 'brutalist') {
         expect(surface.localName).toBe('wc-brutalist-card-root');
         expect(surface).toBeInstanceOf(BrutalistCardRoot);
-        const tokens = [...surface.classList];
+        const tokens = styleTokens(surface);
         expect(tokens).toContain('border-2');
         expect(tokens).toContain('shadow-[4px_4px_0_0_#000]');
       } else {
         expect(surface).toBeInstanceOf(DuostrapSurfaceRoot);
         expect(surface).toHaveProperty('variant', 'outline');
         expect(surface).toHaveProperty('elevation', 'raised');
-        expect(surface.className).toContain('shadow-');
+        expect(styleTokens(surface).join(' ')).toContain('shadow-');
       }
     }
     if (family === 'brutalist') {
@@ -472,7 +473,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
         await settle();
         expect(input('editor-text')).toBe(editor);
         expect(editor.value).toBe('A meaningful edit');
-        const tokens = [...editor.classList];
+        const tokens = styleTokens(editor);
         expect(tokens).toContain(styleProfile === 'luma' ? 'resize-none' : 'resize-y');
         expect(tokens).not.toContain(styleProfile === 'luma' ? 'resize-y' : 'resize-none');
         expect(tabsList.getAttribute('data-pui-style')?.split(/\s+/)).toContain(

@@ -22,26 +22,7 @@ const SwitchProbe = forwardRef<SwitchProbeHandle, SwitchProbeProps>((props, ref)
             return disposed;
         const $run = (): ActionResult<string> => {
             set_log(logRef.current = "");
-            const switchValue: string = "c";
-            if (switchValue === "a") {
-                set_log(logRef.current = logRef.current + "a");
-            }
-            else {
-                if (switchValue === "b") {
-                    set_log(logRef.current = logRef.current + "b");
-                    set_log(logRef.current = logRef.current + "c");
-                }
-                else {
-                    if (switchValue === "c") {
-                        set_log(logRef.current = logRef.current + "c");
-                    }
-                    else {
-                        set_log(logRef.current = logRef.current + "d");
-                        set_log(logRef.current = logRef.current + "b");
-                        set_log(logRef.current = logRef.current + "c");
-                    }
-                }
-            }
+            set_log(logRef.current = logRef.current + "c");
             set_log(logRef.current = logRef.current + "!");
             const operand = logRef.current;
             return actionValue(committed, operand);

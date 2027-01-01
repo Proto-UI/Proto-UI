@@ -31,17 +31,14 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
 
 当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
-<CodeExample
-  usage={getPrototypeUsage('shadcn/tree')}
-  initialHost="wc"
-  label="Tree 用法示例"
-/>
+<CodeExample usage={getPrototypeUsage('shadcn/tree')} initialHost="wc" label="Tree 用法示例" />
 
 ### 结构与无障碍语义
 
 - 每个 `Item` 需提供树内唯一的 `nodeKey`，并通过 `parentKey` 指向父节点；若出现重复键、缺失父节点或循环引用，非法节点配置会被忽略并保持当前有效结构。
 - 将分支子项放入与父 `Item` 共享相同 `nodeKey` 的 `TreeGroup` 中，组件会自动维护 `aria-controls` / `aria-labelledby` 关联并在节点卸载时清理。
 - 折叠分支时仅隐藏 `TreeGroup` 而保留完整层级；若折叠前焦点位于分支内部，焦点会自动回到可见祖先节点，而不会抢走树外焦点。
+- **一行一项**：把 `Item` 和它的 `Toggle` 放进同一个无间距的 flex 行。`Item` 在行首空出一列，`Toggle` 自己在这一列画箭头，所以同一层级的文字无论有没有箭头都从同一位置开始。`Toggle` 的内容只用作无障碍名称。
 - **键盘导航**：支持 `ArrowUp` / `ArrowDown`、`Home` / `End` 和首字母跳转；LTR 模式下 `ArrowRight` 展开分支或进入首个子节点，`ArrowLeft` 折叠分支或返回父节点；`direction="rtl"` 会自动镜像缩进导轨与左右键方向。
 
 ### 风格预设（`styleProfile`）
@@ -52,7 +49,7 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
 
 ### 嵌入式侧边栏外观
 
-在侧边栏或现有卡片表面内使用 `appearance="embedded"` 时，`Root` 会自动将嵌入式外观向下传递给未显式覆盖的 `Item`，启用无外框透明容器与更柔和的选中/悬停层次。
+树放在侧边栏或卡片里时，给 `Root` 设置 `appearance="embedded"`。悬停和选中会改用文字颜色的浅色调，而不是页面的强调色，所以在任何底色上都看得清。`Item` 默认沿用 `Root` 的值，也可以单独设置。
 
 <PrototypePreviewer
   demoId="demo-shadcn-tree-embedded"
@@ -131,7 +128,6 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
   rows={[
     { name: 'Group.nodeKey', type: 'string', default: "''" },
     { name: 'Toggle.nodeKey', type: 'string', default: "''" },
-    { name: 'Toggle.size', type: "'default' | 'icon'", default: 'default' },
     { name: 'Toggle.disabled', type: 'boolean', default: 'false' },
     {
       name: 'Toggle.styleProfile',
@@ -152,7 +148,11 @@ import { treeRoot, treeItem, treeGroup, treeToggle } from '@proto.ui/prototypes-
       type: '{ expandedKeys: string[] }',
       description: '请求展开或折叠分支时触发',
     },
-    { name: 'getTree', type: '() => TreeEntry[]', description: '返回当前有效节点的层级快照' },
+    {
+      name: 'getKeys',
+      type: '() => string[]',
+      description: '返回全部节点的键，父节点在前；层级无效时为空',
+    },
     { name: 'getExpandedKeys', type: '() => string[]', description: '返回当前已展开分支的键列表' },
     {
       name: 'requestValue',

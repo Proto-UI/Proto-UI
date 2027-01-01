@@ -6,8 +6,7 @@ import type { ShadcnSwitchRootExposes, ShadcnSwitchRootProps } from './types';
 const switchRoot = definePrototype({
   name: 'shadcn-switch-root',
   setup(def) {
-    const { checked, disabled, focusVisible, direction } = asSwitchRoot();
-    setupSwitchRootVisual04(def, { checked, disabled, focusVisible, direction });
+    setupSwitchRootVisual04(def, asSwitchRoot());
     return (r) => r.el('div', {}, [r.slot()]);
   },
 }) as Prototype<ShadcnSwitchRootProps, ShadcnSwitchRootExposes>;

@@ -8,21 +8,85 @@ import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementCon
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { RootMotion } from "@proto.ui/compiler/support/root-motion";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 interface Base_selectParts {
-    readonly root: {};
-    readonly trigger: {};
+    readonly root: {
+        readonly open: () => boolean;
+        readonly value: () => string;
+        readonly textValue: () => string;
+        readonly disabled: () => boolean;
+        readonly readOnly: () => boolean;
+        readonly closeOnSelect: () => boolean;
+        readonly activeValue: () => string;
+        readonly pendingOpen: () => boolean;
+        readonly rootId: () => string;
+        readonly count: () => number;
+        readonly __reportPlacement: (a0: boolean) => void;
+        readonly __requestOpen: (a0: boolean, a1: string, a2: string, a3: string) => void;
+        readonly __requestValue: (a0: string, a1: string, a2: string) => void;
+        readonly __resetValue: (a0: string) => void;
+        readonly __setCommitReason: (a0: string) => void;
+        readonly __refreshSelectedText: () => void;
+        readonly __setActiveValue: (a0: string, a1: boolean) => void;
+        readonly __clearActiveValue: (a0: string) => void;
+        readonly __recordFocusHandoff: () => void;
+        readonly __retireFocusHandoff: (a0: number, a1: string, a2: boolean, a3: string) => void;
+        readonly __pointerMove: (a0: string) => void;
+        readonly __flushEvents: (a0: string, a1: number, a2: number, a3: boolean, a4: string) => void;
+        readonly __afterValueEvent: (a0: number, a1: number, a2: boolean, a3: string) => void;
+        readonly __flushNotifications: () => void;
+        readonly commit: (a0: string) => ActionDispatch<boolean>;
+    };
+    readonly trigger: {
+        readonly disabled: () => boolean;
+        readonly hovered: () => boolean;
+        readonly pressed: () => boolean;
+        readonly focused: () => boolean;
+        readonly focusVisible: () => boolean;
+        readonly covered: () => boolean;
+        readonly placeholder: () => boolean;
+        readonly expanded: () => boolean;
+        readonly selectFieldDisabled: () => boolean;
+        readonly selectFieldReadOnly: () => boolean;
+        readonly __fieldSelectChange: () => void;
+        readonly focusSelf: (options?: FocusRequestOptions) => void;
+    };
     readonly value: {};
-    readonly content: {};
+    readonly content: {
+        readonly __cancelPendingEntry: () => void;
+    };
     readonly surface: {};
     readonly viewport: {};
     readonly "item-text": {};
     readonly group: {};
     readonly label: {};
     readonly separator: {};
-    readonly item: {};
+    readonly item: {
+        readonly value: () => string;
+        readonly textValue: () => string;
+        readonly disabled: () => boolean;
+        readonly hovered: () => boolean;
+        readonly pressed: () => boolean;
+        readonly focused: () => boolean;
+        readonly focusVisible: () => boolean;
+        readonly active: () => boolean;
+        readonly selected: () => boolean;
+        readonly liveValue: () => string;
+        readonly liveTextValue: () => string;
+        readonly liveDisabled: () => boolean;
+        readonly effectiveValue: () => string;
+        readonly effectiveTextValue: () => string;
+        readonly effectiveDisabled: () => boolean;
+        readonly snapshotEntry: () => string;
+        readonly alignmentEntry: () => string;
+        readonly collectionIndex: () => number;
+        readonly collectionTotal: () => number;
+        readonly collectionFirst: () => boolean;
+        readonly collectionLast: () => boolean;
+        readonly focusSelf: (options?: FocusRequestOptions) => void;
+    };
 }
 const SELECT_AUTHORING_CONTEXT = createElementContext<Data0>("base-select-authoring");
 const Base_selectDomain = createElementContext<PartScope<Base_selectParts>>("Base_selectDomain");
@@ -100,7 +164,7 @@ class LiquidGlassSelectSurface extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -224,7 +288,8 @@ class LiquidGlassSelectSurface extends HTMLElement {
                 ...Parameters<typeof $material.update>
             ] = [mergeTwTokensV0(["box-border", "rounded-continuous-[32px]", "shadow-xl", "bg-secondary", "text-secondary-foreground", "z-50", "relative", "flex", "flex-col", "min-w-0", "w-[max(var(--proto-ui-anchor-width),250px)]", "max-w-[var(--proto-ui-available-width)]", "max-h-[var(--proto-ui-available-height)]", "overflow-hidden", "outline-none", ...(preference_controlProfile === "fine" ? ["rounded-continuous-[13px]", "w-max", "min-w-[max(var(--proto-ui-anchor-width),84px)]"] : []), ...(preference_contrast === "more" || preference_forcedColors === "active" ? ["border", "border-muted-foreground"] : [])]).tokens.join(" "), preference_controlProfile !== "fine", preference_controlProfile === "fine", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes($rendered[0]);
+            this.#hostRoot.attribute("data-pui-style", $rendered[0]);
+            this.#hostRoot.classes("");
             $motion.sync(1, preference_controlProfile === "fine" && preference_reducedMotion === "no-preference" ? open(context_base_select_authoring()) ? 0.01 : 0.15 : open(context_base_select_authoring()) ? 0.34 : 0.49, preference_controlProfile === "fine" ? 1 : open(context_base_select_authoring()) ? 0.75 : 0.8, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0, open(context_base_select_authoring()) ? 1 : 0, undefined, undefined, undefined, open(context_base_select_authoring()) || preference_controlProfile === "fine" ? 0 : 1);
             $materialInputs.current = $rendered;
             $material.update($rendered[3], $rendered[4]);
@@ -272,6 +337,7 @@ class LiquidGlassSelectSurface extends HTMLElement {
             this.#view?.publishView();
             if ($epoch_2 !== this.#epoch)
                 return;
+            this.#sync?.();
             this.#invalidate?.();
         }, () => {
         }))

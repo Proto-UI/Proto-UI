@@ -8,11 +8,12 @@ import {
 import { SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import { SHADCN_STYLE_IDS } from '../style-scope/ids';
-import { SWITCH_VISUAL_04, normalizeSwitchSize } from './visual';
+import { SHOWN_ON, SWITCH_VISUAL_04, normalizeSwitchSize } from './visual';
 import { createSwitchHitLease } from './hit-lease';
 import {
   PROFILE_CHECKED_BORDER,
   PROFILE_FOCUS,
+  PROFILE_INVALID_RING,
   PROFILE_SIZE,
   PROFILE_SURFACE,
   PROFILE_UNCHECKED_BG,
@@ -22,21 +23,33 @@ import {
 } from './profiles';
 import type { ShadcnSwitchSize } from './types';
 
-/**
- * 0.4 paint and hit projection only; checked, activation and Field validity
- * retain their Base owners. Field composition stays on the 0.3 `root-visual`
- * projection until the Base Field Switch hook reaches 0.4 Authoring.
- */
+/** Paint and hit region only: Base owns the value, and the Field what is known about it. */
 export function setupSwitchRootVisual04(
   def: Definition,
   state: {
-    readonly checked: ReadHandle<boolean>;
+    readonly percentage: ReadHandle<number>;
     readonly disabled: ReadHandle<boolean>;
     readonly focusVisible: ReadHandle<boolean>;
     readonly direction: ReadHandle<'ltr' | 'rtl'>;
-  }
+  },
+  invalid:
+    | { readonly kind: 'none' }
+    | { readonly kind: 'some'; readonly value: ReadHandle<boolean> } = { kind: 'none' }
 ) {
   const style = setupShadcnStyleSelection04(def, 'new-york-v4');
+  // The track takes the colour of the half that the knob is in, so it turns during a drag.
+  const shownOn = def.derive<boolean>(
+    'switchShownOn',
+    (read) => read.get(state.percentage) >= SHOWN_ON
+  );
+  // The New York baseline shows no validity.
+  const shownInvalid =
+    invalid.kind === 'some'
+      ? def.derive<boolean>(
+          'switchShownInvalid',
+          (read) => read.get(invalid.value) && read.get(style) !== 'new-york-v4'
+        )
+      : def.derive<boolean>('switchShownInvalid', () => false);
   const rootId = def.state.define<string>('switchVisualRootId', { initialize: () => '' });
   const reducedMotion = def.meta.preference('preference.reducedMotion');
   const colorScheme = def.meta.preference('preference.colorScheme');
@@ -143,31 +156,33 @@ export function setupSwitchRootVisual04(
     // the checked fill always wins the same semantic group.
     def.rule({
       when: (read) =>
-        read.get(style) === profile && !read.get(state.checked) && read.get(colorScheme) !== 'dark',
+        read.get(style) === profile && !read.get(shownOn) && read.get(colorScheme) !== 'dark',
       style: tw(PROFILE_UNCHECKED_BG[profile]),
     });
     def.rule({
       when: (read) =>
-        read.get(style) === profile && read.get(colorScheme) === 'dark' && !read.get(state.checked),
+        read.get(style) === profile && read.get(colorScheme) === 'dark' && !read.get(shownOn),
       style: tw(PROFILE_UNCHECKED_DARK_BG[profile]),
     });
     const uncheckedBorder = PROFILE_UNCHECKED_BORDER[profile];
     if (typeof uncheckedBorder === 'string') {
       def.rule({
-        when: (read) => read.get(style) === profile && !read.get(state.checked),
+        when: (read) =>
+          read.get(style) === profile && !read.get(shownOn) && !read.get(shownInvalid),
         style: tw(uncheckedBorder),
       });
     }
     def.rule({
-      when: (read) => read.get(style) === profile && read.get(state.checked),
+      when: (read) => read.get(style) === profile && read.get(shownOn),
       style: tw('bg-primary'),
     });
     if (PROFILE_CHECKED_BORDER[profile]) {
       def.rule({
         when: (read) =>
           read.get(style) === profile &&
-          read.get(state.checked) &&
-          !read.get(state.focusVisible),
+          read.get(shownOn) &&
+          !read.get(state.focusVisible) &&
+          !read.get(shownInvalid),
         style: tw('border-primary'),
       });
     }
@@ -178,9 +193,21 @@ export function setupSwitchRootVisual04(
       style: tw('cursor-not-allowed opacity-50'),
     });
     def.rule({
-      when: (read) => read.get(style) === profile && read.get(state.focusVisible),
+      when: (read) =>
+        read.get(style) === profile && read.get(state.focusVisible) && !read.get(shownInvalid),
       style: tw(PROFILE_FOCUS[profile]),
     });
+    if (invalid.kind === 'some' && profile !== 'new-york-v4') {
+      def.rule({
+        when: (read) => read.get(style) === profile && read.get(shownInvalid),
+        style: tw('border-destructive ring-destructive/20 ' + PROFILE_INVALID_RING[profile]),
+      });
+      def.rule({
+        when: (read) =>
+          read.get(style) === profile && read.get(shownInvalid) && read.get(colorScheme) === 'dark',
+        style: tw('border-destructive/50 ring-destructive/40'),
+      });
+    }
   }
   // The retained New York baseline alone suppresses pointer events while
   // disabled; other profiles keep the recipe surface without it.

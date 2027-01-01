@@ -1,0 +1,287 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { bindContentSlot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { OverlaySurface, bridgePortal } from "@proto.ui/compiler/support/overlay";
+import { readBool, readEnum, readNumber } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+type PlacedSide = ("top" | "right" | "bottom" | "left");
+type PlacedAlign = ("start" | "center" | "end");
+type PlacedView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
+    readonly retire: () => void;
+    readonly publishView: () => void;
+};
+class Placed extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["side", "align", "x", "y", "width", "height", "portal"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_side: PlacedSide | undefined;
+    get side(): PlacedSide | undefined {
+        return this.#in_side;
+    }
+    set side(value: PlacedSide | undefined) {
+        this.#in_side = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_align: PlacedAlign | undefined;
+    get align(): PlacedAlign | undefined {
+        return this.#in_align;
+    }
+    set align(value: PlacedAlign | undefined) {
+        this.#in_align = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_x: number | undefined;
+    get x(): number | undefined {
+        return this.#in_x;
+    }
+    set x(value: number | undefined) {
+        this.#in_x = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_y: number | undefined;
+    get y(): number | undefined {
+        return this.#in_y;
+    }
+    set y(value: number | undefined) {
+        this.#in_y = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_width: number | undefined;
+    get width(): number | undefined {
+        return this.#in_width;
+    }
+    set width(value: number | undefined) {
+        this.#in_width = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_height: number | undefined;
+    get height(): number | undefined {
+        return this.#in_height;
+    }
+    set height(value: number | undefined) {
+        this.#in_height = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_portal: boolean | undefined;
+    get portal(): boolean | undefined {
+        return this.#in_portal;
+    }
+    set portal(value: boolean | undefined) {
+        this.#in_portal = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    setProps($nextProps: Partial<{
+        side: PlacedSide | undefined;
+        align: PlacedAlign | undefined;
+        x: number | undefined;
+        y: number | undefined;
+        width: number | undefined;
+        height: number | undefined;
+        portal: boolean | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "side"))
+            this.side = $nextProps["side"] as PlacedSide | undefined;
+        else if (this.#in_side !== undefined) {
+            this.#in_side = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "align"))
+            this.align = $nextProps["align"] as PlacedAlign | undefined;
+        else if (this.#in_align !== undefined) {
+            this.#in_align = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "x"))
+            this.x = $nextProps["x"] as number | undefined;
+        else if (this.#in_x !== undefined) {
+            this.#in_x = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "y"))
+            this.y = $nextProps["y"] as number | undefined;
+        else if (this.#in_y !== undefined) {
+            this.#in_y = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "width"))
+            this.width = $nextProps["width"] as number | undefined;
+        else if (this.#in_width !== undefined) {
+            this.#in_width = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "height"))
+            this.height = $nextProps["height"] as number | undefined;
+        else if (this.#in_height !== undefined) {
+            this.#in_height = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "portal"))
+            this.portal = $nextProps["portal"] as boolean | undefined;
+        else if (this.#in_portal !== undefined) {
+            this.#in_portal = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: PlacedView | undefined;
+    #open(): PlacedView {
+        const $host = this;
+        const $owner = new LiveInputs(() => ({
+            side: this.#in_side as unknown === undefined ? "bottom" : readEnum(this.#in_side, ["top", "right", "bottom", "left"], "Placed.side"),
+            align: this.#in_align as unknown === undefined ? "center" : readEnum(this.#in_align, ["start", "center", "end"], "Placed.align"),
+            x: this.#in_x as unknown === undefined ? 0 : readNumber(this.#in_x, "Placed.x"),
+            y: this.#in_y as unknown === undefined ? 0 : readNumber(this.#in_y, "Placed.y"),
+            width: this.#in_width as unknown === undefined ? 0 : readNumber(this.#in_width, "Placed.width"),
+            height: this.#in_height as unknown === undefined ? 0 : readNumber(this.#in_height, "Placed.height"),
+            portal: this.#in_portal as unknown === undefined ? false : readBool(this.#in_portal, "Placed.portal")
+        }));
+        const $initialInputs = $owner.read();
+        const $geometry = new ViewGeometry();
+        const $overlay = new OverlaySurface();
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $geometry.attach(_root_2, $signal, undefined);
+            bridgePortal(_root_2, $host, $signal);
+            $overlay.attach($geometry, _root_2, $host, $signal, () => {
+                const $inputs = $owner.read();
+                return {
+                    open: true,
+                    portal: $inputs.portal,
+                    shown: true,
+                    position: {
+                        placement: $inputs.side,
+                        align: $inputs.align,
+                        x: $inputs.x,
+                        y: $inputs.y,
+                        anchorWidth: $inputs.width,
+                        anchorHeight: $inputs.height,
+                        sideOffset: 10,
+                        collisionPadding: 4,
+                        arrowWidth: 20,
+                        arrowHeight: 10,
+                        arrowPadding: 6
+                    }
+                };
+            }, {}, undefined, undefined);
+        });
+        let $unslot: (() => void) | undefined;
+        const _root = this.ownerDocument.createElement("div");
+        let $park: globalThis.DocumentFragment | undefined;
+        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            const $rendered: readonly unknown[] = [true, $renderInputs.portal, $renderInputs.side, $renderInputs.align, $renderInputs.x, $renderInputs.y, $renderInputs.width, $renderInputs.height, 10, 4, 20, 10, 6];
+            $geometry.land();
+            _root.className = "bg-popover border border-border";
+            if ($overlay.isOpen(true)) {
+                if ($park) {
+                    _root.append($park);
+                    $park = undefined;
+                }
+            }
+            else if (!$park) {
+                $park = this.ownerDocument.createDocumentFragment();
+                $park.append(..._root.childNodes);
+            }
+            $overlay.project();
+            $geometry.commitRender($rendered);
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
+            retire: () => {
+                $owner.release();
+                $park?.replaceChildren();
+                $park = undefined;
+            },
+            publishView: () => {
+                if (!this.#root)
+                    return;
+                $geometry.publishInputs(true, $initialInputs.portal, $initialInputs.side, $initialInputs.align, $initialInputs.x, $initialInputs.y, $initialInputs.width, $initialInputs.height, 10, 4, 20, 10, 6);
+            }
+        };
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            view!.render();
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.slot();
+        view.bind(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    view.unslot();
+                    this.#root = undefined;
+                    _root.remove();
+                    view.retire();
+                }
+            }
+        });
+    }
+}
+export { Placed };

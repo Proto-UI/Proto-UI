@@ -44,7 +44,6 @@ export type OverlayConfigPatch = Readonly<{
   anchored?: boolean;
   /** Project a host-root available region without choosing placement or visual gutters. */
   availableSpace?: boolean;
-  availableLayout?: import('./positioning').AvailableLayoutBinding;
   strategy?: AnchoredPositionStrategy;
   avoidCollisions?: boolean;
   collisionBoundary?: AnchoredCollisionBoundary;
@@ -52,6 +51,17 @@ export type OverlayConfigPatch = Readonly<{
   excludeAnchorTranslation?: boolean;
   /** The box lies over the anchor instead of beside it. */
   overAnchor?: boolean;
+  /** With `y`, a point of the viewport that takes the place of the anchor. */
+  x?: number;
+  y?: number;
+  /** `false` leaves the point out, so the anchor part counts. */
+  atPoint?: boolean;
+  anchorWidth?: number;
+  anchorHeight?: number;
+  arrowWidth?: number;
+  arrowHeight?: number;
+  arrowRadius?: number;
+  arrowPadding?: number;
   entry?: OverlayFocusEntry;
   restore?: OverlayFocusRestore;
   portal?: boolean;
@@ -75,13 +85,22 @@ export type OverlayConfig = Readonly<{
   alignOffset: number;
   anchored: boolean;
   availableSpace?: boolean;
-  availableLayout?: import('./positioning').AvailableLayoutBinding;
   strategy: AnchoredPositionStrategy;
   avoidCollisions: boolean;
   collisionBoundary: AnchoredCollisionBoundary;
   collisionPadding: number;
   excludeAnchorTranslation: boolean;
   overAnchor: boolean;
+  x?: number;
+  y?: number;
+  /** `false` leaves the point out, so the anchor part counts. */
+  atPoint?: boolean;
+  anchorWidth?: number;
+  anchorHeight?: number;
+  arrowWidth?: number;
+  arrowHeight?: number;
+  arrowRadius?: number;
+  arrowPadding?: number;
   entry: OverlayFocusEntry;
   restore: OverlayFocusRestore;
   portal: boolean;
@@ -104,6 +123,15 @@ export type OverlayPositionPatch = Readonly<
     | 'collisionPadding'
     | 'excludeAnchorTranslation'
     | 'overAnchor'
+    | 'x'
+    | 'y'
+    | 'atPoint'
+    | 'anchorWidth'
+    | 'anchorHeight'
+    | 'arrowWidth'
+    | 'arrowHeight'
+    | 'arrowRadius'
+    | 'arrowPadding'
   >
 >;
 
@@ -171,11 +199,11 @@ export interface OverlayModuleHandle<P extends PropsBaseType = PropsBaseType> {
   requestDismiss(request: (reason: OverlayDismissReason) => void): void;
   updatePosition(patch: OverlayPositionPatch): void;
   setPortal(portal: boolean): void;
+  setAvailableLayout(layout: import('./positioning').AvailableLayoutFrame): void;
 
   registerTrigger(target: unknown): void;
   registerAnchor(target: unknown): void;
   /** Position only; existing anatomy still owns dismissal and focus restoration. */
-  registerInputAnchor(anchor: import('./context-menu-input').InputOriginAnchor | null): void;
   registerAnchorPart(part: AnatomyPartView): void;
   registerContent(target: unknown): void;
   registerTargetAlignment(binding: OverlayTargetAlignmentBinding | null): void;

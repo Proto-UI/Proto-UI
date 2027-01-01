@@ -5,7 +5,7 @@ import type { LoweredUnit } from '../../middle.ts';
 import { ownsPublicInstance } from '../../targets/typescript-admission.ts';
 import { reject, unsupportedHostName } from '../../targets/validate.ts';
 import { checkViewChildParents } from '../../targets/host-props.ts';
-import { htmlElementMembers } from '../../support/typescript-lib-members.ts';
+import { HTML_ELEMENT_MEMBERS } from './html-element-members.generated.ts';
 import { ACCESSIBLE_ROOT_INPUTS, NATIVE_CONTROL_INPUTS } from './state.ts';
 import type {
   DeclarationBinding,
@@ -26,7 +26,7 @@ function checkWebComponentsName(
 ): void {
   if (
     conflict ||
-    (htmlElementMembers().has(name) && !platformSafe) ||
+    (HTML_ELEMENT_MEMBERS.has(name) && !platformSafe) ||
     name === 'setProps' ||
     reserved.includes(name)
   )
@@ -40,7 +40,11 @@ function checkWebComponentsName(
 }
 
 /** Inputs without a platform collision, projections and actions become element members. */
-export function validateWebComponentsSurface(body: ComponentBody, reserved: readonly string[]) {
+export function validateWebComponentsSurface(
+  body: ComponentBody,
+  reserved: readonly string[],
+  styleAttribute = false
+) {
   checkViewChildParents(
     body.view,
     (_, child) =>
@@ -77,7 +81,11 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
   }
   const sourceOf = (fn: string) =>
     body.behaviors.find((b) => b.binding.id === fn)?.binding.source ?? body.source;
-  const hostReserved = body.projections.length > 0 ? [...reserved, 'styleProjection'] : reserved;
+  const hostReserved = [
+    ...reserved,
+    ...(styleAttribute ? ['surfaceClass'] : []),
+    ...(body.projections.length > 0 ? ['styleProjection'] : []),
+  ];
   const inputs = new Set(body.props.map((p) => p.name)),
     projected = new Set(body.projections.map((p) => p.name));
   // These roots route selected inputs through setProps without declaring IDL accessors.
@@ -90,7 +98,9 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
       p.source,
       p.id,
       false,
-      (nativeControlRoot && NATIVE_CONTROL_INPUTS.has(p.name)) ||
+      // A label names this root or another part of its family. It never becomes an accessor.
+      p.name === 'ariaLabel' ||
+        (nativeControlRoot && NATIVE_CONTROL_INPUTS.has(p.name)) ||
         (accessibleRoot && ACCESSIBLE_ROOT_INPUTS.has(p.name))
     );
   for (const p of body.projections)
@@ -117,15 +127,9 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
   if (picker && resetCmd !== undefined)
     checkWebComponentsName(resetCmd, hostReserved, picker.source, body.id, inputs.has(resetCmd));
   const textCtrl = body.capabilities.find((c) => c.kind === 'text-control');
-  const textResetCmd = textCtrl?.meta?.reset;
-  if (textCtrl && textResetCmd !== undefined)
-    checkWebComponentsName(
-      textResetCmd,
-      hostReserved,
-      textCtrl.source,
-      body.id,
-      inputs.has(textResetCmd)
-    );
+  for (const command of [textCtrl?.meta?.reset, textCtrl?.meta?.select])
+    if (textCtrl && command !== undefined)
+      checkWebComponentsName(command, hostReserved, textCtrl.source, body.id, inputs.has(command));
   const focus = body.capabilities.find((c) => c.kind === 'focus');
   const focusCmd = focus?.meta?.command;
   if (focus && focusCmd !== undefined)

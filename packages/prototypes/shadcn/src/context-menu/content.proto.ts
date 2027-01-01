@@ -8,7 +8,7 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
   modules: asContextMenuContent.modules,
   setup(def) {
     const behavior = asContextMenuContent();
-    behavior.asTransition.configure({ enterDuration: 0, leaveDuration: 100 });
+    def.props.setDefaults({ enterDuration: 0, leaveDuration: 100 });
     setupMenuSurface(def, 'context-menu');
     setupMenuOpenPaint(def, behavior.stateHandles.open, true);
   },

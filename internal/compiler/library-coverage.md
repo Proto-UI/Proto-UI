@@ -16,18 +16,18 @@ The protocol contracts own Component behavior. The [authoring contract](../../sp
 
 The [official gap map](prototype-03-gap-map.md#source-and-public-exports) counts 3,082 public Prototype identities, 429 package export keys and 1,146 `.proto.ts` files at [ca389ff8](https://github.com/Proto-UI/Proto-UI/commit/ca389ff8b3b01df14e1c0165073f19cce20c44cc). The original 0.3 baseline recorded zero outputs from six probes. At the linked revision the inventory generated all 36 outputs from five Buttons and Lucide Activity across six targets.
 
-Five probes generated without warnings on every target. GPUI reported `host-unexpressed` for Liquid Glass Button. Its size stays fixed during the press. The inventory verified zero native builds and zero independent traces. A source output alone leaves both checks open.
+Five probes generated without warnings on every target. GPUI reported `host-unexpressed` for Liquid Glass Button. The inventory verified zero native builds and zero independent traces.
 
-The [official part test](../../packages/compiler/test/official-native-coverage.node-test.mjs) checks a different population. The [Checkbox Group migration](prototype-03-gap-map.md#migration-by-source-file) adds eight parts. Each new Item and All emits on the four Web targets and Flutter. GPUI still reports a source-bound `host-lowering` diagnostic for those parts.
+The [official part test](../../packages/compiler/test/official-native-coverage.node-test.mjs) checks a different population. The [Checkbox Group migration](prototype-03-gap-map.md#migration-by-source-file) adds eight parts. Each new Item and All emits on the four Web targets and Flutter. GPUI still refuses them with `host-lowering`.
 
 In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-timing) also generates Hover Card Root, Toggle Group Root, Toolbar Root and Tooltip Group. [Flutter](flutter-host.md#names-and-focus) gains Checkbox Group Item and All, Combobox Chips and Virtual List Content.
 
 | Target | Before migration | Current parts | What the test checks |
-| --- | ---: | ---: | --- |
-| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 716 / 716 each | Emission and TypeScript checks on generated modules |
-| GPUI | 371 / 708 | 371 / 716 | Standalone source generation |
-| GPUI with shared modules | 426 / 708 | 446 / 716 | Source generation with shared Context and anatomy bindings |
-| Flutter | 619 / 708 | 639 / 716 | Dart source generation |
+| --- | --: | --: | --- |
+| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 886 / 886 each | Emission and TypeScript checks on generated modules |
+| GPUI | 371 / 708 | 420 / 886 | Standalone source generation |
+| GPUI with shared modules | 426 / 708 | 886 / 886 | Source generation with shared Context and anatomy bindings |
+| Flutter | 619 / 708 | 880 / 886 | Dart source generation |
 
 Both GPUI rows describe the same target under different bindings. For every rejection the test requires a diagnostic tied to the source. Record native builds and interaction traces separately for each public identity.
 
@@ -89,7 +89,7 @@ An accessible relation such as `controls` or `labelledBy` names another part of 
 
 ### Parts on GPUI
 
-GPUI registers a part only if a module looks up its role, and keeps the parts in tree order. [The GPUI host](gpui-host.md) states when lookups run and what diagnoses.
+[The GPUI host](gpui-host.md) states which parts register, when lookups run and what diagnoses, and how a part [commands another](gpui-host.md#commands-to-other-parts).
 
 ## Native controls and owned timeouts
 
@@ -102,7 +102,7 @@ GPUI registers a part only if a module looks up its role, and keeps the parts in
 
 The same definitions run in Chromium through React, Vue 3, Vue 2 and Web Components. The timer tests exercise pause, resume, replacement and unmount. [Author fixture](../../packages/compiler/test/fixtures/authoring-native-controls/controls.proto.ts.txt) · [Chromium consumers](../../packages/compiler/test/native-controls-hosts.node-test.mjs)
 
-GPUI supports [text controls](gpui-host.md#text-controls), clock sampling and task delays. Image and file picker declarations still produce a source-bound `host-lowering` diagnostic. The Flutter probe also runs instance-owned delay and cancellation cases. [Receiver tests](../../packages/compiler/test/native-controls.node-test.mjs) · [Flutter task consumer](../../packages/compiler/test/flutter-segments.node-test.mjs)
+GPUI supports [text controls](gpui-host.md#text-controls), [images and file pickers](gpui-host.md#images-and-file-pickers), clock sampling and task delays. GPUI shows `accept` in the prompt as a hint. The Flutter probe also runs instance-owned delay and cancellation cases. [Receiver tests](../../packages/compiler/test/native-controls.node-test.mjs) · [Flutter task consumer](../../packages/compiler/test/flutter-segments.node-test.mjs)
 
 ## Geometry and presentation
 
@@ -110,7 +110,7 @@ GPUI supports [text controls](gpui-host.md#text-controls), clock sampling and ta
 
 An implicit revision follows the declaration's inputs. After a write, the view waits until the host commits a render with those inputs. A write that is undone leaves nothing to wait for. Scroll and material do not hear about writes.
 
-`def.view.axis` uses pointer capture and the starting dimensions to report movement. With `activation: 'directional'` it waits until the contact has moved along the axis, and that contact does not commit a press. `travelRole` measures the distance the named part can travel; the axis starts only when the root contains exactly one. [Chromium tests](../../packages/compiler/test/axis-travel-hosts.node-test.mjs)
+`def.view.axis` uses pointer capture and the starting dimensions to report movement. With `activation: 'directional'` it waits until the contact has moved along the axis, and that contact does not commit a press. `travelRole` measures the distance the named part can travel. When the root contains several, the way goes from the middle of the first to that of the last; without one the axis does not start. [Chromium tests](../../packages/compiler/test/axis-travel-hosts.node-test.mjs)
 
 ### Parts in separate files
 
@@ -120,7 +120,7 @@ The project build prints one more module for each Context key or anatomy family 
 
 ### Scroll and other geometry
 
-`def.view.scroll` measures the viewport and applies a normalized position.
+`def.view.scroll` gives the position on one axis or both, and one axis can move and follow its end. [GPUI also draws the scrollbars of a family](gpui-host.md#scroll).
 
 ### Caller-rendered window rows
 
@@ -128,7 +128,7 @@ The project build prints one more module for each Context key or anatomy family 
 
 A component that composes a keyed window passes its caller’s `renderItem` or `item` slot to that window. The React prop is required on both components. [Chromium tests](../../packages/compiler/test/presentation-hosts.node-test.mjs)
 
-`def.view.presence` keeps children mounted during exit and removes them when the current owned delay completes. Reversal cancels the superseded wait. GPUI compiles [content that leaves at once](gpui-host.md#content-that-leaves). [Receiver and ownership tests](../../packages/compiler/test/presentation.node-test.mjs)
+`def.view.presence` keeps children mounted during exit and removes them when the current owned delay completes. Reversal cancels the superseded wait. A path with `closed` and `entered` runs as browser animations. A handle can pick the translation. GPUI compiles [content that leaves at once](gpui-host.md#content-that-leaves). [Receiver and ownership tests](../../packages/compiler/test/presentation.node-test.mjs)
 
 ## Portaled surfaces and nested focus
 
@@ -186,13 +186,13 @@ A hidden part sets the `hidden` attribute with `aria-hidden`, so it needs no sty
 | Local key facts | Every fact except `code`, which diagnoses when read. | Every fact |
 | `press.cancel`, `pointer.cancel` | A release outside the root, an inactive window and a GPUI drag cancel a press. A drag also cancels the pointer. A window-global `pointer.cancel` diagnoses. | `Listener.onPointerCancel` and the press recognizer |
 | `def.meta.preference` | `reducedMotion` is GPUI's own switch. `colorScheme` is the window's appearance. The others stay `unknown`. | `reducedMotion`, `contrast` and `colorScheme` from `MediaQuery`. The others stay `unknown`. |
-| Accessible `controls` between parts | Diagnoses | `Semantics.controlsNodes` names each target while exactly one part shows with its key. |
+| Accessible `controls` between parts | Warns; the part compiles without it | `Semantics.controlsNodes` names each target while exactly one part shows with its key. |
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
 | Accessible `orientation` | AccessKit's orientation | A `tablist` compiles without it and [warns](flutter-host.md#facts-that-only-warn); any other role diagnoses. |
 | `labelledBy`, `describedBy` | [Read from the parts](gpui-host.md#names-from-other-parts) inside a family's root | A `tabpanel` compiles without it and warns; any other role diagnoses. |
 | Range value and text | AccessKit's numeric values and value. A value that is not finite sets none. | The text alone, as `Semantics.value` |
 | `focusRoving` | Diagnoses | A focus node holds the group and finds its items in the focus tree. The item that `focus.roving({ selected, active })` marks is the tab stop. |
-| `focusEntry` | Diagnoses | A focus node that is a tab stop only while no descendant is one. It does not join `asFocusable` on one root. |
+| `focusEntry` | Descendant-first | A focus node that is a tab stop only while no descendant is one. It does not join `asFocusable` on one root. |
 
 [The GPUI host](gpui-host.md#input) states what a prevented key does and where input differs from the Web.
 

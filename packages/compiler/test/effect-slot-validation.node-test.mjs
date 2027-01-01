@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { analyzeComponent } from '../src/middle.ts';
 import { planComponentPasses } from '../src/passes.ts';
 import { ComponentIRDiagnostic, validateComponent } from '../src/targets/validate.ts';
 
@@ -186,4 +187,37 @@ test('the checked pass boundary admits scopes at expansion and slots only at rea
   };
   assert.throws(() => planComponentPasses([prematureCommit])(fixture()), /realized/);
   assert.throws(() => planComponentPasses([])(scoped), /expanded/);
+});
+
+test('only an effect that a later commit may not have reached gets a slot', () => {
+  const ref = (id) => ({ kind: 'ref', id });
+  const unit = analyzeComponent(
+    {
+      ...fixture(),
+      actions: [{ name: 'run', fn: 'run' }],
+      behaviors: [
+        {
+          binding: binding('run', 'unit'),
+          phase: 'action',
+          params: [binding('early', 'bool'), binding('extra', 'bool'), binding('amount')],
+          dependencies: [],
+          body: [
+            stmt('if', { test: ref('early'), then: [returned()], else: [] }),
+            stmt('if', { test: ref('extra'), then: [emit(ref('amount'), null)], else: [] }),
+            emit(ref('amount'), null),
+            returned(),
+          ],
+        },
+      ],
+    },
+    'react'
+  );
+  const { body } = unit.ir.behaviors[0];
+  assert.equal(body.filter((item) => item.kind === 'effect-slot').length, 1);
+  assert.deepEqual(
+    body
+      .filter((item) => item.kind === 'commit')
+      .map(({ effects }) => effects.map((effect) => effect.guard !== undefined)),
+    [[true, false]]
+  );
 });

@@ -48,7 +48,7 @@ export function bindContextRead(
   if (legacy) {
     // Vue 2 still proxies injections and normalized props onto the same instance.
     let name: string;
-    do name = names.take(`context_${debugName}`);
+    do name = names.take(optional ? 'puiContext' : `context_${debugName}`);
     while (inputNames.has(name));
     contextInjections.push({
       name,

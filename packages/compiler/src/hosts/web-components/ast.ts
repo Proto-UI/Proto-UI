@@ -24,12 +24,16 @@ export const WEB_COMPONENT_GLOBALS = [
 
 /** Attributes whose value can be undefined at run time, which removes them. */
 export const WITHDRAWABLE: ReadonlySet<string> = new Set([
+  'id',
   'aria-rowcount',
   'aria-colcount',
   'aria-rowindex',
   'aria-colindex',
   'aria-rowspan',
   'aria-colspan',
+  'aria-level',
+  'aria-posinset',
+  'aria-setsize',
   'aria-valuemin',
   'aria-valuemax',
   'aria-valuenow',
@@ -39,6 +43,13 @@ export const WITHDRAWABLE: ReadonlySet<string> = new Set([
 
 /** Withdrawn the same way, unless the author wrote a literal. */
 export const NAMED: ReadonlySet<string> = new Set(['role', 'aria-label']);
+
+/** Whether `value` ends in `|| undefined`, the printed form of a text that may be empty. */
+export const mayBeAbsent = (value: ts.Expression): boolean =>
+  ts.isBinaryExpression(value) &&
+  value.operatorToken.kind === ts.SyntaxKind.BarBarToken &&
+  ts.isIdentifier(value.right) &&
+  value.right.text === 'undefined';
 
 export type Attributes = readonly [string, ts.Expression][];
 

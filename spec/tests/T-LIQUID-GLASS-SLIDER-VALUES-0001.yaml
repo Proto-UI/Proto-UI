@@ -5,7 +5,7 @@ status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
   en: Authored focused consumer cases exist but have not been executed; local module coverage does not establish browser, native, material-host or independent acceptance.
-summary: Indexed Values anatomy, controlled refusal, vetoable proposals and keyboard completion.
+summary: Indexed Values anatomy, controlled refusal and keyboard completion.
 cases:
   - id: T-LIQUID-GLASS-SLIDER-VALUES-0001-CASE-ANATOMY
     title: Six Values parts map indexed slots, reject duplicate/empty mapping and disabled/readOnly policy

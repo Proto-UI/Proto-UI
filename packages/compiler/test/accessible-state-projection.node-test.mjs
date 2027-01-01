@@ -475,22 +475,17 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
   );
 
   // GPUI fails closed cleanly on web-only ARIA states.
-  for (const state of ['modal', 'rowCount']) {
-    const ir = produce(
-      ARCHETYPES[state === 'modal' ? 'DialogContent' : 'DataTableRoot'],
-      `GpuiReject_${state}`
-    );
-    // Strip role metadata so we specifically exercise the input rejection boundary on GPUI.
-    delete ir.capabilities[0].meta;
-    assert.throws(
-      () => analyzeComponent(ir, 'gpui'),
-      (error) =>
-        error.code === 'host-lowering' &&
-        error.category === 'backend-missing' &&
-        /gpui does not implement accessible input/.test(error.message),
-      `GPUI must fail closed on ${state}`
-    );
-  }
+  const ir = produce(ARCHETYPES.DataTableRoot, 'GpuiReject_rowCount');
+  // Strip role metadata so we specifically exercise the input rejection boundary on GPUI.
+  delete ir.capabilities[0].meta;
+  assert.throws(
+    () => analyzeComponent(ir, 'gpui'),
+    (error) =>
+      error.code === 'host-lowering' &&
+      error.category === 'backend-missing' &&
+      /gpui does not implement accessible input/.test(error.message)
+  );
+  assert.match(emitGpui(produce(ARCHETYPES.DialogContent, 'GpuiModal')), /accessible_modal/);
 
   // Flutter maps checked (bool & tri-state), readOnly, expanded, selected natively to Semantics.
   const flutterSupportedIr = produce(
@@ -596,21 +591,15 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
   assert.doesNotMatch(autoMultiDart, /autocomplete|multiSelectable/);
 
   // Flutter fails closed cleanly on unsupported web-only states.
-  for (const [label, irSource] of [
-    ['modal', ARCHETYPES.DialogContent],
-    ['rowCount/columnCount', ARCHETYPES.DataTableRoot],
-  ]) {
-    const ir = produce(irSource, `FlutterReject_${label.replace(/\W+/g, '_')}`);
-    delete ir.capabilities[0].meta;
-    assert.throws(
-      () => analyzeComponent(ir, 'flutter'),
-      (error) =>
-        error.code === 'host-lowering' &&
-        error.category === 'backend-missing' &&
-        /flutter does not implement accessible input/.test(error.message),
-      `Flutter must fail closed on ${label}`
-    );
-  }
+  const tableIr = produce(ARCHETYPES.DataTableRoot, 'FlutterRejectsTableCounts');
+  delete tableIr.capabilities[0].meta;
+  assert.throws(
+    () => analyzeComponent(tableIr, 'flutter'),
+    (error) =>
+      error.code === 'host-lowering' &&
+      error.category === 'backend-missing' &&
+      /flutter does not implement accessible input/.test(error.message)
+  );
 
   const assertiveLiveIr = produce(ARCHETYPES.FormLiveStatus, 'FlutterAssertiveLive');
   delete assertiveLiveIr.capabilities[0].meta;

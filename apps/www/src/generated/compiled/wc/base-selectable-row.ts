@@ -276,9 +276,6 @@ class BaseSelectableRow extends HTMLElement {
                 let pendingEffect: [
                     Data0
                 ] | undefined;
-                let pendingEffect_2: [
-                    Data0
-                ] | undefined;
                 if (disabled || facts.key !== "" && (facts.altKey || facts.ctrlKey || facts.metaKey || facts.shiftKey)) {
                     return;
                 }
@@ -290,9 +287,9 @@ class BaseSelectableRow extends HTMLElement {
                         $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("activate", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
                     });
                 }
-                pendingEffect_2 = [Object.freeze({ value: $inputs.itemKey })];
-                return sendSignals($owner, pendingEffect_2 === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("selectionChange", { detail: pendingEffect_2![0], bubbles: true, cancelable: true }));
+                const operand = Object.freeze({ value: $inputs.itemKey });
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("selectionChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }

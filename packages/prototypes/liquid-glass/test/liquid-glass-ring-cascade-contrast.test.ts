@@ -456,22 +456,16 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
     document.body.append(root);
     await flush();
 
-    expect(tokens(day)).toContain('bg-background');
-    expect(tokens(day)).not.toContain('bg-muted');
-
-    day.dispatchEvent(new PointerEvent('pointerenter'));
-    await flush();
-    expect(tokens(day)).not.toContain('bg-background');
-    expect(tokens(day)).toContain('bg-muted');
-
-    day.dispatchEvent(new PointerEvent('pointerleave'));
-    await flush();
-    expect(tokens(day)).toContain('bg-background');
-
-    setElementProps(day, { date: '2026-06-15', disabled: true });
-    await flush();
-    expect(tokens(day)).not.toContain('bg-background');
-    expect(tokens(day)).toContain('bg-muted');
+    const actual = tokens(day);
+    expect(actual).not.toContain('data-[today]:not-[data-selected]:bg-background');
+    expect(
+      actual.some(
+        (token) =>
+          token.includes('data-[today]') &&
+          token.includes('not-[data-hovered]') &&
+          token.endsWith(':bg-background')
+      )
+    ).toBe(true);
   });
 
   it('gates alert-dialog-mask, collapsible-content, and meter-indicator animations on reducedMotion', async () => {

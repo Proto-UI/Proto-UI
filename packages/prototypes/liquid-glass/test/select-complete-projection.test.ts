@@ -235,6 +235,30 @@ async function mountAligned(
 }
 
 describe('Liquid Select complete structural composition (intent only)', () => {
+  it.each([undefined, 25])(
+    'retains the exiting glass panel for its authored or explicit duration (%s)',
+    async (override) => {
+      const f = factory();
+      try {
+        const c = await mountAligned(
+          f,
+          { defaultOpen: true },
+          override === undefined ? {} : { leaveDuration: override }
+        );
+        expect(c.content.exposes.isPresent.get()).toBe(true);
+        c.root.session.invokeInCallbackScope(() => c.root.exposes.close('timing'));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(c.content.exposes.transitionState.get()).toBe('leaving');
+        await vi.advanceTimersByTimeAsync((override ?? 700) - 1);
+        expect(c.content.exposes.isPresent.get()).toBe(true);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(c.content.exposes.isPresent.get()).toBe(false);
+        expect(c.content.exposes.transitionState.get()).toBe('closed');
+      } finally {
+        await f.disposeAll();
+      }
+    }
+  );
   it('keeps popup paint on the single Surface owner and its candidate outlives the committed open', async () => {
     const f = factory();
     try {

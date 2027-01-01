@@ -263,8 +263,16 @@ it('fades out of and back into the see-through fill that the part has without th
   // Nothing may show through it before the first picture.
   expect(host.style.backgroundColor).toBe('transparent');
   await decode();
+  // And the style without the glass comes just before the glass goes.
+  commit(mark, { fade });
   commit(mark, null);
   expect(host.dataset.materialQuality).toBe('self-optical');
+  // A glass that stays needs a style with an opaque fill.
+  commit(plain, { fade });
+  await decode();
+  commit(mark, { fade });
+  await Promise.resolve();
+  expect(host.dataset.materialReason).toBe('unresolved-owned-opaque-fallback');
 });
 
 it('gives tinted glass its fill, and asks less contrast of it and nothing of an inactive label', async () => {

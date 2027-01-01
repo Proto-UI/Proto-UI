@@ -1,18 +1,9 @@
-import {
-  definePrototype,
-  tw,
-  type ActionContext,
-  type Prototype,
-} from '@proto.ui/core/authoring';
+import { definePrototype, tw, type ActionContext, type Prototype } from '@proto.ui/core/authoring';
 import { asSwitchThumb } from '@proto.ui/prototypes-base/switch/thumb/proto';
 import { SWITCH_FAMILY } from '@proto.ui/prototypes-base/switch';
 import { SHADCN_STYLE_IDS, type ShadcnStyleId } from '../style-scope/ids';
-import { SWITCH_VISUAL_04 } from './visual';
-import type {
-  ShadcnSwitchSize,
-  ShadcnSwitchThumbExposes,
-  ShadcnSwitchThumbProps,
-} from './types';
+import { SHOWN_ON, SWITCH_VISUAL_04 } from './visual';
+import type { ShadcnSwitchSize, ShadcnSwitchThumbExposes, ShadcnSwitchThumbProps } from './types';
 
 // `.cn-switch-thumb` in the eight pinned style sheets. Flat profile-size keys
 // keep the finite source vocabulary reachable to the public token extractor.
@@ -74,8 +65,7 @@ const THUMB_CHECKED_TRANSLATE_RTL: Readonly<Record<ShadcnStyleId, string>> = {
 };
 
 /*
- * P-SHADCN-SWITCH-THUMB-DIRECTIONAL-PREVIEW: the opt-in Base draggable
- * enhancement projects the inherited percentage through the exposed
+ * P-SHADCN-SWITCH-THUMB-DIRECTIONAL-PREVIEW: the Base drag projects the inherited percentage through the exposed
  * number.range style channel; no value, input, geometry or event ownership.
  * Travel is each recipe's checked translate expression scaled by
  * var(--pui-percentage)/100. Sera starts at translate-x-0.25 (0.0625rem),
@@ -117,7 +107,7 @@ const switchThumb = definePrototype({
   name: 'shadcn-switch-thumb',
   setup(def) {
     // P-SHADCN-SWITCH-THUMB-BASE-INHERITANCE: exactly one borrowed Base indicator.
-    const { checked, draggable, dragging, direction } = asSwitchThumb();
+    const { checked, percentage, draggable, dragging, direction } = asSwitchThumb();
     // P-SHADCN-SWITCH-THUMB-VISUAL-SIZE: Context invalidates, but only this
     // Thumb's actual Switch-domain Root decides style and size. No second
     // style selector or value owner is added.
@@ -172,7 +162,6 @@ const switchThumb = definePrototype({
         syncParts(run, run.anatomy.order.partsOf(SWITCH_FAMILY, 'root'));
       })
     );
-    def.lifecycle.onUpdated(syncCurrentRoot);
     def.lifecycle.onUnmounted(
       def.action('unmountSwitchThumb', (run) => {
         run.set(mounted, false);
@@ -259,11 +248,11 @@ const switchThumb = definePrototype({
       });
     }
     def.rule({
-      when: (read) => read.get(colorScheme) === 'dark' && !read.get(checked),
+      when: (read) => read.get(colorScheme) === 'dark' && read.get(percentage) < SHOWN_ON,
       style: tw('bg-foreground'),
     });
     def.rule({
-      when: (read) => read.get(colorScheme) === 'dark' && read.get(checked),
+      when: (read) => read.get(colorScheme) === 'dark' && read.get(percentage) >= SHOWN_ON,
       style: tw('bg-primary-foreground'),
     });
     return (r) => r.el('div', {}, [r.slot()]);

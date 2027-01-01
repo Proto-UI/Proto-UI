@@ -1,4 +1,4 @@
-import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch, createChild, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -123,8 +123,6 @@ class Panel extends HTMLElement {
                 return {
                     preserveAnchor: true
                 };
-            }, () => {
-                observeNativeAction(on());
             });
         });
         const _root = this.ownerDocument.createElement("span");

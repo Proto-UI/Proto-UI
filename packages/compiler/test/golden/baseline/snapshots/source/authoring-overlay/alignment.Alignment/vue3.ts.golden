@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface, WebTargetAlignment } from "@proto.ui/compiler/support/overlay";
 import { ownMember, readBool, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
@@ -44,11 +44,6 @@ type Data3 = {
 function readData3($v: unknown, $o: string): Data3 {
     return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), code: readText(ownMember(o, "code", $o), $o + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), key: readText(ownMember(o, "key", $o), $o + ".key"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), repeat: readBool(ownMember(o, "repeat", $o), $o + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey") }))(readObject($v, $o));
 }
-type Data5 = Lease<Floating_geometryParts["reference"]>;
-type Data6 = readonly Lease<Floating_geometryParts["row"]>[];
-type Data7 = Lease<Floating_geometryParts["row"]>;
-type Data9 = Lease<Floating_geometryParts["surface"]>;
-type Data11 = Lease<Floating_geometryParts["scroll"]>;
 const Alignment = defineComponent({
     name: "Alignment",
     setup(_props) {
@@ -160,18 +155,6 @@ const Frame = defineComponent({
             return dispatchAction($owner_4, () => {
                 let pendingEffect: [
                 ] | undefined;
-                let pendingEffect_2: [
-                    Data9,
-                    Data11,
-                    Data5,
-                    Data5,
-                    Data7,
-                    Data7,
-                    boolean,
-                    boolean,
-                    Data5,
-                    Data6
-                ] | undefined;
                 if (key.key === "Escape") {
                     pendingEffect = [];
                     const sourceView = $part_fam_0_3.viewGeneration;
@@ -183,20 +166,29 @@ const Frame = defineComponent({
                 const rows = $part_fam_0_3.partsOf("row");
                 const last = key.key === "End";
                 const row = rows[last ? 1 : 0]!;
-                pendingEffect_2 = [$part_fam_0_3.partsOf("surface")[0]!, $part_fam_0_3.partsOf("scroll")[0]!, reference, reference, row, row, !last, last, reference, rows];
+                const operand = $part_fam_0_3.partsOf("surface")[0]!;
+                const operand_2 = $part_fam_0_3.partsOf("scroll")[0]!;
+                const operand_3 = reference;
+                const operand_4 = reference;
+                const operand_5 = row;
+                const operand_6 = row;
+                const operand_7 = !last;
+                const operand_8 = last;
+                const operand_9 = reference;
+                const operand_10 = rows;
                 const sourceView = $part_fam_0_3.viewGeneration;
-                return sendSignals($owner_4, pendingEffect_2 === undefined ? undefined : () => {
+                return sendSignals($owner_4, () => {
                     sourceView === $part_fam_0_3.viewGeneration && $alignment.submit({
-                        surface: pendingEffect_2![0],
-                        scrollport: pendingEffect_2![1],
-                        blockReference: pendingEffect_2![2],
-                        inlineReference: pendingEffect_2![3],
-                        blockTarget: pendingEffect_2![4],
-                        inlineTarget: pendingEffect_2![5],
-                        atStart: pendingEffect_2![6],
-                        atEnd: pendingEffect_2![7],
+                        surface: operand,
+                        scrollport: operand_2,
+                        blockReference: operand_3,
+                        inlineReference: operand_4,
+                        blockTarget: operand_5,
+                        inlineTarget: operand_6,
+                        atStart: operand_7,
+                        atEnd: operand_8,
                         constraints: { boundary: "layout-viewport", margin: 8, minimumTargetSpanCount: 1, inlineOverflow: "preserve-start", expandOnScroll: true },
-                        sizeMatch: { reference: pendingEffect_2![8], targets: pendingEffect_2![9] }
+                        sizeMatch: { reference: operand_9, targets: operand_10 }
                     });
                 });
             });

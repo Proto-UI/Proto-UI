@@ -6,7 +6,7 @@ class BrutalistSkeletonRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "aria-hidden"];
+    static observedAttributes = ["class", "data-pui-style", "aria-hidden"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -15,8 +15,9 @@ class BrutalistSkeletonRoot extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const $render = () => {
-            this.#hostRoot.classes("block rounded-base border-2 border-black bg-secondary-background");
+            this.#hostRoot.attribute("data-pui-style", "block rounded-base border-2 border-black bg-secondary-background");
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
+            this.#hostRoot.classes("");
         };
         this.#root = this;
         try {

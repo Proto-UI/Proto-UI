@@ -110,7 +110,7 @@ describe('OverlaySurface capture scroll rAF coalescing', () => {
     document.body.innerHTML = '';
   });
 
-  function setupPositionedOverlay() {
+  function setupPositionedOverlay(options: Partial<OverlayLayerInputs> = {}) {
     const win = document.defaultView!;
     const docEl = document.documentElement;
     const origWidth = Object.getOwnPropertyDescriptor(docEl, 'clientWidth');
@@ -176,6 +176,7 @@ describe('OverlaySurface capture scroll rAF coalescing', () => {
       shown: true,
       portal: false,
       position: { placement: 'bottom', align: 'start', avoidCollisions: false },
+      ...options,
     };
 
     const reports: PositionSample[] = [];
@@ -213,6 +214,25 @@ describe('OverlaySurface capture scroll rAF coalescing', () => {
       },
     };
   }
+
+  it('shares the modal lock and available region until the last layer retires', () => {
+    const overflow = document.body.style.overflow;
+    const options = { modal: true, layerRole: 'panel', availableSpace: true };
+    const first = setupPositionedOverlay(options);
+    const second = setupPositionedOverlay(options);
+    const probes = () => document.querySelectorAll('[data-pui-available-space-probe]').length;
+    expect(probes()).toBe(1);
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(Number(second.root.style.zIndex)).toBeGreaterThan(Number(first.root.style.zIndex));
+    first.surface.close();
+    expect(first.root.style.zIndex).toBe('');
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(probes()).toBe(1);
+    second.controller.abort();
+    expect(second.root.style.zIndex).toBe('');
+    expect(document.body.style.overflow).toBe(overflow);
+    expect(probes()).toBe(0);
+  });
 
   it('coalesces multiple capture-phase scroll events into one animation frame', () => {
     const { raf, scrollContainer, reports, setAnchorTop } = setupPositionedOverlay();
@@ -868,5 +888,48 @@ describe('OverlaySurface Shadow DOM focus scope and restoration', () => {
     document.dispatchEvent(activeTab);
     expect(activeTab.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(sbtn1);
+  });
+
+  it('leaves outside presses to the layer below a passive one, which still takes its Escape', () => {
+    const heard: string[] = [];
+    const outside = document.createElement('button');
+    makeMeasurable(outside);
+    document.body.append(outside);
+    const layer = (name: string, inputs: Partial<OverlayLayerInputs>) => {
+      const owner = document.createElement('div');
+      const root = document.createElement('div');
+      for (const el of [owner, root]) makeMeasurable(el);
+      owner.append(root);
+      document.body.append(owner);
+      const ac = new AbortController();
+      cleanups.push(() => ac.abort());
+      const geometry = new ViewGeometry();
+      geometry.attach(root, ac.signal);
+      new OverlaySurface().attach(
+        geometry,
+        root,
+        owner,
+        ac.signal,
+        () => ({ open: true, shown: true, portal: false, ...inputs }),
+        {},
+        (reason) => heard.push(`${name} ${reason}`)
+      );
+      geometry.publish(1);
+      geometry.commit(1);
+    };
+    const press = () => outside.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    const escape = () =>
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    layer('dialog', { boundary: { closeOnEscape: true, closeOnOutsidePress: true } });
+    layer('notice', { boundaryStack: false });
+    press();
+    escape();
+    expect(heard.splice(0)).toEqual(['dialog outside.press', 'dialog escape']);
+
+    layer('submenu', { boundaryStack: false, boundary: { closeOnEscape: true } });
+    press();
+    escape();
+    expect(heard).toEqual(['dialog outside.press', 'submenu escape']);
   });
 });

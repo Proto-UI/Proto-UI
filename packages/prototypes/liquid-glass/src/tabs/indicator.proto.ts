@@ -8,45 +8,65 @@ import { LIQUID_GLASS_TABS_LIST_VARIANT } from './variant-context';
 const GROWTH = { grow: 16.4, growAcross: 15.9 };
 const LIFT = { response: 0.29, damping: 0.85 };
 const LAND = { response: 0.33, damping: 0.81 };
+// Its way to a tab, and behind a finger, which it then follows about 0.1 s later. After a drag it goes
+// on with its speed to the tab.
+const GO = { response: 0.37, damping: 0.9 };
+const DROP = { response: 0.41, damping: 0.88 };
 const FADE = { in: { response: 0.28, damping: 0.96 }, out: { response: 0.26, damping: 0.98 } };
-// A tap is enough to lift it. It is largest after about 0.24 s.
-const LINGER_MS = 170;
+// A tap is enough to lift it. It is largest after about 0.24 s. A longer hold lets it down at once.
+const RISE_MS = 240;
+// By then it lies at its tab again.
+const LAND_MS = 600;
 
 /** The lens of a tab bar. It lies under the labels. The other lists mark the selected tab on the Trigger and draw nothing here. */
 export default definePrototype({
   name: 'liquid-glass-tabs-indicator',
   setup(def) {
-    const { offset, placed, moved, held, dragging, direction } = asTabsIndicator();
+    const { offset, extent, placed, moved, held, direction } = asTabsIndicator();
     const list = def.context.consumeOptional(LIQUID_GLASS_TABS_LIST_VARIANT);
     const colorScheme = def.meta.preference('preference.colorScheme');
+    const contrast = def.meta.preference('preference.contrast');
     const reducedMotion = def.meta.preference('preference.reducedMotion');
     const bar = def.derive('bar', (read) => {
       const own = read.get(list);
       return own.kind === 'some' && own.value.variant === 'bar';
     });
     const lifted = def.state.define<boolean>('lifted', { initialize: () => false });
-    const letGo = def.task('letGo', { policy: 'latest', lifetime: 'view' }, async (task) => {
-      await task.await(delay, LINGER_MS);
-      task.set(lifted, false);
+    const dropped = def.state.define<boolean>('dropped', { initialize: () => false });
+    const rising = def.state.define<boolean>('rising', { initialize: () => false });
+    const rise = def.task('rise', { policy: 'latest', lifetime: 'view' }, async (task) => {
+      await task.await(delay, RISE_MS);
+      task.set(rising, false);
+      if (!task.get(held)) task.set(lifted, false);
+    });
+    const land = def.task('land', { policy: 'latest', lifetime: 'view' }, async (task) => {
+      await task.await(delay, LAND_MS);
+      task.set(dropped, false);
     });
     def.observe(
       held,
       def.action('followHand', (run) => {
         if (!run.get(bar)) return;
         if (run.get(held)) {
-          run.cancel(letGo);
           run.set(lifted, true);
-        } else {
-          run.start(letGo);
+          run.set(rising, true);
+          run.set(dropped, false);
+          run.start(rise);
+        } else if (!run.get(rising)) {
+          run.set(lifted, false);
+          run.set(dropped, true);
+          run.start(land);
         }
       })
     );
     def.observe(
       offset,
-      def.action('rise', (run) => {
-        if (!run.get(bar) || !run.get(moved) || run.get(held)) return;
+      def.action('riseToChoice', (run) => {
+        // A hand that has just let go chose this place.
+        if (!run.get(bar) || !run.get(moved) || run.get(held) || run.get(dropped)) return;
         run.set(lifted, true);
-        run.start(letGo);
+        run.set(rising, true);
+        run.start(rise);
       })
     );
 
@@ -68,45 +88,42 @@ export default definePrototype({
     // What it falls back to when the glass is refused. The lens grows out of the fill above.
     def.rule({
       when: (read) => read.get(bar) && read.get(lifted),
-      style: tw('bg-bar-selected text-foreground'),
-    });
-
-    const slides = def.derive(
-      'slides',
-      (read) => read.get(moved) && read.get(reducedMotion) === 'no-preference'
-    );
-    // Both curves stay within 1.5 % of Apple's springs, 0.37 / 0.90 on a tap and 0.41 / 0.88 else.
-    def.rule({
-      when: (read) => read.get(slides) && read.get(direction) === 'ltr',
-      style: tw('transition-[left] duration-400 ease-[cubic-bezier(0.2,0.1,0.25,1.09)]'),
+      style: tw('bg-bar-selected text-primary-ink'),
     });
     def.rule({
-      when: (read) => read.get(slides) && read.get(direction) === 'rtl',
-      style: tw('transition-[right] duration-400 ease-[cubic-bezier(0.2,0.1,0.25,1.09)]'),
-    });
-    def.rule({ when: (read) => read.get(slides) && read.get(held), style: tw('duration-350') });
-    // Apple's lens is about 0.1 s behind the finger over the whole way.
-    const pulled = def.derive(
-      'pulled',
-      (read) => read.get(dragging) && read.get(reducedMotion) === 'no-preference'
-    );
-    def.rule({
-      when: (read) => read.get(pulled) && read.get(direction) === 'ltr',
-      style: tw('transition-[left] duration-120 ease-linear'),
-    });
-    def.rule({
-      when: (read) => read.get(pulled) && read.get(direction) === 'rtl',
-      style: tw('transition-[right] duration-120 ease-linear'),
+      when: (read) => read.get(bar) && read.get(lifted) && read.get(contrast) === 'no-preference',
+      style: tw('text-primary-bar'),
     });
 
     const grows = def.derive(
       'grows',
       (read) => read.get(lifted) && read.get(reducedMotion) === 'no-preference'
     );
+    // The rules above lay the lens out at its tab. The spring draws the way there, in widths of the
+    // lens, which is 8 px wider than the tabs are apart.
+    const at = def.derive('at', (read) => {
+      const share = read.get(extent);
+      const tabs = read.get(bar) && share > 0 ? read.get(offset) / share : 0;
+      return read.get(direction) === 'rtl' ? -tabs : tabs;
+    });
+    const goes = def.derive('goes', (read) => read.get(moved) || read.get(held));
     def.view.motion({
+      laidOut: 1,
+      slideX: at,
+      offsetX: def.derive('overlap', (read) => -8 * read.get(at)),
+      // A first place, and one after tabs came or went, is no way to go.
+      placeResponse: def.derive('placeResponse', (read) =>
+        !read.get(goes) ? 0 : read.get(dropped) ? DROP.response : GO.response
+      ),
+      placeDamping: def.derive('placeDamping', (read) =>
+        read.get(dropped) ? DROP.damping : GO.damping
+      ),
       grow: def.derive('grow', (read) => (read.get(grows) ? GROWTH.grow : 0)),
       growAcross: def.derive('growAcross', (read) => (read.get(grows) ? GROWTH.growAcross : 0)),
-      stretch: def.derive('stretch', (read) => (read.get(grows) ? HELD.stretch : 0)),
+      // Only behind a hand. Apple's taps follow no rule that we could find.
+      stretch: def.derive('stretch', (read) =>
+        read.get(grows) && read.get(held) ? HELD.stretch : 0
+      ),
       response: def.derive('response', (read) =>
         read.get(lifted) ? LIFT.response : LAND.response
       ),
@@ -124,6 +141,8 @@ export default definePrototype({
         thickness: 'thin',
         // Fitted to Apple's held bar over a picture with hard edges, light and dark.
         minify: { x: 0.96, y: 0.888, rest: 94 / 116 },
+        // Apple's icons and labels, in all three tabs.
+        labels: { grow: 1.16 },
         fade: FADE,
       },
     });

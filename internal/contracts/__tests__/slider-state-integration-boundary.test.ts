@@ -32,14 +32,14 @@ it('real authored hook exposes its actual list State rather than a synthesized a
   let h: any;
   const p = definePrototype({
     name: 'test-slider-values-hook-list',
-    setup(def) {
+    setup() {
       h = asSliderValuesRoot();
-      def.props.setDefaults({ defaultValue: [20, 80] });
       return (r) => r.slot();
     },
   });
   AdaptToWebComponent(p);
   const el = document.createElement(p.name) as any;
+  setElementProps(el, { defaultValue: [20, 80] });
   document.body.append(el);
   await flush();
   expect(h.stateHandles.values.get()).toEqual([20, 80]);
@@ -48,10 +48,10 @@ it('real authored hook exposes its actual list State rather than a synthesized a
 });
 it('portable prototype source has no raw Props, oracle import or host event escape', () => {
   const root = fs.readFileSync('packages/prototypes/base/src/slider/values-root.proto.ts', 'utf8'),
-    parts = fs.readFileSync('packages/prototypes/base/src/slider/values-part-setup.ts', 'utf8');
+    parts = fs.readFileSync('packages/prototypes/base/src/slider/values-part.ts', 'utf8');
   expect(root).not.toMatch(/getRaw|watchRaw|isProvided|slider-value-model/);
   expect(root + parts).not.toMatch(
     /document\.|window\.|addEventListener|setTimeout|getBoundingClientRect/
   );
-  expect(root).toContain("numberList('values'");
+  expect(root).toContain("define<number[]>('values'");
 });

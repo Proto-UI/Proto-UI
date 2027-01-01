@@ -18,6 +18,32 @@ const load = (text, target) =>
 const { createElement } = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 
+test('text.lowercase 保留重音、兼容字符和希腊语词尾，并在读取新值时重新计算', () => {
+  const entry = fileURLToPath(new URL('./fixtures/lowercase-source.proto.ts', import.meta.url));
+  const source = `import { definePrototype, text } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'lowercase-source', setup(def) {
+      const captured = text.lowercase('ÉＡΟΣ');
+      const props = def.props.define({ value: { type: 'string', default: 'ÉＡΟΣ' } });
+      const lower = def.derive<string>('lower', read => text.lowercase(read.get(props.value)));
+      return view => view.el('span', {}, [captured, ' / ', view.get(lower)]);
+    } });`;
+  const result = produceComponentIR(
+    createProtoProgram({
+      rootNames: [entry],
+      sourceOverrides: { [entry]: source },
+      compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    }),
+    { fileName: entry, publicName: 'Lowercase' }
+  );
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const { Lowercase } = load(emitReact(result.component), 'react');
+  assert.equal(renderToStaticMarkup(createElement(Lowercase)), '<span>éａος / éａος</span>');
+  assert.equal(
+    renderToStaticMarkup(createElement(Lowercase, { value: 'İE\u0301' })),
+    '<span>éａος / i\u0307e\u0301</span>'
+  );
+});
+
 test('text.fold removes every Mark in recorded setup and emitted derivations', async (t) => {
   // C-COMPILER-AUTHORING-0001-TEXT-SEARCH requires NFKD, all Marks and locale-independent case.
   // Mn-only removal would leave the Mc and Me characters in the first two cases.

@@ -40,7 +40,8 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 ### Structure, Keyboard Navigation & Visual Depth
 
 - **Hierarchy & grouping**: Give each `Item` a unique `nodeKey` and set `parentKey` to its parent branch. Place child items inside a `TreeGroup` sharing the parent `nodeKey` to automatically maintain `aria-controls` / `aria-labelledby`.
-- **Brutalist depth grammar**: `Root` acts as a raised 4px hard-shadow panel; `Item` rows stay flat and shift fill/border on hover and selection without displacement; `Toggle` acts as a raised control that snaps into its 4px hard shadow on press.
+- **One line per row**: Put `Item` and its `Toggle` side by side in one flex row without a gap. The Item keeps a column free at its start and the Toggle draws its own arrow there, so names of one level start at the same place with or without an arrow. The content of a `Toggle` is only its accessible name.
+- **One frame**: `Root` is a white panel with a 2px border and a 4px hard shadow. Rows are flat: hover tints them, the chosen row has the main colour and a black border. A 2px line runs from the middle of an open arrow along the rows below it.
 - **Keyboard & RTL**: Supports `ArrowUp` / `ArrowDown`, `Home` / `End`, and first-letter typeahead. Setting `direction="rtl"` swaps Left/Right expand/collapse keys and mirrors indentation guides.
 
 ## Examples
@@ -104,7 +105,6 @@ Set `direction="rtl"` to mirror the group border guide and horizontal arrow keys
     { name: 'Item.disabled', type: 'boolean', default: 'false' },
     { name: 'Group.nodeKey', type: 'string', default: "''" },
     { name: 'Toggle.nodeKey', type: 'string', default: "''" },
-    { name: 'Toggle.size', type: "'default' | 'icon'", default: 'default' },
     { name: 'Toggle.disabled', type: 'boolean', default: 'false' },
   ]}
 />
@@ -125,9 +125,9 @@ Set `direction="rtl"` to mirror the group border guide and horizontal arrow keys
       description: 'Emitted when branch expansion changes are requested',
     },
     {
-      name: 'getTree',
-      type: '() => TreeEntry[]',
-      description: 'Returns the current validated tree snapshot',
+      name: 'getKeys',
+      type: '() => string[]',
+      description: 'Every key, parents before their children. Empty while the hierarchy is invalid',
     },
     {
       name: 'getExpandedKeys',

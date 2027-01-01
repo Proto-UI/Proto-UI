@@ -292,21 +292,10 @@ export function assertStyledSwitch(element, label) {
   requireRule(thumb, 'size-4', ['width: 1rem', 'height: 1rem']);
   const transform =
     'transform: translate(var(--pui-translate-x, 0), var(--pui-translate-y, 0)) scale(var(--pui-scale-x, 1), var(--pui-scale-y, 1))';
-  requireRule(null, 'translate-x-0', ['--pui-translate-x: 0px', transform]);
-  for (const [direction, expression] of [
-    ['ltr', '100% - 2px'],
-    ['rtl', '2px - 100%'],
-  ]) {
-    const token = `translate-x-[calc(${expression.replaceAll(' ', '_')})]`;
-    const declarations = [`--pui-translate-x: calc(${expression})`, transform];
-    requireRule(null, token, declarations);
-    requireRule(
-      null,
-      `data-[checked]:data-[direction=${direction}]:not-[data-draggable]:${token}`,
-      declarations,
-      `[data-checked][data-direction='${direction}']:not([data-draggable])`
-    );
-  }
+  requireRule(thumb, SWITCH_TRAVEL, [
+    '--pui-translate-x: calc((100% - 2px)*var(--pui-percentage)/100)',
+    transform,
+  ]);
   assertSwitchThumbState(element, element.getAttribute('aria-checked') === 'true', label);
   // These simple rem properties are resolved by this host. This is computed CSS,
   // not measured layout. Arbitrary height/transform selectors need browser QA.
@@ -330,38 +319,26 @@ export function assertStyledSwitch(element, label) {
   }
 }
 
-// C-FEEDBACK-RESIDENT-MOTION-0001-A/F: relevant Rules stay in the runtime.
-// With no delivered reference-box measurement, checked percentage travel must
-// retain its active semantic token. Zero travel needs no measurement, so the
-// resident sink may instead own exactly the inline 0px endpoint. This is a
-// layoutless smoke assertion, not a native motion or measured-travel oracle.
+// The Thumb stands at a share of its travel, which it publishes as `--pui-percentage`.
+// This is a layoutless assertion about the token and the value, not about motion.
+const SWITCH_TRAVEL = 'translate-x-[calc((100%_-_2px)*var(--pui-percentage)/100)]';
 export function assertSwitchThumbState(element, expectedChecked, label) {
   const thumb = element?.firstElementChild;
   const checked = element?.getAttribute('aria-checked');
   const rootChecked = element?.hasAttribute('data-checked');
   const thumbChecked = thumb?.hasAttribute('data-checked');
   const tokens = thumb?.getAttribute('data-pui-style')?.split(/\s+/) ?? [];
-  const inline = thumb?.style?.getPropertyValue('translate') ?? '';
-  const priority = thumb?.style?.getPropertyPriority('translate') ?? '';
-  const transform = thumb?.style?.getPropertyValue('transform') ?? '';
-  const inlineVariables = [
+  const percentage = thumb?.style?.getPropertyValue('--pui-percentage') ?? '';
+  // Any of these would move the Thumb apart from its token.
+  const inline = [
+    'translate',
+    'transform',
     '--pui-translate-x',
     '--pui-translate-y',
     '--pui-scale-x',
     '--pui-scale-y',
-  ]
-    .map((property) => [property, thumb?.style?.getPropertyValue(property) ?? ''])
-    .filter(([, value]) => value !== '');
-  const detail = JSON.stringify({
-    checked,
-    rootChecked,
-    thumbChecked,
-    tokens,
-    inline,
-    priority,
-    transform,
-    inlineVariables,
-  });
+  ].filter((property) => thumb?.style?.getPropertyValue(property));
+  const detail = JSON.stringify({ checked, rootChecked, thumbChecked, tokens, percentage, inline });
   if (
     !thumb ||
     checked !== String(expectedChecked) ||
@@ -370,34 +347,16 @@ export function assertSwitchThumbState(element, expectedChecked, label) {
   ) {
     throw new Error(`${label}: Switch Root/Thumb checked state mismatch: ${detail}`);
   }
-  const ownedTokens = tokens.filter((token) => /^-?translate-[xy]-/.test(token));
-  const selectorTarget = tokens.some((token) => /:-?translate-[xy]-/.test(token));
-  const expectedToken = expectedChecked ? 'translate-x-[calc(100%_-_2px)]' : 'translate-x-0';
-  const runtimeToken =
-    ownedTokens.length === 1 && ownedTokens[0] === expectedToken && inline === '';
-  // CSSOM may serialize the zero Y coordinate implicitly; both are exactly zero.
-  const inlineZero =
-    !expectedChecked && ownedTokens.length === 0 && (inline === '0px 0px' || inline === '0px');
+  const travel = tokens.filter((token) => /(^|:)-?translate-[xy]-/.test(token));
   if (
-    selectorTarget ||
-    inlineVariables.length > 0 ||
-    priority !== '' ||
-    transform !== '' ||
-    (!runtimeToken && !inlineZero)
+    travel.length !== 1 ||
+    travel[0] !== SWITCH_TRAVEL ||
+    percentage !== (expectedChecked ? '100' : '0') ||
+    inline.length > 0
   ) {
     throw new Error(
       `${label}: Switch Thumb effective translate endpoint is missing or conflicting: ${detail}`
     );
   }
-  console.log(
-    `consumer Switch Thumb: ${label}; ${JSON.stringify({
-      checked,
-      rootChecked,
-      thumbChecked,
-      channel: runtimeToken ? 'token' : 'inline',
-      translateTokens: ownedTokens,
-      inline,
-      priority,
-    })}`
-  );
+  console.log(`consumer Switch Thumb: ${label}; ${detail}`);
 }

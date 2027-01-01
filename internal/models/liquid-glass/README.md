@@ -54,7 +54,7 @@ There is no glow outside regular glass or tinted fills: next to them, a black pa
 
 `lens` is the glass of a control under a finger, the same in both schemes. The backdrop stays sharp and only its outer fifth bends; red and blue part there. Rim, inner shade and one grey shadow belong to it.
 
-A **thin** lens (held segment or tab) bends a band of 6 px and parts it into seven rays. Fit and errors: [`controls.md`](../../../experiments/apple-glass-reference/controls.md#knob-from-white-to-glass-and-back).
+A **thin** lens (held segment or tab) bends a band of 6 px and parts it into seven rays, by the share its fill leaves open. Fit: [`controls.md`](../../../experiments/apple-glass-reference/controls.md#knob-from-white-to-glass-and-back).
 
 ## Output range
 

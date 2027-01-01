@@ -1,241 +1,231 @@
-import { defineAsHook, definePrototype, tw, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { asAccessible, asAxisInput, asFocusable } from '@proto.ui/hooks';
 import {
-  DRAWER_CONTENT_CONTEXT,
-  DRAWER_CONTEXT,
-  DRAWER_FAMILY,
-  createDrawerPartId,
-  requestDrawerOpen,
-} from './shared';
-import type { DrawerHandleProps, DrawerHandleExposes, DrawerHandleAsHookContract } from './types';
+  asAccessible,
+  asFocusable,
+  defineAsHook,
+  definePrototype,
+  list,
+  tw,
+  type ActionContext,
+  type AsHook,
+  type AxisSample,
+  type Definition,
+  type DerivedHandle,
+  type Focusable,
+  type KeyFacts,
+} from '@proto.ui/core/authoring';
+import { clamp } from '../progress/range';
+import { DRAWER_CONTENT_CONTEXT, DRAWER_FAMILY, type DrawerContentContextValue } from './authoring';
+import type { DrawerSide } from './types';
 
-function contentMethod(run: RunHandle<DrawerHandleProps>, name: string, ...args: unknown[]) {
-  try {
-    const method = run.anatomy.partsOf(DRAWER_FAMILY, 'content')[0]?.getExpose(name);
-    if (typeof method === 'function') method(...args);
-  } catch (error) {
-    if (
-      ['ANATOMY_CLAIM_INVALID', 'CONTEXT_DISCONNECTED'].includes(
-        (error as { code?: string }).code ?? ''
-      )
-    )
-      return;
-    throw error;
-  }
-}
-function setup(def: DefHandle<DrawerHandleProps, DrawerHandleExposes>) {
-  def.anatomy.claim(DRAWER_FAMILY, { role: 'handle' });
-  def.props.define({
-    disabled: { type: 'boolean', empty: 'fallback' },
-    a11yLabel: { type: 'string', empty: 'fallback' },
-  });
-  def.props.setDefaults({ disabled: false, a11yLabel: 'Resize drawer' });
-  const focus = asFocusable<DrawerHandleProps>();
-  focus.configure({ disabled: false });
-  const disabled = def.state.bool('disabled', false);
-  const label = def.state.string('label', 'Resize drawer');
-  const value = def.state.numberRange('valueNow', 100, { min: 0, max: 100 });
-  const min = def.state.numberRange('valueMin', 0, { min: 0, max: 100 });
-  const max = def.state.numberRange('valueMax', 100, { min: 0, max: 100 });
-  const orientation = def.state.string('orientation', 'horizontal');
-  const controlled = def.state.string('controls', '');
-  const side = def.state.string('side', 'bottom');
-  const a11y = asAccessible();
-  const snapMode = def.state.bool('snapHandle', false);
-  const decorative = def.state.bool('decorativeHandle', true);
-  const role = def.state.enum('handleRole', 'presentation', {
-    options: ['presentation', 'separator'] as const,
-  });
-  a11y.role(role);
-  a11y.tree({ hidden: decorative });
-  a11y.name(label);
-  a11y.state('valueNow', value, { when: snapMode });
-  a11y.state('valueMin', min, { when: snapMode });
-  a11y.state('valueMax', max, { when: snapMode });
-  a11y.state('orientation', orientation, { when: snapMode });
-  a11y.state('disabled', disabled);
-  a11y.relation('controls', { target: controlled });
-  def.expose.state('disabled', disabled);
-  def.expose.state('focused', focus.focused);
-  def.expose.state('focusVisible', focus.focusVisible);
-  def.expose.method('focusSelf', (options) => {
-    if (!disabled.get()) focus.focusSelf(options);
-  });
-  const input = asAxisInput<DrawerHandleProps>();
-  input.configure({ anatomy: DRAWER_FAMILY, inputRole: 'handle', geometryRole: 'content' });
-  const readContentContext = (run: RunHandle<DrawerHandleProps>) => {
-    try {
-      return run.context.read(DRAWER_CONTENT_CONTEXT);
-    } catch (error) {
-      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
-      throw error;
-    }
-  };
-  const readDrawerContext = (run: RunHandle<DrawerHandleProps>) => {
-    try {
-      return run.context.read(DRAWER_CONTEXT);
-    } catch (error) {
-      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
-      throw error;
-    }
-  };
-  let contactRevision = -1;
-  const sync = (run: RunHandle<DrawerHandleProps>) => {
-    const c = readContentContext(run);
-    const root = readDrawerContext(run);
-    if (!c) {
-      disabled.set(true, 'reason: drawer handle disconnected');
-      focus.setDisabled(true);
-      label.set(run.props.get().a11yLabel ?? 'Resize drawer', 'reason: drawer handle label');
-      controlled.set(
-        root ? createDrawerPartId(root.rootId, 'content') : '',
-        'reason: drawer handle control'
-      );
-      input.sync({ disabled: true });
-      return;
-    }
-    const auto = c.extentMode === 'intrinsic';
-    const off =
-      !c.open ||
-      c.disabled ||
-      !c.extentValid ||
-      !!run.props.get().disabled ||
-      (auto && !c.dismissible);
-    snapMode.set(!auto, 'reason: drawer handle range applicability');
-    decorative.set(auto, 'reason: drawer intrinsic drag affordance');
-    role.set(auto ? 'presentation' : 'separator', 'reason: drawer handle mode');
-    disabled.set(off, 'reason: drawer handle policy');
-    focus.setDisabled(off || auto);
-    label.set(run.props.get().a11yLabel ?? 'Resize drawer', 'reason: drawer handle label');
-    value.set(c.snapPoint * 100, 'reason: drawer handle size');
-    min.set(c.dismissible ? 0 : c.snapPoints[0] * 100, 'reason: drawer handle minimum');
-    max.set(c.snapPoints[c.snapPoints.length - 1] * 100, 'reason: drawer handle maximum');
-    const horizontal = c.side === 'left' || c.side === 'right';
-    orientation.set(horizontal ? 'vertical' : 'horizontal', 'reason: drawer handle cross axis');
-    side.set(c.side, 'reason: drawer handle edge');
-    controlled.set(
-      root ? createDrawerPartId(root.rootId, 'content') : '',
-      'reason: drawer handle control'
-    );
-    if (contactRevision !== c.contactRevision) {
-      contactRevision = c.contactRevision;
-      input.sync({ disabled: true });
-    }
-    input.sync({
-      contactBasis: auto ? 'cancel-on-extent-change' : 'preserve-start',
-      axis: horizontal ? 'horizontal' : 'vertical',
-      direction: 'ltr',
-      disabled: off,
-      readOnly: false,
-      reverse: c.side === 'bottom' || c.side === 'right',
-    });
-  };
-  def.context.subscribe(DRAWER_CONTEXT, sync);
-  def.context.subscribe(DRAWER_CONTENT_CONTEXT, sync);
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted(sync);
-  def.lifecycle.onUpdated(sync);
-  def.props.watch(['disabled', 'a11yLabel'], sync);
-  input.on((run, sample) => {
-    if (sample.phase === 'start' && snapMode.get()) focus.focusSelf({ reason: 'pointer' });
-    contentMethod(run, '__onAxisInput', sample);
-  });
-  def.event.onGlobal('key.down', (run, event) => {
-    if (
-      !snapMode.get() ||
-      !focus.focused.get() ||
-      disabled.get() ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey
-    )
-      return;
-    const c = readContentContext(run);
-    if (!c) return;
-    const index = c.snapPoints.indexOf(c.snapPoint);
-    const expandKey = {
-      bottom: 'ArrowUp',
-      top: 'ArrowDown',
-      left: 'ArrowRight',
-      right: 'ArrowLeft',
-    }[c.side];
-    const collapseKey = {
-      bottom: 'ArrowDown',
-      top: 'ArrowUp',
-      left: 'ArrowLeft',
-      right: 'ArrowRight',
-    }[c.side];
-    let next: number | undefined;
-    if (event.key === 'Home') next = c.snapPoints[0];
-    else if (event.key === 'End') next = c.snapPoints[c.snapPoints.length - 1];
-    else if (event.key === expandKey)
-      next = c.snapPoints[Math.min(c.snapPoints.length - 1, index + 1)];
-    else if (event.key === collapseKey)
-      next = index > 0 ? c.snapPoints[index - 1] : c.dismissible ? 0 : c.snapPoints[0];
-    else return;
-    event.control.requestDefaultActionPrevention({
-      reason: 'drawer.handle.keyboard',
-      source: 'base-drawer-handle',
-    });
-    if (next === 0) requestDrawerOpen(run, false, 'handle.dismiss', 'keyboard');
-    else contentMethod(run, 'requestSnapPoint', next, 'keyboard');
-  });
+export type DrawerHandle = {
+  side: DerivedHandle<DrawerSide>;
+  disabled: DerivedHandle<boolean>;
+  focused: Focusable['focused'];
+  focusVisible: Focusable['focusVisible'];
+};
+
+/** 1 for the arrow away from the edge, -1 for the one towards it, 0 for any other key. */
+function arrowWay(key: string, side: DrawerSide): number {
+  if (side === 'bottom') return key === 'ArrowUp' ? 1 : key === 'ArrowDown' ? -1 : 0;
+  if (side === 'top') return key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0;
+  if (side === 'left') return key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0;
+  return key === 'ArrowLeft' ? 1 : key === 'ArrowRight' ? -1 : 0;
 }
 
-export const asDrawerHandle = defineAsHook<
-  DrawerHandleProps,
-  DrawerHandleExposes,
-  DrawerHandleAsHookContract
->({ name: 'as-drawer-handle', setup });
-export default definePrototype<DrawerHandleProps, DrawerHandleExposes>({
-  name: 'base-drawer-handle',
+function indexOfPoint(points: readonly number[], point: number, index: number): number {
+  if (index === points.length || list.at(points, index, 0) >= point) return index;
+  return indexOfPoint(points, point, index + 1);
+}
+
+export const asDrawerHandle: AsHook<DrawerHandle> = defineAsHook<DrawerHandle>({
+  name: 'as-drawer-handle',
   setup(def) {
-    asDrawerHandle();
-    useDrawerHandleEdgeStyle(def);
+    def.anatomy.claim(DRAWER_FAMILY, { role: 'handle' });
+    const props = def.props.define({
+      disabled: { type: 'boolean', default: false, empty: 'fallback' },
+      a11yLabel: { type: 'string', default: 'Resize drawer', empty: 'fallback' },
+    });
+    const content = def.context.consumeOptional(DRAWER_CONTENT_CONTEXT);
+    const side = def.derive<DrawerSide>('side', (read) => {
+      const panel = read.get(content);
+      return panel.kind === 'some' ? panel.value.side : 'bottom';
+    });
+    const upright = def.derive<boolean>(
+      'upright',
+      (read) => read.get(side) === 'top' || read.get(side) === 'bottom'
+    );
+    /** It moves the panel between its points, also by keyboard. Otherwise a drag only closes it. */
+    const resizes = def.derive<boolean>('resizes', (read) => {
+      const panel = read.get(content);
+      return panel.kind === 'some' && !panel.value.intrinsic;
+    });
+    const disabled = def.derive<boolean>('disabled', (read) => {
+      const panel = read.get(content);
+      return read.get(props.disabled) || panel.kind === 'none' || !panel.value.movable;
+    });
+    const focus = asFocusable();
+    focus.configure({
+      disabled: def.derive<boolean>(
+        'focusDisabled',
+        (read) => read.get(disabled) || !read.get(resizes)
+      ),
+    });
+
+    const tell = (run: ActionContext, phase: string, way: number, speed: number, at: number) => {
+      const contents = run.anatomy.order.partsOf(DRAWER_FAMILY, 'content');
+      if (contents.length > 0) contents.at(0).call('drag', phase, way, speed, at);
+    };
+    const onAxis = def.action<[AxisSample], void>('onAxis', (run, sample) => {
+      if (sample.phase === 'start' && run.get(resizes)) run.focusSelf({ reason: 'pointer' });
+      if (run.get(upright))
+        tell(run, sample.phase, sample.totalY, sample.velocityY, sample.layoutProgress);
+      else tell(run, sample.phase, sample.totalX, sample.velocityX, sample.layoutProgress);
+    });
+    def.view.axis({
+      family: DRAWER_FAMILY,
+      inputRole: 'handle',
+      geometryRole: 'content',
+      mode: def.derive<'horizontal' | 'vertical'>('axis', (read) =>
+        read.get(upright) ? 'vertical' : 'horizontal'
+      ),
+      // Forward is away from the edge.
+      reverse: def.derive<boolean>(
+        'reversed',
+        (read) => read.get(side) === 'bottom' || read.get(side) === 'right'
+      ),
+      contactBasis: def.derive<'preserve-start' | 'cancel-on-extent-change'>('basis', (read) =>
+        read.get(resizes) ? 'preserve-start' : 'cancel-on-extent-change'
+      ),
+      disabled,
+      epoch: def.derive<number>('epoch', (read) => {
+        const panel = read.get(content);
+        return panel.kind === 'some' ? panel.value.epoch : 0;
+      }),
+      onSample: onAxis,
+    });
+
+    // The host asks both before it hears the action.
+    const hears = def.state.define<boolean>('hearsKeys', { initialize: () => false });
+    const keySide = def.state.define<DrawerSide>('keySide', { initialize: () => 'bottom' });
+    const syncKeys = def.action('syncKeys', (run) => {
+      run.set(hears, run.get(resizes) && !run.get(disabled));
+      run.set(keySide, run.get(side));
+    });
+    def.observe([resizes, disabled, side], syncKeys);
+    def.lifecycle.onCreated(syncKeys);
+    const onKeyDown = def.action<[KeyFacts], void>('onKeyDown', (run, event) => {
+      if (!run.get(hears) || !run.get(focus.focused)) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const panel = run.get(content);
+      if (panel.kind === 'none') return;
+      const points = panel.value.points;
+      const way = arrowWay(event.key, panel.value.side);
+      const last = points.length - 1;
+      const index = indexOfPoint(points, panel.value.snapPoint, 0);
+      if (way < 0 && index === 0 && panel.value.dismissible) {
+        const roots = run.anatomy.order.partsOf(DRAWER_FAMILY, 'root');
+        if (roots.length > 0) roots.at(0).call('request', false, 'handle.dismiss', 'keyboard');
+        return;
+      }
+      if (way === 0 && event.key !== 'Home' && event.key !== 'End') return;
+      const target = event.key === 'Home' ? 0 : event.key === 'End' ? last : index + way;
+      const contents = run.anatomy.order.partsOf(DRAWER_FAMILY, 'content');
+      if (contents.length > 0)
+        contents.at(0).call('snapTo', list.at(points, clamp(target, 0, last), 1), 'keyboard');
+    });
+    def.event.onGlobal('key.down', onKeyDown, {
+      preventDefault: (read, event) =>
+        read.get(focus.focused) &&
+        read.get(hears) &&
+        !event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        (event.key === 'Home' ||
+          event.key === 'End' ||
+          arrowWay(event.key, read.get(keySide)) !== 0),
+    });
+
+    const accessible = asAccessible();
+    const percent = (name: string, share: (panel: DrawerContentContextValue) => number) =>
+      def.derive<number>(name, (read) => {
+        const panel = read.get(content);
+        return panel.kind === 'some' ? share(panel.value) * 100 : 0;
+      });
+    accessible.role(
+      def.derive<'separator' | 'presentation'>('handleRole', (read) =>
+        read.get(resizes) ? 'separator' : 'presentation'
+      )
+    );
+    accessible.tree({ hidden: def.derive<boolean>('decorative', (read) => !read.get(resizes)) });
+    accessible.name(props.a11yLabel);
+    accessible.state(
+      'valueNow',
+      percent('valueNow', (panel) => panel.snapPoint),
+      { when: resizes }
+    );
+    accessible.state(
+      'valueMin',
+      percent('valueMin', (panel) => (panel.dismissible ? 0 : list.at(panel.points, 0, 1))),
+      { when: resizes }
+    );
+    accessible.state(
+      'valueMax',
+      percent('valueMax', (panel) => list.at(panel.points, panel.points.length - 1, 1)),
+      { when: resizes }
+    );
+    accessible.state(
+      'orientation',
+      def.derive<'horizontal' | 'vertical'>('orientation', (read) =>
+        read.get(upright) ? 'horizontal' : 'vertical'
+      ),
+      { when: resizes }
+    );
+    accessible.state('disabled', disabled);
+    accessible.relation('controls', {
+      target: { kind: 'part', family: DRAWER_FAMILY, role: 'content', key: 'content' },
+    });
+
+    def.expose.state('disabled', disabled);
+    def.expose.state('focused', focus.focused);
+    def.expose.state('focusVisible', focus.focusVisible);
+    def.expose.method('focusSelf', focus.focusSelf);
+    return { side, disabled, focused: focus.focused, focusVisible: focus.focusVisible };
   },
 });
 
-/** Optional presentation only; the Handle hook keeps gesture and focus ownership. */
-export function useDrawerHandleEdgeStyle(
-  def: DefHandle<DrawerHandleProps, DrawerHandleExposes>,
-  options: { bottom?: boolean } = {}
+/** A grip on the edge that the panel can be dragged by. `bottom` leaves out that one edge. */
+export function setupDrawerHandlePaint(
+  def: Definition,
+  handle: DrawerHandle,
+  edges: { bottom: boolean }
 ): void {
-  const behavior = asDrawerHandle();
-  const side = behavior.getState!('side')!;
-  const focusVisible = behavior.getState!('focusVisible')!;
-  // Keep legacy edge targets for Base and families that opt into this recipe.
-  def.feedback.style.use(tw('select-none rounded-full'));
-  def.rule({
-    when: (w) => w.state(focusVisible).eq(true),
-    intent: (i) => i.feedback.style.use(tw('ring-2')),
-  });
-  if (options.bottom !== false)
+  def.rule({ when: () => true, style: tw('select-none rounded-full') });
+  def.rule({ when: (read) => read.get(handle.focusVisible), style: tw('ring-2') });
+  if (edges.bottom)
     def.rule({
-      when: (w) => w.state(side).eq('bottom'),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('absolute z-10 top-1 left-1/2 -translate-x-1/2 h-2 w-12 cursor-ns-resize')
-        ),
+      when: (read) => read.get(handle.side) === 'bottom',
+      style: tw('absolute z-10 top-1 left-1/2 -translate-x-1/2 h-2 w-12 cursor-ns-resize'),
     });
   def.rule({
-    when: (w) => w.state(side).eq('top'),
-    intent: (i) =>
-      i.feedback.style.use(
-        tw('absolute z-10 bottom-1 left-1/2 -translate-x-1/2 h-2 w-12 cursor-ns-resize')
-      ),
+    when: (read) => read.get(handle.side) === 'top',
+    style: tw('absolute z-10 bottom-1 left-1/2 -translate-x-1/2 h-2 w-12 cursor-ns-resize'),
   });
   def.rule({
-    when: (w) => w.state(side).eq('left'),
-    intent: (i) =>
-      i.feedback.style.use(
-        tw('absolute z-10 right-1 top-1/2 -translate-y-1/2 h-12 w-2 cursor-ew-resize')
-      ),
+    when: (read) => read.get(handle.side) === 'left',
+    style: tw('absolute z-10 right-1 top-1/2 -translate-y-1/2 h-12 w-2 cursor-ew-resize'),
   });
   def.rule({
-    when: (w) => w.state(side).eq('right'),
-    intent: (i) =>
-      i.feedback.style.use(
-        tw('absolute z-10 left-1 top-1/2 -translate-y-1/2 h-12 w-2 cursor-ew-resize')
-      ),
+    when: (read) => read.get(handle.side) === 'right',
+    style: tw('absolute z-10 left-1 top-1/2 -translate-y-1/2 h-12 w-2 cursor-ew-resize'),
   });
 }
+
+const drawerHandle = definePrototype({
+  name: 'base-drawer-handle',
+  setup(def) {
+    setupDrawerHandlePaint(def, asDrawerHandle(), { bottom: true });
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export default drawerHandle;

@@ -227,7 +227,7 @@ class BrutalistTabsRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -353,9 +353,6 @@ class BrutalistTabsRoot extends HTMLElement {
                 let pendingControlledActive_2: string = pendingControlledActive;
                 let activeValue_2: string = activeValue;
                 let value_3: string = value;
-                let pendingEffect: [
-                    Data1
-                ] | undefined;
                 if (requested === "") {
                     return;
                 }
@@ -383,7 +380,7 @@ class BrutalistTabsRoot extends HTMLElement {
                 if ($inputs.value.kind === "omitted") {
                     value_3 = requested;
                 }
-                pendingEffect = [Object.freeze({ value: requested })];
+                const operand = Object.freeze({ value: requested });
                 const provided = activeValue;
                 const provided_2 = value;
                 if (!Object.is(pendingDefaultValue, pendingDefaultValue = pendingDefaultValue_2))
@@ -398,8 +395,8 @@ class BrutalistTabsRoot extends HTMLElement {
                 const changed_2 = !(provided_2 === value);
                 if (changed || changed_2)
                     $host.#provider0.publish();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("valueChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("valueChange", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }
@@ -517,7 +514,7 @@ class BrutalistTabsRoot extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             const $s = $renderInputs.orientation;
-            this.#hostRoot.classes(["flex gap-3 text-foreground", $s === "horizontal" ? "flex-col" : $s === "vertical" ? "flex-row items-start" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", ["flex gap-3 text-foreground", $s === "horizontal" ? "flex-col" : $s === "vertical" ? "flex-row items-start" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistTabsRoot.styleProjection")?.(Object.freeze({
                 value: value,
                 activeValue: activeValue,
@@ -525,6 +522,7 @@ class BrutalistTabsRoot extends HTMLElement {
                 activationMode: $renderInputs.activationMode
             })));
             this.#hostRoot.attribute("role", "group");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

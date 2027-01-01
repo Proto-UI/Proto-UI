@@ -1,29 +1,22 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import {
   asDrawerHandle,
-  useDrawerHandleEdgeStyle,
-  type DrawerHandleProps,
-  type DrawerHandleExposes,
-} from '@proto.ui/prototypes-base/drawer';
+  setupDrawerHandlePaint,
+} from '@proto.ui/prototypes-base/drawer/handle/proto';
 
-export default definePrototype<DrawerHandleProps, DrawerHandleExposes>({
+const drawerHandle = definePrototype({
   name: 'brutalist-drawer-handle',
   setup(def) {
-    const behavior = asDrawerHandle();
-    const side = behavior.getState!('side')!;
-    const focusVisible = behavior.getState!('focusVisible')!;
-    useDrawerHandleEdgeStyle(def, { bottom: false });
-    def.feedback.style.use(tw('border-2 border-foreground bg-foreground'));
+    const handle = asDrawerHandle();
+    setupDrawerHandlePaint(def, handle, { bottom: false });
+    def.rule({ when: () => true, style: tw('border-2 border-foreground bg-foreground') });
     def.rule({
-      when: (w) => w.state(side).eq('bottom'),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('relative mx-[auto] mt-1 h-2 w-[100px] shrink-0 rounded-full cursor-ns-resize')
-        ),
+      when: (read) => read.get(handle.side) === 'bottom',
+      style: tw('relative mx-[auto] mt-1 h-2 w-[100px] shrink-0 rounded-full cursor-ns-resize'),
     });
-    def.rule({
-      when: (w) => w.state(focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw('ring-ring')),
-    });
+    def.rule({ when: (read) => read.get(handle.focusVisible), style: tw('ring-ring') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerHandle;

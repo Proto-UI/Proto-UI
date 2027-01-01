@@ -68,6 +68,7 @@ export interface SingleProjection {
 }
 export interface SingleHandle extends SingleProjection {
     rename(next: string): ActionDispatch<void>;
+    select(anchor: number, focus: number): boolean;
     focusSelf(options?: FocusRequestOptions): void;
 }
 const Single = forwardRef<SingleHandle, SingleProps>((props, ref) => {
@@ -154,6 +155,11 @@ const Single = forwardRef<SingleHandle, SingleProps>((props, ref) => {
     const $handle = useRef<SingleHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         rename: rename,
+        select(anchor: number, focus: number): boolean {
+            if (!$owner.active())
+                return false;
+            return $nativeControl.setSelection(anchor, focus);
+        },
         focusSelf(options?: FocusRequestOptions): void {
             $focusTarget.focusSelf(options);
         }

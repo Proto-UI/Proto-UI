@@ -39,19 +39,19 @@ it('collects the actual passive Slider paint and emits its dimensions and ring C
   expect(css).toContain('@media (forced-colors: active)');
   expect(css).toContain('[data-pui-style~="forced-colors-focus-outline"]');
 }, 60_000);
-it('closes borrowed-state Slider Rule tokens without relying on other components to seed CSS', async () => {
+it('collects the placement and policy tokens of the Slider parts', async () => {
   const tokens = await collect();
+  // The parts hand a State of their own to the skins, so the source names plain tokens. The
+  // attribute forms that a Web host makes of them come from the runtime closure of the family.
   const expected = [
-    'data-[orientation=vertical]:min-h-40',
-    'data-[orientation=vertical]:h-full',
-    'data-[orientation=vertical]:w-3',
-    'data-[orientation=vertical]:bottom-[calc(var(--pui-display-percentage)*1%)]',
-    'data-[disabled]:opacity-50',
-    'data-[disabled]:pointer-events-none',
-    'data-[direction=rtl]:data-[orientation=horizontal]:right-[calc(var(--pui-display-percentage)*1%)]',
+    'min-h-40',
+    'h-full',
+    'w-3',
+    'bottom-[calc(var(--pui-display-percentage)*1%)]',
+    'right-[calc(var(--pui-display-percentage)*1%)]',
+    'opacity-50',
+    'pointer-events-none',
   ];
-  // Profile-conditioned rail/range widths are applied as ordinary live tokens;
-  // their physical dimensions and both axes are covered by slider-upstream-paint.
   expect(expected.filter((token) => !tokens.includes(token))).toEqual([]);
   const css = renderProtoStyleTokenCss(tokens);
   for (const token of expected) expect(css).toContain(`[data-pui-style~="${token}"]`);

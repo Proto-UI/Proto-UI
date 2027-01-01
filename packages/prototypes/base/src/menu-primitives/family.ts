@@ -1,47 +1,63 @@
 import {
   createAnatomyFamily,
   createContextKey,
-  defineAsHook,
-  definePrototype,
-  tw,
-  type DefHandle,
-  type RunHandle,
-  type NativeLinkNavigate,
-  type AnatomyPartView,
-} from '@proto.ui/core';
-import {
   asAccessible,
-  asBoundary,
-  asCollection,
-  asCollectionItem,
   asFocusable,
-  asFocusRoving,
-  asOverlay,
-  asNativeLink,
   asTrigger,
-} from '@proto.ui/hooks';
-import { asTransition } from '../tools';
-import { declareNativeLink } from '@proto.ui/module-native-link';
-import { useTypeaheadNavigation } from '../behaviors';
+  defineAsHook,
+  type Definition,
+  type DismissReason,
+  type ActionContext,
+  type PointerFacts,
+  type KeyFacts,
+} from '@proto.ui/core/authoring';
+import type { AsHookCaller, NativeLinkNavigate } from '@proto.ui/core';
+import {
+  collection,
+  collectionItem,
+  parts,
+  focused,
+  invoke,
+  menuPrototype,
+  type MenuPart,
+} from './parts';
+import { describeRow, MENU_ROLES, MENU_ROW, ownId, type MenuFamily } from './rows';
+import { menuTypeahead } from './menu-typeahead';
 import { createMenuExtensions } from './extensions';
-import { trackMenuItemPointer } from './extensions-item-helpers';
+import { closeFocusedSubmenu } from './submenu-setup';
+import { menuPresence } from './menu-presence';
 import type * as T from './types';
 type Context = { id: string; value: string; current: string; disabled: boolean };
-let nextId = 0;
+type Trigger = { id: string; value: string; disabled: boolean };
 export function createMenuFamily(slug: string, navigation: boolean) {
   const family = createAnatomyFamily('base-' + slug, {
     roles: {
-      root: { cardinality: { min: 1, max: 1 } },
-      trigger: { cardinality: { min: 1, max: '*' } },
-      content: { cardinality: { min: 0, max: '*' } },
-      item: { cardinality: { min: 0, max: '*' } },
-      group: { cardinality: { min: 0, max: '*' } },
-      label: { cardinality: { min: 0, max: '*' } },
-      separator: { cardinality: { min: 0, max: '*' } },
-      radioGroup: { cardinality: { min: 0, max: '*' } },
-      sub: { cardinality: { min: 0, max: '*' } },
-      subTrigger: { cardinality: { min: 0, max: '*' } },
-      subContent: { cardinality: { min: 0, max: '*' } },
+      root: {
+        actions: { close: [], requestFromTrigger: ['boolean', 'string', 'string', 'string'] },
+      },
+      trigger: {},
+      content: {},
+      item: MENU_ROW,
+      group: {},
+      label: {},
+      separator: {},
+      radioGroup: {},
+      sub: MENU_ROLES.sub,
+      subTrigger: {},
+      subContent: {},
+    },
+    cardinality: {
+      root: { min: 1, max: 1 },
+      trigger: { min: 1, max: '*' },
+      content: { min: 0, max: '*' },
+      item: { min: 0, max: '*' },
+      group: { min: 0, max: '*' },
+      label: { min: 0, max: '*' },
+      separator: { min: 0, max: '*' },
+      radioGroup: { min: 0, max: '*' },
+      sub: { min: 0, max: '*' },
+      subTrigger: { min: 0, max: '*' },
+      subContent: { min: 0, max: '*' },
     },
     relations: [
       { kind: 'contains', parent: 'root', child: 'trigger' },
@@ -59,805 +75,758 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     contentContext = createContextKey<{ value: string; open: boolean }>(
       'base-' + slug + '-content'
     );
-  const invoke = (run: RunHandle<any>, method: string, ...args: unknown[]): any => {
-    try {
-      const fn = run.anatomy.partsOf(family, 'root')[0]?.getExpose(method);
-      return typeof fn === 'function' ? fn(...args) : false;
-    } catch (e) {
-      if (
-        ['CONTEXT_DISCONNECTED', 'ANATOMY_CLAIM_INVALID'].includes(
-          (e as { code?: string }).code ?? ''
-        )
-      )
-        return false;
-      throw e;
-    }
-  };
+  const root = (run: ActionContext, method: string, ...args: unknown[]) =>
+    invoke(parts(run, family, 'root')[0], method, ...args);
   const extensions = createMenuExtensions({
     slug,
-    family,
-    parentContext: context,
-    panelContext: contentContext,
-    isParentOpen: (ctx, panel) => !ctx.disabled && !!panel?.open,
-    isParentDisabled: (ctx) => ctx.disabled,
-    requestParentClose: (run) => {
-      invoke(run, 'close');
+    family: family as MenuFamily,
+    parent(def) {
+      const parent = def.context.consumeOptional(context);
+      const panel = def.context.consumeOptional(contentContext);
+      return {
+        inside: def.derive<boolean>('insideMenu', (read) => read.get(parent).kind === 'some'),
+        open: def.derive<boolean>('parentMenuOpen', (read) => {
+          const menu = read.get(parent);
+          const surface = read.get(panel);
+          return (
+            menu.kind === 'some' &&
+            !menu.value.disabled &&
+            surface.kind === 'some' &&
+            surface.value.open
+          );
+        }),
+        disabled: def.derive<boolean>('parentMenuDisabled', (read) => {
+          const menu = read.get(parent);
+          return menu.kind === 'some' && menu.value.disabled;
+        }),
+        level: def.derive<string>('parentMenuLevel', (read) => {
+          const surface = read.get(panel);
+          return surface.kind === 'some' ? surface.value.value : '';
+        }),
+      };
     },
-    useParentCollection: false,
+    counted: false,
     focusableWhenDisabled: false,
-    parentHandlesSubmenuArrowRight: !navigation,
-    parentHandlesSubmenuArrowLeft: !navigation,
+    arrowsInParent: !navigation,
   });
-  const readTrigger = (part: AnatomyPartView) => {
-    const raw = part.getExpose('__collectionItem');
-    const data = typeof raw === 'function' ? raw() : raw;
-    return data && typeof data === 'object' && typeof (data as any).id === 'string'
-      ? { part, data: data as { id: string; value: string; disabled: boolean } }
-      : null;
-  };
-  const triggers = (run: RunHandle<any>) =>
-    run.anatomy.order.partsOf(family, 'trigger').flatMap((part) => {
-      const entry = readTrigger(part);
-      return entry ? [entry] : [];
+  const triggers = (run: ActionContext) =>
+    parts(run, family, 'trigger').flatMap((part) => {
+      const data = invoke<Trigger>(part, '__collectionItem');
+      return data ? [{ part, data }] : [];
     });
-  const contentId = (id: string, value: string) => id + '-content-' + encodeURIComponent(value);
-  function rootSetup(def: DefHandle<T.MenuRootProps, T.MenuRootExposes>) {
+  const contentId = (id: string, value: string) => `${id}-content-${encodeURIComponent(value)}`;
+  function rootSetup(def: Definition) {
     def.anatomy.claim(family, { role: 'root' });
-    asCollection().configure({ family, itemRole: 'trigger' });
-    const roving = asFocusRoving<T.MenuRootProps>();
-    roving.configure({
+    collection(def, family, 'trigger');
+    const props = def.props.define({
+      value: { type: 'string', optional: true, empty: 'fallback' },
+      defaultValue: { type: 'string', default: '', empty: 'fallback' },
+      disabled: { type: 'boolean', default: false, empty: 'fallback' },
+      loop: { type: 'boolean', default: true, empty: 'fallback' },
+      a11yLabel: { type: 'string', default: '', empty: 'fallback' },
+    });
+    def.view.focusRoving({
       navigation: 'arrow',
       orientation: 'horizontal',
-      loop: true,
+      loop: props.loop,
       entry: 'first',
     });
-    def.props.define({
-      value: { type: 'string', empty: 'fallback' },
-      defaultValue: { type: 'string', empty: 'fallback' },
-      disabled: { type: 'boolean', empty: 'fallback' },
-      loop: { type: 'boolean', empty: 'fallback' },
-      a11yLabel: { type: 'string', empty: 'fallback' },
+    const id = ownId(def, family, 'pui-' + slug + '-');
+    const value = def.state.define<string>('value', {
+      initialize: (read) => {
+        const next = read.get(props.value);
+        return next.kind === 'present' ? next.value : read.get(props.defaultValue);
+      },
     });
-    def.props.setDefaults({ defaultValue: '', disabled: false, loop: true, a11yLabel: '' });
-    const value = def.state.string('value', ''),
-      disabled = def.state.bool('disabled', false),
-      label = def.state.string('label', '');
+    const disabled = def.state.define<boolean>('disabled', {
+      initialize: (read) => read.get(props.disabled),
+    });
+    const current = def.state.define<string>('current', { initialize: () => '' });
+    const revision = def.state.define<number>('requestRevision', { initialize: () => 0 });
     def.expose.state('value', value);
-    def.expose.event('valueChange', { payload: 'json' });
+    const change = def.expose.event<{ value: string; reason: string }>('valueChange');
     const a11y = asAccessible();
     a11y.role(navigation ? 'navigation' : 'menubar');
-    a11y.name(label);
+    a11y.name(props.a11yLabel);
     a11y.state('disabled', disabled);
-    const id = 'pui-' + slug + '-' + ++nextId;
-    let current = '';
-    let runNow: RunHandle<T.MenuRootProps> | null = null;
-    let viewEpoch = 0;
-    let published: Context = { id, value: '', current, disabled: false };
-    def.context.provide(context, published);
-    const publish = (run: RunHandle<T.MenuRootProps>) => {
+    def.context.provide(context, (read) => ({
+      id: read.get(id),
+      value: read.get(value),
+      disabled: read.get(disabled),
+      current: read.get(current),
+    }));
+    let live = false;
+    let pending: { value: string; reason: string } | null = null;
+    const refresh = (run: ActionContext) => {
       const enabled = triggers(run).filter((t) => !t.data.disabled);
-      if (!enabled.some((t) => t.data.id === current))
-        current =
-          enabled.find((t) => t.data.value === value.get())?.data.id ?? enabled[0]?.data.id ?? '';
-      const next = { id, value: value.get(), current, disabled: disabled.get() };
-      if (JSON.stringify(next) === JSON.stringify(published)) return;
-      published = next;
-      run.context.update(context, next);
+      if (!enabled.some((t) => t.data.id === run.get(current)))
+        run.set(
+          current,
+          enabled.find((t) => t.data.value === run.get(value))?.data.id ?? enabled[0]?.data.id ?? ''
+        );
     };
-    let requestRevision = 0;
-    const request = (next: string, reason = 'programmatic') => {
-      const run = runNow;
-      if (!run || disabled.get() || next === value.get()) return false;
-      const epoch = viewEpoch;
+    const request = (run: ActionContext, next: string, reason: string = 'programmatic') => {
+      if (!live || run.get(disabled) || run.get(value) === next) return false;
       const matches = triggers(run).filter((t) => t.data.value === next);
-      if (next && (matches.length !== 1 || matches[0].data.disabled)) return false;
-      // Record the actual intent before notifying synchronous owner callbacks.
-      // Rejected controlled requests still count; distinct later requests remain valid.
-      const revision = ++requestRevision;
-      if (!run.props.isProvided('value')) value.set(next, 'reason: menu active value request');
-      if (runNow !== run || viewEpoch !== epoch || requestRevision !== revision) return true;
-      publish(run);
-      if (runNow !== run || viewEpoch !== epoch || requestRevision !== revision) return true;
-      run.expose.emit('valueChange', { value: next, reason });
+      if (next && (matches.length !== 1 || matches[0]!.data.disabled)) return false;
+      if (run.get(props.value).kind === 'omitted') run.set(value, next);
+      pending = { value: next, reason };
+      run.set(revision, run.get(revision) + 1);
       return true;
     };
-    def.expose.method('requestValue', request);
-    def.expose.method('close', () => {
-      request('', 'dismiss');
+    def.observe(
+      revision,
+      def.action('notifyRequest', (run) => {
+        const next = pending;
+        pending = null;
+        if (next && live) run.emit(change, next);
+      })
+    );
+    def.expose.action('requestValue', def.action('requestValue', request));
+    def.expose.action(
+      'close',
+      def.action('close', (run) => {
+        request(run, '', 'dismiss');
+      })
+    );
+    // How a checkbox or radio row closes the menu.
+    def.expose.action(
+      'requestFromTrigger',
+      def.action<[boolean, string, string, string], void>('closeFromRow', (run, next) => {
+        if (!next) request(run, '', 'dismiss');
+      })
+    );
+    def.expose.action(
+      '__current',
+      def.action('setCurrent', (run, key: string) => {
+        if (live) run.set(current, key);
+      })
+    );
+    def.expose.action(
+      '__refresh',
+      def.action('refresh', (run) => {
+        if (!live) return;
+        refresh(run);
+        for (const panel of parts(run, family, 'content')) invoke(panel, '__syncAnchor');
+      })
+    );
+    def.expose.action(
+      '__navigate',
+      def.action('navigate', (run, direction: number) => {
+        if (!live || run.get(disabled)) return;
+        const enabled = triggers(run).filter((t) => !t.data.disabled);
+        if (!enabled.length) return;
+        const openIndex = enabled.findIndex((t) => t.data.value === run.get(value));
+        const i =
+          (openIndex >= 0 ? openIndex : enabled.findIndex((t) => t.data.id === run.get(current))) +
+          direction;
+        const next =
+          enabled[
+            run.get(props.loop)
+              ? (i + enabled.length) % enabled.length
+              : Math.max(0, Math.min(enabled.length - 1, i))
+          ]!;
+        invoke(next.part, 'focusSelf', { reason: 'keyboard' });
+        if (!live || focused(next.part)) return;
+        run.set(current, next.data.id);
+        if (run.get(value)) request(run, next.data.value, 'horizontal-navigation');
+      })
+    );
+    const sync = def.action('syncRoot', (run) => {
+      const input = run.get(props.value);
+      if (input.kind === 'present') run.set(value, input.value);
+      run.set(disabled, run.get(props.disabled));
+      refresh(run);
     });
-    def.expose.method('__current', (id) => {
-      if (runNow) {
-        current = id;
-        publish(runNow);
-      }
+    const attach = def.action('attach', () => {
+      live = true;
     });
-    def.expose.method('__refresh', () => {
-      const run = runNow;
-      if (!run) return;
-      publish(run);
-      if (runNow !== run) return;
-      for (const part of run.anatomy.partsOf(family, 'content')) {
-        const syncAnchor = part.getExpose('__syncAnchor');
-        if (typeof syncAnchor === 'function') syncAnchor();
-      }
+    const detach = def.action('detach', () => {
+      live = false;
+      pending = null;
     });
-    def.expose.method('__navigate', (direction) => {
-      const run = runNow;
-      if (!run || disabled.get()) return;
-      const epoch = viewEpoch;
-      const enabled = triggers(run).filter((t) => !t.data.disabled);
-      if (!enabled.length) return;
-      // Content navigation starts from its open owner, not an earlier stale
-      // roving member left by initial registration or a rejected request.
-      const openIndex = enabled.findIndex((t) => t.data.value === value.get());
-      const index = openIndex >= 0 ? openIndex : enabled.findIndex((t) => t.data.id === current);
-      let i = index + direction;
-      i =
-        run.props.get().loop === false
-          ? Math.max(0, Math.min(enabled.length - 1, i))
-          : (i + enabled.length) % enabled.length;
-      const next = enabled[i];
-      const focus = next.part.getExpose('focusSelf');
-      const beforeFocus = requestRevision;
-      if (typeof focus === 'function') focus({ reason: 'keyboard' });
-      // Applied focus can synchronously request this switch or let the owner
-      // choose another value/focus. Do not repeat that intent or overwrite the
-      // newer current member; this guard is local to this navigation call.
-      if (runNow !== run || viewEpoch !== epoch || requestRevision !== beforeFocus) return;
-      current = next.data.id;
-      publish(run);
-      if (runNow !== run || viewEpoch !== epoch) return;
-      if (value.get()) request(next.data.value, 'horizontal-navigation');
-    });
-    const sync = (run: RunHandle<T.MenuRootProps>, initial = false) => {
-      runNow = run;
-      const p = run.props.get();
-      if (initial || run.props.isProvided('value'))
-        value.set(
-          run.props.isProvided('value') ? (p.value ?? '') : (p.defaultValue ?? ''),
-          'reason: menu root owner value'
-        );
-      disabled.set(!!p.disabled, 'reason: menu root disabled');
-      label.set(p.a11yLabel ?? '', 'reason: menu root label');
-      roving.setLoop(p.loop !== false);
-      publish(run);
-    };
-    def.lifecycle.onCreated((run) => sync(run, true));
-    def.lifecycle.onMounted((run) => sync(run));
-    def.lifecycle.onUnmounted(() => {
-      viewEpoch++;
-      requestRevision++;
-      runNow = null;
-    });
-    def.lifecycle.onBeforeDispose(() => {
-      viewEpoch++;
-      requestRevision++;
-      runNow = null;
-    });
-    def.props.watchAll((run) => sync(run));
-    def.anatomy.subscribeParts(family, 'trigger', publish);
+    def.lifecycle.onCreated(attach);
+    def.lifecycle.onMounted(attach);
+    def.lifecycle.onUnmounted(detach);
+    def.lifecycle.onBeforeDispose(detach);
+    def.lifecycle.onCreated(sync);
+    def.lifecycle.onMounted(sync);
+    def.observe([props.value, props.disabled], sync);
+    def.anatomy.subscribeParts(family, 'trigger', def.action('syncOrder', refresh));
+    return { value, disabled };
   }
-  function triggerSetup(def: DefHandle<T.MenuTriggerProps, T.MenuTriggerExposes>) {
-    const id = 'pui-' + slug + '-trigger-' + ++nextId;
-    asCollectionItem().configure({
-      family,
-      role: 'trigger',
-      getMeta: (run) => ({
-        id,
-        value: run.props.get().value,
-        disabled: !!run.props.get().disabled,
-      }),
+  function triggerSetup(def: Definition) {
+    const props = def.props.define({
+      value: { type: 'string', default: '', empty: 'fallback' },
+      disabled: { type: 'boolean', default: false, empty: 'fallback' },
     });
+    collectionItem(def, family, 'trigger', (read) => ({
+      id: read.get(id),
+      value: read.get(props.value),
+      disabled: read.get(props.disabled),
+    }));
+    const id = ownId(def, family, 'pui-' + slug + '-trigger-');
     asTrigger();
-    def.props.define({
-      value: { type: 'string', empty: 'fallback' },
-      disabled: { type: 'boolean', empty: 'fallback' },
+    const parent = def.context.consumeOptional(context);
+    const focus = asFocusable();
+    const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+    const expanded = def.state.define<boolean>('expanded', { initialize: () => false });
+    const current = def.derive('current', (read) => {
+      const ctx = read.get(parent);
+      return ctx.kind === 'some' && ctx.value.current === read.get(id);
     });
-    def.props.setDefaults({ value: '', disabled: false });
-    const focus = asFocusable<T.MenuTriggerProps>();
-    focus.configure({ disabled: false });
-    const expanded = def.state.bool('expanded', false),
-      disabled = def.state.bool('disabled', false),
-      controls = def.state.string('controls', ''),
-      hasPopup = def.state.string('hasPopup', navigation ? 'true' : 'menu');
+    focus.configure({ disabled, participates: true });
+    focus.roving({ active: current });
     const a11y = asAccessible();
     a11y.role(navigation ? 'button' : 'menuitem');
     a11y.nameFromContent();
     a11y.state('expanded', expanded);
     a11y.state('disabled', disabled);
-    a11y.state('hasPopup', hasPopup);
-    a11y.relation('controls', { target: controls });
+    a11y.state(
+      'hasPopup',
+      def.derive<'true' | 'menu'>('hasPopup', () => (navigation ? 'true' : 'menu'))
+    );
+    a11y.relation('controls', {
+      target: def.derive('controls', (read) => {
+        const ctx = read.get(parent);
+        return ctx.kind === 'some' ? contentId(ctx.value.id, read.get(props.value)) : '';
+      }),
+    });
     def.expose.state('expanded', expanded);
     def.expose.state('disabled', disabled);
     def.expose.state('focused', focus.focused);
     def.expose.state('focusVisible', focus.focusVisible);
-    def.expose.method('focusSelf', (options) => {
-      if (!disabled.get()) focus.focusSelf(options);
-    });
+    def.expose.method('focusSelf', focus.focusSelf);
     let mounted = false,
-      viewEpoch = 0,
-      focusEpoch = 0,
-      entryRevision = 0;
-    if (!navigation) {
-      // The source view observes focus while the destination is still mounting.
-      // An initially unfocused press must also yield to later author focus.
-      // Boundary owns observation cleanup; no DOM or global host listener here.
-      const entryBoundary = asBoundary();
-      entryBoundary.observe('focus.move');
-      entryBoundary.subscribeOutside((event) => {
-        if (event.observation === 'focus.move') focusEpoch++;
+      epoch = 0;
+    const sync = def.action('syncTrigger', (run) => {
+      const ctx = run.context.tryRead(context);
+      run.set(disabled, !!ctx?.disabled || run.get(props.disabled));
+      run.set(expanded, !!ctx?.value && ctx.value === run.get(props.value));
+    });
+    def.observe([parent, props.disabled, props.value], sync);
+    def.lifecycle.onCreated(sync);
+    def.lifecycle.onMounted(sync);
+    def.lifecycle.onMounted(
+      def.action('attach', (run) => {
+        mounted = true;
+        root(run, '__refresh');
+      })
+    );
+    def.lifecycle.onUnmounted(
+      def.action('detach', () => {
+        epoch++;
+        mounted = false;
+      })
+    );
+    def.observe(
+      [props.value, props.disabled],
+      def.action('refresh', (run) => {
+        epoch++;
+        root(run, '__refresh');
+      })
+    );
+    if (!navigation)
+      def.view.boundary({
+        onFocusOutside: def.action('focusOutside', () => {
+          epoch++;
+        }),
       });
-    }
-    const sync = (run: RunHandle<T.MenuTriggerProps>, ctx: Context) => {
-      disabled.set(ctx.disabled || !!run.props.get().disabled, 'reason: menu trigger disabled');
-      expanded.set(
-        ctx.value === run.props.get().value && !!ctx.value,
-        'reason: menu trigger expanded'
-      );
-      controls.set(contentId(ctx.id, run.props.get().value), 'reason: menu trigger relationship');
-      focus.setDisabled(disabled.get());
-      focus.setNavParticipation(ctx.current === id && !disabled.get() ? 'auto' : 'none');
-      focus.setRovingStatus({ active: ctx.current === id });
-    };
-    def.context.subscribe(context, sync);
-    def.lifecycle.onMounted((run) => {
-      mounted = true;
-      sync(run, run.context.read(context));
-      invoke(run, '__refresh');
-    });
-    def.lifecycle.onUnmounted(() => {
-      mounted = false;
-      viewEpoch++;
-    });
-    def.props.watchAll((run) => {
-      sync(run, run.context.read(context));
-      invoke(run, '__refresh');
-    });
-    focus.focused.watch((run, event) => {
-      if (event.type === 'next') focusEpoch++;
-      if (event.type === 'next' && event.next && !disabled.get()) {
-        invoke(run, '__current', id);
-        const ctx = run.context.read(context);
-        if (!navigation && ctx.value && ctx.value !== run.props.get().value)
-          invoke(run, 'requestValue', run.props.get().value, 'focus-switch');
-      }
-    });
-    const enterContent = (
-      run: RunHandle<T.MenuTriggerProps>,
-      last = false,
-      requireSourceFocus = true,
-      reason = 'keyboard'
-    ) => {
-      // Capture the initiating Trigger's admitted view, not the portaled Content.
-      // Reconciliation checks this same identity; it must never recapture a
-      // withdrawn source or cancel Focus ownership after valid entry delivery.
-      const sourceOperation = navigation ? null : run.lifecycle.captureViewOperation();
-      const epoch = viewEpoch;
-      const revision = ++entryRevision;
-      const sourceFocusEpoch = focusEpoch;
-      const value = run.props.get().value;
-      let prepared: { part: AnatomyPartView; token: number } | undefined;
-      if (!navigation) {
-        for (const part of run.anatomy.partsOf(family, 'content')) {
-          const prepare = part.getExpose('__prepareEntry');
-          const token = typeof prepare === 'function' ? prepare(value) : null;
-          if (typeof token === 'number') {
-            prepared = { part, token };
-            break;
-          }
-        }
-      }
-      invoke(run, 'requestValue', value, reason);
-      if (!mounted || viewEpoch !== epoch) return;
-      const panels = run.anatomy.partsOf(family, 'content');
-      const panel = panels.find((p) => {
-        const state = p.getExpose('open') as { get?(): boolean } | undefined;
-        return state?.get?.();
-      });
-      if (!navigation) {
-        const request = prepared?.part.getExpose('__requestEntry');
-        if (prepared && typeof request === 'function')
-          request(
-            last,
-            () =>
-              sourceOperation?.isCurrent() === true &&
-              mounted &&
-              viewEpoch === epoch &&
-              entryRevision === revision &&
-              focusEpoch === sourceFocusEpoch &&
-              (!requireSourceFocus || focus.focused.get()) &&
-              expanded.get() &&
-              !disabled.get(),
-            prepared.token
+    def.observe(
+      focus.focused,
+      def.action('focusTrigger', (run) => {
+        epoch++;
+        if (!run.get(focus.focused) || run.get(disabled)) return;
+        root(run, '__current', run.get(id));
+        const ctx = run.context.tryRead(context);
+        if (!navigation && ctx?.value && ctx.value !== run.get(props.value))
+          root(run, 'requestValue', run.get(props.value), 'focus-switch');
+      })
+    );
+    def.expose.query('__entryEpoch', (read) => (mounted && !read.get(disabled) ? epoch : -1));
+    const enter = (run: ActionContext, last: boolean, keyboard: boolean) => {
+      const value = run.get(props.value),
+        ticket = ++epoch;
+      const operation = run.captureViewOperation();
+      for (const panel of parts(run, family, 'content')) {
+        const token = invoke<number | null>(panel, '__prepareEntry', value);
+        if (typeof token !== 'number') continue;
+        const enterView =
+          panel.getExpose<
+            (
+              last: boolean,
+              id: string,
+              ticket: number,
+              token: number,
+              keyboard: boolean,
+              operation: { isCurrent(): boolean }
+            ) => void
+          >('__requestViewEntry');
+        const request =
+          panel.getExpose<(last: boolean, current: () => boolean, token: number) => void>(
+            '__requestEntry'
           );
+        root(run, 'requestValue', value, keyboard ? 'keyboard' : 'trigger');
+        const current = () => operation.isCurrent() && mounted && ticket === epoch;
+        if (!current()) return;
+        if (enterView) enterView(last, run.get(id), ticket, token, keyboard, operation);
+        else request?.(last, current, token);
         return;
       }
-      if (!expanded.get()) return;
-      const fn = panel?.getExpose(last ? 'focusLast' : 'focusFirst');
-      if (typeof fn === 'function') fn();
+      root(run, 'requestValue', value, keyboard ? 'keyboard' : 'trigger');
     };
-    def.event.on('press.commit', (run) => {
-      if (disabled.get()) return;
-      const epoch = viewEpoch;
-      const wasOpen = expanded.get();
-      // Prepare the entry intent before opening can invoke author callbacks.
-      // Preserve the press's existing externally visible request reason.
-      if (!navigation && !wasOpen) {
-        enterContent(run, false, false, 'trigger');
-        return;
+    def.event.on(
+      'press.commit',
+      def.action('press', (run) => {
+        if (run.get(disabled)) return;
+        if (!navigation && !run.get(expanded)) enter(run, false, false);
+        else root(run, 'requestValue', run.get(expanded) ? '' : run.get(props.value), 'trigger');
+      })
+    );
+    def.event.on(
+      'pointer.enter',
+      def.action('hover', (run) => {
+        if (!run.get(disabled) && run.context.tryRead(context)?.value)
+          root(run, 'requestValue', run.get(props.value), 'pointer-switch');
+      })
+    );
+    def.event.on(
+      'pointer.move',
+      def.action('point', (run, event: PointerFacts) => {
+        if (
+          run.get(expanded) &&
+          !run.get(disabled) &&
+          event.pointerType === 'mouse' &&
+          event.pointerButtons === 'none'
+        )
+          run.focusSelf({ reason: 'pointer', preventScroll: true });
+      })
+    );
+    def.event.onGlobal(
+      'key.down',
+      def.action('openMenu', (run, event: KeyFacts) => {
+        if (
+          run.get(focus.focused) &&
+          !run.get(disabled) &&
+          (event.key === 'ArrowDown' || event.key === 'ArrowUp')
+        )
+          enter(run, event.key === 'ArrowUp', true);
+      }),
+      {
+        preventDefault: (read, event) =>
+          read.get(focus.focused) &&
+          !read.get(disabled) &&
+          (event.key === ' ' || event.key === 'ArrowDown' || event.key === 'ArrowUp'),
       }
-      invoke(run, 'requestValue', wasOpen ? '' : run.props.get().value, 'trigger');
-      if (!mounted || viewEpoch !== epoch) return;
-    });
-    def.event.on('pointer.enter', (run) => {
-      const ctx = run.context.read(context);
-      if (!disabled.get() && ctx.value)
-        invoke(run, 'requestValue', run.props.get().value, 'pointer-switch');
-    });
-    def.event.on('pointer.move', (run, event) => {
-      const ctx = run.context.read(context);
-      if (disabled.get() || !ctx.value || ctx.value !== run.props.get().value) return;
-      if (event.pointerType !== 'mouse' || event.pointerButtons !== 'none') return;
-      focus.focusSelf({ reason: 'pointer', preventScroll: true });
-    });
-    def.event.onGlobal('key.down', (run, event) => {
-      if (!focus.focused.get() || disabled.get()) return;
-      if (event.key === ' ')
-        event.control.requestDefaultActionPrevention({
-          reason: slug + '.space',
-          source: 'base-' + slug + '-trigger',
-        });
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.control.requestDefaultActionPrevention({
-          reason: slug + '.open-menu',
-          source: 'base-' + slug + '-trigger',
-        });
-        enterContent(run, event.key === 'ArrowUp');
-      }
-    });
+    );
+    return { disabled, expanded, focused: focus.focused, focusVisible: focus.focusVisible };
   }
-  function contentSetup(def: DefHandle<T.MenuContentProps, T.MenuContentExposes>) {
+  function contentSetup(def: Definition) {
     def.anatomy.claim(family, { role: 'content' });
-    def.props.define({
-      value: { type: 'string', empty: 'fallback' },
-      sideOffset: { type: 'number', empty: 'fallback' },
-      a11yLabel: { type: 'string', empty: 'fallback' },
+    const props = def.props.define({
+      value: { type: 'string', default: '', empty: 'fallback' },
+      sideOffset: { type: 'number', default: 4, empty: 'fallback' },
+      a11yLabel: { type: 'string', default: '', empty: 'fallback' },
     });
-    def.props.setDefaults({ value: '', sideOffset: 4, a11yLabel: '' });
-    const open = def.state.bool('open', false),
-      id = def.state.string('id', ''),
-      label = def.state.string('label', '');
+    const parent = def.context.consumeOptional(context);
+    const open = def.state.define<boolean>('open', {
+      initialize: (read) => {
+        const ctx = read.get(parent);
+        return (
+          ctx.kind === 'some' && !!ctx.value.value && ctx.value.value === read.get(props.value)
+        );
+      },
+    });
     def.expose.state('open', open);
     const a11y = asAccessible();
-    a11y.id(id);
     a11y.role(navigation ? 'region' : 'menu');
-    a11y.name(label);
-    def.context.provide(contentContext, { value: '', open: false });
-    const roving = asFocusRoving<T.MenuContentProps>();
-    roving.configure({
+    a11y.id(
+      def.derive('contentId', (read) => {
+        const ctx = read.get(parent);
+        return ctx.kind === 'some' ? contentId(ctx.value.id, read.get(props.value)) : '';
+      })
+    );
+    a11y.name(def.derive('label', (read) => read.get(props.a11yLabel) || read.get(props.value)));
+    def.context.provide(contentContext, (read) => ({
+      value: read.get(props.value),
+      open: read.get(open),
+    }));
+    const roving = def.view.focusRoving({
       navigation: navigation ? 'none' : 'arrow',
       orientation: 'vertical',
       entry: 'first',
       loop: true,
     });
-    // An anchored Menubar entry must not scroll the document while its portal
-    // and fixed position settle. Navigation Menu retains its existing policy.
-    const entryOptions = navigation ? { defer: true } : { defer: true, preventScroll: true };
-    def.expose.method('focusFirst', () => roving.focusFirst(entryOptions));
-    def.expose.method('focusLast', () => roving.focusLast(entryOptions));
-    const overlay = asOverlay<T.MenuContentProps>();
-    overlay.configure({
-      closeOnEscape: true,
-      closeOnOutsidePress: false,
-      closeOnFocusOutside: false,
-      restore: 'none',
-      entry: 'manual',
-      anchored: true,
+    const overlay = def.view.overlay({ open, family, trigger: 'trigger', portal: true });
+    def.view.positioning({
       placement: 'bottom',
       align: 'start',
-      sideOffset: 4,
-      collisionPadding: 8,
       strategy: 'fixed',
+      sideOffset: props.sideOffset,
+      collisionPadding: 8,
       avoidCollisions: true,
-      collisionBoundary: 'clippingAncestors',
-      portal: true,
-      modal: false,
-      layerRole: slug + '-content',
     });
-    const transition = asTransition();
-    transition.configure({ enterDuration: 0, leaveDuration: 0 });
-    const boundary = asBoundary();
-    boundary.observe('pointer.press');
-    let runNow: RunHandle<T.MenuContentProps> | null = null;
-    let contentValue = '';
-    let entryEpoch = 0;
-    let cancelEntry: (() => void) | null = null;
-    const retireEntry = () => {
-      entryEpoch++;
-      cancelEntry?.();
-      cancelEntry = null;
+    def.view.boundary({
+      closeOnEscape: true,
+      closeOnOutsidePress: true,
+      onDismiss: def.action('dismiss', (run, reason: DismissReason) => {
+        if (!run.get(open)) return;
+        root(run, 'close');
+        if (reason === 'escape' && run.context.tryRead(context)?.value !== run.get(props.value))
+          invoke(
+            triggers(run).find((t) => t.data.value === run.get(props.value))?.part,
+            'focusSelf',
+            { reason: 'keyboard' }
+          );
+      }),
+    });
+    menuPresence(def, open);
+    const options = navigation ? { defer: true } : { defer: true, preventScroll: true };
+    def.expose.action(
+      'focusFirst',
+      def.action('first', () => roving.focusFirst(options))
+    );
+    def.expose.action(
+      'focusLast',
+      def.action('last', () => roving.focusLast(options))
+    );
+    const anchor = def.action('anchor', (run) =>
+      overlay.registerAnchorId(
+        triggers(run)
+          .find((t) => t.data.value === run.get(props.value))
+          ?.part.id() ?? null
+      )
+    );
+    def.expose.action('__syncAnchor', anchor);
+    def.lifecycle.onMounted(anchor);
+    def.anatomy.subscribeParts(family, 'trigger', anchor);
+    def.observe(props.value, anchor);
+    let mounted = false,
+      epoch = 0,
+      cancel: (() => void) | undefined;
+    let pendingEntry: (() => void) | undefined;
+    const retire = () => {
+      epoch++;
+      pendingEntry = undefined;
+      cancel?.();
+      cancel = undefined;
     };
-    if (!navigation) {
-      def.expose.method('__prepareEntry' as any, (value: string) => {
-        if (value !== contentValue) return null;
-        retireEntry();
-        return entryEpoch;
-      });
-      def.expose.method(
-        '__requestEntry' as any,
-        (last: boolean, current: () => boolean, epoch: number) => {
-          if (entryEpoch !== epoch) return;
-          if (!open.get() || typeof current !== 'function' || !current()) return;
-          cancelEntry = overlay.afterViewReconciled(() => {
-            if (entryEpoch !== epoch) return;
-            cancelEntry = null;
-            if (!open.get() || !current()) return;
-            // The consumer still owns first/last policy. Overlay has only finished
-            // its resource pass; Focus continues to own renderer target readiness.
-            if (last) roving.focusLast(entryOptions);
-            else roving.focusFirst(entryOptions);
-          });
+    const sync = def.action('syncContent', (run) => {
+      const ctx = run.context.tryRead(context);
+      const next = !!ctx?.value && ctx.value === run.get(props.value);
+      if (!next && run.get(open)) retire();
+      run.set(open, next);
+    });
+    def.observe([parent, props.value], sync);
+    def.lifecycle.onCreated(sync);
+    def.lifecycle.onMounted(sync);
+    def.lifecycle.onMounted(
+      def.action('mountPanel', () => {
+        mounted = true;
+        const entry = pendingEntry;
+        pendingEntry = undefined;
+        entry?.();
+      })
+    );
+    def.lifecycle.onUnmounted(
+      def.action('retire', () => {
+        mounted = false;
+        retire();
+      })
+    );
+    def.expose.action(
+      '__prepareEntry',
+      def.action('prepareEntry', (run, value: string) => {
+        if (value !== run.get(props.value)) return null;
+        retire();
+        return epoch;
+      })
+    );
+    def.expose.action(
+      '__requestViewEntry',
+      def.action(
+        'requestEntry',
+        (
+          run,
+          last: boolean,
+          id: string,
+          ticket: number,
+          token: number,
+          keyboard: boolean,
+          operation: { isCurrent(): boolean }
+        ) => {
+          if (token !== epoch || !run.get(open)) return;
+          const source = triggers(run).find((t) => t.data.id === id)?.part;
+          const current = source?.getExpose<() => number>('__entryEpoch');
+          const hasFocus = source?.getExpose<{ get(): boolean }>('focused');
+          const valid = () =>
+            operation.isCurrent() &&
+            token === epoch &&
+            current?.() === ticket &&
+            (!keyboard || hasFocus?.get());
+          if (!valid()) return;
+          const deliver = () => {
+            if (valid())
+              cancel = overlay.afterViewReconciled(() => {
+                cancel = undefined;
+                if (!valid()) return;
+                if (last) roving.focusLast(options);
+                else roving.focusFirst(options);
+              });
+          };
+          if (mounted) deliver();
+          else pendingEntry = deliver;
+        }
+      )
+    );
+    const closeSub = closeFocusedSubmenu(family as MenuFamily);
+    if (!navigation)
+      menuTypeahead(def, family as MenuFamily, { open, level: props.value, skipDisabled: true });
+    if (!navigation)
+      def.event.onGlobal(
+        'key.down',
+        def.action('movePanel', (run, event: KeyFacts) => {
+          if (!run.get(open)) return;
+          const rows = run.anatomy.order.partsOf(family, 'item');
+          const at = rows.indexOfState('focused', true);
+          if (at < 0) return;
+          const row = rows.at(at);
+          if (event.key === 'Tab') {
+            root(run, 'close');
+            return;
+          }
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          const enterSub = (row as MenuPart).getExpose<() => void>('__enterSubmenu');
+          if (event.key === 'ArrowRight' && enterSub) {
+            if (!row.get('disabled')) enterSub();
+            return;
+          }
+          if (event.key === 'ArrowLeft' && row.get('rowLevel') !== run.get(props.value)) {
+            closeSub(run);
+            return;
+          }
+          root(run, '__navigate', event.key === 'ArrowLeft' ? -1 : 1);
+        }),
+        {
+          preventDefault: (read, event) =>
+            read.get(open) && (event.key === 'ArrowLeft' || event.key === 'ArrowRight'),
         }
       );
-    }
-    const focusTrigger = (run: RunHandle<T.MenuContentProps>) => {
-      const trigger = triggers(run).find((t) => t.data.value === run.props.get().value)?.part;
-      const fn = trigger?.getExpose('focusSelf');
-      if (typeof fn === 'function') fn({ reason: 'keyboard' });
-    };
-    const entries = (run: RunHandle<T.MenuContentProps>) =>
-      run.anatomy.order.partsOf(family, 'item').flatMap((part) => {
-        const raw = part.getExpose('__menuItem');
-        const meta = typeof raw === 'function' ? raw() : raw;
-        return meta && typeof meta === 'object' && (meta as any).menuValue === run.props.get().value
-          ? [
-              {
-                part,
-                meta: meta as {
-                  disabled: boolean;
-                  text: string;
-                  inSub?: boolean;
-                  isSubTrigger?: boolean;
-                },
-              },
-            ]
-          : [];
-      });
-    const isFocused = (part: { getExpose(key: string): unknown }) =>
-      !!(part.getExpose('focused') as { get?(): boolean } | undefined)?.get?.();
-    useTypeaheadNavigation({
-      isEnabled: (run) =>
-        !navigation && open.get() && entries(run).some((e) => !e.meta.inSub && isFocused(e.part)),
-      getEntries: (run) => entries(run).filter((e) => !e.meta.inSub && !e.meta.disabled),
-      getCurrentIndex: (_run, all) => all.findIndex((e) => isFocused(e.part)),
-      getText: (e) => e.meta.text,
-      onMatch: (_run, e) => {
-        const fn = e.part.getExpose('focusSelf');
-        if (typeof fn === 'function') fn({ reason: 'keyboard' });
-      },
-    });
-    const sync = (run: RunHandle<T.MenuContentProps>, ctx: Context) => {
-      contentValue = run.props.get().value ?? '';
-      const next = !!ctx.value && ctx.value === run.props.get().value;
-      if (!next) retireEntry();
-      id.set(contentId(ctx.id, run.props.get().value), 'reason: menu content id');
-      label.set(run.props.get().a11yLabel || run.props.get().value, 'reason: menu panel name');
-      open.set(next, 'reason: menu panel open');
-      run.context.update(contentContext, { value: run.props.get().value, open: next });
-      if (next) overlay.openOverlay('owner');
-      else overlay.close('owner');
-    };
-    const syncTriggerAnchor = (
-      run: RunHandle<T.MenuContentProps>,
-      parts: readonly AnatomyPartView[]
-    ) => {
-      const value = run.props.get().value;
-      const trigger = parts.find((part) => readTrigger(part)?.data.value === value) ?? null;
-      if (trigger) overlay.registerAnchorPart(trigger);
-      else overlay.registerAnchor(null);
-    };
-    const anchor = (run: RunHandle<T.MenuContentProps>) => {
-      syncTriggerAnchor(run, run.anatomy.order.partsOf(family, 'trigger'));
-      overlay.updatePosition({ sideOffset: run.props.get().sideOffset });
-    };
-    def.expose.method('__syncAnchor' as any, () => {
-      if (runNow) syncTriggerAnchor(runNow, runNow.anatomy.order.partsOf(family, 'trigger'));
-    });
-    def.context.subscribe(context, sync);
-    def.lifecycle.onCreated((run) => sync(run, run.context.read(context)));
-    // C-LIFECYCLE-0002-I: bind presence after onCreated has synced initial open
-    // from menu context so initially open transitions do not receive a spurious
-    // initial leave() before opening.
-    overlay.bindPresence({
-      enter: transition.controls.enter,
-      leave: transition.controls.leave,
-      present: transition.isPresent,
-    });
-    def.anatomy.subscribeParts(family, 'trigger', (run, parts) => {
-      syncTriggerAnchor(run, parts);
-    });
-    def.lifecycle.onMounted((run) => {
-      runNow = run;
-      anchor(run);
-      sync(run, run.context.read(context));
-    });
-    def.lifecycle.onUnmounted(() => {
-      retireEntry();
-      runNow = null;
-    });
-    def.props.watch(['value', 'sideOffset', 'a11yLabel'], (run) => {
-      anchor(run);
-      sync(run, run.context.read(context));
-    });
-    overlay.open.watch((_run, event) => {
-      const run = runNow;
-      if (event.type !== 'next' || event.next || event.reason !== 'escape' || !run || !open.get())
-        return;
-      invoke(run, 'close');
-      if (runNow !== run) return;
-      let latest: Context | null = null;
-      try {
-        latest = run.context.read(context);
-      } catch (error) {
-        if ((error as { code?: string })?.code !== 'CONTEXT_DISCONNECTED') throw error;
-      }
-      if (!latest) return;
-      if (latest.value === run.props.get().value) overlay.openOverlay('controlled.sync');
-      else focusTrigger(run);
-    });
-    boundary.subscribeOutside(() => {
-      if (runNow && open.get()) invoke(runNow, 'close');
-    });
-    def.event.onGlobal('key.down', (run, event) => {
-      const focusedEntry = entries(run).find((e) => isFocused(e.part));
-      if (!open.get() || !focusedEntry) return;
-      if (!navigation && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
-        if (event.key === 'ArrowRight' && focusedEntry.meta.isSubTrigger) {
-          if (focusedEntry.meta.disabled) return;
-          // Enter here so the same key cannot also switch panels after focus moves.
-          const enterSubmenu = focusedEntry.part.getExpose('__enterSubmenu');
-          if (typeof enterSubmenu === 'function') {
-            event.control.requestDefaultActionPrevention({
-              reason: slug + '.sub-trigger-open',
-              source: 'base-' + slug + '-sub-trigger',
-            });
-            enterSubmenu();
-          }
-          return;
-        }
-        if (event.key === 'ArrowLeft' && focusedEntry.meta.inSub) {
-          // Close the owning submenu here so child-before-parent listener order
-          // cannot cascade into a top-level panel switch on the same keypress.
-          const ownerGetter = focusedEntry.part.getExpose('__subOwnerId');
-          const ownerSubId = typeof ownerGetter === 'function' ? ownerGetter() : '';
-          const ownerSubContent = ownerSubId
-            ? run.anatomy.partsOf(family, 'subContent').find((part) => {
-                const getId = part.getExpose('__subId');
-                return typeof getId === 'function' && getId() === ownerSubId;
-              })
-            : undefined;
-          const ownerOpen = (
-            ownerSubContent?.getExpose('open') as { get?(): boolean } | undefined
-          )?.get?.();
-          const closeFromArrowLeft = ownerSubContent?.getExpose('__closeFromArrowLeft');
-          if (ownerOpen && typeof closeFromArrowLeft === 'function') {
-            event.control.requestDefaultActionPrevention({
-              reason: slug + '.sub-content-close',
-              source: 'base-' + slug + '-sub-content',
-            });
-            closeFromArrowLeft();
-          }
-          return;
-        }
-        event.control.requestDefaultActionPrevention({
-          reason: slug + '.adjacent-menu',
-          source: 'base-' + slug + '-content',
-        });
-        invoke(run, '__navigate', event.key === 'ArrowLeft' ? -1 : 1);
-      } else if (event.key === 'Tab' && !navigation) invoke(run, 'close');
-    });
-    def.rule({
-      when: (w) => w.state(transition.isPresent).eq(false),
-      intent: (i) => i.feedback.style.use(tw('hidden')),
-    });
+    return { open };
   }
-  function itemSetup(def: DefHandle<T.MenuItemProps, T.MenuItemExposes>, link = false) {
+  function itemSetup(def: Definition, link = false) {
     def.anatomy.claim(family, { role: 'item' });
     if (!link) asTrigger();
-    def.props.define({
-      value: { type: 'string', empty: 'fallback' },
-      textValue: { type: 'string', empty: 'fallback' },
-      disabled: { type: 'boolean', empty: 'fallback' },
-      closeOnSelect: { type: 'boolean', empty: 'fallback' },
+    const props = def.props.define({
+      value: { type: 'string', default: '', empty: 'fallback' },
+      textValue: { type: 'string', default: '', empty: 'fallback' },
+      disabled: { type: 'boolean', default: false, empty: 'fallback' },
+      closeOnSelect: { type: 'boolean', default: true, empty: 'fallback' },
     });
-    def.props.setDefaults({ value: '', textValue: '', disabled: false, closeOnSelect: true });
-    const focus = asFocusable<T.MenuItemProps>();
-    focus.configure({ disabled: false });
-    const disabled = def.state.bool('disabled', false);
+    const parent = def.context.consumeOptional(context),
+      panel = def.context.consumeOptional(contentContext),
+      sub = def.context.consumeOptional(extensions.subContext);
+    const open = def.derive('levelOpen', (read) => {
+      const level = read.get(sub),
+        surface = read.get(panel);
+      return level.kind === 'some'
+        ? level.value.open && level.value.parentOpen
+        : surface.kind === 'some' && surface.value.open;
+    });
+    const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+    const hovered = def.state.define<boolean>('hovered', { initialize: () => false }),
+      pressed = def.state.define<boolean>('pressed', { initialize: () => false });
+    const focus = asFocusable();
+    focus.configure({ disabled, participates: open });
     const a11y = asAccessible();
     a11y.role(link ? 'link' : navigation ? 'button' : 'menuitem');
     a11y.nameFromContent();
     a11y.state('disabled', disabled);
     def.expose.state('disabled', disabled);
+    def.expose.state('hovered', hovered);
+    def.expose.state('pressed', pressed);
     def.expose.state('focused', focus.focused);
     def.expose.state('focusVisible', focus.focusVisible);
-    const pointer = trackMenuItemPointer(def);
-    def.expose.method('focusSelf', (options) => {
-      if (!disabled.get()) focus.focusSelf(options);
+    def.expose.method('focusSelf', focus.focusSelf);
+    describeRow(def, {
+      value: props.value,
+      textValue: props.textValue,
+      disabled: props.disabled,
+      level: def.derive<string>('ownLevel', (read) => {
+        const level = read.get(sub);
+        const surface = read.get(panel);
+        if (level.kind === 'some') return level.value.subId;
+        return surface.kind === 'some' ? surface.value.value : '';
+      }),
     });
-    def.expose.event('select', { payload: 'json' });
-    let currentRun: RunHandle<T.MenuItemProps> | null = null;
-    const readSub = (run: RunHandle<T.MenuItemProps>) => {
-      try {
-        return run.context.tryRead(extensions.subContext);
-      } catch (e) {
-        if ((e as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
-        throw e;
-      }
+    const clear = (run: ActionContext) => {
+      run.set(hovered, false);
+      run.set(pressed, false);
     };
-    const isLevelOpen = (run: RunHandle<T.MenuItemProps>) => {
-      const sub = readSub(run);
-      return sub ? sub.open && sub.parentOpen : run.context.read(contentContext).open;
-    };
-    def.expose.method('__menuItem' as any, () => {
-      const sub = currentRun ? readSub(currentRun) : null;
-      return {
-        menuValue: currentRun?.context.read(contentContext).value ?? '',
-        disabled: disabled.get(),
-        text: currentRun?.props.get().textValue || currentRun?.props.get().value || '',
-        inSub: !!sub?.subId,
-        isSubTrigger: false,
-      };
+    const sync = def.action('syncItem', (run) => {
+      const next =
+        run.get(props.disabled) ||
+        !!run.context.tryRead(context)?.disabled ||
+        !!run.context.tryRead(extensions.subContext)?.disabled;
+      run.set(disabled, next);
+      if (next || !run.get(open)) clear(run);
     });
-    def.expose.method('__subOwnerId' as any, () =>
-      currentRun ? (readSub(currentRun)?.subId ?? '') : ''
+    def.observe([parent, panel, sub, props.disabled], sync);
+    def.lifecycle.onCreated(sync);
+    def.lifecycle.onMounted(sync);
+    const reset = def.action('resetPointer', clear);
+    def.event.on('pointer.leave', reset);
+    def.event.on('pointer.cancel', reset);
+    def.lifecycle.onUnmounted(reset);
+    def.event.on(
+      'pointer.enter',
+      def.action('hover', (run) => {
+        if (!run.get(disabled) && run.get(open)) run.set(hovered, true);
+      })
     );
-    const sync = (run: RunHandle<T.MenuItemProps>) => {
-      currentRun = run;
-      const sub = readSub(run);
-      disabled.set(
-        !!run.props.get().disabled || run.context.read(context).disabled || !!sub?.disabled,
-        'reason: menu item disabled'
-      );
-      focus.setDisabled(disabled.get());
-      focus.setNavParticipation(isLevelOpen(run) ? 'auto' : 'none');
-      pointer.sync(isLevelOpen(run) && !disabled.get());
-    };
-    def.context.subscribe(context, (run) => sync(run));
-    def.context.subscribe(contentContext, (run) => sync(run));
-    def.context.trySubscribe(extensions.subContext, (run) => sync(run));
-    def.lifecycle.onCreated(sync);
-    def.lifecycle.onMounted(sync);
-    def.lifecycle.onUnmounted(() => {
-      currentRun = null;
-    });
-    def.props.watchAll(sync);
-    def.event.onGlobal('key.down', (_run, event) => {
-      if (!link && event.key === ' ' && focus.focused.get() && !disabled.get())
-        event.control.requestDefaultActionPrevention({
-          reason: slug + '.item-space',
-          source: 'base-' + slug + '-item',
-        });
-    });
-    const commit = (run: RunHandle<T.MenuItemProps>, native?: NativeLinkNavigate) => {
-      if (disabled.get() || !isLevelOpen(run) || (link && !native)) return;
-      run.expose.emit('select', {
-        value: run.props.get().value ?? '',
-        menuValue: run.context.read(contentContext).value,
+    def.event.on(
+      'pointer.down',
+      def.action('press', (run) => {
+        if (!run.get(disabled) && run.get(open)) run.set(pressed, true);
+      })
+    );
+    def.event.on(
+      'pointer.up',
+      def.action('release', (run) => run.set(pressed, false))
+    );
+    def.event.on(
+      'pointer.move',
+      def.action('point', (run, event: PointerFacts) => {
+        if (
+          !run.get(disabled) &&
+          run.get(open) &&
+          event.pointerType === 'mouse' &&
+          event.pointerButtons === 'none'
+        )
+          run.focusSelf({ reason: 'pointer', preventScroll: true });
+      })
+    );
+    const select = def.expose.event<{ value: string; menuValue: string }>('select');
+    const navigate = link ? def.expose.event<NativeLinkNavigate>('navigate') : null;
+    function commit(run: ActionContext, native?: NativeLinkNavigate) {
+      if (run.get(disabled) || !run.get(open)) return;
+      run.emit(select, {
+        value: run.get(props.value),
+        menuValue: run.context.tryRead(contentContext)?.value ?? '',
       });
-      if (native) run.expose.emit('navigate', native);
-      // New-tab/window intent must keep the current page's navigation panel intact.
+      if (native && navigate) run.emit(navigate, native);
       if (
-        run.props.get().closeOnSelect !== false &&
+        run.get(props.closeOnSelect) &&
         (!native || (!native.modified && native.target !== '_blank'))
-      )
-        invoke(run, 'close');
-    };
-    if (!link) def.event.on('press.commit', (run) => commit(run));
-    def.event.on('pointer.move', (run, event) => {
-      if (disabled.get() || !isLevelOpen(run)) return;
-      if (event.pointerType !== 'mouse' || event.pointerButtons !== 'none') return;
-      focus.focusSelf({ reason: 'pointer', preventScroll: true });
-    });
-    return { disabled, commit };
-  }
-
-  function linkSetup(def: DefHandle<T.MenuLinkProps, T.MenuLinkExposes>) {
-    const item = itemSetup(def as any, true);
-    const nativeLink = asNativeLink<T.MenuLinkProps>();
-    def.props.define({
-      href: { type: 'string', empty: 'fallback' },
-      rel: { type: 'string', empty: 'fallback' },
-      current: { type: 'boolean', empty: 'fallback' },
-      target: { type: 'enum', empty: 'fallback', options: ['_self', '_blank'] },
-    });
-    def.props.setDefaults({ href: '', rel: '', current: false, target: '_self' });
-    const current = def.state.string('current', '');
-    asAccessible().state('current', current);
-    const sync = (run: RunHandle<T.MenuLinkProps>) => {
-      const props = run.props.get();
-      current.set(props.current ? 'page' : '', 'reason: navigation current page');
-      nativeLink.sync({
-        href: props.href,
-        target: props.target,
-        rel: props.rel,
-        disabled: item.disabled.get(),
+      ) {
+        const roots = run.anatomy.order.partsOf(family, 'root');
+        if (roots.length) roots.at(0).call('close');
+      }
+    }
+    if (link) {
+      const target = def.props.define({
+        href: { type: 'string', default: '', empty: 'fallback' },
+        rel: { type: 'string', default: '', empty: 'fallback' },
+        current: { type: 'boolean', default: false, empty: 'fallback' },
+        target: { type: 'enum', options: ['_self', '_blank'], default: '_self', empty: 'fallback' },
       });
-    };
-    def.lifecycle.onCreated(sync);
-    def.lifecycle.onMounted(sync);
-    def.props.watchAll(sync);
-    def.context.subscribe(context, sync);
-    def.expose.event('navigate', { payload: 'json' });
-    nativeLink.on('navigate', (run, event) => item.commit(run, event));
+      a11y.state(
+        'current',
+        def.derive<'page' | ''>('current', (read) => (read.get(target.current) ? 'page' : ''))
+      );
+      def.native.link({
+        href: target.href,
+        target: target.target,
+        rel: target.rel,
+        disabled,
+        onNavigate: def.action('navigate', (run, event: NativeLinkNavigate) => commit(run, event)),
+      });
+    } else {
+      def.event.on(
+        'press.commit',
+        def.action('select', (run) => commit(run))
+      );
+      def.event.onGlobal(
+        'key.down',
+        def.action('space', () => {}),
+        {
+          preventDefault: (read, event) =>
+            event.key === ' ' && read.get(focus.focused) && !read.get(disabled),
+        }
+      );
+    }
+    return { disabled, focused: focus.focused, focusVisible: focus.focusVisible, hovered, pressed };
   }
-  const rootHook = defineAsHook<T.MenuRootProps, T.MenuRootExposes, T.MenuRootAsHookContract>({
+  // 在同一词法作用域声明各部件的 hook，保留 setup 与捕获状态的静态关联。
+  const rootHook = defineAsHook({
     name: `as-${slug}-root`,
     setup: rootSetup,
-  });
-  const triggerHook = defineAsHook<
+  }) as unknown as AsHookCaller<T.MenuRootProps, T.MenuRootExposes, T.MenuRootAsHookContract>;
+  const triggerHook = defineAsHook({
+    name: `as-${slug}-trigger`,
+    setup: triggerSetup,
+  }) as unknown as AsHookCaller<
     T.MenuTriggerProps,
     T.MenuTriggerExposes,
     T.MenuTriggerAsHookContract
-  >({ name: `as-${slug}-trigger`, setup: triggerSetup });
-  const contentHook = defineAsHook<
+  >;
+  const contentHook = defineAsHook({
+    name: `as-${slug}-content`,
+    setup: contentSetup,
+  }) as unknown as AsHookCaller<
     T.MenuContentProps,
     T.MenuContentExposes,
     T.MenuContentAsHookContract
-  >({ name: `as-${slug}-content`, setup: contentSetup });
-  const itemHook = defineAsHook<T.MenuItemProps, T.MenuItemExposes, T.MenuItemAsHookContract>({
+  >;
+  const itemHook = defineAsHook({
     name: `as-${slug}-item`,
-    setup: (def) => {
-      itemSetup(def);
-    },
-  });
-  const linkHook = defineAsHook<T.MenuLinkProps, T.MenuLinkExposes, T.MenuLinkAsHookContract>({
+    setup: itemSetup,
+  }) as unknown as AsHookCaller<T.MenuItemProps, T.MenuItemExposes, T.MenuItemAsHookContract>;
+  const linkHook = defineAsHook({
     name: `as-${slug}-link`,
-    modules: [declareNativeLink()],
-    setup: linkSetup,
-  });
+    setup: (def) => itemSetup(def, true),
+  }) as unknown as AsHookCaller<T.MenuLinkProps, T.MenuLinkExposes, T.MenuLinkAsHookContract>;
   return {
     family,
     context,
     groupScopeFamily: extensions.groupScopeFamily,
     radioGroupFamily: extensions.radioGroupFamily,
     subFamily: extensions.subFamily,
+    subContext: extensions.subContext,
+    group: extensions.group,
+    groupHook: extensions.groupHook,
+    label: extensions.label,
+    labelHook: extensions.labelHook,
+    separator: extensions.separator,
+    separatorHook: extensions.separatorHook,
+    checkboxItem: extensions.checkboxItem,
+    checkboxItemHook: extensions.checkboxItemHook,
+    radioGroup: extensions.radioGroup,
+    radioGroupHook: extensions.radioGroupHook,
+    radioItem: extensions.radioItem,
+    radioItemHook: extensions.radioItemHook,
+    sub: extensions.sub,
+    subHook: extensions.subHook,
+    subTrigger: extensions.subTrigger,
+    subTriggerHook: extensions.subTriggerHook,
+    subContent: extensions.subContent,
+    subContentHook: extensions.subContentHook,
     rootHook,
     triggerHook,
     contentHook,
     itemHook,
     linkHook,
-    groupHook: extensions.groupHook,
-    labelHook: extensions.labelHook,
-    separatorHook: extensions.separatorHook,
-    checkboxItemHook: extensions.checkboxItemHook,
-    radioGroupHook: extensions.radioGroupHook,
-    radioItemHook: extensions.radioItemHook,
-    subHook: extensions.subHook,
-    subTriggerHook: extensions.subTriggerHook,
-    subContentHook: extensions.subContentHook,
-    root: definePrototype({ name: `base-${slug}-root`, setup: rootSetup }),
-    trigger: definePrototype({ name: `base-${slug}-trigger`, setup: triggerSetup }),
-    content: definePrototype({ name: `base-${slug}-content`, setup: contentSetup }),
-    item: definePrototype({
-      name: `base-${slug}-item`,
-      setup: (def: DefHandle<T.MenuItemProps, T.MenuItemExposes>) => {
-        itemSetup(def);
-      },
-    }),
-    link: definePrototype({
-      name: `base-${slug}-link`,
-      modules: linkHook.modules,
-      setup: linkSetup,
-    }),
-    group: extensions.group,
-    label: extensions.label,
-    separator: extensions.separator,
-    checkboxItem: extensions.checkboxItem,
-    radioGroup: extensions.radioGroup,
-    radioItem: extensions.radioItem,
-    sub: extensions.sub,
-    subTrigger: extensions.subTrigger,
-    subContent: extensions.subContent,
+    root: menuPrototype<T.MenuRootProps, T.MenuRootExposes>(`${slug}-root`, rootHook),
+    trigger: menuPrototype<T.MenuTriggerProps, T.MenuTriggerExposes>(
+      `${slug}-trigger`,
+      triggerHook
+    ),
+    content: menuPrototype<T.MenuContentProps, T.MenuContentExposes>(
+      `${slug}-content`,
+      contentHook,
+      'panel'
+    ),
+    item: menuPrototype<T.MenuItemProps, T.MenuItemExposes>(`${slug}-item`, itemHook),
+    link: menuPrototype<T.MenuLinkProps, T.MenuLinkExposes>(`${slug}-link`, linkHook),
   };
 }

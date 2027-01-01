@@ -1,6 +1,6 @@
 /** Action functions, native-control reset commands, focus commands, and handle members. */
 import ts from 'typescript';
-import { lookupDataType, type Behavior } from '../../ir.ts';
+import { lookupDataType, type Behavior, type NamedBehavior } from '../../ir.ts';
 import {
   call,
   factory as f,
@@ -46,6 +46,9 @@ export function emitActions(
   for (const fn of ctx.functions.values()) {
     if (fn.phase !== 'action' || ctx.inlinePublisher === fn.binding.id) continue;
     emitActionFunction(ctx, options, fn, handleMembers, properties, replies.has(fn.binding.id));
+    for (const method of ctx.ir.actions)
+      if (method.fn === fn.binding.id && method.convention === 'synchronous')
+        emitActionFunction(ctx, options, fn, handleMembers, properties, false, method);
   }
 }
 
@@ -91,14 +94,14 @@ function bindActionParameters(
         )
       );
     }
-    return item.default
+    return item.default || paramData?.kind === 'optional'
       ? f.createParameterDeclaration(
           undefined,
           undefined,
           name,
           undefined,
           typeOf(item.type),
-          literalNode(item.default)
+          item.default ? literalNode(item.default) : f.createVoidZero()
         )
       : param(name, typeOf(item.type));
   });
@@ -185,8 +188,11 @@ function emitActionFunction(
   fn: Behavior,
   handleMembers: ts.TypeElement[],
   properties: ts.ObjectLiteralElementLike[],
-  reply: boolean
+  reply: boolean,
+  method?: NamedBehavior
 ): void {
+  const synchronousName = method && ctx.synchronousNames.get(method.name);
+  const fallback = method?.disposed;
   const { ir, info, names, typeOf, actions, fnNames, current, accepted, body } = ctx;
   const owner = ctx.publicOwner!.expression;
   const readOwner = () => call(member(owner, 'read'));
@@ -199,17 +205,21 @@ function emitActionFunction(
     environment = new Map(snapshot),
     result = typeOf(fn.binding.type),
     implicitUnit = reenter && fn.binding.type === 'unit',
-    dispatchType = f.createTypeReferenceNode(actions('ActionDispatch', true), [result]),
+    dispatchType = synchronousName
+      ? fallback !== undefined
+        ? result
+        : f.createUnionTypeNode([result, f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)])
+      : f.createTypeReferenceNode(actions('ActionDispatch', true), [result]),
     prefix: ts.Statement[] = [],
     actionBody: ts.Statement[] = [];
-  if (!reenter || fn.params.length)
+  if (synchronousName || !reenter || fn.params.length)
     prefix.push(
       f.createIfStatement(
         f.createPrefixUnaryExpression(
           ts.SyntaxKind.ExclamationToken,
           call(member(owner, 'active'))
         ),
-        f.createReturnStatement(actions('disposed'))
+        f.createReturnStatement(synchronousName ? plainNode(fallback) : actions('disposed'))
       )
     );
   const params = bindActionParameters(ctx, fn, scope, locals, prefix);
@@ -218,7 +228,7 @@ function emitActionFunction(
       (action) => action.result && ir.actions.some((a) => a.fn === key && a.name === action.name)
     )
   );
-  const view = reply || receiver ? scope.take('$requestView') : undefined;
+  const view = !synchronousName && (reply || receiver) ? scope.take('$requestView') : undefined;
   if (view) {
     if (!reply) prefix.push(variable(view, options.delivery.partView()));
     actionBody.push(
@@ -228,9 +238,13 @@ function emitActionFunction(
       )
     );
   }
-  const cleanup = ir.unmounted?.includes(key) ? scope.take('$dispatch') : undefined;
+  const cleanup =
+    !synchronousName && ir.unmounted?.includes(key) ? scope.take('$dispatch') : undefined;
   for (const action of ir.actions)
-    if (action.fn === key) {
+    if (
+      action.fn === key &&
+      (action.convention === 'synchronous' ? action.name === method?.name : !method)
+    ) {
       handleMembers.push(
         f.createMethodSignature(
           undefined,
@@ -252,7 +266,7 @@ function emitActionFunction(
           dispatchType
         )
       );
-      const method = id(fnNames.get(key)!);
+      const method = id(synchronousName ?? fnNames.get(key)!);
       properties.push(property(action.name, cleanup ? arrow(call(method)) : method));
     }
   // Cleanup actions are nullary. Their dispatcher is private to the implementation.
@@ -280,16 +294,38 @@ function emitActionFunction(
           ),
         ]
       : params;
-  emitActionBodyStatements(ctx, options, {
-    fn,
-    facts,
-    environment,
-    locals,
-    scope,
-    actionBody,
-    stageWrites,
-    implicitUnit,
-  });
+  const guardEvents = synchronousName && facts.emits.size > 0;
+  if (guardEvents || facts.capOpSites.some((op) => op.cap === 'view' && op.op === 'isCurrent')) {
+    const generation = scope.take('$generation');
+    const epoch = () =>
+      ctx.host.anatomy?.connectionEpoch
+        ? options.delivery.partView()
+        : call(actions('inputGeneration'), [owner]);
+    prefix.push(variable(generation, epoch()));
+    ctx.currentView = f.createLogicalAnd(
+      call(member(owner, 'active')),
+      f.createStrictEquality(id(generation), epoch())
+    );
+  }
+  const delivery =
+    guardEvents && ctx.currentView
+      ? { ...options.delivery, methodView: ctx.currentView }
+      : options.delivery;
+  emitActionBodyStatements(
+    ctx,
+    { ...options, delivery },
+    {
+      fn,
+      facts,
+      environment,
+      locals,
+      scope,
+      actionBody,
+      stageWrites,
+      implicitUnit,
+    }
+  );
+  delete ctx.currentView;
   const runBody = block(actionBody);
   const runParams = readParams(
     [
@@ -312,7 +348,22 @@ function emitActionFunction(
     undefined,
     runBody
   );
-  if (reenter)
+  if (synchronousName)
+    prefix.push(
+      f.createReturnStatement(
+        call(actions('runSynchronous'), [
+          owner,
+          run,
+          ...(fallback === undefined
+            ? []
+            : [
+                arrow(f.createParenthesizedExpression(plainNode(fallback))),
+                ...(ctx.host.methodConnected ? [arrow(ctx.host.methodConnected())] : []),
+              ]),
+        ])
+      )
+    );
+  else if (reenter)
     prefix.push(
       f.createReturnStatement(call(cleanup ? id(cleanup) : actions('dispatchAction'), [owner, run]))
     );
@@ -330,7 +381,7 @@ function emitActionFunction(
       f.createFunctionDeclaration(
         undefined,
         undefined,
-        fnNames.get(key)!,
+        synchronousName ?? fnNames.get(key)!,
         undefined,
         implementationParams,
         dispatchType,
@@ -348,7 +399,7 @@ export function emitNativeControlResetCommands(
   handleMembers: ts.TypeElement[],
   properties: ts.ObjectLiteralElementLike[]
 ): void {
-  const { resetCmd, textResetCmd } = ctx;
+  const { resetCmd, textResetCmd, textSelectCmd } = ctx;
   const { nativeControlVar } = options;
   const owner = ctx.publicOwner!.expression;
   if (resetCmd && nativeControlVar) {
@@ -381,33 +432,33 @@ export function emitNativeControlResetCommands(
     );
   }
 
-  if (textResetCmd && nativeControlVar) {
-    const valueParam = f.createParameterDeclaration(
-      undefined,
-      undefined,
-      'value',
-      f.createToken(ts.SyntaxKind.QuestionToken),
-      f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword)
-    );
+  /** A public method that asks the native text control and answers whether it did. */
+  const textCommand = (
+    command: string,
+    method: 'resetValue' | 'setSelection',
+    params: readonly ts.ParameterDeclaration[],
+    args: readonly ts.Expression[]
+  ) => {
+    const result = f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword);
     handleMembers.push(
       f.createMethodSignature(
         undefined,
-        propertyName(textResetCmd),
+        propertyName(command),
         undefined,
         undefined,
-        [valueParam],
-        f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword)
+        params,
+        result
       )
     );
     properties.push(
       f.createMethodDeclaration(
         undefined,
         undefined,
-        propertyName(textResetCmd),
+        propertyName(command),
         undefined,
         undefined,
-        [valueParam],
-        f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword),
+        params,
+        result,
         block([
           f.createIfStatement(
             f.createPrefixUnaryExpression(
@@ -416,11 +467,33 @@ export function emitNativeControlResetCommands(
             ),
             f.createReturnStatement(f.createFalse())
           ),
-          f.createReturnStatement(call(member(nativeControlVar, 'resetValue'), [id('value')])),
+          f.createReturnStatement(call(member(nativeControlVar!, method), args)),
         ])
       )
     );
-  }
+  };
+  const commandParam = (name: string, type: ts.KeywordTypeSyntaxKind, optional = false) =>
+    f.createParameterDeclaration(
+      undefined,
+      undefined,
+      name,
+      optional ? f.createToken(ts.SyntaxKind.QuestionToken) : undefined,
+      f.createKeywordTypeNode(type)
+    );
+  if (textResetCmd && nativeControlVar)
+    textCommand(
+      textResetCmd,
+      'resetValue',
+      [commandParam('value', ts.SyntaxKind.StringKeyword, true)],
+      [id('value')]
+    );
+  if (textSelectCmd && nativeControlVar)
+    textCommand(
+      textSelectCmd,
+      'setSelection',
+      ['anchor', 'focus'].map((name) => commandParam(name, ts.SyntaxKind.NumberKeyword)),
+      [id('anchor'), id('focus')]
+    );
 }
 
 export function emitFocusCommands(

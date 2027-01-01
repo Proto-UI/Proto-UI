@@ -22,7 +22,7 @@ Base Field pairs a single form control with its `Label`, `Description`, `Error`,
 
 ## Installation
 
-Available in the `0.4.0-alpha.0` workspace train. Import `fieldRoot`, `fieldLabel`, `fieldControl`, `fieldDescription`, `fieldError`, `fieldValidity`, and the `asFieldControl` / `asFieldTextControl` bridges from `@proto.ui/prototypes-base/field`.
+Available in the `0.4.0-alpha.0` workspace train. Import `fieldRoot`, `fieldLabel`, `fieldControl`, `fieldDescription`, `fieldError`, `fieldValidity`, and `asFieldTextControl` from `@proto.ui/prototypes-base/field`.
 
 ## Usage
 
@@ -38,12 +38,63 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 Each `Root` groups one `Control` with an optional `Label`, `Description`, `Error`, and any number of passive `Validity` readers (nested `Root` instances stay isolated):
 
-- **`Root`**: manages validation and interaction states (`invalid`, `pending`, `dirty`, `touched`, `filled`, `focused`, `disabled`, `readOnly`, `required`) and exposes `validate(reason?)`, `resolveValidation(requestId, result)`, `cancelValidation()`, `resetValidation()`, `focusControl(options?)`, and `getValidity()`.
-- **`Control`**: renders a single-line text input by default, or use `asFieldControl` to integrate custom controls (such as checkboxes or radio groups) with field validation and label focus.
+- **`Root`**: manages validation and interaction states (`invalid`, `pending`, `dirty`, `touched`, `filled`, `focused`, `disabled`, `readOnly`, `required`) and exposes `validate(reason?)`, `resolveValidation(requestId, result)`, `cancelValidation()`, `resetValidation()`, `focusControl()`, and `getValidity()`.
+- **`Control`**: renders a single-line text input by default, or [connect a control of your own](#a-control-of-your-own) to validation and label focus.
 - **`Label`**: links `aria-labelledby` to the control and focuses it on pointer activation when `activation={true}` (default).
 - **`Description`**: passive help text linked via `aria-describedby`.
 - **`Error`**: links via `aria-errormessage` when invalid, rendering explicit `message`, current `errors`, or a fallback message. Unmounts content when closed by default (set `keepMounted` to keep it mounted and hidden). Compose a `LiveRegion` when spoken announcements are needed.
 - **`Validity`**: passive reader exposing the current `getValidity()` snapshot.
+
+### A control of your own
+
+`setupFieldControl` connects any part of the 0.4 API with the Field around it. The part owns its value and states facts about it; the Field reads them and never writes them. Without a Field the part keeps its own policy.
+
+```ts
+import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
+import { setupFieldControl } from '@proto.ui/prototypes-base/field/control-setup';
+
+export default definePrototype({
+  name: 'my-rating',
+  setup(def) {
+    const props = def.props.define({
+      disabled: { type: 'boolean', default: false },
+      readOnly: { type: 'boolean', default: false },
+      required: { type: 'boolean', default: false },
+    });
+    const focus = asFocusable();
+    const stars = def.state.define<number>('stars', { initialize: () => 0 });
+    const start = def.derive<number>('start', () => 0);
+    const composing = def.derive<boolean>('composing', () => false);
+    const field = setupFieldControl(def, {
+      value: stars,
+      initialValue: start,
+      focused: focus.focused,
+      composing,
+      disabled: props.disabled,
+      readOnly: props.readOnly,
+      required: props.required,
+      reset: def.action<[], boolean>('reset', (run) => {
+        run.set(stars, 0);
+        return true;
+      }),
+    });
+    focus.configure({ disabled: field.disabled });
+    def.event.on(
+      'press.commit',
+      def.action('addStar', (run) => {
+        if (run.get(field.disabled) || run.get(field.readOnly)) return;
+        run.set(stars, run.get(stars) + 1);
+        field.notify(run, 'change');
+      })
+    );
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+```
+
+- The Field sees every change of a fact by itself. `notify` names the event, so that `validationMode` knows when to validate.
+- `field.disabled`, `field.readOnly`, and `field.required` join the part's own policy with that of the Field.
+- Check values that come from outside with `data.admit` before you keep them.
 
 ### Built-in and async validation
 

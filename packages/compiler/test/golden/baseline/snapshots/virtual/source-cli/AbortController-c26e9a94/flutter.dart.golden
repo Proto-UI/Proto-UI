@@ -76,7 +76,6 @@ class AbortControllerState extends State<AbortController> {
         return input != null ? input : localActive;
       }
 
-      (AbortControllerData1,)? pendingEffect;
       if (_inputs.disabled) {
         return;
       }
@@ -84,14 +83,12 @@ class AbortControllerState extends State<AbortController> {
       if (_inputs.active == null) {
         localActive = next;
       }
-      pendingEffect = (AbortControllerData1(active: next),);
+      final operand = AbortControllerData1(active: next);
       _localActive = localActive;
       setState(() {});
-      if (pendingEffect case (final prepared,)) {
-        _actions.effect(() {
-          widget.onActiveChange?.call(prepared);
-        });
-      }
+      _actions.effect(() {
+        widget.onActiveChange?.call(operand);
+      });
       return;
     });
   }

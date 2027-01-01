@@ -19,7 +19,6 @@ export type BrutalistToggleGroupRootProps = ToggleGroupRootProps & {
 export type BrutalistToggleGroupRootExposes = ToggleGroupRootExposes;
 
 export type BrutalistToggleGroupItemProps = ToggleGroupItemProps & {
-  variant?: BrutalistToggleGroupVariant;
   size?: BrutalistToggleGroupSize;
 };
 

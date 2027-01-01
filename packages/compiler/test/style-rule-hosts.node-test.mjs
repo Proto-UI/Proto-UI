@@ -49,6 +49,14 @@ async function traceRules({ target, name }) {
   return out;
 }
 
+test('boolean state handles lower to a readable style condition', () => {
+  const component = styleRuleSource(["def.rule({ when: active, style: tw('hidden') });"]);
+  assert.equal(component.capabilities[0].kind, 'style-rule');
+  for (const target of nativeInputTargets) {
+    assert.doesNotThrow(() => emitters[target](component), target);
+  }
+});
+
 test('a preferences capability beside a style rule fails closed in every native host', () => {
   const overlay = new URL('./fixtures/authoring-overlay/overlay.proto.ts.txt', import.meta.url);
   const { component } = authoredSource(overlay, 'Search', 'Search');

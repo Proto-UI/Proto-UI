@@ -1,5 +1,5 @@
-import type { createContextKey } from '@proto.ui/core';
-import { CALENDAR_CONTEXT as authoringContext, CALENDAR_FAMILY } from './authoring';
+import { createContextKey } from '@proto.ui/core/authoring';
+import { CALENDAR_FAMILY } from './authoring';
 import type { CalendarRange, CalendarSelectionMode, CalendarSelectionReason } from './types';
 
 export { CALENDAR_FAMILY };
@@ -7,7 +7,7 @@ export { CALENDAR_FAMILY };
 export type CalendarContext = {
   mode: CalendarSelectionMode;
   value: string;
-  values: string[];
+  values: readonly string[];
   range: CalendarRange;
   selectionRequestId: number;
   selectionCommit: { id: number; complete: boolean; reason: CalendarSelectionReason } | null;
@@ -16,7 +16,7 @@ export type CalendarContext = {
   nextMonth: string;
   min: string;
   max: string;
-  unavailable: string[];
+  unavailable: readonly string[];
   disabled: boolean;
   readOnly: boolean;
   weekStartsOn: number;
@@ -29,9 +29,7 @@ export type CalendarContext = {
   focusRequest: { id: number; date: string } | null;
 };
 
-export const CALENDAR_CONTEXT = authoringContext as unknown as ReturnType<
-  typeof createContextKey<CalendarContext>
->;
+export const CALENDAR_CONTEXT = createContextKey<CalendarContext>('base-calendar');
 
 export const initial: CalendarContext = {
   mode: 'single',

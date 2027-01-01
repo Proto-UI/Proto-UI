@@ -48,6 +48,7 @@ interface WithSource {
 }
 
 export interface DataField extends WithSource {
+  readonly optional?: true;
   readonly name: string;
   readonly type: ValueType;
 }
@@ -58,13 +59,101 @@ export interface TaggedCase extends WithSource {
 export type DataType = WithSource &
   (
     | { kind: 'part' | 'parts'; family: string; role: string }
+    | { kind: 'admission'; shape: string }
     | { kind: 'text-list' }
     | { kind: 'number-list' }
+    /** Any value of a form: a text, a number, a boolean, a list of texts or of numbers, or null. */
+    | { kind: 'plain' }
+    /** Plain values by name. Only a result or a payload: no State, Context or prop holds one. */
+    | { kind: 'plain-record' }
+    | { kind: 'nullable'; value: ValueType }
+    | { kind: 'optional'; value: ValueType }
     | { kind: 'presence'; value: ValueType }
     | { kind: 'record'; fields: readonly DataField[] }
     | { kind: 'text-literal'; value: string }
     | { kind: 'tagged'; discriminant: string; cases: readonly TaggedCase[] }
   );
+
+/** What the operations on the writing of a number take before their options, and what they give. */
+export const NUMBER_OPERATIONS = {
+  format: { takes: ['number', 'text'], gives: 'text' },
+  parse: { takes: ['text', 'text'], gives: 'number' },
+  canFormat: { takes: ['text'], gives: 'bool' },
+} as const;
+
+/** What the operations on a plain value give. */
+export const PLAIN_OPERATIONS = { isEmpty: 'bool', textLength: 'number' } as const;
+
+/** The kinds of value that a plain value can hold. */
+export function isPlainContent(types: readonly DataType[], type: ValueType): boolean {
+  const data = lookupDataType(types, type);
+  if (!data) return type === 'text' || type === 'number' || type === 'bool';
+  if (data.kind === 'nullable') return isPlainContent(types, data.value);
+  return ['text-literal', 'text-list', 'number-list', 'plain'].includes(data.kind);
+}
+
+/** The fields that a record value gives, each as an expression of its own. */
+export function recordFields(
+  record: Expr,
+  type: DataType | undefined
+): readonly { name: string; value: Expr; optional?: boolean }[] {
+  const declared = type?.kind === 'record' ? type.fields : [];
+  if (record.kind === 'record')
+    return record.fields.map(({ name, value, omitAbsent }) => ({
+      name,
+      value,
+      optional: omitAbsent,
+    }));
+  return declared.map(({ name, optional }) => ({
+    name,
+    value: { kind: 'field', value: record, field: name },
+    optional,
+  }));
+}
+
+/** What a list operation takes and gives. `items` operations accept number lists too. */
+export interface ListOperation {
+  readonly args: readonly ('list' | 'item' | 'number')[];
+  readonly gives: 'list' | 'item' | 'number' | 'bool';
+  readonly lists: 'text' | 'items' | 'number';
+}
+const listOperation = (
+  lists: ListOperation['lists'],
+  gives: ListOperation['gives'],
+  ...args: ListOperation['args']
+): ListOperation => ({ lists, gives, args });
+export const LIST_OPERATIONS: Readonly<Record<string, ListOperation>> = {
+  copy: listOperation('items', 'list', 'list'),
+  append: listOperation('items', 'list', 'list', 'item'),
+  take: listOperation('items', 'list', 'list', 'number'),
+  length: listOperation('items', 'number', 'list'),
+  concat: listOperation('items', 'list', 'list', 'list'),
+  at: listOperation('items', 'item', 'list', 'number', 'item'),
+  with: listOperation('items', 'list', 'list', 'number', 'item'),
+  withoutAt: listOperation('items', 'list', 'list', 'number'),
+  sum: listOperation('number', 'number', 'list', 'number'),
+  contains: listOperation('text', 'bool', 'list', 'item'),
+  unique: listOperation('text', 'list', 'list'),
+  without: listOperation('text', 'list', 'list', 'item'),
+  retain: listOperation('text', 'list', 'list', 'list'),
+  withoutAll: listOperation('text', 'list', 'list', 'list'),
+  join: listOperation('text', 'item', 'list', 'item'),
+  indexOf: listOperation('text', 'number', 'list', 'item'),
+  children: listOperation('text', 'list', 'list', 'list', 'item'),
+  ancestors: listOperation('text', 'list', 'list', 'list', 'item'),
+  preorder: listOperation('text', 'list', 'list', 'list', 'list'),
+};
+
+/** The item type of a list that `operation` accepts. */
+export const listItemType = (
+  operation: ListOperation,
+  type: DataType | undefined
+): 'text' | 'number' | undefined =>
+  type?.kind === 'text-list' && operation.lists !== 'number'
+    ? 'text'
+    : type?.kind === 'number-list' && operation.lists !== 'text'
+      ? 'number'
+      : undefined;
 
 export function lookupDataType(
   types: readonly DataType[],
@@ -145,15 +234,28 @@ export type Expr =
   | { kind: 'prepared'; slot: string; index: number }
   | { kind: 'bin'; op: BinOp; left: Expr; right: Expr; operandType?: ValueType }
   | { kind: 'unary'; op: 'not' | 'neg'; value: Expr }
-  | { kind: 'field'; value: Expr; field: string }
+  /** `nullable`: what a nullable value holds, where a test has shown that it is not null. */
+  | { kind: 'field'; value: Expr; field: string; nullable?: true }
   | { kind: 'tag'; value: Expr; discriminant?: string }
-  | { kind: 'hasValue'; value: Expr }
-  | { kind: 'record'; type: DataRef; fields: readonly { name: string; value: Expr }[] }
+  /** Whether an optional value was given or, with `nullable`, whether a value is not null. */
+  | { kind: 'hasValue'; value: Expr; nullable?: true }
+  | {
+      kind: 'record';
+      type: DataRef;
+      fields: readonly { name: string; value: Expr; omitAbsent?: true }[];
+    }
   | { kind: 'tagged'; type: DataRef; tag: string; payload: Expr }
   | { kind: 'list'; items: readonly Expr[]; type: ValueType }
   | { kind: 'cond'; test: Expr; then: Expr; else: Expr }
   | { kind: 'call'; fn: string; args: readonly Expr[] }
-  | { kind: 'capOp'; cap: string; op: string; args: readonly Expr[]; source?: SourceSpan };
+  | {
+      kind: 'capOp';
+      cap: string;
+      op: string;
+      type?: DataRef;
+      args: readonly Expr[];
+      source?: SourceSpan;
+    };
 
 export interface MatchArm {
   tag: string;
@@ -220,6 +322,8 @@ export interface Behavior {
 }
 
 export interface NamedBehavior {
+  convention?: 'synchronous';
+  disposed?: unknown;
   name: string;
   fn: string;
 }
@@ -262,6 +366,29 @@ export const SCROLL_FACTS = [
   ['vertical.canScrollBefore', 'bool', false],
   ['vertical.canScrollAfter', 'bool', false],
 ] as const;
+/** What a surface that follows its end tells besides. */
+export const FOLLOW_FACTS = [
+  ['atEnd', 'bool', true],
+  ['following', 'bool', true],
+] as const;
+/** The facts of a surface, in the order in which its host hands them over. */
+export const scrollFacts = (
+  scroll: CapabilityUse<'scroll'>
+): readonly (readonly [
+  key: string,
+  type: 'text' | 'bool' | 'number',
+  first: string | number | boolean,
+])[] => (scroll.meta?.follow ? [...SCROLL_FACTS, ...FOLLOW_FACTS] : SCROLL_FACTS);
+/** What an action can ask of a surface with one axis, and with which arguments. */
+export const SCROLL_COMMANDS = {
+  moveTo: ['number', 'bool'],
+  toEnd: [],
+  pauseFollowing: [],
+} as const satisfies Record<string, readonly ('number' | 'bool')[]>;
+export type ScrollCommand = keyof typeof SCROLL_COMMANDS;
+export const SCROLL_COMMAND_OPS: readonly string[] = Object.keys(SCROLL_COMMANDS).map(
+  (op) => `scroll.${op}`
+);
 export type DomainDeclaration = WithSource &
   (
     | { kind: 'focus'; focused: Binding; focusVisible: Binding }
@@ -313,6 +440,8 @@ export interface AnatomyFamilyIR extends WithSource {
   debugName: string;
   roles: readonly AnatomyRole[];
   relations?: readonly AnatomyRelationIR[];
+  /** The roles that draw the scrollbars of a surface, and the state with their orientation. */
+  scrollbars?: { scrollbar: string; thumb: string; orientation: string };
 }
 
 export interface PropFn extends WithSource {
@@ -332,6 +461,29 @@ export type MaterialSlot = Partial<Pick<PortableMaterialSlot, 'source' | 'conten
 export type { MaterialCandidate };
 
 /** What the producer records about one capability beyond its inputs; a kind absent here records nothing. */
+/** A length of a presence path: CSS px, root text sizes and a share of the box it refers to. */
+export interface PresenceLength {
+  px: number;
+  rootText: number;
+  ownBox?: number;
+  containingBlock?: number;
+}
+export type PresenceTranslation = readonly [PresenceLength, PresenceLength];
+export interface PresenceEndpoint {
+  opacity?: number;
+  top?: PresenceLength;
+  /** With cases, an input of the capability names the one that holds. */
+  translate?: PresenceTranslation | { cases: Readonly<Record<string, PresenceTranslation>> };
+}
+type PresenceEasing = readonly [number, number, number, number];
+/** Where a view comes from and where it goes. */
+export interface PresencePath {
+  closed: PresenceEndpoint;
+  entered: PresenceEndpoint;
+  easing?: PresenceEasing;
+  channelEasing?: Partial<Record<keyof PresenceEndpoint, PresenceEasing>>;
+}
+
 export interface CapabilityMetaByKind {
   anatomy: { family: string; role?: string; subscriptions?: PartSubscription[] };
   accessible: {
@@ -356,6 +508,8 @@ export interface CapabilityMetaByKind {
   };
   scroll: {
     publish?: string;
+    /** The surface stays at its end while its content grows. */
+    follow?: 'end';
     chrome?: {
       scope: string;
       family: string;
@@ -364,16 +518,33 @@ export interface CapabilityMetaByKind {
       orientationExpose: string;
     };
   };
-  focus: { publish?: string; command?: string; blurCommand?: string };
+  focus: { publish?: string; command?: string; blurCommand?: string; scopeEntry?: true };
   preferences: { publish?: string; items?: { key: string }[] };
-  'text-control': { reset?: string };
+  'text-control': { reset?: string; select?: string };
   'file-picker': { reset?: string };
   positioning: { targetAlignment?: string };
   boundary: { observation?: 'focus.move' };
-  overlay: { regions?: { family: string; trigger?: string; anchor?: string } };
+  presence: { path?: PresencePath };
+  overlay: {
+    regions?: { family: string; trigger?: string; anchor?: string };
+    modal?: boolean;
+    /** `false` keeps a passive layer out of the arbitration of outside presses and focus. */
+    boundaryStack?: false;
+    layerRole?: string;
+    availableSpace?: boolean;
+  };
   contextMenuInput: { regions?: { family: string; inputRole: string } };
   axis: {
-    regions?: { family: string; inputRole?: string; geometryRole?: string; travelRole?: string };
+    regions?: {
+      family: string;
+      inputRole?: string;
+      geometryRole?: string;
+      travelRole?: string;
+      /** The parts that a contact can begin on. */
+      originRole?: string;
+      /** The parts whose sizes together are the whole way of a movement. */
+      deltaBasisRole?: string;
+    };
   };
   material: { material?: MaterialSlot };
   hitParticipation: {
@@ -541,10 +712,11 @@ export interface ComponentBody extends WithSource {
   consumes: readonly ContextRead[];
   provides: readonly ContextProvide[];
   fields: readonly InitialField[];
-  signals: readonly Binding[];
+  signals: readonly (Binding & { legacyCopy?: true })[];
   controlled?: readonly ControlledPair[];
   domains?: readonly DomainDeclaration[];
   capabilities: readonly CapabilityUse[];
+  callbackLists?: readonly SourceSpan[];
   behaviors: readonly Behavior[];
   tasks: readonly TaskIR[];
   created: readonly string[];

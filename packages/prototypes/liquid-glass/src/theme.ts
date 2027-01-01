@@ -30,7 +30,7 @@ export const THEME = {
     'muted-foreground': '#626267',
     'font-sans': '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
     'font-heading': '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
-    'font-mono': 'ui-monospace, SFMono-Regular, Menlo, monospace',
+    'font-mono': 'ui-monospace, SFMono-Regular, Menlo, "Geist Mono", Consolas, monospace',
     'background': '#f2f2f7',
     'foreground': '#000000',
     'secondary': '#ffffff',
@@ -83,6 +83,7 @@ export const THEME = {
     'switch-on-disabled': '#99e3ac',
     'segmented': 'rgb(128 128 136 / 0.13)',
     'segmented-selected': '#ffffff',
+    'segmented-mark': '#ffffff',
     // 9 % and 18 % of the foreground over the bar, which the held lens needs as an opaque colour.
     'bar-selected': '#e8e8e8',
   },
@@ -90,7 +91,7 @@ export const THEME = {
     'muted-foreground': '#aeaeb2',
     'font-sans': '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
     'font-heading': '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
-    'font-mono': 'ui-monospace, SFMono-Regular, Menlo, monospace',
+    'font-mono': 'ui-monospace, SFMono-Regular, Menlo, "Geist Mono", Consolas, monospace',
     'background': '#000000',
     'foreground': '#f3f3f3',
     'secondary': '#1c1c1e',
@@ -138,8 +139,9 @@ export const THEME = {
     'switch-off': 'rgb(229 229 239 / 0.31)',
     'switch-on-disabled': '#18692c',
     'segmented': 'rgb(118 118 131 / 0.24)',
-    // Apple's 47 % of #c1c1cc over its track on black. A lens needs an opaque fill.
+    // Apple's 47 % of the mark over its track on black. A lens needs an opaque fill.
     'segmented-selected': '#6a6a70',
+    'segmented-mark': '#c1c1cc',
     'bar-selected': '#434345',
   },
 } as const;

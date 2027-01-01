@@ -2,7 +2,6 @@ import { expect, it, vi } from 'vitest';
 import { createAnatomyFamily, definePrototype, type ContextMenuInputIntent } from '@proto.ui/core';
 import { asContextMenuInput, asTrigger } from '@proto.ui/hooks';
 import type { ScrollMount, ScrollTree } from './scroll-catalog-conformance';
-import { resolveWebInputOriginAnchor } from '../../../../modules/positioning/src/web/input-origin-anchor';
 
 /** Real source-runtime adapter/callback/scheduler wiring; synthetic DOM input is not native GUI evidence. */
 export function contextMenuInputConformance(
@@ -76,7 +75,7 @@ export function contextMenuInputConformance(
       await mounted.unmount();
     }
   });
-  it(`${name}: context input keeps pointer point host-local, keyboard element-based, and cancels long-press`, async () => {
+  it(`${name}: context input gives the point of a press, the corner of the part for the keyboard, and cancels long-press`, async () => {
     const family = createAnatomyFamily(`context-input-${name}`, {
       roles: { root: { cardinality: { min: 0, max: 1 } } },
     });
@@ -112,10 +111,7 @@ export function contextMenuInputConformance(
       });
       await m.dispatch(input, context);
       expect(context.defaultPrevented).toBe(true);
-      expect(intents[0].origin).toBe('pointer');
-      expect(
-        resolveWebInputOriginAnchor(intents[0].anchor)?.reference.getBoundingClientRect()
-      ).toMatchObject({ left: 200, top: 150, width: 0, height: 0 });
+      expect(intents[0]).toEqual({ origin: 'pointer', x: 200, y: 150 });
       const keyboard = new KeyboardEvent('keydown', {
         bubbles: true,
         cancelable: true,
@@ -123,9 +119,8 @@ export function contextMenuInputConformance(
       });
       await m.dispatch(input, keyboard);
       expect(keyboard.defaultPrevented).toBe(true);
-      expect(intents[1].origin).toBe('keyboard');
-      expect(resolveWebInputOriginAnchor(intents[1].anchor)?.reference).toBe(input);
-      expect(resolveWebInputOriginAnchor(intents[0].anchor)).toBeNull();
+      const box = input.getBoundingClientRect();
+      expect(intents[1]).toEqual({ origin: 'keyboard', x: box.left, y: box.bottom });
       const down = () =>
         new PointerEvent('pointerdown', {
           bubbles: true,
@@ -140,7 +135,7 @@ export function contextMenuInputConformance(
       await m.dispatch(input, down());
       await new Promise((resolve) => setTimeout(resolve, 640));
       await m.flush();
-      expect(intents.at(-1)?.origin).toBe('long-press');
+      expect(intents.at(-1)).toEqual({ origin: 'long-press', x: 30, y: 40 });
       expect(intents).toHaveLength(3);
       await m.dispatch(input, new PointerEvent('pointerup', { bubbles: true, pointerId: 7 }));
       const click = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
@@ -148,7 +143,6 @@ export function contextMenuInputConformance(
       expect(click.defaultPrevented).toBe(true);
       await m.dispatch(input, down());
       await m.dispatch(input, new Event('disable-context-input', { bubbles: true }));
-      expect(resolveWebInputOriginAnchor(intents[2].anchor)).toBeNull();
       await m.unmount();
       unmounted = true;
       await new Promise((resolve) => setTimeout(resolve, 640));

@@ -91,8 +91,14 @@ export function renderLengthTypographyUtility(utility: string): string[] | null 
 }
 
 export function renderSpacingUtility(utility: string): string[] | null {
+  const pulled = utility.match(/^-(ms|me)-([\d.]+)$/);
+  if (pulled) {
+    const value = spacingValue(pulled[2]);
+    const side = pulled[1] === 'ms' ? 'start' : 'end';
+    return value ? [`margin-inline-${side}: -${value};`] : null;
+  }
   const spacingMatch = utility.match(
-    /^(gap|basis|h|w|min-h|min-w|max-h|max-w|size|p|px|py|pl|pr|ps|pe|pt|pb|mx|my|mt|mb|ml|mr|top|bottom|left|right|start|end)-(.+)$/
+    /^(gap|basis|h|w|min-h|min-w|max-h|max-w|size|p|px|py|pl|pr|ps|pe|pt|pb|mx|my|mt|mb|ml|mr|ms|me|top|bottom|left|right|start|end)-(.+)$/
   );
   if (!spacingMatch) return null;
   const [, kind, rawValue] = spacingMatch;
@@ -123,6 +129,8 @@ export function renderSpacingUtility(utility: string): string[] | null {
   if (kind === 'mb') return [`margin-bottom: ${value};`];
   if (kind === 'ml') return [`margin-left: ${value};`];
   if (kind === 'mr') return [`margin-right: ${value};`];
+  if (kind === 'ms') return [`margin-inline-start: ${value};`];
+  if (kind === 'me') return [`margin-inline-end: ${value};`];
   if (kind === 'top') return [`top: ${value};`];
   if (kind === 'bottom') return [`bottom: ${value};`];
   if (kind === 'right') return [`right: ${value};`];

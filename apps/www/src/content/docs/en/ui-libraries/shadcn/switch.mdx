@@ -1,6 +1,6 @@
 ---
 title: 'Switch'
-description: 'A control that allows the user to toggle between checked and not checked, with size variants, field compositions, RTL support, and optional dragging.'
+description: 'A control that allows the user to toggle between checked and not checked, with size variants, field compositions, RTL support, and dragging.'
 ---
 
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
@@ -10,7 +10,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Switch toggles a setting between on and off with keyboard support, size and style presets, field choice-card compositions, RTL mirroring, and optional pointer dragging. The examples on this page use the **Shadcn Rhea** style preset.
+Switch toggles a setting between on and off with keyboard support, size and style presets, field choice-card compositions, RTL mirroring, and pointer dragging. The examples on this page use the **Shadcn Rhea** style preset.
 
 ## Preview
 
@@ -104,7 +104,7 @@ Pass `direction="rtl"` to mirror the thumb resting position and travel direction
 
 ### Compositions & Drag
 
-Hold and drag the thumb: it follows the pointer and requests a state change once on release. `draggable={false}` turns this off. The combined showcase below demonstrates controlled, read-only, disabled, nested link isolation, and LTR / RTL dragging patterns.
+Hold and drag the thumb: it follows the pointer, the track changes colour in the middle, and one state change is requested on release. `draggable={false}` turns this off. The combined showcase below demonstrates controlled, read-only, disabled, nested link isolation, and LTR / RTL dragging patterns.
 
 <PrototypePreviewer
   demoId="demo-shadcn-switch-compositions"

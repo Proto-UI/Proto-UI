@@ -5,32 +5,28 @@ import { reject } from './validate.ts';
 
 /**
  * A native label hands its text to the target, so all of that text has to be its own. It also has
- * to be the only recipient of a press on itself. `nestedPresses` tells whether the host already
- * gives a press inside a nested control to that control alone.
+ * to be the only recipient of a press on itself. `host` states what the host does about both.
  */
 export function admitNativeControlLabel(
   target: string,
   body: ComponentBody,
   fact: ControlLabelFact | undefined,
-  nestedPresses: boolean,
-  readsSlotText = false
+  host: {
+    /** Whether a press inside a nested control reaches that control alone: any control, or only
+     * one of another component. */
+    nestedPresses: 'all' | 'foreign';
+    readsSlotText?: boolean;
+  }
 ): void {
-  if (body.capabilities.some((cap) => cap.kind === 'control-label' && cap.meta?.pair))
-    reject(
-      'host-lowering',
-      fact?.source ?? body.view.source,
-      `${target} does not implement anatomy label pairs.`,
-      [body.id]
-    );
   if (!fact || fact.role !== 'label') return;
-  if (fact.naming && fact.opaqueText && !(readsSlotText && fact.opaqueText.kind === 'slot'))
+  if (fact.naming && fact.opaqueText && !(host.readsSlotText && fact.opaqueText.kind === 'slot'))
     reject(
       'host-lowering',
       fact.opaqueText.source,
       `${target}: a naming control label must render all of its own text; this ${fact.opaqueText.kind} supplies text that the target's name cannot read.`,
       [body.id]
     );
-  const press = fact.ownPress ?? (nestedPresses ? undefined : fact.nestedPress);
+  const press = fact.ownPress ?? (host.nestedPresses === 'all' ? undefined : fact.nestedPress);
   if (fact.activation && press)
     reject(
       'host-lowering',

@@ -12,6 +12,9 @@ criteria:
   - id: P-BRUTALIST-TOGGLE-GROUP-ORIENTATION
     text:
       en: Read Base orientation without calling set or setDefault. Project vertical as a column; withdraw that contribution when horizontal is restored. Keep selection, collection, focus and prop normalization in Base. No DOM-derived orientation or independent keyboard owner is allowed. Full upstream appearance and unsupported hosts are not admitted by this slice.
+  - id: P-BRUTALIST-TOGGLE-GROUP-FRAME
+    text:
+      en: The choices share one black 2px frame with a hard shadow, owned by the Root. Without spacing the items have no border of their own except a line before every item but the first, and the outer corners follow the inside of the frame. With spacing only the chosen item has a border. Outline items with spacing are separate keys and the Root draws no frame. The Root alone decides between these; an item has a size but no variant. With its frame a group is as high as a Button of the same size, and labels have the weight of a Button.
 inherits:
   prototypes: [P-BASE-TOGGLE-GROUP]
 dependsOn:
@@ -29,4 +32,7 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Catalog only the existing root's bounded orientation projection and preserve remaining admission gates.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Add the shared frame, the line between joined choices and the Button heights.
 tags: [prototype, brutalist, toggle-group, orientation, projection]

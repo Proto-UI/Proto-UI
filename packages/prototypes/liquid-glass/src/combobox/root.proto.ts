@@ -1,18 +1,15 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core';
 import {
   asComboboxRoot,
   type ComboboxRootProps,
   type ComboboxRootExposes,
 } from '@proto.ui/prototypes-base/combobox';
-
-export default definePrototype({
+export default definePrototype<ComboboxRootProps, ComboboxRootExposes>({
   name: 'liquid-glass-combobox-root',
+  modules: asComboboxRoot.modules,
   setup(def) {
-    asComboboxRoot();
-    def.rule({
-      when: () => true,
-      style: tw('relative flex min-w-0 w-full max-w-md items-center gap-2'),
-    });
-    return (r) => r.slot();
+    const behavior = asComboboxRoot();
+    def.feedback.style.use(tw('relative flex min-w-0 w-full max-w-md items-center gap-2'));
+    return behavior.render;
   },
-}) as Prototype<ComboboxRootProps, ComboboxRootExposes>;
+});

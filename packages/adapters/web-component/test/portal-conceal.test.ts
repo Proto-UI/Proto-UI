@@ -13,7 +13,6 @@ import {
   dialogClose,
   asDialogContent,
 } from '../../../prototypes/base/src/dialog';
-import type { TransitionControls } from '../../../prototypes/base/src/transition';
 
 describe('WC portal conceal rendering barrier', () => {
   let host: HTMLElement;
@@ -415,14 +414,12 @@ describe('WC portal conceal rendering barrier', () => {
     const root = new Root(),
       content = new Content();
     root.append(content);
+    setElementProps(content, { enterDuration: 0, leaveDuration: 0 });
     setElementProps(root, { open: true, a11yLabel: 'Conceal event gate' });
     document.body.append(root);
     const flush = async () => {
       for (let i = 0; i < 20; i++) await Promise.resolve();
     };
-    await flush();
-    const controls = content.getExposes().controls as TransitionControls;
-    controls.complete();
     await flush();
     frame();
     frame();
@@ -433,7 +430,6 @@ describe('WC portal conceal rendering barrier', () => {
     expect(presses).toBe(1);
     setElementProps(root, { open: false, a11yLabel: 'Conceal event gate' });
     await flush();
-    controls.complete();
     expect(content.hasAttribute('inert')).toBe(true);
     expect(getComputedStyle(content).visibility).toBe('hidden');
     press();
@@ -522,14 +518,12 @@ describe('WC portal conceal rendering barrier', () => {
     customElements.define('conceal-native-reentry-dialog-content', ReentrantContent);
     const content = new ReentrantContent();
     root.append(content);
+    setElementProps(content, { enterDuration: 0, leaveDuration: 0 });
     setElementProps(root, { open: true, a11yLabel: 'Native attribute reentry' });
     document.body.append(root);
     const flush = async () => {
       for (let i = 0; i < 20; i++) await Promise.resolve();
     };
-    await flush();
-    const controls = content.getExposes().controls as TransitionControls;
-    controls.complete();
     await flush();
     frame();
     frame();
@@ -541,7 +535,6 @@ describe('WC portal conceal rendering barrier', () => {
     armed = true;
     setElementProps(root, { open: false, a11yLabel: 'Native attribute reentry' });
     await flush();
-    controls.complete();
     expect(reentries).toBe(1);
     expect(content.hasAttribute('data-pui-view-detached')).toBe(false);
     expect(content.hasAttribute('inert')).toBe(false);
@@ -733,6 +726,7 @@ describe('WC portal conceal rendering barrier', () => {
       content = new Content();
     content.append(new Close());
     root.append(content);
+    setElementProps(content, { enterDuration: 0, leaveDuration: 0 });
     const flush = async () => {
       for (let i = 0; i < 12; i++) await Promise.resolve();
     };
@@ -741,7 +735,6 @@ describe('WC portal conceal rendering barrier', () => {
     await flush();
     expect(content.parentElement).toBe(document.body);
     setElementProps(root, { open: false });
-    (content.getExposes().controls as TransitionControls).complete();
     await flush();
     const transitionState = content.getExposes().transitionState;
     if (
@@ -771,7 +764,6 @@ describe('WC portal conceal rendering barrier', () => {
     expect(calls).toEqual({ mounted: 1, unmounted: 0, disposed: 0 });
 
     setElementProps(root, { open: false });
-    (content.getExposes().controls as TransitionControls).complete();
     await flush();
     root.remove();
     await flush();

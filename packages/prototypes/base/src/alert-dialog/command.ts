@@ -7,11 +7,13 @@ import {
   type Definition,
   type PressCommitFacts,
 } from '@proto.ui/core/authoring';
+import type { OverlayFocusReason } from '../behaviors/overlay-root';
 import { setupOverlayCommand, type OverlayCommand } from '../behaviors/overlay-command';
 
 export const ALERT_DIALOG_FAMILY = createAnatomyFamily('base-alert-dialog', {
   roles: {
-    root: { actions: { requestFromCommand: ['boolean', 'string', 'string'] } },
+    // Open, reason and focus reason of a request by another part.
+    root: { actions: { request: ['boolean', 'string', 'string'] } },
     trigger: {},
     mask: {},
     content: {},
@@ -50,11 +52,16 @@ export const ALERT_DIALOG_FAMILY = createAnatomyFamily('base-alert-dialog', {
 export type AlertDialogFamily =
   typeof ALERT_DIALOG_FAMILY extends AnatomyFamily<infer R> ? R : never;
 
-export const ALERT_DIALOG_COMMAND_CONTEXT = createContextKey<{
-  rootId: string;
+/** What the parts read of the dialog. */
+export type AlertDialogContextValue = {
   open: boolean;
   disabled: boolean;
-}>('base-alert-dialog');
+  a11yLabel: string;
+  /** What moved the focus with the last request. */
+  focusReason: OverlayFocusReason;
+};
+
+export const ALERT_DIALOG_CONTEXT = createContextKey<AlertDialogContextValue>('base-alert-dialog');
 
 export type AlertDialogCommand = OverlayCommand;
 
@@ -63,12 +70,13 @@ export function setupAlertDialogCommand(
   role: 'trigger' | 'action' | 'cancel'
 ): AlertDialogCommand {
   def.anatomy.claim(ALERT_DIALOG_FAMILY, { role });
-  const dialog = def.context.consumeOptional(ALERT_DIALOG_COMMAND_CONTEXT);
+  const dialog = def.context.consumeOptional(ALERT_DIALOG_CONTEXT);
   const familyDisabled = def.derive<boolean>('dialogDisabled', (read) => {
     const facts = read.get(dialog);
     return facts.kind === 'some' && facts.value.disabled;
   });
-  const command = setupOverlayCommand(def, familyDisabled);
+  // The answer that changes nothing has the focus first.
+  const command = setupOverlayCommand(def, familyDisabled, role === 'cancel');
   const accessible = asAccessible();
   const isTrigger = role === 'trigger';
   if (isTrigger) {
@@ -76,14 +84,12 @@ export function setupAlertDialogCommand(
       const facts = read.get(dialog);
       return facts.kind === 'some' && facts.value.open;
     });
-    const controls = def.derive<string>('controls', (read) => {
-      const facts = read.get(dialog);
-      return facts.kind === 'some' ? facts.value.rootId + '-content' : '';
-    });
     const hasPopup = def.derive<'dialog'>('hasPopup', () => 'dialog');
     accessible.state('expanded', expanded);
     accessible.state('hasPopup', hasPopup);
-    accessible.relation('controls', { target: controls });
+    accessible.relation('controls', {
+      target: { kind: 'part', family: ALERT_DIALOG_FAMILY, role: 'content', key: 'content' },
+    });
   }
 
   const request = (run: ActionContext, source: 'keyboard' | 'pointer', reason: string) => {
@@ -91,7 +97,7 @@ export function setupAlertDialogCommand(
     if (facts.kind === 'none') return;
     const roots = run.anatomy.order.partsOf(ALERT_DIALOG_FAMILY, 'root');
     if (roots.length === 0) return;
-    roots.at(0).call('requestFromCommand', !facts.value.open && isTrigger, reason, source);
+    roots.at(0).call('request', !facts.value.open && isTrigger, reason, source);
   };
   if (role === 'action') {
     const action = def.expose.event<{ reason: string }>('action');

@@ -1,180 +1,104 @@
-import type {
-  DefHandle,
-  FocusRequestOptions,
-  FocusRovingMemberStatus,
-  ObservedStateHandle,
-  OwnedStateHandle,
-  ProtoEventCallback,
-  State,
-} from '@proto.ui/core';
-import { asAccessible, asFocusable, asTrigger } from '@proto.ui/hooks';
+import {
+  asFocusable,
+  asTrigger,
+  type Definition,
+  type KeyFacts,
+  type PropHandle,
+} from '@proto.ui/core/authoring';
+import type { OverlayCommand } from './overlay-command';
+
+export { setupOverlayCommand } from './overlay-command';
+export type { OverlayCommand as OverlayCommandSubstrate } from './overlay-command';
 
 export type CommandSubstrateProps = { disabled?: boolean };
-
-export type OverlayCommandSubstrate = {
-  disabled: State<boolean>;
-  syncDisabled(disabled: boolean): void;
-};
-
-export type InteractiveCommandSubstrate<P extends CommandSubstrateProps = CommandSubstrateProps> = {
-  disabled: OwnedStateHandle<boolean>;
-  hovered: OwnedStateHandle<boolean>;
-  focused: ObservedStateHandle<boolean, P>;
-  focusVisible: ObservedStateHandle<boolean, P>;
-  pressed: OwnedStateHandle<boolean>;
-  focusSelf(options?: FocusRequestOptions): void;
-  setNavParticipation(navParticipation: 'auto' | 'none'): void;
-  setRovingStatus(status: FocusRovingMemberStatus): void;
-  resetInteraction(reason: string, options?: { blur?: boolean }): void;
-  syncDisabled(disabled: boolean): void;
-};
-
 export type InteractiveCommandOptions = {
   focusableWhenDisabled?: boolean;
+  /** Whether it is a member of the roving order around it, which then decides its tab stop. */
+  roving?: boolean;
 };
+/** The states of a command, and the input that disables it. */
+export type InteractiveCommand = OverlayCommand & { disabledInput: PropHandle<boolean> };
 
-type CommandCoreOptions = {
-  accessibleButton: boolean;
-  globalSpaceKey: boolean;
-  focusableWhenDisabled: boolean;
-};
-
-// Space cancellation belongs to the input callback. Activation stays on press.commit.
-export function commandSpaceHandler<P extends CommandSubstrateProps>(
-  disabled: OwnedStateHandle<boolean>,
-  focused: ObservedStateHandle<boolean, P>,
-  reason: string,
-  source: string
-): ProtoEventCallback<P> {
-  return (_run, event) => {
-    if (disabled.get() || !focused.get() || event.key !== ' ') return;
-    event.control.requestDefaultActionPrevention({ reason, source });
-  };
-}
-
-/**
- * Shared command substrate consuming only core/privileged capabilities
- * (`asAccessible`, `asFocusable`, `asTrigger`) rather than the Button prototype
- * protocol, so each consuming prototype preserves independent Base ownership.
- */
-function setupCommandCore<P extends CommandSubstrateProps>(
-  def: DefHandle<P, any>,
-  reasonPrefix: string,
-  options: CommandCoreOptions
-): InteractiveCommandSubstrate<P> {
-  const accessible = options.accessibleButton ? asAccessible() : null;
+export function declareCommand(def: Definition): InteractiveCommand {
   asTrigger();
-
-  def.props.define({ disabled: { type: 'boolean', empty: 'fallback' } } as any);
-  def.props.setDefaults({ disabled: false } as any);
-
-  const disabled = def.state.bool('disabled', false);
-  const hovered = def.state.bool('hovered', false);
-  const pressed = def.state.bool('pressed', false);
-  const focusable = asFocusable<P>();
-  focusable.configure({ disabled: false });
-  const focused = focusable.focused;
-  const focusVisible = focusable.focusVisible;
-
-  def.expose.state('disabled', disabled);
-  def.expose.state('hovered', hovered);
-  def.expose.state('focused', focused);
-  def.expose.state('focusVisible', focusVisible);
-  def.expose.state('pressed', pressed);
-
-  const focusSelf = (focusOptions?: FocusRequestOptions) => {
-    if (disabled.get() && !options.focusableWhenDisabled) return;
-    focusable.focusSelf(focusOptions);
-  };
-  def.expose.method('focusSelf', focusSelf);
-
-  if (accessible !== null) {
-    accessible.role('button');
-    accessible.nameFromContent();
-    accessible.state('disabled', disabled);
-    accessible.action('activate', { event: 'click' });
-  }
-
-  const clearTransient = (reason: string) => {
-    hovered.set(false, reason);
-    pressed.set(false, reason);
-  };
-  const syncDisabled = (nextDisabled: boolean) => {
-    disabled.set(nextDisabled, `reason: ${reasonPrefix} disabled sync`);
-    focusable.setDisabled(nextDisabled && !options.focusableWhenDisabled);
-    if (nextDisabled) clearTransient(`reason: ${reasonPrefix} disabled => reset interaction`);
-  };
-  const resetInteraction = (reason: string, resetOptions?: { blur?: boolean }) => {
-    clearTransient(reason);
-    if (resetOptions?.blur === true) focusable.blur();
-  };
-
-  const onSpaceKeyDown = commandSpaceHandler(
+  const props = def.props.define({
+    disabled: { type: 'boolean', default: false, empty: 'fallback' },
+  });
+  const disabled = def.state.define<boolean>('disabled', {
+    initialize: (read) => read.get(props.disabled),
+  });
+  const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
+  const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
+  const focus = asFocusable();
+  const clear = def.action('clearInteraction', (run) => {
+    run.set(hovered, false);
+    run.set(pressed, false);
+  });
+  def.observe(
     disabled,
-    focused,
-    `${reasonPrefix}.space-activation`,
-    reasonPrefix
+    def.action('resetDisabledCommand', (run) => {
+      if (!run.get(disabled)) return;
+      run.set(hovered, false);
+      run.set(pressed, false);
+    })
   );
-  if (options.globalSpaceKey) {
-    def.event.onGlobal('key.down', onSpaceKeyDown);
-  } else {
-    def.event.on('key.down', onSpaceKeyDown);
-  }
-  def.event.on('pointer.enter', () => {
-    if (!disabled.get()) hovered.set(true, `reason: ${reasonPrefix} pointer.enter`);
-  });
-  def.event.on('pointer.leave', () => clearTransient(`reason: ${reasonPrefix} pointer.leave`));
-  def.event.on('pointer.cancel', () => clearTransient(`reason: ${reasonPrefix} pointer.cancel`));
-  def.event.on('press.cancel', () => clearTransient(`reason: ${reasonPrefix} press.cancel`));
-  def.event.on('pointer.down', () => {
-    if (!disabled.get()) pressed.set(true, `reason: ${reasonPrefix} pointer.down`);
-  });
-  def.event.on('pointer.up', () => pressed.set(false, `reason: ${reasonPrefix} pointer.up`));
-  def.event.on('press.commit', () => {
-    pressed.set(false, `reason: ${reasonPrefix} press.commit`);
-  });
-  // A logical instance may survive view withdrawal. Never replay a previous
-  // pointer interaction (or its material deformation) into the replacement view.
-  def.lifecycle.onUnmounted(() =>
-    clearTransient(`reason: ${reasonPrefix} view unmounted => reset interaction`)
+  def.event.on(
+    'key.down',
+    def.action<[KeyFacts], void>('commandSpace', () => {}),
+    {
+      preventDefault: (read, event) =>
+        event.key === ' ' && !read.get(disabled) && read.get(focus.focused),
+    }
   );
-
+  def.event.on(
+    'pointer.enter',
+    def.action('hoverCommand', (run) => {
+      if (!run.get(disabled)) run.set(hovered, true);
+    })
+  );
+  def.event.on(
+    'pointer.down',
+    def.action('pressCommand', (run) => {
+      if (!run.get(disabled)) run.set(pressed, true);
+    })
+  );
+  const release = def.action('releaseCommand', (run) => run.set(pressed, false));
+  def.event.on('pointer.up', release);
+  def.event.on('press.commit', release);
+  def.event.on('pointer.leave', clear);
+  def.event.on('pointer.cancel', clear);
+  def.event.on('press.cancel', clear);
+  def.lifecycle.onUnmounted(clear);
   return {
+    disabledInput: props.disabled,
     disabled,
     hovered,
-    focused,
-    focusVisible,
     pressed,
-    focusSelf,
-    setNavParticipation: (navParticipation) => focusable.setNavParticipation(navParticipation),
-    setRovingStatus: (status) => focusable.setRovingStatus(status),
-    resetInteraction,
-    syncDisabled,
+    focused: focus.focused,
+    focusVisible: focus.focusVisible,
   };
 }
 
-/** Command substrate for overlay trigger/close parts with button accessibility semantics. */
-export function setupOverlayCommand(
-  def: DefHandle<CommandSubstrateProps, any>,
-  reasonPrefix: string
-): OverlayCommandSubstrate {
-  const { disabled, syncDisabled } = setupCommandCore(def, reasonPrefix, {
-    accessibleButton: true,
-    globalSpaceKey: true,
-    focusableWhenDisabled: false,
-  });
-  return { disabled, syncDisabled };
-}
-
-/** Command substrate for menu/select trigger and item parts whose consumers own ARIA roles. */
+/** 由命令所属的原型决定角色、家族禁用条件和激活行为。 */
 export function setupInteractiveCommand(
-  def: DefHandle<CommandSubstrateProps, any>,
-  reasonPrefix: string,
+  def: Definition,
   options?: InteractiveCommandOptions
-): InteractiveCommandSubstrate {
-  return setupCommandCore(def, reasonPrefix, {
-    accessibleButton: false,
-    globalSpaceKey: false,
-    focusableWhenDisabled: options?.focusableWhenDisabled === true,
-  });
+): InteractiveCommand {
+  const command = declareCommand(def);
+  const disabled = (options?.focusableWhenDisabled ?? false) ? false : command.disabled;
+  asFocusable().configure({ disabled });
+  if (options?.roving ?? false) asFocusable().roving({ active: command.focused });
+  def.observe(
+    command.disabledInput,
+    def.action('syncDisabledInput', (run) =>
+      run.set(command.disabled, run.get(command.disabledInput))
+    )
+  );
+  def.expose.state('disabled', command.disabled);
+  def.expose.state('hovered', command.hovered);
+  def.expose.state('pressed', command.pressed);
+  def.expose.state('focused', command.focused);
+  def.expose.state('focusVisible', command.focusVisible);
+  def.expose.method('focusSelf', asFocusable().focusSelf);
+  return command;
 }

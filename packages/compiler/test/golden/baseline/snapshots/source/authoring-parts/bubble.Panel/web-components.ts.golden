@@ -1,0 +1,388 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { OverlaySurface, bridgePortal } from "@proto.ui/compiler/support/overlay";
+import { readBool, readCallback, readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+interface BubbleParts {
+    readonly root: {};
+    readonly pin: {};
+    readonly panel: {};
+}
+const BubbleDomain = createElementContext<PartScope<BubbleParts>>("BubbleDomain");
+type PanelSide = ("top" | "right" | "bottom" | "left");
+export interface PanelProjection {
+    readonly closed: string;
+}
+export interface PanelHandle extends PanelProjection {
+}
+type PanelView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
+    readonly rebindAnatomy: () => void;
+    readonly retire: () => void;
+    readonly publishView: () => void;
+    readonly handle: PanelHandle;
+};
+class Panel extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, BubbleDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+        upgradeProperties(this, ["open", "closable", "portal", "side", "x", "y", "atPoint", "styleProjection"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_open: boolean | undefined;
+    get open(): boolean | undefined {
+        return this.#in_open;
+    }
+    set open(value: boolean | undefined) {
+        this.#in_open = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_closable: boolean | undefined;
+    get closable(): boolean | undefined {
+        return this.#in_closable;
+    }
+    set closable(value: boolean | undefined) {
+        this.#in_closable = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_portal: boolean | undefined;
+    get portal(): boolean | undefined {
+        return this.#in_portal;
+    }
+    set portal(value: boolean | undefined) {
+        this.#in_portal = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_side: PanelSide | undefined;
+    get side(): PanelSide | undefined {
+        return this.#in_side;
+    }
+    set side(value: PanelSide | undefined) {
+        this.#in_side = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_x: number | undefined;
+    get x(): number | undefined {
+        return this.#in_x;
+    }
+    set x(value: number | undefined) {
+        this.#in_x = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_y: number | undefined;
+    get y(): number | undefined {
+        return this.#in_y;
+    }
+    set y(value: number | undefined) {
+        this.#in_y = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_atPoint: boolean | undefined;
+    get atPoint(): boolean | undefined {
+        return this.#in_atPoint;
+    }
+    set atPoint(value: boolean | undefined) {
+        this.#in_atPoint = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_styleProjection: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
+    }
+    set styleProjection(value: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
+        this.#invalidate?.();
+    }
+    setProps($nextProps: Partial<{
+        open: boolean | undefined;
+        closable: boolean | undefined;
+        portal: boolean | undefined;
+        side: PanelSide | undefined;
+        x: number | undefined;
+        y: number | undefined;
+        atPoint: boolean | undefined;
+        styleProjection: ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "open"))
+            this.open = $nextProps["open"] as boolean | undefined;
+        else if (this.#in_open !== undefined) {
+            this.#in_open = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "closable"))
+            this.closable = $nextProps["closable"] as boolean | undefined;
+        else if (this.#in_closable !== undefined) {
+            this.#in_closable = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "portal"))
+            this.portal = $nextProps["portal"] as boolean | undefined;
+        else if (this.#in_portal !== undefined) {
+            this.#in_portal = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "side"))
+            this.side = $nextProps["side"] as PanelSide | undefined;
+        else if (this.#in_side !== undefined) {
+            this.#in_side = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "x"))
+            this.x = $nextProps["x"] as number | undefined;
+        else if (this.#in_x !== undefined) {
+            this.#in_x = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "y"))
+            this.y = $nextProps["y"] as number | undefined;
+        else if (this.#in_y !== undefined) {
+            this.#in_y = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "atPoint"))
+            this.atPoint = $nextProps["atPoint"] as boolean | undefined;
+        else if (this.#in_atPoint !== undefined) {
+            this.#in_atPoint = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: PanelProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
+            this.#invalidate?.();
+        }
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: PanelView | undefined;
+    #open(): PanelView {
+        const $host = this;
+        const $part_fam_0 = new PartParticipant<BubbleParts, "panel">("panel", false);
+        const $owner = new LiveInputs(() => ({
+            open: this.#in_open as unknown === undefined ? true : readBool(this.#in_open, "Panel.open"),
+            closable: this.#in_closable as unknown === undefined ? true : readBool(this.#in_closable, "Panel.closable"),
+            portal: this.#in_portal as unknown === undefined ? true : readBool(this.#in_portal, "Panel.portal"),
+            side: this.#in_side as unknown === undefined ? "bottom" : readEnum(this.#in_side, ["top", "right", "bottom", "left"], "Panel.side"),
+            x: this.#in_x as unknown === undefined ? 0 : readNumber(this.#in_x, "Panel.x"),
+            y: this.#in_y as unknown === undefined ? 0 : readNumber(this.#in_y, "Panel.y"),
+            atPoint: this.#in_atPoint as unknown === undefined ? false : readBool(this.#in_atPoint, "Panel.atPoint")
+        }));
+        const $initialInputs = $owner.read();
+        let closed: string = "";
+        const $geometry = new ViewGeometry();
+        const $overlay = new OverlaySurface();
+        function $publishView(): void {
+            const $inputs = $owner.read();
+            $geometry.publishInputs($inputs.open, $inputs.portal, $inputs.side, 10, 4, $inputs.x, $inputs.y, $inputs.atPoint, true, $inputs.closable, false);
+        }
+        function dismiss(reason: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(reason, "Panel.dismiss.reason");
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(closed, closed = closed + reason + " "))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $geometry.attach(_root_2, $signal, undefined);
+            bridgePortal(_root_2, $host, $signal);
+            $overlay.attach($geometry, _root_2, $host, $signal, () => {
+                const $inputs = $owner.read();
+                return {
+                    open: $inputs.open,
+                    portal: $inputs.portal,
+                    shown: $inputs.open,
+                    position: {
+                        placement: $inputs.side,
+                        sideOffset: 10,
+                        collisionPadding: 4,
+                        x: $inputs.x,
+                        y: $inputs.y,
+                        atPoint: $inputs.atPoint,
+                        align: "start",
+                        strategy: "fixed"
+                    },
+                    boundary: {
+                        closeOnEscape: true,
+                        closeOnOutsidePress: $inputs.closable,
+                        closeOnFocusOutside: false
+                    }
+                };
+            }, {
+                trigger: () => {
+                    return $part_fam_0.domain ? $part_fam_0.domain.surfacesOf("pin") : [];
+                }
+            }, $sample => {
+                observeNativeAction(dismiss($sample));
+            }, undefined);
+            $part_fam_0.attach(_root_2, $signal, {});
+        });
+        let $unslot: (() => void) | undefined;
+        const _root = this.ownerDocument.createElement("div");
+        let $styleKeys: string[] = [];
+        let $park: globalThis.DocumentFragment | undefined;
+        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            const $rendered: readonly unknown[] = [$renderInputs.open, $renderInputs.portal, $renderInputs.side, 10, 4, $renderInputs.x, $renderInputs.y, $renderInputs.atPoint, true, $renderInputs.closable, false];
+            $geometry.land();
+            if ($styleKeys.length)
+                Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
+            const $style = readCallback(this.#in_styleProjection, "Panel.styleProjection")?.(Object.freeze({
+                closed: closed
+            }));
+            $styleKeys = $style ? Object.keys($style) : [];
+            Object.assign(_root.style, $style);
+            if ($overlay.isOpen($renderInputs.open)) {
+                if ($park) {
+                    _root.append($park);
+                    $park = undefined;
+                }
+            }
+            else if (!$park) {
+                $park = this.ownerDocument.createDocumentFragment();
+                $park.append(..._root.childNodes);
+            }
+            $overlay.project();
+            $geometry.commitRender($rendered, $publishView);
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
+            rebindAnatomy: () => {
+                {
+                    const $previous = this.#anatomyOff0;
+                    this.#anatomyOff0 = undefined;
+                    $previous?.();
+                }
+                this.#anatomyOff0 = requestContext(this, BubbleDomain, read => {
+                    $part_fam_0.bind(read());
+                });
+                if (this.#anatomyOff0 === undefined)
+                    $part_fam_0.bind(undefined);
+            },
+            retire: () => {
+                $owner.release();
+                $part_fam_0.bind(undefined);
+                $park?.replaceChildren();
+                $park = undefined;
+            },
+            publishView: () => {
+                if (!this.#root)
+                    return;
+                $geometry.publishInputs($initialInputs.open, $initialInputs.portal, $initialInputs.side, 10, 4, $initialInputs.x, $initialInputs.y, $initialInputs.atPoint, true, $initialInputs.closable, false);
+            },
+            handle: Object.freeze({
+                get closed(): string {
+                    $owner.read();
+                    return closed;
+                }
+            })
+        };
+    }
+    get closed() {
+        return (this.#view ?? this.#open()).handle.closed;
+    }
+    #anatomyOff0: (() => void) | undefined;
+    #anatomyProvide0: (() => PartScope<BubbleParts>) | undefined;
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.rebindAnatomy();
+            view!.bind(this.#root);
+            view!.render();
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        view.rebindAnatomy();
+        this.#root = view.root;
+        this.append(view.root);
+        view.slot();
+        view.bind(view.root);
+        view.render();
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root) {
+            this.#anatomyOff0?.();
+            return;
+        }
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#anatomyOff0?.();
+                    this.#anatomyOff0 = undefined;
+                    view.unslot();
+                    this.#root = undefined;
+                    _root.remove();
+                    view.retire();
+                }
+            }
+        });
+    }
+}
+export { Panel };

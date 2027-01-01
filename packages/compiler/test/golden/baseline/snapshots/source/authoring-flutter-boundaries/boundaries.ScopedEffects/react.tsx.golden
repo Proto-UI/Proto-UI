@@ -39,6 +39,7 @@ const ScopedEffects = forwardRef<ScopedEffectsHandle, ScopedEffectsProps>((props
         return dispatchAction($owner, (): ActionResult<number> => {
             let value_2: number = valueRef.current;
             let pendingEffect: [
+                number
             ] | undefined;
             let pendingEffect_2: [
                 number
@@ -46,44 +47,37 @@ const ScopedEffects = forwardRef<ScopedEffectsHandle, ScopedEffectsProps>((props
             let pendingEffect_3: [
                 number
             ] | undefined;
-            let pendingEffect_4: [
-                number
-            ] | undefined;
-            let pendingEffect_5: [
-                number
-            ] | undefined;
-            pendingEffect = [];
             inline_1_exit: {
                 value_2 = amount;
-                pendingEffect_2 = [value_2];
+                pendingEffect = [value_2];
                 if (early) {
                     break inline_1_exit;
                 }
                 value_2 = value_2 + 10;
-                pendingEffect_3 = [value_2];
+                pendingEffect_2 = [value_2];
             }
             if (extra) {
-                pendingEffect_4 = [value_2 + 100];
+                pendingEffect_3 = [value_2 + 100];
             }
             value_2 = value_2 + 1;
-            pendingEffect_5 = [value_2];
             const operand = value_2;
+            const operand_2 = value_2;
             const previous = valueRef.current;
             set_value(valueRef.current = value_2);
             const changed = !Object.is(previous, valueRef.current);
             if (changed)
                 observeCallback(observed());
-            return actionValue(sendSignals($owner, pendingEffect === undefined ? undefined : $inputs => {
+            return actionValue(sendSignals($owner, $inputs => {
                 $inputs.$signal_notice?.(-1);
+            }, pendingEffect === undefined ? undefined : $inputs => {
+                $inputs.$signal_notice?.(pendingEffect![0]);
             }, pendingEffect_2 === undefined ? undefined : $inputs => {
                 $inputs.$signal_notice?.(pendingEffect_2![0]);
             }, pendingEffect_3 === undefined ? undefined : $inputs => {
                 $inputs.$signal_notice?.(pendingEffect_3![0]);
-            }, pendingEffect_4 === undefined ? undefined : $inputs => {
-                $inputs.$signal_notice?.(pendingEffect_4![0]);
-            }, pendingEffect_5 === undefined ? undefined : $inputs => {
-                $inputs.$signal_notice?.(pendingEffect_5![0]);
-            }), operand);
+            }, $inputs => {
+                $inputs.$signal_notice?.(operand);
+            }), operand_2);
         });
     }
     const $handle = useRef<ScopedEffectsHandle | null>(null);

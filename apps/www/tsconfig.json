@@ -32,7 +32,11 @@
       ],
       "@proto.ui/core/authoring": ["packages/core/src/authoring.ts"],
       "@proto.ui/core/authoring-presence": ["packages/core/src/authoring-presence.ts"],
+      "@proto.ui/core/data-admission": ["packages/core/src/data-admission.ts"],
       "@proto.ui/core/value-equality": ["packages/core/src/value-equality.ts"],
+      "@proto.ui/core/list-hierarchy": ["packages/core/src/list-hierarchy.ts"],
+      "@proto.ui/core/list-position": ["packages/core/src/list-position.ts"],
+      "@proto.ui/core/number-format": ["packages/core/src/number-format.ts"],
       "@proto.ui/core/internal": ["packages/core/src/internal.ts"],
       "@proto.ui/compiler/support/react": ["packages/compiler/src/support/react/index.ts"],
       "@proto.ui/compiler/support/*": ["packages/compiler/src/support/*.ts"],
@@ -98,11 +102,23 @@
       "@proto.ui/prototypes-base/checkbox-group/item/proto": [
         "packages/prototypes/base/src/checkbox-group/item.proto.ts"
       ],
+      "@proto.ui/prototypes-base/checkbox-group/root/proto": [
+        "packages/prototypes/base/src/checkbox-group/root.proto.ts"
+      ],
       "@proto.ui/prototypes-base/checkbox/root/proto": [
         "packages/prototypes/base/src/checkbox/root.proto.ts"
       ],
       "@proto.ui/prototypes-base/checkbox/indicator/proto": [
         "packages/prototypes/base/src/checkbox/indicator.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/carousel/root/proto": [
+        "packages/prototypes/base/src/carousel/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/carousel/viewport/proto": [
+        "packages/prototypes/base/src/carousel/viewport.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/carousel/slide/proto": [
+        "packages/prototypes/base/src/carousel/slide.proto.ts"
       ],
       "@proto.ui/prototypes-base/carousel/previous/proto": [
         "packages/prototypes/base/src/carousel/previous.proto.ts"
@@ -185,8 +201,14 @@
       "@proto.ui/prototypes-base/meter/value/proto": [
         "packages/prototypes/base/src/meter/value.proto.ts"
       ],
+      "@proto.ui/prototypes-base/select/content/proto": [
+        "packages/prototypes/base/src/select/content.proto.ts"
+      ],
       "@proto.ui/prototypes-base/select/group/proto": [
         "packages/prototypes/base/src/select/group.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/select/item/proto": [
+        "packages/prototypes/base/src/select/item.proto.ts"
       ],
       "@proto.ui/prototypes-base/select/item-text/proto": [
         "packages/prototypes/base/src/select/item-text.proto.ts"
@@ -194,11 +216,17 @@
       "@proto.ui/prototypes-base/select/label/proto": [
         "packages/prototypes/base/src/select/label.proto.ts"
       ],
+      "@proto.ui/prototypes-base/select/root/proto": [
+        "packages/prototypes/base/src/select/root.proto.ts"
+      ],
       "@proto.ui/prototypes-base/select/separator/proto": [
         "packages/prototypes/base/src/select/separator.proto.ts"
       ],
       "@proto.ui/prototypes-base/select/surface/proto": [
         "packages/prototypes/base/src/select/surface.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/select/trigger/proto": [
+        "packages/prototypes/base/src/select/trigger.proto.ts"
       ],
       "@proto.ui/prototypes-base/select/value/proto": [
         "packages/prototypes/base/src/select/value.proto.ts"
@@ -220,6 +248,75 @@
       ],
       "@proto.ui/prototypes-base/dropdown/trigger/proto": [
         "packages/prototypes/base/src/dropdown/trigger.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/context-menu/trigger/proto": [
+        "packages/prototypes/base/src/context-menu/trigger.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/context-menu/item/proto": [
+        "packages/prototypes/base/src/context-menu/item.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dropdown/item/proto": [
+        "packages/prototypes/base/src/dropdown/item.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/field/control-setup": [
+        "packages/prototypes/base/src/field/control-setup.ts"
+      ],
+      "@proto.ui/prototypes-base/field/root/proto": [
+        "packages/prototypes/base/src/field/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/field/control/proto": [
+        "packages/prototypes/base/src/field/control.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/field/textarea/proto": [
+        "packages/prototypes/base/src/field/textarea.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/field/checkbox/proto": [
+        "packages/prototypes/base/src/field/checkbox.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/field/switch/proto": [
+        "packages/prototypes/base/src/field/switch.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/field/select-trigger/proto": [
+        "packages/prototypes/base/src/field/select-trigger.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/field/radio-group/proto": [
+        "packages/prototypes/base/src/field/radio-group.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/form/root/proto": [
+        "packages/prototypes/base/src/form/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/form/field/proto": [
+        "packages/prototypes/base/src/form/field.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/radio-group/root/proto": [
+        "packages/prototypes/base/src/radio-group/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/number-field/label/proto": [
+        "packages/prototypes/base/src/number-field/label.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/radio-group/item/proto": [
+        "packages/prototypes/base/src/radio-group/item.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/input-otp/root/proto": [
+        "packages/prototypes/base/src/input-otp/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/input-otp/input/proto": [
+        "packages/prototypes/base/src/input-otp/input.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/input-otp/control/proto": [
+        "packages/prototypes/base/src/input-otp/control.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/input-otp/slot/proto": [
+        "packages/prototypes/base/src/input-otp/slot.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/number-field/root/proto": [
+        "packages/prototypes/base/src/number-field/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/number-field/input/proto": [
+        "packages/prototypes/base/src/number-field/input.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/number-field/control/proto": [
+        "packages/prototypes/base/src/number-field/control.proto.ts"
       ],
       "@proto.ui/prototypes-base/field/description/proto": [
         "packages/prototypes/base/src/field/description.proto.ts"
@@ -253,6 +350,21 @@
       ],
       "@proto.ui/prototypes-base/toast/title/proto": [
         "packages/prototypes/base/src/toast/title.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/root/proto": [
+        "packages/prototypes/base/src/drawer/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/overlay/proto": [
+        "packages/prototypes/base/src/drawer/overlay.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/content/proto": [
+        "packages/prototypes/base/src/drawer/content.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/handle/proto": [
+        "packages/prototypes/base/src/drawer/handle.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/accepted-side/proto": [
+        "packages/prototypes/base/src/drawer/accepted-side.proto.ts"
       ],
       "@proto.ui/prototypes-base/drawer/description/proto": [
         "packages/prototypes/base/src/drawer/description.proto.ts"
@@ -298,6 +410,24 @@
       ],
       "@proto.ui/prototypes-base/dialog/authoring": [
         "packages/prototypes/base/src/dialog/authoring.ts"
+      ],
+      "@proto.ui/prototypes-base/alert-dialog/root/proto": [
+        "packages/prototypes/base/src/alert-dialog/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/alert-dialog/overlay/proto": [
+        "packages/prototypes/base/src/alert-dialog/overlay.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/alert-dialog/content/proto": [
+        "packages/prototypes/base/src/alert-dialog/content.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dialog/root/proto": [
+        "packages/prototypes/base/src/dialog/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dialog/overlay/proto": [
+        "packages/prototypes/base/src/dialog/overlay.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dialog/content/proto": [
+        "packages/prototypes/base/src/dialog/content.proto.ts"
       ],
       "@proto.ui/prototypes-base/dialog/title/proto": [
         "packages/prototypes/base/src/dialog/title.proto.ts"
@@ -347,6 +477,18 @@
       "@proto.ui/prototypes-base/slider/track/proto": [
         "packages/prototypes/base/src/slider/track.proto.ts"
       ],
+      "@proto.ui/prototypes-base/slider/field-thumb/proto": [
+        "packages/prototypes/base/src/slider/field-thumb.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/resizable/root/proto": [
+        "packages/prototypes/base/src/resizable/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/resizable/panel/proto": [
+        "packages/prototypes/base/src/resizable/panel.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/resizable/handle/proto": [
+        "packages/prototypes/base/src/resizable/handle.proto.ts"
+      ],
       "@proto.ui/prototypes-base/slider/thumb/proto": [
         "packages/prototypes/base/src/slider/thumb.proto.ts"
       ],
@@ -358,6 +500,24 @@
       ],
       "@proto.ui/prototypes-base/slider/value/proto": [
         "packages/prototypes/base/src/slider/value.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/slider/values-root/proto": [
+        "packages/prototypes/base/src/slider/values-root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/slider/values-track/proto": [
+        "packages/prototypes/base/src/slider/values-track.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/slider/values-thumb/proto": [
+        "packages/prototypes/base/src/slider/values-thumb.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/slider/values-indicator/proto": [
+        "packages/prototypes/base/src/slider/values-indicator.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/slider/values-label/proto": [
+        "packages/prototypes/base/src/slider/values-label.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/slider/values-value/proto": [
+        "packages/prototypes/base/src/slider/values-value.proto.ts"
       ],
       "@proto.ui/prototypes-base/tooltip/content/proto": [
         "packages/prototypes/base/src/tooltip/content.proto.ts"

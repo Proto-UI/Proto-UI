@@ -75,7 +75,7 @@ class LiquidGlassFieldsetDescription extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "data-pui-style", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -160,10 +160,11 @@ class LiquidGlassFieldsetDescription extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(["px-4 text-[0.8125rem] leading-[1.125rem] text-muted-foreground break-words", disabled ? "cursor-not-allowed" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", ["px-4 text-[0.8125rem] leading-[1.125rem] text-muted-foreground break-words", disabled ? "cursor-not-allowed" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassFieldsetDescription.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,
@@ -223,6 +224,7 @@ class LiquidGlassFieldsetDescription extends HTMLElement {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
+            this.#sync?.();
             this.#invalidate?.();
             $obs?.();
             if ($epoch_2 !== this.#epoch)

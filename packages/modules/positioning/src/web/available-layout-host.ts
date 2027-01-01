@@ -1,14 +1,9 @@
-import { webMotionScales } from '@proto.ui/module-base';
-import { parentOf, screenElement, screenOrigin } from './screen-element';
+import { webEdgeLayouts, webMotionScales, type WebEdgeLayout } from '@proto.ui/module-base';
+import { parentOf, screenElement } from './screen-element';
 import { acquireWebTranslation } from './translation-composition';
 import type { AvailableLayoutFrame, AvailableSpaceRect } from '@proto.ui/core';
-import { resolveAvailableExtent } from '../available-layout';
-
-// 只在当前几何目标的布局过渡被按下时采样，避免将像素或 DOM 暴露给原型。
-const progressReaders = new WeakMap<HTMLElement, () => number | undefined>();
-export function readWebLayoutProgress(target: HTMLElement) {
-  return progressReaders.get(target)?.();
-}
+import { insetAt, resolveAvailableExtent } from '../available-layout';
+import { createLayoutSettle, type LayoutShares } from './layout-settle';
 
 type Written = { value: string; priority: string };
 /** Host-only realization of neutral layout intent. No component policy or measurements escape. */
@@ -19,7 +14,15 @@ export function createWebAvailableLayout(target: HTMLElement) {
   const relinquished = new Set<string>();
   let disposed = false;
   let status = 'disabled';
-  let readProgress: (() => number | undefined) | undefined;
+  let facts: WebEdgeLayout | undefined;
+  let gap = 0;
+  let place: ((shares: LayoutShares) => void) | null = null;
+  const settle = createLayoutSettle(
+    () => target.ownerDocument.defaultView,
+    (shares) => {
+      if (!disposed && status === 'ready') place?.(shares);
+    }
+  );
   const read = (name: string): Written => ({
     value: target.style.getPropertyValue(name),
     priority: target.style.getPropertyPriority(name),
@@ -57,12 +60,16 @@ export function createWebAvailableLayout(target: HTMLElement) {
     }
   };
   const hide = (reason: string) => {
+    settle.reset();
+    place = null;
     write('display', 'none');
     status = relinquished.size ? 'ownership-lost' : reason;
   };
   function apply(frame: AvailableLayoutFrame | undefined, rect: AvailableSpaceRect | null) {
     if (disposed) return;
-    if (!frame || frame.status === 'disabled') {
+    if (!frame) {
+      settle.reset();
+      place = null;
       restore();
       status = 'disabled';
       return;
@@ -147,12 +154,13 @@ export function createWebAvailableLayout(target: HTMLElement) {
       'border-bottom-width',
     ].reduce((n, key) => n + metric(key), 0);
     const extent = value.extent === 'fraction' ? bounds.extent : bounds.cap;
+    const room = insetAt(value, value.fraction);
     if (
       ![widthChrome, heightChrome, extent, cross].every(Number.isFinite) ||
-      extent <= 0 ||
-      cross <= 0 ||
-      (horizontal ? widthChrome : heightChrome) > extent ||
-      (horizontal ? heightChrome : widthChrome) > cross
+      extent <= room ||
+      cross <= 2 * room ||
+      (horizontal ? widthChrome : heightChrome) > extent - room ||
+      (horizontal ? heightChrome : widthChrome) > cross - 2 * room
     ) {
       hide('infeasible');
       return;
@@ -163,24 +171,30 @@ export function createWebAvailableLayout(target: HTMLElement) {
     for (const edge of ['top', 'right', 'bottom', 'left']) write(`margin-${edge}`, '0px');
     write('right', 'auto');
     write('bottom', 'auto');
-    write('left', px(value.edge === 'right' ? rect.x + rect.width : rect.x));
-    write('top', px(value.edge === 'bottom' ? rect.y + rect.height : rect.y));
-    write(horizontal ? 'height' : 'width', px(cross));
-    write(horizontal ? 'max-height' : 'max-width', px(cross));
+    if (horizontal) write('left', px(value.edge === 'right' ? rect.x + rect.width : rect.x));
+    else write('top', px(value.edge === 'bottom' ? rect.y + rect.height : rect.y));
     write(horizontal ? 'min-height' : 'min-width', '0px');
-    write(
-      horizontal ? 'width' : 'height',
-      value.extent === 'intrinsic' ? 'auto' : px(bounds.extent)
-    );
-    write(horizontal ? 'max-width' : 'max-height', px(bounds.cap));
-    write(horizontal ? 'min-width' : 'min-height', px(bounds.minimum));
-    if (!relinquished.has('translate')) {
+    write(horizontal ? 'min-width' : 'min-height', px(Math.max(0, bounds.minimum - room)));
+    place = ({ fraction, displacement }) => {
+      gap = insetAt(value, fraction);
+      // A slide of the whole box has this way to go too.
+      if (value.inset) write('--pui-slide-gap', px(gap));
+      write(horizontal ? 'top' : 'left', px((horizontal ? rect.y : rect.x) + gap));
+      write(horizontal ? 'height' : 'width', px(cross - 2 * gap));
+      write(horizontal ? 'max-height' : 'max-width', px(cross - 2 * gap));
+      write(horizontal ? 'max-width' : 'max-height', px(bounds.cap - gap));
+      write(
+        horizontal ? 'width' : 'height',
+        value.extent === 'intrinsic' ? 'auto' : px(Math.max(0, fraction * bounds.cap - gap))
+      );
+      if (relinquished.has('translate')) return;
       const trailing = value.edge === 'bottom' || value.edge === 'right';
-      const offset = (trailing ? value.displacement - 1 : -value.displacement) * 100;
+      const offset = trailing ? displacement - 1 : -displacement;
       translation ??= acquireWebTranslation(target, 'layout');
       const zero = { px: 0, rootText: 0, ownBox: 0 };
-      const outward = trailing ? value.displacement : -value.displacement;
-      const shifted = { px: 0, rootText: 0, ownBox: offset / 100 };
+      const outward = trailing ? displacement : -displacement;
+      const inward = (1 - displacement) * gap;
+      const shifted = { px: trailing ? -inward : inward, rootText: 0, ownBox: offset };
       if (
         !translation.set(
           horizontal ? [shifted, zero] : [zero, shifted],
@@ -191,54 +205,30 @@ export function createWebAvailableLayout(target: HTMLElement) {
         translation.release();
         translation = null;
       }
-    }
+    };
+    place(settle.aim({ fraction: value.fraction, displacement: value.displacement }, value.settle));
     restore('display');
     status = relinquished.size ? 'ownership-lost' : 'ready';
-    readProgress = () => {
-      if (disposed || status !== 'ready') return;
-      const intrinsic = value.extent === 'intrinsic';
-      const property = intrinsic ? 'translate' : horizontal ? 'width' : 'height';
-      if (
-        !target
-          .getAnimations?.()
-          .some((a) => 'transitionProperty' in a && a.transitionProperty === property)
-      )
-        return;
-      const shown = target.getBoundingClientRect();
-      const origin = screenOrigin(target);
-      // In the lengths of the screen, as the measured region is.
-      const box = {
-        left: (shown.left - origin.x) / origin.scaleX,
-        right: (shown.right - origin.x) / origin.scaleX,
-        top: (shown.top - origin.y) / origin.scaleY,
-        bottom: (shown.bottom - origin.y) / origin.scaleY,
-        width: shown.width / origin.scaleX,
-        height: shown.height / origin.scaleY,
-      };
-      const left = rect.x;
-      const top = rect.y;
-      const scale = Number(webMotionScales.get(target) ?? 1);
-      const span = (horizontal ? box.width : box.height) / scale;
-      const visible =
-        value.edge === 'bottom'
-          ? top + rect.height - box.top
-          : value.edge === 'top'
-            ? box.bottom - top
-            : value.edge === 'right'
-              ? left + rect.width - box.left
-              : box.right - left;
-      const progress = intrinsic ? visible / span - (scale - 1) / 2 : span / bounds.cap;
-      return Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : undefined;
+    facts = {
+      progress() {
+        if (disposed || status !== 'ready') return;
+        const shares = settle.running();
+        if (!shares) return;
+        const size = value.extent === 'intrinsic' ? 1 : shares.fraction;
+        return Math.min(1, size) * Math.max(0, 1 - shares.displacement);
+      },
+      gap: () => (disposed || status !== 'ready' ? 0 : gap),
     };
-    progressReaders.set(target, readProgress);
+    webEdgeLayouts.set(target, facts);
   }
   return {
     apply,
     getStatus: () => status,
     dispose() {
       if (disposed) return;
+      settle.reset();
       restore();
-      if (progressReaders.get(target) === readProgress) progressReaders.delete(target);
+      if (webEdgeLayouts.get(target) === facts) webEdgeLayouts.delete(target);
       disposed = true;
       status = 'disposed';
     },

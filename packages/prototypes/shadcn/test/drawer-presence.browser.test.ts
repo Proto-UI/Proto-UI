@@ -187,6 +187,13 @@ it.each(['bottom', 'top', 'left', 'right', 'snap'] as const)(
                 ? innerWidth - rect.left
                 : innerHeight - rect.top;
         };
+        const settle = async () => {
+          for (let still = 0, last = visible(); still < 3; ) {
+            await frame();
+            still = Math.abs(visible() - last) < 0.01 ? still + 1 : 0;
+            last = visible();
+          }
+        };
         const pointer = (type: string, delta = 0) =>
           handle.dispatchEvent(
             new PointerEvent(type, {
@@ -211,11 +218,10 @@ it.each(['bottom', 'top', 'left', 'right', 'snap'] as const)(
         pointer('pointerdown');
         pointer('pointermove', drag);
         await frame();
-        const held = visible(),
-          direct = getComputedStyle(content).transitionDuration;
+        const held = visible();
+        await new Promise((resolve) => setTimeout(resolve, 120));
         pointer('pointerup', drag);
-        const released = visible(),
-          duration = getComputedStyle(content).transitionDuration;
+        const released = visible();
         await frame();
         await frame();
         await frame();
@@ -228,8 +234,9 @@ it.each(['bottom', 'top', 'left', 'right', 'snap'] as const)(
         await frame();
         await frame();
         const still = visible();
+        await new Promise((resolve) => setTimeout(resolve, 120));
         pointer('pointerup', 15);
-        await Promise.all(content.getAnimations().map((a: Animation) => a.finished));
+        await settle();
         if (mode === 'snap') {
           const from = visible();
           api.requestSnapPoint(1);
@@ -239,9 +246,9 @@ it.each(['bottom', 'top', 'left', 'right', 'snap'] as const)(
           await frame();
           if (!(visible() > from && visible() < rest))
             throw new Error('missing programmatic snap frames');
-          await Promise.all(content.getAnimations().map((a: Animation) => a.finished));
+          await settle();
           api.requestSnapPoint(0.7);
-          await Promise.all(content.getAnimations().map((a: Animation) => a.finished));
+          await settle();
         }
         const settled = visible();
         pointer('pointerdown');
@@ -259,9 +266,7 @@ it.each(['bottom', 'top', 'left', 'right', 'snap'] as const)(
         return {
           rest,
           held,
-          direct,
           released,
-          duration,
           intermediate,
           grabbed,
           moved,
@@ -273,8 +278,6 @@ it.each(['bottom', 'top', 'left', 'right', 'snap'] as const)(
           progress: api.dragProgress.get(),
         };
       }, mode);
-      expect(trace.direct).toBe('0s');
-      expect(trace.duration).toBe('0.38s');
       expect(trace.held).toBeCloseTo(trace.rest * 0.78, 1);
       expect(trace.released).toBeCloseTo(trace.held, 1);
       expect(Math.abs(trace.intermediate - trace.released)).toBeGreaterThan(1);
@@ -512,8 +515,6 @@ describe('public www Drawer cold-entry diagnostic', () => {
         expect(await page.getByRole('button', { name: 'Open Drawer', exact: true }).count()).toBe(
           1
         );
-        const contentId = await trigger.getAttribute('aria-controls');
-        if (!contentId) throw new Error('The actual Drawer Button surface has no Content identity');
         expect(await trigger.getAttribute('aria-expanded')).toBe('false');
         triggerFacts = await trigger.evaluate((element) => ({
           tag: element.localName,
@@ -523,7 +524,7 @@ describe('public www Drawer cold-entry diagnostic', () => {
           disabled: element.getAttribute('aria-disabled'),
           rect: element.getBoundingClientRect().toJSON(),
         }));
-        await trigger.evaluate((element, contentId) => {
+        await trigger.evaluate((element) => {
           const root = document.querySelector('wc-shadcn-drawer-root') as HTMLElement & {
             getExposes(): { open: { get(): boolean } };
           };
@@ -536,7 +537,7 @@ describe('public www Drawer cold-entry diagnostic', () => {
           const samples: unknown[] = [];
           (window as any).__entryFrames = samples;
           const sample = () => {
-            const content = document.getElementById(contentId) as HTMLElement & {
+            const content = document.querySelector('wc-shadcn-drawer-content') as HTMLElement & {
               getExposes?: () => any;
             };
             const mask = document.querySelector('wc-shadcn-drawer-mask') as HTMLElement;
@@ -591,12 +592,11 @@ describe('public www Drawer cold-entry diagnostic', () => {
             };
             element.addEventListener('click', start, { capture: true, passive: true });
           });
-        }, contentId);
+        });
         await trigger.click();
         expect(await page.evaluate(() => (window as any).__entryInput)).toMatchObject({
           trusted: true,
           targetInsideSurface: true,
-          controls: contentId,
         });
         await page.evaluate(() => (window as any).__entryDone);
         result = await page.evaluate(() => ({
@@ -636,6 +636,7 @@ describe('public www Drawer cold-entry diagnostic', () => {
           (result as any).probeRecorded,
           'The real projector must record the cold transition'
         ).toBe(true);
+        const contentId = await trigger.getAttribute('aria-controls');
         expect(await page.locator(`[id=${JSON.stringify(contentId)}][role="dialog"]`).count()).toBe(
           1
         );

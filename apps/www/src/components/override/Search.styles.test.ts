@@ -11,7 +11,7 @@ function publicMask(source: string) {
   const tokens: string[] = [];
   const visit = (node: ts.Node) => {
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
-      if (node.expression.text === 'asDialogMask') base++;
+      if (node.expression.text === 'setupDialogMask') base++;
       if (node.expression.text === 'tw')
         for (const arg of node.arguments)
           if (ts.isStringLiteralLike(arg)) tokens.push(...arg.text.split(/\s+/));
@@ -182,7 +182,7 @@ describe('Search public presentation boundary', () => {
   });
   it('keeps a transparent public semantic Mask, not no blocker or a CSS-only backdrop', () => {
     expect(publicMask(mask)).toBe(true);
-    expect(publicMask(mask.replace(/asDialogMask\s*\(\s*\)/, 'undefined'))).toBe(false);
+    expect(publicMask(mask.replace(/setupDialogMask\(def[^;]*\)/, 'undefined'))).toBe(false);
     expect(publicMask(mask.replace('bg-transparent', 'bg-black'))).toBe(false);
     expect(composition).toContain('command-dialog-mask');
     expect(composition).toContain('dialog-mask');

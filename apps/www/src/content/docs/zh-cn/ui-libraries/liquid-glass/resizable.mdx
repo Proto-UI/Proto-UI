@@ -52,7 +52,7 @@ LiquidGlassResizableRoot (variant="default" | "nested", material="auto" | "opaqu
 
 - **层次与同心几何**：内容面板保持中性清晰，外层 `Root` 提供 `rounded-2xl` 外壳，内嵌 `Root` 传入 `variant="nested"` 避免多层边框堆叠；启用 `withHandle` 后在分隔线居中呈现 `rounded-full` 胶囊抓握柄。
 - **材质回退与无障碍**：默认 `material="auto"` 仅在宿主允许透明且非强制配色时启用半透明层次，否则自动回退为不透明配色；禁用态不使用整块降透明度，确保文本与边界对比度清晰可读。
-- **多面板、约束与键盘**：支持 `sizes` / `defaultSizes`、`constraints`、指针拖动、方向键、`Shift` 加速、`Home` / `End` 与 `Enter` 折叠，默认无障碍名称为 `Resize panels`。
+- **多面板、约束与键盘**：支持 `sizes` / `defaultSizes`、各 `Panel` 自身的尺寸限制、指针拖动、方向键、`Shift` 加速、`Home` / `End` 与 `Enter` 折叠，默认无障碍名称为 `Resize panels`。
 
 ## 示例
 
@@ -106,14 +106,8 @@ LiquidGlassResizableRoot (variant="default" | "nested", material="auto" | "opaqu
     { name: 'variant', type: "'default' | 'nested'", default: "'default'" },
     { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
     { name: 'sizes', type: 'readonly number[]', default: '—' },
-    { name: 'defaultSizes', type: 'readonly number[]', default: '—' },
-    { name: 'constraints', type: 'readonly ResizablePanelConstraint[]', default: '[]' },
-    { name: 'value', type: 'number', default: '—' },
-    { name: 'defaultValue', type: 'number', default: '50' },
-    { name: 'min', type: 'number', default: '10' },
-    { name: 'max', type: 'number', default: '90' },
+    { name: 'defaultSizes', type: 'readonly number[]', default: '[50, 50]' },
     { name: 'step', type: 'number', default: '1' },
-    { name: 'collapsible', type: 'boolean', default: 'false' },
     { name: 'disabled', type: 'boolean', default: 'false' },
     { name: 'readOnly', type: 'boolean', default: 'false' },
     { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'" },
@@ -127,6 +121,10 @@ LiquidGlassResizableRoot (variant="default" | "nested", material="auto" | "opaqu
   headers={{ name: '属性', type: '类型', default: '默认值' }}
   rows={[
     { name: 'Panel.index', type: 'number', default: '0' },
+    { name: 'Panel.min', type: 'number', default: '0' },
+    { name: 'Panel.max', type: 'number', default: '100' },
+    { name: 'Panel.collapsible', type: 'boolean', default: 'false' },
+    { name: 'Panel.collapsedSize', type: 'number', default: '0' },
     { name: 'Handle.index', type: 'number', default: '0' },
     { name: 'Handle.withHandle', type: 'boolean', default: 'false' },
     { name: 'Handle.prominence', type: "'regular' | 'prominent'", default: "'regular'" },
@@ -135,7 +133,7 @@ LiquidGlassResizableRoot (variant="default" | "nested", material="auto" | "opaqu
 />
 
 - **暴露状态**：Root 暴露 `value`、`sizes`；Panel 暴露 `size`；Handle 暴露 `value`、`focusVisible`、`disabled`。
-- **事件与方法**：Root 触发 `sizesChange` / `sizesCommit` / `valueChange` / `valueCommit`，并提供 `requestResize(index, next, commit?)`、`requestSizes(next, commit?)`、`requestValue(next, commit?)` 与 `cancelResize()`。
+- **事件与方法**：Root 触发 `sizesChange` / `sizesCommit`，并提供 `requestResize(index, next, commit?)`、`requestSizes(next, commit?)` 与 `cancelResize()`。
 
 ## 参考
 

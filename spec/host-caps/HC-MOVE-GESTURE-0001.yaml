@@ -27,8 +27,8 @@ criteria:
       en: The host must use platform-native mechanisms to continue an accepted session after the contact leaves the initial hit region or cancel when ownership cannot be retained.
   - id: HC-MOVE-GESTURE-0001-C
     text:
-      zh-CN: Host-local coordinate units、pointer/contact identity、capture/arena 与默认行为机制不得暴露给 prototype author。
-      en: Host-local coordinate units, pointer or contact identity, capture or arena mechanics, and default-action mechanisms must not be exposed to prototype authors.
+      zh-CN: Host-local coordinate units、pointer/contact identity、capture/arena 与默认行为机制不得暴露给 prototype author；`C-AXIS-INPUT-CONTACT-0001` 所列的接触事实除外。
+      en: Host-local coordinate units, pointer or contact identity, capture or arena mechanics, and default-action mechanisms must not be exposed to prototype authors, except for the contact facts that `C-AXIS-INPUT-CONTACT-0001` lists.
   - id: HC-MOVE-GESTURE-0001-D
     text:
       zh-CN: Lease update/dispose 与 target detach 必须遵守 `C-MOVE-GESTURE-0001` 的终止和资源恢复规则。
@@ -62,8 +62,8 @@ criteria:
           anchors: [C-MOVE-GESTURE-0001-E]
   - id: HC-MOVE-GESTURE-0001-H
     text:
-      zh-CN: Sample 的 position、delta、totalDelta、contact identity 与坐标单位必须保持宿主所有，并按宿主自己的 target bounds 与窗口坐标计算；宿主不得要求作者提供屏幕坐标，本能力也不定义任何自动延续、重复或边界驱动的移动延续策略，这些策略仍由应用拥有。
-      en: A sample's position, delta, totalDelta, contact identity, and coordinate units must remain host-owned and computed from the host's own target bounds and window coordinates; the host must not require author-supplied screen coordinates, and this capability must define no automatic continuation, repetition, or boundary-driven movement policy — those policies remain application-owned.
+      zh-CN: Sample 的 position、delta、totalDelta、contact identity 与坐标单位必须保持宿主所有（`C-AXIS-INPUT-CONTACT-0001` 所列事实可传给作者），并按宿主自己的 target bounds 与窗口坐标计算；宿主不得要求作者提供屏幕坐标，本能力也不定义任何自动延续、重复或边界驱动的移动延续策略，这些策略仍由应用拥有。
+      en: A sample's position, delta, totalDelta, contact identity, and coordinate units must remain host-owned, except for the facts that `C-AXIS-INPUT-CONTACT-0001` passes to the author, and computed from the host's own target bounds and window coordinates; the host must not require author-supplied screen coordinates, and this capability must define no automatic continuation, repetition, or boundary-driven movement policy — those policies remain application-owned.
     references:
       contracts:
         - id: C-MOVE-GESTURE-0001
@@ -90,6 +90,9 @@ sources:
   - path: https://github.com/zed-industries/zed/blob/48741fd17d0dec28be6ad664b0a06dc7202086be/crates/gpui/src/gestures.rs
     label: GPUI touch gesture arena at the workspace-selected revision
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The facts of a contact that Axis Input lists reach the author.
   - version: 0.3.0-alpha.2
     change: revised
     summary: Bounded the draft native direct-touch claim, exact-once termination and competition, unclaimed wheel/scroll preservation, and host-owned coordinates to the native GPUI realization at the unchanged default SDK pin, with application-owned continuation and no portable author surface.

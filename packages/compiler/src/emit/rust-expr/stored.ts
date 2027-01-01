@@ -44,7 +44,7 @@ export function createStoredEvaluator(ctx: RustStoredContext): StoredEvaluator {
     pathOf,
     survivingTags,
   };
-  const opCtx: OperatorContext = { expr, narrow, str, copy, bor, own, lookup };
+  const opCtx: OperatorContext = { types, expr, narrow, str, copy, bor, own, lookup };
   /** The value as its place holds it. */
   const stored = (e: Expr, env: RustEnv, wantOwned: boolean): Val => {
     switch (e.kind) {
@@ -101,11 +101,31 @@ export function createStoredEvaluator(ctx: RustStoredContext): StoredEvaluator {
           e: {
             kind: 'struct',
             path: path(types.names[i]!),
-            fields: e.fields.map((f) => {
-              const field = dt.fields.find((d) => d.name === f.name)!;
-              const value = own(expr(f.value, env, true), field.type);
-              return { name: types.members[i]![dt.fields.indexOf(field)]!, value };
-            }),
+            fields: [
+              ...e.fields.map((f) => {
+                const field = dt.fields.find((d) => d.name === f.name)!;
+                const given = expr(f.value, env, true);
+                const value = f.omitAbsent
+                  ? given.owned
+                    ? given.e
+                    : rMethod(given.e, 'clone')
+                  : own(given, field.type);
+                return {
+                  name: types.members[i]![dt.fields.indexOf(field)]!,
+                  value: field.optional && !f.omitAbsent ? rCall('Some', [value]) : value,
+                };
+              }),
+              ...dt.fields.flatMap((field, j) =>
+                e.fields.some((f) => f.name === field.name)
+                  ? []
+                  : [
+                      {
+                        name: types.members[i]![j]!,
+                        value: { kind: 'path', path: path('None') } as R,
+                      },
+                    ]
+              ),
+            ],
           },
           t: e.type,
           owned: true,
@@ -147,11 +167,13 @@ export function createStoredEvaluator(ctx: RustStoredContext): StoredEvaluator {
       case 'cond': {
         const then = expr(e.then, narrow(e.test, true, env), wantOwned);
         const other = expr(e.else, narrow(e.test, false, env), wantOwned);
-        const owned = wantOwned || then.owned || other.owned;
-        const arm = (v: Val) => ({ stmts: [], tail: owned ? own(v, v.t) : bor(v) });
+        const t = types.nullable(other.t) ? other.t : then.t;
+        const mixed = types.nullable(then.t) !== types.nullable(other.t);
+        const owned = wantOwned || then.owned || other.owned || mixed;
+        const arm = (v: Val) => ({ stmts: [], tail: owned ? own(v, mixed ? t : v.t) : bor(v) });
         return {
           e: { kind: 'if', cond: expr(e.test, env).e, then: arm(then), else: arm(other) },
-          t: then.t,
+          t,
           owned,
         };
       }

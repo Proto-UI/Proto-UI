@@ -1230,6 +1230,24 @@ describe.each(['single', 'multiline'] as const)('Web %s controlled owner changes
   );
 });
 
+describe('TextControl selection from code', () => {
+  it('selects in the mounted editor and leaves its selection alone during a composition', () => {
+    const h = createHarness();
+    const control = h.module.facade.declare();
+    const target = document.createElement('textarea');
+    h.vault.attach([[TEXT_CONTROL_HOST_CAP, createWebTextControlHost(() => target)]]);
+    h.sys.phase = 'callback';
+    expect(control.setSelection(0, 1)).toBe(false);
+    h.module.hooks.onMountPhase?.('mounted', 1);
+    control.sync({ valueMode: 'uncontrolled', defaultValue: 'a😀b' });
+    expect(control.setSelection(4, 2)).toBe(true);
+    expect(control.snapshot()?.selection).toEqual({ start: 1, end: 4, direction: 'backward' });
+    target.dispatchEvent(new Event('compositionstart'));
+    expect(control.setSelection(0, 0)).toBe(false);
+    expect([target.selectionStart, target.selectionEnd]).toEqual([1, 4]);
+  });
+});
+
 describe('TextControl bounded reset', () => {
   it('resets uncontrolled canonical value, retires composition and rejects old events', () => {
     const h = createHarness(),

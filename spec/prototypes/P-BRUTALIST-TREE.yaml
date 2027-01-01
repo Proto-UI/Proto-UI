@@ -15,14 +15,22 @@ criteria:
     text:
       zh-CN: Draft 准入需要精确 head 的浏览器/native 证据和独立审查。
       en: Draft admission requires exact-head browser/native evidence and independent review.
+  - id: P-BRUTALIST-TREE-ROWS
+    text:
+      en: The Root is one panel with a 2px border and a 4px hard shadow; rows are flat and 36px high. The arrow lies in a column at the start of the row, names of one level start at the same place with or without an arrow, and a 2px line runs from the middle of the arrow along the rows below it. The chosen row has the main colour and a black border.
 dependsOn:
   contracts:
     - C-PROPS-0001
     - C-LIFECYCLE-0008
 verifies:
-  tests: []
+  tests:
+    - { id: T-TREE-HIERARCHY-0001, since: 0.3.0-alpha.2 }
 sources:
   - path: packages/prototypes/brutalist/src/tree/
+  - path: packages/prototypes/brutalist/src/tree/group.proto.ts
+  - path: packages/prototypes/brutalist/src/tree/item.proto.ts
+  - path: packages/prototypes/brutalist/src/tree/root.proto.ts
+  - path: packages/prototypes/brutalist/src/tree/toggle.proto.ts
 openQuestions:
   - id: P-BRUTALIST-TREE-Q-ADMISSION
     question:
@@ -34,6 +42,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Cataloged the Brutalist tree family as draft.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Specify the rows. The Toggle draws its own arrow on the row and has no size.
 tags:
   - prototype
   - brutalist

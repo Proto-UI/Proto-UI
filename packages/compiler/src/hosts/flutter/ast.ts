@@ -60,6 +60,10 @@ export const UNRESERVED = new Set([
 export interface FlutterImportFlags {
   usesSupport: boolean;
   usesGlass: boolean;
+  usesText: boolean;
+  usesNumber: boolean;
+  usesOverlay: boolean;
+  usesScroll: boolean;
   usesMaterial: boolean;
   usesServices: boolean;
   usesGestures: boolean;
@@ -156,11 +160,12 @@ export interface FlutterBodyContext {
   readonly globalViewId: string;
   readonly globalAttached: string;
   readonly detachInputs: string;
-  readonly overlayCtrl: string;
   readonly axisCtrl: string;
   readonly textCtrl: string;
   readonly focusNode: string;
   readonly roving: string;
+  /** The fields that take what an action asks of a capability. */
+  readonly asked: ReadonlyMap<string, string>;
   readonly entryNode: string;
   readonly syncFocus: string;
   readonly highlightChanged: string;
@@ -176,6 +181,8 @@ export interface FlutterBodyContext {
   readonly host: DartHost;
   readonly lowered: DartBody;
   capOf<K extends CapabilityKind>(kind: K): CapabilityUse<K> | undefined;
+  familyParts(id: string): Expr;
+  familyParts(id: string): Expr;
   roleParts(id: string, role: string): Expr;
 }
 
@@ -187,6 +194,16 @@ export function capInputExpr(
 ): Expr | undefined {
   const found = cap?.inputs.find((inp) => inp.name === inputName);
   return found ? lowered.value(found.fn, receiver) : undefined;
+}
+
+/** When a focus capability is disabled; a constant `false` never is. */
+export function disabledExpr(
+  lowered: DartBody,
+  cap: CapabilityUse | undefined,
+  receiver?: Expr
+): Expr | undefined {
+  const value = capInputExpr(lowered, cap, 'disabled', receiver);
+  return value?.kind === 'bool' && !value.value ? undefined : value;
 }
 
 export function liveCapInputs(

@@ -1,179 +1,63 @@
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { asAxisInput } from '@proto.ui/hooks';
-import { setupSliderValuesPart } from './values-part-setup';
 import {
-  SLIDER_VALUES_CONTEXT,
-  SLIDER_VALUES_FAMILY,
-  sliderValuesMethod,
-  type SliderValuesContext,
-} from './values-shared';
-import { percentage } from '../progress/range';
-import { sliderValuesPointer } from './values-numeric';
-import type {
-  SliderValuesPartProps,
-  SliderValuesPartExposes,
-  SliderValuesPartStates,
-} from './values-types';
-function setup(def: DefHandle<SliderValuesPartProps>) {
-  const render = setupSliderValuesPart(def, 'track');
-  const axis = asAxisInput<SliderValuesPartProps>();
-  let mounted = false;
-  let rootAvailable = false,
-    accepted = false,
-    fromThumb = false;
-  let startFraction = 0,
-    focusedIndex = -1;
-  const revoke = () => {
-    accepted = false;
-    if (mounted) axis.sync({ disabled: true });
-  };
-  const sync = (run: RunHandle<SliderValuesPartProps>) => {
-    if (!mounted) return;
-    if (!rootAvailable) {
-      revoke();
-      return;
-    }
-    const c = run.context.read(SLIDER_VALUES_CONTEXT),
-      p = run.props.get();
-    if (accepted && !c.interacting) revoke();
-    axis.sync({
-      axis: c.orientation,
-      direction: c.direction,
-      reverse: c.orientation === 'vertical',
-      disabled: !!p.disabled || c.disabled || !c.ready || !c.mappingReady || c.values.length === 0,
-      readOnly: !!p.readOnly || c.readOnly,
-    });
-  };
-  def.anatomy.subscribeParts(SLIDER_VALUES_FAMILY, 'root', (run, parts) => {
-    rootAvailable = parts.length === 1;
-    sync(run);
+  defineAsHook,
+  definePrototype,
+  type ActionContext,
+  type AsHook,
+  type AxisSample,
+} from '@proto.ui/core/authoring';
+import { SLIDER_VALUES_FAMILY } from './values-authoring';
+import { projectSliderValuesPart, setupSliderValuesPart } from './values-part';
+import type { SliderValuesPartHookResult } from './values-types';
+
+export const asSliderValuesTrack: AsHook<SliderValuesPartHookResult> =
+  defineAsHook<SliderValuesPartHookResult>({
+    name: 'as-slider-values-track',
+    setup(def) {
+      const part = setupSliderValuesPart(def, 'track');
+      const { context, facts } = part;
+      const tell = (run: ActionContext, sample: AxisSample) => {
+        const roots = run.anatomy.order.partsOf(SLIDER_VALUES_FAMILY, 'root');
+        if (roots.length !== 1) return;
+        const upright = run.get(facts.orientation) === 'vertical';
+        const position = upright ? sample.ratioY : sample.ratioX;
+        const travel = upright ? sample.totalY : sample.totalX;
+        if (sample.phase === 'start') roots.at(0).call('__press', position, sample.originIndex);
+        else if (sample.phase === 'move') roots.at(0).call('__drag', position, travel);
+        else if (sample.phase === 'end') roots.at(0).call('__release', position, travel);
+        else roots.at(0).call('__abandon');
+      };
+      // One contact for the whole Track. It knows which Thumb it began on.
+      def.view.axis({
+        mode: facts.orientation,
+        direction: facts.direction,
+        reverse: def.derive<boolean>(
+          'upward',
+          (read) => read.get(facts.orientation) === 'vertical'
+        ),
+        disabled: def.derive<boolean>(
+          'idle',
+          (read) => read.get(facts.disabled) || !read.get(context).editable
+        ),
+        readOnly: facts.readOnly,
+        // An interaction that the Root ended must not go on with the pointer that is still down.
+        epoch: def.derive<number>('session', (read) => read.get(context).session),
+        family: SLIDER_VALUES_FAMILY,
+        inputRole: 'track',
+        geometryRole: 'track',
+        originRole: 'thumb',
+        onSample: def.action<[AxisSample], void>('onAxis', tell),
+      });
+      return facts;
+    },
+    projectHandle: (captured) => projectSliderValuesPart(captured),
   });
-  axis.configure({
-    anatomy: SLIDER_VALUES_FAMILY,
-    inputRole: 'track',
-    geometryRole: 'track',
-    originRole: 'thumb',
-  });
-  def.context.subscribe(SLIDER_VALUES_CONTEXT, sync);
-  def.props.watchAll(sync);
-  def.lifecycle.onMounted((run) => {
-    mounted = true;
-    rootAvailable = run.anatomy.partsOf(SLIDER_VALUES_FAMILY, 'root').length === 1;
-    sync(run);
-  });
-  const retire = () => {
-    mounted = false;
-    rootAvailable = false;
-    accepted = false;
-  };
-  def.lifecycle.onUnmounted(retire);
-  def.lifecycle.onBeforeDispose(retire);
-  const valueAt = (fraction: number, c: SliderValuesContext) => {
-    const f = Math.min(1, Math.max(0, fraction)),
-      span = c.max - c.min;
-    return Number.isFinite(span) ? c.min + f * span : c.min * (1 - f) + c.max * f;
-  };
-  const focusSlot = (run: RunHandle<SliderValuesPartProps>, index: number) => {
-    if (index < 0 || index === focusedIndex) return;
-    for (const part of run.anatomy.order.partsOf(SLIDER_VALUES_FAMILY, 'thumb')) {
-      const info = part.getExpose('getSlotInfo');
-      if (typeof info !== 'function' || info().index !== index) continue;
-      const focus = part.getExpose('focusSelf');
-      if (typeof focus === 'function') {
-        focusedIndex = index;
-        focus({ reason: 'pointer' });
-      }
-      return;
-    }
-  };
-  axis.on((run, sample) => {
-    if (!mounted) return;
-    if (sample.phase === 'cancel') {
-      const wasAccepted = accepted;
-      accepted = false;
-      if (wasAccepted && rootAvailable) sliderValuesMethod(run, 'cancelInteraction');
-      return;
-    }
-    if (!rootAvailable) {
-      revoke();
-      return;
-    }
-    let c = run.context.read(SLIDER_VALUES_CONTEXT);
-    if (sample.phase === 'start') {
-      const parts = run.anatomy.order.partsOf(SLIDER_VALUES_FAMILY, 'thumb');
-      let index = -1;
-      fromThumb = sample.originIndex !== null;
-      if (fromThumb) {
-        const part = typeof sample.originIndex === 'number' ? parts[sample.originIndex] : null;
-        const getInfo = part?.getExpose('getSlotInfo');
-        const info = typeof getInfo === 'function' ? getInfo() : null;
-        if (info && !info.disabled && !info.readOnly) index = info.index;
-      } else {
-        let distance = Infinity;
-        for (const part of parts) {
-          const getInfo = part.getExpose('getSlotInfo');
-          const info = typeof getInfo === 'function' ? getInfo() : null;
-          if (
-            !info ||
-            info.disabled ||
-            info.readOnly ||
-            !Number.isInteger(info.index) ||
-            info.index < 0 ||
-            info.index >= c.values.length
-          )
-            continue;
-          const nextDistance = Math.abs(
-            sample.position - percentage(c.values[info.index], c.min, c.max) / 100
-          );
-          if (nextDistance < distance || (nextDistance === distance && info.index < index)) {
-            distance = nextDistance;
-            index = info.index;
-          }
-        }
-      }
-      accepted = index >= 0 && index < c.values.length;
-      startFraction = accepted ? percentage(c.values[index], c.min, c.max) / 100 : 0;
-      focusedIndex = -1;
-      if (!accepted || !sliderValuesMethod(run, 'beginInteraction', index)) {
-        revoke();
-        sync(run);
-        return;
-      }
-      focusSlot(run, index);
-      if (!mounted || !accepted || !rootAvailable) return;
-      c = run.context.read(SLIDER_VALUES_CONTEXT);
-      if (fromThumb) return;
-    }
-    if (!accepted || !c.interacting) {
-      revoke();
-      sync(run);
-      return;
-    }
-    if (sample.phase === 'end') accepted = false;
-    const next = sliderValuesPointer(
-      valueAt(fromThumb ? startFraction + sample.totalDelta : sample.position, c),
-      c
-    );
-    if (next === null) {
-      sliderValuesMethod(run, 'cancelInteraction');
-      revoke();
-      sync(run);
-      return;
-    }
-    sliderValuesMethod(run, 'requestInteractionValue', next);
-    if (!mounted || !rootAvailable) return;
-    c = run.context.read(SLIDER_VALUES_CONTEXT);
-    if (c.interacting) focusSlot(run, c.activeIndex);
-    if (mounted && rootAvailable && sample.phase === 'end') sliderValuesMethod(run, 'commitValue');
-  });
-  return render;
-}
-export const asSliderValuesTrack = defineAsHook<
-  SliderValuesPartProps,
-  SliderValuesPartExposes,
-  { state: SliderValuesPartStates }
->({ name: 'as-slider-values-track', setup });
-export default definePrototype<SliderValuesPartProps, SliderValuesPartExposes>({
+
+const sliderValuesTrack = definePrototype({
   name: 'base-slider-values-track',
-  setup,
+  setup() {
+    asSliderValuesTrack();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });
+
+export default sliderValuesTrack;

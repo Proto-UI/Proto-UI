@@ -96,7 +96,7 @@ for (const [family, demo] of Object.entries({
       const groupRef = isBase ? 'branch' : 'group-src';
       const childRef = isBase ? 'readme' : 'components';
       const initialValue = isBase ? '' : 'button';
-      await vi.waitFor(() => expect(api.call('tree', 'getTree')).toHaveLength(isBase ? 4 : 7));
+      await vi.waitFor(() => expect(api.call('tree', 'getKeys')).toHaveLength(isBase ? 4 : 7));
       expect(api.call('tree', 'invalid.get')).toBe(false);
       const project = ref(branchRef),
         group = ref(groupRef);

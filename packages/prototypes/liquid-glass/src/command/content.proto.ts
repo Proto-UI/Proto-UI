@@ -1,4 +1,4 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core';
 import {
   asCommandContent,
   type CommandContentProps,
@@ -7,22 +7,21 @@ import {
 
 export type { CommandContentProps };
 
-export default definePrototype({
+export default definePrototype<CommandContentProps, CommandContentExposes>({
   name: 'liquid-glass-command-content',
+  modules: asCommandContent.modules,
   setup(def) {
-    asCommandContent();
+    const behavior = asCommandContent();
     // The command list is ordinary content-layer paint; a containing dialog owns glass.
-    const reducedTransparency = def.meta.preference('preference.reducedTransparency');
-    def.rule({
-      when: () => true,
-      style: tw(
+    def.feedback.style.use(
+      tw(
         'min-h-0 min-w-0 w-full max-h-80 overflow-x-hidden overflow-y-auto rounded-2xl border border-border bg-secondary p-1 text-secondary-foreground shadow-md'
-      ),
-    });
+      )
+    );
     def.rule({
-      when: (read) => read.get(reducedTransparency) === 'reduce',
-      style: tw('shadow-none'),
+      when: (w) => w.meta('preference.reducedTransparency').eq('reduce'),
+      intent: (i) => i.feedback.style.use(tw('shadow-none')),
     });
-    return (r) => r.slot();
+    return behavior.render;
   },
-}) as Prototype<CommandContentProps, CommandContentExposes>;
+});

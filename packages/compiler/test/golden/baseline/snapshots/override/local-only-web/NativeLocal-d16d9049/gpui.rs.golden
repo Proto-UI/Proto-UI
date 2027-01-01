@@ -203,24 +203,29 @@ mod __pui_generated {
             let disabled = Self::__pui_fn_4(self.field_0);
             if !disabled {
                 node = node.tab_index(0);
-                node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
-                    if Self::__pui_fn_4(view.field_0) {
-                        return;
-                    }
-                    p::dispatch_action(
-                        true,
-                        view,
-                        cx,
-                        move |__pui_v, __pui_c| {
-                            if let p::ValueCompletion::Failed(f) = __pui_v.__pui_value_5(__pui_c) {
-                                ActionOutcome::Failed(f)
-                            } else {
-                                ActionOutcome::Committed
-                            }
-                        },
-                        |_, _| {},
-                    );
-                }));
+                node = p::on_press(
+                    node,
+                    cx.listener(|view, _: &g::ClickEvent, _, cx| {
+                        if Self::__pui_fn_4(view.field_0) {
+                            return;
+                        }
+                        p::dispatch_action(
+                            true,
+                            view,
+                            cx,
+                            move |__pui_v, __pui_c| {
+                                if let p::ValueCompletion::Failed(f) =
+                                    __pui_v.__pui_value_5(__pui_c)
+                                {
+                                    ActionOutcome::Failed(f)
+                                } else {
+                                    ActionOutcome::Committed
+                                }
+                            },
+                            |_, _| {},
+                        );
+                    }),
+                );
             }
             node = node.child(text_1);
             p::button_availability(node, disabled)

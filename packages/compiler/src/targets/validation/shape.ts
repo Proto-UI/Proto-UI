@@ -166,6 +166,10 @@ function validateBodyShape(body: Raw, source: SourceSpan | undefined): void {
     for (const [item, at] of requireRecords(body, key, source)) {
       requireText(item, 'name', at, `${label} requires a nonempty name.`);
       requireText(item, 'fn', at, `${label} requires a behavior id.`);
+      if (item.disposed !== undefined && item.convention !== 'synchronous')
+        reject('ir-shape', at, 'Only a synchronous method can declare a disposed fallback.');
+      if (item.convention !== undefined && (key !== 'actions' || item.convention !== 'synchronous'))
+        reject('ir-shape', at, 'Unknown exposed calling convention.');
     }
   for (const [capability, at] of requireRecords(body, 'capabilities', source)) {
     requireText(capability, 'kind', at, 'Capability requires a nonempty kind.');
@@ -278,6 +282,17 @@ function validateFamilyShape(family: Raw, at: SourceSpan | undefined): void {
       )
         reject('ir-shape', actionAt, 'Anatomy requests require scalar parameters and result.');
     }
+  }
+  if (family.scrollbars !== undefined) {
+    const bars = isObjectRecord(family.scrollbars) ? family.scrollbars : {};
+    const track = (family.roles as Raw[]).find(({ name }) => name === bars.scrollbar);
+    const ways = (track?.states ?? []) as Raw[];
+    if (
+      bars.scrollbar === bars.thumb ||
+      !roleNames.has(bars.thumb) ||
+      !ways.some(({ name, type }) => name === bars.orientation && type === 'text')
+    )
+      reject('ir-shape', at, 'Scrollbars need two roles and a text state for the orientation.');
   }
   const isRepeatedRelation = repeatCheck();
   for (const [relation, relationAt] of requireRecords(family, 'relations', at, true)) {

@@ -164,13 +164,11 @@ class LedgerState extends State<Ledger> {
     return _actions.run<void>(() {
       var value = _value;
       var count = _count;
-      ()? pendingEffect;
-      (String,)? pendingEffect_2;
-      pendingEffect = ();
+      (String,)? pendingEffect;
       value = widget.next;
       count = count + 1.0;
       if (widget.next == widget.allowed) {
-        pendingEffect_2 = (value,);
+        pendingEffect = (value,);
       } else {
         throw const ProtoActionFailure('not-allowed');
       }
@@ -178,12 +176,10 @@ class LedgerState extends State<Ledger> {
       _value = value;
       _count = count;
       setState(() {});
-      if (pendingEffect case ()) {
-        _actions.effect(() {
-          widget.onChanged?.call('first');
-        });
-      }
-      if (pendingEffect_2 case (final prepared,)) {
+      _actions.effect(() {
+        widget.onChanged?.call('first');
+      });
+      if (pendingEffect case (final prepared,)) {
         _actions.effect(() {
           widget.onChanged?.call(prepared);
         });

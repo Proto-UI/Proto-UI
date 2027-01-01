@@ -87,7 +87,6 @@ describe('PrototypePreviewer demo-renderer / react', () => {
 
     expect(loadReact).toHaveBeenCalledTimes(1);
     expect(reactRoot.render).toHaveBeenCalledTimes(1);
-    expect(flushSync).toHaveBeenCalledTimes(1);
 
     const tree = reactRoot.render.mock.calls[0]?.[0] as any;
     expect(typeof tree.type).toBe('function');

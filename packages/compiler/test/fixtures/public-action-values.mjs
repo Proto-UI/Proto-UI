@@ -8,7 +8,7 @@ const entry = fileURLToPath(new URL('./authoring-input/input.proto.ts.txt', impo
 const project = fileURLToPath(new URL('./authoring-input/tsconfig.json', import.meta.url));
 
 /** Shared authored public results plus an explicit direct-IR business failure. */
-export function returnedValues() {
+export function returnedValues(withMethod = false) {
   const sourceText = `
     import { definePrototype } from '@proto.ui/core/authoring';
     type Snapshot = { readonly total: number; readonly label: string };
@@ -35,6 +35,13 @@ export function returnedValues() {
       def.expose.action('announce', announce);
       def.expose.action('echo', echo);
       def.expose.action('idle', idle);
+      ${
+        withMethod
+          ? `def.expose.method('adjust', def.action('adjust', (run, delta: number) => {
+        run.set(count, run.get(count) + delta);
+      }));`
+          : ''
+      }
       def.expose.state('current', count);
       return view => view.el('span', {}, ['ready']);
     } });

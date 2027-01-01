@@ -47,11 +47,11 @@ function inputShellStyle(styleProfile_2: string, shadcn_style_scope_04: Data3): 
 }
 function commandInputPaint(shadcn_command_input_paint_04: Data6): boolean {
     const paint = shadcn_command_input_paint_04;
-    return paint.kind === "some" && paint.value.command === true;
+    return paint.kind === "some" && paint.value.command;
 }
 function commandMenuInputPaint(shadcn_command_input_paint_04: Data6): boolean {
     const paint = shadcn_command_input_paint_04;
-    return paint.kind === "some" && paint.value.command === true && paint.value.presentation === "menu";
+    return paint.kind === "some" && paint.value.command && paint.value.presentation === "menu";
 }
 function when(styleProfile_2: string, preference_colorScheme_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
     const id = inputShellStyle(styleProfile_2, shadcn_style_scope_04);
@@ -190,7 +190,7 @@ class ShadcnInputShellRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -417,7 +417,8 @@ class ShadcnInputShellRoot extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            this.#hostRoot.classes([...$merged.values()].join(" "));
+            this.#hostRoot.attribute("data-pui-style", [...$merged.values()].join(" "));
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

@@ -15,10 +15,8 @@ export function observeRecipeInput(event: Event, outwardClickRoots: ReadonlySet<
     event.cancelable &&
     target &&
     outwardClickRoots.has(target) &&
-    target.hasAttribute('data-pui-root') &&
     registered &&
-    target instanceof registered &&
-    typeof (target as HTMLElement & { getExposes?: unknown }).getExposes === 'function'
+    target instanceof registered
   );
   const physical = Boolean(
     realm &&

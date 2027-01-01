@@ -1863,25 +1863,20 @@ function walk(
     // State deliberately has no Web selector prefix. Collect the actual use,
     // including handles reached from imported module constants.
     for (const token of usedTokens) tokens.add(token);
-    if (rootInventory) {
-      const sourceFile = node.getSourceFile();
-      const position = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile));
-      const context = isInsideRuleCall(node) ? 'rule' : 'setup';
-      for (const token of usedTokens) {
-        rootInventory.occurrences.push(
-          Object.freeze({
-            token,
-            path: rootInventory.sourcePath,
-            line: position.line + 1,
-            column: position.character + 1,
-            context,
-          })
-        );
-      }
-    }
+    if (rootInventory)
+      recordRootTokens(rootInventory, node, usedTokens, isInsideRuleCall(node) ? 'rule' : 'setup');
   }
 
   if (ts.isCallExpression(node) && isPropertyNamed(node.expression, 'rule')) {
+    // The 0.4 form of a rule carries its style itself instead of an intent.
+    const style = ruleProperty(node, 'style');
+    if (rootInventory && style)
+      recordRootTokens(
+        rootInventory,
+        style,
+        new Set(resolveExpression(style, scope).strings.flatMap(splitTokens)),
+        'rule'
+      );
     collectRuleVariantTokens(node, scope, tokens, exposures, rootInventory?.nonTemplateTokens);
   }
 
@@ -2961,6 +2956,35 @@ function isFeedbackStyleTwCall(node: ts.Node): boolean {
       (ancestor) => ts.isCallExpression(ancestor) && isFeedbackStyleUseCall(ancestor)
     )
   );
+}
+
+function recordRootTokens(
+  inventory: WalkInventory,
+  node: ts.Node,
+  tokens: Iterable<string>,
+  context: RootStyleTokenOccurrence['context']
+): void {
+  const sourceFile = node.getSourceFile();
+  const position = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile));
+  for (const token of tokens)
+    inventory.occurrences.push(
+      Object.freeze({
+        token,
+        path: inventory.sourcePath,
+        line: position.line + 1,
+        column: position.character + 1,
+        context,
+      })
+    );
+}
+
+function ruleProperty(rule: ts.CallExpression, name: string): ts.Expression | undefined {
+  const config = rule.arguments[0];
+  if (!config || !ts.isObjectLiteralExpression(config)) return undefined;
+  const property = config.properties.find(
+    (prop) => ts.isPropertyAssignment(prop) && getPropertyName(prop.name) === name
+  );
+  return property && ts.isPropertyAssignment(property) ? property.initializer : undefined;
 }
 
 function isInsideRuleCall(node: ts.Node): boolean {
@@ -4369,6 +4393,14 @@ function resolveExpressionBase(node: ts.Node, scope: CollectorScope): ValueBindi
 
   if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
     const source = sourceSummaryValue(node, scope);
+    if (!source?.semanticMap?.size) {
+      const bag = projectedControlStates(node, scope);
+      if (bag) return asSemanticMapValue(new Map(bag));
+      const leaf = memberName(node);
+      const owner = memberOwner(node);
+      const semantic = leaf && owner && projectedControlStates(owner, scope)?.get(leaf);
+      if (semantic) return asSemanticValue(semantic);
+    }
     if (source) {
       if (source.resolved.value.kind === 'object') {
         const candidates = source.resolvedValues ?? [source.resolved.value];
@@ -5581,6 +5613,106 @@ function resolveKnownAsHookStateHandles(node: ts.Node): Map<string, string> | nu
   return null;
 }
 
+function skipWrappers(node: ts.Node): ts.Node {
+  return ts.isParenthesizedExpression(node) ||
+    ts.isNonNullExpression(node) ||
+    ts.isAsExpression(node)
+    ? skipWrappers(node.expression)
+    : node;
+}
+
+/** The call that an expression is, or that gave the name it consists of. */
+function calledBy(node: ts.Node, scope: CollectorScope): ts.CallExpression | null {
+  let call = skipWrappers(node);
+  if (ts.isIdentifier(call)) {
+    const declaration = lookup(call.text, scope).bindingNode;
+    if (!declaration || !ts.isVariableDeclaration(declaration) || !declaration.initializer)
+      return null;
+    call = skipWrappers(declaration.initializer);
+  }
+  return ts.isCallExpression(call) ? call : null;
+}
+
+function lendsFieldStates(node: ts.Node, scope: CollectorScope): boolean {
+  const call = calledBy(node, scope);
+  const callee = call && skipWrappers(call.expression);
+  const name = call?.arguments[0];
+  return (
+    !!callee &&
+    ts.isPropertyAccessExpression(callee) &&
+    callee.name.text === 'getAsHookHandle' &&
+    !!name &&
+    ts.isStringLiteralLike(name) &&
+    /^as-(optional-)?field-control$/.test(name.text)
+  );
+}
+
+const PROJECTED_CONTROL_STATES: ReadonlyMap<string, string> = new Map(
+  [
+    'disabled',
+    'readOnly',
+    'hovered',
+    'focused',
+    'focusVisible',
+    'pressed',
+    'composing',
+    'checked',
+    'indeterminate',
+  ].map((name) => [name, `data-[${exposedDataAttributeName(name)}]`])
+);
+const FIELD_BINDING_STATES: ReadonlyMap<string, string> = new Map(
+  ['invalid', 'pending', 'fieldDisabled', 'fieldReadOnly', 'fieldRequired'].map((name) => [
+    name,
+    `data-[${exposedDataAttributeName(name)}]`,
+  ])
+);
+
+/**
+ * The states of an official Base control: `control.stateHandles`, and `binding.state` of the
+ * handle under which it lends the facts of its Field. A 0.4 control builds both in a projection
+ * that the source summary may not be able to follow. The Web names these states after their keys
+ * on every control, so the keys alone say which selectors the control will write.
+ */
+function projectedControlStates(
+  node: ts.Node,
+  scope: CollectorScope
+): ReadonlyMap<string, string> | null {
+  const bag = skipWrappers(node);
+  const member = ts.isPropertyAccessExpression(bag) ? bag.name.text : null;
+  const owner = ts.isPropertyAccessExpression(bag) ? bag.expression : bag;
+  if (member === 'state') return lendsFieldStates(owner, scope) ? FIELD_BINDING_STATES : null;
+  const call = calledBy(owner, scope);
+  const callee = call && skipWrappers(call.expression);
+  if (!callee || !ts.isIdentifier(callee)) return null;
+  const control = OFFICIAL_CONTROL.exec(importOf(callee) ?? '');
+  // This one lends the fact without a handle around it: `trigger.invalid`.
+  if (control && member === null && callee.text === 'asFieldSelectTrigger')
+    return FIELD_BINDING_STATES;
+  // The 0.4 entry gives the states themselves, the 0.3 one puts them under `stateHandles`.
+  return control && (control[2] ? member === null : member === 'stateHandles')
+    ? PROJECTED_CONTROL_STATES
+    : null;
+}
+
+const OFFICIAL_CONTROL =
+  /^@proto\.ui\/prototypes-base\/(field|input|input-otp|number-field|textarea)(\/.+\/proto)?$/;
+
+/** The module that a name of this file is imported from. */
+function importOf(name: ts.Identifier): string | null {
+  for (const statement of name.getSourceFile().statements) {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteralLike(statement.moduleSpecifier))
+      continue;
+    const names = statement.importClause?.namedBindings;
+    if (
+      names &&
+      ts.isNamedImports(names) &&
+      names.elements.some((element) => element.name.text === name.text)
+    )
+      return statement.moduleSpecifier.text;
+  }
+  return null;
+}
+
 function resolveTrustedKnownAsHookStateHandles(
   node: ts.Node,
   scope: CollectorScope
@@ -5955,8 +6087,9 @@ function analyzeWhenVariants(
     const condition = unwrapTransparent(conditional.condition);
     const sources = captureStatePresenceSources(condition, scope);
     const knownCapture =
-      (sources?.length ?? 0) > 0 &&
-      (sources?.every((value) => value.kind === 'object' || value.kind === 'state') ?? false);
+      lendsFieldStates(condition, scope) ||
+      ((sources?.length ?? 0) > 0 &&
+        (sources?.every((value) => value.kind === 'object' || value.kind === 'state') ?? false));
     // This inventory does not select a branch or certify State presence. Only
     // an existing captured object/State and the closed When DSL can contribute
     // the union of whole returned alternatives. Opaque predicates, receivers

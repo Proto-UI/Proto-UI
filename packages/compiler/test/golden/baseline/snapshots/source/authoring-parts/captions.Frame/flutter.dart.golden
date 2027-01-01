@@ -1,0 +1,50 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class Frame extends StatefulWidget {
+  const Frame({super.key, this.child});
+
+  final Widget? child;
+
+  @override
+  State<Frame> createState() => FrameState();
+}
+
+class FrameState extends State<Frame> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
+  late final FrameHandle handle = FrameHandle._(this);
+
+  @override
+  void dispose() {
+    _actions.dispose();
+    super.dispose();
+  }
+
+  ProtoActionDispatch<bool> _sync_shown() {
+    return _actions.runSynchronous<bool>(() {
+      final operand = mounted;
+      return operand;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return widget.child ?? const SizedBox.shrink();
+  }
+}
+
+class FrameHandle {
+  FrameHandle._(this._state);
+
+  final FrameState _state;
+
+  ProtoActionDispatch<bool> shown() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._sync_shown();
+  }
+}

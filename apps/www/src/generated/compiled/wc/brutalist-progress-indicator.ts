@@ -86,7 +86,7 @@ class BrutalistProgressIndicator extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "aria-hidden", "style"];
+    static observedAttributes = ["class", "data-pui-style", "aria-hidden", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -173,7 +173,7 @@ class BrutalistProgressIndicator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0(["block", "h-full", "box-border", "bg-main", "transition-[width]", "duration-300", "ease-in-out", ...(!indeterminate ? ["w-[calc(var(--pui-percentage)*1%)]"] : []), ...(when(percentage, indeterminate) ? ["border-r", "border-border"] : []), ...(indeterminate ? ["w-1/3", "ms-auto", "me-auto", "border-l", "border-r", "border-border", "opacity-80"] : [])]).tokens.join(" "));
+            this.#hostRoot.attribute("data-pui-style", mergeTwTokensV0(["block", "h-full", "box-border", "bg-main", "transition-[width]", "duration-300", "ease-in-out", ...(!indeterminate ? ["w-[calc(var(--pui-percentage)*1%)]"] : []), ...(when(percentage, indeterminate) ? ["border-r", "border-border"] : []), ...(indeterminate ? ["w-1/3", "ms-auto", "me-auto", "border-l", "border-r", "border-border", "opacity-80"] : [])]).tokens.join(" "));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "BrutalistProgressIndicator.styleProjection")?.(Object.freeze({
@@ -182,8 +182,10 @@ class BrutalistProgressIndicator extends HTMLElement {
                     indeterminate: indeterminate,
                     status: status
                 })),
-                "--pui-percentage": String(percentage)
+                "--pui-percentage": String(percentage),
+                "--pui-value": String(value)
             });
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

@@ -64,9 +64,12 @@ export interface GpuiComponentContext {
   readonly keyed: boolean;
   readonly queued: boolean;
   readonly cleanup: boolean;
+  /** Whether the part holds the lease of its view: for its hooks, or to tell whether it is current. */
+  readonly leased: boolean;
   readonly hasGeometry: boolean;
   readonly hasAxis: boolean;
   readonly hasTextControl: boolean;
+  readonly hasScroll: boolean;
   readonly hasEntries: boolean;
   readonly hasFallback: boolean;
   readonly facade: boolean;
@@ -131,10 +134,15 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
           ? {
               doc: 'The text inside can name the root of this part, where nested text must be a `gpui::Text`. Only a plain string can describe it.',
             }
-          : {};
+          : caps.controlLabel?.role === 'label'
+            ? {
+                doc: 'The text inside names the control. Nested text must be a `gpui::Text`, and reaches only a control that comes after the label.',
+              }
+            : {};
   const hasGeometry = Boolean(caps.geometry);
   const hasAxis = Boolean(caps.axis);
   const hasTextControl = Boolean(caps.textControl);
+  const hasScroll = Boolean(caps.scroll);
   const storage = scoped ? undefined : gpuiEntityStorage(b, captures, caps);
   // A serialized body runs every entry and input publication behind one queue.
   const queued = b.info.serialized;
@@ -163,7 +171,12 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
   // lifecycle hooks. Only a parent's retirement could end it before release, and a root has none.
   const rooted = mod.rooted;
   const keyed = !scoped && b.unit.ir.keys.length > 0;
-  const cleanup = b.mounted.length > 0 || b.unmounted.length > 0;
+  const cleanup = b.mounted.length > 0 || b.updated.length > 0 || b.unmounted.length > 0;
+  const leased =
+    cleanup ||
+    [...b.unit.bodies.get(body.id)!.behaviors.values()].some((facts) =>
+      facts.capOpSites.some((site) => site.cap === 'view' && site.op === 'isCurrent')
+    );
   if (cleanup && !queued)
     throw new Error(`GPUI internal error: ${N} has view hooks outside a publication queue.`);
 
@@ -238,7 +251,9 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
     b.provides.some((p) => !p.fixed),
     hasGeometry,
     hasAxis,
-    hasTextControl
+    hasTextControl,
+    hasScroll,
+    Boolean(caps.media)
   );
 
   // One accepted publication of new inputs, a new scope or a changed context value.
@@ -253,7 +268,7 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
         ]
       : [...b.acceptInputs(), ...b.observeInputs(), ...repaint];
 
-  const hasFallback = body.props.some((p) => p.empty === 'fallback');
+  const hasFallback = body.props.some((p) => p.empty);
   const rawPropsName = hasFallback ? 'raw_props' : 'props';
   const resolvedPropsType = rType(`${N}ResolvedProps`);
 
@@ -288,7 +303,7 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
         ])
       : rMethod(rField(receiver, `context_${k}`), 'provider');
 
-  const anatomy = anatomyBody(b, mod, inactive);
+  const anatomy = anatomyBody(b, mod, inactive, caps.focusBlocks);
   const createdNow = b.created.filter(
     ({ index }) => !b.afterFrame.some((entry) => entry.created && entry.index === index)
   );
@@ -357,9 +372,11 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
     keyed,
     queued,
     cleanup,
+    leased,
     hasGeometry,
     hasAxis,
     hasTextControl,
+    hasScroll,
     hasEntries,
     hasFallback,
     facade,
