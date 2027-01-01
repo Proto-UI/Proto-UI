@@ -27,6 +27,9 @@ verifies:
     - T-SHADCN-LAYOUT-PROFILES-0001
 sources:
   - path: packages/prototypes/shadcn/src/resizable/
+  - path: packages/prototypes/shadcn/src/resizable/handle.proto.ts
+  - path: packages/prototypes/shadcn/src/resizable/panel.proto.ts
+  - path: packages/prototypes/shadcn/src/resizable/root.proto.ts
 openQuestions:
   - id: P-SHADCN-RESIZABLE-Q-ADMISSION
     question:
@@ -41,6 +44,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: revised
     summary: Bound the implemented family projection to its Base draft inheritance and focused profile coverage.
+  - version: 0.4.0
+    change: revised
+    summary: Moved Root, Panel and Handle to the 0.4 authoring API, one file for each part.
 tags:
   - prototype
   - shadcn

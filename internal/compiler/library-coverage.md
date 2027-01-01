@@ -24,10 +24,10 @@ In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-
 
 | Target | Before migration | Current parts | What the test checks |
 | --- | --: | --: | --- |
-| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 898 / 898 each | Emission and TypeScript checks on generated modules |
-| GPUI | 371 / 708 | 420 / 898 | Standalone source generation |
-| GPUI with shared modules | 426 / 708 | 898 / 898 | Source generation with shared Context and anatomy bindings |
-| Flutter | 619 / 708 | 892 / 898 | Dart source generation |
+| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 911 / 911 each | Emission and TypeScript checks on generated modules |
+| GPUI | 371 / 708 | 420 / 911 | Standalone source generation |
+| GPUI with shared modules | 426 / 708 | 911 / 911 | Source generation with shared Context and anatomy bindings |
+| Flutter | 619 / 708 | 902 / 911 | Dart source generation |
 
 Both GPUI rows describe the same target under different bindings. For every rejection the test requires a diagnostic tied to the source. Record native builds and interaction traces separately for each public identity.
 

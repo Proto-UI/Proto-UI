@@ -1,30 +1,28 @@
-import { tw, type DefHandle, type StyleHandle } from '@proto.ui/core';
-import type { SliderValuesPartProps } from '@proto.ui/prototypes-base/slider';
-import {
-  setupShadcnStyleSelection,
-  SHADCN_STYLE_IDS,
-  type ShadcnStyleId,
-  type ShadcnStyleProps,
-} from '../style-scope';
+import { tw, type Definition, type StyleTokens } from '@proto.ui/core/authoring';
+import type {
+  SliderValuesPartProps,
+  SliderValuesRootProps,
+} from '@proto.ui/prototypes-base/slider';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import type { ShadcnStyleProps } from '../style-scope/context';
+import type { ShadcnStyleId } from '../style-scope/ids';
 
+export type ShadcnSliderValuesRootProps = SliderValuesRootProps & ShadcnStyleProps;
 export type ShadcnSliderValuesPartProps = SliderValuesPartProps & ShadcnStyleProps;
 
 // cn-slider* recipes at shadcn-ui/ui 3d98900e9b73c45f035f8109e9d41ba6a51685e7,
 // apps/v4/registry/styles/style-{vega,nova,maia,lyra,mira,luma,sera,rhea}.css.
 // New York is independently sourced from registry/new-york-v4/ui/slider.tsx.
 // The compatibility baseline remains the existing scalar Slider's base-Nova paint.
-export function setupSliderValuesStyle<
-  Props extends ShadcnStyleProps,
-  Exposes = Record<string, unknown>,
->(def: DefHandle<Props, Exposes>) {
-  return setupShadcnStyleSelection(def, 'nova', { supportedStyles: SHADCN_STYLE_IDS });
+export function setupSliderValuesStyle(def: Definition) {
+  return setupShadcnStyleSelection04(def, 'nova');
 }
 
 // The rail is separate paint inside the structural Track, as in the scalar
 // projection. It never clips or becomes a second owner for the indexed Thumbs.
 export const VALUES_RAIL: Record<
   ShadcnStyleId,
-  { horizontal: StyleHandle; vertical: StyleHandle }
+  { horizontal: StyleTokens; vertical: StyleTokens }
 > = {
   vega: {
     horizontal: tw(
@@ -102,7 +100,7 @@ export const VALUES_RAIL: Record<
 
 export const VALUES_RANGE: Record<
   ShadcnStyleId,
-  { horizontal: StyleHandle; vertical: StyleHandle }
+  { horizontal: StyleTokens; vertical: StyleTokens }
 > = {
   vega: {
     horizontal: tw('w-[calc(var(--pui-extent)*1%)] h-1.5 rounded-full'),
@@ -144,7 +142,7 @@ export const VALUES_RANGE: Record<
 
 // Nova/Lyra/Mira's after:-inset-2 is represented by the same real Thumb's
 // transparent hit box, not a second target or a pseudo-element input owner.
-export const VALUES_THUMB_HIT: Record<ShadcnStyleId, StyleHandle> = {
+export const VALUES_THUMB_HIT: Record<ShadcnStyleId, StyleTokens> = {
   vega: tw('size-4'),
   nova: tw('size-7'),
   maia: tw('size-4'),
@@ -158,7 +156,7 @@ export const VALUES_THUMB_HIT: Record<ShadcnStyleId, StyleHandle> = {
 
 export const VALUES_THUMB_PAINT: Record<
   ShadcnStyleId,
-  { rest: StyleHandle; hover: StyleHandle; focus: StyleHandle }
+  { rest: StyleTokens; hover: StyleTokens; focus: StyleTokens }
 > = {
   vega: {
     rest: tw(
