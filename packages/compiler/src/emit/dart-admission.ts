@@ -210,8 +210,9 @@ function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
     if (SCALARS.has(t) || t === 'tokens') return true;
     const inner = lookupDataType(types, t);
     if (!inner || inner.kind === 'part' || inner.kind === 'parts') return false;
-    if (inner.kind === 'text-list' || inner.kind === 'number-list' || inner.kind === 'plain')
-      return true;
+    if (inner.kind === 'text-list' || inner.kind === 'number-list') return true;
+    // Null is one of its values, so null cannot also say that there is none.
+    if (inner.kind === 'plain') return optional;
     return (
       (inner.kind !== 'presence' && inner.kind !== 'nullable') ||
       (optional && value(inner.value, false))

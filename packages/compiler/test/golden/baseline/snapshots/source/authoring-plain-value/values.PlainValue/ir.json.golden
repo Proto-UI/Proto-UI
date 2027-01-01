@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
     "start": 289,
-    "end": 2269
+    "end": 2646
   },
   "props": [
     {
@@ -15,7 +15,7 @@
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
         "start": 388,
-        "end": 533
+        "end": 545
       },
       "default": {
         "kind": "text",
@@ -26,6 +26,7 @@
         "text",
         "number",
         "nan",
+        "negative",
         "boolean",
         "texts",
         "numbers"
@@ -37,8 +38,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-        "start": 541,
-        "end": 579
+        "start": 553,
+        "end": 591
       },
       "default": {
         "kind": "text",
@@ -51,8 +52,8 @@
       "type": "number",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-        "start": 587,
-        "end": 625
+        "start": 599,
+        "end": 637
       },
       "default": {
         "kind": "number",
@@ -65,8 +66,8 @@
       "type": "number",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-        "start": 633,
-        "end": 669
+        "start": 645,
+        "end": 681
       },
       "default": {
         "kind": "number",
@@ -79,8 +80,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-        "start": 677,
-        "end": 716
+        "start": 689,
+        "end": 728
       },
       "default": {
         "kind": "bool",
@@ -93,8 +94,8 @@
       "type": "data:0",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-        "start": 724,
-        "end": 768
+        "start": 736,
+        "end": 780
       },
       "default": {
         "kind": "texts",
@@ -107,8 +108,8 @@
       "type": "data:1",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-        "start": 776,
-        "end": 820
+        "start": 788,
+        "end": 832
       },
       "default": {
         "kind": "numbers",
@@ -118,7 +119,22 @@
   ],
   "consumes": [],
   "provides": [],
-  "fields": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_kept:7",
+        "name": "kept",
+        "type": "data:2",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+          "start": 2218,
+          "end": 2291
+        }
+      },
+      "init": "init_kept:8"
+    }
+  ],
   "signals": [],
   "capabilities": [],
   "behaviors": [
@@ -129,8 +145,8 @@
         "type": "data:2",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-          "start": 880,
-          "end": 1467
+          "start": 892,
+          "end": 1546
         }
       },
       "phase": "pure",
@@ -144,8 +160,8 @@
             "type": "text",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-              "start": 904,
-              "end": 931
+              "start": 916,
+              "end": 943
             }
           },
           "value": {
@@ -154,8 +170,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-            "start": 898,
-            "end": 932
+            "start": 910,
+            "end": 944
           }
         },
         {
@@ -166,8 +182,8 @@
             "type": "number",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-              "start": 945,
-              "end": 972
+              "start": 957,
+              "end": 984
             }
           },
           "value": {
@@ -176,8 +192,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-            "start": 939,
-            "end": 973
+            "start": 951,
+            "end": 985
           }
         },
         {
@@ -213,8 +229,8 @@
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-                "start": 1013,
-                "end": 1043
+                "start": 1025,
+                "end": 1055
               }
             },
             "else": {
@@ -248,8 +264,8 @@
                 ],
                 "source": {
                   "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-                  "start": 1084,
-                  "end": 1115
+                  "start": 1096,
+                  "end": 1127
                 }
               },
               "else": {
@@ -291,8 +307,8 @@
                   ],
                   "source": {
                     "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-                    "start": 1157,
-                    "end": 1177
+                    "start": 1169,
+                    "end": 1189
                   }
                 },
                 "else": {
@@ -308,7 +324,7 @@
                       "kind": "lit",
                       "value": {
                         "kind": "text",
-                        "value": "boolean"
+                        "value": "negative"
                       }
                     },
                     "operandType": "text"
@@ -320,14 +336,25 @@
                     "type": "data:2",
                     "args": [
                       {
-                        "kind": "prop",
-                        "id": "prop:on"
+                        "kind": "bin",
+                        "op": "mul",
+                        "left": {
+                          "kind": "ref",
+                          "id": "v_zero:3"
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "number",
+                            "bits": "bff0000000000000"
+                          }
+                        }
                       }
                     ],
                     "source": {
                       "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-                      "start": 1227,
-                      "end": 1254
+                      "start": 1238,
+                      "end": 1256
                     }
                   },
                   "else": {
@@ -343,7 +370,7 @@
                         "kind": "lit",
                         "value": {
                           "kind": "text",
-                          "value": "texts"
+                          "value": "boolean"
                         }
                       },
                       "operandType": "text"
@@ -356,13 +383,13 @@
                       "args": [
                         {
                           "kind": "prop",
-                          "id": "prop:labels"
+                          "id": "prop:on"
                         }
                       ],
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
                         "start": 1306,
-                        "end": 1337
+                        "end": 1333
                       }
                     },
                     "else": {
@@ -378,7 +405,7 @@
                           "kind": "lit",
                           "value": {
                             "kind": "text",
-                            "value": "numbers"
+                            "value": "texts"
                           }
                         },
                         "operandType": "text"
@@ -391,25 +418,61 @@
                         "args": [
                           {
                             "kind": "prop",
-                            "id": "prop:values"
+                            "id": "prop:labels"
                           }
                         ],
                         "source": {
                           "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-                          "start": 1395,
-                          "end": 1426
+                          "start": 1385,
+                          "end": 1416
                         }
                       },
                       "else": {
-                        "kind": "capOp",
-                        "cap": "data",
-                        "op": "none",
-                        "type": "data:2",
-                        "args": [],
-                        "source": {
-                          "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-                          "start": 1447,
-                          "end": 1460
+                        "kind": "cond",
+                        "test": {
+                          "kind": "bin",
+                          "op": "eq",
+                          "left": {
+                            "kind": "ref",
+                            "id": "v_kind:2"
+                          },
+                          "right": {
+                            "kind": "lit",
+                            "value": {
+                              "kind": "text",
+                              "value": "numbers"
+                            }
+                          },
+                          "operandType": "text"
+                        },
+                        "then": {
+                          "kind": "capOp",
+                          "cap": "data",
+                          "op": "of",
+                          "type": "data:2",
+                          "args": [
+                            {
+                              "kind": "prop",
+                              "id": "prop:values"
+                            }
+                          ],
+                          "source": {
+                            "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+                            "start": 1474,
+                            "end": 1505
+                          }
+                        },
+                        "else": {
+                          "kind": "capOp",
+                          "cap": "data",
+                          "op": "none",
+                          "type": "data:2",
+                          "args": [],
+                          "source": {
+                            "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+                            "start": 1526,
+                            "end": 1539
+                          }
                         }
                       }
                     }
@@ -420,8 +483,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-            "start": 980,
-            "end": 1461
+            "start": 992,
+            "end": 1540
           }
         }
       ],
@@ -499,8 +562,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-          "start": 1518,
-          "end": 2119
+          "start": 1597,
+          "end": 2198
         }
       },
       "phase": "pure",
@@ -514,8 +577,8 @@
             "type": "data:2",
             "source": {
               "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-              "start": 1542,
-              "end": 1565
+              "start": 1621,
+              "end": 1644
             }
           },
           "value": {
@@ -524,8 +587,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-            "start": 1536,
-            "end": 1566
+            "start": 1615,
+            "end": 1645
           }
         },
         {
@@ -598,8 +661,8 @@
                                               ],
                                               "source": {
                                                 "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-                                                "start": 1606,
-                                                "end": 1625
+                                                "start": 1685,
+                                                "end": 1704
                                               }
                                             }
                                           ]
@@ -630,15 +693,15 @@
                                           ],
                                           "source": {
                                             "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-                                            "start": 1666,
-                                            "end": 1688
+                                            "start": 1745,
+                                            "end": 1767
                                           }
                                         }
                                       ],
                                       "source": {
                                         "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-                                        "start": 1650,
-                                        "end": 1689
+                                        "start": 1729,
+                                        "end": 1768
                                       }
                                     }
                                   },
@@ -697,8 +760,8 @@
                                     "args": [],
                                     "source": {
                                       "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-                                      "start": 1788,
-                                      "end": 1801
+                                      "start": 1867,
+                                      "end": 1880
                                     }
                                   },
                                   "operandType": "data:2"
@@ -738,8 +801,8 @@
                                 ],
                                 "source": {
                                   "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-                                  "start": 1844,
-                                  "end": 1874
+                                  "start": 1923,
+                                  "end": 1953
                                 }
                               },
                               "operandType": "data:2"
@@ -779,8 +842,8 @@
                             ],
                             "source": {
                               "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-                              "start": 1919,
-                              "end": 1950
+                              "start": 1998,
+                              "end": 2029
                             }
                           },
                           "operandType": "data:2"
@@ -820,8 +883,8 @@
                         ],
                         "source": {
                           "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-                          "start": 1994,
-                          "end": 2025
+                          "start": 2073,
+                          "end": 2104
                         }
                       },
                       "operandType": "data:2"
@@ -861,8 +924,8 @@
                     ],
                     "source": {
                       "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-                      "start": 2071,
-                      "end": 2102
+                      "start": 2150,
+                      "end": 2181
                     }
                   },
                   "operandType": "data:2"
@@ -872,8 +935,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-            "start": 1573,
-            "end": 2113
+            "start": 1652,
+            "end": 2192
           }
         }
       ],
@@ -887,13 +950,126 @@
     },
     {
       "binding": {
-        "id": "text:7",
+        "id": "init_kept:8",
+        "name": "init_kept",
+        "type": "data:2",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+          "start": 2269,
+          "end": 2288
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "capOp",
+            "cap": "data",
+            "op": "none",
+            "type": "data:2",
+            "args": [],
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+              "start": 2275,
+              "end": 2288
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+            "start": 2275,
+            "end": 2288
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_kept:9",
+        "name": "proj_kept",
+        "type": "data:2",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+          "start": 2322,
+          "end": 2326
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_kept:7"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_kept:7"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+            "start": 2322,
+            "end": 2326
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_keep:10",
+        "name": "keep",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+          "start": 2429,
+          "end": 2490
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_given",
+          "name": "given",
+          "type": "data:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+            "start": 2435,
+            "end": 2440
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_kept:7",
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "ref",
+              "id": "p_0_given"
+            },
+            "field": "value"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+            "start": 2455,
+            "end": 2482
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "text:11",
         "name": "text",
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-          "start": 2242,
-          "end": 2258
+          "start": 2619,
+          "end": 2635
         }
       },
       "phase": "pure",
@@ -907,8 +1083,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-            "start": 2242,
-            "end": 2258
+            "start": 2619,
+            "end": 2635
           }
         }
       ],
@@ -921,6 +1097,10 @@
   "created": [],
   "projections": [
     {
+      "name": "kept",
+      "fn": "proj_kept:9"
+    },
+    {
       "name": "value",
       "fn": "drv_value:1"
     },
@@ -929,25 +1109,30 @@
       "fn": "drv_report:4"
     }
   ],
-  "actions": [],
+  "actions": [
+    {
+      "name": "keep",
+      "fn": "act_keep:10"
+    }
+  ],
   "view": {
     "kind": "element",
     "tag": "span",
     "children": [
       {
         "kind": "text",
-        "value": "text:7",
+        "value": "text:11",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-          "start": 2242,
-          "end": 2258
+          "start": 2619,
+          "end": 2635
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-      "start": 2221,
-      "end": 2260
+      "start": 2598,
+      "end": 2637
     }
   },
   "types": [
@@ -955,24 +1140,43 @@
       "kind": "text-list",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-        "start": 724,
-        "end": 768
+        "start": 736,
+        "end": 780
       }
     },
     {
       "kind": "number-list",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-        "start": 776,
-        "end": 820
+        "start": 788,
+        "end": 832
       }
     },
     {
       "kind": "plain",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
-        "start": 848,
-        "end": 1468
+        "start": 860,
+        "end": 1547
+      }
+    },
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "value",
+          "type": "data:2",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+            "start": 2384,
+            "end": 2412
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-plain-value/values.proto.ts.txt",
+        "start": 2384,
+        "end": 2412
       }
     }
   ],

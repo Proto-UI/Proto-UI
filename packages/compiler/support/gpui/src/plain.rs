@@ -31,24 +31,34 @@ impl Plain {
         }
     }
 
+    /// Whether it is no longer what it was. Here NaN is NaN, and zero is not negative zero.
     pub fn differs(&self, other: &Self) -> bool {
         match (self, other) {
-            (Self::Empty, Self::Empty) => false,
-            (Self::Text(a), Self::Text(b)) => a != b,
             (Self::Number(a), Self::Number(b)) => crate::diff_f64(*a, *b),
-            (Self::Boolean(a), Self::Boolean(b)) => a != b,
-            (Self::Texts(a), Self::Texts(b)) => a != b,
             (Self::Numbers(a), Self::Numbers(b)) => {
                 a.len() != b.len() || a.iter().zip(b).any(|(a, b)| crate::diff_f64(*a, *b))
             }
-            _ => true,
+            _ => self != other,
         }
     }
 }
 
 impl PartialEq for Plain {
     fn eq(&self, other: &Self) -> bool {
-        !self.differs(other)
+        match (self, other) {
+            (Self::Empty, Self::Empty) => true,
+            (Self::Text(a), Self::Text(b)) => a == b,
+            (Self::Number(a), Self::Number(b)) => a == b,
+            (Self::Boolean(a), Self::Boolean(b)) => a == b,
+            (Self::Texts(a), Self::Texts(b)) => a == b,
+            (Self::Numbers(a), Self::Numbers(b)) => a == b,
+            // Nothing tells two empty lists apart.
+            (Self::Texts(texts), Self::Numbers(numbers))
+            | (Self::Numbers(numbers), Self::Texts(texts)) => {
+                texts.is_empty() && numbers.is_empty()
+            }
+            _ => false,
+        }
     }
 }
 

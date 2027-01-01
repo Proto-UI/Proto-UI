@@ -12,7 +12,7 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
-    use ::proto_ui_gpui_support as p;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
@@ -30,6 +30,15 @@ mod __pui_generated {
     }
 
     pub type PlainValueData2 = p::Plain;
+
+    fn __pui_changed_2(l: &PlainValueData2, r: &PlainValueData2) -> bool {
+        l.differs(r)
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct PlainValueData3 {
+        pub value: PlainValueData2,
+    }
 
     #[derive(Clone, Debug)]
     pub struct PlainValueProps {
@@ -64,11 +73,16 @@ mod __pui_generated {
 
     #[derive(Clone, Debug)]
     pub struct PlainValueProjection {
+        kept: PlainValueData2,
         value: PlainValueData2,
         report: String,
     }
 
     impl PlainValueProjection {
+        pub fn kept(&self) -> &PlainValueData2 {
+            &self.kept
+        }
+
         pub fn value(&self) -> &PlainValueData2 {
             &self.value
         }
@@ -81,13 +95,33 @@ mod __pui_generated {
     pub struct PlainValue {
         props: PlainValueProps,
         style_projection: Option<Box<dyn Fn(&PlainValueProjection, &mut Sty)>>,
+        field_0: PlainValueData2,
+    }
+
+    pub struct PlainValueActions<'a, 'app> {
+        owner: &'a mut PlainValue,
+        cx: &'a mut Cx<'app, PlainValue>,
+    }
+
+    impl PlainValueActions<'_, '_> {
+        pub fn keep(&mut self, arg_0: PlainValueData3) -> ActionOutcome {
+            p::dispatch_action(
+                true,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_action_5(__pui_c, arg_0),
+                |_, _| {},
+            )
+        }
     }
 
     impl PlainValue {
         pub fn new(props: PlainValueProps) -> Self {
+            let field_0 = p::Plain::Empty;
             Self {
                 props,
                 style_projection: None,
+                field_0,
             }
         }
 
@@ -103,6 +137,7 @@ mod __pui_generated {
             let __pui_cse_0 = self.props.kind.as_str();
             let __pui_cse_1 = self.props.words.as_str();
             PlainValueProjection {
+                kept: (&self.field_0).clone(),
                 value: Self::__pui_fn_0(
                     __pui_cse_0,
                     self.props.zero,
@@ -124,7 +159,7 @@ mod __pui_generated {
             }
         }
 
-        pub fn set_props(&mut self, props: PlainValueProps, cx: &mut Cx<Self>) {
+        pub fn set_props(&mut self, props: PlainValueProps, cx: &mut Cx<Self>) -> ActionOutcome {
             let changed = self.props.kind != props.kind
                 || self.props.words != props.words
                 || p::diff_f64(self.props.amount, props.amount)
@@ -136,6 +171,23 @@ mod __pui_generated {
             if changed {
                 cx.notify();
             }
+            ActionOutcome::Committed
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> PlainValueActions<'a, 'app> {
+            PlainValueActions { owner: self, cx }
+        }
+
+        fn __pui_action_5(&mut self, cx: &mut Cx<Self>, arg_0: PlainValueData3) -> ActionOutcome {
+            let __prev_0 = self.field_0.clone();
+            self.field_0 = (&arg_0.value).clone();
+            if __pui_changed_2(&__prev_0, &self.field_0) {
+                cx.notify();
+            }
+            ActionOutcome::Committed
         }
 
         fn __pui_fn_0(
@@ -158,16 +210,20 @@ mod __pui_generated {
                     if local_1.as_str() == "nan" {
                         p::Plain::from(local_2 / local_2)
                     } else {
-                        if local_1.as_str() == "boolean" {
-                            p::Plain::from(p4)
+                        if local_1.as_str() == "negative" {
+                            p::Plain::from(local_2 * -1.0)
                         } else {
-                            if local_1.as_str() == "texts" {
-                                p::Plain::from(p5.clone())
+                            if local_1.as_str() == "boolean" {
+                                p::Plain::from(p4)
                             } else {
-                                if local_1.as_str() == "numbers" {
-                                    p::Plain::from(p6.clone())
+                                if local_1.as_str() == "texts" {
+                                    p::Plain::from(p5.clone())
                                 } else {
-                                    p::Plain::Empty
+                                    if local_1.as_str() == "numbers" {
+                                        p::Plain::from(p6.clone())
+                                    } else {
+                                        p::Plain::Empty
+                                    }
                                 }
                             }
                         }

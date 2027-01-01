@@ -167,15 +167,24 @@ bool sameOptNumber(double? a, double? b) =>
 
 bool sameValue(Object? a, Object? b) => a == b;
 
-/// Whether two values of a form are the same: null, a text, a number, a boolean or a list.
+/// Whether two values of a form are equal: null, a text, a number, a boolean or a list.
+bool protoEqualPlain(Object? a, Object? b) => a is List && b is List
+    ? a.isEmpty && b.isEmpty ||
+          a is List<double> == b is List<double> &&
+              a.length == b.length &&
+              !a.indexed.any((item) => item.$2 != b[item.$1])
+    : a == b;
+
+/// Whether a value of a form stays what it was. Here NaN is NaN, and zero is not negative zero.
 bool samePlain(Object? a, Object? b) {
   if (a is double && b is double) return sameNumber(a, b);
   if (a is List<double> && b is List<double>) {
     if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) if (!sameNumber(a[i], b[i])) return false;
+    for (var i = 0; i < a.length; i++)
+      if (!sameNumber(a[i], b[i])) return false;
     return true;
   }
-  return a is List<String> && b is List<String> ? sameTokens(a, b) : a == b;
+  return protoEqualPlain(a, b);
 }
 
 /// A value of a form as an application gives it: a list is copied, a whole number is a double.
@@ -193,8 +202,10 @@ Object? protoPlain(Object? value) => switch (value) {
   ),
 };
 
-int protoPlainHash(Object? value) =>
-    value is List ? Object.hashAll(value) : value.hashCode;
+// `-0.0 == 0.0`, so both must hash alike.
+int protoPlainHash(Object? value) => value is List
+    ? Object.hashAll(value.map((item) => item == 0 ? 0 : item))
+    : (value == 0 ? 0 : value).hashCode;
 
 /// Whether a value of a form says that nothing was given.
 bool protoIsEmptyPlain(Object? value) =>
