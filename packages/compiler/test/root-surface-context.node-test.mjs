@@ -18,7 +18,10 @@ const fileName = fileURLToPath(entry);
 // Reuse the live Context fixture, including its two identity-distinct keys and reader.
 // Only OTHER moves into a zero-node hook; LEVEL remains the standalone provider's own offer.
 const source = readFileSync(entry, 'utf8')
-  .replace('createContextKey, definePrototype', 'createContextKey, defineAsHook, definePrototype')
+  .replace(
+    'createContextKey,\n  definePrototype',
+    'createContextKey,\n  defineAsHook,\n  definePrototype'
+  )
   .replace(
     'export default definePrototype({',
     `export const asContextProvider = defineAsHook({
@@ -60,7 +63,17 @@ test('Context hook and standalone provider share one explicit owner across six t
   assert.equal(Object.hasOwn(runtime.asContextProvider.definition, 'rootSurface'), false);
   assert.deepEqual(runtime.default.rootSurface, {
     resolution: { kind: 'host' },
-    layout: { kind: 'neutral' },
+    layout: {
+      kind: 'explicit',
+      targets: {
+        react: 'block',
+        vue3: 'block',
+        vue2: 'block',
+        'web-components': 'block',
+        gpui: 'box',
+        flutter: 'box',
+      },
+    },
   });
 
   const result = produce(source);
@@ -85,40 +98,25 @@ test('Context hook and standalone provider share one explicit owner across six t
 
   for (const [target, emit] of Object.entries(allEmitters)) {
     await t.test(target, () => {
-      // The existing fixture's neutral provider has composed children. GPUI must not
-      // silently turn this into a box or claim a supported native boxless carrier.
-      if (target === 'gpui') {
-        const unsupported = (error) => {
-          assert.equal(error.code, 'host-lowering');
-          assert.match(
-            error.message,
-            /gpui: Root Surface boxless conditional or composed children; no faithful native carrier mapping is implemented/
-          );
-          return true;
-        };
-        assert.throws(() => analyzeComponent(component, target), unsupported);
-        assert.throws(() => emit(component), unsupported);
-        return;
-      }
+      // The migrated provider declares an explicit host carrier: block on Web targets,
+      // box on the native targets. No target may invent a second carrier for the hook.
       const unit = analyzeComponent(component, target);
       assert.equal(unit.bodies.size, 2, 'only the provider and its existing reader own surfaces');
       const owner = unit.bodies.get(component.id).resolvedRootSurface;
       assert.equal(owner.owner, 'root-surface');
       assert.deepEqual(owner.resolution, { kind: 'host' });
-      assert.equal(owner.layout, target === 'flutter' ? 'boxless' : 'contents');
+      assert.equal(owner.layout, target === 'flutter' || target === 'gpui' ? 'box' : 'block');
       assert.equal(owner.shell, 'same');
       assert.equal(owner.splitSurface, false, 'the standalone provider has no second carrier');
       const generated = emit(component);
       assert.ok(generated.length > 0);
-      if (target !== 'flutter') typecheckNativeModule(generated, target);
+      if (['react', 'vue3', 'vue2', 'web-components'].includes(target))
+        typecheckNativeModule(generated, target);
     });
   }
 
   // A hook cannot supply a standalone surface implicitly, in source or raw IR.
-  const missingSource = source.replace(
-    "  rootSurface: { resolution: { kind: 'host' }, layout: { kind: 'neutral' } },\n",
-    ''
-  );
+  const missingSource = source.replace(/  rootSurface: \{[\s\S]*?\n  \},\n/, '');
   assert.notEqual(missingSource, source);
   assert.throws(
     () => evaluate(missingSource),

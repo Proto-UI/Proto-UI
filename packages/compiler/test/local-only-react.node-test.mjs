@@ -27,7 +27,8 @@ test('a proven local React counter uses native state and handles batched clicks'
         run.set(count, run.get(count) + 1);
       });
       def.event.on('press.commit', increment);
-      return view => view.get(count) === 2 ? 'two' : view.get(count) === 1 ? 'one' : 'zero';
+      const label = def.derive('label', read => read.get(count) === 2 ? 'two' : read.get(count) === 1 ? 'one' : 'zero');
+      return view => view.get(label);
     } });
   `
   );

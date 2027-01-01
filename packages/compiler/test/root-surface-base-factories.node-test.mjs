@@ -58,7 +58,7 @@ for (const [part, tag] of [
         part === 'native-file-input/root'
           ? ['gpui', 'flutter'].includes(target)
             ? /does not implement capability file-picker/
-            : /focus with file-picker on one root/
+            : null
           : target === 'gpui'
             ? /does not implement capability image-view/
             : null;

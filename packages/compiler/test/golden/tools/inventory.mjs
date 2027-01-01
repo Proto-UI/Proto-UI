@@ -139,6 +139,7 @@ if (command === 'generate') {
   const str = (value) => JSON.stringify(value);
   const shared = new Map();
   for (const { entry } of observed.values()) {
+    if (entry.kind === 'ir') continue;
     const { id, dir, entry: selected, fileName, publicName, exportName, ...input } = entry;
     const key = JSON.stringify(canonical(input));
     if (!shared.has(key)) shared.set(key, { key: `input_${hash(input).slice(0, 16)}`, input });
@@ -164,7 +165,9 @@ if (command === 'generate') {
     '',
     'export const MANIFEST = [',
   ];
-  const list = [...observed.values()].sort((a, b) => a.entry.id.localeCompare(b.entry.id));
+  const list = [...observed.values()]
+    .filter(({ entry }) => entry.kind !== 'ir')
+    .sort((a, b) => a.entry.id.localeCompare(b.entry.id));
   for (const { entry, tests } of list) {
     lines.push('  {');
     lines.push(`    id: ${str(entry.id)},`);

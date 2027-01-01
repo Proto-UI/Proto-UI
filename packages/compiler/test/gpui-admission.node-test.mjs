@@ -107,7 +107,7 @@ test('unrecorded GPUI admission classes keep their diagnostics and bindings', ()
   for (const [ir, message, bindings] of [
     [
       pressed,
-      'packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt:3113-3169: GPUI: accessible pressed requires a root with a native button role.',
+      'packages/compiler/test/fixtures/authoring-ownership/owner.proto.ts.txt:3354-3385: GPUI: accessible pressed requires a root with a native button role.',
       ['OwnershipButton', 'proj_pressed:35'],
     ],
     [

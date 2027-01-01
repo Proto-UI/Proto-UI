@@ -259,13 +259,7 @@ test('corpus observer programs print natively and match goldens', async () => {
     assert.equal(produced.status, 'produced', id);
     const rust = emitGpui(produced.component);
     assert.ok(rust.startsWith('#[allow(\n'), `${id} did not use native Rust AST printer`);
-    let expected = baseline.get(`${id}/gpui.rs.golden`);
-    if (id.endsWith('.ControlledNumber')) {
-      // The explicit derived caption adds one pure binding before the synthetic initializer.
-      // Pin the new spelling in the expected program; do not normalize generated output.
-      assert.equal(expected.match(/\b__pui_fn_6\b/g)?.length, 2);
-      expected = expected.replaceAll('__pui_fn_6', '__pui_fn_7');
-    }
+    const expected = baseline.get(`${id}/gpui.rs.golden`);
     assert.equal(rust, expected, `${id} golden mismatch`);
   }
 });

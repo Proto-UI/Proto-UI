@@ -430,8 +430,14 @@ export function observe(records) {
   const ids = new Set();
   for (const [key, item] of observed) {
     const entry = item.entry;
+    // IR fixtures keep the `ir/<module>/<export>` id assigned by irEntries();
+    // they are never re-labelled from publicName/exportName/selected.
+    if (entry.kind === 'ir') continue;
     const selected = entry.entry ?? entry.fileName;
-    const label = (entry.publicName ?? entry.exportName).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const label = (entry.publicName ?? entry.exportName ?? entry.export).replace(
+      /[^a-zA-Z0-9_-]/g,
+      '_'
+    );
     entry.id = `${entry.kind}/${selected.replace(/^<repo>\//, '').replace(/\.[^/.]+$/, '')}/${label}-${hash(JSON.parse(key)).slice(0, 16)}`;
     if (ids.has(entry.id)) anomalies.push(`canonical id collision: ${entry.id}`);
     ids.add(entry.id);

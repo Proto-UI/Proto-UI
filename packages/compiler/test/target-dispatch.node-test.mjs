@@ -995,14 +995,11 @@ test('lint CLI stays synchronous and loads target printers only for target admis
   assert.deepEqual(noPrototype.targetsDuringAction, []);
   assert.deepEqual(noPrototype.requireCacheAfterAction, []);
 
+  // A lint-only comment rewrite keeps the source distinct from the shared badge fixture
+  // without changing its produced IR (the loop form is unavailable to the lint compiler).
   const lintBadgeSource = badgeSource.replace(
-    `    for (const tone of ['online', 'connecting', 'reconnecting', 'local']) {
-      def.rule({ when: (read) => read.get(props.tone) === tone, style: badgeStyle(tone) });
-    }`,
-    `    def.rule({ when: (read) => read.get(props.tone) === 'online', style: badgeStyle('online') });
-    def.rule({ when: (read) => read.get(props.tone) === 'connecting', style: badgeStyle('connecting') });
-    def.rule({ when: (read) => read.get(props.tone) === 'reconnecting', style: badgeStyle('reconnecting') });
-    def.rule({ when: (read) => read.get(props.tone) === 'local', style: badgeStyle('local') });`
+    '// Shared badge fixture: the declared span owns paint; its dot remains a local child.',
+    '// Lint variant of the shared badge fixture: the declared span owns paint.'
   );
   assert.notEqual(lintBadgeSource, badgeSource);
   const { source, component } = produceIn(root, 'badge.proto.ts', lintBadgeSource);

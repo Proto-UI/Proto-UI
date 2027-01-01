@@ -173,7 +173,12 @@ test('handwritten behavior fixtures declare a separate carrier rather than borro
     flutterFocusProbe,
   ]) {
     const ir = make();
-    assert.deepEqual(ir.rootSurface.resolution, { kind: 'materialized' });
+    // flutterLocalCounter owns a declared button carrier; every other fixture here
+    // declares a separate materialized carrier rather than borrowing its template root.
+    assert.deepEqual(
+      ir.rootSurface.resolution,
+      make === flutterLocalCounter ? { kind: 'declared', tag: 'button' } : { kind: 'materialized' }
+    );
     assert.equal(ir.rootSurface.layout.kind, 'explicit');
     assert.doesNotThrow(() => validateComponent(ir), make.name);
   }
