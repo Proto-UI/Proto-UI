@@ -9,7 +9,13 @@ import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { compileComponent, PROTO_TARGETS } from '@proto.ui/compiler/browser';
 import { emitTargetSync } from '@proto.ui/compiler/target-dispatch';
+import { HTML_ELEMENT_MEMBERS } from '../src/hosts/web-components/html-element-members.generated.ts';
+import { htmlElementMembers } from '../src/support/typescript-lib-members.ts';
 import { readonlyBadge } from './fixtures/backend-programs.ts';
+
+test('portable Web Components names match the installed TypeScript DOM library', () => {
+  assert.deepEqual(HTML_ELEMENT_MEMBERS, htmlElementMembers());
+});
 
 test('browser compiler lowers each official target through the shared checked pipeline', async () => {
   const component = readonlyBadge();
@@ -117,8 +123,8 @@ test('browser bundle emits six targets in Chromium without Node globals and load
   });
   assert.equal(again.code, outputs.get('react'));
   assert.equal(targetRequests().length, PROTO_TARGETS.length);
-  const invalid = await page.evaluate(
-    async (request) => {
+  const diagnostic = (request) =>
+    page.evaluate(async (request) => {
       try {
         await window.compiler.compileComponent(request);
       } catch (error) {
@@ -129,10 +135,13 @@ test('browser bundle emits six targets in Chromium without Node globals and load
           source: error.source,
         };
       }
-    },
-    { component: { ...component, version: -1 }, target: 'react' }
-  );
+    }, request);
+  const invalid = await diagnostic({ component: { ...component, version: -1 }, target: 'react' });
   assert.equal(invalid.name, 'ComponentIRDiagnostic');
   assert.equal(invalid.category, 'invalid-ir');
+  const collision = structuredClone(component);
+  collision.props[0].name = 'title';
+  const reserved = await diagnostic({ component: collision, target: 'web-components' });
+  assert.equal(reserved.code, 'host-name');
   assert.deepEqual(errors, []);
 });

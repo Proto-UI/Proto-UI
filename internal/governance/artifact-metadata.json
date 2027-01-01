@@ -4,6 +4,20 @@
     {
       "committed": true,
       "manualEdit": false,
+      "id": "compiler-html-element-members",
+      "paths": ["packages/compiler/src/hosts/web-components/html-element-members.generated.ts"],
+      "command": "node scripts/build/generate-html-element-members.mjs",
+      "inputs": [
+        "packages/compiler/src/support/typescript-lib-members.ts",
+        "TypeScript lib.dom.d.ts and lib.es2022.d.ts"
+      ],
+      "version": "TypeScript pinned in packages/compiler/package.json",
+      "checkCommand": "node --test packages/compiler/test/browser.node-test.mjs",
+      "checkKind": "invariant-test"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
       "id": "compiler-golden-manifest",
       "paths": ["packages/compiler/test/golden/manifest.mjs"],
       "command": "node packages/compiler/test/golden/tools/inventory.mjs generate \"$GOLDEN_INVENTORY\"",

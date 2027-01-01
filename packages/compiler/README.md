@@ -238,7 +238,7 @@ Static `COMPILER_STATUS.frontend` remains `partial` with `analysisComplete: fals
 
 `sourceClosure.digest` binds source bytes, dependency resolution and configuration probes. `analysisConfigurationHash` also includes selected analysis configuration. These identities help compare input snapshots; they do not replace behavioral conformance evidence.
 
-The `compile` exit codes are 0 for successful emission, 1 for invalid source/IR or a compilation error, 2 for unavailable source/target support or an unbound extern, and 64 for invalid invocation. The package root and `/browser` expose lightweight `COMPILER_STATUS` metadata, not a browser compiler service.
+The `compile` exit codes are 0 for successful emission, 1 for invalid source/IR or a compilation error, 2 for unavailable source/target support or an unbound extern, and 64 for invalid invocation. The package root and `/browser` expose `COMPILER_STATUS` metadata. The [browser entry](#compile-checked-ir-in-a-browser) also compiles checked IR.
 
 ## Verification
 

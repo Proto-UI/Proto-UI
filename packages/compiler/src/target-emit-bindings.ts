@@ -1,7 +1,7 @@
 /** Shared target selection. A target printer loads only when requested. */
 import type * as RustAst from './emit/rust-ast.ts';
 import type { ComponentIR, ProtoTarget } from './ir.ts';
-import type { EmittedArtifact } from './sourcemap.ts';
+import type { EmittedArtifact } from './source-map.ts';
 import type { EsmTarget, ExternBindingDocument } from './targets/extern-bindings.ts';
 import type { SharedModules } from './shared-declarations.ts';
 import type { SharedFunctions, SharedPureModuleItem } from './shared-functions.ts';
