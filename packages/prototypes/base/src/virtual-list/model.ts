@@ -1,3 +1,5 @@
+import { selectWindowRange } from '@proto.ui/core/internal';
+
 export type WindowRange = Readonly<{ start: number; end: number }>;
 export type WindowRequest = WindowRange &
   Readonly<{ generation: number; revision: number; keys: readonly string[] }>;
@@ -129,31 +131,20 @@ export function createWindowedCollection(
       invalidate();
     },
     propose(start, end) {
-      if (
-        !Number.isSafeInteger(start) ||
-        !Number.isSafeInteger(end) ||
-        start < 0 ||
-        end < start ||
-        end > keys.length
-      ) {
+      const range = selectWindowRange(keys.length, start, end, overscan, limit);
+      if (!range) {
         status = 'unavailable';
         return null;
       }
-      const visible = end - start;
-      if (visible > limit) {
-        status = 'unavailable';
-        return null;
-      }
-      let from = Math.max(0, start - overscan),
-        to = Math.min(keys.length, end + overscan);
-      if (to - from > limit) {
-        from = Math.max(0, start - Math.floor((limit - visible) / 2));
-        to = Math.min(keys.length, from + limit);
-      }
-      requested = { start: from, end: to };
+      requested = range;
       status = 'requesting';
       generation++;
-      return { ...requested, generation, revision, keys: Object.freeze(keys.slice(from, to)) };
+      return {
+        ...requested,
+        generation,
+        revision,
+        keys: Object.freeze(keys.slice(range.start, range.end)),
+      };
     },
     isRequestCurrent(request) {
       return (
