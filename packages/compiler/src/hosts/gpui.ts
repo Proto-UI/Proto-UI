@@ -197,8 +197,10 @@ export const gpuiHost: RustHost = {
           cx,
         ])
       );
-    if (cap === 'scroll')
-      return stmt(rMethod(rField(selfPath, 'scroll'), 'move_to', [...args, cx]));
+    if (cap === 'scroll') {
+      const method = op.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+      return stmt(rMethod(rField(selfPath, 'scroll'), method, [...args, cx]));
+    }
     if (cap === 'presence')
       return stmt(
         rMethod(rField(selfPath, 'presence_controls'), 'ask', [

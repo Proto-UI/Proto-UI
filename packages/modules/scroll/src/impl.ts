@@ -88,6 +88,8 @@ export class ScrollModuleImpl extends ModuleBase {
   private snapshotEpoch = 0;
   /** A move that was asked for before the surface was there. Another axis drops it. */
   private waiting: { position: number; behavior: 'smooth' | 'instant' } | null = null;
+  /** Whether the surface is not to follow its end once it is there. */
+  private waitingPause = false;
   private retired = false;
   private attachingLease: { epoch: number; requests: LeaseCommand[] } | null = null;
 
@@ -241,12 +243,13 @@ export class ScrollModuleImpl extends ModuleBase {
   }
 
   /** One axis, which a handle can still change before the surface is there. */
-  declareAxis(mode: unknown, preserveAnchor: boolean): void {
+  declareAxis(mode: unknown, preserveAnchor: boolean, followsEnd: boolean): void {
     const axes = mode === 'horizontal' ? mode : 'vertical';
     this.configure({
       axes,
       projection: 'system',
       anchor: preserveAnchor ? { mode: 'preserve-visible', axis: axes } : ANCHOR_OFF,
+      ...(followsEnd ? { endFollow: { mode: 'while-at-end', axis: axes } } : {}),
     });
   }
 
@@ -276,6 +279,19 @@ export class ScrollModuleImpl extends ModuleBase {
     } as const;
     const { kind } = this.request({ kind: 'to', axis, ...move });
     this.waiting = kind === 'rejected' ? move : null;
+  }
+
+  /** Before the surface is there it is about to go to its end, unless something else waits. */
+  toEnd(): void {
+    if (this.retired || this.disposed) return;
+    this.waiting = null;
+    this.waitingPause = false;
+    this.request({ kind: 'to-end', axis: this.config.axes as ScrollAxis });
+  }
+
+  pauseLater(): void {
+    if (this.retired || this.disposed) return;
+    this.waitingPause = this.pauseFollowing().kind === 'rejected';
   }
 
   private refreshAttachment(): void {
@@ -409,6 +425,7 @@ export class ScrollModuleImpl extends ModuleBase {
     if (phase === 'detached') {
       this.retired = true;
       this.waiting = null;
+      this.waitingPause = false;
       this.disconnect();
     }
   }
@@ -428,6 +445,7 @@ export class ScrollModuleImpl extends ModuleBase {
     this.mounted = false;
     this.retired = true;
     this.waiting = null;
+    this.waitingPause = false;
     const order = this.offAnatomyOrder;
     const targets = this.offAnatomyTargets;
     this.offAnatomyOrder = null;
@@ -673,10 +691,12 @@ export class ScrollModuleImpl extends ModuleBase {
       if (request.kind === 'pause-following') lease.pauseFollowing?.();
       else lease.request(request);
     }
-    const { waiting } = this;
-    if (!waiting || this.lease !== lease || !isCurrent()) return;
+    const { waiting, waitingPause } = this;
+    if (this.lease !== lease || !isCurrent()) return;
     this.waiting = null;
-    lease.request({ kind: 'to', axis: this.config.axes as ScrollAxis, ...waiting });
+    this.waitingPause = false;
+    if (waiting) lease.request({ kind: 'to', axis: this.config.axes as ScrollAxis, ...waiting });
+    if (waitingPause && this.lease === lease && isCurrent()) lease.pauseFollowing?.();
   }
 
   private createHostAttachment(

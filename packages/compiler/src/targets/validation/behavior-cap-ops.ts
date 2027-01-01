@@ -10,6 +10,7 @@ import {
   PLAIN_OPERATIONS,
   isPlainContent,
   listItemType,
+  SCROLL_COMMANDS,
 } from '../../ir.ts';
 import type { DataType, Expr, SourceSpan, Stmt, ValueType } from '../../ir.ts';
 import {
@@ -621,16 +622,22 @@ export function checkCapCallStmt(
   }
   if (stmt.cap === 'scroll') {
     const scroll = state.body.capabilities.find((cap) => cap.kind === 'scroll');
-    if (!scroll || scroll.mode === 'both' || stmt.op !== 'moveTo' || args.length !== 2)
+    const params = SCROLL_COMMANDS[stmt.op as keyof typeof SCROLL_COMMANDS];
+    if (
+      !scroll ||
+      scroll.mode === 'both' ||
+      params?.length !== args.length ||
+      (stmt.op !== 'moveTo' && !scroll.meta?.follow)
+    )
       return state.fail('ir-shape', stmt.source, `Invalid scroll call ${stmt.op}.`);
-    for (const [index, type] of (['number', 'bool'] as const).entries())
+    for (const [index, type] of params.entries())
       requireAssignable(
         state,
         stmt.args[index]!,
         args[index]!,
         type,
         stmt.source,
-        'scroll.moveTo argument'
+        `scroll.${stmt.op} argument`
       );
     return;
   }

@@ -333,6 +333,7 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     scroll.mode !== 'both' &&
     (!scroll.mode ||
       scroll.meta?.publish ||
+      scroll.meta?.follow ||
       [...info.behaviors.values()].some((facts) => facts.capOps.has('scroll.moveTo')))
   );
   const scrollGeometryName =

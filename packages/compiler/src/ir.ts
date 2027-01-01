@@ -366,6 +366,29 @@ export const SCROLL_FACTS = [
   ['vertical.canScrollBefore', 'bool', false],
   ['vertical.canScrollAfter', 'bool', false],
 ] as const;
+/** What a surface that follows its end tells besides. */
+export const FOLLOW_FACTS = [
+  ['atEnd', 'bool', true],
+  ['following', 'bool', true],
+] as const;
+/** The facts of a surface, in the order in which its host hands them over. */
+export const scrollFacts = (
+  scroll: CapabilityUse<'scroll'>
+): readonly (readonly [
+  key: string,
+  type: 'text' | 'bool' | 'number',
+  first: string | number | boolean,
+])[] => (scroll.meta?.follow ? [...SCROLL_FACTS, ...FOLLOW_FACTS] : SCROLL_FACTS);
+/** What an action can ask of a surface with one axis, and with which arguments. */
+export const SCROLL_COMMANDS = {
+  moveTo: ['number', 'bool'],
+  toEnd: [],
+  pauseFollowing: [],
+} as const satisfies Record<string, readonly ('number' | 'bool')[]>;
+export type ScrollCommand = keyof typeof SCROLL_COMMANDS;
+export const SCROLL_COMMAND_OPS: readonly string[] = Object.keys(SCROLL_COMMANDS).map(
+  (op) => `scroll.${op}`
+);
 export type DomainDeclaration = WithSource &
   (
     | { kind: 'focus'; focused: Binding; focusVisible: Binding }
@@ -485,6 +508,8 @@ export interface CapabilityMetaByKind {
   };
   scroll: {
     publish?: string;
+    /** The surface stays at its end while its content grows. */
+    follow?: 'end';
     chrome?: {
       scope: string;
       family: string;

@@ -300,7 +300,8 @@ function allocateBodyPrivates(
   if (['enter', 'leave', 'complete'].some((op) => commits(`presence.${op}`)))
     asked.set('presence', takePriv('presenceControls'));
   if (commits('positioning.targetAlignment')) asked.set('positioning', takePriv('targetAlignment'));
-  if (commits('scroll.moveTo')) asked.set('scroll', takePriv('moves'));
+  if (commits('scroll.moveTo') || capOf('scroll')?.meta?.follow)
+    asked.set('scroll', takePriv('moves'));
   const highlightChanged = syncFocus ? takePriv('highlightChanged') : '';
   // A part joins its family when some component can look it up, or when it looks parts up itself.
   const joined: JoinedFamily[] = body.capabilities.flatMap((cap) => {

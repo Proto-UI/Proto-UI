@@ -184,6 +184,7 @@ import {
   type PresenceViewHandle,
   type Result,
   type ScrollViewHandle,
+  type FollowingScrollViewHandle,
   type TableCoordinates,
   type TextEditFacts,
   type WindowSample,
@@ -421,6 +422,11 @@ export const ParitySurface = definePrototype({
       preserveAnchor: selected,
     });
     def.action('place', (run) => scrollView.moveTo(run.get(scrollView.vertical.position), run.get(scrollView.scrolling)));
+    const chatView: FollowingScrollViewHandle = def.view.scroll({ mode: 'vertical', follow: 'end' });
+    def.action('hold', (run) => {
+      if (run.get(chatView.atEnd) && run.get(chatView.following)) chatView.pauseFollowing();
+      else chatView.toEnd();
+    });
     const scrollOutcome = scrollView.request({ kind: 'by', axis: 'vertical', delta: 12 });
     if (scrollOutcome.kind === 'rejected') void scrollOutcome.reason;
     def.view.window({ keys: props.keys, itemExtent: 24, onSample: onWin });

@@ -177,6 +177,82 @@ async function checkBox(page) {
   assert.deepEqual(late, [0, []], 'nothing moves after the view is gone');
 }
 
+/** Rows of 100 in a box of 100, which begins at its end and stays there. */
+async function checkChat(page) {
+  const act = (name, ...args) =>
+    page.evaluate(([name, args]) => void window.box.part[name](...args), [name, args]);
+  const add = (where) =>
+    page.evaluate((where) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'height:100px';
+      window.box.root[where](row);
+    }, where);
+  const top = () => page.evaluate(() => window.box.root.scrollTop);
+  const facts = () => page.evaluate(() => [window.box.part.atEnd, window.box.part.following]);
+  const until = (read, arg) => page.waitForFunction(read, arg, { timeout: 5000 });
+  const at = (place) => until((place) => window.box.root.scrollTop === place, place);
+  await until(() => window.box.root.scrollTop === 800);
+  assert.deepEqual(await facts(), [true, true]);
+  await add('append');
+  await at(900);
+  await until(() => window.box.part.following && window.box.part.atEnd);
+
+  // A person goes away. New rows at the end stay there, and a row above moves nothing that shows.
+  await page.mouse.move(50, 50);
+  await page.mouse.wheel(0, -300);
+  await at(600);
+  await until(() => !window.box.part.following && !window.box.part.atEnd);
+  await add('append');
+  await page.waitForTimeout(100);
+  assert.equal(await top(), 600);
+  await add('prepend');
+  await at(700);
+  await page.mouse.wheel(0, 2000);
+  await at(1100);
+  await until(() => window.box.part.following && window.box.part.atEnd);
+  await add('prepend');
+  await at(1200);
+
+  // `moveTo` leads away as well, and back.
+  await act('go', 0, false);
+  await until(() => !window.box.part.following);
+  await add('append');
+  await page.waitForTimeout(100);
+  assert.equal(await top(), 0);
+  await act('go', 1, true);
+  await at(1300);
+  await until(() => window.box.part.following);
+
+  // After a pause only a person or `toEnd` resumes.
+  await act('pause');
+  await until(() => window.box.part.atEnd && !window.box.part.following);
+  await add('append');
+  await until(() => !window.box.part.atEnd);
+  assert.equal(await top(), 1300);
+  await act('go', 1, false);
+  await until(() => window.box.part.atEnd);
+  await page.waitForTimeout(200);
+  assert.deepEqual(await facts(), [true, false]);
+  await act('toEnd');
+  await add('append');
+  await at(1500);
+  assert.deepEqual(await facts(), [true, true]);
+}
+
+test('a surface that follows its end stays there until it is led away', async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const { component: box } = authoredScrollSources().chatBox;
+  for (const [target, emit] of Object.entries(webEmitters))
+    await t.test(target, async () => {
+      const source = emit(box);
+      typecheckNativeModule(source, target);
+      await inputTraces(browser, target, 'ChatBox', { box: source }, mountBox, {
+        exercise: checkChat,
+      });
+    });
+});
+
 test('a surface with one axis moves, waits and follows its axis', async (t) => {
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());

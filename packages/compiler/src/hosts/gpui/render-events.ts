@@ -359,7 +359,7 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
           {
             stmts: [
               ...(scoped ? [retiredGuard()] : []),
-              // In the order of SCROLL_FACTS.
+              // In the order of `scrollFacts`.
               dispatchEntry(
                 ctx,
                 caps.scroll.publish,
@@ -369,6 +369,9 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
                   rField(facts, 'scrolling'),
                   ...axis('horizontal'),
                   ...axis('vertical'),
+                  ...(caps.scroll.follow
+                    ? [rField(facts, 'at_end'), rField(facts, 'following')]
+                    : []),
                 ],
                 selfPath
               ),

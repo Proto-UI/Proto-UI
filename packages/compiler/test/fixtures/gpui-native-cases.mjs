@@ -200,6 +200,7 @@ export const GPUI_NATIVE_CASES = [
   /^test view_axis::vertical_axis_hidden_geometry_window_blur_and_detach_remount_generation \.\.\. ok\r?$/m,
   /^test scroll::equal_height_rows_compensate_only_for_prepend \.\.\. ok\r?$/m,
   /^test scroll::a_place_waits_for_a_surface_that_is_not_laid_out \.\.\. ok\r?$/m,
+  /^test scroll::a_surface_stays_at_its_end_until_it_is_led_away \.\.\. ok\r?$/m,
   /^test scroll::appending_below_the_viewport_does_not_trigger_anchor_compensation \.\.\. ok\r?$/m,
   /^test scroll::a_surface_goes_to_a_place_and_tells_its_facts \.\.\. ok\r?$/m,
   /^test scroll::a_smooth_move_ends_with_its_axis_a_person_or_another_move \.\.\. ok\r?$/m,

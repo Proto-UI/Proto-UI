@@ -233,12 +233,9 @@ test('a part moves its surface along one axis, on Flutter', async (t) => {
     path.join(import.meta.dirname, 'fixtures/authoring-presentation/presentation.proto.ts.txt'),
     'utf8'
   );
-  const source = text
-    .replace(', preserveAnchor: props.preserveAnchor', '')
-    .replace("      preserveAnchor: { type: 'boolean', default: true },\n", '');
   const warnings = [];
   const dart = compile([['Moves', file, 'ScrollBox']], {
-    sources: { [file]: source },
+    sources: { [file]: text },
     onWarning: (warning) => warnings.push(warning.message),
   });
   assert.deepEqual(warnings, []);
@@ -435,5 +432,169 @@ void main() {
   assert.deepEqual(fails(' && at.viewportDimension > 0', ''), [
     'another axis drops what waits for a place',
     'a request waits for a place, and ends with its view',
+  ]);
+});
+
+test('a surface stays at its end until it is led away, and keeps what shows, on Flutter', async (t) => {
+  const file = path.join(import.meta.dirname, '__flutter_chat_probe.proto.ts');
+  const text = readFileSync(
+    path.join(import.meta.dirname, 'fixtures/authoring-presentation/presentation.proto.ts.txt'),
+    'utf8'
+  );
+  const warnings = [];
+  const dart = compile([['Chat', file, 'ChatBox']], {
+    sources: { [file]: text },
+    onWarning: (warning) => warnings.push(warning.message),
+  });
+  assert.deepEqual(warnings, []);
+  const run = project(
+    t,
+    'chat',
+    dart,
+    `
+final part = GlobalKey<ChatState>();
+
+/// Rows of 100 in a surface of 200.
+Widget chat(List<String> rows, {double view = 200, double first = 100}) =>
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 100,
+          height: view,
+          child: Chat(
+            key: part,
+            child: Column(
+              children: [
+                for (final row in rows)
+                  SizedBox(
+                    key: ValueKey(row),
+                    height: row == rows.first ? first : 100,
+                    width: 100,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+void main() {
+  double top(WidgetTester tester, String row) =>
+      tester.getTopLeft(find.byKey(ValueKey(row))).dy;
+  (bool, bool) facts() {
+    final handle = part.currentState!.handle;
+    return (handle.atEnd, handle.following);
+  }
+
+  Future<void> rest(WidgetTester tester) async {
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pump();
+  }
+
+  testWidgets('it is at its end in the frame that lays it out', (tester) async {
+    await tester.pumpWidget(chat(['a', 'b', 'c', 'd']));
+    expect(top(tester, 'd'), 100);
+    await rest(tester);
+    expect(facts(), (true, true));
+    await tester.pumpWidget(chat(['a', 'b', 'c', 'd', 'e']));
+    expect(top(tester, 'e'), 100);
+    await tester.pumpWidget(chat(['a', 'b', 'c', 'd', 'e'], view: 150));
+    expect(top(tester, 'e'), 50);
+    await rest(tester);
+    expect(facts(), (true, true));
+  });
+
+  testWidgets('a person leads it away and back', (tester) async {
+    await tester.pumpWidget(chat(['a', 'b', 'c', 'd', 'e', 'f']));
+    await rest(tester);
+    await tester.sendEventToBinding(
+      const PointerScrollEvent(
+        position: Offset(50, 50),
+        scrollDelta: Offset(0, -150),
+      ),
+    );
+    await rest(tester);
+    expect((facts(), top(tester, 'd')), ((false, false), 50));
+    await tester.pumpWidget(chat(['a', 'b', 'c', 'd', 'e', 'f', 'g']));
+    expect(top(tester, 'd'), 50);
+    await rest(tester);
+    await tester.pumpWidget(chat(['y', 'z', 'a', 'b', 'c', 'd', 'e', 'f', 'g']));
+    expect(top(tester, 'd'), 50, reason: 'what shows stays in the same frame');
+    await rest(tester);
+    // Only what comes above counts, not a first row that grows.
+    await tester.pumpWidget(
+      chat(['y', 'z', 'a', 'b', 'c', 'd', 'e', 'f', 'g'], first: 130),
+    );
+    expect(top(tester, 'd'), 80);
+    await rest(tester);
+    final hand = await tester.startGesture(const Offset(50, 150));
+    await hand.moveBy(const Offset(0, -30));
+    await hand.moveBy(const Offset(0, -20));
+    await tester.pump();
+    final held = top(tester, 'd');
+    await tester.pumpWidget(
+      chat(['x', 'y', 'z', 'a', 'b', 'c', 'd', 'e', 'f', 'g']),
+    );
+    // 'y' is no longer the first row, so it loses 30.
+    expect(top(tester, 'd'), held - 30);
+    await hand.moveBy(const Offset(0, -600));
+    await hand.up();
+    await rest(tester);
+    expect((facts(), top(tester, 'g')), ((true, true), 100));
+  });
+
+  testWidgets('moveTo leads it away and back, and a pause stays', (tester) async {
+    await tester.pumpWidget(chat(['a', 'b', 'c', 'd']));
+    await rest(tester);
+    final handle = part.currentState!.handle;
+    handle.go(0, true);
+    await rest(tester);
+    expect((facts(), top(tester, 'a')), ((false, false), 0));
+    handle.go(1, true);
+    await rest(tester);
+    expect(facts(), (true, true));
+    handle.pause();
+    await rest(tester);
+    expect(facts(), (true, false));
+    await tester.pumpWidget(chat(['a', 'b', 'c', 'd', 'e']));
+    await rest(tester);
+    expect((facts(), top(tester, 'd')), ((false, false), 100));
+    handle.go(1, false);
+    await rest(tester);
+    expect(facts(), (true, false));
+    handle.toEnd();
+    await tester.pumpWidget(chat(['a', 'b', 'c', 'd', 'e', 'f']));
+    expect(top(tester, 'f'), 100);
+    await rest(tester);
+    expect(facts(), (true, true));
+  });
+
+  testWidgets('what is asked for before the first layout counts', (tester) async {
+    await tester.pumpWidget(chat(['a', 'b', 'c', 'd'], view: 0));
+    part.currentState!.handle.pause();
+    await tester.pumpWidget(chat(['a', 'b', 'c', 'd']));
+    await rest(tester);
+    expect((facts(), top(tester, 'a')), ((false, false), 0));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(chat(['a', 'b', 'c', 'd']));
+    await rest(tester);
+    expect((facts(), top(tester, 'd')), ((true, true), 100));
+  });
+}
+`,
+    {},
+    ["import 'package:flutter/gestures.dart';"]
+  );
+  if (!run) return;
+  const fails = (from, to) => run.mutant(from, to, 'proto_scroll.dart');
+  assert.deepEqual(fails('byPerson || !_paused', 'true'), [
+    'moveTo leads it away and back, and a pause stays',
+    'what is asked for before the first layout counts',
+  ]);
+  assert.deepEqual(fails('at.pixels + math.max(0, now - last.$2)', 'at.pixels'), [
+    'a person leads it away and back',
   ]);
 });

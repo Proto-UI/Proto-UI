@@ -80,11 +80,11 @@ test('a standalone root scroll capability lowers natively on React', () => {
     generated,
     /import \{ ScrollSurface \} from "@proto\.ui\/compiler\/support\/viewport";/
   );
-  assert.match(generated, /const \[\$scroll\] = useState\(\(\) => new ScrollSurface\(\)\);/);
   assert.match(
     generated,
-    /\$scroll\.attach\(_root, \$signal, \(\) => \{\s*return \["vertical", true\];\s*\}, \$facts => observeNativeAction\(/
+    /const \[\$scroll\] = useState\(\(\) => new ScrollSurface\(\(\) => \{\s*return \["vertical", true\];\s*\}\)\);/
   );
+  assert.match(generated, /\$scroll\.attach\(_root, \$signal, \$facts => observeNativeAction\(/);
   assert.match(generated, /\$scroll\.moveTo\(operand, false\);/);
   assert.doesNotMatch(generated, /\b(?:bindInputView|bindScroll|ViewGeometry)\b/);
   // Nothing of a surface with a fixed axis changes after a render.

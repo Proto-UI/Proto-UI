@@ -222,3 +222,21 @@ export const HorizontalScroll = definePrototype({
     return (view) => view.el('section', {}, [view.slot()]);
   },
 });
+
+/** A surface that stays at its end while its content grows. */
+export const ChatBox = definePrototype({
+  name: 'chat-box',
+  setup(def) {
+    const surface = def.view.scroll({ mode: 'vertical', follow: 'end', preserveAnchor: true });
+    def.expose.action('toEnd', def.action('toEnd', () => surface.toEnd()));
+    def.expose.action('pause', def.action('pause', () => surface.pauseFollowing()));
+    def.expose.action(
+      'go',
+      def.action('go', (_run, position: number, smooth: boolean) => surface.moveTo(position, smooth))
+    );
+    def.expose.state('atEnd', surface.atEnd);
+    def.expose.state('following', surface.following);
+    def.expose.state('position', surface.vertical.position);
+    return (view) => view.el('section', {}, [view.slot()]);
+  },
+});

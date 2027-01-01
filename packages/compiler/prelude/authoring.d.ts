@@ -832,6 +832,19 @@ export interface ScrollViewHandle extends ScrollSurfaceFacts {
   moveTo(position: number, smooth: boolean): void;
   request(request: ScrollSurfaceRequest): ScrollSurfaceRequestOutcome;
 }
+/**
+ * A surface that stays at its end while its content grows. It stops when a person or `moveTo` leads
+ * it away, and goes on once it is back at the end.
+ */
+export interface FollowingScrollViewHandle extends ScrollViewHandle {
+  /** Whether the surface is within one pixel of its end. */
+  readonly atEnd: ReadHandle<boolean>;
+  readonly following: ReadHandle<boolean>;
+  /** Goes to the end without an animation and follows it again. */
+  toEnd(): void;
+  /** Stops without a move, until a person scrolls to the end or `toEnd` is called. */
+  pauseFollowing(): void;
+}
 export type MaterialIntent = 'liquid-glass' | 'adaptive-blur';
 export type MaterialBackend = 'self-optical' | 'system-native' | 'browser-compositor';
 export type MaterialDecision = 'removed' | 'unavailable' | 'opaque-fallback' | 'eligible';
@@ -1063,6 +1076,11 @@ export interface ViewDefinition {
     onSample: Handler<AxisSample>;
   }): void;
   scroll<R extends PartRoles, T>(options: DualAxisScrollOptions<R, T>): ScrollSurfaceFacts;
+  scroll(options: {
+    mode: 'horizontal' | 'vertical';
+    follow: 'end';
+    preserveAnchor?: BoolIn;
+  }): FollowingScrollViewHandle;
   scroll(options: {
     mode: InputVal<'horizontal' | 'vertical'>;
     preserveAnchor?: BoolIn;
