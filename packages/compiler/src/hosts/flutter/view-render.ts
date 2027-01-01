@@ -124,16 +124,15 @@ export function createFlutterViewRenderer(
       if (cond.kind === 'bool' && cond.value) return [{ kind: 'spread', expr: item }];
       return [{ kind: 'ifItem', cond, item: { kind: 'spread', expr: item } }];
     });
-    let tokens: Expr = rules.length
-      ? {
-          kind: 'list',
-          type: { name: 'String' },
-          items: [
-            ...(style ? [{ kind: 'spread' as const, expr: lowered.value(style) }] : []),
-            ...ruleItems,
-          ],
-        }
-      : lowered.value(style!);
+    const items: Expr[] = [
+      ...(style ? [{ kind: 'spread' as const, expr: lowered.value(style) }] : []),
+      ...ruleItems,
+    ];
+    const [first] = items;
+    let tokens: Expr =
+      items.length === 1 && first?.kind === 'spread'
+        ? first.expr
+        : { kind: 'list', type: { name: 'String' }, items };
     const variables = ctx.lib.unit.styleVariables.get(body.id) ?? [];
     if (variables.length)
       tokens = call(name(host.support('protoStyleTokens')), [

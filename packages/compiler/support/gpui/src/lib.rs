@@ -3,6 +3,7 @@ pub mod accessible_parts;
 mod action_values;
 pub mod anatomy;
 pub mod control_label;
+mod date_format;
 pub mod dismissal;
 pub mod edge_panel;
 mod focus;
@@ -35,6 +36,7 @@ pub mod view_geometry;
 pub mod view_motion;
 pub mod view_presence;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
+pub use date_format::{format_date, set_date_writer, CivilDate, DateOptions};
 pub use focus::{focus_self, FocusEntry, FocusEvents};
 pub use key::portable_key;
 pub use list_support::{

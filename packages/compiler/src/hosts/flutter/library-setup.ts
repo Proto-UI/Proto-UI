@@ -151,7 +151,7 @@ export function setupFlutterLibrary(
     emitsCasts: false,
   };
   const useSupport = (n: string) => {
-    if (n === 'protoFoldText' || n === 'protoPartsMatchPrefix') flags.usesText = true;
+    if (TEXT_SUPPORT.has(n)) flags.usesText = true;
     else if (OVERLAY_SUPPORT.has(n)) flags.usesOverlay = true;
     else flags.usesSupport = true;
     return n;
@@ -193,6 +193,14 @@ export function setupFlutterLibrary(
     lib,
   };
 }
+
+/** What `proto_text.dart` declares. */
+const TEXT_SUPPORT = new Set([
+  'ProtoDateOptions',
+  'protoFoldText',
+  'protoFormatDate',
+  'protoPartsMatchPrefix',
+]);
 
 /** What `proto_overlay.dart` declares. An application adds that file only when a part needs it. */
 const OVERLAY_SUPPORT = new Set([

@@ -2,6 +2,7 @@
 //! The rule is `measurePosition` of `@proto.ui/module-positioning`.
 use crate::anatomy::Parts;
 use gpui::*;
+use std::{cell::Cell, rc::Rc};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Side {
@@ -133,6 +134,33 @@ impl Position {
             Side::Right => (right + offset, along(top, down, height, room_y)),
         };
         Some((point(px(x as f32), px(y as f32)), side))
+    }
+}
+
+/// Requests to line up a part of the surface with a part of its anchor. GPUI places a surface only
+/// beside its anchor, so each request is answered once the action that made it is over.
+#[derive(Clone, Default)]
+pub struct TargetAlignment(Rc<Cell<u64>>);
+
+impl TargetAlignment {
+    /// A later request, or a withdrawal, takes the place of one without an answer so far.
+    pub fn ask<T: 'static>(
+        &self,
+        asks: bool,
+        unavailable: fn(&mut T, &mut Context<T>),
+        cx: &mut Context<T>,
+    ) {
+        let latest = self.0.clone();
+        let own = latest.get() + 1;
+        latest.set(own);
+        if asks {
+            let view = cx.weak_entity();
+            cx.defer(move |app| {
+                if latest.get() == own {
+                    let _ = view.update(app, unavailable);
+                }
+            });
+        }
     }
 }
 

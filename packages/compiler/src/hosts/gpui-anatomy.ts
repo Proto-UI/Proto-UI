@@ -4,7 +4,7 @@ import type { Expr, Item, Literal, Stmt, Type } from '../emit/rust-ast.ts';
 import { FOCUS_SELF, PART_TARGET, partsType, type RustPartRole } from '../emit/rust-anatomy.ts';
 import { rBorrow, rCall, rField, rIdent, rMethod, rPath, rStr, rType } from '../emit/rust-data.ts';
 import type { RustBody, RustModule } from '../emit/rust-local.ts';
-import { capabilityOf, type CapabilityMetaByKind, type DataType } from '../ir.ts';
+import { capabilityOf, type CapabilityMetaByKind, type DataType, type ValueType } from '../ir.ts';
 import type { PartRelation } from '../middle.ts';
 import { GPUI_PART_COMMANDS } from '../targets/gpui-capabilities.ts';
 import {
@@ -36,6 +36,20 @@ const replyOf = (b: RustBody, fn: string) => ({
   index: b.entry(fn).index,
   param: b.body.behaviors.find(({ binding }) => binding.id === fn)!.params[0]!.type,
 });
+
+/** One case of a tagged type, whose payload has at most one field. */
+export function taggedCase(b: RustBody, type: ValueType, tag: string, value?: Expr): Expr {
+  const { cases } = b.types.data(type) as Extract<DataType, { kind: 'tagged' }>;
+  const which = cases.findIndex((c) => c.tag === tag);
+  const at = b.types.index(cases[which]!.payload);
+  return rCall(`${b.types.names[b.types.index(type)]}::Case${which}`, [
+    {
+      kind: 'struct',
+      path: { segments: [{ name: b.types.names[at]! }] },
+      fields: value ? [{ name: b.types.members[at]![0]!, value }] : [],
+    },
+  ]);
+}
 
 /** Statements and items one body needs for the parts it owns, joins and watches. */
 export function anatomyBody(
@@ -185,20 +199,7 @@ export function anatomyBody(
   const answered = (fn: string): Item => {
     const { index, param } = replyOf(b, fn);
     const { cases } = b.types.data(param) as Extract<DataType, { kind: 'tagged' }>;
-    const answer = (tag: string, value?: Expr): Expr => {
-      const { payload } = cases.find((c) => c.tag === tag)!;
-      const at = b.types.index(payload);
-      return rCall(
-        `${b.types.names[b.types.index(param)]}::Case${cases.findIndex((c) => c.tag === tag)}`,
-        [
-          {
-            kind: 'struct',
-            path: { segments: [{ name: b.types.names[at]! }] },
-            fields: value ? [{ name: b.types.members[at]![0]!, value }] : [],
-          },
-        ]
-      );
-    };
+    const answer = (tag: string, value?: Expr) => taggedCase(b, param, tag, value);
     const { payload } = cases.find((c) => c.tag === 'ok')!;
     const arm = (name: string) => ({
       kind: 'path' as const,

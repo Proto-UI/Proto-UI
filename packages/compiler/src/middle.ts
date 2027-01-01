@@ -1170,6 +1170,11 @@ function dropUnusedFacts(
         const inputs = cap.inputs.filter((input) => input.name !== 'duration');
         return inputs.length === cap.inputs.length ? cap : { ...cap, inputs };
       }
+      if (cap.kind === 'positioning' && cap.meta?.targetAlignment) {
+        const { positioning } = realizations;
+        if ('unexpressedAlignment' in positioning && positioning.unexpressedAlignment)
+          warn('target alignment', positioning.unexpressedAlignment, cap.source);
+      }
       const binding = realizations[cap.kind];
       if (!('unexpressed' in binding)) return cap;
       if (cap.kind !== 'accessible') {

@@ -24,9 +24,13 @@ class Caption extends StatefulWidget {
   State<Caption> createState() => CaptionState();
 }
 
-class CaptionState extends State<Caption> implements _FrameCaptionPart {
+class CaptionState extends State<Caption> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
+  late final CaptionHandle handle = CaptionHandle._(this);
   late final _frame = ProtoPart<_FrameParts, _FrameCaptionPart>(
-    this,
+    handle,
     (parts) => parts.caption,
     key: () => 'caption',
   );
@@ -41,6 +45,19 @@ class CaptionState extends State<Caption> implements _FrameCaptionPart {
   void deactivate() {
     _frame.detach();
     super.deactivate();
+  }
+
+  @override
+  void dispose() {
+    _actions.dispose();
+    super.dispose();
+  }
+
+  ProtoActionDispatch<bool> _sync_shown() {
+    return _actions.runSynchronous<bool>(() {
+      final operand = mounted;
+      return operand;
+    });
   }
 
   @override
@@ -60,5 +77,18 @@ class CaptionState extends State<Caption> implements _FrameCaptionPart {
         ),
       ),
     );
+  }
+}
+
+class CaptionHandle implements _FrameCaptionPart {
+  CaptionHandle._(this._state);
+
+  final CaptionState _state;
+
+  ProtoActionDispatch<bool> shown() {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._sync_shown();
   }
 }

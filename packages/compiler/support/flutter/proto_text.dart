@@ -1,6 +1,105 @@
 /// Text as a search compares it. A generated library imports this file only
-/// when it folds text or finds a part by the beginning of its text.
+/// when it folds text, writes a date or finds a part by the beginning of its
+/// text.
 library;
+
+/// How a date is written, in the words of `Intl.DateTimeFormat`.
+final class ProtoDateOptions {
+  const ProtoDateOptions({
+    this.dateStyle,
+    this.weekday,
+    this.year,
+    this.month,
+    this.day,
+  });
+  final String? dateStyle, weekday, year, month, day;
+}
+
+/// Writes dates in the languages of the application. Without it, and where it
+/// gives null, a date is written in English.
+String? Function(DateTime date, String locale, ProtoDateOptions options)?
+protoDateFormat;
+
+/// The date `civil` (yyyy-mm-dd) in the words of [locale]; empty when there is
+/// no such date.
+String protoFormatDate(String civil, String locale, ProtoDateOptions options) {
+  if (!RegExp(r'^\d{4}-\d\d-\d\d$').hasMatch(civil)) return '';
+  final date = DateTime.parse('${civil}T00:00:00Z');
+  if (!date.toIso8601String().startsWith(civil)) return '';
+  return protoDateFormat?.call(date, locale, options) ??
+      _englishDate(date, options);
+}
+
+const _months = [
+  ...['January', 'February', 'March', 'April', 'May', 'June', 'July'],
+  ...['August', 'September', 'October', 'November', 'December'],
+];
+const _weekdays = [
+  ...['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  'Sunday',
+];
+
+String _englishDate(DateTime date, ProtoDateOptions options) {
+  final o = switch (options.dateStyle) {
+    'full' => const ProtoDateOptions(
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    ),
+    'long' => const ProtoDateOptions(
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    ),
+    'medium' => const ProtoDateOptions(
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    ),
+    'short' => const ProtoDateOptions(
+      year: '2-digit',
+      month: 'numeric',
+      day: 'numeric',
+    ),
+    _ => options,
+  };
+  String word(String name, String style) => switch (style) {
+    'narrow' => name[0],
+    'short' => name.substring(0, 3),
+    _ => name,
+  };
+  String? number(int value, String? style) => switch (style) {
+    null => null,
+    '2-digit' => '${value % 100}'.padLeft(2, '0'),
+    _ => '$value',
+  };
+  final weekday = o.weekday == null
+      ? null
+      : word(_weekdays[date.weekday - 1], o.weekday!);
+  final day = number(date.day, o.day), year = number(date.year, o.year);
+  final month = switch (o.month) {
+    final style? when style != 'numeric' && style != '2-digit' => word(
+      _months[date.month - 1],
+      style,
+    ),
+    final style => number(date.month, style),
+  };
+  final String rest;
+  if (month != null && int.tryParse(month) == null) {
+    final first = day == null ? month : '$month $day';
+    rest = year == null ? first : '$first${day == null ? '' : ','} $year';
+  } else {
+    rest = [month, day, year].nonNulls.join('/');
+  }
+  if (rest.isEmpty && weekday == null) {
+    return '${date.month}/${date.day}/${date.year}';
+  }
+  if (weekday != null && day != null && (o.month ?? o.year) == null) {
+    return '$rest $weekday';
+  }
+  return [weekday, if (rest.isNotEmpty) rest].nonNulls.join(', ');
+}
 
 /// [value] without case, accents and compatibility forms.
 String protoFoldText(String value) {

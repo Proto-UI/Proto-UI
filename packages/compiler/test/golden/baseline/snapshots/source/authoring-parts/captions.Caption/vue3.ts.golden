@@ -1,4 +1,4 @@
-import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, inputGeneration, runSynchronous } from "@proto.ui/compiler/support/actions";
 import { PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type InstanceAssociations, createAnatomyLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
@@ -10,6 +10,11 @@ interface FrameParts {
     readonly entry: {};
 }
 const FrameDomain: InjectionKey<PartScope<FrameParts> | undefined> = Symbol("FrameDomain");
+export interface CaptionProjection {
+}
+export interface CaptionHandle extends CaptionProjection {
+    shown(): boolean;
+}
 const Caption = defineComponent({
     name: "Caption",
     props: {
@@ -22,7 +27,7 @@ const Caption = defineComponent({
             default: undefined
         }
     },
-    setup(props, { slots: $slots }) {
+    setup(props, { slots: $slots, expose: $expose }) {
         const $part_fam_0 = new PartParticipant<FrameParts, "caption">("caption", false);
         const $inj_part_fam_0 = inject(FrameDomain, undefined);
         $part_fam_0.bind($inj_part_fam_0);
@@ -30,6 +35,22 @@ const Caption = defineComponent({
             active: props.active as unknown === undefined ? true : readBool(props.active, "Caption.active")
         }));
         const $initialInputs = $owner.read();
+        function shown(): ActionDispatch<boolean> {
+            const $generation = inputGeneration($owner);
+            return dispatchAction($owner, (): ActionResult<boolean> => {
+                const operand = $owner.active() && $generation === inputGeneration($owner);
+                return actionValue(committed, operand);
+            });
+        }
+        function $method_shown(): boolean {
+            if (!$owner.active())
+                return false;
+            const $generation = inputGeneration($owner);
+            return runSynchronous($owner, (): ActionResult<boolean> => {
+                const operand = $owner.active() && $generation === inputGeneration($owner);
+                return actionValue(committed, operand);
+            }, () => (false));
+        }
         const $partRelations = createAccessiblePartRelations();
         watch(() => ["caption"], () => $partRelations.sync("caption", []), {
             immediate: true
@@ -60,6 +81,9 @@ const Caption = defineComponent({
         onBeforeUnmount(() => {
             $viewEpoch(null);
             $owner.release();
+        });
+        $expose({
+            shown: $method_shown
         });
         return () => {
             $owner.read();

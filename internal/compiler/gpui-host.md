@@ -53,7 +53,7 @@ What GPUI cannot show, or does later than the Web:
 
 A family or Context key is private to its module unless `emitGpui` gets a `shared` path to the module that `emitGpuiDeclaration` prints. The project build passes it. A private family does not see parts of other modules, even when its own lookup compiles.
 
-The file is a Rust module, such as `LEVEL_1a2b3c4d.rs`. Declare it beside its users, because they name it `super::LEVEL_1a2b3c4d`. Each file has its own `ContextScope`. `scope.shared()` of an outer view and `with_shared` of an inner one hand over all shared keys and parts in one call, also those that a view between them does not know. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/separate_modules/mod.rs)
+The file is a Rust module, such as `LEVEL_1a2b3c4d.rs`. Its users name it `super::LEVEL_1a2b3c4d`, so declare it beside them. Each file has its own `ContextScope`. `scope.shared()` of an outer view and `with_shared` of an inner one hand over all shared keys and parts in one call. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/separate_modules/mod.rs)
 
 GPUI reports `host-lowering` at the source of:
 
@@ -66,7 +66,7 @@ GPUI reports `host-lowering` at the source of:
 
 A slot takes a closure through `with_content` or `set_content` and calls it in each render, so the caller's elements keep their own state under the same ids. The view owns the closure and releases it when it is replaced or the view is released. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/slot_content/mod.rs)
 
-A button, checkbox, radio button, link or menu item whose name comes from its content and that has a slot carries no label on GPUI. AccessKit then names it by the text nodes inside. A root with another such role, as a tab or a tree item, names itself with the accessible elements directly in it once they are drawn. A bare string in the slot becomes a `gpui::Text`, which reports itself.
+A button, checkbox, radio button, link or menu item whose name comes from its content and that has a slot carries no label on GPUI. AccessKit then names it by the text nodes inside. A root with another such role, as a tab or a tree item, names itself with the accessible elements directly in it once they are drawn.
 
 The compiler cannot see text that the caller nests in other elements. A plain string there gives no name, and the generated `set_content` and `with_content` say so. An element without a role has no name, like a plain `div` on the Web.
 
@@ -74,9 +74,11 @@ GPUI also rejects a capability or connection on a root that is a slot, since no 
 
 ## Content that leaves
 
-While `present` is false, a root with immediate `def.view.presence` stays and its content is not built. The generated `render` puts the content behind a plain `if`. The caller's closure does not run then, so GPUI drops the state it kept under its ids, and the next opening starts anew. A view that the caller holds itself keeps its state.
+While `present` is false, a root with immediate `def.view.presence` stays and its content is not built. The generated `render` puts the content behind a plain `if`. GPUI then drops the state under the ids of the content, and the next opening starts anew. A view that the caller holds itself keeps its state.
 
 A `transition` keeps the content until its phase is over: after `duration`, or with `until: 'motion'` in the first later frame at rest. A phase begins after the frame that asked for it, and `onSample` hears it. The clock stops when the window no longer draws the component, without another sample. A composed component inside a root that leaves, at once or later, reports `host-lowering`: the generated view would hold its state while it is absent.
+
+`controls.enter()`, `leave()` and `complete()` act in the next frame, in their order, until `present` changes. They do nothing while the part is not drawn, and a `path` refuses them. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/select/mod.rs)
 
 A `path` leads the root from `closed` to `entered` in the time of the phase, on its own curves. A change of mind goes back from where the root is, in the time that it needed to get there. Until the root has entered, the opacity of the path replaces that of the style. With reduced motion the root is there at once. A path is refused:
 
@@ -91,9 +93,13 @@ A translation with `cases` takes the case that holds in each frame. A case witho
 
 A part takes its name from its `labelledBy` parts and its description from its `describedBy` and then its `errorMessage` parts, once they are drawn in the same frame. As on the Web, a key that two parts have names nothing. The name covers all text in the part. The description covers the part's own text and a bare string in its slot, because AccessKit hands on a description only as text. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/accessible_parts/mod.rs)
 
-A label and a control that pair through a family find each other at the nearest root. A press inside the label that a control there takes the focus with is not the label's. A native child that listens without taking the focus shares its press with the label.
+A part that is drawn later, as the deferred content of a Tooltip trigger is, gives the text that it had in the frame before. When that text has changed, the reader asks for one more frame. So does a cached view, which GPUI leaves out of the accessibility tree. Until then the reader keeps its own name.
 
-A part that is drawn later, as the deferred content of a Tooltip trigger is, gives the text that it had in the frame before. When that text has changed, the reader asks for one more frame. A cached view also asks for one, because GPUI leaves a reused view out of the accessibility tree. Until then the reader keeps its own name.
+### Labels
+
+A label hands its control the text in its slot too. A control after the label takes all accessible text in it, where nested text must be a `gpui::Text`. A control before or inside the label is drawn first, so it takes only the label's own text and a bare string in the slot. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/control_label/mod.rs)
+
+A label and a control that pair through a family find each other at the nearest root. A press inside the label that a control there takes the focus with is not the label's. A native child that listens without taking the focus shares its press with the label.
 
 A part compiles without its `controls` relation and without the size of its set, each with a `host-unexpressed` warning:
 
@@ -142,32 +148,33 @@ AccessKit counts levels and places from zero, so the compiler subtracts one from
 
 ## Types with one text value
 
-A type such as `'warm'` is a unit struct on GPUI, so it costs nothing to store or copy. Expressions read it as its text, and callers use `as_str()`. Flutter prints a `String`. [Authored fixture](../../packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt) · [GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/literal_values/mod.rs)
+A type such as `'warm'` is a unit struct on GPUI, so it costs nothing to store or copy. Callers use `as_str()`. Flutter prints a `String`. [Authored fixture](../../packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt) · [GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/literal_values/mod.rs)
 
 ## Input
 
 On GPUI, a prevented global key that goes to the root still runs the app's key bindings, then the root's own listeners and its press. It then stops, so the platform makes no text of it. A binding that handles the key takes the press too, as with any GPUI button.
 
-Any other prevented key stops before the bindings. GPUI then also skips the key listeners of the view that has the focus, which a browser would still run. The compiler cannot see that view. It does see its own components: a root that takes presses or keys, or composes a component that can, has to be focusable to prevent a key. A focusable component with a slot counts too.
+Any other prevented key stops before the bindings. GPUI then also skips the key listeners of the view that has the focus, which a browser would still run. So a root that takes presses or keys, or composes a component that can, has to be focusable to prevent a key. A focusable component with a slot counts too.
 
 Input on GPUI differs from the Web targets in these ways:
 
 - **Nested triggers.** A pointer press on a trigger that the caller puts in a slot reaches both, as on the Web. Enter and Space reach only the inner one, where the Web targets press both.
 - **Modified keys.** The Web targets also press with Shift+Space or Ctrl+Enter. GPUI does not, so a listener that reads no modifier leaves such a Space at a focused root to the app.
-- **Key names.** Named keys and typed characters follow W3C `KeyboardEvent.key`. When GPUI supplies no typed character (such as on key-up or non-text chords), a single-character key cap falls back to that character, in upper case with Shift. Some layouts type another one. Any other key without a W3C name or a typed character is `Unidentified`.
+- **Key names.** Named keys and typed characters follow W3C `KeyboardEvent.key`. Without a typed character, as on key-up, a key cap of one character gives that character, in upper case with Shift. Any other key without a W3C name or a typed character is `Unidentified`.
 - **Focus.** `focused` follows an active window only. `focusVisible` holds after keyboard input, and from the first key that the focused root receives. A view shown in two windows at once is not supported: it reports the focus of the window that drew it last.
 - **Interrupted presses.** If the app moves the view under another element with an id during a press, neither the cancel nor `pointer.leave` arrives. An inactive window ends the press only of a root that listens to `press.cancel` or `pointer.cancel`. Any other root keeps GPUI's own click.
 - **Focus entry.** A key that focuses a region passes the focus on to the first stop in it, before the next frame. GPUI tells no part whether a stop is inside, so a press still focuses the region. A key that its listener stops is not passed on.
 - **Forgotten presses.** A press is forgotten when its root is disabled or its window becomes inactive. GPUI keeps a scroll offset with the press, so a root that both takes presses and scrolls goes back to the top. A disabled button gives up the focus, with or without `asFocusable`.
 - **Reduced motion.** GPUI does not read its switch from the platform. An app that never sets it reports `no-preference`.
-- **Axis gestures.** `def.view.axis` tracks primary mouse-down, window-capture move, and release against painted GPUI bounds across all three axis modes, directional activation, and extent-change cancellation. A gesture that starts at the press also takes a finger. [GPUI axis consumer](../../packages/compiler/test/consumers/gpui/tests/view_axis/mod.rs)
+- **Axis gestures.** `def.view.axis` tracks primary mouse-down, window-capture move, and release against painted GPUI bounds in every axis mode. A gesture that starts at the press also takes a finger. [GPUI axis consumer](../../packages/compiler/test/consumers/gpui/tests/view_axis/mod.rs)
 - **Speed at release (approximated).** GPUI input has no time stamps, so `velocityX` and `velocityY` use the time at which the window receives an event. After a stall of the UI thread waiting movements arrive together, and the speed of that throw is wrong; it is 0 when they arrive within 8 ms.
 - **Refused presses.** `axis_handle().admit(..)` lets the host refuse a press while the event is still on its way, so that a finger on empty ground scrolls instead.
-- **Positioning.** `view.positioning` places the surface in prepaint by the rule of the Web, with an arrow in its colours. The anchor is the point `x`, `y` of the window, or a box there with `anchorWidth` and `anchorHeight`. `onSample` and `targetAlignment` are refused. The available size is not published, so a surface that must scroll needs its own height.
+- **Positioning.** `view.positioning` places the surface in prepaint by the rule of the Web, with an arrow in its colours. The anchor is the point `x`, `y` of the window, or a box there with `anchorWidth` and `anchorHeight`. `onSample` is refused. The available size is not published, so a surface that must scroll needs its own height.
 - **Over the anchor.** `overAnchor` starts the surface at the edge of the anchor, on the side with more room, and draws no arrow.
 - **Anchor part.** Without `x` and `y`, or with `atPoint` false, the anchor is the first part of the overlay's `anchor` role, or else of its `trigger` role. Its place comes from the frame that is being drawn. If the anchor is drawn after the surface, the surface is one frame late. Without such a part it stays in its layout.
 - **`boundary`.** `dismissal.rs` keeps one stack of open layers per window. Escape and a press outside ask only the layer opened last, or its innermost open child, even when nothing has the focus.
 - **Inside a layer.** A press is inside when it falls in the rectangle of the content, of one of its regions, or of a layer drawn in it. It is a test of rectangles, not of shapes.
+- **Aligned to a target.** GPUI does not size a surface around a part of its anchor. `targetAlignment` compiles with the warning `target alignment` and answers each request with `unsupported-host`. A Select set to `auto` then opens beside its trigger, and one set to `item-aligned` stays closed and says why.
 - **Escape stops there.** GPUI has no default to prevent, so other key listeners of the window do not hear an Escape that closed a layer.
 - **Portal.** A content with regions of its family, a `modal` layer and one with `availableSpace` are drawn above the window, unless `portal` says otherwise.
 - **Order of layers.** The layer that opened last is on top, and a layer inside another one is above it. Of those that open in one frame, a `layerRole` that ends in `-content` is above its mask.
@@ -180,15 +187,19 @@ Input on GPUI differs from the Web targets in these ways:
 - **Decorations.** `def.declareDecoration` becomes an empty `div` with the rules of its target. It has no listener, so a press goes through it, and it is not in the accessibility tree.
 - **Held knobs.** A knob that turns into a lens while it is held keeps its fill on GPUI, with the warning `lens glass`: GPUI glass sees only the scene that the app states, not the track under the knob. A glass `fade` happens at once, with the warning `glass fade`.
 - **Double click.** `host:dblclick` runs after the press of the second click. GPUI counts clicks on a press only, so the part also needs a `press.commit`.
+- **Dates.** `date.format` writes English by itself. `p::set_date_writer` adds the languages of the application. An accessible `current` leaves a warning.
+- **`run.isCurrentView()`.** A part that asks holds a lease of its element, as a part with view hooks does. It answers false before the first frame, and at once in the frame that leaves the part out.
 - **Element ids.** An accessible `id` names nothing on GPUI and leaves a warning.
 - **`focusScope`.** When the layer opens, the focus goes to its first tab stop, or to the content. GPUI itself shows a ring after a key and none after a press, so `reason` changes nothing. A scope without a boundary on the same root is refused.
 - **Focus trap.** With `trap`, a focus that lands outside comes back to the first stop, unless a later layer has it. With `loop`, Tab goes round; without it, Tab stops at the ends. `restore: 'previous'` gives the focus back as the layer closes, if it is still inside. A layer that is removed while open gives nothing back.
 - **Axis limits.** `travelRole` measures parts of the family from any of its parts. Outside its family such an axis takes no drag. An axis can measure another part through `geometryRole`, but then has no `travelRole`. It listens to its own part only. Multi-touch pointer-ID leases are refused.
 - **Directional gestures.** A directional gesture follows the mouse only: GPUI offers a finger before its direction is known, and taking it would lose taps and scrolling.
 
-## Before disposal
+## Updates and disposal
 
-`onBeforeDispose` compiles when its action only changes the part's own state: the part is gone then, so the action is left out. An action that emits, starts a task or uses a capability is refused, and so is `onUpdated`. Flutter follows the same rule.
+`onUpdated` runs after each frame that the part asked for, except its first. Several changes before a frame are one update.
+
+`onBeforeDispose` compiles when its action only changes the part's own state: the part is gone then, so the action is left out. An action that emits, starts a task or uses a capability is refused. Flutter follows the same rule, and refuses `onUpdated`.
 
 ## Observers
 

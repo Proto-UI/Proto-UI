@@ -2,7 +2,7 @@
  * GPUI render tree and `impl g::Render` lowering: SVG geometry builders, recursive view element
  * construction, pointer/key/boundary listeners, host statements, geometry & epoch wrapping.
  */
-import { gpuiEdgeStmt } from './layer-place.ts';
+import { gpuiEdgeStmt, gpuiPresenceStmt } from './layer-place.ts';
 import {
   hasSlot,
   type EventConnection,
@@ -61,7 +61,6 @@ import {
   gpuiPortalled,
   gpuiPositioned,
   gpuiPreferenceStmts,
-  gpuiPresenceStmt,
   gpuiRovingConfigExpr,
   gpuiSurfaceStmts,
   pressCommitBinding,
@@ -160,6 +159,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     x,
     scoped,
     cleanup,
+    leased,
     hasGeometry,
     hasAxis,
     hasScroll,
@@ -269,7 +269,10 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
 
   // The text of an accessible part, which names or describes its root.
   const partText = rPath('part_text');
-  const holdsText = anatomy.accessibleParts.length > 0;
+  // A part and a label hand their text on, also a bare string that the caller puts in the slot.
+  const holdsText =
+    anatomy.accessibleParts.length > 0 ||
+    (caps.controlLabel?.role === 'label' && Boolean(caps.controlLabel.opaqueText));
   const slotCall = rCall('content', [rPath('window'), cx]);
   const content = rMethod(rMethod(rField(selfPath, 'content'), 'as_ref'), 'map', [
     closure(
@@ -943,7 +946,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
   const anchor = regions && anatomy.anchor(regions);
   const rovingWrapped = Boolean(caps.roving) || Boolean(caps.rovingMember);
   const hosted =
-    cleanup ||
+    leased ||
     Boolean(caps.motion) ||
     Boolean(caps.overlay?.edge) ||
     Boolean(caps.presence?.path?.closed.translate) ||
@@ -1004,21 +1007,27 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           : rPath('None'),
       ]);
     }
-    if (cleanup) {
-      const mount = body.mounted?.length
-        ? closure(['view', 'cx'], {
-            kind: 'block',
-            block: { stmts: body.mounted.map((id) => dispatchEntry(ctx, id)) },
-          })
-        : undefined;
+    if (leased) {
+      const hook = (actions: readonly string[] = []) =>
+        actions.length
+          ? rCall('Some', [
+              closure(['view', 'cx'], {
+                kind: 'block',
+                block: { stmts: actions.map((id) => dispatchEntry(ctx, id)) },
+              }),
+            ])
+          : rPath('None');
+      const hooks = body.mounted?.length || body.updated?.length;
       wrapped = rCall(
-        mount ? 'p::view_epoch::view_epoch_with_mount' : 'p::view_epoch::view_epoch',
+        hooks ? 'p::view_epoch::view_epoch_with_hooks' : 'p::view_epoch::view_epoch',
         [
           wrapped,
           rMethod(rField(selfPath, 'view_epoch'), 'clone'),
           rMethod(cx, 'entity'),
-          rPath('Self::__pui_unmounted'),
-          ...(mount ? [rCall('Some', [mount])] : []),
+          cleanup
+            ? rPath('Self::__pui_unmounted')
+            : closure(['_', '_'], { kind: 'block', block: { stmts: [] } }),
+          ...(hooks ? [hook(body.mounted), hook(body.updated)] : []),
         ]
       );
     }

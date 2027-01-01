@@ -14,6 +14,7 @@ use gpui::{
     AppContext, Entity, FocusHandle, KeyBinding, Modifiers, MouseButton, Render, StyleRefinement,
     TestAppContext, VisualTestContext, Window, div, point, prelude::*, px,
 };
+use proto_ui_gpui_support::ValueOutcome;
 use std::{cell::Cell, rc::Rc};
 
 fn new_owner(cx: &mut TestAppContext, seed: &str) -> Entity<LevelOwner> {
@@ -500,6 +501,55 @@ fn a_caption_enters_the_entry_of_its_own_frame(cx: &mut TestAppContext) {
         caption.set_props(props, cx)
     });
     assert_eq!(click(&mut ui, 75., 25.), [(1., false), (1., true)], "off");
+}
+
+struct Framed(Entity<Frame>, bool);
+impl Render for Framed {
+    fn render(&mut self, _: &mut Window, _: &mut gpui::Context<Self>) -> impl IntoElement {
+        div().children(self.1.then(|| self.0.clone()))
+    }
+}
+
+/// The root and a part in it both leave, and come back as new views.
+#[gpui::test]
+fn a_part_without_hooks_knows_whether_it_is_shown(cx: &mut TestAppContext) {
+    let frame = cx
+        .update(|app| Frame::mount(FrameProps::new(), &frame::ContextScope::new(|_, _| ()), app))
+        .ok()
+        .unwrap();
+    let around = frame.read_with(cx, |frame, _| frame.child_scope());
+    let scope = caption::ContextScope::new(|_, _| ()).with_shared(around.shared());
+    let caption = cx
+        .update(|app| Caption::mount(CaptionProps::new(), &scope, app))
+        .ok()
+        .unwrap();
+    let inside = caption.clone();
+    frame.update(cx, |frame, cx| {
+        frame.set_content(move |_, _| inside.clone().into_any_element(), cx)
+    });
+    let shown = |cx: &mut gpui::App| {
+        let root = frame.update(cx, |frame, cx| frame.actions(cx).shown());
+        let part = caption.update(cx, |caption, cx| caption.actions(cx).shown());
+        [
+            matches!(root, ValueOutcome::Committed(true)),
+            matches!(part, ValueOutcome::Committed(true)),
+        ]
+    };
+    assert_eq!(cx.update(shown), [false; 2], "before the first frame");
+    let window = cx.add_window(|_, _| Framed(frame.clone(), true));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.run_until_parked();
+    assert_eq!(ui.update(|_, app| shown(app)), [true; 2]);
+    for here in [false, true] {
+        window
+            .update(&mut ui, |page, _, cx| {
+                page.1 = here;
+                cx.notify();
+            })
+            .unwrap();
+        ui.run_until_parked();
+        assert_eq!(ui.update(|_, app| shown(app)), [here; 2]);
+    }
 }
 
 struct Page(Entity<CollapsibleContent::Part>);

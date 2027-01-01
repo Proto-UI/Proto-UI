@@ -167,6 +167,9 @@ function connectionReason(body: ComponentBody, connection: EventConnection) {
     return 'GPUI hover transitions can occur during layout and have no native default-action deadline.';
 }
 
+/** Lookups that start at a family instead of at parts. */
+const FAMILY_LOOKUPS = new Set(['partsOf', 'descendantsOf', 'indexOfSelf', 'idOfSelf']);
+
 /** A private family is found only inside its module, so a lookup needs both its root and the
  * role there. */
 function admitAnatomyLookups(unit: LoweredUnit, shared?: SharedModules): void {
@@ -205,11 +208,11 @@ function admitAnatomyLookups(unit: LoweredUnit, shared?: SharedModules): void {
       admit(body.id, family, role, capabilityOf(body.capabilities, 'accessible')!.source);
     for (const facts of unit.bodies.get(body.id)!.behaviors.values())
       for (const { cap, op, args, source } of facts.capOpSites)
-        if (cap === 'anatomy' && (op === 'partsOf' || op === 'indexOfSelf' || op === 'idOfSelf'))
+        if (cap === 'anatomy' && FAMILY_LOOKUPS.has(op))
           admit(
             body.id,
             text(args[0]),
-            op === 'partsOf' ? text(args[1]) : 'root',
+            op.endsWith('sOf') ? text(args[1]) : 'root',
             source ?? body.source
           );
   }
@@ -239,20 +242,16 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         : isActivationSurface(view, undefined)
     );
   for (const body of bodies) {
-    for (const [kind, keys] of [
-      ['onUpdated', body.updated ?? []],
-      ['onBeforeDispose', body.beforeDispose ?? []],
-    ] as const)
-      for (const id of keys) {
-        if (kind === 'onBeforeDispose' && endsUnseen(unit.bodies.get(body.id)!, id)) continue;
-        const fn = body.behaviors.find((item) => item.binding.id === id);
-        reject(
-          'host-lowering',
-          fn?.binding.source ?? body.source,
-          `GPUI does not lower def.lifecycle.${kind} yet.`,
-          [body.id, id]
-        );
-      }
+    for (const id of body.beforeDispose ?? []) {
+      if (endsUnseen(unit.bodies.get(body.id)!, id)) continue;
+      const fn = body.behaviors.find((item) => item.binding.id === id);
+      reject(
+        'host-lowering',
+        fn?.binding.source ?? body.source,
+        'GPUI does not lower def.lifecycle.onBeforeDispose yet.',
+        [body.id, id]
+      );
+    }
     for (const connection of body.connections ?? []) {
       const reason = connectionReason(body, connection);
       if (reason)
@@ -445,6 +444,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       );
     admitNativeControlLabel('GPUI', body, unit.bodies.get(body.id)!.controlLabel, {
       nestedPresses: 'foreign',
+      readsSlotText: true,
     });
     const admitSample = (
       cap: Pick<CapabilityUse, 'kind' | 'callback' | 'source'> | undefined,
@@ -661,6 +661,13 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
                 [body.id, fn.binding.id]
               );
           }
+          if (cap === 'presence' && capabilityOf(body.capabilities, 'presence')?.meta?.path)
+            reject(
+              'host-lowering',
+              effect.source,
+              'GPUI does not take presence controls while a path leads the view.',
+              [body.id]
+            );
           if (GPUI_PART_COMMANDS.has(`${cap}.${op}`)) continue;
           if (
             cap === 'focusRoving' &&

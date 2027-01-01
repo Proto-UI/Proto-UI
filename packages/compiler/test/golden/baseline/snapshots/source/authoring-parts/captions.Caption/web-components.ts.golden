@@ -1,4 +1,4 @@
-import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, runSynchronous } from "@proto.ui/compiler/support/actions";
 import { PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type InstanceAssociations, createAnatomyLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
@@ -9,6 +9,11 @@ interface FrameParts {
     readonly entry: {};
 }
 const FrameDomain = createElementContext<PartScope<FrameParts>>("FrameDomain");
+export interface CaptionProjection {
+}
+export interface CaptionHandle extends CaptionProjection {
+    shown(): boolean;
+}
 type CaptionView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -16,6 +21,7 @@ type CaptionView = {
     readonly bind: (root: Element | null) => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
+    readonly handle: CaptionHandle;
 };
 class Caption extends HTMLElement {
     constructor() {
@@ -71,12 +77,30 @@ class Caption extends HTMLElement {
     }
     #view: CaptionView | undefined;
     #open(): CaptionView {
+        const $host = this;
         const $part_fam_0 = new PartParticipant<FrameParts, "caption">("caption", false);
         const $owner = new LiveInputs(() => ({
             active: this.#in_active as unknown === undefined ? true : readBool(this.#in_active, "Caption.active")
         }));
         let $renderInputs = $owner.read();
         const $initialInputs = $owner.read();
+        const readConnection = () => this.#epoch;
+        function shown(): ActionDispatch<boolean> {
+            const $generation = readConnection();
+            return dispatchAction($owner, (): ActionResult<boolean> => {
+                const operand = $owner.active() && $generation === readConnection();
+                return actionValue(committed, operand);
+            });
+        }
+        function $method_shown(): boolean {
+            if (!$owner.active())
+                return false;
+            const $generation = readConnection();
+            return runSynchronous($owner, (): ActionResult<boolean> => {
+                const operand = $owner.active() && $generation === readConnection();
+                return actionValue(committed, operand);
+            }, () => (false), () => $host.isConnected);
+        }
         const $partRelations = createAccessiblePartRelations();
         const $syncDeps = () => ["caption"];
         const $syncEffect = () => $partRelations.sync("caption", []);
@@ -164,8 +188,14 @@ class Caption extends HTMLElement {
                 $owner.release();
                 $part_fam_0.bind(undefined);
                 this.#hostRoot.release();
-            }
+            },
+            handle: Object.freeze({
+                shown: $method_shown
+            })
         };
+    }
+    shown(...args: Parameters<CaptionHandle["shown"]>) {
+        return (this.#view ?? this.#open()).handle.shown(...args);
     }
     #anatomyOff0: (() => void) | undefined;
     #anatomyProvide0: (() => PartScope<FrameParts>) | undefined;
