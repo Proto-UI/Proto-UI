@@ -92,6 +92,8 @@ export interface OverlayScope {
 export interface OverlayLayerInputs {
   open: boolean;
   shown: boolean;
+  /** Retain logical children in the framework's owned, hidden portal holder. */
+  retainClosedContent?: boolean;
   modal?: boolean;
   /** `false` keeps a passive layer out of the arbitration of outside presses and focus. */
   boundaryStack?: boolean;
@@ -708,7 +710,19 @@ export class OverlaySurface {
     this.#project = standalone
       ? () => {}
       : () => {
-          const { open, shown, portal = true, container } = read();
+          const { open, shown, portal = true, container, retainClosedContent } = read();
+          if (retainClosedContent) {
+            if (!holder)
+              throw new TypeError('Retained overlay content needs an owned portal holder.');
+            holder.inert = !shown;
+            if (shown) holder.removeAttribute('aria-hidden');
+            else holder.setAttribute('aria-hidden', 'true');
+            holder.style.setProperty(
+              'display',
+              shown ? 'contents' : 'none',
+              shown ? '' : 'important'
+            );
+          }
           if (!open) this.close();
           if (!shown || !portal) unlink();
           else if (moved !== owner && !(logicalParent in linked)) {

@@ -294,7 +294,11 @@ const CAPABILITY_ROWS = {
     },
     required: ['present'],
     modes: ['transition', 'immediate'],
-    policies: { until: ['motion'], interrupt: ['reverse', 'wait', 'immediate'] },
+    policies: {
+      until: ['motion'],
+      interrupt: ['reverse', 'wait', 'immediate'],
+      content: ['retain'],
+    },
     callbackKey: 'onSample',
     sourceOptions: ['closed', 'entered', 'easing', 'channelEasing'],
     metadata: { path: 'record' },
