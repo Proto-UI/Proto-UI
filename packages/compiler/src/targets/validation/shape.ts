@@ -283,6 +283,17 @@ function validateFamilyShape(family: Raw, at: SourceSpan | undefined): void {
         reject('ir-shape', actionAt, 'Anatomy requests require scalar parameters and result.');
     }
   }
+  if (family.scrollbars !== undefined) {
+    const bars = isObjectRecord(family.scrollbars) ? family.scrollbars : {};
+    const track = (family.roles as Raw[]).find(({ name }) => name === bars.scrollbar);
+    const ways = (track?.states ?? []) as Raw[];
+    if (
+      bars.scrollbar === bars.thumb ||
+      !roleNames.has(bars.thumb) ||
+      !ways.some(({ name, type }) => name === bars.orientation && type === 'text')
+    )
+      reject('ir-shape', at, 'Scrollbars need two roles and a text state for the orientation.');
+  }
   const isRepeatedRelation = repeatCheck();
   for (const [relation, relationAt] of requireRecords(family, 'relations', at, true)) {
     const { kind, parent, child } = relation;

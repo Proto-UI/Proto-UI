@@ -621,6 +621,74 @@ function presenceWidget(
   ]);
 }
 
+/** What the scrollbars of a family share with its surface, found through the parts of the root. */
+function scrollbarsOf(ctx: FlutterBodyContext, family: string): Expr {
+  return call(member(name(ctx.host.support('ProtoScrollbars')), 'of'), [ctx.familyParts(family)]);
+}
+
+export function scrollSurface(
+  ctx: FlutterBodyContext,
+  cap: CapabilityUse<'scroll'>,
+  child: Expr
+): Expr {
+  const { chrome, publish } = cap.meta ?? {};
+  const projection = cap.policies?.projection;
+  // Without scrollbars of its own the family leaves them to the platform.
+  const composed = projection === 'composed' || (projection !== 'system' && Boolean(chrome));
+  const facts = ['position', 'visibleRatio', 'canScrollBefore', 'canScrollAfter'];
+  return call(name(ctx.host.support('ProtoScroll')), [
+    ...(chrome ? [named('bars', scrollbarsOf(ctx, chrome.family))] : []),
+    ...(composed ? [] : [named('showsBars', { kind: 'bool', value: false })]),
+    ...(publish
+      ? [
+          named('onFacts', {
+            kind: 'closure',
+            params: ['scrolling', 'horizontal', 'vertical'].map((fact) => ({ name: fact })),
+            // In the order of SCROLL_FACTS.
+            body: [
+              {
+                kind: 'expr',
+                expr: call(ctx.lowered.entry(publish), [
+                  { kind: 'string', value: 'both' },
+                  { kind: 'string', value: composed ? 'composed' : 'system' },
+                  name('scrolling'),
+                  ...['horizontal', 'vertical'].flatMap((axis) =>
+                    facts.map((fact) => member(name(axis), fact))
+                  ),
+                ]),
+              },
+            ],
+          }),
+        ]
+      : []),
+    named('child', child),
+  ]);
+}
+
+/** A part that the family draws as a scrollbar or as its thumb. */
+function scrollPart(ctx: FlutterBodyContext, child: Expr): Expr {
+  for (const { kind, meta } of ctx.body.capabilities) {
+    if (kind !== 'anatomy' || !meta || !ctx.joined.some(({ id }) => id === meta.family)) continue;
+    const { scrollbars } = ctx.lib.unit.ir.families?.find(({ id }) => id === meta.family) ?? {};
+    if (!scrollbars) continue;
+    const bars = () => named('bars', scrollbarsOf(ctx, meta.family));
+    if (meta.role === scrollbars.thumb)
+      return call(name(ctx.host.support('ProtoScrollThumb')), [bars(), named('child', child)]);
+    if (meta.role === scrollbars.scrollbar)
+      return call(name(ctx.host.support('ProtoScrollbar')), [
+        bars(),
+        named('across', {
+          kind: 'binary',
+          op: '==',
+          left: member(name('handle'), scrollbars.orientation),
+          right: { kind: 'string', value: 'horizontal' },
+        }),
+        named('child', child),
+      ]);
+  }
+  return child;
+}
+
 function applyFlutterCapabilityWrapper(
   ctx: FlutterBodyContext,
   cap: ComponentBody['capabilities'][number],
@@ -630,6 +698,8 @@ function applyFlutterCapabilityWrapper(
   const { fw, shrink } = ctx.lib;
   switch (cap.kind) {
     case 'scroll':
+      // A surface with two axes lies inside the style of the root.
+      if (cap.mode === 'both') break;
       state.tree = call(name(fw('SingleChildScrollView')), [
         named(
           'scrollDirection',
@@ -811,6 +881,7 @@ export function finishFlutterViewTree(
   // Focus, press and label of a tab belong to the one node its tab bar holds.
   if (ctx.capOf('accessible')?.meta?.role === 'tab')
     tree = call(name(fw('MergeSemantics')), [named('child', tree)]);
+  tree = scrollPart(ctx, tree);
   const presence = presenceAround(ctx);
   if (presence?.meta?.path)
     tree = call(name(ctx.host.support('ProtoPresenceMove')), [named('child', tree)]);

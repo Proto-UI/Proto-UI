@@ -410,6 +410,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'AnatomyCardinality',
   'AnatomyRelation',
   'AnatomyFamilySpec',
+  'AnatomyScrollbars',
   'AnatomyFamily',
   'PartRequestResult',
   'PartView',

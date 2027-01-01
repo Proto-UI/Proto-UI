@@ -144,6 +144,7 @@ export function setupFlutterLibrary(
     usesGlass: false,
     usesText: false,
     usesOverlay: false,
+    usesScroll: false,
     usesMaterial: false,
     usesServices: false,
     usesGestures: false,
@@ -152,6 +153,7 @@ export function setupFlutterLibrary(
   };
   const useSupport = (n: string) => {
     if (TEXT_SUPPORT.has(n)) flags.usesText = true;
+    else if (SCROLL_SUPPORT.has(n)) flags.usesScroll = true;
     else if (OVERLAY_SUPPORT.has(n)) flags.usesOverlay = true;
     else flags.usesSupport = true;
     return n;
@@ -200,6 +202,14 @@ const TEXT_SUPPORT = new Set([
   'protoFoldText',
   'protoFormatDate',
   'protoPartsMatchPrefix',
+]);
+
+/** What `proto_scroll.dart` declares. */
+const SCROLL_SUPPORT = new Set([
+  'ProtoScroll',
+  'ProtoScrollThumb',
+  'ProtoScrollbar',
+  'ProtoScrollbars',
 ]);
 
 /** What `proto_overlay.dart` declares. An application adds that file only when a part needs it. */
@@ -257,6 +267,7 @@ export function buildFlutterLibrary(
         ? [{ uri: 'package:flutter/widgets.dart', ...(prefix ? { as: prefix } : {}) }]
         : []),
       ...(flags.usesSupport ? [{ uri: support }] : []),
+      ...(flags.usesScroll ? [{ uri: beside('proto_scroll.dart') }] : []),
       ...(flags.usesOverlay ? [{ uri: beside('proto_overlay.dart') }] : []),
       ...(flags.usesText ? [{ uri: beside('proto_text.dart') }] : []),
       ...(flags.usesGlass ? [{ uri: beside('proto_glass.dart') }] : []),

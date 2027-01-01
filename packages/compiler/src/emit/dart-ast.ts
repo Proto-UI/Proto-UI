@@ -653,7 +653,8 @@ function layoutArg(a: Arg, indent: number): string {
   if (a.kind !== 'named') return layout(a, indent, indent, 1);
   const head = `${a.name}:`;
   // An operator chain that splits starts on its own line, as after `=`.
-  if (/^(binary|cond|member)$/.test(a.value.kind))
+  const { kind } = a.value.kind === 'unary' ? a.value.expr : a.value;
+  if (/^(binary|cond|member)$/.test(kind))
     return `${head}${assigned(a.value, indent, indent + head.length + 1, 1)}`;
   return `${head} ${layout(a.value, indent, indent + head.length + 1, 1)}`;
 }
@@ -716,7 +717,7 @@ function assigned(e: Expr, indent: number, col: number, tail: number, afterArrow
       ? chain(e, indent, tail)
       : undefined;
   if (split && col + split.indexOf('\n') <= WIDTH) return ` ${split}`;
-  const next = e.kind === 'call' ? indent + 4 : indent;
+  const next = e.kind === 'call' || e.kind === 'unary' ? indent + 4 : indent;
   return `\n${pad(indent + 4)}${layout(e, next, indent + 4, tail, text)}`;
 }
 
