@@ -1,12 +1,14 @@
-import type { SliderValuesPartExposes } from '@proto.ui/prototypes-base/slider';
-import type { SliderValuesPartProps } from '@proto.ui/prototypes-base/slider';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asSliderValuesValue } from '@proto.ui/prototypes-base/slider';
-export default definePrototype<SliderValuesPartProps, SliderValuesPartExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSliderValuesValue } from '@proto.ui/prototypes-base/slider/values-value/proto';
+
+export default definePrototype({
   name: 'brutalist-slider-values-value',
   setup(def) {
-    const inherited = asSliderValuesValue();
-    def.feedback.style.use(tw('text-sm tabular-nums text-muted-foreground'));
-    return inherited.render;
+    const { valueText } = asSliderValuesValue();
+    def.rule({
+      when: () => true,
+      style: tw('text-sm tabular-nums text-muted-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.get(valueText)]);
   },
 });
