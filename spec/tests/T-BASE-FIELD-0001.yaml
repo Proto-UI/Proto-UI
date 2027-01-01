@@ -163,7 +163,7 @@ implementations:
       - T-BASE-FIELD-0001-CASE-REVIEW-R1
       - T-BASE-FIELD-0001-CASE-REVIEW-R2
     notes:
-      - Twenty-five shared cases execute Base and four actual styled prototypes through this Adapter, including both readonly policy edges and sparse-result lease recovery.
+      - Thirty shared cases execute Base and four actual styled prototypes through this Adapter, including both readonly policy edges and one answer for each open request.
   - id: field-react
     kind: adapter-test
     status: passing
@@ -179,7 +179,7 @@ implementations:
       - T-BASE-FIELD-0001-CASE-REVIEW-R1
       - T-BASE-FIELD-0001-CASE-REVIEW-R2
     notes:
-      - Twenty-five shared cases execute Base and four actual styled prototypes through this Adapter, including both readonly policy edges and sparse-result lease recovery.
+      - Thirty shared cases execute Base and four actual styled prototypes through this Adapter, including both readonly policy edges and one answer for each open request.
   - id: field-vue
     kind: adapter-test
     status: passing
@@ -195,7 +195,7 @@ implementations:
       - T-BASE-FIELD-0001-CASE-REVIEW-R1
       - T-BASE-FIELD-0001-CASE-REVIEW-R2
     notes:
-      - Twenty-five shared cases execute Base and four actual styled prototypes through this Adapter, including both readonly policy edges and sparse-result lease recovery.
+      - Thirty shared cases execute Base and four actual styled prototypes through this Adapter, including both readonly policy edges and one answer for each open request.
   - id: field-vue2
     kind: adapter-test
     status: passing
@@ -211,7 +211,7 @@ implementations:
       - T-BASE-FIELD-0001-CASE-REVIEW-R1
       - T-BASE-FIELD-0001-CASE-REVIEW-R2
     notes:
-      - Twenty-five shared cases execute Base and four actual styled prototypes through this Adapter, including both readonly policy edges and sparse-result lease recovery.
+      - Thirty shared cases execute Base and four actual styled prototypes through this Adapter, including both readonly policy edges and one answer for each open request.
   - id: field-native-browser
     kind: adapter-test
     status: planned
