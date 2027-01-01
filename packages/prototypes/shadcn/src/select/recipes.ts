@@ -54,9 +54,9 @@ export const SELECT_TRIGGER_SIZE: Record<SelectTranslucentStyle, { default: stri
 
 /** Nova sm additionally caps the theme radius at the pinned 10px limit. */
 export const SELECT_TRIGGER_SM_RADIUS: Readonly<
-  Partial<Record<SelectTranslucentStyle, StyleHandle>>
+  Partial<Record<SelectTranslucentStyle, string>>
 > = {
-  nova: tw('rounded-[min(var(--pui-radius-md),10px)]'),
+  nova: 'rounded-[min(var(--pui-radius-md),10px)]',
 };
 
 /** focus-visible border/ring per pinned recipe (suppressed while invalid). */
@@ -113,14 +113,14 @@ export const SELECT_TRIGGER_INVALID: Readonly<
 export const SELECT_TRIGGER_SURFACE_BG: Readonly<
   Record<
     SelectTranslucentStyle,
-    { readonly dark: StyleHandle | null; readonly darkHover: StyleHandle | null }
+    { readonly dark: string | null; readonly darkHover: string | null }
   >
 > = {
-  vega: { dark: tw('bg-input/30'), darkHover: tw('bg-input/50') },
-  nova: { dark: tw('bg-input/30'), darkHover: tw('bg-input/50') },
-  maia: { dark: null, darkHover: tw('bg-input/50') },
-  lyra: { dark: tw('bg-input/30'), darkHover: tw('bg-input/50') },
-  mira: { dark: tw('bg-input/30'), darkHover: tw('bg-input/50') },
+  vega: { dark: 'bg-input/30', darkHover: 'bg-input/50' },
+  nova: { dark: 'bg-input/30', darkHover: 'bg-input/50' },
+  maia: { dark: null, darkHover: 'bg-input/50' },
+  lyra: { dark: 'bg-input/30', darkHover: 'bg-input/50' },
+  mira: { dark: 'bg-input/30', darkHover: 'bg-input/50' },
   luma: { dark: null, darkHover: null },
   sera: { dark: null, darkHover: null },
   rhea: { dark: null, darkHover: null },
@@ -142,20 +142,8 @@ export const SELECT_ITEM_SURFACE: Record<SelectTranslucentStyle, string> = {
 // would keep the check beside the text in an RTL row, where the text
 // starts at the inline end and the reserved space would be measured
 // on the wrong side of the matched Trigger width.
-const ITEM_INDICATOR_BASE =
+export const ITEM_INDICATOR_BASE =
   'pointer-events-none absolute end-2 flex shrink-0 items-center justify-center';
-/** Immutable recipe handles are shared between renders; Mira leaves sizing to the inner SVG. */
-export const SELECT_ITEM_INDICATOR_STYLE: Readonly<Record<ShadcnStyleId, StyleHandle>> = {
-  'new-york-v4': tw(ITEM_INDICATOR_BASE, 'size-3.5'),
-  vega: tw(ITEM_INDICATOR_BASE, 'size-4'),
-  nova: tw(ITEM_INDICATOR_BASE, 'size-4'),
-  maia: tw(ITEM_INDICATOR_BASE, 'size-4'),
-  lyra: tw(ITEM_INDICATOR_BASE, 'size-4'),
-  mira: tw(ITEM_INDICATOR_BASE),
-  luma: tw(ITEM_INDICATOR_BASE, 'size-4'),
-  sera: tw(ITEM_INDICATOR_BASE, 'size-4'),
-  rhea: tw(ITEM_INDICATOR_BASE, 'size-4'),
-};
 
 /** cn-select-group scroll margin and padding per pinned recipe. */
 export const SELECT_GROUP_STYLE: Record<SelectTranslucentStyle, string> = {

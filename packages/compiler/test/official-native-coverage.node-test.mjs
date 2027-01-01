@@ -400,7 +400,8 @@ const gpuiRelationWarnings = libraries
     'base/date-picker/date-picker#datePickerTrigger controls',
     ...calendarCurrent,
     ...['base/field/select-trigger controls', 'base/select/trigger controls'],
-    ...['base/select/content id', 'base/select/content target'],
+    ...['base', 'shadcn'].flatMap((family) => [`${family}/select/content id`, `${family}/select/content target`]),
+    'shadcn/select/trigger controls',
     'base/context-menu/trigger controls',
     ...menus.flatMap((menu) => [
       `${menu}/sub-trigger controls`,
@@ -452,6 +453,7 @@ const partsThatCallOnTheWayOut = [
   `${library}/tooltip/root`,
   `${library}/tooltip/trigger`,
 ]);
+const shadcnSelectParts = ['root', 'trigger', 'content', 'item'].map((part) => `shadcn/select/${part}`);
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
@@ -482,6 +484,7 @@ const targets = {
       ...menuParts,
       ...calendarOwners,
       ...radioParts,
+      ...shadcnSelectParts,
       'base/select/content',
       'base/select/item',
       'base/select/root',
@@ -795,6 +798,7 @@ const targets = {
         `${library}/data-table/next`,
         `${library}/message-scroller/jump`,
       ]),
+      ...shadcnSelectParts,
       'base/select/content',
       ...fieldControls,
       ...fieldRoots,
@@ -808,7 +812,11 @@ const targets = {
       ...['id', 'listbox', 'orientation', 'portal', 'target'].map(
         (fact) => `base/select/content ${fact}`
       ),
+      ...['id', 'listbox', 'orientation', 'portal', 'target'].map(
+        (fact) => `shadcn/select/content ${fact}`
+      ),
       'base/select/trigger combobox',
+      'shadcn/select/trigger combobox',
       'base/field/select-trigger combobox',
       ...libraries5.map((library) => `${library}/tooltip/content tooltip`),
       'base/date-picker/date-picker#datePickerTrigger hasPopup',
@@ -887,6 +895,7 @@ const targets = {
       'liquid-glass/tabs/indicator glass',
       'liquid-glass/toggle-group/indicator glass',
       'base/select/item option',
+      'shadcn/select/item option',
       ...searchGroups.map((id) => `${id} labelledBy`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/input/root labelledBy`,
@@ -899,6 +908,7 @@ const targets = {
       ]),
       ...alertDialogTriggers.map((id) => `${id} hasPopup`),
       'base/select/trigger hasPopup',
+      'shadcn/select/trigger hasPopup',
       'liquid-glass/alert-dialog/action hoverLight',
       'liquid-glass/alert-dialog/cancel hoverLight',
       ...tooltipTriggers.map((id) => `${id} describedBy`),
@@ -1012,7 +1022,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 893;
+const partCount = 897;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
