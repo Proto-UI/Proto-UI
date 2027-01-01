@@ -403,6 +403,13 @@ export function deliverCommitEffect(
       return ctx.host.scheduleEffect(call(member(ctx.host.roving!(), effect.op!)));
     if (effect.effect === 'cap' && effect.cap === 'presence' && ctx.host.scheduleEffect)
       return ctx.host.scheduleEffect(call(member(ctx.host.asked!('presence'), effect.op!)));
+    if (effect.effect === 'cap' && effect.cap === 'scroll' && ctx.host.scheduleEffect)
+      return ctx.host.scheduleEffect(
+        call(
+          member(ctx.host.asked!('scroll'), effect.op!),
+          effect.args.map((a) => ctx.expr(a, innerEnv))
+        )
+      );
     if (effect.effect === 'cap' && effect.cap === 'positioning' && ctx.host.scheduleEffect) {
       const asked = ctx.host.asked!('positioning');
       return ctx.host.scheduleEffect(

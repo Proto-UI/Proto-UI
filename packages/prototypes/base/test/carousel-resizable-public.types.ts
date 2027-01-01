@@ -111,7 +111,7 @@ const f0carouselRootCount: number = f0carouselRoot.slideCount.get();
 // @ts-expect-error Slide requests require numbers.
 f0carouselRoot.requestIndex('1');
 const f0carouselSlideValue: boolean = f0carouselSlide.current.get();
-const f0carouselSlideIndex: number = f0carouselSlide.collectionIndex.get();
+const f0carouselSlideBasis: number = f0carouselSlide.basis.get();
 const f0carouselViewportFocus: boolean = f0carouselViewport.focusVisible.get();
 const f0carouselPreviousDisabled: boolean = f0carouselPrevious.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
@@ -209,7 +209,7 @@ const f1carouselRootCount: number = f1carouselRoot.slideCount.get();
 // @ts-expect-error Slide requests require numbers.
 f1carouselRoot.requestIndex('1');
 const f1carouselSlideValue: boolean = f1carouselSlide.current.get();
-const f1carouselSlideIndex: number = f1carouselSlide.collectionIndex.get();
+const f1carouselSlideBasis: number = f1carouselSlide.basis.get();
 const f1carouselViewportFocus: boolean = f1carouselViewport.focusVisible.get();
 const f1carouselPreviousDisabled: boolean = f1carouselPrevious.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
@@ -307,7 +307,7 @@ const f2carouselRootCount: number = f2carouselRoot.slideCount.get();
 // @ts-expect-error Slide requests require numbers.
 f2carouselRoot.requestIndex('1');
 const f2carouselSlideValue: boolean = f2carouselSlide.current.get();
-const f2carouselSlideIndex: number = f2carouselSlide.collectionIndex.get();
+const f2carouselSlideBasis: number = f2carouselSlide.basis.get();
 const f2carouselViewportFocus: boolean = f2carouselViewport.focusVisible.get();
 const f2carouselPreviousDisabled: boolean = f2carouselPrevious.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
@@ -405,7 +405,7 @@ const f3carouselRootCount: number = f3carouselRoot.slideCount.get();
 // @ts-expect-error Slide requests require numbers.
 f3carouselRoot.requestIndex('1');
 const f3carouselSlideValue: boolean = f3carouselSlide.current.get();
-const f3carouselSlideIndex: number = f3carouselSlide.collectionIndex.get();
+const f3carouselSlideBasis: number = f3carouselSlide.basis.get();
 const f3carouselViewportFocus: boolean = f3carouselViewport.focusVisible.get();
 const f3carouselPreviousDisabled: boolean = f3carouselPrevious.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
@@ -503,7 +503,7 @@ const f4carouselRootCount: number = f4carouselRoot.slideCount.get();
 // @ts-expect-error Slide requests require numbers.
 f4carouselRoot.requestIndex('1');
 const f4carouselSlideValue: boolean = f4carouselSlide.current.get();
-const f4carouselSlideIndex: number = f4carouselSlide.collectionIndex.get();
+const f4carouselSlideBasis: number = f4carouselSlide.basis.get();
 const f4carouselViewportFocus: boolean = f4carouselViewport.focusVisible.get();
 const f4carouselPreviousDisabled: boolean = f4carouselPrevious.disabled.get();
 // @ts-expect-error Focus reasons are constrained.
@@ -526,11 +526,7 @@ const resizeDisabled: boolean | undefined = resizeHandle.stateHandles?.disabled.
 resizePanel.stateHandles?.size.set('50');
 // @ts-expect-error Empty Handle props do not claim Root ownership.
 const badHandle: ProtoAdapterProps<typeof f0resizable.resizableHandle> = { readOnly: true };
-const carouselCount: number | undefined = carouselRootHook.stateHandles?.count.get();
-const carouselCollectionCount: number | undefined =
-  carouselRootHook.stateHandles?.collectionCount.get();
-// @ts-expect-error Exposed slideCount aliases the captured count state.
-carouselRootHook.stateHandles?.slideCount.get();
+const carouselCount: number | undefined = carouselRootHook.stateHandles?.slideCount.get();
 const visibleFocus: boolean | undefined = carouselViewportHook.stateHandles?.focusVisible.get();
 const hidden: boolean | undefined = carouselSlideHook.stateHandles?.hidden.get();
 const label: string | undefined = carouselSlideHook.stateHandles?.label.get();

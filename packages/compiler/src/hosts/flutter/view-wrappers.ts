@@ -680,6 +680,10 @@ function scrollbarsOf(ctx: FlutterBodyContext, family: string): Expr {
   return call(member(name(ctx.host.support('ProtoScrollbars')), 'of'), [ctx.familyParts(family)]);
 }
 
+/** One axis that nothing reads or moves is the framework's own scroll view. */
+export const surfaceLiesInside = (ctx: FlutterBodyContext, cap: CapabilityUse<'scroll'>): boolean =>
+  !cap.mode || cap.mode === 'both' || Boolean(cap.meta?.publish) || ctx.asked.has('scroll');
+
 export function scrollSurface(
   ctx: FlutterBodyContext,
   cap: CapabilityUse<'scroll'>,
@@ -690,20 +694,31 @@ export function scrollSurface(
   // Without scrollbars of its own the family leaves them to the platform.
   const composed = projection === 'composed' || (projection !== 'system' && Boolean(chrome));
   const facts = ['position', 'visibleRatio', 'canScrollBefore', 'canScrollAfter'];
-  return call(name(ctx.host.support('ProtoScroll')), [
+  const both = cap.mode === 'both',
+    moves = ctx.asked.get('scroll');
+  return call(name(ctx.host.support(both ? 'ProtoScroll' : 'ProtoScrollLine')), [
+    ...(both
+      ? []
+      : [
+          named(
+            'axis',
+            capInputExpr(ctx.lowered, cap, 'mode') ?? { kind: 'string', value: cap.mode! }
+          ),
+        ]),
+    ...(moves ? [named('moves', name(moves))] : []),
     ...(chrome ? [named('bars', scrollbarsOf(ctx, chrome.family))] : []),
-    ...(composed ? [] : [named('showsBars', { kind: 'bool', value: false })]),
+    ...(composed || !both ? [] : [named('showsBars', { kind: 'bool', value: false })]),
     ...(publish
       ? [
           named('onFacts', {
             kind: 'closure',
-            params: ['scrolling', 'horizontal', 'vertical'].map((fact) => ({ name: fact })),
+            params: ['axes', 'scrolling', 'horizontal', 'vertical'].map((fact) => ({ name: fact })),
             // In the order of SCROLL_FACTS.
             body: [
               {
                 kind: 'expr',
                 expr: call(ctx.lowered.entry(publish), [
-                  { kind: 'string', value: 'both' },
+                  name('axes'),
                   { kind: 'string', value: composed ? 'composed' : 'system' },
                   name('scrolling'),
                   ...['horizontal', 'vertical'].flatMap((axis) =>
@@ -752,8 +767,8 @@ function applyFlutterCapabilityWrapper(
   const { fw, shrink } = ctx.lib;
   switch (cap.kind) {
     case 'scroll':
-      // A surface with two axes lies inside the style of the root.
-      if (cap.mode === 'both') break;
+      // A surface that says where it is lies inside the style of the root.
+      if (surfaceLiesInside(ctx, cap)) break;
       state.tree = call(name(fw('SingleChildScrollView')), [
         named(
           'scrollDirection',

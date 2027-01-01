@@ -1034,6 +1034,7 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
           openOverlay: overlayOpen,
           close: overlayClose,
         }),
+        scroll: { declare: () => ({}), getSurface: () => ({ request: () => undefined }) },
       },
     });
 

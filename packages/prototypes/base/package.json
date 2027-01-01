@@ -1140,6 +1140,24 @@
       "import": "./dist/carousel/index.js",
       "default": "./dist/carousel/index.js"
     },
+    "./carousel/root/proto": {
+      "proto": "./src/carousel/root.proto.ts",
+      "types": "./dist/carousel/root.proto.d.ts",
+      "import": "./dist/carousel/root.proto.js",
+      "default": "./dist/carousel/root.proto.js"
+    },
+    "./carousel/viewport/proto": {
+      "proto": "./src/carousel/viewport.proto.ts",
+      "types": "./dist/carousel/viewport.proto.d.ts",
+      "import": "./dist/carousel/viewport.proto.js",
+      "default": "./dist/carousel/viewport.proto.js"
+    },
+    "./carousel/slide/proto": {
+      "proto": "./src/carousel/slide.proto.ts",
+      "types": "./dist/carousel/slide.proto.d.ts",
+      "import": "./dist/carousel/slide.proto.js",
+      "default": "./dist/carousel/slide.proto.js"
+    },
     "./carousel/previous/proto": {
       "proto": "./src/carousel/previous.proto.ts",
       "types": "./dist/carousel/previous.proto.d.ts",
@@ -1383,13 +1401,15 @@
     "src/calendar/types.ts",
     "src/calendar/weekdays.proto.ts",
     "src/carousel/authoring.ts",
-    "src/carousel/carousel.proto.ts",
     "src/carousel/index.ts",
     "src/carousel/model.ts",
     "src/carousel/navigation-setup.ts",
     "src/carousel/next.proto.ts",
     "src/carousel/previous.proto.ts",
+    "src/carousel/root.proto.ts",
+    "src/carousel/slide.proto.ts",
     "src/carousel/types.ts",
+    "src/carousel/viewport.proto.ts",
     "src/checkbox-group/all.proto.ts",
     "src/checkbox-group/authoring.ts",
     "src/checkbox-group/index.ts",

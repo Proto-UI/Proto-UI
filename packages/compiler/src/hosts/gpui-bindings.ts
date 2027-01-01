@@ -699,23 +699,38 @@ export function resolveGpuiCapabilities(
   };
 }
 
+/** What a text input reads, as a `&str`. */
+function gpuiStr(b: RustBody, input: string, at: 'self' | 'new'): Expr {
+  const value = b.value(input, at);
+  return value.owned || b.types.data(value.t)?.kind === 'text-literal'
+    ? rMethod(value.e, 'as_str')
+    : value.e;
+}
+
 export function gpuiScrollConfigExpr(
   b: RustBody,
   caps: GpuiCapabilities,
   at: 'self' | 'new'
 ): Expr {
   const scroll = caps.scroll!;
+  const axis = {
+    horizontal: 'p::scroll::ScrollAxis::Horizontal',
+    vertical: 'p::scroll::ScrollAxis::Vertical',
+    both: 'p::scroll::ScrollAxis::Both',
+  }[scroll.axis];
   return {
     kind: 'struct',
     path: path('p::scroll::ScrollConfig'),
     fields: [
       {
-        name: 'preserve_anchor',
-        value: scroll.preserveAnchor ? b.value(scroll.preserveAnchor, at).e : rBool(false),
+        name: 'axis',
+        value: scroll.modeInput
+          ? rCall('p::scroll::ScrollAxis::named', [gpuiStr(b, scroll.modeInput, at)])
+          : rPath(axis),
       },
       {
-        name: 'position',
-        value: scroll.position ? rCall('Some', [b.value(scroll.position, at).e]) : rPath('None'),
+        name: 'preserve_anchor',
+        value: scroll.preserveAnchor ? b.value(scroll.preserveAnchor, at).e : rBool(false),
       },
     ],
   };
@@ -723,18 +738,12 @@ export function gpuiScrollConfigExpr(
 
 export function gpuiScrollInitStmts(b: RustBody, caps: GpuiCapabilities): Stmt[] {
   if (!caps.scroll) return [];
-  const axis = {
-    horizontal: 'p::scroll::ScrollAxis::Horizontal',
-    vertical: 'p::scroll::ScrollAxis::Vertical',
-    both: 'p::scroll::ScrollAxis::Both',
-  }[caps.scroll.axis];
   return [
     {
       kind: 'let',
       pat: rIdent('scroll'),
-      init: rCall('p::scroll::ProtoScroll::new', [rPath(axis)]),
+      init: rCall('p::scroll::ProtoScroll::new', [gpuiScrollConfigExpr(b, caps, 'new')]),
     },
-    gpuiStmt(rMethod(rPath('scroll'), 'publish', [gpuiScrollConfigExpr(b, caps, 'new')])),
   ];
 }
 
@@ -852,15 +861,8 @@ export function gpuiTextControlInitStmts(b: RustBody, caps: GpuiCapabilities): S
 
 export function gpuiAxisOptionsExpr(b: RustBody, caps: GpuiCapabilities, at: 'self' | 'new'): Expr {
   const axis = caps.axis!;
-  const reads = (input: string | undefined, text: string): Expr => {
-    if (!input) return rBool(false);
-    const value = b.value(input, at);
-    const read =
-      value.owned || b.types.data(value.t)?.kind === 'text-literal'
-        ? rMethod(value.e, 'as_str')
-        : value.e;
-    return rBin('==', read, rStr(text));
-  };
+  const reads = (input: string | undefined, text: string): Expr =>
+    input ? rBin('==', gpuiStr(b, input, at), rStr(text)) : rBool(false);
   return {
     kind: 'struct',
     path: path('p::view_axis::AxisOptions'),

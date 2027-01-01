@@ -112,6 +112,8 @@ export interface LocalHostContext extends DeclarationContext {
    * the box that takes part in the layout.
    */
   callerClass: boolean;
+  /** The root is a surface whose host writes inline style of its own. */
+  scrolls?: boolean;
 }
 
 /** Public input declaration already resolved by the language compiler. */
@@ -426,6 +428,8 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   readonly focusRovingCap: CapabilityUse<'focusRoving'> | undefined;
   readonly captureInRender: boolean;
   readonly scroll: CapabilityUse<'scroll'> | undefined;
+  /** The surface with one axis whose facts are read, or that is moved. */
+  readonly scrollSurface: ts.Identifier | undefined;
   readonly scrollGeometryName: string | undefined;
   readonly scrollRenderName: string | undefined;
   readonly windowCap: CapabilityUse<'window'> | undefined;

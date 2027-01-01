@@ -31,18 +31,15 @@ export function createScrollModule(ctx: ModuleFactoryArgs): ScrollModule {
           getSurface: () => impl.getSurface(),
           declare(options, fact, scrollbarsOf) {
             const surface = impl.getSurface();
-            if (options?.mode !== 'both') {
-              if (options && ('chrome' in options || 'projection' in options))
-                throw new TypeError('[Authoring] scroll requires mode both');
-              if (options?.mode) surface.configure({ axes: options.mode });
-              return;
-            }
-            if ('onSample' in options || 'position' in options || 'preserveAnchor' in options)
+            const both = options?.mode === 'both';
+            const allowed = both ? ['mode', 'chrome', 'projection'] : ['mode', 'preserveAnchor'];
+            if (!options?.mode || Object.keys(options).some((name) => !allowed.includes(name)))
               throw new TypeError('[Authoring] invalid scroll options');
             const { chrome, projection = 'auto' } = options;
             const bars = chrome && scrollbarsOf(chrome.anatomy, chrome.scope);
             if (chrome && !bars) throw new TypeError('[Authoring] invalid scroll chrome');
-            surface.configure({ axes: 'both', projection });
+            if (both) surface.configure({ axes: 'both', projection });
+            else impl.declareAxis(options.mode, options.preserveAnchor === true);
             if (bars)
               surface.bindComposedChrome({
                 ...chrome,
@@ -64,6 +61,8 @@ export function createScrollModule(ctx: ModuleFactoryArgs): ScrollModule {
               vertical: axis(surface.vertical),
             });
           },
+          follow: (axis, preserveAnchor) => impl.followAxis(axis, preserveAnchor),
+          moveTo: (axis, position, smooth) => impl.moveTo(axis, position, smooth),
         },
         port: {
           configureSurface: (patch) => impl.configure(patch),

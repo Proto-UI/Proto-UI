@@ -4,6 +4,7 @@ import type {
   PropsBaseType,
   SemanticEventType,
 } from '@proto.ui/types';
+import type { ScrollAxis } from './scroll.ts';
 import type { A11yPartRelationTarget, AccessibleHandle } from './a11y';
 import type { AnatomyPartView } from './anatomy';
 import type { AxisInputHandle, AxisInputSample } from './axis-input';
@@ -286,7 +287,6 @@ export type {
   ReadContext,
   ReadHandle,
   Renderer,
-  ScrollSample,
   ScrollAxisFacts,
   ScrollSurfaceFacts,
   DualAxisScrollOptions,
@@ -1120,6 +1120,8 @@ function createAuthoringOwner(
     epoch = undefined;
   }
   let declaring = true;
+  /** What runs after the action that runs now, while its view is there. */
+  let acting: ((effect: Effect) => void) | undefined;
   let hasRendered = false;
   let renderReads = new Set<object>();
   function ensureSetup(op: string): void {
@@ -1324,11 +1326,14 @@ function createAuthoringOwner(
   ): Outcome {
     if (!alive || generation !== viewGeneration) return { status: 'disposed' };
     const tx = segment();
+    const outer = acting;
+    acting = tx.stagePart;
     if (isLifecycleCleanup) lifecycleCleanupDepth++;
     try {
       const result = actions.get(action)(tx.run, ...args);
       return alive ? tx.publish(result, shouldEmit, legacyRequest) : { status: 'disposed' };
     } finally {
+      acting = outer;
       if (isLifecycleCleanup) lifecycleCleanupDepth--;
       tx.discard();
     }
@@ -2549,12 +2554,35 @@ function createAuthoringOwner(
           claimedRoles.has(family) && [...consumed.values()].some((e) => e.key === scope)
             ? getAnatomyScrollbars(family)
             : undefined;
-        if (options?.mode === 'both') {
-          if (!scroll) throw new Error('[Authoring] scroll unavailable');
-          return scroll.declare(options, fact, scrollbarsOf);
-        }
-        if (options?.onSample !== undefined) actions.get(options.onSample);
-        return createScrollViewHandle(scroll?.getSurface(), options?.mode);
+        if (!scroll) throw new Error('[Authoring] scroll unavailable');
+        const facts = scroll.declare(options, fact, scrollbarsOf);
+        if (options.mode === 'both') return facts;
+        const { mode, preserveAnchor = false } = options as {
+          mode: ScrollAxis | ReadHandle<ScrollAxis>;
+          preserveAnchor?: boolean | ReadHandle<boolean>;
+        };
+        const axisOf = (read: ReadContext) => {
+          const axis = resolveInput(read, mode);
+          if (axis !== 'horizontal' && axis !== 'vertical')
+            throw new TypeError('[Authoring] scroll mode must be horizontal or vertical');
+          return axis;
+        };
+        if (isCoreHandle(mode) || isCoreHandle(preserveAnchor))
+          addSync(
+            (read) => ({
+              axis: axisOf(read),
+              preserveAnchor: Boolean(resolveInput(read, preserveAnchor)),
+            }),
+            (next) => {
+              const now = next as { axis: ScrollAxis; preserveAnchor: boolean };
+              scroll.follow(now.axis, now.preserveAnchor);
+            }
+          );
+        return createScrollViewHandle(scroll.getSurface(), facts, (position, smooth) => {
+          if (!acting) throw new Error('[Authoring] scroll.moveTo requires an action');
+          // After the writes of the action, and along the axis that they chose.
+          acting(() => scroll.moveTo(axisOf(readView(new Map(), () => true)), position, smooth));
+        });
       },
       window(options) {
         claimSingletonCap('window');
@@ -2809,6 +2837,8 @@ function createAuthoringOwner(
                   dispatch(() => {
                     if (!alive) return { status: 'disposed' };
                     const tx = segment();
+                    const outer = acting;
+                    acting = tx.stagePart;
                     try {
                       callback(
                         tx.run,
@@ -2823,6 +2853,7 @@ function createAuthoringOwner(
                       );
                       return tx.publish();
                     } finally {
+                      acting = outer;
                       tx.discard();
                     }
                   })

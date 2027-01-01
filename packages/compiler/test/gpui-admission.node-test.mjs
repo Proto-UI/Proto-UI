@@ -241,26 +241,11 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.equal(dualScrollAdmitted.entered, true);
   assert.match(dualScrollAdmitted.error.message, /GPUI printer entered/);
 
-  const badScrollArity = structuredClone(scroll.component);
-  const scrollCap = badScrollArity.capabilities.find((c) => c.kind === 'scroll');
-  const scrollBehavior = badScrollArity.behaviors.find((b) => b.binding.id === scrollCap.callback);
-  scrollBehavior.params.push({ ...scrollBehavior.params[0], id: 'p_1_extra', name: 'extra' });
-  const badScrollArityRejected = rejected(badScrollArity);
-  assert.equal(badScrollArityRejected.entered, false);
-  assert.equal(badScrollArityRejected.error.code, 'host-lowering');
-  assert.match(badScrollArityRejected.error.message, /scroll callback accepts at most one/);
-
-  const badScrollRecord = structuredClone(scroll.component);
-  const badScrollCap = badScrollRecord.capabilities.find((c) => c.kind === 'scroll');
-  const badScrollBehavior = badScrollRecord.behaviors.find(
-    (b) => b.binding.id === badScrollCap.callback
-  );
-  const scrollRecordIdx = Number(badScrollBehavior.params[0].type.slice(5));
-  badScrollRecord.types[scrollRecordIdx].fields.pop();
-  const badScrollRecordRejected = rejected(badScrollRecord);
-  assert.equal(badScrollRecordRejected.entered, false);
-  assert.equal(badScrollRecordRejected.error.code, 'host-lowering');
-  assert.match(badScrollRecordRejected.error.message, /ScrollSample record/);
+  const badFacts = structuredClone(scroll.component);
+  badFacts.domains.find(({ kind }) => kind === 'scroll').entries.pop();
+  const badFactsRejected = rejected(badFacts);
+  assert.equal(badFactsRejected.entered, false);
+  assert.equal(badFactsRejected.error.code, 'ir-shape');
 });
 
 test('GPUI refuses content that leaves with a component in it and a focus scope that it cannot keep', () => {

@@ -86,6 +86,9 @@ export class ScrollModuleImpl extends ModuleBase {
   private refreshAfterRetirement = false;
   private leaseEpoch = 0;
   private snapshotEpoch = 0;
+  /** A move that was asked for before the surface was there. Another axis drops it. */
+  private waiting: { position: number; behavior: 'smooth' | 'instant' } | null = null;
+  private retired = false;
   private attachingLease: { epoch: number; requests: LeaseCommand[] } | null = null;
 
   private readonly axesOwned: OwnedStateHandle<ScrollAxes>;
@@ -237,6 +240,44 @@ export class ScrollModuleImpl extends ModuleBase {
     this.refreshAttachment();
   }
 
+  /** One axis, which a handle can still change before the surface is there. */
+  declareAxis(mode: unknown, preserveAnchor: boolean): void {
+    const axes = mode === 'horizontal' ? mode : 'vertical';
+    this.configure({
+      axes,
+      projection: 'system',
+      anchor: preserveAnchor ? { mode: 'preserve-visible', axis: axes } : ANCHOR_OFF,
+    });
+  }
+
+  followAxis(axes: ScrollAxis, preserveAnchor: boolean): void {
+    const axisChanged = axes !== this.config.axes;
+    if (!axisChanged && preserveAnchor === (this.config.anchor?.mode === 'preserve-visible'))
+      return;
+    if (axisChanged) this.waiting = null;
+    this.config = Object.freeze({
+      ...this.config,
+      axes,
+      anchor: preserveAnchor
+        ? Object.freeze({ mode: 'preserve-visible' as const, axis: axes })
+        : ANCHOR_OFF,
+    });
+    this.snapshotEpoch++;
+    this.refreshAttachment();
+  }
+
+  /** The last call wins, along the axis of that moment. */
+  moveTo(axis: ScrollAxis, position: number, smooth: boolean): void {
+    if (this.retired || this.disposed) return;
+    this.followAxis(axis, this.config.anchor?.mode === 'preserve-visible');
+    const move = {
+      position: clampRatio(position),
+      behavior: smooth ? 'smooth' : 'instant',
+    } as const;
+    const { kind } = this.request({ kind: 'to', axis, ...move });
+    this.waiting = kind === 'rejected' ? move : null;
+  }
+
   private refreshAttachment(): void {
     if (
       this.mounted &&
@@ -361,10 +402,15 @@ export class ScrollModuleImpl extends ModuleBase {
     if (this.disposed) return;
     this.mounted = phase === 'mounted';
     if (phase === 'mounted') {
+      this.retired = false;
       if (this.declared) this.attach();
       return;
     }
-    if (phase === 'detached') this.disconnect();
+    if (phase === 'detached') {
+      this.retired = true;
+      this.waiting = null;
+      this.disconnect();
+    }
   }
 
   override onProtoPhase(phase: ProtoPhase): void {
@@ -380,6 +426,8 @@ export class ScrollModuleImpl extends ModuleBase {
 
   private teardown(terminal: boolean): void {
     this.mounted = false;
+    this.retired = true;
+    this.waiting = null;
     const order = this.offAnatomyOrder;
     const targets = this.offAnatomyTargets;
     this.offAnatomyOrder = null;
@@ -625,6 +673,10 @@ export class ScrollModuleImpl extends ModuleBase {
       if (request.kind === 'pause-following') lease.pauseFollowing?.();
       else lease.request(request);
     }
+    const { waiting } = this;
+    if (!waiting || this.lease !== lease || !isCurrent()) return;
+    this.waiting = null;
+    lease.request({ kind: 'to', axis: this.config.axes as ScrollAxis, ...waiting });
   }
 
   private createHostAttachment(

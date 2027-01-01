@@ -9,6 +9,10 @@ export const CAROUSEL_FAMILY = createAnatomyFamily('base-carousel', {
     root: {
       actions: {
         requestIndex: ['number'],
+        /** The place that the Viewport came to rest at. The Root answers in the context. */
+        __settle: ['number'],
+        /** The share of the Slides that shows, 0 when it is not known, and where the Viewport is. */
+        __see: ['number', 'number'],
       },
     },
     viewport: {},
@@ -25,8 +29,7 @@ export const CAROUSEL_FAMILY = createAnatomyFamily('base-carousel', {
   },
 });
 
-export type CarouselFamily =
-  typeof CAROUSEL_FAMILY extends AnatomyFamily<infer R> ? R : never;
+export type CarouselFamily = typeof CAROUSEL_FAMILY extends AnatomyFamily<infer R> ? R : never;
 
 export type CarouselContext = {
   index: number;
@@ -39,52 +42,12 @@ export type CarouselContext = {
   minSlideSize: number;
   visibleSlides: number;
   maxIndex: number;
+  /** The share of the Slides that shows. 0 until the Viewport has measured it. */
   viewportRatio: number;
+  /** Where the Viewport is, from 0 to 1. */
   position: number;
-  dragging: boolean;
+  /** Counts the answers to a Viewport that came to rest. */
+  settled: number;
 };
 
 export const CAROUSEL_CONTEXT = createContextKey<CarouselContext>('base-carousel');
-
-/**
- * Carousel Root and Viewport still publish through the 0.3 context module.
- * Plain record payloads are readable by both 0.3 readers and 0.4 consumers.
- */
-export type CarouselContextPatch = {
-  index?: number;
-  count?: number;
-  loop?: boolean;
-  disabled?: boolean;
-  orientation?: 'horizontal' | 'vertical';
-  direction?: 'ltr' | 'rtl';
-  slidesPerView?: number;
-  minSlideSize?: number;
-  visibleSlides?: number;
-  maxIndex?: number;
-  viewportRatio?: number;
-  position?: number;
-  dragging?: boolean;
-};
-
-export function carouselContextPayload(
-  current: CarouselContext,
-  patch: CarouselContextPatch = {}
-): CarouselContext {
-  const next: CarouselContext = {
-    index: current.index,
-    count: current.count,
-    loop: current.loop,
-    disabled: current.disabled,
-    orientation: current.orientation,
-    direction: current.direction,
-    slidesPerView: current.slidesPerView,
-    minSlideSize: current.minSlideSize,
-    visibleSlides: current.visibleSlides,
-    maxIndex: current.maxIndex,
-    viewportRatio: current.viewportRatio,
-    position: current.position,
-    dragging: current.dragging,
-    ...patch,
-  };
-  return next;
-}

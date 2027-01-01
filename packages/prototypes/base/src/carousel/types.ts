@@ -1,15 +1,26 @@
-import type {
-  ObservedStateHandle,
-  CollectionExposes,
-  CollectionItemExposes,
-  ExposeState,
-  ExposeMethod,
-  ExposeEvent,
-  State,
-} from '@proto.ui/core';
-export type { CarouselRootProps, CarouselSlideProps } from './index';
+import type { ExposeEvent, ExposeMethod, ExposeState } from '@proto.ui/core';
+import type { Focusable, StateHandle } from '@proto.ui/core/authoring';
+import type { asButton, ButtonExposes, ButtonProps } from '../button';
+
+export interface CarouselRootProps {
+  index?: number;
+  defaultIndex?: number;
+  loop?: boolean;
+  disabled?: boolean;
+  orientation?: 'horizontal' | 'vertical';
+  direction?: 'ltr' | 'rtl';
+  a11yLabel?: string;
+  /** Maximum equal items in the viewport, before the minimum size is applied. */
+  slidesPerView?: number;
+  /** Minimum item extent in logical host pixels, capped by the viewport. */
+  minSlideSize?: number;
+}
 export type CarouselViewportProps = Record<string, never>;
-export type CarouselRootExposes = CollectionExposes & {
+export interface CarouselSlideProps {
+  /** Without it a Slide takes its place among the others. */
+  index?: number;
+}
+export type CarouselRootExposes = {
   index: ExposeState<number>;
   slideCount: ExposeState<number>;
   visibleSlides: ExposeState<number>;
@@ -23,49 +34,32 @@ export type CarouselViewportExposes = {
   scrolling: ExposeState<boolean>;
   scrollPosition: ExposeState<number>;
 };
-export type CarouselSlideExposes = CollectionItemExposes & {
+export type CarouselSlideExposes = {
   current: ExposeState<boolean>;
   hidden: ExposeState<boolean>;
   basis: ExposeState<number>;
   minSize: ExposeState<number>;
 };
-export type CarouselPreviousProps = import('../button').ButtonProps;
-export type CarouselPreviousExposes = import('../button').ButtonExposes;
+export type CarouselPreviousProps = ButtonProps;
+export type CarouselPreviousExposes = ButtonExposes;
 export type CarouselNextProps = CarouselPreviousProps;
 export type CarouselNextExposes = CarouselPreviousExposes;
-export type CarouselRootAsHookContract = {
-  state: {
-    collectionCount: State<number>;
-    index: State<number>;
-    count: State<number>;
-    a11yLabel: State<string>;
-    visibleSlides: State<number>;
-    maxIndex: State<number>;
-  };
-};
-export type CarouselViewportAsHookContract = {
-  state: {
-    '@scroll/scrolling': ObservedStateHandle<boolean, CarouselViewportProps>;
-    focusVisible: ObservedStateHandle<boolean, CarouselViewportProps>;
-    dragging: State<boolean>;
-    orientation: State<string>;
-    direction: State<string>;
-    scrollPosition: State<number>;
-  };
-};
-export type CarouselSlideAsHookContract = {
-  state: {
-    collectionIndex: State<number>;
-    collectionTotal: State<number>;
-    collectionFirst: State<boolean>;
-    collectionLast: State<boolean>;
-    current: State<boolean>;
-    hidden: State<boolean>;
-    label: State<string>;
-    basis: State<number>;
-    minSize: State<number>;
-  };
-};
 export type CarouselNavigationAsHookContract = {
-  asHooks: { 'as-button': ReturnType<typeof import('../button').asButton> };
+  asHooks: { 'as-button': ReturnType<typeof asButton> };
+};
+
+/** The facts of a part that a skin reads. */
+export type CarouselRootHookResult = { readonly slideCount: StateHandle<number> };
+export type CarouselViewportHookResult = {
+  readonly focusVisible: Focusable['focusVisible'];
+  readonly dragging: StateHandle<boolean>;
+  readonly orientation: StateHandle<'horizontal' | 'vertical'>;
+  readonly direction: StateHandle<'ltr' | 'rtl'>;
+};
+export type CarouselSlideHookResult = {
+  readonly current: StateHandle<boolean>;
+  readonly hidden: StateHandle<boolean>;
+  readonly label: StateHandle<string>;
+  readonly basis: StateHandle<number>;
+  readonly minSize: StateHandle<number>;
 };

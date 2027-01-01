@@ -281,12 +281,8 @@ export function validateBodyBindings(
         domainBindings.push(binding);
       }
     } else if (domain.kind === 'scroll') {
-      if (capability.mode !== 'both' || domain.entries.length !== SCROLL_FACTS.length)
-        fail(
-          'ir-shape',
-          domain.source,
-          'A dual-axis scroll domain requires the complete fact set.'
-        );
+      if (domain.entries.length !== SCROLL_FACTS.length)
+        fail('ir-shape', domain.source, 'A scroll domain requires the complete fact set.');
       domain.entries.forEach(({ key, binding }, index) => {
         const [name, type] = SCROLL_FACTS[index]!;
         if (name !== key || binding.type !== type)

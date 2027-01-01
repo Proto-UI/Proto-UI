@@ -171,6 +171,7 @@ export function emitOwnedTasks(
     focusTarget ||
     presenceProvider ||
     ctx.targetAlignment ||
+    ctx.scrollSurface ||
     hasViewHandle
       ? {
           capability: (cap: string, op: string | undefined, args: readonly ts.Expression[]) => {
@@ -203,6 +204,9 @@ export function emitOwnedTasks(
             }
             if (cap === 'focusRoving' && op && focusRovingProvider) {
               return call(member(focusRovingProvider, op), args);
+            }
+            if (cap === 'scroll' && op && ctx.scrollSurface) {
+              return call(member(ctx.scrollSurface, op), args);
             }
             if (cap === 'presence' && op && presenceProvider) {
               return call(member(presenceProvider, op), args);

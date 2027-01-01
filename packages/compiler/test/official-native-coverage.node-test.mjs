@@ -196,6 +196,7 @@ const sliderValuesParts = ['root', 'track', 'thumb', 'indicator', 'label', 'valu
   (part) => `base/slider/values-${part}`
 );
 const resizableParts = ['root', 'panel', 'handle'].map((part) => `base/resizable/${part}`);
+const carouselParts = ['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`);
 const gpui = [
   ...calendarTexts,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -463,6 +464,7 @@ const targets = {
       ...gpuiPanels,
       ...sliderValuesParts,
       ...resizableParts,
+      ...carouselParts,
       'base/slider/field-thumb',
       ...menuParts,
       ...calendarOwners,
@@ -589,6 +591,7 @@ const targets = {
       ...calendarOwners,
       ...sliderValuesParts,
       ...resizableParts,
+      ...carouselParts,
       'base/slider/field-thumb',
       ...libraries.map((library) => `${library}/drawer/handle`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
@@ -939,7 +942,7 @@ const targets = {
     ],
   },
 };
-// A Web module has no contact of another part yet, and no scroll surface next to an Anatomy role.
+// A Web module has no contact of another part yet.
 const webRejects = {};
 const webTargets = {
   react: { emit: emitReact, rejects: webRejects },
@@ -987,7 +990,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 862;
+const partCount = 865;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

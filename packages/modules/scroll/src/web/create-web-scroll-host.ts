@@ -24,7 +24,8 @@ import { isComposedWithin, isHtmlElement, revealWebScrollTarget } from './target
 import { clampRatio, readStyleProp, writeStyleProp, type StyleEntry } from './index';
 
 export type WebScrollSurfaceHostOptions = Readonly<{
-  moveGestureHost: MoveGestureHost;
+  /** What moves the thumbs. Only a surface with scrollbars of its family needs it. */
+  moveGestureHost?: MoveGestureHost;
   preference?: ScrollProjectionPreference;
   scrollEndDelay?: number;
   /** Host-local proximity in CSS pixels; never projected into portable facts. */
@@ -106,6 +107,15 @@ const END_FOLLOW_CONTENT_OBSERVER_OPTIONS: MutationObserverInit = Object.freeze(
   subtree: true,
 });
 
+/** The facts of an axis along which the surface does not scroll. */
+const STILL_AXIS: ScrollAxisSnapshot = Object.freeze({
+  position: 0,
+  visibleRatio: 1,
+  canScrollBefore: false,
+  canScrollAfter: false,
+  atEnd: true,
+});
+
 function axisSnapshot(
   offset: number,
   viewport: number,
@@ -164,11 +174,12 @@ function requestReachesEnd(
   return range - resolveRequestOffset(target, request, sign) <= endThreshold;
 }
 
+/** Applies a request. Answers whether the surface still moves towards it. */
 function applyRequest(
   target: HTMLElement,
   request: ScrollSurfacePositionRequest,
   sign?: 1 | -1
-): void {
+): boolean {
   const horizontal = request.axis === 'horizontal';
   const dirSign = horizontal ? (sign ?? horizontalSign(target)) : 1;
   const next = resolveRequestOffset(target, request, dirSign);
@@ -180,19 +191,19 @@ function applyRequest(
     request.kind === 'to' || request.kind === 'control-drag' ? request.behavior : undefined;
   if (!behavior && request.kind !== 'to-end') {
     write();
-    return;
+    return false;
   }
+  const smooth =
+    behavior === 'smooth' &&
+    !target.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const authored = readStyleProp(target, 'scroll-behavior');
-  target.style.setProperty(
-    'scroll-behavior',
-    behavior === 'smooth' ? 'smooth' : 'auto',
-    'important'
-  );
+  target.style.setProperty('scroll-behavior', smooth ? 'smooth' : 'auto', 'important');
   try {
     write();
   } finally {
     writeStyleProp(target, 'scroll-behavior', authored);
   }
+  return smooth;
 }
 
 function px(value: string): number {
@@ -339,6 +350,9 @@ export function createWebScrollSurfaceHost(
       const endThreshold = Number.isFinite(configuredEndThreshold)
         ? Math.max(0, configuredEndThreshold)
         : 1;
+      /** A place that was asked for while the surface had no box to scroll in. */
+      let waiting: ScrollSurfacePositionRequest | null = null;
+      let movingAxis: ScrollAxis | null = null;
       let chromeHidden = false;
       let cachedDirSign: 1 | -1 | null = null;
       let lastFacts: ScrollSurfaceSnapshot | null = null;
@@ -399,6 +413,7 @@ export function createWebScrollSurfaceHost(
         target.setAttribute('data-pui-scroll-projection', connection.projection);
       };
       const snapshotAxis = (axis: ScrollAxis) => {
+        if (!isAxisEnabled(axis)) return STILL_AXIS;
         const m = readAxis(axis);
         return axisSnapshot(m.offset, m.viewport, m.extent, endThreshold);
       };
@@ -716,6 +731,8 @@ export function createWebScrollSurfaceHost(
           scheduleEnd(request.axis);
           return;
         }
+        // A new direction of the text changes no box, so nothing else tells of it.
+        if (request.kind === 'to') cachedDirSign = null;
         const dirSign = request.axis === 'horizontal' ? getHorizontalSign() : undefined;
         const requestedAtEnd =
           followAxis === request.axis
@@ -735,7 +752,15 @@ export function createWebScrollSurfaceHost(
             clearReaderMovement();
           }
         }
-        applyRequest(target, request, dirSign);
+        waiting = null;
+        if (request.kind === 'to' && readAxis(request.axis).viewport <= 0) {
+          waiting = request;
+          // A box that returns before the observer has seen it go is no change to it.
+          resizeObserver?.unobserve?.(target);
+          resizeObserver?.observe(target);
+          return;
+        }
+        movingAxis = applyRequest(target, request, dirSign) ? request.axis : null;
         if (configuredAnchorAxis() === request.axis) syncAnchorObservation();
         if (followAxis === request.axis) {
           const atEndAfterRequest = isAxisAtEnd(request.axis);
@@ -813,7 +838,8 @@ export function createWebScrollSurfaceHost(
             const binding = createMoveBinding(control);
             const lease = moveLeases.get(thumb);
             if (lease) lease.update(binding);
-            else moveLeases.set(thumb, options.moveGestureHost.attach(binding));
+            else if (options.moveGestureHost)
+              moveLeases.set(thumb, options.moveGestureHost.attach(binding));
           }
         }
         for (const [thumb, lease] of Array.from(moveLeases.entries())) {
@@ -834,6 +860,7 @@ export function createWebScrollSurfaceHost(
       const onLayoutChange = () => {
         if (disposed) return;
         cachedDirSign = null;
+        if (waiting) executeRequest(waiting);
         const axis = configuredFollowAxis();
         const anchorAxis = configuredAnchorAxis();
         if (axis) {
@@ -1070,6 +1097,7 @@ export function createWebScrollSurfaceHost(
       const onScrollEnd = () => {
         scrollEndTimer = undefined;
         scrolling = false;
+        movingAxis = null;
         publish(false);
       };
       const onScroll = () => {
@@ -1230,6 +1258,17 @@ export function createWebScrollSurfaceHost(
           }
         }
       }
+      /** The surface follows another axis now, so nothing goes on along the old one. */
+      const endMovement = () => {
+        waiting = null;
+        if (!movingAxis) return;
+        const side = movingAxis === 'horizontal' ? 'scrollLeft' : 'scrollTop';
+        movingAxis = null;
+        const authored = readStyleProp(target, 'scroll-behavior');
+        target.style.setProperty('scroll-behavior', 'auto', 'important');
+        target[side] = target[side];
+        writeStyleProp(target, 'scroll-behavior', authored);
+      };
       const resetEndFollow = () => {
         resetReaderInput();
         cancelScheduledEnd(false);
@@ -1332,6 +1371,7 @@ export function createWebScrollSurfaceHost(
           const previousAxis = configuredFollowAxis();
           const previousAxes = connection.config.axes;
           const previousOnFacts = connection.onFacts;
+          if (nextConnection.config.axes !== previousAxes) endMovement();
           connection = nextConnection;
           if (nextConnection.onFacts !== previousOnFacts) lastFacts = null;
           projectPolicy();

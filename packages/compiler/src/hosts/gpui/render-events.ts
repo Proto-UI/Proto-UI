@@ -364,7 +364,7 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
                 ctx,
                 caps.scroll.publish,
                 [
-                  rCall('String::from', [rStr('both')]),
+                  rCall('String::from', [rField(facts, 'axes')]),
                   rCall('String::from', [rStr(caps.scroll.composed ? 'composed' : 'system')]),
                   rField(facts, 'scrolling'),
                   ...axis('horizontal'),
@@ -377,8 +377,6 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
         )
       );
     }
-    if (caps.scroll.callback)
-      methods.push(sampled('scroll', caps.scroll.callback, 'p::scroll::ScrollSample'));
   }
   if (caps.presence?.callback)
     methods.push(sampled('presence', caps.presence.callback, 'p::view_presence::PresenceSample'));

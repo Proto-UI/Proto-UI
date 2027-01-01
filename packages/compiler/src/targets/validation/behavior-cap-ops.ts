@@ -619,6 +619,21 @@ export function checkCapCallStmt(
     if (args.length === 1) checkFocusOptions(state, stmt.args[0]!, args[0]!, stmt.source);
     return;
   }
+  if (stmt.cap === 'scroll') {
+    const scroll = state.body.capabilities.find((cap) => cap.kind === 'scroll');
+    if (!scroll || scroll.mode === 'both' || stmt.op !== 'moveTo' || args.length !== 2)
+      return state.fail('ir-shape', stmt.source, `Invalid scroll call ${stmt.op}.`);
+    for (const [index, type] of (['number', 'bool'] as const).entries())
+      requireAssignable(
+        state,
+        stmt.args[index]!,
+        args[index]!,
+        type,
+        stmt.source,
+        'scroll.moveTo argument'
+      );
+    return;
+  }
   if (stmt.cap === 'presence') {
     if (!state.body.capabilities.some((cap) => cap.kind === 'presence'))
       state.fail(

@@ -405,14 +405,16 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       if (role) base = rMethod(base, 'role', [rPath(changing ? '__pui_role' : `g::Role::${role}`)]);
     }
     if (root && caps.scroll) {
-      base = rMethod(
-        base,
-        {
-          horizontal: 'overflow_x_scroll',
-          vertical: 'overflow_y_scroll',
-          both: 'overflow_scroll',
-        }[caps.scroll.axis]
-      );
+      base = caps.scroll.modeInput
+        ? rMethod(rField(selfPath, 'scroll'), 'overflow', [base])
+        : rMethod(
+            base,
+            {
+              horizontal: 'overflow_x_scroll',
+              vertical: 'overflow_y_scroll',
+              both: 'overflow_scroll',
+            }[caps.scroll.axis]
+          );
       base = rMethod(base, 'track_scroll', [
         rBorrow(rMethod(rField(selfPath, 'scroll'), 'gpui_handle')),
       ]);
@@ -1062,19 +1064,13 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       ]);
     }
     if (caps.scroll) {
-      const { axis, callback, publish, chrome, composed } = caps.scroll;
-      const wrap =
-        axis === 'both'
-          ? 'view_scroll_surface'
-          : callback && b.info.partActions.has(callback)
-            ? 'view_scroll_with_parts'
-            : 'view_scroll';
-      wrapped = rCall(`p::scroll::${wrap}`, [
+      const { publish, chrome, composed } = caps.scroll;
+      wrapped = rCall('p::scroll::view_scroll', [
         wrapped,
         scrollFrame,
         rMethod(cx, 'weak_entity'),
         rMethod(cx, 'entity_id'),
-        callback || publish ? rCall('Some', [rPath('Self::__pui_scroll_sample')]) : rPath('None'),
+        publish ? rCall('Some', [rPath('Self::__pui_scroll_sample')]) : rPath('None'),
       ]);
       if (chrome) wrapped = anatomy.chrome(wrapped, scrollHandle, chrome, composed);
     }

@@ -2393,10 +2393,18 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
     'prototypeExport': 'carouselRoot',
     'stylePreset': null,
     'primarySource': {
-      'fileName': 'carousel.proto.ts',
-      'sourcePath': 'packages/prototypes/base/src/carousel/carousel.proto.ts',
+      'fileName': 'root.proto.ts',
+      'sourcePath': 'packages/prototypes/base/src/carousel/root.proto.ts',
     },
     'extraSources': [
+      {
+        'fileName': 'viewport.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/carousel/viewport.proto.ts',
+      },
+      {
+        'fileName': 'slide.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/carousel/slide.proto.ts',
+      },
       {
         'fileName': 'previous.proto.ts',
         'sourcePath': 'packages/prototypes/base/src/carousel/previous.proto.ts',

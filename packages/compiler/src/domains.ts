@@ -2,6 +2,7 @@
 import {
   walkStmts,
   SCROLL_FACTS,
+  capabilityOf,
   numberBits,
   type Behavior,
   type Binding,
@@ -141,6 +142,19 @@ export function allocateBindingId(body: ComponentBody): (base: string) => string
   };
 }
 
+function readsScroll(
+  body: ComponentBody,
+  { entries }: Extract<DomainDeclaration, { kind: 'scroll' }>
+): boolean {
+  if (capabilityOf(body.capabilities, 'scroll')?.mode === 'both') return true;
+  const facts = new Set(entries.map(({ binding }) => binding.id));
+  const reads = (value: unknown): boolean =>
+    typeof value === 'string'
+      ? facts.has(value)
+      : typeof value === 'object' && value !== null && Object.values(value).some(reads);
+  return bodyDeclarations.some((part) => part !== 'domains' && reads(body[part]));
+}
+
 function lowerBody<T extends ComponentBody>(body: T): Omit<T, 'domains'> {
   if (!('domains' in body)) return body;
   const { domains, ...rest } = body;
@@ -206,6 +220,8 @@ function lowerBody<T extends ComponentBody>(body: T): Omit<T, 'domains'> {
   };
 
   for (const domain of domains) {
+    // A surface with one axis often only scrolls, and its facts then print nothing.
+    if (domain.kind === 'scroll' && !readsScroll(body, domain)) continue;
     const index = capabilities.findIndex((cap) => cap.kind === domain.kind);
     if (index < 0)
       reject('ir-shape', domain.source, `Domain ${domain.kind} requires its capability.`);
