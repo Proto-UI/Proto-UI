@@ -547,7 +547,7 @@ describe('source-bound layout profiles preserve inherited owners', () => {
   });
 
   it('retains Resizable complementary sizes, controlled proposal/commit and one focus owner with optional grip paint', async () => {
-    const root = element(resizableRoot, { value: 50, min: 20, max: 80 });
+    const root = element(resizableRoot, { sizes: [50, 50] });
     const first = element(resizablePanel, { index: 0 });
     const second = element(resizablePanel, { index: 1 });
     const handle = element(resizableHandle, { withHandle: true });
@@ -557,19 +557,19 @@ describe('source-bound layout profiles preserve inherited owners', () => {
     const scope = scoped(root);
     const changes: number[] = [];
     const commits: number[] = [];
-    root.addEventListener('valueChange', (event) =>
-      changes.push((event as CustomEvent<{ value: number }>).detail.value)
+    root.addEventListener('sizesChange', (event) =>
+      changes.push((event as CustomEvent<{ sizes: number[] }>).detail.sizes[0])
     );
-    root.addEventListener('valueCommit', (event) =>
-      commits.push((event as CustomEvent<{ value: number }>).detail.value)
+    root.addEventListener('sizesCommit', (event) =>
+      commits.push((event as CustomEvent<{ sizes: number[] }>).detail.sizes[0])
     );
     await settle();
-    const value = root.getExposes().value;
+    const sizes = root.getExposes().sizes;
     handle.focus();
     for (const profile of PROFILES) {
       setElementProps(scope, { styleProfile: profile });
       await settle();
-      expect(root.getExposes().value).toBe(value);
+      expect(root.getExposes().sizes).toBe(sizes);
       expect(first.getExposes().size.get()).toBe(50);
       expect(second.getExposes().size.get()).toBe(50);
       expect(handle.getAttribute('role')).toBe('separator');
@@ -582,11 +582,11 @@ describe('source-bound layout profiles preserve inherited owners', () => {
       await settle();
       expect(changes.at(-1)).toBe(51);
       expect(commits.at(-1)).toBe(51);
-      expect(value.get()).toBe(50);
+      expect(sizes.get()).toEqual([50, 50]);
     }
     expect(changes).toHaveLength(PROFILES.length);
     expect(commits).toHaveLength(PROFILES.length);
-    setElementProps(root, { value: 70, orientation: 'vertical', readOnly: true });
+    setElementProps(root, { sizes: [70, 30], orientation: 'vertical', readOnly: true });
     await settle();
     expect(first.getExposes().size.get()).toBe(70);
     expect(second.getExposes().size.get()).toBe(30);
@@ -604,14 +604,14 @@ describe('source-bound layout profiles preserve inherited owners', () => {
     expect(styleContains(verticalHitArea!, 'h-4')).toBe(true);
     expect(verticalHitArea!.getAttribute('role')).toBeNull();
     expect(verticalHitArea!.getAttribute('tabindex')).toBeNull();
-    expect(root.getExposes().value).toBe(value);
+    expect(root.getExposes().sizes).toBe(sizes);
     expect(handle.getAttribute('role')).toBe('separator');
     expect(document.activeElement).toBe(handle);
     setElementProps(handle, { withHandle: true });
     await settle();
     expect(paint(handle).getAttribute('role')).toBeNull();
     expect(paint(handle).getAttribute('tabindex')).toBeNull();
-    expect(root.getExposes().value).toBe(value);
+    expect(root.getExposes().sizes).toBe(sizes);
     expect(first.getExposes().size.get()).toBe(70);
     expect(second.getExposes().size.get()).toBe(30);
     expect(document.activeElement).toBe(handle);

@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { resizableRoot } from '../src/resizable';
+import { resizablePanel, resizableRoot } from '../src/resizable';
 import {
   carouselRoot,
   carouselViewport,
@@ -13,6 +13,7 @@ import { treeRoot, treeItem, treeToggle } from '../src/tree';
 // Bounded draft request/disabled cases, not family-level conformance or native input evidence.
 for (const p of [
   resizableRoot,
+  resizablePanel,
   carouselRoot,
   carouselViewport,
   carouselSlide,
@@ -52,137 +53,146 @@ const disabled = (el: any, value: boolean) => {
 };
 // Use the actual WC click route; a DOM event named press.commit is not a host protocol injection.
 const commit = (el: HTMLElement) => el.click();
-async function resize(props: Record<string, unknown> = {}) {
+async function resize(props: Record<string, unknown> = {}, limits: object = {}) {
   const root = node('resizable-root', props);
+  const panels = [0, 1].map((index) => node('resizable-panel', { index, ...limits }));
+  root.append(...panels);
+  const first = (name: string) => {
+    const values: number[] = [];
+    root.addEventListener(name, (e: any) => values.push(e.detail.sizes[0]));
+    return values;
+  };
   document.body.append(root);
   await flush();
   return {
     root,
+    panels,
     api: exposed(root),
-    changes: events(root, 'valueChange', 'value'),
-    commits: events(root, 'valueCommit', 'value'),
+    changes: first('sizesChange'),
+    commits: first('sizesCommit'),
   };
 }
 it('Resizable retains 50 -> 60 -> 50 proposals while owner rejects all updates', async () => {
-  const { api, changes, commits } = await resize({ value: 50 });
-  api.requestValue(60);
-  api.requestValue(50, true);
+  const { api, changes, commits } = await resize({ sizes: [50, 50] });
+  api.requestResize(0, 60);
+  api.requestResize(0, 50, true);
   expect(changes).toEqual([60, 50]);
   expect(commits).toEqual([50]);
-  expect(api.value.get()).toBe(50);
+  expect(api.sizes.get()[0]).toBe(50);
 });
 it('Resizable deduplicates normalized proposals but always emits requested commits', async () => {
-  const { api, changes, commits } = await resize({ value: 50 });
-  api.requestValue(200);
-  api.requestValue(100);
-  api.requestValue(90, true);
-  api.requestValue(90, true);
+  const { api, changes, commits } = await resize({ sizes: [50, 50] }, { min: 10 });
+  api.requestResize(0, 200);
+  api.requestResize(0, 100);
+  api.requestResize(0, 90, true);
+  api.requestResize(0, 90, true);
   expect(changes).toEqual([90, 90]);
   expect(commits).toEqual([90, 90]);
-  expect(api.value.get()).toBe(50);
+  expect(api.sizes.get()[0]).toBe(50);
 });
 it('Resizable resets a completed proposal stream so a rejected value can be requested again', async () => {
-  const { api, changes } = await resize({ value: 50 });
-  api.requestValue(60, true);
-  api.requestValue(60, true);
+  const { api, changes } = await resize({ sizes: [50, 50] });
+  api.requestResize(0, 60, true);
+  api.requestResize(0, 60, true);
   expect(changes).toEqual([60, 60]);
 });
 it('Resizable handles synchronous controlled acceptance without a second value owner', async () => {
-  const { root, api, changes, commits } = await resize({ value: 50 });
-  root.addEventListener('valueChange', (e: any) =>
-    setElementProps(root, { value: e.detail.value })
+  const { root, api, changes, commits } = await resize({ sizes: [50, 50] });
+  root.addEventListener('sizesChange', (e: any) =>
+    setElementProps(root, { sizes: e.detail.sizes })
   );
-  api.requestValue(60);
-  api.requestValue(60);
-  api.requestValue(50, true);
+  api.requestResize(0, 60);
+  api.requestResize(0, 60);
+  api.requestResize(0, 50, true);
   expect(changes).toEqual([60, 50]);
   expect(commits).toEqual([50]);
-  expect(api.value.get()).toBe(50);
+  expect(api.sizes.get()[0]).toBe(50);
 });
 it('Resizable handles deferred and late owner input and resets the proposal baseline', async () => {
-  const { root, api, changes } = await resize({ value: 50 });
-  api.requestValue(60);
+  const { root, api, changes } = await resize({ sizes: [50, 50] });
+  api.requestResize(0, 60);
   await Promise.resolve();
-  setElementProps(root, { value: 60 });
+  setElementProps(root, { sizes: [60, 40] });
   await flush();
-  api.requestValue(60);
-  api.requestValue(50, true);
+  api.requestResize(0, 60);
+  api.requestResize(0, 50, true);
   expect(changes).toEqual([60, 50]);
-  expect(api.value.get()).toBe(60);
-  setElementProps(root, { value: 50 });
+  expect(api.sizes.get()[0]).toBe(60);
+  setElementProps(root, { sizes: [50, 50] });
   await flush();
-  api.requestValue(60);
+  api.requestResize(0, 60);
   expect(changes).toEqual([60, 50, 60]);
-  expect(api.value.get()).toBe(50);
+  expect(api.sizes.get()[0]).toBe(50);
 });
 it('Resizable leaves the proposal cursor intact across unrelated owner props', async () => {
-  const { root, api, changes } = await resize({ value: 50 });
-  api.requestValue(60);
-  setElementProps(root, { value: 50, direction: 'rtl' });
+  const { root, api, changes } = await resize({ sizes: [50, 50] });
+  api.requestResize(0, 60);
+  setElementProps(root, { sizes: [50, 50], direction: 'rtl' });
   await flush();
-  api.requestValue(50, true);
+  api.requestResize(0, 50, true);
   expect(changes).toEqual([60, 50]);
 });
 it('Resizable updates its cursor before synchronous request reentry', async () => {
-  const { root, api, changes } = await resize({ value: 50 });
+  const { root, api, changes } = await resize({ sizes: [50, 50] });
   let entered = false;
-  root.addEventListener('valueChange', () => {
+  root.addEventListener('sizesChange', () => {
     if (!entered) {
       entered = true;
-      api.requestValue(60);
-      api.requestValue(50);
+      api.requestResize(0, 60);
+      api.requestResize(0, 50);
     }
   });
-  api.requestValue(60);
+  api.requestResize(0, 60);
   expect(changes).toEqual([60, 50]);
-  expect(api.value.get()).toBe(50);
+  expect(api.sizes.get()[0]).toBe(50);
 });
 it('Resizable retains a newer reentrant proposal after an outer commit', async () => {
-  const { root, api, changes, commits } = await resize({ value: 50 });
-  root.addEventListener('valueChange', (e: any) => {
-    if (e.detail.value === 60) api.requestValue(70);
+  const { root, api, changes, commits } = await resize({ sizes: [50, 50] });
+  root.addEventListener('sizesChange', (e: any) => {
+    if (e.detail.sizes[0] === 60) api.requestResize(0, 70);
   });
-  api.requestValue(60, true);
-  api.requestValue(70);
+  api.requestResize(0, 60, true);
+  api.requestResize(0, 70);
   expect(changes).toEqual([60, 70]);
   expect(commits).toEqual([60]);
 });
-it('Resizable resets on constraints, disabled/readOnly interruption, and controlled exit', async () => {
-  const { root, api, changes, commits } = await resize({ value: 50 });
-  api.requestValue(60);
-  setElementProps(root, { value: 50, max: 55 });
+it('Resizable resets on limits, disabled/readOnly interruption, and controlled exit', async () => {
+  const { root, panels, api, changes, commits } = await resize({ sizes: [50, 50] });
+  api.requestResize(0, 60);
+  setElementProps(panels[0], { index: 0, max: 55 });
   await flush();
-  api.requestValue(60);
+  api.requestResize(0, 60);
   expect(changes).toEqual([60, 55]);
-  setElementProps(root, { value: 50, disabled: true });
+  setElementProps(root, { sizes: [50, 50], disabled: true });
   await flush();
-  expect(api.requestValue(70, true)).toBe(false);
-  setElementProps(root, { value: 50, readOnly: true });
+  expect(api.requestResize(0, 70, true)).toBe(false);
+  setElementProps(root, { sizes: [50, 50], readOnly: true });
   await flush();
-  expect(api.requestValue(70, true)).toBe(false);
+  expect(api.requestResize(0, 70, true)).toBe(false);
   expect(commits).toEqual([]);
   setElementProps(root, {});
+  setElementProps(panels[0], { index: 0 });
   await flush();
-  api.requestValue(60, true);
-  expect(api.value.get()).toBe(60);
+  api.requestResize(0, 60, true);
+  expect(api.sizes.get()[0]).toBe(60);
   expect(changes).toEqual([60, 55, 60]);
 });
 it('Resizable preserves collapse normalization and rejects nonfinite requests', async () => {
-  const { api, changes, commits } = await resize({ value: 50, collapsible: true });
-  api.requestValue(-10);
-  api.requestValue(0);
-  api.requestValue(50, true);
+  const { api, changes, commits } = await resize({ sizes: [50, 50] }, { min: 10, collapsible: true });
+  api.requestResize(0, -10);
+  api.requestResize(0, 0);
+  api.requestResize(0, 50, true);
   expect(changes).toEqual([0, 50]);
   expect(commits).toEqual([50]);
-  expect(api.requestValue(NaN, true)).toBe(false);
-  expect(api.requestValue(Infinity)).toBe(false);
+  expect(api.requestResize(0, NaN, true)).toBe(false);
+  expect(api.requestResize(0, Infinity)).toBe(false);
 });
 it('Resizable is safe if a synchronous owner listener removes its view', async () => {
-  const { root, api } = await resize({ value: 50 });
-  root.addEventListener('valueChange', () => root.remove());
-  expect(() => api.requestValue(60, true)).not.toThrow();
+  const { root, api } = await resize({ sizes: [50, 50] });
+  root.addEventListener('sizesChange', () => root.remove());
+  expect(() => api.requestResize(0, 60, true)).not.toThrow();
   await flush();
-  expect(() => api.requestValue(70)).toThrow(/terminal disposal/);
+  expect(() => api.requestResize(0, 70)).toThrow(/terminal disposal/);
 });
 async function carousel(props = {}, local = {}, withSlides = true) {
   const root = node('carousel-root', props),

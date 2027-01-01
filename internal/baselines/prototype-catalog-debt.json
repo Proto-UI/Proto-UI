@@ -1036,35 +1036,6 @@
       ]
     },
     {
-      "file": "packages/prototypes/base/src/resizable/resizable.proto.ts",
-      "entries": [
-        {
-          "kind": "asHook",
-          "name": "as-resizable-handle"
-        },
-        {
-          "kind": "asHook",
-          "name": "as-resizable-panel"
-        },
-        {
-          "kind": "asHook",
-          "name": "as-resizable-root"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-resizable-handle"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-resizable-panel"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-resizable-root"
-        }
-      ]
-    },
-    {
       "file": "packages/prototypes/base/src/slider/indicator.proto.ts",
       "entries": [
         {

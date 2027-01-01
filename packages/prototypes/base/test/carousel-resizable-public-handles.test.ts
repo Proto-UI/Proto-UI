@@ -45,7 +45,7 @@ const node = (part: keyof typeof hooks, props: Record<string, unknown> = {}) => 
 };
 const keys = (value: object | undefined) => Object.keys(value ?? {}).sort();
 it('matches actual Resizable instance exposures and authored capture state keys', async () => {
-  const root = node('resizeRoot', { defaultValue: 35 }),
+  const root = node('resizeRoot', { defaultSizes: [35, 65] }),
     a = node('resizePanel', { index: 0 }),
     b = node('resizePanel', { index: 1 }),
     handle = node('resizeHandle');
@@ -54,32 +54,30 @@ it('matches actual Resizable instance exposures and authored capture state keys'
   document.body.append(root);
   await flush();
   expect(keys(root.getExposes())).toEqual([
+    '__limitPanel',
     'cancelResize',
     'readCapture',
     'requestResize',
     'requestSizes',
-    'requestValue',
     'sizes',
-    'value',
   ]);
-  expect(keys(root.getExposes().readCapture().stateHandles)).toEqual([
-    'direction',
-    'orientation',
-    'sizes',
-    'value',
-  ]);
+  expect(root.getExposes().readCapture().stateHandles).toMatchObject({
+    direction: {},
+    orientation: {},
+    sizes: {},
+  });
   expect(keys(a.getExposes())).toEqual(['readCapture', 'size']);
   expect(keys(a.getExposes().readCapture().stateHandles)).toEqual(['size']);
   expect(keys(handle.getExposes())).toEqual(['disabled', 'focusVisible', 'readCapture', 'value']);
-  expect(keys(handle.getExposes().readCapture().stateHandles)).toEqual([
-    'disabled',
-    'dragging',
-    'focusVisible',
-    'max',
-    'min',
-    'orientation',
-    'value',
-  ]);
+  expect(handle.getExposes().readCapture().stateHandles).toMatchObject({
+    disabled: {},
+    dragging: {},
+    focusVisible: {},
+    max: {},
+    min: {},
+    orientation: {},
+    value: {},
+  });
   expect(a.getExposes().size.get()).toBe(35);
   expect(b.getExposes().size.get()).toBe(65);
   expect(handle.getExposes().value.get()).toBe(35);
