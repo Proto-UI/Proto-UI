@@ -1319,6 +1319,30 @@
       "types": "./dist/textarea/root.proto.d.ts",
       "import": "./dist/textarea/root.proto.js",
       "default": "./dist/textarea/root.proto.js"
+    },
+    "./number-field/root/proto": {
+      "proto": "./src/number-field/root.proto.ts",
+      "types": "./dist/number-field/root.proto.d.ts",
+      "import": "./dist/number-field/root.proto.js",
+      "default": "./dist/number-field/root.proto.js"
+    },
+    "./number-field/label/proto": {
+      "proto": "./src/number-field/label.proto.ts",
+      "types": "./dist/number-field/label.proto.d.ts",
+      "import": "./dist/number-field/label.proto.js",
+      "default": "./dist/number-field/label.proto.js"
+    },
+    "./number-field/input/proto": {
+      "proto": "./src/number-field/input.proto.ts",
+      "types": "./dist/number-field/input.proto.d.ts",
+      "import": "./dist/number-field/input.proto.js",
+      "default": "./dist/number-field/input.proto.js"
+    },
+    "./number-field/control/proto": {
+      "proto": "./src/number-field/control.proto.ts",
+      "types": "./dist/number-field/control.proto.d.ts",
+      "import": "./dist/number-field/control.proto.js",
+      "default": "./dist/number-field/control.proto.js"
     }
   },
   "description": "Base Proto UI prototype library for reusable interaction prototypes.",

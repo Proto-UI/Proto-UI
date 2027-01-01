@@ -611,6 +611,18 @@
       ],
       "@proto.ui/adapter-web-component/internal/owned-texture-sink": [
         "packages/adapters/web-component/src/material/owned-texture-sink.ts"
+      ],
+      "@proto.ui/prototypes-base/number-field/root/proto": [
+        "packages/prototypes/base/src/number-field/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/number-field/label/proto": [
+        "packages/prototypes/base/src/number-field/label.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/number-field/input/proto": [
+        "packages/prototypes/base/src/number-field/input.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/number-field/control/proto": [
+        "packages/prototypes/base/src/number-field/control.proto.ts"
       ]
     },
     "target": "ES2024",

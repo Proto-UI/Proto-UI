@@ -585,6 +585,26 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base FormSubmit and asFormSubmit used by closed-world compiler consumers; the component family is documented at ./form (P-BASE-FORM).',
         },
+        './number-field/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring entry for Base NumberFieldRoot and asNumberFieldRoot. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
+        },
+        './number-field/label/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring entry for Base NumberFieldLabel and asNumberFieldLabel. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
+        },
+        './number-field/input/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring entry for Base NumberFieldInput and asNumberFieldInput. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
+        },
+        './number-field/control/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring entry for Base NumberFieldControl and asNumberFieldControl. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
+        },
         './number-field/decrement/proto': {
           kind: 'non-component',
           reason:
