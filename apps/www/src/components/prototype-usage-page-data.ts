@@ -3693,10 +3693,23 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
     'prototypeExport': 'contextMenuRoot',
     'stylePreset': null,
     'primarySource': {
-      'fileName': 'context-menu/index.ts',
-      'sourcePath': 'packages/prototypes/base/src/context-menu/index.ts',
+      'fileName': 'root.proto.ts',
+      'sourcePath': 'packages/prototypes/base/src/context-menu/root.proto.ts',
     },
-    'extraSources': [],
+    'extraSources': [
+      {
+        'fileName': 'trigger.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/trigger.proto.ts',
+      },
+      {
+        'fileName': 'content.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/content.proto.ts',
+      },
+      {
+        'fileName': 'item.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/item.proto.ts',
+      },
+    ],
     'items': [
       {
         'prototypeImport': 'contextMenuRoot',
@@ -4985,8 +4998,8 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
     'prototypeExport': 'dropdownRoot',
     'stylePreset': null,
     'primarySource': {
-      'fileName': 'dropdown/index.ts',
-      'sourcePath': 'packages/prototypes/base/src/dropdown/index.ts',
+      'fileName': 'root.proto.ts',
+      'sourcePath': 'packages/prototypes/base/src/dropdown/root.proto.ts',
     },
     'extraSources': [
       {
@@ -4994,20 +5007,12 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'sourcePath': 'packages/prototypes/base/src/dropdown/trigger.proto.ts',
       },
       {
-        'fileName': 'group.proto.ts',
-        'sourcePath': 'packages/prototypes/base/src/dropdown/group.proto.ts',
+        'fileName': 'content.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/dropdown/content.proto.ts',
       },
       {
-        'fileName': 'label.proto.ts',
-        'sourcePath': 'packages/prototypes/base/src/dropdown/label.proto.ts',
-      },
-      {
-        'fileName': 'separator.proto.ts',
-        'sourcePath': 'packages/prototypes/base/src/dropdown/separator.proto.ts',
-      },
-      {
-        'fileName': 'shortcut.proto.ts',
-        'sourcePath': 'packages/prototypes/base/src/dropdown/shortcut.proto.ts',
+        'fileName': 'item.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/dropdown/item.proto.ts',
       },
     ],
     'items': [

@@ -14,6 +14,8 @@ export const FLUTTER_SEMANTICS_ROLES = {
   grid: 'table',
   gridcell: 'cell',
   list: 'list',
+  menu: 'menu',
+  menuitem: 'menuItem',
   region: 'region',
   row: 'row',
   status: 'status',

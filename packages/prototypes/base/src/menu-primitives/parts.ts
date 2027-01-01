@@ -1,19 +1,16 @@
 import {
   defineAsHook,
   definePrototype,
-  text,
   tw,
   type ActionContext,
-  type AnatomyFamily,
   type Definition,
   type ReadContext,
   type Renderer,
-  type StateHandle,
   type PartView,
 } from '@proto.ui/core/authoring';
 import type { AsHookCaller, AsHookResult, Prototype } from '@proto.ui/core';
+import type { MenuFamily } from './rows';
 
-export type MenuFamily = AnatomyFamily<any>;
 export type MenuPart = PartView<{}>;
 
 export function parts(run: ActionContext, family: MenuFamily, role: string): MenuPart[] {
@@ -160,17 +157,4 @@ export function collectionItem(
     'getCollectionItem',
     def.action('readItem', (run) => ({ ...metadata(run), ...read(run) }))
   );
-}
-
-/** 部件自己的标识，由前缀和它在部件关系中的标识组成。创建以前为空。 */
-export function ownId(def: Definition, family: MenuFamily, prefix: string): StateHandle<string> {
-  const id = def.state.define<string>('__authoring_ownId', { initialize: () => '' });
-  def.lifecycle.onCreated(
-    def.action('nameSelf', (run) => {
-      const part = run.anatomy.order.idOfSelf(family);
-      const own = text.sliceUtf16(part, 0, 9) === 'pui-part-';
-      run.set(id, prefix + (own ? text.sliceUtf16(part, 9, text.utf16Length(part)) : part));
-    })
-  );
-  return id;
 }

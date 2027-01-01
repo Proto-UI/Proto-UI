@@ -9,11 +9,12 @@ import {
   type ReadHandle,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import { useTypeaheadNavigation } from '../behaviors/use-typeahead-navigation';
 import type { OverlayPresence } from '../behaviors/overlay-presence';
 import { menuPresence } from './menu-presence';
-import { requestMenu, type ActionMenu, type MenuFacts } from './action-menu';
-import { focused, invoke, parts, restoreTrigger, type MenuFamily } from './parts';
+import type { ActionMenu, MenuFacts } from './action-menu';
+import { menuEntry, type MenuEntry } from './menu-entry';
+import { menuTypeahead } from './menu-typeahead';
+import { closeMenu, type ActionMenuFamily, type MenuFamily } from './rows';
 
 export function menuPanel(
   def: Definition,
@@ -25,9 +26,18 @@ export function menuPanel(
     offset: number;
     dismiss: (run: ActionContext, reason: DismissReason) => void;
     outside: boolean;
+    /** The rows of the panel. */
+    rows: ActionMenuFamily;
+    level: ReadHandle<string>;
+    skipDisabled: boolean;
     point?: { x: ReadHandle<number>; y: ReadHandle<number>; atPoint: ReadHandle<boolean> };
   }
-): { roving: FocusRoving; overlay: OverlayViewHandle; presence: OverlayPresence } {
+): {
+  roving: FocusRoving;
+  overlay: OverlayViewHandle;
+  presence: OverlayPresence;
+  entry: MenuEntry;
+} {
   const props = def.props.define({
     side: {
       type: 'enum',
@@ -59,13 +69,18 @@ export function menuPanel(
     entry: 'first',
     loop: false,
   });
+  const entry = menuEntry(def, options.rows, {
+    open,
+    level: options.level,
+    skipDisabled: options.skipDisabled,
+  });
   def.expose.action(
     'focusFirst',
-    def.action('focusFirst', () => roving.focusFirst({ defer: true, preventScroll: true }))
+    def.action('focusFirst', (run) => entry.ask(run, false, '', 'programmatic'))
   );
   def.expose.action(
     'focusLast',
-    def.action('focusLast', () => roving.focusLast({ defer: true, preventScroll: true }))
+    def.action('focusLast', (run) => entry.ask(run, true, '', 'programmatic'))
   );
   def.expose.action(
     'focusNext',
@@ -100,15 +115,16 @@ export function menuPanel(
   });
   def.view.focusScope({ entry: 'manual', restore: 'none' });
   const presence = menuPresence(def, open);
-  return { roving, overlay, presence };
+  return { roving, overlay, presence, entry };
 }
 
 export function setupMenuContent(
   def: Definition,
   menu: ActionMenu
 ): OverlayPresence & { open: StateHandle<boolean> } {
-  def.anatomy.claim(menu.family, { role: 'content' });
-  const parent = menu.context.consume(def);
+  const { family, opensAt } = menu;
+  def.anatomy.claim(family, { role: 'content' });
+  const parent = def.context.consumeOptional(menu.context);
   const open = def.state.define<boolean>('open', {
     initialize: (read) => {
       const ctx = read.get(parent);
@@ -118,17 +134,14 @@ export function setupMenuContent(
   def.expose.state('open', open);
   const id = def.derive('contentId', (read) => {
     const ctx = read.get(parent);
-    return ctx.kind === 'some' ? menu.contentId(ctx.value.rootId) : '';
+    return ctx.kind === 'some' ? ctx.value.contentId : '';
   });
   asAccessible().id(id);
+  const close = closeMenu(family);
   const dismiss = (run: ActionContext, reason: string) => {
-    const ctx = menu.context.read(run);
-    if (ctx?.open === true && !ctx.disabled)
-      requestMenu(run, menu.family, {
-        open: false,
-        reason,
-        focusReason: reason === 'outside.press' ? 'pointer' : 'keyboard',
-      });
+    const ctx = run.get(parent);
+    if (ctx.kind === 'some' && ctx.value.open && !ctx.value.disabled)
+      close(run, reason, reason === 'outside.press' ? 'pointer' : 'keyboard');
   };
   // The panel keeps its place while it leaves, though the root has given the point up by then.
   const point = {
@@ -136,71 +149,61 @@ export function setupMenuContent(
     y: def.state.define<number>('pointY', { initialize: () => 0 }),
     atPoint: def.state.define<boolean>('atPoint', { initialize: () => false }),
   };
-  const { roving, presence } = menuPanel(def, menu.family, open, {
+  const level = def.derive<string>('panelLevel', () => '');
+  const { presence, entry } = menuPanel(def, family, open, {
     side: 'bottom',
-    align: menu.trigger !== undefined ? 'center' : 'start',
-    offset: menu.trigger !== undefined ? 4 : 0,
+    align: opensAt === 'trigger' ? 'center' : 'start',
+    offset: opensAt === 'trigger' ? 4 : 0,
     dismiss,
     outside: true,
-    point: menu.trigger === undefined ? point : undefined,
+    rows: family,
+    level,
+    skipDisabled: false,
+    point: opensAt === 'point' ? point : undefined,
   });
-  const rows = (run: ActionContext) =>
-    parts(run, menu.family, 'item').filter(
-      (part) => (invoke<string>(part, '__subOwnerId') ?? '') === ''
-    );
-  const entries = (run: ActionContext) =>
-    rows(run).map((part) => ({
-      part,
-      meta: invoke<{ value: string; textValue: string }>(part, 'getCollectionItem'),
-    }));
-  useTypeaheadNavigation({
-    isEnabled: (run) =>
-      run.get(open) && menu.context.read(run)?.disabled !== true && rows(run).some(focused),
-    getEntries: entries,
-    getCurrentIndex: (_run, items) => items.findIndex((item) => focused(item.part)),
-    getText: ({ meta }) =>
-      meta === undefined ? '' : meta.textValue === '' ? meta.value : meta.textValue,
-    onMatch: (_run, item) => invoke(item.part, 'focusSelf', { reason: 'keyboard' }),
+  const enabledOpen = def.derive('typeaheadOpen', (read) => {
+    const ctx = read.get(parent);
+    return read.get(open) && ctx.kind === 'some' && !ctx.value.disabled;
   });
-  function enter(run: ActionContext, ctx: MenuFacts) {
-    const entry = ctx.requestEntry ?? ctx.openEntry;
-    const options = {
-      reason: ctx.requestFocusReason ?? 'programmatic',
-      defer: true,
-      preventScroll: true,
-    } as const;
-    if (entry === 'last') return roving.focusLast(options);
+  menuTypeahead(def, family, { open: enabledOpen, level, skipDisabled: false });
+  const enter = (run: ActionContext, ctx: MenuFacts) => {
+    const kind = ctx.requestEntry === '' ? ctx.openEntry : ctx.requestEntry;
     const value =
-      entry === 'value-or-first'
+      kind === 'value-or-first'
         ? ctx.openEntryValue
-        : entry === 'active-or-first'
+        : kind === 'active-or-first'
           ? ctx.activeValue
           : '';
-    const row = value === '' ? undefined : entries(run).find((item) => item.meta?.value === value);
-    if (row !== undefined) invoke(row.part, 'focusSelf', options);
-    else roving.focusFirst(options);
-  }
+    entry.ask(run, kind === 'last', value, ctx.requestFocusReason);
+  };
   const version = def.state.define<number>('enteredVersion', { initialize: () => -1 });
   // Where the focus goes back to the trigger from, or empty when it stays.
   const handBack = def.state.define<string>('handBack', { initialize: () => '' });
-  const sync = (run: ActionContext, mount = false) => {
-    const ctx = menu.context.read(run);
+  const sync = (run: ActionContext, mount: boolean = false) => {
+    const consumed = run.get(parent);
     const wasOpen = run.get(open);
-    run.set(open, ctx?.open === true);
-    if (ctx === null) return;
-    const changed = run.get(version) !== (ctx.pointVersion ?? 0);
-    run.set(version, ctx.pointVersion ?? 0);
+    if (consumed.kind === 'none') {
+      run.set(open, false);
+      return;
+    }
+    const ctx = consumed.value;
+    run.set(open, ctx.open);
+    const changed = run.get(version) !== ctx.pointVersion;
+    run.set(version, ctx.pointVersion);
     if (ctx.open) {
-      run.set(point.x, ctx.x ?? 0);
-      run.set(point.y, ctx.y ?? 0);
-      run.set(point.atPoint, ctx.atPoint === true && !ctx.disabled);
+      run.set(point.x, ctx.x);
+      run.set(point.y, ctx.y);
+      run.set(point.atPoint, ctx.atPoint && !ctx.disabled);
       if (!ctx.disabled && (mount || !wasOpen || changed)) enter(run, ctx);
-    } else if (
-      wasOpen &&
-      (ctx.requestReason === 'escape' ||
-        (ctx.requestReason === 'item.select' && parts(run, menu.family, 'item').some(focused)))
-    ) {
-      run.set(handBack, ctx.requestFocusReason ?? 'programmatic');
+    } else {
+      entry.cancel(run);
+      if (
+        wasOpen &&
+        (ctx.requestReason === 'escape' ||
+          (ctx.requestReason === 'item.select' &&
+            run.anatomy.order.partsOf(family, 'item').indexOfState('focused', true) >= 0))
+      )
+        run.set(handBack, ctx.requestFocusReason === '' ? 'programmatic' : ctx.requestFocusReason);
     }
   };
   // 等面板提交关闭并停用焦点范围后，再把焦点交还给触发器。
@@ -210,8 +213,12 @@ export function setupMenuContent(
       const reason = run.get(handBack);
       if (reason === '') return;
       run.set(handBack, '');
-      if (!run.get(open))
-        restoreTrigger(run, menu.family, reason as 'keyboard' | 'pointer' | 'programmatic');
+      if (run.get(open) || run.get(parent).kind === 'none') return;
+      const triggers = run.anatomy.order.partsOf(family, 'trigger');
+      if (triggers.length === 0) return;
+      if (reason === 'keyboard') triggers.at(0).focusSelf({ reason: 'keyboard' });
+      else if (reason === 'pointer') triggers.at(0).focusSelf({ reason: 'pointer' });
+      else triggers.at(0).focusSelf({ reason: 'programmatic' });
     })
   );
   def.observe(
@@ -221,8 +228,9 @@ export function setupMenuContent(
   def.lifecycle.onMounted(def.action('mountContent', (run) => sync(run, true)));
   def.event.onGlobal(
     'key.down',
-    def.action('tab', (run, event: KeyFacts) => {
-      if (event.key === 'Tab' && run.get(open) && parts(run, menu.family, 'item').some(focused))
+    def.action<[KeyFacts], void>('tab', (run, event) => {
+      if (event.key !== 'Tab' || !run.get(open) || run.get(parent).kind === 'none') return;
+      if (run.anatomy.order.partsOf(family, 'item').indexOfState('focused', true) >= 0)
         dismiss(run, 'tab');
     })
   );

@@ -20,9 +20,10 @@ export type MenuSubContext = {
   controlled: boolean;
   disabled: boolean;
   parentOpen: boolean;
-  requestReason: string | null;
-  requestFocusReason: MenuExtensionFocusReason | null;
-  requestEntry: 'first' | 'last' | null;
+  /** Empty when no request said it. */
+  requestReason: string;
+  requestFocusReason: string;
+  requestEntry: string;
   entrySeq: number;
 };
 
@@ -202,6 +203,8 @@ export type MenuExtensionsConfig<ParentCtx extends Record<string, any>> = {
   family: AnatomyFamily<any>;
   parentContext: ContextKey<ParentCtx>;
   panelContext?: ContextKey<{ value: string; open: boolean }>;
+  /** The context of the submenus, for a family that declares it. */
+  subContext?: ContextKey<MenuSubContext>;
   isParentOpen: (ctx: ParentCtx, panel: { value: string; open: boolean } | null) => boolean;
   isParentDisabled: (ctx: ParentCtx) => boolean;
   requestParentClose: (

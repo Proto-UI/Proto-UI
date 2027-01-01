@@ -45,6 +45,7 @@ export type TargetCapabilities = {
         (K extends NativeControlKind ? Partial<DomControlRealization> : unknown));
 };
 
+const DRAWN_ANCHOR = 'The place follows the anchor as it is drawn.';
 const native = { role: 'native' } as const;
 const translated = (reason: string) => ({ role: 'translated', reason }) as const;
 const emulated = (reason: string) => ({ role: 'emulated', reason }) as const;
@@ -175,6 +176,7 @@ const gpui = {
       strategy: ['fixed'],
     },
     metadata: ['targetAlignment'],
+    unexpressed: [{ input: 'excludeAnchorTranslation', reason: DRAWN_ANCHOR }],
     callback: 'none',
   },
   boundary: {
@@ -426,6 +428,7 @@ const flutter = {
     metadata: ['targetAlignment'],
     callback: 'none',
     unexpressed: [
+      { input: 'excludeAnchorTranslation', reason: DRAWN_ANCHOR },
       { input: 'arrowWidth', reason: FLUTTER_NO_ARROW },
       { input: 'arrowHeight', reason: FLUTTER_NO_ARROW },
       { input: 'arrowRadius', reason: FLUTTER_NO_ARROW },

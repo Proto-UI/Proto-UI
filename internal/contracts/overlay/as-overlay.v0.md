@@ -396,7 +396,7 @@ The 0.4 authoring surface replaces the setup-time `overlay.configure(patch)` cal
 | `avoidCollisions` | `view.positioning({ avoidCollisions })` | Collision avoidance policy. |
 | `collisionBoundary` | none (positioning sets `clippingAncestors`) | The 0.4 positioning declaration uses clipping ancestors internally; custom boundary overrides are not exposed. |
 | `collisionPadding` | `view.positioning({ collisionPadding })` | Collision padding for the positioning provider. |
-| `excludeAnchorTranslation` | none | Host positioning-provider detail; no portable author field. |
+| `excludeAnchorTranslation` | `view.positioning({ excludeAnchorTranslation })` | Places the layer at the anchor without the anchor's own translation. A target that measures the anchor as it is drawn says so when it compiles the part. |
 | `entry` | `view.focusScope({ entry })` | Legacy `first` maps to `first`, `content` to `container`, `manual` to `manual`. Legacy `selected` has no setup entry; use manual entry and `focusScope.focusSelected()`. |
 | `restore` | `view.focusScope({ restore })` | `trigger`, `previous` and `none` keep the same meaning when the scope deactivates. |
 | `portal` | `view.overlay({ portal })` | Portal projection remains an opt-in structural capability. |

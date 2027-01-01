@@ -105,7 +105,7 @@ export function createMenuExtensions<ParentCtx extends Record<string, any>>(
       { kind: 'contains', parent: 'root', child: 'content' },
     ],
   });
-  const subContext = createContextKey<MenuSubContext>(`base-${slug}-sub`);
+  const subContext = config.subContext ?? createContextKey<MenuSubContext>(`base-${slug}-sub`);
 
   const env: MenuExtensionsEnv<ParentCtx> = Object.freeze({
     slug,

@@ -5,7 +5,7 @@ import {
   type AsHook,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import { DROPDOWN_FAMILY, DROPDOWN_ITEM_AUTHORING_CONTEXT } from './authoring';
+import { DROPDOWN_FAMILY, DROPDOWN_ITEM_CONTEXT } from './authoring';
 
 export type DropdownShortcutHookResult = {
   active: StateHandle<boolean>;
@@ -20,7 +20,7 @@ export const asDropdownShortcut: AsHook<DropdownShortcutHookResult> =
         initialize: () => false,
       });
       def.expose.state('active', active);
-      const itemContext = def.context.consume(DROPDOWN_ITEM_AUTHORING_CONTEXT);
+      const itemContext = def.context.consume(DROPDOWN_ITEM_CONTEXT);
       const sync = def.action('syncActive', (run: ActionContext) => {
         run.set(active, run.get(itemContext).active);
       });

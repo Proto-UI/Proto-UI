@@ -202,6 +202,7 @@ const CAPABILITY_ROWS = {
       avoidCollisions: 'bool',
       overAnchor: 'bool',
       collisionPadding: 'number',
+      excludeAnchorTranslation: 'bool',
       arrowWidth: 'number',
       arrowHeight: 'number',
       arrowRadius: 'number',
