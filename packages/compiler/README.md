@@ -184,7 +184,7 @@ An unoptimized build draws glass many times slower. An application can optimize 
 opt-level = 3
 ```
 
-Flutter consumers place both `support/flutter/proto_support.dart` and `support/flutter/proto_async.dart` beside generated Dart modules that import support. The latter contains typed dispatch and owned-task primitives. Components proven local-only import neither file. A component that finds items by typed letters or writes a date also imports `support/flutter/proto_text.dart`, and one with an overlay imports `support/flutter/proto_overlay.dart`.
+Flutter consumers place both `support/flutter/proto_support.dart` and `support/flutter/proto_async.dart` beside generated Dart modules that import support. The latter contains typed dispatch and owned-task primitives. Components proven local-only import neither file. A component that finds items by typed letters or writes a date also imports `support/flutter/proto_text.dart`, one with an overlay `support/flutter/proto_overlay.dart`, and one that scrolls both ways `support/flutter/proto_scroll.dart`.
 
 Dates are written in English. An application with other languages sets `protoDateFormat` on Flutter or calls `set_date_writer` on GPUI once, before the first part is shown.
 

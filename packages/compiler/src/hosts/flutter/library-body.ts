@@ -293,6 +293,7 @@ function allocateBodyPrivates(
       info.controlLabel?.pair?.family === id ||
       capOf('overlay')?.meta?.regions?.family === id ||
       capOf('axis')?.meta?.regions?.family === id ||
+      capOf('scroll')?.meta?.chrome?.family === id ||
       capOf('accessible')?.meta?.relations?.some(
         ({ target }) => typeof target === 'object' && 'kind' in target && target.family === id
       ) ||

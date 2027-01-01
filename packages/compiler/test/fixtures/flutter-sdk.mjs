@@ -25,6 +25,7 @@ export const sdk = (t) => {
     'proto_support.dart',
     'proto_async.dart',
     'proto_overlay.dart',
+    'proto_scroll.dart',
     'proto_text.dart',
   ])
     copyFileSync(

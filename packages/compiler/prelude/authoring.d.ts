@@ -180,10 +180,16 @@ type AnatomyCardinalityByRole<R extends PartRoles> = {
   readonly [K in keyof R & string]?: Ro<PartialAnatomyCardinality>;
 };
 type PartialAnatomyCardinality = { min?: number; max?: number | '*' };
+export type AnatomyScrollbars<Role extends string = string> = Ro<{
+  scrollbar: Role;
+  thumb: Role;
+  orientation: string;
+}>;
 export type AnatomyFamilySpec<R extends PartRoles> = Ro<{
   roles: R;
   cardinality?: AnatomyCardinalityByRole<R>;
   relations?: readonly AnatomyRelation[];
+  scrollbars?: AnatomyScrollbars<keyof R & string>;
 }>;
 export declare function createAnatomyFamily<const R extends PartRoles>(
   debugName: string,
@@ -630,9 +636,6 @@ export interface DualAxisScrollOptions<R extends PartRoles, T> {
   chrome?: {
     scope: ContextKey<T>;
     anatomy: AnatomyFamily<R>;
-    scrollbarRole: keyof R & string;
-    thumbRole: keyof R & string;
-    orientationExpose: string;
   };
 }
 export type ScrollSample = Stamped<{
