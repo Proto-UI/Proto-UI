@@ -199,11 +199,24 @@ export function storedCapabilityOp(
       t: e.type!,
       owned: true,
     };
+  if (e.cap === 'data' && e.op === 'none')
+    return { e: rPath('p::Plain::Empty'), t: e.type!, owned: true };
+  if (e.cap === 'data' && e.op === 'of') {
+    const given = expr(e.args[0]!, env, true);
+    const value = own(given, types.isLiteral(given.t) ? 'text' : given.t);
+    return { e: rCall('p::Plain::from', [value]), t: e.type!, owned: true };
+  }
   if (e.cap === 'value' && e.op === 'coalesce') return coalesce(e, env, ctx);
   if (e.cap === 'date' && e.op === 'format') return formatDate(e, env, ctx);
   if (e.cap === 'number') return numberFormat(e, env, ctx);
   if (e.cap === 'anatomy' && lookup) return lookup(e, env, { expr, bor, own });
   const a = e.args.map((x) => expr(x, env));
+  if (e.cap === 'data')
+    return {
+      e: rMethod(a[0]!.e, e.op === 'isEmpty' ? 'is_empty' : 'text_length'),
+      t: e.op === 'isEmpty' ? 'bool' : 'number',
+      owned: true,
+    };
   if (e.cap === 'text' && e.op === 'contains')
     return { e: rMethod(str(a[0]!), 'contains', [str(a[1]!)]), t: 'bool', owned: true };
   if (e.cap === 'text' && e.op === 'utf16Length')

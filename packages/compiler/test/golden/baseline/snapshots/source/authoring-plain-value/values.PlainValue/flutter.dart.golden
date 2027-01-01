@@ -1,0 +1,144 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+final class PlainValueData3 {
+  PlainValueData3({required Object? value}) : value = protoPlain(value);
+
+  final Object? value;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlainValueData3 && protoEqualPlain(value, other.value);
+
+  @override
+  int get hashCode => Object.hash(PlainValueData3, protoPlainHash(value));
+}
+
+class PlainValue extends StatefulWidget {
+  PlainValue({
+    super.key,
+    this.kind = 'none',
+    this.words = '',
+    this.amount = 0.0,
+    this.zero = 0.0,
+    this.on = false,
+    List<String> labels = const <String>[],
+    List<double> values = const <double>[],
+  }) : labels = List<String>.unmodifiable(labels),
+       values = List<double>.unmodifiable(values);
+
+  final String kind;
+  final String words;
+  final double amount;
+  final double zero;
+  final bool on;
+  final List<String> labels;
+  final List<double> values;
+
+  @override
+  State<PlainValue> createState() => PlainValueState();
+}
+
+class PlainValueState extends State<PlainValue> {
+  late final PlainValueHandle handle = PlainValueHandle._(this);
+  late Object? _kept;
+
+  @override
+  void initState() {
+    super.initState();
+    _kept = _init_kept();
+  }
+
+  Object? _value() {
+    final kind = widget.kind;
+    final zero = widget.zero;
+    return kind == 'text'
+        ? widget.words
+        : kind == 'number'
+        ? widget.amount
+        : kind == 'nan'
+        ? zero / zero
+        : kind == 'negative'
+        ? zero * -1.0
+        : kind == 'boolean'
+        ? widget.on
+        : kind == 'texts'
+        ? widget.labels
+        : kind == 'numbers'
+        ? widget.values
+        : null;
+  }
+
+  String _word(bool value) {
+    return value ? 'yes' : 'no';
+  }
+
+  String _report() {
+    final given = _value();
+    return 'empty ' +
+        _word(protoIsEmptyPlain(given)) +
+        ' length ' +
+        protoFormatNumber(protoPlainTextLength(given)) +
+        ' same ' +
+        _word(protoEqualPlain(given, _value())) +
+        ' null ' +
+        _word(protoEqualPlain(given, null)) +
+        ' text ' +
+        _word(protoEqualPlain(given, widget.words)) +
+        ' number ' +
+        _word(protoEqualPlain(given, widget.amount)) +
+        ' texts ' +
+        _word(protoEqualPlain(given, widget.labels)) +
+        ' numbers ' +
+        _word(protoEqualPlain(given, widget.values));
+  }
+
+  Object? _init_kept() {
+    return null;
+  }
+
+  ProtoActionDispatch<void> _keep(PlainValueData3 given) {
+    _kept = given.value;
+    return ProtoActionDispatch<void>.completed(null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(_report());
+  }
+}
+
+class PlainValueHandle {
+  PlainValueHandle._(this._state);
+
+  final PlainValueState _state;
+
+  Object? get kept {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._kept;
+  }
+
+  Object? get value {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._value();
+  }
+
+  String get report {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._report();
+  }
+
+  ProtoActionDispatch<void> keep(PlainValueData3 given) {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._keep(given);
+  }
+}

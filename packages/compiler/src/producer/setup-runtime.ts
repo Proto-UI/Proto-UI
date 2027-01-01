@@ -343,6 +343,18 @@ export function makeAuthoringLib(host: ProducerHost): object {
       admit: host.run.fn(() =>
         fail('producer/data', host.run.site ?? host.entryFile, 'Use data.admit in a behavior.')
       ),
+      ...Object.fromEntries(
+        ['of', 'isEmpty', 'textLength'].map((name) => [
+          name,
+          host.run.fn(() =>
+            fail(
+              'producer/data',
+              host.run.site ?? host.entryFile,
+              `Use data.${name} in a behavior.`
+            )
+          ),
+        ])
+      ),
     }),
     date: host.run.obj({
       format: host.run.fn((value: unknown, locale: unknown, options: unknown) =>

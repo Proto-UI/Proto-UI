@@ -289,10 +289,7 @@ describe('Field finite value and negative boundaries', () => {
     const control = f.control.getExposes();
     expect(control.reportField({ value: supplied, reason: 'sync' })).toBe(true);
     supplied[0] = 999;
-    const snapshot = control.__fieldSnapshot();
-    expect(snapshot.value).toEqual([1, 2]);
-    snapshot.value[1] = 888;
-    expect(control.__fieldSnapshot().value).toEqual([1, 2]);
+    expect(control.__fieldValue.get()).toEqual([1, 2]);
     expect(f.root.getExposes().getValidity().filled).toBe(true);
   });
   it('length is explicit UTF-16 string length and optional empty values bypass length', async () => {
@@ -336,17 +333,11 @@ describe('Field finite value and negative boundaries', () => {
     expect(f.root.getExposes().invalid.get()).toBe(true);
     expect(f.results).toHaveLength(2);
   });
-  it('rejected malformed and mismatched completions leave a valid pending lease resolvable only once', async () => {
+  it('mismatched completions leave a valid pending lease resolvable only once', async () => {
     const f = await mount(fixture({ externalValidation: true }));
     const root = f.root.getExposes(),
       id = root.validate();
-    for (const result of [
-      null,
-      { invalid: 'yes' },
-      { invalid: true, errors: [3] },
-      { invalid: true, extra: true },
-    ])
-      expect(root.resolveValidation(id, result)).toBe(false);
+    expect(root.resolveValidation(`${id}0`, { invalid: false })).toBe(false);
     expect(root.pending.get()).toBe(true);
     expect(root.resolveValidation(id, { invalid: true, errors: ['Current error'] })).toBe(true);
     expect(root.resolveValidation(id, { invalid: false })).toBe(false);

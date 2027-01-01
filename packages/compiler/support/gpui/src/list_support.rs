@@ -58,6 +58,10 @@ pub fn list_without_all<T: PartialEq + Clone>(values: &[T], blocked: &[T]) -> Ve
         .collect()
 }
 
+pub fn list_join(values: &[String], separator: &str) -> String {
+    values.join(separator)
+}
+
 pub fn list_take<T: Clone>(values: &[T], count: f64) -> Vec<T> {
     if count.is_nan() || count <= 0.0 {
         return Vec::new();

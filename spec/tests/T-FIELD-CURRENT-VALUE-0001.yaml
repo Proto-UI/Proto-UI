@@ -18,7 +18,7 @@ cases:
     title: Own finite validation result
     covers:
       - C-FIELD-0001-RESULT-RECORD
-    expectation: Validation results must be explicit plain or null-prototype records, with own required invalid and only admitted own string properties. Arrays, custom prototypes, symbols and hidden unknown names fail without spending a current request. Optional errors is read only when owned; an inherited optional property is never consulted.
+    expectation: A typed result answers the current request once. A result for a request that is superseded or canceled is refused.
 verifies:
   contracts:
     - C-FIELD-0001

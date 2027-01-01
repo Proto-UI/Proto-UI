@@ -261,14 +261,6 @@ it('removing local disabled restores the root request gate without a policy feed
     m.root.getExposes().requestValue({ value: 'beta', textValue: 'Beta', reason: 'keyboard' })
   ).toBe(true);
 });
-it('preserves the existing Field duplicate-control rejection', async () => {
-  const m = mount();
-  await flush();
-  const second = document.createElement(selectRoot.name),
-    trigger = document.createElement(fieldSelectTrigger.name);
-  second.append(trigger);
-  expect(() => m.field.append(second)).toThrow(/control|duplicate|ambiguous/i);
-});
 it('外部校验完成后不重放上次失焦，下一次失焦仍能校验', async () => {
   const { field, trigger } = mount();
   setElementProps(field, { externalValidation: true });

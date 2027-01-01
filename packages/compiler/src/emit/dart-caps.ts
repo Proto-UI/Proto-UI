@@ -173,6 +173,13 @@ export function lowerCapOpExpr(
   if (e.cap === 'clock' && e.op === 'now') return call(name(ctx.host.support('protoNow')));
   if (e.cap === 'value')
     return e.op === 'null' ? { kind: 'null' } : bin('??', sub(e.args[0]!), sub(e.args[1]!));
+  if (e.cap === 'data' && e.op === 'none') return { kind: 'null' };
+  if (e.cap === 'data' && e.op === 'of') return sub(e.args[0]!);
+  if (e.cap === 'data' && (e.op === 'isEmpty' || e.op === 'textLength'))
+    return call(
+      name(ctx.host.support(e.op === 'isEmpty' ? 'protoIsEmptyPlain' : 'protoPlainTextLength')),
+      [sub(e.args[0]!)]
+    );
   if (e.cap === 'view' && e.op === 'isCurrent') return ctx.host.alive();
   if (e.cap === 'date') {
     const options = e.args[2]!;
@@ -217,7 +224,8 @@ export function lowerCapOpExpr(
     return call(name(ctx.host.support('protoFormatNumber')), [sub(e.args[0]!)]);
   if (e.cap === 'list') {
     const values = sub(e.args[0]!);
-    if (e.op === 'contains') return call(member(values, 'contains'), [sub(e.args[1]!)]);
+    if (e.op === 'contains' || e.op === 'join')
+      return call(member(values, e.op), [sub(e.args[1]!)]);
     if (e.op === 'length') return call(member(member(values, 'length'), 'toDouble'));
     if (e.op === 'indexOf')
       return call(member(call(member(values, 'indexOf'), [sub(e.args[1]!)]), 'toDouble'));

@@ -124,6 +124,7 @@ export function validateTypesAndExterns(
         'text-literal',
         'text-list',
         'number-list',
+        'plain',
         'part',
         'parts',
       ].includes(dt.kind)

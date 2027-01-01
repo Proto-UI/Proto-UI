@@ -52,6 +52,7 @@ import {
 import { NULLABLE_PROPS, NULLABLE_TEXT } from './fixtures/fallback-props.mjs';
 import { numberWords, numberWordsRust } from './fixtures/number-words.mjs';
 import { listPosition, listPositionRust } from './fixtures/list-position.mjs';
+import { plainValue, plainValueRust } from './fixtures/plain-value.mjs';
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
 import { observerProbe, observedTask } from './fixtures/native-observers.mjs';
@@ -1038,6 +1039,9 @@ test('external Rust consumer renders and interacts with generated views in headl
   writeFileSync(join(crate, 'tests', 'list_position', 'cases.rs'), listPositionRust(), {
     flag: 'wx',
   });
+  const plainValues = plainValue();
+  assert.equal(plainValues.status, 'produced', JSON.stringify(plainValues.diagnostics));
+  writeFileSync(join(crate, 'tests', 'plain_value', 'cases.rs'), plainValueRust(), { flag: 'wx' });
   writeFileSync(join(crate, 'tests', 'number_words', 'cases.rs'), numberWordsRust(), {
     flag: 'wx',
   });
@@ -1252,6 +1256,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['equals_parity', equalsParity.component],
     ['utf16_order', utf16Order.component],
     ['list_position', positions.component],
+    ['plain_value', plainValues.component],
     ['number_words', numberWords()],
     ['bidi_text', bidiText.component],
     ['literal_values', literal.component],

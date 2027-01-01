@@ -30,7 +30,8 @@ export default definePrototype({
         ' without ' + numbers(list.withoutAt(values, index)) + names(list.withoutAt(labels, index)) +
         ' sum ' + text.fromNumber(list.sum(values, index)) +
         ' take ' + numbers(list.append(list.take(values, index), 8)) +
-        ' twice ' + text.fromNumber(list.length(list.concat(values, list.copy(values))))
+        ' twice ' + text.fromNumber(list.length(list.concat(values, list.copy(values)))) +
+        ' joined ' + list.join(labels, ', ')
       );
     });
     def.expose.state('report', report);

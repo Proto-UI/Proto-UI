@@ -170,6 +170,8 @@ mod __pui_generated {
                 + " twice "
                 + p::format_number(p::list_concat(&local_1, &p::list_copy(&local_1)).len() as f64)
                     .as_str()
+                + " joined "
+                + p::list_join(&local_2, ", ").as_str()
         }
     }
 
