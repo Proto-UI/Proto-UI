@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { emitters, inputTraces } from './fixtures/input-consumer.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
-const source = new URL('./fixtures/authoring-overlay/alignment.proto.ts.txt', import.meta.url);
+const source = new URL('./fixtures/alignment/row.proto.ts.txt', import.meta.url);
 const parts = ['Group', 'Reference', 'Frame', 'Surface', 'Scroll', 'Row'];
 async function trace({ target }) {
   const c = window.consumer;

@@ -1,0 +1,198 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
+import { PartParticipant } from "@proto.ui/compiler/support/anatomy";
+import { ContextMenuInputTarget, contextMenuInputAccepted } from "@proto.ui/compiler/support/context-menu-input";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { ownMember, readBool, readCallback, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+interface Menu_regionParts {
+    readonly root: {};
+}
+const Menu_regionDomain = Symbol("Menu_regionDomain");
+type Data0 = {
+    readonly origin: string;
+    readonly x: number;
+    readonly y: number;
+};
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ origin: readText(ownMember(o, "origin", $o), $o + ".origin"), x: readNumber(ownMember(o, "x", $o), $o + ".x"), y: readNumber(ownMember(o, "y", $o), $o + ".y") }))(readObject($v, $o));
+}
+export interface MenuRegionProjection {
+    readonly asked: number;
+    readonly origin: string;
+    readonly x: number;
+    readonly y: number;
+}
+export interface MenuRegionHandle extends MenuRegionProjection {
+}
+const MenuRegionKey = Symbol();
+const readMenuRegionOwner = (vm: object) => (vm as {
+    [MenuRegionKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: MenuRegionHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[MenuRegionKey];
+const MenuRegion = Vue.extend({
+    name: "MenuRegion",
+    props: {
+        disabled: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        takes: {
+            type: null as unknown as PropType<boolean>,
+            default: true
+        },
+        styleProjection: {
+            type: null as unknown as PropType<(projection: MenuRegionProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $part_fam_0 = new PartParticipant<Menu_regionParts, "root">("root", true);
+        const $owner = new LiveInputs(() => ({
+            disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "MenuRegion.disabled"),
+            takes: $vm.takes as unknown === undefined ? true : readBool($vm.takes, "MenuRegion.takes")
+        }));
+        let $renderInputs = $owner.read();
+        const $initialInputs = $owner.read();
+        const asked: number = 0;
+        const origin: string = "";
+        const x: number = 0;
+        const y: number = 0;
+        const stateCell = Vue.observable({
+            value: Object.freeze({ "st_asked:1": asked, "st_origin:3": origin, "st_x:5": x, "st_y:7": y }) as {
+                readonly "st_asked:1": number;
+                readonly "st_origin:3": string;
+                readonly "st_x:5": number;
+                readonly "st_y:7": number;
+            }
+        });
+        const $contextMenuInput = new ContextMenuInputTarget();
+        function $publishContextMenuInput(): void {
+            const $inputs = $owner.read();
+            $contextMenuInput.sync($inputs.disabled);
+        }
+        function onIntent(intent: Data0): ActionDispatch<boolean> {
+            if (!$owner.active())
+                return disposed;
+            intent = readData0(intent, "MenuRegion.onIntent.intent");
+            return dispatchAction($owner, ($inputs): ActionResult<boolean> => {
+                let asked_2: number = stateCell.value["st_asked:1"];
+                let origin_2: string = stateCell.value["st_origin:3"];
+                let x_2: number = stateCell.value["st_x:5"];
+                let y_2: number = stateCell.value["st_y:7"];
+                asked_2 = asked_2 + 1;
+                origin_2 = intent.origin;
+                x_2 = intent.x;
+                y_2 = intent.y;
+                const operand = $inputs.takes;
+                stateCell.value = Object.freeze({ "st_asked:1": asked_2, "st_origin:3": origin_2, "st_x:5": x_2, "st_y:7": y_2 });
+                $publishContextMenuInput();
+                return actionValue(committed, operand);
+            });
+        }
+        const $commitView = () => {
+            $contextMenuInput.sync($renderInputs.disabled);
+        };
+        $contextMenuInput.sync($initialInputs.disabled);
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $contextMenuInput.attach(_root, $signal, intent => contextMenuInputAccepted(onIntent(intent)));
+            {
+                const $inputs = $owner.read();
+                $contextMenuInput.sync($inputs.disabled);
+            }
+            $part_fam_0.attach(_root, $signal, {});
+        });
+        Object.defineProperty($vm, MenuRegionKey, {
+            value: {
+                render: (h: CreateElement): VNode => {
+                    $renderInputs = $owner.read();
+                    return h("div", {
+                        style: readCallback($vm.styleProjection, "MenuRegion.styleProjection")?.(Object.freeze({
+                            asked: stateCell.value["st_asked:1"],
+                            origin: stateCell.value["st_origin:3"],
+                            x: stateCell.value["st_x:5"],
+                            y: stateCell.value["st_y:7"]
+                        }))
+                    }, [...$vm.$slots.default ?? []]);
+                },
+                provide() {
+                    return {
+                        [Menu_regionDomain]: $part_fam_0
+                    };
+                },
+                handle: Object.freeze({
+                    get asked(): number {
+                        $owner.read();
+                        return stateCell.value["st_asked:1"];
+                    },
+                    get origin(): string {
+                        $owner.read();
+                        return stateCell.value["st_origin:3"];
+                    },
+                    get x(): number {
+                        $owner.read();
+                        return stateCell.value["st_x:5"];
+                    },
+                    get y(): number {
+                        $owner.read();
+                        return stateCell.value["st_y:7"];
+                    }
+                }),
+                mounted() {
+                    $viewEpoch($vm.$el);
+                    $commitView();
+                },
+                updated() {
+                    $commitView();
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                    $commitView();
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readMenuRegionOwner(this).render(h);
+    },
+    computed: {
+        handle(): MenuRegionHandle {
+            return readMenuRegionOwner(this).handle;
+        }
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readMenuRegionOwner(this).provide();
+    },
+    mounted() {
+        readMenuRegionOwner(this).mounted();
+    },
+    updated() {
+        readMenuRegionOwner(this).updated();
+    },
+    activated() {
+        readMenuRegionOwner(this).activated();
+    },
+    deactivated() {
+        readMenuRegionOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readMenuRegionOwner(this).beforeDestroy();
+    }
+});
+export { MenuRegion };

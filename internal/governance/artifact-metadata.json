@@ -633,6 +633,16 @@
       "deletable": false,
       "requiresBrowser": false,
       "generatorInput": false,
+      "id": "compiler-alignment-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/alignment/"],
+      "behavior": "Authored source program fixture (row.proto.ts.txt) that aligns a row of an overlay with its trigger, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
       "id": "compiler-authoring-ownership-fixture",
       "pathPrefixes": ["packages/compiler/test/fixtures/authoring-ownership/"],
       "behavior": "Authored source program fixture (owner.proto.ts.txt) with TypeScript project config exercising logical owner versus physical view ownership, consumed by compiler node tests and enrolled in golden baseline coverage."

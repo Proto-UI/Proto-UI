@@ -26,6 +26,7 @@ interface Base_selectParts {
         readonly __reportPlacement: (a0: boolean) => void;
         readonly __requestOpen: (a0: boolean, a1: string, a2: string, a3: string) => void;
         readonly __requestValue: (a0: string, a1: string, a2: string) => void;
+        readonly __resetValue: (a0: string) => void;
         readonly __setCommitReason: (a0: string) => void;
         readonly __refreshSelectedText: () => void;
         readonly __setActiveValue: (a0: string, a1: boolean) => void;
@@ -50,7 +51,6 @@ interface Base_selectParts {
         readonly selectFieldDisabled: () => boolean;
         readonly selectFieldReadOnly: () => boolean;
         readonly __fieldSelectChange: () => void;
-        readonly __applyFieldPolicy: (a0: boolean, a1: boolean) => void;
         readonly focusSelf: (options?: FocusRequestOptions) => void;
     };
     readonly value: {};

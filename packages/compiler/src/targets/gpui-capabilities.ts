@@ -23,6 +23,7 @@ export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<Capability
   'motion',
   'geometry',
   'axis',
+  'contextMenuInput',
   'control-label',
   'trigger',
   'preferences',
@@ -145,6 +146,10 @@ const SCROLL_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
 /** Whether `type` resolves to an exact ScrollSample record accepted by GPUI scroll callbacks. */
 export const isGpuiScrollSampleRecord = (types: readonly DataType[], type: ValueType): boolean =>
   isRecordOf(types, type, SCROLL_SAMPLE_FIELDS);
+
+/** Whether `type` resolves to the record that asks for a context menu. */
+export const isContextMenuIntentRecord = (types: readonly DataType[], type: ValueType): boolean =>
+  isRecordOf(types, type, { origin: 'text', x: 'number', y: 'number' });
 
 const PRESENCE_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   generation: 'number',

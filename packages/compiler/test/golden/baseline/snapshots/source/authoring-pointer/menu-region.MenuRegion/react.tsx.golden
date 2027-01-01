@@ -1,0 +1,117 @@
+import { type ActionDispatch, type ActionResult, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { ContextMenuInputTarget, contextMenuInputAccepted } from "@proto.ui/compiler/support/context-menu-input";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { ownMember, readBool, readCallback, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type ReactNode, type Ref, createContext, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
+interface Menu_regionParts {
+    readonly root: {};
+}
+const Menu_regionDomain = createContext<PartScope<Menu_regionParts> | undefined>(undefined);
+export interface MenuRegionProps {
+    readonly disabled?: boolean;
+    readonly takes?: boolean;
+    readonly className?: string;
+    readonly styleProjection?: (projection: MenuRegionProjection) => CSSProperties;
+    readonly ref?: Ref<MenuRegionHandle>;
+    readonly children?: ReactNode;
+}
+type Data0 = {
+    readonly origin: string;
+    readonly x: number;
+    readonly y: number;
+};
+function readData0($v: unknown, $o: string): Data0 {
+    return (o => Object.freeze({ origin: readText(ownMember(o, "origin", $o), $o + ".origin"), x: readNumber(ownMember(o, "x", $o), $o + ".x"), y: readNumber(ownMember(o, "y", $o), $o + ".y") }))(readObject($v, $o));
+}
+export interface MenuRegionProjection {
+    readonly asked: number;
+    readonly origin: string;
+    readonly x: number;
+    readonly y: number;
+}
+export interface MenuRegionHandle extends MenuRegionProjection {
+}
+const MenuRegion = forwardRef<MenuRegionHandle, MenuRegionProps>((props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $contextMenuInput.attach(_root, $signal, intent => contextMenuInputAccepted(onIntent(intent)));
+        {
+            const $inputs = $owner.read();
+            $contextMenuInput.sync($inputs.disabled);
+        }
+        $part_fam_0.attach(_root, $signal, {});
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const [$part_fam_0] = useState(() => new PartParticipant<Menu_regionParts, "root">("root", true));
+    const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "MenuRegion.disabled") : false;
+    const takes = Object.hasOwn(props, "takes") ? readBool(props.takes, "MenuRegion.takes") : true;
+    const $owner = useRetainedInputs({
+        disabled: disabled,
+        takes: takes
+    });
+    const [asked, set_asked] = useState<number>(() => 0);
+    const askedRef = useRef(asked);
+    const [origin, set_origin] = useState<string>(() => "");
+    const originRef = useRef(origin);
+    const [x, set_x] = useState<number>(() => 0);
+    const xRef = useRef(x);
+    const [y, set_y] = useState<number>(() => 0);
+    const yRef = useRef(y);
+    const [$contextMenuInput] = useState(() => new ContextMenuInputTarget());
+    function $publishContextMenuInput(): void {
+        const $inputs = $owner.read();
+        $contextMenuInput.sync($inputs.disabled);
+    }
+    function onIntent(intent: Data0): ActionDispatch<boolean> {
+        if (!$owner.active())
+            return disposed;
+        intent = readData0(intent, "MenuRegion.onIntent.intent");
+        const $run = ($inputs: ReturnType<typeof $owner.read>): ActionResult<boolean> => {
+            set_asked(askedRef.current = askedRef.current + 1);
+            set_origin(originRef.current = intent.origin);
+            set_x(xRef.current = intent.x);
+            set_y(yRef.current = intent.y);
+            const operand = $inputs.takes;
+            $publishContextMenuInput();
+            return actionValue(committed, operand);
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run($owner.read());
+    }
+    useLayoutEffect(() => {
+        $contextMenuInput.sync(disabled);
+    });
+    const $handle = useRef<MenuRegionHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get asked(): number {
+            $owner.read();
+            return askedRef.current;
+        },
+        get origin(): string {
+            $owner.read();
+            return originRef.current;
+        },
+        get x(): number {
+            $owner.read();
+            return xRef.current;
+        },
+        get y(): number {
+            $owner.read();
+            return yRef.current;
+        }
+    }), [$owner], createElement(Menu_regionDomain.Provider, {
+        value: $part_fam_0
+    }, createElement("div", {
+        ref: $bindView,
+        className: props.className,
+        style: readCallback(props.styleProjection, "MenuRegion.styleProjection")?.(Object.freeze({
+            asked: asked,
+            origin: origin,
+            x: x,
+            y: y
+        }))
+    }, props.children)));
+});
+export { MenuRegion };

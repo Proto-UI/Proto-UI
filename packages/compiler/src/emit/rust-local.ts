@@ -41,6 +41,7 @@ import {
   GPUI_PRESS_EVENTS,
   GPUI_PART_COMMANDS,
   GPUI_ROVING_CAP_OPS,
+  isContextMenuIntentRecord,
   isGpuiGeometrySampleRecord,
   isGpuiPresenceSampleRecord,
   isGpuiScrollSampleRecord,
@@ -97,6 +98,8 @@ function supportsRustCapability(
     return fn?.params.length === 0 && !(info.serialized && fn.binding.type !== 'unit');
   if (c.kind === 'image-view' || c.kind === 'file-picker')
     return Boolean(fn && isGpuiMediaCallback(ir.types, c.kind, fn, info.serialized));
+  if (c.kind === 'contextMenuInput')
+    return fn?.params.length === 1 && isContextMenuIntentRecord(ir.types, fn.params[0]!.type);
   const takes = SAMPLE_RECORDS[c.kind];
   return Boolean(
     takes &&
@@ -158,6 +161,7 @@ function supportsRustConnection(
 const ROOTED_CAPABILITIES = new Set([
   'geometry',
   'axis',
+  'contextMenuInput',
   'scroll',
   'accessible',
   'control-label',
