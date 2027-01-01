@@ -71,7 +71,7 @@ test('dual-axis declarations reject malformed chrome, single-axis inputs and inc
       copy.families[0].scrollbars.orientation = 'missing';
     },
     (cap) => {
-      cap.inputs.push({ name: 'position', fn: 'missing' });
+      cap.inputs.push({ name: 'mode', fn: 'missing' });
     },
     (_, domain) => {
       domain.entries.pop();

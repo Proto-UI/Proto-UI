@@ -3,6 +3,7 @@ import type { Expr, Member, Stmt } from '../../emit/dart-ast.ts';
 import {
   bin,
   call,
+  capInputExpr,
   cleanupStmts,
   createHostLocals,
   lifecycleMethod,
@@ -25,6 +26,13 @@ import {
 export type StateViewMeta = {
   readonly shownPart?: { readonly family: string; readonly key: Expr };
   readonly controlTargets?: Expr;
+};
+
+/** What keeps the requests of an entry until the view that carries them out. */
+const ASKED_TYPES: Readonly<Record<string, string>> = {
+  presence: 'ProtoPresenceControls',
+  positioning: 'ProtoTargetAlignment',
+  scroll: 'ProtoScrollMoves',
 };
 
 export function buildStateStorage(ctx: FlutterBodyContext): {
@@ -442,10 +450,21 @@ export function appendPartAndContextFields(
     });
   stateMembers.push(...contextFields, ...storage);
   for (const [cap, field] of ctx.asked) {
-    const type = host.support(
-      cap === 'presence' ? 'ProtoPresenceControls' : 'ProtoTargetAlignment'
-    );
-    stateMembers.push({ kind: 'field', final: true, name: field, init: call(name(type)) });
+    const type = host.support(ASKED_TYPES[cap]!);
+    const scroll = cap === 'scroll' ? ctx.capOf('scroll') : undefined;
+    const handle = capInputExpr(ctx.lowered, scroll, 'mode');
+    const axis: Expr | undefined = scroll && {
+      kind: 'arrow',
+      value: handle ?? { kind: 'string', value: scroll.mode! },
+    };
+    stateMembers.push({
+      kind: 'field',
+      // A field that reads the part is made when it is first needed.
+      ...(handle ? { late: true } : {}),
+      final: true,
+      name: field,
+      init: call(name(type), axis ? [axis] : []),
+    });
   }
   if (hasViewEpoch) {
     stateMembers.push(

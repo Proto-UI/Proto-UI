@@ -7,19 +7,21 @@ import type {
   GeometrySample,
   ReadContext,
   ReadHandle,
+  ScrollSurfaceFacts,
   ScrollViewHandle,
   ViewDefinition,
 } from './authoring-types.ts';
 import type { FocusRovingConfigPatch, FocusRovingHandle } from './focus.ts';
 
 export function createScrollViewHandle(
-  surface: ScrollSurfaceHandle | undefined,
-  mode?: 'horizontal' | 'vertical'
+  surface: ScrollSurfaceHandle,
+  facts: ScrollSurfaceFacts,
+  moveTo: ScrollViewHandle['moveTo']
 ): ScrollViewHandle {
-  if (surface && mode) surface.configure({ axes: mode });
   return Object.freeze({
+    ...facts,
+    moveTo,
     request(request: Parameters<ScrollViewHandle['request']>[0]): ScrollSurfaceRequestOutcome {
-      if (!surface) return { kind: 'rejected', reason: 'unavailable' };
       return surface.request(
         request.kind === 'reveal' ? { ...request, part: resolveScrollPart(request.part) } : request
       );

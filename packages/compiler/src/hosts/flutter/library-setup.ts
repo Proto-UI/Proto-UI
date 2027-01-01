@@ -217,6 +217,8 @@ const NUMBER_SUPPORT = new Set([
 /** What `proto_scroll.dart` declares. */
 const SCROLL_SUPPORT = new Set([
   'ProtoScroll',
+  'ProtoScrollLine',
+  'ProtoScrollMoves',
   'ProtoScrollThumb',
   'ProtoScrollbar',
   'ProtoScrollbars',

@@ -1,4 +1,4 @@
-export { bindScrollSurface } from './bind-scroll-surface';
+export { bindScrollSurface, ScrollSurface } from './bind-scroll-surface';
 export type StyleEntry = readonly [value: string, priority: string];
 export const clampRatio = (value: number) =>
   Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
@@ -30,14 +30,6 @@ export interface ScrollGeometryHost {
   current(): ScrollLayoutFrame | undefined;
   listen(signal: AbortSignal, listener: (frame: ScrollLayoutFrame) => void): void;
 }
-export interface ScrollSample {
-  readonly generation: number;
-  readonly revision: number;
-  readonly position: number;
-  readonly viewportRatio: number;
-  readonly atStart: boolean;
-  readonly atEnd: boolean;
-}
 export interface WindowSample {
   readonly generation: number;
   readonly revision: number;
@@ -52,8 +44,7 @@ export function bindScroll(
   root: HTMLElement,
   signal: AbortSignal,
   axis: string,
-  read: () => { preserveAnchor?: boolean; position?: number },
-  report?: (facts: ScrollSample) => void,
+  read: () => { preserveAnchor?: boolean },
   keyed = false
 ) {
   const vertical = axis === 'vertical';
@@ -66,19 +57,14 @@ export function bindScroll(
   writeStyleProp(root, overflow, ['auto', '']);
   writeStyleProp(root, 'overflow-anchor', ['none', '']);
   let previous: { head: Element | null; size: number; extent: number } | undefined;
-  let requested: number | undefined;
-  let last: ScrollSample | undefined;
   const update = () => {
     const frame = geometry.current();
     if (!frame?.measurable) return;
-    const { preserveAnchor, position } = read();
+    const { preserveAnchor } = read();
     const head = keyed ? null : root.firstElementChild;
     const length = root[extent];
     const viewport = root[size];
-    const range = Math.max(0, length - viewport);
-    if (position !== undefined && Number.isFinite(position) && position !== requested)
-      root[offset] = clampRatio(position) * range;
-    else if (
+    if (
       preserveAnchor &&
       previous?.head &&
       head !== previous.head &&
@@ -88,28 +74,7 @@ export function bindScroll(
       length > previous.extent
     )
       root[offset] += length - previous.extent;
-    requested = position;
-    const at = root[offset];
     previous = { head, size: viewport, extent: length };
-    const next: ScrollSample = {
-      generation: frame.generation,
-      revision: frame.revision,
-      position: range ? clampRatio(at / range) : 0,
-      viewportRatio: length ? Math.min(1, viewport / length) : 1,
-      atStart: at <= 1,
-      atEnd: at >= range - 1,
-    };
-    if (
-      !last ||
-      next.revision !== last.revision ||
-      next.position !== last.position ||
-      next.viewportRatio !== last.viewportRatio ||
-      next.atEnd !== last.atEnd ||
-      next.atStart !== last.atStart
-    ) {
-      last = next;
-      report?.(next);
-    }
   };
   geometry.listen(signal, update);
   root.addEventListener('scroll', update, { signal });

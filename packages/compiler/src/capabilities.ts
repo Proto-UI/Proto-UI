@@ -270,12 +270,12 @@ const CAPABILITY_ROWS = {
   },
   scroll: {
     category: 'presentation',
-    inputs: { preserveAnchor: 'bool', position: 'number' },
+    inputs: { mode: 'text', preserveAnchor: 'bool' },
     modes: ['vertical', 'horizontal', 'both'],
+    modeInput: ['horizontal', 'vertical'],
     sourceOptions: ['chrome'],
     metadata: { publish: 'text', chrome: 'record' },
     policies: { projection: ['auto', 'system', 'composed'] },
-    callbackKey: 'onSample',
   },
   window: {
     category: 'presentation',

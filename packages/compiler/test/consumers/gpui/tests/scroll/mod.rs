@@ -1,16 +1,12 @@
-//! Real GPUI scroll sampling through the generated components and their persistent ScrollHandle.
+//! Facts, moves and keys of a surface through the generated components and their ScrollHandle.
 use generated_gpui_consumer::dual_scroll::{DualScroll, DualScrollProps};
-use generated_gpui_consumer::horizontal_scroll::{
-    HorizontalScroll, HorizontalScrollData0, HorizontalScrollProps, HorizontalScrollSignal,
-};
-use generated_gpui_consumer::scroll_box::{
-    ScrollBox, ScrollBoxData0, ScrollBoxProps, ScrollBoxSignal,
-};
+use generated_gpui_consumer::horizontal_scroll::{HorizontalScroll, HorizontalScrollProps};
+use generated_gpui_consumer::scroll_box::{ScrollBox, ScrollBoxProps};
 use gpui::{
-    div, point, prelude::*, px, AnyView, PlatformInput, ScrollDelta, ScrollEvent,
-    StyleRefinement, TestAppContext, Window,
+    div, point, prelude::*, px, AnyView, Entity, PlatformInput, ScrollDelta, ScrollEvent,
+    StyleRefinement, TestAppContext, VisualTestContext, Window, WindowHandle,
 };
-use std::{cell::{Cell, RefCell}, rc::Rc};
+use std::{cell::Cell, rc::Rc, time::Duration};
 
 struct Surface {
     views: Vec<AnyView>,
@@ -25,28 +21,6 @@ impl Render for Surface {
     }
 }
 
-fn vertical_facts(sample: &ScrollBoxData0) -> (f64, f64, f64, f64, bool, bool) {
-    (
-        sample.generation,
-        sample.revision,
-        sample.position,
-        sample.viewportRatio,
-        sample.atStart,
-        sample.atEnd,
-    )
-}
-
-fn horizontal_facts(sample: &HorizontalScrollData0) -> (f64, f64, f64, f64, bool, bool) {
-    (
-        sample.generation,
-        sample.revision,
-        sample.position,
-        sample.viewportRatio,
-        sample.atStart,
-        sample.atEnd,
-    )
-}
-
 fn assert_approx(actual: f64, expected: f64, label: &str) {
     assert!(
         (actual - expected).abs() < 1e-3,
@@ -54,375 +28,306 @@ fn assert_approx(actual: f64, expected: f64, label: &str) {
     );
 }
 
-#[gpui::test]
-fn vertical_position_revision_preserve_anchor_and_detach_remount_generation(
+fn props(axis: &str, preserve_anchor: bool) -> ScrollBoxProps {
+    ScrollBoxProps {
+        axis: axis.into(),
+        preserveAnchor: preserve_anchor,
+    }
+}
+
+/// 100 x 60, over content that is four times as wide and as high.
+fn scroll_box(extent: Rc<Cell<f32>>, cx: &mut TestAppContext) -> Entity<ScrollBox> {
+    cx.new(|_| {
+        ScrollBox::new(props("vertical", true), |_, _| {})
+            .with_style_projection(|_, style: &mut StyleRefinement| {
+                style.size.width = Some(px(100.0).into());
+                style.size.height = Some(px(60.0).into());
+            })
+            .with_content(move |_, _| {
+                div().w(px(400.0)).h(px(extent.get())).flex_none().into_any_element()
+            })
+    })
+}
+
+fn open(
+    view: impl Into<AnyView>,
+    hidden: bool,
     cx: &mut TestAppContext,
-) {
-    let scroll = cx.new(|_| {
-        ScrollBox::new(ScrollBoxProps {
-            position: 0.0,
-            preserveAnchor: true,
-        })
-        .with_style_projection(|_, style: &mut StyleRefinement| {
-            style.size.width = Some(px(100.0).into());
-            style.size.height = Some(px(60.0).into());
-        })
-        .with_content(|_, _| div().h(px(240.0)).into_any_element())
-    });
-    let samples = Rc::new(RefCell::new(Vec::<ScrollBoxData0>::new()));
-    let log = samples.clone();
-    let _sub = cx.update(|app| {
-        app.subscribe(&scroll, move |_, event: &ScrollBoxSignal, _| {
-            let ScrollBoxSignal::sampled(sample) = event;
-            log.borrow_mut().push(sample.clone());
-        })
-    });
-
-    let window = cx.add_window(|_, _| Surface {
-        views: vec![scroll.clone().into()],
-        hidden: false,
-    });
+) -> (WindowHandle<Surface>, VisualTestContext) {
+    let views = vec![view.into()];
+    let window = cx.add_window(|_, _| Surface { views, hidden });
     cx.run_until_parked();
-    {
-        let trace = samples.borrow();
-        assert_eq!(trace.len(), 1);
-        let (generation, revision, position, ratio, at_start, at_end) = vertical_facts(&trace[0]);
-        assert_eq!((generation, revision), (1.0, 0.0));
-        assert_approx(position, 0.0, "initial position");
-        assert_approx(ratio, 0.25, "initial viewport ratio");
-        assert_eq!((at_start, at_end), (true, false));
+    (window, VisualTestContext::from_window(window.into(), cx))
+}
+
+fn go(scroll: &Entity<ScrollBox>, position: f64, smooth: bool, ui: &mut VisualTestContext) {
+    scroll.update(ui, |view, cx| view.actions(cx).go(position, smooth));
+    ui.run_until_parked();
+}
+
+/// Chooses the other axis and a place on it, in one action.
+fn turn(scroll: &Entity<ScrollBox>, position: f64, smooth: bool, ui: &mut VisualTestContext) {
+    scroll.update(ui, |view, cx| view.actions(cx).turn(position, smooth));
+    ui.run_until_parked();
+}
+
+/// Where the surface is, after the frames of `millis`.
+fn offset_after(scroll: &Entity<ScrollBox>, millis: u64, ui: &mut VisualTestContext) -> (f32, f32) {
+    for _ in 0..millis / 10 {
+        ui.executor().advance_clock(Duration::from_millis(10));
+        ui.update(|window, app| window.simulate_next_frame(app));
+        ui.run_until_parked();
     }
+    let at = scroll.read_with(ui, |view, _| view.scroll_handle().offset());
+    (at.x.as_f32(), at.y.as_f32())
+}
 
-    // A committed position input applies to the real GPUI scroll handle and advances revision.
-    scroll.update(cx, |view, cx| {
-        view.set_props(
-            ScrollBoxProps {
-                position: 0.5,
-                preserveAnchor: true,
-            },
-            cx,
-        );
-    });
-    cx.run_until_parked();
-    {
-        let trace = samples.borrow();
-        assert_eq!(trace.len(), 2);
-        let (generation, revision, position, ratio, at_start, at_end) = vertical_facts(&trace[1]);
-        assert_eq!((generation, revision), (1.0, 1.0));
-        assert_approx(position, 0.5, "half position");
-        assert_approx(ratio, 0.25, "viewport ratio after position");
-        assert_eq!((at_start, at_end), (false, false));
-    }
-
-    scroll.update(cx, |view, cx| {
-        view.set_props(
-            ScrollBoxProps {
-                position: 1.0,
-                preserveAnchor: true,
-            },
-            cx,
-        );
-    });
-    cx.run_until_parked();
-    {
-        let trace = samples.borrow();
-        assert_eq!(trace.len(), 3);
-        let (generation, revision, position, _, at_start, at_end) = vertical_facts(&trace[2]);
-        assert_eq!((generation, revision), (1.0, 2.0));
-        assert_approx(position, 1.0, "end position");
-        assert_eq!((at_start, at_end), (false, true));
-    }
-
-    // Changing preserveAnchor is a committed input change even when position stays at the end.
-    scroll.update(cx, |view, cx| {
-        view.set_props(
-            ScrollBoxProps {
-                position: 1.0,
-                preserveAnchor: false,
-            },
-            cx,
-        );
-    });
-    cx.run_until_parked();
-    {
-        let trace = samples.borrow();
-        assert_eq!(trace.len(), 4);
-        let (generation, revision, position, _, at_start, at_end) = vertical_facts(&trace[3]);
-        assert_eq!((generation, revision), (1.0, 3.0));
-        assert_approx(position, 1.0, "position survives anchor change");
-        assert_eq!((at_start, at_end), (false, true));
-    }
-
-    // Removing the view detaches the scroll lease; remounting starts a new generation at revision 0.
-    samples.borrow_mut().clear();
-    window
-        .update(cx, |surface, _, cx| {
-            surface.views.clear();
-            cx.notify();
-        })
-        .unwrap();
-    cx.run_until_parked();
-    assert!(samples.borrow().is_empty(), "detach emits no sample");
-
-    window
-        .update(cx, |surface, _, cx| {
-            surface.views.push(scroll.clone().into());
-            cx.notify();
-        })
-        .unwrap();
-    cx.run_until_parked();
-    {
-        let trace = samples.borrow();
-        assert_eq!(trace.len(), 1);
-        let (generation, revision, position, ratio, at_start, at_end) = vertical_facts(&trace[0]);
-        assert_eq!((generation, revision), (2.0, 0.0));
-        assert_approx(position, 1.0, "position reapplies on remount");
-        assert_approx(ratio, 0.25, "ratio after remount");
-        assert_eq!((at_start, at_end), (false, true));
-    }
+fn follow(scroll: &Entity<ScrollBox>, axis: &str, anchor: bool, ui: &mut VisualTestContext) {
+    scroll.update(ui, |view, cx| view.set_props(props(axis, anchor), cx));
+    ui.run_until_parked();
 }
 
 #[gpui::test]
-fn user_scroll_event_updates_offset_and_emits_a_position_sample(cx: &mut TestAppContext) {
-    let scroll = cx.new(|_| {
-        ScrollBox::new(ScrollBoxProps {
-            position: 0.0,
-            preserveAnchor: true,
+fn a_surface_goes_to_a_place_and_tells_its_facts(cx: &mut TestAppContext) {
+    let scroll = scroll_box(Rc::new(Cell::new(240.0)), cx);
+    let (window, mut ui) = open(scroll.clone(), false, cx);
+    let ui = &mut ui;
+    let facts = |ui: &VisualTestContext| {
+        scroll.read_with(ui, |view, _| {
+            let facts = view.projection();
+            assert_eq!((facts.axes(), facts.projection()), ("vertical", "system"));
+            assert_eq!((facts.x(), facts.xRatio(), facts.xAfter()), (0.0, 1.0, false));
+            (facts.y(), facts.yRatio(), facts.yAfter())
         })
-        .with_style_projection(|_, style: &mut StyleRefinement| {
-            style.size.width = Some(px(100.0).into());
-            style.size.height = Some(px(60.0).into());
-        })
-        .with_content(|_, _| div().h(px(240.0)).into_any_element())
-    });
-    let samples = Rc::new(RefCell::new(Vec::<ScrollBoxData0>::new()));
-    let log = samples.clone();
-    let _sub = cx.update(|app| {
-        app.subscribe(&scroll, move |_, event: &ScrollBoxSignal, _| {
-            let ScrollBoxSignal::sampled(sample) = event;
-            log.borrow_mut().push(sample.clone());
-        })
-    });
-
-    let window = cx.add_window(|_, _| Surface {
-        views: vec![scroll.clone().into()],
-        hidden: false,
-    });
-    cx.run_until_parked();
-    assert_eq!(samples.borrow().len(), 1);
-
+    };
+    assert_eq!(facts(ui), (0.0, 0.25, true));
+    go(&scroll, 0.5, false, ui);
+    assert_eq!(facts(ui), (0.5, 0.25, true));
+    assert_eq!(offset_after(&scroll, 0, ui), (0.0, -90.0));
+    // A person goes away, and the same place is asked for again.
     window
-        .update(cx, |_, window, cx| {
-            window.dispatch_event(
-                PlatformInput::Scroll(ScrollEvent {
-                    position: point(px(10.0), px(10.0)),
-                    delta: ScrollDelta::Pixels(point(px(0.0), px(-50.0))),
-                    ..Default::default()
-                }),
-                cx,
-            );
+        .update(ui, |_, window, cx| {
+            let event = ScrollEvent {
+                position: point(px(10.0), px(10.0)),
+                delta: ScrollDelta::Pixels(point(px(0.0), px(-50.0))),
+                ..Default::default()
+            };
+            window.dispatch_event(PlatformInput::Scroll(event), cx);
         })
         .unwrap();
-    cx.run_until_parked();
-    {
-        let trace = samples.borrow();
-        assert_eq!(trace.len(), 2);
-        let (generation, revision, position, ratio, at_start, at_end) = vertical_facts(&trace[1]);
-        assert_eq!((generation, revision), (1.0, 0.0));
-        assert_approx(position, 50.0 / 180.0, "user scroll position");
-        assert_approx(ratio, 0.25, "viewport ratio after user scroll");
-        assert_eq!((at_start, at_end), (false, false));
-    }
+    ui.run_until_parked();
+    assert_approx(facts(ui).0, 140.0 / 180.0, "a wheel");
+    go(&scroll, 0.5, false, ui);
+    assert_eq!(facts(ui), (0.5, 0.25, true));
+    go(&scroll, 7.0, false, ui);
+    assert_eq!(facts(ui), (1.0, 0.25, false));
+    follow(&scroll, "vertical", false, ui);
+    assert_eq!(facts(ui), (1.0, 0.25, false), "the anchor moves nothing");
+
+    // Without its view the surface takes no place, not even for later.
+    let show = |view: Option<AnyView>, ui: &mut VisualTestContext| {
+        window
+            .update(ui, |surface, _, cx| {
+                surface.views = view.into_iter().collect();
+                cx.notify();
+            })
+            .unwrap();
+        ui.run_until_parked();
+    };
+    show(None, ui);
+    go(&scroll, 0.0, false, ui);
+    show(Some(scroll.clone().into()), ui);
+    assert_eq!(facts(ui), (1.0, 0.25, false));
+    assert_eq!(offset_after(&scroll, 0, ui), (0.0, -180.0));
 }
 
 #[gpui::test]
-fn horizontal_position_uses_x_axis_and_samples_viewport_ratio(cx: &mut TestAppContext) {
+fn a_smooth_move_ends_with_its_axis_a_person_or_another_move(cx: &mut TestAppContext) {
+    let scroll = scroll_box(Rc::new(Cell::new(240.0)), cx);
+    let (_, mut ui) = open(scroll.clone(), false, cx);
+    let ui = &mut ui;
+    go(&scroll, 1.0, true, ui);
+    assert_eq!(offset_after(&scroll, 0, ui).1, 0.0, "a smooth move takes time");
+    let half = offset_after(&scroll, 100, ui).1;
+    assert!(half < 0.0 && half > -180.0, "{half}");
+    assert!(scroll.read_with(ui, |view, _| view.projection().scrolling()));
+    assert_eq!(offset_after(&scroll, 300, ui).1, -180.0);
+    assert!(!offset_after(&scroll, 130, ui).1.is_nan());
+    assert!(!scroll.read_with(ui, |view, _| view.projection().scrolling()));
+
+    go(&scroll, 0.0, true, ui);
+    offset_after(&scroll, 100, ui);
+    go(&scroll, 0.5, false, ui);
+    assert_eq!(offset_after(&scroll, 400, ui).1, -90.0, "the last call wins");
+
+    go(&scroll, 1.0, true, ui);
+    offset_after(&scroll, 100, ui);
+    let handle = scroll.read_with(ui, |view, _| view.scroll_handle());
+    handle.set_offset(point(px(0.0), px(-10.0)));
+    assert_eq!(offset_after(&scroll, 400, ui).1, -10.0, "a person ends the move");
+
+    go(&scroll, 1.0, true, ui);
+    let (_, down) = offset_after(&scroll, 100, ui);
+    follow(&scroll, "horizontal", true, ui);
+    go(&scroll, 0.5, false, ui);
+    assert_eq!(offset_after(&scroll, 400, ui), (-150.0, down));
+    scroll.read_with(ui, |view, _| {
+        let facts = view.projection();
+        assert_eq!((facts.axes(), facts.x(), facts.xAfter()), ("horizontal", 0.5, true));
+        assert_eq!((facts.y(), facts.yRatio(), facts.yAfter()), (0.0, 1.0, false));
+    });
+
+    ui.update(|_, app| app.set_reduce_motion(true));
+    go(&scroll, 1.0, true, ui);
+    assert_eq!(offset_after(&scroll, 0, ui).0, -300.0, "reduced motion moves at once");
+}
+
+#[gpui::test]
+fn one_action_chooses_an_axis_and_where_to_go_on_it(cx: &mut TestAppContext) {
+    let scroll = scroll_box(Rc::new(Cell::new(240.0)), cx);
+    let (_, mut ui) = open(scroll.clone(), false, cx);
+    let ui = &mut ui;
+    turn(&scroll, 0.5, false, ui);
+    assert_eq!(offset_after(&scroll, 400, ui), (-150.0, 0.0));
+    turn(&scroll, 1.0, true, ui);
+    assert_eq!(offset_after(&scroll, 0, ui), (-150.0, 0.0), "a smooth move takes time");
+    assert_eq!(offset_after(&scroll, 400, ui), (-150.0, -180.0));
+    go(&scroll, 0.0, true, ui);
+    let (_, down) = offset_after(&scroll, 100, ui);
+    assert!(down > -180.0 && down < 0.0, "{down}");
+    turn(&scroll, 0.0, true, ui);
+    assert_eq!(offset_after(&scroll, 400, ui), (0.0, down));
+    scroll.read_with(ui, |view, _| assert_eq!(view.projection().axes(), "horizontal"));
+}
+
+#[gpui::test]
+fn another_axis_drops_what_waits_for_a_surface(cx: &mut TestAppContext) {
+    let scroll = scroll_box(Rc::new(Cell::new(240.0)), cx);
+    let (window, mut ui) = open(scroll.clone(), true, cx);
+    let ui = &mut ui;
+    go(&scroll, 1.0, false, ui);
+    follow(&scroll, "horizontal", true, ui);
+    window
+        .update(ui, |surface, _, cx| {
+            surface.hidden = false;
+            cx.notify();
+        })
+        .unwrap();
+    ui.run_until_parked();
+    assert_eq!(offset_after(&scroll, 0, ui), (0.0, 0.0));
+}
+
+#[gpui::test]
+fn what_comes_with_an_axis_waits_for_a_surface(cx: &mut TestAppContext) {
+    let scroll = scroll_box(Rc::new(Cell::new(240.0)), cx);
+    let (window, mut ui) = open(scroll.clone(), true, cx);
+    let ui = &mut ui;
+    turn(&scroll, 1.0, false, ui);
+    window
+        .update(ui, |surface, _, cx| {
+            surface.hidden = false;
+            cx.notify();
+        })
+        .unwrap();
+    ui.run_until_parked();
+    assert_eq!(offset_after(&scroll, 0, ui), (-300.0, 0.0));
+}
+
+#[gpui::test]
+fn a_fact_of_the_horizontal_axis_follows_it(cx: &mut TestAppContext) {
     let scroll = cx.new(|_| {
-        HorizontalScroll::new(HorizontalScrollProps { position: 0.0 })
+        HorizontalScroll::new(HorizontalScrollProps {})
             .with_style_projection(|_, style: &mut StyleRefinement| {
                 style.size.width = Some(px(100.0).into());
                 style.size.height = Some(px(60.0).into());
             })
             .with_content(|_, _| div().w(px(400.0)).h(px(20.0)).into_any_element())
     });
-    let samples = Rc::new(RefCell::new(Vec::<HorizontalScrollData0>::new()));
-    let log = samples.clone();
-    let _sub = cx.update(|app| {
-        app.subscribe(&scroll, move |_, event: &HorizontalScrollSignal, _| {
-            let HorizontalScrollSignal::sampled(sample) = event;
-            log.borrow_mut().push(sample.clone());
-        })
+    let (_, mut ui) = open(scroll.clone(), false, cx);
+    let facts = |ui: &VisualTestContext| {
+        scroll.read_with(ui, |view, _| (view.projection().position(), view.projection().ratio()))
+    };
+    assert_eq!(facts(&ui), (0.0, 0.25));
+    ui.simulate_event(ScrollEvent {
+        position: point(px(10.0), px(10.0)),
+        delta: ScrollDelta::Pixels(point(px(-75.0), px(0.0))),
+        ..Default::default()
     });
-
-    let _window = cx.add_window(|_, _| Surface {
-        views: vec![scroll.clone().into()],
-        hidden: false,
-    });
-    cx.run_until_parked();
-    {
-        let trace = samples.borrow();
-        assert_eq!(trace.len(), 1);
-        let (generation, revision, position, ratio, at_start, at_end) = horizontal_facts(&trace[0]);
-        assert_eq!((generation, revision), (1.0, 0.0));
-        assert_approx(position, 0.0, "initial horizontal position");
-        assert_approx(ratio, 0.25, "horizontal viewport ratio");
-        assert_eq!((at_start, at_end), (true, false));
-    }
-
-    scroll.update(cx, |view, cx| {
-        view.set_props(HorizontalScrollProps { position: 0.25 }, cx);
-    });
-    cx.run_until_parked();
-    {
-        let trace = samples.borrow();
-        assert_eq!(trace.len(), 2);
-        let (generation, revision, position, ratio, at_start, at_end) = horizontal_facts(&trace[1]);
-        assert_eq!((generation, revision), (1.0, 1.0));
-        assert_approx(position, 0.25, "horizontal quarter position");
-        assert_approx(ratio, 0.25, "horizontal viewport ratio after position");
-        assert_eq!((at_start, at_end), (false, false));
-    }
+    ui.run_until_parked();
+    assert_eq!(facts(&ui), (0.25, 0.25));
 }
 
 #[gpui::test]
-fn hidden_ancestor_keeps_position_request_pending_until_prepaint(cx: &mut TestAppContext) {
-    let scroll = cx.new(|_| {
-        ScrollBox::new(ScrollBoxProps {
-            position: 0.5,
-            preserveAnchor: true,
-        })
-        .with_style_projection(|_, style: &mut StyleRefinement| {
-            style.size.width = Some(px(100.0).into());
-            style.size.height = Some(px(60.0).into());
-        })
-        .with_content(|_, _| div().h(px(240.0)).into_any_element())
-    });
-    let samples = Rc::new(RefCell::new(Vec::<ScrollBoxData0>::new()));
-    let log = samples.clone();
-    let _sub = cx.update(|app| {
-        app.subscribe(&scroll, move |_, event: &ScrollBoxSignal, _| {
-            let ScrollBoxSignal::sampled(sample) = event;
-            log.borrow_mut().push(sample.clone());
-        })
-    });
-
-    let window = cx.add_window(|_, _| Surface {
-        views: vec![scroll.clone().into()],
-        hidden: true,
-    });
-    cx.run_until_parked();
-    assert!(
-        samples.borrow().is_empty(),
-        "hidden layout must not consume the pending position request"
-    );
-
+fn a_place_waits_for_a_surface_that_is_not_laid_out(cx: &mut TestAppContext) {
+    let scroll = scroll_box(Rc::new(Cell::new(240.0)), cx);
+    let (window, mut ui) = open(scroll.clone(), true, cx);
+    let ui = &mut ui;
+    go(&scroll, 1.0, false, ui);
+    go(&scroll, 0.5, false, ui);
     window
-        .update(cx, |surface, _, cx| {
+        .update(ui, |surface, _, cx| {
             surface.hidden = false;
             cx.notify();
         })
         .unwrap();
-    cx.run_until_parked();
-    {
-        let trace = samples.borrow();
-        assert_eq!(trace.len(), 1);
-        let (generation, revision, position, ratio, at_start, at_end) = vertical_facts(&trace[0]);
-        assert_eq!((generation, revision), (1.0, 0.0));
-        assert_approx(position, 0.5, "pending position applies once laid out");
-        assert_approx(ratio, 0.25, "viewport ratio after reveal");
-        assert_eq!((at_start, at_end), (false, false));
-    }
+    ui.run_until_parked();
+    scroll.read_with(ui, |view, _| assert_eq!(view.projection().y(), 0.5));
+    assert_eq!(offset_after(&scroll, 0, ui).1, -90.0);
 }
 
 #[gpui::test]
 fn equal_height_rows_compensate_only_for_prepend(cx: &mut TestAppContext) {
-    use generated_gpui_consumer::scroll_rows::{ScrollRows, ScrollRowsProps, ScrollRowsSignal};
+    use generated_gpui_consumer::scroll_rows::{ContextScope, ScrollRows, ScrollRowsProps};
 
     let height = Rc::new(Cell::new(60.0));
     let viewport = height.clone();
     let props = |prepend, append| ScrollRowsProps { prepend, append };
-    let scroll = cx.new(|_| {
-        ScrollRows::new(props(false, false)).with_style_projection(move |_, style| {
+    let scroll = cx
+        .update(|app| ScrollRows::mount(props(false, false), &ContextScope::default(), app))
+        .unwrap_or_else(|_| panic!("mount rows"));
+    scroll.update(cx, |view, cx| {
+        let size = move |_: &_, style: &mut StyleRefinement| {
             style.size.width = Some(px(100.0).into());
             style.size.height = Some(px(viewport.get()).into());
-        })
+        };
+        view.set_style_projection(size, cx)
     });
-    let position = Rc::new(Cell::new(f64::NAN));
-    let latest = position.clone();
-    let _sub = cx.update(|app| {
-        app.subscribe(&scroll, move |_, event: &ScrollRowsSignal, _| {
-            let ScrollRowsSignal::sampled(value) = event;
-            latest.set(*value);
-        })
-    });
+    let at = |cx: &TestAppContext| scroll.read_with(cx, |view, _| view.projection().position());
     let _window = cx.add_window(|_, _| Surface {
         views: vec![scroll.clone().into()],
         hidden: false,
     });
     cx.run_until_parked();
-    assert_approx(position.get(), 0.5, "initial offset 60");
+    assert_approx(at(cx), 0.5, "initial offset 60");
 
     scroll.update(cx, |view, cx| view.set_props(props(false, true), cx));
     cx.run_until_parked();
-    assert_approx(position.get(), 60.0 / 180.0, "append keeps offset");
+    assert_approx(at(cx), 60.0 / 180.0, "append keeps offset");
 
     scroll.update(cx, |view, cx| view.set_props(props(true, true), cx));
     cx.run_until_parked();
-    assert_approx(position.get(), 120.0 / 240.0, "prepend shifts by one row");
+    assert_approx(at(cx), 120.0 / 240.0, "prepend shifts by one row");
 
     height.set(30.0);
     scroll.update(cx, |_, cx| cx.notify());
     cx.run_until_parked();
-    assert_approx(position.get(), 120.0 / 270.0, "resize keeps offset");
+    assert_approx(at(cx), 120.0 / 270.0, "resize keeps offset");
 }
 
 #[gpui::test]
 fn appending_below_the_viewport_does_not_trigger_anchor_compensation(cx: &mut TestAppContext) {
-    let extent = Rc::new(Cell::new(240.0_f32));
-    let content_extent = extent.clone();
-    let scroll = cx.new(|_| {
-        ScrollBox::new(ScrollBoxProps {
-            position: 0.5,
-            preserveAnchor: true,
-        })
-        .with_style_projection(|_, style: &mut StyleRefinement| {
-            style.size.width = Some(px(100.0).into());
-            style.size.height = Some(px(60.0).into());
-        })
-        .with_content(move |_, _| div().h(px(content_extent.get())).into_any_element())
-    });
-    let samples = Rc::new(RefCell::new(Vec::<ScrollBoxData0>::new()));
-    let log = samples.clone();
-    let _sub = cx.update(|app| {
-        app.subscribe(&scroll, move |_, event: &ScrollBoxSignal, _| {
-            let ScrollBoxSignal::sampled(sample) = event;
-            log.borrow_mut().push(sample.clone());
-        })
-    });
-
-    let _window = cx.add_window(|_, _| Surface {
-        views: vec![scroll.clone().into()],
-        hidden: false,
-    });
-    cx.run_until_parked();
-    {
-        let trace = samples.borrow();
-        assert_eq!(trace.len(), 1);
-        assert_approx(vertical_facts(&trace[0]).2, 0.5, "initial half position");
-    }
-
+    let extent = Rc::new(Cell::new(240.0));
+    let scroll = scroll_box(extent.clone(), cx);
+    let (_, mut ui) = open(scroll.clone(), false, cx);
+    go(&scroll, 0.5, false, &mut ui);
     extent.set(340.0);
-    scroll.update(cx, |_, cx| cx.notify());
-    cx.run_until_parked();
-    {
-        let trace = samples.borrow();
-        assert_eq!(trace.len(), 2);
-        let (generation, revision, position, ratio, at_start, at_end) = vertical_facts(&trace[1]);
-        assert_eq!((generation, revision), (1.0, 0.0));
-        assert_approx(position, 90.0 / 280.0, "append below keeps offset");
-        assert_approx(ratio, 60.0 / 340.0, "viewport ratio after append");
-        assert_eq!((at_start, at_end), (false, false));
-    }
+    scroll.update(&mut ui, |_, cx| cx.notify());
+    ui.run_until_parked();
+    scroll.read_with(&ui, |view, _| {
+        let facts = view.projection();
+        assert_approx(facts.y(), 90.0 / 280.0, "append below keeps offset");
+        assert_approx(facts.yRatio(), 60.0 / 340.0, "visible ratio after append");
+    });
 }
 
 #[gpui::test]

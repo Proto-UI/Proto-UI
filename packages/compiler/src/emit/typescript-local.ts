@@ -198,6 +198,7 @@ export function lowerLocalModule(
       providesInputs: body.provides.some(({ fn }) => info.behaviors.get(fn)!.readsInputs),
       projectsInputs: !inputCell(info) && projectsInputs(component, info),
       trustedHostTypes: options.trustedHostTypes ?? false,
+      scrolls: body.capabilities.some(({ kind }) => kind === 'scroll'),
       callerClass:
         options.styleTokens === 'attribute' && body.view.kind === 'element' && !info.hostRoot,
     });
@@ -326,7 +327,18 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
   const focusRovingCap = capabilityOf(ir.capabilities, 'focusRoving');
   const captureInRender = !publicOwner && host.inputAbsence === 'defined-value';
   const scroll = capabilityOf(ir.capabilities, 'scroll');
-  const scrollGeometryName = scroll && scroll.mode !== 'both' ? names.take('$geometry') : undefined;
+  // A surface with one axis that nobody reads or moves only needs its anchor.
+  const scrollSurface = Boolean(
+    scroll &&
+    scroll.mode !== 'both' &&
+    (!scroll.mode ||
+      scroll.meta?.publish ||
+      [...info.behaviors.values()].some((facts) => facts.capOps.has('scroll.moveTo')))
+  );
+  const scrollGeometryName =
+    scroll && scroll.mode !== 'both' && (!scrollSurface || capabilityOf(ir.capabilities, 'window'))
+      ? names.take('$geometry')
+      : undefined;
   const scrollRenderName = scrollGeometryName ? names.take('$rendered') : undefined;
   const windowCap = capabilityOf(ir.capabilities, 'window');
   const windowName = windowCap ? names.take('$window') : undefined;
@@ -399,6 +411,7 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     focusRovingCap,
     captureInRender,
     scroll,
+    scrollSurface: scrollSurface ? id(names.take('$scroll')) : undefined,
     scrollGeometryName,
     scrollRenderName,
     windowCap,

@@ -229,27 +229,6 @@ const DUAL_AXIS_ROOT: readonly CapabilityKind[] = [
   'style-rule',
 ];
 
-const SCROLL_SAMPLE_FIELDS = [
-  ['generation', 'number'],
-  ['revision', 'number'],
-  ['position', 'number'],
-  ['viewportRatio', 'number'],
-  ['atStart', 'bool'],
-  ['atEnd', 'bool'],
-] as const;
-
-/** The callback receives one complete ScrollSample, never a partial record the host cannot supply. */
-function isScrollSampleType(types: LoweredUnit['ir']['types'], type: ValueType): boolean {
-  const data = lookupDataType(types, type);
-  return (
-    data?.kind === 'record' &&
-    data.fields.length === SCROLL_SAMPLE_FIELDS.length &&
-    SCROLL_SAMPLE_FIELDS.every(([name, kind]) =>
-      data.fields.some((field) => field.name === name && field.type === kind)
-    )
-  );
-}
-
 function callbackBlocker(
   unit: LoweredUnit,
   body: ComponentBody,
@@ -282,12 +261,6 @@ function callbackBlocker(
   } else if (isNativeControl(use) ? count !== 1 : count > 1)
     return `the ${use.kind} callback takes ${count} parameters`;
   if (callback.binding.type !== 'unit') return `the ${use.kind} callback returns a value`;
-  if (
-    use.kind === 'scroll' &&
-    count === 1 &&
-    !isScrollSampleType(unit.ir.types, callback.params[0]!.type)
-  )
-    return 'the scroll callback does not take a complete ScrollSample';
 }
 
 /** A slot root draws no element, so it carries only what the target attaches without one. */
@@ -532,6 +505,7 @@ const loweredOp = (op: string): boolean =>
   FOCUS_SCOPE_OPS.has(op) ||
   op === 'positioning.targetAlignment' ||
   op === 'focus.focusSelf' ||
+  op === 'scroll.moveTo' ||
   op.startsWith('anatomy:');
 
 const onlyReadsInputs = (body: ComponentBody, info: BodyAnalysis): boolean =>

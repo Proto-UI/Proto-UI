@@ -37,36 +37,29 @@ function produce(source, publicName) {
   return result.component;
 }
 
-function scrollSource({
-  mode = 'vertical',
-  preserveAnchor = true,
-  position = true,
-  callback = true,
-  extra = '',
-} = {}) {
-  const options = [
-    mode === undefined ? '' : `mode: ${JSON.stringify(mode)}`,
-    preserveAnchor ? 'preserveAnchor: true' : '',
-    position ? 'position: props.position' : '',
-    callback
-      ? "onSample: def.action<[ScrollSample], void>('record', (run, sample) => run.emit(sampled, sample))"
-      : '',
-  ]
-    .filter(Boolean)
-    .join(', ');
-  return `import {
-    definePrototype,
-    tw,
-    type ScrollSample,
-  } from '@proto.ui/core/authoring';
+/** `speaks`: the component hears where the surface is, and moves it where the owner says. */
+function scrollSource({ speaks = true, extra = '' } = {}) {
+  return `import { definePrototype, tw } from '@proto.ui/core/authoring';
   export default definePrototype({
     name: 'native-scroll',
     setup(def) {
       const props = def.props.define({
         position: { type: 'number', default: 0 },
       });
-      const sampled = def.expose.event<ScrollSample>('sampled');
-      def.view.scroll({ ${options} });
+      const surface = def.view.scroll({ mode: 'vertical', preserveAnchor: true });
+      ${
+        speaks
+          ? `const moved = def.expose.event<number>('moved');
+      def.observe(
+        props.position,
+        def.action('follow', (run) => surface.moveTo(run.get(props.position), false))
+      );
+      def.observe(
+        surface.vertical.position,
+        def.action('tell', (run) => run.emit(moved, run.get(surface.vertical.position)))
+      );`
+          : ''
+      }
       ${extra}
       return (view) => view.el('section', { style: tw('scroll-root') }, [view.slot()]);
     },
@@ -85,46 +78,45 @@ test('a standalone root scroll capability lowers natively on React', () => {
   const generated = emitReact(ir);
   assert.match(
     generated,
+    /import \{ ScrollSurface \} from "@proto\.ui\/compiler\/support\/viewport";/
+  );
+  assert.match(generated, /const \[\$scroll\] = useState\(\(\) => new ScrollSurface\(\)\);/);
+  assert.match(
+    generated,
+    /\$scroll\.attach\(_root, \$signal, \(\) => \{\s*return \["vertical", true\];\s*\}, \$facts => observeNativeAction\(/
+  );
+  assert.match(generated, /\$scroll\.moveTo\(operand, false\);/);
+  assert.doesNotMatch(generated, /\b(?:bindInputView|bindScroll|ViewGeometry)\b/);
+  // Nothing of a surface with a fixed axis changes after a render.
+  assert.doesNotMatch(generated, /\$scroll\.sync\(/);
+
+  const bare = emitReact(produce(scrollSource({ speaks: false }), 'AnchoredScroll'));
+  assert.match(
+    bare,
     /import \{ ViewGeometry \} from "@proto\.ui\/compiler\/support\/view-geometry";/
   );
+  assert.match(bare, /const \[\$geometry\] = useState\(\(\) => new ViewGeometry\(\)\);/);
+  assert.match(bare, /\$geometry\.attach\(_root, \$signal, undefined\);/);
+  assert.match(bare, /\$geometry\.publishInputs\(true\);/);
   assert.match(
-    generated,
-    /import \{ bindScroll \} from "@proto\.ui\/compiler\/support\/viewport";/
+    bare,
+    /bindScroll\(\$geometry, _root, \$signal, "vertical", \(\) => \{\s*return \{\s*preserveAnchor: true\s*\};\s*\}\);/
   );
-  assert.match(generated, /const \[\$geometry\] = useState\(\(\) => new ViewGeometry\(\)\);/);
-  assert.match(generated, /bindViewEpoch\(\(_root, \$signal\) => \{/);
-  assert.match(generated, /\$geometry\.attach\(_root, \$signal, undefined\);/);
-  assert.match(generated, /\$geometry\.publishInputs\(true, \$inputs\.position\);/);
-  assert.match(generated, /bindScroll\(\$geometry, _root, \$signal, "vertical", \(\) => \{/);
-  assert.match(generated, /preserveAnchor: true,\s*position: \$inputs\.position/);
+  assert.match(bare, /const \$rendered(?:: [^=]+)? = \[true\];/);
+  assert.match(bare, /useInsertionEffect\(\(\) => \{[\s\S]*?\$geometry\.land\(\);[\s\S]*?\}\);/);
   assert.match(
-    generated,
-    /\(?\$facts\)? => \{[\s\S]*?observeNativeAction\(\w+\(\$facts\)\);[\s\S]*?\}/
-  );
-  assert.match(generated, /const \$rendered(?:: [^=]+)? = \[true, position\];/);
-  assert.match(
-    generated,
-    /useInsertionEffect\(\(\) => \{[\s\S]*?\$geometry\.land\(\);[\s\S]*?\}\);/
-  );
-  assert.match(
-    generated,
+    bare,
     /useLayoutEffect\(\(\) => \{[\s\S]*?\$geometry\.commitRender\(\$rendered\);[\s\S]*?\}\)?;/
   );
-  assert.doesNotMatch(generated, /\bbindInputView\b/);
-
-  const bare = emitReact(produce(scrollSource({ callback: false }), 'AnchoredScroll'));
-  assert.match(bare, /const \[\$geometry\] = useState\(\(\) => new ViewGeometry\(\)\);/);
-  assert.match(bare, /bindScroll\(\$geometry, _root, \$signal, "vertical",/);
-  assert.match(bare, /,\s*undefined\);/);
-  assert.doesNotMatch(bare, /\bbindInputView\b/);
-  assert.doesNotMatch(bare, /observeNativeAction/);
+  assert.doesNotMatch(bare, /\b(?:bindInputView|ScrollSurface|observeNativeAction)\b/);
 
   typecheckNativeModule([generated, bare], 'react');
 });
 
 test('scroll shapes the printer lacks are rejected with a diagnostic', () => {
   const options = { capabilities: ['scroll'] };
-  const ir = produce(scrollSource(), 'NativeScroll');
+  const ir = produce(scrollSource({ speaks: false }), 'NativeScroll');
+  const spoken = produce(scrollSource(), 'SpokenScroll');
   const unit = analyzeComponent(ir, 'react');
 
   const sibling = produce(
@@ -174,29 +166,26 @@ test('scroll shapes the printer lacks are rejected with a diagnostic', () => {
 
   const malformed = [
     [
-      'wrong callback arity',
+      'a callback',
       (copy) => {
-        copy.behaviors.find((fn) => fn.binding.id === copy.capabilities[0].callback).params = [];
+        copy.capabilities[0].callback = copy.behaviors[0].binding.id;
       },
     ],
     [
-      'wrong callback result',
+      'a missing fact',
       (copy) => {
-        copy.behaviors.find((fn) => fn.binding.id === copy.capabilities[0].callback).binding.type =
-          'number';
+        copy.domains.find(({ kind }) => kind === 'scroll').entries.pop();
       },
     ],
     [
-      'partial callback sample',
+      'a move without its last argument',
       (copy) => {
-        const callback = copy.behaviors.find(
-          (fn) => fn.binding.id === copy.capabilities[0].callback
-        );
-        callback.params[0].type = 'bool';
+        for (const fn of copy.behaviors)
+          for (const stmt of fn.body) if (stmt.op === 'moveTo') stmt.args.pop();
       },
     ],
     [
-      'single-axis inputs and callback with dual-axis mode',
+      'single-axis inputs with dual-axis mode',
       (copy) => {
         copy.capabilities[0].mode = 'both';
       },
@@ -209,7 +198,7 @@ test('scroll shapes the printer lacks are rejected with a diagnostic', () => {
     ],
   ];
   for (const [label, mutate] of malformed) {
-    const copy = structuredClone(ir);
+    const copy = structuredClone(spoken);
     mutate(copy);
     let admitted = false;
     try {
@@ -279,15 +268,15 @@ async function bundleReactHarness(modules) {
   return result.outputFiles[0].text;
 }
 
-test('Chromium runtime verifies scroll publication, callback sample, and view lifetime cleanup', async (t) => {
+test('Chromium runtime verifies moves, facts, and view lifetime cleanup', async (t) => {
   const ir = produce(scrollSource(), 'NativeScroll');
   const generated = emitReact(ir);
   const cleanupPattern =
     /useInsertionEffect\(\(\) => \(\) => \$bindView\(null\), \[\$bindView\]\);/;
   assert.match(generated, cleanupPattern);
   const lifetimeMutant = generated.replace(
-    'bindScroll($geometry, _root, $signal,',
-    'bindScroll($geometry, _root, new AbortController().signal,'
+    '$scroll.attach(_root, $signal,',
+    '$scroll.attach(_root, new AbortController().signal,'
   );
   assert.notEqual(lifetimeMutant, generated, 'lifetime mutant must change generated output');
 
@@ -308,74 +297,58 @@ test('Chromium runtime verifies scroll publication, callback sample, and view li
   );
   await page.addScriptTag({ content: script });
 
-  const result = await page.evaluate(async () => {
-    const { createElement, createRoot, flushSync, original, lifetimeMutant } = window.harness;
+  const trace = async (name) => {
+    const { createElement, createRoot, flushSync, [name]: module } = window.harness;
     const settle = () =>
       new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    const run = async (module) => {
-      const host = document.body.appendChild(document.createElement('main'));
-      const root = createRoot(host);
-      const samples = [];
-      const children = Array.from({ length: 8 }, (_, index) =>
-        createElement('div', { key: String(index), className: 'row' }, String(index))
-      );
-      const render = (position) =>
-        flushSync(() =>
-          root.render(
-            createElement(
-              module.NativeScroll,
-              { position, onSampled: (sample) => samples.push(sample) },
-              children
-            )
+    const host = document.body.appendChild(document.createElement('main'));
+    const root = createRoot(host);
+    const places = [];
+    const children = Array.from({ length: 8 }, (_, index) =>
+      createElement('div', { key: String(index), className: 'row' }, String(index))
+    );
+    const render = (position) =>
+      flushSync(() =>
+        root.render(
+          createElement(
+            module.NativeScroll,
+            { position, onMoved: (at) => places.push(at) },
+            children
           )
-        );
-      render(0);
-      await settle();
-      const element = host.firstElementChild;
-      const mounted = {
-        overflowY: element.style.overflowY,
-        overflowAnchor: element.style.overflowAnchor,
-        scrollTop: element.scrollTop,
-        samples: samples.map((sample) => ({ ...sample })),
-      };
-      render(0.5);
-      await settle();
-      const updated = {
-        scrollTop: element.scrollTop,
-        samples: samples.map((sample) => ({ ...sample })),
-      };
-      flushSync(() => root.render(null));
-      await settle();
-      const retired = {
-        overflowY: element.style.overflowY,
-        overflowAnchor: element.style.overflowAnchor,
-      };
-      host.remove();
-      return { mounted, updated, retired };
+        )
+      );
+    render(0);
+    await settle();
+    const element = host.firstElementChild;
+    const mounted = {
+      overflowY: element.style.overflowY,
+      scrollTop: element.scrollTop,
+      places: [...places],
     };
-    return {
-      original: await run(original),
-      mutant: await run(lifetimeMutant),
+    render(0.5);
+    await settle();
+    const updated = {
+      scrollTop: element.scrollTop,
+      places: [...places],
     };
-  });
+    flushSync(() => root.render(null));
+    await settle();
+    const retired = {
+      overflowY: element.style.overflowY,
+    };
+    host.remove();
+    return { mounted, updated, retired };
+  };
 
+  const { mounted, updated, retired } = await page.evaluate(trace, 'original');
   assert.deepEqual(pageErrors, []);
-  const { mounted, updated, retired } = result.original;
   assert.equal(mounted.overflowY, 'auto');
-  assert.equal(mounted.overflowAnchor, 'none');
-  assert.equal(mounted.samples.length, 1);
-  assert.deepEqual(
-    [mounted.samples[0].position, mounted.samples[0].atStart, mounted.samples[0].atEnd],
-    [0, true, false]
-  );
+  assert.deepEqual(mounted.places, []);
   assert.equal(updated.scrollTop, 50);
-  assert.equal(updated.samples.length, 2);
-  assert.equal(updated.samples.at(-1).position, 0.5);
-  assert.deepEqual([updated.samples.at(-1).atStart, updated.samples.at(-1).atEnd], [false, false]);
+  assert.deepEqual(updated.places, [0.5]);
   assert.equal(retired.overflowY, '');
-  assert.equal(retired.overflowAnchor, '');
-  assert.equal(result.mutant.retired.overflowY, 'auto');
-  assert.equal(result.mutant.retired.overflowAnchor, 'none');
+  const mutant = await page.evaluate(trace, 'lifetimeMutant');
+  assert.equal(mutant.retired.overflowY, 'auto');
 });
 
 test('root scroll with static keyed children lowers natively across web hosts', async (t) => {

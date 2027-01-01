@@ -705,12 +705,6 @@ export interface DualAxisScrollOptions<R extends PartRoles, T> {
     anatomy: AnatomyFamily<R>;
   };
 }
-export type ScrollSample = Stamped<{
-  position: number;
-  viewportRatio: number;
-  atStart: boolean;
-  atEnd: boolean;
-}>;
 export type WindowSample = Stamped<{
   start: number;
   end: number;
@@ -820,7 +814,14 @@ type ScrollSurfaceRequestOutcome =
   | Readonly<{ kind: 'dispatched' }>
   | Readonly<{ kind: 'queued' }>
   | Readonly<{ kind: 'rejected'; reason: 'not-mounted' | 'not-declared' | 'unavailable' }>;
-export interface ScrollViewHandle {
+/** A surface with one axis. The facts of the other axis keep their first values. */
+export interface ScrollViewHandle extends ScrollSurfaceFacts {
+  /**
+   * Goes to a place between 0, where the text begins, and 1, its end. With `smooth` the surface
+   * moves there, unless the user prefers reduced motion. The last call wins, and a person who
+   * scrolls ends the move. A call before the first layout waits for it.
+   */
+  moveTo(position: number, smooth: boolean): void;
   request(request: ScrollSurfaceRequest): ScrollSurfaceRequestOutcome;
 }
 export type MaterialIntent = 'liquid-glass' | 'adaptive-blur';
@@ -1055,10 +1056,8 @@ export interface ViewDefinition {
   }): void;
   scroll<R extends PartRoles, T>(options: DualAxisScrollOptions<R, T>): ScrollSurfaceFacts;
   scroll(options: {
-    mode?: 'horizontal' | 'vertical';
+    mode: InputVal<'horizontal' | 'vertical'>;
     preserveAnchor?: BoolIn;
-    position?: NumIn;
-    onSample?: Handler<ScrollSample>;
   }): ScrollViewHandle;
   window(options: {
     keys: ReadHandle<readonly string[]>;

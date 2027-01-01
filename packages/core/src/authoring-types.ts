@@ -44,7 +44,7 @@ import type {
   PresencePresentationDeclaration,
   Translation,
 } from './presence-presentation';
-import type { ScrollSurfaceRequest, ScrollSurfaceRequestOutcome } from './scroll';
+import type { ScrollAxis, ScrollSurfaceRequest, ScrollSurfaceRequestOutcome } from './scroll';
 import type { BorrowedStateHandle, ObservedStateHandle } from './state';
 import type { ScrollSurfaceHandle } from './scroll';
 import type { OwnedDecorationTarget, StyleHandle } from './spec/feedback/style';
@@ -764,14 +764,11 @@ export type AuthoringScroll = {
     options: any,
     fact: <V>(state: ObservedStateHandle<V, PropsBaseType>) => ReadHandle<V>,
     scrollbarsOf: (family: object, scope: object) => AnatomyScrollbars | undefined
-  ): ScrollSurfaceFacts | undefined;
+  ): ScrollSurfaceFacts;
+  /** What a surface with one axis follows at run time. */
+  follow(axis: ScrollAxis, preserveAnchor: boolean): void;
+  moveTo(axis: ScrollAxis, position: number, smooth: boolean): void;
 };
-export type ScrollSample = Stamped<{
-  position: number;
-  viewportRatio: number;
-  atStart: boolean;
-  atEnd: boolean;
-}>;
 export type WindowSample = Stamped<{
   start: number;
   end: number;
@@ -832,7 +829,14 @@ export interface PresenceViewHandle {
   owner(): PresenceOwnerHandle;
 }
 
-export interface ScrollViewHandle {
+/** A surface with one axis. The facts of the other axis keep their first values. */
+export interface ScrollViewHandle extends ScrollSurfaceFacts {
+  /**
+   * Goes to a place between 0, where the text begins, and 1, its end. With `smooth` the surface
+   * moves there, unless the user prefers reduced motion. The last call wins, and a person who
+   * scrolls ends the move. A call before the first layout waits for it.
+   */
+  moveTo(position: number, smooth: boolean): void;
   request(
     request:
       | ScrollSurfaceRequest
@@ -1039,12 +1043,7 @@ export interface ViewDefinition {
     onSample: Handler<AxisSample>;
   }): void;
   scroll<R extends PartRoles, T>(options: DualAxisScrollOptions<R, T>): ScrollSurfaceFacts;
-  scroll(options: {
-    mode?: 'horizontal' | 'vertical';
-    preserveAnchor?: BoolIn;
-    position?: NumIn;
-    onSample?: Handler<ScrollSample>;
-  }): ScrollViewHandle;
+  scroll(options: { mode: InputVal<ScrollAxis>; preserveAnchor?: BoolIn }): ScrollViewHandle;
   window(options: {
     keys: ReadHandle<readonly string[]>;
     itemExtent: NumIn;

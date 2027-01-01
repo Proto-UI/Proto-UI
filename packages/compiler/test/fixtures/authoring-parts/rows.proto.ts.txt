@@ -130,7 +130,7 @@ export const MotionList = definePrototype({
   },
 });
 
-/** A sample comes with the layout of a frame, before that frame places its parts. */
+/** Samples and facts come with the layout of a frame, before that frame places its parts. */
 export const MeasuredList = definePrototype({
   name: 'measured-list',
   setup(def) {
@@ -148,14 +148,14 @@ export const MeasuredList = definePrototype({
       }),
     });
     const scrollCounts = def.state.define<string>('scrollCounts', { initialize: () => '' });
-    def.view.scroll({
-      mode: 'vertical',
-      position: props.revision,
-      onSample: def.action('scroll', (run) => {
+    const surface = def.view.scroll({ mode: 'vertical' });
+    def.observe(
+      surface.vertical.visibleRatio,
+      def.action('scroll', (run) => {
         const parts = run.anatomy.order.partsOf(rows, 'row');
         run.set(scrollCounts, run.get(scrollCounts) + (parts.length === 3 ? 'three ' : parts.length === 2 ? 'two ' : 'none '));
-      }),
-    });
+      })
+    );
     def.expose.state('scrollCounts', scrollCounts);
     // The state has one possible value, but the part that decides it can be missing.
     def.expose.action(

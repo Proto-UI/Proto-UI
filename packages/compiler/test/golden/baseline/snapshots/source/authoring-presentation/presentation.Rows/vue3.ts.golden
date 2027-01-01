@@ -1,9 +1,9 @@
-import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { missingInput, ownMember, readBool, readNumber, readObject, readTextList } from "@proto.ui/compiler/support/values";
+import { missingInput, ownMember, readBool, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
-import { WindowCoordinator, bindScroll } from "@proto.ui/compiler/support/viewport";
-import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onBeforeUpdate, onDeactivated, onMounted, onUpdated, shallowRef } from "vue";
+import { ScrollSurface, WindowCoordinator } from "@proto.ui/compiler/support/viewport";
+import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onBeforeUpdate, onDeactivated, onMounted, onUpdated, shallowRef, watch } from "vue";
 type Data0 = readonly string[];
 type Data1 = {
     readonly available: boolean;
@@ -15,17 +15,6 @@ type Data1 = {
 };
 function readData1($v: unknown, $o: string): Data1 {
     return (o => Object.freeze({ available: readBool(ownMember(o, "available", $o), $o + ".available"), end: readNumber(ownMember(o, "end", $o), $o + ".end"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), keys: readTextList(ownMember(o, "keys", $o), $o + ".keys"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), start: readNumber(ownMember(o, "start", $o), $o + ".start") }))(readObject($v, $o));
-}
-type Data2 = {
-    readonly atEnd: boolean;
-    readonly atStart: boolean;
-    readonly generation: number;
-    readonly position: number;
-    readonly revision: number;
-    readonly viewportRatio: number;
-};
-function readData2($v: unknown, $o: string): Data2 {
-    return (o => Object.freeze({ atEnd: readBool(ownMember(o, "atEnd", $o), $o + ".atEnd"), atStart: readBool(ownMember(o, "atStart", $o), $o + ".atStart"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), position: readNumber(ownMember(o, "position", $o), $o + ".position"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), viewportRatio: readNumber(ownMember(o, "viewportRatio", $o), $o + ".viewportRatio") }))(readObject($v, $o));
 }
 const Rows = defineComponent({
     name: "Rows",
@@ -45,27 +34,53 @@ const Rows = defineComponent({
     },
     emits: {
         windowed: (_v: Data1) => true,
-        scrolled: (_v: Data2) => true
+        scrolled: (_v: boolean) => true
     },
     setup(props, { slots: $slots, emit: $emit }) {
-        const $owner = new LiveInputs(() => ({
+        const $readInputs = () => ({
             items: props.items as unknown === undefined ? missingInput("Rows.items") : readTextList(props.items, "Rows.items"),
             extent: props.extent as unknown === undefined ? 20 : readNumber(props.extent, "Rows.extent"),
             position: props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position")
-        }));
-        $owner.read();
+        });
+        const $owner = new LiveInputs($readInputs);
+        $readInputs();
+        const axes = shallowRef<string>("both");
+        const projection = shallowRef<string>("unresolved");
+        const scrolling = shallowRef<boolean>(false);
+        const horizontal_position = shallowRef<number>(0);
+        const horizontal_visibleRatio = shallowRef<number>(1);
+        const horizontal_canScrollBefore = shallowRef<boolean>(false);
+        const horizontal_canScrollAfter = shallowRef<boolean>(false);
+        const vertical_position = shallowRef<number>(0);
+        const vertical_visibleRatio = shallowRef<number>(1);
+        const vertical_canScrollBefore = shallowRef<boolean>(false);
+        const vertical_canScrollAfter = shallowRef<boolean>(false);
         const $geometry = new ViewGeometry();
         const $window = new WindowCoordinator();
         const $refreshTick = shallowRef(0);
         const $refresh = () => {
             $refreshTick.value++;
         };
-        function scroll(s: Data2): ActionDispatch<void> {
-            if (!$owner.active())
-                return disposed;
-            s = readData2(s, "Rows.scroll.s");
+        watch($readInputs, ($after, $before) => observeCallback(dispatchAction($owner, () => {
+            const previous = $before.position;
+            const changed = !Object.is(previous, $after.position);
+            if (changed)
+                observeCallback(follow());
+        })));
+        const $scroll = new ScrollSurface(() => {
+            return ["vertical", false];
+        });
+        function follow(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                const operand = $inputs.position;
+                return sendSignals($owner, () => {
+                    $scroll.moveTo(operand, false);
+                });
+            });
+        }
+        function scroll(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
-                const operand = s;
+                const operand = vertical_canScrollAfter.value;
                 return sendSignals($owner, () => {
                     $emit("scrolled", operand);
                 });
@@ -82,21 +97,66 @@ const Rows = defineComponent({
                 });
             });
         }
-        let $rendered: readonly unknown[] = [true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position")];
+        function publishScroll(value0: string, value1: string, value2: boolean, value3: number, value4: number, value5: boolean, value6: boolean, value7: number, value8: number, value9: boolean, value10: boolean): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(value0, "Rows.publishScroll.value0");
+            readText(value1, "Rows.publishScroll.value1");
+            readBool(value2, "Rows.publishScroll.value2");
+            readNumber(value3, "Rows.publishScroll.value3");
+            readNumber(value4, "Rows.publishScroll.value4");
+            readBool(value5, "Rows.publishScroll.value5");
+            readBool(value6, "Rows.publishScroll.value6");
+            readNumber(value7, "Rows.publishScroll.value7");
+            readNumber(value8, "Rows.publishScroll.value8");
+            readBool(value9, "Rows.publishScroll.value9");
+            readBool(value10, "Rows.publishScroll.value10");
+            return dispatchAction($owner, () => {
+                let axes_2: string = axes.value;
+                let projection_2: string = projection.value;
+                let scrolling_2: boolean = scrolling.value;
+                let horizontal_position_2: number = horizontal_position.value;
+                let horizontal_visibleRatio_2: number = horizontal_visibleRatio.value;
+                let horizontal_canScrollBefore_2: boolean = horizontal_canScrollBefore.value;
+                let horizontal_canScrollAfter_2: boolean = horizontal_canScrollAfter.value;
+                let vertical_position_2: number = vertical_position.value;
+                let vertical_visibleRatio_2: number = vertical_visibleRatio.value;
+                let vertical_canScrollBefore_2: boolean = vertical_canScrollBefore.value;
+                let vertical_canScrollAfter_2: boolean = vertical_canScrollAfter.value;
+                axes_2 = value0;
+                projection_2 = value1;
+                scrolling_2 = value2;
+                horizontal_position_2 = value3;
+                horizontal_visibleRatio_2 = value4;
+                horizontal_canScrollBefore_2 = value5;
+                horizontal_canScrollAfter_2 = value6;
+                vertical_position_2 = value7;
+                vertical_visibleRatio_2 = value8;
+                vertical_canScrollBefore_2 = value9;
+                vertical_canScrollAfter_2 = value10;
+                const previous = vertical_canScrollAfter.value;
+                axes.value = axes_2;
+                projection.value = projection_2;
+                scrolling.value = scrolling_2;
+                horizontal_position.value = horizontal_position_2;
+                horizontal_visibleRatio.value = horizontal_visibleRatio_2;
+                horizontal_canScrollBefore.value = horizontal_canScrollBefore_2;
+                horizontal_canScrollAfter.value = horizontal_canScrollAfter_2;
+                vertical_position.value = vertical_position_2;
+                vertical_visibleRatio.value = vertical_visibleRatio_2;
+                vertical_canScrollBefore.value = vertical_canScrollBefore_2;
+                vertical_canScrollAfter.value = vertical_canScrollAfter_2;
+                const changed = !(previous === vertical_canScrollAfter.value);
+                if (changed)
+                    observeCallback(scroll());
+                return;
+            });
+        }
+        let $rendered: readonly unknown[] = [true];
         let $windowRequest = $window.request;
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
-            const $inputs = $owner.read();
-            $geometry.publishInputs(true, $inputs.position);
-            bindScroll($geometry, _root, $signal, "vertical", () => {
-                const $inputs = $owner.read();
-                return {
-                    preserveAnchor: true,
-                    position: $inputs.position
-                };
-            }, $facts => {
-                observeNativeAction(scroll($facts));
-            }, true);
+            $geometry.publishInputs(true);
             $window.attach($geometry, _root, $signal, "vertical", () => {
                 const $inputs = $owner.read();
                 return {
@@ -109,17 +169,18 @@ const Rows = defineComponent({
             }, $refresh, $facts => {
                 observeNativeAction(window($facts));
             });
+            $scroll.attach(_root, $signal, $facts => observeNativeAction(publishScroll($facts.axes, $facts.projection, $facts.scrolling, $facts.horizontal.position, $facts.horizontal.visibleRatio, $facts.horizontal.canScrollBefore, $facts.horizontal.canScrollAfter, $facts.vertical.position, $facts.vertical.visibleRatio, $facts.vertical.canScrollBefore, $facts.vertical.canScrollAfter)));
         });
         const $bindView = shallowRef<HTMLElement | null>(null);
         onMounted(() => {
             $viewEpoch($bindView.value);
-            $rendered = [true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position")];
+            $rendered = [true];
             $geometry.land();
             $geometry.commitRender($rendered);
             $window.commitDOM($windowRequest, Boolean($slots.item));
         });
         onBeforeUpdate(() => {
-            $rendered = [true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position")];
+            $rendered = [true];
             $geometry.land();
         });
         onUpdated(() => {
@@ -128,7 +189,7 @@ const Rows = defineComponent({
         });
         onActivated(() => {
             $viewEpoch($bindView.value);
-            $rendered = [true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position")];
+            $rendered = [true];
             $geometry.land();
             $geometry.commitRender($rendered);
             $window.commitDOM($windowRequest, Boolean($slots.item));

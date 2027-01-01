@@ -48,8 +48,16 @@ criteria:
       zh-CN: 既有 request 入口可以接受 C-SCROLL-TARGET-REVEAL-0001 定义的 typed vertical reveal 请求。作者只提供 family 与 Anatomy part；不支持或不可用的交付明确拒绝，不引入第二个 hook 或 raw-host 权限。
   - id: C-AS-SCROLL-SURFACE-0001-AUTHORING
     text:
-      zh-CN: 0.4 的 def.view.scroll 在 mode 为 both 时声明单个双轴表面，返回只读的轴、已解析投影、滚动中状态及两轴各自的归一化位置、可见比例和前后可滚事实。可选的 chrome 绑定由作者显式指定上下文、Anatomy 家族、轨道与滑块角色和方向字段，随当前表面的挂载和卸载生效与失效。单轴采样和位置请求保持原语义。
-      en: In 0.4, def.view.scroll with mode both declares one surface with read-only axes, resolved projection, scrolling status and independent normalized position, visible ratio and directional availability for each axis. Optional chrome binds the declared context, Anatomy family, track and thumb roles and orientation field for the current surface lifetime. Single-axis samples and position requests retain their existing behavior.
+      zh-CN: 0.4 的 def.view.scroll 在 mode 为 both 时声明单个双轴表面，返回只读的轴、已解析投影、滚动中状态及两轴各自的归一化位置、可见比例和前后可滚事实。可选的 chrome 绑定由作者显式指定上下文、Anatomy 家族、轨道与滑块角色和方向字段，随当前表面的挂载和卸载生效与失效。
+      en: In 0.4, def.view.scroll with mode both declares one surface with read-only axes, resolved projection, scrolling status and independent normalized position, visible ratio and directional availability for each axis. Optional chrome binds the declared context, Anatomy family, track and thumb roles and orientation field for the current surface lifetime.
+  - id: C-AS-SCROLL-SURFACE-0001-ONE-AXIS
+    text:
+      zh-CN: >-
+        0.4 的 `def.view.scroll` 在 `mode` 为 `horizontal`、`vertical` 或给出其中之一的 handle 时，返回与 `both` 相同的只读事实，不滚动的轴保持初始事实（位置 0、可见比例 1、两端都不可滚）。位置是逻辑值：0 是文字开始的一端，从右到左时在右边；1 是末端。它另给出 action 中使用的 `moveTo(position, smooth)`：位置收在 0 到 1 之间，同一位置可以再次请求，最后一次请求有效，用户滚动会结束平滑移动。`smooth` 为 false 时立即到达；用户偏好减少动态效果时，平滑移动也立即到达。移动沿该 action 的写入生效后 `mode` 给出的轴进行，因此一个 action 可以先选轴再移动。首次布局前的请求等待布局。`mode` 改变时，进行中的移动结束，等待中的请求作废，不会改走新轴；改变 `mode` 的同一 action 发出的请求保留。表面卸载后请求不起作用，等待中的请求作废。
+
+      en: >-
+        In 0.4, `def.view.scroll` with a `mode` of `horizontal`, `vertical` or a handle that gives one of them returns the same read-only facts as `both`. The axis that does not scroll keeps its first facts: position 0, visible ratio 1 and nothing before or after. A position is logical: 0 is the end where the text begins, which is the right one from right to left, and 1 is the other end. The surface also gives actions `moveTo(position, smooth)`. The position is kept between 0 and 1, the same place may be asked for again, the last request wins and a person who scrolls ends a smooth move. Without `smooth` the surface is there at once, and a smooth move is made at once when the user prefers reduced motion. A move goes along the axis that `mode` gives after the writes of its action, so one action can choose the axis and then move. A request before the first layout waits for it. When `mode` changes, a move ends and a waiting request is dropped. It does not go along the new axis. A request of the action that changes `mode` stays. After the surface is gone a request does nothing, and a waiting one is dropped.
+
 sources:
   - path: internal/records/2026-07-29-scroll-area-boundary-and-host-projection.zh-CN.md
 dependsOn:
@@ -65,6 +73,9 @@ verifies:
     - { id: T-SCROLL-TARGET-REVEAL-0001, since: 0.3.0-alpha.2 }
     - { id: T-SCROLL-END-FOLLOW-0001, since: 0.3.0-alpha.0 }
 revisions:
+  - version: 0.4.0
+    change: revised
+    summary: Gave a 0.4 surface with one axis the facts of both axes, an axis that can follow a handle and moveTo, in place of position requests and samples.
   - version: 0.3.0-alpha.2
     change: revised
     summary: Kept configure setup-only and defined a separate bounded runtime axis sync without exposing geometry or authored facts.

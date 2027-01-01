@@ -88,6 +88,7 @@ const EFFECTS = new Set([
   'presence.enter',
   'presence.leave',
   'presence.complete',
+  'scroll.moveTo',
 ]);
 
 export const supportsDartOperation = (cap: string, op: string): boolean =>

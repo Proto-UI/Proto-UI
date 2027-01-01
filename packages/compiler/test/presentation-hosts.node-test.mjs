@@ -197,7 +197,7 @@ async function windows(page) {
   );
   assert.ok(latest.keys.length <= 12);
   await update(page, { position: 1 });
-  assert.ok((await logs(page, 'scroll')).at(-1).atEnd);
+  assert.ok((await logs(page, 'scroll')).includes(false));
   assert.equal(await row.count(), 0);
   await update(page, { items: ['dup', 'dup'] });
   assert.equal((await logs(page, 'window')).at(-1).available, false);

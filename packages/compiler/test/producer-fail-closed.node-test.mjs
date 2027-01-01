@@ -145,8 +145,13 @@ for (const [name, body, diagnostic] of [
     'options',
   ],
   [
+    'a surface tells its facts and takes no sample',
+    `def.view.scroll({ mode: 'vertical', onSample: () => {} } as any); return r => r.el('div');`,
+    'options',
+  ],
+  [
     'a capability callback cannot be forged with any',
-    `def.view.scroll({ onSample: () => {} } as any); return r => r.el('div');`,
+    `def.view.geometry({ revision: 1, onSample: () => {} } as any); return r => r.el('div');`,
     'capability-callback',
   ],
   [
