@@ -17,13 +17,26 @@ import { createSelectAlignmentController } from './alignment-controller';
 import { createSelectContentId, requestSelectOpen, SELECT_CONTEXT, SELECT_FAMILY } from './shared';
 import type { TransitionState } from '../transition/types';
 
-function setupSelectContent(def: Definition) {
+/**
+ * Install the Base panel in a skin's defineAsHook. Its transition controller stays private to
+ * the hook; placement and timing are defaults for existing inputs, overridable per instance.
+ */
+export function setupSelectContent(
+  def: Definition,
+  defaults: {
+    position: 'popper' | 'item-aligned' | 'auto';
+    overAnchor: boolean;
+    sideOffset?: number;
+    enterDuration: number;
+    leaveDuration: number;
+  }
+) {
   def.anatomy.claim(SELECT_FAMILY, { role: 'content' });
   const props = def.props.define({
     position: {
       type: 'enum',
       options: ['popper', 'item-aligned', 'auto'],
-      default: 'popper',
+      default: defaults.position,
       empty: 'fallback',
     },
     side: {
@@ -38,14 +51,14 @@ function setupSelectContent(def: Definition) {
       default: 'center',
       empty: 'fallback',
     },
-    sideOffset: { type: 'number', default: 4, empty: 'fallback' },
+    sideOffset: { type: 'number', default: defaults.sideOffset ?? 4, empty: 'fallback' },
     alignOffset: { type: 'number', default: 0, empty: 'fallback' },
     avoidCollisions: { type: 'boolean', default: true, empty: 'fallback' },
     collisionPadding: { type: 'number', default: 10, empty: 'fallback' },
-    overAnchor: { type: 'boolean', default: false, empty: 'fallback' },
+    overAnchor: { type: 'boolean', default: defaults.overAnchor, empty: 'fallback' },
     appear: { type: 'boolean', default: false, empty: 'fallback' },
-    enterDuration: { type: 'number', default: 0, empty: 'fallback' },
-    leaveDuration: { type: 'number', default: 0, empty: 'fallback' },
+    enterDuration: { type: 'number', default: defaults.enterDuration, empty: 'fallback' },
+    leaveDuration: { type: 'number', default: defaults.leaveDuration, empty: 'fallback' },
     interrupt: {
       type: 'enum',
       options: ['reverse', 'wait', 'immediate'],
@@ -508,13 +521,23 @@ function setupSelectContent(def: Definition) {
     placedBy,
     transitionState,
     isPresent,
+    // Requested input facts, not the resolved collision/alignment position.
+    position: props.position,
+    side: props.side,
+    sideOffset: props.sideOffset,
     asTransition: { configure, controls: presence.controls, owner: presence.owner },
   };
 }
 
 export const asSelectContent = defineAsHook({
   name: 'as-select-content',
-  setup: setupSelectContent,
+  setup: (def) =>
+    setupSelectContent(def, {
+      position: 'popper',
+      overAnchor: false,
+      enterDuration: 0,
+      leaveDuration: 0,
+    }),
   projectHandle(captured, result, setPropDefaults) {
     return {
       ...result,

@@ -10,7 +10,10 @@ import type {
 import type { TransitionState } from '../transition/types';
 
 /** How long a layer enters and leaves, in milliseconds, or as long as its `def.view.motion`. */
-export type OverlayTiming = OverlayDurations | HurriedDurations | { until: 'motion' };
+export type OverlayTiming = (OverlayDurations | HurriedDurations | { until: 'motion' }) & {
+  /** Whether a layer mounted already open enters. An explicit appear prop takes precedence. */
+  appear?: boolean;
+};
 
 export type OverlayDurations = {
   enterDuration: number;
@@ -55,7 +58,7 @@ export function setupOverlayPresence(
   zeroLengthPhases: boolean = false
 ): OverlayPresence {
   const props = def.props.define({
-    appear: { type: 'boolean', default: false, empty: 'fallback' },
+    appear: { type: 'boolean', default: timing.appear ?? false, empty: 'fallback' },
   });
   const events = {
     beforeEnter: def.expose.event<void>('beforeEnter'),

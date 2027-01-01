@@ -1,9 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { definePrototype } from '@proto.ui/core';
-import type { WebComponentAdapterElement } from '@proto.ui/adapter-web-component';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { installRenderingOpportunities } from '../../test-utils/rendering-opportunities';
 import { selectContent, selectItem, selectRoot, selectTrigger, selectValue } from '../src/select';
+import {
+  defineAsHook,
+  definePrototype as defineAuthoringPrototype,
+  text,
+} from '@proto.ui/core/authoring';
+import { setupSelectContent } from '@proto.ui/prototypes-base/select/content/proto';
 import { SELECT_CONTEXT } from '../src/select/shared';
 
 AdaptToWebComponent(selectRoot as any);
@@ -41,7 +46,7 @@ function createSelect(options?: {
   trigger?: Record<string, unknown>;
   value?: Record<string, unknown>;
   content?: Record<string, unknown>;
-  contentElement?: WebComponentAdapterElement<typeof selectContent>;
+  contentElement?: HTMLElement;
   items?: Array<Record<string, unknown>>;
 }) {
   const root = document.createElement('base-select-root') as any;
@@ -1129,4 +1134,103 @@ it('preserves selected textValue when open ownership transitions while closed wi
   trigger.click();
   await settle();
   expect(root.getExposes().open.get()).toBe(true);
+});
+
+const asTimedPanel = defineAsHook({
+  name: 'as-test-timed-select-panel',
+  setup(def) {
+    return setupSelectContent(def, {
+      position: 'auto',
+      overAnchor: true,
+      enterDuration: 0,
+      leaveDuration: 700,
+    });
+  },
+});
+const TimedPanel = AdaptToWebComponent(
+  defineAuthoringPrototype({
+    name: 'base-select-timed-skin-test',
+    setup(def) {
+      const panel = asTimedPanel();
+      const placementInput = def.derive(
+        'testPlacementInput',
+        (read) =>
+          read.get(panel.position) +
+          ':' +
+          read.get(panel.side) +
+          ':' +
+          text.fromNumber(read.get(panel.sideOffset))
+      );
+      def.expose.state('testPlacementInput', placementInput);
+      return (r) => r.el('div', {}, [r.slot()]);
+    },
+  })
+);
+
+it.each([undefined, 25])(
+  'skin uses one shared presence and respects instance duration %s',
+  async (override) => {
+    vi.useFakeTimers();
+    const { content, trigger } = createSelect({
+      contentElement: new TimedPanel(),
+      content: override === undefined ? {} : { leaveDuration: override },
+    });
+    await settle();
+    trigger.click();
+    await settle();
+    expect(content.getExposes().transitionState.get()).toBe('entered');
+    trigger.click();
+    await settle();
+    expect(content.getExposes().transitionState.get()).toBe('leaving');
+    await vi.advanceTimersByTimeAsync((override ?? 700) - 1);
+    expect(content.getExposes().isPresent.get()).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(content.getExposes().transitionState.get()).toBe('closed');
+    expect(content.getExposes().isPresent.get()).toBe(false);
+  }
+);
+
+const asAlignedPanel = defineAsHook({
+  name: 'as-test-aligned-select-panel',
+  setup(def) {
+    return setupSelectContent(def, {
+      position: 'item-aligned',
+      overAnchor: false,
+      sideOffset: 0,
+      enterDuration: 150,
+      leaveDuration: 0,
+    });
+  },
+});
+const AlignedPanel = AdaptToWebComponent(
+  defineAuthoringPrototype({
+    name: 'base-select-aligned-skin-test',
+    setup(def) {
+      const panel = asAlignedPanel();
+      const placementInput = def.derive(
+        'testPlacementInput',
+        (read) =>
+          read.get(panel.position) +
+          ':' +
+          read.get(panel.side) +
+          ':' +
+          text.fromNumber(read.get(panel.sideOffset))
+      );
+      def.expose.state('testPlacementInput', placementInput);
+      return (r) => r.el('div', {}, [r.slot()]);
+    },
+  })
+);
+
+it('exposes the same requested placement inputs with skin defaults and per-instance overrides', async () => {
+  vi.useFakeTimers();
+  const defaultGap = createSelect({ contentElement: new TimedPanel() });
+  const skin = createSelect({ contentElement: new AlignedPanel() });
+  await settle();
+  expect(defaultGap.content.getExposes().testPlacementInput.get()).toBe('auto:bottom:4');
+  expect(skin.content.getExposes().testPlacementInput.get()).toBe('item-aligned:bottom:0');
+  setElementProps(skin.content, { position: 'popper', side: 'left', sideOffset: 8 });
+  await settle();
+  expect(skin.content.getExposes().testPlacementInput.get()).toBe('popper:left:8');
+  expect(defaultGap.content.getExposes().testPlacementInput.get()).toBe('auto:bottom:4');
 });

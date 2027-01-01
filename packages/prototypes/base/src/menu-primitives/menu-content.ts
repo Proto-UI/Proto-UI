@@ -6,10 +6,11 @@ import {
   type FocusRoving,
   type KeyFacts,
   type OverlayViewHandle,
+  type PropHandle,
   type ReadHandle,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import type { OverlayPresence } from '../behaviors/overlay-presence';
+import type { OverlayPresence, OverlayTiming } from '../behaviors/overlay-presence';
 import { menuPresence } from './menu-presence';
 import type { ActionMenu, MenuFacts } from './action-menu';
 import { menuEntry, type MenuEntry } from './menu-entry';
@@ -31,6 +32,7 @@ export function menuPanel(
     rows: ActionMenuFamily;
     level: ReadHandle<string>;
     skipDisabled: boolean;
+    timing?: OverlayTiming;
     point?: { x: ReadHandle<number>; y: ReadHandle<number>; atPoint: ReadHandle<boolean> };
   }
 ): {
@@ -38,6 +40,8 @@ export function menuPanel(
   overlay: OverlayViewHandle;
   presence: OverlayPresence;
   entry: MenuEntry;
+  /** Authored anchor side, before collision resolution. */
+  side: PropHandle<'top' | 'right' | 'bottom' | 'left'>;
 } {
   const props = def.props.define({
     side: {
@@ -115,14 +119,18 @@ export function menuPanel(
     onDismiss: def.action('dismiss', options.dismiss),
   });
   def.view.focusScope({ entry: 'manual', restore: 'none' });
-  const presence = menuPresence(def, open);
-  return { roving, overlay, presence, entry };
+  const presence = menuPresence(def, open, options.timing);
+  return { roving, overlay, presence, entry, side: props.side };
 }
 
 export function setupMenuContent(
   def: Definition,
-  menu: ActionMenu
-): OverlayPresence & { open: StateHandle<boolean> } {
+  menu: ActionMenu,
+  timing?: OverlayTiming
+): OverlayPresence & {
+  open: StateHandle<boolean>;
+  side: PropHandle<'top' | 'right' | 'bottom' | 'left'>;
+} {
   const { family, opensAt } = menu;
   def.anatomy.claim(family, { role: 'content' });
   const parent = def.context.consumeOptional(menu.context);
@@ -151,7 +159,7 @@ export function setupMenuContent(
     atPoint: def.state.define<boolean>('atPoint', { initialize: () => false }),
   };
   const level = def.derive<string>('panelLevel', () => '');
-  const { presence, entry } = menuPanel(def, family, open, {
+  const { presence, entry, side } = menuPanel(def, family, open, {
     side: 'bottom',
     align: opensAt === 'trigger' ? 'center' : 'start',
     offset: opensAt === 'trigger' ? 4 : 0,
@@ -161,6 +169,7 @@ export function setupMenuContent(
     rows: family,
     level,
     skipDisabled: false,
+    timing,
     point: opensAt === 'point' ? point : undefined,
   });
   const enabledOpen = def.derive('typeaheadOpen', (read) => {
@@ -236,5 +245,5 @@ export function setupMenuContent(
         dismiss(run, 'tab');
     })
   );
-  return { open, ...presence };
+  return { open, ...presence, side };
 }

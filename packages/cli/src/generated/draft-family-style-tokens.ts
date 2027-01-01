@@ -182,7 +182,6 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'data-[direction=rtl]:left-auto',
     'data-[direction=rtl]:right-0',
     'data-[direction=rtl]:translate-x-[calc((2px_-_100%)_*_var(--pui-percentage)/100)]',
-    'data-[disabled]:bg-[#e6e6e6]',
     'data-[disabled]:bg-[#e6e6e6_none_0_0_repeat-x]',
     'data-[disabled]:bg-[#eee]',
     'data-[disabled]:cursor-default',

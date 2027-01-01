@@ -47,6 +47,7 @@ import {
 import {
   numberFieldRoot,
   numberFieldInput,
+  numberFieldLabel,
   numberFieldControl,
   numberFieldIncrement,
   numberFieldDecrement,
@@ -115,6 +116,7 @@ const protos = [
   inputOtpSeparator,
   numberFieldRoot,
   numberFieldInput,
+  numberFieldLabel,
   numberFieldControl,
   numberFieldIncrement,
   numberFieldDecrement,
@@ -625,6 +627,32 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     expect(editor(numberControl).readOnly).toBe(true);
   });
 
+  it('keeps the same Number Field editor when a bounded owner changes or becomes read-only', async () => {
+    const root = part(numberFieldRoot, { defaultValue: 2, min: 0, max: 3, step: 1 });
+    const label = part(numberFieldLabel);
+    label.textContent = 'Quantity';
+    const control = part(numberFieldInput);
+    const increment = part(numberFieldIncrement);
+    root.append(label, control, increment);
+    document.body.append(root);
+    await settle();
+    const native = editor(control);
+    expect(native.value).toBe('2');
+    expect(label.textContent).toContain('Quantity');
+    expect(native.getAttribute('data-pui-style')).toContain('tabular-nums');
+    await click(increment);
+    await click(increment);
+    expect(root.getExposes().value.get()).toBe(3);
+    expect(native.value).toBe('3');
+    await update(root, { value: 1, readOnly: true });
+    expect(editor(control)).toBe(native);
+    expect(native.readOnly).toBe(true);
+    expect(native.getAttribute('data-pui-style')).toContain('cursor-not-allowed');
+    await click(increment);
+    expect(root.getExposes().value.get()).toBe(1);
+    expect(native.value).toBe('1');
+  });
+
   it('does not let OTP composition or its paint become a second controlled value owner', async () => {
     const root = part(inputOtpRoot, { value: '12', length: 4 });
     const control = part(inputOtpInput);
@@ -824,6 +852,15 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     expect(second.getExposes().size.get()).toBe(55);
     expect(handle.getAttribute('aria-orientation')).toBe('horizontal');
     expect(first.querySelector('button')).toBe(child);
+    expect(handle.querySelector('svg')).toBeNull();
+    await update(handle, { withHandle: true });
+    const horizontalGrip = handle.querySelector('path')?.getAttribute('d');
+    expect(horizontalGrip).toContain('M8 9');
+    await update(root, { sizes: [45, 55], orientation: 'horizontal' });
+    expect(handle.getAttribute('aria-orientation')).toBe('vertical');
+    expect(handle.querySelector('path')?.getAttribute('d')).toContain('M9 8');
+    await update(handle, { withHandle: false });
+    expect(handle.querySelector('svg')).toBeNull();
     await update(root, { sizes: [45, 55], disabled: true });
     expect(root.getExposes().requestResize(0, 70, true)).toBe(false);
     expect(proposals).toHaveLength(1);
