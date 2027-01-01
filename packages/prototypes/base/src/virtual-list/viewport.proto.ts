@@ -7,7 +7,7 @@ import { VIRTUAL_LIST_FAMILY } from './authoring';
 
 /** The viewport keeps the original scroll owner and focus facts. */
 export const asVirtualListViewport: AsHook<ScrollAreaViewportHookResult> = defineAsHook({
-  name: 'as-virtual-list-viewport',
+  name: 'as-virtual-list-viewport-authoring',
   setup(def) {
     const viewport = asScrollAreaViewport();
     def.anatomy.claim(VIRTUAL_LIST_FAMILY, { role: 'viewport' });
