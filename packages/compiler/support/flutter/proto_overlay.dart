@@ -1319,3 +1319,89 @@ final class _ProtoLayerFocusState extends State<ProtoLayerFocus> {
     return FocusScope(node: _scope, child: widget.child);
   }
 }
+
+/// Hears the ways to ask for a context menu: a right press, a long press of a finger or a pen, and
+/// the menu key or Shift+F10 while the focus is inside. One inside another is asked first. The outer
+/// one hears a press or a key that the inner one does not take, but no long press, as on the Web.
+class ProtoContextMenuInput extends StatefulWidget {
+  const ProtoContextMenuInput({
+    super.key,
+    this.disabled = false,
+    required this.onIntent,
+    required this.child,
+  });
+
+  final bool disabled;
+
+  /// Where the menu is asked for, in the coordinates of the page. The keys ask at the lower left
+  /// corner of the part. The answer says whether the menu takes the request.
+  final bool Function(String origin, double x, double y) onIntent;
+  final Widget child;
+
+  @override
+  State<ProtoContextMenuInput> createState() => _ProtoContextMenuInputState();
+}
+
+class _ProtoContextMenuInputState extends State<ProtoContextMenuInput> {
+  /// The press that a menu has taken.
+  static int? _taken;
+
+  bool _ask(String origin, [Offset? at]) {
+    if (!mounted || widget.disabled) return false;
+    final box = context.findRenderObject()! as RenderBox;
+    final point = at ?? box.localToGlobal(box.size.bottomLeft(Offset.zero));
+    return widget.onIntent(origin, point.dx, point.dy);
+  }
+
+  void _pressed(PointerDownEvent event) {
+    if (event.buttons != kSecondaryButton || _taken == event.pointer) return;
+    if (_ask('pointer', event.position)) _taken = event.pointer;
+  }
+
+  KeyEventResult _key(FocusNode _, KeyEvent event) {
+    final asks =
+        event.logicalKey == LogicalKeyboardKey.contextMenu ||
+        event.logicalKey == LogicalKeyboardKey.f10 &&
+            HardwareKeyboard.instance.isShiftPressed;
+    return event is KeyDownEvent && asks && _ask('keyboard')
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    onLongPress: widget.disabled ? null : () => _ask('keyboard'),
+    child: Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      onKeyEvent: _key,
+      child: Listener(
+        onPointerDown: _pressed,
+        child: RawGestureDetector(
+          excludeFromSemantics: true,
+          gestures: {
+            if (!widget.disabled)
+              LongPressGestureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<
+                    LongPressGestureRecognizer
+                  >(
+                    () => LongPressGestureRecognizer(
+                      // The Web host waits as long.
+                      duration: const Duration(milliseconds: 600),
+                      supportedDevices: const {
+                        PointerDeviceKind.touch,
+                        PointerDeviceKind.stylus,
+                      },
+                    ),
+                    (recognizer) =>
+                        recognizer.onLongPressStart = (press) =>
+                            _ask('long-press', press.globalPosition),
+                  ),
+          },
+          child: widget.child,
+        ),
+      ),
+    ),
+  );
+}

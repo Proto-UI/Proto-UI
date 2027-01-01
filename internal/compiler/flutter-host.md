@@ -132,3 +132,12 @@ A part with an overlay imports `proto_overlay.dart`, which an application adds b
 - `ProtoEdgePanel` lays a panel out on an edge of the page, from `availableLayout`. Its springs move the layout. What it has moved out already is no part of the way of a path in that direction.
 
 Positioning without an overlay or without an anchor is refused. `portal` and the arrow inputs are warnings: a Flutter overlay always shows on top, and only the application knows the fill that an arrow would continue.
+
+### Asking for a context menu
+
+`contextMenuInput` prints `ProtoContextMenuInput` around the focus of the part, so it hears the keys of everything inside.
+
+- A right press asks at its place, a resting finger or pen after 600 ms, as on the Web. The menu key and Shift+F10 ask at the lower left corner, and so does the long press of assistive technology.
+- One part inside another is asked first. The outer one hears a right press or a key that the inner one does not take, but no long press.
+- A long press is no press: the part does not also run its `press.commit`, even when it declines the request. The Web keeps the click of a declined one.
+- A request that has to wait behind a running action counts as declined.

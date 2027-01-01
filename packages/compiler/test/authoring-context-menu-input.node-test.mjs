@@ -76,17 +76,15 @@ test('view.contextMenuInput lowers to a contextMenuInput capability and emits it
   assert.match(react, /new ContextMenuInputTarget\(\)/);
 });
 
-test('GPUI and Flutter reject contextMenuInput with explicit diagnostics', () => {
+test('GPUI rejects contextMenuInput, and Flutter hears every way to ask', () => {
   const result = produce(CONTEXT_MENU_INPUT_SOURCE, 'ContextMenuInputNative');
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   assert.throws(
     () => emitGpui(result.component),
     (error) => /context-menu input recognition|contextMenuInput/.test(error.message)
   );
-  assert.throws(
-    () => emitFlutter(result.component),
-    (error) => /context-menu input recognition|contextMenuInput/.test(error.message)
-  );
+  // `flutter-overlay.node-test.mjs` runs what it prints.
+  assert.match(emitFlutter(result.component), /ProtoContextMenuInput\(/);
 });
 
 test('contextMenuInput requires an anatomy family, a declared role, and the claimed input role', () => {
