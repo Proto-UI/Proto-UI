@@ -38,6 +38,9 @@ function renderNativeControlNode(ctx: FlutterBodyContext): Expr {
         ? { kind: 'null' }
         : { kind: 'int', value: 1 };
     const args: Arg[] = [named('controller', name(textCtrl)), named('maxLines', maxLines)];
+    if (ctx.focusNode) args.push(named('focusNode', name(ctx.focusNode)));
+    if (ctx.focusCap?.meta?.scopeEntry)
+      args.push(named('autofocus', { kind: 'bool', value: true }));
     if (rows) args.push(named('minLines', { kind: 'int', value: 1 }));
     if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
     if (readOnly) args.push(named('readOnly', readOnly));
@@ -471,7 +474,6 @@ export function createFlutterViewRenderer(
     } else {
       w = styledWidget(node.style, rules, w, root);
     }
-    if (node.tag === 'native-control') return w;
     if (root && controlLabel) {
       const disabled = node.disabled
         ? lowered.value(node.disabled)
@@ -506,6 +508,7 @@ export function createFlutterViewRenderer(
           : undefined,
       });
     }
+    if (node.tag === 'native-control') return w;
     // An activated element takes its own taps; the root's press gate announces the root's own
     // availability.
     if (node.activate) {

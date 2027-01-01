@@ -825,6 +825,7 @@
       "generatorInput": false,
       "id": "compiler-root-flutter-fixture-modules",
       "paths": [
+        "packages/compiler/test/fixtures/field-probe.mjs",
         "packages/compiler/test/fixtures/flutter-parts.mjs",
         "packages/compiler/test/fixtures/flutter-sdk.mjs",
         "packages/compiler/test/fixtures/flutter-segment-programs.ts"

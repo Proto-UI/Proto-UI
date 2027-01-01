@@ -1189,6 +1189,7 @@ class ProtoFocus extends Focus {
     super.canRequestFocus,
     super.skipTraversal = false,
     super.onKeyEvent,
+    super.descendantsAreTraversable,
     super.includeSemantics,
     required super.child,
   });

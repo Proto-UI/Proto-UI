@@ -9,6 +9,7 @@ import { emitVue2Declaration } from '@proto.ui/compiler/targets/vue2';
 import { emitVue3Declaration } from '@proto.ui/compiler/targets/vue3';
 import { emitWebComponentsDeclaration } from '@proto.ui/compiler/targets/web-components';
 import { emitters, inputTraces } from './fixtures/input-consumer.mjs';
+import { FIELD_PROBE, fieldProbe } from './fixtures/field-probe.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const repository = fileURLToPath(new URL('../../../', import.meta.url));
@@ -19,10 +20,14 @@ const declarationEmitters = {
   'web-components': emitWebComponentsDeclaration,
 };
 
-function produce(part, publicName) {
+function produce(part, publicName, sourceOverrides) {
   const fileName = `${repository}packages/prototypes/base/src/${part}.proto.ts`;
   const result = produceComponentIR(
-    createProtoProgram({ rootNames: [fileName], project: `${repository}tsconfig.json` }),
+    createProtoProgram({
+      rootNames: [fileName],
+      project: `${repository}tsconfig.json`,
+      sourceOverrides,
+    }),
     { fileName, publicName }
   );
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
@@ -147,6 +152,78 @@ async function trace({ target }) {
     await settle();
   };
   const steps = {};
+  if (consumer.FieldProbe) {
+    for (const [part, tag] of [
+      ['FieldControl', 'input'],
+      ['FieldTextarea', 'textarea'],
+    ])
+      for (const locked of [false, true]) {
+        const { host, dispose } = await mount([
+          'FieldProbe',
+          { locked, longest: 9 },
+          ['FieldLabel', { id: 'name' }],
+          [part, { defaultValue: 'ab' }],
+        ]);
+        const editor = host.querySelector(tag);
+        const label = document.getElementById(editor.getAttribute('aria-labelledby'));
+        const lent = [editor.readOnly, editor.required, editor.maxLength, editor.ariaInvalid];
+        for (const type of ['pointerdown', 'pointerup', 'click'])
+          label.dispatchEvent(
+            new PointerEvent(type, { bubbles: true, composed: true, button: 0, detail: 1 })
+          );
+        await settle();
+        const focused = document.activeElement === editor;
+        for (const type of ['input', 'change']) {
+          editor.value = type;
+          editor.dispatchEvent(new InputEvent(type, { bubbles: true, composed: true }));
+          await settle();
+        }
+        editor.blur();
+        await settle();
+        steps[`${tag}${locked ? ' locked' : ''}`] = [
+          ...lent,
+          focused,
+          host.querySelector('span').textContent.trim(),
+        ];
+        dispose();
+        host.remove();
+      }
+    for (const [part, role] of [
+      ['FieldCheckbox', 'checkbox'],
+      ['FieldSwitch', 'switch'],
+    ])
+      for (const locked of [false, true]) {
+        const { host, dispose } = await mount([
+          'FieldProbe',
+          { locked },
+          ['FieldLabel', { id: 'choice' }],
+          [part, {}],
+        ]);
+        const control = host.querySelector(`[role=${role}]`);
+        const label = document.getElementById(control.getAttribute('aria-labelledby'));
+        for (const type of ['pointerdown', 'pointerup', 'click'])
+          label.dispatchEvent(
+            new PointerEvent(type, { bubbles: true, composed: true, button: 0, detail: 1 })
+          );
+        await settle();
+        const checked = [control.ariaChecked];
+        const focused = document.activeElement === control;
+        await gesture(control, [[1, 1]]);
+        checked.push(control.ariaChecked);
+        document.activeElement.blur();
+        await settle();
+        steps[`${role}${locked ? ' locked' : ''}`] = [
+          control.ariaRequired,
+          control.ariaInvalid,
+          focused,
+          ...checked,
+          host.querySelector('span').textContent.trim(),
+        ];
+        dispose();
+        host.remove();
+      }
+    return steps;
+  }
   if (consumer.MenuRoot) {
     const said = [];
     const item = (value, textValue, to = said) => [
@@ -692,3 +769,38 @@ async function checkParts(t, program, files, expected) {
       });
     });
 }
+
+test('a control takes the policy of its Field and reports to it', async (t) => {
+  const overrides = { [repository + FIELD_PROBE]: fieldProbe };
+  const parts = {
+    FieldProbe: produce('field/probe', 'FieldProbe', overrides),
+    FieldLabel: produce('field/label', 'FieldLabel'),
+    FieldControl: produce('field/control', 'FieldControl'),
+    FieldTextarea: produce('field/textarea', 'FieldTextarea'),
+    FieldCheckbox: produce('field/checkbox', 'FieldCheckbox'),
+    FieldSwitch: produce('field/switch', 'FieldSwitch'),
+  };
+  const choice = ['true', 'true', true, 'true', 'false', 'change change blur'];
+  const fixed = ['true', 'true', true, 'false', 'false', 'blur'];
+  const free = [false, true, 9, 'true', true, 'input change blur'];
+  const locked = [true, true, 9, 'true', true, 'blur'];
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of Object.keys(emitters))
+    await t.test(target, async () => {
+      const names = Object.keys(parts);
+      const { modules, imports } = compile(target, names, parts);
+      assert.deepEqual(await inputTraces(browser, target, names, modules, trace, { imports }), {
+        parts: {
+          input: free,
+          'input locked': locked,
+          textarea: free,
+          'textarea locked': locked,
+          checkbox: choice,
+          'checkbox locked': fixed,
+          switch: choice,
+          'switch locked': fixed,
+        },
+      });
+    });
+});

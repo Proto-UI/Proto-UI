@@ -1,8 +1,24 @@
 import type {
+  InputChangeDetail,
+  InputCompositionDetail,
+  InputValueChangeDetail,
+} from '../input/types';
+import type {
+  TextareaRootAsHookContract,
+  TextareaRootExposes,
+  TextareaRootProps,
+} from '../textarea/types';
+import type {
   RadioGroupRootAsHookContract,
   RadioGroupRootExposes,
   RadioGroupRootProps,
 } from '../radio-group/types';
+import type {
+  CheckboxRootAsHookContract,
+  CheckboxRootExposes,
+  CheckboxRootProps,
+} from '../checkbox/types';
+import type { SwitchRootAsHookContract, SwitchRootExposes, SwitchRootProps } from '../switch/types';
 import type {
   ObservedStateHandle,
   BorrowedStateHandle,
@@ -122,14 +138,9 @@ export interface FieldControlProps {
   enterKeyHint?: 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send';
   ariaLabel?: string;
 }
-export type FieldControlValueChangeDetail = Readonly<{
-  value: string;
-  composing: boolean;
-  data: string | null;
-  inputType: string | null;
-}>;
-export type FieldControlChangeDetail = Readonly<{ value: string }>;
-export type FieldControlCompositionDetail = Readonly<{ value: string; data: string | null }>;
+export type FieldControlValueChangeDetail = InputValueChangeDetail;
+export type FieldControlChangeDetail = InputChangeDetail;
+export type FieldControlCompositionDetail = InputCompositionDetail;
 export type FieldControlStates = {
   value: State<string>;
   disabled: State<boolean>;
@@ -137,7 +148,6 @@ export type FieldControlStates = {
   focused: ObservedStateHandle<boolean, FieldControlProps>;
   focusVisible: ObservedStateHandle<boolean, FieldControlProps>;
   composing: State<boolean>;
-  inputAriaLabel: State<string>;
 };
 export type FieldControlExposes = {
   value: ExposeState<string>;
@@ -162,7 +172,7 @@ export type FieldControlExposes = {
 /** Authored child states are deliberately not flattened into the text-control handle. */
 export type FieldControlAsHookContract = {
   state: FieldControlStates;
-  asHooks: { 'as-field-control': FieldControlBindingHandles };
+  asHooks: { 'as-field-control': Pick<FieldControlBindingHandles, 'state'> };
 };
 export interface FieldLabelProps {
   activation?: boolean;
@@ -197,9 +207,36 @@ export type FieldValidityAsHookContract = {
   >;
 };
 
+export type FieldCheckboxProps = CheckboxRootProps & FieldControlBindingProps;
+export type FieldCheckboxExposes = CheckboxRootExposes & {
+  invalid: ExposeState<boolean>;
+  pending: ExposeState<boolean>;
+};
+export type FieldCheckboxAsHookContract = CheckboxRootAsHookContract & {
+  asHooks: { 'as-optional-field-control': Pick<FieldControlBindingHandles, 'state'> };
+};
+export type FieldSwitchProps = SwitchRootProps & FieldControlBindingProps;
+export type FieldSwitchExposes = SwitchRootExposes & {
+  invalid: ExposeState<boolean>;
+  pending: ExposeState<boolean>;
+  resetValue: ExposeMethod<() => boolean>;
+};
+export type FieldSwitchAsHookContract = SwitchRootAsHookContract & {
+  asHooks: { 'as-optional-field-control': Pick<FieldControlBindingHandles, 'state'> };
+};
 export type FieldRadioGroupProps = RadioGroupRootProps & FieldControlBindingProps;
 export type FieldRadioGroupExposes = RadioGroupRootExposes & {
   invalid: ExposeState<boolean>;
   pending: ExposeState<boolean>;
 };
 export type FieldRadioGroupAsHookContract = RadioGroupRootAsHookContract;
+
+/** A Field names and describes its control, so it refuses `labelledBy` and `describedBy`. */
+export type FieldTextareaProps = TextareaRootProps;
+export type FieldTextareaExposes = TextareaRootExposes & {
+  invalid: ExposeState<boolean>;
+  pending: ExposeState<boolean>;
+};
+export type FieldTextareaAsHookContract = TextareaRootAsHookContract & {
+  asHooks: { 'as-optional-field-control': Pick<FieldControlBindingHandles, 'state'> };
+};
