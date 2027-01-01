@@ -290,8 +290,7 @@ class BrutalistCollapsibleRoot extends HTMLElement {
                 if ($inputs.open.kind === "omitted") {
                     open_3 = true;
                 }
-                const reason: string = "programmatic";
-                const operand = Object.freeze({ open: true, reason: reason });
+                const operand = Object.freeze({ open: true, reason: "programmatic" });
                 const provided = open;
                 if (!Object.is(open, open = open_3))
                     $invalidate();
@@ -312,8 +311,7 @@ class BrutalistCollapsibleRoot extends HTMLElement {
                 if ($inputs.open.kind === "omitted") {
                     open_3 = false;
                 }
-                const reason: string = "programmatic";
-                const operand = Object.freeze({ open: false, reason: reason });
+                const operand = Object.freeze({ open: false, reason: "programmatic" });
                 const provided = open;
                 if (!Object.is(open, open = open_3))
                     $invalidate();
@@ -335,8 +333,7 @@ class BrutalistCollapsibleRoot extends HTMLElement {
                 if ($inputs.open.kind === "omitted") {
                     open_3 = next;
                 }
-                const reason: string = "programmatic";
-                const operand = Object.freeze({ open: next, reason: reason });
+                const operand = Object.freeze({ open: next, reason: "programmatic" });
                 const provided = open;
                 if (!Object.is(open, open = open_3))
                     $invalidate();

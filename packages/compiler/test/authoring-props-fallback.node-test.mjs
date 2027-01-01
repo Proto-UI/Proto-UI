@@ -19,6 +19,14 @@ import { lowerReference } from './reference/lower.mjs';
 import { dispatchPressCommit } from './fixtures/dom-gestures.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { loadGenerated } from './fixtures/load-generated.mjs';
+import {
+  FALLBACK_SOURCE,
+  STRICT_SOURCE,
+  MIXED_SOURCE,
+  CONSTRAINED_FALLBACK_SOURCE,
+  NULLABLE_SOURCE,
+  NULLABLE_STEPS,
+} from './fixtures/fallback-props.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -106,147 +114,6 @@ async function loadAdapters() {
   );
   return mod.exports;
 }
-
-const FALLBACK_SOURCE = `
-  import { definePrototype } from '@proto.ui/core/authoring';
-
-  export default definePrototype({
-    name: 'fallback-subject',
-    setup(def) {
-      const props = def.props.define({
-        size: {
-          type: 'enum',
-          options: ['xs', 'sm', 'base', 'lg', 'xl'],
-          default: 'base',
-          empty: 'fallback',
-        },
-        active: {
-          type: 'boolean',
-          default: false,
-          empty: 'fallback',
-        },
-        label: {
-          type: 'string',
-          default: 'default-label',
-          empty: 'fallback',
-        },
-        count: {
-          type: 'number',
-          default: 10,
-          empty: 'fallback',
-        },
-      });
-      const sizeChanges = def.state.define<number>('sizeChanges', { initialize: () => 0 });
-      const clicks = def.state.define<number>('clicks', { initialize: () => 0 });
-      def.observe(
-        props.size,
-        def.action('onSizeChange', (run) => {
-          run.set(sizeChanges, run.get(sizeChanges) + 1);
-        })
-      );
-      def.expose.action(
-        'bump',
-        def.action('bump', (run) => {
-          run.set(clicks, run.get(clicks) + 1);
-        })
-      );
-      const summary = def.derive<string>(
-        'summary',
-        (read) =>
-          read.get(props.size) +
-          '|' +
-          (read.get(props.active) ? 'true' : 'false') +
-          '|' +
-          read.get(props.label) +
-          '|' +
-          (read.get(props.count) === 10 ? '10' : read.get(props.count) === 42 ? '42' : 'other')
-      );
-      def.expose.state('size', props.size);
-      def.expose.state('active', props.active);
-      def.expose.state('label', props.label);
-      def.expose.state('count', props.count);
-      def.expose.state('sizeChanges', sizeChanges);
-      def.expose.state('clicks', clicks);
-      return (r) => r.el('span', {}, [r.get(summary)]);
-    },
-  });
-`;
-
-const STRICT_SOURCE = `
-  import { definePrototype } from '@proto.ui/core/authoring';
-
-  export default definePrototype({
-    name: 'strict-subject',
-    setup(def) {
-      const props = def.props.define({
-        size: {
-          type: 'enum',
-          options: ['sm', 'base', 'lg'],
-          default: 'base',
-        },
-        count: {
-          type: 'number',
-          default: 1,
-        },
-      });
-      def.expose.state('size', props.size);
-      def.expose.state('count', props.count);
-      return (r) => r.el('span', {}, [r.get(props.size)]);
-    },
-  });
-`;
-
-const MIXED_SOURCE = `
-  import { definePrototype } from '@proto.ui/core/authoring';
-
-  export default definePrototype({
-    name: 'mixed-subject',
-    setup(def) {
-      const props = def.props.define({
-        size: {
-          type: 'enum',
-          options: ['sm', 'base', 'lg'],
-          default: 'base',
-          empty: 'fallback',
-        },
-        strictFlag: {
-          type: 'boolean',
-          default: false,
-        },
-      });
-      def.expose.state('size', props.size);
-      def.expose.state('strictFlag', props.strictFlag);
-      return (r) => r.el('span', {}, [r.get(props.size)]);
-    },
-  });
-`;
-
-const CONSTRAINED_FALLBACK_SOURCE = `
-  import { definePrototype } from '@proto.ui/core/authoring';
-
-  export default definePrototype({
-    name: 'constrained-fallback',
-    setup(def) {
-      const props = def.props.define({
-        level: {
-          type: 'number',
-          default: 50,
-          constraints: { min: 0, max: 100, step: 10 },
-          empty: 'fallback',
-        },
-        range: {
-          type: 'number-list',
-          default: [20, 80],
-          constraints: { min: 0, max: 100, sorted: 'asc', minLength: 2 },
-          empty: 'fallback',
-        },
-      });
-      def.expose.state('level', props.level);
-      def.expose.state('range', props.range);
-      return (r) => r.el('div', {}, ['Range']);
-    },
-  });
-`;
 
 let wcSeed = 0;
 
@@ -431,9 +298,19 @@ test('Producer accepts empty:fallback with valid default and rejects missing def
       /requires a default/,
     ],
     [
-      'unknown empty mode',
+      'accept on another type',
       `def.props.define({ active: { type: 'boolean', default: false, empty: 'accept' } as any });`,
-      /empty must be one of: fallback/,
+      /with empty: 'accept' requires a number without constraints/,
+    ],
+    [
+      'unknown empty mode of a prop',
+      `def.props.define({ active: { type: 'boolean', default: false, empty: 'keep' } as any });`,
+      /empty must be one of: fallback, accept/,
+    ],
+    [
+      'accept beside constraints',
+      `def.props.define({ count: { type: 'number', default: 1, constraints: { min: 0 }, empty: 'accept' } as any });`,
+      /with empty: 'accept' requires a number without constraints/,
     ],
     [
       'empty fallback on fixed-instance prop',
@@ -521,6 +398,27 @@ test('Producer accepts empty:fallback with valid default and rejects missing def
       `expected structured diagnostic for ${label}`
     );
   }
+});
+
+test('typed object props reject unknown fields and invalid list members on Web', () => {
+  const component = produce(
+    `import {definePrototype} from '@proto.ui/core/authoring';
+    export default definePrototype({name:'typed-object',setup(def){
+      const props = def.props.define({choice:{type:'object',optional:true,fields:{
+        items:{type:'string-list'}, count:{type:'number',optional:true}
+      }}});
+      def.expose.state('choice',props.choice);
+      return r => r.el('span',{},[]);
+    }});`,
+    'TypedObject'
+  );
+  const React = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const { TypedObject } = loadGenerated(emitReact(component));
+  const render = (choice) => renderToStaticMarkup(React.createElement(TypedObject, { choice }));
+  assert.doesNotThrow(() => render({ items: ['a'] }));
+  for (const choice of [{}, { items: [1] }, { items: [], count: '1' }, { items: [], extra: true }])
+    assert.throws(() => render(choice), HostValueError);
 });
 
 test('Strict 0.4 props keep InputRejection / HostValueError on invalid, null, and own-property undefined', async () => {
@@ -749,6 +647,10 @@ test('An optional prop with empty:fallback keeps its last accepted value until t
           count: { type: 'number', optional: true, constraints: { min: 0 }, empty: 'fallback' },
           range: { type: 'number-list', optional: true, constraints: { sorted: 'asc' }, empty: 'fallback' },
           tags: { type: 'string-list', optional: true, empty: 'fallback' },
+          extent: {
+            type: 'object', optional: true, empty: 'fallback',
+            fields: { unit: { type: 'string' }, value: { type: 'number' } },
+          },
         });
         const own = def.state.define<boolean>('own', { initialize: () => false });
         const request = def.expose.event<boolean>('openChange');
@@ -775,33 +677,50 @@ test('An optional prop with empty:fallback keeps its last accepted value until t
         ${text('count', 'input.value === 42')}
         ${text('range', 'true')}
         ${text('tags', 'true')}
+        ${text('extent', "input.value.unit === 'px' && input.value.value === 3")}
         return (r) => r.el('span', {}, [
           r.get(stateText), ' ', r.get(openText), r.get(sizeText), r.get(labelText),
-          r.get(countText), r.get(rangeText), r.get(tagsText),
+          r.get(countText), r.get(rangeText), r.get(tagsText), r.get(extentText),
         ]);
       },
     });
   `;
   const ir = produce(source, 'RecoveringSubject');
-  const names = ['open', 'size', 'label', 'count', 'range', 'tags'];
+  const names = ['open', 'size', 'label', 'count', 'range', 'tags', 'extent'];
   const all = (value) => Object.fromEntries(names.map((name) => [name, value]));
-  const valid = { open: true, size: 'lg', label: 'hello', count: 42, range: [1, 2], tags: ['a'] };
-  const invalid = { open: 'yes', size: 'xl', label: 7, count: -1, range: [2, 1], tags: [1] };
+  const valid = {
+    open: true,
+    size: 'lg',
+    label: 'hello',
+    count: 42,
+    range: [1, 2],
+    tags: ['a'],
+    extent: { unit: 'px', value: 3 },
+  };
+  const invalid = {
+    open: 'yes',
+    size: 'xl',
+    label: 7,
+    count: -1,
+    range: [2, 1],
+    tags: [1],
+    extent: { unit: 'px', value: '3' },
+  };
   // What the host supplies, the text and the number of size changes. A string toggles instead.
   const steps = [
-    [all(null), 'closed ------', 0],
-    [invalid, 'closed ------', 0],
-    ['toggle', 'open ------', 0],
-    ['toggle', 'closed ------', 0],
-    [valid, 'open okokokokokok', 1],
-    [all(null), 'open okokokokokok', 1],
-    [all(undefined), 'open okokokokokok', 1],
-    [invalid, 'open okokokokokok', 1],
-    ['toggle', 'open okokokokokok', 1],
-    [{}, 'open ------', 2],
-    [invalid, 'open ------', 2],
-    ['toggle', 'closed ------', 2],
-    [valid, 'open okokokokokok', 3],
+    [all(null), 'closed -------', 0],
+    [invalid, 'closed -------', 0],
+    ['toggle', 'open -------', 0],
+    ['toggle', 'closed -------', 0],
+    [valid, 'open okokokokokokok', 1],
+    [all(null), 'open okokokokokokok', 1],
+    [all(undefined), 'open okokokokokokok', 1],
+    [invalid, 'open okokokokokokok', 1],
+    ['toggle', 'open okokokokokokok', 1],
+    [{}, 'open -------', 2],
+    [invalid, 'open -------', 2],
+    ['toggle', 'closed -------', 2],
+    [valid, 'open okokokokokokok', 3],
   ];
   const prototype = await evaluatePrototype(source);
   const factory = lowerReference(ir);
@@ -844,7 +763,7 @@ test('An optional prop with empty:fallback keeps its last accepted value until t
   for (const [label, mount] of hosts) {
     const mounted = await mount(all(undefined));
     try {
-      assert.equal(mounted.text(), 'closed ------', `${label}: undefined at mount`);
+      assert.equal(mounted.text(), 'closed -------', `${label}: undefined at mount`);
       for (const [index, [props, text, changes]] of steps.entries()) {
         const at = `${label}, step ${index}`;
         if (props === 'toggle')
@@ -894,6 +813,38 @@ test('An optional prop with empty:fallback keeps its last accepted value until t
     });
   for (const extra of [{ controlMode: 'fixed-instance' }, {}])
     await assert.rejects(mountAdapter('react', declare(extra), {}), /fixed-instance/);
+});
+
+test('A number with empty:accept takes null as a value of its own on every host', async () => {
+  const ir = produce(NULLABLE_SOURCE, 'NullableNumbers');
+  const prototype = await evaluatePrototype(NULLABLE_SOURCE);
+  const [[first], ...steps] = NULLABLE_STEPS;
+  for (const [target, emit] of [
+    ['react', emitReact],
+    ['vue3', emitVue3],
+    ['vue2', emitVue2],
+    ['web-components', emitWebComponents],
+    ['adapter react', undefined],
+    ['adapter web-components', undefined],
+  ]) {
+    const mounted = emit
+      ? await mountCompiled(target, emit(ir), 'NullableNumbers', first)
+      : await mountAdapter(target.slice('adapter '.length), prototype, first);
+    assert.equal(mounted.text(), NULLABLE_STEPS[0][1], `${target} first`);
+    for (const [props, expected] of steps) {
+      if (mounted.replaceProps) await mounted.replaceProps(props);
+      else for (const [key, value] of Object.entries(props)) await mounted.setProp(key, value);
+      assert.equal(mounted.text(), expected, `${target} ${String(Object.values(props))}`);
+    }
+    if (emit) {
+      const handle = mounted.handle();
+      assert.deepEqual(handle.hold(4), { status: 'committed', value: 5 }, target);
+      assert.equal(handle.held, 4, target);
+      assert.deepEqual(handle.hold(null), { status: 'committed', value: -1 }, target);
+      assert.equal(handle.held, null, target);
+    }
+    await mounted.dispose();
+  }
 });
 
 test('bindAuthoring delegates mount-time InputRejection to onInputRejection without crashing React root', async () => {

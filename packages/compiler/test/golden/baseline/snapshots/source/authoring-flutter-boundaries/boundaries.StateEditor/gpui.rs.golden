@@ -178,7 +178,6 @@ mod __pui_generated {
             cx: &mut Cx<Self>,
         ) {
             if !events.is_empty() {
-                self.text_control.schedule_controlled_restore(cx);
                 cx.notify();
             }
         }

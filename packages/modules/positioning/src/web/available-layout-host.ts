@@ -1,19 +1,9 @@
-import { webMotionScales } from '@proto.ui/module-base';
+import { webEdgeLayouts, webMotionScales, type WebEdgeLayout } from '@proto.ui/module-base';
 import { parentOf, screenElement } from './screen-element';
 import { acquireWebTranslation } from './translation-composition';
 import type { AvailableLayoutFrame, AvailableSpaceRect } from '@proto.ui/core';
 import { insetAt, resolveAvailableExtent } from '../available-layout';
 import { createLayoutSettle, type LayoutShares } from './layout-settle';
-
-// 只在布局还在路上时给出进度，避免将像素或 DOM 暴露给原型。
-const progressReaders = new WeakMap<HTMLElement, () => number | undefined>();
-export function readWebLayoutProgress(target: HTMLElement) {
-  return progressReaders.get(target)?.();
-}
-
-const gapReaders = new WeakMap<HTMLElement, () => number>();
-/** The room between a panel and its edge, which belongs to its extent. */
-export const readWebLayoutGap = (target: HTMLElement) => gapReaders.get(target)?.() ?? 0;
 
 type Written = { value: string; priority: string };
 /** Host-only realization of neutral layout intent. No component policy or measurements escape. */
@@ -24,9 +14,8 @@ export function createWebAvailableLayout(target: HTMLElement) {
   const relinquished = new Set<string>();
   let disposed = false;
   let status = 'disabled';
-  let readProgress: (() => number | undefined) | undefined;
+  let facts: WebEdgeLayout | undefined;
   let gap = 0;
-  const readGap = () => (disposed || status !== 'ready' ? 0 : gap);
   let place: ((shares: LayoutShares) => void) | null = null;
   const settle = createLayoutSettle(
     () => target.ownerDocument.defaultView,
@@ -78,7 +67,7 @@ export function createWebAvailableLayout(target: HTMLElement) {
   };
   function apply(frame: AvailableLayoutFrame | undefined, rect: AvailableSpaceRect | null) {
     if (disposed) return;
-    if (!frame || frame.status === 'disabled') {
+    if (!frame) {
       settle.reset();
       place = null;
       restore();
@@ -220,15 +209,17 @@ export function createWebAvailableLayout(target: HTMLElement) {
     place(settle.aim({ fraction: value.fraction, displacement: value.displacement }, value.settle));
     restore('display');
     status = relinquished.size ? 'ownership-lost' : 'ready';
-    readProgress = () => {
-      if (disposed || status !== 'ready') return;
-      const shares = settle.running();
-      if (!shares) return;
-      const size = value.extent === 'intrinsic' ? 1 : shares.fraction;
-      return Math.min(1, size) * Math.max(0, 1 - shares.displacement);
+    facts = {
+      progress() {
+        if (disposed || status !== 'ready') return;
+        const shares = settle.running();
+        if (!shares) return;
+        const size = value.extent === 'intrinsic' ? 1 : shares.fraction;
+        return Math.min(1, size) * Math.max(0, 1 - shares.displacement);
+      },
+      gap: () => (disposed || status !== 'ready' ? 0 : gap),
     };
-    progressReaders.set(target, readProgress);
-    gapReaders.set(target, readGap);
+    webEdgeLayouts.set(target, facts);
   }
   return {
     apply,
@@ -237,8 +228,7 @@ export function createWebAvailableLayout(target: HTMLElement) {
       if (disposed) return;
       settle.reset();
       restore();
-      if (progressReaders.get(target) === readProgress) progressReaders.delete(target);
-      if (gapReaders.get(target) === readGap) gapReaders.delete(target);
+      if (webEdgeLayouts.get(target) === facts) webEdgeLayouts.delete(target);
       disposed = true;
       status = 'disposed';
     },

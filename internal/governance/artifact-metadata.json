@@ -570,6 +570,19 @@
       "deletable": false,
       "requiresBrowser": false,
       "generatorInput": false,
+      "id": "compiler-authoring-list-position-fixture",
+      "pathPrefixes": [
+        "packages/compiler/test/fixtures/authoring-list-position/",
+        "packages/compiler/test/fixtures/list-position.mjs"
+      ],
+      "behavior": "Authored source program fixture (positions.proto.ts.txt) with TypeScript project config that uses every list operation by position, and its shared cases, which the Web, GPUI and Flutter tests of the Compiler run."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
       "id": "compiler-authoring-literal-fixture",
       "pathPrefixes": ["packages/compiler/test/fixtures/authoring-literal/"],
       "behavior": "Authored source program fixture (tone.proto.ts.txt) with TypeScript project config exercising literal attribute and tone value preservation, consumed by compiler node tests and enrolled in golden baseline coverage."
@@ -613,6 +626,16 @@
       "id": "compiler-authoring-overlay-fixture",
       "pathPrefixes": ["packages/compiler/test/fixtures/authoring-overlay/"],
       "behavior": "Authored source program fixture (overlay.proto.ts.txt) with TypeScript project config exercising overlay positioning and content host projection, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-alignment-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/alignment/"],
+      "behavior": "Authored source program fixture (row.proto.ts.txt) that aligns a row of an overlay with its trigger, consumed by compiler node tests and enrolled in golden baseline coverage."
     },
     {
       "productLayer": "compiler",
@@ -802,6 +825,7 @@
       "generatorInput": false,
       "id": "compiler-root-flutter-fixture-modules",
       "paths": [
+        "packages/compiler/test/fixtures/field-probe.mjs",
         "packages/compiler/test/fixtures/flutter-parts.mjs",
         "packages/compiler/test/fixtures/flutter-sdk.mjs",
         "packages/compiler/test/fixtures/flutter-segment-programs.ts"
@@ -817,6 +841,7 @@
       "id": "compiler-root-gpui-fixture-modules",
       "paths": [
         "packages/compiler/test/fixtures/gpui-consumer.mjs",
+        "packages/compiler/test/fixtures/gpui-native-cases.mjs",
         "packages/compiler/test/fixtures/gpui-longitudinal.rs",
         "packages/compiler/test/fixtures/gpui-segments.rs",
         "packages/compiler/test/fixtures/gpui-v6-programs.ts"
@@ -846,6 +871,8 @@
         "packages/compiler/test/fixtures/direct-pair.mjs",
         "packages/compiler/test/fixtures/dom-gestures.mjs",
         "packages/compiler/test/fixtures/emit-behavior.mjs",
+        "packages/compiler/test/fixtures/fallback-props.mjs",
+        "packages/compiler/test/fixtures/number-words.mjs",
         "packages/compiler/test/fixtures/handle-read.mjs",
         "packages/compiler/test/fixtures/input-consumer.mjs",
         "packages/compiler/test/fixtures/installed-consumer.mjs",

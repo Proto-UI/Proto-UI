@@ -25,7 +25,6 @@ type PartSample = {
   connected: boolean;
   portaled: boolean;
   detached: boolean;
-  owner: number;
   viewEpoch: number | null;
   created: number;
   mounted: number;
@@ -238,11 +237,6 @@ async function createPage(family: Family, errors: string[], allocated: (page: Pa
       for (let index = 0; index < 24; index++) await Promise.resolve();
     };
     const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
-    const owners = new Map<object, number>();
-    const ownerId = (owner: object) => {
-      if (!owners.has(owner)) owners.set(owner, owners.size + 1);
-      return owners.get(owner)!;
-    };
     // This separate oracle consumes an observed progress value. It cannot
     // change the subject's clock, style, semantic target or completion.
     const probe = document.createElement('div');
@@ -265,7 +259,6 @@ async function createPage(family: Family, errors: string[], allocated: (page: Pa
         connected: element.isConnected,
         portaled: p.isWebComponentPortaled(element),
         detached: element.hasAttribute('data-pui-view-detached'),
-        owner: ownerId(exposed.getPresentationOwner()),
         ...facts[part],
         top: Number.parseFloat(style.top),
         opacity,
@@ -618,7 +611,6 @@ function assertTiming(
 function assertRetained(trace: Trace, expected: Sample) {
   for (const sample of trace.samples) {
     expect(sample.open).toBe(true);
-    expect(sample.content.owner).toBe(expected.content.owner);
     expect(sample.content.viewEpoch).toBe(expected.content.viewEpoch);
     expect(sample.content.created).toBe(expected.content.created);
     expect(sample.content.mounted).toBe(expected.content.mounted);
@@ -701,7 +693,7 @@ describe.each(['dialog', 'alert-dialog'] as const)(
     }, 20000);
 
     it.each(['leaving', 'barrier'] as const)(
-      'reopens during %s without replacing the retained Content owner',
+      'reopens during %s without replacing the retained Content view',
       async (kind) => {
         await evidenceCase(family, `${kind}-reopen`, async (page, evidence, images) => {
           await page.evaluate(() => (window as any).modalSubject.begin(true, 'initial-enter'));
@@ -718,7 +710,6 @@ describe.each(['dialog', 'alert-dialog'] as const)(
           expect(reversal.closing.reason).toBe('condition');
           expect(reversal.before.content.portaled).toBe(true);
           expect(reversal.before.content.connected).toBe(true);
-          expect(reversal.before.content.owner).toBe(reversal.entered.content.owner);
           expect(reversal.before.content.viewEpoch).toBe(reversal.entered.content.viewEpoch);
           expect(reversal.before.content.created).toBe(reversal.entered.content.created);
           expect(reversal.before.content.mounted).toBe(reversal.entered.content.mounted);
@@ -799,8 +790,6 @@ describe.each(['dialog', 'alert-dialog'] as const)(
           expect(final.content.top).toBeCloseTo(70, 1);
           expect(final.mask.phase).toBe('entered');
           expect(final.mask.opacity).toBeCloseTo(0.8, 6);
-          expect(final.content.owner).toBe(reversal.entered.content.owner);
-          expect(final.mask.owner).toBe(reversal.entered.mask.owner);
           expect(final.content.created).toBe(reversal.entered.content.created);
           expect(final.mask.created).toBe(reversal.entered.mask.created);
           await captureVisualJourney(page, family, kind, evidence, images);

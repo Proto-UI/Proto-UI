@@ -54,8 +54,9 @@ export function whenSettled(
 export function createPresence(
   immediate: boolean,
   show: (shown: boolean) => void,
-  report: (phase: PresencePhase) => void,
-  settled?: (done: () => void) => () => void,
+  report: (phase: PresencePhase, durationMs: number) => void,
+  /** Calls `end` when the phase is over. Without it, a phase lasts its duration. */
+  until?: (end: () => void) => Pick<DelayTask, 'cancel'>,
   schedule?: PresenceScheduler
 ) {
   let phase: PresencePhase | undefined;
@@ -79,7 +80,7 @@ export function createPresence(
   const enterPhase = (next: PresencePhase) => {
     if (phase === next) return;
     phase = next;
-    report(next);
+    report(next, Math.max(0, duration));
   };
   const settle = () => {
     cancel();
@@ -97,7 +98,7 @@ export function createPresence(
     enterPhase(moving);
     // 同步回执可能已经完成或反转当前阶段。
     if (phase !== moving) return;
-    if (settled) timer = whenSettled(settled, () => guard(settle), schedule);
+    if (until) timer = until(() => guard(settle));
     else timer = (schedule ?? delay)(duration, () => guard(settle));
   };
   const startEntry = () => {
@@ -248,6 +249,61 @@ export function createPresence(
       preparation = undefined;
       cancel();
       pendingWait = undefined;
+    },
+  };
+}
+
+/** A path that no host finishes still ends. */
+const PATH_TIMEOUT_MS = 1000;
+
+const PATH_PHASES = {
+  absent: 'closed',
+  preparing: 'preparing',
+  mounting: 'entering',
+  present: 'entered',
+  unmounting: 'leaving',
+} as const satisfies Record<PresencePhase, PresentationOwnerFrame['phase']>;
+
+/** Leads the view along its path: tells the host each phase, and hears when it got there. */
+export function followPath(owner: PresenceOwnerHandle, schedule?: PresenceScheduler) {
+  let revision = 0;
+  let phaseAttempt = 0;
+  let timeoutMs = PATH_TIMEOUT_MS;
+  let arrived = false;
+  let end: (() => void) | undefined;
+  owner.onCompletionRequest(({ receipt }) => {
+    if (!owner.isCurrent(receipt)) return;
+    // The host can answer at once, before anyone waits.
+    arrived = true;
+    end?.();
+  });
+  return {
+    enter(phase: PresencePhase, durationMs: number) {
+      const moving = phase === 'mounting' || phase === 'unmounting';
+      arrived = false;
+      timeoutMs = Math.max(PATH_TIMEOUT_MS, durationMs * 2);
+      owner.publish({
+        revision: ++revision,
+        phase: PATH_PHASES[phase],
+        attempt: moving ? { ownerEpoch: 1, phaseAttempt: ++phaseAttempt } : null,
+        completion: 'presentation',
+        durationMs: moving ? durationMs : 0,
+        timeoutMs,
+      });
+    },
+    until(done: () => void) {
+      if (arrived) {
+        done();
+        return { cancel() {} };
+      }
+      const late = (schedule ?? delay)(timeoutMs, done);
+      end = done;
+      return {
+        cancel() {
+          if (end === done) end = undefined;
+          late.cancel();
+        },
+      };
     },
   };
 }

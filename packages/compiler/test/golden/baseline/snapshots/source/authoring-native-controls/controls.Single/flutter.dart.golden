@@ -351,20 +351,16 @@ class SingleState extends State<Single> {
 
   @override
   Widget build(BuildContext context) {
-    final p = widget.disabled;
-    return Focus(
-      canRequestFocus: !p,
-      focusNode: _focusNode,
-      child: Semantics(
-        identifier: widget.fieldName + _suffix,
-        child: TextField(
-          controller: _textCtrl,
-          maxLines: 1,
-          enabled: !p,
-          readOnly: widget.readOnly,
-          maxLength: protoMaxLength(widget.maxLength),
-          decoration: InputDecoration(hintText: widget.placeholder),
-        ),
+    return Semantics(
+      identifier: widget.fieldName + _suffix,
+      child: TextField(
+        controller: _textCtrl,
+        maxLines: 1,
+        focusNode: _focusNode,
+        enabled: !widget.disabled,
+        readOnly: widget.readOnly,
+        maxLength: protoMaxLength(widget.maxLength),
+        decoration: InputDecoration(hintText: widget.placeholder),
       ),
     );
   }

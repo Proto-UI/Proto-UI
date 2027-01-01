@@ -15,31 +15,23 @@ vi.mock(
     const actual = await importOriginal<any>();
     return {
       ...actual,
-      createSelectAlignmentController(options: any) {
-        let controller: any;
-        controller = actual.createSelectAlignmentController({
-          ...options,
-          changed(run: any) {
-            if (probe.active)
-              probe.events.push({
-                kind: 'phase',
-                phase: controller.phase,
-                diagnostic: controller.diagnostic,
-              });
-            options.changed(run);
-          },
-        });
-        const original = controller.structureChanged;
-        controller.structureChanged = (run: any) => {
-          if (probe.active) {
+      createSelectAlignmentController(def: any, host: any) {
+        const controller = actual.createSelectAlignmentController(def, host);
+        const original = controller.reconcile;
+        controller.reconcile = (run: any, structural = false) => {
+          if (probe.active && structural) {
             probe.structures++;
-            probe.events.push({ kind: 'structure', n: probe.structures, phase: controller.phase });
+            probe.events.push({
+              kind: 'structure',
+              n: probe.structures,
+              phase: run.get(controller.phase),
+            });
           }
           if (probe.structures > 80) {
             probe.stopped = true;
             return;
           }
-          return original(run);
+          return original(run, structural);
         };
         return controller;
       },

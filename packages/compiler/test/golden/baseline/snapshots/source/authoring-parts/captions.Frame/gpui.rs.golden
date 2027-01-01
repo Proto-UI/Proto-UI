@@ -12,6 +12,7 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
@@ -41,6 +42,32 @@ mod __pui_generated {
         props: FrameProps,
         style_projection: Option<Box<dyn Fn(&FrameProjection, &mut Sty)>>,
         content: Option<Box<dyn Fn(&mut g::Window, &mut g::App) -> g::AnyElement>>,
+        publication: p::PublicationQueue<FrameCommand>,
+        view_epoch: p::view_epoch::ViewEpoch,
+    }
+
+    pub struct FrameActions<'a, 'app> {
+        owner: &'a mut Frame,
+        cx: &'a mut Cx<'app, Frame>,
+    }
+
+    impl FrameActions<'_, '_> {
+        pub fn shown(&mut self) -> p::ValueOutcome<bool> {
+            if !self.owner.publication.publishing && !p::is_delivering(self.cx) {
+                return self.owner.__pui_value_0(self.cx).into();
+            }
+            p::queue_value(
+                !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |owner, cx, reply| owner.__pui_submit_value_0(cx, reply),
+            )
+        }
+    }
+
+    enum FrameCommand {
+        Props(FrameProps),
+        Value0(p::ValueReply<bool>),
     }
 
     impl Frame {
@@ -49,6 +76,8 @@ mod __pui_generated {
                 props,
                 style_projection: None,
                 content: None,
+                publication: p::PublicationQueue::new(),
+                view_epoch: p::view_epoch::ViewEpoch::default(),
             }
         }
 
@@ -72,8 +101,49 @@ mod __pui_generated {
             FrameProjection {}
         }
 
-        pub fn set_props(&mut self, props: FrameProps, cx: &mut Cx<Self>) {
-            self.props = props;
+        pub fn set_props(&mut self, props: FrameProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(FrameCommand::Props(props), cx)
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> FrameActions<'a, 'app> {
+            FrameActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: FrameCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_run(&mut self, cmd: FrameCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                FrameCommand::Props(props) => {
+                    self.props = props;
+                    ActionOutcome::Committed
+                }
+                FrameCommand::Value0(reply) => {
+                    reply.complete(self.__pui_value_0(cx));
+                    ActionOutcome::Committed
+                }
+            }
+        }
+
+        fn __pui_value_0(&mut self, cx: &mut Cx<Self>) -> p::ValueCompletion<bool> {
+            let local_1: bool = self.view_epoch.is_current();
+            p::ValueCompletion::Committed(local_1)
+        }
+
+        fn __pui_submit_value_0(&mut self, cx: &mut Cx<Self>, reply: p::ValueReply<bool>) {
+            if self.publication.publishing {
+                self.publication.q.push_back(FrameCommand::Value0(reply));
+                return;
+            }
+            reply.complete(self.__pui_value_0(cx));
         }
     }
 
@@ -89,7 +159,7 @@ mod __pui_generated {
                 a(&self.projection(), node.style());
             }
             node = node.children(self.content.as_ref().map(|content| content(window, cx)));
-            node
+            p::view_epoch::view_epoch(node, self.view_epoch.clone(), cx.entity(), |_, _| {})
         }
     }
 }

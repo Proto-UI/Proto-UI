@@ -56,6 +56,14 @@ pub fn slice_utf16(value: &str, start: f64, end: f64) -> String {
     result
 }
 
+/// The characters of `value` that stand in `characters`, in the order of `value`.
+pub fn keep_text(value: &str, characters: &str) -> String {
+    value
+        .chars()
+        .filter(|character| characters.contains(*character))
+        .collect()
+}
+
 pub fn trim_text(value: &str) -> String {
     value
         .trim_matches(|c: char| c == '\u{feff}' || (c != '\u{85}' && c.is_whitespace()))
@@ -73,6 +81,7 @@ mod tests {
         assert_eq!(slice_utf16("a🦀b", f64::NAN, 2.0), "a�");
         assert_eq!(slice_utf16("a🦀b", 3.0, 1.0), "");
         assert_eq!(trim_text("\u{feff}\t\u{85}\n"), "\u{85}");
+        assert_eq!(keep_text("1a 🦀2-", "🦀0123"), "1🦀2");
     }
 
     #[test]

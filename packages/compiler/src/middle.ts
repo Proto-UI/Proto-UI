@@ -3,6 +3,9 @@
  * controlled inputs and explicit segment commits precede shared host facts,
  * observer/publication plans, task continuations and native move analysis.
  */
+import { namesRole } from './ir/plain-roles.ts';
+import { foldConstantArguments, foldConstantHelpers } from './middle/constants.ts';
+import { dynamicPairs, type DynamicPair } from './middle/controlled-pairs.ts';
 import { planComponentPasses, type CheckedComponent, type PassTrace } from './passes.ts';
 import {
   TARGET_DESCRIPTIONS,
@@ -124,7 +127,6 @@ export interface TaskPlan {
   /** Static publication selection for each commit on the realized IR. */
   publicationIndex: ReadonlyMap<Stmt, number>;
 }
-type DynamicPair = ControlledPair & { local: string };
 export interface InputPublication {
   /** Supplied inputs update these locals in declaration order. Withdrawal retains them. */
   controlled: readonly DynamicPair[];
@@ -373,6 +375,9 @@ function readRoles(
       if (cap.kind === 'control-label') {
         const pair = cap.meta?.pair;
         read(pair?.family, pair?.labelRole);
+      } else if (cap.kind === 'scroll') {
+        const { family, scrollbarRole, thumbRole } = cap.meta?.chrome ?? {};
+        for (const role of [scrollbarRole, thumbRole]) read(family, role);
       } else if (cap.kind === 'anatomy')
         for (const sub of cap.meta?.subscriptions ?? []) read(cap.meta?.family, sub.role);
       else if (cap.kind === 'overlay' || cap.kind === 'axis' || cap.kind === 'contextMenuInput') {
@@ -470,9 +475,6 @@ export function factsRead(
 }
 
 export { expandActionHelpers } from './segments.ts';
-
-const dynamicPairs = (body: ComponentBody): readonly DynamicPair[] =>
-  body.controlled?.filter((pair): pair is DynamicPair => pair.local !== undefined) ?? [];
 
 /** Normalize controlled prop modes and lower dynamic controlled local state initializers. */
 export function lowerControlledInputs(ir: ComponentIR): ComponentIR {
@@ -1114,11 +1116,72 @@ function dropUnusedFacts(
             warn('focusSelf preventScroll', reason, stmt.source);
         });
     }
-    const capabilities = body.capabilities.map((cap): CapabilityUse => {
+    const takesPlain = focus.role !== 'unsupported' && focus.plainRequests;
+    const { positioning } = realizations;
+    const unaligned =
+      'unexpressedAlignment' in positioning ? positioning.unexpressedAlignment : undefined;
+    let requests = 0;
+    const plainRequests = (stmts: readonly Stmt[]): Stmt[] =>
+      stmts.map((stmt): Stmt => {
+        if (stmt.kind === 'if')
+          return { ...stmt, then: plainRequests(stmt.then), else: plainRequests(stmt.else) };
+        if (stmt.kind === 'match')
+          return {
+            ...stmt,
+            cases: stmt.cases.map((arm) => ({ ...arm, body: plainRequests(arm.body) })),
+          };
+        if (stmt.kind !== 'call') return stmt;
+        if (unaligned && stmt.cap === 'positioning' && stmt.args.length) {
+          requests++;
+          // The host answers without a look at what should line up.
+          return { ...stmt, args: [{ kind: 'lit', value: { kind: 'bool', value: true } }] };
+        }
+        if (!takesPlain || stmt.cap !== 'focus' || stmt.op !== 'focusSelf') return stmt;
+        if (!stmt.args[0] || stmt.args[0].kind === 'lit') return stmt;
+        requests++;
+        if (reason) warn('focusSelf preventScroll', reason, stmt.source);
+        return { ...stmt, args: [] };
+      });
+    const behaviors =
+      takesPlain || unaligned
+        ? body.behaviors.map((fn) => ({ ...fn, body: plainRequests(fn.body) }))
+        : body.behaviors;
+    // Several rules can ask for the same glass. One warning per part says it.
+    const told = new Set<string>();
+    const warnGlass = (fact: string, reason: string, source: SourceSpan) => {
+      if (!told.has(fact)) warn(fact, reason, source);
+      told.add(fact);
+    };
+    const drawn = body.capabilities.flatMap((cap): readonly CapabilityUse[] => {
+      if (cap.kind !== 'material-rule') return [cap];
+      const binding = realizations[cap.kind];
+      const missing = 'unexpressedGlass' in binding ? binding.unexpressedGlass : undefined;
+      const candidate = cap.meta?.candidate;
+      if (!missing || candidate?.intent !== 'liquid-glass') return [cap];
+      if (candidate.variant === 'lens' && missing.lens) {
+        warnGlass('lens glass', missing.lens, cap.source);
+        return [];
+      }
+      const rest = { ...candidate };
+      for (const fact of ['fade', 'labels'] as const) {
+        if (!candidate[fact] || !missing[fact]) continue;
+        warnGlass(`glass ${fact}`, missing[fact], cap.source);
+        delete rest[fact];
+      }
+      return [{ ...cap, meta: { ...cap.meta, candidate: rest } }];
+    });
+    // A slot that no glass is left for shows its fill, as without a slot.
+    const bare =
+      drawn.length < body.capabilities.length &&
+      !drawn.some(({ kind }) => kind === 'material-rule');
+    const known = bare ? drawn.filter(({ kind }) => kind !== 'material') : drawn;
+    const capabilities = known.map((cap): CapabilityUse => {
       if (cap.kind === 'presence' && cap.mode === 'immediate') {
         const inputs = cap.inputs.filter((input) => input.name !== 'duration');
         return inputs.length === cap.inputs.length ? cap : { ...cap, inputs };
       }
+      if (unaligned && cap.kind === 'positioning' && cap.meta?.targetAlignment)
+        warn('target alignment', unaligned, cap.source);
       const binding = realizations[cap.kind];
       if (!('unexpressed' in binding)) return cap;
       if (cap.kind !== 'accessible') {
@@ -1142,7 +1205,7 @@ function dropUnusedFacts(
       const roleInput = sourceInputs.find((input) => input.name === 'role');
       if (roleInput) {
         const choices = textChoices(ir.types, body)(roleInput.fn);
-        const nonEmpty = choices ? [...choices].filter((value) => value !== '') : [];
+        const nonEmpty = choices ? [...choices].filter(namesRole) : [];
         const supported = binding.metadataValues?.role;
         const missing =
           supported === undefined ? [] : nonEmpty.filter((value) => !supported.includes(value));
@@ -1183,12 +1246,13 @@ function dropUnusedFacts(
       return { ...cap, inputs, meta };
     });
     if (
+      !requests &&
       capabilities.length === body.capabilities.length &&
       capabilities.every((cap, index) => cap === body.capabilities[index])
     )
       return body;
     changed = true;
-    return { ...body, capabilities };
+    return { ...body, behaviors: requests ? behaviors : body.behaviors, capabilities };
   };
   const trimmed = { ...trim(ir), components: ir.components.map(trim) };
   return changed ? trimmed : ir;
@@ -1205,7 +1269,7 @@ const lowerToSegments = planComponentPasses<null>([
     id: 'domains',
     requires: ['semantic'],
     produces: 'domains',
-    run: ({ ir }) => lowerDomains(ir),
+    run: ({ ir }) => foldConstantHelpers(lowerDomains(ir)),
   },
   {
     id: 'expression-occurrences',
@@ -1217,7 +1281,8 @@ const lowerToSegments = planComponentPasses<null>([
     id: 'action-expansion',
     requires: ['occurrences'],
     produces: 'expanded',
-    run: ({ ir, expressionTypes }) => expandActionHelpers(ir, expressionTypes),
+    run: ({ ir, expressionTypes }) =>
+      foldConstantArguments(expandActionHelpers(ir, expressionTypes)),
   },
   {
     id: 'controlled-inputs',

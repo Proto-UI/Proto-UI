@@ -56,7 +56,7 @@ export function buildStateStorage(ctx: FlutterBodyContext): {
 
 export function buildStateHooks(ctx: FlutterBodyContext) {
   const { lowered } = ctx;
-  const { nativeInitStmts, nativeUpdateStmts } = buildNativeLifecycleStmts(ctx);
+  const { nativeInitStmts, nativeUpdateStmts, nativeBuildStmts } = buildNativeLifecycleStmts(ctx);
   const { depStmts, updateStmts, oldWidgetName } = buildDepAndUpdateStmts(ctx, nativeUpdateStmts);
   const endViewMethod = buildEndViewMethod(ctx);
   const globalInputMethods = buildGlobalInputMethods(ctx);
@@ -68,6 +68,7 @@ export function buildStateHooks(ctx: FlutterBodyContext) {
   const methods = lowered.methods();
   return {
     nativeInitStmts,
+    nativeBuildStmts,
     depStmts,
     updateStmts,
     oldWidgetName,
@@ -327,7 +328,6 @@ export function appendCapabilityFields(
   const {
     focusCap,
     textCap,
-    overlayCtrl,
     axisCtrl,
     textCtrl,
     focusNode,
@@ -338,14 +338,6 @@ export function appendCapabilityFields(
     lowered,
   } = ctx;
   const { fw } = ctx.lib;
-  if (overlayCtrl)
-    stateMembers.push({
-      kind: 'field',
-      final: true,
-      type: { name: fw('OverlayPortalController') },
-      name: overlayCtrl,
-      init: call(name(fw('OverlayPortalController'))),
-    });
   if (axisCtrl)
     stateMembers.push({
       kind: 'field',
@@ -449,6 +441,12 @@ export function appendPartAndContextFields(
           ),
     });
   stateMembers.push(...contextFields, ...storage);
+  for (const [cap, field] of ctx.asked) {
+    const type = host.support(
+      cap === 'presence' ? 'ProtoPresenceControls' : 'ProtoTargetAlignment'
+    );
+    stateMembers.push({ kind: 'field', final: true, name: field, init: call(name(type)) });
+  }
   if (hasViewEpoch) {
     stateMembers.push(
       {

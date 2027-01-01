@@ -37,12 +37,13 @@ import {
   GPUI_CAPABILITIES,
   GPUI_CAP_OPS,
   GPUI_GLOBAL_POINTER_EVENTS,
-  GPUI_KEY_EVENTS,
-  GPUI_POINTER_EVENTS,
+  GPUI_LOCAL_EVENTS,
   GPUI_PRESS_EVENTS,
   GPUI_PART_COMMANDS,
   GPUI_ROVING_CAP_OPS,
+  isContextMenuIntentRecord,
   isGpuiGeometrySampleRecord,
+  isGpuiPresenceSampleRecord,
   isGpuiScrollSampleRecord,
   isGpuiMediaCallback,
   isGpuiTextEditFactsRecord,
@@ -64,33 +65,16 @@ const OPERATIONS = new Set([
   ...[...ANATOMY_LOOKUPS].map((op) => `anatomy.${op}`),
 ]);
 
-function supportsRustGeometryCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
-  if (!fn) return false;
-  if (fn.params.length === 0) return true;
-  if (fn.params.length !== 1) return false;
-  return isGpuiGeometrySampleRecord(ir.types, fn.params[0]!.type);
-}
-
-function supportsRustAxisCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
-  if (!fn) return false;
-  if (fn.params.length === 0) return true;
-  if (fn.params.length !== 1) return false;
-  return isAxisSampleRecord(ir.types, fn.params[0]!.type);
-}
-
-function supportsRustScrollCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
-  if (!fn) return false;
-  if (fn.params.length === 0) return true;
-  if (fn.params.length !== 1) return false;
-  return isGpuiScrollSampleRecord(ir.types, fn.params[0]!.type);
-}
-
-function supportsRustTextControlCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
-  if (!fn) return false;
-  if (fn.params.length === 0) return true;
-  if (fn.params.length !== 1) return false;
-  return isGpuiTextEditFactsRecord(ir.types, fn.params[0]!.type);
-}
+/** The record of the host that the callback of a capability takes, if it takes one. */
+const SAMPLE_RECORDS: Partial<
+  Record<CapabilityUse['kind'], (types: ComponentIR['types'], type: ValueType) => boolean>
+> = {
+  geometry: isGpuiGeometrySampleRecord,
+  axis: isAxisSampleRecord,
+  scroll: isGpuiScrollSampleRecord,
+  presence: isGpuiPresenceSampleRecord,
+  'text-control': isGpuiTextEditFactsRecord,
+};
 
 function supportsRustCapability(
   ir: ComponentIR,
@@ -103,33 +87,26 @@ function supportsRustCapability(
   if (c.callback === undefined) return true;
   const fn = body.behaviors.find((behavior) => behavior.binding.id === c.callback);
   if (c.kind === 'control-label') return fn !== undefined && fn.params.length === 0;
-  if (c.kind === 'boundary') return !scoped && fn !== undefined && fn.params.length === 0;
+  if (c.kind === 'boundary')
+    return (
+      fn !== undefined &&
+      (fn.params.length === 0 || (fn.params.length === 1 && fn.params[0]!.type === 'text')) &&
+      !(info.serialized && fn.binding.type !== 'unit')
+    );
   // A native callback has nowhere to return a value a serialized body completes later.
   if (c.kind === 'accessible')
     return fn?.params.length === 0 && !(info.serialized && fn.binding.type !== 'unit');
-  if (c.kind === 'geometry')
-    return (
-      supportsRustGeometryCallback(ir, fn) &&
-      !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
-    );
-  if (c.kind === 'axis')
-    return (
-      supportsRustAxisCallback(ir, fn) &&
-      !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
-    );
   if (c.kind === 'image-view' || c.kind === 'file-picker')
     return Boolean(fn && isGpuiMediaCallback(ir.types, c.kind, fn, info.serialized));
-  if (c.kind === 'text-control')
-    return (
-      supportsRustTextControlCallback(ir, fn) &&
-      !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
-    );
-  if (c.kind === 'scroll')
-    return (
-      supportsRustScrollCallback(ir, fn) &&
-      !(info.serialized && fn !== undefined && fn.binding.type !== 'unit')
-    );
-  return false;
+  if (c.kind === 'contextMenuInput')
+    return fn?.params.length === 1 && isContextMenuIntentRecord(ir.types, fn.params[0]!.type);
+  const takes = SAMPLE_RECORDS[c.kind];
+  return Boolean(
+    takes &&
+    fn &&
+    (fn.params.length === 0 || (fn.params.length === 1 && takes(ir.types, fn.params[0]!.type))) &&
+    !(info.serialized && fn.binding.type !== 'unit')
+  );
 }
 
 /** Whether one event connection is inside the native Rust cohort; decided from structure only. */
@@ -145,7 +122,7 @@ function supportsRustConnection(
       return false;
   } else if (GPUI_PRESS_EVENTS.has(connection.event)) {
     if (connection.event !== 'press.commit' && connection.payload) return false;
-  } else if (!GPUI_POINTER_EVENTS.has(connection.event) && !GPUI_KEY_EVENTS.has(connection.event)) {
+  } else if (!GPUI_LOCAL_EVENTS.has(connection.event)) {
     return false;
   }
   if (connection.payload !== undefined) {
@@ -184,6 +161,7 @@ function supportsRustConnection(
 const ROOTED_CAPABILITIES = new Set([
   'geometry',
   'axis',
+  'contextMenuInput',
   'scroll',
   'accessible',
   'control-label',
@@ -240,9 +218,12 @@ export function supportsRustModule(unit: LoweredUnit, shared?: SharedModules): b
       body.behaviors.some((fn) => fn.binding.id === id && fn.params.length);
     const plainEntry = (id: string) => !paramsOf(id) && !(info.serialized && valueEntry(id));
     if (
-      body.updated?.length ||
-      body.beforeDispose?.length ||
-      ![...body.created, ...(body.mounted ?? []), ...(body.unmounted ?? [])].every(plainEntry) ||
+      ![
+        ...body.created,
+        ...(body.mounted ?? []),
+        ...(body.updated ?? []),
+        ...(body.unmounted ?? []),
+      ].every(plainEntry) ||
       body.observers?.some(
         (o) => !info.serialized || valueEntry(o.fn) || o.watched.some(paramsOf)
       ) ||
@@ -322,6 +303,7 @@ export interface RustBody {
   /** Created hooks and observers that look up parts. The host runs them after a frame. */
   readonly afterFrame: readonly { fn: string; index: number; created: boolean }[];
   /** Hooks run when the rendered view leaves its window, in declaration order. */
+  readonly updated: readonly RustEntry[];
   readonly unmounted: readonly RustEntry[];
   /** Consumed context keys (indices into the unit's keys), each once, in read order. Storage
    * reads required keys from `context_<key>` and optional keys from `Option<BoundContext>`. */
@@ -425,6 +407,8 @@ export interface RustHost {
   capEffect?(cap: string, op: string, args: readonly Expr[]): Stmt;
   /** Delivery of a command to the part behind `target`, after the effects before it. */
   callPart?(target: Expr, command: Expr): Stmt;
+  /** Delivery of a request; `command` takes the place of its answer, which goes to entry `reply`. */
+  requestPart?(target: Expr, command: (answer: Expr) => Expr, reply: number): Stmt;
   taskComplete?(value?: Expr): Expr;
   taskFail?(failure: Expr): Expr;
   taskAwait?(
@@ -472,7 +456,7 @@ function lowerBody(
   );
   const flows = createBodyFlowContext({ ...storage, ...observers });
   const ctx: BodyLoweringContext = { ...storage, ...observers, ...flows };
-  const { entry, actions, created, mounted, unmounted, entries } = lowerBodyEntries(ctx);
+  const { entry, actions, created, mounted, updated, unmounted, entries } = lowerBodyEntries(ctx);
   const tasks = lowerBodyTasks(ctx);
   const { helpers } = createBodyPureHelpers(ctx);
   const { fieldInits, observerInits, propsChanged, acceptInputs, observeInputs } =
@@ -523,6 +507,7 @@ function lowerBody(
     created,
     mounted,
     afterFrame,
+    updated,
     unmounted,
     contexts,
     optionalContexts,

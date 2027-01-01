@@ -11,24 +11,24 @@ statement:
 criteria:
   - id: C-DRAWER-CONTENT-ADMISSION-0001-OWNERSHIP
     text:
-      en: Root starts without admission. Content validates its initial accepted extent configuration before registering its unique instance identity through Root-owned internal Anatomy exposed methods. Context carries only JSON facts. Root open, controlled ownership and openChange remain unchanged; pending or invalid initial Content cannot activate Mask or Content Overlay/Focus. Trigger expanded reflects effective presentation. A second distinct registration is rejected without replacing the first valid Content owner; the existing max-one anatomy restriction remains.
-      zh-CN: Root 初始无 admission。Content 校验初始已接受尺寸后，通过 Root 拥有的内部 Anatomy exposed methods 登记唯一实例身份；Context 仅承载 JSON 事实。Root open、受控归属及 openChange 不变；pending 或初始非法 Content 不激活 Mask 或 Content Overlay/Focus。Trigger expanded 反映有效呈现。第二个不同登记明确拒绝且不替换第一个有效 owner；保留 anatomy 最多一个限制。
+      en: Root starts without admission. It asks the first Content of its Anatomy to adopt it, and that Content answers with its part id and with whether its extent can be laid out. Root takes an answer only from the Content that it has asked. Root open, controlled ownership and openChange stay as they are. A pending Content, or a first extent that is not possible, activates neither Mask nor Content Overlay and Focus. Trigger expanded reflects effective presentation. A second Content is an authoring mistake against the max-one Anatomy restriction, and it does not speak for the first.
+      zh-CN: Root 初始无 admission。它请求自身 Anatomy 中的第一个 Content 归属自己，该 Content 以自身 part id 及其尺寸能否布局作答；Root 只接受所请求 Content 的回答。Root open、受控归属及 openChange 不变。pending 或首个尺寸不可用的 Content 不激活 Mask 或 Content Overlay/Focus。Trigger expanded 反映有效呈现。第二个 Content 违反 anatomy 最多一个限制，属作者错误，且不能代替第一个作答。
   - id: C-DRAWER-CONTENT-ADMISSION-0001-LIFETIME
     text:
-      en: Admission belongs to the logical declaration, not its view. Ordinary close, Transition leave and L1 detach preserve it so reopen cannot deadlock. Content terminal disposal releases its identity-and-generation-bound lease through a retained owner-scoped Anatomy method wrapper, without reading a disconnected Context. Root terminal disposal marks dead before clearing its identity; stale releases cannot write or clear a new owner. A true Root identity change releases the old owner, revalidates current inputs and requests fresh admission. Invalid runtime updates under the same logical owner retain the last accepted intent and admission while disabling Handle input.
-      zh-CN: admission 属于逻辑声明，不属于视图。普通关闭、Transition leave 与 L1 detach 保留它，避免重开死锁。Content 终结销毁通过保留的 owner-scope Anatomy method wrapper 释放身份/代际 lease，不读取已断联 Context。Root 终结先标 dead 再清身份；旧 release 不写入或清除新 owner。真实 Root 身份变化先撤旧、重验当前输入并重新登记。同一逻辑 owner 的运行中非法更新仍保留最后有效意图及 admission，同时禁用 Handle 输入。
+      en: Admission belongs to the logical declaration, not to its view. Ordinary close, leave and L1 detach keep it, so a reopen cannot deadlock. Root withdraws it when the Content leaves its Anatomy. A Content that comes to another Root checks its current props again, as a new one does. An extent that becomes impossible under the same Root keeps the last accepted one and its admission, while the Handle is disabled.
+      zh-CN: admission 属于逻辑声明，不属于视图。普通关闭、离场与 L1 detach 保留它，避免重开死锁。Content 离开 Root 的 Anatomy 时由 Root 撤销。换到另一 Root 的 Content 与新建时一样重新校验当前 props。同一 Root 下变为不可用的尺寸保留最后接受的尺寸及 admission，同时禁用 Handle。
   - id: C-DRAWER-CONTENT-ADMISSION-0001-TRANSACTION
     text:
-      en: Registration is idempotent for the same active identity. A synchronous admission-publication error rolls back only a still-current identity and generation, then propagates the source error; rollback errors are preserved as well. Reentrant release or disposal cannot return a live lease for an obsolete generation. No cleanup may erase a replacement admission. Withdrawal uses existing Overlay/Focus/Transition lifecycle, including nonzero leave duration, rather than direct host hiding.
-      zh-CN: 同一活跃身份重复登记幂等。同步 admission 发布错误仅回滚仍为当前身份和代际的登记并传播源错误，回滚错误也保留。重入释放或销毁不能返回失效代际的有效 lease，清理不能抹除替换后的 admission。撤销走现有 Overlay/Focus/Transition 生命周期，包括非零离场时长，不直接操作宿主隐藏。
+      en: A repeated answer of the same Content changes nothing, and an answer of a Content that Root has replaced is ignored. Withdrawal uses the existing Overlay, Focus and presence lifecycle with its leave duration, and does not hide the host directly.
+      zh-CN: 同一 Content 重复作答不产生变化；已被 Root 替换的 Content 的回答被忽略。撤销走现有 Overlay、Focus 与 presence 生命周期及其离场时长，不直接操作宿主隐藏。
   - id: C-DRAWER-CONTENT-ADMISSION-0001-DISMISSAL
     text:
-      en: An accepted Escape dismissal remains a logical Root request when zero-duration, reduced or failed presentation synchronously detaches Content during delivery. Instance-scoped semantic access survives L1 detach but is revoked before terminal disposal; physical focus effects remain mounted-only. The request must validate the current connected Root identity inside Context update, reject stale reentrant reopen or rebind, and restore only the same owner's latest controlled open fact while Content remains admitted and logically open after delivery. Cached Context or an old view must not authorize a request against a different or disconnected Root.
-      zh-CN: 已接受的 Escape 关闭在零时长、减弱动画或呈现失败同步卸载 Content 时，仍须作为逻辑 Root 请求完成。实例级语义访问跨 L1 detach 保留并在终结销毁前撤销；物理焦点效果仍仅限已挂载视图。请求必须在 Context update 内核对当前已连接 Root 身份，拒绝重入重开或换绑后的旧请求，并在送达后仅当 Content 仍已准入且逻辑开启时恢复同一 owner 最新的受控 open 事实。缓存 Context 或旧视图不能授权访问不同或已断联 Root。
+      en: An accepted Escape is one request to the Root that the Content belongs to, also when a zero-duration, reduced or failed presentation takes the view away at once. A controlled Root that refuses stays open. After a move the new Root hears the request and the old one does not. A Content without a Root asks nobody.
+      zh-CN: 已接受的 Escape 向 Content 所属 Root 发出一次请求，即使零时长、减弱动画或呈现失败使视图立即离开。拒绝的受控 Root 保持打开。换绑后由新 Root 而非旧 Root 收到请求。没有 Root 的 Content 不发出请求。
   - id: C-DRAWER-CONTENT-ADMISSION-0001-BOUNDARY
     text:
-      en: Admission certifies accepted component configuration, not host geometry readiness or native accessibility. Shared available-layout safety and unknown-region behavior remain separate. The internal registration methods are component coordination, not a public replacement for authoring Content. Initial-invalid rejection, logical disposal, controlled refusal and normal close/reopen require real prototype tests; native verification remains distinct.
-      zh-CN: admission 仅表示组件配置已接受，不代表宿主几何就绪或 native 可访问性。共享 available-layout 安全与未知区域行为仍独立。内部登记方法仅用于组件协调，不是替代 Content 作者接口。初始非法拒绝、逻辑销毁、受控拒绝及正常重开需要真实原型测试，native 验证仍独立。
+      en: Admission certifies accepted component configuration, not host geometry readiness or native accessibility. Shared available-layout safety and unknown-region behavior remain separate. The part actions between Root and Content are component coordination, not a public replacement for authoring Content. An impossible first extent, removal, controlled refusal and close with reopen require real prototype tests; native verification remains distinct.
+      zh-CN: admission 仅表示组件配置已接受，不代表宿主几何就绪或 native 可访问性。共享 available-layout 安全与未知区域行为仍独立。Root 与 Content 之间的 part action 仅用于组件协调，不是替代 Content 作者接口。首个尺寸不可用、移除、受控拒绝及关闭后重开需要真实原型测试，native 验证仍独立。
 dependsOn:
   contracts: [C-DRAWER-AUTO-CONSUMER-0001]
 verifies:
@@ -38,6 +38,9 @@ openQuestions:
     question: Which exact-source native receipts verify modal and focus release during rejected initial configuration and structural Content removal?
     blocks: [activation:C-DRAWER-CONTENT-ADMISSION-0001]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Root and Content agree on admission through typed part actions. An impossible first extent stays closed instead of throwing.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Define single logical Content admission without changing controlled open or adding shared readiness.

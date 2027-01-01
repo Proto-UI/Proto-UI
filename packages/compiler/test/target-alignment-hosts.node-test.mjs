@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { emitters, inputTraces } from './fixtures/input-consumer.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
-const source = new URL('./fixtures/authoring-overlay/alignment.proto.ts.txt', import.meta.url);
+const source = new URL('./fixtures/alignment/row.proto.ts.txt', import.meta.url);
 const parts = ['Group', 'Reference', 'Frame', 'Surface', 'Scroll', 'Row'];
 async function trace({ target }) {
   const c = window.consumer;
@@ -104,20 +104,22 @@ test('alignment on a roving overlay keeps inline anchoring independent of size m
   }
 });
 
-test('target alignment requires an admitted host, declaration and typed operands', () => {
+test('target alignment warns on native hosts and requires a declaration and typed operands', () => {
   const { component } = authoredSource(source, 'Alignment');
   const positioningFirst = structuredClone(component);
   positioningFirst.components.find((c) => c.name === 'Frame').capabilities.reverse();
-  for (const emit of [emitGpui, emitFlutter]) {
-    assert.throws(
-      () => emit(component),
-      (e) => e.code === 'host-lowering' && /overlay|positioning/.test(e.message)
-    );
-    assert.throws(
-      () => emit(positioningFirst),
-      (e) => e.code === 'host-lowering' && /positioning/.test(e.message)
-    );
-  }
+  // A native host lines up nothing: it says so, and answers each request without its operands.
+  for (const [emit, answer] of [
+    [emitGpui, /unsupported-host/],
+    [emitFlutter, /_targetAlignment\.ask\(/],
+  ])
+    for (const candidate of [component, positioningFirst]) {
+      const warnings = [];
+      const code = emit(candidate, { onWarning: ({ message }) => warnings.push(message) });
+      assert.ok(warnings.some((message) => /its target alignment/.test(message)));
+      assert.match(code, answer);
+      assert.doesNotMatch(code, /layout-viewport|preserve-start/);
+    }
   function find(node) {
     if (!node || typeof node !== 'object') return;
     if (node.kind === 'call' && node.cap === 'positioning' && node.args.length) return node;

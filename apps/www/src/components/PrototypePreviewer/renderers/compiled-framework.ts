@@ -190,6 +190,15 @@ export async function loadCompiledHost(host: Framework, id: string, runtime: obj
 type Listener = (
   event: { type: 'next'; next: unknown; prev: unknown } | { type: 'disconnect'; reason: 'unmount' }
 ) => void;
+/** A demo gets the value of an action, as from an Adapter, and else what became of it. */
+function actionResult(result: unknown): unknown {
+  const value =
+    typeof result === 'object' && result !== null && 'status' in result && 'value' in result
+      ? result.value
+      : undefined;
+  return value === undefined ? result : value;
+}
+
 /** `watch` follows a reactive handle, whose facts can change without a new render. */
 export function compiledInstances(
   refs: Map<string, DemoInstance>,
@@ -244,7 +253,8 @@ export function compiledInstances(
     if (host.facts.length)
       for (const key of Object.keys(handle))
         if (!Object.hasOwn(exposes, key) && typeof handle[key] === 'function')
-          exposes[key] = handle[key];
+          exposes[key] = (...args: unknown[]) =>
+            actionResult((handle[key] as (...args: unknown[]) => unknown)(...args));
     const instance = { getExposes: () => exposes };
     const publish = () => facts.forEach((f) => f.publish());
     const unwatch = facts.length

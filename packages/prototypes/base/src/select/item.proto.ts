@@ -6,6 +6,7 @@ import {
   definePrototype,
   text,
   type ActionContext,
+  type OrderedParts,
   type AsHook,
   type Definition,
   type KeyFacts,
@@ -79,7 +80,6 @@ function setupSelectItem(def: Definition) {
   const effectiveDisabled = def.state.define<boolean>('effectiveDisabled', {
     initialize: (read) => read.get(props.disabled),
   });
-  const textCount = def.state.define<number>('textCount', { initialize: () => 0 });
   const snapshotEntry = def.state.define<string>('snapshotEntry', { initialize: () => '' });
   const alignmentEntry = def.state.define<string>('alignmentEntry', { initialize: () => '' });
   const collectionIndex = def.state.define<number>('collectionIndex', { initialize: () => -1 });
@@ -121,10 +121,7 @@ function setupSelectItem(def: Definition) {
     run.set(effectiveValue, valueNow);
     run.set(effectiveTextValue, textNow);
     run.set(effectiveDisabled, disabledNow);
-    run.set(
-      snapshotEntry,
-      encodeEntry(valueNow, textNow, disabledNow) + text.fromNumber(run.get(textCount))
-    );
+    run.set(snapshotEntry, encodeEntry(valueNow, textNow, disabledNow));
     run.set(alignmentEntry, encodeEntry(valueNow, textNow, run.get(liveDisabled)));
   };
   const updateActiveValue = (run: ActionContext, withFocusHandoff: boolean = false): void => {
@@ -171,9 +168,8 @@ function setupSelectItem(def: Definition) {
     run.set(active, nextActive);
     syncSnapshotEntry(run);
   };
-  const updateCollectionPosition = (run: ActionContext): void => {
+  const updateCollectionPosition = (run: ActionContext, items: OrderedParts<{}>): void => {
     if (run.get(context).kind === 'none' || !run.get(viewActive)) return;
-    const items = run.anatomy.order.partsOf(SELECT_FAMILY, 'item');
     const selfId = run.anatomy.order.idOfSelf(SELECT_FAMILY);
     const index = selfId === '' ? -1 : items.indexOfId(selfId);
     const total = items.length;
@@ -378,7 +374,7 @@ function setupSelectItem(def: Definition) {
     def.action('itemMounted', (run) => {
       run.set(viewActive, true);
       syncItem(run);
-      updateCollectionPosition(run);
+      updateCollectionPosition(run, run.anatomy.order.partsOf(SELECT_FAMILY, 'item'));
       notifyRootRefresh(run);
     })
   );
@@ -395,25 +391,9 @@ function setupSelectItem(def: Definition) {
   );
 
   def.anatomy.subscribeParts(SELECT_FAMILY, 'item', (run, parts) => {
-    if (parts.length > 0) updateCollectionPosition(run);
+    if (parts.length > 0) updateCollectionPosition(run, parts);
   });
 
-  def.expose.state('textCount', textCount);
-  def.anatomy.subscribeParts(SELECT_FAMILY, 'item-text', (run, parts) => {
-    if (parts.length === 0 || run.get(context).kind === 'none') {
-      run.set(textCount, 0);
-      return;
-    }
-    const items = run.anatomy.order.partsOf(SELECT_FAMILY, 'item');
-    const i = items.indexOfId(run.anatomy.order.idOfSelf(SELECT_FAMILY));
-    if (i >= 0) {
-      run.set(
-        textCount,
-        run.anatomy.order.descendantsOf(SELECT_FAMILY, items.at(i), 'item-text').length
-      );
-      syncSnapshotEntry(run);
-    }
-  });
   def.expose.state('disabled', disabled);
   def.expose.state('hovered', hovered);
   def.expose.state('focused', focused);

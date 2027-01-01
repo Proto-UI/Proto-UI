@@ -10,6 +10,7 @@ import {
   isFilled,
   normalizeFieldStringArray,
   normalizeFieldValidationResult,
+  readFieldControl,
   rejectFieldDuplicates,
   type FieldControlSnapshot,
   type FieldContext,
@@ -118,11 +119,7 @@ function setupFieldRoot(def: DefHandle<FieldRootProps, FieldRootExposes>) {
     if (!run) return null;
     const parts = run.anatomy.partsOf(FIELD_FAMILY, 'control');
     if (parts.length !== 1) return null;
-    const read = parts[0].getExpose('__fieldSnapshot');
-    const snapshot =
-      typeof read === 'function'
-        ? (read() as FieldControlSnapshot)
-        : (read as { get?(): FieldControlSnapshot } | null)?.get?.();
+    const snapshot = readFieldControl(parts[0]);
     return snapshot?.active ? { source: parts[0].getExpose('__fieldLease'), snapshot } : null;
   };
   let publicationDepth = 0;
@@ -340,7 +337,8 @@ function setupFieldRoot(def: DefHandle<FieldRootProps, FieldRootExposes>) {
     if (!run || !mounted || states.disabled.get() || !control()) return false;
     const focus = run.anatomy.partsOf(FIELD_FAMILY, 'control')[0]?.getExpose('focusSelf');
     if (typeof focus !== 'function') return false;
-    focus(options);
+    if (options === undefined) focus();
+    else focus(options);
     return true;
   });
   def.expose.method('__fieldNotify', (reason: string) => {

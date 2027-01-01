@@ -11,6 +11,7 @@ import {
   nativeControlIssue,
   overlayLayoutIssue,
   PREFERENCE_KEYS,
+  presencePathIssue,
 } from '../../capabilities.ts';
 import {
   viewNodes,
@@ -102,12 +103,17 @@ export function validateBodyCapabilities(
       !body.capabilities.some((other) => other.kind === 'motion')
     )
       shapeFail("presence until 'motion' requires def.view.motion.");
+    if (cap.kind === 'presence') {
+      const given = new Set(cap.inputs.map(({ name }) => name));
+      const issue = presencePathIssue(cap.meta?.path, given);
+      if (issue) shapeFail(issue);
+    }
     if (cap.policies)
       for (const [k, v] of Object.entries(cap.policies)) {
         if (!spec.policies?.[k]?.includes?.(v)) shapeFail(`Invalid ${cap.kind} policy ${k}=${v}.`);
       }
-    if (cap.kind === 'overlay' && cap.meta?.availableLayout !== undefined) {
-      const issue = overlayLayoutIssue(cap.meta.availableLayout, cap.meta.availableSpace);
+    if (cap.kind === 'overlay') {
+      const issue = overlayLayoutIssue(cap);
       if (issue) shapeFail(issue);
     }
     if (cap.kind === 'overlay' && cap.meta?.regions !== undefined) {
@@ -138,16 +144,16 @@ export function validateBodyCapabilities(
         const intent = dtOf(action.params[0]?.type);
         const fields = intent?.kind === 'record' ? intent.fields : undefined;
         const origin = fields?.find((field) => field.name === 'origin');
-        const anchor = fields?.find((field) => field.name === 'anchor');
+        const point = fields?.filter((field) => field.name === 'x' || field.name === 'y');
         if (
           action.params.length !== 1 ||
           action.binding.type !== 'bool' ||
           !fields ||
-          fields.length !== 2 ||
+          fields.length !== 3 ||
           !origin ||
           !(isText(origin.type) || dtOf(origin.type)?.kind === 'text-literal') ||
-          !anchor ||
-          dtOf(anchor.type)?.kind !== 'record'
+          point?.length !== 2 ||
+          point.some((field) => field.type !== 'number')
         )
           fail('type-mismatch', cap.source, 'Invalid contextMenuInput callback type.');
       }
@@ -223,7 +229,13 @@ export function validateBodyCapabilities(
     if (cap.kind === 'axis' && cap.meta?.regions !== undefined) {
       const { regions } = cap.meta;
       if (!families.has(regions.family)) shapeFail('Axis regions require a declared family.');
-      for (const name of ['inputRole', 'geometryRole', 'travelRole'] as const)
+      for (const name of [
+        'inputRole',
+        'geometryRole',
+        'travelRole',
+        'originRole',
+        'deltaBasisRole',
+      ] as const)
         if (regions[name] !== undefined && !hasRole(regions.family, regions[name]))
           shapeFail(`Axis ${name} must name a declared role of its family.`);
     }

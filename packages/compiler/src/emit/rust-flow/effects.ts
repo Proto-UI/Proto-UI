@@ -44,10 +44,11 @@ export function lowerCommitEffect(
         x.expr(part!, effectCtx, true),
         e.op!,
         name,
-        e.op === 'call'
-          ? args.map((arg) => (type) => x.own(x.expr(arg, effectCtx, true), type))
-          : [],
-        () => `call_arg_${++ctx.seq.n}`
+        e.op === 'focusSelf'
+          ? []
+          : args.map((arg) => (type) => x.own(x.expr(arg, effectCtx, true), type)),
+        () => `call_arg_${++ctx.seq.n}`,
+        e.op === 'request' ? e.fn : undefined
       );
     }
     if (e.effect === 'cap' && host.capEffect)

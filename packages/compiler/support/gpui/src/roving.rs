@@ -54,6 +54,8 @@ struct GroupInner {
     members: RefCell<HashMap<EntityId, MemberEntry>>,
     order: RefCell<Vec<EntityId>>,
     trace: RefCell<Vec<EntityId>>,
+    /// The members that took part in the layout of this frame.
+    laid: RefCell<Vec<EntityId>>,
     last_focused: RefCell<Option<EntityId>>,
     window: RefCell<Option<AnyWindowHandle>>,
     next_seq: Cell<u64>,
@@ -496,6 +498,7 @@ impl<E: Element> Element for RovingRoot<E> {
             *inner.window.borrow_mut() = Some(window.window_handle());
             *inner.config.borrow_mut() = self.config.clone();
             inner.trace.borrow_mut().clear();
+            inner.laid.borrow_mut().clear();
         }
         self.element.request_layout(id, inspector, window, app)
     }
@@ -509,6 +512,8 @@ impl<E: Element> Element for RovingRoot<E> {
         window: &mut Window,
         app: &mut App,
     ) -> Self::PrepaintState {
+        // A list also lays out rows from here on, only to measure them.
+        let laid = self.group.read(app).inner.laid.take();
         let state = self
             .element
             .prepaint(id, inspector, bounds, layout, window, app);
@@ -519,7 +524,8 @@ impl<E: Element> Element for RovingRoot<E> {
             let trace = inner.trace.borrow().clone();
             let prev_order = inner.order.borrow().clone();
             let mut next: Vec<EntityId> = Vec::new();
-            for owner in trace.iter() {
+            // The content of a layer is laid out here, and gets its place after everything else.
+            for owner in trace.iter().chain(&laid) {
                 if !next.contains(owner) {
                     next.push(*owner);
                 }
@@ -611,6 +617,10 @@ impl<E: Element> Element for RovingMember<E> {
         window: &mut Window,
         app: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
+        if let Some(group) = &self.group {
+            let inner = group.read(app).inner.clone();
+            inner.laid.borrow_mut().push(self.owner);
+        }
         self.element.request_layout(id, inspector, window, app)
     }
 

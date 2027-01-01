@@ -22,27 +22,27 @@ const MEMORY: f64 = 0.08;
 const TRACE: usize = 24;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-struct State {
-    position: f64,
-    velocity: f64,
+pub(crate) struct State {
+    pub(crate) position: f64,
+    pub(crate) velocity: f64,
 }
 
 impl State {
-    fn still(position: f64) -> Self {
+    pub(crate) fn still(position: f64) -> Self {
         Self {
             position,
             velocity: 0.,
         }
     }
 
-    fn rests(self, target: f64, tolerance: Self, share: f64) -> bool {
+    pub(crate) fn rests(self, target: f64, tolerance: Self, share: f64) -> bool {
         (self.position - target).abs() <= tolerance.position / share
             && self.velocity.abs() <= tolerance.velocity / share
     }
 
     /// The exact solution while the target stays the same, as `advanceSpring` in the core has it,
     /// so the frame rate does not matter.
-    fn advance(self, target: f64, spring: Spring, seconds: f64) -> Self {
+    pub(crate) fn advance(self, target: f64, spring: Spring, seconds: f64) -> Self {
         let omega = std::f64::consts::TAU / spring.response;
         let decay = spring.damping * omega;
         let x = self.position - target;
@@ -75,14 +75,14 @@ impl State {
 }
 
 #[derive(Clone, Copy, Debug)]
-struct Spring {
-    response: f64,
-    damping: f64,
+pub(crate) struct Spring {
+    pub(crate) response: f64,
+    pub(crate) damping: f64,
 }
 
 impl Spring {
     /// A spring that cannot move leaves the root at its target.
-    fn valid(self) -> bool {
+    pub(crate) fn valid(self) -> bool {
         self.response.is_finite()
             && self.response > 0.
             && self.damping.is_finite()
@@ -282,6 +282,28 @@ pub struct MotionFrame {
 }
 
 impl MotionFrame {
+    /// A root at a place that something else than springs gives it.
+    pub(crate) fn at(offset: [f64; 2], slide: [f64; 2], size: Rc<Cell<Size<Pixels>>>) -> Self {
+        Self {
+            offset,
+            slide,
+            opacity: 1.,
+            moving: false,
+            size,
+        }
+    }
+
+    /// Shortens the way along each axis by the share that something else has gone in its direction.
+    pub(crate) fn yield_to(&mut self, outward: [f64; 2]) {
+        for (axis, gone) in outward.into_iter().enumerate() {
+            for way in [&mut self.offset[axis], &mut self.slide[axis]] {
+                if *way * gone > 0. {
+                    *way *= 1. - gone.abs().min(1.);
+                }
+            }
+        }
+    }
+
     /// Whether a spring still moves. Content that leaves with the motion stays until it does not.
     pub fn moving(&self) -> bool {
         self.moving

@@ -1229,6 +1229,34 @@ void main() {
     provider.dispose();
   });
 
+  test('synchronous listener calls isolate failures and preserve the queue', () {
+    final dispatcher = ProtoActionDispatcher(() => true);
+    final trace = <String>[];
+    expect(
+      () => dispatcher.run<void>(() {
+        dispatcher.effect(() => throw 'outer');
+        dispatcher.effect(() {
+          dispatcher.run<void>(() => trace.add('queued'));
+          expect(
+            () => dispatcher.runSynchronous<void>(() {
+              dispatcher.effect(() => trace.add('inner'));
+              dispatcher.effect(() => throw 'inner');
+            }),
+            throwsA(isA<ProtoPostCommitFailure<void>>().having(
+              (error) => error.errors.single, 'nested error', 'inner',
+            )),
+          );
+          trace.add('returned');
+        });
+        dispatcher.effect(() => trace.add('outer'));
+      }),
+      throwsA(isA<ProtoPostCommitFailure<void>>().having(
+        (error) => error.errors.single, 'outer error', 'outer',
+      )),
+    );
+    expect(trace, ['inner', 'returned', 'outer', 'queued']);
+  });
+
   test('retirement withdraws later effects without discarding the committed return value', () {
     var alive = true;
     final dispatch = ProtoActionDispatcher(() => alive);

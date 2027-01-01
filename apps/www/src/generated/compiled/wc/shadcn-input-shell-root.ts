@@ -47,11 +47,11 @@ function inputShellStyle(styleProfile_2: string, shadcn_style_scope_04: Data3): 
 }
 function commandInputPaint(shadcn_command_input_paint_04: Data6): boolean {
     const paint = shadcn_command_input_paint_04;
-    return paint.kind === "some" && paint.value.command === true;
+    return paint.kind === "some" && paint.value.command;
 }
 function commandMenuInputPaint(shadcn_command_input_paint_04: Data6): boolean {
     const paint = shadcn_command_input_paint_04;
-    return paint.kind === "some" && paint.value.command === true && paint.value.presentation === "menu";
+    return paint.kind === "some" && paint.value.command && paint.value.presentation === "menu";
 }
 function when(styleProfile_2: string, preference_colorScheme_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
     const id = inputShellStyle(styleProfile_2, shadcn_style_scope_04);

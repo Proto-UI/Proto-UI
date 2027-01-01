@@ -11,6 +11,10 @@ const AXIS_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   deltaY: 'number',
   totalX: 'number',
   totalY: 'number',
+  velocityX: 'number',
+  velocityY: 'number',
+  layoutProgress: 'number',
+  originIndex: 'number',
   x: 'number',
   y: 'number',
   distanceX: 'number',
@@ -22,19 +26,25 @@ const AXIS_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   metaKey: 'bool',
   shiftKey: 'bool',
 };
-const AXIS_SAMPLE_FIELD_COUNT = Object.keys(AXIS_SAMPLE_FIELDS).length;
 
-/** Whether `type` resolves to an exact AxisSample record that an axis callback takes. */
-export function isAxisSampleRecord(types: readonly DataType[], type: ValueType): boolean {
-  const payload = lookupDataType(types, type);
+/** Whether `type` resolves to a record of exactly these `fields`. */
+export function isRecordOf(
+  types: readonly DataType[],
+  type: ValueType,
+  fields: Readonly<Record<string, ValueType>>
+): boolean {
+  const record = lookupDataType(types, type);
+  const count = Object.keys(fields).length;
   return (
-    payload?.kind === 'record' &&
-    payload.fields.length === AXIS_SAMPLE_FIELD_COUNT &&
-    new Set(payload.fields.map((field) => field.name)).size === AXIS_SAMPLE_FIELD_COUNT &&
-    payload.fields.every(
-      (field) =>
-        Object.hasOwn(AXIS_SAMPLE_FIELDS, field.name) &&
-        field.type === AXIS_SAMPLE_FIELDS[field.name]
+    record?.kind === 'record' &&
+    record.fields.length === count &&
+    new Set(record.fields.map((field) => field.name)).size === count &&
+    record.fields.every(
+      (field) => Object.hasOwn(fields, field.name) && field.type === fields[field.name]
     )
   );
 }
+
+/** Whether `type` resolves to an exact AxisSample record that an axis callback takes. */
+export const isAxisSampleRecord = (types: readonly DataType[], type: ValueType): boolean =>
+  isRecordOf(types, type, AXIS_SAMPLE_FIELDS);

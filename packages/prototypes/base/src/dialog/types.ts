@@ -1,13 +1,12 @@
 import type {
   ObservedStateHandle,
-  BorrowedStateHandle,
   ExposeEvent,
   ExposeMethod,
   ExposeState,
   State,
 } from '@proto.ui/core';
-import type { DialogOpenFocusReason } from './shared';
-import type { TransitionExposes, TransitionHandles, TransitionProps } from '../transition/types';
+import type { OverlayFocusReason } from '../behaviors/overlay-root';
+import type { TransitionState } from '../transition/types';
 
 export interface DialogRootProps {
   // P-BASE-DIALOG-PROPS
@@ -24,11 +23,13 @@ export type DialogRootExposes = {
   openDialog: ExposeMethod<(reason?: string) => void>;
   close: ExposeMethod<(reason?: string) => void>;
   toggle: ExposeMethod<(reason?: string) => void>;
+  /** The request channel of the other parts. */
+  request: ExposeMethod<(open: boolean, reason: string, focusReason: OverlayFocusReason) => void>;
   // P-BASE-DIALOG-OPEN-CHANGE
   openChange: ExposeEvent<{
     open: boolean;
-    reason: string | null;
-    focusReason: DialogOpenFocusReason | null;
+    reason: string;
+    focusReason: OverlayFocusReason;
   }>;
 };
 
@@ -67,59 +68,45 @@ export type DialogCommandStateHandles = {
   pressed: State<boolean>;
 };
 
-export type DialogMaskProps = TransitionProps & {
+/** When the view of a dialog part comes and goes. */
+export type DialogPresenceProps = {
+  /** Lets a part that is open from the start enter as well. */
+  appear?: boolean;
+  /** How long the part enters and leaves, in milliseconds. */
+  enterDuration?: number;
+  leaveDuration?: number;
+};
+
+export type DialogPresenceExposes = {
+  transitionState: ExposeState<TransitionState>;
+  isPresent: ExposeState<boolean>;
+  beforeEnter: ExposeEvent<void>;
+  afterEnter: ExposeEvent<void>;
+  beforeLeave: ExposeEvent<void>;
+  afterLeave: ExposeEvent<void>;
+};
+
+export type DialogMaskProps = DialogPresenceProps & {
   // P-BASE-DIALOG-MASK-PASSTHROUGH
   passthrough?: boolean;
 };
 
-export type DialogMaskExposes = TransitionExposes;
+export type DialogMaskExposes = DialogPresenceExposes;
 
-export type DialogMaskStateHandles = {
-  open: State<boolean>;
-};
+export type DialogMaskAsHookContract = {};
 
-export type DialogMaskAsHookContract = {
-  state: DialogMaskStateHandles;
-  asHooks: {
-    asTransition: TransitionHandles;
-  };
-};
-
-export type DialogMaskHandles = {
-  stateHandles: {
-    open: BorrowedStateHandle<boolean, DialogMaskProps>;
-  };
-  asTransition: TransitionHandles;
-};
-
-export type DialogContentProps = TransitionProps & {
+export type DialogContentProps = DialogPresenceProps & {
   // P-BASE-DIALOG-CONTENT-ENTRY-POLICY
-  // Applies to the next actual scope activation, not an active-view refocus.
+  // Counts for the next time the dialog opens; an open dialog keeps its focus.
   focusEntry?: 'auto' | 'manual' | 'content';
 };
 
-export type DialogContentExposes = TransitionExposes & {
+export type DialogContentExposes = DialogPresenceExposes & {
   // P-BASE-DIALOG-CONTENT-PRESENCE
   open: ExposeState<boolean>;
 };
 
-export type DialogContentStateHandles = {
-  open: State<boolean>;
-};
-
-export type DialogContentAsHookContract = {
-  state: DialogContentStateHandles;
-  asHooks: {
-    asTransition: TransitionHandles;
-  };
-};
-
-export type DialogContentHandles = {
-  stateHandles: {
-    open: BorrowedStateHandle<boolean, DialogContentProps>;
-  };
-  asTransition: TransitionHandles;
-};
+export type DialogContentAsHookContract = {};
 
 export interface DialogTitleProps {}
 

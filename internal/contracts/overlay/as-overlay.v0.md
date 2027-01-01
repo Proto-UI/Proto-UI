@@ -384,19 +384,19 @@ The 0.4 authoring surface replaces the setup-time `overlay.configure(patch)` cal
 | `closeOnFocusOutside` | `view.boundary({ closeOnFocusOutside, onDismiss })` (or `onFocusOutside`) | Focus-outside consumes a host-proven `focus.move` observation without moving focus. |
 | `closeOnAnchorPress` | none | 0.4 has no generic anchor-press dismissal; the trigger/anchor action decides explicitly (for example by calling `overlay.close()`). |
 | `closeOnTriggerPress` | none | 0.4 has no generic trigger-press dismissal; trigger actions own toggle/close requests. |
-| `boundaryStack` | `view.boundary(...)` participation | Dismiss policy participates in Boundary outside arbitration while logically open; there is no separate boolean switch. |
+| `boundaryStack` | `view.overlay({ boundaryStack })`, a constant | `false` keeps a passive layer out of Boundary outside arbitration while it is open. Without it a layer takes part. Dismissal itself stays with `view.boundary(...)`. |
 | `placement` | `view.positioning({ placement })` | Placement policy is declared separately from overlay lifecycle. |
 | `align` | `view.positioning({ align })` | Alignment policy is declared separately from overlay lifecycle. |
 | `sideOffset` | `view.positioning({ sideOffset })` | Numeric offset resolved by the host positioning provider. |
 | `alignOffset` | `view.positioning({ alignOffset })` | Numeric alignment offset resolved by the host positioning provider. |
 | `anchored` | `view.overlay({ trigger, anchor })` | Anchoring is expressed structurally through the trigger/anchor anatomy role; there is no standalone boolean. |
-| `availableSpace` | none | Available-space projection is owned by the host positioning provider; authors observe samples through `view.positioning({ onSample, targetAlignment })`. |
-| `availableLayout` | none | Provider-owned layout binding; not exposed as a portable author field. |
+| `availableSpace` | `view.overlay({ availableSpace })`, a constant | Fits the layer into the room that the host has. The host measures it; authors observe samples through `view.positioning({ onSample, targetAlignment })`. |
+| `availableLayout` | `view.overlay({ availableSpace: true, availableLayout })` | Extent and place of a panel along one edge. Each value is a constant or a handle. |
 | `strategy` | `view.positioning({ strategy })` | `'fixed'` or `'absolute'` strategy for the positioning provider. |
 | `avoidCollisions` | `view.positioning({ avoidCollisions })` | Collision avoidance policy. |
 | `collisionBoundary` | none (positioning sets `clippingAncestors`) | The 0.4 positioning declaration uses clipping ancestors internally; custom boundary overrides are not exposed. |
 | `collisionPadding` | `view.positioning({ collisionPadding })` | Collision padding for the positioning provider. |
-| `excludeAnchorTranslation` | none | Host positioning-provider detail; no portable author field. |
+| `excludeAnchorTranslation` | `view.positioning({ excludeAnchorTranslation })` | Places the layer at the anchor without the anchor's own translation. A target that measures the anchor as it is drawn says so when it compiles the part. |
 | `entry` | `view.focusScope({ entry })` | Legacy `first` maps to `first`, `content` to `container`, `manual` to `manual`. Legacy `selected` has no setup entry; use manual entry and `focusScope.focusSelected()`. |
 | `restore` | `view.focusScope({ restore })` | `trigger`, `previous` and `none` keep the same meaning when the scope deactivates. |
 | `portal` | `view.overlay({ portal })` | Portal projection remains an opt-in structural capability. |

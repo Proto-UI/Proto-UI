@@ -64,7 +64,7 @@ interface Unit {
   input(type: string): void;
 }
 function runtimeHarness() {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const parents = new Map<unknown, unknown | null>();
   const prototypes = new Map<unknown, Prototype<any, any>>();
   const globalTarget = document.createElement('div');

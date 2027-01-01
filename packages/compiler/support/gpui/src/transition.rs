@@ -121,7 +121,7 @@ fn parse_curve(value: &str) -> Option<Curve> {
 }
 
 /// The value of a CSS cubic Bézier curve at `x`. It can pass 1 before it ends there.
-fn ease([x1, y1, x2, y2]: Curve, x: f32) -> f32 {
+pub(crate) fn ease([x1, y1, x2, y2]: Curve, x: f32) -> f32 {
     if x <= 0. || x >= 1. {
         return x.clamp(0., 1.);
     }
