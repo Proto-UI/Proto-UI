@@ -1,24 +1,28 @@
-import type { SliderValuesPartExposes } from '@proto.ui/prototypes-base/slider';
-import type { SliderValuesPartProps } from '@proto.ui/prototypes-base/slider';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asSliderValuesTrack } from '@proto.ui/prototypes-base/slider';
-export default definePrototype<SliderValuesPartProps, SliderValuesPartExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSliderValuesTrack } from '@proto.ui/prototypes-base/slider/values-track/proto';
+
+export default definePrototype({
   name: 'brutalist-slider-values-track',
   setup(def) {
-    const inherited = asSliderValuesTrack();
-    def.feedback.style.use(
-      tw(
-        'relative block h-4 w-full touch-none select-none rounded-base border-2 border-black bg-secondary-background'
-      )
-    );
+    const { orientation, disabled } = asSliderValuesTrack();
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.orientation).eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('h-48 w-4')),
+      when: () => true,
+      style: tw(
+        'relative block touch-none select-none rounded-base border-2 border-black bg-secondary-background'
+      ),
     });
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50')),
+      when: (read) => read.get(orientation) === 'horizontal',
+      style: tw('h-4 w-full'),
     });
-    return inherited.render;
+    def.rule({
+      when: (read) => read.get(orientation) === 'vertical',
+      style: tw('h-48 w-4'),
+    });
+    def.rule({
+      when: (read) => read.get(disabled),
+      style: tw('opacity-50'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
