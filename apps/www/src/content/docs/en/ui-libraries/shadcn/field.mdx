@@ -52,7 +52,7 @@ FieldRoot
 ```
 
 - **Root**: Manages `invalid`, `pending`, `dirty`, `touched`, `filled`, and `focused` states along with `disabled`, `readOnly`, `required`, `orientation`, and `styleProfile`. Nested roots maintain isolated scopes.
-- **Control**: Renders a single-line text editor by default, or pair with `fieldTextarea`, `fieldSelectTrigger`, `fieldSwitch`, `fieldCheckbox`, `fieldRadioGroup`, or custom controls bridged via Base `asFieldControl`.
+- **Control**: Renders a single-line text editor by default, or pair with `fieldTextarea`, `fieldSelectTrigger`, `fieldSwitch`, `fieldCheckbox`, `fieldRadioGroup`, or custom controls bridged via Base `setupFieldControl`.
 - **Label**: Automatically wires `aria-labelledby` to the paired control and focuses it on click (disable with `activation={false}`).
 - **Description & Error**: Automatically wire and clean up `aria-describedby` and (while invalid) `aria-errormessage`. `Error` unmounts when hidden by default (set `keepMounted` to retain a hidden node).
 - **Validity**: Passive reader exposing `getValidity()`.

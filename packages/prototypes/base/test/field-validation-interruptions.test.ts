@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { definePrototype } from '@proto.ui/core';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { fieldRoot, fieldControl, asFieldControl } from '../src/field';
-import { readFieldControl } from '../src/field/shared';
-
-const fieldFacts = (api: any) => readFieldControl({ getExpose: (key) => api[key] })!;
+import { fieldRoot, fieldControl } from '../src/field';
+import { fieldFacts } from './field-facts';
 
 AdaptToWebComponent(fieldRoot);
 AdaptToWebComponent(fieldControl);

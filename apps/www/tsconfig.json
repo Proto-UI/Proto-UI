@@ -237,6 +237,9 @@
       "@proto.ui/prototypes-base/dropdown/trigger/proto": [
         "packages/prototypes/base/src/dropdown/trigger.proto.ts"
       ],
+      "@proto.ui/prototypes-base/field/control-setup": [
+        "packages/prototypes/base/src/field/control-setup.ts"
+      ],
       "@proto.ui/prototypes-base/field/description/proto": [
         "packages/prototypes/base/src/field/description.proto.ts"
       ],

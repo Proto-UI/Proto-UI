@@ -22,7 +22,6 @@ import fieldDescriptionProto, {
 
 export * from './types';
 export { FIELD_FAMILY, FIELD_CONTEXT, FIELD_LABEL_PAIR } from './shared';
-export { asFieldControl, asOptionalFieldControl } from './control-binding.proto';
 import rootProto, { asFieldRoot as rootHook } from './root.proto';
 import type { FieldRootAsHookContract, FieldRootExposes, FieldRootProps } from './types';
 export const fieldRoot = rootProto as unknown as Prototype<FieldRootProps, FieldRootExposes>;

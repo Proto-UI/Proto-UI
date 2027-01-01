@@ -13,7 +13,7 @@ cases:
     covers:
       - C-FIELD-0001-CHANGE-ONLY
       - C-TEXT-CONTROL-0001-CHANGE-COMMIT
-    expectation: An accepted native change-only commit must update the Field control snapshot and reporting bridge after synchronous controlled-owner callbacks. Uncontrolled input/change both update TextControl canonical value. Rejected controlled candidates never become accepted values; the accepted change retires old validation and drives onChange mode.
+    expectation: An accepted native change-only commit must update the facts that the control states to the Field after synchronous controlled-owner callbacks. Uncontrolled input/change both update TextControl canonical value. Rejected controlled candidates never become accepted values; the accepted change retires old validation and drives onChange mode.
   - id: T-FIELD-CURRENT-VALUE-0001-CASE-RESULT
     title: Own finite validation result
     covers:
