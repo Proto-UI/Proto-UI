@@ -1,0 +1,41 @@
+import {
+  createAnatomyFamily,
+  definePrototype,
+  type ContextMenuInputIntent,
+} from '@proto.ui/core/authoring';
+
+const family = createAnatomyFamily('menu-region', { roles: { root: {} } });
+
+/** Counts the requests for its menu and keeps the last one. It takes them only when it is told. */
+export default definePrototype({
+  name: 'menu-region',
+  setup(def) {
+    const props = def.props.define({
+      disabled: { type: 'boolean', default: false },
+      takes: { type: 'boolean', default: true },
+    });
+    const asked = def.state.define<number>('asked', { initialize: () => 0 });
+    const origin = def.state.define<string>('origin', { initialize: () => '' });
+    const x = def.state.define<number>('x', { initialize: () => 0 });
+    const y = def.state.define<number>('y', { initialize: () => 0 });
+    def.expose.state('asked', asked);
+    def.expose.state('origin', origin);
+    def.expose.state('x', x);
+    def.expose.state('y', y);
+    def.anatomy.claim(family, { role: 'root' });
+    const onIntent = def.action<[ContextMenuInputIntent], boolean>('onIntent', (run, intent) => {
+      run.set(asked, run.get(asked) + 1);
+      run.set(origin, intent.origin);
+      run.set(x, intent.x);
+      run.set(y, intent.y);
+      return run.get(props.takes);
+    });
+    def.view.contextMenuInput({
+      anatomy: family,
+      inputRole: 'root',
+      disabled: props.disabled,
+      onIntent,
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});

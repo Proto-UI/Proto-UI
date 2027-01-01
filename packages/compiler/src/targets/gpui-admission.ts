@@ -35,6 +35,7 @@ import {
   GPUI_LOCAL_EVENTS,
   GPUI_PART_COMMANDS,
   GPUI_ROVING_CAP_OPS,
+  isContextMenuIntentRecord,
   isGpuiGeometrySampleRecord,
   isGpuiPresenceSampleRecord,
   isGpuiScrollSampleRecord,
@@ -459,7 +460,11 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         refuse(`${cap.kind} callback accepts at most one ${record} parameter.`);
       if (cb.params.length === 1 && !takes(unit.ir.types, cb.params[0]!.type))
         refuse(`${cap.kind} callback parameter must be a ${record} record.`);
-      if (unit.bodies.get(body.id)?.serialized && cb.binding.type !== 'unit')
+      if (
+        cap.kind !== 'contextMenuInput' &&
+        unit.bodies.get(body.id)?.serialized &&
+        cb.binding.type !== 'unit'
+      )
         refuse(`serialized ${cap.kind} callback must return unit.`);
     };
     const geometry = capabilityOf(body.capabilities, 'geometry');
@@ -509,6 +514,8 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         ]);
       admitSample(axis, 'AxisSample', isAxisSampleRecord);
     }
+    const contextMenu = capabilityOf(body.capabilities, 'contextMenuInput');
+    admitSample(contextMenu, 'ContextMenuInputIntent', isContextMenuIntentRecord);
     const scroll = capabilityOf(body.capabilities, 'scroll');
     admitSample(scroll, 'ScrollSample', isGpuiScrollSampleRecord);
     const textControl = capabilityOf(body.capabilities, 'text-control');

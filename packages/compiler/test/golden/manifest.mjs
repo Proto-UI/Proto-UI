@@ -1689,6 +1689,15 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
+    id: 'source/authoring-pointer/menu-region.MenuRegion',
+    kind: 'source',
+    origin: 'authoring-context-menu-input.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-pointer/tsconfig.json',
+    publicName: 'MenuRegion',
+    exportName: 'default',
+  },
+  {
     id: 'source/authoring-pointer/panel.Panel',
     kind: 'source',
     origin: 'pointer-connections.node-test.mjs',
