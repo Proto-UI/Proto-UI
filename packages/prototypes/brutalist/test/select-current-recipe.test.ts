@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
@@ -32,7 +31,6 @@ it('gives authored Value and Trigger the fixed intrinsic recipe', async () => {
   for (const token of ['flex', 'flex-1', 'items-center', 'gap-2', 'text-start'])
     expect(value).toContain(token);
   expect(value).not.toContain('text-left');
-  expect(readFileSync(source('content'), 'utf8')).toContain("align: 'center'");
 });
 it('new recipe tokens have document and Shadow physical CSS without a Select compiler branch', () => {
   const tokens = [

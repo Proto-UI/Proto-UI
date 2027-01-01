@@ -385,6 +385,85 @@ describe('prototypes/brutalist: select', () => {
     }
   });
 
+  it('applies the public popper/center defaults and preserves explicit zero gap and timings', async () => {
+    vi.useFakeTimers();
+    const bounds = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.tagName === selectTrigger.name.toUpperCase())
+          return new DOMRect(100, 100, 140, 30);
+        if (this.tagName === selectContent.name.toUpperCase()) return new DOMRect(0, 0, 140, 60);
+        return new DOMRect(0, 0, 1024, 768);
+      });
+    try {
+      const { root, trigger, content, items } = createSelect({
+        root: { defaultValue: 'beta' },
+        // Disable collision correction so requested default bottom/center is
+        // directly observable in this mocked-layout fixture.
+        content: { avoidCollisions: false },
+      });
+      await settle();
+      trigger.click();
+      await settle();
+      expect(content.getExposes().placedBy.get()).toBe('popper');
+      expect(content.dataset.side).toBe('bottom');
+      expect(content.dataset.align).toBe('center');
+      const defaultTop = Number.parseFloat(content.style.top);
+      expect(defaultTop).toBe(134);
+      expect(document.activeElement).toBe(items[1]);
+      await vi.advanceTimersByTimeAsync(150);
+      await flush();
+      setElementProps(content, {
+        sideOffset: 0,
+        enterDuration: 0,
+        leaveDuration: 0,
+        avoidCollisions: false,
+      });
+      await settle();
+      expect(Number.parseFloat(content.style.top)).toBe(defaultTop - 4);
+      trigger.click();
+      await settle();
+      expect(root.getExposes().open.get()).toBe(false);
+      expect(content.getExposes().transitionState.get()).toBe('closed');
+      trigger.click();
+      await settle();
+      expect(root.getExposes().open.get()).toBe(true);
+      expect(content.getExposes().transitionState.get()).toBe('entered');
+      expect(document.activeElement).toBe(items[1]);
+    } finally {
+      bounds.mockRestore();
+    }
+  });
+
+  it.each([undefined, 'reverse'])(
+    'reverses an interrupted real open/close transition with interrupt=%s',
+    async (interrupt) => {
+      vi.useFakeTimers();
+      const { root, content, items } = createSelect({
+        root: { open: false, value: 'beta' },
+        content: interrupt === undefined ? {} : { interrupt },
+      });
+      await settle();
+      setElementProps(root, { open: true, value: 'beta' });
+      await settle();
+      expect(content.getExposes().transitionState.get()).toBe('entering');
+      await vi.advanceTimersByTimeAsync(50);
+      setElementProps(root, { open: false, value: 'beta' });
+      await settle();
+      expect(content.getExposes().transitionState.get()).toBe('leaving');
+      await vi.advanceTimersByTimeAsync(20);
+      setElementProps(root, { open: true, value: 'beta' });
+      await settle();
+      expect(content.getExposes().transitionState.get()).toBe('entering');
+      await vi.advanceTimersByTimeAsync(150);
+      await settle();
+      expect(root.getExposes().open.get()).toBe(true);
+      expect(content.getExposes().transitionState.get()).toBe('entered');
+      expect(content.getExposes().isPresent.get()).toBe(true);
+      expect(document.activeElement).toBe(items[1]);
+    }
+  );
+
   it('keeps selection check-only while active and focused items receive the accent pair', async () => {
     // T-BRUTALIST-SELECT-0001-CASE-7
     vi.useFakeTimers();

@@ -117,6 +117,24 @@
       "import": "./dist/select/index.js",
       "default": "./dist/select/index.js"
     },
+    "./select/root/proto": {
+      "proto": "./src/select/root.proto.ts",
+      "types": "./dist/select/root.proto.d.ts",
+      "import": "./dist/select/root.proto.js",
+      "default": "./dist/select/root.proto.js"
+    },
+    "./select/item/proto": {
+      "proto": "./src/select/item.proto.ts",
+      "types": "./dist/select/item.proto.d.ts",
+      "import": "./dist/select/item.proto.js",
+      "default": "./dist/select/item.proto.js"
+    },
+    "./select/content/proto": {
+      "proto": "./src/select/content.proto.ts",
+      "types": "./dist/select/content.proto.d.ts",
+      "import": "./dist/select/content.proto.js",
+      "default": "./dist/select/content.proto.js"
+    },
     "./dialog": {
       "types": "./dist/dialog/index.d.ts",
       "import": "./dist/dialog/index.js",
@@ -390,6 +408,10 @@
     "src/checkbox-group/all.proto.ts",
     "src/checkbox-group/indicator-paint.ts",
     "src/checkbox-group/item.proto.ts",
+    "src/select/content.proto.ts",
+    "src/select/item.proto.ts",
+    "src/select/root.proto.ts",
+    "src/select/types.ts",
     "src/style.ts",
     "src/tabs/content.proto.ts",
     "src/tabs/list.proto.ts",
