@@ -340,16 +340,27 @@ function wrapAxisCapability(
     args.push(named('region', partContexts(ctx, regions.family, [geometryRole])));
   if (regions?.travelRole)
     args.push(named('travel', partContexts(ctx, regions.family, [regions.travelRole])));
+  if (regions?.originRole)
+    args.push(
+      named('origin', partContexts(ctx, regions.family, [regions.originRole], 'orderedContexts'))
+    );
+  if (regions?.deltaBasisRole)
+    args.push(named('deltaBasis', partContexts(ctx, regions.family, [regions.deltaBasisRole])));
   args.push(named('onSample', sampleClosure(ctx, cap.callback!, 'ProtoAxisSample')));
   args.push(named('child', state.tree));
   state.tree = call(name(host.support('ProtoAxis')), args);
 }
 
 /** Reads the mounted parts of these roles when it is called. */
-function partContexts(ctx: FlutterBodyContext, family: string, roles: readonly string[]): Expr {
+function partContexts(
+  ctx: FlutterBodyContext,
+  family: string,
+  roles: readonly string[],
+  read: 'contexts' | 'orderedContexts' = 'contexts'
+): Expr {
   const lists = roles.map((role): Expr => {
     const parts = ctx.roleParts(family, role);
-    const contexts = call(member(parts, 'contexts'));
+    const contexts = call(member(parts, read));
     // Only the root of the family always has the parts.
     return parts.kind === 'member' && parts.nullAware
       ? bin('??', contexts, {

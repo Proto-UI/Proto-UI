@@ -500,7 +500,8 @@ export function admitFlutter(
         axis.mode === 'both' &&
         (axis.policies?.activation === 'directional' ||
           axis.policies?.contactBasis === 'cancel-on-extent-change' ||
-          axis.meta?.regions?.travelRole)
+          axis.meta?.regions?.travelRole ||
+          axis.meta?.regions?.deltaBasisRole)
       )
         reject('host-lowering', axis.source, 'Flutter: an axis policy for one axis on both.', [
           body.id,

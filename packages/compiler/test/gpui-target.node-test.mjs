@@ -571,6 +571,60 @@ function verticalAxisProbe() {
   return produced.component;
 }
 
+/** A track of 100px with two panes, 20px and 30px wide, that a contact begins on. */
+function axisPanesProbe() {
+  const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
+  const entry = fileURLToPath(new URL('./__gpui_axis_panes.proto.ts', import.meta.url));
+  const source = `
+    import { createAnatomyFamily, definePrototype, tw, type AxisSample } from '@proto.ui/core/authoring';
+    const family = createAnatomyFamily('AxisPanes', { roles: { root: {}, pane: {} } });
+    const Narrow = definePrototype({ name: 'narrow-pane', setup(def) {
+      def.anatomy.claim(family, { role: 'pane' });
+      def.rule({ when: () => true, style: tw('h-5 w-5') });
+      return (view) => view.el('div');
+    } });
+    const Wide = definePrototype({ name: 'wide-pane', setup(def) {
+      def.anatomy.claim(family, { role: 'pane' });
+      def.rule({ when: () => true, style: tw('h-5 w-7.5') });
+      return (view) => view.el('div');
+    } });
+    export default definePrototype({
+      name: 'axis-panes',
+      setup(def) {
+        const dragged = def.expose.event<AxisSample>('dragged');
+        def.anatomy.claim(family, { role: 'root' });
+        def.rule({ when: () => true, style: tw('flex h-5 w-25') });
+        def.view.axis({
+          mode: 'horizontal',
+          family,
+          originRole: 'pane',
+          deltaBasisRole: 'pane',
+          onSample: def.action<[AxisSample], void>('onAxis', (run, sample) => {
+            run.emit(dragged, sample);
+          }),
+        });
+        return (view) => view.el('div', {}, [
+          view.child(Narrow, { key: 'a', props: {} }),
+          view.child(Wide, { key: 'b', props: {} }),
+        ]);
+      },
+    });
+  `;
+  const prog = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: repoRoot,
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    sourceOverrides: { [entry]: source },
+  });
+  const produced = produceComponentIR(prog, {
+    fileName: entry,
+    publicName: 'AxisPanes',
+    exportName: 'default',
+  });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  return produced.component;
+}
+
 function packageSources(tables, name) {
   return tables
     .filter((table) => /^name = "([^"\r\n]+)"\r?$/m.exec(table)?.[1] === name)
@@ -1167,6 +1221,7 @@ test('external Rust consumer renders and interacts with generated views in headl
         'Placed'
       ).component,
     ],
+    ['view_axis_panes', axisPanesProbe()],
     ['view_axis_surface', axisGestureSurfaceProbe()],
     ['view_axis_vertical', verticalAxisProbe()],
     ['scroll_box', scrollBox.component],

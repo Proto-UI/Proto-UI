@@ -225,6 +225,132 @@ test('a directional axis drags the thumb and leaves the press alone', async (t) 
       });
 });
 
+const SHARES = `mode: 'horizontal', family, originRole: 'pane', deltaBasisRole: 'pane'`;
+
+/** A row of two panes, 20px and 30px wide, in a track of 100px. */
+function panes(axis) {
+  const file = fileURLToPath(fixture);
+  const result = produceComponentIR(
+    createProtoProgram({
+      rootNames: [file],
+      project: fileURLToPath(new URL('tsconfig.json', fixture)),
+      sourceOverrides: {
+        [file]: `import { createAnatomyFamily, definePrototype, text, type AxisSample } from '@proto.ui/core/authoring';
+          const family = createAnatomyFamily('Panes', { roles: { root: {}, pane: {} } });
+          export const Pane = definePrototype({ name: 'pane', setup(def) {
+            def.anatomy.claim(family, { role: 'pane' });
+            return view => view.el('span');
+          } });
+          export const Panes = definePrototype({ name: 'panes', setup(def) {
+            const log = def.state.define<string>('log', { initialize: () => '' });
+            def.anatomy.claim(family, { role: 'root' });
+            def.view.axis({ ${axis}, contactBasis: 'cancel-on-extent-change',
+              onSample: def.action<[AxisSample], void>('drag', (run, sample) => {
+                run.set(log, run.get(log) + ' ' + sample.phase + sample.reason + ':' + text.fromNumber(sample.originIndex)
+                  + (sample.totalX === 0.5 ? ':half' : ''));
+              }) });
+            return view => view.el('div', {}, [view.slot(), view.get(log)]);
+          } });
+          export default definePrototype({ name: 'panes-demo', setup() {
+            return view => view.el('div', {}, [
+              view.child(Panes, { key: 'panes', props: {} }),
+              view.child(Pane, { key: 'pane', props: {} }),
+            ]);
+          } });`,
+      },
+    }),
+    { fileName: file, publicName: 'PanesDemo' }
+  );
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  return result.component;
+}
+
+async function tracePanes({ target }) {
+  const { createElement, createRoot, flushSync, createApp, h, Vue, Panes, Pane } = window.consumer;
+  const host = document.body.appendChild(document.createElement('main'));
+  if (target === 'react') {
+    flushSync(() =>
+      createRoot(host).render(createElement(Panes, null, createElement(Pane), createElement(Pane)))
+    );
+  } else if (target === 'vue2') {
+    new Vue({ render: (create) => create(Panes, [create(Pane), create(Pane)]) }).$mount(
+      host.appendChild(document.createElement('div'))
+    );
+  } else if (target === 'vue3') {
+    createApp({ render: () => h(Panes, () => [h(Pane), h(Pane)]) }).mount(host);
+  } else {
+    customElements.define('two-panes', Panes);
+    customElements.define('one-pane', Pane);
+    const element = document.createElement('two-panes');
+    element.append(document.createElement('one-pane'), document.createElement('one-pane'));
+    host.append(element);
+  }
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+  await settle();
+  // A pane is an empty root, so its custom element is the pane.
+  const panes = [...host.querySelectorAll(target === 'web-components' ? 'one-pane' : 'span')];
+  const root = panes[0].closest('div');
+  Object.assign(root.style, { position: 'fixed', left: 0, top: 0, width: '100px', height: '20px' });
+  panes.forEach((pane, index) =>
+    Object.assign(pane.style, {
+      position: 'absolute',
+      left: `${index * 20}px`,
+      width: `${20 + index * 10}px`,
+      height: '20px',
+    })
+  );
+  root.setPointerCapture = root.releasePointerCapture = () => {};
+  root.hasPointerCapture = () => false;
+  const drag = async (from, during) => {
+    const before = root.textContent;
+    const send = (type, element, clientX) =>
+      element.dispatchEvent(
+        new PointerEvent(type, {
+          clientX,
+          clientY: 10,
+          pointerId: 1,
+          isPrimary: true,
+          bubbles: true,
+          composed: true,
+        })
+      );
+    send('pointerdown', document.elementFromPoint(from, 10), from);
+    send('pointermove', root, from + 25);
+    await during?.();
+    send('pointerup', root, from + 25);
+    await settle();
+    return root.textContent.slice(before.length).trim();
+  };
+  return [
+    await drag(10),
+    await drag(30),
+    await drag(70),
+    await drag(30, () => (panes[0].style.width = '10px')),
+  ];
+}
+
+test('a contact tells the part it began on and moves in shares of the named parts', async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const program = panes(SHARES);
+  for (const target of Object.keys(emitters))
+    await t.test(target, async () => {
+      const module = emitters[target](program);
+      typecheckNativeModule(module, target);
+      assert.deepEqual(
+        await inputTraces(browser, target, ['Panes', 'Pane'], { drag: module }, tracePanes),
+        {
+          drag: [
+            'start:0 move:0:half end:0:half',
+            'start:1 move:1:half end:1:half',
+            'start:-1 move:-1:half end:-1:half',
+            'start:1 move:1:half cancelbasis-changed:1:half',
+          ],
+        }
+      );
+    });
+});
+
 test('an axis whose options the printer cannot combine is rejected', () => {
   for (const [axis, reason] of [
     [`mode: 'horizontal', family, inputRole: 'thumb'`, /an axis that listens to another part/],
@@ -233,6 +359,7 @@ test('an axis whose options the printer cannot combine is rejected', () => {
       /an axis that measures another part and the travel in it/,
     ],
     [`mode: 'both', activation: 'directional'`, /an axis policy for one axis on both/],
+    [`mode: 'both', family, deltaBasisRole: 'thumb'`, /an axis policy for one axis on both/],
   ])
     for (const target of Object.keys(emitters))
       assert.throws(() => emitters[target](dragSwitch(axis)), reason);

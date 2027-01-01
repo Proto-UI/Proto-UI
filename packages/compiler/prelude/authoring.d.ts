@@ -606,6 +606,11 @@ export type AxisSample = Stamped<{
    * share that is drawn, from 0 to 1. -1 when nothing is on its way.
    */
   layoutProgress: number;
+  /**
+   * With `originRole`: the place of the part that the contact began on, in the order of
+   * `partsOf`. -1 when it began on none, and without the option.
+   */
+  originIndex: number;
   x: number;
   y: number;
   distanceX: number;
@@ -976,6 +981,13 @@ export interface ViewDefinition {
     inputRole?: keyof R & string;
     geometryRole?: keyof R & string;
     travelRole?: keyof R & string;
+    /** The parts that a contact can begin on. `originIndex` of a sample names the part. */
+    originRole?: keyof R & string;
+    /**
+     * The parts whose sizes together are the whole way of a movement: `deltaX` and `totalX` are
+     * shares of their sum. Without it they are shares of the measured part. One axis only.
+     */
+    deltaBasisRole?: keyof R & string;
     epoch?: NumIn;
     onSample: Handler<AxisSample>;
   }): void;

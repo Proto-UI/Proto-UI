@@ -386,7 +386,7 @@ test('axis regions name declared roles of a declared family', () => {
     error.source?.file === source.file &&
     message.test(error.message);
   assert.throws(() => validate({ family: 'unknown' }), located(/Axis regions .* family/));
-  for (const name of ['inputRole', 'geometryRole', 'travelRole'])
+  for (const name of ['inputRole', 'geometryRole', 'travelRole', 'originRole', 'deltaBasisRole'])
     for (const invalid of ['elsewhere', 'unknown', '', null])
       assert.throws(
         () => validate({ family: 'slider', [name]: invalid }),

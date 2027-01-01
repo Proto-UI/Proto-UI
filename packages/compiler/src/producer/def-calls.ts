@@ -1047,7 +1047,7 @@ function defViewCapability(
       regions: { family: family.id, inputRole: role },
     });
   } else if (method === 'axis') {
-    const regions = ['inputRole', 'geometryRole', 'travelRole'];
+    const regions = ['inputRole', 'geometryRole', 'travelRole', 'originRole', 'deltaBasisRole'];
     const fv = pick(o, 'family');
     let named: Record<string, string> | undefined;
     if (fv !== undefined) {

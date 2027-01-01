@@ -193,7 +193,7 @@ Input on GPUI differs from the Web targets in these ways:
 - **Element ids.** An accessible `id` names nothing on GPUI and leaves a warning.
 - **`focusScope`.** When the layer opens, the focus goes to its first tab stop, or to the content. GPUI itself shows a ring after a key and none after a press, so `reason` changes nothing. A scope without a boundary on the same root is refused.
 - **Focus trap.** With `trap`, a focus that lands outside comes back to the first stop, unless a later layer has it. With `loop`, Tab goes round; without it, Tab stops at the ends. `restore: 'previous'` gives the focus back as the layer closes, if it is still inside. A layer that is removed while open gives nothing back.
-- **Axis limits.** `travelRole` measures parts of the family from any of its parts. Outside its family such an axis takes no drag. An axis can measure another part through `geometryRole`, but then has no `travelRole`. It listens to its own part only. Multi-touch pointer-ID leases are refused.
+- **Axis limits.** `travelRole` measures parts of the family from any of its parts. Outside its family such an axis takes no drag. An axis can measure another part through `geometryRole`, but then has no `travelRole`. It listens to its own part only. `originRole` names the last part under the press. A press beside the axis starts no drag, even on a part that stands out of it. Multi-touch pointer-ID leases are refused.
 - **Directional gestures.** A directional gesture follows the mouse only: GPUI offers a finger before its direction is known, and taking it would lose taps and scrolling.
 
 ## Updates and disposal

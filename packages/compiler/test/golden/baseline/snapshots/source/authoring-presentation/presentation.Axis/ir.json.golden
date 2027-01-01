@@ -289,6 +289,15 @@
           }
         },
         {
+          "name": "originIndex",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1340,
+            "end": 1379
+          }
+        },
+        {
           "name": "phase",
           "type": "text",
           "source": {

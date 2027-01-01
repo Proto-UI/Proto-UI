@@ -188,6 +188,7 @@ export const GPUI_NATIVE_CASES = [
   /^test positioning::a_surface_over_its_anchor_starts_at_the_edge_with_more_room \.\.\. ok\r?$/m,
   /^test positioning::the_arrow_points_at_the_anchor_or_stays_away_from_the_corners \.\.\. ok\r?$/m,
   /^test view_axis::both_axis_captured_drag_matches_canonical_ratios_deltas_and_outside_bounds_capture \.\.\. ok\r?$/m,
+  /^test view_axis::a_contact_tells_its_part_and_moves_in_shares_of_the_named_parts \.\.\. ok\r?$/m,
   /^test view_axis::the_innermost_gesture_takes_the_mouse_and_a_lost_release_ends_it \.\.\. ok\r?$/m,
   /^test view_axis::contact_facts_are_physical_pixels_with_keys_and_press_count_for_mouse_and_touch \.\.\. ok\r?$/m,
   /^test view_axis::disabled_read_only_rtl_and_epoch_cancel_active_drag_and_directional_activation_recognizes_axis \.\.\. ok\r?$/m,
