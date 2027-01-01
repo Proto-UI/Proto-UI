@@ -3,35 +3,6 @@ import type { TextEditing, TextEditingPolicy } from '../input/text-editing';
 import { FIELD_LABEL_PAIR } from './authoring';
 import { setupFieldControl, setupFieldPolicy } from './control-setup';
 
-type TextFieldControl = ReturnType<typeof setupTextFieldControl>;
-
-/** Skins read what the Field lends from the binding. The editor's own states are the part's. */
-export function projectTextFieldControl(
-  captured: {
-    stateHandles?: Record<string, unknown>;
-    getAsHookHandle?: (name: string) => unknown;
-  },
-  name: string
-): TextFieldControl {
-  const { invalid, pending, required, ...stateHandles } = captured.stateHandles!;
-  const binding = {
-    state: {
-      ...stateHandles,
-      invalid,
-      pending,
-      fieldDisabled: stateHandles.disabled,
-      fieldReadOnly: stateHandles.readOnly,
-      fieldRequired: required,
-    },
-  };
-  return {
-    ...captured,
-    stateHandles,
-    render: () => null,
-    getAsHookHandle: (key: string) => (key === name ? binding : captured.getAsHookHandle?.(key)),
-  } as unknown as TextFieldControl;
-}
-
 /** Makes a text editor the control of the Field around it. Alone it keeps its own policy. */
 export function setupTextFieldControl(
   def: Definition,
@@ -112,5 +83,10 @@ export function setupTextFieldControl(
     }),
     FIELD_LABEL_PAIR
   );
-  return { ...editing, invalid: field.invalid, pending: field.pending, required: field.required };
+  return {
+    ...editing,
+    invalid: field.invalid,
+    pending: field.pending,
+    fieldRequired: field.required,
+  };
 }

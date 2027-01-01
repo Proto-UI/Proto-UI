@@ -1,6 +1,7 @@
 import { defineAsHook, definePrototype } from '@proto.ui/core/authoring';
 import { setupInputEditor } from '../input/root.proto';
-import { projectTextFieldControl, setupTextFieldControl } from './text-control';
+import { projectFieldControl } from './control-setup';
+import { setupTextFieldControl } from './text-control';
 
 export const asFieldTextControl = defineAsHook({
   name: 'as-field-text-control',
@@ -15,7 +16,7 @@ export const asFieldTextControl = defineAsHook({
     );
     return control;
   },
-  projectHandle: (captured) => projectTextFieldControl(captured, 'as-field-control'),
+  projectHandle: (captured) => projectFieldControl(captured, 'as-field-control', () => null),
 });
 
 export default definePrototype({

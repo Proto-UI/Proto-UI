@@ -5,7 +5,9 @@ import {
   type DerivedHandle,
   type Focusable,
   type PropHandle,
+  type Renderer,
   type StateHandle,
+  type TemplateNode,
 } from '@proto.ui/core/authoring';
 import { FIELD_CONTEXT, FIELD_FAMILY } from './authoring';
 
@@ -170,4 +172,32 @@ export function setupFieldControl<T>(
     pending,
     notify: report,
   };
+}
+
+/** 0.3 skins read what the Field lends from a binding. The other states are the part's own. */
+export function projectFieldControl<
+  Captured extends {
+    stateHandles?: Record<string, unknown>;
+    getAsHookHandle?: (name: string) => unknown;
+  },
+>(captured: Captured, name: string, render: (renderer: Renderer) => TemplateNode | null) {
+  const { invalid, pending, fieldRequired, required, ...own } = captured.stateHandles!;
+  // A choice has a requirement of its own. A text only borrows the one of its Field.
+  const stateHandles = fieldRequired ? own : { ...own, required };
+  const binding = {
+    state: {
+      ...stateHandles,
+      invalid,
+      pending,
+      fieldDisabled: stateHandles.disabled,
+      fieldReadOnly: stateHandles.readOnly,
+      fieldRequired: fieldRequired ?? required,
+    },
+  };
+  return {
+    ...captured,
+    stateHandles,
+    render,
+    getAsHookHandle: (key: string) => (key === name ? binding : captured.getAsHookHandle?.(key)),
+  } as never;
 }

@@ -119,19 +119,34 @@ export type {
   FieldSelectTriggerAsHookContract,
 } from './select-trigger.proto';
 
-export { default as fieldSwitch, asFieldSwitch } from './switch.proto';
-export type {
-  FieldSwitchProps,
-  FieldSwitchExposes,
-  FieldSwitchAsHookContract,
-} from './switch.proto';
-
-export { default as fieldCheckbox, asFieldCheckbox } from './checkbox.proto';
-export type {
+import switchProto, { asFieldSwitch as switchHook } from './switch.proto';
+import checkboxProto, { asFieldCheckbox as checkboxHook } from './checkbox.proto';
+import type {
   FieldCheckboxProps,
   FieldCheckboxExposes,
   FieldCheckboxAsHookContract,
-} from './checkbox.proto';
+  FieldSwitchProps,
+  FieldSwitchExposes,
+  FieldSwitchAsHookContract,
+} from './types';
+export const fieldSwitch = switchProto as unknown as Prototype<
+  FieldSwitchProps,
+  FieldSwitchExposes
+>;
+export const asFieldSwitch = switchHook as unknown as AsHookCaller<
+  FieldSwitchProps,
+  FieldSwitchExposes,
+  FieldSwitchAsHookContract
+>;
+export const fieldCheckbox = checkboxProto as unknown as Prototype<
+  FieldCheckboxProps,
+  FieldCheckboxExposes
+>;
+export const asFieldCheckbox = checkboxHook as unknown as AsHookCaller<
+  FieldCheckboxProps,
+  FieldCheckboxExposes,
+  FieldCheckboxAsHookContract
+>;
 import radioGroupProto, { asFieldRadioGroup as radioGroupHook } from './radio-group.proto';
 import type {
   FieldRadioGroupProps,

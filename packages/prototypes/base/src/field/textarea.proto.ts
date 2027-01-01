@@ -1,6 +1,7 @@
 import { defineAsHook, definePrototype } from '@proto.ui/core/authoring';
 import { setupTextareaEditor } from '../textarea/root.proto';
-import { projectTextFieldControl, setupTextFieldControl } from './text-control';
+import { projectFieldControl } from './control-setup';
+import { setupTextFieldControl } from './text-control';
 
 export const asFieldTextarea = defineAsHook({
   name: 'as-field-textarea',
@@ -17,7 +18,8 @@ export const asFieldTextarea = defineAsHook({
     def.observe([props.labelledBy, props.describedBy], check);
     return setupTextFieldControl(def, (policy) => setupTextareaEditor(def, policy));
   },
-  projectHandle: (captured) => projectTextFieldControl(captured, 'as-optional-field-control'),
+  projectHandle: (captured) =>
+    projectFieldControl(captured, 'as-optional-field-control', () => null),
 });
 
 export default definePrototype({

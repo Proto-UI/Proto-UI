@@ -1,28 +1,27 @@
-import { defineAsHook, definePrototype, type ExposeState } from '@proto.ui/core';
-import { setupCheckboxRoot } from './checkbox-legacy';
-import type {
-  CheckboxRootProps,
-  CheckboxRootExposes,
-  CheckboxRootAsHookContract,
-} from '../checkbox/types';
-import type { FieldControlBindingProps, FieldControlBindingHandles } from './types';
-export type FieldCheckboxProps = CheckboxRootProps & FieldControlBindingProps;
-export type FieldCheckboxExposes = CheckboxRootExposes & {
-  invalid: ExposeState<boolean>;
-  pending: ExposeState<boolean>;
-};
-export type FieldCheckboxAsHookContract = CheckboxRootAsHookContract & {
-  asHooks: { 'as-optional-field-control': FieldControlBindingHandles };
-};
-export const asFieldCheckbox = defineAsHook<
-  FieldCheckboxProps,
-  FieldCheckboxExposes,
-  FieldCheckboxAsHookContract
->({
+import { defineAsHook, definePrototype, type Renderer } from '@proto.ui/core/authoring';
+import { setupCheckboxRoot } from '../checkbox/root.proto';
+import { setupCheckedFieldControl } from './choice-report';
+import { projectFieldControl } from './control-setup';
+
+/** A Checkbox that is the control of the Field around it. */
+export const asFieldCheckbox = defineAsHook({
   name: 'as-field-checkbox',
-  setup: (def) => setupCheckboxRoot(def, { fieldBinding: true }),
+  setup(def) {
+    const { field, ...box } = setupCheckedFieldControl(def, (policy) =>
+      setupCheckboxRoot(def, policy)
+    );
+    return { ...box, invalid: field.invalid, pending: field.pending };
+  },
+  projectHandle: (captured) =>
+    projectFieldControl(captured, 'as-optional-field-control', (renderer: Renderer) =>
+      renderer.slot()
+    ),
 });
-export default definePrototype<FieldCheckboxProps, FieldCheckboxExposes>({
+
+export default definePrototype({
   name: 'base-field-checkbox',
-  setup: (def) => setupCheckboxRoot(def, { fieldBinding: true }),
+  setup() {
+    asFieldCheckbox();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });

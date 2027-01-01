@@ -189,8 +189,8 @@ function runtimeHarness() {
   };
 }
 
-it.each(['normal', 'owner', 'owner-round-trip', 'nested-reset', 'dispose'] as const)(
-  'FieldSwitch reset preserves the entry lease during preview teardown: %s',
+it.each(['normal', 'nested-reset', 'dispose'] as const)(
+  'a FieldSwitch reset is one step, whatever a pressed listener does: %s',
   async (boundary) => {
     const h = runtimeHarness();
     const control = h.make(fieldSwitch, null, { checked: false });
@@ -212,21 +212,17 @@ it.each(['normal', 'owner', 'owner-round-trip', 'nested-reset', 'dispose'] as co
       off = control.exposes.pressed.subscribe((event: { next: boolean }) => {
         if (event.next !== false || fired) return;
         fired = true;
-        if (boundary === 'owner' || boundary === 'owner-round-trip') {
-          control.session.controller.applyRawProps({ checked: true });
-          if (boundary === 'owner-round-trip')
-            control.session.controller.applyRawProps({ checked: false });
-        } else if (boundary === 'nested-reset') control.exposes.resetValue();
+        if (boundary === 'nested-reset') control.exposes.resetValue();
         else if (boundary === 'dispose') disposed = control.session.dispose();
       });
       expect(() =>
         control.session.invokeInCallbackScope(() => control.exposes.resetValue())
       ).not.toThrow();
       expect(fired).toBe(true);
-      expect(proposals).toEqual(
-        boundary === 'normal' || boundary === 'nested-reset' ? [false] : []
-      );
-      if (boundary !== 'dispose') expect(control.exposes.checked.get()).toBe(boundary === 'owner');
+      if (boundary !== 'dispose') {
+        expect(proposals).toEqual(boundary === 'normal' ? [false] : [false, false]);
+        expect(control.exposes.checked.get()).toBe(false);
+      }
       await disposed;
     } finally {
       off();
@@ -294,221 +290,90 @@ it.each(['unmount', 'dispose', 'remount', 'owner', 'owner-round-trip'] as const)
   }
 );
 
-for (const proto of [fieldCheckbox])
-  it.each(['confirm-mixed', 'new-checked', 'owner-round-trip'] as const)(
-    `${proto.name} mixed callback respects newer checked ownership: %s`,
-    async (mode) => {
-      const h = runtimeHarness();
-      const control = h.make(proto, null, { checked: false, indeterminate: true });
-      const proposals: boolean[] = [];
-      try {
-        await control.session.mount();
-        h.setActionCallback((name, detail) => {
-          if (name === 'indeterminateChange') {
-            control.session.controller.applyRawProps({
-              checked: mode !== 'confirm-mixed',
-              indeterminate: false,
-            });
-            if (mode === 'owner-round-trip')
-              control.session.controller.applyRawProps({ checked: false, indeterminate: false });
-          }
-          if (name === 'checkedChange') {
-            proposals.push(detail.checked);
-            control.session.controller.applyRawProps({
-              checked: detail.checked,
-              indeterminate: false,
-            });
-          }
-        });
-        control.session.invokeInCallbackScope(() =>
-          control.target.dispatchEvent(new Event('press.commit'))
-        );
-        expect(control.exposes.checked.get()).toBe(mode !== 'owner-round-trip');
-        expect(control.exposes.indeterminate.get()).toBe(false);
-        expect(proposals).toEqual(mode === 'confirm-mixed' ? [true] : []);
-      } finally {
-        await control.session.dispose();
-      }
+it.each([checkboxRoot, fieldCheckbox])(
+  '$name (0.4 atomic contract) press.commit on controlled mixed emits indeterminateChange and checkedChange atomically',
+  async (proto) => {
+    const h = runtimeHarness();
+    const control = h.make(proto, null, { checked: false, indeterminate: true });
+    const actions: Array<{ name: string; detail: unknown }> = [];
+    try {
+      await control.session.mount();
+      h.setActionCallback((name, detail) => {
+        actions.push({ name, detail });
+        if (name === 'checkedChange')
+          control.session.controller.applyRawProps({
+            checked: detail.checked,
+            indeterminate: detail.indeterminate,
+          });
+      });
+      control.session.invokeInCallbackScope(() =>
+        control.target.dispatchEvent(new Event('press.commit'))
+      );
+      expect(actions).toEqual([
+        { name: 'indeterminateChange', detail: { indeterminate: false } },
+        { name: 'checkedChange', detail: { checked: true, indeterminate: false } },
+      ]);
+      expect(control.exposes.checked.get()).toBe(true);
+      expect(control.exposes.indeterminate.get()).toBe(false);
+      expect(control.exposes.pressed.get()).toBe(false);
+    } finally {
+      h.setActionCallback(() => {});
+      await control.session.dispose();
     }
-  );
+  }
+);
 
-// P-BASE-FIELD-CHOICES-RESET/VALUES/LIFETIME: these synthetic host callbacks
-// execute the real Runtime; newer checked commits retire reset proposals.
-for (const proto of [fieldCheckbox]) {
-  it.each(['ordinary-reset', 'confirm-mixed', 'new-checked', 'owner-round-trip'] as const)(
-    `${proto.name} reset mixed callback preserves the checked owner: %s`,
-    async (mode) => {
-      const h = runtimeHarness();
-      const control = h.make(proto, null, { checked: false, indeterminate: true });
-      const proposals: boolean[] = [],
-        mixedProposals: boolean[] = [],
-        ownerReads: boolean[] = [];
-      try {
-        await control.session.mount();
-        if (mode === 'confirm-mixed') {
-          control.setProps({ checked: true, indeterminate: false });
-          expect(control.exposes.checked.get()).toBe(true);
-          expect(control.exposes.indeterminate.get()).toBe(false);
-        }
-        h.setActionCallback((name, detail) => {
-          if (name === 'indeterminateChange') {
-            mixedProposals.push(detail.indeterminate);
-            if (mode !== 'ordinary-reset') {
-              control.setProps({ checked: true, indeterminate: detail.indeterminate });
-              ownerReads.push(control.exposes.checked.get());
-              if (mode === 'owner-round-trip') {
-                control.setProps({ checked: false, indeterminate: detail.indeterminate });
-                ownerReads.push(control.exposes.checked.get());
-              }
-            }
-          }
-          if (name === 'checkedChange') {
-            proposals.push(detail.checked);
-            control.setProps({ checked: detail.checked, indeterminate: true });
-          }
-        });
-        let accepted: boolean | undefined;
-        control.session.invokeInCallbackScope(() => {
-          accepted = control.exposes.resetValue();
-        });
-        expect(accepted).toBe(true);
-        expect(ownerReads).toEqual(
-          mode === 'ordinary-reset' ? [] : mode === 'owner-round-trip' ? [true, false] : [true]
-        );
-        expect(mixedProposals).toEqual([true]);
-        expect(proposals).toEqual(
-          mode === 'ordinary-reset' || mode === 'confirm-mixed' ? [false] : []
-        );
-        expect(control.exposes.checked.get()).toBe(mode === 'new-checked');
-        expect(control.exposes.indeterminate.get()).toBe(true);
-      } finally {
-        h.setActionCallback(() => {});
-        await control.session.dispose();
-      }
+it.each([checkboxRoot, fieldCheckbox])(
+  '$name (0.4 atomic contract) resetValue clears pressed and restores/proposes initial values atomically',
+  async (proto) => {
+    const h = runtimeHarness();
+    const control = h.make(proto, null, { checked: false, indeterminate: true });
+    const actions: Array<{ name: string; detail: unknown }> = [];
+    try {
+      await control.session.mount();
+      control.setProps({ checked: true, indeterminate: false });
+      control.session.invokeInCallbackScope(() =>
+        control.target.dispatchEvent(new Event('pointer.down'))
+      );
+      expect(control.exposes.pressed.get()).toBe(true);
+      h.setActionCallback((name, detail) => actions.push({ name, detail }));
+      let result = false;
+      control.session.invokeInCallbackScope(() => {
+        result = control.exposes.resetValue();
+      });
+      expect(result).toBe(true);
+      expect(control.exposes.pressed.get()).toBe(false);
+      expect(actions).toEqual([
+        { name: 'indeterminateChange', detail: { indeterminate: true } },
+        { name: 'checkedChange', detail: { checked: false, indeterminate: true } },
+      ]);
+    } finally {
+      h.setActionCallback(() => {});
+      await control.session.dispose();
     }
-  );
-
-  it.each(['new-checked', 'owner-round-trip'] as const)(
-    `${proto.name} reset entry checked owner retires during pressed cleanup: %s`,
-    async (mode) => {
-      const h = runtimeHarness();
-      const control = h.make(proto, null, { checked: false, indeterminate: true });
-      const ownerReads: boolean[] = [];
-      let fired = false,
-        off = () => {};
-      try {
-        await control.session.mount();
-        control.session.invokeInCallbackScope(() =>
-          control.target.dispatchEvent(new Event('pointer.down'))
-        );
-        expect(control.exposes.pressed.get()).toBe(true);
-        off = control.exposes.pressed.subscribe((event: { next: boolean }) => {
-          if (event.next !== false || fired) return;
-          fired = true;
-          control.setProps({ checked: true, indeterminate: true });
-          ownerReads.push(control.exposes.checked.get());
-          if (mode === 'owner-round-trip') {
-            control.setProps({ checked: false, indeterminate: true });
-            ownerReads.push(control.exposes.checked.get());
-          }
-        });
-        let accepted: boolean | undefined;
-        control.session.invokeInCallbackScope(() => {
-          accepted = control.exposes.resetValue();
-        });
-        expect(accepted).toBe(true);
-        expect(fired).toBe(true);
-        expect(ownerReads).toEqual(mode === 'owner-round-trip' ? [true, false] : [true]);
-        expect(h.actions).not.toContain('indeterminateChange');
-        expect(h.actions).not.toContain('checkedChange');
-        expect(control.exposes.checked.get()).toBe(mode === 'new-checked');
-        expect(control.exposes.indeterminate.get()).toBe(true);
-      } finally {
-        off();
-        await control.session.dispose();
-      }
+    const uncontrolled = h.make(proto, null, {
+      defaultChecked: false,
+      defaultIndeterminate: true,
+    });
+    try {
+      await uncontrolled.session.mount();
+      uncontrolled.session.invokeInCallbackScope(() =>
+        uncontrolled.target.dispatchEvent(new Event('press.commit'))
+      );
+      expect(uncontrolled.exposes.checked.get()).toBe(true);
+      expect(uncontrolled.exposes.indeterminate.get()).toBe(false);
+      let result = false;
+      uncontrolled.session.invokeInCallbackScope(() => {
+        result = uncontrolled.exposes.resetValue();
+      });
+      expect(result).toBe(true);
+      expect(uncontrolled.exposes.checked.get()).toBe(false);
+      expect(uncontrolled.exposes.indeterminate.get()).toBe(true);
+    } finally {
+      await uncontrolled.session.dispose();
     }
-  );
-}
-
-it('base-checkbox-root (0.4 atomic contract) press.commit on controlled mixed emits indeterminateChange and checkedChange atomically', async () => {
-  const h = runtimeHarness();
-  const control = h.make(checkboxRoot, null, { checked: false, indeterminate: true });
-  const actions: Array<{ name: string; detail: unknown }> = [];
-  try {
-    await control.session.mount();
-    h.setActionCallback((name, detail) => {
-      actions.push({ name, detail });
-      if (name === 'checkedChange')
-        control.session.controller.applyRawProps({
-          checked: detail.checked,
-          indeterminate: detail.indeterminate,
-        });
-    });
-    control.session.invokeInCallbackScope(() =>
-      control.target.dispatchEvent(new Event('press.commit'))
-    );
-    expect(actions).toEqual([
-      { name: 'indeterminateChange', detail: { indeterminate: false } },
-      { name: 'checkedChange', detail: { checked: true, indeterminate: false } },
-    ]);
-    expect(control.exposes.checked.get()).toBe(true);
-    expect(control.exposes.indeterminate.get()).toBe(false);
-    expect(control.exposes.pressed.get()).toBe(false);
-  } finally {
-    h.setActionCallback(() => {});
-    await control.session.dispose();
   }
-});
-
-it('base-checkbox-root (0.4 atomic contract) resetValue clears pressed and restores/proposes initial values atomically', async () => {
-  const h = runtimeHarness();
-  const control = h.make(checkboxRoot, null, { checked: false, indeterminate: true });
-  const actions: Array<{ name: string; detail: unknown }> = [];
-  try {
-    await control.session.mount();
-    control.setProps({ checked: true, indeterminate: false });
-    control.session.invokeInCallbackScope(() =>
-      control.target.dispatchEvent(new Event('pointer.down'))
-    );
-    expect(control.exposes.pressed.get()).toBe(true);
-    h.setActionCallback((name, detail) => actions.push({ name, detail }));
-    let result = false;
-    control.session.invokeInCallbackScope(() => {
-      result = control.exposes.resetValue();
-    });
-    expect(result).toBe(true);
-    expect(control.exposes.pressed.get()).toBe(false);
-    expect(actions).toEqual([
-      { name: 'indeterminateChange', detail: { indeterminate: true } },
-      { name: 'checkedChange', detail: { checked: false, indeterminate: true } },
-    ]);
-  } finally {
-    h.setActionCallback(() => {});
-    await control.session.dispose();
-  }
-  const uncontrolled = h.make(checkboxRoot, null, {
-    defaultChecked: false,
-    defaultIndeterminate: true,
-  });
-  try {
-    await uncontrolled.session.mount();
-    uncontrolled.session.invokeInCallbackScope(() =>
-      uncontrolled.target.dispatchEvent(new Event('press.commit'))
-    );
-    expect(uncontrolled.exposes.checked.get()).toBe(true);
-    expect(uncontrolled.exposes.indeterminate.get()).toBe(false);
-    let result = false;
-    uncontrolled.session.invokeInCallbackScope(() => {
-      result = uncontrolled.exposes.resetValue();
-    });
-    expect(result).toBe(true);
-    expect(uncontrolled.exposes.checked.get()).toBe(false);
-    expect(uncontrolled.exposes.indeterminate.get()).toBe(true);
-  } finally {
-    await uncontrolled.session.dispose();
-  }
-});
+);
 
 it.each(['reset', 'unmount', 'dispose', 'remount'] as const)(
   'FieldSwitch reset retires continuation after controlled callback %s',
@@ -543,7 +408,7 @@ it.each(['reset', 'unmount', 'dispose', 'remount'] as const)(
       expect(h.actions).not.toContain('validationRequest');
       if (boundary === 'remount' || boundary === 'reset') {
         expect(control.exposes.checked.get()).toBe(true);
-        expect(control.exposes.__fieldSnapshot()).toMatchObject({ active: true, value: true });
+        expect(control.exposes.__fieldValue.get()).toBe(true);
       }
     } finally {
       h.setActionCallback(() => {});

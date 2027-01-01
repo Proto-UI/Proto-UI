@@ -14,6 +14,12 @@ import type {
   RadioGroupRootProps,
 } from '../radio-group/types';
 import type {
+  CheckboxRootAsHookContract,
+  CheckboxRootExposes,
+  CheckboxRootProps,
+} from '../checkbox/types';
+import type { SwitchRootAsHookContract, SwitchRootExposes, SwitchRootProps } from '../switch/types';
+import type {
   ObservedStateHandle,
   BorrowedStateHandle,
   ExposeEvent,
@@ -201,6 +207,23 @@ export type FieldValidityAsHookContract = {
   >;
 };
 
+export type FieldCheckboxProps = CheckboxRootProps & FieldControlBindingProps;
+export type FieldCheckboxExposes = CheckboxRootExposes & {
+  invalid: ExposeState<boolean>;
+  pending: ExposeState<boolean>;
+};
+export type FieldCheckboxAsHookContract = CheckboxRootAsHookContract & {
+  asHooks: { 'as-optional-field-control': Pick<FieldControlBindingHandles, 'state'> };
+};
+export type FieldSwitchProps = SwitchRootProps & FieldControlBindingProps;
+export type FieldSwitchExposes = SwitchRootExposes & {
+  invalid: ExposeState<boolean>;
+  pending: ExposeState<boolean>;
+  resetValue: ExposeMethod<() => boolean>;
+};
+export type FieldSwitchAsHookContract = SwitchRootAsHookContract & {
+  asHooks: { 'as-optional-field-control': Pick<FieldControlBindingHandles, 'state'> };
+};
 export type FieldRadioGroupProps = RadioGroupRootProps & FieldControlBindingProps;
 export type FieldRadioGroupExposes = RadioGroupRootExposes & {
   invalid: ExposeState<boolean>;
