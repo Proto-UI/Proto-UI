@@ -6,6 +6,7 @@ import {
   type FocusRoving,
   type KeyFacts,
   type OverlayViewHandle,
+  type PropHandle,
   type ReadHandle,
   type StateHandle,
 } from '@proto.ui/core/authoring';
@@ -39,6 +40,8 @@ export function menuPanel(
   overlay: OverlayViewHandle;
   presence: OverlayPresence;
   entry: MenuEntry;
+  /** Authored anchor side, before collision resolution. */
+  side: PropHandle<'top' | 'right' | 'bottom' | 'left'>;
 } {
   const props = def.props.define({
     side: {
@@ -117,14 +120,17 @@ export function menuPanel(
   });
   def.view.focusScope({ entry: 'manual', restore: 'none' });
   const presence = menuPresence(def, open, options.timing);
-  return { roving, overlay, presence, entry };
+  return { roving, overlay, presence, entry, side: props.side };
 }
 
 export function setupMenuContent(
   def: Definition,
   menu: ActionMenu,
   timing?: OverlayTiming
-): OverlayPresence & { open: StateHandle<boolean> } {
+): OverlayPresence & {
+  open: StateHandle<boolean>;
+  side: PropHandle<'top' | 'right' | 'bottom' | 'left'>;
+} {
   const { family, opensAt } = menu;
   def.anatomy.claim(family, { role: 'content' });
   const parent = def.context.consumeOptional(menu.context);
@@ -153,7 +159,7 @@ export function setupMenuContent(
     atPoint: def.state.define<boolean>('atPoint', { initialize: () => false }),
   };
   const level = def.derive<string>('panelLevel', () => '');
-  const { presence, entry } = menuPanel(def, family, open, {
+  const { presence, entry, side } = menuPanel(def, family, open, {
     side: 'bottom',
     align: opensAt === 'trigger' ? 'center' : 'start',
     offset: opensAt === 'trigger' ? 4 : 0,
@@ -239,5 +245,5 @@ export function setupMenuContent(
         dismiss(run, 'tab');
     })
   );
-  return { open, ...presence };
+  return { open, ...presence, side };
 }
