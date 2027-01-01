@@ -6,6 +6,7 @@ mod authoring_badge;
 mod bidi_text;
 mod calendar;
 mod captured_pair;
+mod carousel;
 mod context_source;
 mod context_menu;
 mod control_label;

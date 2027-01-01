@@ -205,6 +205,11 @@ export const GPUI_NATIVE_CASES = [
   /^test scroll::both_axes_report_their_facts_and_take_the_scroll_keys \.\.\. ok\r?$/m,
   /^test scroll_area::a_thumb_shows_where_the_surface_is_and_a_hand_leads_it \.\.\. ok\r?$/m,
   /^test scroll_area::two_scrollbars_leave_the_corner_and_a_thumb_without_a_way_is_absent \.\.\. ok\r?$/m,
+  /^test scroll::one_action_chooses_an_axis_and_where_to_go_on_it \.\.\. ok\r?$/m,
+  /^test scroll::another_axis_drops_what_waits_for_a_surface \.\.\. ok\r?$/m,
+  /^test scroll::what_comes_with_an_axis_waits_for_a_surface \.\.\. ok\r?$/m,
+  /^test carousel::a_hand_the_wheel_and_the_keys_lead_it_to_a_slide \.\.\. ok\r?$/m,
+  /^test carousel::an_owner_that_keeps_its_index_brings_the_place_back \.\.\. ok\r?$/m,
   /^test scroll::a_fact_of_the_horizontal_axis_follows_it \.\.\. ok\r?$/m,
   /^test list_detail_edit::workspace_list_detail_tabs_and_leave_during_pending_request \.\.\. ok\r?$/m,
   /^test list_detail_edit::record_editor_validation_failure_recovery_retry_and_retire_cancel \.\.\. ok\r?$/m,
@@ -254,6 +259,7 @@ export const GPUI_SEPARATE_PARTS = {
   'drawer': ['root', 'handle'],
   'tree': ['root', 'item'],
   'switch': ['root', 'thumb'],
+  'carousel': ['root', 'viewport', 'slide'],
 };
 
 /** What the separately compiled parts say that they leave out. */

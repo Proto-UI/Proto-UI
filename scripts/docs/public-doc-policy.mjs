@@ -165,6 +165,21 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base CheckboxIndicator and asCheckboxIndicator used by closed-world compiler consumers; the component family is documented at ./checkbox (P-BASE-CHECKBOX).',
         },
+        './carousel/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CarouselRoot and asCarouselRoot used by closed-world compiler consumers; the component family is documented at ./carousel (P-BASE-CAROUSEL).',
+        },
+        './carousel/viewport/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CarouselViewport and asCarouselViewport used by closed-world compiler consumers; the component family is documented at ./carousel (P-BASE-CAROUSEL).',
+        },
+        './carousel/slide/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base CarouselSlide and asCarouselSlide used by closed-world compiler consumers; the component family is documented at ./carousel (P-BASE-CAROUSEL).',
+        },
         './carousel/previous/proto': {
           kind: 'non-component',
           reason:

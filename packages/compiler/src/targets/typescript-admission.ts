@@ -221,8 +221,10 @@ const SURFACE_ROOT: readonly CapabilityKind[] = [
   'material-rule',
 ];
 
-const DUAL_AXIS_ROOT: readonly CapabilityKind[] = [
+/** A surface that gives its facts attaches by itself and shares nothing with these. */
+const SURFACE_WITH_FACTS: readonly CapabilityKind[] = [
   'scroll',
+  'axis',
   'focus',
   'anatomy',
   'preferences',
@@ -290,7 +292,8 @@ function capabilityBlocker(
   const kinds = new Set(capabilities.map((use) => use.kind));
   const surface = isOverlaySurface(capabilities);
   if (!surface && capabilities.some(observing)) kinds.delete('boundary');
-  const dualAxis = capabilities.some((use) => use.kind === 'scroll' && use.mode === 'both');
+  const scrolls =
+    !kinds.has('window') && capabilities.some((use) => use.kind === 'scroll' && use.meta?.publish);
   const activates = capabilities.some(
     (use) => (use.kind === 'accessible' || use.kind === 'control-label') && use.callback
   );
@@ -307,7 +310,7 @@ function capabilityBlocker(
       element?.tag === 'native-control'
     )
       return `${kind} on a native control`;
-    const beside = surface ? SURFACE_ROOT : dualAxis ? DUAL_AXIS_ROOT : rule.beside;
+    const beside = surface ? SURFACE_ROOT : scrolls ? SURFACE_WITH_FACTS : rule.beside;
     const other = beside && [...kinds].find((item) => item !== kind && !beside.includes(item));
     if (other) return `${kind} with ${other} on one root`;
     if (!surface && !rule.composes && unit.ir.components.length && !composedChild)

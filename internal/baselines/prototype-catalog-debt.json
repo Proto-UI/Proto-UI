@@ -182,35 +182,6 @@
       ]
     },
     {
-      "file": "packages/prototypes/base/src/carousel/carousel.proto.ts",
-      "entries": [
-        {
-          "kind": "asHook",
-          "name": "as-carousel-root"
-        },
-        {
-          "kind": "asHook",
-          "name": "as-carousel-slide"
-        },
-        {
-          "kind": "asHook",
-          "name": "as-carousel-viewport"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-carousel-root"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-carousel-slide"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-carousel-viewport"
-        }
-      ]
-    },
-    {
       "file": "packages/prototypes/base/src/carousel/next.proto.ts",
       "entries": [
         {
