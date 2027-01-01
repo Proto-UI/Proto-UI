@@ -1,0 +1,3 @@
+{"token":"font-medium","weight":"500","value":47,"parts":5,"sharedModules":5,"bytes":[154570,41704,20028,21051,20782]}
+{"token":"font-bold","weight":"700","value":47,"parts":5,"sharedModules":5,"bytes":[154570,41704,20026,21051,20782]}
+PASS: same-batch Chromium recompilation, node byte parity, bounded label edit, computed styling plus real step.
