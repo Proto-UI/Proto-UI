@@ -1,11 +1,22 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asComposedCarouselViewport } from '@proto.ui/prototypes-base/carousel/viewport/proto';
 import * as base from '../src/carousel';
 import * as shadcn from '../../shadcn/src/carousel';
 import * as brutalist from '../../brutalist/src/carousel';
 import * as bootstrap from '../../duostrap/src/carousel';
 import * as glass from '../../liquid-glass/src/carousel';
 import { renderProtoStyleTokenCss } from '../../../cli/src/services/proto-style-css';
+
+const customViewport = definePrototype({
+  name: 'test-composed-carousel-viewport',
+  setup() {
+    asComposedCarouselViewport();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+AdaptToWebComponent(customViewport);
 
 const families = { base, shadcn, brutalist, 'duostrap': bootstrap, 'liquid-glass': glass };
 for (const family of Object.values(families))
@@ -36,9 +47,16 @@ const pointer = (type: string, x: number, y = 10, pointerType = 'mouse') =>
     bubbles: true,
     cancelable: true,
   });
-async function fixture(props: Record<string, unknown> = {}, family = 'base', count = 5) {
+async function fixture(
+  props: Record<string, unknown> = {},
+  family = 'base',
+  count = 5,
+  composed = false
+) {
   const root = document.createElement(`${family}-carousel-root`) as any;
-  const viewport = document.createElement(`${family}-carousel-viewport`) as any;
+  const viewport = document.createElement(
+    composed ? customViewport.name : `${family}-carousel-viewport`
+  ) as any;
   const previous = document.createElement(`${family}-carousel-previous`) as any;
   const next = document.createElement(`${family}-carousel-next`) as any;
   const slides = Array.from({ length: count }, (_, index) => {
@@ -113,6 +131,22 @@ async function fixture(props: Record<string, unknown> = {}, family = 'base', cou
 }
 
 describe('continuous Carousel through the real Web Component Adapter', () => {
+  it.each(['horizontal', 'vertical'] as const)(
+    'lets a skin hide the system indicator without adding a second %s scroll owner',
+    async (orientation) => {
+      const original = await fixture({ orientation });
+      expect(original.viewport.style.scrollbarWidth).not.toBe('none');
+      original.root.remove();
+      const f = await fixture({ orientation }, 'base', 5, true);
+      expect(f.viewport.style.scrollbarWidth).toBe('none');
+      await f.drag(50);
+      expect(f.viewport.getExposes().dragging.get()).toBe(true);
+      await f.release(50);
+      expect(orientation === 'horizontal' ? f.viewport.scrollLeft : f.viewport.scrollTop).toBe(300);
+      expect(f.root.getExposes().index.get()).toBe(1);
+      expect(f.changes).toEqual([1]);
+    }
+  );
   it('moves before release, retains all slide extents, then snaps and changes the committed index', async () => {
     const f = await fixture();
     await f.drag(50);
