@@ -540,16 +540,6 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
   if (scroll && ctx.scrollSurface) {
     const viewCommit = viewCommitFor(scroll);
     const surface = ctx.scrollSurface;
-    body.push(
-      host.stable(
-        surface.text,
-        f.createNewExpression(
-          id(imports.add('@proto.ui/compiler/support/viewport', 'ScrollSurface')),
-          undefined,
-          []
-        )
-      )
-    );
     const { inputs } = scroll;
     const followed = follow(inputs, (values) => {
       const value = (name: string) => values[inputs.findIndex((input) => input.name === name)];
@@ -561,6 +551,16 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
         ])
       );
     });
+    body.push(
+      host.stable(
+        surface.text,
+        f.createNewExpression(
+          id(imports.add('@proto.ui/compiler/support/viewport', 'ScrollSurface')),
+          undefined,
+          [functionArrow([], block(followed.latest()))]
+        )
+      )
+    );
     const sync = [exprStmt(call(member(surface, 'sync')))];
     const changes = inputs.some(({ fn }) => {
       const facts = info.behaviors.get(fn)!;
@@ -578,7 +578,6 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
           call(member(surface, 'attach'), [
             id(rootName),
             id(signalName),
-            functionArrow([], block(followed.latest())),
             ...(scroll.meta?.publish ? [scrollFactsListener(ctx, scroll.meta.publish)] : []),
           ])
         ),

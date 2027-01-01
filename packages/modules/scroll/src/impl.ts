@@ -86,7 +86,7 @@ export class ScrollModuleImpl extends ModuleBase {
   private refreshAfterRetirement = false;
   private leaseEpoch = 0;
   private snapshotEpoch = 0;
-  /** A move that was asked for before the surface was there. It goes along the axis of then. */
+  /** A move that was asked for before the surface was there. Another axis drops it. */
   private waiting: { position: number; behavior: 'smooth' | 'instant' } | null = null;
   private retired = false;
   private attachingLease: { epoch: number; requests: LeaseCommand[] } | null = null;
@@ -254,6 +254,7 @@ export class ScrollModuleImpl extends ModuleBase {
     const axisChanged = axes !== this.config.axes;
     if (!axisChanged && preserveAnchor === (this.config.anchor?.mode === 'preserve-visible'))
       return;
+    if (axisChanged) this.waiting = null;
     this.config = Object.freeze({
       ...this.config,
       axes,

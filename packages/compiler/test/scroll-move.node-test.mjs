@@ -115,6 +115,37 @@ async function checkBox(page) {
   assert.equal((await at())[0], -300, 'reduced motion moves at once');
   await page.emulateMedia({ reducedMotion: null });
 
+  // One action chooses the other axis and where to go on it.
+  await page.evaluate(() => (window.box.root.dir = 'ltr'));
+  await page.evaluate(() => void window.box.root.scrollTo(0, 0));
+  const turn = (...args) => page.evaluate((args) => void window.box.part.turn(...args), args);
+  await turn(0.5, false);
+  await until(() => window.box.part.axes === 'vertical' && window.box.part.y === 0.5);
+  assert.deepEqual(await at(), [0, 400]);
+  await turn(1, true);
+  assert.equal((await at())[0], 0, 'a smooth move takes time');
+  await until(() => window.box.root.scrollLeft === 400 && window.box.part.x === 1);
+  assert.equal((await at())[1], 400);
+  await turn(0, true);
+  await until(() => window.box.root.scrollTop > 0 && window.box.root.scrollTop < 390);
+  await turn(0.25, true);
+  await until(() => window.box.root.scrollLeft === 100 && !window.box.part.scrolling);
+  assert.ok((await at())[1] > 0, 'the move along the old axis ended');
+
+  // Another axis drops what waits for a box. What came with the axis still waits.
+  await page.evaluate(() => (window.box.root.style.display = 'none'));
+  await go(1, false);
+  await page.evaluate(() => window.box.show({ axis: 'vertical' }));
+  await page.evaluate(() => (window.box.root.style.display = 'block'));
+  await page.waitForTimeout(100);
+  const [left, top] = await at();
+  assert.ok(left < 400 && top < 800, 'nothing waits for either axis');
+  await page.evaluate(() => (window.box.root.style.display = 'none'));
+  await turn(1, false);
+  await page.evaluate(() => (window.box.root.style.display = 'block'));
+  await until(() => window.box.part.axes === 'horizontal' && window.box.root.scrollLeft === 400);
+  await page.evaluate(() => (window.box.root.dir = 'rtl'));
+
   // Without a box the call waits, and the last one wins.
   await page.evaluate(() => (window.box.root.style.display = 'none'));
   await go(0, false);

@@ -336,6 +336,51 @@ void main() {
     expect((at(tester).dx, facts().x), (-100, 0.5));
   });
 
+  testWidgets('one action chooses an axis and where to go on it', (tester) async {
+    await tester.pumpWidget(box());
+    await rest(tester);
+    facts().turn(0.5, false);
+    await rest(tester);
+    expect((facts().axes, at(tester)), ('horizontal', const Offset(-100, 0)));
+    facts().turn(1, true);
+    await tester.pump();
+    // The move begins after the frame that turns the surface.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(at(tester).dy, inExclusiveRange(-300, 0));
+    await rest(tester);
+    expect((facts().axes, facts().y, at(tester).dy), ('vertical', 1, -300));
+    facts().go(0, true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    facts().turn(0.25, true);
+    await rest(tester);
+    expect((facts().axes, at(tester).dx), ('horizontal', -50));
+    // What the frame that turns the surface asks for itself begins after the turn.
+    tester.binding.addPostFrameCallback((_) => facts().go(1, true));
+    await tester.pumpWidget(box(axis: 'horizontal'));
+    await rest(tester);
+    expect((facts().axes, at(tester).dy), ('vertical', -300));
+  });
+
+  testWidgets('another axis drops what waits for a place', (tester) async {
+    await tester.pumpWidget(box(view: 0));
+    facts().go(1, false);
+    await tester.pumpWidget(box(view: 0, axis: 'horizontal'));
+    await tester.pumpWidget(box(axis: 'horizontal'));
+    await rest(tester);
+    expect(at(tester), Offset.zero);
+    await tester.pumpWidget(box());
+    await rest(tester);
+    expect(at(tester), Offset.zero);
+    await tester.pumpWidget(box(view: 0, axis: 'horizontal'));
+    facts().turn(1, false);
+    await rest(tester);
+    await tester.pumpWidget(box(axis: 'horizontal'));
+    await rest(tester);
+    expect((facts().axes, at(tester)), ('vertical', const Offset(0, -300)));
+  });
+
   testWidgets('from right to left the start is on the right', (tester) async {
     await tester.pumpWidget(box(axis: 'horizontal', way: TextDirection.rtl));
     await rest(tester);
@@ -375,6 +420,12 @@ void main() {
   );
   if (!run) return;
   const fails = (from, to) => run.mutant(from, to, 'proto_scroll.dart');
+  assert.deepEqual(fails('_asked?.$1 != axis', 'false'), [
+    'another axis drops what waits for a place',
+  ]);
+  assert.ok(
+    fails('_turns || asked', 'asked').includes('one action chooses an axis and where to go on it')
+  );
   assert.deepEqual(fails('at.jumpTo(at.pixels.clamp(0.0, _range(at)));', ''), [
     'an axis that changes ends the move of the other one',
   ]);
@@ -382,6 +433,7 @@ void main() {
     'without animations a smooth move is made at once',
   ]);
   assert.deepEqual(fails(' && at.viewportDimension > 0', ''), [
+    'another axis drops what waits for a place',
     'a request waits for a place, and ends with its view',
   ]);
 });

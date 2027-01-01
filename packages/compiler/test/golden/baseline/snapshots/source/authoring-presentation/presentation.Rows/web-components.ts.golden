@@ -161,7 +161,9 @@ class Rows extends HTMLElement {
                     observeCallback(follow());
             })))($after_2, $before_2);
         };
-        const $scroll = new ScrollSurface();
+        const $scroll = new ScrollSurface(() => {
+            return ["vertical", false];
+        });
         function follow(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 const operand = $inputs.position;
@@ -272,9 +274,7 @@ class Rows extends HTMLElement {
             }, $invalidate, $facts => {
                 observeNativeAction(window($facts));
             });
-            $scroll.attach(_root_2, $signal, () => {
-                return ["vertical", false];
-            }, $facts => observeNativeAction(publishScroll($facts.axes, $facts.projection, $facts.scrolling, $facts.horizontal.position, $facts.horizontal.visibleRatio, $facts.horizontal.canScrollBefore, $facts.horizontal.canScrollAfter, $facts.vertical.position, $facts.vertical.visibleRatio, $facts.vertical.canScrollBefore, $facts.vertical.canScrollAfter)));
+            $scroll.attach(_root_2, $signal, $facts => observeNativeAction(publishScroll($facts.axes, $facts.projection, $facts.scrolling, $facts.horizontal.position, $facts.horizontal.visibleRatio, $facts.horizontal.canScrollBefore, $facts.horizontal.canScrollAfter, $facts.vertical.position, $facts.vertical.visibleRatio, $facts.vertical.canScrollBefore, $facts.vertical.canScrollAfter)));
         });
         const _root = this.ownerDocument.createElement("section");
         const _track = this.ownerDocument.createElement("div");
