@@ -34,6 +34,9 @@ verifies:
 sources:
   - path: packages/prototypes/liquid-glass/src/resizable/
   - path: packages/prototypes/liquid-glass/src/resizable/index.ts
+  - path: packages/prototypes/liquid-glass/src/resizable/root.proto.ts
+  - path: packages/prototypes/liquid-glass/src/resizable/panel.proto.ts
+  - path: packages/prototypes/liquid-glass/src/resizable/resizable.proto.ts
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
 revisions:

@@ -4285,23 +4285,6 @@
       ]
     },
     {
-      "file": "packages/prototypes/liquid-glass/src/resizable/resizable.proto.ts",
-      "entries": [
-        {
-          "kind": "prototype",
-          "name": "liquid-glass-resizable-handle"
-        },
-        {
-          "kind": "prototype",
-          "name": "liquid-glass-resizable-panel"
-        },
-        {
-          "kind": "prototype",
-          "name": "liquid-glass-resizable-root"
-        }
-      ]
-    },
-    {
       "file": "packages/prototypes/liquid-glass/src/slider/indicator.proto.ts",
       "entries": [
         {
