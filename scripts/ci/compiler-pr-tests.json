@@ -159,6 +159,11 @@
       "reason": "A fixed and the dynamic Lucide icon render like the React and Web Components Adapters."
     },
     {
+      "file": "packages/compiler/test/brutalist-number-field.node-test.mjs",
+      "required": true,
+      "reason": "Brutalist Number Field shares Base hooks across all six targets and type-checks the four Web outputs."
+    },
+    {
       "file": "packages/compiler/test/official-native-coverage.node-test.mjs",
       "required": true,
       "reason": "Every official part compiles to each target or carries a source-bound diagnostic. Web modules type-check."

@@ -50,7 +50,15 @@ test('Brutalist Number Field uses the same authored Base closures on all six com
             ({ id }, i) => [id, target === 'gpui' ? `super::shared_${i}` : `shared_${i}.dart`]
           )
         );
-        const code = emit(component, { shared });
+        const code = emit(component, {
+          shared,
+          onWarning(warning) {
+            assert.equal(target, 'flutter');
+            assert.equal(warning.code, 'host-unexpressed');
+            assert.equal(warning.category, 'host-limit');
+            assert.ok(warning.source?.file);
+          },
+        });
         assert.ok(code.length > 0, `${target}/${parts[index]}`);
       }
     });
