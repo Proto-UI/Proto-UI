@@ -1,9 +1,15 @@
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { definePrototype } from '@proto.ui/core/authoring';
 import { asContextMenuRoot } from '@proto.ui/prototypes-base/context-menu/root/proto';
-import { asContextMenuContent } from '@proto.ui/prototypes-base/context-menu/content/proto';
+import {
+  asContextMenuContent,
+  setupContextMenuContent,
+} from '@proto.ui/prototypes-base/context-menu/content/proto';
 import { asDropdownRoot } from '@proto.ui/prototypes-base/dropdown/root/proto';
-import { asDropdownContent } from '@proto.ui/prototypes-base/dropdown/content/proto';
+import {
+  asDropdownContent,
+  setupDropdownContent,
+} from '@proto.ui/prototypes-base/dropdown/content/proto';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ANATOMY_GET_PROTO_CAP,
@@ -327,6 +333,67 @@ it.each([
       expect(root.getExposes().skinCount?.get()).toBe(0);
     } finally {
       root.remove();
+    }
+  }
+);
+
+it.each([
+  ['context', asContextMenuRoot, setupContextMenuContent, 100],
+  ['dropdown', asDropdownRoot, setupDropdownContent, 0],
+] as const)(
+  'uses the authored %s panel timing while allowing an instance to override appear',
+  async (name, ownerHook, setupContent, leave) => {
+    const owner = definePrototype({
+      name: `test-${name}-timed-menu-owner`,
+      setup() {
+        ownerHook();
+        return (r) => r.el('div', {}, [r.slot()]);
+      },
+    });
+    const panel = definePrototype({
+      name: `test-${name}-timed-menu-panel`,
+      setup(def) {
+        setupContent(def, { enterDuration: 150, leaveDuration: leave, appear: true });
+        return (r) => r.el('div', {}, [r.slot()]);
+      },
+    });
+    AdaptToWebComponent(owner);
+    AdaptToWebComponent(panel);
+    type Panel = HTMLElement & { getExposes(): { transitionState: { get(): string } } };
+    vi.useFakeTimers();
+    const root = document.createElement(owner.name);
+    const content = document.createElement(panel.name) as Panel;
+    const control = document.createElement(owner.name);
+    const noAppear = document.createElement(panel.name) as Panel;
+    setElementProps(root, { open: true });
+    setElementProps(control, { open: true });
+    setElementProps(noAppear, { appear: false });
+    root.append(content);
+    control.append(noAppear);
+    document.body.append(root, control);
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      expect(noAppear.getExposes().transitionState.get()).toBe('entered');
+      expect(content.getExposes().transitionState.get()).toBe('entering');
+      await vi.advanceTimersByTimeAsync(149);
+      expect(content.getExposes().transitionState.get()).toBe('entering');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(content.getExposes().transitionState.get()).toBe('entered');
+      setElementProps(root, { open: false });
+      await Promise.resolve();
+      expect(content.getExposes().transitionState.get()).toBe('leaving');
+      if (leave) {
+        await vi.advanceTimersByTimeAsync(leave - 1);
+        expect(content.getExposes().transitionState.get()).toBe('leaving');
+        await vi.advanceTimersByTimeAsync(1);
+      } else {
+        await vi.advanceTimersByTimeAsync(0);
+      }
+      expect(content.getExposes().transitionState.get()).toBe('closed');
+    } finally {
+      root.remove();
+      control.remove();
+      vi.useRealTimers();
     }
   }
 );
