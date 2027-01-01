@@ -412,6 +412,7 @@ export interface ChoiceProjection {
 export interface ChoiceHandle extends ChoiceProjection {
     mark(): ActionDispatch<void>;
     visit(): ActionDispatch<void>;
+    take(): ActionDispatch<void>;
     focusSelf(options?: FocusRequestOptions): void;
 }
 type ChoiceView = {
@@ -565,6 +566,13 @@ class Choice extends HTMLElement {
                 });
             });
         }
+        function take(): ActionDispatch<void> {
+            return dispatchAction($owner_3, () => {
+                return sendSignals($owner_3, () => {
+                    $focusTarget.focusSelf({ reason: "pointer" });
+                });
+            });
+        }
         function update(): ActionDispatch<void> {
             return dispatchAction($owner_3, () => {
                 const operand = $part_fam_0_2.partsOf("root")[0]!;
@@ -713,6 +721,7 @@ class Choice extends HTMLElement {
                 },
                 mark: mark,
                 visit: visit,
+                take: take,
                 focusSelf(options?: FocusRequestOptions): void {
                     $focusTarget.focusSelf(options);
                 }
@@ -736,6 +745,9 @@ class Choice extends HTMLElement {
     }
     visit(...args: Parameters<ChoiceHandle["visit"]>) {
         return (this.#view ?? this.#open()).handle.visit(...args);
+    }
+    take(...args: Parameters<ChoiceHandle["take"]>) {
+        return (this.#view ?? this.#open()).handle.take(...args);
     }
     focusSelf(...args: Parameters<ChoiceHandle["focusSelf"]>) {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);

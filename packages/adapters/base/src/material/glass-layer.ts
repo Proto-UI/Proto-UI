@@ -1,7 +1,8 @@
-const layers = new WeakSet<Node>();
+import { markGlassLayer } from './glass-mark';
+import { glassOutline, type GlassShape } from './glass-outline';
+import type { GlassPaint } from './glass-program';
 
-/** A canvas that shows the glass of its parent. It is no content of the part, for nobody. */
-export const isGlassLayer = (node: Node): boolean => layers.has(node);
+export { isGlassLayer } from './glass-mark';
 
 /** Elements that show no children. */
 const LEAVES = 'input, textarea, select, img, video, audio, canvas, iframe, object, embed, hr, br';
@@ -45,7 +46,7 @@ export function createGlassLayer(host: HTMLElement) {
   const canvas = host.ownerDocument.createElement('canvas');
   const context = canvas.getContext('2d');
   if (!context) return null;
-  layers.add(canvas);
+  markGlassLayer(canvas);
   canvas.setAttribute('aria-hidden', 'true');
   canvas.dataset.puiGlassLayer = '';
   // A framework that replaces all of the content also drops the layer. It is back before the next paint.
@@ -65,11 +66,11 @@ export function createGlassLayer(host: HTMLElement) {
     canvas,
     /**
      * `opacity` is a CSS value. The picture has the edge of the shape already. The lowest level keeps
-     * content with a negative level visible.
+     * content with a negative level visible. The canvas reaches `room` px over the part on all sides.
      */
-    show(css: CSSStyleDeclaration, opacity: string) {
+    show(css: CSSStyleDeclaration, opacity: string, room = 0) {
       const outside = (side: string) =>
-        `${-(parseFloat(css.getPropertyValue(`border-${side}-width`)) || 0)}px`;
+        `${-room - (parseFloat(css.getPropertyValue(`border-${side}-width`)) || 0)}px`;
       const [top, right, bottom, left] = ['top', 'right', 'bottom', 'left'].map(outside);
       canvas.style.cssText =
         `position:absolute;z-index:-2147483648;pointer-events:none;margin:0;padding:0;border:0;max-width:none;` +
@@ -97,6 +98,56 @@ export function createGlassLayer(host: HTMLElement) {
       for (const [name, value] of before)
         if (host.style[name] === lent[name]) host.style[name] = value;
       before.clear();
+    },
+  };
+}
+
+/**
+ * The shadow and the thin line around glass that is no box, which `box-shadow` cannot follow. They
+ * stay outside of the outline, as those of a box do.
+ */
+export function createOutlineShadow(host: HTMLElement) {
+  const layer = createGlassLayer(host);
+  if (!layer) return null;
+  let drawn = '';
+  return {
+    show(shape: GlassShape, dpr: number, { shadow, line }: Pick<GlassPaint, 'shadow' | 'line'>) {
+      const { shape: lengths = '', color = [0, 0, 0], alpha = 0 } = shadow ?? {};
+      const [, down = 0, blur = 0, grow = 0] = lengths.split(' ').map(parseFloat);
+      const room = Math.ceil(Math.max(line ? 2 : 0, grow + 1.5 * blur + Math.abs(down)));
+      layer.show(host.ownerDocument.defaultView!.getComputedStyle(host), '1', room);
+      const key = JSON.stringify([shape, dpr, shadow, line]);
+      if (drawn === key) return;
+      const picture = host.ownerDocument.createElement('canvas');
+      picture.width = Math.round((shape.width + 2 * room) * dpr);
+      picture.height = Math.round((shape.height + 2 * room) * dpr);
+      const context = picture.getContext('2d');
+      if (!context) return;
+      drawn = key;
+      const fill = (grown: number, away = 0) => {
+        context.setTransform(dpr, 0, 0, dpr, room * dpr - away, room * dpr);
+        context.beginPath();
+        glassOutline(shape, grown, context);
+        context.fill();
+      };
+      // Only the shadow of the outline falls into the picture.
+      const away = 2 * picture.width;
+      context.fillStyle = '#000';
+      context.shadowColor = `rgb(${color.join(' ')} / ${alpha})`;
+      context.shadowBlur = blur * dpr;
+      context.shadowOffsetX = away;
+      context.shadowOffsetY = down * dpr;
+      if (alpha) fill(grow, away);
+      context.shadowColor = 'transparent';
+      context.fillStyle = `rgb(0 0 0 / ${line})`;
+      if (line) fill(1);
+      context.fillStyle = '#000';
+      context.globalCompositeOperation = 'destination-out';
+      fill(0);
+      layer.draw(picture);
+    },
+    remove() {
+      layer.remove();
     },
   };
 }

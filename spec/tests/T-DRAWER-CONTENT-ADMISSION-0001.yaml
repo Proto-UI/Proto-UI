@@ -7,7 +7,7 @@ lifecycleRationale: Source tests include real adapters with synthetic DOM; they 
 summary: Preserve initial-invalid negative control and verify owner-bound declaration lifetime.
 cases:
   - id: T-DRAWER-CONTENT-ADMISSION-0001-CASE-OWNER
-    title: Initial validation, singleton ownership, disposal and transactional publication
+    title: Initial validation, singleton ownership, removal and moves between Roots
     covers:
       [
         C-DRAWER-CONTENT-ADMISSION-0001-OWNERSHIP,
@@ -37,7 +37,7 @@ implementations:
     required: true
     consumesCases: [T-DRAWER-CONTENT-ADMISSION-0001-CASE-DISMISSAL]
     notes:
-      - Synthetic WC integration injects reentry at actual afterLeave and verifies logical Context rebinding; it does not claim native paint or Vue2 unmount timing.
+      - A presentation that ends at once, a controlled refusal, nested Roots and a move between Roots in a synthetic DOM. It does not claim native paint.
   - id: drawer-admission-owner
     kind: runtime-test
     status: passing

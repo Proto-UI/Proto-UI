@@ -422,7 +422,7 @@ test('governance and general runtime have separate execution budgets and both bl
     '${{ fromJSON(needs.test-plan.outputs.general_matrix) }}'
   );
   for (const [job, name, minutes] of [
-    [governance, 'governance', 45],
+    [governance, 'governance', 75],
     [general, 'general', 90],
   ]) {
     assert.equal(job['timeout-minutes'], minutes);

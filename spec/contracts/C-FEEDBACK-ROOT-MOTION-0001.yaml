@@ -15,7 +15,7 @@ criteria:
       en: "A part declares its root motion once, in setup. A prototype in the older form declares it with def.feedback.motion.declareRoot and hands over new values itself; everything else is the same. The host owner of this motion is the only writer of the painted size. The element's own transform, positioning and translation stay in effect, and the centre of the box keeps its place."
   - id: C-FEEDBACK-ROOT-MOTION-0001-SIZE
     text:
-      en: 'The size is either scale, a factor, or grow, a growth of the longer layout side in CSS px with the other side in proportion. Exactly one of them is given; both or neither is an authoring error. The host reads the layout size when an input changes, never per frame. A root without a size does not grow. growAcross, only given with grow, is the growth of the other side in CSS px and takes the place of the proportion; both sides then follow the one spring, and corner radii keep their painted shape as with any other size. A part that uses grow as a cue of touch or travel sets both growths to 0 under reduced motion.'
+      en: 'The size is either scale, a factor, or grow, a growth of the longer layout side in CSS px with the other side in proportion. Exactly one of them is given; both or neither is an authoring error. The host reads the layout size when an input changes, never per frame. A root without a size does not grow. growAcross, only given with grow, is the growth of the other side in CSS px and takes the place of the proportion; both sides then follow the one spring, each to its own target, so a later change of growAcross alone moves only the shorter side; corner radii keep their painted shape as with any other size. A part that uses grow as a cue of touch or travel sets both growths to 0 under reduced motion.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-OPACITY
     text:
       en: 'opacity, from 0 to 1, follows the spring of the size, painted within that range. Below 1 it takes the place of an opacity that the author wrote; at 1 the host gives the property back. Reduced or unknown motion keeps the fade, while the size changes at once. The motion has come to rest when its springs have, or when the root has faded out; a presence that ends with the motion waits for that.'
@@ -28,18 +28,21 @@ criteria:
   - id: C-FEEDBACK-ROOT-MOTION-0001-BLUR
     text:
       en: 'blur blurs the painted root with its glass and content by a Gaussian of that many CSS px and follows the spring of the place. Where that spring passes 0 the root is sharp. While it is above 0 it takes the place of a filter that the author wrote; at 0 the host gives that back. It does not take the glass away. With reduced or unknown motion and in a hidden view it is there or gone at once, so an author sets it only where motion is wanted. A host without it keeps the root sharp and warns.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-FOLD
+    text:
+      en: 'fold is the share of its height, from 0 to 1, that a root placed above or below its anchor hides at the side away from the anchor. It follows the spring of the place. The box itself gets lower, so its glass, corners and shadow are drawn for the lower box; the content keeps its size and is cut by a root or child that clips. The side at the anchor stays where it is, and the host that places the root goes on with the full height. At 0 the host gives the height back. A root beside its anchor, or without one, keeps its height, and so does every root with reduced or unknown motion. A host without it shows the full height and warns.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-INTERRUPT
     text:
       en: 'A new input keeps the size and speed of the last drawn frame and changes the target and the spring only. Press and release can so use different springs.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-INVALID
     text:
-      en: 'A constant response or damping that is not a finite number above 0, a constant scale, sizeDelay or blur that is negative or not finite, a constant pull or light outside 0 to 1 and a constant grow that is not finite are authoring errors, reported at compile time. The same value known only at run time has a defined result; an unusable spring goes to the target at once and an unusable size is 1.'
+      en: 'A constant response or damping that is not a finite number above 0, a constant scale, sizeDelay or blur that is negative or not finite, a constant pull, light or fold outside 0 to 1 and a constant grow that is not finite are authoring errors, reported at compile time. The same value known only at run time has a defined result; an unusable spring goes to the target at once and an unusable size is 1.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-SETTLE
     text:
       en: 'The first size of a mounted root is shown without movement. Reduced or unknown motion and a hidden page go to the target at once. A part shows the state in another way when motion is reduced.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-PAINT
     text:
-      en: 'The motion is paint only. Layout, the authored hit area and the accessible bounds do not change. On the Web a CSS scale also scales the area that the browser hit-tests while the part is larger; a host that can keep the area at the layout size does so.'
+      en: 'The motion is paint only, except for fold, which lowers the box of a root that takes no part in the layout around it. Layout, the authored hit area and the accessible bounds do not change. On the Web a CSS scale also scales the area that the browser hit-tests while the part is larger; a host that can keep the area at the layout size does so.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-POINTER
     text:
       en: 'pull and light work only while the primary pointer that went down on the root is down and the input is above 0, so the semantic pressed state of the part decides. The host never captures this pointer, activates anything or gives its place to the author. The first move of a touch decides who gets it: where something around the root can scroll that way, the browser pans, and its cancel ends the pull; elsewhere, and only while the part pulls, the host keeps the browser from panning. Release, cancel, loss of the window focus and unmount end it. A press without a pointer has neither.'
@@ -48,7 +51,7 @@ criteria:
       en: 'pull moves the root by a small share of the way of the pointer since the press and stretches it along that way, with the same area. It has its own springs, one while held and one for the way back, and keeps its speed when they change. The size of a long root comes back with that same spring instead of the declared one. Reduced or unknown motion does not pull.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-STRETCH
     text:
-      en: 'stretch, from 0 to 1, responds to the speed of the primary pointer that went down on the root along its longer layout axis. Travel to the right or up lengthens that axis, travel to the left or down shortens it. The bounded deformation preserves area about the centre, neither moving the root nor claiming a gesture. When movement stops, even while held, its springs return to neutral and stop requesting frames. Release preserves the returning spring. Reduced or unknown motion and hidden views clear it. A host without this effect warns and keeps the declared size spring.'
+      en: 'stretch, from 0 to 1, responds to the speed of the primary pointer that went down on the root along its longer layout axis. While a root with a spring of its own for the place (placeResponse) is on its way, the speed with which that spring takes it along counts instead, with or without a pointer on the root. Travel to the right or up lengthens that axis, travel to the left or down shortens it. The bounded deformation preserves area about the centre, neither moving the root nor claiming a gesture. When movement stops, even while held, its springs return to neutral and stop requesting frames. Release preserves the returning spring. Reduced or unknown motion and hidden views clear it. A host without this effect warns and keeps the declared size spring.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-LIGHT
     text:
       en: 'light paints a white spot at the pointer, or at the nearest point of the root, above the fill and below the content, cut by the shape of the root, and makes the label paler. It works on glass, tinted and opaque fills, makes a tinted fill brighter while held, and stays under reduced motion. A part that must keep its contrast sets it to 0. All numbers of pull and light are in one shared table.'
@@ -57,10 +60,16 @@ criteria:
       en: 'An optional hoverLight share from 0 to 1 on def.view.motion or declareRoot selects a localized spot for both phases. It follows a primary hovering pointer inside the root without creating contact, changing the ink or lighting the whole fill. A down pointer takes precedence and uses light. Exit, cancellation, focus loss and detachment clear the hover point. Hosts without hover keep the press response.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-ANCHOR
     text:
-      en: 'fromAnchor is 1 while a positioned root stands in the box of its anchor and 0 while it stands at its own place. A change leads the root from one to the other as one body with the anchor: both outlines melt together, the anchor gives way to the body, and the content of the root is cut by the same outline. Layout, positioning and hit testing keep the place of the root at rest. A new value turns the way round from the size and speed drawn now, and settled waits for its end. The anchor stays hidden while the root stands in for it. The first value is no movement. Without an anchor, under reduced or unknown motion and in a hidden view only the other inputs act, so an author adds opacity. A host that cannot draw the way compiles the part without it and warns.'
+      en: 'fromAnchor is 1 while a positioned root stands in the box of its anchor and 0 while it stands at its own place. A change leads the root from one to the other as one body with the anchor: both outlines melt together, the anchor gives way to the body, its words and icons can still be read in the body for the first moments, and the content of the root is cut by the same outline. Layout, positioning and hit testing keep the place of the root at rest. A new value turns the way round from the size and speed drawn now, and settled waits for its end. The anchor stays hidden while the root stands in for it. The first value is no movement. Without an anchor, under reduced or unknown motion and in a hidden view only the other inputs act, so an author adds opacity. A host that cannot draw the way compiles the part without it and warns.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-PLACE
     text:
       en: 'offsetX and offsetY paint the root that many CSS px from its own place, slideX and slideY that many of its own layout sizes; both add up, and a change follows the declared spring. A part that is moved by hand sets followX or followY to 1 for that axis and hands over each new place; the root is there in the same frame, and what was left of an older way runs out on its spring. When follow goes back to 0, the springs start with the speed of the hand over its last 80 ms, or with none when it rested longer. A new target keeps the place and speed drawn now. The author writes no translation of the same root elsewhere. With reduced or unknown motion and in a hidden view the root goes to its place at once, so an author changes the place only where that is wanted. A host that cannot move the root compiles the part without it and warns.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-PLACE-SPRING
+    text:
+      en: 'placeResponse and placeDamping, given together, are a spring of its own for the place; without them the place follows the spring of the size. A part needs them where both move at once with different springs, as a held lens that grows while it goes to its tab; response and damping cannot say that, for they are one spring. A change keeps the place and the speed drawn now, so a root that a spring leads behind a hand carries its own speed over a release. A pair that cannot be used, such as a response of 0, puts the root at its place at once while the size goes on, which is how an author marks a new place that is no way to go.'
+  - id: C-FEEDBACK-ROOT-MOTION-0001-LAID-OUT
+    text:
+      en: 'laidOut is 1 where layout itself already puts the root at its offset and slide; without it layout keeps the root at its own place. The host then paints only the way that is left: nothing at rest, before the first view, with reduced or unknown motion and in a hidden view. A new place and the way to it are painted in the same frame. Layout stays the truth of the place, so a host that cannot do this leaves out offset and slide as well, warns, and shows the root at its new place at once.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-RELEASE
     text:
       en: 'At size 1, on unmount and on replacement of the root the host gives the properties back as it found them. When somebody else writes them, they stay with that writer.'
@@ -86,6 +95,15 @@ verifies:
 revisions:
   - version: 0.4.0-alpha.0
     change: refined
+    summary: growAcross also counts beside a grow of 0 and can change at a time of its own.
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Add placeResponse and placeDamping, a spring of the place, and laidOut for a place that layout already gives.
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Add fold, the height that a panel gains while it opens, and keep the label of the anchor for the first moments.
+  - version: 0.4.0-alpha.0
+    change: refined
     summary: Add sizeDelay, a wait of the size behind the place, and the blur of the root.
   - version: 0.4.0-alpha.0
     change: refined
@@ -93,6 +111,9 @@ revisions:
   - version: 0.4.0-alpha.0
     change: refined
     summary: Allow a local pointer light on hover without a press or a change to the label.
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: A root that a spring leads to its place stretches with its own speed.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Add centred stretch from pointer speed with an independent return spring.

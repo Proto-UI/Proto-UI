@@ -10,20 +10,20 @@ statement:
 criteria:
   - id: P-BASE-DROPDOWN-MENU-CONTENT-AUTHORING-ENTRIES
     text:
-      zh-CN: '`base-dropdown-content` 与 `asDropdownContent` 必须是同一 Content protocol 的 authoring entries，并向下游选择性提供 Transition handle。'
-      en: '`base-dropdown-content` and `asDropdownContent` must be authoring entries for the same Content protocol and selectively provide the Transition handle downstream.'
+      zh-CN: '`base-dropdown-content` 与 `asDropdownContent` 必须是同一 Content protocol 的 authoring entries，并向下游提供 `open`、`transitionState` 与 `isPresent` 状态。'
+      en: '`base-dropdown-content` and `asDropdownContent` must be authoring entries for the same Content protocol and give the states `open`, `transitionState` and `isPresent` downstream.'
   - id: P-BASE-DROPDOWN-MENU-CONTENT-A11Y
     text:
-      zh-CN: Content 必须投射 menu role、vertical orientation 与稳定 identity，并在 open 时通过 Focus roving entry request 把焦点进入一个 menu item；entry request 必须要求宿主保持当前滚动位置，以免 renderer-owned Portal 在 positioning 投射完成前因原生 focus scroll 移动页面。eligible Item 尚未加入或 target 尚未投影时，该请求必须由 Focus 与 adapter capability 保留。若 open fact 在 detached view epoch 已建立，Content 可以在公开的 mounted checkpoint 幂等重放同一 entry intent，但不得通过私有 expose handshake 或零延迟任务补偿 readiness。
-      en: Content must project a menu role, vertical orientation, and stable identity, and must move focus into one menu item through a Focus roving entry request when opened; the entry request must ask the host to preserve the current scroll position so native focus scrolling cannot move the page before the renderer-owned portal has received its positioning projection. When no eligible Item has joined or its target has not been projected, Focus and the adapter capability must retain that request. If the open fact was established during a detached view epoch, Content may idempotently replay the same entry intent at the public mounted checkpoint, but must not compensate readiness through a private expose handshake or zero-delay task.
+      zh-CN: Content 必须投射 menu role、vertical orientation 与稳定 identity，并在 open 时通过 Focus roving entry request 把焦点进入一个 menu item；entry request 必须要求宿主保持当前滚动位置，以免 renderer-owned Portal 在 positioning 投射完成前因原生 focus scroll 移动页面。eligible Item 尚未加入时，Content 必须把该请求保留在自己的 State 中，并在 Item 通过 parts 订阅加入时进入；target 尚未投影时由 Focus 与 adapter capability 保留。menu 关闭时必须取消该请求。不得通过零延迟任务补偿 readiness。
+      en: Content must project a menu role, vertical orientation, and stable identity, and must move focus into one menu item through a Focus roving entry request when opened; the entry request must ask the host to preserve the current scroll position so native focus scrolling cannot move the page before the renderer-owned portal has received its positioning projection. When no eligible Item has joined, Content must keep the request in its own State and enter when an Item arrives through the parts subscription; when the target has not been projected, Focus and the adapter capability must retain it. Closing the menu must cancel the request. Readiness must not be compensated through a zero-delay task.
   - id: P-BASE-DROPDOWN-MENU-CONTENT-OVERLAY
     text:
       zh-CN: Content 必须消费 non-modal Overlay，启用 Escape 与 outside press dismissal、Trigger focus restore、Portal 和 anchored positioning；Overlay 不得直接改写 Root open fact。
       en: Content must consume a non-modal Overlay with Escape and outside-press dismissal, Trigger focus restoration, Portal, and anchored positioning; Overlay must not directly rewrite the Root open fact.
   - id: P-BASE-DROPDOWN-MENU-CONTENT-PRESENCE
     text:
-      zh-CN: Content 必须以 `asTransition` 作为 Overlay 的唯一 Presence driver，在 logical close 后保留 leave view，并只在 closed 后执行 L1 detach；感知 enter/leave 动画不得插值 Overlay positioning 写入的几何属性。
-      en: Content must bind `asTransition` as the sole Overlay Presence driver, retain the leaving view after logical close, and perform L1 detach only after closed; perceptual enter and leave animation must not interpolate geometric properties written by Overlay positioning.
+      zh-CN: Content 必须以 `def.view.presence` 作为其 view 的唯一 Presence driver，由 `appear`、`enterDuration`、`leaveDuration` 与 `interrupt` 配置，在 logical close 后保留 leave view，并只在 closed 后执行 L1 detach；感知 enter/leave 动画不得插值 Overlay positioning 写入的几何属性。
+      en: Content must bind `def.view.presence` as the sole Presence driver of its view, configured by `appear`, `enterDuration`, `leaveDuration` and `interrupt`, retain the leaving view after logical close, and perform L1 detach only after closed; perceptual enter and leave animation must not interpolate geometric properties written by Overlay positioning.
   - id: P-BASE-DROPDOWN-MENU-CONTENT-POSITION
     text:
       zh-CN: Content 必须接受 side、align、sideOffset、alignOffset、avoidCollisions、collisionPadding 与 excludeAnchorTranslation；默认 bottom、center、4、0、true、0、false，并把运行时更新提交给 Overlay positioning policy。excludeAnchorTranslation 为 false 时定位必须基于 Trigger 的实际渲染几何。
@@ -42,6 +42,9 @@ criteria:
       en: Escape must request close and return focus to Trigger; an Item-action close returns focus to Trigger only while the menu still owns focus and must not override focus newly established by the action; Tab and Shift+Tab must request close without preventing host focus traversal; outside press must request close. Controlled mode must not bypass its owner.
 sources:
   - path: packages/prototypes/base/src/dropdown/content.proto.ts
+  - path: packages/prototypes/base/src/menu-primitives/menu-content.ts
+  - path: packages/prototypes/base/src/menu-primitives/menu-entry.ts
+  - path: packages/prototypes/base/src/menu-primitives/menu-typeahead.ts
   - path: packages/prototypes/base/test/dropdown.test.ts
   - path: https://www.w3.org/WAI/ARIA/apg/patterns/menubar/
     label: WAI-ARIA APG Menu and Menubar Pattern
@@ -54,12 +57,17 @@ dependsOn:
       C-AS-FOCUS-ROVING-0001,
       C-AS-FOCUS-SCOPE-0001,
       C-AS-OVERLAY-0001,
-      C-AS-TRANSITION-0001,
       C-ANCHORED-POSITIONING-0001,
       C-DELAY-0001,
     ]
 verifies: { tests: [T-BASE-DROPDOWN-MENU-CONTENT-0001] }
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Content keeps an entry request in its own State until a row is there, and finds rows for keys and typeahead over the typed parts.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The way in and out is `def.view.presence` with props. The Transition handle, its commands and its cold preparation are gone.
   - version: 0.3.0-alpha.0
     change: refined
     summary: Added the excludeAnchorTranslation positioning prop (default false) so design languages with decorative trigger transforms can opt into layout-position anchoring.

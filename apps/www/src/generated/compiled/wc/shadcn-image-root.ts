@@ -99,7 +99,7 @@ type ShadcnImageRootView = {
 class ShadcnImageRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["radius", "source", "a11yMode", "alternativeText", "fit", "styleProfile", "styleProjection"]);
+        upgradeProperties(this, ["radius", "source", "a11yMode", "alternativeText", "fit", "styleProfile", "styleProjection", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -163,6 +163,14 @@ class ShadcnImageRoot extends HTMLElement {
         this.#in_styleProjection = value;
         this.#invalidate?.();
     }
+    #in_surfaceClass: string | undefined;
+    get surfaceClass(): string | undefined {
+        return this.#in_surfaceClass;
+    }
+    set surfaceClass(value: string | undefined) {
+        this.#in_surfaceClass = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         radius: ShadcnImageRootRadius | undefined;
         source: string | undefined;
@@ -171,6 +179,7 @@ class ShadcnImageRoot extends HTMLElement {
         fit: ShadcnImageRootFit | undefined;
         styleProfile: ShadcnImageRootStyleProfile | undefined;
         styleProjection: ((projection: ShadcnImageRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        surfaceClass: string | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "radius"))
             this.radius = $nextProps["radius"] as ShadcnImageRootRadius | undefined;
@@ -217,6 +226,12 @@ class ShadcnImageRoot extends HTMLElement {
             this.styleProjection = $nextProps["styleProjection"] as ((projection: ShadcnImageRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         else if (this.#in_styleProjection !== undefined) {
             this.#in_styleProjection = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceClass"))
+            this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
+        else if (this.#in_surfaceClass !== undefined) {
+            this.#in_surfaceClass = undefined;
             this.#invalidate?.();
         }
     }
@@ -315,7 +330,8 @@ class ShadcnImageRoot extends HTMLElement {
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
             this.#sync?.();
-            _root.className = [...$merged.values()].join(" ");
+            _root.setAttribute("data-pui-style", String([...$merged.values()].join(" ")));
+            _root.className = this.#in_surfaceClass ?? "";
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "ShadcnImageRoot.styleProjection")?.(Object.freeze({

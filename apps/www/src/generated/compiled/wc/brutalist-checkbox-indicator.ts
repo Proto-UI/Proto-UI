@@ -67,7 +67,7 @@ class BrutalistCheckboxIndicator extends HTMLElement {
                 this.#open();
             return this.#anatomyProvide0!();
         });
-        upgradeProperties(this, ["preferenceSource", "styleProjection"]);
+        upgradeProperties(this, ["preferenceSource", "styleProjection", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -89,9 +89,19 @@ class BrutalistCheckboxIndicator extends HTMLElement {
         this.#sync?.();
         this.#invalidate?.();
     }
+    #in_surfaceClass: string | undefined;
+    get surfaceClass(): string | undefined {
+        return this.#in_surfaceClass;
+    }
+    set surfaceClass(value: string | undefined) {
+        this.#in_surfaceClass = value;
+        this.#sync?.();
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: BrutalistCheckboxIndicatorProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        surfaceClass: string | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "preferenceSource"))
             this.preferenceSource = $nextProps["preferenceSource"] as WebPreferenceSource | undefined;
@@ -104,6 +114,13 @@ class BrutalistCheckboxIndicator extends HTMLElement {
             this.styleProjection = $nextProps["styleProjection"] as ((projection: BrutalistCheckboxIndicatorProjection) => Partial<CSSStyleDeclaration>) | undefined;
         else if (this.#in_styleProjection !== undefined) {
             this.#in_styleProjection = undefined;
+            this.#sync?.();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceClass"))
+            this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
+        else if (this.#in_surfaceClass !== undefined) {
+            this.#in_surfaceClass = undefined;
             this.#sync?.();
             this.#invalidate?.();
         }
@@ -249,7 +266,8 @@ class BrutalistCheckboxIndicator extends HTMLElement {
             const $merged = new Map<number, string>();
             for (const $i of $t)
                 $merged.set($groups[$i]!, $tokens[$i]!);
-            _root.className = [...$merged.values()].join(" ");
+            _root.setAttribute("data-pui-style", String([...$merged.values()].join(" ")));
+            _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistCheckboxIndicator.styleProjection")?.(Object.freeze({
                 checked: checked,
@@ -366,6 +384,7 @@ class BrutalistCheckboxIndicator extends HTMLElement {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
+            this.#sync?.();
             this.#invalidate?.();
             $obs?.();
             if ($epoch_2 !== this.#epoch)

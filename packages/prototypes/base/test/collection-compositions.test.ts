@@ -51,14 +51,14 @@ const flush = async () => {
   for (let n = 0; n < 20; n++) await Promise.resolve();
 };
 it('resizes actual panels with constrained ratio and honors readOnly requests', async () => {
-  const root = node('resizable-root', { defaultValue: 35, min: 20, max: 80 }),
-    left = node('resizable-panel', { index: 0 }),
+  const root = node('resizable-root', { defaultSizes: [35, 65] }),
+    left = node('resizable-panel', { index: 0, min: 20, max: 80 }),
     right = node('resizable-panel', { index: 1 }),
     handle = node('resizable-handle');
   root.append(left, handle, right);
   document.body.append(root);
   await flush();
-  root.getExposes().requestValue(95, true);
+  root.getExposes().requestResize(0, 95, true);
   await flush();
   expect(left.getExposes().size.get()).toBe(80);
   expect(right.getExposes().size.get()).toBe(20);
@@ -68,7 +68,7 @@ it('resizes actual panels with constrained ratio and honors readOnly requests', 
   left.remove();
   expect(left.style.getPropertyValue('--pui-size')).toBe('80');
   root.prepend(left);
-  root.getExposes().requestValue(40);
+  root.getExposes().requestResize(0, 40);
   await flush();
   expect(left.style.getPropertyValue('--pui-size')).toBe('40');
   const disposedBefore = lives.disposed;
@@ -80,7 +80,7 @@ it('resizes actual panels with constrained ratio and honors readOnly requests', 
   expect(left.style.getPropertyValue('--pui-size')).toBe('40');
   setElementProps(root, { readOnly: true });
   await flush();
-  expect(root.getExposes().requestValue(25)).toBe(false);
+  expect(root.getExposes().requestResize(0, 25)).toBe(false);
   root.remove();
 });
 it('advances real slides and disables at the last boundary', async () => {

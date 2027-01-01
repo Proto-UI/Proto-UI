@@ -10,16 +10,30 @@ const REACH = 0.214;
 const CURVE = 1.62;
 /** The blur of what is bent, as a share of the height. */
 const SOFT = 0.007;
-// The glass parts the light into seven rays. The middle of the red ones is as far on one side as that
-// of the blue ones on the other; green lies between them.
-const RED = [1, 2, 3, 4, 5, 6, 7].reduce(
-  (sum, ray) => sum + (ray - 4) * K[`lensThinRed${ray as 1}`],
-  0
-);
-const SPLIT = [RED * K.lensThinSplitAcrossB, RED * K.lensThinSplitAlongB] as const;
-const SPLIT_FADE = K.lensThinSplitFadeB / K.lensThinSideB;
+// The glass parts the light into seven rays. Here the three on each side are one, two steps out. Each
+// colour takes its share of them: red mostly from one side, blue from the other, green from the middle.
+const RAY = 2;
+const [red, green] = [
+  [K.lensThinRed5 + K.lensThinRed6 + K.lensThinRed7, K.lensThinRed4],
+  [K.lensThinGreen1 + K.lensThinGreen2 + K.lensThinGreen3, K.lensThinGreen4],
+] as const;
+const RED = [red[0], red[1], 1 - red[0] - red[1]] as const;
+const SHARES = [RED, [green[0], 1 - 2 * green[0], green[0]], [...RED].reverse()] as const;
 /** The largest shift in the maps, as a share of the height. */
-const MOST = REACH + SPLIT[0] / 2;
+const MOST = REACH + (RAY * K.lensThinSplitAcrossB) / 2;
+/** How far one step parts across and along, and how far from the edge that ends, as shares of the height. */
+type Split = Readonly<{ across: number; along: number; fade: number }>;
+/** Of a lens with this height, in px. */
+function splitOf(height: number): Split {
+  const { lensThinSideA: small, lensThinSideB: large } = K;
+  const grown = Math.min(1, Math.max(0, (height - small) / (large - small)));
+  const mix = (a: number, b: number) => a + (b - a) * grown;
+  return {
+    across: mix(K.lensThinSplitAcrossA, K.lensThinSplitAcrossB),
+    along: mix(K.lensThinSplitAlongA, K.lensThinSplitAlongB),
+    fade: mix(K.lensThinSplitFadeA, K.lensThinSplitFadeB) / height,
+  };
+}
 /** Rows of the map. It is scaled to the lens. */
 const ROWS = 220;
 let made = 0;
@@ -31,6 +45,8 @@ export type LabelBend = Readonly<{
   /** The lens as it is shown, in px of the window, and the radius of its corners. */
   lens: DOMRect;
   radius: number;
+  /** The height of the lens at its full size, in px of the layout. */
+  full: number;
   /** 0 at rest, 1 when the lens has its full size. */
   share: number;
   /** How many times as large a label is under the full lens. */
@@ -49,9 +65,15 @@ export const isBentLabel = (element: Element): boolean => bent.has(element);
 /**
  * Where the lens gets each place from. Red and green are the shift. Blue is 0 beside the lens, a half
  * where it bends and full where it does not; between the two the soft picture turns into the sharp
- * one. `ray` is 1 for red, 0 for green and -1 for blue light.
+ * one. `ray` is 1, 0 or -1 for one side, the middle and the other side.
  */
-function drawMap(document: Document, aspect: number, corner: number, ray: number): Pieces | null {
+function drawMap(
+  document: Document,
+  aspect: number,
+  corner: number,
+  ray: number,
+  split: Split
+): Pieces | null {
   const canvas = document.createElement('canvas');
   const [width, height] = [Math.round(ROWS * aspect), ROWS];
   [canvas.width, canvas.height] = [width, height];
@@ -75,8 +97,8 @@ function drawMap(document: Document, aspect: number, corner: number, ray: number
       const [x, y] = [column + 0.5 - width / 2, row + 0.5 - height / 2];
       const { depth } = look(x, y);
       const part =
-        ray * Math.min(1, Math.max(0, 2 - (2 * Math.max(depth, 0)) / (SPLIT_FADE * height)));
-      const [aside, along] = [part * SPLIT[0] * y, part * SPLIT[1] * x];
+        ray * RAY * Math.min(1, Math.max(0, 2 - (2 * Math.max(depth, 0)) / (split.fade * height)));
+      const [aside, along] = [part * split.across * y, part * split.along * x];
       const from = look(x + aside, y + along);
       picture.data[at] = 128 + (127 * (from.x + aside / height)) / MOST;
       picture.data[at + 1] = 128 + (127 * (from.y + along / height)) / MOST;
@@ -163,7 +185,7 @@ function createLabelFilter(document: Document, holder: Element, { bends, corner,
     add(pick, 'feFuncA', { type: 'table', tableValues });
   }
   const soft = add(filter, 'feGaussianBlur', { in: 'SourceGraphic', result: 'soft' });
-  // Each channel is its own picture of the label, from its own map.
+  // Each ray is its own picture of the label, from its own map.
   const rays = bends.map((_, channel) => {
     // Half of 255 is no whole number, so the colour for no shift is a little too bright.
     const level = add(filter, 'feOffset', { in: 'soft', result: `level${channel}` });
@@ -265,9 +287,11 @@ function createLabelFilter(document: Document, holder: Element, { bends, corner,
       colours = now;
       set(plain, { 'flood-color': bend.plain });
       set(inner, { 'flood-color': bend.ink });
-      rays.forEach(({ paint }, channel) => {
-        const row = (at: number) =>
-          at === channel ? `0 0 0 ${ink[at]! - ground[at]!} ${ground[at]!}` : '0 0 0 0 0';
+      rays.forEach(({ paint }, ray) => {
+        const row = (at: number) => {
+          const share = SHARES[at]![ray]!;
+          return `0 0 0 ${share * (ink[at]! - ground[at]!)} ${share * ground[at]!}`;
+        };
         set(paint, { values: `${row(0)} ${row(1)} ${row(2)} 0 0 0 0 1` });
       });
     },
@@ -324,11 +348,11 @@ export function createLensLabels(
   }
   function update(bend: LabelBend) {
     last = bend;
-    const { lens, radius } = bend;
+    const { lens, radius, full } = bend;
     if (maps === null) {
       const corner = Math.min(radius, lens.width / 2, lens.height / 2) / lens.height;
       const bends = [1, 0, -1].map((ray) =>
-        drawMap(document, lens.width / lens.height, radius / lens.height, ray)
+        drawMap(document, lens.width / lens.height, radius / lens.height, ray, splitOf(full))
       ) as Pieces[];
       const shrink = drawShrink(document);
       if (!bends.every(Boolean) || !shrink) return;

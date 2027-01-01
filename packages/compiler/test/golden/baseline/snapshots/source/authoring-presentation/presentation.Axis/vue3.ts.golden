@@ -12,7 +12,9 @@ type Data0 = {
     readonly distanceX: number;
     readonly distanceY: number;
     readonly generation: number;
+    readonly layoutProgress: number;
     readonly metaKey: boolean;
+    readonly originIndex: number;
     readonly phase: string;
     readonly pointerType: string;
     readonly pressCount: number;
@@ -23,11 +25,13 @@ type Data0 = {
     readonly shiftKey: boolean;
     readonly totalX: number;
     readonly totalY: number;
+    readonly velocityX: number;
+    readonly velocityY: number;
     readonly x: number;
     readonly y: number;
 };
 function readData0($v: unknown, $o: string): Data0 {
-    return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), deltaX: readNumber(ownMember(o, "deltaX", $o), $o + ".deltaX"), deltaY: readNumber(ownMember(o, "deltaY", $o), $o + ".deltaY"), distanceX: readNumber(ownMember(o, "distanceX", $o), $o + ".distanceX"), distanceY: readNumber(ownMember(o, "distanceY", $o), $o + ".distanceY"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), phase: readText(ownMember(o, "phase", $o), $o + ".phase"), pointerType: readText(ownMember(o, "pointerType", $o), $o + ".pointerType"), pressCount: readNumber(ownMember(o, "pressCount", $o), $o + ".pressCount"), ratioX: readNumber(ownMember(o, "ratioX", $o), $o + ".ratioX"), ratioY: readNumber(ownMember(o, "ratioY", $o), $o + ".ratioY"), reason: readText(ownMember(o, "reason", $o), $o + ".reason"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey"), totalX: readNumber(ownMember(o, "totalX", $o), $o + ".totalX"), totalY: readNumber(ownMember(o, "totalY", $o), $o + ".totalY"), x: readNumber(ownMember(o, "x", $o), $o + ".x"), y: readNumber(ownMember(o, "y", $o), $o + ".y") }))(readObject($v, $o));
+    return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), deltaX: readNumber(ownMember(o, "deltaX", $o), $o + ".deltaX"), deltaY: readNumber(ownMember(o, "deltaY", $o), $o + ".deltaY"), distanceX: readNumber(ownMember(o, "distanceX", $o), $o + ".distanceX"), distanceY: readNumber(ownMember(o, "distanceY", $o), $o + ".distanceY"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), layoutProgress: readNumber(ownMember(o, "layoutProgress", $o), $o + ".layoutProgress"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), originIndex: readNumber(ownMember(o, "originIndex", $o), $o + ".originIndex"), phase: readText(ownMember(o, "phase", $o), $o + ".phase"), pointerType: readText(ownMember(o, "pointerType", $o), $o + ".pointerType"), pressCount: readNumber(ownMember(o, "pressCount", $o), $o + ".pressCount"), ratioX: readNumber(ownMember(o, "ratioX", $o), $o + ".ratioX"), ratioY: readNumber(ownMember(o, "ratioY", $o), $o + ".ratioY"), reason: readText(ownMember(o, "reason", $o), $o + ".reason"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey"), totalX: readNumber(ownMember(o, "totalX", $o), $o + ".totalX"), totalY: readNumber(ownMember(o, "totalY", $o), $o + ".totalY"), velocityX: readNumber(ownMember(o, "velocityX", $o), $o + ".velocityX"), velocityY: readNumber(ownMember(o, "velocityY", $o), $o + ".velocityY"), x: readNumber(ownMember(o, "x", $o), $o + ".x"), y: readNumber(ownMember(o, "y", $o), $o + ".y") }))(readObject($v, $o));
 }
 const Axis = defineComponent({
     name: "Axis",

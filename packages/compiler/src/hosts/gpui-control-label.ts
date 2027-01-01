@@ -107,41 +107,44 @@ export function presentControlLabel(
   }
   const option = (value: ControlLabelFact['naming']): Expr =>
     typeof value === 'object' ? b.value(value.fn, 'self').e : rBool(value);
-  const stmts: Stmt[] = [
-    {
+  const stmts: Stmt[] = fact.opaqueText
+    ? []
+    : [
+        {
+          kind: 'let',
+          pat: rIdent('label_text'),
+          init: !texts.length
+            ? rCall('Str::from', [rStr('')])
+            : texts.length === 1
+              ? rMethod(rPath(texts[0]!), 'clone')
+              : rCall('Str::from', [
+                  rMethod(
+                    { kind: 'array', items: texts.map((text) => rMethod(rPath(text), 'as_str')) },
+                    'concat'
+                  ),
+                ]),
+        },
+      ];
+  if (authored) stmts.push({ kind: 'let', pat: rIdent('label_name'), init: authored });
+  if (authored && !fact.opaqueText)
+    stmts.push({
       kind: 'let',
       pat: rIdent('label_text'),
-      init: !texts.length
-        ? rCall('Str::from', [rStr('')])
-        : texts.length === 1
-          ? rMethod(rPath(texts[0]!), 'clone')
-          : rCall('Str::from', [
-              rMethod(
-                { kind: 'array', items: texts.map((text) => rMethod(rPath(text), 'as_str')) },
-                'concat'
-              ),
-            ]),
-    },
-  ];
-  if (authored)
-    stmts.push(
-      { kind: 'let', pat: rIdent('label_name'), init: authored },
-      {
-        kind: 'let',
-        pat: rIdent('label_text'),
-        init: {
-          kind: 'if',
-          cond: rMethod(rPath('label_name'), 'is_empty'),
-          then: { stmts: [], tail: rPath('label_text') },
-          else: { stmts: [], tail: rPath('label_name') },
-        },
-      }
-    );
+      init: {
+        kind: 'if',
+        cond: rMethod(rPath('label_name'), 'is_empty'),
+        then: { stmts: [], tail: rPath('label_text') },
+        else: { stmts: [], tail: rPath('label_name') },
+      },
+    });
   if (presentedRole) {
-    // AccessKit reads a label's own text from its value, and any other role's from its name.
-    const text = presentedRole === 'Label' ? 'aria_value' : 'aria_label';
-    stmts.push(gpuiAssign(node, rMethod(node, text, [rMethod(rPath('label_text'), 'clone')])));
-    const click = gpuiAssign(node, rCall('p::on_press', [node, rMethod(place, 'forward')]));
+    if (!fact.opaqueText || authored) {
+      // AccessKit reads a label's own text from its value, and any other role's from its name.
+      const text = presentedRole === 'Label' ? 'aria_value' : 'aria_label';
+      const shown = rPath(fact.opaqueText ? 'label_name' : 'label_text');
+      stmts.push(gpuiAssign(node, rMethod(node, text, [rMethod(shown, 'clone')])));
+    }
+    const click = gpuiAssign(node, rMethod(place, 'on_press', [node]));
     if (typeof fact.activation === 'object')
       stmts.push(gpuiStmt({ kind: 'if', cond: option(fact.activation), then: { stmts: [click] } }));
     else if (fact.activation) stmts.push(click);
@@ -149,11 +152,16 @@ export function presentControlLabel(
   return {
     stmts,
     wrap: (presented) =>
-      rMethod(place, 'label', [
+      rMethod(place, fact.opaqueText ? 'label_of_slot' : 'label', [
         presented,
         option(fact.naming),
         option(fact.activation),
-        rPath('label_text'),
+        ...(fact.opaqueText
+          ? [
+              authored ? rPath('label_name') : rCall('Str::from', [rStr('')]),
+              rMethod(rPath('part_text'), 'clone'),
+            ]
+          : [rPath('label_text')]),
       ]),
   };
 }

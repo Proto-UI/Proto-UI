@@ -1,7 +1,12 @@
 /** Which analysed components the TypeScript printers lower. Portable validation and target
  * selection run first, so only the combinations these printers lack are decided here. */
-import { CAPABILITY_REGISTRY, isNativeControl, type CapabilityKind } from '../capabilities.ts';
-import { hasTsOperation, LIST_SUPPORT } from '../emit/typescript-ast.ts';
+import {
+  CAPABILITY_REGISTRY,
+  isNativeControl,
+  isOverlaySurface,
+  type CapabilityKind,
+} from '../capabilities.ts';
+import { hasTsOperation, OPERATION_SUPPORT } from '../emit/typescript-ast.ts';
 import {
   hasSlot,
   inputShape,
@@ -11,6 +16,7 @@ import {
   type ComponentBody,
   type ValueType,
   type ViewNode,
+  SCROLL_COMMAND_OPS,
 } from '../ir.ts';
 import type { BodyAnalysis, LoweredUnit } from '../middle.ts';
 
@@ -59,7 +65,7 @@ export function needsOwnerLease(body: ComponentBody): boolean {
 function ownsInstance(body: ComponentBody): boolean {
   return Boolean(
     coreOwnsInstance(body) ||
-    body.props.some((input) => input.controlMode === 'fixed-instance' || input.empty === 'fallback')
+    body.props.some((input) => input.controlMode === 'fixed-instance' || input.empty)
   );
 }
 
@@ -80,13 +86,29 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   positioning: { beside: [], drawnRoot: true },
   focusScope: { beside: [], drawnRoot: true },
   boundary: { beside: [], drawnRoot: true },
-  geometry: { beside: ['presence'], drawnRoot: true, composes: true },
+  geometry: {
+    beside: [
+      'presence',
+      'axis',
+      'anatomy',
+      'accessible',
+      'hitParticipation',
+      'motion',
+      'preferences',
+      'style-rule',
+      'material',
+      'material-rule',
+    ],
+    drawnRoot: true,
+    composes: true,
+  },
   presence: { drawnRoot: true, composes: true },
   axis: { drawnRoot: true },
   scroll: { beside: ['window'], drawnRoot: true, composes: true },
   window: { beside: ['scroll'], drawnRoot: true },
   material: {
     beside: [
+      'geometry',
       'preferences',
       'motion',
       'style-rule',
@@ -138,6 +160,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   focusEntry: { composes: true },
   preferences: {
     beside: [
+      'geometry',
       'focus',
       'accessible',
       'control-label',
@@ -159,6 +182,8 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   },
   anatomy: {
     beside: [
+      'text-control',
+      'geometry',
       'focus',
       'accessible',
       'hitParticipation',
@@ -180,11 +205,13 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   'style-rule': { composes: true },
 };
 
-/** An overlay with any of these shares one geometry and one set of regions between them. */
+/** These share the geometry and the regions of their overlay. */
 const SURFACE = ['presence', 'positioning', 'focusScope', 'boundary'] as const;
 const SURFACE_ROOT: readonly CapabilityKind[] = [
   'overlay',
   ...SURFACE,
+  'focusRoving',
+  'scroll',
   'anatomy',
   'hitParticipation',
   'motion',
@@ -195,34 +222,15 @@ const SURFACE_ROOT: readonly CapabilityKind[] = [
   'material-rule',
 ];
 
-const DUAL_AXIS_ROOT: readonly CapabilityKind[] = [
+/** A surface that gives its facts attaches by itself and shares nothing with these. */
+const SURFACE_WITH_FACTS: readonly CapabilityKind[] = [
   'scroll',
+  'axis',
   'focus',
   'anatomy',
   'preferences',
   'style-rule',
 ];
-
-const SCROLL_SAMPLE_FIELDS = [
-  ['generation', 'number'],
-  ['revision', 'number'],
-  ['position', 'number'],
-  ['viewportRatio', 'number'],
-  ['atStart', 'bool'],
-  ['atEnd', 'bool'],
-] as const;
-
-/** The callback receives one complete ScrollSample, never a partial record the host cannot supply. */
-function isScrollSampleType(types: LoweredUnit['ir']['types'], type: ValueType): boolean {
-  const data = lookupDataType(types, type);
-  return (
-    data?.kind === 'record' &&
-    data.fields.length === SCROLL_SAMPLE_FIELDS.length &&
-    SCROLL_SAMPLE_FIELDS.every(([name, kind]) =>
-      data.fields.some((field) => field.name === name && field.type === kind)
-    )
-  );
-}
 
 function callbackBlocker(
   unit: LoweredUnit,
@@ -238,14 +246,15 @@ function callbackBlocker(
       return 'the contextMenuInput callback does not return bool';
     const intent = lookupDataType(unit.ir.types, callback.params[0]!.type);
     const origin = intent?.kind === 'record' && intent.fields.find((f) => f.name === 'origin');
-    const anchor = intent?.kind === 'record' && intent.fields.find((f) => f.name === 'anchor');
+    const point = (name: string) =>
+      intent?.kind === 'record' && intent.fields.find((f) => f.name === name)?.type === 'number';
     if (
       intent?.kind !== 'record' ||
-      intent.fields.length !== 2 ||
+      intent.fields.length !== 3 ||
       !origin ||
       origin.type !== 'text' ||
-      !anchor ||
-      lookupDataType(unit.ir.types, anchor.type)?.kind !== 'record'
+      !point('x') ||
+      !point('y')
     )
       return 'the contextMenuInput callback does not take a context-menu intent';
     return;
@@ -255,12 +264,6 @@ function callbackBlocker(
   } else if (isNativeControl(use) ? count !== 1 : count > 1)
     return `the ${use.kind} callback takes ${count} parameters`;
   if (callback.binding.type !== 'unit') return `the ${use.kind} callback returns a value`;
-  if (
-    use.kind === 'scroll' &&
-    count === 1 &&
-    !isScrollSampleType(unit.ir.types, callback.params[0]!.type)
-  )
-    return 'the scroll callback does not take a complete ScrollSample';
 }
 
 /** A slot root draws no element, so it carries only what the target attaches without one. */
@@ -288,9 +291,10 @@ function capabilityBlocker(
   const observing = (use: CapabilityUse) =>
     use.kind === 'boundary' && use.meta?.observation === 'focus.move';
   const kinds = new Set(capabilities.map((use) => use.kind));
-  const surface = kinds.has('overlay') && SURFACE.some((kind) => kinds.has(kind));
+  const surface = isOverlaySurface(capabilities);
   if (!surface && capabilities.some(observing)) kinds.delete('boundary');
-  const dualAxis = capabilities.some((use) => use.kind === 'scroll' && use.mode === 'both');
+  const scrolls =
+    !kinds.has('window') && capabilities.some((use) => use.kind === 'scroll' && use.meta?.publish);
   const activates = capabilities.some(
     (use) => (use.kind === 'accessible' || use.kind === 'control-label') && use.callback
   );
@@ -307,7 +311,7 @@ function capabilityBlocker(
       element?.tag === 'native-control'
     )
       return `${kind} on a native control`;
-    const beside = surface ? SURFACE_ROOT : dualAxis ? DUAL_AXIS_ROOT : rule.beside;
+    const beside = surface ? SURFACE_ROOT : scrolls ? SURFACE_WITH_FACTS : rule.beside;
     const other = beside && [...kinds].find((item) => item !== kind && !beside.includes(item));
     if (other) return `${kind} with ${other} on one root`;
     if (!surface && !rule.composes && unit.ir.components.length && !composedChild)
@@ -335,7 +339,8 @@ function capabilityBlocker(
       case 'overlay': {
         const regions = use.meta?.regions;
         if (!regions) break;
-        if (!surface) return 'overlay regions without a positioned surface';
+        if (!SURFACE.some((other) => kinds.has(other)))
+          return 'overlay regions without a positioned surface';
         if (
           !capabilities.some((cap) => cap.kind === 'anatomy' && cap.meta?.family === regions.family)
         )
@@ -349,7 +354,9 @@ function capabilityBlocker(
           use.mode === 'both' &&
           (activation === 'directional' ||
             contactBasis === 'cancel-on-extent-change' ||
-            regions?.travelRole)
+            use.inputs.some((input) => input.name === 'contactBasis') ||
+            regions?.travelRole ||
+            regions?.deltaBasisRole)
         )
           return 'an axis policy for one axis on both';
         if (activation === 'directional' && element?.activate)
@@ -360,8 +367,9 @@ function capabilityBlocker(
         );
         if (claim?.kind !== 'anatomy') return 'axis regions of a family the root does not join';
         const { inputRole = 'root', geometryRole = 'root' } = regions;
-        if (inputRole !== claim.meta?.role || geometryRole !== claim.meta.role)
-          return 'an axis that listens to or measures another part';
+        if (inputRole !== claim.meta?.role) return 'an axis that listens to another part';
+        if (geometryRole !== inputRole && regions.travelRole)
+          return 'an axis that measures another part and the travel in it';
         break;
       }
       case 'material-rule':
@@ -448,6 +456,7 @@ const ANATOMY_OPS = new Set(
     'where',
     'whereIn',
     'values',
+    'record',
     'indexOfState',
     'indexOfId',
     'step',
@@ -490,8 +499,10 @@ const FOCUS_SCOPE_OPS = new Set(
 );
 
 const loweredOp = (op: string): boolean =>
+  op === 'data.admit' ||
   hasTsOperation(op) ||
-  Object.hasOwn(LIST_SUPPORT, op) ||
+  op === 'view.isCurrent' ||
+  Object.hasOwn(OPERATION_SUPPORT, op) ||
   ANATOMY_OPS.has(op) ||
   FOCUS_ROVING_OPS.has(op) ||
   PRESENCE_OPS.has(op) ||
@@ -499,6 +510,7 @@ const loweredOp = (op: string): boolean =>
   FOCUS_SCOPE_OPS.has(op) ||
   op === 'positioning.targetAlignment' ||
   op === 'focus.focusSelf' ||
+  SCROLL_COMMAND_OPS.includes(op) ||
   op.startsWith('anatomy:');
 
 const onlyReadsInputs = (body: ComponentBody, info: BodyAnalysis): boolean =>

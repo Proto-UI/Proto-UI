@@ -252,7 +252,11 @@ export interface RunHandle<Props extends PropsBaseType> {
     /** runtime-only readonly anatomy query surface; unavailable during setup */
     has(family: AnatomyFamily, role: string): boolean;
     parts(family: AnatomyFamily): ReadonlyArray<AnatomyPartView>;
-    partsOf(family: AnatomyFamily, role: string): ReadonlyArray<AnatomyPartView>;
+    partsOf(
+      family: AnatomyFamily,
+      role: string,
+      options?: { missing: 'empty' }
+    ): ReadonlyArray<AnatomyPartView>;
     /** Current-domain strict logical descendants; never host targets or readiness. */
     descendantsOf(
       family: AnatomyFamily,

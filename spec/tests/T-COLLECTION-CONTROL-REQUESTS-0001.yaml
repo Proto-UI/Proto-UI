@@ -19,8 +19,8 @@ cases:
     expectation: controlled-50-to-60-to-50-emits-both-distinct-proposals-without-committing-owner-value
     notes:
       - No family-specific Prototype criterion exists. This is a bounded regression expectation, not inferred family conformance.
-      - Repeated normalized proposals are deduplicated within an unfinished request stream; every accepted commit request emits valueCommit. Completion releases the cursor so a rejected interaction can be attempted again.
-      - Owner value/mode/constraints and disabled/readOnly changes reset the cursor; unrelated props do not. Synchronous acceptance and newer reentrant requests remain owner-owned.
+      - Repeated normalized proposals are deduplicated within an unfinished request stream; every accepted commit request emits sizesCommit. Completion releases the cursor so a rejected interaction can be attempted again.
+      - Owner sizes/mode, panel limits and disabled/readOnly changes reset the cursor; unrelated props do not. Synchronous acceptance and newer reentrant requests remain owner-owned.
   - id: T-COLLECTION-CONTROL-REQUESTS-0001-CASE-DISABLED
     title: Existing ButtonProps consumers merge effective disabled and guard their own request dispatch
     covers:

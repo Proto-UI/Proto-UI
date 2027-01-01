@@ -8,7 +8,7 @@ import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementCon
 import { prevProp, readEnum, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_alert_dialogParts {
     readonly root: {
-        readonly requestFromCommand: (a0: boolean, a1: string, a2: string) => void;
+        readonly request: (a0: boolean, a1: string, a2: string) => void;
     };
     readonly trigger: {};
     readonly mask: {};
@@ -102,7 +102,7 @@ class ShadcnAlertDialogHeader extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -139,7 +139,8 @@ class ShadcnAlertDialogHeader extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
-            this.#hostRoot.classes(["grid min-w-0", $s === "vega" || $s === "nova" || $s === "maia" || $s === "lyra" || $s === "luma" || $s === "rhea" ? "grid-rows-[auto_1fr] gap-1.5" : $s === "mira" ? "grid-rows-[auto_1fr] gap-1" : $s === "sera" ? "grid-rows-[auto_1fr] gap-2" : $s === "new-york-v4" ? "gap-1.5 text-left wrap-anywhere" : "", $s !== "new-york-v4" ? $renderInputs.align === "start" ? "text-start" : $renderInputs.align === "center" ? "place-items-center text-center" : "" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", ["grid min-w-0", $s === "vega" || $s === "nova" || $s === "maia" || $s === "lyra" || $s === "luma" || $s === "rhea" ? "grid-rows-[auto_1fr] gap-1.5" : $s === "mira" ? "grid-rows-[auto_1fr] gap-1" : $s === "sera" ? "grid-rows-[auto_1fr] gap-2" : $s === "new-york-v4" ? "gap-1.5 text-left wrap-anywhere" : "", $s !== "new-york-v4" ? $renderInputs.align === "start" ? "text-start" : $renderInputs.align === "center" ? "place-items-center text-center" : "" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

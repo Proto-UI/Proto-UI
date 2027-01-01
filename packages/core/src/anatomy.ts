@@ -63,6 +63,8 @@ export type AnatomyQueryOptions = {
 };
 
 export type AnatomyOrderView = {
+  /** The identity of the caller among the parts of the role, or `''`. Reads no order. */
+  idOfSelf?(family: AnatomyFamily, role: string): string;
   version(family: AnatomyFamily): number;
   parts(family: AnatomyFamily): readonly AnatomyPartView[];
   partsOf(family: AnatomyFamily, role: string): readonly AnatomyPartView[];
@@ -72,6 +74,8 @@ export type AnatomyOrderView = {
 };
 
 export type AnatomyQueryOrderView = {
+  /** The identity of the caller among the parts of the role, or `''`. Reads no order. */
+  idOfSelf?(family: AnatomyFamily, role: string): string;
   version(family: AnatomyFamily): number;
   version(family: AnatomyFamily, options: { missing: 'null' }): number | null;
   parts(family: AnatomyFamily): readonly AnatomyPartView[];

@@ -7,7 +7,12 @@ import { lightOf } from './held-panel.proto';
  * with an arrow (`experiments/apple-glass-reference/controls.md`, "Panels: open and close"). With
  * reduced motion it only fades, on the same springs.
  */
-export function setupAnchoredPanelMotion(def: Definition, panel: OverlayPresence): void {
+export function setupAnchoredPanelMotion(
+  def: Definition,
+  panel: OverlayPresence,
+  /** Share of the height that is not there yet at the start. Only for a panel that does not scroll itself. */
+  folded = 0
+): void {
   const reducedMotion = def.meta.preference('preference.reducedMotion');
   const shown = def.derive<boolean>('panelShown', (read) => {
     const state = read.get(panel.transitionState);
@@ -17,6 +22,7 @@ export function setupAnchoredPanelMotion(def: Definition, panel: OverlayPresence
     scale: def.derive<number>('panelScale', (read) =>
       read.get(shown) || read.get(reducedMotion) !== 'no-preference' ? 1 : 0.01
     ),
+    fold: def.derive<number>('panelFold', (read) => (read.get(shown) ? 0 : folded)),
     opacity: def.derive<number>('panelOpacity', (read) => (read.get(shown) ? 1 : 0)),
     response: def.derive<number>('panelResponse', (read) => (read.get(shown) ? 0.345 : 0.373)),
     damping: def.derive<number>('panelDamping', (read) => (read.get(shown) ? 0.8 : 0.85)),

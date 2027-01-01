@@ -1,345 +1,394 @@
 import {
+  asAccessible,
   defineAsHook,
   definePrototype,
   delay,
-  type DelayTask,
-  type DefHandle,
-  type RunHandle,
-} from '@proto.ui/core';
-import { asAccessible, asCollection, asFocusRoving, asControlLabel } from '@proto.ui/hooks';
-import { asOptionalFieldControl } from '../field/control-binding.proto';
-import { createChoiceFieldReport } from '../field/choice-report';
-import { FIELD_CONTEXT, FIELD_LABEL_PAIR } from '../field/shared';
+  type ActionContext,
+  type ActionHandle,
+  type AsHook,
+  type DerivedHandle,
+  type TemplateNode,
+  type Definition,
+  type Renderer,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
 import {
-  getRadioGroupItems,
+  readItemFocus,
   RADIO_GROUP_CONTEXT,
   RADIO_GROUP_FAMILY,
-  registerRadioGroupCoordinator,
   type RadioGroupContextValue,
   type RadioGroupItemSnapshot,
 } from './shared';
-import type {
-  RadioGroupRootAsHookContract,
-  RadioGroupRootExposes,
-  RadioGroupRootProps,
-} from './types';
 
-function selectedItem(items: readonly RadioGroupItemSnapshot[], value: string) {
-  return value ? (items.find((item) => item.value === value) ?? null) : null;
-}
-function resolveCurrent(items: readonly RadioGroupItemSnapshot[], value: string, current: string) {
-  return (
-    items.find((item) => item.instanceId === current && !item.disabled)?.instanceId ??
-    items.find((item) => item.value === value && !item.disabled)?.instanceId ??
-    items.find((item) => !item.disabled)?.instanceId ??
-    ''
-  );
-}
-function sameContext(a: RadioGroupContextValue, b: RadioGroupContextValue) {
-  return (
-    a.value === b.value &&
-    a.controlled === b.controlled &&
-    a.disabled === b.disabled &&
-    a.readOnly === b.readOnly &&
-    a.selectedItemId === b.selectedItemId &&
-    a.currentItemId === b.currentItemId
-  );
-}
-export type RadioGroupRootSetupOptions = Readonly<{ fieldBinding?: boolean }>;
-/** The same Root owns selection and roving; explicit Field composition only reports it. */
-export function setupRadioGroupRoot(
-  def: DefHandle<RadioGroupRootProps, RadioGroupRootExposes>,
-  options: RadioGroupRootSetupOptions = {}
-): void {
-  const binding = options.fieldBinding ? asOptionalFieldControl() : null;
+type CollectionItem = RadioGroupItemSnapshot & {
+  index: number;
+  total: number;
+  first: boolean;
+  last: boolean;
+};
+
+export type RadioGroupRootHookResult = {
+  value: StateHandle<string>;
+  disabled: StateHandle<boolean>;
+  readOnly: StateHandle<boolean>;
+  focused: StateHandle<boolean>;
+  count: StateHandle<number>;
+  render: (renderer: Renderer) => TemplateNode | null;
+};
+
+/** What a Field adds: its policy, and the facts that it needs to hear of a choice and of a blur. */
+type RadioGroupPolicy = { disabled: DerivedHandle<boolean>; readOnly: DerivedHandle<boolean> };
+
+export type RadioGroupFieldFacts = RadioGroupRootHookResult & {
+  initialValue: StateHandle<string>;
+  /** Choices that the owner may still answer. Zero again once they are settled or withdrawn. */
+  proposals: StateHandle<number>;
+  /** The value before the first of them. */
+  proposedFrom: StateHandle<string>;
+  /** How often the focus left the group by itself, not because of a reset or a new policy. */
+  departures: StateHandle<number>;
+  focusSelf: ActionHandle<[], void>;
+  resetValue: ActionHandle<[], boolean>;
+};
+
+export function setupRadioGroupRoot(def: Definition, policy?: RadioGroupPolicy) {
+  const inField = typeof policy !== 'undefined';
   const accessible = asAccessible();
   def.anatomy.claim(RADIO_GROUP_FAMILY, { role: 'root' });
-  const collection = asCollection();
-  collection.configure({ family: RADIO_GROUP_FAMILY, itemRole: 'item' });
-  const focusRoving = asFocusRoving<RadioGroupRootProps>();
-  focusRoving.configure({
+  const props = def.props.define({
+    value: { type: 'string', optional: true },
+    defaultValue: { type: 'string', default: '', empty: 'fallback' },
+    a11yLabel: { type: 'string', default: '', empty: 'fallback' },
+  });
+  const localPolicy = inField
+    ? null
+    : def.props.define({
+        disabled: { type: 'boolean', default: false, empty: 'fallback' },
+        readOnly: { type: 'boolean', default: false, empty: 'fallback' },
+      });
+  const value = def.state.define<string>('value', { initialize: () => '' });
+  const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+  const readOnly = def.state.define<boolean>('readOnly', { initialize: () => false });
+  const focused = def.state.define<boolean>('focused', { initialize: () => false });
+  const count = def.state.define<number>('count', { initialize: () => 0 });
+  const a11yLabel = def.state.define<string>('a11yLabel', { initialize: () => '' });
+  const contextControlled = def.state.define<boolean>('contextControlled', {
+    initialize: () => false,
+  });
+  const contextSelected = def.state.define<string>('contextSelectedId', { initialize: () => '' });
+  const contextCurrent = def.state.define<string>('contextCurrentId', { initialize: () => '' });
+
+  def.expose.state('value', value);
+  def.expose.state('disabled', disabled);
+  def.expose.state('readOnly', readOnly);
+  def.expose.state('focused', focused);
+  def.expose.state('count', count);
+  const valueChange = def.expose.event<{ value: string }>('valueChange');
+
+  const roving = def.view.focusRoving({
     navigation: 'arrow',
     orientation: 'both',
     loop: true,
     entry: 'selected',
   });
-  def.props.define({
-    value: { type: 'string', empty: 'fallback' },
-    defaultValue: { type: 'string', empty: 'fallback' },
-    disabled: { type: 'boolean', empty: 'fallback' },
-    readOnly: { type: 'boolean', empty: 'fallback' },
-    a11yLabel: { type: 'string', empty: 'fallback' },
-  });
-  def.props.setDefaults({ defaultValue: '', disabled: false, readOnly: false, a11yLabel: '' });
-  const value = def.state.string('value', ''),
-    disabled = def.state.bool('disabled', false),
-    readOnly = def.state.bool('readOnly', false);
-  const focused = def.state.bool('focused', false),
-    a11yLabel = def.state.string('a11yLabel', '');
-  def.expose.state('value', value);
-  def.expose.state('disabled', disabled);
-  def.expose.state('readOnly', readOnly);
-  def.expose.state('focused', focused);
-  def.expose.event('valueChange', { payload: 'json' });
-  def.expose.method('focusFirst', () => focusRoving.focusFirst());
-  def.expose.method('focusLast', () => focusRoving.focusLast());
-  def.expose.method('focusNext', () => focusRoving.focusNext());
-  def.expose.method('focusPrev', () => focusRoving.focusPrev());
-  def.expose.method('focusSelected', () => focusRoving.focusSelected());
-  def.expose.method('focusSelf', () => {
-    if (!disabled.get()) focusRoving.focusSelected();
-  });
+
   accessible.role('radiogroup');
   accessible.name(a11yLabel);
-  accessible.state('disabled', disabled);
-  accessible.state('readOnly', readOnly);
-  const initialContext: RadioGroupContextValue = {
-    value: '',
-    controlled: false,
-    disabled: false,
-    readOnly: false,
-    selectedItemId: '',
-    currentItemId: '',
-  };
-  def.context.provide(RADIO_GROUP_CONTEXT, initialContext);
-  let currentRun: RunHandle<RadioGroupRootProps> | null = null;
-  let valueOwnerEpoch = 0;
-  let contextSnapshot = initialContext,
-    initialValue = '',
-    currentPreferenceId = '';
-  let requestedCurrentItemId: string | undefined;
-  let mounted = false,
-    viewEpoch = 0,
-    operationEpoch = 0;
-  let unregisterCoordinator: (() => void) | null = null;
-  let focusTask: DelayTask | null = null;
-  let focusEpoch = 0;
-  const retireFocus = () => {
-    focusEpoch++;
-    focusTask?.cancel();
-    focusTask = null;
-  };
-  const live = (run: RunHandle<RadioGroupRootProps>, view: number, operation: number) =>
-    currentRun === run && viewEpoch === view && operationEpoch === operation;
-  const reportField = (reason: 'sync' | 'change' | 'blur' = 'sync') => {
-    if (binding && currentRun)
-      binding.report({ value: value.get(), focused: focused.get(), composing: false, reason });
-  };
-  const reports = createChoiceFieldReport(
-    () => !!binding && !!currentRun && mounted && !!currentRun.context.tryRead(FIELD_CONTEXT),
-    () => value.get(),
-    reportField
-  );
-  const publish = (run: RunHandle<RadioGroupRootProps>, preferred?: string) => {
-    if (currentRun !== run) return false;
-    const view = viewEpoch,
-      operation = operationEpoch;
-    const items = getRadioGroupItems(run);
-    if (!live(run, view, operation)) return false;
-    if (preferred !== undefined) currentPreferenceId = preferred;
-    if (!items.some((item) => item.instanceId === currentPreferenceId && !item.disabled))
-      currentPreferenceId = '';
-    const next: RadioGroupContextValue = {
-      value: value.get(),
-      controlled: run.props.isProvided('value'),
-      disabled: disabled.get(),
-      readOnly: readOnly.get(),
-      selectedItemId: selectedItem(items, value.get())?.instanceId ?? '',
-      currentItemId: disabled.get() ? '' : resolveCurrent(items, value.get(), currentPreferenceId),
-    };
-    if (!sameContext(contextSnapshot, next)) {
-      contextSnapshot = next;
-      run.context.update(RADIO_GROUP_CONTEXT, next);
-    }
-    return live(run, view, operation);
-  };
-  const sampleFocus = (forcedReason?: 'sync') => {
-    if (!mounted || !currentRun) return;
-    if (!binding) {
-      const current = currentRun;
-      const next = current.anatomy
-        .partsOf(RADIO_GROUP_FAMILY, 'item')
-        .some(
-          (part) => (part.getExpose('focused') as { get?(): boolean } | null)?.get?.() === true
-        );
-      if (currentRun === current) focused.set(next, 'reason: radio current owned focus');
-      return;
-    }
-    retireFocus();
-    const run = currentRun,
-      view = viewEpoch,
-      focus = focusEpoch;
-    focusTask = delay(0, () => {
-      if (currentRun !== run || viewEpoch !== view || focusEpoch !== focus) return;
-      focusTask = null;
-      const next = run.anatomy
-        .partsOf(RADIO_GROUP_FAMILY, 'item')
-        .some(
-          (part) => (part.getExpose('focused') as { get?(): boolean } | null)?.get?.() === true
-        );
-      const reason = forcedReason ?? (focused.get() && !next ? 'blur' : 'sync');
-      const operation = operationEpoch;
-      focused.set(next, 'reason: radio group current owned focus');
-      if (live(run, view, operation)) reportField(reason);
-    });
-  };
-  if (binding)
-    asControlLabel().target((_run, request) => {
-      if (request.isCurrent() && currentRun && !disabled.get()) focusRoving.focusSelected();
-    }, FIELD_LABEL_PAIR);
+  if (!inField) {
+    accessible.state('disabled', disabled);
+    accessible.state('readOnly', readOnly);
+  }
 
-  const requestValue = (nextValue: string) => {
-    const run = currentRun;
-    if (!run || !mounted) return false;
-    const startView = viewEpoch,
-      startOperation = operationEpoch,
-      owner = valueOwnerEpoch,
-      wasNoop = nextValue === value.get();
-    const preferred = requestedCurrentItemId;
-    requestedCurrentItemId = undefined;
-    // Current-item focus remains independent of value policy, including readonly.
-    if (!publish(run, preferred)) return false;
-    sampleFocus();
-    // Focus observers can retire this owner or commit a newer controlled value.
-    // A no-op coordination call must never become a value proposal afterward.
-    if (!live(run, startView, startOperation) || valueOwnerEpoch !== owner || wasNoop) return false;
-    if (
-      disabled.get() ||
-      readOnly.get() ||
-      typeof nextValue !== 'string' ||
-      !nextValue ||
-      nextValue === value.get()
-    )
+  def.context.provide(
+    RADIO_GROUP_CONTEXT,
+    (read): RadioGroupContextValue => ({
+      value: read.get(value),
+      controlled: read.get(contextControlled),
+      disabled: read.get(disabled),
+      readOnly: read.get(readOnly),
+      selectedItemId: read.get(contextSelected),
+      currentItemId: read.get(contextCurrent),
+    })
+  );
+
+  const active = def.state.define<boolean>('__authoring_radioActive', { initialize: () => false });
+  const mounted = def.state.define<boolean>('__authoring_radioMounted', {
+    initialize: () => false,
+  });
+  const initialValue = def.state.define<string>('__authoring_radioInitial', {
+    initialize: () => '',
+  });
+  const currentPreferenceId = def.state.define<string>('__authoring_radioCurrent', {
+    initialize: () => '',
+  });
+
+  const policyDisabled = inField ? policy.disabled : localPolicy!.disabled;
+  const policyReadOnly = inField ? policy.readOnly : localPolicy!.readOnly;
+
+  const proposals = def.state.define<number>('proposals', { initialize: () => 0 });
+  const proposedFrom = def.state.define<string>('proposedFrom', { initialize: () => '' });
+  const departures = def.state.define<number>('departures', { initialize: () => 0 });
+  const focusSignal = def.state.define<number>('focusSignal', { initialize: () => 0 });
+  const forceSync = def.state.define<boolean>('__authoring_radioForceSync', {
+    initialize: () => false,
+  });
+  const focusTask = def.task<[], void>(
+    'radioGroupFocusSample',
+    { policy: 'latest', lifetime: 'view' },
+    async (task) => {
+      const waited = await task.await(delay, 0);
+      if (waited.kind === 'ok') task.set(focusSignal, task.get(focusSignal) + 1);
+    }
+  );
+  def.observe(
+    focusSignal,
+    def.action('processRadioGroupFocusSample', (run) => {
+      if (!run.get(mounted)) return;
+      const next = readItemFocus(run);
+      const left = !run.get(forceSync) && run.get(focused) && !next;
+      run.set(focused, next);
+      if (left) run.set(departures, run.get(departures) + 1);
+    })
+  );
+  const withdraw = (run: ActionContext) => {
+    run.cancel(focusTask);
+    run.set(proposals, 0);
+  };
+  const sampleFocus = (run: ActionContext, sync = false) => {
+    if (!run.get(mounted)) return;
+    if (inField) {
+      run.set(forceSync, sync);
+      run.start(focusTask);
+    } else run.set(focused, readItemFocus(run));
+  };
+  const publish = (run: ActionContext, preferred: string) => {
+    const items = run.anatomy.order
+      .partsOf(RADIO_GROUP_FAMILY, 'item')
+      .where('__collectionActive', true);
+    const enabled = items.where('__collectionDisabled', false);
+    const next = run.get(value);
+    const matches = items.where('__collectionValue', next);
+    const selected = next !== '' && matches.length > 0 ? matches.at(0).id() : '';
+    const selectedEnabled = enabled.where('__collectionValue', next);
+    const fallback =
+      selectedEnabled.length > 0
+        ? selectedEnabled.at(0).id()
+        : enabled.length > 0
+          ? enabled.at(0).id()
+          : '';
+    const current = preferred !== '' && enabled.indexOfId(preferred) >= 0 ? preferred : '';
+    run.set(currentPreferenceId, current);
+    run.set(contextControlled, run.get(props.value).kind === 'present');
+    run.set(contextSelected, selected);
+    run.set(contextCurrent, run.get(disabled) ? '' : current !== '' ? current : fallback);
+    run.set(count, items.length);
+  };
+  const refresh = (run: ActionContext) => {
+    if (!run.get(active)) return;
+    publish(run, run.get(currentPreferenceId));
+    sampleFocus(run);
+  };
+  const requestValueAction = def.action<[string], boolean>('requestValue', (run, nextValue) => {
+    if (!run.get(mounted) || run.get(disabled) || run.get(readOnly)) return false;
+    const before = run.get(value);
+    if (nextValue === '' || nextValue === before) {
+      sampleFocus(run);
       return false;
-    const matches = getRadioGroupItems(run).filter((item) => item.value === nextValue);
-    if (!live(run, startView, startOperation) || valueOwnerEpoch !== owner) return false;
-    if (matches.length !== 1 || matches[0].disabled) return false;
-    const view = viewEpoch,
-      operation = ++operationEpoch,
-      before = value.get();
-    if (!run.props.isProvided('value'))
-      value.set(nextValue, 'reason: radio accepted canonical value');
-    if (!live(run, view, operation) || !publish(run, matches[0].instanceId)) return false;
-    run.expose.emit('valueChange', { value: nextValue });
-    if (!live(run, view, operation)) return false;
-    reportField();
-    if (!live(run, view, operation)) return false;
-    reports.schedule(before);
-    return true;
-  };
-  def.expose.method('requestValue', requestValue);
-  const registerCoordinator = () => {
-    unregisterCoordinator?.();
-    unregisterCoordinator = registerRadioGroupCoordinator(value, {
-      setCurrent: (id) => {
-        requestedCurrentItemId = id;
-      },
-    });
-  };
-  const syncPolicy = (run: RunHandle<RadioGroupRootProps>) => {
-    if (currentRun !== run) return;
-    const p = run.props.get();
-    const nextDisabled = binding ? binding.state.fieldDisabled.get() : !!p.disabled;
-    const nextReadOnly = binding ? binding.state.fieldReadOnly.get() : !!p.readOnly;
-    const policyChanged = nextDisabled !== disabled.get() || nextReadOnly !== readOnly.get();
-    if (policyChanged) {
-      operationEpoch++;
-      reports.cancel();
-      retireFocus();
     }
-    const view = viewEpoch,
-      operation = operationEpoch;
-    disabled.set(nextDisabled, 'reason: radio effective disabled');
-    if (!live(run, view, operation)) return;
-    readOnly.set(nextReadOnly, 'reason: radio effective readonly');
-    if (!live(run, view, operation)) return;
-    a11yLabel.set(p.a11yLabel ?? '', 'reason: radio group accessible label');
-    if (live(run, view, operation) && publish(run)) {
-      reportField();
-      if (policyChanged && live(run, view, operation)) sampleFocus('sync');
+    const matches = run.anatomy.order
+      .partsOf(RADIO_GROUP_FAMILY, 'item')
+      .where('__collectionActive', true)
+      .where('__collectionValue', nextValue);
+    if (matches.length !== 1 || matches.at(0).get('__collectionDisabled')) return false;
+    if (run.get(props.value).kind !== 'present') run.set(value, nextValue);
+    publish(run, matches.at(0).id());
+    sampleFocus(run);
+    run.emit(valueChange, { value: nextValue });
+    if (inField) {
+      if (run.get(proposals) === 0) run.set(proposedFrom, before);
+      run.set(proposals, run.get(proposals) + 1);
     }
-  };
-  const syncOwner = (run: RunHandle<RadioGroupRootProps>) => {
-    if (currentRun !== run) return;
-    const view = viewEpoch,
-      operation = operationEpoch;
-    if (run.props.isProvided('value')) {
-      const next = run.props.get().value ?? '';
-      if (next !== value.get()) valueOwnerEpoch++;
-      value.set(next, 'reason: radio controlled canonical value');
-    }
-    if (live(run, view, operation) && publish(run)) reportField();
-  };
-  def.lifecycle.onCreated((run) => {
-    currentRun = run;
-    initialValue = run.props.isProvided('value')
-      ? (run.props.get().value ?? '')
-      : (run.props.get().defaultValue ?? '');
-    value.set(initialValue, 'reason: radio initial canonical value');
-    registerCoordinator();
-    syncPolicy(run);
-  });
-  def.lifecycle.onMounted((run) => {
-    currentRun = run;
-    mounted = true;
-    syncOwner(run);
-    if (currentRun !== run || !mounted) return;
-    registerCoordinator();
-    syncPolicy(run);
-    sampleFocus();
-  });
-  def.lifecycle.onUpdated((run) => {
-    if (currentRun === run) publish(run);
-  });
-  const retire = () => {
-    reports.cancel();
-    retireFocus();
-    operationEpoch++;
-    viewEpoch++;
-    mounted = false;
-    currentRun = null;
-    requestedCurrentItemId = undefined;
-    unregisterCoordinator?.();
-    unregisterCoordinator = null;
-  };
-  def.lifecycle.onUnmounted(() => {
-    retire();
-    focused.set(false, 'reason: radio group view focus retired');
-  });
-  def.lifecycle.onBeforeDispose(retire);
-  def.anatomy.subscribeParts(RADIO_GROUP_FAMILY, 'item', (run) => {
-    if (currentRun === run) {
-      publish(run);
-      sampleFocus();
-    }
-  });
-  def.props.watch(['value'], syncOwner);
-  def.props.watch(['disabled', 'readOnly', 'a11yLabel'], syncPolicy);
-  if (binding)
-    for (const state of [binding.state.fieldDisabled, binding.state.fieldReadOnly])
-      state.watch(() => {
-        if (currentRun) syncPolicy(currentRun);
-      });
-  def.expose.method('resetValue', () => {
-    const run = currentRun;
-    if (!run || !mounted) return false;
-    const view = viewEpoch,
-      operation = ++operationEpoch;
-    reports.cancel();
-    retireFocus();
-    const controlled = run.props.isProvided('value');
-    if (!controlled) value.set(initialValue, 'reason: radio reset canonical value');
-    if (!live(run, view, operation) || !publish(run)) return true;
-    reportField();
-    if (live(run, view, operation) && controlled)
-      run.expose.emit('valueChange', { value: initialValue });
-    if (live(run, view, operation)) sampleFocus('sync');
     return true;
   });
+  const resetValueAction = def.action<[], boolean>('resetValue', (run) => {
+    if (!run.get(mounted)) return false;
+    withdraw(run);
+    const controlled = run.get(props.value).kind === 'present';
+    const initial = run.get(initialValue);
+    if (!controlled) run.set(value, initial);
+    publish(run, run.get(currentPreferenceId));
+    if (controlled) run.emit(valueChange, { value: initial });
+    sampleFocus(run, true);
+    return true;
+  });
+  const syncPolicyIn = (run: ActionContext) => {
+    if (!run.get(active)) return;
+    const nextDisabled = run.get(policyDisabled);
+    const nextReadOnly = run.get(policyReadOnly);
+    const changed = nextDisabled !== run.get(disabled) || nextReadOnly !== run.get(readOnly);
+    if (changed) withdraw(run);
+    run.set(disabled, nextDisabled);
+    run.set(readOnly, nextReadOnly);
+    run.set(a11yLabel, run.get(props.a11yLabel));
+    publish(run, run.get(currentPreferenceId));
+    if (changed) sampleFocus(run, true);
+  };
+  const syncOwnerIn = (run: ActionContext) => {
+    if (!run.get(active)) return;
+    const provided = run.get(props.value);
+    if (provided.kind === 'present') run.set(value, provided.value);
+    publish(run, run.get(currentPreferenceId));
+  };
+  const initAction = def.action('initRadioGroupRootAction', (run) => {
+    run.set(active, true);
+    const provided = run.get(props.value);
+    const initial = provided.kind === 'present' ? provided.value : run.get(props.defaultValue);
+    run.set(initialValue, initial);
+    run.set(value, initial);
+    syncPolicyIn(run);
+  });
+  const mountedAction = def.action('mountedRadioGroupRoot', (run) => {
+    run.set(active, true);
+    run.set(mounted, true);
+    withdraw(run);
+    run.set(focused, false);
+    syncOwnerIn(run);
+    syncPolicyIn(run);
+    sampleFocus(run);
+  });
+  const retireLocal = (run: ActionContext) => {
+    run.set(mounted, false);
+    run.set(active, false);
+    run.set(currentPreferenceId, '');
+  };
+  const unmountedAction = def.action('unmountedRadioGroupRoot', retireLocal);
+
+  const focusSelfAction = def.action<[], void>('focusSelf', (run) => {
+    if (!run.get(disabled)) roving.focusSelected();
+  });
+
+  def.expose.action(
+    '__collectionSetCurrent',
+    def.action<[string], void>('setRadioCurrent', (run, id) => {
+      if (!run.get(mounted)) return;
+      publish(run, id);
+      sampleFocus(run);
+    })
+  );
+  def.expose.action('requestValue', requestValueAction);
+  def.expose.action('resetValue', resetValueAction);
+  def.expose.action(
+    'focusFirst',
+    def.action<[], void>('focusFirst', () => roving.focusFirst())
+  );
+  def.expose.action(
+    'focusLast',
+    def.action<[], void>('focusLast', () => roving.focusLast())
+  );
+  def.expose.action(
+    'focusNext',
+    def.action<[], void>('focusNext', () => roving.focusNext())
+  );
+  def.expose.action(
+    'focusPrev',
+    def.action<[], void>('focusPrev', () => roving.focusPrev())
+  );
+  def.expose.action(
+    'focusSelected',
+    def.action<[], void>('focusSelected', () => roving.focusSelected())
+  );
+  def.expose.action('focusSelf', focusSelfAction);
+  const refreshAction = def.action('refreshRadioGroup', refresh);
+  def.expose.action('__collectionRefresh', refreshAction);
+  def.expose.action(
+    'getCollectionCount',
+    def.action(
+      'getCollectionCount',
+      (run) =>
+        run.anatomy.order.partsOf(RADIO_GROUP_FAMILY, 'item').where('__collectionActive', true)
+          .length
+    )
+  );
+  def.expose.action(
+    '__collectionItemAt',
+    def.action<[number], CollectionItem>('collectionItemAt', (run, index) => {
+      const items = run.anatomy.order
+        .partsOf(RADIO_GROUP_FAMILY, 'item')
+        .where('__collectionActive', true);
+      const part = items.at(index);
+      return {
+        instanceId: part.id(),
+        value: part.get('__collectionValue'),
+        disabled: part.get('__collectionDisabled'),
+        index,
+        total: items.length,
+        first: index === 0,
+        last: index === items.length - 1,
+      };
+    })
+  );
+  def.expose.value(
+    'getCollectionItems',
+    function (this: {
+      getCollectionCount(): number;
+      __collectionItemAt(index: number): CollectionItem;
+    }) {
+      const total = this.getCollectionCount();
+      let result: CollectionItem[] = [];
+      for (let i = 0; i < total; i += 1) result = [...result, this.__collectionItemAt(i)];
+      return result;
+    }
+  );
+
+  def.lifecycle.onCreated(initAction);
+  def.lifecycle.onMounted(mountedAction);
+  def.lifecycle.onUnmounted(unmountedAction);
+
+  def.anatomy.subscribeParts(RADIO_GROUP_FAMILY, 'item', refreshAction);
+
+  const syncPolicyAction = def.action('syncPolicy', (run) => syncPolicyIn(run));
+  const syncOwnerAction = def.action('syncOwner', (run) => syncOwnerIn(run));
+  def.observe([props.value], syncOwnerAction);
+  def.observe([policyDisabled, policyReadOnly], syncPolicyAction);
+  def.observe([props.a11yLabel], syncPolicyAction);
+
+  return {
+    value,
+    disabled,
+    readOnly,
+    focused,
+    count,
+    initialValue,
+    proposals,
+    proposedFrom,
+    departures,
+    focusSelf: focusSelfAction,
+    resetValue: resetValueAction,
+    render: (renderer: Renderer) => renderer.slot(),
+  } satisfies RadioGroupFieldFacts;
 }
-export const asRadioGroupRoot = defineAsHook<
-  RadioGroupRootProps,
-  RadioGroupRootExposes,
-  RadioGroupRootAsHookContract
->({ name: 'as-radio-group-root', setup: setupRadioGroupRoot });
-export default definePrototype({ name: 'base-radio-group-root', setup: setupRadioGroupRoot });
+
+export const asRadioGroupRoot: AsHook<RadioGroupRootHookResult> =
+  defineAsHook<RadioGroupRootHookResult>({
+    name: 'as-radio-group-root',
+    setup: (def) => setupRadioGroupRoot(def),
+    projectHandle(captured) {
+      return {
+        stateHandles: captured.stateHandles,
+        getState: captured.getState,
+        getMethod: captured.getMethod,
+        getAsHookHandle: captured.getAsHookHandle,
+        render: (renderer: Renderer) => renderer.slot(),
+      } as unknown as RadioGroupRootHookResult;
+    },
+  });
+
+const radioGroupRoot = definePrototype({
+  name: 'base-radio-group-root',
+  setup() {
+    asRadioGroupRoot();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export default radioGroupRoot;

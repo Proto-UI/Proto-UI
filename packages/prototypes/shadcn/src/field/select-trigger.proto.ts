@@ -14,9 +14,8 @@ export default definePrototype<ShadcnFieldSelectTriggerProps, ShadcnFieldSelectT
   modules: asFieldSelectTrigger.modules,
   setup(def) {
     const trigger = asFieldSelectTrigger();
-    const binding = trigger.getAsHookHandle!('as-optional-field-control');
-    if (!trigger.stateHandles || !binding)
+    if (!trigger.stateHandles || !trigger.invalid)
       throw new Error('[shadcn-field-select-trigger] Missing Base/Field facts');
-    return setupSelectTriggerVisual(def, trigger.stateHandles, binding.state.invalid);
+    return setupSelectTriggerVisual(def, trigger.stateHandles, trigger.invalid);
   },
 });

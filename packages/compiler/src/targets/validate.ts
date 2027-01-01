@@ -61,6 +61,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       families: unit.families,
       recordFields: unit.recordFields,
       partTypes: unit.partTypes,
+      resultTypes: unit.resultTypes,
       claimedFamilies: ctx.claimedFams,
       fail,
       checkType: (type, source) => unit.checkPrior(type, ir.types.length, source),

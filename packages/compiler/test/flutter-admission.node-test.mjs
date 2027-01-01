@@ -52,7 +52,11 @@ const rejected = (ir, overrideBindings) => {
   const before = trap.calls;
   const bindings = overrideBindings ?? externBindings(ir, 'flutter');
   try {
-    emitFlutter(ir, Object.keys(bindings).length ? { bindings } : {});
+    // A part can warn before it is refused; only the refusal is the subject here.
+    emitFlutter(ir, {
+      onWarning() {},
+      ...(Object.keys(bindings).length ? { bindings } : {}),
+    });
   } catch (error) {
     return { entered: trap.calls > before, error };
   }
@@ -101,7 +105,7 @@ test('every recorded Flutter rejection is decided before the Dart printer', () =
 
 test('unrecorded Flutter admission classes decline before the Dart printer with exact codes', () => {
   const localResponse = flutterLocalCounter();
-  localResponse.connections[0].event = 'pointer.down';
+  localResponse.connections[0].event = 'pointer.up';
   localResponse.behaviors.push({
     binding: { id: 'prevent', name: 'prevent', type: 'bool', source: localResponse.source },
     phase: 'pure',
@@ -207,7 +211,7 @@ test('unrecorded Flutter admission classes decline before the Dart printer with 
   duplicateHandle.actions[0].name = 'toString';
 
   const cases = [
-    [localResponse, undefined, 'host-lowering', /default of a key event only/],
+    [localResponse, undefined, 'host-lowering', /default of a key event, and of a press/],
     [
       nestedPresence,
       undefined,
@@ -290,8 +294,8 @@ test('negative control: unadmitted shapes fail closed with zero legacy fallback'
     assert.match(error.message, /does not lower this component/);
   }
 
-  // 2. text.fold and unknown text.* capOp must fail closed (never fall through to .contains).
-  for (const op of ['fold', 'bogus']) {
+  // 2. An unknown text.* capOp must fail closed (never fall through to .contains).
+  {
     const unit = analyzeComponent(flutterLocalCounter(), 'flutter');
     const caption = unit.ir.behaviors.find((b) => b.binding.id === 'caption');
     caption.body = [
@@ -301,7 +305,7 @@ test('negative control: unadmitted shapes fail closed with zero legacy fallback'
         value: {
           kind: 'capOp',
           cap: 'text',
-          op,
+          op: 'bogus',
           args: [
             { kind: 'lit', value: { kind: 'text', value: 'a' } },
             { kind: 'lit', value: { kind: 'text', value: 'b' } },
@@ -311,7 +315,7 @@ test('negative control: unadmitted shapes fail closed with zero legacy fallback'
     ];
     assert.throws(
       () => lowerFlutterLibrary(unit, emptyAdmitted),
-      new RegExp(`text\\.${op} is not admitted to Dart lowering`)
+      /text\.bogus is not admitted to Dart lowering/
     );
   }
 

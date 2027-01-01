@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AxisInputConfig, AxisInputHostBinding, AxisInputSample } from '@proto.ui/core';
 import { createWebAxisInputHost } from '../src/gestures/web-axis-input-host';
+import { webMotionBoxes } from '@proto.ui/module-base';
 
 const config: AxisInputConfig = {
   axis: 'horizontal',
@@ -484,7 +485,7 @@ describe('draft travel-target normalization', () => {
     const binding: AxisInputHostBinding = {
       inputTarget: root,
       geometryTarget: root,
-      travelTarget: thumb,
+      travelTargets: [thumb],
       config: {
         ...config,
         activation: 'directional',
@@ -536,6 +537,59 @@ describe('draft travel-target normalization', () => {
     expect(h.samples.at(-1)).toEqual({ phase: 'cancel', reason: 'basis-changed' });
     expect(h.samples.some((s) => s.phase === 'end')).toBe(false);
   });
+  it('goes from the middle of the first part to that of the last, at the size and place of rest', () => {
+    const h = fixture();
+    // 12 px parts in the 48 px region at 10: middles 22 and 42, whatever the insets.
+    const [first, last] = [target(16, 24, 12, 16), target(36, 24, 12, 16)];
+    h.root.append(first, last);
+    h.lease.update({ ...h.binding, travelTargets: [last, first] });
+    const drag = () => {
+      pointer(h.root, 'pointerdown', 20);
+      pointer(h.root, 'pointermove', 27);
+      pointer(h.root, 'pointerup', 42);
+      return h.samples.splice(0).map((s) => s.phase !== 'cancel' && s.position);
+    };
+    expect(drag()).toEqual([0, 0.25, 1]);
+    // Held, the region is painted twice as large around its middle and 5 px further right.
+    const paint = (part: HTMLElement, left: number, width: number) =>
+      (part.getBoundingClientRect = () => ({ left, top: 0, width, height: 48 }) as DOMRect);
+    paint(h.root, -9, 96);
+    paint(first, 3, 24);
+    paint(last, 43, 24);
+    webMotionBoxes.set(h.root, { across: 2, down: 2, x: 5, y: 0 });
+    expect(drag()).toEqual([0, 0.25, 1]);
+  });
+  it('gives a scaled row the shares of its layout, and ends the contact when that way changes', () => {
+    // As 'the outer parts of a scaled row' in the Flutter target: 130 px at twice the size.
+    const row = target(0, 0, 130, 20);
+    const place = (el: HTMLElement, left: number, width: number) =>
+      (el.getBoundingClientRect = () => ({ left, top: 0, width, height: 40 }) as DOMRect);
+    const parts = [10, 50, 90].map((left) => {
+      const part = target(0, 0, 40, 20);
+      place(part, 2 * left, 80);
+      row.append(part);
+      return part;
+    });
+    place(row, 0, 260);
+    const h = fixture();
+    const lease = createWebAxisInputHost().attach({
+      ...h.binding,
+      inputTarget: row,
+      geometryTarget: row,
+      travelTargets: parts,
+      config: { ...config, contactBasis: 'cancel-on-extent-change' },
+    });
+    pointer(row, 'pointerdown', 60);
+    pointer(row, 'pointermove', 180);
+    expect(h.samples.map((s) => [s.phase, s.phase === 'cancel' || s.position])).toEqual([
+      ['start', 0],
+      ['move', 0.75],
+    ]);
+    place(parts[2]!, 200, 80);
+    pointer(row, 'pointermove', 181);
+    expect(h.samples.at(-1)).toMatchObject({ phase: 'cancel', reason: 'basis-changed' });
+    lease.dispose();
+  });
   it('refuses invalid travel and preserves pending pointerdown defaults', () => {
     const h = fixture();
     h.thumb.getBoundingClientRect = () => ({ left: 0, top: 0, width: 48, height: 16 }) as DOMRect;
@@ -551,7 +605,7 @@ describe('draft travel-target normalization', () => {
     pointer(h.thumb, 'pointerdown', 24);
     pointer(h.root, 'pointermove', 28);
     const next = target(16, 24, 16, 16);
-    h.lease.update({ ...h.binding, travelTarget: next });
+    h.lease.update({ ...h.binding, travelTargets: [next] });
     pointer(h.root, 'pointerup', 34);
     expect(h.samples.at(-1)).toEqual({ phase: 'cancel', reason: 'target-replaced' });
     pointer(h.root, 'pointerdown', 24);

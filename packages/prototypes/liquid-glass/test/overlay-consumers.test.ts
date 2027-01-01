@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { sheetGlass } from '../src/drawer/motion';
 import type { Prototype, RunHandle, ViewOperation } from '@proto.ui/core';
 import { createRuntimeSession, type RuntimeSession } from '@proto.ui/runtime';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
@@ -63,7 +64,7 @@ interface Unit {
   input(type: string): void;
 }
 function runtimeHarness() {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const parents = new Map<unknown, unknown | null>();
   const prototypes = new Map<unknown, Prototype<any, any>>();
   const globalTarget = document.createElement('div');
@@ -377,6 +378,8 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
         expect(mask.frames).toEqual([]);
       } else if (mask) expectOrdinary(mask);
       const triggerCandidate = { intent: 'liquid-glass', variant: 'regular' };
+      // A sheet cross-fades into its solid fill at full height.
+      const glass = parts.name === 'Drawer' ? { ...candidate, fade: sheetGlass } : candidate;
       expect(trigger.material()).toEqual({ slot, candidates: [triggerCandidate] });
       trigger.set({ material: 'opaque' });
       expect(trigger.material()).toEqual({ slot, candidates: [] });
@@ -391,12 +394,12 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
       root.set({ open: true });
       expect(root.exposes.open.get()).toBe(true);
       expect(content.exposes.open.get()).toBe(true);
-      expect(content.material()).toEqual({ slot, candidates: [candidate] });
+      expect(content.material()).toEqual({ slot, candidates: [glass] });
       if (parts.name === 'Drawer') {
         expect(content.exposes.transitionState.get()).toBe('entering');
         await vi.advanceTimersByTimeAsync(250);
         expect(content.exposes.transitionState.get()).toBe('entering');
-        expect(content.material().candidates).toEqual([candidate]);
+        expect(content.material().candidates).toEqual([glass]);
         await vi.advanceTimersByTimeAsync(250);
         expect(content.exposes.transitionState.get()).toBe('entered');
         content.set({ material: 'opaque' });
@@ -404,7 +407,7 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
         expect(content.exposes.transitionState.get()).toBe('entered');
         expectOpaqueFallback(content);
         content.set({});
-        expect(content.material()).toEqual({ slot, candidates: [candidate] });
+        expect(content.material()).toEqual({ slot, candidates: [glass] });
       }
       expectOpaqueFallback(content);
       close.set({ disabled: true });
@@ -426,26 +429,26 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
         { name: 'openChange', payload: expect.objectContaining({ open: false }) },
       ]);
       expect(root.exposes.open.get()).toBe(true);
-      expect(content.material().candidates).toEqual([candidate]);
+      expect(content.material().candidates).toEqual([glass]);
       if (parts.name === 'Drawer') expect(content.exposes.transitionState.get()).toBe('entered');
       root.set({ open: false });
       if (parts.name === 'Popover') {
         // The panel stays glass on its way back into the anchor.
         expect(content.exposes.transitionState.get()).toBe('leaving');
-        expect(content.material().candidates).toEqual([candidate]);
+        expect(content.material().candidates).toEqual([glass]);
         await vi.advanceTimersByTimeAsync(0);
         expect(content.exposes.transitionState.get()).toBe('closed');
       }
       if (parts.name === 'Drawer') {
         await vi.advanceTimersByTimeAsync(499);
         expect(content.exposes.transitionState.get()).toBe('leaving');
-        expect(content.material().candidates).toEqual([candidate]);
+        expect(content.material().candidates).toEqual([glass]);
         await vi.advanceTimersByTimeAsync(1);
         expect(content.exposes.transitionState.get()).toBe('closed');
       }
       expect(content.material().candidates).toEqual([]);
       root.set({ open: true });
-      expect(content.material().candidates).toEqual([candidate]);
+      expect(content.material().candidates).toEqual([glass]);
       if (parts.name === 'AlertDialog' && extra) {
         // 触控和未知档位的默认主操作使用中性色。
         expectFlatCommand(extra);
@@ -466,7 +469,7 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
           { name: 'action', payload: { reason: 'action.press' } },
         ]);
         expect(root.exposes.open.get()).toBe(true);
-        expect(content.material().candidates).toEqual([candidate]);
+        expect(content.material().candidates).toEqual([glass]);
       }
       root.set({ open: false, disabled: true });
       expect(trigger.exposes.disabled.get()).toBe(true);

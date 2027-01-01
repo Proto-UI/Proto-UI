@@ -393,7 +393,7 @@ fn reports_a_property_it_cannot_express() {
 ///
 /// Every entry here is deliberate, not an oversight: each needs work beyond a
 /// property assignment, and each is named in the plan as its own slice.
-const EXPECTED_UNMAPPED: [&str; 96] = [
+const EXPECTED_UNMAPPED: [&str; 99] = [
     // Composed paint that needs BoxShadow construction from the ring/shadow
     // custom properties rather than a single declaration.
     "box-shadow",
@@ -454,6 +454,9 @@ const EXPECTED_UNMAPPED: [&str; 96] = [
     "border-collapse",
     "border-end-end-radius",
     "border-end-start-radius",
+    "border-inline-start-style",
+    "border-inline-start-width",
+    "corner-shape",
     "border-left-color",
     "border-right-color",
     "border-spacing",

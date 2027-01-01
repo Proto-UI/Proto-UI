@@ -937,7 +937,9 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 0,
-            'props': {},
+            'props': {
+              'a11yLabel': 'AlertDialog',
+            },
             'children': [
               {
                 'kind': 'element',
@@ -965,7 +967,10 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 2,
-                'props': {},
+                'props': {
+                  'enterDuration': 0,
+                  'leaveDuration': 0,
+                },
                 'children': [
                   {
                     'kind': 'element',
@@ -2388,10 +2393,18 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
     'prototypeExport': 'carouselRoot',
     'stylePreset': null,
     'primarySource': {
-      'fileName': 'carousel.proto.ts',
-      'sourcePath': 'packages/prototypes/base/src/carousel/carousel.proto.ts',
+      'fileName': 'root.proto.ts',
+      'sourcePath': 'packages/prototypes/base/src/carousel/root.proto.ts',
     },
     'extraSources': [
+      {
+        'fileName': 'viewport.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/carousel/viewport.proto.ts',
+      },
+      {
+        'fileName': 'slide.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/carousel/slide.proto.ts',
+      },
       {
         'fileName': 'previous.proto.ts',
         'sourcePath': 'packages/prototypes/base/src/carousel/previous.proto.ts',
@@ -3704,6 +3717,42 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'fileName': 'item.proto.ts',
         'sourcePath': 'packages/prototypes/base/src/context-menu/item.proto.ts',
       },
+      {
+        'fileName': 'group.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/group.proto.ts',
+      },
+      {
+        'fileName': 'label.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/label.proto.ts',
+      },
+      {
+        'fileName': 'separator.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/separator.proto.ts',
+      },
+      {
+        'fileName': 'checkbox-item.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/checkbox-item.proto.ts',
+      },
+      {
+        'fileName': 'radio-group.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/radio-group.proto.ts',
+      },
+      {
+        'fileName': 'radio-item.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/radio-item.proto.ts',
+      },
+      {
+        'fileName': 'sub.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/sub.proto.ts',
+      },
+      {
+        'fileName': 'sub-trigger.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/sub-trigger.proto.ts',
+      },
+      {
+        'fileName': 'sub-content.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/context-menu/sub-content.proto.ts',
+      },
     ],
     'items': [
       {
@@ -4874,7 +4923,9 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 0,
-            'props': {},
+            'props': {
+              'a11yLabel': 'Drawer',
+            },
             'children': [
               {
                 'kind': 'element',
@@ -4902,7 +4953,11 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 2,
-                'props': {},
+                'props': {
+                  'enterDuration': 0,
+                  'leaveDuration': 0,
+                  'side': 'bottom',
+                },
                 'children': [
                   {
                     'kind': 'element',
@@ -5065,7 +5120,9 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 2,
-            'props': {},
+            'props': {
+              'align': 'start',
+            },
             'children': [
               {
                 'kind': 'element',
@@ -7565,16 +7622,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
       'fileName': 'menubar/index.ts',
       'sourcePath': 'packages/prototypes/base/src/menubar/index.ts',
     },
-    'extraSources': [
-      {
-        'fileName': 'menu-primitives/family.ts',
-        'sourcePath': 'packages/prototypes/base/src/menu-primitives/family.ts',
-      },
-      {
-        'fileName': 'menu-primitives/extensions.ts',
-        'sourcePath': 'packages/prototypes/base/src/menu-primitives/extensions.ts',
-      },
-    ],
+    'extraSources': [],
     'items': [
       {
         'prototypeImport': 'menubarRoot',
@@ -8189,12 +8237,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
       'fileName': 'navigation-menu/index.ts',
       'sourcePath': 'packages/prototypes/base/src/navigation-menu/index.ts',
     },
-    'extraSources': [
-      {
-        'fileName': 'menu-primitives/family.ts',
-        'sourcePath': 'packages/prototypes/base/src/menu-primitives/family.ts',
-      },
-    ],
+    'extraSources': [],
     'items': [
       {
         'prototypeImport': 'navigationMenuRoot',
@@ -9340,10 +9383,19 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
     'prototypeExport': 'resizableRoot',
     'stylePreset': null,
     'primarySource': {
-      'fileName': 'resizable.proto.ts',
-      'sourcePath': 'packages/prototypes/base/src/resizable/resizable.proto.ts',
+      'fileName': 'root.proto.ts',
+      'sourcePath': 'packages/prototypes/base/src/resizable/root.proto.ts',
     },
-    'extraSources': [],
+    'extraSources': [
+      {
+        'fileName': 'panel.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/resizable/panel.proto.ts',
+      },
+      {
+        'fileName': 'handle.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/resizable/handle.proto.ts',
+      },
+    ],
     'items': [
       {
         'prototypeImport': 'resizableRoot',
@@ -19408,9 +19460,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 0,
-            'props': {
-              'a11yLabel': 'Confirm deployment',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'element',
@@ -19438,18 +19488,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 2,
-                'props': {
-                  'side': 'bottom',
-                },
+                'props': {},
                 'children': [
                   {
                     'kind': 'element',
                     'tag': '',
                     'isProto': true,
                     'itemIdx': 7,
-                    'props': {
-                      'a11yLabel': 'Resize drawer',
-                    },
+                    'props': {},
                     'children': [],
                   },
                   {
@@ -34956,9 +35002,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 0,
-            'props': {
-              'a11yLabel': 'Workspace preferences',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'element',
@@ -34986,18 +35030,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 2,
-                'props': {
-                  'side': 'bottom',
-                },
+                'props': {},
                 'children': [
                   {
                     'kind': 'element',
                     'tag': '',
                     'isProto': true,
                     'itemIdx': 7,
-                    'props': {
-                      'a11yLabel': 'Resize drawer',
-                    },
+                    'props': {},
                     'children': [],
                   },
                   {
@@ -50400,9 +50440,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 0,
-            'props': {
-              'a11yLabel': 'Audio output settings',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'element',
@@ -50432,18 +50470,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 2,
-                'props': {
-                  'side': 'bottom',
-                },
+                'props': {},
                 'children': [
                   {
                     'kind': 'element',
                     'tag': '',
                     'isProto': true,
                     'itemIdx': 7,
-                    'props': {
-                      'a11yLabel': 'Resize drawer',
-                    },
+                    'props': {},
                     'children': [],
                   },
                   {
@@ -66634,9 +66668,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 0,
-            'props': {
-              'a11yLabel': 'Daily activity goal',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'element',
@@ -66673,18 +66705,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 2,
-                'props': {
-                  'side': 'bottom',
-                },
+                'props': {},
                 'children': [
                   {
                     'kind': 'element',
                     'tag': '',
                     'isProto': true,
                     'itemIdx': 7,
-                    'props': {
-                      'a11yLabel': 'Resize drawer',
-                    },
+                    'props': {},
                     'children': [],
                   },
                   {

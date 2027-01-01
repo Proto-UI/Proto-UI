@@ -424,6 +424,7 @@ it('operates and names a control through its separate Label', async () => {
 
 it('shows the full Web Components adapt label inside the progress card', async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await context.addInitScript(() => localStorage.setItem('preview-engine', 'adapter'));
   const page = await context.newPage();
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));

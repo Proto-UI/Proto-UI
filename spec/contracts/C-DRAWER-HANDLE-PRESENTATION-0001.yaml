@@ -6,7 +6,7 @@ since: 0.3.0-alpha.1
 lifecycleRationale: The bounded bottom recipe and source-host composition are testable; exact-head native geometry, full-Content drag and a separate decorative Indicator remain unfinished.
 summary: Handle behavior remains portable and independent of the optional legacy edge recipe or Shadcn bottom flow recipe.
 statement:
-  en: asDrawerHandle owns the existing context, anatomy, gesture, focus and accessibility behavior without imposing edge placement. The optional useDrawerHandleEdgeStyle setup helper composes that same idempotent behavior and adds only presentation.
+  en: asDrawerHandle owns the existing context, anatomy, gesture, focus and accessibility behavior without imposing edge placement. The optional setupDrawerHandlePaint helper takes its handle and adds only presentation.
 criteria:
   - id: C-DRAWER-HANDLE-PRESENTATION-0001-OWNER
     text:

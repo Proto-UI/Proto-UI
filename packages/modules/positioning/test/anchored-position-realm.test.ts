@@ -85,6 +85,12 @@ it('positions against a foreign offset parent and tolerates a viewless document'
     options
   );
   expect(viewless).toMatchObject({ x: 200, y: 174, anchored: true });
+  const overlap = measurePosition(
+    { ...frame, root: viewlessRoot } as unknown as LayoutFrame,
+    undefined,
+    { ...options, overAnchor: true, anchorHeight: 12, avoidCollisions: true, y: 400 }
+  );
+  expect(overlap).toMatchObject({ placement: 'top', y: 392, availableHeight: 412 });
 });
 
 // The GPUI consumer test `positioning` places the same panel beside the same anchors.
@@ -120,6 +126,11 @@ it.each([
     expect(measurePosition(frame as unknown as LayoutFrame, undefined, options)).toMatchObject({
       x: left,
       y: top,
+    });
+    // Without the point and without another anchor there is no place.
+    const off = { ...options, atPoint: false };
+    expect(measurePosition(frame as unknown as LayoutFrame, undefined, off)).toMatchObject({
+      anchored: false,
     });
   }
 );

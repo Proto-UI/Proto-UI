@@ -1,0 +1,205 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support as p;
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+    pub type ListPositionData0 = Vec<f64>;
+
+    fn __pui_changed_0(l: &ListPositionData0, r: &ListPositionData0) -> bool {
+        l.len() != r.len() || l.iter().zip(r.iter()).any(|(a, b)| p::diff_f64(*a, *b))
+    }
+
+    pub type ListPositionData1 = Vec<String>;
+
+    fn __pui_changed_1(l: &ListPositionData1, r: &ListPositionData1) -> bool {
+        l != r
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ListPositionProps {
+        pub values: ListPositionData0,
+        pub labels: ListPositionData1,
+        pub index: f64,
+        pub zero: f64,
+        pub kind: String,
+    }
+
+    impl ListPositionProps {
+        pub fn new() -> Self {
+            Self {
+                values: vec![],
+                labels: vec![],
+                index: 0.0,
+                zero: 0.0,
+                kind: String::from("given"),
+            }
+        }
+    }
+
+    impl Default for ListPositionProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ListPositionProjection {
+        report: String,
+    }
+
+    impl ListPositionProjection {
+        pub fn report(&self) -> &str {
+            self.report.as_str()
+        }
+    }
+
+    pub struct ListPosition {
+        props: ListPositionProps,
+        style_projection: Option<Box<dyn Fn(&ListPositionProjection, &mut Sty)>>,
+    }
+
+    impl ListPosition {
+        pub fn new(props: ListPositionProps) -> Self {
+            Self {
+                props,
+                style_projection: None,
+            }
+        }
+
+        pub fn with_style_projection(
+            mut self,
+            s: impl Fn(&ListPositionProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.style_projection = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> ListPositionProjection {
+            ListPositionProjection {
+                report: Self::__pui_fn_2(
+                    &self.props.values,
+                    &self.props.labels,
+                    self.props.zero,
+                    self.props.kind.as_str(),
+                    self.props.index,
+                ),
+            }
+        }
+
+        pub fn set_props(&mut self, props: ListPositionProps, cx: &mut Cx<Self>) {
+            let changed = __pui_changed_0(&self.props.values, &props.values)
+                || __pui_changed_1(&self.props.labels, &props.labels)
+                || p::diff_f64(self.props.index, props.index)
+                || p::diff_f64(self.props.zero, props.zero)
+                || self.props.kind != props.kind;
+            self.props = props;
+            if changed {
+                cx.notify();
+            }
+        }
+
+        fn __pui_fn_0(arg_0: &ListPositionData0) -> String {
+            p::format_number(arg_0.len() as f64)
+                + "("
+                + p::format_number(p::list_at(arg_0, 0.0, &-1.0)).as_str()
+                + " "
+                + p::format_number(p::list_at(arg_0, 1.0, &-1.0)).as_str()
+                + " "
+                + p::format_number(p::list_at(arg_0, 2.0, &-1.0)).as_str()
+                + ")"
+        }
+
+        fn __pui_fn_1(arg_0: &ListPositionData1) -> String {
+            p::format_number(arg_0.len() as f64)
+                + "("
+                + p::list_at(arg_0, 0.0, "").as_str()
+                + " "
+                + p::list_at(arg_0, 1.0, "").as_str()
+                + " "
+                + p::list_at(arg_0, 2.0, "").as_str()
+                + ")"
+        }
+
+        fn __pui_fn_2(
+            p0: &ListPositionData0,
+            p1: &ListPositionData1,
+            p3: f64,
+            p4: &str,
+            p2: f64,
+        ) -> String {
+            let local_1: ListPositionData0 = p0.clone();
+            let local_2: ListPositionData1 = p1.clone();
+            let local_3: f64 = p3;
+            let local_4: String = String::from(p4);
+            let local_5: f64 = if local_4.as_str() == "nan" {
+                local_3 / local_3
+            } else {
+                if local_4.as_str() == "negative" {
+                    -p2
+                } else {
+                    p2
+                }
+            };
+            p::format_number(p::list_at(&local_1, local_5, &9.0))
+                + " "
+                + p::list_at(&local_2, local_5, "none").as_str()
+                + " with "
+                + Self::__pui_fn_0(&p::list_with(&local_1, local_5, &7.0)).as_str()
+                + Self::__pui_fn_1(&p::list_with(&local_2, local_5, "z")).as_str()
+                + " without "
+                + Self::__pui_fn_0(&p::list_without_at(&local_1, local_5)).as_str()
+                + Self::__pui_fn_1(&p::list_without_at(&local_2, local_5)).as_str()
+                + " sum "
+                + p::format_number(p::list_sum(&local_1, local_5)).as_str()
+                + " take "
+                + Self::__pui_fn_0(&p::list_append(&p::list_take(&local_1, local_5), &8.0)).as_str()
+                + " twice "
+                + p::format_number(p::list_concat(&local_1, &p::list_copy(&local_1)).len() as f64)
+                    .as_str()
+                + " joined "
+                + p::list_join(&local_2, ", ").as_str()
+        }
+    }
+
+    impl g::Render for ListPosition {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from(Self::__pui_fn_2(
+                &self.props.values,
+                &self.props.labels,
+                self.props.zero,
+                self.props.kind.as_str(),
+                self.props.index,
+            ));
+            let mut node = g::div().flex().flex_row();
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(
+                ("ListPosition/1", cx.entity_id()).into(),
+                text_1,
+            ));
+            node
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

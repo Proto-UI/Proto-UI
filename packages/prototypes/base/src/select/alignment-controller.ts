@@ -1,455 +1,307 @@
-import type { AnatomyPartView, OverlayHandle, RunHandle } from '@proto.ui/core';
-import type { SelectContentProps } from './types';
-import { SELECT_CONTEXT, SELECT_FAMILY } from './shared';
-import { resolveSelectAlignment } from './alignment-intent';
+import {
+  equals,
+  list,
+  type ActionContext,
+  type Definition,
+  type Option,
+  type ReadHandle,
+  type StateHandle,
+  type TargetAlignmentStatus,
+} from '@proto.ui/core/authoring';
+import { SELECT_FAMILY, type SelectContextValue } from './shared';
+import { selectAlignmentIndex } from './alignment-selection';
 
-type Run = RunHandle<SelectContentProps>;
-export type SelectPresentationPhase =
-  | 'unsettled'
-  | 'legacy'
-  | 'popper'
-  | 'full-pending'
-  | 'valid'
-  | 'structure-invalid'
-  | 'unsupported-selection'
-  | 'geometry-unavailable';
-
-/** Private semantic controller; Content alone applies presence, gate and focus effects. */
-export function createSelectAlignmentController(options: {
-  overlay: Pick<OverlayHandle<SelectContentProps>, 'registerTargetAlignment'>;
-  changed(run: Run): void;
-  applied(
-    run: Run,
-    row: AnatomyPartView | null,
-    current: () => boolean,
-    admission: {
-      preserveFocus: boolean;
-      accept(): boolean;
+/** 只保存已提交的标量与行快照。部件凭据只在发出定位请求的动作内有效。 */
+export function createSelectAlignmentController(
+  def: Pick<Definition, 'state'>,
+  host: {
+    context: ReadHandle<Option<SelectContextValue>>;
+    position: ReadHandle<string>;
+    precise: ReadHandle<boolean>;
+    mounted: ReadHandle<boolean>;
+    layerReady: ReadHandle<boolean>;
+    alignmentFull: StateHandle<boolean>;
+    placedBy: StateHandle<string>;
+    diagnostic: StateHandle<string>;
+    applied(run: ActionContext, rowId: string): void;
+  }
+) {
+  const phase = def.state.define<string>('alignmentPhase', { initialize: () => 'unsettled' });
+  const settled = def.state.define<boolean>('alignmentSettled', { initialize: () => false });
+  const wasOpen = def.state.define<boolean>('alignmentOpen', { initialize: () => false });
+  const initial = def.state.define<boolean>('alignmentInitial', { initialize: () => true });
+  const withdrawn = def.state.define<boolean>('alignmentWithdrawn', { initialize: () => false });
+  const pending = def.state.define<boolean>('alignmentPending', { initialize: () => false });
+  const fallback = def.state.define<boolean>('alignmentFallback', { initialize: () => false });
+  const fallbackValue = def.state.define<string>('alignmentFallbackValue', {
+    initialize: () => '',
+  });
+  const lastValue = def.state.define<string>('alignmentValue', { initialize: () => '' });
+  const lastPosition = def.state.define<string>('alignmentPosition', { initialize: () => '' });
+  const revision = def.state.define<number>('alignmentRevision', { initialize: () => -1 });
+  const rowId = def.state.define<string>('alignmentRow', { initialize: () => '' });
+  const surfaceId = def.state.define<string>('alignmentSurface', { initialize: () => '' });
+  const records = def.state.define<string[]>('alignmentRecords', { initialize: () => [] });
+  const accepted = def.state.define<boolean>('alignmentAccepted', { initialize: () => false });
+  const preserve = def.state.define<boolean>('alignmentPreserveFocus', { initialize: () => false });
+  const notify = (run: ActionContext, next: string, reason: string) => {
+    run.set(phase, next);
+    run.set(host.diagnostic, reason);
+    if (next !== 'valid' && next !== 'full-pending') run.set(accepted, false);
+  };
+  const accept = (run: ActionContext, target: string) => {
+    notify(run, 'valid', '');
+    run.set(initial, false);
+    run.set(accepted, true);
+    if (run.get(host.mounted) && !run.get(preserve)) host.applied(run, target);
+  };
+  const popper = (run: ActionContext, complete: boolean) => {
+    run.set(host.placedBy, 'popper');
+    run.set(fallback, false);
+    if (complete) accept(run, '');
+    else notify(run, 'popper', '');
+  };
+  const reject = (run: ActionContext, kind: string, reason: string) => {
+    if (run.get(host.position) === 'auto') {
+      run.set(withdrawn, true);
+      popper(run, run.get(host.alignmentFull));
+    } else notify(run, kind, reason);
+  };
+  const reconcile = (run: ActionContext, structural: boolean) => {
+    const current = run.get(host.context);
+    if (current.kind === 'none') return;
+    const ctx = current.value;
+    const position = run.get(host.position);
+    const reopening = !run.get(wasOpen);
+    if (reopening) run.set(withdrawn, false);
+    const align =
+      position === 'item-aligned' ||
+      (position === 'auto' && run.get(host.precise) && !run.get(withdrawn));
+    const mode = align ? 'item-aligned' : 'popper';
+    const changedMode = run.get(host.placedBy) !== mode;
+    run.set(host.placedBy, mode);
+    if (!ctx.open) {
+      if (!reopening) run.targetAlignment(null);
+      run.set(wasOpen, false);
+      run.set(initial, true);
+      run.set(fallback, false);
+      run.set(pending, false);
+      run.set(accepted, false);
+      run.set(revision, -1);
+      return;
     }
-  ): void;
-}) {
-  let phase: SelectPresentationPhase = 'unsettled';
-  let diagnostic = '';
-  let surfacePaint = false;
-  let settled = false;
-  let mounted = false;
-  let disposed = false;
-  let structureVersion = 0;
-  let structureDirty = true;
-  let request = 0;
-  let lastKey = '';
-  let lastRevision = -1;
-  let cycle = 0;
-  /** The opening whose parts or selection do not allow what `auto` would like. */
-  let withdrawn = -1;
-  let wasOpen = false;
-  let initial = true;
-  let rejectedGeometry: {
-    recordCount: number;
-    nonemptyValueCount: number;
-    recordsSignature: string;
-  } | null = null;
-  // A policy-only remeasurement confirms layout without acquiring a new entry-focus right.
-  // Retain only semantic scalars and structural generation, never DOM targets or measurements.
-  type FocusShape = string;
-  let lastAcceptedFocusShape: FocusShape | null = null;
-  let lastObservedFocusValue: string | null = null;
-  let lastObservedFocusMode: string | null = null;
-  type InitialFallback = { rootValue: string; candidateValue: string; structureVersion: number };
-  let initialFallback: InitialFallback | null = null;
-  let applied: {
-    id: number;
-    run: Run;
-    row: AnatomyPartView | null;
-    fallback: InitialFallback | null;
-    focusShape: FocusShape;
-    preserveFocus: boolean;
-    current(): boolean;
-  } | null = null;
-
-  const readContext = (run: Run) => {
-    try {
-      return run.context.read(SELECT_CONTEXT);
-    } catch (error) {
-      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
-      throw error;
+    run.set(wasOpen, true);
+    const previous = run.get(phase);
+    if (reopening && previous === 'geometry-unavailable' && !run.get(host.mounted)) {
+      // The next attempt uses the parts of the view that comes back, not those of the one that left.
+      run.set(settled, false);
+      notify(run, 'unsettled', '');
+      return;
     }
-  };
-  const readMode = (run: Run): 'popper' | 'item-aligned' => {
-    const wanted = run.props.get().position ?? 'popper';
-    if (wanted !== 'auto') return wanted;
-    const precise = run.meta?.get('preference.controlProfile') === 'fine';
-    return precise && withdrawn !== cycle ? 'item-aligned' : 'popper';
-  };
-  /** `auto` asks for nothing that an author has to repair, so it takes the other placement. */
-  const withdraw = (run: Run) => {
-    if (run.props.get().position !== 'auto') return false;
-    withdrawn = cycle;
-    phase = 'unsettled';
-    lastKey = '';
-    reconcile(run, true);
-    return true;
-  };
-  const notify = (run: Run, next: SelectPresentationPhase, reason = '') => {
-    // An aborted presentation cannot lend its old entry rights to a later repair.
-    if (next !== 'valid' && next !== 'full-pending') lastAcceptedFocusShape = null;
-    if (next === 'valid') rejectedGeometry = null;
-    phase = next;
-    diagnostic = reason;
-    options.changed(run);
-  };
-  const clear = () => {
-    const id = ++request;
-    applied = null;
-    options.overlay.registerTargetAlignment(null);
-    return id;
-  };
-  const prepareDetachedView = (run: Run) => {
-    // The parked children express author intent, but the next lease and entry
-    // must use the parts committed by the returning presentation.
-    settled = false;
-    lastKey = '';
-    notify(run, 'unsettled');
-  };
-  let delivering = false;
-  const deliver = () => {
-    const next = applied;
-    if (delivering || !mounted || !next || !next.current()) return;
-    delivering = true;
-    let completedNormally = false;
-    try {
-      let accepted = false;
-      options.applied(next.run, next.row, () => mounted && next.current(), {
-        preserveFocus: next.preserveFocus,
-        accept() {
-          if (!mounted || !next.current()) return false;
-          if (accepted) return true;
-          accepted = true;
-          // Content confirms readiness before any focus callback can reenter.
-          lastAcceptedFocusShape = next.focusShape;
-          if (initial) initialFallback = next.fallback;
-          initial = false;
-          if (applied === next) applied = null;
-          return true;
+    const changedValue = ctx.value !== run.get(lastValue);
+    if (!reopening && previous === 'full-pending' && changedValue) run.set(initial, false);
+    if (changedValue || structural || !align) run.set(fallback, false);
+    if (!run.get(settled)) return;
+    const recovering = previous === 'geometry-unavailable' && !reopening && align;
+    const changedRevision = ctx.collectionRevision !== run.get(revision);
+    if (previous === 'structure-invalid' && !structural && !changedRevision && align && !reopening)
+      return;
+    if (
+      !structural &&
+      !reopening &&
+      !changedMode &&
+      !changedRevision &&
+      position === run.get(lastPosition) &&
+      !changedValue &&
+      !run.get(pending)
+    )
+      return;
+    if (
+      recovering &&
+      !structural &&
+      !changedRevision &&
+      run.get(host.diagnostic) !== 'select.geometry.unsupported-size-mode'
+    )
+      return;
+    const rows = run.anatomy.order.partsOf(SELECT_FAMILY, 'item');
+    const entries = rows.values('alignmentEntry');
+    const refused =
+      previous === 'structure-invalid' ||
+      previous === 'unsupported-selection' ||
+      previous === 'geometry-unavailable';
+    // A refusal hides the content, and its parts leave with it. That is no new structure.
+    if (refused && align && !reopening && rows.length === 0) return;
+    const same = equals(entries, run.get(records));
+    const surfaces = run.anatomy.order.partsOf(SELECT_FAMILY, 'surface');
+    const surfaceNow = surfaces.length === 1 ? surfaces.at(0).id() : '';
+    if (recovering && !run.get(host.mounted)) {
+      // A host can build all parts anew when the view leaves. That is no repair by the author, and
+      // trying again would close and open without an end.
+      if (
+        rows.length !== run.get(records).length ||
+        rows.indexOfState('snapshotEntry', '') >= 0 ||
+        (same && !(structural && surfaceNow === run.get(surfaceId)))
+      )
+        return;
+      run.set(settled, false);
+      notify(run, 'unsettled', '');
+      return;
+    }
+    const retain = run.get(accepted) && same && !structural && !changedValue && !changedMode;
+    run.set(preserve, retain);
+    run.set(accepted, retain);
+    run.set(lastValue, ctx.value);
+    run.set(lastPosition, position);
+    run.set(revision, ctx.collectionRevision);
+    run.set(records, list.copy(entries));
+    run.set(surfaceId, surfaceNow);
+    run.set(pending, false);
+    run.targetAlignment(null);
+    const triggers = run.anatomy.order.partsOf(SELECT_FAMILY, 'trigger');
+    const viewports = run.anatomy.order.partsOf(SELECT_FAMILY, 'viewport');
+    const texts = run.anatomy.order.partsOf(SELECT_FAMILY, 'item-text');
+    const values = run.anatomy.order.partsOf(SELECT_FAMILY, 'value');
+    const complete = surfaces.length === 1 && triggers.length === 1;
+    run.set(host.alignmentFull, surfaces.length === 1);
+    if (!align) {
+      popper(run, complete);
+      return;
+    }
+    if (surfaces.length === 0 && viewports.length === 0 && texts.length === 0) {
+      reject(run, 'legacy', '');
+      return;
+    }
+    if (!complete || viewports.length !== 1 || values.length !== 1) {
+      if (!recovering)
+        reject(run, 'structure-invalid', 'select.structure.missing-or-ambiguous-parts');
+      return;
+    }
+    const retained = run.get(fallback) && !run.get(initial);
+    const value = retained ? run.get(fallbackValue) : ctx.value;
+    const decision = selectAlignmentIndex(
+      rows.values('liveValue'),
+      rows.indexOfState('liveDisabled', false),
+      value,
+      retained || value !== '',
+      run.get(initial)
+    );
+    // The row that is shown needs exactly one text, which is read below. The others are only counted:
+    // each row that watches its own texts makes a long list slow.
+    if (texts.length !== rows.length) {
+      if (!recovering)
+        reject(run, 'structure-invalid', 'select.structure.missing-or-ambiguous-item-text');
+      return;
+    }
+    if (decision.kind !== 'candidate') {
+      if (!recovering) reject(run, 'unsupported-selection', 'select.selection.' + decision.kind);
+      return;
+    }
+    const target = rows.at(decision.index);
+    if (target.get('liveDisabled')) {
+      if (!recovering)
+        reject(run, 'unsupported-selection', 'select.selection.disabled-selected-compatibility');
+      return;
+    }
+    const labels = run.anatomy.order.descendantsOf(SELECT_FAMILY, target, 'item-text');
+    if (labels.length !== 1) {
+      reject(run, 'structure-invalid', 'select.structure.missing-or-ambiguous-item-text');
+      return;
+    }
+    if (decision.fallback) {
+      run.set(fallback, true);
+      run.set(fallbackValue, target.get('liveValue'));
+    }
+    notify(run, 'full-pending', '');
+    if (!run.get(host.mounted) || !run.get(host.layerReady)) {
+      run.set(pending, true);
+      return;
+    }
+    run.set(rowId, target.id());
+    const surface = surfaces.at(0);
+    const scrollport = viewports.at(0);
+    const blockReference = triggers.at(0);
+    const inlineReference = values.at(0);
+    const inlineTarget = labels.at(0);
+    const atStart = decision.index === 0;
+    const atEnd = decision.index === rows.length - 1;
+    if (position === 'auto') {
+      run.targetAlignment({
+        surface,
+        scrollport,
+        blockReference,
+        inlineReference,
+        blockTarget: target,
+        inlineTarget,
+        atStart,
+        atEnd,
+        inlineStart: 'target',
+        constraints: {
+          boundary: 'layout-viewport',
+          margin: 10,
+          minimumTargetSpanCount: 5,
+          inlineOverflow: 'preserve-start',
+          expandOnScroll: true,
         },
       });
-      completedNormally = true;
-    } finally {
-      delivering = false;
-      // A focus callback may synchronously complete a newer request. Drain only
-      // that successor, never spin the same rejected admission or replace an error.
-      if (completedNormally && applied && applied !== next) deliver();
+    } else {
+      run.targetAlignment({
+        surface,
+        scrollport,
+        blockReference,
+        inlineReference,
+        blockTarget: target,
+        inlineTarget,
+        atStart,
+        atEnd,
+        sizeMatch: { reference: blockReference, targets: rows },
+        constraints: {
+          boundary: 'layout-viewport',
+          margin: 10,
+          minimumTargetSpanCount: 5,
+          inlineOverflow: 'preserve-start',
+          expandOnScroll: true,
+        },
+      });
     }
   };
-  const reconcile = (run: Run, structural = false) => {
-    if (disposed) return;
-    const ctx = readContext(run);
-    if (!ctx) return;
-    const mode = readMode(run);
-    // 同批打开和赋值可先后发布。首个定位请求发出后再换值才算打开期间更新。
-    if (wasOpen && phase === 'full-pending' && ctx.value !== lastObservedFocusValue)
-      initial = false;
-    // A semantic excursion retires the old focus exemption immediately, even
-    // when its request stays pending or cannot be admitted. Returning to an old
-    // value later is a genuine value replacement, not a sizing-only refresh.
-    if (ctx.value !== lastObservedFocusValue || mode !== lastObservedFocusMode)
-      lastAcceptedFocusShape = null;
-    lastObservedFocusValue = ctx.value;
-    lastObservedFocusMode = mode;
-    const revision = ctx.collectionRevision ?? 0;
+  const handleAlignmentStatus = (run: ActionContext, status: TargetAlignmentStatus) => {
+    const current = run.get(host.context);
     if (
-      initialFallback &&
-      (mode !== 'item-aligned' ||
-        initialFallback.rootValue !== ctx.value ||
-        initialFallback.structureVersion !== structureVersion)
-    ) {
-      initialFallback = null;
-    }
-    if (!ctx.open) {
-      if (wasOpen) clear();
-      wasOpen = false;
-      rejectedGeometry = null;
-      initial = true;
-      initialFallback = null;
-      lastAcceptedFocusShape = null;
-      lastKey = '';
-      return;
-    }
-    const reopened = !wasOpen;
-    if (!wasOpen) {
-      wasOpen = true;
-      ++cycle;
-      initial = true;
-    }
-    if (reopened && !mounted && phase === 'geometry-unavailable') {
-      prepareDetachedView(run);
-      return;
-    }
-    if (!settled) return;
-    if (phase === 'structure-invalid' && !structural && mode !== 'popper') return;
-    const recoveringGeometry = phase === 'geometry-unavailable' && !reopened && mode !== 'popper';
-    if (
-      recoveringGeometry &&
-      diagnostic !== 'select.geometry.unsupported-size-mode' &&
-      !structural &&
-      revision === lastRevision
+      current.kind === 'none' ||
+      !current.value.open ||
+      !run.get(host.mounted) ||
+      run.get(pending) ||
+      current.value.value !== run.get(lastValue) ||
+      current.value.collectionRevision !== run.get(revision)
     )
       return;
-    const key = `${cycle}:${structureVersion}:${revision}:${mode}:${ctx.value}`;
-    if (key === lastKey) return;
-    lastKey = key;
-    lastRevision = revision;
-    const id = clear();
-    const current = () => {
-      if (disposed || id !== request) return false;
-      const latest = readContext(run);
-      if (!latest) return false;
-      return (
-        latest.open &&
-        latest.value === ctx.value &&
-        (latest.collectionRevision ?? 0) === revision &&
-        readMode(run) === mode
-      );
-    };
-    if (!current()) return;
-    const parts = run.anatomy.parts(SELECT_FAMILY);
-    const role = (name: string) => parts.filter((part) => part.role === name);
-    const triggers = role('trigger');
-    const surfaces = role('surface'),
-      viewports = role('viewport'),
-      texts = role('item-text');
-    surfacePaint = surfaces.length === 1;
-    if (mode === 'popper' && (surfaces.length !== 1 || triggers.length !== 1)) {
-      notify(run, 'popper');
-      return;
+    switch (status.status) {
+      case 'unavailable':
+        run.targetAlignment(null);
+        if (status.reason === 'invalid-association')
+          reject(run, 'structure-invalid', 'select.structure.invalid-association');
+        else reject(run, 'geometry-unavailable', 'select.geometry.' + status.reason);
+        break;
+      case 'applied':
+        if (run.get(phase) === 'full-pending') accept(run, run.get(rowId));
+        break;
     }
-    if (mode !== 'popper' && !surfaces.length && !viewports.length && !texts.length) {
-      if (withdraw(run)) return;
-      if (!recoveringGeometry) notify(run, 'legacy');
-      return;
-    }
-    const values = role('value');
+  };
+  const updated = (run: ActionContext) => {
+    const first = !run.get(settled);
+    run.set(settled, true);
+    reconcile(run, first);
+  };
+  const unmounted = (run: ActionContext) => {
+    const previous = run.get(phase);
     if (
-      mode !== 'popper' &&
-      (surfaces.length !== 1 ||
-        viewports.length !== 1 ||
-        triggers.length !== 1 ||
-        values.length !== 1)
-    ) {
-      if (withdraw(run)) return;
-      if (!recoveringGeometry)
-        notify(run, 'structure-invalid', 'select.structure.missing-or-ambiguous-parts');
-      return;
-    }
-    const rows = run.anatomy.order.partsOf(SELECT_FAMILY, 'item');
-    const records = rows.map((row) => {
-      const snapshot = (
-        row.getExpose('getCollectionItem') as
-          | (() => { value: string; textValue?: unknown; disabled: boolean })
-          | null
-      )?.();
-      const text = run.anatomy.descendantsOf(SELECT_FAMILY, row, 'item-text');
-      return {
-        value: snapshot?.value ?? '',
-        textValue: String(snapshot?.textValue ?? ''),
-        disabled: snapshot?.disabled ?? true,
-        hasSnapshot: snapshot !== null && snapshot !== undefined,
-        row,
-        text: text.length === 1 ? text[0] : null,
-      };
-    });
-    if (!current()) return;
-    // A replacing view can register a row before its collection expose is
-    // ready. The temporary default record is not evidence of an author repair.
-    if (recoveringGeometry && records.some((record) => !record.hasSnapshot)) return;
-    const recordScalars = records.map(({ value, textValue, disabled }) => [
-      value,
-      textValue,
-      disabled,
-    ]);
-    // Detaching can remove or recreate presentation-owned claims. A collection
-    // notification alone can retry a detached view only with a real scalar edit
-    // to a complete list, not an intermediate count or the same re-created list.
-    const previousGeometry = rejectedGeometry;
-    if (
-      recoveringGeometry &&
-      !mounted &&
-      !structural &&
-      previousGeometry &&
-      (records.length !== previousGeometry.recordCount ||
-        records.filter((record) => record.value !== '').length <
-          previousGeometry.nonemptyValueCount ||
-        JSON.stringify(recordScalars) === previousGeometry.recordsSignature)
+      previous !== 'structure-invalid' &&
+      previous !== 'unsupported-selection' &&
+      previous !== 'geometry-unavailable'
     )
-      return;
-    // Anatomy wrappers are fresh views, not identities. Structural generation
-    // and ordered non-sizing scalars must remain continuously unchanged.
-    const focusShape: FocusShape = JSON.stringify([
-      cycle,
-      structureVersion,
-      ctx.rootId,
-      ctx.value,
-      mode,
-      recordScalars,
-    ]);
-    if (lastAcceptedFocusShape !== focusShape) lastAcceptedFocusShape = null;
-    if (mode !== 'popper' && records.some((record) => !record.text)) {
-      if (withdraw(run)) return;
-      if (!recoveringGeometry)
-        notify(run, 'structure-invalid', 'select.structure.missing-or-ambiguous-item-text');
-      return;
-    }
-    if (mode === 'popper') {
-      const preserveFocus = !initial && lastAcceptedFocusShape === focusShape;
-      const complete = () => {
-        // A previous popper request may already have reached valid. The new
-        // request still owns a fresh admission (including close/reopen); its
-        // identity, not the previous presentation phase, decides delivery.
-        if (!current()) return;
-        notify(run, 'valid');
-        if (!current()) return;
-        applied = { id, run, row: null, fallback: null, focusShape, preserveFocus, current };
-        deliver();
-      };
-      // Semantic readiness only: a popper Select matches no physical size.
-      complete();
-      return;
-    }
-    const retainedFallback =
-      !initial &&
-      initialFallback &&
-      initialFallback.rootValue === ctx.value &&
-      initialFallback.structureVersion === structureVersion
-        ? initialFallback
-        : null;
-    const intent = resolveSelectAlignment({
-      mode,
-      phase: initial ? 'initial-settled' : 'open-update',
-      committed: retainedFallback
-        ? { kind: 'value', value: retainedFallback.candidateValue }
-        : ctx.value
-          ? { kind: 'value', value: ctx.value }
-          : { kind: 'unset' },
-      records,
-      ownSize: run.props.get().position === 'auto',
-      reference: { trigger: triggers[0] ?? null, value: values[0] ?? null },
-    });
-    if (intent.kind !== 'target-pair') {
-      if (withdraw(run)) return;
-      if (recoveringGeometry) return;
-      const reason = intent.kind === 'unresolved' ? intent.reason : 'unexpected-edge';
-      const structuralFailure = ['missing-row', 'missing-text', 'missing-reference'].includes(
-        reason
-      );
-      notify(
-        run,
-        structuralFailure ? 'structure-invalid' : 'unsupported-selection',
-        `select.${structuralFailure ? 'structure' : 'selection'}.${reason}`
-      );
-      return;
-    }
-    if (recoveringGeometry && !mounted) {
-      prepareDetachedView(run);
-      return;
-    }
-    const fallback =
-      intent.fallbackValue === null
-        ? null
-        : { rootValue: ctx.value, candidateValue: intent.fallbackValue, structureVersion };
-    const preserveFocus = !initial && lastAcceptedFocusShape === focusShape;
-    notify(run, 'full-pending');
-    if (!current()) return;
-    options.overlay.registerTargetAlignment({
-      family: SELECT_FAMILY,
-      surface: surfaces[0]!,
-      scrollport: viewports[0]!,
-      ...intent.targetAlignment,
-      onAlignment(status) {
-        if (!current()) return;
-        if (status.status === 'pending-target') return;
-        if (status.status === 'unavailable') {
-          clear();
-          if (withdraw(run)) return;
-          if (status.reason !== 'invalid-association')
-            rejectedGeometry = {
-              recordCount: records.length,
-              nonemptyValueCount: records.filter((record) => record.value !== '').length,
-              recordsSignature: JSON.stringify(recordScalars),
-            };
-          notify(
-            run,
-            status.reason === 'invalid-association' ? 'structure-invalid' : 'geometry-unavailable',
-            `select.${status.reason === 'invalid-association' ? 'structure' : 'geometry'}.${status.reason}`
-          );
-          return;
-        }
-        if (phase === 'valid') return;
-        notify(run, 'valid');
-        if (!current()) return;
-        applied = {
-          id,
-          run,
-          row: intent.targetAlignment.blockTarget,
-          fallback,
-          focusShape,
-          preserveFocus,
-          current,
-        };
-        deliver();
-      },
-    });
+      run.set(settled, false);
+    run.set(accepted, false);
+    run.set(pending, false);
   };
-  return {
-    getMode: readMode,
-    getPhase() {
-      return phase;
-    },
-    getSurfacePaint() {
-      return surfacePaint;
-    },
-    getDiagnostic() {
-      return diagnostic;
-    },
-    retainsPendingFocusScope() {
-      // Before full-pending, reconcile checked the current ordered non-sizing
-      // shape against the last accepted entry. No new focus request is granted.
-      return phase === 'full-pending' && lastAcceptedFocusShape !== null;
-    },
-    reconcile,
-    deliver,
-    structureChanged(run: Run) {
-      ++structureVersion;
-      lastAcceptedFocusShape = null;
-      structureDirty = true;
-      reconcile(run, true);
-    },
-    mounted(run: Run) {
-      if (disposed) return;
-      mounted = true;
-      run.update();
-      deliver();
-    },
-    updated(run: Run) {
-      if (disposed) return;
-      const structural = !settled || structureDirty;
-      settled = true;
-      structureDirty = false;
-      reconcile(run, structural);
-    },
-    unmounted() {
-      mounted = false;
-      // Blocked admission can recover through an explicit structural or policy repair.
-      if (!['structure-invalid', 'unsupported-selection', 'geometry-unavailable'].includes(phase))
-        settled = false;
-      ++request;
-      lastKey = '';
-      applied = null;
-      lastAcceptedFocusShape = null;
-    },
-    dispose() {
-      disposed = true;
-      lastAcceptedFocusShape = null;
-      clear();
-    },
-  };
+  return { phase, preserve, reconcile, handleAlignmentStatus, updated, unmounted };
 }

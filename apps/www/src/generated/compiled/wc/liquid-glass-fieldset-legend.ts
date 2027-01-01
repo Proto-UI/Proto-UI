@@ -94,7 +94,7 @@ class LiquidGlassFieldsetLegend extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style"];
+    static observedAttributes = ["class", "data-pui-style", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -187,10 +187,11 @@ class LiquidGlassFieldsetLegend extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostRoot.classes(["px-4 text-muted-foreground", $renderInputs.variant === "legend" ? "text-[1.0625rem] leading-[1.375rem] font-semibold" : $renderInputs.variant === "label" ? "text-[0.9375rem] leading-[1.25rem] font-semibold" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", ["px-4 text-muted-foreground", $renderInputs.variant === "legend" ? "text-[1.0625rem] leading-[1.375rem] font-semibold" : $renderInputs.variant === "label" ? "text-[0.9375rem] leading-[1.25rem] font-semibold" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassFieldsetLegend.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

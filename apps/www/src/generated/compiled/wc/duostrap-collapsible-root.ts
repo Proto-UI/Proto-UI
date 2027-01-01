@@ -183,7 +183,7 @@ class DuostrapCollapsibleRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -322,8 +322,7 @@ class DuostrapCollapsibleRoot extends HTMLElement {
                 if ($inputs.open.kind === "omitted") {
                     open_3 = true;
                 }
-                const reason: string = "programmatic";
-                const operand = Object.freeze({ open: true, reason: reason });
+                const operand = Object.freeze({ open: true, reason: "programmatic" });
                 const provided = open;
                 if (!Object.is(open, open = open_3))
                     $invalidate();
@@ -344,8 +343,7 @@ class DuostrapCollapsibleRoot extends HTMLElement {
                 if ($inputs.open.kind === "omitted") {
                     open_3 = false;
                 }
-                const reason: string = "programmatic";
-                const operand = Object.freeze({ open: false, reason: reason });
+                const operand = Object.freeze({ open: false, reason: "programmatic" });
                 const provided = open;
                 if (!Object.is(open, open = open_3))
                     $invalidate();
@@ -367,8 +365,7 @@ class DuostrapCollapsibleRoot extends HTMLElement {
                 if ($inputs.open.kind === "omitted") {
                     open_3 = next;
                 }
-                const reason: string = "programmatic";
-                const operand = Object.freeze({ open: next, reason: reason });
+                const operand = Object.freeze({ open: next, reason: "programmatic" });
                 const provided = open;
                 if (!Object.is(open, open = open_3))
                     $invalidate();
@@ -425,12 +422,13 @@ class DuostrapCollapsibleRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0(["min-w-0", "max-w-full", "bg-background", "text-foreground", "text-[14px]", "leading-[20px]", "block", "mb-[2px]", "rounded-[4px]", "border", "border-[#e5e5e5]", ...(preference_colorScheme === "dark" ? ["border-border"] : [])]).tokens.join(" "));
+            this.#hostRoot.attribute("data-pui-style", mergeTwTokensV0(["min-w-0", "max-w-full", "bg-background", "text-foreground", "text-[14px]", "leading-[20px]", "block", "mb-[2px]", "rounded-[4px]", "border", "border-[#e5e5e5]", ...(preference_colorScheme === "dark" ? ["border-border"] : [])]).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapCollapsibleRoot.styleProjection")?.(Object.freeze({
                 open: open,
                 disabled: disabled
             })));
             this.#hostRoot.attribute("role", "group");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

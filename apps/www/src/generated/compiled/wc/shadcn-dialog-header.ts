@@ -8,8 +8,7 @@ import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementCon
 import { readEnum } from "@proto.ui/compiler/support/values";
 interface Base_dialogParts {
     readonly root: {
-        readonly toggle: (a0: string, a1: string) => void;
-        readonly close: (a0: string, a1: string) => void;
+        readonly request: (a0: boolean, a1: string, a2: string) => void;
     };
     readonly trigger: {};
     readonly mask: {};
@@ -83,7 +82,7 @@ class ShadcnDialogHeader extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -119,7 +118,8 @@ class ShadcnDialogHeader extends HTMLElement {
         const $render = () => {
             const $renderInputs = $owner.read();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
-            this.#hostRoot.classes(["flex min-w-0 flex-col", $s === "vega" || $s === "nova" || $s === "maia" || $s === "sera" ? "gap-2" : $s === "lyra" ? "gap-1 text-start" : $s === "mira" ? "gap-1" : $s === "luma" || $s === "rhea" ? "gap-1.5" : $s === "new-york-v4" ? "gap-2 text-start" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", ["flex min-w-0 flex-col", $s === "vega" || $s === "nova" || $s === "maia" || $s === "sera" ? "gap-2" : $s === "lyra" ? "gap-1 text-start" : $s === "mira" ? "gap-1" : $s === "luma" || $s === "rhea" ? "gap-1.5" : $s === "new-york-v4" ? "gap-2 text-start" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

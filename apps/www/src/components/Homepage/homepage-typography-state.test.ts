@@ -1,5 +1,4 @@
-import { afterAll, beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { retainHappyDomMutationCallbacks } from '../../../../../scripts/test/happy-dom-mutation-keepalive.mjs';
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initHomepageRuntime } from './homepage-runtime-client';
 import { createHomepageShowcase } from './homepage-showcase';
 import { prepareDemoRuntime } from '../PrototypePreviewer/demo-renderer';
@@ -22,10 +21,8 @@ const surfaceTokens = (el: Element | null | undefined): string =>
 
 // Keep the pinned host's internal WeakRef forwarding closure alive, exactly as
 // the other real typography suites do. Browser behavior and deadlines stay real.
-let observerKeeper: ReturnType<typeof retainHappyDomMutationCallbacks>;
 beforeAll(async () => {
   installGeneratedProtoUiStylesheet();
-  observerKeeper = retainHappyDomMutationCallbacks(window);
   // These host controls observe retained owners and publication, after the
   // fixture's real dependencies arrive. Prepare the same public recipes before
   // the original 5s cases and 1s observations; native startup owns cold loading.
@@ -45,7 +42,6 @@ beforeAll(async () => {
     prepareDemoRuntime('react'),
   ]);
 });
-afterAll(() => observerKeeper.restore());
 
 type TypographyCandidate = MaterializedProjectionCandidate;
 const preparation = vi.hoisted(() => ({

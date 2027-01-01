@@ -219,9 +219,7 @@ describe('Drawer and AlertDialog reparent, mask, and disconnect', () => {
         aRootA.session.mount(),
         aRootB.session.mount(),
       ]);
-      dRootB.session.invokeInCallbackScope(() =>
-        dRootB.getExposes().__admitContent('stub-content')
-      );
+      dRootB.session.invokeInCallbackScope(() => dRootB.getExposes().admit('', true));
 
       // Reparent both masks to the already-open roots BEFORE mounting them,
       // proving onMounted reads current context instead of stale `open.get()`.
@@ -314,7 +312,11 @@ describe('Drawer and AlertDialog reparent, mask, and disconnect', () => {
     const aCancel = track(document.createElement(alert.alertDialogCancel.name));
     setElementProps(aRootEnabled, { defaultOpen: false, disabled: false });
     setElementProps(aRootDisabled, { defaultOpen: true, disabled: true });
-    aRootEnabled.append(aTrigger, aAction, aCancel);
+    const aContentEnabled = track(document.createElement(alert.alertDialogContent.name));
+    const aContentDisabled = track(document.createElement(alert.alertDialogContent.name));
+    aContentEnabled.append(aAction, aCancel);
+    aRootEnabled.append(aTrigger, aContentEnabled);
+    aRootDisabled.append(aContentDisabled);
 
     document.body.append(dRootEnabled, dRootDisabled, aRootEnabled, aRootDisabled);
     await flush();
@@ -329,7 +331,8 @@ describe('Drawer and AlertDialog reparent, mask, and disconnect', () => {
     // Reparent command parts into the already-open disabled roots without mutating root props.
     dRootDisabled.append(dTrigger);
     dContentDisabled.append(dClose, dHandle);
-    aRootDisabled.append(aTrigger, aAction, aCancel);
+    aRootDisabled.append(aTrigger);
+    aContentDisabled.append(aAction, aCancel);
     await flush();
 
     expect(dTrigger.getAttribute('aria-disabled')).toBe('true');

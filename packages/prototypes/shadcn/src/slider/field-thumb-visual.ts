@@ -13,8 +13,7 @@ import {
   type ShadcnSliderPartProps,
 } from './scalar-visual';
 
-// Base Field Thumb stays in the 0.3 form until Field itself moves, so its scalar
-// paint keeps the borrowed-state Rule form instead of the 0.4 authoring rules.
+// This skin is still a 0.3 prototype, so its paint reads the borrowed states of the Base Thumb.
 export function setupScalarFieldThumbStyle<
   Props extends ShadcnSliderPartProps,
   Exposes = Record<string, unknown>,

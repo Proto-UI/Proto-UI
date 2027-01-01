@@ -45,7 +45,7 @@ export {
 
 export { createWebOwnedDecorationPortalGate } from './platform/web-owned-decoration-portal';
 
-export { isGlassLayer } from './material/glass-layer';
+export { isGlassLayer } from './material/glass-mark';
 export { createWebShaderPresentationSink } from './material/shader-webgl2';
 
 export { createWebShaderHost } from './material/shader-scene-host';

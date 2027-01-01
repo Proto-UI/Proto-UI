@@ -5,6 +5,7 @@ import {
   calendarDay,
   calendarNext,
   calendarHeading,
+  addDays,
   addMonths,
   monthDays,
   dateAvailable,
@@ -55,6 +56,27 @@ describe('Calendar functional slice', () => {
     expect(monthDays('2026-10', 1, true)).toHaveLength(42);
     expect(monthDays('2026-10', 1)[0]).toBe('2026-09-28');
     expect(dateAvailable('2026-10-10', '', '', ['2026-10-10'])).toBe(false);
+  });
+  it('matches the UTC calendar across century leap rules and the supported year boundaries', () => {
+    for (const year of ['0000', '0001', '0099', '0100', '0400', '1900', '2000', '2100', '9999']) {
+      for (const month of ['01', '02', '03', '12']) {
+        const value = `${year}-${month}-01`;
+        const first = new Date(`${value}T00:00:00.000Z`);
+        const expected = (offset: number) => {
+          const date = new Date(first.getTime() + offset * 86400000);
+          return date.getUTCFullYear() < 0 || date.getUTCFullYear() > 9999
+            ? ''
+            : date.toISOString().slice(0, 10);
+        };
+        const start = (first.getUTCDay() + 6) % 7;
+        expect(monthDays(`${year}-${month}`, 1, true)).toEqual(
+          Array.from({ length: 42 }, (_, index) => expected(index - start))
+        );
+        for (const offset of [-146097, -1, 28, 29, 365, 146097]) {
+          expect(addDays(value, offset)).toBe(expected(offset) || value);
+        }
+      }
+    }
   });
   it('commits uncontrolled dates and month navigation using actual atoms', async () => {
     const root = document.createElement('test-base-calendar-root') as any;

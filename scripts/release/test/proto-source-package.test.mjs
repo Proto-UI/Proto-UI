@@ -397,7 +397,7 @@ test('the actual Shadcn source package retains shared helpers, types and notices
     'src/dialog/recipes.ts',
     'src/dialog/types.ts',
     'src/switch/hit-lease.ts',
-    'src/switch/root-visual.ts',
+    'src/switch/root-visual04.ts',
     'src/switch/types.ts',
     'src/tabs/indicator.proto.ts',
     'src/tabs/visual.ts',

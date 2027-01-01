@@ -40,6 +40,7 @@ import {
   stringLiteralsOf,
   type BehaviorOptions,
   type BehaviorSource,
+  type CapabilityEntry,
   type CapturedFn,
   type CompBuilder,
   type ComponentEntry,
@@ -52,6 +53,7 @@ import {
   type StaticObj,
   type StaticVal,
 } from './producer/context.ts';
+import { validateActionContexts } from './producer/action-context.ts';
 import { defOf } from './producer/def-calls.ts';
 import {
   authFn,
@@ -89,6 +91,7 @@ import {
   familyOf,
   internNumberList,
   internPart,
+  internNullable,
   internPresence,
   internRecord,
   internTagged,
@@ -292,6 +295,9 @@ class ModuleProducer implements ProducerHost {
   internPart(kind: 'part' | 'parts', family: string, role: string, at: ts.Node): IR.DataRef {
     return internPart(this, kind, family, role, at);
   }
+  internNullable(value: IR.ValueType, source: IR.SourceSpan): IR.DataRef {
+    return internNullable(this, value, source);
+  }
   internPresence(value: IR.ValueType, source: IR.SourceSpan): IR.DataRef {
     return internPresence(this, value, source);
   }
@@ -449,9 +455,10 @@ class ModuleProducer implements ProducerHost {
     kind: K,
     callNode: ts.Node,
     o?: unknown,
-    meta?: IR.CapabilityUse<K>['meta']
+    meta?: IR.CapabilityUse<K>['meta'],
+    more?: readonly CapabilityEntry[]
   ): IR.CapabilityUse<K> {
-    return lowerCap(this, comp, kind, callNode, o, meta);
+    return lowerCap(this, comp, kind, callNode, o, meta, more);
   }
 
   /** The values a text handle is known to have, empty when they are open. Not a text handle: none. */
@@ -585,6 +592,7 @@ class ModuleProducer implements ProducerHost {
       exposed: new Set(),
       env: new Map(),
       helperCache: new WeakMap(),
+      specialized: new WeakMap(),
     };
     const prev = this.cur,
       savedStatic = this.staticEnv,
@@ -608,6 +616,7 @@ class ModuleProducer implements ProducerHost {
       const merged = new Map(this.staticEnv);
       for (const [symbol, value] of renderer.env) merged.set(symbol, value);
       this.staticEnv = merged;
+      validateActionContexts(comp);
       validateAnatomyClaims(this, comp, call);
       const rootView = lowerPrototypeView(this, comp, renderer.decl);
       return {
@@ -622,6 +631,9 @@ class ModuleProducer implements ProducerHost {
         signals: comp.signals,
         ...(comp.controlled.length ? { controlled: comp.controlled } : {}),
         capabilities: comp.capabilities,
+        ...(comp.callbackLists && {
+          callbackLists: Array.from(comp.callbackLists.values(), (entry) => entry.source),
+        }),
         behaviors: comp.behaviors,
         tasks: comp.tasks,
         created: comp.created,

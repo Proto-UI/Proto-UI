@@ -18,11 +18,11 @@ criteria:
   - id: P-LIQUID-GLASS-TABS-INDICATOR-LENS
     text:
       en: >-
-        In a List with variant=bar the Indicator lies under the labels at the place that Base gives it, 94 by 54 CSS pixels with the flat translucent fill of the selected tab. While the List is held, and for 170 ms after a tap, it is lifted: it grows to 116 by 73.5 on the screen and turns into the thin lens, which grows out of the translucent fill and turns back into it. It slides after a choice and is about 0.1 s behind the finger in a drag. material=opaque keeps the fill. Reduced motion stops growth, stretch and slide. The lens bends the labels at its edge; they are blue and 1.16 times as large inside it, and black in their own size outside, white in dark.
+        In a List with variant=bar the Indicator lies under the labels at the place that Base gives it, 94 by 54 CSS pixels with the flat translucent fill of the selected tab. While the List is held, and for at least 240 ms from a touch or a choice, it is lifted: it grows to 116 by 73.5 on the screen and turns into the thin lens, which grows out of the translucent fill and turns back into it. It goes to a choice and behind a finger with one spring, 0.37 / 0.90 (response in seconds / damping), which is about 0.1 s behind in a drag, and after a drag with 0.41 / 0.88, with the speed that it has at the lift. Behind a finger it stretches with its own speed: longer and flatter to the right, shorter and taller to the left. material=opaque keeps the fill. Reduced motion stops growth, stretch and slide. The lens bends the labels at its edge; they are blue and 1.16 times as large inside it, and black in their own size outside, white in dark.
 
 
       zh-CN: >-
-        在 variant=bar 的 List 中，Indicator 位于文字下方、Base 给出的位置，大小为 94×54 CSS 像素，使用选中标签的扁平半透明底色。按住 List 期间以及点按后 170 毫秒内，它会抬起：在屏幕上增大到 116×73.5，并变为薄透镜，透镜从半透明底色中逐渐显现，之后再变回底色。选择后它会滑动； 拖动时落后手指约 0.1 秒。material=opaque 保留底色。减弱动态效果时不增大、不拉伸、不滑动。文字不会被折弯。
+        在 variant=bar 的 List 中，Indicator 位于文字下方、Base 给出的位置，大小为 94×54 CSS 像素，使用选中标签的扁平半透明底色。按住 List 期间，以及从触碰或选择起至少 240 毫秒内，它会抬起：在屏幕上增大到 116×73.5，并变为薄透镜，透镜从半透明底色中逐渐显现，之后再变回底色。选择标签和跟随手指时使用同一弹簧 0.37 / 0.90（响应秒数 / 阻尼），拖动时约落后 0.1 秒；松手后以当时的速度换用 0.41 / 0.88。跟随手指时按自身速度形变：向右变长变扁，向左变短变高。material=opaque 保留底色。减弱动态效果时不增大、不拉伸、不滑动。文字不会被折弯。
 
 
   - id: P-LIQUID-GLASS-TABS-INDICATOR-CLOSURE
@@ -47,6 +47,12 @@ sources:
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: The lens stretches with its own speed while a finger leads it.
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Springs lead the lens to its place, so it keeps its speed when a drag ends.
   - version: 0.4.0-alpha.0
     change: refined
     summary: The held lens bends and colours the labels over it.

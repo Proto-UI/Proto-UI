@@ -78,7 +78,7 @@ class BaseProgressTrack extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "aria-hidden"];
+    static observedAttributes = ["class", "aria-hidden", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -166,13 +166,17 @@ class BaseProgressTrack extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             this.#hostRoot.classes("");
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseProgressTrack.styleProjection")?.(Object.freeze({
-                value: value,
-                percentage: percentage,
-                indeterminate: indeterminate,
-                status: status
-            })));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
+            this.#hostRoot.styles({
+                ...readCallback(this.#in_styleProjection, "BaseProgressTrack.styleProjection")?.(Object.freeze({
+                    value: value,
+                    percentage: percentage,
+                    indeterminate: indeterminate,
+                    status: status
+                })),
+                "--pui-value": String(value),
+                "--pui-percentage": String(percentage)
+            });
         };
         return this.#view = {
             root: this,

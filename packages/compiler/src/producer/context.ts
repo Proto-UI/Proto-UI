@@ -339,12 +339,14 @@ export type HandleValue =
       type: IR.ValueType;
       literals?: readonly string[];
     }
+  | { kind: 'callbacks'; id: string; payload: readonly IR.ValueType[] }
   | { kind: 'action' | 'task'; id: string; payload?: readonly IR.ValueType[] }
   | { kind: 'focus-cmd'; cap: IR.CapabilityUse<'focus'> }
   | { kind: 'blur-cmd'; cap: IR.CapabilityUse<'focus'> }
   | { kind: 'focus-roving'; cap: IR.CapabilityUse<'focusRoving'> }
   | { kind: 'overlay-view'; cap: IR.CapabilityUse<'overlay'> }
   | { kind: 'focus-scope-view'; cap: IR.CapabilityUse<'focusScope'> }
+  | { kind: 'scroll-command'; op: IR.ScrollCommand; cap: IR.CapabilityUse<'scroll'> }
   | { kind: 'presence-view'; cap: IR.CapabilityUse<'presence'> }
   | { kind: 'presence-controls'; cap: IR.CapabilityUse<'presence'> }
   | { kind: 'presence-owner'; cap: IR.CapabilityUse<'presence'> }
@@ -416,6 +418,9 @@ export interface CompBuilder {
   props: IR.InputBinding[];
   consumes: IR.ContextRead[];
   provides: IR.ContextProvide[];
+  callbackLists?: Map<string, { handle: object; source: IR.SourceSpan }>;
+  actionConsumers?: Map<string, ts.Expression>;
+  actionProviders?: Map<string, { binding: IR.Binding; seeds: Set<string>; at: ts.Expression }>;
   fields: IR.InitialField[];
   domains: IR.DomainDeclaration[];
   signals: IR.Binding[];
@@ -439,11 +444,16 @@ export interface CompBuilder {
   hooks?: Map<string, { caller: object; installed: boolean; result?: unknown }>;
   env: Map<ts.Symbol, HandleValue>;
   helperCache: WeakMap<object, Map<IR.ValueType, string>>;
+  /** Helpers with handles of the caller bound into them, by their source and then their text. */
+  specialized: WeakMap<object, Map<string, IR.Behavior>>;
   capNodes?: Map<IR.CapabilityUse, ts.Node>;
   traits?: Map<string, unknown>;
 }
 
 /** Shared producer state and services consumed by sub-modules without circular imports. */
+/** The name, the value and the source of one option that the call holds in an inner record. */
+export type CapabilityEntry = [name: string, value: unknown, at: ts.Node];
+
 export interface ProducerHost {
   readonly checker: ts.TypeChecker;
   readonly rootDir: string;
@@ -522,6 +532,7 @@ export interface ProducerHost {
   ): IR.DataRef;
   internPart(kind: 'part' | 'parts', family: string, role: string, at: ts.Node): IR.DataRef;
   internPresence(value: IR.ValueType, source: IR.SourceSpan): IR.DataRef;
+  internNullable(value: IR.ValueType, source: IR.SourceSpan): IR.DataRef;
   internTextList(source: IR.SourceSpan): IR.DataRef;
   internNumberList(source: IR.SourceSpan): IR.DataRef;
   lowerType(type: ts.Type, node: ts.Node, widen?: boolean, active?: Set<ts.Type>): IR.ValueType;
@@ -585,7 +596,8 @@ export interface ProducerHost {
     kind: K,
     callNode: ts.Node,
     o?: unknown,
-    meta?: IR.CapabilityUse<K>['meta']
+    meta?: IR.CapabilityUse<K>['meta'],
+    more?: readonly CapabilityEntry[]
   ): IR.CapabilityUse<K>;
 
   textValues(h: HandleValue): readonly string[] | undefined;

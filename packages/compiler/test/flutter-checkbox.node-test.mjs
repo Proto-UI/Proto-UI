@@ -1,7 +1,9 @@
 // The official Checkbox roots with their indicators, and the facts of a press, run by the real SDK.
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import test from 'node:test';
 import { compile, official, project } from './fixtures/flutter-parts.mjs';
+import { FIELD_PROBE, fieldProbe, OTP_PROBE, otpProbe } from './fixtures/field-probe.mjs';
 
 test('the official Checkbox roots toggle, announce themselves and leave Enter alone in the SDK', async (t) => {
   const probe = '/virtual/press.proto.ts';
@@ -248,9 +250,9 @@ class GroupOwner implements BaseCheckboxGroupRootPart {
   @override
   void requestAll() => requests.add('all');
   @override
-  void itemsChanged(String id, String value, bool disabled) {}
+  void familyItemsChanged() {}
   @override
-  void focus() {}
+  void familyFocus() {}
 }
 
 Widget app(Widget child) => WidgetsApp(
@@ -389,4 +391,427 @@ export default definePrototype({
   assert.match(warning.message, /focusSelf preventScroll/);
   assert.equal(warning.source.file, 'focus-options.proto.ts');
   assert.match(source.slice(warning.source.start, warning.source.end), /preventScroll: true/);
+});
+
+test('a control takes the policy of its Field and reports to it on Flutter', (t) => {
+  const probe = path.resolve(import.meta.dirname, '../../..', FIELD_PROBE);
+  const files = compile(
+    [
+      ['FieldProbe', probe],
+      ['FieldLabel', official('base/field/label')],
+      ['FieldControl', official('base/field/control')],
+      ['FieldTextarea', official('base/field/textarea')],
+      ['FieldCheckbox', official('base/field/checkbox')],
+      ['FieldSwitch', official('base/field/switch')],
+    ],
+    { sources: { [probe]: fieldProbe }, onWarning: () => {} }
+  );
+  const run = project(
+    t,
+    'field_text',
+    files,
+    `
+void main() {
+  Future<void> mount(WidgetTester tester, Widget control, bool locked) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FieldProbe(
+          key: UniqueKey(),
+          locked: locked,
+          longest: 9,
+          child: Material(
+            child: Column(
+              children: [const FieldLabel(child: Text('Name')), control],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<String> use(WidgetTester tester, Widget control, {bool locked = false}) async {
+    await mount(tester, control, locked);
+    final editor = find.byType(EditableText);
+    expect(tester.widget<EditableText>(editor).readOnly, locked);
+    await tester.tap(find.text('Name'));
+    await tester.pumpAndSettle();
+    final focus = tester.widget<EditableText>(editor).focusNode;
+    expect(focus.hasFocus, isTrue);
+    if (!locked) {
+      await tester.enterText(editor, 'longer than nine');
+      await tester.pumpAndSettle();
+      expect(tester.widget<EditableText>(editor).controller.text, 'longer th');
+    }
+    focus.unfocus();
+    await tester.pumpAndSettle();
+    return tester.widget<Text>(find.textContaining('blur')).data!.trim();
+  }
+
+  for (final (name, control) in const [
+    ('checkbox', FieldCheckbox(child: Text('box'))),
+    ('switch', FieldSwitch(child: Text('box'))),
+  ]) {
+    testWidgets('$name reports its choices', (tester) async {
+      for (final locked in [false, true]) {
+        await mount(tester, control, locked);
+        final log = find.byType(Text).first;
+        for (final target in ['Name', 'box']) {
+          await tester.tap(find.text(target));
+          await tester.pumpAndSettle();
+        }
+        final heard = tester.widget<Text>(log).data!.trim();
+        expect(heard, locked ? '' : 'change change');
+      }
+    });
+  }
+
+  for (final (name, control) in [
+    ('control', const FieldControl(defaultValue: 'ab')),
+    ('textarea', const FieldTextarea(defaultValue: 'ab')),
+  ]) {
+    testWidgets('$name reports edits and the lost focus', (tester) async {
+      expect(await use(tester, control), 'input change blur');
+      expect(await use(tester, control, locked: true), 'blur');
+    });
+  }
+}
+`,
+    {},
+    ["import 'package:flutter/material.dart' show Material, MaterialApp;"]
+  );
+  if (!run) return;
+  assert.deepEqual(
+    run.failing({
+      'fieldcontrol.dart': files['fieldcontrol.dart'].replaceAll('.requestFocus()', '.unfocus()'),
+    }),
+    ['control reports edits and the lost focus']
+  );
+});
+
+test('a Field judges its control when it is left and waits for the application on Flutter', (t) => {
+  const files = compile(
+    [
+      ['FieldRoot', official('base/field/root')],
+      ['FieldControl', official('base/field/control')],
+      ['FieldError', official('base/field/error')],
+    ],
+    { onWarning: () => {} }
+  );
+  const result = files['fieldroot.dart'].match(/bool> resolveValidation\([^,]+,\s+(\w+) /)[1];
+  const run = project(
+    t,
+    'field_root',
+    files,
+    `
+void main() {
+  testWidgets('a field is judged when it is left', (tester) async {
+    final key = GlobalKey<FieldRootState>();
+    final said = <String>[];
+    var request = '';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FieldRoot(
+          key: key,
+          required: true,
+          minLength: 2,
+          externalValidation: true,
+          onValidationRequest: (event) {
+            request = event.requestId;
+            said.add('ask \${event.value} \${event.reason}');
+          },
+          onValidityChange: (event) => said.add('\${event.status} \${event.flags.join()}'),
+          child: const Material(
+            child: Column(
+              children: [FieldControl(defaultValue: ''), FieldError()],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(said, isEmpty);
+    final field = key.currentState!.handle;
+    final editor = find.byType(EditableText);
+    Future<List<String>> leave(String text) async {
+      expect(field.focusControl().outcome?.value, isTrue);
+      await tester.pumpAndSettle();
+      await tester.enterText(editor, text);
+      await tester.pumpAndSettle();
+      tester.widget<EditableText>(editor).focusNode.unfocus();
+      await tester.pumpAndSettle();
+      final heard = [...said];
+      said.clear();
+      return heard;
+    }
+
+    expect(await leave(''), ['invalid valueMissing']);
+    expect(find.text('This field is required.'), findsOneWidget);
+    expect(await leave('a'), ['invalid tooShort']);
+    expect(await leave('ab'), ['ask ab blur']);
+    expect(find.text('This field is required.'), findsNothing);
+    final answer = ${result}(invalid: true, errors: const ['Taken']);
+    expect(field.resolveValidation('another', answer).outcome?.value, isFalse);
+    expect(field.resolveValidation(request, answer).outcome?.value, isTrue);
+    await tester.pumpAndSettle();
+    expect(said, ['invalid customError']);
+    expect(find.text('Taken'), findsOneWidget);
+    field.resetValidation();
+    await tester.pumpAndSettle();
+    expect(find.text('Taken'), findsNothing);
+  });
+}
+`,
+    {},
+    ["import 'package:flutter/material.dart' show Material, MaterialApp;"]
+  );
+  if (!run) return;
+  assert.deepEqual(
+    run.failing({
+      'fieldroot.dart': files['fieldroot.dart'].replaceAll("== 'blur'", "== 'left'"),
+    }),
+    ['a field is judged when it is left']
+  );
+});
+
+test('a Form gathers, refuses, submits and resets the values of its Fields on Flutter', (t) => {
+  const files = compile(
+    [
+      ['FormRoot', official('base/form/root')],
+      // Flutter has a FormField of its own.
+      ['NamedField', official('base/form/field')],
+      ['FieldControl', official('base/field/control')],
+    ],
+    { onWarning: () => {} }
+  );
+  const run = project(
+    t,
+    'form_root',
+    files,
+    `
+void main() {
+  testWidgets('a form speaks for its fields', (tester) async {
+    final key = GlobalKey<FormRootState>();
+    final said = <Object?>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FormRoot(
+          key: key,
+          onSubmit: (event) => said.add(event.values),
+          onInvalid: (event) => said.add(event.names),
+          onReset: (event) => said.add('reset'),
+          child: Material(
+            child: Column(
+              children: [
+                NamedField(name: 'name', required: true, child: const FieldControl(defaultValue: '')),
+                NamedField(name: 'nick', child: const FieldControl(defaultValue: 'x')),
+                NamedField(child: const FieldControl(defaultValue: 'nameless')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final form = key.currentState!.handle;
+    final editors = find.byType(EditableText);
+    String text(int at) => tester.widget<EditableText>(editors.at(at)).controller.text;
+    Future<List<Object?>> after() async {
+      await tester.pumpAndSettle();
+      final heard = [...said];
+      said.clear();
+      return heard;
+    }
+
+    expect(await after(), isEmpty);
+    expect(form.getValues().outcome?.value, {'name': '', 'nick': 'x'});
+    expect(form.requestSubmit().outcome?.value, isTrue);
+    expect(await after(), [
+      ['name'],
+    ]);
+    expect(tester.widget<EditableText>(editors.at(0)).focusNode.hasFocus, isTrue);
+    await tester.enterText(editors.at(0), 'a');
+    expect(await after(), isEmpty);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(await after(), [
+      {'name': 'a', 'nick': 'x'},
+    ]);
+    form.requestReset();
+    expect(await after(), ['reset']);
+    expect([text(0), text(1), text(2)], ['', 'x', 'nameless']);
+  });
+}
+`,
+    {},
+    [
+      "import 'package:flutter/material.dart' show Material, MaterialApp;",
+      "import 'package:flutter/services.dart' show LogicalKeyboardKey;",
+    ]
+  );
+  if (!run) return;
+  assert.deepEqual(
+    run.failing({
+      'namedfield.dart': files['namedfield.dart'].replaceAll("? 'valid'", "? 'invalid'"),
+    }),
+    ['a form speaks for its fields']
+  );
+});
+
+test('a one-time code is typed into one field and drawn by its slots on Flutter', (t) => {
+  const [probe, slot] = [FIELD_PROBE, OTP_PROBE].map((file) =>
+    path.resolve(import.meta.dirname, '../../..', file)
+  );
+  const files = compile(
+    [
+      ['FieldProbe', probe],
+      ['OtpRoot', official('base/input-otp/root')],
+      ['OtpControl', official('base/input-otp/control')],
+      ['OtpProbe', slot],
+    ],
+    { sources: { [probe]: fieldProbe, [slot]: otpProbe }, onWarning: () => {} }
+  );
+  const run = project(
+    t,
+    'one_time_code',
+    files,
+    `
+void main() {
+  testWidgets('a code', (tester) async {
+    final said = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FieldProbe(
+          child: Material(
+            child: OtpRoot(
+              length: 3,
+              onValueChange: (detail) => said.add(detail.value),
+              onCompleted: (detail) => said.add('complete \${detail.value}'),
+              child: const Column(
+                children: [
+                  OtpControl(),
+                  OtpProbe(),
+                  OtpProbe(index: 1),
+                  OtpProbe(index: 2),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    String drawn() => tester
+        .widgetList<Text>(find.descendant(of: find.byType(OtpProbe), matching: find.byType(Text)))
+        .map((text) => text.data)
+        .join();
+    final editor = find.byType(EditableText);
+    final field = tester.widget<EditableText>(editor);
+    expect(drawn(), '___');
+    field.focusNode.requestFocus();
+    await tester.pumpAndSettle();
+    expect(drawn(), '_*__');
+    for (final (text, kept, slots) in [('1a', '1', '1_*_'), ('123', '123', '123*')]) {
+      await tester.enterText(editor, text);
+      await tester.pumpAndSettle();
+      expect(field.controller.text, kept);
+      expect(drawn(), slots);
+    }
+    field.controller.selection = const TextSelection(baseOffset: 0, extentOffset: 2);
+    await tester.pumpAndSettle();
+    expect(drawn(), '1*2*3');
+    field.focusNode.unfocus();
+    await tester.pumpAndSettle();
+    expect(drawn(), '123');
+    expect(said, ['1', '123', 'complete 123']);
+  });
+}
+`,
+    {},
+    ["import 'package:flutter/material.dart' show Material, MaterialApp;"]
+  );
+  if (!run) return;
+  assert.deepEqual(run.mutant('.where(kept.contains)', ''), ['a code']);
+});
+
+test('a number is typed in its format, stepped by keys and committed once on Flutter', (t) => {
+  const probe = path.resolve(import.meta.dirname, '../../..', FIELD_PROBE);
+  const files = compile(
+    [
+      ['FieldProbe', probe],
+      ['NumberRoot', official('base/number-field/root')],
+      ['NumberControl', official('base/number-field/control')],
+      ['NumberIncrement', official('base/number-field/increment')],
+    ],
+    { sources: { [probe]: fieldProbe }, onWarning: () => {} }
+  );
+  const run = project(
+    t,
+    'number_field',
+    files,
+    `
+void main() {
+  testWidgets('a number', (tester) async {
+    final said = <Object?>[];
+    final redraw = ValueNotifier(0);
+    addTearDown(redraw.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FieldProbe(
+          child: Material(
+            child: ValueListenableBuilder<int>(
+              valueListenable: redraw,
+              builder: (_, __, ___) => NumberRoot(
+                defaultValue: 1234,
+                min: null,
+                max: 5000,
+                // The same format in a new record, as a caller writes it in place.
+                formatOptions: NumberRootData2(minimumFractionDigits: 1),
+                onValueChange: (detail) => said.add(detail.value),
+                onValueCommit: (detail) => said.add('commit \${detail.value}'),
+                child: const Column(
+                  children: [NumberControl(), NumberIncrement(child: Text('More'))],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final editor = find.byType(EditableText);
+    final field = tester.widget<EditableText>(editor);
+    Future<void> step(String text, List<Object> heard) async {
+      await tester.pumpAndSettle();
+      expect(field.controller.text, text);
+      expect(said, heard);
+      said.clear();
+    }
+
+    await step('1,234.0', []);
+    field.focusNode.requestFocus();
+    await tester.pumpAndSettle();
+    await tester.enterText(editor, '2.');
+    redraw.value++;
+    await step('2.', [2]);
+    await tester.enterText(editor, '20');
+    await step('20', [20]);
+    field.focusNode.unfocus();
+    await step('20.0', ['commit 20.0']);
+    field.focusNode.requestFocus();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await step('21.0', [21, 'commit 21.0']);
+    await tester.sendKeyEvent(LogicalKeyboardKey.end);
+    await step('5,000.0', [5000, 'commit 5000.0']);
+    await tester.enterText(editor, '8');
+    await step('8', [8]);
+    await tester.tap(find.text('More'));
+    await step('9.0', [9, 'commit 9.0']);
+  });
+}
+`,
+    {},
+    ["import 'package:flutter/material.dart' show Material, MaterialApp;"]
+  );
+  if (!run) return;
 });

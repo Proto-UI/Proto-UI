@@ -2,54 +2,24 @@ import {
   LIQUID_GLASS_FILTER as M,
   LIQUID_GLASS_OPTICS as K,
 } from './liquid-glass-optics.generated';
+import { glassBody, glassEdge, type GlassShape } from './glass-outline';
 
 /** Regular or frosted glass at rest, without a fill. Lengths are CSS pixels. */
-export type LiveGlassShape = Readonly<{
-  width: number;
-  height: number;
-  radius: number;
-  continuous?: boolean;
-  /** More blur, no bend, an even line at the edge: the menus of macOS. */
-  frosted?: boolean;
-  dpr: number;
-  scheme: 'light' | 'dark';
-  /** What shows if the browser suddenly has no backdrop, such as while an ancestor fades. */
-  plate: string;
-}>;
+export type LiveGlassShape = GlassShape &
+  Readonly<{
+    /** More blur, no bend, an even line at the edge: the menus of macOS. */
+    frosted?: boolean;
+    dpr: number;
+    scheme: 'light' | 'dark';
+    /** What shows if the browser suddenly has no backdrop, such as while an ancestor fades. */
+    plate: string;
+  }>;
 
 const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
 const between = (value: number, from: number, to: number) => clamp((value - from) / (to - from));
 const LUMA = [0.2126, 0.7152, 0.0722] as const;
 const level = (value: number) => Math.round(255 * clamp(value));
-
-/** Depth below the edge and the direction inward: `edge` and `lensEdge` of the glass program. */
-function edge(x: number, y: number, { width, height, radius, continuous }: LiveGlassShape) {
-  const [cornerX, cornerY] = [
-    Math.abs(x) - (width / 2 - radius),
-    Math.abs(y) - (height / 2 - radius),
-  ];
-  const [towardX, towardY] = [x < 0 ? 1 : -1, y < 0 ? 1 : -1];
-  let depth: number, inX: number, inY: number;
-  if (cornerX > 0 && cornerY > 0) {
-    const length = Math.hypot(cornerX, cornerY);
-    depth = radius - length;
-    [inX, inY] = [(towardX * cornerX) / length, (towardY * cornerY) / length];
-  } else {
-    depth = radius - Math.max(cornerX, cornerY);
-    [inX, inY] = cornerX > cornerY ? [towardX, 0] : [0, towardY];
-  }
-  if (continuous && radius > 0) {
-    const sink = (size: number, at: number) => {
-      const room = clamp((size / (2 * radius) - 1) / (K.cornerSinkAt + K.cornerSinkWidth - 1));
-      const delta = ((size / 2 - Math.abs(at)) / radius - K.cornerSinkAt) / K.cornerSinkWidth;
-      return room * Math.max(1 - delta * delta, 0) ** 2;
-    };
-    depth -=
-      K.cornerSink * radius * (sink(width, x) * Math.abs(inY) + sink(height, y) * Math.abs(inX));
-  }
-  return { depth, inX, inY };
-}
 
 type Paint = (x: number, y: number) => readonly [number, number, number, number];
 /** A picture of the shape in device pixels, painted from the centre of the shape. */
@@ -170,7 +140,8 @@ ${sum('level', 'product', [0, 1, ROOM / half, 0], 'mixed')}${sum('mixed', 'near'
  */
 export function createLiveGlassFilter(document: Document, shape: LiveGlassShape): string {
   const { width, height, scheme, frosted } = shape;
-  const side = Math.min(width, height);
+  const part = glassBody(shape);
+  const side = Math.min(part.width, part.height);
   const small = !frosted && side < K.turnSide;
   const zone = Math.min(K.lensZoneMax, K.lensZoneRegular * side);
   const reach = Math.min(K.lensReachMax, K.lensReachRegular * side);
@@ -180,13 +151,14 @@ export function createLiveGlassFilter(document: Document, shape: LiveGlassShape)
   const image = (href: string, result: string) =>
     `<feImage href="${href}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="none" result="${result}"/>`;
   const lens = (x: number, y: number) => {
-    const { depth, inX, inY } = edge(x, y, shape);
+    const { depth, inX, inY } = glassEdge(x, y, shape);
     const near = clamp(1 - Math.max(depth, 0) / zone);
     const share = 1 - Math.sqrt(1 - near * near);
     let [toX, toY] = [inX, inY];
     if (!small) {
-      toX -= (K.lensPull * x) / (width / 2);
-      toY -= (K.lensPull * y) / (height / 2);
+      const [fromX, fromY] = [x + width / 2 - part.left, y + height / 2 - part.top];
+      toX -= K.lensPull * ((2 * fromX) / part.width - 1);
+      toY -= K.lensPull * ((2 * fromY) / part.height - 1);
       const length = Math.max(Math.hypot(toX, toY), 1e-6);
       [toX, toY] = [toX / length, toY / length];
     }
@@ -194,14 +166,23 @@ export function createLiveGlassFilter(document: Document, shape: LiveGlassShape)
   };
   const angle = (K.rimAngle * Math.PI) / 180;
   const rim = picture(document, shape, (x, y) => {
-    const { depth, inX, inY } = edge(x, y, shape);
+    const { depth, litX, litY } = glassEdge(x, y, shape);
     const inside = Math.max(depth, 0);
     if (inside >= K.rimWidth) return [0, 0, 0, 0];
     if (frosted) return [255, 255, 255, 255];
-    const facing = Math.abs(inX * Math.cos(angle) + inY * Math.sin(angle));
+    const facing = Math.abs(litX * Math.cos(angle) + litY * Math.sin(angle));
     const strength = (K.rimAcross + K.rimAlong * facing) * (1 - K.rimSlope * inside);
     return [255, 255, 255, level(strength)];
   });
+  // The box of the part cuts the glass, but not to the outline of an arrow.
+  const cut = shape.arrow
+    ? picture(document, shape, (x, y) => [
+        255,
+        255,
+        255,
+        level(glassEdge(x, y, shape).depth * shape.dpr + 0.5),
+      ])
+    : null;
   const [rimLuma, rimChroma, rimLift, outside] = frosted
     ? scheme === 'light'
       ? [K.frostedRimLightLuma, K.frostedRimLightChroma, K.frostedRimLightLift, 0]
@@ -224,7 +205,9 @@ ${matrix('moved', tone(0, rimRoom * outside, LIFT), 'around')}${sum('own', 'arou
 <feComponentTransfer in="light" result="light">${each(`type="linear" slope="${1 / rimRoom}"`)}</feComponentTransfer>
 ${image(rim, 'rim')}<feComposite in="light" in2="rim" operator="in" result="ring"/>
 <feFlood flood-color="${shape.plate}" result="plate"/><feComposite in="glass" in2="SourceGraphic" operator="in" result="seen"/>
-<feMerge><feMergeNode in="plate"/><feMergeNode in="seen"/><feMergeNode in="ring"/></feMerge>`;
+<feMerge result="whole"><feMergeNode in="plate"/><feMergeNode in="seen"/><feMergeNode in="ring"/></feMerge>${
+    cut ? `${image(cut, 'cut')}<feComposite in="whole" in2="cut" operator="in"/>` : ''
+  }`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg"><filter id="f" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">${body}</filter></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}#f")`;
 }

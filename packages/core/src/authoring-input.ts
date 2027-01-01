@@ -1,3 +1,4 @@
+import { snapshot } from './authoring-values.ts';
 import type { Field, Presence } from './authoring-types.ts';
 import {
   numberConstraintViolation,
@@ -49,6 +50,21 @@ function validText(value: unknown): value is string {
   return typeof value === 'string' && !/[\uD800-\uDFFF]/u.test(value);
 }
 
+/**
+ * A number that the host may also give as `null`. Left out or undefined, it is the default, or
+ * omitted. What is no finite number keeps the last value, `null` included.
+ */
+function nullableInput(spec: Field, given: unknown, previous: unknown, resolved: unknown): unknown {
+  const some = (value: number | null) =>
+    spec.optional ? Object.freeze({ kind: 'present', value }) : value;
+  const finite = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isFinite(value);
+  if (given === null || finite(given)) return some(given);
+  if (given !== undefined && previous !== undefined) return previous;
+  if (given === undefined && finite(resolved)) return some(resolved);
+  return spec.optional ? omitted : (spec as { default: number }).default;
+}
+
 /** Decode the whole input before publishing any field. An absent key is distinct from undefined. */
 export function inputValue(
   key: string,
@@ -66,9 +82,10 @@ export function inputValue(
     present !== ((previous as Presence<unknown>).kind === 'present')
   )
     throw new InputRejection(key, 'changing control mode requires a new instance');
+  if (spec.empty === 'accept') return nullableInput(spec, raw[key], previous, resolved?.[key]);
   const hasResolved = resolved !== undefined && Object.hasOwn(resolved, key);
   const resolvedValue = hasResolved ? resolved[key] : undefined;
-  const fallbackEnabled = spec.empty === 'fallback' || spec.empty === 'accept';
+  const fallbackEnabled = spec.empty === 'fallback';
   const acceptsNull = fallbackEnabled;
   const presentValue = (value: unknown): unknown =>
     optional ? Object.freeze({ kind: 'present', value }) : value;
@@ -81,6 +98,26 @@ export function inputValue(
     if (candidate === null || candidate === undefined) {
       if (candidate === null && acceptsNull) return presentValue(null);
       throw new InputRejection(key, `expected ${spec.type}`);
+    }
+    if (spec.type === 'object') {
+      if (typeof candidate !== 'object' || Array.isArray(candidate))
+        throw new InputRejection(key, 'expected a record');
+      try {
+        const value = snapshot(candidate) as Record<string, unknown>;
+        if (spec.fields) {
+          for (const [field, rule] of Object.entries(spec.fields)) {
+            if (rule.optional && !Object.hasOwn(value, field)) continue;
+            inputValue(field, { type: rule.type } as Field, value);
+          }
+          for (const field of Object.keys(value))
+            if (!Object.hasOwn(spec.fields, field))
+              throw new InputRejection(key, `unknown field ${field}`);
+        }
+        return presentValue(value);
+      } catch (error) {
+        if (error instanceof InputRejection) throw error;
+        throw new InputRejection(key, 'expected a data record');
+      }
     }
     if (spec.type === 'string-list') {
       if (!Array.isArray(candidate)) throw new InputRejection(key, 'expected a string list');
@@ -148,7 +185,6 @@ export function inputValue(
   if (!present) return fallback(true);
   const value = raw[key];
   if (value === null || value === undefined) {
-    if (spec.empty === 'accept') return presentValue(null);
     if (spec.empty !== undefined || (value === undefined && hasResolved)) return fallback(false);
     throw new InputRejection(key, `expected ${spec.type}`);
   }

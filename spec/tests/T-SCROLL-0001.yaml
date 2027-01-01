@@ -16,6 +16,14 @@ cases:
     title: Independent dual-axis scroll facts and composed control lifetime
     covers: [C-AS-SCROLL-SURFACE-0001-AUTHORING]
     expectation: dual-axis-authoring-preserves-scroll-surface-facts-and-control-ownership
+  - id: T-SCROLL-0001-CASE-ONE-AXIS
+    title: A part moves its surface along the axis of the moment
+    covers: [C-AS-SCROLL-SURFACE-0001-ONE-AXIS]
+    expectation: moves-wait-end-and-follow-one-axis-while-the-other-axis-stays-still
+  - id: T-SCROLL-0001-CASE-FOLLOW
+    title: A surface stays at its end until it is led away
+    covers: [C-AS-SCROLL-SURFACE-0001-FOLLOW]
+    expectation: growth-keeps-the-end-and-a-departure-or-a-pause-stops-it
   - id: T-SCROLL-0001-CASE-FACTS
     title: host facts remain observed and cannot be author-written
     covers:
@@ -76,6 +84,30 @@ cases:
     expectation: no-false-projection-no-request-replay-no-stale-physical-lease
 
 implementations:
+  - id: one-axis-web-component
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/web-component/test/scroll.test.ts
+    required: true
+    consumesCases: [T-SCROLL-0001-CASE-ONE-AXIS, T-SCROLL-0001-CASE-FOLLOW]
+  - id: one-axis-native-web
+    kind: runtime-test
+    status: passing
+    path: packages/compiler/test/scroll-move.node-test.mjs
+    required: true
+    consumesCases: [T-SCROLL-0001-CASE-ONE-AXIS, T-SCROLL-0001-CASE-FOLLOW]
+  - id: one-axis-flutter
+    kind: runtime-test
+    status: passing
+    path: packages/compiler/test/flutter-scroll.node-test.mjs
+    required: true
+    consumesCases: [T-SCROLL-0001-CASE-ONE-AXIS, T-SCROLL-0001-CASE-FOLLOW]
+  - id: follow-gpui
+    kind: runtime-test
+    status: passing
+    path: packages/compiler/test/gpui-target.node-test.mjs
+    required: true
+    consumesCases: [T-SCROLL-0001-CASE-FOLLOW]
   - id: dual-axis-native-web
     kind: runtime-test
     status: passing
@@ -227,10 +259,16 @@ exercises:
   hostCaps:
     - HC-SCROLL-SURFACE-0001
 revisions:
+  - version: 0.4.0
+    change: revised
+    summary: Added how a surface with one axis follows its end on the Web, Flutter and GPUI.
   - version: 0.2.0-rc.7
     change: introduced
     summary: Planned the executable conformance surface for Scroll facts, requests, projection negotiation, lifetime, and accessibility.
   - version: 0.3.0-alpha.0
     change: clarified
     summary: Added explicit M/HC/A mappings and failing-to-passing stale-session evidence; narrowed accessibility evidence wording.
+  - version: 0.4.0
+    change: revised
+    summary: Added how a part moves a surface with one axis on the Web and Flutter.
 tags: [scroll, test, module, host-capability]

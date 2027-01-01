@@ -50,7 +50,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 ### Composition and validation
 
 - **Automatic ARIA wiring**: Links and cleans up `aria-labelledby`, `aria-describedby`, and (only while invalid) `aria-errormessage` without manual DOM IDs.
-- **Bound controls**: Alongside the default single-line `Control`, compose with `fieldTextarea`, `fieldSelectTrigger`, and `fieldSwitch`, or bridge custom controls via Base `asFieldControl`.
+- **Bound controls**: Alongside the default single-line `Control`, compose with `fieldTextarea`, `fieldSelectTrigger`, and `fieldSwitch`, or bridge custom controls via Base `setupFieldControl`.
 - **Built-in and async checks**: Supports `required`, `minLength`, `maxLength` (UTF-16 code units), `validationMode` (`'onBlur'` / `'onChange'` / `'manual'`), controlled `invalid`, and `externalValidation`. Compose with [Fieldset](../fieldset/) or [Form](../form/) for group disabling or form submission.
 
 ## Examples
@@ -160,7 +160,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 - **Bound controls**: `fieldTextarea`, `fieldSelectTrigger`, `fieldSwitch`.
 - **Label**: `activation?: boolean` (default `true`).
 - **Error**: `message?: string`, `keepMounted?: boolean` (default `false`).
-- **Methods & events (Root)**: `validate(reason?)`, `resolveValidation(requestId, result)`, `cancelValidation()`, `resetValidation()`, `focusControl(options?)`, `getValidity()`; events `validityChange`, `validationRequest`.
+- **Methods & events (Root)**: `validate(reason?)`, `resolveValidation(requestId, result)`, `cancelValidation()`, `resetValidation()`, `focusControl()`, `getValidity()`; events `validityChange`, `validationRequest`.
 
 ## References
 

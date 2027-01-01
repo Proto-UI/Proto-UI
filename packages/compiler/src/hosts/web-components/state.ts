@@ -27,12 +27,8 @@ export const NATIVE_CONTROL_INPUTS: ReadonlySet<string> = new Set([
   'dir',
 ]);
 
-/** Accessible roots own the aria-label attribute and component direction or drag semantics. */
-export const ACCESSIBLE_ROOT_INPUTS: ReadonlySet<string> = new Set([
-  'ariaLabel',
-  'draggable',
-  'dir',
-]);
+/** Accessible roots own component direction and drag semantics. */
+export const ACCESSIBLE_ROOT_INPUTS: ReadonlySet<string> = new Set(['draggable', 'dir']);
 
 export interface WcStaticChildRecord {
   create: ts.Expression;
@@ -145,6 +141,7 @@ export interface WcHostState {
   invalidates: boolean;
   capturesHost: boolean;
   syncOnRender: boolean;
+  readonly scrolls: boolean | undefined;
   /** Native controls sync inside a render, after it has read the inputs. */
   syncAfterInputs: boolean;
   ownerReader?: ts.Expression;
@@ -161,7 +158,15 @@ export const refuseWc = (subject: string): never => {
 };
 
 export function createWcHostState(
-  { names, imports, declarations, localName, hasOwner, trustedHostTypes }: LocalHostContext,
+  {
+    names,
+    imports,
+    declarations,
+    localName,
+    hasOwner,
+    trustedHostTypes,
+    scrolls,
+  }: LocalHostContext,
   declare: WcDeclarationHost
 ): WcHostState {
   for (const name of WEB_COMPONENT_GLOBALS) if (!names.has(name)) names.take(name);
@@ -226,6 +231,7 @@ export function createWcHostState(
     syncOnRender: false,
     syncAfterInputs: false,
     ownerStatement: undefined,
+    scrolls,
     syncedInputs: undefined,
     inputObserver: undefined,
   };

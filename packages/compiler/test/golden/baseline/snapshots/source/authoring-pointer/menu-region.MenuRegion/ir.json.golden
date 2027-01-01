@@ -1,0 +1,651 @@
+{
+  "version": 6,
+  "id": "MenuRegion",
+  "name": "MenuRegion",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+    "start": 310,
+    "end": 1466
+  },
+  "props": [
+    {
+      "id": "prop:disabled",
+      "name": "disabled",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+        "start": 409,
+        "end": 454
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "prop:takes",
+      "name": "takes",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+        "start": 462,
+        "end": 503
+      },
+      "default": {
+        "kind": "bool",
+        "value": true
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_asked:1",
+        "name": "asked",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+          "start": 531,
+          "end": 589
+        }
+      },
+      "init": "init_asked:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_origin:3",
+        "name": "origin",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+          "start": 610,
+          "end": 670
+        }
+      },
+      "init": "init_origin:4"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_x:5",
+        "name": "x",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+          "start": 686,
+          "end": 740
+        }
+      },
+      "init": "init_x:6"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_y:7",
+        "name": "y",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+          "start": 756,
+          "end": 810
+        }
+      },
+      "init": "init_y:8"
+    }
+  ],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "anatomy",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+        "start": 954,
+        "end": 997
+      },
+      "inputs": [],
+      "meta": {
+        "family": "fam:0",
+        "role": "root"
+      }
+    },
+    {
+      "kind": "contextMenuInput",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+        "start": 1280,
+        "end": 1410
+      },
+      "inputs": [
+        {
+          "name": "disabled",
+          "fn": "contextMenuInput_disabled:14",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 1362,
+            "end": 1386
+          }
+        }
+      ],
+      "callback": "act_onIntent:13",
+      "meta": {
+        "regions": {
+          "family": "fam:0",
+          "inputRole": "root"
+        }
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_asked:2",
+        "name": "init_asked",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+          "start": 579,
+          "end": 586
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 585,
+            "end": 586
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_origin:4",
+        "name": "init_origin",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+          "start": 659,
+          "end": 667
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": ""
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 665,
+            "end": 667
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_x:6",
+        "name": "init_x",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+          "start": 730,
+          "end": 737
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 736,
+            "end": 737
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_y:8",
+        "name": "init_y",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+          "start": 800,
+          "end": 807
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 806,
+            "end": 807
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_asked:9",
+        "name": "proj_asked",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+          "start": 842,
+          "end": 847
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_asked:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_asked:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 842,
+            "end": 847
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_origin:10",
+        "name": "proj_origin",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+          "start": 881,
+          "end": 887
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_origin:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_origin:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 881,
+            "end": 887
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_x:11",
+        "name": "proj_x",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+          "start": 916,
+          "end": 917
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_x:5"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_x:5"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 916,
+            "end": 917
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_y:12",
+        "name": "proj_y",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+          "start": 946,
+          "end": 947
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_y:7"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_y:7"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 946,
+            "end": 947
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_onIntent:13",
+        "name": "onIntent",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+          "start": 1078,
+          "end": 1273
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_intent",
+          "name": "intent",
+          "type": "data:0",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 1084,
+            "end": 1090
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_asked:1",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_asked:1"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 1103,
+            "end": 1138
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_origin:3",
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "ref",
+              "id": "p_0_intent"
+            },
+            "field": "origin"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 1145,
+            "end": 1176
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_x:5",
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "ref",
+              "id": "p_0_intent"
+            },
+            "field": "x"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 1183,
+            "end": 1204
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_y:7",
+          "value": {
+            "kind": "field",
+            "value": {
+              "kind": "ref",
+              "id": "p_0_intent"
+            },
+            "field": "y"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 1211,
+            "end": 1232
+          }
+        },
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:takes"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 1239,
+            "end": 1267
+          }
+        }
+      ],
+      "dependencies": [
+        "st_asked:1",
+        "prop:takes"
+      ]
+    },
+    {
+      "binding": {
+        "id": "contextMenuInput_disabled:14",
+        "name": "contextMenuInput_disabled",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+          "start": 1372,
+          "end": 1386
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:disabled"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 1372,
+            "end": 1386
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "asked",
+      "fn": "proj_asked:9"
+    },
+    {
+      "name": "origin",
+      "fn": "proj_origin:10"
+    },
+    {
+      "name": "x",
+      "fn": "proj_x:11"
+    },
+    {
+      "name": "y",
+      "fn": "proj_y:12"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "slot",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+          "start": 1447,
+          "end": 1455
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+      "start": 1430,
+      "end": 1457
+    }
+  },
+  "families": [
+    {
+      "id": "fam:0",
+      "debugName": "menu-region",
+      "roles": [
+        {
+          "name": "root",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 179,
+            "end": 187
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+        "start": 133,
+        "end": 192
+      }
+    }
+  ],
+  "types": [
+    {
+      "kind": "record",
+      "fields": [
+        {
+          "name": "origin",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 1032,
+            "end": 1054
+          }
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 1032,
+            "end": 1054
+          }
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+            "start": 1032,
+            "end": 1054
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-pointer/menu-region.proto.ts.txt",
+        "start": 1032,
+        "end": 1054
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

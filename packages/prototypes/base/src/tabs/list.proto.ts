@@ -132,7 +132,7 @@ export const asTabsList: AsHook<TabsListHookResult> = defineAsHook<TabsListHookR
       family: TABS_FAMILY,
       inputRole: 'list',
       geometryRole: 'list',
-      travelRole: 'indicator',
+      travelRole: 'trigger',
       disabled: def.derive('axisDisabled', (read) => !read.get(drags)),
       reverse: false,
       epoch,

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { advanceSpring } from '@proto.ui/core';
+import { advanceSpring, type SpringState } from '@proto.ui/core';
+import { webFolds } from '@proto.ui/module-base';
 import { AUTHORING_MOTION_INPUTS } from '@proto.ui/core/internal';
 import { MaterialSurface, type MaterialSample } from '../src/web';
 import { setGlassFill, showTouchLight } from '../src/web/touch-light';
@@ -130,6 +131,25 @@ describe('root motion', () => {
     expect((down! - 1) / (across! - 1)).toBeCloseTo(2, 2);
   });
 
+  it('gives the growth of the shorter side back later, without a stop of the longer one', () => {
+    const { motion, root } = mount();
+    Object.defineProperty(root, 'offsetWidth', { value: 100 });
+    Object.defineProperty(root, 'offsetHeight', { value: 50 });
+    const to = (grow: number, growAcross: number, response = 0.3) =>
+      motion.sync(undefined, response, 1, grow, undefined, undefined, 1, growAcross);
+    const size = () => root.style.getPropertyValue('scale').split(' ').map(Number);
+    to(-50, 5, 0);
+    to(0, 5);
+    frame(100);
+    const [across, down] = size();
+    expect(across).toBeGreaterThan(0.5);
+    expect(down).toBeCloseTo(1.1);
+    to(0, 0);
+    frame(50);
+    expect(size()[0]).toBeGreaterThan(across!);
+    expect(size()[1]).toBeLessThan(1.1);
+  });
+
   it('goes to the target at once without motion, on a hidden page and with an unusable spring', () => {
     for (const block of [
       () => (reduced = true),
@@ -246,6 +266,119 @@ describe('root motion', () => {
     move({ offsetX: 0 });
     frame(16);
     expect(translate()).toBe('');
+  });
+
+  it('paints only the way to a place in the layout, on a spring of its own', () => {
+    const { root, motion } = mount();
+    const [size, go, drop] = [
+      { response: 0.3, damping: 0.8 },
+      { placeResponse: 0.37, placeDamping: 0.9 },
+      { placeResponse: 0.41, placeDamping: 0.88 },
+    ];
+    const lay = (x: number, spring: MotionInputs = go) =>
+      send(motion, { scale: 1, ...size, offsetX: x, laidOut: 1, ...spring });
+    const left = () =>
+      Number(/([+-]?[\d.]+)px\)/.exec(root.style.getPropertyValue('translate'))?.[1] ?? 0);
+    const on = (state: SpringState, to: number, spring: MotionInputs, seconds: number) =>
+      advanceSpring(
+        state,
+        to,
+        { response: spring.placeResponse!, damping: spring.placeDamping! },
+        seconds
+      );
+    lay(0);
+    // The first place is there at once; the way to the next is painted before any frame.
+    lay(80);
+    expect(left()).toBe(-80);
+    // Half a frame before each new place belongs to the one before it.
+    let lens: SpringState = { position: 0, velocity: 0 };
+    for (let x = 90; x <= 140; x += 10) {
+      now += 8;
+      lens = on(lens, x - 10, go, 0.008);
+      lay(x);
+      expect(left()).toBeCloseTo(lens.position - x, 2);
+      frame(8);
+      lens = on(lens, x, go, 0.008);
+    }
+    // The other spring takes the place and the speed over.
+    lay(100, drop);
+    frame(50);
+    expect(left()).toBeCloseTo(on(lens, 100, drop, 0.05).position - 100, 2);
+    // A spring that cannot move, and reduced motion, leave it where layout has it.
+    lay(20, { placeResponse: 0, placeDamping: 0.9 });
+    expect(root.style.getPropertyValue('translate')).toBe('');
+    reduced = true;
+    lay(60);
+    expect(root.style.getPropertyValue('translate')).toBe('');
+  });
+
+  it('stretches with the speed of the spring that leads its place, and comes back', () => {
+    const { root, motion } = mount();
+    Object.defineProperty(root, 'offsetWidth', { value: 94 });
+    Object.defineProperty(root, 'offsetHeight', { value: 54 });
+    const go = (x: number, stretch: number) =>
+      send(motion, {
+        scale: 1,
+        response: 0.3,
+        damping: 0.8,
+        offsetX: x,
+        laidOut: 1,
+        placeResponse: 0.37,
+        placeDamping: 0.9,
+        stretch,
+      });
+    const shape = () => {
+      const [across = '1', down = across] = root.style.getPropertyValue('scale').split(' ');
+      return Number(across || 1) / Number(down || 1);
+    };
+    const run = (to: number, stretch: number) => {
+      go(to, stretch);
+      const seen: number[] = [];
+      for (let i = 0; i < 300 && frames.size; i++) {
+        frame(16);
+        seen.push(shape());
+      }
+      expect(frames.size).toBe(0);
+      expect(shape()).toBe(1);
+      return seen;
+    };
+    go(0, 1);
+    expect(Math.max(...run(170, 1))).toBeGreaterThan(1.1);
+    expect(Math.min(...run(0, 1))).toBeLessThan(0.9);
+    expect(run(170, 0).every((value) => value === 1)).toBe(true);
+  });
+
+  it.each([
+    ['below', '0px', 0],
+    ['above', '200px', 1],
+    ['beside', '100px', null],
+  ] as const)('hides a share of the height %s its anchor, away from it', (_, origin, margin) => {
+    const { root, motion } = mount();
+    root.style.boxSizing = 'border-box';
+    Object.defineProperty(root, 'clientHeight', { value: 200 });
+    Object.defineProperty(root, 'offsetHeight', { value: 200 });
+    root.style.transformOrigin = `50px ${origin}`;
+    const before = root.getAttribute('style');
+    const fold = (value: number) =>
+      send(motion, { scale: 1, response: 0.3, damping: 1, fold: value });
+    fold(0.5);
+    frame(16);
+    frame(84);
+    const hidden =
+      100 *
+      (1 -
+        advanceSpring({ position: 1, velocity: 0 }, 0, { response: 0.3, damping: 1 }, 0.1)
+          .position);
+    if (margin === null) expect(root.style.height).toBe('');
+    else {
+      expect(parseFloat(root.style.height)).toBeCloseTo(200 - hidden, 1);
+      expect(webFolds.get(root)).toBeCloseTo(hidden, 1);
+      expect(parseFloat(root.style.marginTop || '0')).toBeCloseTo(margin * hidden, 1);
+    }
+    fold(0);
+    for (let i = 0; i < 200 && frames.size; i++) frame(16);
+    expect(root.getAttribute('style')).toBe(before);
+    expect(webFolds.has(root)).toBe(false);
   });
 
   it('lets the size wait while place and blur are on their way', () => {

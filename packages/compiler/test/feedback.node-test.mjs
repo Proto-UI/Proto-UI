@@ -408,7 +408,7 @@ test('invalid slots, geometry and unproved factory inputs have source locations'
   }
 });
 
-test('GPUI draws caller content and names a button by it, and rejects a slot that another name or a root fact would need', () => {
+test('GPUI draws caller content and names a button or a tab by it, and rejects a slot that a root fact would need', () => {
   for (const name of ['Wrapper', 'OnlyContent'])
     assert.match(emitGpui(checked(name)), /with_content/);
   const rejected = (unit, source, message) =>
@@ -434,7 +434,8 @@ test('GPUI draws caller content and names a button by it, and rejects a slot tha
     meta: { role: 'tab', nameFromContent: true },
     source: tab.source,
   });
-  rejected(tab, tab.view.children[1].children[0].source, /name of its element/);
+  // It names no tab so, and the tab points at them itself.
+  assert.match(emitGpui(tab), /ap::named_by_content/);
   const root = checked('OnlyContent');
   root.capabilities = [
     { kind: 'accessible', inputs: [], meta: { role: 'group' }, source: root.source },

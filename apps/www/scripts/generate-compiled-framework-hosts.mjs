@@ -369,6 +369,7 @@ export async function compileFrameworkHosts() {
         facts: ir.projections.map((p) => p.name),
         events: ir.signals.map((s) => s.name),
         associations: code.includes('instanceAssociations'),
+        ...(code.includes('materialProvider') ? { material: true } : {}),
         ...(ir.view.kind === 'slot' ? { fragment: true } : {}),
       };
       (independent.has(id) ? registries : extensions)[host].push(

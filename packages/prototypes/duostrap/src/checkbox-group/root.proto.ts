@@ -1,16 +1,7 @@
-import type {
-  CheckboxGroupRootProps,
-  CheckboxGroupRootExposes,
-} from '@proto.ui/prototypes-base/checkbox-group';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { asCheckboxGroupRoot } from '@proto.ui/prototypes-base/checkbox-group';
-import { projectBase } from '../field/base-projection';
+import { asCheckboxGroupRoot } from '@proto.ui/prototypes-base/checkbox-group/root/proto';
 
-type DuostrapCheckboxGroupRootProps = CheckboxGroupRootProps & {
-  orientation?: 'vertical' | 'horizontal';
-};
-
-const prototype = definePrototype({
+export default definePrototype({
   name: 'duostrap-checkbox-group-root',
   setup(def) {
     asCheckboxGroupRoot();
@@ -33,5 +24,3 @@ const prototype = definePrototype({
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
-
-export default projectBase<DuostrapCheckboxGroupRootProps, CheckboxGroupRootExposes>(prototype);

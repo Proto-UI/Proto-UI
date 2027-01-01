@@ -4,20 +4,32 @@
  * `hosts/gpui.ts`) consume these tables so admitted and lowered sets cannot drift.
  */
 import type { CapabilityKind } from '../capabilities.ts';
-import { lookupDataType, type Behavior, type DataType, type ValueType } from '../ir.ts';
+import { isRecordOf } from './axis-sample.ts';
+import {
+  lookupDataType,
+  SCROLL_COMMAND_OPS,
+  type Behavior,
+  type DataType,
+  type ValueType,
+} from '../ir.ts';
 
 /** Capability realizations supported by the native GPUI Rust backend. */
 export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<CapabilityKind>([
   'focus',
   'focusRoving',
+  'focusEntry',
   'positioning',
   'accessible',
   'style-rule',
   'overlay',
   'boundary',
+  'focusScope',
+  'hitParticipation',
   'presence',
+  'motion',
   'geometry',
   'axis',
+  'contextMenuInput',
   'control-label',
   'trigger',
   'preferences',
@@ -25,6 +37,7 @@ export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<Capability
   'material',
   'material-rule',
   'text-control',
+  'scroll',
   'image-view',
   'file-picker',
 ]);
@@ -35,6 +48,8 @@ export const GPUI_CAP_OPS: ReadonlySet<string> = new Set([
   'text.utf16Length',
   'text.sliceUtf16',
   'text.trim',
+  'text.keep',
+  'text.fold',
   'text.fromNumber',
   'list.contains',
   'list.length',
@@ -46,11 +61,27 @@ export const GPUI_CAP_OPS: ReadonlySet<string> = new Set([
   'list.concat',
   'list.retain',
   'list.withoutAll',
+  'list.join',
   'list.indexOf',
+  'list.at',
+  'list.with',
+  'list.withoutAt',
+  'list.sum',
   'list.children',
   'list.ancestors',
   'list.preorder',
   'clock.now',
+  'date.format',
+  'number.format',
+  'number.parse',
+  'number.canFormat',
+  'data.none',
+  'data.of',
+  'data.isEmpty',
+  'data.textLength',
+  'value.null',
+  'value.coalesce',
+  'view.isCurrent',
 ]);
 
 /** Roving capability calls delivered as committed effects with a native GPUI binding. */
@@ -62,11 +93,25 @@ export const GPUI_ROVING_CAP_OPS: ReadonlySet<string> = new Set([
   'focusRoving.focusSelected',
 ]);
 
+/** What a commit asks of the part itself, of its layer or of another part of its family. */
+export const GPUI_PART_COMMANDS: ReadonlySet<string> = new Set([
+  'anatomy.call',
+  'anatomy.focusSelf',
+  'anatomy.request',
+  'focus.focusSelf',
+  'positioning.targetAlignment',
+  'presence.enter',
+  'presence.leave',
+  'presence.complete',
+  ...SCROLL_COMMAND_OPS,
+]);
+
 /** Window-scoped pointer phases with a native GPUI global boundary route. */
 export const GPUI_GLOBAL_POINTER_EVENTS: ReadonlySet<string> = new Set([
   'pointer.down',
   'pointer.move',
   'pointer.up',
+  'pointer.cancel',
 ]);
 
 /** Local pointer events a native GPUI host binds through mouse listeners. */
@@ -88,6 +133,7 @@ export const GPUI_LOCAL_EVENTS: ReadonlySet<string> = new Set([
   ...GPUI_PRESS_EVENTS,
   ...GPUI_KEY_EVENTS,
   ...GPUI_POINTER_EVENTS,
+  'host:dblclick',
 ]);
 
 const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
@@ -99,22 +145,24 @@ const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   width: 'number',
   height: 'number',
 };
-const GEOMETRY_SAMPLE_FIELD_COUNT = Object.keys(GEOMETRY_SAMPLE_FIELDS).length;
 
 /** Whether `type` resolves to an exact GeometrySample record accepted by GPUI geometry callbacks. */
-export function isGpuiGeometrySampleRecord(types: readonly DataType[], type: ValueType): boolean {
-  const payload = lookupDataType(types, type);
-  return (
-    payload?.kind === 'record' &&
-    payload.fields.length === GEOMETRY_SAMPLE_FIELD_COUNT &&
-    new Set(payload.fields.map((field) => field.name)).size === GEOMETRY_SAMPLE_FIELD_COUNT &&
-    payload.fields.every(
-      (field) =>
-        Object.hasOwn(GEOMETRY_SAMPLE_FIELDS, field.name) &&
-        field.type === GEOMETRY_SAMPLE_FIELDS[field.name]
-    )
-  );
-}
+export const isGpuiGeometrySampleRecord = (types: readonly DataType[], type: ValueType): boolean =>
+  isRecordOf(types, type, GEOMETRY_SAMPLE_FIELDS);
+
+/** Whether `type` resolves to the record that asks for a context menu. */
+export const isContextMenuIntentRecord = (types: readonly DataType[], type: ValueType): boolean =>
+  isRecordOf(types, type, { origin: 'text', x: 'number', y: 'number' });
+
+const PRESENCE_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
+  generation: 'number',
+  revision: 'number',
+  phase: 'text',
+};
+
+/** Whether `type` resolves to an exact PresenceSample record that a presence callback takes. */
+export const isGpuiPresenceSampleRecord = (types: readonly DataType[], type: ValueType): boolean =>
+  isRecordOf(types, type, PRESENCE_SAMPLE_FIELDS);
 
 function isGpuiOptionOf(
   types: readonly DataType[],

@@ -1,31 +1,19 @@
-import { projectBase, useBaseVisual, type BaseStyleHandle } from '../field/base-projection';
 import type { FormFieldProps, FormFieldExposes } from '@proto.ui/prototypes-base/form';
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core';
 import { asFormField } from '@proto.ui/prototypes-base/form';
 
-const prototype = definePrototype({
+export default definePrototype<FormFieldProps, FormFieldExposes>({
   name: 'duostrap-form-field',
+  modules: asFormField.modules,
   setup(def) {
     const inherited = asFormField();
-    const field = inherited.getAsHookHandle!('as-field-root');
-    if (field === undefined)
-      throw new Error('[duostrap-form-field] Base Field facts required.');
-    const state = field.stateHandles;
-    if (state === undefined)
-      throw new Error('[duostrap-form-field] Base Field facts required.');
+    def.feedback.style.use(
+      tw('block min-w-0 mb-[10px] text-foreground text-[14px] leading-[20px]')
+    );
     def.rule({
-      when: () => true,
-      style: tw('block min-w-0 mb-[10px] text-foreground text-[14px] leading-[20px]'),
+      when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
+      intent: (i) => i.feedback.style.use(tw('text-destructive')),
     });
-    useBaseVisual((base) => {
-      base.rule({
-        when: (w) => w.state(state.invalid).eq(true),
-        intent: (i) =>
-          i.feedback.style.use(tw('text-destructive') as unknown as BaseStyleHandle),
-      });
-    });
-    return (r) => r.el('div', {}, [r.slot()]);
+    return inherited.render;
   },
 });
-
-export default projectBase<FormFieldProps, FormFieldExposes>(prototype, asFormField.modules);

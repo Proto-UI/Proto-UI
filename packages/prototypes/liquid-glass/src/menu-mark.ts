@@ -12,8 +12,8 @@ type MarkDef = {
   lifecycle: Record<'onBeforeDispose' | 'onUnmounted', (cb: () => void) => void>;
 };
 
-const TICK = 'm2.7 8.5 3.5 4 5.9-9';
-const DASH = 'M3 8h9';
+export const TICK = 'm2.7 8.5 3.5 4 5.9-9';
+export const DASH = 'M3 8h9';
 
 /** Apple marks a chosen row with a tick in its own column in front of the label. A
  * mixed row gets a dash. The children stay the same when the state changes, so the

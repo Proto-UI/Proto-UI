@@ -7,6 +7,9 @@ import {
   createWebMoveGestureHost,
   isHtmlElement,
   observeDomDetach,
+  speedAt,
+  traceMove,
+  type SpeedTrace,
 } from '@proto.ui/module-axis-input/web';
 import type {
   AxisInputCancelReason,
@@ -19,7 +22,7 @@ import type {
   MoveGestureHostLease,
   MoveGestureSample,
 } from '@proto.ui/core';
-import { readWebLayoutProgress } from '@proto.ui/module-positioning';
+import { webEdgeLayouts } from '@proto.ui/module-base';
 
 type Region = {
   geometry: Geometry;
@@ -32,22 +35,9 @@ type Session = {
   region: Region;
   onSample: AxisInputHostBinding['onSample'];
   started: boolean;
-  trace: { at: number; total: number }[];
+  trace: SpeedTrace;
+  crossTrace: SpeedTrace;
 };
-
-/** How far back the speed at release is taken, in ms. A contact that rests longer has none. */
-const VELOCITY_WINDOW = 80;
-/** A shorter way than about one frame has no speed that means something. */
-const VELOCITY_SPAN = 8;
-
-function velocityAt(trace: Session['trace'], now: number, total: number): number {
-  const last = trace[trace.length - 1];
-  // The end usually repeats the place of the last move, a little later.
-  const at = last?.total === total ? last.at : now;
-  const first = trace.find((sample) => at - sample.at <= VELOCITY_WINDOW);
-  if (!first || now - at > VELOCITY_WINDOW || at - first.at < VELOCITY_SPAN) return 0;
-  return (total - first.total) / ((at - first.at) / 1000);
-}
 
 function webTarget(value: unknown): HTMLElement {
   if (!isHtmlElement(value))
@@ -92,7 +82,7 @@ function normalized(
   });
 }
 const sameBasis = (a: Geometry, b: Geometry) =>
-  sameExtent(a.basisSpan!, b.basisSpan!) &&
+  sameExtent(a.basisSpan!, b.basisSpan!, (a.basisError ?? 0) + (b.basisError ?? 0)) &&
   sameExtent(
     a.basisDeltaSpan!,
     b.basisDeltaSpan!,
@@ -115,7 +105,7 @@ function readTargets(binding: AxisInputHostBinding) {
   return {
     input: webTarget(binding.inputTarget),
     geometryTarget: webTarget(binding.geometryTarget),
-    travelTarget: binding.travelTarget === undefined ? undefined : webTarget(binding.travelTarget),
+    travelTargets: binding.travelTargets?.map(webTarget),
     deltaBasis: binding.deltaBasisTargets?.map(webTarget),
     originTargets: binding.originTargets?.map(webTarget),
   };
@@ -128,7 +118,8 @@ export function createWebAxisInputHost(
   return {
     attach(initial): AxisInputHostLease {
       let binding = initial;
-      let { input, geometryTarget, travelTarget, deltaBasis, originTargets } = readTargets(initial);
+      let { input, geometryTarget, travelTargets, deltaBasis, originTargets } =
+        readTargets(initial);
       let moveLease: MoveGestureHostLease | null = null;
       let session: Session | null = null;
       let pending: Region | null = null;
@@ -139,7 +130,7 @@ export function createWebAxisInputHost(
       const allTargets = () => [
         input,
         geometryTarget,
-        ...(travelTarget ? [travelTarget] : []),
+        ...(travelTargets ?? []),
         ...(deltaBasis ?? []),
         ...(originTargets ?? []),
       ];
@@ -169,11 +160,11 @@ export function createWebAxisInputHost(
         const { axis, ...config } = binding.config;
         const both = axis === 'both';
         // Two directions have no one travel or displacement basis.
-        if (both && (travelTarget || deltaBasis)) return null;
+        if (both && (travelTargets || deltaBasis)) return null;
         const geometry = axisGeometry(
           geometryTarget,
           { ...config, axis: both ? 'horizontal' : axis },
-          travelTarget,
+          travelTargets,
           deltaBasis
         );
         const cross = both
@@ -181,6 +172,10 @@ export function createWebAxisInputHost(
           : undefined;
         if (!geometry || cross === null) return null;
         const { left, top } = geometryTarget.getBoundingClientRect();
+        // A panel that keeps room to its edge counts its way from the edge.
+        const room =
+          both || travelTargets || deltaBasis ? 0 : webEdgeLayouts.get(geometryTarget)?.gap();
+        if (room) geometry.deltaSpan += room;
         return { geometry, ...(cross && { cross }), left, top };
       };
       const isCurrent = (current: Session, currentEpoch: number) =>
@@ -208,7 +203,13 @@ export function createWebAxisInputHost(
           },
           onStart(sample) {
             if (disposed || currentEpoch !== epoch || !pending) return;
-            session = { region: pending, onSample: binding.onSample, started: false, trace: [] };
+            session = {
+              region: pending,
+              onSample: binding.onSample,
+              started: false,
+              trace: [],
+              crossTrace: [],
+            };
             pending = null;
             const event = normalized(sample, binding.config, session.region, 'start');
             if (!event) {
@@ -225,7 +226,7 @@ export function createWebAxisInputHost(
             observeBasis(current, currentEpoch);
             if (!isCurrent(current, currentEpoch)) return;
             current.started = true;
-            const layoutProgress = readWebLayoutProgress(geometryTarget);
+            const layoutProgress = webEdgeLayouts.get(geometryTarget)?.progress();
             current.onSample(
               layoutProgress === undefined ? event : Object.freeze({ ...event, layoutProgress })
             );
@@ -303,13 +304,18 @@ export function createWebAxisInputHost(
         }
         if (event.phase !== 'end') {
           if (event.phase === 'move') {
-            current.trace.push({ at: sample.timestamp, total: event.totalDelta });
-            if (current.trace.length > 32) current.trace.shift();
+            traceMove(current.trace, sample.timestamp, event.totalDelta);
+            if (event.cross)
+              traceMove(current.crossTrace, sample.timestamp, event.cross.totalDelta);
           }
           return current.onSample(event);
         }
-        const velocity = velocityAt(current.trace, sample.timestamp, event.totalDelta);
-        current.onSample(Object.freeze({ ...event, velocity }));
+        const velocity = speedAt(current.trace, sample.timestamp, event.totalDelta);
+        const cross = event.cross && {
+          ...event.cross,
+          velocity: speedAt(current.crossTrace, sample.timestamp, event.cross.totalDelta),
+        };
+        current.onSample(Object.freeze({ ...event, velocity, ...(cross ? { cross } : {}) }));
       };
       connect();
       return {
@@ -319,12 +325,12 @@ export function createWebAxisInputHost(
           const replaced =
             input !== targets.input ||
             geometryTarget !== targets.geometryTarget ||
-            travelTarget !== targets.travelTarget ||
+            !sameAxisTargets(targets.travelTargets, travelTargets) ||
             !sameAxisTargets(targets.deltaBasis, deltaBasis) ||
             !sameAxisTargets(targets.originTargets, originTargets);
           const changed = !sameConfig(binding.config, next.config);
           binding = next;
-          ({ input, geometryTarget, travelTarget, deltaBasis, originTargets } = targets);
+          ({ input, geometryTarget, travelTargets, deltaBasis, originTargets } = targets);
           if (replaced || changed)
             restart(
               replaced

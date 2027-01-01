@@ -3,7 +3,12 @@
 //! editing, clipboard, blur commit, controlled value authority with composition deferral,
 //! `maxLength`, `readOnly`/`disabled` gating, `resetValue`, and AccessKit text properties).
 use gpui::{accesskit as ak, *};
-use std::{cell::RefCell, ops::Range, panic::Location, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    ops::Range,
+    panic::Location,
+    rc::Rc,
+};
 
 /// Normalized UTF-16 selection facts reported in `TextEditFacts.selection`.
 #[derive(Clone, Debug, PartialEq)]
@@ -39,6 +44,26 @@ pub struct TextInputHost {
     pub configure: fn(&Window, &App, &FocusHandle, &TextInputHints),
 }
 impl Global for TextInputHost {}
+
+thread_local! {
+    /// The editor the virtual keyboard was last asked for.
+    static KEYBOARD_FOR: Cell<Option<EntityId>> = const { Cell::new(None) };
+}
+
+/// Whether the keyboard has to be asked for. A repaint of the same editor does not bring back a
+/// keyboard that the user put away.
+fn takes_keyboard(editor: EntityId) -> bool {
+    KEYBOARD_FOR.replace(Some(editor)) != Some(editor)
+}
+
+/// Whether the keyboard goes with this editor. It stays when another editor has asked for it.
+fn leaves_keyboard(editor: EntityId) -> bool {
+    let held = KEYBOARD_FOR.get() == Some(editor);
+    if held {
+        KEYBOARD_FOR.set(None);
+    }
+    held
+}
 
 /// Reactive configuration synchronized from the owning component's props and state.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -191,12 +216,45 @@ fn input_type_for_diff(removed: &str, inserted: &str) -> &'static str {
     }
 }
 
+/// A letter, a digit, an underscore, or a mark that is drawn on the letter before it.
+fn is_word_char(ch: char) -> bool {
+    ch.is_alphanumeric()
+        || ch == '_'
+        || matches!(ch,
+            '\u{300}'..='\u{36f}'
+                | '\u{483}'..='\u{489}'
+                | '\u{591}'..='\u{5bd}'
+                | '\u{610}'..='\u{61a}'
+                | '\u{64b}'..='\u{65f}'
+                | '\u{93c}'
+                | '\u{94d}'
+                | '\u{e31}'..='\u{e3a}'
+                | '\u{e47}'..='\u{e4e}'
+                | '\u{1ab0}'..='\u{1aff}'
+                | '\u{1dc0}'..='\u{1dff}'
+                | '\u{200c}'..='\u{200d}'
+                | '\u{20d0}'..='\u{20ff}'
+                | '\u{3099}'..='\u{309a}'
+                | '\u{fe00}'..='\u{fe0f}'
+                | '\u{fe20}'..='\u{fe2f}')
+}
+
+/// The index of the drawn row that holds `offset`. An offset between two rows of a line that wraps
+/// is at the end of the first if it `ends_row`, and else at the start of the second.
+fn row_at<'a>(
+    mut rows: impl DoubleEndedIterator<Item = &'a Range<usize>> + ExactSizeIterator,
+    offset: usize,
+    ends_row: bool,
+) -> Option<usize> {
+    rows.rposition(|row| row.start < offset || (row.start == offset && !ends_row))
+}
+
 /// The word that holds `offset`, or the run of spaces or marks there.
 fn word_range(text: &str, offset: usize) -> Range<usize> {
     let class = |ch: char| {
         if ch.is_whitespace() {
             0
-        } else if ch.is_alphanumeric() || ch == '_' {
+        } else if is_word_char(ch) {
             1
         } else {
             2
@@ -222,6 +280,40 @@ fn word_range(text: &str, offset: usize) -> Range<usize> {
         .find(|(_, other)| !same(*other))
         .map_or(text.len(), |(index, _)| offset + index);
     start..end
+}
+
+/// The start of the word at or before `offset`.
+fn word_start_before(text: &str, offset: usize) -> usize {
+    let offset = snap_char_boundary(text, offset);
+    let head = text[..offset].trim_end_matches(|ch| !is_word_char(ch));
+    head.trim_end_matches(is_word_char).len()
+}
+
+/// The end of the word at or after `offset`.
+fn word_end_after(text: &str, offset: usize) -> usize {
+    let offset = snap_char_boundary(text, offset);
+    let tail = text[offset..].trim_start_matches(|ch| !is_word_char(ch));
+    text.len() - tail.trim_start_matches(is_word_char).len()
+}
+
+/// How far a key moves the caret or deletes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Reach {
+    Character,
+    Word,
+    Line,
+}
+
+impl Reach {
+    /// The keys of the platform: Option and Command on macOS, Control elsewhere.
+    fn of(mods: &Modifiers, mac: bool) -> Option<Self> {
+        match (mac, mods.control, mods.alt, mods.platform) {
+            (_, false, false, false) => Some(Self::Character),
+            (true, false, true, false) | (false, true, false, false) => Some(Self::Word),
+            (true, false, false, true) => Some(Self::Line),
+            _ => None,
+        }
+    }
 }
 
 /// Colours of the selection and the caret where an application has its own.
@@ -273,7 +365,6 @@ struct Inner {
     text: String,
     owner_text: String,
     default_value: String,
-    pending_text: Option<String>,
     disabled: bool,
     read_only: bool,
     placeholder: String,
@@ -287,16 +378,23 @@ struct Inner {
     rows: Option<usize>,
     selected_range: Range<usize>,
     selection_reversed: bool,
+    /// The caret stands between two rows of a line that wraps, and shows at the end of the first.
+    ends_row: bool,
     marked_range: Option<Range<usize>>,
     dirty: bool,
     disposed: bool,
-    lease_epoch: u64,
-    edit_generation: u64,
-    in_edit_callback: bool,
-    callback_owner_text: Option<String>,
+    /// The user changed the text, and the owner has not said yet what becomes of it.
+    unanswered: bool,
     on_edit: Option<EditCallback>,
     owner_notify: Option<NotifyCallback>,
-    blur_sub: Option<(AnyWindowHandle, Subscription)>,
+    focus_subs: Option<(AnyWindowHandle, [Subscription; 2])>,
+    state: WeakEntity<ProtoTextState>,
+    /// The editor has the focus of its window.
+    focused: bool,
+    /// The text of the owner moved the caret and nobody has heard of it yet.
+    caret_moved: bool,
+    /// How an editor that goes away reaches the window it was shown in.
+    app: Option<AsyncApp>,
     last_lines: Vec<LaidOutLine>,
     last_line_height: Pixels,
     last_bounds: Option<Bounds<Pixels>>,
@@ -367,8 +465,9 @@ impl Inner {
         self.text = next.text;
         self.selected_range = next.selected_range;
         self.selection_reversed = next.selection_reversed;
+        self.ends_row = false;
         self.dirty = true;
-        self.edit_generation += 1;
+        self.unanswered = true;
         let input_type = if back { "historyUndo" } else { "historyRedo" };
         vec![self.make_facts("input", None, Some(input_type.into()))]
     }
@@ -436,7 +535,6 @@ impl Inner {
             text,
             owner_text,
             default_value,
-            pending_text: None,
             disabled: config.disabled,
             read_only: config.read_only,
             placeholder: config.placeholder,
@@ -450,16 +548,18 @@ impl Inner {
             rows: config.rows,
             selected_range: end..end,
             selection_reversed: false,
+            ends_row: false,
             marked_range: None,
             dirty: false,
             disposed: false,
-            lease_epoch: 1,
-            edit_generation: 1,
-            in_edit_callback: false,
-            callback_owner_text: None,
+            unanswered: false,
             on_edit: None,
             owner_notify: None,
-            blur_sub: None,
+            focus_subs: None,
+            state: WeakEntity::new_invalid(),
+            focused: false,
+            caret_moved: false,
+            app: None,
             last_lines: Vec::new(),
             last_line_height: px(20.0),
             last_bounds: None,
@@ -491,6 +591,7 @@ impl Inner {
     }
 
     fn set_selection_offsets(&mut self, anchor: usize, head: usize) -> bool {
+        self.ends_row = false;
         let anchor = snap_char_boundary(&self.text, anchor.min(self.text.len()));
         let head = snap_char_boundary(&self.text, head.min(self.text.len()));
         let (next_range, next_reversed) = if head < anchor {
@@ -550,9 +651,19 @@ impl Inner {
         let selection = range_to_utf16(&self.text, &self.selected_range);
         self.selected_range = range_from_utf16(&next, &selection);
         self.selection_reversed &= !self.selected_range.is_empty();
+        self.ends_row = false;
         self.text = next;
         self.marked_range = None;
+        self.caret_moved |=
+            self.focused && range_to_utf16(&self.text, &self.selected_range) != selection;
         true
+    }
+
+    /// The owner kept its text: the edit of the user is taken back.
+    fn settle(&mut self) {
+        if self.controlled && !self.is_composing() && std::mem::take(&mut self.unanswered) {
+            self.apply_owner_text_now(self.owner_text.clone());
+        }
     }
 
     fn line_start_end(&self, byte_offset: usize) -> (usize, usize) {
@@ -562,6 +673,54 @@ impl Inner {
             .find('\n')
             .map_or(self.text.len(), |idx| offset + idx);
         (start, end)
+    }
+
+    /// The row as it is drawn, where a long line continues on the next row.
+    fn row_start_end(&self, byte_offset: usize) -> (usize, usize) {
+        let (start, end) = self.line_start_end(byte_offset);
+        let rows = || self.last_lines.iter().map(|line| &line.byte_range);
+        // Rows of another text than this one say nothing about it.
+        let current = rows()
+            .next_back()
+            .is_some_and(|row| row.end == self.text.len());
+        let ends_row = self.ends_row && byte_offset == self.caret_offset();
+        let row = row_at(rows(), byte_offset, ends_row).filter(|_| current);
+        match row.and_then(|row| rows().nth(row)) {
+            Some(row) => (
+                snap_char_boundary(&self.text, row.start.max(start)),
+                snap_char_boundary(&self.text, row.end.clamp(start, end)),
+            ),
+            None => (start, end),
+        }
+    }
+
+    /// Where the caret stands at the end of its row, and whether the row goes on after it. The
+    /// space that ends a wrapped row is not drawn within it, so the caret stays before that space.
+    fn caret_at_row_end(&self) -> (usize, bool) {
+        let offset = self.caret_offset();
+        let (start, end) = self.row_start_end(offset);
+        let wraps = end < self.line_start_end(offset).1;
+        if wraps && self.text[start..end].ends_with(char::is_whitespace) {
+            (prev_char_boundary(&self.text, end), false)
+        } else {
+            (end, wraps)
+        }
+    }
+
+    fn reach_back(&self, offset: usize, reach: Reach) -> usize {
+        match reach {
+            Reach::Character => prev_char_boundary(&self.text, offset),
+            Reach::Word => word_start_before(&self.text, offset),
+            Reach::Line => self.row_start_end(offset).0,
+        }
+    }
+
+    fn reach_ahead(&self, offset: usize, reach: Reach) -> usize {
+        match reach {
+            Reach::Character => next_char_boundary(&self.text, offset),
+            Reach::Word => word_end_after(&self.text, offset),
+            Reach::Line => self.row_start_end(offset).1,
+        }
     }
 
     fn move_vertical(&self, byte_offset: usize, down: bool) -> usize {
@@ -622,6 +781,7 @@ impl Inner {
         let prev_rev = self.selection_reversed;
         self.selected_range = new_caret..new_caret;
         self.selection_reversed = false;
+        self.ends_row = false;
 
         let text_changed = self.text != before;
         let sel_changed = self.selected_range != prev_sel || self.selection_reversed != prev_rev;
@@ -629,7 +789,7 @@ impl Inner {
         let data = (!insert_slice.is_empty()).then(|| insert_slice.to_owned());
 
         if was_composing {
-            self.edit_generation += 1;
+            self.unanswered = true;
             events.push(self.make_facts(
                 "compositionEnd",
                 data.clone(),
@@ -638,9 +798,11 @@ impl Inner {
         }
         // The step of a composition was recorded when it began.
         if text_changed && !was_composing {
-            let typed = explicit_input_type.is_none()
-                && removed.is_empty()
-                && insert_slice.chars().count() == 1;
+            let typed = explicit_input_type.is_none() && insert_slice.chars().count() == 1;
+            if !removed.is_empty() {
+                // What is typed over a selection begins a step, and the next characters join it.
+                self.history.typing_at = None;
+            }
             self.record_history(entry, typed.then_some(range.start..new_caret));
         }
         if was_composing {
@@ -649,7 +811,7 @@ impl Inner {
         if text_changed {
             self.dirty = true;
             if !was_composing {
-                self.edit_generation += 1;
+                self.unanswered = true;
             }
             let input_type =
                 explicit_input_type.unwrap_or_else(|| input_type_for_diff(&removed, insert_slice));
@@ -693,6 +855,7 @@ impl Inner {
             Some(range.start..inserted_end)
         };
 
+        self.ends_row = false;
         if let Some(rel_u16) = new_selected_range_utf16 {
             let rel = range_from_utf16(&canonical, &rel_u16);
             self.selected_range = (range.start + rel.start)..(range.start + rel.end);
@@ -709,7 +872,7 @@ impl Inner {
         let text_changed = self.text != before;
         let data = (!canonical.is_empty()).then_some(canonical);
         let mut events = Vec::new();
-        self.edit_generation += 1;
+        self.unanswered = true;
 
         if !was_composing && is_composing {
             events.push(self.make_facts(
@@ -828,81 +991,43 @@ impl ProtoTextState {
         if events.is_empty() {
             return;
         }
-        let (on_edit, owner_text_snapshot, should_restore_after) = {
-            let mut inner = self.inner.borrow_mut();
-            if inner.disposed {
-                return;
-            }
-            let cb = inner.on_edit.clone();
-            let snapshot = inner.owner_text.clone();
-            let restore = inner.controlled && !inner.is_composing();
-            if cb.is_some() {
-                inner.in_edit_callback = true;
-                inner.callback_owner_text = Some(snapshot.clone());
-            }
-            (cb, snapshot, restore)
+        let on_edit = {
+            let inner = self.inner.borrow();
+            inner.on_edit.clone().filter(|_| !inner.disposed)
         };
-        if let Some(cb) = on_edit {
+        if let Some(on_edit) = on_edit {
             for event in events {
-                let still_live = !self.inner.borrow().disposed;
-                if !still_live {
+                if self.inner.borrow().disposed {
                     break;
                 }
-                cb(event, cx);
+                on_edit(event, cx);
             }
-            let mut inner = self.inner.borrow_mut();
-            if inner.callback_owner_text.as_deref() == Some(owner_text_snapshot.as_str()) {
-                inner.callback_owner_text = None;
-            }
-            inner.in_edit_callback = false;
         }
         cx.notify();
-        if let Some(notify) = self.inner.borrow().owner_notify.clone() {
+        let notify = self.inner.borrow().owner_notify.clone();
+        if let Some(notify) = notify {
             notify(cx);
-        }
-        if should_restore_after {
-            schedule_restore_for(&self.inner, cx);
         }
     }
 }
 
-fn schedule_restore_for(inner_rc: &Rc<RefCell<Inner>>, cx: &mut App) {
-    let (should_schedule, epoch, generation) = {
-        let inner = inner_rc.borrow();
-        if inner.disposed || !inner.controlled || inner.is_composing() {
-            (false, 0, 0)
-        } else {
-            (true, inner.lease_epoch, inner.edit_generation)
-        }
-    };
-    if !should_schedule {
+/// Another text of the owner can move the caret: whoever draws it hears the new place.
+/// The owner may be in the middle of its own update, so the report follows it.
+fn report_moved_caret(inner_rc: &Rc<RefCell<Inner>>, cx: &mut App) {
+    if !std::mem::take(&mut inner_rc.borrow_mut().caret_moved) {
         return;
     }
     let inner_rc = inner_rc.clone();
-    cx.defer(move |app| {
-        let notify = {
-            let mut inner = inner_rc.borrow_mut();
-            if inner.disposed
-                || inner.lease_epoch != epoch
-                || inner.edit_generation != generation
-                || !inner.controlled
-                || inner.is_composing()
-            {
-                return;
-            }
-            let target = inner
-                .pending_text
-                .take()
-                .unwrap_or_else(|| inner.owner_text.clone());
-            if !inner.apply_owner_text_now(target) {
-                return;
-            }
-            inner.owner_notify.clone()
-        };
-        if let Some(notify) = notify {
-            notify(app);
-        }
-    });
+    cx.defer(move |app| report_selection(&inner_rc, app));
+}
+
+fn report_selection(inner_rc: &Rc<RefCell<Inner>>, cx: &mut App) {
+    let state = inner_rc.borrow().state.upgrade();
+    if let Some(state) = state {
+        state.update(cx, |state, cx| {
+            state.change_selection(|inner| inner.focused, cx)
+        });
+    }
 }
 
 impl EntityInputHandler for ProtoTextState {
@@ -956,7 +1081,7 @@ impl EntityInputHandler for ProtoTextState {
             if inner.marked_range.take().is_none() {
                 return;
             }
-            inner.edit_generation += 1;
+            inner.unanswered = true;
             vec![inner.make_facts("compositionEnd", None, Some("insertCompositionText".into()))]
         };
         self.dispatch_events(events, cx);
@@ -971,6 +1096,7 @@ impl EntityInputHandler for ProtoTextState {
             if inner.disposed || inner.disabled || inner.read_only {
                 return;
             }
+            inner.settle();
             let range = inner
                 .marked_range
                 .clone()
@@ -993,6 +1119,7 @@ impl EntityInputHandler for ProtoTextState {
             if inner.disposed || inner.disabled || inner.read_only {
                 return;
             }
+            inner.settle();
             let range = match range_utf16 {
                 Some(r) => range_from_utf16(&inner.text, &r),
                 None => inner
@@ -1018,6 +1145,7 @@ impl EntityInputHandler for ProtoTextState {
             if inner.disposed || inner.disabled || inner.read_only {
                 return;
             }
+            inner.settle();
             inner.apply_marked_replacement(range_utf16, new_text, new_selected_range)
         };
         self.dispatch_events(events, cx);
@@ -1134,6 +1262,7 @@ impl ProtoTextControl {
         }
         let state_inner = inner.clone();
         let entity = cx.new(|_| ProtoTextState { inner: state_inner });
+        inner.borrow_mut().state = entity.downgrade();
         Self { entity, inner }
     }
 
@@ -1174,26 +1303,23 @@ impl ProtoTextControl {
 
             if (inner.disabled || inner.read_only) && inner.marked_range.is_some() {
                 inner.marked_range = None;
-                inner.pending_text = None;
+                inner.unanswered = false;
                 changed = true;
             }
 
             // C-TEXT-CONTROL-0001-D 在挂载时确定值的归属，后续 patch 不切换模式。
             if inner.controlled {
-                if let Some(value) = config.value {
-                    inner.owner_text = canonicalize_text(&value, config.multiline);
-                }
-                let next_owner = inner.owner_text.clone();
-                let defer_unchanged = inner.in_edit_callback
-                    && inner.callback_owner_text.as_deref() == Some(next_owner.as_str());
-                if !defer_unchanged {
-                    inner.callback_owner_text = None;
-                }
-                if inner.is_composing() || defer_unchanged {
-                    inner.pending_text = (inner.text != next_owner).then_some(next_owner);
-                } else {
-                    inner.pending_text = None;
-                    changed |= inner.apply_owner_text_now(next_owner);
+                let before = std::mem::take(&mut inner.owner_text);
+                inner.owner_text = match config.value {
+                    Some(value) => canonicalize_text(&value, config.multiline),
+                    None => before.clone(),
+                };
+                // The answer to an edit can come from another part, some turns later. Until the
+                // next frame or the next edit, a text that stayed the same is no answer.
+                if !inner.is_composing() && (inner.owner_text != before || !inner.unanswered) {
+                    inner.unanswered = false;
+                    let next = inner.owner_text.clone();
+                    changed |= inner.apply_owner_text_now(next);
                 }
             }
             changed
@@ -1201,6 +1327,7 @@ impl ProtoTextControl {
         if changed {
             cx.notify(self.entity.entity_id());
         }
+        report_moved_caret(&self.inner, cx);
     }
 
     /// Execute `resetValue(value?)` per `C-TEXT-CONTROL-0001-RESET`.
@@ -1216,12 +1343,9 @@ impl ProtoTextControl {
                 return (false, None);
             }
             // Retire previous composition, pending restoration, and old callbacks.
-            inner.lease_epoch += 1;
-            inner.edit_generation += 1;
+            inner.unanswered = false;
             inner.marked_range = None;
-            inner.pending_text = None;
             inner.dirty = false;
-            inner.callback_owner_text = None;
 
             let controlled = inner.controlled;
             let next = if controlled {
@@ -1238,6 +1362,7 @@ impl ProtoTextControl {
             let end = inner.text.len();
             inner.selected_range = end..end;
             inner.selection_reversed = false;
+            inner.ends_row = false;
             let facts = inner.make_facts("reset", None, None);
             (!controlled, Some(facts))
         };
@@ -1256,11 +1381,7 @@ impl ProtoTextControl {
         let facts = {
             let mut inner = self.inner.borrow_mut();
             let valid = |offset: f64| offset.is_finite() && offset >= 0.0 && offset.fract() == 0.0;
-            if inner.disposed
-                || inner.is_composing()
-                || !valid(anchor)
-                || !valid(focus)
-            {
+            if inner.disposed || inner.is_composing() || !valid(anchor) || !valid(focus) {
                 return (false, None);
             }
             let anchor = offset_from_utf16(&inner.text, anchor as usize);
@@ -1275,7 +1396,7 @@ impl ProtoTextControl {
         (true, Some(facts))
     }
 
-    /// Register a window blur watcher so losing focus commits a dirty `change` event.
+    /// Watch the focus: taking it reports the selection, losing it commits a dirty `change` event.
     pub fn watch_blur<T: 'static>(
         &self,
         handle: &FocusHandle,
@@ -1284,6 +1405,19 @@ impl ProtoTextControl {
         on_blur: fn(&mut T, &mut Context<T>),
     ) {
         let shown_in = window.window_handle();
+        let editor = self.entity.entity_id();
+        let editable = {
+            let inner = self.inner.borrow();
+            !inner.disabled && !inner.read_only && inner.hints.input_mode != "none"
+        };
+        // A dialog or a gesture on something else can bring the focus here without a press.
+        if editable
+            && handle.is_focused(window)
+            && window.is_window_active()
+            && takes_keyboard(editor)
+        {
+            window.request_virtual_keyboard();
+        }
         if let Some(host) = cx
             .try_global::<TextInputHost>()
             .filter(|_| handle.is_focused(window))
@@ -1296,16 +1430,30 @@ impl ProtoTextControl {
         if self
             .inner
             .borrow()
-            .blur_sub
+            .focus_subs
             .as_ref()
             .is_some_and(|(win, _)| *win == shown_in)
         {
             return;
         }
-        let sub = cx.on_blur(handle, window, move |_, window, cx| {
+        // An editor that takes the focus says where its caret stands, moved or not.
+        let inner_rc = self.inner.clone();
+        let focus = cx.on_focus(handle, window, move |_, _, cx| {
+            inner_rc.borrow_mut().focused = true;
+            let inner_rc = inner_rc.clone();
+            cx.defer(move |app| report_selection(&inner_rc, app));
+        });
+        let inner_rc = self.inner.clone();
+        let blur = cx.on_blur(handle, window, move |_, window, cx| {
+            inner_rc.borrow_mut().focused = false;
+            if leaves_keyboard(editor) {
+                window.dismiss_virtual_keyboard();
+            }
             cx.defer_in(window, move |view, _window, cx| on_blur(view, cx));
         });
-        self.inner.borrow_mut().blur_sub = Some((shown_in, sub));
+        let mut inner = self.inner.borrow_mut();
+        inner.focus_subs = Some((shown_in, [focus, blur]));
+        inner.app = Some(cx.to_async());
     }
 
     /// Produce blur events (`compositionEnd` if composing, `change` if dirty).
@@ -1317,7 +1465,7 @@ impl ProtoTextControl {
             }
             let mut events = Vec::new();
             if inner.marked_range.take().is_some() {
-                inner.edit_generation += 1;
+                inner.unanswered = true;
                 events.push(inner.make_facts(
                     "compositionEnd",
                     None,
@@ -1351,6 +1499,7 @@ impl ProtoTextControl {
             }
             window.focus(focus_handle, cx);
             if !inner.read_only && inner.hints.input_mode != "none" {
+                takes_keyboard(self.entity.entity_id());
                 window.request_virtual_keyboard();
             }
             let offset = inner.point_to_byte_offset(ev.position);
@@ -1406,12 +1555,15 @@ impl ProtoTextControl {
         let cmd = mods.platform || mods.control;
         let shift = mods.shift;
         let key = ev.keystroke.key.as_str();
+        let reach = Reach::of(mods, cfg!(target_os = "macos"));
+        let by_character = reach == Some(Reach::Character);
 
         let (events, handled) = {
             let mut inner = self.inner.borrow_mut();
             if inner.disposed || inner.disabled {
                 return Vec::new();
             }
+            inner.settle();
             match key {
                 "a" if cmd && !mods.alt => {
                     let end = inner.text.len();
@@ -1471,7 +1623,7 @@ impl ProtoTextControl {
                         (inner.step_history(key == "z" && !shift), true)
                     }
                 }
-                "backspace" if !cmd => {
+                "backspace" if reach.is_some() => {
                     if inner.read_only {
                         (Vec::new(), true)
                     } else {
@@ -1480,14 +1632,21 @@ impl ProtoTextControl {
                         } else if inner.selected_range.start < inner.selected_range.end {
                             inner.selected_range.clone()
                         } else {
-                            let prev = prev_char_boundary(&inner.text, inner.selected_range.start);
+                            let prev = inner.reach_back(
+                                inner.selected_range.start,
+                                reach.unwrap_or(Reach::Character),
+                            );
                             prev..inner.selected_range.start
                         };
                         let events = if range.start < range.end {
                             inner.apply_user_replacement(
                                 range,
                                 "",
-                                Some("deleteContentBackward"),
+                                Some(match reach {
+                                    Some(Reach::Word) => "deleteWordBackward",
+                                    Some(Reach::Line) => "deleteSoftLineBackward",
+                                    _ => "deleteContentBackward",
+                                }),
                                 false,
                             )
                         } else {
@@ -1496,7 +1655,7 @@ impl ProtoTextControl {
                         (events, true)
                     }
                 }
-                "delete" if !cmd => {
+                "delete" if reach.is_some() => {
                     if inner.read_only {
                         (Vec::new(), true)
                     } else {
@@ -1505,14 +1664,21 @@ impl ProtoTextControl {
                         } else if inner.selected_range.start < inner.selected_range.end {
                             inner.selected_range.clone()
                         } else {
-                            let next = next_char_boundary(&inner.text, inner.selected_range.end);
+                            let next = inner.reach_ahead(
+                                inner.selected_range.end,
+                                reach.unwrap_or(Reach::Character),
+                            );
                             inner.selected_range.end..next
                         };
                         let events = if range.start < range.end {
                             inner.apply_user_replacement(
                                 range,
                                 "",
-                                Some("deleteContentForward"),
+                                Some(match reach {
+                                    Some(Reach::Word) => "deleteWordForward",
+                                    Some(Reach::Line) => "deleteSoftLineForward",
+                                    _ => "deleteContentForward",
+                                }),
                                 false,
                             )
                         } else {
@@ -1538,11 +1704,14 @@ impl ProtoTextControl {
                         (Vec::new(), false)
                     }
                 }
-                "left" if !cmd => {
-                    let next = if !shift && inner.selected_range.start < inner.selected_range.end {
+                "left" if reach.is_some() => {
+                    let collapses = by_character
+                        && !shift
+                        && inner.selected_range.start < inner.selected_range.end;
+                    let next = if collapses {
                         inner.selected_range.start
                     } else {
-                        prev_char_boundary(&inner.text, inner.caret_offset())
+                        inner.reach_back(inner.caret_offset(), reach.unwrap_or(Reach::Character))
                     };
                     let anchor = if shift { inner.anchor_offset() } else { next };
                     let changed = inner.set_selection_offsets(anchor, next);
@@ -1553,14 +1722,21 @@ impl ProtoTextControl {
                     };
                     (events, true)
                 }
-                "right" if !cmd => {
-                    let next = if !shift && inner.selected_range.start < inner.selected_range.end {
-                        inner.selected_range.end
+                "right" if reach.is_some() => {
+                    let collapses = by_character
+                        && !shift
+                        && inner.selected_range.start < inner.selected_range.end;
+                    let (next, ends_row) = if collapses {
+                        (inner.selected_range.end, false)
+                    } else if reach == Some(Reach::Line) {
+                        inner.caret_at_row_end()
                     } else {
-                        next_char_boundary(&inner.text, inner.caret_offset())
+                        let reach = reach.unwrap_or(Reach::Character);
+                        (inner.reach_ahead(inner.caret_offset(), reach), false)
                     };
                     let anchor = if shift { inner.anchor_offset() } else { next };
                     let changed = inner.set_selection_offsets(anchor, next);
+                    inner.ends_row = ends_row;
                     let events = if changed {
                         vec![inner.make_facts("selectionChange", None, None)]
                     } else {
@@ -1568,8 +1744,8 @@ impl ProtoTextControl {
                     };
                     (events, true)
                 }
-                "home" if !cmd => {
-                    let target = if inner.multiline {
+                "home" => {
+                    let target = if inner.multiline && !cmd {
                         inner.line_start_end(inner.caret_offset()).0
                     } else {
                         0
@@ -1583,8 +1759,8 @@ impl ProtoTextControl {
                     };
                     (events, true)
                 }
-                "end" if !cmd => {
-                    let target = if inner.multiline {
+                "end" => {
+                    let target = if inner.multiline && !cmd {
                         inner.line_start_end(inner.caret_offset()).1
                     } else {
                         inner.text.len()
@@ -1633,31 +1809,6 @@ impl ProtoTextControl {
         events
     }
 
-    /// Schedule controlled owner-value restoration after an edit callback boundary.
-    pub fn schedule_controlled_restore(&self, cx: &mut App) {
-        schedule_restore_for(&self.inner, cx);
-    }
-
-    /// Mark the edit callback boundary active around direct owner dispatch (`handle_key_down`, etc.).
-    pub fn begin_edit_callback(&self) -> Option<String> {
-        let mut inner = self.inner.borrow_mut();
-        if inner.disposed {
-            return None;
-        }
-        let snapshot = inner.owner_text.clone();
-        inner.in_edit_callback = true;
-        inner.callback_owner_text = Some(snapshot.clone());
-        Some(snapshot)
-    }
-
-    pub fn end_edit_callback(&self, snapshot: Option<String>) {
-        let mut inner = self.inner.borrow_mut();
-        if inner.callback_owner_text == snapshot {
-            inner.callback_owner_text = None;
-        }
-        inner.in_edit_callback = false;
-    }
-
     /// Current text value (useful for AccessKit and native inspection).
     pub fn text(&self) -> String {
         self.inner.borrow().text.clone()
@@ -1685,13 +1836,27 @@ impl ProtoTextControl {
             return;
         }
         inner.disposed = true;
-        inner.lease_epoch += 1;
-        inner.edit_generation += 1;
         inner.marked_range = None;
-        inner.pending_text = None;
         inner.on_edit = None;
         inner.owner_notify = None;
-        inner.blur_sub = None;
+        let shown_in = inner.focus_subs.take().map(|(window, _)| window);
+        let app = inner.app.take();
+        drop(inner);
+        // A closed dialog takes its editor away before the blur is heard. The entity can live on.
+        if !leaves_keyboard(self.entity.entity_id()) {
+            return;
+        }
+        let (Some(window), Some(app)) = (shown_in, app) else {
+            return;
+        };
+        app.spawn(async move |cx| {
+            let _ = window.update(cx, |_, window, _| {
+                if KEYBOARD_FOR.get().is_none() {
+                    window.dismiss_virtual_keyboard();
+                }
+            });
+        })
+        .detach();
     }
 }
 
@@ -1866,6 +2031,7 @@ struct TextPrepaintState {
     selected_range: Range<usize>,
     marked_range: Option<Range<usize>>,
     caret_offset: usize,
+    caret_row: Option<usize>,
     focused: bool,
     disabled: bool,
     text_color: Hsla,
@@ -1890,6 +2056,9 @@ impl Element for ProtoTextElement {
         window: &mut Window,
         cx: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
+        // A frame begins: an edit that the owner did not take goes back before it is drawn.
+        self.inner.borrow_mut().settle();
+        report_moved_caret(&self.inner, cx);
         let inner = self.inner.borrow();
         let line_height = window.line_height();
         let line_count = if inner.multiline {
@@ -2058,15 +2227,13 @@ impl Element for ProtoTextElement {
             offset = line_end + if idx + 1 < segments.len() { 1 } else { 0 };
         }
 
+        let ends_row = self.inner.borrow().ends_row;
+        let caret_row = row_at(lines.iter().map(|(range, _)| range), caret_offset, ends_row);
         {
             let mut inner = self.inner.borrow_mut();
             inner.last_line_height = line_height;
-            if let Some((row, (range, line))) = lines
-                .iter()
-                .enumerate()
-                .rev()
-                .find(|(_, (range, _))| range.start <= caret_offset)
-            {
+            if let Some(row) = caret_row {
+                let (range, line) = &lines[row];
                 let x = line.x_for_index(caret_offset.min(range.end) - range.start);
                 let y = line_height * row as f32;
                 let width = (bounds.size.width - px(2.)).max(px(0.));
@@ -2108,6 +2275,7 @@ impl Element for ProtoTextElement {
             selected_range,
             marked_range,
             caret_offset,
+            caret_row,
             focused,
             disabled,
             text_color,
@@ -2207,21 +2375,15 @@ impl Element for ProtoTextElement {
                     && prepaint.marked_range.is_none()
                     && prepaint.selected_range.start == prepaint.selected_range.end
                 {
-                    let caret_on_line = if prepaint.is_placeholder {
-                        idx == 0
-                    } else {
-                        prepaint.caret_offset >= line_range.start
-                            && prepaint.caret_offset <= line_range.end
-                            && !prepaint
-                                .lines
-                                .get(idx + 1)
-                                .is_some_and(|(next, _)| next.start == prepaint.caret_offset)
-                    };
-                    if caret_on_line {
+                    if prepaint.caret_row == Some(idx) {
                         let caret_x = if prepaint.is_placeholder {
                             px(0.0)
                         } else {
-                            shaped.x_for_index(prepaint.caret_offset - line_range.start)
+                            // After a row that fills the width it still shows.
+                            let last = prepaint.scroll.x + bounds.size.width - px(1.5);
+                            shaped
+                                .x_for_index(prepaint.caret_offset - line_range.start)
+                                .min(last.max(px(0.0)))
                         };
                         window.paint_quad(fill(
                             Bounds::new(
@@ -2240,9 +2402,74 @@ impl Element for ProtoTextElement {
 #[cfg(test)]
 mod tests {
     use super::{
-        canonicalize_text, normalize_max_length, offset_from_utf16, truncate_to_utf16_budget,
-        utf16_len, word_range, Inner, ProtoTextConfig,
+        canonicalize_text, leaves_keyboard, normalize_max_length, offset_from_utf16, row_at,
+        takes_keyboard, truncate_to_utf16_budget, utf16_len, word_end_after, word_range,
+        word_start_before, Inner, LaidOutLine, Modifiers, ProtoTextConfig, Reach, ShapedLine,
     };
+
+    #[test]
+    fn the_keyboard_follows_the_editor_that_asked_last() {
+        let (lyric, search) = (gpui::EntityId::from(1), gpui::EntityId::from(2));
+        assert!(takes_keyboard(lyric));
+        assert!(!takes_keyboard(lyric));
+        // The focus goes straight to another editor, so the keyboard stays.
+        assert!(takes_keyboard(search));
+        assert!(!leaves_keyboard(lyric));
+        assert!(leaves_keyboard(search));
+        assert!(takes_keyboard(search) && leaves_keyboard(search));
+    }
+
+    #[test]
+    fn a_word_key_passes_marks_and_follows_the_platform() {
+        let text = "la, 音符_2  !";
+        assert_eq!(word_start_before(text, text.len()), 4);
+        assert_eq!(word_start_before(text, 4), 0);
+        assert_eq!(word_end_after(text, 2), "la, 音符_2".len());
+        assert_eq!(word_end_after(text, "la, 音符_2".len()), text.len());
+
+        // An accent of its own stays with its letter.
+        let text = "e\u{301}clair cafe\u{301}";
+        assert_eq!(word_start_before(text, "e\u{301}clair".len()), 0);
+        assert_eq!(word_end_after(text, "e\u{301}clair".len()), text.len());
+
+        // A line that wraps is two rows.
+        let rows = [0..6, 6..9, 10..12];
+        for (offset, ends_row, row) in [(5, false, 0), (6, false, 1), (6, true, 0), (9, false, 1)] {
+            assert_eq!(row_at(rows.iter(), offset, ends_row), Some(row));
+        }
+
+        // Chinese wraps between two characters, and the caret can stand on either side of that.
+        let mut state = Inner::new(ProtoTextConfig {
+            multiline: true,
+            default_value: "中文文本".into(),
+            ..Default::default()
+        });
+        state.last_lines = [0..6, 6..12]
+            .map(|byte_range| LaidOutLine {
+                byte_range,
+                shaped: ShapedLine::default(),
+            })
+            .into();
+        state.set_selection_offsets(0, 0);
+        let end = state.caret_at_row_end();
+        assert_eq!(end, (6, true));
+        state.set_selection_offsets(end.0, end.0);
+        assert_eq!(state.row_start_end(6), (6, 12));
+        state.ends_row = end.1;
+        assert_eq!(state.caret_at_row_end(), end, "again at the same place");
+        assert_eq!(state.reach_back(6, Reach::Line), 0);
+        state.set_selection_offsets(6, 6);
+        assert_eq!(state.caret_at_row_end(), (12, false));
+
+        let (alt, control, command) =
+            (Modifiers::alt(), Modifiers::control(), Modifiers::command());
+        assert_eq!(Reach::of(&Modifiers::shift(), true), Some(Reach::Character));
+        assert_eq!(Reach::of(&alt, true), Some(Reach::Word));
+        assert_eq!(Reach::of(&command, true), Some(Reach::Line));
+        assert_eq!(Reach::of(&control, false), Some(Reach::Word));
+        assert_eq!(Reach::of(&alt, false), None);
+        assert_eq!(Reach::of(&command, false), None);
+    }
 
     #[test]
     fn accesskit_reports_editor_flags_and_minimum_length() {

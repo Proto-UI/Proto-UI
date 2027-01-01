@@ -42,6 +42,9 @@ export function pointerFact(
   ]);
 }
 
+const readsPayload = (ctx: FlutterBodyContext, { fn }: EventConnection): boolean =>
+  ctx.body.behaviors.find((behavior) => behavior.binding.id === fn)!.params.length > 0;
+
 export function invokeConns(
   ctx: FlutterBodyContext,
   list: readonly EventConnection[],
@@ -51,7 +54,9 @@ export function invokeConns(
     kind: 'expr',
     expr: call(
       ctx.lowered.entry(conn.fn),
-      conn.payload && eventExpr ? [pointerFact(ctx, conn.payload, eventExpr)] : []
+      conn.payload && eventExpr && readsPayload(ctx, conn)
+        ? [pointerFact(ctx, conn.payload, eventExpr)]
+        : []
     ),
   }));
 }
@@ -247,11 +252,20 @@ export function wrapLocalEvents(
       tree = semanticsWidget(fw, lowered, true, root.disabled, tree);
     }
   }
+  const doubles = localConnections.filter((conn) => conn.event === 'host:dblclick');
+  if (doubles.length)
+    tree = call(name(host.support('ProtoDoublePress')), [
+      named(
+        'onDoublePress',
+        gateExpr(lowered, root?.disabled, { kind: 'closure', body: invokeConns(ctx, doubles) })
+      ),
+      named('child', tree),
+    ]);
   const pointerArgs = (pairs: readonly (readonly [event: string, prop: string])[]): Arg[] =>
     pairs.flatMap(([event, prop]) => {
       const list = localConnections.filter((conn) => conn.event === event);
       if (!list.length) return [];
-      const hasPayload = list.some((conn) => conn.payload);
+      const hasPayload = list.some((conn) => conn.payload && readsPayload(ctx, conn));
       const paramName = hasPayload ? 'e' : '_';
       return [
         named(prop, {
@@ -279,21 +293,24 @@ export function wrapLocalEvents(
     tree = call(name(fw('MouseRegion')), [...mouseArgs, named('child', tree)]);
   }
   if (hasViewEpoch) {
-    tree = call(name(host.support('ProtoViewEpoch')), [
-      named('key', name(viewKey)),
-      named('onMounted', name(beginView)),
-      ...(ctx.body.mounted?.length
+    const told = (key: string, actions: readonly string[] = []) =>
+      actions.length
         ? [
-            named('onCommitted', {
+            named(key, {
               kind: 'closure',
-              body: ctx.body.mounted.map((fnId) => ({
+              body: actions.map((fnId) => ({
                 kind: 'if',
                 cond: bin('&&', name('mounted'), name(ctx.viewMounted)),
                 then: [{ kind: 'expr', expr: lowered.actionCall(fnId) }],
               })),
             }),
           ]
-        : []),
+        : [];
+    tree = call(name(host.support('ProtoViewEpoch')), [
+      named('key', name(viewKey)),
+      named('onMounted', name(beginView)),
+      ...told('onCommitted', ctx.body.mounted),
+      ...told('onUpdated', ctx.body.updated),
       named('onUnmounted', name(endView)),
       ...(detachInputs ? [named('onDetached', name(detachInputs))] : []),
       named('child', tree),
@@ -320,14 +337,24 @@ export function wrapFocusAndKeys(
   let tree = initialTree;
   const hasLocalKeys = keyDown.length > 0 || keyUp.length > 0;
   if (!focusCap && !hasLocalKeys) return tree;
-  const focusDisabled = disabledExpr(lowered, focusCap);
-  const args: Arg[] = [];
-  if (focusDisabled)
-    args.push(named('canRequestFocus', { kind: 'unary', op: '!', expr: focusDisabled }));
   const participates = capInputExpr(lowered, focusCap, 'participates');
-  if (participates)
-    args.push(named('skipTraversal', { kind: 'unary', op: '!', expr: participates }));
-  if (focusNode) args.push(named('focusNode', name(focusNode)));
+  // A text field holds the focus itself. What stands around it only hears its keys.
+  const editor = focusCap && ctx.capOf('text-control');
+  if (editor && !hasLocalKeys && !participates) return tree;
+  const args: Arg[] = [];
+  if (editor) {
+    args.push(named('canRequestFocus', { kind: 'bool', value: false }));
+    args.push(named('skipTraversal', { kind: 'bool', value: true }));
+    if (participates) args.push(named('descendantsAreTraversable', participates));
+  } else {
+    const focusDisabled = disabledExpr(lowered, focusCap);
+    if (focusDisabled)
+      args.push(named('canRequestFocus', { kind: 'unary', op: '!', expr: focusDisabled }));
+    if (participates)
+      args.push(named('skipTraversal', { kind: 'unary', op: '!', expr: participates }));
+    if (focusCap?.meta?.scopeEntry) args.push(named('autofocus', { kind: 'bool', value: true }));
+    if (focusNode) args.push(named('focusNode', name(focusNode)));
+  }
   if (hasLocalKeys) {
     args.push(
       named('onKeyEvent', {

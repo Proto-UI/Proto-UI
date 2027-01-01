@@ -1,8 +1,9 @@
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as drawer from '../../src/drawer';
 import { definePrototype } from '@proto.ui/core';
+import { definePrototype as definePrototype04 } from '@proto.ui/core/authoring';
+import { asDrawerAcceptedSide } from '@proto.ui/prototypes-base/drawer/accepted-side/proto';
 import { asScrollSurface } from '@proto.ui/hooks';
-import { asDrawerContent } from '../../../base/src/drawer';
 
 /** Real family source fixture. No upstream implementation or demo-local animation. */
 export function createDrawerPresenceFixture(
@@ -69,8 +70,6 @@ export function createDrawerScrollFixture(options: Parameters<typeof AdaptToWebC
     setup(def) {
       const render = drawer.drawerContent.setup(def);
       const scroll = asScrollSurface();
-      const acceptedSide = asDrawerContent().acceptedSide;
-      def.expose.method('__testAcceptedSide', () => acceptedSide.read());
       def.expose.method('__testScrollSnapshot', () => scroll.getSnapshot());
       def.expose.method('__testScrollTo', (position: number) =>
         scroll.request({ kind: 'to', axis: 'vertical', position })
@@ -78,8 +77,16 @@ export function createDrawerScrollFixture(options: Parameters<typeof AdaptToWebC
       return render;
     },
   });
-  for (const prototype of [drawer.drawerRoot, contentPrototype, drawer.drawerMask])
+  const sidePrototype = definePrototype04({
+    name: 'drawer-side-probe',
+    setup(def) {
+      def.expose.state('side', asDrawerAcceptedSide().side);
+      return (r) => r.slot();
+    },
+  });
+  for (const prototype of [drawer.drawerRoot, contentPrototype, drawer.drawerMask, sidePrototype])
     AdaptToWebComponent(prototype, options);
+  const sideProbe = document.createElement(sidePrototype.name);
   const root = document.createElement(drawer.drawerRoot.name);
   const content = document.createElement(contentPrototype.name);
   const mask = document.createElement(drawer.drawerMask.name);
@@ -96,7 +103,7 @@ export function createDrawerScrollFixture(options: Parameters<typeof AdaptToWebC
   const last = document.createElement('button');
   last.textContent = 'Scroll end';
   last.id = 'drawer-scroll-end';
-  content.append(first, long, last);
+  content.append(sideProbe, first, long, last);
   root.append(mask, content);
   document.body.append(root);
   const surface = () =>
@@ -145,7 +152,7 @@ export function createDrawerScrollFixture(options: Parameters<typeof AdaptToWebC
       };
       return {
         phase: (content as any).getExposes().transitionState.get(),
-        acceptedSide: (content as any).getExposes().__testAcceptedSide(),
+        acceptedSide: (sideProbe as any).getExposes().side.get(),
         facts: (content as any).getExposes().__testScrollSnapshot(),
         hostRect: content.getBoundingClientRect().toJSON(),
         surfaceRect: target.getBoundingClientRect().toJSON(),

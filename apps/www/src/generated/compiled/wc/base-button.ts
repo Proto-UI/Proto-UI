@@ -130,7 +130,7 @@ class BaseButton extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role", "aria-disabled", "data-pui-a11y-actions"];
+    static observedAttributes = ["class", "data-pui-style", "style", "role", "aria-disabled", "data-pui-a11y-actions"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -400,7 +400,7 @@ class BaseButton extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostRoot.classes("select-none");
+            this.#hostRoot.attribute("data-pui-style", "select-none");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseButton.styleProjection")?.(Object.freeze({
                 disabled: disabled,
                 hovered: hovered,
@@ -412,6 +412,7 @@ class BaseButton extends HTMLElement {
             this.#hostRoot.attribute("role", "button");
             this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
             this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

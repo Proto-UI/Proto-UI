@@ -1,10 +1,8 @@
 import type {
-  AvailableLayoutBinding,
   AvailableLayoutFrame,
   AvailableLayoutLength,
   AvailableLayoutSnapshot,
-  AvailableLayoutValue,
-  State,
+  AvailableLayoutValues,
 } from '@proto.ui/core';
 
 const units = ['logical', 'root-text', 'available', 'available-minus-root-text'];
@@ -13,11 +11,6 @@ const finite = (value: unknown): value is number =>
 const ratio = (value: unknown): value is number => finite(value) && value >= 0 && value <= 1;
 const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object';
-export function isAvailableLayoutState(value: unknown): value is State<unknown> {
-  return record(value) && typeof value.get === 'function';
-}
-const read = <T>(value: AvailableLayoutValue<T>): T =>
-  isAvailableLayoutState(value) ? (value.get() as T) : value;
 function validLength(value: unknown): value is AvailableLayoutLength {
   return (
     record(value) &&
@@ -45,49 +38,34 @@ export function validAvailableLayout(value: unknown): value is AvailableLayoutSn
     validLength(value.minimum) &&
     validLength(value.maximum) &&
     ratio(value.displacement) &&
+    (value.inset == null ||
+      (record(value.inset) &&
+        finite(value.inset.size) &&
+        value.inset.size >= 0 &&
+        ratio(value.inset.until))) &&
     (value.settle == null || validSpring(value.settle))
   );
 }
-export function readAvailableLayout(
-  binding: AvailableLayoutBinding,
-  validateDisabled = false
-): AvailableLayoutFrame {
+export function readAvailableLayout(values: AvailableLayoutValues): AvailableLayoutFrame {
+  const { settle } = values;
   const value = {
-    edge: read(binding.edge),
-    extent: read(binding.extent),
-    fraction: read(binding.fraction ?? 1),
-    minimum: binding.minimum
-      ? { unit: read(binding.minimum.unit), value: read(binding.minimum.value) }
-      : { unit: 'logical', value: 0 },
-    maximum: binding.maximum
-      ? { unit: read(binding.maximum.unit), value: read(binding.maximum.value) }
-      : { unit: 'available', value: 1 },
-    displacement: binding.displacement ? binding.displacement.get() : 0,
-    settle:
-      binding.settle && read(binding.settle.when)
-        ? { response: binding.settle.response, damping: binding.settle.damping }
-        : null,
+    edge: values.edge,
+    extent: values.extent,
+    fraction: values.fraction ?? 1,
+    minimum: values.minimum ?? { unit: 'logical', value: 0 },
+    maximum: values.maximum ?? { unit: 'available', value: 1 },
+    displacement: values.displacement ?? 0,
+    inset: values.inset ?? null,
+    settle: settle?.when ? { response: settle.response, damping: settle.damping } : null,
   };
-  const enabled = read(binding.enabled ?? true);
-  if (typeof enabled !== 'boolean') return { status: 'invalid' };
-  if (!enabled && !validateDisabled) return { status: 'disabled' };
-  if (!validAvailableLayout(value)) return { status: 'invalid' };
-  return enabled ? { status: 'ready', value } : { status: 'disabled' };
+  return validAvailableLayout(value) ? { status: 'ready', value } : { status: 'invalid' };
 }
-export function availableLayoutStates(binding: AvailableLayoutBinding): State<unknown>[] {
-  const values: unknown[] = [
-    binding.enabled,
-    binding.edge,
-    binding.extent,
-    binding.fraction,
-    binding.minimum?.unit,
-    binding.minimum?.value,
-    binding.maximum?.unit,
-    binding.maximum?.value,
-    binding.displacement,
-    binding.settle?.when,
-  ];
-  return [...new Set(values.filter(isAvailableLayoutState))];
+/** The room that is left around a panel at this fraction. */
+export function insetAt({ inset, extent }: AvailableLayoutSnapshot, fraction: number): number {
+  if (!inset) return 0;
+  if (extent === 'intrinsic') return inset.size;
+  if (fraction >= 1) return 0;
+  return inset.size * Math.min(1, (1 - fraction) / (1 - inset.until));
 }
 function length(value: AvailableLayoutLength, available: number, rootText: number): number {
   switch (value.unit) {

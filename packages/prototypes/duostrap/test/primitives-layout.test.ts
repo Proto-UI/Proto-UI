@@ -672,11 +672,13 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     );
     document.body.append(root);
     await settle();
-    for (const row of [a, b, all]) {
-      const tokens = (row.getAttribute('data-pui-style') ?? '').split(/\s+/);
-      expect(tokens).toContain('text-foreground');
-      expect(tokens).not.toContain('text-[#333]');
-    }
+    const layout = () => (root.getAttribute('data-pui-style') ?? '').split(/\s+/);
+    expect(layout()).toContain('flex-col');
+    await update(root, { value: ['a'], orientation: 'horizontal' });
+    expect(layout()).toEqual(expect.arrayContaining(['flex-row', 'flex-wrap']));
+    await update(root, { value: ['a'], orientation: 'vertical' });
+    expect(layout()).toContain('flex-col');
+    expect(layout()).not.toContain('flex-row');
     const glyph = () => all.querySelector('svg path')?.getAttribute('d');
     expect(all.getAttribute('aria-checked')).toBe('mixed');
     expect(glyph()).toBe('M5 12H19');
@@ -798,7 +800,7 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
   });
 
   it('preserves controlled Resizable ratios, panel slots and orientation without fake root states', async () => {
-    const root = part(resizableRoot, { value: 30 });
+    const root = part(resizableRoot, { sizes: [30, 70] });
     const first = part(resizablePanel, { index: 0 });
     const second = part(resizablePanel, { index: 1 });
     const handle = part(resizableHandle);
@@ -806,24 +808,24 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     first.append(child);
     root.append(first, handle, second);
     const proposals: unknown[] = [];
-    root.addEventListener('valueChange', (event) =>
+    root.addEventListener('sizesChange', (event) =>
       proposals.push((event as CustomEvent<unknown>).detail)
     );
     document.body.append(root);
     await settle();
-    root.getExposes().requestValue(45, true);
+    root.getExposes().requestResize(0, 45, true);
     await settle();
-    expect(proposals).toEqual([{ value: 45 }]);
-    expect(root.getExposes().value.get()).toBe(30);
+    expect(proposals).toEqual([{ sizes: [45, 55] }]);
+    expect(root.getExposes().sizes.get()).toEqual([30, 70]);
     expect(first.getExposes().size.get()).toBe(30);
     expect(second.getExposes().size.get()).toBe(70);
-    await update(root, { value: 45, orientation: 'vertical' });
+    await update(root, { sizes: [45, 55], orientation: 'vertical' });
     expect(first.getExposes().size.get()).toBe(45);
     expect(second.getExposes().size.get()).toBe(55);
     expect(handle.getAttribute('aria-orientation')).toBe('horizontal');
     expect(first.querySelector('button')).toBe(child);
-    await update(root, { value: 45, disabled: true });
-    expect(root.getExposes().requestValue(70, true)).toBe(false);
+    await update(root, { sizes: [45, 55], disabled: true });
+    expect(root.getExposes().requestResize(0, 70, true)).toBe(false);
     expect(proposals).toHaveLength(1);
   });
 
