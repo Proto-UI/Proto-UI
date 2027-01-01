@@ -322,7 +322,7 @@ Map<String, Object?> protoPartsRecord<T>(
   List<T> parts,
   String Function(T) name,
   Object? Function(T) value,
-) => {for (final part in parts) name(part): value(part)};
+) => Map.unmodifiable({for (final part in parts) name(part): value(part)});
 
 double protoPartsIndexOfId<T extends Object>(List<T> parts, String id) =>
     id.isEmpty
