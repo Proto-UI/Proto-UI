@@ -1,24 +1,22 @@
-import type {
-  SliderValuesRootProps,
-  SliderValuesRootExposes,
-} from '@proto.ui/prototypes-base/slider';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asSliderValuesRoot } from '@proto.ui/prototypes-base/slider';
-export default definePrototype<SliderValuesRootProps, SliderValuesRootExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSliderValuesRoot } from '@proto.ui/prototypes-base/slider/values-root/proto';
+
+export default definePrototype({
   name: 'brutalist-slider-values-root',
   setup(def) {
-    const inherited = asSliderValuesRoot();
-    def.feedback.style.use(
-      tw('flex w-full min-w-0 items-center gap-3 font-sans font-medium text-foreground')
-    );
+    const { orientation } = asSliderValuesRoot();
     def.rule({
-      when: (w) => w.not(w.prop('orientation').eq('vertical')),
-      intent: (i) => i.feedback.style.use(tw('flex-wrap')),
+      when: () => true,
+      style: tw('flex min-w-0 items-center gap-3 font-sans font-medium text-foreground'),
     });
     def.rule({
-      when: (w) => w.prop('orientation').eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('h-full w-auto flex-col flex-nowrap min-h-40')),
+      when: (read) => read.get(orientation) === 'horizontal',
+      style: tw('w-full flex-wrap'),
     });
-    return inherited.render;
+    def.rule({
+      when: (read) => read.get(orientation) === 'vertical',
+      style: tw('h-full w-auto flex-col flex-nowrap min-h-40'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

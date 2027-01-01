@@ -129,11 +129,11 @@ describe('Brutalist layout, cascade, font, and interaction tokens', () => {
     const fieldTokens = tokens(fieldThumb);
     expect(fieldTokens).not.toContain('top-1/2');
     expect(fieldTokens).not.toContain('left-[calc(var(--pui-display-percentage)*1%)]');
-    expect(fieldTokens).toContain('data-[orientation=horizontal]:top-1/2');
-    expect(fieldTokens).toContain(
-      'data-[direction=ltr]:data-[orientation=horizontal]:left-[calc(var(--pui-display-percentage)*1%)]'
-    );
-    expect(fieldTokens).toContain('data-[orientation=vertical]:left-1/2');
+    expect(fieldTokens).toContain('left-1/2');
+    expect(fieldTokens).toContain('top-auto');
+    expect(fieldTokens).toContain('bottom-[calc(var(--pui-display-percentage)*1%)]');
+    expect(fieldTokens).toContain('translate-y-1/2');
+    expect(fieldTokens).not.toContain('-translate-y-1/2');
     expect(fieldThumb.getAttribute('data-orientation')).toBe('vertical');
 
     setElementProps(root, { orientation: 'horizontal', direction: 'ltr', defaultValue: 50 });
@@ -144,12 +144,17 @@ describe('Brutalist layout, cascade, font, and interaction tokens', () => {
     expect(tokens(thumb)).toContain('top-1/2');
     expect(tokens(thumb)).toContain('left-[calc(var(--pui-display-percentage)*1%)]');
     expect(tokens(thumb)).not.toContain('left-1/2');
+    expect(tokens(fieldThumb)).toContain('top-1/2');
+    expect(tokens(fieldThumb)).toContain('left-[calc(var(--pui-display-percentage)*1%)]');
+    expect(tokens(fieldThumb)).not.toContain('bottom-[calc(var(--pui-display-percentage)*1%)]');
 
     setElementProps(root, { orientation: 'horizontal', direction: 'rtl', defaultValue: 50 });
     await flush();
     expect(tokens(thumb)).toContain('left-auto');
     expect(tokens(thumb)).toContain('right-[calc(var(--pui-display-percentage)*1%)]');
     expect(tokens(thumb)).not.toContain('left-[calc(var(--pui-display-percentage)*1%)]');
+    expect(tokens(fieldThumb)).toContain('right-[calc(var(--pui-display-percentage)*1%)]');
+    expect(tokens(fieldThumb)).not.toContain('-translate-x-1/2');
 
     const vRoot = document.createElement(sliderValuesRoot.name);
     const vTrack = document.createElement(sliderValuesTrack.name);
@@ -167,19 +172,35 @@ describe('Brutalist layout, cascade, font, and interaction tokens', () => {
 
     expect(tokens(vThumb)).not.toContain('top-1/2');
     expect(tokens(vThumb)).not.toContain('left-[calc(var(--pui-percentage)*1%)]');
-    expect(tokens(vThumb)).toContain('data-[orientation=horizontal]:top-1/2');
-    expect(tokens(vThumb)).toContain(
-      'data-[direction=ltr]:data-[orientation=horizontal]:left-[calc(var(--pui-percentage)*1%)]'
-    );
-    expect(tokens(vThumb)).toContain('data-[orientation=vertical]:left-1/2');
+    expect(tokens(vThumb)).toContain('left-1/2');
+    expect(tokens(vThumb)).toContain('bottom-[calc(var(--pui-percentage)*1%)]');
+    expect(tokens(vThumb)).not.toContain('-translate-y-1/2');
 
     expect(tokens(vIndicator)).not.toContain('top-0');
     expect(tokens(vIndicator)).not.toContain('left-[calc(var(--pui-start-percentage)*1%)]');
-    expect(tokens(vIndicator)).toContain('data-[orientation=horizontal]:top-0');
-    expect(tokens(vIndicator)).toContain(
-      'data-[direction=ltr]:data-[orientation=horizontal]:left-[calc(var(--pui-start-percentage)*1%)]'
-    );
-    expect(tokens(vIndicator)).toContain('data-[orientation=vertical]:left-0');
+    expect(tokens(vIndicator)).toContain('left-0');
+    expect(tokens(vIndicator)).toContain('h-[calc(var(--pui-extent)*1%)]');
+    expect(tokens(vIndicator)).not.toContain('w-[calc(var(--pui-extent)*1%)]');
+
+    setElementProps(vRoot, { orientation: 'horizontal', direction: 'ltr' });
+    await flush();
+    expect(tokens(vTrack)).toContain('h-4');
+    expect(tokens(vTrack)).not.toContain('h-48');
+    expect(tokens(vThumb)).toContain('top-1/2');
+    expect(tokens(vThumb)).toContain('left-[calc(var(--pui-percentage)*1%)]');
+    expect(tokens(vIndicator)).toContain('left-[calc(var(--pui-start-percentage)*1%)]');
+    expect(tokens(vIndicator)).toContain('w-[calc(var(--pui-extent)*1%)]');
+    expect(tokens(vIndicator)).not.toContain('h-[calc(var(--pui-extent)*1%)]');
+
+    setElementProps(vRoot, { orientation: 'horizontal', direction: 'rtl', disabled: true });
+    await flush();
+    expect(tokens(vTrack)).toContain('opacity-50');
+    expect(tokens(vThumb)).toContain('right-[calc(var(--pui-percentage)*1%)]');
+    expect(tokens(vThumb)).not.toContain('-translate-x-1/2');
+    expect(tokens(vThumb)).toContain('cursor-not-allowed');
+    expect(tokens(vThumb)).not.toContain('cursor-pointer');
+    expect(tokens(vIndicator)).toContain('right-[calc(var(--pui-start-percentage)*1%)]');
+    expect(tokens(vIndicator)).not.toContain('left-[calc(var(--pui-start-percentage)*1%)]');
   });
 
   it('uses pr-2 + pl-2/pl-8 instead of px-2 so inset=true is never defeated on brutalist menus', async () => {
