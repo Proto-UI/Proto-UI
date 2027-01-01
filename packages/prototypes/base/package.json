@@ -1038,6 +1038,48 @@
       "import": "./dist/radio-group/item.proto.js",
       "default": "./dist/radio-group/item.proto.js"
     },
+    "./input-otp/root/proto": {
+      "proto": "./src/input-otp/root.proto.ts",
+      "types": "./dist/input-otp/root.proto.d.ts",
+      "import": "./dist/input-otp/root.proto.js",
+      "default": "./dist/input-otp/root.proto.js"
+    },
+    "./input-otp/input/proto": {
+      "proto": "./src/input-otp/input.proto.ts",
+      "types": "./dist/input-otp/input.proto.d.ts",
+      "import": "./dist/input-otp/input.proto.js",
+      "default": "./dist/input-otp/input.proto.js"
+    },
+    "./input-otp/control/proto": {
+      "proto": "./src/input-otp/control.proto.ts",
+      "types": "./dist/input-otp/control.proto.d.ts",
+      "import": "./dist/input-otp/control.proto.js",
+      "default": "./dist/input-otp/control.proto.js"
+    },
+    "./input-otp/slot/proto": {
+      "proto": "./src/input-otp/slot.proto.ts",
+      "types": "./dist/input-otp/slot.proto.d.ts",
+      "import": "./dist/input-otp/slot.proto.js",
+      "default": "./dist/input-otp/slot.proto.js"
+    },
+    "./number-field/root/proto": {
+      "proto": "./src/number-field/root.proto.ts",
+      "types": "./dist/number-field/root.proto.d.ts",
+      "import": "./dist/number-field/root.proto.js",
+      "default": "./dist/number-field/root.proto.js"
+    },
+    "./number-field/input/proto": {
+      "proto": "./src/number-field/input.proto.ts",
+      "types": "./dist/number-field/input.proto.d.ts",
+      "import": "./dist/number-field/input.proto.js",
+      "default": "./dist/number-field/input.proto.js"
+    },
+    "./number-field/control/proto": {
+      "proto": "./src/number-field/control.proto.ts",
+      "types": "./dist/number-field/control.proto.d.ts",
+      "import": "./dist/number-field/control.proto.js",
+      "default": "./dist/number-field/control.proto.js"
+    },
     "./field/description/proto": {
       "proto": "./src/field/description.proto.ts",
       "types": "./dist/field/description.proto.d.ts",

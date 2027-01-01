@@ -1,35 +1,20 @@
-import type { InputOtpInputExposes } from '@proto.ui/prototypes-base/input-otp';
-import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
-import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field';
-import { asInputOtpInput } from '@proto.ui/prototypes-base/input-otp';
-import { setupInputVisual } from '../input/visual';
-import type { ShadcnInputOtpInputProps } from './types';
-import { INPUT_OTP_VISUAL } from './visual';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asInputOtpInput } from '@proto.ui/prototypes-base/input-otp/input/proto';
+import { setupInputVisual04 } from '../input/visual04';
+import { INPUT_OTP_INVALID, setupCodeInputVisual } from './visual';
 
 /** Visible Base OTP editor borrowing pinned Input paint, not input-otp's hidden-input DOM. */
-export default definePrototype<ShadcnInputOtpInputProps, InputOtpInputExposes>({
+export default definePrototype({
   name: 'shadcn-input-otp-input',
-  modules: asInputOtpInput.modules,
   setup(def) {
-    const inherited = asInputOtpInput();
-    const invalid = def.state.bool('otpInputVisualInvalid', false);
-    const syncInvalid = (run: RunHandle<ShadcnInputOtpInputProps>) => {
-      const next = Boolean(
-        run.context.tryRead(INPUT_OTP_VISUAL)?.invalid ||
-        run.context.tryRead(FIELD_CONTEXT)?.invalid
-      );
-      if (invalid.get() !== next) invalid.set(next, 'reason: OTP editor visual invalid');
-    };
-    def.context.trySubscribe(INPUT_OTP_VISUAL, syncInvalid);
-    def.context.trySubscribe(FIELD_CONTEXT, syncInvalid);
-    def.lifecycle.onCreated(syncInvalid);
-    def.lifecycle.onMounted(syncInvalid);
-    setupInputVisual(def, inherited.stateHandles!, invalid, true);
-    def.feedback.style.use(tw('block flex-1 mr-2 tabular-nums'));
-    def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
+    const state = asInputOtpInput();
+    const shown = def.context.consumeOptional(INPUT_OTP_INVALID);
+    const invalid = def.derive<boolean>('codeInvalid', (read) => {
+      const value = read.get(shown);
+      return value.kind === 'some' && value.value;
     });
-    return inherited.render;
+    setupInputVisual04(def, state, { kind: 'some', value: invalid }, true);
+    setupCodeInputVisual(def);
+    return (r) => r.nativeControl();
   },
 });
