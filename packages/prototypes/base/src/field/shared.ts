@@ -14,11 +14,10 @@ import type {
 } from './types';
 export { FIELD_FAMILY };
 export type FieldContext = FieldValiditySnapshot &
-  Pick<FieldFeedback, 'disabled' | 'readOnly' | 'errorMessage'> & {
-    required: boolean;
-    minLength: number;
-    maxLength: number;
-  };
+  Pick<
+    FieldFeedback,
+    'disabled' | 'readOnly' | 'required' | 'errorMessage' | 'minLength' | 'maxLength'
+  >;
 export const FIELD_CONTEXT = AUTHORING_FIELD_CONTEXT as unknown as ContextKey<FieldContext>;
 export const EMPTY_VALIDITY: FieldValiditySnapshot = {
   status: 'unvalidated',

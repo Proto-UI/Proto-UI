@@ -3,7 +3,6 @@ import rootProto, {
   asTextareaRoot as asTextareaRootProto,
   type TextareaRootHookResult,
 } from './root.proto';
-import { setupTextareaRoot, type TextareaRootSetupOptions } from '../field/textarea-setup';
 import type {
   TextareaChangeDetail,
   TextareaCompositionDetail,
@@ -27,7 +26,6 @@ export const asTextareaRoot: AsHookCaller<
 export const textareaRoot: Prototype<TextareaRootProps, TextareaRootExposes> =
   rootProto as Prototype<TextareaRootProps, TextareaRootExposes>;
 
-export { setupTextareaRoot };
 export default textareaRoot;
 export type {
   TextareaChangeDetail,
@@ -36,7 +34,6 @@ export type {
   TextareaRootExposes,
   TextareaRootHookResult,
   TextareaRootProps,
-  TextareaRootSetupOptions,
   TextareaRootStateHandles,
   TextareaValueChangeDetail,
 };

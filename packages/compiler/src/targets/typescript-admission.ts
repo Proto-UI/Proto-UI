@@ -181,6 +181,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   },
   anatomy: {
     beside: [
+      'text-control',
       'geometry',
       'focus',
       'accessible',

@@ -46,6 +46,8 @@ import { carouselRoot, CAROUSEL_FAMILY } from '../src/carousel';
 import { contextMenuRoot } from '../src/context-menu';
 import { inputOtpRoot } from '../src/input-otp';
 import { menubarRoot, menubarTrigger, MENUBAR_FAMILY } from '../src/menubar';
+
+const fieldFacts = (api: any) => readFieldControl({ getExpose: (key) => api[key] })!;
 function runtimeHarness() {
   const parents = new Map<any, any>(),
     protos = new Map<any, any>();
@@ -627,7 +629,7 @@ for (const kind of ['checkbox', 'radio'] as const)
         );
         expect(h.actions).not.toContain('validationRequest');
         if (boundary === 'remount') {
-          expect(readFieldControl({ getExpose: (key) => control.exposes[key] })).toMatchObject({
+          expect(fieldFacts(control.exposes)).toMatchObject({
             active: true,
             value: kind === 'checkbox' ? false : 'a',
           });
@@ -726,7 +728,7 @@ for (const proto of [fieldControl, fieldTextarea])
         );
         expect(started).toBe(true);
         expect(control.exposes.composing.get()).toBe(true);
-        expect(control.exposes.__fieldSnapshot()).toMatchObject({
+        expect(fieldFacts(control.exposes)).toMatchObject({
           value: 'owner',
           composing: true,
           active: true,
@@ -760,14 +762,14 @@ it.each([fieldControl, fieldTextarea])(
       actions.length = 0;
 
       await control.session.unmount();
-      expect(control.exposes.__fieldSnapshot()).toMatchObject({
+      expect(fieldFacts(control.exposes)).toMatchObject({
         value: 'candidate',
         composing: false,
         active: false,
       });
       expect(control.exposes.composing.get()).toBe(false);
       await control.session.mount();
-      expect(control.exposes.__fieldSnapshot()).toMatchObject({
+      expect(fieldFacts(control.exposes)).toMatchObject({
         value: 'candidate',
         composing: false,
         active: true,
@@ -789,7 +791,7 @@ it.each([fieldControl, fieldTextarea])(
 
 for (const proto of [fieldControl, fieldTextarea])
   it.each(['compositionstart', 'compositionend'] as const)(
-    `${proto.name} does not publish an old %s after a composing observer replaces the view`,
+    `${proto.name} keeps the newer view after a composing observer of %s replaces it`,
     async (type) => {
       const { make, actions } = runtimeHarness();
       const root = make(fieldRoot);
@@ -815,14 +817,14 @@ for (const proto of [fieldControl, fieldTextarea])
         expect(transitions).toHaveLength(2);
         expect(control.exposes.composing.get()).toBe(false);
         expect(control.exposes.value.get()).toBe('replacement');
-        expect(control.exposes.__fieldSnapshot()).toMatchObject({
+        expect(fieldFacts(control.exposes)).toMatchObject({
           value: 'replacement',
           composing: false,
           active: true,
         });
         expect(
           actions.filter((name) => name === 'compositionStart' || name === 'compositionEnd')
-        ).toEqual([]);
+        ).toEqual([type === 'compositionstart' ? 'compositionStart' : 'compositionEnd']);
       } finally {
         armed = false;
         stop?.();
@@ -1072,7 +1074,7 @@ it.each(['normal', 'unmount', 'dispose', 'remount'] as const)(
 );
 
 it.each(['normal', 'unmount', 'dispose', 'remount'] as const)(
-  'Field Control stops old input after %s',
+  'Field Control stops reporting old input after %s',
   async (operation) => {
     const { make, actions } = runtimeHarness();
     const root = make(fieldRoot),
@@ -1091,7 +1093,8 @@ it.each(['normal', 'unmount', 'dispose', 'remount'] as const)(
     try {
       expect(() => control.input('next')).not.toThrow();
       expect(observed).toBe(1);
-      expect(actions).toEqual(operation === 'normal' ? ['valueChange'] : []);
+      // The edit itself is one step: its event was promised before the observer ran.
+      expect(actions).toEqual(operation === 'dispose' ? [] : ['valueChange']);
       if (operation !== 'dispose')
         expect(control.exposes.composing.get()).toBe(operation === 'normal');
     } finally {
@@ -1309,8 +1312,11 @@ it.each(['normal', 'cancel', 'reset', 'dispose', 'newer'] as const)(
           root.session.invokeInCallbackScope(() => {
             if (operation === 'cancel') root.exposes.cancelValidation();
             else if (operation === 'reset') root.exposes.resetValidation();
-            else if (operation === 'dispose') retirement = root.session.dispose();
-            else if (operation === 'newer') newer = root.exposes.validate();
+            else if (operation === 'dispose') {
+              // A host takes the parts inside away together with the Field.
+              void control.session.dispose();
+              retirement = root.session.dispose();
+            } else if (operation === 'newer') newer = root.exposes.validate();
           });
         })
       );
@@ -1851,7 +1857,7 @@ it.each(['normal', 'error'] as const)(
         accepted = root.exposes.resolveValidation(requestId, { invalid: false });
       });
       expect(threw).toBe(mode !== 'normal');
-      if (mode !== 'normal') expect(caught).toBe(failure);
+      if (mode !== 'normal') expect((caught as AggregateError).errors).toEqual([failure]);
       expect(typeof requestId).toBe('string');
       expect(deliveredAtReturn).toEqual([
         { observer: 'early', pending: false },

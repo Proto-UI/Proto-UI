@@ -337,15 +337,24 @@ export function wrapFocusAndKeys(
   let tree = initialTree;
   const hasLocalKeys = keyDown.length > 0 || keyUp.length > 0;
   if (!focusCap && !hasLocalKeys) return tree;
-  const focusDisabled = disabledExpr(lowered, focusCap);
-  const args: Arg[] = [];
-  if (focusDisabled)
-    args.push(named('canRequestFocus', { kind: 'unary', op: '!', expr: focusDisabled }));
   const participates = capInputExpr(lowered, focusCap, 'participates');
-  if (participates)
-    args.push(named('skipTraversal', { kind: 'unary', op: '!', expr: participates }));
-  if (focusCap?.meta?.scopeEntry) args.push(named('autofocus', { kind: 'bool', value: true }));
-  if (focusNode) args.push(named('focusNode', name(focusNode)));
+  // A text field holds the focus itself. What stands around it only hears its keys.
+  const editor = focusCap && ctx.capOf('text-control');
+  if (editor && !hasLocalKeys && !participates) return tree;
+  const args: Arg[] = [];
+  if (editor) {
+    args.push(named('canRequestFocus', { kind: 'bool', value: false }));
+    args.push(named('skipTraversal', { kind: 'bool', value: true }));
+    if (participates) args.push(named('descendantsAreTraversable', participates));
+  } else {
+    const focusDisabled = disabledExpr(lowered, focusCap);
+    if (focusDisabled)
+      args.push(named('canRequestFocus', { kind: 'unary', op: '!', expr: focusDisabled }));
+    if (participates)
+      args.push(named('skipTraversal', { kind: 'unary', op: '!', expr: participates }));
+    if (focusCap?.meta?.scopeEntry) args.push(named('autofocus', { kind: 'bool', value: true }));
+    if (focusNode) args.push(named('focusNode', name(focusNode)));
+  }
   if (hasLocalKeys) {
     args.push(
       named('onKeyEvent', {

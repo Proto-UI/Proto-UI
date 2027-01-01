@@ -1,7 +1,9 @@
 // The official Checkbox roots with their indicators, and the facts of a press, run by the real SDK.
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import test from 'node:test';
 import { compile, official, project } from './fixtures/flutter-parts.mjs';
+import { FIELD_PROBE, fieldProbe } from './fixtures/field-probe.mjs';
 
 test('the official Checkbox roots toggle, announce themselves and leave Enter alone in the SDK', async (t) => {
   const probe = '/virtual/press.proto.ts';
@@ -389,4 +391,76 @@ export default definePrototype({
   assert.match(warning.message, /focusSelf preventScroll/);
   assert.equal(warning.source.file, 'focus-options.proto.ts');
   assert.match(source.slice(warning.source.start, warning.source.end), /preventScroll: true/);
+});
+
+test('a text control takes the policy of its Field and reports to it on Flutter', (t) => {
+  const probe = path.resolve(import.meta.dirname, '../../..', FIELD_PROBE);
+  const files = compile(
+    [
+      ['FieldProbe', probe],
+      ['FieldLabel', official('base/field/label')],
+      ['FieldControl', official('base/field/control')],
+      ['FieldTextarea', official('base/field/textarea')],
+    ],
+    { sources: { [probe]: fieldProbe }, onWarning: () => {} }
+  );
+  const run = project(
+    t,
+    'field_text',
+    files,
+    `
+void main() {
+  Future<String> use(WidgetTester tester, Widget control, {bool locked = false}) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FieldProbe(
+          key: UniqueKey(),
+          locked: locked,
+          longest: 9,
+          child: Material(
+            child: Column(
+              children: [const FieldLabel(child: Text('Name')), control],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final editor = find.byType(EditableText);
+    expect(tester.widget<EditableText>(editor).readOnly, locked);
+    await tester.tap(find.text('Name'));
+    await tester.pumpAndSettle();
+    final focus = tester.widget<EditableText>(editor).focusNode;
+    expect(focus.hasFocus, isTrue);
+    if (!locked) {
+      await tester.enterText(editor, 'longer than nine');
+      await tester.pumpAndSettle();
+      expect(tester.widget<EditableText>(editor).controller.text, 'longer th');
+    }
+    focus.unfocus();
+    await tester.pumpAndSettle();
+    return tester.widget<Text>(find.textContaining('blur')).data!.trim();
+  }
+
+  for (final (name, control) in [
+    ('control', const FieldControl(defaultValue: 'ab')),
+    ('textarea', const FieldTextarea(defaultValue: 'ab')),
+  ]) {
+    testWidgets('$name reports edits and the lost focus', (tester) async {
+      expect(await use(tester, control), 'input change blur');
+      expect(await use(tester, control, locked: true), 'blur');
+    });
+  }
+}
+`,
+    {},
+    ["import 'package:flutter/material.dart' show Material, MaterialApp;"]
+  );
+  if (!run) return;
+  assert.deepEqual(
+    run.failing({
+      'fieldcontrol.dart': files['fieldcontrol.dart'].replaceAll('.requestFocus()', '.unfocus()'),
+    }),
+    ['control reports edits and the lost focus']
+  );
 });

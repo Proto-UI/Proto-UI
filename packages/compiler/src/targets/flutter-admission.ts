@@ -280,18 +280,6 @@ export function admitFlutter(
                 [body.id, fn.binding.id]
               );
           }
-          if (
-            effect.cap === 'focus' &&
-            effect.op === 'focusSelf' &&
-            capabilityOf(body.capabilities, 'text-control')
-          ) {
-            reject(
-              'host-lowering',
-              effect.source,
-              'Flutter cannot request focus on the native text editor through focus.focusSelf.',
-              [body.id, fn.binding.id]
-            );
-          }
           if (!supportsDartEffect(effect.cap, effect.op)) {
             reject(
               'host-lowering',

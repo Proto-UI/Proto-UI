@@ -101,9 +101,9 @@ describe('Field validation policy transitions', () => {
     expect(root.pending.get()).toBe(false);
   });
   it('does not accept sparse arrays as finite Field values', async () => {
-    const f = await mount(fixture());
-    expect(f.control.getExposes().reportField({ value: ['a', 'b'] })).toBe(true);
-    expect(f.control.getExposes().reportField({ value: Array(1) })).toBe(false);
+    const f = await genericFixture();
+    expect(f.control.reportField({ value: ['a', 'b'] })).toBe(true);
+    expect(f.control.reportField({ value: Array(1) })).toBe(false);
   });
   it('rejects sparse validation errors without spending the pending request', async () => {
     const f = await mount(fixture({ externalValidation: true }));

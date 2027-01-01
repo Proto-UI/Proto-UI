@@ -24,7 +24,24 @@ export * from './types';
 export { FIELD_FAMILY, FIELD_CONTEXT, FIELD_LABEL_PAIR } from './shared';
 export { asFieldControl, asOptionalFieldControl } from './control-binding.proto';
 export { default as fieldRoot, asFieldRoot } from './root.proto';
-export { default as fieldControl, asFieldTextControl } from './control.proto';
+import type {
+  FieldControlProps,
+  FieldControlExposes,
+  FieldControlAsHookContract,
+  FieldTextareaProps,
+  FieldTextareaExposes,
+  FieldTextareaAsHookContract,
+} from './types';
+import controlProto, { asFieldTextControl as textControlHook } from './control.proto';
+export const fieldControl = controlProto as unknown as Prototype<
+  FieldControlProps,
+  FieldControlExposes
+>;
+export const asFieldTextControl = textControlHook as unknown as AsHookCaller<
+  FieldControlProps,
+  FieldControlExposes,
+  FieldControlAsHookContract
+>;
 export const fieldLabel: Prototype<FieldLabelProps, FieldLabelExposes> =
   fieldLabelProto as Prototype<FieldLabelProps, FieldLabelExposes>;
 export const asFieldLabel: AsHookCaller<
@@ -66,12 +83,17 @@ export const asFieldValidity: AsHookCaller<
 export const fieldValidity: Prototype<FieldValidityProps, FieldValidityExposes> =
   fieldValidityProto as Prototype<FieldValidityProps, FieldValidityExposes>;
 
-export { default as fieldTextarea, asFieldTextarea } from './textarea.proto';
-export type {
+import textareaProto, { asFieldTextarea as textareaHook } from './textarea.proto';
+export const fieldTextarea = textareaProto as unknown as Prototype<
+  FieldTextareaProps,
+  FieldTextareaExposes
+>;
+export const asFieldTextarea = textareaHook as unknown as AsHookCaller<
   FieldTextareaProps,
   FieldTextareaExposes,
-  FieldTextareaAsHookContract,
-} from './textarea.proto';
+  FieldTextareaAsHookContract
+>;
+export type { FieldTextareaProps, FieldTextareaExposes, FieldTextareaAsHookContract };
 
 import selectTriggerProto, {
   asFieldSelectTrigger as selectTriggerHook,

@@ -68,8 +68,10 @@ const calendarCurrent = [
 const fieldControls = [
   'base/checkbox-group/root',
   'shadcn/checkbox-group/root',
+  'base/field/control',
   'base/field/radio-group',
   'base/field/select-trigger',
+  'base/field/textarea',
 ];
 const checkboxGroupParts = [
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -891,7 +893,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 817;
+const partCount = 819;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
