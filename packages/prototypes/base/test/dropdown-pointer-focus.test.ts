@@ -209,7 +209,13 @@ it.each([
     const skin = definePrototype({
       name: `test-atomic-${id}`,
       setup(def) {
-        const h = hook();
+        const item =
+          id === 'context-item'
+            ? asContextMenuItem()
+            : id === 'dropdown-item'
+              ? asDropdownItem()
+              : undefined;
+        const h = item ?? asContextMenuTrigger();
         def.expose.state(
           'skinDisabled',
           def.derive('skinDisabled', (r) => r.get(h.disabled))
@@ -218,18 +224,18 @@ it.each([
           'skinFocusVisible',
           def.derive('skinFocusVisible', (r) => r.get(h.focusVisible))
         );
-        if ('active' in h) {
+        if (item) {
           def.expose.state(
             'skinActive',
-            def.derive('skinActive', (r) => r.get(h.active))
+            def.derive('skinActive', (r) => r.get(item.active))
           );
           def.expose.state(
             'skinFocused',
-            def.derive('skinFocused', (r) => r.get(h.focused))
+            def.derive('skinFocused', (r) => r.get(item.focused))
           );
           def.expose.state(
             'skinHovered',
-            def.derive('skinHovered', (r) => r.get(h.hovered))
+            def.derive('skinHovered', (r) => r.get(item.hovered))
           );
         }
         return (r) => r.el('div', {}, [r.slot()]);
