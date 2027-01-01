@@ -4,6 +4,7 @@ import {
   type DefHandle,
   type DelayTask,
   type RenderFn,
+  type RendererHandle,
   type RunHandle,
   type State,
 } from '@proto.ui/core';
@@ -22,8 +23,8 @@ import {
 } from './recipes';
 
 /** New York keeps its size-4 opacity-50 chevron; modern profiles size the icon per recipe. */
-export function renderChevron(
-  renderer: Pick<import('@proto.ui/core/authoring').Renderer, 'svg' | 'el'>,
+function renderChevron(
+  renderer: Pick<RendererHandle<ShadcnSelectTriggerProps>, 'svg' | 'el'>,
   style: ShadcnStyleId
 ) {
   const px = style === 'mira' || style === 'sera' ? 14 : 16;
@@ -36,22 +37,20 @@ export function renderChevron(
           : 'pointer-events-none flex shrink-0 items-center text-muted-foreground'
       ),
     },
-    [
-      renderer.svg.root(
-        {
-          viewBox: '0 0 24 24',
-          'aria-hidden': 'true',
-          width: px,
-          height: px,
-          fill: 'none',
-          stroke: 'currentColor',
-          strokeWidth: 2,
-          strokeLinecap: 'round',
-          strokeLinejoin: 'round',
-        },
-        renderer.svg.path({ d: 'm6 9 6 6 6-6' })
-      ),
-    ]
+    renderer.svg.root(
+      {
+        viewBox: '0 0 24 24',
+        'aria-hidden': 'true',
+        width: px,
+        height: px,
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 2,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+      },
+      renderer.svg.path({ d: 'm6 9 6 6 6-6' })
+    )
   );
 }
 

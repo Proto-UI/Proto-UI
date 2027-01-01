@@ -1,9 +1,8 @@
-import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
-import { asSelectTrigger } from '@proto.ui/prototypes-base/select';
-import { baseFact } from './visual-authoring';
+import { definePrototype, tw, type Prototype, type Renderer } from '@proto.ui/core/authoring';
+import { asSelectTrigger } from '@proto.ui/prototypes-base/select/trigger/proto';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import type { ShadcnSelectTriggerProps, ShadcnSelectTriggerExposes } from './types';
-import { renderChevron } from './trigger-visual';
+import type { ShadcnStyleId } from '../style-scope/ids';
 import {
   SELECT_TRANSLUCENT_STYLES,
   SELECT_TRIGGER_FOCUS,
@@ -13,16 +12,40 @@ import {
   SELECT_TRIGGER_SURFACE_BG,
 } from './recipes';
 
+/** New York keeps its size-4 opacity-50 chevron; modern profiles size the icon per recipe. */
+function renderChevron(renderer: Renderer, style: ShadcnStyleId) {
+  const px = style === 'mira' || style === 'sera' ? 14 : 16;
+  return renderer.el(
+    'span',
+    {
+      style:
+        style === 'new-york-v4'
+          ? tw('pointer-events-none flex shrink-0 items-center text-muted-foreground opacity-50')
+          : tw('pointer-events-none flex shrink-0 items-center text-muted-foreground'),
+    },
+    [
+      renderer.svg.root(
+        {
+          viewBox: '0 0 24 24',
+          'aria-hidden': 'true',
+          width: px,
+          height: px,
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 2,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        },
+        renderer.svg.path({ d: 'm6 9 6 6 6-6' })
+      ),
+    ]
+  );
+}
+
 export default definePrototype({
   name: 'shadcn-select-trigger',
   setup(def) {
-    const state = asSelectTrigger().stateHandles;
-    if (!state) throw new Error('[shadcn-select-trigger] Missing Base command facts');
-    const disabled = baseFact(def, 'disabled', state.disabled);
-    const hovered = baseFact(def, 'hovered', state.hovered);
-    const pressed = baseFact(def, 'pressed', state.pressed);
-    const focusVisible = baseFact(def, 'focusVisible', state.focusVisible);
-    const placeholder = baseFact(def, 'placeholder', state.placeholder);
+    const { disabled, hovered, pressed, focusVisible, placeholder } = asSelectTrigger();
     const { size, appearance } = def.props.define({
       size: { type: 'enum', options: ['sm', 'default'], empty: 'fallback', default: 'default' },
       appearance: {
@@ -33,13 +56,13 @@ export default definePrototype({
       },
     });
     const scheme = def.meta.preference('preference.colorScheme');
-    const profile = setupShadcnStyleSelection04(def, 'new-york-v4');
-    const style = def.derive('triggerStyle', (read) => {
-      const id = read.get(profile);
-      if (id !== 'new-york-v4' && read.get(appearance) === 'ghost')
-        throw new Error(`[shadcn-select-trigger] ${id} does not define ghost appearance`);
-      return id;
+    const style = setupShadcnStyleSelection04(def, 'new-york-v4');
+    const validateAppearance = def.action('validateAppearance', (run) => {
+      if (run.get(style) !== 'new-york-v4' && run.get(appearance) === 'ghost')
+        throw new Error('[shadcn-select-trigger] This profile does not define ghost appearance');
     });
+    def.observe([style, appearance], validateAppearance);
+    def.lifecycle.onCreated(validateAppearance);
     const standard = def.derive(
       'standard',
       (read) => read.get(style) === 'new-york-v4' && read.get(appearance) === 'default'
