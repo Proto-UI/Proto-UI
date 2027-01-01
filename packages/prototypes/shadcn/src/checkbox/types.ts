@@ -8,7 +8,7 @@ import type {
   CheckboxRootProps,
   CheckboxRootStateHandles,
 } from '@proto.ui/prototypes-base/checkbox';
-import type { ShadcnStyleProps } from '../style-scope';
+import type { ShadcnStyleProps } from '../style-scope/context';
 
 /** Checked, disabled and required facts are inherited from the Base control. */
 export interface ShadcnCheckboxRootProps extends CheckboxRootProps, ShadcnStyleProps {}

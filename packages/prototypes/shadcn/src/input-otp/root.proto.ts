@@ -1,45 +1,22 @@
-import type { InputOtpRootExposes } from '@proto.ui/prototypes-base/input-otp';
-import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
-import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field';
-import { asInputOtpRoot } from '@proto.ui/prototypes-base/input-otp';
-import { setupShadcnStyleScope } from '../style-scope';
-import type { ShadcnInputOtpRootProps } from './types';
-import { INPUT_OTP_VISUAL } from './visual';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asInputOtpRoot } from '@proto.ui/prototypes-base/input-otp/root/proto';
+import { setupShadcnStyleScope04 } from '../style-scope/authoring';
+import { INPUT_OTP_INVALID } from './visual';
 
-export default definePrototype<ShadcnInputOtpRootProps, InputOtpRootExposes>({
+export default definePrototype({
   name: 'shadcn-input-otp-root',
-  modules: asInputOtpRoot.modules,
   setup(def) {
-    const inherited = asInputOtpRoot();
-    setupShadcnStyleScope(def);
-    def.props.define({
-      invalid: { type: 'boolean', empty: 'fallback' },
+    const { disabled, invalid } = asInputOtpRoot();
+    setupShadcnStyleScope04(def);
+    const props = def.props.define({
+      invalid: { type: 'boolean', default: false, empty: 'fallback' },
     });
-    def.props.setDefaults({ invalid: false });
-    def.feedback.style.use(tw('flex w-full min-w-0 flex-wrap items-center gap-0 text-foreground'));
+    def.context.provide(INPUT_OTP_INVALID, (read) => read.get(props.invalid) || read.get(invalid));
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('cursor-not-allowed opacity-50')),
+      when: () => true,
+      style: tw('flex w-full min-w-0 flex-wrap items-center gap-0 text-foreground'),
     });
-    def.context.provide(INPUT_OTP_VISUAL, { length: 6, disabled: false, invalid: false });
-    const syncVisual = (run: RunHandle<ShadcnInputOtpRootProps>) => {
-      const p = run.props.get();
-      const field = run.context.tryRead(FIELD_CONTEXT);
-      const length = p.length ?? 6;
-      const disabled = Boolean(
-        p.disabled || field?.disabled || inherited.stateHandles!.disabled.get()
-      );
-      const invalid = Boolean(p.invalid || field?.invalid);
-      const prev = run.context.read(INPUT_OTP_VISUAL);
-      if (prev.length !== length || prev.disabled !== disabled || prev.invalid !== invalid) {
-        run.context.update(INPUT_OTP_VISUAL, { length, disabled, invalid });
-      }
-    };
-    def.context.subscribe(INPUT_OTP_VISUAL);
-    def.context.trySubscribe(FIELD_CONTEXT, syncVisual);
-    def.lifecycle.onCreated(syncVisual);
-    def.lifecycle.onMounted(syncVisual);
-    def.props.watch(['length', 'disabled', 'invalid'], syncVisual);
-    return inherited.render;
+    def.rule({ when: (read) => read.get(disabled), style: tw('cursor-not-allowed opacity-50') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

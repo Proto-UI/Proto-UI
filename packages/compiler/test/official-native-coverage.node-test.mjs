@@ -66,19 +66,25 @@ const calendarCurrent = [
   'base/date-picker/date-picker#datePickerDay current',
 ];
 /** They hear a control, and have no relation of their own. */
-const fieldRoots = ['base/field/root', 'base/form/field', 'base/form/root'];
+const fieldRoots = ['base', 'shadcn'].flatMap((library) =>
+  ['field/root', 'form/field', 'form/root'].map((part) => `${library}/${part}`)
+);
+const radioParts = ['base', 'shadcn'].flatMap((library) =>
+  ['item', 'root'].map((part) => `${library}/radio-group/${part}`)
+);
 const fieldControls = [
   'base/checkbox-group/root',
   'shadcn/checkbox-group/root',
-  'base/field/checkbox',
-  'base/field/control',
-  'base/field/radio-group',
+  ...['base', 'shadcn'].flatMap((library) =>
+    ['checkbox', 'control', 'radio-group', 'textarea'].map((part) => `${library}/field/${part}`)
+  ),
   'base/field/select-trigger',
   'base/field/switch',
-  'base/field/textarea',
 ];
-const codeParts = ['input-otp', 'number-field'].flatMap((family) =>
-  ['control', 'input', 'root'].map((part) => `base/${family}/${part}`)
+const codeParts = ['base', 'shadcn'].flatMap((library) =>
+  ['input-otp', 'number-field'].flatMap((family) =>
+    ['control', 'input', 'root'].map((part) => `${library}/${family}/${part}`)
+  )
 );
 const checkboxGroupParts = [
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -236,6 +242,7 @@ const gpui = [
   'base/selectable-row/root',
   'base/separator/root',
   'base/input-otp/slot',
+  'shadcn/input-otp/slot',
   'base/switch/root',
   'base/switch/thumb',
   'brutalist/scroll-area/root',
@@ -468,13 +475,13 @@ const targets = {
       'base/slider/field-thumb',
       ...menuParts,
       ...calendarOwners,
-      'base/radio-group/item',
-      'base/radio-group/root',
+      ...radioParts,
       'base/select/content',
       'base/select/item',
       'base/select/root',
       'base/select/trigger',
       'base/number-field/label',
+      'shadcn/number-field/label',
       ...fieldControls,
       ...fieldRoots,
       ...codeParts,
@@ -602,12 +609,13 @@ const targets = {
       ...['slider/thumb', 'switch/thumb', 'tabs/indicator', 'toggle-group/indicator'].map(
         (part) => `liquid-glass/${part}`
       ),
-      'base/radio-group/item',
-      'base/radio-group/root',
+      ...radioParts,
       'base/select/item',
       'base/select/trigger',
       'base/input-otp/slot',
+      'shadcn/input-otp/slot',
       'base/number-field/label',
+      'shadcn/number-field/label',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/tree/group`,
         `${library}/tree/item`,
@@ -791,6 +799,7 @@ const targets = {
     ],
     warns: [
       'base/form/root busy',
+      'shadcn/form/root busy',
       ...calendarCurrent,
       'base/calendar/calendar#calendarGrid multiSelectable',
       ...['id', 'listbox', 'orientation', 'portal', 'target'].map(
@@ -804,6 +813,7 @@ const targets = {
       ...libraries5.map((library) => `${library}/hover-card/content portal`),
       'base/toast/viewport portal',
       'base/radio-group/item focusSelf',
+      'shadcn/radio-group/item focusSelf',
       ...menus.flatMap((menu) => [
         ...menuPanels.flatMap((part) =>
           ['id', 'orientation', 'portal', 'excludeAnchorTranslation'].map(
@@ -841,8 +851,10 @@ const targets = {
       'liquid-glass/slider/thumb stretch',
       ...[
         ...fieldControls,
-        'base/input-otp/control',
-        'base/number-field/control',
+        ...['base', 'shadcn'].flatMap((library) => [
+          `${library}/input-otp/control`,
+          `${library}/number-field/control`,
+        ]),
         'base/slider/field-thumb',
       ].flatMap((part) =>
         ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map((fact) => `${part} ${fact}`)
@@ -855,11 +867,16 @@ const targets = {
       'base/slider/field-thumb orientation',
       'base/slider/values-thumb labelledBy',
       'base/slider/values-thumb orientation',
-      ...['control', 'input'].map((part) => `base/number-field/${part} spinbutton`),
-      'base/number-field/input labelledBy',
-      'base/field/control minLength',
-      'base/field/textarea minLength',
-      'base/field/textarea wrap',
+      ...['base', 'shadcn'].flatMap((library) => [
+        `${library}/number-field/control spinbutton`,
+        `${library}/number-field/input spinbutton`,
+        `${library}/number-field/input labelledBy`,
+      ]),
+      ...['base', 'shadcn'].flatMap((library) => [
+        `${library}/field/control minLength`,
+        `${library}/field/textarea minLength`,
+        `${library}/field/textarea wrap`,
+      ]),
       'base/field/select-trigger hasPopup',
       ...['atomic', 'describedBy', 'labelledBy'].map((fact) => `base/toast/root ${fact}`),
       'liquid-glass/tabs/indicator glass',
@@ -990,12 +1007,13 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 865;
+const partCount = 882;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
   // `hitParticipation.registerSelfRegion`; the producer has no general dynamic
   // self-region capability yet (see shadcn/src/switch/root-visual04.ts).
+  'shadcn/field/switch',
   'shadcn/switch/root',
 ].sort();
 const withUnresolvedNames = [

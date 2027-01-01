@@ -45,6 +45,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Added a direct independently authored Base Field presentation; no native optical or release-complete claim.
+  - version: 0.4.0
+    change: revised
+    summary: Root, Control, Textarea, Checkbox, Switch and Radio Group are written with the 0.4 authoring API.
 tags:
   - prototype
   - shadcn

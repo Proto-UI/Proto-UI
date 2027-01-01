@@ -1,18 +1,16 @@
-import { definePrototype } from '@proto.ui/core';
-import {
-  asFieldRadioGroup,
-  type FieldRadioGroupProps,
-  type FieldRadioGroupExposes,
-} from '@proto.ui/prototypes-base/field';
-import type { ShadcnRadioGroupRootProps, ShadcnRadioGroupRootExposes } from '../radio-group/types';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import type { FieldRadioGroupExposes, FieldRadioGroupProps } from '@proto.ui/prototypes-base/field';
+import { asFieldRadioGroup } from '@proto.ui/prototypes-base/field/radio-group/proto';
 import { setupRadioGroupRootVisual } from '../radio-group/root-visual';
+import type { ShadcnRadioGroupRootExposes, ShadcnRadioGroupRootProps } from '../radio-group/types';
+
 export type ShadcnFieldRadioGroupProps = FieldRadioGroupProps & ShadcnRadioGroupRootProps;
 export type ShadcnFieldRadioGroupExposes = FieldRadioGroupExposes & ShadcnRadioGroupRootExposes;
-export default definePrototype<ShadcnFieldRadioGroupProps, ShadcnFieldRadioGroupExposes>({
+export default definePrototype({
   name: 'shadcn-field-radio-group',
   setup(def) {
-    const group = asFieldRadioGroup();
+    asFieldRadioGroup();
     setupRadioGroupRootVisual(def);
-    return group.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<ShadcnFieldRadioGroupProps, ShadcnFieldRadioGroupExposes>;
