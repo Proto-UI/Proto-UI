@@ -2,7 +2,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativ
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { createFocusTarget } from "@proto.ui/compiler/support/traits";
-import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { readBool, readCallback, readText, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
 export interface DomainPanelProjection {
     readonly focused: boolean;
@@ -58,7 +58,7 @@ const DomainPanel = defineComponent({
                 let focusVisible_2: boolean = stateCell.value["st_focusVisible:2"];
                 focused_2 = value0;
                 focusVisible_2 = value1;
-                stateCell.value = Object.freeze({ "st_focused:1": focused_2, "st_focusVisible:2": focusVisible_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_focused:1": focused_2, "st_focusVisible:2": focusVisible_2 }));
                 return;
             });
         }
@@ -72,7 +72,7 @@ const DomainPanel = defineComponent({
                 let preference_reducedMotion_2: string = stateCell_2.value["st_preference_reducedMotion:4"];
                 preference_contrast_2 = value0;
                 preference_reducedMotion_2 = value1;
-                stateCell_2.value = Object.freeze({ "st_preference_contrast:3": preference_contrast_2, "st_preference_reducedMotion:4": preference_reducedMotion_2 });
+                stateCell_2.value = reusePublicationCell(stateCell_2.value, Object.freeze({ "st_preference_contrast:3": preference_contrast_2, "st_preference_reducedMotion:4": preference_reducedMotion_2 }));
                 return;
             });
         }
