@@ -1263,12 +1263,12 @@ test('text checks resolve the actual String receiver without matching unrelated 
     declare const text: string;
     const units = text.length;
     const broken = text.charAt(0);
-    const indexed = text[0];
+    const keys = [text[0], text['length'], text['charAt']];
   `,
   });
   const result = f.analyze();
   const textErrors = errors(result, 'proto/text-api');
-  assert.equal(textErrors.length, 3);
+  assert.equal(textErrors.length, 5);
   assert.ok(textErrors.every((item) => item.location.line >= 6));
   assert.equal(errors(result).filter((item) => item.code.startsWith('PUI_TYPESCRIPT')).length, 0);
 });

@@ -1,6 +1,6 @@
 /** Hygienic NameAllocator, identifier pattern, and TypeScript import declarations. */
 import type ts from 'typescript';
-import { factory } from './typescript-ast.ts';
+import { factory, isIdentifierText } from './typescript-ast.ts';
 
 const RESERVED_WORDS = new Set(
   'break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static await async type undefined BigUint64Array Float64Array'.split(
@@ -22,7 +22,10 @@ export class NameAllocator {
   // A lazy import must also be visible from scopes allocated before its first use.
   take(hint: string, forImport = false): string {
     const locals = forImport ? this.#module.#locals : undefined;
-    const base = hint.replace(/[^A-Za-z0-9_$]+/g, '_').replace(/^(\d)/, '_$1') || '_v';
+    // An identifier-shaped hint is already sanitized, so it skips both regexp passes.
+    const base = isIdentifierText(hint)
+      ? hint
+      : hint.replace(/[^A-Za-z0-9_$]+/g, '_').replace(/^(\d)/, '_$1') || '_v';
     let name = base;
     if (this.has(base) || locals?.has(base)) {
       // Used names never leave this scope. Earlier suffixes cannot become free.
