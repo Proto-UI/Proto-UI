@@ -16,6 +16,7 @@ import {
   type ComponentBody,
   type ValueType,
   type ViewNode,
+  SCROLL_COMMAND_OPS,
 } from '../ir.ts';
 import type { BodyAnalysis, LoweredUnit } from '../middle.ts';
 
@@ -508,7 +509,7 @@ const loweredOp = (op: string): boolean =>
   FOCUS_SCOPE_OPS.has(op) ||
   op === 'positioning.targetAlignment' ||
   op === 'focus.focusSelf' ||
-  op === 'scroll.moveTo' ||
+  SCROLL_COMMAND_OPS.includes(op) ||
   op.startsWith('anatomy:');
 
 const onlyReadsInputs = (body: ComponentBody, info: BodyAnalysis): boolean =>

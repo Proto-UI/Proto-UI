@@ -44,6 +44,8 @@ impl ScrollAxis {
 pub struct ScrollConfig {
     pub axis: ScrollAxis,
     pub preserve_anchor: bool,
+    /// Whether the surface stays at its end while its content grows, until it is led away.
+    pub follow: bool,
 }
 
 /// One axis of a surface. Along an axis that does not scroll these are the first values.
@@ -61,6 +63,9 @@ pub struct SurfaceFacts {
     pub scrolling: bool,
     pub horizontal: AxisFacts,
     pub vertical: AxisFacts,
+    /// Within one pixel of the end.
+    pub at_end: bool,
+    pub following: bool,
 }
 
 const STILL: AxisFacts = AxisFacts {
@@ -120,6 +125,9 @@ struct State {
     attachments: usize,
     waiting: Option<Move>,
     glide: Option<Glide>,
+    following: bool,
+    /// The part stopped the following. Only a person or the part itself resumes it.
+    paused: bool,
     last_range: Option<f64>,
     last_offset: Option<f64>,
     last_viewport: Option<f64>,
@@ -145,6 +153,8 @@ impl State {
             attachments: 0,
             waiting: None,
             glide: None,
+            following: config.follow,
+            paused: false,
             last_range: None,
             last_offset: None,
             last_viewport: None,
@@ -163,6 +173,19 @@ impl State {
         self.glide = None;
     }
 
+    /// The surface is at its end now or not, after a move or a new layout.
+    fn hear(&mut self, at_end: bool, by_person: bool, moved: bool) {
+        if !self.config.follow {
+            return;
+        }
+        if at_end && (by_person || !self.paused) {
+            self.following = true;
+            self.paused = false;
+        } else if !at_end && moved {
+            self.following = false;
+        }
+    }
+
     fn forget_layout(&mut self) {
         self.last_range = None;
         self.last_offset = None;
@@ -173,6 +196,8 @@ impl State {
 
     fn reset(&mut self) {
         self.end_move();
+        self.following = self.config.follow;
+        self.paused = false;
         self.forget_layout();
         self.last_facts = None;
         self.last_point = None;
@@ -211,6 +236,29 @@ impl ProtoScroll {
             position: clamp_ratio(position),
             smooth: smooth && !cx.reduce_motion(),
         });
+        cx.notify();
+    }
+
+    /// Goes to the end with the next frame and follows it again.
+    pub fn to_end<T: 'static>(&self, cx: &mut Context<T>) {
+        let mut state = self.0.borrow_mut();
+        if state.disposed || state.detached {
+            return;
+        }
+        state.end_move();
+        state.following = state.config.follow;
+        state.paused = false;
+        cx.notify();
+    }
+
+    /// Stays here until a person scrolls to the end or `to_end` is called.
+    pub fn pause_following<T: 'static>(&self, cx: &mut Context<T>) {
+        let mut state = self.0.borrow_mut();
+        if state.disposed || state.detached {
+            return;
+        }
+        state.following = false;
+        state.paused = state.config.follow;
         cx.notify();
     }
 
@@ -372,7 +420,15 @@ impl ProtoScrollHandle {
         let before = whole(-along(scroll.offset())).min(range);
         let mut offset = before;
         let children = scroll.children_count();
+        let at_end = |offset: f64| range - offset <= 1.0;
 
+        let led = viewport > 0.0
+            && state
+                .last_offset
+                .is_some_and(|last| (last.min(range) - offset).abs() > 0.5);
+        if led {
+            state.hear(at_end(offset), true, true);
+        }
         if state.glide.is_some_and(|glide| (glide.at.min(range) - offset).abs() > 0.5) {
             state.glide = None;
         }
@@ -385,9 +441,14 @@ impl ProtoScrollHandle {
         if let Some(Move { position, smooth }) = asked {
             if smooth && (position * range - offset).abs() > 0.5 {
                 state.glide = Some(Glide { from: offset, position, since: now, at: offset });
+                // The next steps say when it is at the end again.
+                state.following = false;
             } else {
                 offset = position * range;
+                state.hear(at_end(offset), false, true);
             }
+        } else if state.following && viewport > 0.0 {
+            offset = range;
         } else if let (true, Some(last_range), Some(last_offset), Some(last_viewport)) = (
             state.config.preserve_anchor && state.glide.is_none(),
             state.last_range,
@@ -413,6 +474,9 @@ impl ProtoScrollHandle {
             offset = glide.position * range + (glide.from - glide.position * range) * left;
             glide.at = offset;
             state.glide = (part < 1.0).then_some(glide);
+        }
+        if state.glide.is_none() && viewport > 0.0 {
+            state.hear(at_end(offset), false, false);
         }
         if offset != before {
             let mut to = scroll.offset();
@@ -441,6 +505,11 @@ impl ProtoScrollHandle {
         let facts = SurfaceFacts {
             axes: axis.name(),
             scrolling: state.scrolling,
+            at_end: match axis {
+                ScrollAxis::Horizontal => range.x + offset.x <= px(1.0),
+                _ => range.y + offset.y <= px(1.0),
+            },
+            following: state.following,
             horizontal: if axis == ScrollAxis::Vertical {
                 STILL
             } else {

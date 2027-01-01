@@ -6,6 +6,7 @@ import {
   capabilityOf,
   componentBodies,
   lookupDataType,
+  SCROLL_COMMAND_OPS,
   viewNodes,
   type ComponentBody,
   type DataType,
@@ -88,7 +89,7 @@ const EFFECTS = new Set([
   'presence.enter',
   'presence.leave',
   'presence.complete',
-  'scroll.moveTo',
+  ...SCROLL_COMMAND_OPS,
 ]);
 
 export const supportsDartOperation = (cap: string, op: string): boolean =>

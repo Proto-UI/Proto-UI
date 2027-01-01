@@ -16,12 +16,15 @@ type Followed = readonly [axis: string, preserveAnchor: boolean];
 export class ScrollSurface {
   #view?: { lease: ScrollSurfaceHostLease; now: Followed; follow(next: Followed): void };
   #read: () => Followed;
+  #follows: boolean;
   #waiting?: { axis: string; position: number; behavior: 'smooth' | 'instant' };
+  #waitingPause = false;
   #retired = false;
 
-  /** `read` says what the component wants now. */
-  constructor(read: () => Followed) {
+  /** `read` says what the component wants now. `follows` keeps the surface at its end. */
+  constructor(read: () => Followed, follows = false) {
     this.#read = read;
+    this.#follows = follows;
   }
 
   attach(
@@ -36,7 +39,7 @@ export class ScrollSurface {
       const config: ScrollSurfaceConfig = {
         axes,
         projection: 'system',
-        endFollow: { mode: 'off' },
+        endFollow: this.#follows ? { mode: 'while-at-end', axis: axes } : { mode: 'off' },
         anchor: preserveAnchor ? { mode: 'preserve-visible', axis: axes } : { mode: 'off' },
       };
       return { config, projection: 'system' as const, onFacts };
@@ -58,15 +61,19 @@ export class ScrollSurface {
       () => {
         if (this.#view === view) {
           this.#view = this.#waiting = undefined;
+          this.#waitingPause = false;
           this.#retired = true;
         }
         lease.dispose();
       },
       { once: true }
     );
-    const waiting = this.#waiting;
+    const waiting = this.#waiting,
+      pause = this.#waitingPause;
     this.#waiting = undefined;
+    this.#waitingPause = false;
     if (waiting?.axis === now[0]) this.#go(waiting);
+    if (pause) lease.pauseFollowing?.();
   }
 
   /** Follows what the component says now. */
@@ -86,6 +93,19 @@ export class ScrollSurface {
       this.sync();
       this.#go(move);
     }
+  }
+
+  /** Before the surface is there it is about to go to its end, unless something else waits. */
+  toEnd() {
+    this.#waiting = undefined;
+    this.#waitingPause = false;
+    const [axis] = this.#read();
+    this.#view?.lease.request({ kind: 'to-end', axis: axis as ScrollAxis });
+  }
+
+  pauseFollowing() {
+    if (this.#view) this.#view.lease.pauseFollowing?.();
+    else this.#waitingPause = !this.#retired;
   }
 
   #go({ axis, ...move }: { axis: string; position: number; behavior: 'smooth' | 'instant' }) {

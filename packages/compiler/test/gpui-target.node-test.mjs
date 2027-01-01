@@ -995,7 +995,7 @@ test('external Rust consumer renders and interacts with generated views in headl
   assert.equal(geometryLater.status, 'produced', JSON.stringify(geometryLater.diagnostics));
   const viewAxisBoth = authoredSource(presentationFile, 'Axis', 'Axis');
   assert.equal(viewAxisBoth.status, 'produced', JSON.stringify(viewAxisBoth.diagnostics));
-  const { scrollBox, horizontalScroll } = authoredScrollSources();
+  const { scrollBox, horizontalScroll, chatBox } = authoredScrollSources();
   const scrollRows = authoredSource(presentationFile, 'ScrollRows', 'ScrollRows');
   assert.equal(scrollRows.status, 'produced', JSON.stringify(scrollRows.diagnostics));
   const dualScroll = authoredSource(presentationFile, 'DualScroll', 'DualScroll');
@@ -1237,6 +1237,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['view_axis_surface', axisGestureSurfaceProbe()],
     ['view_axis_vertical', verticalAxisProbe()],
     ['scroll_box', scrollBox.component],
+    ['chat_box', chatBox.component],
     ['scroll_rows', scrollRows.component],
     ['horizontal_scroll', horizontalScroll.component],
     ['dual_scroll', dualScroll.component],

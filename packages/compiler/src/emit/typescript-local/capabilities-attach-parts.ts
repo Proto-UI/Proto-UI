@@ -1,20 +1,31 @@
 import { call, factory as f, identifier as id, member, property } from '../typescript-ast.ts';
 import { tsBlock as block, tsParam as param, tsVariable as variable } from '../typescript-flow.ts';
-import { SCROLL_FACTS } from '../../ir.ts';
+import { scrollFacts, type CapabilityUse } from '../../ir.ts';
 import { invokeBehavior, readBehavior } from './expressions.ts';
 import { arrow, exprStmt, functionArrow } from './types.ts';
 import ts from 'typescript';
 import type { LowerBodyContext } from './types.ts';
 
 /** Hands the facts of a surface to its publisher. */
-export function scrollFactsListener(ctx: LowerBodyContext, publish: string): ts.Expression {
+export function scrollFactsListener(
+  ctx: LowerBodyContext,
+  scroll: CapabilityUse<'scroll'>
+): ts.Expression {
   const facts = ctx.names.scope().take('$facts');
-  const values = SCROLL_FACTS.map(([key]) =>
-    key.split('.').reduce<ts.Expression>((base, field) => member(base, field), id(facts))
+  const at = (path: string) =>
+    path.split('.').reduce<ts.Expression>((base, field) => member(base, field), id(facts));
+  const values = scrollFacts(scroll).map(([key]) =>
+    key === 'atEnd'
+      ? at(`${scroll.mode}.atEnd`)
+      : key === 'following'
+        ? f.createStrictInequality(at('endFollow.state'), f.createStringLiteral('paused'))
+        : at(key)
   );
   return functionArrow(
     [param(facts)],
-    call(ctx.actions('observeNativeAction'), [invokeBehavior(ctx, publish, values, ctx.accepted)])
+    call(ctx.actions('observeNativeAction'), [
+      invokeBehavior(ctx, scroll.meta!.publish!, values, ctx.accepted),
+    ])
   );
 }
 
@@ -50,7 +61,7 @@ export function emitPartClaimAttachBindings(ctx: LowerBodyContext): void {
       id(signal),
       f.createStringLiteral(surface.policies?.projection ?? 'auto'),
       call(id(imports.add('@proto.ui/compiler/support/viewport', 'createWebMoveGestureHost')), []),
-      scrollFactsListener(ctx, surface.meta!.publish!),
+      scrollFactsListener(ctx, surface),
     ]);
     viewGroups.push(connect ? variable(connect, bind) : exprStmt(bind));
   }

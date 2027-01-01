@@ -682,7 +682,11 @@ function scrollbarsOf(ctx: FlutterBodyContext, family: string): Expr {
 
 /** One axis that nothing reads or moves is the framework's own scroll view. */
 export const surfaceLiesInside = (ctx: FlutterBodyContext, cap: CapabilityUse<'scroll'>): boolean =>
-  !cap.mode || cap.mode === 'both' || Boolean(cap.meta?.publish) || ctx.asked.has('scroll');
+  !cap.mode ||
+  cap.mode === 'both' ||
+  Boolean(cap.meta?.publish) ||
+  ctx.asked.has('scroll') ||
+  cap.inputs.some(({ name }) => name === 'preserveAnchor');
 
 export function scrollSurface(
   ctx: FlutterBodyContext,
@@ -695,7 +699,8 @@ export function scrollSurface(
   const composed = projection === 'composed' || (projection !== 'system' && Boolean(chrome));
   const facts = ['position', 'visibleRatio', 'canScrollBefore', 'canScrollAfter'];
   const both = cap.mode === 'both',
-    moves = ctx.asked.get('scroll');
+    moves = ctx.asked.get('scroll'),
+    anchored = capInputExpr(ctx.lowered, cap, 'preserveAnchor');
   return call(name(ctx.host.support(both ? 'ProtoScroll' : 'ProtoScrollLine')), [
     ...(both
       ? []
@@ -706,6 +711,7 @@ export function scrollSurface(
           ),
         ]),
     ...(moves ? [named('moves', name(moves))] : []),
+    ...(anchored ? [named('preservesAnchor', anchored)] : []),
     ...(chrome ? [named('bars', scrollbarsOf(ctx, chrome.family))] : []),
     ...(composed || !both ? [] : [named('showsBars', { kind: 'bool', value: false })]),
     ...(publish
@@ -713,7 +719,7 @@ export function scrollSurface(
           named('onFacts', {
             kind: 'closure',
             params: ['axes', 'scrolling', 'horizontal', 'vertical'].map((fact) => ({ name: fact })),
-            // In the order of SCROLL_FACTS.
+            // In the order of `scrollFacts`.
             body: [
               {
                 kind: 'expr',
@@ -724,6 +730,9 @@ export function scrollSurface(
                   ...['horizontal', 'vertical'].flatMap((axis) =>
                     facts.map((fact) => member(name(axis), fact))
                   ),
+                  ...(cap.meta?.follow
+                    ? ['atEnd', 'following'].map((fact) => member(name(moves!), fact))
+                    : []),
                 ]),
               },
             ],

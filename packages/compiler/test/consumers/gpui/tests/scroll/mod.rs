@@ -1,4 +1,5 @@
 //! Facts, moves and keys of a surface through the generated components and their ScrollHandle.
+use generated_gpui_consumer::chat_box::{ChatBox, ChatBoxProps};
 use generated_gpui_consumer::dual_scroll::{DualScroll, DualScrollProps};
 use generated_gpui_consumer::horizontal_scroll::{HorizontalScroll, HorizontalScrollProps};
 use generated_gpui_consumer::scroll_box::{ScrollBox, ScrollBoxProps};
@@ -390,4 +391,89 @@ fn both_axes_report_their_facts_and_take_the_scroll_keys(cx: &mut TestAppContext
     assert_eq!(handle.offset(), point(px(-40.0), px(-240.0)));
     ui.simulate_keystrokes("home");
     assert_eq!(handle.offset(), point(px(-40.0), px(0.0)));
+}
+
+#[gpui::test]
+fn a_surface_stays_at_its_end_until_it_is_led_away(cx: &mut TestAppContext) {
+    let extent = Rc::new(Cell::new(240.0));
+    let content = extent.clone();
+    let chat = cx.new(|_| {
+        ChatBox::new(ChatBoxProps::default(), |_, _| {})
+            .with_style_projection(|_, style: &mut StyleRefinement| {
+                style.size.width = Some(px(100.0).into());
+                style.size.height = Some(px(60.0).into());
+            })
+            .with_content(move |_, _| {
+                div().w(px(100.0)).h(px(content.get())).flex_none().into_any_element()
+            })
+    });
+    let (window, mut ui) = open(chat.clone(), false, cx);
+    let ui = &mut ui;
+    // Where the surface is, whether that is its end, and whether it follows it.
+    let facts = |ui: &VisualTestContext| {
+        chat.read_with(ui, |view, _| {
+            let facts = view.projection();
+            (-view.scroll_handle().offset().y.as_f32(), facts.atEnd(), facts.following())
+        })
+    };
+    let grow = |to: f32, ui: &mut VisualTestContext| {
+        extent.set(to);
+        chat.update(ui, |_, cx| cx.notify());
+        ui.run_until_parked();
+    };
+    let wheel = |by: f32, ui: &mut VisualTestContext| {
+        window
+            .update(ui, |_, window, cx| {
+                let event = ScrollEvent {
+                    position: point(px(10.0), px(10.0)),
+                    delta: ScrollDelta::Pixels(point(px(0.0), px(by))),
+                    ..Default::default()
+                };
+                window.dispatch_event(PlatformInput::Scroll(event), cx);
+            })
+            .unwrap();
+        ui.run_until_parked();
+    };
+    let go = |position: f64, smooth: bool, ui: &mut VisualTestContext| {
+        chat.update(ui, |view, cx| view.actions(cx).go(position, smooth));
+        ui.run_until_parked();
+    };
+    let pause = |ui: &mut VisualTestContext| {
+        chat.update(ui, |view, cx| view.actions(cx).pause());
+        ui.run_until_parked();
+    };
+    assert_eq!(facts(ui), (180.0, true, true));
+    grow(300.0, ui);
+    assert_eq!(facts(ui), (240.0, true, true));
+
+    wheel(50.0, ui);
+    assert_eq!(facts(ui), (190.0, false, false), "a person leads it away");
+    grow(340.0, ui);
+    assert_eq!(facts(ui), (190.0, false, false));
+    wheel(-500.0, ui);
+    assert_eq!(facts(ui), (280.0, true, true), "and back");
+
+    go(0.0, false, ui);
+    grow(300.0, ui);
+    assert_eq!(facts(ui), (0.0, false, false), "moveTo leads it away");
+    go(1.0, true, ui);
+    for _ in 0..60 {
+        ui.executor().advance_clock(Duration::from_millis(10));
+        ui.update(|window, app| window.simulate_next_frame(app));
+        ui.run_until_parked();
+    }
+    assert_eq!(facts(ui), (240.0, true, true), "and back");
+
+    pause(ui);
+    assert_eq!(facts(ui), (240.0, true, false));
+    grow(340.0, ui);
+    go(1.0, false, ui);
+    assert_eq!(facts(ui), (280.0, true, false), "only a person ends a pause");
+    wheel(20.0, ui);
+    wheel(-50.0, ui);
+    assert_eq!(facts(ui), (280.0, true, true));
+    pause(ui);
+    chat.update(ui, |view, cx| view.actions(cx).toEnd());
+    grow(400.0, ui);
+    assert_eq!(facts(ui), (340.0, true, true), "or toEnd");
 }

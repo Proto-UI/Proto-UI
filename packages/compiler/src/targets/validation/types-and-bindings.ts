@@ -11,13 +11,14 @@ import { isScalarText } from '@proto.ui/core/value-equality';
 import { PREFERENCE_KEYS } from '../../capabilities.ts';
 import {
   bitsToNumber,
-  SCROLL_FACTS,
+  scrollFacts,
   INPUT_EVENTS,
   lookupDataType,
   PROTO_TARGETS,
   type AnatomyFamilyIR,
   type Behavior,
   type Binding,
+  type CapabilityUse,
   type ComponentBody,
   type ComponentIR,
   type DataType,
@@ -271,10 +272,11 @@ export function validateBodyBindings(
         domainBindings.push(binding);
       }
     } else if (domain.kind === 'scroll') {
-      if (domain.entries.length !== SCROLL_FACTS.length)
+      const facts = scrollFacts(capability as CapabilityUse<'scroll'>);
+      if (domain.entries.length !== facts.length)
         fail('ir-shape', domain.source, 'A scroll domain requires the complete fact set.');
       domain.entries.forEach(({ key, binding }, index) => {
-        const [name, type] = SCROLL_FACTS[index]!;
+        const [name, type] = facts[index]!;
         if (name !== key || binding.type !== type)
           fail('type-mismatch', binding.source, `Expected scroll fact ${name} of type ${type}.`);
         domainBindings.push(binding);

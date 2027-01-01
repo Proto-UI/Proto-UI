@@ -125,7 +125,7 @@ AccessKit counts levels and places from zero, so the compiler subtracts one from
 `def.view.scroll` 在 GPUI 上支持垂直、水平和双轴滚动。
 
 - 根元素用原生 `ScrollHandle` 跟踪滚动，`moveTo` 等到首次可测量时移动，平滑移动用时 300 毫秒，系统减少动态效果时立即到达。文字总是从左开始。
-- `preserveAnchor` 根据根节点直接子项的声明位置识别头部插入。视口和偏移不变、读者位于两端之间时，按新增范围补偿。尾部追加、视口缩放和插槽内部变化保持原偏移。
+- `preserveAnchor` 根据根节点直接子项的声明位置识别头部插入。视口和偏移不变、读者位于两端之间时，按新增范围补偿。尾部追加、视口缩放和插槽内部变化保持原偏移。`follow: 'end'` 优先。
 - 视图卸载后保留位置。
 - 滚动或布局变化后报告各轴的位置、可见比例和能否继续滚动。没有 `chrome` 时 `projection` 为 `system`。偏移停止变化 120 毫秒后，`scrolling` 结束，时长与 Web 相同。
 - 焦点在滚动区内时，方向键、Page Up、Page Down、Home 和 End 滚动内容，与浏览器一致。原型自己的按键先处理。带修饰键的按键留给应用，没有可滚动范围的轴不接收按键。双轴时 Home 和 End 走垂直方向，垂直方向没有范围时走水平方向。空格键不翻页。

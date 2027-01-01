@@ -15,6 +15,8 @@ export interface GpuiScroll {
   /** Whether the family's scrollbars show. GPUI draws none of its own to prefer to them. */
   readonly composed: boolean;
   readonly preserveAnchor: string | undefined;
+  /** Whether the surface stays at its end while its content grows. */
+  readonly follow: boolean;
 }
 
 export function gpuiScroll(use: ScrollUse): GpuiScroll {
@@ -27,5 +29,6 @@ export function gpuiScroll(use: ScrollUse): GpuiScroll {
     chrome: meta?.chrome,
     composed: projection === 'composed' || (projection !== 'system' && Boolean(meta?.chrome)),
     preserveAnchor: capInput(use, 'preserveAnchor'),
+    follow: meta?.follow === 'end',
   };
 }

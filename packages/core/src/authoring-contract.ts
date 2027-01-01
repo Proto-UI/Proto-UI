@@ -458,6 +458,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'PresencePathEnd',
   'PresenceViewHandle',
   'ScrollViewHandle',
+  'FollowingScrollViewHandle',
   'TaskContext',
   'TextSelectionFacts',
   'TextEditFacts',
@@ -580,6 +581,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'moveTo',
       'request',
     ] as const,
+    FollowingScrollViewHandle: ['atEnd', 'following', 'toEnd', 'pauseFollowing'] as const,
     OverlayViewHandle: [
       'afterViewReconciled',
       'registerAnchorId',

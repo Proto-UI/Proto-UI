@@ -5,7 +5,13 @@ import ts from 'typescript';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import { contextLocation, isActionContext } from './action-context.ts';
 import { isAuthHandle, unwrap } from '../frontend.ts';
-import { alignmentFields, alignmentConstraints, alignmentSize, lookupDataType } from '../ir.ts';
+import {
+  alignmentFields,
+  alignmentConstraints,
+  alignmentSize,
+  lookupDataType,
+  SCROLL_COMMANDS,
+} from '../ir.ts';
 import type * as IR from '../ir.ts';
 import {
   BIN_OPS,
@@ -701,19 +707,17 @@ function lowerCallStmt(
   }
   const act = host.lookupHandle(comp, callExpr.expression, bound);
   if (act?.kind === 'sub-cancel') env.cancel(stmtNode);
-  if (act?.kind === 'scroll-move') {
+  if (act?.kind === 'scroll-command') {
+    const params = SCROLL_COMMANDS[act.op];
     env.effectful(callExpr);
-    checkArguments(callExpr, 2);
+    checkArguments(callExpr, params.length);
     return {
       kind: 'call',
-      fn: 'scroll.moveTo',
+      fn: `scroll.${act.op}`,
       effect: 'cap',
       cap: 'scroll',
-      op: 'moveTo',
-      args: [
-        lowerExpr(env, callExpr.arguments[0]!, 'number').expr,
-        lowerExpr(env, callExpr.arguments[1]!, 'bool').expr,
-      ],
+      op: act.op,
+      args: params.map((type, index) => lowerExpr(env, callExpr.arguments[index]!, type).expr),
       source,
     };
   }
