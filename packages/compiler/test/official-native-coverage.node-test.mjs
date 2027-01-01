@@ -68,9 +68,11 @@ const calendarCurrent = [
 const fieldControls = [
   'base/checkbox-group/root',
   'shadcn/checkbox-group/root',
+  'base/field/checkbox',
   'base/field/control',
   'base/field/radio-group',
   'base/field/select-trigger',
+  'base/field/switch',
   'base/field/textarea',
 ];
 const checkboxGroupParts = [
@@ -351,9 +353,17 @@ const gpuiOwners = [
   'popover',
 ].map((family) => `${family}/trigger`);
 const menus = ['base/context-menu', 'base/dropdown'];
+const menuRows = ['item', 'checkbox-item', 'radio-item', 'sub-trigger'];
+const menuPanels = ['content', 'sub-content'];
 const menuParts = menus
-  .flatMap((menu) => [`${menu}/root`, `${menu}/content`, `${menu}/item`])
-  .concat('base/context-menu/trigger');
+  .flatMap((menu) =>
+    ['root', 'radio-group', 'sub', ...menuPanels, ...menuRows].map((part) => `${menu}/${part}`)
+  )
+  .concat(['trigger', 'group', 'label', 'separator'].map((part) => `base/context-menu/${part}`));
+// The parts of a menu that GPUI compiles without a shared binding.
+const menuPartsAlone = ['dropdown/radio-group', 'context-menu/radio-group']
+  .concat(['context-menu/label', 'context-menu/separator'])
+  .map((part) => `base/${part}`);
 // GPUI names no element for another one, and AccessKit reads the size of a set from its container.
 const gpuiRelationWarnings = libraries
   .flatMap((library) =>
@@ -370,7 +380,13 @@ const gpuiRelationWarnings = libraries
     ...['base/field/select-trigger controls', 'base/select/trigger controls'],
     ...['base/select/content id', 'base/select/content target'],
     'base/context-menu/trigger controls',
-    ...menus.flatMap((menu) => [`${menu}/content id`, `${menu}/content excludeAnchorTranslation`])
+    ...menus.flatMap((menu) => [
+      `${menu}/sub-trigger controls`,
+      ...menuPanels.flatMap((part) => [
+        `${menu}/${part} id`,
+        `${menu}/${part} excludeAnchorTranslation`,
+      ]),
+    ])
   );
 
 const gpuiMasks = [
@@ -400,7 +416,7 @@ const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
     warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
-    compiles: [...gpui, ...gpuiMasks],
+    compiles: [...gpui, ...gpuiMasks, ...menuPartsAlone],
   },
   // As in the project build: every Context key and family is a module that its users name.
   'gpui with shared modules': {
@@ -747,12 +763,18 @@ const targets = {
       'base/toast/viewport portal',
       'base/radio-group/item focusSelf',
       ...menus.flatMap((menu) => [
-        ...['id', 'orientation', 'portal', 'excludeAnchorTranslation'].map(
-          (input) => `${menu}/content ${input}`
+        ...menuPanels.flatMap((part) =>
+          ['id', 'orientation', 'portal', 'excludeAnchorTranslation'].map(
+            (input) => `${menu}/${part} ${input}`
+          )
         ),
-        `${menu}/item focusSelf`,
+        ...menuRows.map((part) => `${menu}/${part} focusSelf`),
+        `${menu}/sub-trigger hasPopup`,
       ]),
       'base/context-menu/trigger hasPopup',
+      'base/context-menu/group labelledBy',
+      'base/context-menu/separator orientation',
+      'base/context-menu/separator separator',
       ...['duostrap', 'liquid-glass'].flatMap((library) =>
         ['arrowHeight', 'arrowPadding', 'arrowWidth'].map(
           (input) => `${library}/popover/content ${input}`
@@ -911,7 +933,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 828;
+const partCount = 843;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

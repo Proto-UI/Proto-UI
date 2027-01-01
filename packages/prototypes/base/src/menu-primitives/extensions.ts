@@ -1,12 +1,18 @@
 import { createAnatomyFamily, createContextKey } from '@proto.ui/core/authoring';
-import { menuPart, invoke, parts } from './parts';
-import type { ActionContext } from '@proto.ui/core/authoring';
+import { menuPart } from './parts';
+import {
+  MENU_GROUP_ROLES,
+  MENU_GROUP_RULES,
+  MENU_RADIO_ROLES,
+  MENU_RADIO_RULES,
+  MENU_SUB_ROLES,
+  MENU_SUB_RULES,
+} from './rows';
 import type { MenuExtensionsEnv, MenuRadioGroupContext } from './extensions-item-helpers';
 import type {
   MenuCheckboxItemAsHookContract,
   MenuCheckboxItemExposes,
   MenuCheckboxItemProps,
-  MenuExtensionFocusReason,
   MenuExtensionsConfig,
   MenuExtensionsProtocol,
   MenuGroupAsHookContract,
@@ -47,101 +53,32 @@ import { setupMenuSub, setupMenuSubContent, setupMenuSubTrigger } from './submen
 
 export type * from './extensions-types';
 
-export function createMenuExtensions<ParentCtx extends Record<string, any>>(
-  config: MenuExtensionsConfig<ParentCtx>
-): MenuExtensionsProtocol {
-  const {
-    slug,
-    family,
-    parentContext,
-    panelContext,
-    isParentOpen,
-    isParentDisabled,
-    requestParentClose,
-    useParentCollection = false,
-    focusableWhenDisabled = true,
-    parentHandlesSubmenuArrowRight = false,
-    parentHandlesSubmenuArrowLeft = false,
-  } = config;
-
-  const groupScopeFamily = createAnatomyFamily(`base-${slug}-group-scope`, {
-    roles: {
-      root: {},
-      label: {},
-    },
-    cardinality: {
-      root: { min: 1, max: 1 },
-      label: { min: 0, max: 1 },
-    },
-    relations: [{ kind: 'contains', parent: 'root', child: 'label' }],
+/** The submenus, checkbox rows, radio rows and groups of a menu. */
+export function createMenuExtensions(config: MenuExtensionsConfig): MenuExtensionsProtocol {
+  const { slug } = config;
+  const groupFamily = createAnatomyFamily(`base-${slug}-group-scope`, {
+    roles: MENU_GROUP_ROLES,
+    ...MENU_GROUP_RULES,
   });
-
-  const radioGroupFamily = createAnatomyFamily(`base-${slug}-radio-group`, {
-    roles: {
-      root: {},
-      radioItem: {},
-    },
-    cardinality: {
-      root: { min: 1, max: 1 },
-      radioItem: { min: 0, max: '*' },
-    },
-    relations: [{ kind: 'contains', parent: 'root', child: 'radioItem' }],
+  const radioFamily = createAnatomyFamily(`base-${slug}-radio-group`, {
+    roles: MENU_RADIO_ROLES,
+    ...MENU_RADIO_RULES,
   });
-  const radioGroupContext = createContextKey<MenuRadioGroupContext>(`base-${slug}-radio-group`);
-
+  const radioContext = createContextKey<MenuRadioGroupContext>(`base-${slug}-radio-group`);
   const subFamily = createAnatomyFamily(`base-${slug}-sub`, {
-    roles: {
-      root: {},
-      trigger: { focusSelf: true },
-      content: {},
-    },
-    cardinality: {
-      root: { min: 1, max: 1 },
-      trigger: { min: 0, max: 1 },
-      content: { min: 0, max: 1 },
-    },
-    relations: [
-      { kind: 'contains', parent: 'root', child: 'trigger' },
-      { kind: 'contains', parent: 'root', child: 'content' },
-    ],
+    roles: MENU_SUB_ROLES,
+    ...MENU_SUB_RULES,
   });
-  const subContext = config.subContext ?? createContextKey<MenuSubContext>(`base-${slug}-sub`);
-
-  const env: MenuExtensionsEnv<ParentCtx> = Object.freeze({
-    slug,
-    family,
-    parentContext,
-    panelContext,
-    isParentOpen,
-    isParentDisabled,
-    requestParentClose,
-    useParentCollection,
-    focusableWhenDisabled,
-    parentHandlesSubmenuArrowRight,
-    parentHandlesSubmenuArrowLeft,
-    groupScopeFamily,
-    radioGroupFamily,
-    radioGroupContext,
+  const subContext = createContextKey<MenuSubContext>(`base-${slug}-sub`);
+  const env: MenuExtensionsEnv = {
+    ...config,
+    subIdPrefix: `pui-${slug}-sub-`,
+    groupFamily,
+    radioFamily,
+    radioContext,
     subFamily,
     subContext,
-    requestSubOpen: (
-      run: ActionContext,
-      open: boolean,
-      reason: string,
-      focusReason: MenuExtensionFocusReason | null,
-      entry: 'first' | 'last' | null = null
-    ) => {
-      const root = parts(run, subFamily, 'root')[0];
-      return (
-        invoke<boolean>(root, 'requestOpen', {
-          open,
-          reason,
-          focusReason,
-          entry: open ? entry : null,
-        }) === true
-      );
-    },
-  });
+  };
   const group = menuPart<MenuGroupProps, MenuGroupExposes, MenuGroupAsHookContract>(
     `${slug}-group`,
     (def) => setupMenuGroup(def, env)
@@ -183,8 +120,8 @@ export function createMenuExtensions<ParentCtx extends Record<string, any>>(
     MenuSubContentAsHookContract
   >(`${slug}-sub-content`, (def) => setupMenuSubContent(def, env), 'panel');
   return {
-    groupScopeFamily,
-    radioGroupFamily,
+    groupScopeFamily: groupFamily,
+    radioGroupFamily: radioFamily,
     subFamily,
     subContext,
     group: group.prototype,

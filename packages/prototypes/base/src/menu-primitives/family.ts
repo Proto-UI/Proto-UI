@@ -12,8 +12,16 @@ import {
   type KeyFacts,
 } from '@proto.ui/core/authoring';
 import type { AsHookCaller, NativeLinkNavigate } from '@proto.ui/core';
-import { collection, collectionItem, parts, focused, invoke, menuPrototype } from './parts';
-import { describeRow, MENU_ROW, ownId, type MenuFamily } from './rows';
+import {
+  collection,
+  collectionItem,
+  parts,
+  focused,
+  invoke,
+  menuPrototype,
+  type MenuPart,
+} from './parts';
+import { describeRow, MENU_ROLES, MENU_ROW, ownId, type MenuFamily } from './rows';
 import { menuTypeahead } from './menu-typeahead';
 import { createMenuExtensions } from './extensions';
 import { closeFocusedSubmenu } from './submenu-setup';
@@ -24,7 +32,9 @@ type Trigger = { id: string; value: string; disabled: boolean };
 export function createMenuFamily(slug: string, navigation: boolean) {
   const family = createAnatomyFamily('base-' + slug, {
     roles: {
-      root: { actions: { close: [] } },
+      root: {
+        actions: { close: [], requestFromTrigger: ['boolean', 'string', 'string', 'string'] },
+      },
       trigger: {},
       content: {},
       item: MENU_ROW,
@@ -32,7 +42,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       label: {},
       separator: {},
       radioGroup: {},
-      sub: {},
+      sub: MENU_ROLES.sub,
       subTrigger: {},
       subContent: {},
     },
@@ -69,18 +79,35 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     invoke(parts(run, family, 'root')[0], method, ...args);
   const extensions = createMenuExtensions({
     slug,
-    family,
-    parentContext: context,
-    panelContext: contentContext,
-    isParentOpen: (ctx, panel) => !ctx.disabled && !!panel?.open,
-    isParentDisabled: (ctx) => ctx.disabled,
-    requestParentClose: (run) => {
-      root(run, 'close');
+    family: family as MenuFamily,
+    parent(def) {
+      const parent = def.context.consumeOptional(context);
+      const panel = def.context.consumeOptional(contentContext);
+      return {
+        inside: def.derive<boolean>('insideMenu', (read) => read.get(parent).kind === 'some'),
+        open: def.derive<boolean>('parentMenuOpen', (read) => {
+          const menu = read.get(parent);
+          const surface = read.get(panel);
+          return (
+            menu.kind === 'some' &&
+            !menu.value.disabled &&
+            surface.kind === 'some' &&
+            surface.value.open
+          );
+        }),
+        disabled: def.derive<boolean>('parentMenuDisabled', (read) => {
+          const menu = read.get(parent);
+          return menu.kind === 'some' && menu.value.disabled;
+        }),
+        level: def.derive<string>('parentMenuLevel', (read) => {
+          const surface = read.get(panel);
+          return surface.kind === 'some' ? surface.value.value : '';
+        }),
+      };
     },
-    useParentCollection: false,
+    counted: false,
     focusableWhenDisabled: false,
-    parentHandlesSubmenuArrowRight: !navigation,
-    parentHandlesSubmenuArrowLeft: !navigation,
+    arrowsInParent: !navigation,
   });
   const triggers = (run: ActionContext) =>
     parts(run, family, 'trigger').flatMap((part) => {
@@ -160,6 +187,13 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       'close',
       def.action('close', (run) => {
         request(run, '', 'dismiss');
+      })
+    );
+    // How a checkbox or radio row closes the menu.
+    def.expose.action(
+      'requestFromTrigger',
+      def.action<[boolean, string, string, string], void>('closeFromRow', (run, next) => {
+        if (!next) request(run, '', 'dismiss');
       })
     );
     def.expose.action(
@@ -545,18 +579,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
         }
       )
     );
-    type Row = {
-      menuValue: string;
-      text: string;
-      inSub: boolean;
-      disabled: boolean;
-      isSubTrigger: boolean;
-    };
-    const entries = (run: ActionContext) =>
-      parts(run, family, 'item').flatMap((part) => {
-        const meta = invoke<Row>(part, '__menuItem');
-        return meta && meta.menuValue === run.get(props.value) ? [{ part, meta }] : [];
-      });
+    const closeSub = closeFocusedSubmenu(family as MenuFamily);
     if (!navigation)
       menuTypeahead(def, family as MenuFamily, { open, level: props.value, skipDisabled: true });
     if (!navigation)
@@ -564,19 +587,22 @@ export function createMenuFamily(slug: string, navigation: boolean) {
         'key.down',
         def.action('movePanel', (run, event: KeyFacts) => {
           if (!run.get(open)) return;
-          const row = entries(run).find((e) => focused(e.part));
-          if (!row) return;
+          const rows = run.anatomy.order.partsOf(family, 'item');
+          const at = rows.indexOfState('focused', true);
+          if (at < 0) return;
+          const row = rows.at(at);
           if (event.key === 'Tab') {
             root(run, 'close');
             return;
           }
           if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-          if (event.key === 'ArrowRight' && row.meta.isSubTrigger) {
-            if (!row.meta.disabled) invoke(row.part, '__enterSubmenu');
+          const enterSub = (row as MenuPart).getExpose<() => void>('__enterSubmenu');
+          if (event.key === 'ArrowRight' && enterSub) {
+            if (!row.get('disabled')) enterSub();
             return;
           }
-          if (event.key === 'ArrowLeft' && row.meta.inSub) {
-            closeFocusedSubmenu(run, family);
+          if (event.key === 'ArrowLeft' && row.get('rowLevel') !== run.get(props.value)) {
+            closeSub(run);
             return;
           }
           root(run, '__navigate', event.key === 'ArrowLeft' ? -1 : 1);
@@ -622,16 +648,6 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     def.expose.state('focused', focus.focused);
     def.expose.state('focusVisible', focus.focusVisible);
     def.expose.method('focusSelf', focus.focusSelf);
-    def.expose.query('__menuItem', (read) => {
-      const surface = read.get(panel);
-      return {
-        menuValue: surface.kind === 'some' ? surface.value.value : '',
-        disabled: read.get(disabled),
-        text: read.get(props.textValue) || read.get(props.value),
-        inSub: read.get(sub).kind === 'some',
-        isSubTrigger: false,
-      };
-    });
     describeRow(def, {
       value: props.value,
       textValue: props.textValue,
