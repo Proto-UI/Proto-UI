@@ -421,17 +421,6 @@ export function admitFlutter(
           [body.id, target.family]
         );
     }
-    // The tree is locked while Flutter unmounts, and a part that leaves with its root has nobody to
-    // call once the frame is over.
-    for (const id of body.unmounted ?? [])
-      if (analysis.partActions.get(id) === 'calls')
-        reject(
-          'host-lowering',
-          body.behaviors.find((fn) => fn.binding.id === id)!.binding.source,
-          'Flutter cannot call another part from onUnmounted.',
-          [body.id, id]
-        );
-
     const hasTextControl = Boolean(capabilityOf(body.capabilities, 'text-control'));
     const hasImageView = Boolean(capabilityOf(body.capabilities, 'image-view'));
     const material = capabilityOf(body.capabilities, 'material');

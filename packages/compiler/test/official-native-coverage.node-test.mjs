@@ -418,6 +418,24 @@ const gpuiPanels = [
   'shadcn/command/dialog-content',
 ];
 
+const partsThatCallOnTheWayOut = [
+  'base',
+  'brutalist',
+  'duostrap',
+  'liquid-glass',
+  'shadcn',
+].flatMap((library) => [
+  ...(library === 'base' ? ['base/toast/root'] : []),
+  `${library}/hover-card/content`,
+  `${library}/tooltip/content`,
+  `${library}/autocomplete/trigger`,
+  `${library}/combobox/trigger`,
+  `${library}/combobox/chip-remove`,
+  `${library}/hover-card/trigger`,
+  `${library}/toast/action`,
+  `${library}/tooltip/root`,
+  `${library}/tooltip/trigger`,
+]);
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
@@ -591,6 +609,7 @@ const targets = {
       ...menuParts,
       'base/toast/viewport',
       ...searchGroups,
+      ...partsThatCallOnTheWayOut,
       ...both,
       ...checkboxGroupParts,
       ...numberFieldSteps,

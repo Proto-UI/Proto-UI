@@ -132,6 +132,9 @@ export function staticPropertyName(name: ts.PropertyName): string | undefined {
   return undefined;
 }
 
+const SETUP_AUTHORING_NAMES = new Set(['definePrototype', 'defineAsHook']);
+const CALLBACK_METHOD_NAMES = new Set(['derive', 'provide', 'on', 'onGlobal']);
+
 function buildAuthoringIndex(checker: ts.TypeChecker, module: ts.Symbol | undefined) {
   const bySymbol = new Map<ts.Symbol, string>();
   if (module)
@@ -144,6 +147,8 @@ function buildAuthoringIndex(checker: ts.TypeChecker, module: ts.Symbol | undefi
   const lookup = Object.freeze({
     get: (symbol: ts.Symbol) => bySymbol.get(symbol),
     nameOf: (expr: ts.Expression) => authoringName(checker, bySymbol, expr, names),
+    nameOfSetup: (expr: ts.Expression) =>
+      authoringName(checker, bySymbol, expr, names, (e) => setupBinding(checker, e)),
   });
   return {
     module,
@@ -151,6 +156,8 @@ function buildAuthoringIndex(checker: ts.TypeChecker, module: ts.Symbol | undefi
     lookup,
     bindings: new WeakMap<ts.Expression, ts.Node | null>(),
     keyedBindings: new WeakMap<ts.Expression, Map<string, ts.Node | null>>(),
+    setupBindings: new WeakMap<ts.Expression, ts.Node | null>(),
+    callbackBindings: new WeakMap<ts.Expression, ts.Node | null>(),
   };
 }
 
@@ -204,10 +211,46 @@ export function sourceBinding(
   return result;
 }
 
+function setupBinding(checker: ts.TypeChecker, expression: ts.Expression): ts.Node | undefined {
+  const index = authoringIndexes.get(checker);
+  const cached = index?.setupBindings.get(expression);
+  if (cached !== undefined) return cached ?? undefined;
+  const result = resolveSourceBinding(checker, expression, undefined, (name, _receiver, base) => {
+    // Setup discovery only accepts definePrototype/defineAsHook. A receiver type can
+    // resolve an authoring operation, but for setup calls the declaration must come
+    // from an imported namespace/reexport. Skip the checker type fallback for ordinary
+    // member calls such as `value.map(...)` or `def.derive(...)`.
+    if (SETUP_AUTHORING_NAMES.has(name)) return true;
+    return base === undefined && ts.isIdentifier(unwrap(_receiver));
+  });
+  index?.setupBindings.set(expression, result ?? null);
+  return result;
+}
+
+/**
+ * Resolve a call target when the caller only inspects authoring callback methods.
+ * Keeping the receiver type fallback to those method names avoids checking every
+ * ordinary method call in authored sources.
+ */
+export function callbackBinding(
+  checker: ts.TypeChecker,
+  expression: ts.Expression
+): ts.Node | undefined {
+  const index = authoringIndexes.get(checker);
+  const cached = index?.callbackBindings.get(expression);
+  if (cached !== undefined) return cached ?? undefined;
+  const result = resolveSourceBinding(checker, expression, undefined, (name) =>
+    CALLBACK_METHOD_NAMES.has(name)
+  );
+  index?.callbackBindings.set(expression, result ?? null);
+  return result;
+}
+
 function resolveSourceBinding(
   checker: ts.TypeChecker,
   expression: ts.Expression,
-  key: string | undefined
+  key: string | undefined,
+  fallback?: (name: string, receiver: ts.Expression, base: ts.Node | undefined) => boolean
 ): ts.Node | undefined {
   const active = new Set<ts.Node>();
   function declaration(sym?: ts.Symbol): ts.Node | undefined {
@@ -282,6 +325,7 @@ function resolveSourceBinding(
     }
     // The authoring prelude declares operations without executable bodies. Only those
     // declarations may classify an operation through a receiver's checked interface.
+    if (fallback && !fallback(name, receiver, base)) return undefined;
     const decl = checker.getPropertyOfType(
       checker.getTypeAtLocation(receiver),
       name
@@ -318,9 +362,10 @@ function authoringName(
   checker: ts.TypeChecker,
   authExports: ReadonlyMap<ts.Symbol, string>,
   expr: ts.Expression,
-  names?: ReadonlySet<string>
+  names?: ReadonlySet<string>,
+  resolve: (expr: ts.Expression) => ts.Node | undefined = (e) => sourceBinding(checker, e)
 ): string | undefined {
-  const d = sourceBinding(checker, expr);
+  const d = resolve(expr);
   if (!d || !(ts.isFunctionDeclaration(d) || ts.isVariableDeclaration(d)) || !d.name)
     return undefined;
   const file = d.getSourceFile();
