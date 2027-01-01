@@ -158,11 +158,13 @@ export function setupSliderThumb(def: Definition, inField: boolean): SliderThumb
   accessible.state('valueText', facts.valueText);
   accessible.state('orientation', facts.orientation);
   accessible.state('disabled', facts.disabled);
-  // In a Field the control says this together with what else the Field lends it.
-  if (!inField) accessible.state('readOnly', facts.readOnly);
-  accessible.relation('labelledBy', {
-    target: { kind: 'part', family: SLIDER_FAMILY, role: 'label', key: 'label' },
-  });
+  // In a Field the control says both, together with what else the Field lends it.
+  if (!inField) {
+    accessible.state('readOnly', facts.readOnly);
+    accessible.relation('labelledBy', {
+      target: { kind: 'part', family: SLIDER_FAMILY, role: 'label', key: 'label' },
+    });
+  }
 
   def.expose.state('focusVisible', focus.focusVisible);
   def.expose.state('hovered', hovered);
