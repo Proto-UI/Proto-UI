@@ -1,6 +1,6 @@
 import { tw, type Definition, type ReadHandle, type StateHandle } from '@proto.ui/core/authoring';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
-import { SHADCN_STYLE_IDS } from '../style-scope/ids';
+import type { ShadcnStyleId } from '../style-scope/ids';
 import { MENU_PROFILES } from './menu-recipes';
 
 type MenuSide = 'top' | 'right' | 'bottom' | 'left';
@@ -21,7 +21,7 @@ export function paintMenuPanel04(
       'z-50 bg-popover text-popover-foreground max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto outline-none transition-none'
     ),
   });
-  for (const id of SHADCN_STYLE_IDS) {
+  const paintProfile = (id: ShadcnStyleId) => {
     const width =
       kind === 'dropdown'
         ? id === 'maia' || id === 'luma' || id === 'sera'
@@ -44,17 +44,25 @@ export function paintMenuPanel04(
     } else if (id === 'maia') {
       def.rule({ when: (read) => read.get(profile) === id, style: tw('ring-foreground/5') });
     }
-  }
+  };
+  paintProfile('vega');
+  paintProfile('nova');
+  paintProfile('maia');
+  paintProfile('lyra');
+  paintProfile('mira');
+  paintProfile('luma');
+  paintProfile('sera');
+  paintProfile('rhea');
+  paintProfile('new-york-v4');
   // Use Base's exposed state directly: the Adapter can keep its public
   // data-open selector, while static targets lower the same state themselves.
   def.rule({ when: open, style: tw('animate-in fade-in-0 zoom-in-95') });
   def.rule({ when: (read) => !read.get(open), style: tw('animate-out fade-out-0 zoom-out-95') });
-  for (const [placement, tokens] of [
-    ['bottom', 'slide-in-from-top-2'],
-    ['top', 'slide-in-from-bottom-2'],
-    ['left', 'slide-in-from-right-2'],
-    ['right', 'slide-in-from-left-2'],
-  ] as const) {
+  const paintSide = (placement: MenuSide, tokens: string) => {
     def.rule({ when: (read) => read.get(open) && read.get(side) === placement, style: tw(tokens) });
-  }
+  };
+  paintSide('bottom', 'slide-in-from-top-2');
+  paintSide('top', 'slide-in-from-bottom-2');
+  paintSide('left', 'slide-in-from-right-2');
+  paintSide('right', 'slide-in-from-left-2');
 }
