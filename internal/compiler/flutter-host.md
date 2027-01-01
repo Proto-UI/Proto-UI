@@ -22,7 +22,7 @@ Inputs change during a build, while parts still move. An action that reads or ca
 
 ### Names and focus
 
-- A committed `focusSelf()` on a focusable widget uses the same Flutter `FocusNode` as the public command. A disabled widget ignores the request. Flutter controls scrolling and the focus highlight. Native text editors still need a separate label binding.
+- A committed `focusSelf()` on a focusable widget uses the same Flutter `FocusNode` as the public command. A disabled widget ignores the request. Flutter controls scrolling and the focus highlight. Native text editors still need a separate label binding. A native text field holds this node itself, and a label press reaches it.
 - A `list` role maps to `SemanticsRole.list`, including Combobox Chips and Virtual List Content.
 - A member exposed as `__name` prints as `familyName`, because Dart keeps a leading underscore inside its library.
 

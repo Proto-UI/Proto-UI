@@ -136,10 +136,14 @@ type DuostrapInputRootView = {
 class DuostrapInputRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "required", "name", "autoComplete", "minLength", "maxLength", "labelledBy", "describedBy", "styleProjection", "instanceAssociations", "surfaceClass"]);
+        upgradeProperties(this, ["value", "defaultValue", "placeholder", "name", "autoComplete", "disabled", "readOnly", "required", "minLength", "maxLength", "labelledBy", "describedBy", "styleProjection", "instanceAssociations", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
+    #in_inputMode: DuostrapInputRootInputMode | undefined;
+    #has_inputMode = false;
+    #in_enterKeyHint: DuostrapInputRootEnterKeyHint | undefined;
+    #has_enterKeyHint = false;
     #in_value: string | undefined;
     set value(value: string | undefined) {
         this.#in_value = value;
@@ -157,22 +161,6 @@ class DuostrapInputRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_disabled: boolean | undefined;
-    #has_disabled = false;
-    set disabled(value: boolean | undefined) {
-        this.#has_disabled = true;
-        this.#in_disabled = value;
-        this.#invalidate?.();
-        this.#view?.observe();
-    }
-    #in_readOnly: boolean | undefined;
-    #has_readOnly = false;
-    set readOnly(value: boolean | undefined) {
-        this.#has_readOnly = true;
-        this.#in_readOnly = value;
-        this.#invalidate?.();
-        this.#view?.observe();
-    }
     #in_placeholder: string | undefined;
     #has_placeholder = false;
     get placeholder(): string | undefined {
@@ -181,17 +169,6 @@ class DuostrapInputRoot extends HTMLElement {
     set placeholder(value: string | undefined) {
         this.#has_placeholder = true;
         this.#in_placeholder = value;
-        this.#invalidate?.();
-        this.#view?.observe();
-    }
-    #in_required: boolean | undefined;
-    #has_required = false;
-    get required(): boolean | undefined {
-        return this.#in_required;
-    }
-    set required(value: boolean | undefined) {
-        this.#has_required = true;
-        this.#in_required = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
@@ -217,6 +194,35 @@ class DuostrapInputRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
+    #in_ariaLabel: string | undefined;
+    #has_ariaLabel = false;
+    #in_disabled: boolean | undefined;
+    #has_disabled = false;
+    set disabled(value: boolean | undefined) {
+        this.#has_disabled = true;
+        this.#in_disabled = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
+    #in_readOnly: boolean | undefined;
+    #has_readOnly = false;
+    set readOnly(value: boolean | undefined) {
+        this.#has_readOnly = true;
+        this.#in_readOnly = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
+    #in_required: boolean | undefined;
+    #has_required = false;
+    get required(): boolean | undefined {
+        return this.#in_required;
+    }
+    set required(value: boolean | undefined) {
+        this.#has_required = true;
+        this.#in_required = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
     #in_minLength: number | undefined;
     #has_minLength = false;
     get minLength(): number | undefined {
@@ -239,12 +245,6 @@ class DuostrapInputRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_inputMode: DuostrapInputRootInputMode | undefined;
-    #has_inputMode = false;
-    #in_enterKeyHint: DuostrapInputRootEnterKeyHint | undefined;
-    #has_enterKeyHint = false;
-    #in_ariaLabel: string | undefined;
-    #has_ariaLabel = false;
     #in_labelledBy: string | undefined;
     #has_labelledBy = false;
     get labelledBy(): string | undefined {
@@ -292,104 +292,25 @@ class DuostrapInputRoot extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        value: string | undefined;
-        defaultValue: string | undefined;
-        disabled: boolean | undefined;
-        readOnly: boolean | undefined;
-        placeholder: string | undefined;
-        required: boolean | undefined;
-        name: string | undefined;
-        autoComplete: string | undefined;
-        minLength: number | undefined;
-        maxLength: number | undefined;
         inputMode: DuostrapInputRootInputMode | undefined;
         enterKeyHint: DuostrapInputRootEnterKeyHint | undefined;
+        value: string | undefined;
+        defaultValue: string | undefined;
+        placeholder: string | undefined;
+        name: string | undefined;
+        autoComplete: string | undefined;
         ariaLabel: string | undefined;
+        disabled: boolean | undefined;
+        readOnly: boolean | undefined;
+        required: boolean | undefined;
+        minLength: number | undefined;
+        maxLength: number | undefined;
         labelledBy: string | undefined;
         describedBy: string | undefined;
         styleProjection: ((projection: DuostrapInputRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
         surfaceClass: string | undefined;
     }>): void {
-        if (Object.hasOwn($nextProps, "value"))
-            this.value = $nextProps["value"] as string | undefined;
-        else if (this.#in_value !== undefined) {
-            this.#in_value = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "defaultValue"))
-            this.defaultValue = $nextProps["defaultValue"] as string | undefined;
-        else if (this.#has_defaultValue) {
-            this.#has_defaultValue = false;
-            this.#in_defaultValue = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "disabled"))
-            this.disabled = $nextProps["disabled"] as boolean | undefined;
-        else if (this.#has_disabled) {
-            this.#has_disabled = false;
-            this.#in_disabled = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "readOnly"))
-            this.readOnly = $nextProps["readOnly"] as boolean | undefined;
-        else if (this.#has_readOnly) {
-            this.#has_readOnly = false;
-            this.#in_readOnly = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "placeholder"))
-            this.placeholder = $nextProps["placeholder"] as string | undefined;
-        else if (this.#has_placeholder) {
-            this.#has_placeholder = false;
-            this.#in_placeholder = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "required"))
-            this.required = $nextProps["required"] as boolean | undefined;
-        else if (this.#has_required) {
-            this.#has_required = false;
-            this.#in_required = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "name"))
-            this.name = $nextProps["name"] as string | undefined;
-        else if (this.#has_name) {
-            this.#has_name = false;
-            this.#in_name = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "autoComplete"))
-            this.autoComplete = $nextProps["autoComplete"] as string | undefined;
-        else if (this.#has_autoComplete) {
-            this.#has_autoComplete = false;
-            this.#in_autoComplete = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "minLength"))
-            this.minLength = $nextProps["minLength"] as number | undefined;
-        else if (this.#has_minLength) {
-            this.#has_minLength = false;
-            this.#in_minLength = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "maxLength"))
-            this.maxLength = $nextProps["maxLength"] as number | undefined;
-        else if (this.#has_maxLength) {
-            this.#has_maxLength = false;
-            this.#in_maxLength = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
         if (Object.hasOwn($nextProps, "inputMode")) {
             this.#has_inputMode = true;
             this.#in_inputMode = $nextProps["inputMode"];
@@ -414,6 +335,45 @@ class DuostrapInputRoot extends HTMLElement {
             this.#invalidate?.();
             this.#view?.observe();
         }
+        if (Object.hasOwn($nextProps, "value"))
+            this.value = $nextProps["value"] as string | undefined;
+        else if (this.#in_value !== undefined) {
+            this.#in_value = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "defaultValue"))
+            this.defaultValue = $nextProps["defaultValue"] as string | undefined;
+        else if (this.#has_defaultValue) {
+            this.#has_defaultValue = false;
+            this.#in_defaultValue = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "placeholder"))
+            this.placeholder = $nextProps["placeholder"] as string | undefined;
+        else if (this.#has_placeholder) {
+            this.#has_placeholder = false;
+            this.#in_placeholder = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "name"))
+            this.name = $nextProps["name"] as string | undefined;
+        else if (this.#has_name) {
+            this.#has_name = false;
+            this.#in_name = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "autoComplete"))
+            this.autoComplete = $nextProps["autoComplete"] as string | undefined;
+        else if (this.#has_autoComplete) {
+            this.#has_autoComplete = false;
+            this.#in_autoComplete = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
         if (Object.hasOwn($nextProps, "ariaLabel")) {
             this.#has_ariaLabel = true;
             this.#in_ariaLabel = $nextProps["ariaLabel"];
@@ -423,6 +383,46 @@ class DuostrapInputRoot extends HTMLElement {
         else if (this.#has_ariaLabel) {
             this.#has_ariaLabel = false;
             this.#in_ariaLabel = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "disabled"))
+            this.disabled = $nextProps["disabled"] as boolean | undefined;
+        else if (this.#has_disabled) {
+            this.#has_disabled = false;
+            this.#in_disabled = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "readOnly"))
+            this.readOnly = $nextProps["readOnly"] as boolean | undefined;
+        else if (this.#has_readOnly) {
+            this.#has_readOnly = false;
+            this.#in_readOnly = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "required"))
+            this.required = $nextProps["required"] as boolean | undefined;
+        else if (this.#has_required) {
+            this.#has_required = false;
+            this.#in_required = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "minLength"))
+            this.minLength = $nextProps["minLength"] as number | undefined;
+        else if (this.#has_minLength) {
+            this.#has_minLength = false;
+            this.#in_minLength = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "maxLength"))
+            this.maxLength = $nextProps["maxLength"] as number | undefined;
+        else if (this.#has_maxLength) {
+            this.#has_maxLength = false;
+            this.#in_maxLength = undefined;
             this.#invalidate?.();
             this.#view?.observe();
         }
@@ -467,19 +467,19 @@ class DuostrapInputRoot extends HTMLElement {
     #open(): DuostrapInputRootView {
         const $host = this;
         const $readInputs = retainInputs(($prev?: unknown) => ({
-            value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readText(this.#in_value, "DuostrapInputRoot.value")),
-            defaultValue: readFallbackText(this.#has_defaultValue, this.#in_defaultValue, prevProp($prev, "defaultValue"), ""),
-            disabled: readFallbackBool(this.#has_disabled, this.#in_disabled, prevProp($prev, "disabled"), false),
-            readOnly: readFallbackBool(this.#has_readOnly, this.#in_readOnly, prevProp($prev, "readOnly"), false),
-            placeholder: readFallbackText(this.#has_placeholder, this.#in_placeholder, prevProp($prev, "placeholder"), ""),
-            required: readFallbackBool(this.#has_required, this.#in_required, prevProp($prev, "required"), false),
-            name: readFallbackText(this.#has_name, this.#in_name, prevProp($prev, "name"), ""),
-            autoComplete: readFallbackText(this.#has_autoComplete, this.#in_autoComplete, prevProp($prev, "autoComplete"), ""),
-            minLength: readFallbackFinite(this.#has_minLength, this.#in_minLength, prevProp($prev, "minLength"), -1),
-            maxLength: readFallbackFinite(this.#has_maxLength, this.#in_maxLength, prevProp($prev, "maxLength"), -1),
             inputMode: readFallbackEnum(this.#has_inputMode, this.#in_inputMode, prevProp($prev, "inputMode"), "", ["", "none", "text", "tel", "url", "email", "numeric", "decimal", "search"]),
             enterKeyHint: readFallbackEnum(this.#has_enterKeyHint, this.#in_enterKeyHint, prevProp($prev, "enterKeyHint"), "", ["", "enter", "done", "go", "next", "previous", "search", "send"]),
+            value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readText(this.#in_value, "DuostrapInputRoot.value")),
+            defaultValue: readFallbackText(this.#has_defaultValue, this.#in_defaultValue, prevProp($prev, "defaultValue"), ""),
+            placeholder: readFallbackText(this.#has_placeholder, this.#in_placeholder, prevProp($prev, "placeholder"), ""),
+            name: readFallbackText(this.#has_name, this.#in_name, prevProp($prev, "name"), ""),
+            autoComplete: readFallbackText(this.#has_autoComplete, this.#in_autoComplete, prevProp($prev, "autoComplete"), ""),
             ariaLabel: readFallbackText(this.#has_ariaLabel, this.#in_ariaLabel, prevProp($prev, "ariaLabel"), ""),
+            disabled: readFallbackBool(this.#has_disabled, this.#in_disabled, prevProp($prev, "disabled"), false),
+            readOnly: readFallbackBool(this.#has_readOnly, this.#in_readOnly, prevProp($prev, "readOnly"), false),
+            required: readFallbackBool(this.#has_required, this.#in_required, prevProp($prev, "required"), false),
+            minLength: readFallbackFinite(this.#has_minLength, this.#in_minLength, prevProp($prev, "minLength"), -1),
+            maxLength: readFallbackFinite(this.#has_maxLength, this.#in_maxLength, prevProp($prev, "maxLength"), -1),
             labelledBy: readFallbackText(this.#has_labelledBy, this.#in_labelledBy, prevProp($prev, "labelledBy"), ""),
             describedBy: readFallbackText(this.#has_describedBy, this.#in_describedBy, prevProp($prev, "describedBy"), "")
         }));
@@ -490,6 +490,9 @@ class DuostrapInputRoot extends HTMLElement {
         let focusVisible: boolean = false;
         const __authoring_controlledMode: boolean = init___authoring_controlledMode($initialInputs.value);
         let value: string = init_value($initialInputs.value, $initialInputs.defaultValue);
+        let __authoring_initialValue: string = value;
+        const edits: number = 0;
+        const editKind: string = "";
         let disabled: boolean = $initialInputs.disabled;
         let readOnly: boolean = $initialInputs.readOnly;
         let composing: boolean = false;
@@ -537,6 +540,7 @@ class DuostrapInputRoot extends HTMLElement {
             return dispatchAction($owner, () => {
                 let composing_2: boolean = composing;
                 let value_3: string = value;
+                let __authoring_initialValue_2: string = __authoring_initialValue;
                 let pendingEffect: [
                     Data4
                 ] | undefined;
@@ -555,13 +559,18 @@ class DuostrapInputRoot extends HTMLElement {
                 composing_2 = facts.composing;
                 if (facts.type === "reset") {
                     value_3 = facts.value;
+                    if (!__authoring_controlledMode) {
+                        __authoring_initialValue_2 = facts.value;
+                    }
                     if (!Object.is(composing, composing = composing_2))
                         $invalidate();
                     if (!Object.is(value, value = value_3))
                         $invalidate();
+                    if (!Object.is(__authoring_initialValue, __authoring_initialValue = __authoring_initialValue_2))
+                        $invalidate();
                     return;
                 }
-                if (!__authoring_controlledMode) {
+                if (!__authoring_controlledMode && !disabled && !readOnly) {
                     value_3 = facts.value;
                 }
                 if (facts.type === "input") {
