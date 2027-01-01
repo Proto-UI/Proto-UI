@@ -102,9 +102,12 @@ export default definePrototype({
     });
     def.rule({
       when: (read) => read.get(toast.open),
-      style: tw(
-        'pointer-events-auto visible order-[var(--pui-stack-index)] z-[calc(1000_-_var(--pui-stack-index))]'
-      ),
+      style: tw('order-[var(--pui-stack-index)] z-[calc(1000_-_var(--pui-stack-index))]'),
+    });
+    // Limited cards retain their place without competing with the hiding rule in the cascade.
+    def.rule({
+      when: (read) => read.get(toast.open) && !read.get(toast.limited),
+      style: tw('pointer-events-auto visible'),
     });
     def.rule({
       when: (read) =>
