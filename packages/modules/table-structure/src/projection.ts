@@ -1,4 +1,5 @@
 import type { A11ySemanticObjectRef } from '@proto.ui/core';
+import { firstAvailableColumn, occupyGrid, type GridInterval } from '@proto.ui/core/internal';
 import type { TableHeaderKind, TableStructureDiagnostic, TableStructureSnapshot } from './types';
 
 export type TableStructureCellInput = Readonly<{
@@ -25,7 +26,6 @@ export type TableStructureInput = Readonly<{
 }>;
 
 type Dimensions = Readonly<{ rowSpan: number; columnSpan: number }>;
-type Interval = { start: number; end: number };
 type MutableCell = {
   ref: A11ySemanticObjectRef;
   kind: 'column-header' | 'row-header' | 'cell';
@@ -85,7 +85,7 @@ export function projectTableStructure(input: TableStructureInput): TableStructur
     }
   }
 
-  const occupied = new Map<number, Interval[]>();
+  const occupied = new Map<number, GridInterval[]>();
   const placed = new Map<TableStructureCellInput, MutableCell>();
   const rows: { ref: A11ySemanticObjectRef; index: number; cells: MutableCell[] }[] = [];
   let columnCount = 0;
@@ -105,7 +105,7 @@ export function projectTableStructure(input: TableStructureInput): TableStructur
         diagnostics.push({ code: 'column-range-out-of-range', ref: inputCell.ref, row });
         continue;
       }
-      occupy(occupied, row, column, size.rowSpan, size.columnSpan);
+      occupyGrid(occupied, row, column, size.rowSpan, size.columnSpan);
       cursor = column + size.columnSpan;
       columnCount = Math.max(columnCount, cursor);
       const cell: MutableCell = {
@@ -216,57 +216,6 @@ export function projectTableStructure(input: TableStructureInput): TableStructur
     valid: diagnostics.length === 0,
     diagnostics,
   });
-}
-
-function firstAvailableColumn(
-  occupied: ReadonlyMap<number, readonly Interval[]>,
-  row: number,
-  start: number,
-  rowSpan: number,
-  columnSpan: number
-): number | null {
-  let column = start;
-  for (;;) {
-    const end = column + columnSpan;
-    if (!Number.isSafeInteger(end)) return null;
-    let next = column;
-    for (let offset = 0; offset < rowSpan; offset++) {
-      for (const interval of occupied.get(row + offset) ?? []) {
-        if (interval.end <= column) continue;
-        if (interval.start >= end) break;
-        next = Math.max(next, interval.end);
-        break;
-      }
-    }
-    if (next === column) return column;
-    column = next;
-  }
-}
-
-function occupy(
-  occupied: Map<number, Interval[]>,
-  row: number,
-  column: number,
-  rowSpan: number,
-  columnSpan: number
-): void {
-  const end = column + columnSpan;
-  for (let offset = 0; offset < rowSpan; offset++) {
-    const rowIndex = row + offset;
-    const intervals = occupied.get(rowIndex) ?? [];
-    let at = 0;
-    while (at < intervals.length && intervals[at]!.end < column) at++;
-    let start = column;
-    let mergedEnd = end;
-    while (at < intervals.length && intervals[at]!.start <= mergedEnd) {
-      const current = intervals[at]!;
-      start = Math.min(start, current.start);
-      mergedEnd = Math.max(mergedEnd, current.end);
-      intervals.splice(at, 1);
-    }
-    intervals.splice(at, 0, { start, end: mergedEnd });
-    occupied.set(rowIndex, intervals);
-  }
 }
 
 function freezeSnapshot(snapshot: {
