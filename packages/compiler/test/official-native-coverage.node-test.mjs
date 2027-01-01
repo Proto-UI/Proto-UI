@@ -425,6 +425,9 @@ const partsThatCallOnTheWayOut = [
   'liquid-glass',
   'shadcn',
 ].flatMap((library) => [
+  ...(library === 'base' ? ['base/toast/root'] : []),
+  `${library}/hover-card/content`,
+  `${library}/tooltip/content`,
   `${library}/autocomplete/trigger`,
   `${library}/combobox/trigger`,
   `${library}/combobox/chip-remove`,
