@@ -2,7 +2,7 @@ import { definePrototype, tw } from '@proto.ui/core';
 import { asSelectContent, SELECT_CONTEXT } from '@proto.ui/prototypes-base/select';
 import { SELECT_VISUAL_04 } from './visual-authoring';
 import { setupSelectStyle } from './style';
-import { SHADCN_STYLE_SCOPE } from '../style-scope';
+import { SHADCN_STYLE_SCOPE, SHADCN_STYLE_SCOPE_04 } from '../style-scope';
 import type { ShadcnSelectContentExposes, ShadcnSelectContentProps } from './types';
 
 const selectContent = definePrototype<ShadcnSelectContentProps, ShadcnSelectContentExposes>({
@@ -160,6 +160,7 @@ const selectContent = definePrototype<ShadcnSelectContentProps, ShadcnSelectCont
       compositionCommitted = false;
     });
     def.context.trySubscribe(SHADCN_STYLE_SCOPE, validateComposition);
+    def.context.trySubscribe(SHADCN_STYLE_SCOPE_04 as never, validateComposition);
     def.props.watchRaw(['styleProfile'], validateComposition);
   },
 });

@@ -142,20 +142,8 @@ export const SELECT_ITEM_SURFACE: Record<SelectTranslucentStyle, string> = {
 // would keep the check beside the text in an RTL row, where the text
 // starts at the inline end and the reserved space would be measured
 // on the wrong side of the matched Trigger width.
-const ITEM_INDICATOR_BASE =
+export const ITEM_INDICATOR_BASE =
   'pointer-events-none absolute end-2 flex shrink-0 items-center justify-center';
-/** Immutable recipe handles are shared between renders; Mira leaves sizing to the inner SVG. */
-export const SELECT_ITEM_INDICATOR_STYLE: Readonly<Record<ShadcnStyleId, StyleHandle>> = {
-  'new-york-v4': tw(ITEM_INDICATOR_BASE, 'size-3.5'),
-  vega: tw(ITEM_INDICATOR_BASE, 'size-4'),
-  nova: tw(ITEM_INDICATOR_BASE, 'size-4'),
-  maia: tw(ITEM_INDICATOR_BASE, 'size-4'),
-  lyra: tw(ITEM_INDICATOR_BASE, 'size-4'),
-  mira: tw(ITEM_INDICATOR_BASE),
-  luma: tw(ITEM_INDICATOR_BASE, 'size-4'),
-  sera: tw(ITEM_INDICATOR_BASE, 'size-4'),
-  rhea: tw(ITEM_INDICATOR_BASE, 'size-4'),
-};
 
 /** cn-select-group scroll margin and padding per pinned recipe. */
 export const SELECT_GROUP_STYLE: Record<SelectTranslucentStyle, string> = {
