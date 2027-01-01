@@ -19,14 +19,12 @@ import {
   type RunHandle,
 } from '@proto.ui/core';
 import { asAccessible } from '@proto.ui/hooks';
-import { asScrollAreaRoot } from '../scroll-area';
+import { asScrollAreaRoot, asScrollAreaViewport } from '../scroll-area';
 import { VIRTUAL_LIST_FAMILY } from './authoring';
 import virtualListContentProto, {
   asVirtualListContent as asVirtualListContentProto,
 } from './content.proto';
-import virtualListViewportProto, {
-  asVirtualListViewport as asVirtualListViewportProto,
-} from './viewport.proto';
+import virtualListViewportProto from './viewport.proto';
 import { createWindowedCollection } from './model';
 export * from './model';
 export { VIRTUAL_LIST_FAMILY };
@@ -95,15 +93,19 @@ export const virtualListRoot = definePrototype({
   name: 'base-virtual-list-root',
   setup: setupRoot,
 });
-export const asVirtualListViewport: AsHookCaller<
+// Preserve the old AsHook capture and native-rule registration for existing 0.3 skins.
+function setupViewport(def: DefHandle<VirtualListViewportProps, VirtualListViewportExposes>) {
+  asScrollAreaViewport();
+  def.anatomy.claim(VIRTUAL_LIST_FAMILY, { role: 'viewport' });
+}
+export const asVirtualListViewport = defineAsHook<
   VirtualListViewportProps,
   VirtualListViewportExposes,
   VirtualListViewportAsHookContract
-> = asVirtualListViewportProto as unknown as AsHookCaller<
-  VirtualListViewportProps,
-  VirtualListViewportExposes,
-  VirtualListViewportAsHookContract
->;
+>({
+  name: 'as-virtual-list-viewport',
+  setup: setupViewport,
+});
 export const virtualListViewport: Prototype<VirtualListViewportProps, VirtualListViewportExposes> =
   virtualListViewportProto as unknown as Prototype<
     VirtualListViewportProps,
