@@ -894,6 +894,42 @@
       "import": "./dist/slider/value.proto.js",
       "default": "./dist/slider/value.proto.js"
     },
+    "./slider/values-root/proto": {
+      "proto": "./src/slider/values-root.proto.ts",
+      "types": "./dist/slider/values-root.proto.d.ts",
+      "import": "./dist/slider/values-root.proto.js",
+      "default": "./dist/slider/values-root.proto.js"
+    },
+    "./slider/values-track/proto": {
+      "proto": "./src/slider/values-track.proto.ts",
+      "types": "./dist/slider/values-track.proto.d.ts",
+      "import": "./dist/slider/values-track.proto.js",
+      "default": "./dist/slider/values-track.proto.js"
+    },
+    "./slider/values-thumb/proto": {
+      "proto": "./src/slider/values-thumb.proto.ts",
+      "types": "./dist/slider/values-thumb.proto.d.ts",
+      "import": "./dist/slider/values-thumb.proto.js",
+      "default": "./dist/slider/values-thumb.proto.js"
+    },
+    "./slider/values-indicator/proto": {
+      "proto": "./src/slider/values-indicator.proto.ts",
+      "types": "./dist/slider/values-indicator.proto.d.ts",
+      "import": "./dist/slider/values-indicator.proto.js",
+      "default": "./dist/slider/values-indicator.proto.js"
+    },
+    "./slider/values-label/proto": {
+      "proto": "./src/slider/values-label.proto.ts",
+      "types": "./dist/slider/values-label.proto.d.ts",
+      "import": "./dist/slider/values-label.proto.js",
+      "default": "./dist/slider/values-label.proto.js"
+    },
+    "./slider/values-value/proto": {
+      "proto": "./src/slider/values-value.proto.ts",
+      "types": "./dist/slider/values-value.proto.d.ts",
+      "import": "./dist/slider/values-value.proto.js",
+      "default": "./dist/slider/values-value.proto.js"
+    },
     "./number-field": {
       "proto": "./src/number-field/index.ts",
       "types": "./dist/number-field/index.d.ts",
@@ -1636,13 +1672,12 @@
     "src/slider/track.proto.ts",
     "src/slider/types.ts",
     "src/slider/value.proto.ts",
-    "src/slider/values-collision.ts",
+    "src/slider/values-authoring.ts",
     "src/slider/values-indicator.proto.ts",
     "src/slider/values-label.proto.ts",
     "src/slider/values-numeric.ts",
-    "src/slider/values-part-setup.ts",
+    "src/slider/values-part.ts",
     "src/slider/values-root.proto.ts",
-    "src/slider/values-shared.ts",
     "src/slider/values-thumb.proto.ts",
     "src/slider/values-track.proto.ts",
     "src/slider/values-types.ts",
