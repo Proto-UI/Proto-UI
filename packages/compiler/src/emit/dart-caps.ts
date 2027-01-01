@@ -11,6 +11,7 @@ import {
   type Expr as IrExpr,
   type Stmt as IrStmt,
   type ValueType,
+  recordFields,
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import type { NameAllocator } from './names.ts';
@@ -182,6 +183,21 @@ export function lowerCapOpExpr(
       call(
         name(ctx.host.support('ProtoDateOptions')),
         options.fields.map((f) => ({ kind: 'named', name: f.name, value: sub(f.value) }))
+      ),
+    ]);
+  }
+  if (e.cap === 'number') {
+    const helper = { format: 'protoNumberText', parse: 'protoNumberFrom' }[e.op];
+    const options = e.args.at(-1)!;
+    return call(name(ctx.host.support(helper ?? 'protoCanFormat')), [
+      ...e.args.slice(0, -1).map(sub),
+      call(
+        name(ctx.host.support('ProtoNumberOptions')),
+        recordFields(options, ctx.dataOf(ctx.typeOf(options, env))).map(({ name, value }) => ({
+          kind: 'named',
+          name,
+          value: sub(value),
+        }))
       ),
     ]);
   }

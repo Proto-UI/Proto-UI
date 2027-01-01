@@ -993,6 +993,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
             this.#view?.publishView();
             if ($epoch_2 !== this.#epoch)
                 return;
+            this.#sync?.();
             this.#invalidate?.();
             $obs?.();
             if ($epoch_2 !== this.#epoch)
@@ -1006,6 +1007,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
             this.#view?.publishView();
             if ($epoch_2 !== this.#epoch)
                 return;
+            this.#sync?.();
             this.#invalidate?.();
             $obs_2?.();
             if ($epoch_2 !== this.#epoch)
@@ -1019,6 +1021,7 @@ class LiquidGlassTabsIndicator extends HTMLElement {
             this.#view?.publishView();
             if ($epoch_2 !== this.#epoch)
                 return;
+            this.#sync?.();
             this.#invalidate?.();
             $obs_3?.();
             if ($epoch_2 !== this.#epoch)

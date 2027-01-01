@@ -1,7 +1,7 @@
 /** Unary/binary operator and capability-operation expression lowering to Rust. */
-import { AUTHORING_DATE_OPTIONS } from '@proto.ui/core/internal';
+import { AUTHORING_DATE_OPTIONS, AUTHORING_NUMBER_OPTIONS } from '@proto.ui/core/internal';
 import type { BinOp, Expr, ValueType } from '../../ir.ts';
-import { LIST_OPERATIONS } from '../../ir.ts';
+import { LIST_OPERATIONS, recordFields } from '../../ir.ts';
 import { path, type Expr as R } from '../rust-ast.ts';
 import {
   rBin,
@@ -142,6 +142,51 @@ function formatDate(
   };
 }
 
+/** What a number is in a format, with its options as the support crate takes them. */
+function numberFormat(
+  e: Extract<Expr, { kind: 'capOp' }>,
+  env: RustEnv,
+  { types, expr, str }: OperatorContext
+): Val {
+  const options = e.args.at(-1)!;
+  const given = expr(options, env);
+  const fields = recordFields(options, types.data(given.t)).map((field) => {
+    const value = expr(field.value, env);
+    if (!field.optional)
+      return {
+        ...field,
+        e: rCall('Some', [value.t === 'number' || value.t === 'bool' ? value.e : str(value)]),
+      };
+    const place = value.e.kind === 'unary' && value.e.op === '&' ? value.e.expr : value.e;
+    return { ...field, e: value.t === 'text' ? rMethod(place, 'as_deref') : place };
+  });
+  const [helper, t] = (
+    { format: ['number_text', 'text'], parse: ['number_from', 'number'] } as const
+  )[e.op as 'format' | 'parse'] ?? ['can_format', 'bool'];
+  return {
+    e: rCall(`p::${helper}`, [
+      ...e.args.slice(0, -1).map((arg, i) => {
+        const value = expr(arg, env);
+        return i === 0 && e.op === 'format' ? value.e : str(value);
+      }),
+      rBorrow(
+        fields.length
+          ? {
+              kind: 'struct',
+              path: path('p::NumberOptions'),
+              fields: Object.keys(AUTHORING_NUMBER_OPTIONS).map((option) => ({
+                name: option.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`),
+                value: fields.find(({ name }) => name === option)?.e ?? rPath('None'),
+              })),
+            }
+          : rCall('p::NumberOptions::default')
+      ),
+    ]),
+    t,
+    owned: true,
+  };
+}
+
 export function storedCapabilityOp(
   e: Extract<Expr, { kind: 'capOp' }>,
   env: RustEnv,
@@ -156,6 +201,7 @@ export function storedCapabilityOp(
     };
   if (e.cap === 'value' && e.op === 'coalesce') return coalesce(e, env, ctx);
   if (e.cap === 'date' && e.op === 'format') return formatDate(e, env, ctx);
+  if (e.cap === 'number') return numberFormat(e, env, ctx);
   if (e.cap === 'anatomy' && lookup) return lookup(e, env, { expr, bor, own });
   const a = e.args.map((x) => expr(x, env));
   if (e.cap === 'text' && e.op === 'contains')

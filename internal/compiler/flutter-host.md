@@ -57,6 +57,7 @@ Inputs change during a build, while parts still move. An action that reads or ca
 
 - `null` and an omitted field both print as a nullable Dart type. `??` stays `??`.
 - `date.format` prints `protoFormatDate` from `proto_text.dart`. It writes English by itself. The hook `protoDateFormat` adds the languages of the application.
+- `number.format`, `parse` and `canFormat` print calls into `proto_number.dart` in the same way. Its hook is `protoNumberFormat`. What the hook writes is also what a text is read by.
 - A method with a result returns `ProtoActionDispatch<T>`. After the part has left, its outcome is `ended`.
 - `run.isCurrentView()` is `mounted`.
 - Flutter tells no `current` item, so an accessible `current` leaves a warning. A `grid` is a table: its cells need a row, and a row needs the table around it.
@@ -148,4 +149,4 @@ Positioning without an overlay or without an anchor is refused. `portal` and the
 - `controls.enter`, `leave` and `complete` lead the phases (`ProtoPresenceControls`). The target that an action chose holds until `present` changes. Without a mounted part they do nothing.
 - Target alignment is a warning. Each request is answered `unavailable` with the reason `unsupported-host`, once the action that asked is over. A Select in the mode `auto` then opens beside its trigger, and `item-aligned` stays closed. The middle end drops the operands that no native host reads.
 - `onUpdated` runs after a frame in which the mounted part was built again.
-- The `combobox` and `tooltip` roles are warnings: Flutter names both, but its own debug checks refuse them in every tree.
+- The `combobox`, `tooltip` and `spinbutton` roles are warnings: Flutter names all three, but its own debug checks refuse them in every tree.

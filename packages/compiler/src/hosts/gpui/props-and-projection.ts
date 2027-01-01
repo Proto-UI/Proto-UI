@@ -116,7 +116,7 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
   const required: Param[] = [];
   const inits = body.props.map((p, i) => {
     const id = b.propIds[i]!;
-    if (p.empty === 'fallback') return { name: id, value: rPath('None') };
+    if (p.empty) return { name: id, value: rPath('None') };
     if (p.default)
       return {
         name: id,
@@ -138,9 +138,11 @@ export function buildComponentDeclItems(ctx: GpuiComponentContext): Item[] {
           vis: 'pub',
           name: b.propIds[i]!,
           type:
-            p.empty === 'fallback'
-              ? rType('Option', [rType('Option', [ty(inputShape(b.unit.ir, p).inner)])])
-              : ty(p.type),
+            p.empty === 'accept'
+              ? rType('Option', [ty(inputShape(b.unit.ir, p).inner)])
+              : p.empty
+                ? rType('Option', [rType('Option', [ty(inputShape(b.unit.ir, p).inner)])])
+                : ty(p.type),
         })),
       },
     },
@@ -712,7 +714,7 @@ export function buildResolvePropsMethod(ctx: GpuiComponentContext): Item {
         path: path(`${N}ResolvedProps`),
         fields: body.props.map((p, i) => {
           const id = b.propIds[i]!;
-          if (p.empty !== 'fallback') return { name: id, value: rField(rPath('raw'), id) };
+          if (!p.empty) return { name: id, value: rField(rPath('raw'), id) };
           const { inner, presence } = inputShape(b.unit.ir, p);
           const makeDefaultVal = () =>
             presence
@@ -729,6 +731,7 @@ export function buildResolvePropsMethod(ctx: GpuiComponentContext): Item {
               { pat: nonePat, body: makeDefaultVal() },
             ],
           };
+          const some = (value: Expr) => (presence ? rCall('Some', [value]) : value);
           let guard: Expr | undefined;
           if (p.options) {
             guard = rMethod(
@@ -736,7 +739,7 @@ export function buildResolvePropsMethod(ctx: GpuiComponentContext): Item {
               'contains',
               [rBorrow(rMethod(rPath('v'), 'as_str'))]
             );
-          } else if (inner === 'number') {
+          } else if (inner === 'number' || p.empty === 'accept') {
             guard = p.constraints
               ? { kind: 'unary', op: '!', expr: rustNumberInvalid(rPath('v'), p.constraints) }
               : rMethod(rPath('v'), 'is_finite');
@@ -765,8 +768,11 @@ export function buildResolvePropsMethod(ctx: GpuiComponentContext): Item {
                 {
                   pat: somePat(somePat(rIdent('v'))),
                   ...(guard ? { guard } : {}),
-                  body: presence ? rCall('Some', [rPath('v')]) : rPath('v'),
+                  body: some(p.empty === 'accept' ? rCall('Some', [rPath('v')]) : rPath('v')),
                 },
+                ...(p.empty === 'accept'
+                  ? [{ pat: somePat(nonePat), body: some(rPath('None')) }]
+                  : []),
                 {
                   pat: guard ? somePat({ kind: 'wild' }) : somePat(nonePat),
                   body: fallbackExpr,

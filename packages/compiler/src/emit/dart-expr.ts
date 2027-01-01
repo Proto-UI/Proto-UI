@@ -102,7 +102,7 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
         return typeOf(e.then, env) ?? typeOf(e.else, env);
       case 'field': {
         const dt = dataOf(typeOf(e.value, env));
-        if (dt?.kind === 'presence') return dt.value;
+        if (dt?.kind === 'presence' || dt?.kind === 'nullable') return dt.value;
         if (dt?.kind === 'record') return dt.fields.find((f) => f.name === e.field)?.type;
         if (dt?.kind === 'tagged') {
           const hit = carriers(dt, e.field, caseOf(e.value, env))[0];
@@ -247,6 +247,7 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
       case 'call':
         return ctx.invoke(e.fn, e.args.map(sub), env);
       case 'unary':
+        if (e.op === 'not' && e.value.kind === 'hasValue') return isNull(sub(e.value.value), false);
         return { kind: 'unary', op: e.op === 'not' ? '!' : '-', expr: sub(e.value) };
       case 'hasValue':
         return isNull(sub(e.value), true);
@@ -302,9 +303,11 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
               : {}),
           };
         }
-        return e.value.kind === 'ref' && env?.promoted.has(e.value.id)
-          ? v
-          : { kind: 'postfix', op: '!', expr: v };
+        const there: Expr =
+          e.value.kind === 'ref' && env?.promoted.has(e.value.id)
+            ? v
+            : { kind: 'postfix', op: '!', expr: v };
+        return data.boxes(t) ? data.unboxed(there) : there;
       }
       case 'record':
         return call(
@@ -314,7 +317,8 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
       case 'tagged':
         if (dataOf(e.type)?.kind === 'tagged')
           return call(name(data.variant(e.type, e.tag).name), [sub(e.payload)]);
-        return e.tag === 'omitted' ? { kind: 'null' } : sub(e.payload);
+        if (e.tag === 'omitted') return { kind: 'null' };
+        return data.boxes(e.type) ? data.boxed(sub(e.payload)) : sub(e.payload);
       case 'list': {
         const isNumberList = dataOf(e.type)?.kind === 'number-list';
         const elemType = { name: isNumberList ? 'double' : 'String' };
@@ -409,7 +413,8 @@ export function createDartExprLowerer(ctx: DartExprContext): DartExprLowerer {
         if (dt?.kind === 'record') return true;
         if (dt?.kind === 'tagged')
           return e.field === dt.discriminant || Boolean(caseOf(e.value, env));
-        if (dt?.kind === 'presence') return e.value.kind === 'ref' && env.promoted.has(e.value.id);
+        if (dt?.kind === 'presence' || dt?.kind === 'nullable')
+          return e.value.kind === 'ref' && env.promoted.has(e.value.id);
         return false;
       }
       default:

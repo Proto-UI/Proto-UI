@@ -94,12 +94,31 @@ export class DartData {
     return { name: inner?.kind === 'number-list' ? 'double' : 'String' };
   }
 
+  /**
+   * Whether `t` is a value that may be left out and may also be null. Dart has one null, so a
+   * record of one field holds what is there: `null` is left out, and `(null,)` is the value null.
+   */
+  boxes(t: ValueType | undefined): boolean {
+    const dt = this.data(t);
+    return dt?.kind === 'presence' && this.data(dt.value)?.kind === 'nullable';
+  }
+
+  /** The record that holds `value`, and the value that the record `box` holds. */
+  boxed(value: Expr): Expr {
+    return { kind: 'record', items: [value] };
+  }
+  unboxed(box: Expr): Expr {
+    return member(box, '$1');
+  }
+
   /** The Dart type of `t`; naming a record or tagged type declares its class. */
   type(t: ValueType): Type {
     const dt = this.data(t);
     if (!dt) return this.#scalar(t);
     if (dt.kind === 'part') return this.#foreign.part!(dt);
     if (dt.kind === 'parts') return { name: 'List', args: [this.#foreign.part!(dt)] };
+    if (dt.kind === 'presence' && this.boxes(t))
+      return { name: '', fields: [this.type(dt.value)], nullable: true };
     if (dt.kind === 'presence' || dt.kind === 'optional' || dt.kind === 'nullable')
       return { ...this.type(dt.value), nullable: true };
     if (dt.kind === 'text-list') return { name: 'List', args: [{ name: 'String' }] };
@@ -151,7 +170,11 @@ export class DartData {
     const right = name('right');
     const none: Expr = { kind: 'null' };
     const some = (value: Expr): Expr => ({ kind: 'binary', op: '!=', left: value, right: none });
-    const type = { ...this.type(t), nullable: true };
+    const box = dt.kind === 'nullable';
+    const type: Type = box
+      ? { name: '', fields: [this.type(t)], nullable: true }
+      : { ...this.type(t), nullable: true };
+    const held = (value: Expr) => (box ? this.unboxed(value) : value);
     this.#sameDecls.push({
       kind: 'fn',
       ret: { name: 'bool' },
@@ -162,7 +185,7 @@ export class DartData {
       ],
       body: or(
         and(eq(left, none), eq(right, none)),
-        and(and(some(left), some(right)), call(name(this.same(t)), [left, right]))
+        and(and(some(left), some(right)), call(name(this.same(t)), [held(left), held(right)]))
       ),
     });
     return helper;

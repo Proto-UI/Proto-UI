@@ -24,6 +24,8 @@ import {
   STRICT_SOURCE,
   MIXED_SOURCE,
   CONSTRAINED_FALLBACK_SOURCE,
+  NULLABLE_SOURCE,
+  NULLABLE_STEPS,
 } from './fixtures/fallback-props.mjs';
 
 const require = createRequire(import.meta.url);
@@ -296,9 +298,19 @@ test('Producer accepts empty:fallback with valid default and rejects missing def
       /requires a default/,
     ],
     [
-      'unknown empty mode',
+      'accept on another type',
       `def.props.define({ active: { type: 'boolean', default: false, empty: 'accept' } as any });`,
-      /empty must be one of: fallback/,
+      /with empty: 'accept' requires a number without constraints/,
+    ],
+    [
+      'unknown empty mode of a prop',
+      `def.props.define({ active: { type: 'boolean', default: false, empty: 'keep' } as any });`,
+      /empty must be one of: fallback, accept/,
+    ],
+    [
+      'accept beside constraints',
+      `def.props.define({ count: { type: 'number', default: 1, constraints: { min: 0 }, empty: 'accept' } as any });`,
+      /with empty: 'accept' requires a number without constraints/,
     ],
     [
       'empty fallback on fixed-instance prop',
@@ -801,6 +813,38 @@ test('An optional prop with empty:fallback keeps its last accepted value until t
     });
   for (const extra of [{ controlMode: 'fixed-instance' }, {}])
     await assert.rejects(mountAdapter('react', declare(extra), {}), /fixed-instance/);
+});
+
+test('A number with empty:accept takes null as a value of its own on every host', async () => {
+  const ir = produce(NULLABLE_SOURCE, 'NullableNumbers');
+  const prototype = await evaluatePrototype(NULLABLE_SOURCE);
+  const [[first], ...steps] = NULLABLE_STEPS;
+  for (const [target, emit] of [
+    ['react', emitReact],
+    ['vue3', emitVue3],
+    ['vue2', emitVue2],
+    ['web-components', emitWebComponents],
+    ['adapter react', undefined],
+    ['adapter web-components', undefined],
+  ]) {
+    const mounted = emit
+      ? await mountCompiled(target, emit(ir), 'NullableNumbers', first)
+      : await mountAdapter(target.slice('adapter '.length), prototype, first);
+    assert.equal(mounted.text(), NULLABLE_STEPS[0][1], `${target} first`);
+    for (const [props, expected] of steps) {
+      if (mounted.replaceProps) await mounted.replaceProps(props);
+      else for (const [key, value] of Object.entries(props)) await mounted.setProp(key, value);
+      assert.equal(mounted.text(), expected, `${target} ${String(Object.values(props))}`);
+    }
+    if (emit) {
+      const handle = mounted.handle();
+      assert.deepEqual(handle.hold(4), { status: 'committed', value: 5 }, target);
+      assert.equal(handle.held, 4, target);
+      assert.deepEqual(handle.hold(null), { status: 'committed', value: -1 }, target);
+      assert.equal(handle.held, null, target);
+    }
+    await mounted.dispose();
+  }
 });
 
 test('bindAuthoring delegates mount-time InputRejection to onInputRejection without crashing React root', async () => {

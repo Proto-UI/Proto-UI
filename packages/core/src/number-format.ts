@@ -1,63 +1,35 @@
-import type { NumberFieldFormatOptions } from './types';
+import type { NumberFormatOptions } from './authoring-types';
 
-export type NumberFieldParseResult =
-  | { kind: 'number'; value: number }
-  | { kind: 'empty' }
-  | { kind: 'invalid' };
-export type NumberFieldFormat = {
-  invalid: boolean;
-  format(value: number | null): string;
-  parse(text: string): NumberFieldParseResult;
-};
-const INVALID: NumberFieldParseResult = { kind: 'invalid' };
-const plain = (invalid = false): NumberFieldFormat => ({
-  invalid,
-  format: (value) => (value === null ? '' : String(value)),
+interface NumberFormat {
+  readonly valid: boolean;
+  format(value: number): string;
+  /** NaN when the text is no number in this format. */
+  parse(text: string): number;
+}
+
+const plain = (valid: boolean): NumberFormat => ({
+  valid,
+  format: String,
   parse(text) {
     const input = text.trim();
-    if (!input) return { kind: 'empty' };
-    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(input)) return INVALID;
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(input)) return NaN;
     const value = Number(input);
-    return Number.isFinite(value) ? { kind: 'number', value } : INVALID;
+    return Number.isFinite(value) ? value : NaN;
   },
 });
-const optionKeys: readonly string[] = [
-  'style',
-  'currency',
-  'currencyDisplay',
-  'currencySign',
-  'useGrouping',
-  'minimumIntegerDigits',
-  'minimumFractionDigits',
-  'maximumFractionDigits',
-  'minimumSignificantDigits',
-  'maximumSignificantDigits',
-  'signDisplay',
-];
 // Direction marks are presentation, not number syntax. Space grouping has the
 // same meaning when copied from narrow/no-break-space formatted output.
 const clean = (text: string) =>
   text.replace(/[\u061c\u200e\u200f]/g, '').replace(/[\u00a0\u202f]/g, ' ');
 
-/** Pure portable format/parse policy. No editor, selection or host objects. */
-export function createNumberFieldFormat(
-  locale?: string | null,
-  options?: NumberFieldFormatOptions | null
-): NumberFieldFormat {
-  if (!locale && !options) return plain();
+/** A format of one language. Text that no such format can read or write stays as JavaScript has it. */
+function createNumberFormat(locale: string, options: NumberFormatOptions): NumberFormat {
+  const stated = Object.entries(options).filter(([, value]) => value !== undefined);
+  if (!locale && !stated.length) return plain(true);
   try {
-    if (
-      options &&
-      (typeof options !== 'object' ||
-        Array.isArray(options) ||
-        Object.keys(options).some((key) => !optionKeys.includes(key)) ||
-        (options.style !== undefined &&
-          !['decimal', 'currency', 'percent'].includes(options.style)))
-    )
-      return plain(true);
     const formatter = new Intl.NumberFormat(locale || 'en-US', {
-      ...(!options?.style || options.style === 'decimal' ? { maximumFractionDigits: 20 } : {}),
-      ...options,
+      ...(!options.style || options.style === 'decimal' ? { maximumFractionDigits: 20 } : {}),
+      ...(Object.fromEntries(stated) as Intl.NumberFormatOptions),
     });
     const resolved = formatter.resolvedOptions();
     // Numeric symbols and group widths can depend on style, not only locale:
@@ -120,18 +92,17 @@ export function createNumberFieldFormat(
       }
       return result;
     };
-    const numeric = (text: string, negative = false): NumberFieldParseResult => {
+    const numeric = (text: string): number => {
       let source = parseDigits(text);
+      let negative = false;
       if (source.startsWith(minus) || source.startsWith('-') || source.startsWith('\u2212')) {
-        if (negative) return INVALID;
         negative = true;
         source = source.slice(source.startsWith(minus) ? minus.length : 1);
       } else if (source.startsWith('+')) {
-        if (negative) return INVALID;
         source = source.slice(1);
       }
       const parts = source.split(decimal);
-      if (parts.length > 2) return INVALID;
+      if (parts.length > 2) return NaN;
       const [integer, fraction] = parts;
       // String.split always supplies a first element, including for an empty string.
       const chunks = integer!.split(group);
@@ -143,48 +114,69 @@ export function createNumberFieldFormat(
           chunks[0]!.length < 1 ||
           chunks[0]!.length > secondary)
       )
-        return INVALID;
+        return NaN;
       const whole = chunks.join('');
-      if (!/^\d*$/.test(whole) || (fraction !== undefined && !/^\d*$/.test(fraction)))
-        return INVALID;
-      if (!whole && !fraction) return INVALID;
+      if (!/^\d*$/.test(whole) || (fraction !== undefined && !/^\d*$/.test(fraction))) return NaN;
+      if (!whole && !fraction) return NaN;
       const scaled = Number(`${negative ? '-' : ''}${whole || '0'}.${fraction ?? ''}`);
       const value = resolved.style === 'percent' ? scaled / 100 : scaled;
-      return Number.isFinite(value) ? { kind: 'number', value } : INVALID;
+      return Number.isFinite(value) ? value : NaN;
     };
     return {
-      invalid: false,
-      format: (value) => (value === null ? '' : formatter.format(value)),
+      valid: true,
+      format: (value) => (Number.isFinite(value) ? formatter.format(value) : String(value)),
       parse(text) {
         const source = clean(text).trim();
-        if (!source) return { kind: 'empty' };
         // Raw localized digits are useful while editing currency/percent fields.
         const raw = numeric(source);
-        if (raw.kind === 'number') return raw;
+        if (!Number.isNaN(raw)) return raw;
         const characters = [...source];
         const isDigit = (char: string) => digits.has(char) || /^[0-9\uff10-\uff19]$/.test(char);
         const first = characters.findIndex(isDigit);
-        if (first < 0) return INVALID;
+        if (first < 0) return NaN;
         let last = characters.length - 1;
         while (last >= first && !isDigit(characters[last]!)) last--;
-        if (last < first) return INVALID;
+        if (last < first) return NaN;
         const result = numeric(characters.slice(first, last + 1).join(''));
-        if (result.kind !== 'number') return INVALID;
+        if (Number.isNaN(result)) return NaN;
         const actualPrefix = characters.slice(0, first).join('');
         const actualSuffix = characters.slice(last + 1).join('');
         // Validate the exact affixes for this value, including locale plural
         // currency names and accounting signs. Arbitrary adornments are never
         // stripped into another valid number.
         for (const sign of [1, -1]) {
-          const value = sign * result.value;
+          const value = sign * result;
           const expected = affixes(value);
-          if (actualPrefix === expected.prefix && actualSuffix === expected.suffix)
-            return { kind: 'number', value };
+          if (actualPrefix === expected.prefix && actualSuffix === expected.suffix) return value;
         }
-        return INVALID;
+        return NaN;
       },
     };
   } catch {
-    return plain(true);
+    return plain(false);
   }
 }
+
+/** The formats in use. Building one is expensive, and a page needs few. */
+const formats = new Map<string, NumberFormat>();
+function numberFormat(locale: string, options: NumberFormatOptions): NumberFormat {
+  const key = JSON.stringify([locale, options]);
+  let format = formats.get(key);
+  if (!format) {
+    if (formats.size >= 32) formats.clear();
+    formats.set(key, (format = createNumberFormat(locale, options)));
+  }
+  return format;
+}
+
+/** `value` in the words of `locale`. Without a locale and options it is the text of JavaScript. */
+export const formatNumber = (value: number, locale: string, options: NumberFormatOptions): string =>
+  numberFormat(locale, options).format(value);
+
+/** The number that `text` writes in that format, or NaN. Digits without their adornments count too. */
+export const parseNumber = (text: string, locale: string, options: NumberFormatOptions): number =>
+  numberFormat(locale, options).parse(text);
+
+/** Whether there is such a format. Without one a number is written and read as JavaScript does. */
+export const canFormatNumber = (locale: string, options: NumberFormatOptions): boolean =>
+  numberFormat(locale, options).valid;

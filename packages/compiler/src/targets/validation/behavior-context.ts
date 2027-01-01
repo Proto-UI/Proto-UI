@@ -138,7 +138,7 @@ export function declaredTags(
   scope: BehaviorScope
 ): readonly string[] {
   const type = dataTypeOf(state, scope.paths.get(id)?.type);
-  return type?.kind === 'presence'
+  return type?.kind === 'presence' || type?.kind === 'nullable'
     ? ['omitted', 'present']
     : type?.kind === 'tagged'
       ? type.cases.map((arm) => arm.tag)

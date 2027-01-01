@@ -531,6 +531,7 @@ export interface ProducerHost {
   ): IR.DataRef;
   internPart(kind: 'part' | 'parts', family: string, role: string, at: ts.Node): IR.DataRef;
   internPresence(value: IR.ValueType, source: IR.SourceSpan): IR.DataRef;
+  internNullable(value: IR.ValueType, source: IR.SourceSpan): IR.DataRef;
   internTextList(source: IR.SourceSpan): IR.DataRef;
   internNumberList(source: IR.SourceSpan): IR.DataRef;
   lowerType(type: ts.Type, node: ts.Node, widen?: boolean, active?: Set<ts.Type>): IR.ValueType;

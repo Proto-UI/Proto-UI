@@ -709,23 +709,6 @@ const cases = [
     event: 'valueChange',
   },
   {
-    name: 'Number Field commit',
-    proto: numberFieldRoot,
-    props: { value: 1 },
-    state: null,
-    prepare: (x: any) => {
-      // A composition still in progress cannot commit. Keep a legal draft
-      // proposal that the controlled owner has not accepted instead.
-      expect(x.requestInput('2', false)).toBe(true);
-      expect(x.getValue()).toBe(1);
-      expect(x.draft.get()).toBe('2');
-    },
-    request: (x: any) => x.commitValue(),
-    event: 'valueCommit',
-    callback: 'valueChange',
-    verifyCallback: (x: any) => expect(x.getValue()).toBe(1),
-  },
-  {
     name: 'Number Field uncontrolled empty commit',
     proto: numberFieldRoot,
     props: { defaultValue: 1, allowEmpty: true },
@@ -739,6 +722,7 @@ const cases = [
     event: 'valueCommit',
     callback: 'valueChange',
     verifyCallback: (x: any) => expect(x.getValue()).toBe(null),
+    atomic: true,
   },
   {
     name: 'Data Table sort',

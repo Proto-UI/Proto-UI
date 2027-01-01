@@ -2,9 +2,9 @@
  * Capability operation expression typing and capability command call validation
  * for Component IR behaviors.
  */
-import { AUTHORING_DATE_OPTIONS } from '@proto.ui/core/internal';
+import { AUTHORING_DATE_OPTIONS, AUTHORING_NUMBER_OPTIONS } from '@proto.ui/core/internal';
 import { CAPABILITY_REGISTRY } from '../../capabilities.ts';
-import { LIST_OPERATIONS, listItemType } from '../../ir.ts';
+import { LIST_OPERATIONS, NUMBER_OPERATIONS, listItemType } from '../../ir.ts';
 import type { DataType, Expr, SourceSpan, Stmt, ValueType } from '../../ir.ts';
 import {
   checkArity,
@@ -34,6 +34,9 @@ export type ExprTypeEvaluator = (e: Expr, scope: BehaviorScope, src: SourceSpan)
 const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'value.null': 0,
   'date.format': 3,
+  'number.format': 3,
+  'number.parse': 3,
+  'number.canFormat': 2,
   ...Object.fromEntries(
     Object.entries(LIST_OPERATIONS).map(([op, { args }]) => [`list.${op}`, args.length])
   ),
@@ -167,6 +170,21 @@ export function checkCapOpExpr(
         return bad(`Invalid ${field.name} option.`);
     }
     return 'text';
+  }
+  if (e.cap === 'number' && Object.hasOwn(NUMBER_OPERATIONS, e.op)) {
+    const { takes: first, gives } = NUMBER_OPERATIONS[e.op as keyof typeof NUMBER_OPERATIONS];
+    takes(0, ...first);
+    const options = dataTypeOf(state, args[first.length]!);
+    if (options?.kind !== 'record') return bad('Expected a number format options record.');
+    for (const { name, type } of options.fields) {
+      if (!Object.hasOwn(AUTHORING_NUMBER_OPTIONS, name))
+        return bad(`Unknown number format option ${name}.`);
+      const expected = AUTHORING_NUMBER_OPTIONS[name as keyof typeof AUTHORING_NUMBER_OPTIONS];
+      const literal = dataTypeOf(state, type)?.kind === 'text-literal';
+      if (type !== expected && !(expected === 'text' && literal))
+        return bad(`Expected ${expected} for ${name}.`);
+    }
+    return gives;
   }
   if (op === 'view.isCurrent') {
     if (isComputesPhase(state))

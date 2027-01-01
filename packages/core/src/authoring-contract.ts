@@ -283,7 +283,7 @@ export function motionSizeError(options: { scale?: unknown; grow?: unknown }): s
 }
 
 /** Opt-in C-PROPS-0009 empty/invalid fallback mode for 0.4 `def.props.define` descriptors. */
-export const AUTHORING_PROP_EMPTY_MODES = ['fallback'] as const;
+export const AUTHORING_PROP_EMPTY_MODES = ['fallback', 'accept'] as const;
 
 export type AuthoringPropEmptyMode = (typeof AUTHORING_PROP_EMPTY_MODES)[number];
 
@@ -306,6 +306,20 @@ export const AUTHORING_DATE_OPTIONS = {
   year: ['numeric', '2-digit'],
   month: ['numeric', '2-digit', 'long', 'short', 'narrow'],
   day: ['numeric', '2-digit'],
+} as const;
+
+export const AUTHORING_NUMBER_OPTIONS = {
+  style: 'text',
+  currency: 'text',
+  currencyDisplay: 'text',
+  currencySign: 'text',
+  useGrouping: 'bool',
+  minimumIntegerDigits: 'number',
+  minimumFractionDigits: 'number',
+  maximumFractionDigits: 'number',
+  minimumSignificantDigits: 'number',
+  maximumSignificantDigits: 'number',
+  signDisplay: 'text',
 } as const;
 
 export const AUTHORING_DEF_METHODS = [
@@ -360,6 +374,7 @@ export const AUTHORING_PORTABLE_VALUE_EXPORTS = [
   'equals',
   'data',
   'date',
+  'number',
   'text',
   'list',
   'createContextKey',
@@ -394,6 +409,8 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'DataShape',
   'DateOperations',
   'DateFormatOptions',
+  'NumberFormatOptions',
+  'NumberOperations',
   'CallbackList',
   'TextOperations',
   'ListOperations',
@@ -616,6 +633,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
     ControlLabel: ['label', 'target'] as const,
     DataOperations: ['admit'] as const,
     DateOperations: ['format'] as const,
+    NumberOperations: ['format', 'parse', 'canFormat'] as const,
     CallbackList: ['subscribe', 'dispatch'] as const,
     TextOperations: [
       'utf16Length',
