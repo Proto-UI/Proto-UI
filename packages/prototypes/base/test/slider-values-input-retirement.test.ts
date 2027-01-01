@@ -46,6 +46,10 @@ async function fixture() {
       prototypeName: proto.name,
       getRawProps: () => raw,
       schedule: (task) => task(),
+      scheduleDelay(duration, task) {
+        const timer = setTimeout(task, duration);
+        return { cancel: () => clearTimeout(timer) };
+      },
       commit: (_change, signal) => signal?.done(),
       onRuntimeReady(w) {
         w.attach('anatomy', [
