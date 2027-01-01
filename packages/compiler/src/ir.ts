@@ -70,6 +70,32 @@ export type DataType = WithSource &
     | { kind: 'tagged'; discriminant: string; cases: readonly TaggedCase[] }
   );
 
+/** What the operations on the writing of a number take before their options, and what they give. */
+export const NUMBER_OPERATIONS = {
+  format: { takes: ['number', 'text'], gives: 'text' },
+  parse: { takes: ['text', 'text'], gives: 'number' },
+  canFormat: { takes: ['text'], gives: 'bool' },
+} as const;
+
+/** The fields that a record value gives, each as an expression of its own. */
+export function recordFields(
+  record: Expr,
+  type: DataType | undefined
+): readonly { name: string; value: Expr; optional?: boolean }[] {
+  const declared = type?.kind === 'record' ? type.fields : [];
+  if (record.kind === 'record')
+    return record.fields.map(({ name, value, omitAbsent }) => ({
+      name,
+      value,
+      optional: omitAbsent,
+    }));
+  return declared.map(({ name, optional }) => ({
+    name,
+    value: { kind: 'field', value: record, field: name },
+    optional,
+  }));
+}
+
 /** What a list operation takes and gives. `items` operations accept number lists too. */
 export interface ListOperation {
   readonly args: readonly ('list' | 'item' | 'number')[];

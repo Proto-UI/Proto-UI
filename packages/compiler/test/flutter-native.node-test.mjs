@@ -21,6 +21,7 @@ import test from 'node:test';
 import { analyzeComponent } from '../src/middle.ts';
 import { readBaseline } from './golden/archive.mjs';
 import { flutter, sdk } from './fixtures/flutter-sdk.mjs';
+import { numberWords, numberWordsDart } from './fixtures/number-words.mjs';
 import { listPosition, listPositionDart } from './fixtures/list-position.mjs';
 import { externBindings } from './golden/harness.mjs';
 
@@ -1558,6 +1559,16 @@ void main() {
   ]);
   assert.equal(tested.status, 0, tested.stdout + tested.stderr);
   t.diagnostic(tested.stdout.trim().split('\n').at(-1));
+});
+
+test('a number is written and read in a format in Dart as on the Web', async (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  writeFileSync(path.join(env.dir, 'lib/number_words.dart'), emitFlutter(numberWords()));
+  env.ok(env.dart, ['analyze', '--fatal-infos', 'lib']);
+  writeFileSync(path.join(env.dir, 'test/number_words_test.dart'), numberWordsDart());
+  env.ok(flutter, ['--suppress-analytics', 'test', 'test/number_words_test.dart']);
 });
 
 test('list operations by position report in Dart what they report on every target', async (t) => {

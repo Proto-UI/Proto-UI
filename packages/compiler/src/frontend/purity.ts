@@ -234,6 +234,7 @@ export function checkPureCallable(
             iface === 'DataOperations' ||
             iface === 'TextOperations' ||
             iface === 'DateOperations' ||
+            iface === 'NumberOperations' ||
             iface === 'ListOperations' ||
             (ts.isFunctionDeclaration(callee) && /^(equals|tw)$/.test(callee.name?.text ?? ''));
           if (!ok)

@@ -6,7 +6,7 @@ import {
   isOverlaySurface,
   type CapabilityKind,
 } from '../capabilities.ts';
-import { hasTsOperation, LIST_SUPPORT } from '../emit/typescript-ast.ts';
+import { hasTsOperation, OPERATION_SUPPORT } from '../emit/typescript-ast.ts';
 import {
   hasSlot,
   inputShape,
@@ -523,7 +523,7 @@ const loweredOp = (op: string): boolean =>
   op === 'data.admit' ||
   hasTsOperation(op) ||
   op === 'view.isCurrent' ||
-  Object.hasOwn(LIST_SUPPORT, op) ||
+  Object.hasOwn(OPERATION_SUPPORT, op) ||
   ANATOMY_OPS.has(op) ||
   FOCUS_ROVING_OPS.has(op) ||
   PRESENCE_OPS.has(op) ||

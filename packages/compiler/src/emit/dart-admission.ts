@@ -19,6 +19,9 @@ const SCALARS = new Set<ValueType>(['bool', 'number', 'text']);
 /** Capability operations an expression may read here. */
 const OPERATIONS = new Set([
   'date.format',
+  'number.format',
+  'number.parse',
+  'number.canFormat',
   'value.null',
   'value.coalesce',
   'view.isCurrent',

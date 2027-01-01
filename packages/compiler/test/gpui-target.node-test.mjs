@@ -50,6 +50,7 @@ import {
   officialPart,
 } from './fixtures/authoring-source.mjs';
 import { NULLABLE_PROPS, NULLABLE_TEXT } from './fixtures/fallback-props.mjs';
+import { numberWords, numberWordsRust } from './fixtures/number-words.mjs';
 import { listPosition, listPositionRust } from './fixtures/list-position.mjs';
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
@@ -983,6 +984,9 @@ test('external Rust consumer renders and interacts with generated views in headl
   writeFileSync(join(crate, 'tests', 'list_position', 'cases.rs'), listPositionRust(), {
     flag: 'wx',
   });
+  writeFileSync(join(crate, 'tests', 'number_words', 'cases.rs'), numberWordsRust(), {
+    flag: 'wx',
+  });
   const tabsFile = 'context-owned-async-tabs.proto.ts.txt';
   const tabsOwner = authoredSource(tabsFile, 'AsyncTabsOwner', 'default');
   const tabsPanel = authoredSource(tabsFile, 'AsyncTabPanel', 'AsyncTabPanel');
@@ -1193,6 +1197,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['equals_parity', equalsParity.component],
     ['utf16_order', utf16Order.component],
     ['list_position', positions.component],
+    ['number_words', numberWords()],
     ['bidi_text', bidiText.component],
     ['literal_values', literal.component],
     [

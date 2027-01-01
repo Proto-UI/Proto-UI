@@ -32,6 +32,7 @@ pub mod styled_context_reader;
 pub mod keyed_loader;
 pub mod keyed_task_owner;
 pub mod list_position;
+pub mod number_words;
 pub mod literal_values;
 pub mod labelled_button;
 pub mod lifecycle_counter;

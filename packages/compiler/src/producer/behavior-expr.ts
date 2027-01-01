@@ -7,7 +7,7 @@ import { internAdmission } from './types-and-decls.ts';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import { contextLocation, isActionContext } from './action-context.ts';
 import { isCanonicalTsPath, PRELUDE_PATH, staticPropertyName, unwrap } from '../frontend.ts';
-import { LIST_OPERATIONS, listItemType, lookupDataType } from '../ir.ts';
+import { LIST_OPERATIONS, NUMBER_OPERATIONS, listItemType, lookupDataType } from '../ir.ts';
 import type * as IR from '../ir.ts';
 import {
   BIN_OPS,
@@ -637,6 +637,12 @@ function lowerCallExpr(
         (arg, i) => lowerExpr(env, arg, i < 2 ? 'text' : undefined).expr
       );
       return capExpr(env, expr, 'date', method, args, 'text');
+    }
+    if (host.authName(recv) === 'number' && Object.hasOwn(NUMBER_OPERATIONS, method)) {
+      const { takes, gives } = NUMBER_OPERATIONS[method as keyof typeof NUMBER_OPERATIONS];
+      checkArguments(expr, takes.length + 1);
+      const args = expr.arguments.map((arg, i) => lowerExpr(env, arg, takes[i]).expr);
+      return capExpr(env, expr, 'number', method, args, gives);
     }
     if (host.authName(recv) === 'text') {
       if (

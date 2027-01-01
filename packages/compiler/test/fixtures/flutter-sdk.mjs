@@ -27,6 +27,7 @@ export const sdk = (t) => {
     'proto_overlay.dart',
     'proto_scroll.dart',
     'proto_text.dart',
+    'proto_number.dart',
   ])
     copyFileSync(
       new URL(`../../support/flutter/${file}`, import.meta.url),

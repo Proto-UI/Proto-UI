@@ -50,6 +50,34 @@ export type DateFormatOptions = Ro<{
 export interface DateOperations {
   format(civilDate: string, locale: string, options: DateFormatOptions): string;
 }
+/** How a number is written, with the values of `Intl.NumberFormat`. */
+export type NumberFormatOptions = Ro<{
+  /** `decimal`, `currency` or `percent`. */
+  style?: string;
+  /** The code of ISO 4217; a currency style needs one. */
+  currency?: string;
+  /** `symbol`, `narrowSymbol`, `code` or `name`. */
+  currencyDisplay?: string;
+  /** `standard` or `accounting`. */
+  currencySign?: string;
+  useGrouping?: boolean;
+  minimumIntegerDigits?: number;
+  minimumFractionDigits?: number;
+  maximumFractionDigits?: number;
+  minimumSignificantDigits?: number;
+  maximumSignificantDigits?: number;
+  /** `auto`, `always`, `never`, `exceptZero` or `negative`. */
+  signDisplay?: string;
+}>;
+export interface NumberOperations {
+  /** `value` in the words of `locale`. Without a locale and options it is the text of JavaScript. */
+  format(value: number, locale: string, options: NumberFormatOptions): string;
+  /** The number that `text` writes in that format, with or without its adornments, or NaN. */
+  parse(text: string, locale: string, options: NumberFormatOptions): number;
+  /** Whether there is such a format. Without one a number is written and read as in JavaScript. */
+  canFormat(locale: string, options: NumberFormatOptions): boolean;
+}
+export declare const number: NumberOperations;
 export interface CallbackList<Args extends readonly unknown[]> {
   subscribe(callback: (run: ActionContext, ...args: Args) => void): boolean;
   dispatch(run: ActionContext, ...args: Args): void;

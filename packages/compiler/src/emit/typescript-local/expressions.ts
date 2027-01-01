@@ -16,7 +16,7 @@ import {
   call,
   factory as f,
   identifier as id,
-  LIST_SUPPORT,
+  OPERATION_SUPPORT,
   plainNode,
   lowerExpression,
   member,
@@ -164,7 +164,7 @@ export function lowerBodyExpression(
             'View ownership requires an action lease.'
           )
         );
-      const operation = LIST_SUPPORT[`${expr.cap}.${expr.op}`];
+      const operation = OPERATION_SUPPORT[`${expr.cap}.${expr.op}`];
       if (operation)
         return call(
           id(imports.add('@proto.ui/compiler/support/values', operation, operation)),

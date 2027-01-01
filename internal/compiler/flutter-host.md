@@ -57,6 +57,7 @@ Inputs change during a build, while parts still move. An action that reads or ca
 
 - `null` and an omitted field both print as a nullable Dart type. `??` stays `??`.
 - `date.format` prints `protoFormatDate` from `proto_text.dart`. It writes English by itself. The hook `protoDateFormat` adds the languages of the application.
+- `number.format`, `parse` and `canFormat` print calls into `proto_number.dart` in the same way. Its hook is `protoNumberFormat`. What the hook writes is also what a text is read by.
 - A method with a result returns `ProtoActionDispatch<T>`. After the part has left, its outcome is `ended`.
 - `run.isCurrentView()` is `mounted`.
 - Flutter tells no `current` item, so an accessible `current` leaves a warning. A `grid` is a table: its cells need a row, and a row needs the table around it.

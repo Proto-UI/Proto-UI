@@ -607,8 +607,11 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
   'list.withoutAll': filterTextList(false),
   'list.indexOf': ([values, item]) => call(member(values!, 'indexOf'), [item!]),
 };
-/** List operations that call a function of `support/values`. */
-export const LIST_SUPPORT: Readonly<Record<string, string>> = {
+/** Operations that call a function of `support/values`. */
+export const OPERATION_SUPPORT: Readonly<Record<string, string>> = {
+  'number.format': 'formatNumber',
+  'number.parse': 'parseNumber',
+  'number.canFormat': 'canFormatNumber',
   'list.at': 'listAt',
   'list.with': 'listWith',
   'list.withoutAt': 'listWithoutAt',

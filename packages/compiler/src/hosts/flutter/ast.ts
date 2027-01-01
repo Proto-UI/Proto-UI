@@ -61,6 +61,7 @@ export interface FlutterImportFlags {
   usesSupport: boolean;
   usesGlass: boolean;
   usesText: boolean;
+  usesNumber: boolean;
   usesOverlay: boolean;
   usesScroll: boolean;
   usesMaterial: boolean;

@@ -147,6 +147,8 @@ import type {
   DataOperations,
   DateOperations,
   DateFormatOptions,
+  NumberFormatOptions,
+  NumberOperations,
   CallbackList,
   TextOperations,
   ListOperations,
@@ -294,6 +296,8 @@ export type {
   DataOperations,
   DateOperations,
   DateFormatOptions,
+  NumberFormatOptions,
+  NumberOperations,
   CallbackList,
   TextOperations,
   ListOperations,
@@ -315,6 +319,7 @@ export {
 } from './authoring-task.ts';
 import { admitData } from './data-admission.ts';
 import { listAncestors, listChildren, listPreorder } from './list-hierarchy.ts';
+import { canFormatNumber, formatNumber, parseNumber } from './number-format.ts';
 import { listAt, listSum, listWith, listWithoutAt } from './list-position.ts';
 export { InputRejection } from './authoring-input.ts';
 export { tw } from './spec/feedback/style.ts';
@@ -345,6 +350,12 @@ export const date: DateOperations = /* @__PURE__ */ Object.freeze({
       return format('en-US');
     }
   },
+});
+
+export const number: NumberOperations = /* @__PURE__ */ Object.freeze({
+  format: formatNumber,
+  parse: parseNumber,
+  canFormat: canFormatNumber,
 });
 
 export const text: TextOperations = /* @__PURE__ */ Object.freeze({

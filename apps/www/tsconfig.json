@@ -36,6 +36,7 @@
       "@proto.ui/core/value-equality": ["packages/core/src/value-equality.ts"],
       "@proto.ui/core/list-hierarchy": ["packages/core/src/list-hierarchy.ts"],
       "@proto.ui/core/list-position": ["packages/core/src/list-position.ts"],
+      "@proto.ui/core/number-format": ["packages/core/src/number-format.ts"],
       "@proto.ui/core/internal": ["packages/core/src/internal.ts"],
       "@proto.ui/compiler/support/react": ["packages/compiler/src/support/react/index.ts"],
       "@proto.ui/compiler/support/*": ["packages/compiler/src/support/*.ts"],

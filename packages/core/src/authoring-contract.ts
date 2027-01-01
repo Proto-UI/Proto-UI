@@ -308,6 +308,20 @@ export const AUTHORING_DATE_OPTIONS = {
   day: ['numeric', '2-digit'],
 } as const;
 
+export const AUTHORING_NUMBER_OPTIONS = {
+  style: 'text',
+  currency: 'text',
+  currencyDisplay: 'text',
+  currencySign: 'text',
+  useGrouping: 'bool',
+  minimumIntegerDigits: 'number',
+  minimumFractionDigits: 'number',
+  maximumFractionDigits: 'number',
+  minimumSignificantDigits: 'number',
+  maximumSignificantDigits: 'number',
+  signDisplay: 'text',
+} as const;
+
 export const AUTHORING_DEF_METHODS = [
   'callbacks',
   'declareDecoration',
@@ -360,6 +374,7 @@ export const AUTHORING_PORTABLE_VALUE_EXPORTS = [
   'equals',
   'data',
   'date',
+  'number',
   'text',
   'list',
   'createContextKey',
@@ -394,6 +409,8 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'DataShape',
   'DateOperations',
   'DateFormatOptions',
+  'NumberFormatOptions',
+  'NumberOperations',
   'CallbackList',
   'TextOperations',
   'ListOperations',
@@ -616,6 +633,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
     ControlLabel: ['label', 'target'] as const,
     DataOperations: ['admit'] as const,
     DateOperations: ['format'] as const,
+    NumberOperations: ['format', 'parse', 'canFormat'] as const,
     CallbackList: ['subscribe', 'dispatch'] as const,
     TextOperations: [
       'utf16Length',

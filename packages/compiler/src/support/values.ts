@@ -1,6 +1,7 @@
 import { isScalarText, isStyleToken } from '@proto.ui/core/value-equality';
 export { admitData } from '@proto.ui/core/data-admission';
 export { listAncestors, listChildren, listPreorder } from '@proto.ui/core/list-hierarchy';
+export { canFormatNumber, formatNumber, parseNumber } from '@proto.ui/core/number-format';
 export { listAt, listSum, listWith, listWithoutAt } from '@proto.ui/core/list-position';
 
 export class HostValueError extends TypeError {

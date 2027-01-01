@@ -143,6 +143,7 @@ export function setupFlutterLibrary(
     usesSupport: false,
     usesGlass: false,
     usesText: false,
+    usesNumber: false,
     usesOverlay: false,
     usesScroll: false,
     usesMaterial: false,
@@ -153,6 +154,7 @@ export function setupFlutterLibrary(
   };
   const useSupport = (n: string) => {
     if (TEXT_SUPPORT.has(n)) flags.usesText = true;
+    if (NUMBER_SUPPORT.has(n)) flags.usesNumber = true;
     else if (SCROLL_SUPPORT.has(n)) flags.usesScroll = true;
     else if (OVERLAY_SUPPORT.has(n)) flags.usesOverlay = true;
     else flags.usesSupport = true;
@@ -202,6 +204,14 @@ const TEXT_SUPPORT = new Set([
   'protoFoldText',
   'protoFormatDate',
   'protoPartsMatchPrefix',
+]);
+
+/** What `proto_number.dart` declares. */
+const NUMBER_SUPPORT = new Set([
+  'ProtoNumberOptions',
+  'protoCanFormat',
+  'protoNumberFrom',
+  'protoNumberText',
 ]);
 
 /** What `proto_scroll.dart` declares. */
@@ -273,6 +283,7 @@ export function buildFlutterLibrary(
       ...(flags.usesScroll ? [{ uri: beside('proto_scroll.dart') }] : []),
       ...(flags.usesOverlay ? [{ uri: beside('proto_overlay.dart') }] : []),
       ...(flags.usesText ? [{ uri: beside('proto_text.dart') }] : []),
+      ...(flags.usesNumber ? [{ uri: beside('proto_number.dart') }] : []),
       ...(flags.usesGlass ? [{ uri: beside('proto_glass.dart') }] : []),
       ...declarations.imports(),
       ...[...externImports].map(([uri, as]) => ({ uri, as })),
