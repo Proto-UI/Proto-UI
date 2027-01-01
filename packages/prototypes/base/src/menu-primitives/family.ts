@@ -309,8 +309,10 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     def.expose.state('focused', focus.focused);
     def.expose.state('focusVisible', focus.focusVisible);
     def.expose.method('focusSelf', focus.focusSelf);
-    let mounted = false,
-      epoch = 0;
+    const mounted = def.state.define<boolean>('__authoring_menuTriggerMounted', {
+      initialize: () => false,
+    });
+    let epoch = 0;
     const sync = def.action('syncTrigger', (run) => {
       const ctx = run.context.tryRead(context);
       run.set(disabled, ctx?.disabled === true || run.get(props.disabled));
@@ -321,14 +323,14 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     def.lifecycle.onMounted(sync);
     def.lifecycle.onMounted(
       def.action('attach', (run) => {
-        mounted = true;
+        run.set(mounted, true);
         root(run, '__refresh');
       })
     );
     def.lifecycle.onUnmounted(
-      def.action('detach', () => {
+      def.action('detach', (run) => {
         epoch++;
-        mounted = false;
+        run.set(mounted, false);
       })
     );
     def.observe(
@@ -355,7 +357,9 @@ export function createMenuFamily(slug: string, navigation: boolean) {
           root(run, 'requestValue', run.get(props.value), 'focus-switch');
       })
     );
-    def.expose.query('__entryEpoch', (read) => (mounted && !read.get(disabled) ? epoch : -1));
+    def.expose.query('__entryEpoch', (read) =>
+      read.get(mounted) && !read.get(disabled) ? epoch : -1
+    );
     const enter = (run: ActionContext, last: boolean, keyboard: boolean) => {
       const value = run.get(props.value),
         ticket = ++epoch;
@@ -379,7 +383,9 @@ export function createMenuFamily(slug: string, navigation: boolean) {
             '__requestEntry'
           );
         root(run, 'requestValue', value, keyboard ? 'keyboard' : 'trigger');
-        const current = () => operation.isCurrent() && mounted && ticket === epoch;
+        // The admitted view operation, not a captured boolean, owns the
+        // lifetime across root delivery and later Content reconciliation.
+        const current = () => operation.isCurrent() && ticket === epoch;
         if (!current()) return;
         if (enterView) enterView(last, run.get(id), ticket, token, keyboard, operation);
         else request?.(last, current, token);
