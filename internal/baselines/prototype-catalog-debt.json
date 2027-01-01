@@ -3202,16 +3202,26 @@
       ]
     },
     {
-      "file": "packages/prototypes/duostrap/src/resizable/resizable.proto.ts",
+      "file": "packages/prototypes/duostrap/src/resizable/handle.proto.ts",
       "entries": [
         {
           "kind": "prototype",
           "name": "duostrap-resizable-handle"
-        },
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/resizable/panel.proto.ts",
+      "entries": [
         {
           "kind": "prototype",
           "name": "duostrap-resizable-panel"
-        },
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/resizable/root.proto.ts",
+      "entries": [
         {
           "kind": "prototype",
           "name": "duostrap-resizable-root"

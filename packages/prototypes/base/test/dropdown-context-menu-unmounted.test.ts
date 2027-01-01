@@ -353,8 +353,8 @@ it.each([
     const panel = definePrototype({
       name: `test-${name}-timed-menu-panel`,
       setup(def) {
-        setupContent(def, { enterDuration: 150, leaveDuration: leave, appear: true });
-        return (r) => r.el('div', {}, [r.slot()]);
+        const panel = setupContent(def, { enterDuration: 150, leaveDuration: leave, appear: true });
+        return (r) => r.el('div', {}, [r.get(panel.side), r.slot()]);
       },
     });
     AdaptToWebComponent(owner);
@@ -367,13 +367,19 @@ it.each([
     const noAppear = document.createElement(panel.name) as Panel;
     setElementProps(root, { open: true });
     setElementProps(control, { open: true });
-    setElementProps(noAppear, { appear: false });
+    setElementProps(noAppear, { appear: false, side: 'left' });
     root.append(content);
     control.append(noAppear);
     document.body.append(root, control);
     try {
       await vi.advanceTimersByTimeAsync(0);
       expect(noAppear.getExposes().transitionState.get()).toBe('entered');
+      expect(content.textContent).toContain('bottom');
+      expect(noAppear.textContent).toContain('left');
+      setElementProps(noAppear, { appear: false, side: 'right' });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(noAppear.textContent).toContain('right');
+      expect(content.textContent).toContain('bottom');
       expect(content.getExposes().transitionState.get()).toBe('entering');
       await vi.advanceTimersByTimeAsync(149);
       expect(content.getExposes().transitionState.get()).toBe('entering');
