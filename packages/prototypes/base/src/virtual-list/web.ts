@@ -66,6 +66,8 @@ export function attachWebVirtualList(options: {
       // Root exposes are callback-scoped. Retirement revokes those callables,
       // so test this host's lifetime before consulting the former owner.
       if (disposed || currentEpoch !== epoch || !lease.isCurrent()) return false;
+      const current = collection.isRequestCurrent?.(request);
+      if (current !== undefined) return current;
       const snapshot = collection.snapshot();
       return (
         snapshot.generation === request.generation &&

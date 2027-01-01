@@ -724,7 +724,12 @@ test('explicit documented rules cover decomposed compiler directories and reclas
     subLayer: 'shared-schema',
     rule: 'ir-shared-schema',
   });
-  for (const p of ['target-emit-bindings.ts', 'multi-part.ts', 'shared-functions.ts']) {
+  for (const p of [
+    'target-emit-bindings.ts',
+    'multi-part.ts',
+    'multi-part-planner.ts',
+    'shared-functions.ts',
+  ]) {
     assert.deepEqual(getLayerAssignment(p), {
       layer: 'backend',
       subLayer: 'targets',

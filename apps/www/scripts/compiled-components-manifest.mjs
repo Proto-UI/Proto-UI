@@ -33,6 +33,10 @@ export function isPreviewEntry(entry) {
 }
 
 const readoutFamilies = ['base', 'brutalist', 'duostrap', 'shadcn'];
+const duostrapResizable = familyEntries(
+  ['duostrap'],
+  ['resizable/root', 'resizable/panel', 'resizable/handle']
+);
 
 const linkedReadouts = [
   ...familyEntries(readoutFamilies, [
@@ -255,6 +259,7 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
   ...[
     ...familyEntries(FAMILIES, ['input/root', 'textarea/root']),
     ...familyEntries(['liquid-glass'], ['checkbox/root']),
+    ...duostrapResizable,
     ...familyEntries(FAMILIES, ['meter/root']),
     ...familyEntries(readoutFamilies, ['progress/root']),
     ...familyEntries(['brutalist', 'duostrap', 'shadcn'], ['progress/indicator']),
@@ -1477,6 +1482,7 @@ for (const entry of [
 const requiredLinks = Object.freeze(
   [
     ...linkedReadouts.map((entry) => entry.id),
+    ...duostrapResizable.map((entry) => entry.id),
     ...LIVE_NUMBER_FIELD_VIRTUAL_IDS,
     ...FAMILIES.flatMap((family) => [`${family}-checkbox-root`, `${family}-checkbox-indicator`]),
     ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((family) => [

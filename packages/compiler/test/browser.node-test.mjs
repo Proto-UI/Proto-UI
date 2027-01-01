@@ -8,10 +8,18 @@ import test from 'node:test';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { compileComponent, PROTO_TARGETS } from '@proto.ui/compiler/browser';
-import { emitTargetSync } from '@proto.ui/compiler/target-dispatch';
+import {
+  emitTargetSync,
+  hasTargetSharedFunctions,
+  loadTargetDeclarationEmitter,
+  loadTargetSharedFunctionsEmitter,
+  targetDeclarationModule,
+} from '@proto.ui/compiler/target-dispatch';
+import { planMultiPartSharing } from '../src/multi-part.ts';
+import { planMultiPartSharingWith } from '../src/multi-part-planner.ts';
 import { HTML_ELEMENT_MEMBERS } from '../src/hosts/web-components/html-element-members.generated.ts';
 import { htmlElementMembers } from '../src/support/typescript-lib-members.ts';
-import { readonlyBadge } from './fixtures/backend-programs.ts';
+import { contextProvider, contextReader, readonlyBadge } from './fixtures/backend-programs.ts';
 
 test('portable Web Components names match the installed TypeScript DOM library', () => {
   assert.deepEqual(HTML_ELEMENT_MEMBERS, htmlElementMembers());
@@ -34,6 +42,81 @@ test('browser compiler lowers each official target through the shared checked pi
   await assert.rejects(
     compileComponent({ component: { ...component, version: -1 }, target: 'react' }),
     (error) => error.name === 'ComponentIRDiagnostic' && error.category === 'invalid-ir'
+  );
+});
+
+test('portable multipart planner accepts asynchronous host services without changing the Node plan', async () => {
+  const badge = readonlyBadge();
+  const components = [
+    contextReader(),
+    contextProvider(),
+    badge,
+    {
+      ...structuredClone(badge),
+      id: 'delivery-badge-again',
+      name: 'DeliveryBadgeAgain',
+    },
+  ];
+  const inputs = components.map((component) => ({
+    component,
+    declarations: new Map(
+      component.keys.map((key) => [
+        key.binding.id,
+        { fileName: path.join('fixture', 'project', '.', 'keys.ts'), name: key.exportName },
+      ])
+    ),
+  }));
+  const environment = {
+    normalizeFileName: (name) => path.normalize(name),
+    async hashOf(value) {
+      const bytes = new Uint8Array(
+        await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+      );
+      return Array.from(bytes.slice(0, 4), (byte) => byte.toString(16).padStart(2, '0')).join('');
+    },
+    hasTargetSharedFunctions,
+    loadTargetDeclarationEmitter,
+    loadTargetSharedFunctionsEmitter,
+    async targetDeclarationModule(target, name) {
+      return targetDeclarationModule(target, name);
+    },
+  };
+
+  for (const target of PROTO_TARGETS) {
+    const expected = await planMultiPartSharing(inputs, target);
+    const actual = await planMultiPartSharingWith(environment, inputs, target);
+    assert.deepEqual(actual, expected, target);
+    assert.equal(actual.modules.filter((m) => m.name.startsWith('LEVEL')).length, 1);
+    assert.equal(
+      actual.modules.filter((m) => m.name.startsWith('shared-pure-')).length,
+      hasTargetSharedFunctions(target) ? 1 : 0
+    );
+    assert.equal(actual.parts[0].shared.get('levelKey'), actual.parts[1].shared.get('levelKey'));
+    assert.deepEqual(
+      await planMultiPartSharingWith(environment, inputs, target, {
+        contextKeys: false,
+        pureFunctions: false,
+      }),
+      { parts: inputs.map(() => ({ shared: new Map(), sharedFunctions: new Map() })), modules: [] }
+    );
+  }
+});
+
+test('portable multipart planner has no Node platform imports in a browser bundle', async () => {
+  const bundle = await build({
+    entryPoints: [fileURLToPath(new URL('../src/multi-part-planner.ts', import.meta.url))],
+    bundle: true,
+    platform: 'browser',
+    format: 'esm',
+    write: false,
+    metafile: true,
+    tsconfig: fileURLToPath(new URL('../../../tsconfig.json', import.meta.url)),
+  });
+  assert.equal(
+    Object.values(bundle.metafile.outputs)
+      .flatMap((output) => output.imports)
+      .some((entry) => entry.path.startsWith('node:')),
+    false
   );
 });
 

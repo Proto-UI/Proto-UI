@@ -258,17 +258,21 @@ function directlyTriggers(child: DemoChild): boolean {
 
 const readout = /-(progress|meter)-(root|track|label|indicator|value)$/;
 const numberFieldPart = /-(number-field)-([a-z][a-z-]*)$/;
-const ownerPart = (id: string) => readout.exec(id) ?? numberFieldPart.exec(id);
+const resizable = /-(resizable)-(root|panel|handle)$/;
+// These parts subscribe to their owner's compiled context. Never cross into an Adapter root.
+function ownedPart(id: string) {
+  return readout.exec(id) ?? resizable.exec(id) ?? numberFieldPart.exec(id);
+}
 
 function hasUnlinkedPart(child: DemoChild, kind: string): boolean {
   if (typeof child === 'string' || child.kind === 'text') return false;
   if (child.kind === 'proto') {
-    const match = ownerPart(child.prototypeId);
+    const match = ownedPart(child.prototypeId);
     if (match?.[1] === kind) {
       if (match[2] === 'root') return false;
       if (!isCompiledPreviewWc(child.prototypeId)) return true;
     }
-  } else if (child.dynamicChildren?.prototypeIds.some((id) => ownerPart(id)?.[1] === kind))
+  } else if (child.dynamicChildren?.prototypeIds.some((id) => ownedPart(id)?.[1] === kind))
     return true;
   return child.children?.some((part) => hasUnlinkedPart(part, kind)) ?? false;
 }
@@ -294,7 +298,7 @@ export function usesCompiledWc(
   }
   if (tabsPart.test(id)) return scope.compiledTabs === true;
   if (id === 'liquid-glass-number-field-root' && scope.adapterFieldContext) return false;
-  const part = ownerPart(id);
+  const part = ownedPart(id);
   if (part)
     return part[2] === 'root'
       ? !node.children?.some((child) => hasUnlinkedPart(child, part[1]!))
@@ -342,7 +346,7 @@ function partChildComposition(id: string, scope: WcComposition, compiled: boolea
   )
     return { ...next, adapterFieldContext: true };
   if (id.endsWith('-tabs-root')) return { ...next, compiledTabs: compiled };
-  const part = ownerPart(id);
+  const part = ownedPart(id);
   if (part?.[2] === 'root')
     return { ...next, readouts: { ...scope.readouts, [part[1]!]: compiled } };
   if (id.endsWith('-checkbox-root'))
