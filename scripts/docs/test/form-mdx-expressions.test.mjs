@@ -24,7 +24,9 @@ for (const locale of ['en', 'zh-cn'])
           assert.ok(existsSync(file), `Missing ${file}`);
           const source = readFileSync(file, 'utf8');
           await assert.doesNotReject(() => compile(source));
-          for (const line of source.split('\n')) {
+          // A fenced block is code already.
+          const article = source.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1`*$/gm, '');
+          for (const line of article.split('\n')) {
             if (/^\s*(?:import|export|<)/.test(line)) continue;
             const prose = line
               .split(/(`+[^`]*`+)/)

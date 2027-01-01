@@ -966,6 +966,12 @@
       "import": "./dist/checkbox-group/root.proto.js",
       "default": "./dist/checkbox-group/root.proto.js"
     },
+    "./field/control-setup": {
+      "proto": "./src/field/control-setup.ts",
+      "types": "./dist/field/control-setup.d.ts",
+      "import": "./dist/field/control-setup.js",
+      "default": "./dist/field/control-setup.js"
+    },
     "./field/description/proto": {
       "proto": "./src/field/description.proto.ts",
       "types": "./dist/field/description.proto.d.ts",
@@ -1534,7 +1540,6 @@
     "src/field/authoring.ts",
     "src/field/checkbox.proto.ts",
     "src/field/choice-report.ts",
-    "src/field/control-binding.proto.ts",
     "src/field/control-setup.ts",
     "src/field/control.proto.ts",
     "src/field/description.proto.ts",

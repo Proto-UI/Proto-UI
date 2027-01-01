@@ -25,7 +25,7 @@ import {
   fieldRadioGroup,
   FIELD_CONTEXT,
 } from '../src/field';
-import { readFieldControl } from '../src/field/shared';
+import { fieldFacts } from './field-facts';
 import { radioGroupRoot, radioGroupItem, RADIO_GROUP_FAMILY } from '../src/radio-group';
 import { checkboxRoot } from '../src/checkbox';
 import { formRoot, formField } from '../src/form';
@@ -47,7 +47,6 @@ import { contextMenuRoot } from '../src/context-menu';
 import { inputOtpRoot } from '../src/input-otp';
 import { menubarRoot, menubarTrigger, MENUBAR_FAMILY } from '../src/menubar';
 
-const fieldFacts = (api: any) => readFieldControl({ getExpose: (key) => api[key] })!;
 function runtimeHarness() {
   const parents = new Map<any, any>(),
     protos = new Map<any, any>();

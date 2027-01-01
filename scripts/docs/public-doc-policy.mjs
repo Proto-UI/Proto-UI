@@ -560,6 +560,11 @@ export const publicDocPolicy = {
           reason:
             'Atomic 0.4 authoring subpath for Base CheckboxGroupRoot and asCheckboxGroupRoot. The family is documented at ./checkbox-group (P-BASE-CHECKBOX-GROUP).',
         },
+        './field/control-setup': {
+          kind: 'non-component',
+          reason:
+            'Setup function that connects a custom 0.4 control with a Field. It is documented at ./field (P-BASE-FIELD).',
+        },
         './field/description/proto': {
           kind: 'non-component',
           reason:

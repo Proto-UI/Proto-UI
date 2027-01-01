@@ -22,28 +22,75 @@ Base Field 将单个表单控件与标签（`Label`）、帮助说明（`Descrip
 
 ## 安装
 
-在 `0.4.0-alpha.0` 工作区预发布线中提供。可从 `@proto.ui/prototypes-base/field` 导入 `fieldRoot`、`fieldLabel`、`fieldControl`、`fieldDescription`、`fieldError`、`fieldValidity` 以及通用控件接入桥 `asFieldControl`、`asFieldTextControl`。
+在 `0.4.0-alpha.0` 工作区预发布线中提供。可从 `@proto.ui/prototypes-base/field` 导入 `fieldRoot`、`fieldLabel`、`fieldControl`、`fieldDescription`、`fieldError`、`fieldValidity` 以及 `asFieldTextControl`。
 
 ## 用法
 
 当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
-<CodeExample
-  usage={getPrototypeUsage('base/field')}
-  initialHost="wc"
-  label="Base Field 用法示例"
-/>
+<CodeExample usage={getPrototypeUsage('base/field')} initialHost="wc" label="Base Field 用法示例" />
 
 ### 组合结构
 
 每个 `Root` 内包含一个 `Control`，以及可选的 `Label`、`Description`、`Error` 和任意个 `Validity`（嵌套的 `Root` 各自独立）：
 
 - **`Root`**：统一管理字段校验状态（`invalid`、`pending`、`dirty`、`touched`、`filled`、`focused`、`disabled`、`readOnly`、`required`），并暴露 `validate(reason?)`、`resolveValidation(requestId, result)`、`cancelValidation()`、`resetValidation()`、`focusControl()` 和 `getValidity()`。
-- **`Control`**：默认提供单行文本输入，也可通过 `asFieldControl` 将自定义控件（如复选框、单选组等）接入字段校验与标签聚焦。
+- **`Control`**：默认提供单行文本输入，也可[接入自己的控件](#接入自己的控件)，让它参与字段校验与标签聚焦。
 - **`Label`**：自动为控件提供 `aria-labelledby`，并在 `activation={true}`（默认）时点击聚焦对应控件。
 - **`Description`**：被动帮助说明文本，自动关联 `aria-describedby`。
 - **`Error`**：校验失败时自动通过 `aria-errormessage` 与控件关联，按 `message` → 当前 `errors` → 内置提示的优先级展示文案。关闭时默认卸载内容节点，设置 `keepMounted` 可保留隐藏节点；如需屏幕阅读器主动播报，请按需组合 `LiveRegion`。
 - **`Validity`**：被动读取并展示当前 `getValidity()` 状态快照。
+
+### 接入自己的控件
+
+`setupFieldControl` 把任意 0.4 部件接到外层 Field。值归部件所有，部件只陈述事实；Field 读取它们，从不改写。没有 Field 时，部件保留自己的约束。
+
+```ts
+import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
+import { setupFieldControl } from '@proto.ui/prototypes-base/field/control-setup';
+
+export default definePrototype({
+  name: 'my-rating',
+  setup(def) {
+    const props = def.props.define({
+      disabled: { type: 'boolean', default: false },
+      readOnly: { type: 'boolean', default: false },
+      required: { type: 'boolean', default: false },
+    });
+    const focus = asFocusable();
+    const stars = def.state.define<number>('stars', { initialize: () => 0 });
+    const start = def.derive<number>('start', () => 0);
+    const composing = def.derive<boolean>('composing', () => false);
+    const field = setupFieldControl(def, {
+      value: stars,
+      initialValue: start,
+      focused: focus.focused,
+      composing,
+      disabled: props.disabled,
+      readOnly: props.readOnly,
+      required: props.required,
+      reset: def.action<[], boolean>('reset', (run) => {
+        run.set(stars, 0);
+        return true;
+      }),
+    });
+    focus.configure({ disabled: field.disabled });
+    def.event.on(
+      'press.commit',
+      def.action('addStar', (run) => {
+        if (run.get(field.disabled) || run.get(field.readOnly)) return;
+        run.set(stars, run.get(stars) + 1);
+        field.notify(run, 'change');
+      })
+    );
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+```
+
+- 事实一变，Field 自己就知道；`notify` 只说明是哪种事件，供 `validationMode` 决定何时校验。
+- `field.disabled`、`field.readOnly`、`field.required` 是部件自身约束与 Field 约束的合并结果。
+- 外部传来的值，先用 `data.admit` 检查再保存。
 
 ### 内置校验与异步外部校验
 

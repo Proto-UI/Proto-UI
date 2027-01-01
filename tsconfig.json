@@ -281,6 +281,9 @@
       "@proto.ui/prototypes-base/checkbox-group/root/proto": [
         "packages/prototypes/base/src/checkbox-group/root.proto.ts"
       ],
+      "@proto.ui/prototypes-base/field/control-setup": [
+        "packages/prototypes/base/src/field/control-setup.ts"
+      ],
       "@proto.ui/prototypes-base/field/description/proto": [
         "packages/prototypes/base/src/field/description.proto.ts"
       ],
