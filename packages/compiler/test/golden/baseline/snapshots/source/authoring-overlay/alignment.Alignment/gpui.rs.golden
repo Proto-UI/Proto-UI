@@ -194,8 +194,7 @@ mod __pui_generated {
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
-                    file:
-                        "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     start: 451,
                     end: 465,
                 });
@@ -255,8 +254,7 @@ mod __pui_generated {
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
-                    file:
-                        "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     start: 451,
                     end: 465,
                 });
@@ -321,37 +319,37 @@ mod __pui_generated {
             let keys = [
                 (
                     &key_0,
-                    "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     3154,
                     3197,
                 ),
                 (
                     &key_1,
-                    "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     3207,
                     3258,
                 ),
                 (
                     &key_2,
-                    "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     3268,
                     3311,
                 ),
                 (
                     &key_3,
-                    "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     3321,
                     3368,
                 ),
                 (
                     &key_4,
-                    "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     3378,
                     3423,
                 ),
                 (
                     &key_5,
-                    "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     3433,
                     3472,
                 ),
@@ -591,8 +589,7 @@ mod __pui_generated {
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
-                    file:
-                        "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     start: 451,
                     end: 465,
                 });
@@ -669,8 +666,7 @@ mod __pui_generated {
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
-                    file:
-                        "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     start: 451,
                     end: 465,
                 });
@@ -815,8 +811,7 @@ mod __pui_generated {
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
-                    file:
-                        "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     start: 675,
                     end: 694,
                 });
@@ -884,8 +879,7 @@ mod __pui_generated {
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
-                    file:
-                        "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     start: 675,
                     end: 694,
                 });
@@ -1054,8 +1048,7 @@ mod __pui_generated {
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
-                    file:
-                        "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     start: 2955,
                     end: 2970,
                 });
@@ -1126,8 +1119,7 @@ mod __pui_generated {
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
-                    file:
-                        "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     start: 2955,
                     end: 2970,
                 });
@@ -1268,8 +1260,7 @@ mod __pui_generated {
                     None => {
                         return ActionOutcome::Failed(p::SegmentFailure {
                             reason: "missing-anatomy-root",
-                            file:
-                                "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                            file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                             start: 2051,
                             end: 2097,
                         });
@@ -1281,44 +1272,37 @@ mod __pui_generated {
                 None => {
                     return ActionOutcome::Failed(p::SegmentFailure {
                         reason: "missing-anatomy-part",
-                        file:
-                            "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                        file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                         start: 2051,
                         end: 2103,
                     });
                 }
             };
-            let local_4: ::std::rc::Rc<[an::Snapshot<__PuiPart0_5>]> = match self
-                .scope
-                .shared
-                .get::<an::Parts<__PuiPart0_5>>() {
-                Some(parts) => parts.read(cx).all(),
-                None => {
-                    return ActionOutcome::Failed(p::SegmentFailure {
-                        reason: "missing-anatomy-root",
-                        file:
-                            "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
-                        start: 2126,
-                        end: 2166,
-                    });
-                }
-            };
+            let local_4: ::std::rc::Rc<[an::Snapshot<__PuiPart0_5>]> =
+                match self.scope.shared.get::<an::Parts<__PuiPart0_5>>() {
+                    Some(parts) => parts.read(cx).all(),
+                    None => {
+                        return ActionOutcome::Failed(p::SegmentFailure {
+                            reason: "missing-anatomy-root",
+                            file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
+                            start: 2126,
+                            end: 2166,
+                        });
+                    }
+                };
             let local_5: bool = arg_0.key.as_str() == "End";
-            let local_6: an::Snapshot<__PuiPart0_5> = match an::at(
-                &local_4,
-                if local_5 { 1.0 } else { 0.0 },
-            ) {
-                Some(part) => part.clone(),
-                None => {
-                    return ActionOutcome::Failed(p::SegmentFailure {
-                        reason: "missing-anatomy-part",
-                        file:
-                            "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
-                        start: 2228,
-                        end: 2249,
-                    });
-                }
-            };
+            let local_6: an::Snapshot<__PuiPart0_5> =
+                match an::at(&local_4, if local_5 { 1.0 } else { 0.0 }) {
+                    Some(part) => part.clone(),
+                    None => {
+                        return ActionOutcome::Failed(p::SegmentFailure {
+                            reason: "missing-anatomy-part",
+                            file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
+                            start: 2228,
+                            end: 2249,
+                        });
+                    }
+                };
             p::begin_delivery(cx);
             self.target_alignment.ask(true, Self::__pui_unaligned, cx);
             self.publication.mark(cx, true, Self::__pui_resume);
@@ -1477,8 +1461,7 @@ mod __pui_generated {
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
-                    file:
-                        "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     start: 895,
                     end: 912,
                 });
@@ -1545,8 +1528,7 @@ mod __pui_generated {
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
-                    file:
-                        "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     start: 895,
                     end: 912,
                 });
@@ -1687,8 +1669,7 @@ mod __pui_generated {
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
-                    file:
-                        "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     start: 1114,
                     end: 1130,
                 });
@@ -1755,8 +1736,7 @@ mod __pui_generated {
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
-                    file:
-                        "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     start: 1114,
                     end: 1130,
                 });
@@ -1899,8 +1879,7 @@ mod __pui_generated {
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
-                    file:
-                        "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     start: 1319,
                     end: 1332,
                 });
@@ -1963,8 +1942,7 @@ mod __pui_generated {
             if scope.resolve_token.is_none() {
                 return Err(MissingContext {
                     key: MissingContext::GPUI_STYLE_RESOLVER,
-                    file:
-                        "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
+                    file: "packages/compiler/test/fixtures/alignment/row.proto.ts.txt",
                     start: 1319,
                     end: 1332,
                 });
