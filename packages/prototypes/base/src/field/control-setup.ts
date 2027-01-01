@@ -115,11 +115,15 @@ export function setupFieldControl<T extends PlainValue>(
     '__fieldInitialValue',
     def.derive<PlainValue>('fieldInitialValue', (read) => data.of(read.get(facts.initialValue)))
   );
-  def.expose.state('__fieldFocused', facts.focused);
-  def.expose.state('__fieldComposing', facts.composing);
-  def.expose.state('__fieldOwnDisabled', facts.disabled);
-  def.expose.state('__fieldOwnReadOnly', facts.readOnly);
-  def.expose.state('__fieldOwnRequired', facts.required);
+  // Copies, because a State that has a public name already must not get a second one: a skin's
+  // selector is made from its name.
+  const own = (name: string, fact: FieldControlFacts<T>['focused']) =>
+    def.derive<boolean>(name, (read) => read.get(fact));
+  def.expose.state('__fieldFocused', own('ownFocused', facts.focused));
+  def.expose.state('__fieldComposing', own('ownComposing', facts.composing));
+  def.expose.state('__fieldOwnDisabled', own('ownDisabledFact', facts.disabled));
+  def.expose.state('__fieldOwnReadOnly', own('ownReadOnlyFact', facts.readOnly));
+  def.expose.state('__fieldOwnRequired', own('ownRequiredFact', facts.required));
   def.expose.action(
     '__focusControl',
     facts.focus ??
@@ -147,6 +151,8 @@ export function setupFieldControl<T extends PlainValue>(
 
   const report = (run: ActionContext, reason: string) => {
     if (!run.get(mounted) || run.get(context).kind === 'none') return;
+    // A focused control that leaves the tree loses its place before its focus.
+    if (run.anatomy.order.indexOfSelf(FIELD_FAMILY) < 0) return;
     const roots = run.anatomy.order.partsOf(FIELD_FAMILY, 'root');
     if (roots.length === 1) roots.at(0).call('__fieldNotify', reason);
   };
