@@ -48,7 +48,7 @@ export function setupFormActionVisual04(
   const props = def.props.define({
     variant: {
       type: 'enum',
-      options: [...DUOSTRAP_ACTION_VARIANTS],
+      options: DUOSTRAP_ACTION_VARIANTS,
       default: defaultVariant,
       empty: 'fallback',
     },
@@ -63,7 +63,8 @@ export function setupFormActionVisual04(
   def.rule({ when: () => true, style: tw(duostrapButtonRaised) });
 
   const focused = state.focused;
-  for (const variant of DUOSTRAP_ACTION_VARIANTS) {
+  for (let i = 0; i < DUOSTRAP_ACTION_VARIANTS.length; i++) {
+    const variant = DUOSTRAP_ACTION_VARIANTS[i]!;
     def.rule({
       when: (read) => read.get(props.variant) === variant,
       style: tw(variant === 'default' ? DEFAULT_TEXT_BORDER : COLORED_TEXT_BORDER),

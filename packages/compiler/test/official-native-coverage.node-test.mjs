@@ -1055,7 +1055,6 @@ const withoutIR = [
   'shadcn/switch/root',
 ].sort();
 const withUnresolvedNames = [
-  'duostrap/src/form/action-visual.ts',
   'liquid-glass/src/content-action.ts',
   'shadcn/src/form/action-visual.ts',
   'shadcn/src/number-field/step-visual.ts',
