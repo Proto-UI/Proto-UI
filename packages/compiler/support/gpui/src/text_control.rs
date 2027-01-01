@@ -1396,8 +1396,7 @@ impl ProtoTextControl {
         (true, Some(facts))
     }
 
-    /// What a frame does first: an edit that the owner did not take goes back, and the focus is
-    /// watched, so that losing it commits a dirty `change` event.
+    /// Watch the focus: taking it reports the selection, losing it commits a dirty `change` event.
     pub fn watch_blur<T: 'static>(
         &self,
         handle: &FocusHandle,
@@ -1405,8 +1404,6 @@ impl ProtoTextControl {
         cx: &mut Context<T>,
         on_blur: fn(&mut T, &mut Context<T>),
     ) {
-        self.inner.borrow_mut().settle();
-        report_moved_caret(&self.inner, cx);
         let shown_in = window.window_handle();
         let editor = self.entity.entity_id();
         let editable = {
@@ -2059,6 +2056,9 @@ impl Element for ProtoTextElement {
         window: &mut Window,
         cx: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
+        // A frame begins: an edit that the owner did not take goes back before it is drawn.
+        self.inner.borrow_mut().settle();
+        report_moved_caret(&self.inner, cx);
         let inner = self.inner.borrow();
         let line_height = window.line_height();
         let line_count = if inner.multiline {
