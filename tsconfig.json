@@ -266,6 +266,15 @@
       "@proto.ui/prototypes-base/dropdown/trigger/proto": [
         "packages/prototypes/base/src/dropdown/trigger.proto.ts"
       ],
+      "@proto.ui/prototypes-base/context-menu/trigger/proto": [
+        "packages/prototypes/base/src/context-menu/trigger.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/context-menu/item/proto": [
+        "packages/prototypes/base/src/context-menu/item.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dropdown/item/proto": [
+        "packages/prototypes/base/src/dropdown/item.proto.ts"
+      ],
       "@proto.ui/prototypes-base/checkbox-group/all/proto": [
         "packages/prototypes/base/src/checkbox-group/all.proto.ts"
       ],
