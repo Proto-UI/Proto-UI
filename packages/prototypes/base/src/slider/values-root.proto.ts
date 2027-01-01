@@ -599,6 +599,8 @@ export const asSliderValuesRoot: AsHook<SliderValuesRootHookResult> =
       def.expose.state('activeIndex', activeIndex);
       def.expose.state('interacting', interacting);
       return {
+        orientation: props.orientation,
+        direction: props.direction,
         values,
         displayValues,
         disabled: policy.disabled,

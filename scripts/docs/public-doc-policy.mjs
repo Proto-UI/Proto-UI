@@ -395,10 +395,20 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base MeterValue and asMeterValue used by closed-world compiler consumers; the component family is documented at ./meter (P-BASE-METER).',
         },
+        './select/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectContent and asSelectContent used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
         './select/group/proto': {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base SelectGroup and asSelectGroup used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
+        './select/item/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectItem and asSelectItem used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
         },
         './select/item-text/proto': {
           kind: 'non-component',
@@ -410,6 +420,11 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base SelectLabel and asSelectLabel used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
         },
+        './select/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectRoot and asSelectRoot used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
         './select/separator/proto': {
           kind: 'non-component',
           reason:
@@ -419,6 +434,11 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base SelectSurface and asSelectSurface used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
+        './select/trigger/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectTrigger and asSelectTrigger used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
         },
         './select/value/proto': {
           kind: 'non-component',

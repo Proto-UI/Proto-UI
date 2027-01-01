@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { definePrototype } from '@proto.ui/core';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asSliderValuesRoot } from '@proto.ui/prototypes-base/slider/values-root/proto';
 import {
   sliderValuesRoot,
   sliderValuesTrack,
@@ -8,7 +9,6 @@ import {
   sliderValuesIndicator,
   sliderValuesLabel,
   sliderValuesValue,
-  asSliderValuesRoot,
 } from '../src/slider';
 for (const p of [
   sliderValuesRoot,
@@ -219,4 +219,32 @@ it('effective disabled/readOnly facts still follow Props when numerical configur
   expect(f.x.getValue()).toEqual([]);
   await f.update({ value: [20, 80], step: 1, readOnly: true });
   expect(f.x.disabled.get()).toBe(false);
+});
+
+it('lets a skin read and follow both original axis inputs without redeclaring them', async () => {
+  const skin = definePrototype({
+    name: 'test-slider-values-axis-skin',
+    setup(def) {
+      const { orientation, direction } = asSliderValuesRoot();
+      const layout = def.derive<string>(
+        'skinLayout',
+        (read) => read.get(orientation) + ':' + read.get(direction)
+      );
+      def.expose.state('skinLayout', layout);
+      return (r) => r.el('div', {}, [r.slot()]);
+    },
+  });
+  AdaptToWebComponent(skin);
+  const root = part(skin.name, { defaultValue: [20, 80] });
+  document.body.append(root);
+  await flush();
+  const x = root.getExposes();
+  expect(x.skinLayout.get()).toBe('horizontal:ltr');
+  setElementProps(root, { orientation: 'vertical', direction: 'rtl' });
+  await flush();
+  expect(x.skinLayout.get()).toBe('vertical:rtl');
+  expect(x.getValue()).toEqual([20, 80]);
+  setElementProps(root, { direction: 'ltr' });
+  await flush();
+  expect(x.skinLayout.get()).toBe('horizontal:ltr');
 });
