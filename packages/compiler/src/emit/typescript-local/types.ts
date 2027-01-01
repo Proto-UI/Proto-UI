@@ -191,7 +191,8 @@ export interface NativePortalView {
   beforeAttach?(
     root: ts.Expression,
     owner: ts.Expression,
-    signal: ts.Expression
+    signal: ts.Expression,
+    overlay: ts.Expression
   ): readonly ts.Statement[];
   wrap(view: ts.Expression, overlay: ts.Expression): ts.Expression;
 }
@@ -318,7 +319,7 @@ export interface LocalHost {
     beforePaint: readonly ts.Statement[];
     afterLayout: readonly ts.Statement[];
   }): readonly ts.Statement[];
-  portal?(): NativePortalView;
+  portal?(retainClosedContent?: boolean): NativePortalView;
   viewCommit?: NativeViewCommit;
   /** Run `effect` before the first view binding and again after a dependency changes. */
   sync(

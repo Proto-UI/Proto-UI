@@ -198,7 +198,9 @@ export function setupOverlayAndComposite(
     ];
     viewGroups.push(
       exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
-      ...(portal.beforeAttach ? portal.beforeAttach(id(root), overlayOwner, id(signal)) : []),
+      ...(portal.beforeAttach
+        ? portal.beforeAttach(id(root), overlayOwner, id(signal), surface)
+        : []),
       exprStmt(
         call(member(surface, 'attach'), [
           geometry,
@@ -263,7 +265,8 @@ export function setupOverlayAndComposite(
         `${unit.description.name} host binding has no composite overlay realization.`,
         [ir.id]
       );
-    const portal = portalHost();
+    const retainClosedContent = presenceCap?.policies?.content === 'retain';
+    const portal = portalHost(retainClosedContent);
     const refresh =
       ctx.overlayRefresh && ctx.overlayRefreshSetup
         ? { setup: ctx.overlayRefreshSetup, trigger: ctx.overlayRefresh }
@@ -292,7 +295,6 @@ export function setupOverlayAndComposite(
     const findOverlayInput = (name: string) => overlay.inputs.find((input) => input.name === name);
     const openInput = findOverlayInput('open')!;
     const presentInput = presenceCap?.inputs.find((input) => input.name === 'present');
-    const retainClosedContent = presenceCap?.policies?.content === 'retain';
     const effectiveOpen = (environment: Environment): ts.Expression =>
       call(member(surface, 'isOpen'), [readBehavior(ctx, openInput.fn, environment)]);
     const keepsExpr = (environment: Environment, open?: ts.Expression): ts.Expression =>
@@ -332,7 +334,9 @@ export function setupOverlayAndComposite(
     );
     viewGroups.push(
       exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
-      ...(portal.beforeAttach ? portal.beforeAttach(id(root), overlayOwner, id(signal)) : []),
+      ...(portal.beforeAttach
+        ? portal.beforeAttach(id(root), overlayOwner, id(signal), surface)
+        : []),
       exprStmt(
         call(member(surface, 'attach'), [
           geometry,

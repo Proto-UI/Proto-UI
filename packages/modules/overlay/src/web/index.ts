@@ -458,6 +458,7 @@ export class OverlaySurface {
   // Undefined starts a new opening. An adopted layer can have no opener (null).
   #adoptedFocus?: HTMLElement | null;
   #holder?: HTMLElement;
+  #holderFromView = false;
   owner?: HTMLElement;
   #project?: () => void;
   #stop?: (restore: boolean) => void;
@@ -482,6 +483,14 @@ export class OverlaySurface {
       this.#holder.style.display = 'contents';
     }
     return this.#holder;
+  }
+  /** A framework that owns the holder vnode delegates its movement, not its lifetime. */
+  adoptHolder(owner: HTMLElement, holder: HTMLElement) {
+    if (holder.parentNode !== owner || (this.#holder && this.#holder !== holder))
+      throw new TypeError('The overlay holder must belong to its declaring owner.');
+    this.owner = owner;
+    this.#holder = holder;
+    this.#holderFromView = true;
   }
   project() {
     this.#project?.();
@@ -697,6 +706,7 @@ export class OverlaySurface {
       };
     };
     const holder = this.#holder;
+    const holderFromView = this.#holderFromView;
     const moved = holder ?? root;
     this.#alignment = alignment;
     if (!standalone) portalOwners.set(root, owner);
@@ -750,7 +760,12 @@ export class OverlaySurface {
         this.#scopePending = undefined;
         this.#adoptedFocus = undefined;
         if (!standalone) {
-          if (holder) holder.remove();
+          if (holder && holderFromView) {
+            // Return the still-owned vnode before its framework removes or rebinds it.
+            if (holder.parentNode !== owner) owner.append(holder);
+            this.#holder = undefined;
+            this.#holderFromView = false;
+          } else if (holder) holder.remove();
           else if (root.parentNode !== owner) owner.append(root);
         }
       },
