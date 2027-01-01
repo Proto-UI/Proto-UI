@@ -1,11 +1,11 @@
 id: T-BASE-MESSAGE-SCROLLER-READING-0001
 type: test
 title: MessageScroller stable-key reading and restoration conformance
-status: removed
+status: draft
 since: 0.3.0-alpha.2
 lifecycleRationale:
-  zh-CN: 按应用的 key 恢复阅读位置和选区的 Hook 已移除，这项工作由应用负责。
-  en: The Hook that restored a place and a selection by the keys of an application is removed. That is the work of the application.
+  zh-CN: 绑定已有 draft 阅读协议的有限数据与确定性 Web Component 组合证据；真实浏览器、物理输入、辅助技术和非 Web 宿主的完整接受仍未由本测试证明。
+  en: Maps finite-data and deterministic Web Component composition evidence for the existing draft reading protocol; full browser, physical-input, assistive-technology and non-Web acceptance is not established by these tests.
 summary: Covers stable identity precedence, viewport capture, initial-hint lifetime, mount-epoch isolation and selection restoration without transferring host measurement or application storage into the prototype.
 cases:
   - id: T-BASE-MESSAGE-SCROLLER-READING-0001-CASE-CAPTURE
@@ -35,7 +35,8 @@ cases:
 implementations:
   - id: message-scroller-reading-conformance
     kind: adapter-test
-    status: missing
+    status: passing
+    path: packages/prototypes/base/test/message-scroller-reading.test.ts
     required: true
     consumesCases:
       - T-BASE-MESSAGE-SCROLLER-READING-0001-CASE-CAPTURE
@@ -48,15 +49,17 @@ implementations:
       - Finite host facts and deterministic DOM metrics exercise the real Hook and Web Component adapter; synthetic input records are not physical-input or native-browser acceptance.
       - A retained RuntimeSession rejects stale mount frames and selection tickets; the Web Component fixture separately proves terminal disposal. Position-ticket replay is not asserted by this implementation.
 verifies:
-  prototypes: [P-BASE-MESSAGE-SCROLLER]
+  prototypes:
+    - id: P-BASE-MESSAGE-SCROLLER
+      anchors:
+        - P-BASE-MESSAGE-SCROLLER-KEYED-READING-OWNER
+        - P-BASE-MESSAGE-SCROLLER-KEYED-CAPTURE
+        - P-BASE-MESSAGE-SCROLLER-RESTORATION-LIFETIME
+        - P-BASE-MESSAGE-SCROLLER-SELECTION-RESTORE
 exercises:
   prototypes: [P-BASE-MESSAGE-SCROLLER]
 revisions:
   - version: 0.3.0-alpha.2
     change: introduced
     summary: Cataloged executable coverage of the existing opt-in stable-key reading criteria and retained draft admission boundaries.
-  - version: 0.4.0-alpha.0
-    change: removed
-    summary: Removed with asMessageScrollerReading.
 tags: [test, prototype, base, message-scroller, reading, restoration]
-removedSince: 0.4.0-alpha.0

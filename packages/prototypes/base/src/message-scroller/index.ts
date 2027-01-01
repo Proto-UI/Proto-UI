@@ -19,6 +19,8 @@ import type {
 } from './types';
 
 export type * from './types';
+export * from './reading.proto';
+export * from './reading-plan';
 export type { MessageScrollerJumpHookResult } from './jump.proto';
 export { MESSAGE_SCROLLER_FAMILY, type MessageScrollerContext } from './authoring';
 export const MESSAGE_SCROLLER_CONTEXT = AUTHORING_MESSAGE_SCROLLER_CONTEXT as unknown as ReturnType<
