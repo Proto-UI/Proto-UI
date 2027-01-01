@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import {
   COMPILED_WC_DIR,
   COMPILED_WC_ENTRIES,
-  GLASS_CONTEXT_MENU_WC_IDS,
+  GLASS_MENU_WC_IDS,
   PREVIEW_REGISTRY_FILE,
   isPreviewEntry,
 } from '../scripts/compiled-components-manifest.mjs';
@@ -30,7 +30,7 @@ it('普通 WC 预览的注册表只引用已接纳的落盘宿主', async () => 
   expect(imports.map(({ path }) => path).sort()).toEqual(
     [
       ...COMPILED_WC_ENTRIES.filter(isPreviewEntry).map(({ id }) => `./${id}`),
-      ...Array.from(GLASS_CONTEXT_MENU_WC_IDS, (id) => `virtual:proto-ui/wc/${id}`),
+      ...Array.from(GLASS_MENU_WC_IDS, (id) => `virtual:proto-ui/wc/${id}`),
     ].sort()
   );
   expect(

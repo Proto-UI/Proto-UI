@@ -201,7 +201,7 @@ export type WcComposition = Readonly<{
   compiledTabs?: boolean;
   commandPaint?: boolean;
   shellControlSlot?: boolean;
-  glassContextMenu?: boolean;
+  glassMenu?: 'context' | 'dropdown';
 }>;
 
 function isShadcnAdapter(id: string): boolean {
@@ -257,10 +257,15 @@ function directlyTriggers(child: DemoChild): boolean {
 }
 
 const glassContextPrefix = 'liquid-glass-context-menu-';
+const glassDropdownPrefix = 'liquid-glass-dropdown-';
 
 // The compiled row, trigger and content share one menu owner. Do not split an
 // unverified material, extension or dynamic subtree across Adapter and Compiler.
-function acceptsGlassContextMenu(node: Extract<DemoNode, { kind: 'proto' }>): boolean {
+function acceptsGlassMenu(
+  node: Extract<DemoNode, { kind: 'proto' }>,
+  kind: 'context' | 'dropdown'
+): boolean {
+  const prefix = kind === 'context' ? glassContextPrefix : glassDropdownPrefix;
   let triggers = 0;
   let contents = 0;
   let items = 0;
@@ -269,18 +274,32 @@ function acceptsGlassContextMenu(node: Extract<DemoNode, { kind: 'proto' }>): bo
     if (child.kind === 'box') {
       if (child.dynamicChildren) return false;
     } else {
-      if (!child.prototypeId.startsWith(glassContextPrefix)) return false;
-      const part = child.prototypeId.slice(glassContextPrefix.length);
+      if (!child.prototypeId.startsWith(prefix)) return false;
+      const part = child.prototypeId.slice(prefix.length);
       // RuntimeBox adds a private theme-replay handle to portals before planning.
       // Keep arbitrary authored public refs on Adapter until their API is verified.
       if (child.ref !== undefined && !(part === 'content' && isRuntimePortalRef(child.ref)))
         return false;
       if (!isCompiledPreviewWc(child.prototypeId)) return false;
-      if (part === 'trigger' && parent === 'root') triggers++;
+      if (
+        part === 'trigger' &&
+        parent === 'root' &&
+        (kind === 'context' || child.props?.material === 'opaque')
+      )
+        triggers++;
       else if (part === 'content' && parent === 'root' && child.props?.material === 'opaque')
         contents++;
-      else if (part === 'item' && parent === 'content') items++;
-      else if (!(part === 'shortcut' && parent === 'item')) return false;
+      else if (
+        part === 'item' &&
+        (parent === 'content' || (kind === 'dropdown' && parent === 'group'))
+      )
+        items++;
+      else if (
+        !(kind === 'context' && part === 'shortcut' && parent === 'item') &&
+        !(kind === 'dropdown' && part === 'group' && parent === 'content') &&
+        !(kind === 'dropdown' && part === 'label' && parent === 'group')
+      )
+        return false;
       parent = part;
     }
     return child.children?.every((c) => inspect(c, parent)) ?? true;
@@ -321,11 +340,15 @@ export function usesCompiledWc(
 ): boolean {
   const id = node.prototypeId;
   if (scope.adapter || !isCompiledPreviewWc(id)) return false;
-  if (id.startsWith(glassContextPrefix)) {
-    return id === glassContextPrefix + 'root'
-      ? !scope.dynamic && !scope.parentTrigger && acceptsGlassContextMenu(node)
-      : scope.glassContextMenu === true;
-  }
+  const menu = id.startsWith(glassContextPrefix)
+    ? 'context'
+    : id.startsWith(glassDropdownPrefix)
+      ? 'dropdown'
+      : undefined;
+  if (menu)
+    return id === (menu === 'context' ? glassContextPrefix : glassDropdownPrefix) + 'root'
+      ? !scope.dynamic && !scope.parentTrigger && acceptsGlassMenu(node, menu)
+      : scope.glassMenu === menu;
   const staticMaterial = COMPILED_PREVIEW_WC[id]?.staticMaterial;
   if (staticMaterial) {
     // Refs and retained keyed subtrees can change material after registration.
@@ -380,8 +403,17 @@ export function wcChildComposition(
 
 function partChildComposition(id: string, scope: WcComposition, compiled: boolean): WcComposition {
   const next = { ...scope, parentTrigger: trigger(id) };
-  if (id.endsWith('-context-menu-root'))
-    return { ...next, glassContextMenu: id === glassContextPrefix + 'root' && compiled };
+  if (id.endsWith('-context-menu-root') || id.endsWith('-dropdown-root'))
+    return {
+      ...next,
+      glassMenu: !compiled
+        ? undefined
+        : id === glassContextPrefix + 'root'
+          ? 'context'
+          : id === glassDropdownPrefix + 'root'
+            ? 'dropdown'
+            : undefined,
+    };
   if (id.endsWith('-tabs-root')) return { ...next, compiledTabs: compiled };
   const part = ownedPart(id);
   if (part?.[2] === 'root')

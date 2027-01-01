@@ -9,13 +9,14 @@ import { registerPreviewMaterialProvider } from './preview-material-provider';
 import rowDemo from '../../content/docs/demo-base-selectable-row.demo';
 import { createRuntimePreviewSurface } from './runtime-preview-surface';
 import glassContextVariants from '../../content/docs/demo_components/context-menu/demo-liquid-glass-context-menu-opaque.demo';
+import glassDropdownVariants from '../../content/docs/demo_components/dropdown-menu/demo-liquid-glass-dropdown-menu-opaque.demo';
 import glassContextDefault from '../../content/docs/demo_components/context-menu/demo-liquid-glass-context-menu-basic.demo';
 import surfaceDemo from '../../content/docs/demo_components/surface/demo-liquid-glass-surface-material.demo';
 import {
   PREVIEW_LAYOUT_ENTRIES,
   COMPILED_WC_ENTRIES,
   IR_ONLY_PROTOTYPE_ENTRIES,
-  GLASS_CONTEXT_MENU_WC_IDS,
+  GLASS_MENU_WC_IDS,
   VIRTUAL_PREVIEW_ENTRIES,
   REQUIRED_WC_LINKS,
   isPreviewEntry,
@@ -31,6 +32,7 @@ import {
   applyCompiledPreviewWcProps,
   ensurePreviewWcRegistered,
   getCompiledPreviewWcCtor,
+  getPreviewAdapterWcName,
   isCompiledPreviewWc,
   prepareCompiledPreviewWc,
   isShadcnPreviewProvider,
@@ -50,7 +52,7 @@ describe('generated Previewer WC registry', () => {
   it('admits only preview-safe tags and IR inputs and keeps site definitions independent', async () => {
     const ids = [
       ...COMPILED_WC_ENTRIES.filter(isPreviewEntry).map(previewId),
-      ...GLASS_CONTEXT_MENU_WC_IDS,
+      ...GLASS_MENU_WC_IDS,
     ];
     const entries = { ...compiledPreviewWc, ...deferredPreviewWc };
     expect(Object.keys(entries).sort()).toEqual(ids.sort());
@@ -64,7 +66,7 @@ describe('generated Previewer WC registry', () => {
       const ctor = 'load' in entry ? await entry.load() : entry.ctor;
       expect(tagName).toBe(
         getPreviewWcName(
-          isShadcnPreviewProvider(id) || GLASS_CONTEXT_MENU_WC_IDS.has(id) ? `compiled-${id}` : id
+          isShadcnPreviewProvider(id) || GLASS_MENU_WC_IDS.has(id) ? `compiled-${id}` : id
         )
       );
       expect(tagName.startsWith('wc-site-')).toBe(false);
@@ -80,7 +82,7 @@ describe('generated Previewer WC registry', () => {
       }
     }
     const virtual = new Set([
-      ...GLASS_CONTEXT_MENU_WC_IDS,
+      ...GLASS_MENU_WC_IDS,
       ...[...REQUIRED_WC_LINKS].map(({ id }) => id).filter((id) => id.endsWith('-tabs-content')),
       'liquid-glass-surface-root',
     ]);
@@ -709,5 +711,71 @@ it('keeps optical, mixed and orphaned Glass menu parts on the Adapter; only the 
       expect(planned.deferred.has(ids[1]!)).toBe(false);
     }
     expect(planPreviewWc(content, material).ids.has(ids[2]!)).toBe(true);
+  }
+});
+
+it('admits only the explicit opaque Dropdown graph and leaves its disabled optical sibling untouched', () => {
+  const [opaque, disabled] = glassDropdownVariants.root.children;
+  const prefix = 'liquid-glass-dropdown-';
+  for (const material of [true, false]) {
+    const plan = planPreviewWc(opaque!, material);
+    for (const part of ['root', 'trigger', 'content', 'group', 'item', 'label']) {
+      expect(plan.deferred.has(prefix + part), part).toBe(true);
+      expect(plan.ids.has(prefix + part), part).toBe(false);
+    }
+    expect(planPreviewWc(disabled!, material).ids.has(prefix + 'root')).toBe(true);
+    const tree = createRuntimePreviewSurface(glassDropdownVariants, 'liquid-glass').demo.root;
+    const projectedPlan = planPreviewWc(tree, material);
+    expect(projectedPlan.ids.has(prefix + 'root')).toBe(true);
+    expect(projectedPlan.deferred.has(prefix + 'root')).toBe(true);
+    expect(usesCompiledWc({ kind: 'proto', prototypeId: prefix + 'group' }, {})).toBe(false);
+    expect(usesCompiledWc({ kind: 'proto', prototypeId: prefix + 'label' }, {})).toBe(false);
+    const specimen: DemoNode = {
+      kind: 'proto',
+      prototypeId: prefix + 'root',
+      children: [
+        { kind: 'proto', prototypeId: prefix + 'trigger', props: { material: 'auto' } },
+        {
+          kind: 'proto',
+          prototypeId: prefix + 'content',
+          props: { material: 'opaque' },
+          children: [{ kind: 'proto', prototypeId: prefix + 'item' }],
+        },
+      ],
+    };
+    expect(planPreviewWc(specimen, material).ids.has(prefix + 'root')).toBe(true);
+  }
+});
+
+it('mounts the real Dropdown recipe with one compiled owner and one disabled Adapter owner', async () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const surface = createRuntimePreviewSurface(glassDropdownVariants, 'liquid-glass');
+  // The Previewer loads only the Adapter side of a mixed recipe before mounting.
+  await Promise.all(
+    [...previewPrototypeIds(surface.demo.root, 'wc')].map((id) => loadPrototype(id))
+  );
+  const mounted = await renderDemo({ host, demo: surface.demo, runtime: 'wc' });
+  try {
+    const opaque = host.querySelectorAll(getPreviewWcName('compiled-liquid-glass-dropdown-root'));
+    const original = host.querySelectorAll(getPreviewAdapterWcName('liquid-glass-dropdown-root'));
+    expect(opaque).toHaveLength(1);
+    expect(original).toHaveLength(1);
+    expect(opaque[0]!.textContent).toContain('Opaque Surface');
+    expect(original[0]!.textContent).toContain('Unavailable');
+    const off = original[0]!.querySelector<HTMLElement>(
+      getPreviewAdapterWcName('liquid-glass-dropdown-trigger')
+    )!;
+    expect(off).toBeTruthy();
+    const action =
+      off.shadowRoot?.querySelector<HTMLElement>('[aria-expanded]') ??
+      off.querySelector<HTMLElement>('[aria-expanded]') ??
+      off;
+    expect(action.getAttribute('aria-expanded')).toBe('false');
+    action.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(action.getAttribute('aria-expanded')).toBe('false');
+  } finally {
+    await mounted.destroy();
   }
 });

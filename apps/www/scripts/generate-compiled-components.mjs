@@ -14,7 +14,7 @@ import {
   COMPILED_WC_DIR,
   COMPILED_WC_ENTRIES,
   IR_ONLY_PROTOTYPE_ENTRIES,
-  GLASS_CONTEXT_MENU_WC_IDS,
+  GLASS_MENU_WC_IDS,
   LINKED_WC_ENTRIES,
   PREVIEW_REGISTRY_FILE,
   ISOLATED_PREVIEW_ENTRIES,
@@ -106,7 +106,7 @@ export async function compileExpectedOutputs() {
     const disk = 'surface' in entry;
     if (disk) outputs.set(`${entry.id}.ts`, printHeader(entry) + emitted);
     // 已有的 Tabs Content 和光学 Surface 由消费方连同完整的展示策略注册。
-    const glassMenu = GLASS_CONTEXT_MENU_WC_IDS.has(entry.id);
+    const glassMenu = GLASS_MENU_WC_IDS.has(entry.id);
     if (
       IR_ONLY_PROTOTYPE_ENTRIES.includes(entry) ||
       (!glassMenu && !disk && REQUIRED_WC_LINKS.has(entry))
