@@ -1422,7 +1422,8 @@ function createAuthoringOwner(
         entry.current = next;
         notifyModules(() => {
           if (!unchanged(entry.current, next)) return;
-          if (generation !== viewGeneration) {
+          // A view that came back meanwhile has read its interrupted entries already.
+          if (generation !== viewGeneration && viewPhase !== 'mounted') {
             // 保留已计算的基线，避免卸载清理写入内部状态时重放旧视图的通知。
             entry.interrupted = true;
             return;

@@ -2,7 +2,7 @@
  * Per-component Flutter lowering: feature facts, private member names, DartHost bindings, and
  * widget/State/Handle class assembly for one component body.
  */
-import type { CapabilityKind, ComponentBody } from '../../ir.ts';
+import type { CapabilityKind, ComponentBody, ComponentIR } from '../../ir.ts';
 import { affectedObservers } from '../../middle/body-facts.ts';
 import type { BodyAnalysis } from '../../middle.ts';
 import { NameAllocator } from '../../emit/names.ts';
@@ -102,7 +102,8 @@ interface BodyPrivates {
 function collectBodyFeatures(
   body: ComponentBody,
   info: BodyAnalysis,
-  flags: FlutterImportFlags
+  flags: FlutterImportFlags,
+  families: ComponentIR['families']
 ): BodyFeatures {
   const widget = body.name,
     stateCls = `${widget}State`,
@@ -165,10 +166,18 @@ function collectBodyFeatures(
     info.observers.observers.length > 0 ||
     hasViewEpoch ||
     reachedTasks.length > 0;
+  // A part may call this one while the tree is locked. The dispatcher holds the call.
+  const takesPartCalls = body.capabilities.some(
+    ({ kind, meta }) =>
+      kind === 'anatomy' &&
+      families?.find(({ id }) => id === meta?.family)?.roles.find(({ name: n }) => n === meta?.role)
+        ?.actions.length
+  );
   // A committed effect needs the dispatcher. So does an entry that a host callback can re-enter.
   const hasDispatcher =
     reachedTasks.length > 0 ||
     info.commitsEffects ||
+    takesPartCalls ||
     (info.serialized &&
       (body.actions.length > 0 ||
         featureDispatcher ||
@@ -728,7 +737,7 @@ export function lowerFlutterBody(setup: FlutterLibrarySetup, body: ComponentBody
   const { lib } = setup;
   const { unit, flags } = lib;
   const info = unit.bodies.get(body.id)!;
-  const features = collectBodyFeatures(body, info, flags);
+  const features = collectBodyFeatures(body, info, flags, unit.ir.families);
   const privates = allocateBodyPrivates(body, info, features, lib);
   const host = buildBodyDartHost(body, features, privates, setup);
   const ctx = buildBodyContext(setup, body, info, features, privates, host);

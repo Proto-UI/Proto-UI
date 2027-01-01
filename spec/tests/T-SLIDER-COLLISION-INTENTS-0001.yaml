@@ -76,7 +76,7 @@ verifies:
     - P-BASE-SLIDER-VALUES
 sources:
   - path: packages/prototypes/base/test/slider-values-collision.test.ts
-  - path: packages/prototypes/base/src/slider/values-collision.ts
+  - path: packages/prototypes/base/src/slider/values-numeric.ts
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced
