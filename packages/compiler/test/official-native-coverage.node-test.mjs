@@ -114,6 +114,7 @@ const virtualListContents = ['base', 'brutalist', 'duostrap', 'liquid-glass', 's
 const both = [
   ...searchChips,
   ...virtualListContents,
+  'base/virtual-list/viewport',
   'liquid-glass/context-menu/shortcut',
   'liquid-glass/menubar/shortcut',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -1012,7 +1013,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 893;
+const partCount = 894;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

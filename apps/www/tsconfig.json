@@ -420,6 +420,9 @@
       "@proto.ui/prototypes-base/virtual-list/content/proto": [
         "packages/prototypes/base/src/virtual-list/content.proto.ts"
       ],
+      "@proto.ui/prototypes-base/virtual-list/viewport/proto": [
+        "packages/prototypes/base/src/virtual-list/viewport.proto.ts"
+      ],
       "@proto.ui/prototypes-base/dialog/authoring": [
         "packages/prototypes/base/src/dialog/authoring.ts"
       ],
