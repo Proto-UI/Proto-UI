@@ -7,21 +7,28 @@ import {
   type StateHandle,
 } from '@proto.ui/core/authoring';
 import {
+  askSub,
   extensionItem,
   menuLevel,
   type MenuExtensionItem,
   type MenuExtensionsEnv,
 } from './extensions-item-helpers';
-import type { MenuSubOpenRequest, MenuExtensionFocusReason } from './extensions-types';
+import type { MenuExtensionFocusReason } from './extensions-types';
 import { menuPanel } from './menu-content';
 import { menuTypeahead } from './menu-typeahead';
-import { invoke, parts, restoreTrigger } from './parts';
 import { ownId, type ActionMenuFamily } from './rows';
 
-export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensionsEnv<P>) {
-  def.anatomy.claim(env.family, { role: 'sub' });
-  def.anatomy.claim(env.subFamily, { role: 'root' });
-  const subId = ownId(def, env.subFamily, 'pui-' + env.slug + '-sub-');
+/** A request as the submenu reads it. */
+type AskedSub = { open: boolean; reason: string; focusReason: string; entry: string };
+
+export function setupMenuSub(
+  def: Definition,
+  env: MenuExtensionsEnv
+): { open: StateHandle<boolean> } {
+  const { family, subFamily } = env;
+  def.anatomy.claim(family, { role: 'sub' });
+  def.anatomy.claim(subFamily, { role: 'root' });
+  const subId = ownId(def, subFamily, env.subIdPrefix);
   const props = def.props.define({
     open: { type: 'boolean', optional: true, empty: 'fallback' },
     defaultOpen: { type: 'boolean', default: false, empty: 'fallback' },
@@ -29,7 +36,7 @@ export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensi
   });
   // consumeOptional 只查祖先，因此嵌套 Sub 可以使用同一个上下文键。
   const level = menuLevel(def, env);
-  const parentId = def.derive('parentId', (read) => {
+  const parentId = def.derive<string>('parentId', (read) => {
     const ctx = read.get(level.sub);
     return ctx.kind === 'some' ? ctx.value.subId : '';
   });
@@ -39,14 +46,19 @@ export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensi
       return input.kind === 'present' ? input.value : read.get(props.defaultOpen);
     },
   });
-  const disabled = def.derive(
+  const disabled = def.derive<boolean>(
     'subDisabled',
     (read) => read.get(props.disabled) || read.get(level.disabled)
   );
-  const reason = def.state.define<string>('requestReason', { initialize: () => '' });
-  const source = def.state.define<string>('requestSource', { initialize: () => '' });
-  const entry = def.state.define<string>('requestEntry', { initialize: () => '' });
-  const seq = def.state.define<number>('entrySeq', { initialize: () => 0 });
+  const why = def.state.define<string>('__authoring_reason', { initialize: () => '' });
+  const source = def.state.define<string>('__authoring_source', { initialize: () => '' });
+  const entry = def.state.define<string>('__authoring_entry', { initialize: () => '' });
+  const seq = def.state.define<number>('__authoring_entrySeq', { initialize: () => 0 });
+  const live = def.state.define<boolean>('__authoring_live', { initialize: () => false });
+  const asked = def.state.define<boolean>('__authoring_asked', { initialize: () => false });
+  // A request whose event is still to come.
+  const unsaid = def.state.define<boolean>('__authoring_unsaid', { initialize: () => false });
+  const revision = def.state.define<number>('__authoring_revision', { initialize: () => 0 });
   def.context.provide(env.subContext, (read) => ({
     subId: read.get(subId),
     parentSubId: read.get(parentId),
@@ -54,103 +66,152 @@ export function setupMenuSub<P extends object>(def: Definition, env: MenuExtensi
     controlled: read.get(props.open).kind === 'present',
     disabled: read.get(disabled),
     parentOpen: read.get(level.open),
-    requestReason: read.get(reason),
+    requestReason: read.get(why),
     requestFocusReason: read.get(source),
     requestEntry: read.get(entry),
     entrySeq: read.get(seq),
   }));
   def.expose.state('open', open);
-  def.expose.query('__subId', (read) => read.get(subId));
-  def.expose.query('__parentSubId', (read) => read.get(parentId));
+  def.expose.state('subId', subId);
+  def.expose.state('parentSubId', parentId);
   const change = def.expose.event<{
     open: boolean;
     reason: string;
-    focusReason: MenuExtensionFocusReason | null;
+    focusReason: MenuExtensionFocusReason;
   }>('openChange');
-  let live = false;
   const sync = def.action('syncSub', (run) => {
     const input = run.get(props.open);
     if (input.kind === 'present') run.set(open, input.value);
     else if (!run.get(level.open) && run.get(open)) {
       run.set(open, false);
-      run.set(reason, 'parent.close');
+      run.set(why, 'parent.close');
       run.set(source, '');
       run.set(entry, '');
     }
   });
-  const attach = def.action('attach', () => {
-    live = true;
-  });
-  const detach = def.action('detach', () => {
-    live = false;
-  });
+  const attach = def.action('attach', (run) => run.set(live, true));
   def.lifecycle.onCreated(attach);
   def.lifecycle.onMounted(attach);
-  def.lifecycle.onUnmounted(detach);
-  def.lifecycle.onBeforeDispose(detach);
+  def.lifecycle.onUnmounted(
+    def.action('detach', (run) => {
+      run.set(live, false);
+      run.set(unsaid, false);
+    })
+  );
   def.observe([level.open, props.open], sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
-  const request = (run: ActionContext, req: MenuSubOpenRequest) => {
-    const previous = run.get(open);
-    if (
-      !live ||
-      (req.open && (run.get(disabled) || !run.get(level.open))) ||
-      (previous === req.open && (req.entry ?? '') === '')
-    )
-      return false;
-    run.set(reason, req.reason);
-    run.set(source, req.focusReason ?? '');
-    run.set(entry, req.open ? (req.entry ?? '') : '');
-    if (req.open) {
-      if (req.entry === 'first' || req.entry === 'last') run.set(seq, run.get(seq) + 1);
-      const siblings = parts(run, env.family, 'sub');
-      for (let index = 0; index < siblings.length; index++) {
-        const part = siblings[index];
-        if (
-          invoke<string>(part, '__subId') === run.get(subId) ||
-          invoke<string>(part, '__parentSubId') !== run.get(parentId)
-        )
-          continue;
-        if (part.getExpose<{ get(): boolean }>('open')?.get() === true)
-          invoke(part, 'close', 'sibling.open');
-      }
+  const refuses = (run: ActionContext, next: boolean, at: string): boolean =>
+    !run.get(live) ||
+    (next && (run.get(disabled) || !run.get(level.open))) ||
+    (run.get(open) === next && at === '');
+  const request = (
+    run: ActionContext,
+    next: boolean,
+    reason: string,
+    from: string,
+    at: string
+  ): void => {
+    if (refuses(run, next, at)) return;
+    const changes = run.get(open) !== next;
+    run.set(why, reason);
+    run.set(source, from);
+    run.set(entry, next ? at : '');
+    if (next) {
+      if (at !== '') run.set(seq, run.get(seq) + 1);
+      const beside = run.anatomy.order
+        .partsOf(family, 'sub')
+        .where('parentSubId', run.get(parentId))
+        .where('open', true);
+      if (beside.length > 0) beside.at(0).call('__yieldTo', run.get(subId));
     }
-    if (run.get(props.open).kind === 'omitted') run.set(open, req.open);
-    if (previous !== req.open)
-      run.emit(change, { open: req.open, reason: req.reason, focusReason: req.focusReason });
-    return true;
+    if (run.get(props.open).kind === 'omitted') run.set(open, next);
+    if (!changes) return;
+    run.set(asked, next);
+    run.set(unsaid, true);
+    run.set(revision, run.get(revision) + 1);
   };
-  def.expose.action('requestOpen', def.action('requestOpen', request));
-  const set = (run: ActionContext, next: boolean, why: string) => {
-    request(run, {
-      open: next,
-      reason: why,
-      focusReason: 'programmatic',
-      entry: next ? 'first' : null,
-    });
-  };
+  def.observe(
+    revision,
+    def.action('notifySub', (run) => {
+      if (!run.get(unsaid)) return;
+      run.set(unsaid, false);
+      run.emit(change, {
+        open: run.get(asked),
+        reason: run.get(why),
+        focusReason: run.get(source) as MenuExtensionFocusReason,
+      });
+    })
+  );
+  // Each open submenu of the level passes the word on to the next one, and closes.
+  def.expose.action(
+    '__yieldTo',
+    def.action<[string], void>('yieldTo', (run, opener) => {
+      const beside = run.anatomy.order
+        .partsOf(family, 'sub')
+        .where('parentSubId', run.get(parentId))
+        .where('open', true);
+      const next = beside.indexOfState('subId', run.get(subId)) + 1;
+      if (next > 0 && next < beside.length) beside.at(next).call('__yieldTo', opener);
+      if (run.get(subId) !== opener) request(run, false, 'sibling.open', 'programmatic', '');
+    })
+  );
+  def.expose.action(
+    '__requestSub',
+    def.action<[boolean, string, string, string], void>(
+      'requestSub',
+      (run, next, reason, from, at) => {
+        request(run, next, reason, from, at);
+      }
+    )
+  );
+  def.expose.action(
+    'requestOpen',
+    def.action<[AskedSub], boolean>('requestOpen', (run, wish) => {
+      const at = wish.entry === 'first' || wish.entry === 'last' ? wish.entry : '';
+      if (refuses(run, wish.open, at)) return false;
+      const from =
+        wish.focusReason === 'keyboard' || wish.focusReason === 'pointer'
+          ? wish.focusReason
+          : 'programmatic';
+      request(run, wish.open, wish.reason, from, at);
+      return true;
+    })
+  );
   def.expose.action(
     'openSub',
-    def.action('openSub', (run, why: string = 'programmatic') => set(run, true, why))
+    def.action<[reason?: string], void>('openSub', (run, reason = 'programmatic') => {
+      request(run, true, reason, 'programmatic', 'first');
+    })
   );
   def.expose.action(
     'close',
-    def.action('close', (run, why: string = 'programmatic') => set(run, false, why))
+    def.action<[reason?: string], void>('close', (run, reason = 'programmatic') => {
+      request(run, false, reason, 'programmatic', '');
+    })
   );
   def.expose.action(
     'toggle',
-    def.action('toggle', (run, why: string = 'programmatic') => set(run, !run.get(open), why))
+    def.action<[reason?: string], void>('toggle', (run, reason = 'programmatic') => {
+      const next = !run.get(open);
+      request(run, next, reason, 'programmatic', next ? 'first' : '');
+    })
   );
   return { open };
 }
 
-export function setupMenuSubTrigger<P extends object>(
+export function setupMenuSubTrigger(
   def: Definition,
-  env: MenuExtensionsEnv<P>
+  env: MenuExtensionsEnv
 ): MenuExtensionItem & { expanded: StateHandle<boolean> } {
   def.anatomy.claim(env.subFamily, { role: 'trigger' });
-  const item = extensionItem(def, env, 'menuitem');
+  const item = extensionItem(
+    def,
+    env,
+    'menuitem',
+    def.derive<boolean>('groupDisabled', () => false)
+  );
+  const ask = askSub(env.subFamily);
   const expanded = def.state.define<boolean>('expanded', { initialize: () => false });
   const sync = def.action('syncTrigger', (run) => {
     const ctx = run.get(item.sub);
@@ -159,7 +220,7 @@ export function setupMenuSubTrigger<P extends object>(
   def.observe(item.sub, sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
-  const controls = def.derive('controls', (read) => {
+  const controls = def.derive<string>('controls', (read) => {
     const ctx = read.get(item.sub);
     return ctx.kind === 'some' ? ctx.value.subId + '-content' : '';
   });
@@ -171,16 +232,15 @@ export function setupMenuSubTrigger<P extends object>(
   );
   a11y.relation('controls', { target: controls });
   def.expose.state('expanded', expanded);
-  const enter = (run: ActionContext) => {
-    if (run.get(item.focused) && !run.get(item.disabled))
-      env.requestSubOpen(run, true, 'arrow-right', 'keyboard', 'first');
+  const enter = (run: ActionContext): void => {
+    if (run.get(item.focused) && !run.get(item.disabled) && run.get(item.sub).kind === 'some')
+      ask(run, true, 'arrow-right', 'keyboard', 'first');
   };
-  if (env.parentHandlesSubmenuArrowRight)
-    def.expose.action('__enterSubmenu', def.action('enterSubmenu', enter));
+  if (env.arrowsInParent) def.expose.action('__enterSubmenu', def.action('enterSubmenu', enter));
   else
     def.event.onGlobal(
       'key.down',
-      def.action('openSubmenu', (run, event: KeyFacts) => {
+      def.action<[KeyFacts], void>('openSubmenu', (run, event) => {
         if (event.key === 'ArrowRight') enter(run);
       }),
       {
@@ -190,42 +250,38 @@ export function setupMenuSubTrigger<P extends object>(
     );
   def.event.on(
     'press.commit',
-    def.action('pressTrigger', (run, event: PressCommitFacts) => {
-      if (!run.get(item.disabled))
-        env.requestSubOpen(
-          run,
-          true,
-          'trigger',
-          event.key !== '' ? 'keyboard' : 'pointer',
-          'first'
-        );
+    def.action<[PressCommitFacts], void>('pressTrigger', (run, event) => {
+      if (!run.get(item.disabled) && run.get(item.sub).kind === 'some')
+        ask(run, true, 'trigger', event.key === '' ? 'pointer' : 'keyboard', 'first');
     })
   );
   def.event.on(
     'pointer.enter',
     def.action('hoverTrigger', (run) => {
-      if (run.get(item.open) && !run.get(item.disabled))
-        env.requestSubOpen(run, true, 'pointer', 'pointer');
+      if (run.get(item.open) && !run.get(item.disabled)) ask(run, true, 'pointer', 'pointer', '');
     })
   );
   return { ...item, expanded };
 }
 
-export function closeFocusedSubmenu(
-  run: ActionContext,
-  family: MenuExtensionsEnv<object>['family']
-) {
-  const rows = run.anatomy.order.partsOf(family as ActionMenuFamily, 'item');
-  const focused = rows.indexOfState('focused', true);
-  const id = focused < 0 ? '' : rows.at(focused).get('rowLevel');
-  if (id === '') return false;
-  const target = parts(run, family, 'subContent').find(
-    (part) => invoke<string>(part, '__subId') === id
-  );
-  return invoke<boolean>(target, '__closeFromArrowLeft') === true;
+export type CloseFocusedSubmenu = (run: ActionContext) => void;
+
+/** Closes the submenu whose row has the focus. The caller knows that it is inside a menu. */
+export function closeFocusedSubmenu(family: ActionMenuFamily): CloseFocusedSubmenu {
+  return (run) => {
+    const rows = run.anatomy.order.partsOf(family, 'item');
+    const row = rows.indexOfState('focused', true);
+    if (row < 0) return;
+    const subs = run.anatomy.order.partsOf(family, 'sub');
+    const sub = subs.indexOfState('subId', rows.at(row).get('rowLevel'));
+    if (sub >= 0) subs.at(sub).call('__requestSub', false, 'arrow-left', 'keyboard', '');
+  };
 }
 
-export function setupMenuSubContent<P extends object>(def: Definition, env: MenuExtensionsEnv<P>) {
+export function setupMenuSubContent(
+  def: Definition,
+  env: MenuExtensionsEnv
+): { open: StateHandle<boolean> } {
   def.anatomy.claim(env.family, { role: 'subContent' });
   def.anatomy.claim(env.subFamily, { role: 'content' });
   const sub = def.context.consumeOptional(env.subContext);
@@ -236,87 +292,89 @@ export function setupMenuSubContent<P extends object>(def: Definition, env: Menu
     },
   });
   def.expose.state('open', open);
-  const id = def.derive('subId', (read) => {
+  const id = def.derive<string>('subId', (read) => {
     const ctx = read.get(sub);
     return ctx.kind === 'some' ? ctx.value.subId : '';
   });
   asAccessible().id(
-    def.derive('subContentId', (read) => (read.get(id) !== '' ? read.get(id) + '-content' : ''))
-  );
-  def.expose.query('__subId', (read) => read.get(id));
-  def.expose.action(
-    '__closeFromArrowLeft',
-    def.action(
-      'closeFromArrowLeft',
-      (run) => run.get(open) && env.requestSubOpen(run, false, 'arrow-left', 'keyboard')
+    def.derive<string>('subContentId', (read) =>
+      read.get(id) === '' ? '' : read.get(id) + '-content'
     )
   );
-  const { roving, overlay } = menuPanel(def, env.subFamily, open, {
+  const ask = askSub(env.subFamily);
+  const { entry } = menuPanel(def, env.subFamily, open, {
     side: 'right',
     align: 'start',
     offset: 4,
     outside: false,
+    loop: true,
     rows: env.family,
     level: id,
     skipDisabled: !env.focusableWhenDisabled,
     dismiss: (run, reason) => {
-      if (reason === 'escape' && run.get(open))
-        env.requestSubOpen(run, false, 'escape', 'keyboard');
+      if (reason === 'escape' && run.get(open)) ask(run, false, 'escape', 'keyboard', '');
     },
   });
-  roving.configure({ loop: true });
-  let handled = 0;
-  const enter = (run: ActionContext) => {
-    const ctx = run.context.tryRead(env.subContext);
-    if (ctx === null || ctx.requestEntry === '' || ctx.entrySeq === handled) return;
-    const seq = ctx.entrySeq;
-    const last = ctx.requestEntry === 'last';
-    const options = {
-      defer: true,
-      preventScroll: true,
-      reason: ctx.requestFocusReason === 'pointer' ? 'pointer' : 'keyboard',
-    } as const;
-    // 面板打开后会移入浮层，移动前得到的焦点会丢失。视图挂载前登记的回调不会送达，所以送达时才记账。
-    overlay.afterViewReconciled(() => {
-      if (handled === seq) return;
-      handled = seq;
-      if (last) roving.focusLast(options);
-      else roving.focusFirst(options);
-    });
-  };
-  const sync = def.action('syncSubContent', (run) => {
-    const ctx = run.context.tryRead(env.subContext);
-    const next = ctx?.open === true && ctx.parentOpen && !ctx.disabled;
-    if (next && run.get(open)) enter(run);
+  const entered = def.state.define<number>('__authoring_enteredSeq', { initialize: () => 0 });
+  const handBack = def.state.define<boolean>('__authoring_handBack', { initialize: () => false });
+  // A host can build the rows anew when it moves the panel, so a mounted panel asks again.
+  const sync = (run: ActionContext, mount: boolean = false): void => {
+    const ctx = run.get(sub);
+    if (ctx.kind === 'none') {
+      run.set(open, false);
+      return;
+    }
+    const facts = ctx.value;
+    const next = facts.open && facts.parentOpen && !facts.disabled;
+    if (next) {
+      if (facts.requestEntry !== '' && (mount || facts.entrySeq !== run.get(entered))) {
+        run.set(entered, facts.entrySeq);
+        entry.ask(
+          run,
+          facts.requestEntry === 'last',
+          '',
+          facts.requestFocusReason === 'pointer' ? 'pointer' : 'keyboard'
+        );
+      }
+    } else {
+      entry.cancel(run);
+      if (
+        run.get(open) &&
+        facts.parentOpen &&
+        !facts.open &&
+        (facts.requestReason === 'escape' || facts.requestReason === 'arrow-left')
+      )
+        run.set(handBack, true);
+    }
     run.set(open, next);
-  });
-  def.observe(sub, sync);
-  // 等面板提交打开后再进入，等面板提交关闭并停用焦点范围后再把键盘焦点交还给本层触发器。
+  };
+  const follow = def.action('syncSubContent', (run) => sync(run));
+  def.observe(sub, follow);
+  // 等面板提交关闭并停用焦点范围后，再把键盘焦点交还给本层触发器。
   def.observe(
     open,
-    def.action('moveSubFocus', (run) => {
-      if (run.get(open)) return enter(run);
-      const ctx = run.context.tryRead(env.subContext);
-      if (ctx === null || !ctx.parentOpen || ctx.open) return;
-      if (ctx.requestReason === 'escape' || ctx.requestReason === 'arrow-left')
-        restoreTrigger(run, env.subFamily, 'keyboard');
+    def.action('restoreSubTrigger', (run) => {
+      if (!run.get(handBack)) return;
+      run.set(handBack, false);
+      if (run.get(open) || run.get(sub).kind === 'none') return;
+      const triggers = run.anatomy.order.partsOf(env.subFamily, 'trigger');
+      if (triggers.length > 0) triggers.at(0).focusSelf({ reason: 'keyboard' });
     })
   );
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted(sync);
+  def.lifecycle.onCreated(follow);
+  def.lifecycle.onMounted(def.action('mountSubContent', (run) => sync(run, true)));
   menuTypeahead(def, env.family, { open, level: id, skipDisabled: true });
-  if (!env.parentHandlesSubmenuArrowLeft)
+  if (!env.arrowsInParent) {
+    const close = closeFocusedSubmenu(env.family);
     def.event.onGlobal(
       'key.down',
-      def.action('closeFocusedSub', (run, event: KeyFacts) => {
-        if (
-          event.key !== 'ArrowLeft' ||
-          !run.get(open) ||
-          (run.context.tryRead(env.subContext)?.parentSubId ?? '') !== ''
-        )
-          return;
-        closeFocusedSubmenu(run, env.family);
+      def.action<[KeyFacts], void>('closeFocusedSub', (run, event) => {
+        const ctx = run.get(sub);
+        // The outermost open submenu answers for all of them, so one key closes one level.
+        if (event.key === 'ArrowLeft' && run.get(open) && ctx.kind === 'some')
+          if (ctx.value.parentSubId === '') close(run);
       })
     );
+  }
   return { open };
 }

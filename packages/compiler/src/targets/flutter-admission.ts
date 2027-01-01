@@ -351,7 +351,21 @@ export function admitFlutter(
           [body.id, liveInput.fn]
         );
     }
-    if (accessible?.meta?.role === 'switch' || accessible?.meta?.role === 'radio') {
+    if (
+      accessible?.meta?.role === 'menuitemcheckbox' &&
+      !accessible.inputs.some((input) => input.name === 'checked')
+    )
+      reject(
+        'host-lowering',
+        accessible.source,
+        'A Flutter menuitemcheckbox needs a checked state.',
+        [body.id]
+      );
+    if (
+      accessible?.meta?.role === 'switch' ||
+      accessible?.meta?.role === 'radio' ||
+      accessible?.meta?.role === 'menuitemradio'
+    ) {
       const checked = accessible.inputs.find((input) => input.name === 'checked');
       const checkedType = checked
         ? body.behaviors.find((fn) => fn.binding.id === checked.fn)?.binding.type
