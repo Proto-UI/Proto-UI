@@ -48,6 +48,11 @@ describe('portable TextControl selection facts', () => {
       });
       expect(events).toEqual([]);
       editor.focus();
+      // The caret did not move, but nobody knew that this editor shows one.
+      expect(events.map(({ type, selection }) => [type, selection !== null])).toEqual([
+        ['selectionchange', true],
+      ]);
+      events.length = 0;
       editor.setSelectionRange(1, 3, 'backward');
       editor.dispatchEvent(new Event('select', { bubbles: true }));
       editor.dispatchEvent(new Event('selectionchange', { bubbles: true }));

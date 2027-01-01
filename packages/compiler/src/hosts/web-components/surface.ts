@@ -98,7 +98,9 @@ export function validateWebComponentsSurface(
       p.source,
       p.id,
       false,
-      (nativeControlRoot && NATIVE_CONTROL_INPUTS.has(p.name)) ||
+      // A label names this root or another part of its family. It never becomes an accessor.
+      p.name === 'ariaLabel' ||
+        (nativeControlRoot && NATIVE_CONTROL_INPUTS.has(p.name)) ||
         (accessibleRoot && ACCESSIBLE_ROOT_INPUTS.has(p.name))
     );
   for (const p of body.projections)

@@ -349,6 +349,12 @@ String protoSliceUtf16(String value, double start, double end) {
 final _unpairedSurrogate = RegExp(r'[\uD800-\uDFFF]', unicode: true);
 final _textSpace = RegExp(r'\s');
 
+/// The characters of [value] that stand in [characters], in the order of [value].
+String protoKeepText(String value, String characters) {
+  final kept = characters.runes.toSet();
+  return String.fromCharCodes(value.runes.where(kept.contains));
+}
+
 String protoTrimText(String value) {
   var start = 0;
   var end = value.length;

@@ -1,9 +1,9 @@
 import type {
+  ObservedStateHandle,
   ExposeEvent,
   ExposeMethod,
   ExposeState,
   State,
-  TextControlSelection,
 } from '@proto.ui/core';
 export interface InputOtpRootProps {
   value?: string;
@@ -31,8 +31,6 @@ export type InputOtpRootExposes = {
   requestValue: ExposeMethod<(value: string) => boolean>;
   clear: ExposeMethod<() => boolean>;
   focusInput: ExposeMethod<() => boolean>;
-  __focus: ExposeMethod<(focused: boolean) => void>;
-  __selection: ExposeMethod<(selection: TextControlSelection | null, editorValue: string) => void>;
   valueChange: ExposeEvent<{ value: string }>;
   completed: ExposeEvent<{ value: string }>;
 };
@@ -52,7 +50,17 @@ export type InputOtpInputExposes = {
   focusSelf: ExposeMethod<() => void>;
   resetValue: ExposeMethod<() => boolean>;
   __implicitSubmitEligible: ExposeMethod<() => boolean>;
-  __resetEditor: ExposeMethod<() => boolean>;
+};
+export type InputOtpInputAsHookContract = {
+  state: {
+    disabled: State<boolean>;
+    focusVisible: ObservedStateHandle<boolean, InputOtpInputProps>;
+  };
+};
+export type InputOtpControlAsHookContract = InputOtpInputAsHookContract & {
+  asHooks: {
+    'as-field-control': Pick<import('../field').FieldControlBindingHandles, 'state'>;
+  };
 };
 export type InputOtpControlExposes = InputOtpInputExposes & {
   [K in keyof import('../field').FieldControlBindingStates]: ExposeState<boolean>;

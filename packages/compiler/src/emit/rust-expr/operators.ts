@@ -176,6 +176,8 @@ export function storedCapabilityOp(
     return { e: rCall('p::slice_utf16', [str(a[0]!), a[1]!.e, a[2]!.e]), t: 'text', owned: true };
   if (e.cap === 'text' && e.op === 'trim')
     return { e: rCall('p::trim_text', [str(a[0]!)]), t: 'text', owned: true };
+  if (e.cap === 'text' && e.op === 'keep')
+    return { e: rCall('p::keep_text', a.map(str)), t: 'text', owned: true };
   if (e.cap === 'text' && e.op === 'fromNumber')
     return { e: rCall('p::format_number', [a[0]!.e]), t: 'text', owned: true };
   if (e.cap === 'list') {

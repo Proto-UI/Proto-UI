@@ -54,7 +54,7 @@ pub use roving::{
     roving_shared_group, roving_tab_stop, RovingConfig, RovingGroup,
 };
 pub use svg::SvgBuilder;
-pub use text_support::{fold_text, slice_utf16, trim_text};
+pub use text_support::{fold_text, keep_text, slice_utf16, trim_text};
 pub use transition::{transition, Timing};
 
 use gpui::{accesskit as ak, *};

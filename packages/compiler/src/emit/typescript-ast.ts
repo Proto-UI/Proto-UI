@@ -494,6 +494,31 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
   'text.contains': ([value, query]) => call(member(value!, 'includes'), [query!]),
   'text.utf16Length': ([value]) => member(value!, 'length'),
   'text.trim': ([value]) => call(member(value!, 'trim')),
+  'text.keep': ([value, characters]) =>
+    call(
+      member(
+        call(member(call(member(identifier('Array'), 'from'), [value!]), 'filter'), [
+          f.createArrowFunction(
+            undefined,
+            undefined,
+            [
+              f.createParameterDeclaration(
+                undefined,
+                undefined,
+                f.createIdentifier('character'),
+                undefined,
+                undefined
+              ),
+            ],
+            undefined,
+            f.createToken(ts.SyntaxKind.EqualsGreaterThanToken),
+            call(member(characters!, 'includes'), [f.createIdentifier('character')])
+          ),
+        ]),
+        'join'
+      ),
+      [f.createStringLiteral('')]
+    ),
   'text.sliceUtf16': ([value, start, end]) =>
     call(member(call(member(value!, 'slice'), [start!, end!]), 'replace'), [
       f.createRegularExpressionLiteral('/[\\uD800-\\uDFFF]/gu'),

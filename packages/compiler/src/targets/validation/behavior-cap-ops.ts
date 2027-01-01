@@ -42,6 +42,7 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'text.utf16Length': 1,
   'text.sliceUtf16': 3,
   'text.trim': 1,
+  'text.keep': 2,
   'text.lowercase': 1,
   'data.admit': 2,
   'data.accepted': 1,

@@ -183,7 +183,7 @@ export function projectFieldControl<
 >(captured: Captured, name: string, render: (renderer: Renderer) => TemplateNode | null) {
   const { invalid, pending, fieldRequired, required, ...own } = captured.stateHandles!;
   // A choice has a requirement of its own. A text only borrows the one of its Field.
-  const stateHandles = fieldRequired ? own : { ...own, required };
+  const stateHandles = typeof fieldRequired === 'undefined' ? { ...own, required } : own;
   const binding = {
     state: {
       ...stateHandles,
