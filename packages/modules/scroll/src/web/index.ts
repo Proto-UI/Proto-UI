@@ -1,3 +1,6 @@
+import { selectWindowRange as windowRange } from '@proto.ui/core/internal';
+
+export { windowRange };
 export { bindScrollSurface, ScrollSurface } from './bind-scroll-surface';
 export type StyleEntry = readonly [value: string, priority: string];
 export const clampRatio = (value: number) =>
@@ -91,33 +94,6 @@ export function bindScroll(
     },
     { once: true }
   );
-}
-
-export function windowRange(
-  count: number,
-  start: number,
-  end: number,
-  overscan: number,
-  limit: number
-) {
-  if (
-    ![start, end, overscan, limit].every(Number.isSafeInteger) ||
-    overscan < 0 ||
-    limit < 1 ||
-    limit > 10000 ||
-    end - start > limit ||
-    start < 0 ||
-    end < start ||
-    end > count
-  )
-    return;
-  let from = Math.max(0, start - overscan);
-  let to = Math.min(count, end + overscan);
-  if (to - from > limit) {
-    from = Math.max(0, start - Math.floor((limit - (end - start)) / 2));
-    to = Math.min(count, from + limit);
-  }
-  return { start: from, end: to };
 }
 
 export interface WindowRequest {

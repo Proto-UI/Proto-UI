@@ -81,11 +81,14 @@ const fieldControls = [
   'base/field/select-trigger',
   'base/field/switch',
 ];
-const codeParts = ['base', 'shadcn'].flatMap((library) =>
-  ['input-otp', 'number-field'].flatMap((family) =>
-    ['control', 'input', 'root'].map((part) => `${library}/${family}/${part}`)
-  )
-);
+const numberFields = ['base', 'brutalist', 'shadcn'].map((library) => `${library}/number-field`);
+const codeFamilies = ['base/input-otp', 'shadcn/input-otp', ...numberFields];
+const codeParts = [
+  ...numberFields.map((family) => `${family}/label`),
+  ...codeFamilies.flatMap((family) =>
+    ['control', 'input', 'root'].map((part) => `${family}/${part}`)
+  ),
+];
 const checkboxGroupParts = [
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/checkbox-group/all`,
@@ -198,8 +201,10 @@ const both = [
     (library) => `${library}/select/value`
   ),
 ];
-const sliderValuesParts = ['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
-  (part) => `base/slider/values-${part}`
+const sliderValuesParts = ['base', 'brutalist'].flatMap((library) =>
+  ['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
+    (part) => `${library}/slider/values-${part}`
+  )
 );
 const resizableParts = [
   ...['root', 'panel', 'handle'].map((part) => `base/resizable/${part}`),
@@ -478,6 +483,7 @@ const targets = {
       ...resizableParts,
       ...carouselParts,
       'base/slider/field-thumb',
+      'brutalist/slider/field-thumb',
       ...menuParts,
       ...calendarOwners,
       ...radioParts,
@@ -485,8 +491,6 @@ const targets = {
       'base/select/item',
       'base/select/root',
       'base/select/trigger',
-      'base/number-field/label',
-      'shadcn/number-field/label',
       ...fieldControls,
       ...fieldRoots,
       ...codeParts,
@@ -605,6 +609,7 @@ const targets = {
       ...resizableParts,
       ...carouselParts,
       'base/slider/field-thumb',
+      'brutalist/slider/field-thumb',
       ...libraries.map((library) => `${library}/drawer/handle`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/drawer/content`
@@ -619,8 +624,6 @@ const targets = {
       'base/select/trigger',
       'base/input-otp/slot',
       'shadcn/input-otp/slot',
-      'base/number-field/label',
-      'shadcn/number-field/label',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/tree/group`,
         `${library}/tree/item`,
@@ -856,28 +859,30 @@ const targets = {
       'liquid-glass/slider/thumb stretch',
       ...[
         ...fieldControls,
-        ...['base', 'shadcn'].flatMap((library) => [
-          `${library}/input-otp/control`,
-          `${library}/number-field/control`,
-        ]),
+        ...codeFamilies.map((family) => `${family}/control`),
         'base/slider/field-thumb',
+        'brutalist/slider/field-thumb',
       ].flatMap((part) =>
         ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map((fact) => `${part} ${fact}`)
       ),
-      ...['busy', 'describedBy', 'errorMessage', 'labelledBy'].map(
-        (fact) => `base/slider/values-root ${fact}`
+      ...['base', 'brutalist'].flatMap((library) =>
+        ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map(
+          (fact) => `${library}/slider/values-root ${fact}`
+        )
       ),
       'base/resizable/handle orientation',
       'base/resizable/handle separator',
       'brutalist/resizable/resizable#resizableHandle orientation',
       'brutalist/resizable/resizable#resizableHandle separator',
-      'base/slider/field-thumb orientation',
-      'base/slider/values-thumb labelledBy',
-      'base/slider/values-thumb orientation',
-      ...['base', 'shadcn'].flatMap((library) => [
-        `${library}/number-field/control spinbutton`,
-        `${library}/number-field/input spinbutton`,
-        `${library}/number-field/input labelledBy`,
+      ...['base', 'brutalist'].flatMap((library) => [
+        `${library}/slider/field-thumb orientation`,
+        `${library}/slider/values-thumb labelledBy`,
+        `${library}/slider/values-thumb orientation`,
+      ]),
+      ...numberFields.flatMap((family) => [
+        `${family}/control spinbutton`,
+        `${family}/input spinbutton`,
+        `${family}/input labelledBy`,
       ]),
       ...['base', 'shadcn'].flatMap((library) => [
         `${library}/field/control minLength`,
@@ -1014,7 +1019,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 885;
+const partCount = 896;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

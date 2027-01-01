@@ -28,6 +28,8 @@ export type FieldSelectTriggerAsHookContract = SelectTriggerAsHookContract & {
 
 type FieldSelectTriggerHookResult = SelectTriggerHookResult & {
   invalid: DerivedHandle<boolean>;
+  /** Portable handle for authoring rules; invalid is projected for legacy consumers. */
+  fieldInvalid: DerivedHandle<boolean>;
   pending: DerivedHandle<boolean>;
   fieldRequired: DerivedHandle<boolean>;
 };
@@ -118,6 +120,7 @@ function setupFieldSelectTrigger(def: Definition): FieldSelectTriggerHookResult 
   return {
     ...trigger,
     invalid: field.invalid,
+    fieldInvalid: field.invalid,
     pending: field.pending,
     fieldRequired: field.required,
   };
