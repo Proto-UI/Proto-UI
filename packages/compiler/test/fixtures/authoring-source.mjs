@@ -239,6 +239,14 @@ export const authoredCaption = (name) =>
 export const authoredBubble = (name) =>
   compileSource(new URL('./authoring-parts/bubble.proto.ts.txt', import.meta.url), name, name);
 
+/** A region that is asked for its context menu. */
+export const authoredMenuRegion = () =>
+  compileSource(
+    new URL('./authoring-pointer/menu-region.proto.ts.txt', import.meta.url),
+    'MenuRegion',
+    'default'
+  );
+
 /** A root that counts how often the focus goes elsewhere. */
 export const authoredWatcher = () =>
   compileSource(
@@ -255,6 +263,14 @@ export const authoredWatcher = () =>
     def.view.boundary({ onFocusOutside: count });`
       )
   );
+
+/** What the native consumer joins from separate files, by the names of the modules. */
+export const authoredSeparately = () => [
+  ...['Frame', 'Caption', 'Entry'].map((name) => [name, authoredCaption(name)]),
+  ...['Bubble', 'Pin', 'Panel'].map((name) => [name, authoredBubble(name)]),
+  ['Watcher', authoredWatcher()],
+  ['MenuRegion', authoredMenuRegion()],
+];
 
 /** The selector whose owner also asks a choice for an answer. */
 export const authoredRequests = (name) =>

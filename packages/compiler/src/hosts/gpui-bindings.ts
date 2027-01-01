@@ -398,6 +398,7 @@ export interface GpuiCapabilities {
   readonly boundary: CapabilityUse | undefined;
   readonly focusScope: CapabilityUse | undefined;
   readonly hitMode: string | undefined;
+  readonly contextMenu: CapabilityUse<'contextMenuInput'> | undefined;
   readonly geometry:
     | {
         readonly revision: string;
@@ -615,6 +616,7 @@ export function resolveGpuiCapabilities(
       : undefined,
     boundary,
     focusScope: capabilityOf(body.capabilities, 'focusScope'),
+    contextMenu: capabilityOf(body.capabilities, 'contextMenuInput'),
     hitMode: capInput(capabilityOf(body.capabilities, 'hitParticipation'), 'mode'),
     geometry:
       geometry && geometryRevision

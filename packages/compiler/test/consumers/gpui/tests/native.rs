@@ -7,6 +7,7 @@ mod bidi_text;
 mod calendar;
 mod captured_pair;
 mod context_source;
+mod context_menu;
 mod control_label;
 mod controlled_source;
 mod dialog;
