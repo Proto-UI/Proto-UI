@@ -566,6 +566,7 @@ describe('Shadcn Toast nonzero leave presence', () => {
           page.on('pageerror', (error) => errors.push(String(error)));
           let observation: {
             before: ClosingRow[];
+            midLeave: { time: number; present: boolean };
             frames: Array<{ time: number; rows: ClosingRow[] }>;
           } | null = null;
           try {
@@ -634,6 +635,7 @@ describe('Shadcn Toast nonzero leave presence', () => {
                 for (let i = 0; i < 3; i++) add();
                 const fixture = {
                   before: [] as ReturnType<typeof read>,
+                  midLeave: null as { time: number; present: boolean } | null,
                   frames: [] as Array<{ time: number; rows: ReturnType<typeof read> }>,
                   done: false,
                   begin() {
@@ -643,6 +645,14 @@ describe('Shadcn Toast nonzero leave presence', () => {
                     // CSS rank or transition phase is injected by the fixture.
                     roots[2].getExposes().close('programmatic');
                     add();
+                    // A compositor under load can skip the entire middle of a 500ms leave.
+                    // Observe the deadline independently of paint, before requesting a screenshot.
+                    setTimeout(() => {
+                      this.midLeave = {
+                        time: performance.now() - start,
+                        present: roots[2].getExposes().isPresent.get(),
+                      };
+                    }, 325);
                     const record = (time: number) => {
                       const rows = read();
                       this.frames.push({ time: time - start, rows });
@@ -658,22 +668,23 @@ describe('Shadcn Toast nonzero leave presence', () => {
             );
             await settle(page);
             await page.evaluate(() => (window as any).closingFixture.begin());
-            await page.waitForFunction(() => (window as any).closingFixture.frames.length >= 3);
+            await page.waitForFunction(() => (window as any).closingFixture.midLeave !== null);
             await page.screenshot({ path: path.join(output, name + '.png') });
             await page.waitForFunction(() => (window as any).closingFixture.done, undefined, {
               timeout: 5000,
             });
             observation = await page.evaluate(() => {
               const fixture = (window as any).closingFixture;
-              return { before: fixture.before, frames: fixture.frames };
+              return { before: fixture.before, midLeave: fixture.midLeave, frames: fixture.frames };
             });
             expect(observation!.before).toHaveLength(3);
             const frames = observation!.frames;
             const leaving = frames.filter((frame) => frame.rows[2]!.present);
-            expect(
-              leaving.some((frame) => frame.time >= 300),
-              'the configured leave presence survives'
-            ).toBe(true);
+            expect(observation!.midLeave.time).toBeGreaterThanOrEqual(300);
+            expect(observation!.midLeave.present, 'the configured leave presence survives').toBe(
+              true
+            );
+            expect(leaving.length).toBeGreaterThan(0);
             expect(
               leaving.every(
                 (frame) =>
