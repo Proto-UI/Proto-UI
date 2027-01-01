@@ -40,7 +40,10 @@ export default {
         kind: 'proto',
         prototypeId: 'liquid-glass-tabs-list',
         props: { variant: 'bar', a11yLabel: 'Sections' },
-        children: tabs.map(trigger),
+        children: [
+          { kind: 'proto', prototypeId: 'liquid-glass-tabs-indicator', children: [] },
+          ...tabs.map(trigger),
+        ],
       },
     ],
   },

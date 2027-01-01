@@ -1,3 +1,11 @@
+import type { PresencePathCases } from './presence-path';
+
+export {
+  PresencePath,
+  type PresencePathCases,
+  type PresencePathDeclaration,
+} from './presence-path';
+
 export type PresencePhase = 'absent' | 'mounting' | 'present' | 'unmounting';
 export interface PresenceSample {
   readonly generation: number;
@@ -117,11 +125,16 @@ export class StructuralPresence {
       enterDuration?: number;
       leaveDuration?: number;
       interrupt?: PresenceInterrupt;
-    },
+    } & PresencePathCases,
     refresh: () => void,
     report?: (sample: PresenceSample) => void,
     /** Ends a phase when the motion of the part is at rest, instead of after a duration. */
-    settled?: (done: () => void) => () => void
+    settled?: (done: () => void) => () => void,
+    /** Leads the view through each phase, and ends it unless `settled` does. */
+    path?: {
+      enter(phase: PresencePhase, duration: number, cases: PresencePathCases): void;
+      settled(done: () => void): () => void;
+    }
   ) {
     let lastIntent: boolean | undefined;
     let waiting: boolean | undefined;
@@ -135,6 +148,7 @@ export class StructuralPresence {
           readonly present: boolean;
         }
       | undefined;
+    const ends = settled ?? (path && ((done: () => void) => path.settled(done)));
     const attachGeneration = ++this.#attachGeneration;
     const currentGeneration = () => this.#attachGeneration === attachGeneration;
     this.#manual = undefined;
@@ -155,10 +169,11 @@ export class StructuralPresence {
       if (!present && typeof value.leaveDuration === 'number') return value.leaveDuration;
       return 0;
     };
-    const publish = (phase: PresencePhase) => {
+    const publish = (phase: PresencePhase, duration = 0) => {
       const frame = geometry.current();
       if (!frame || signal.aborted || !currentGeneration()) return;
       this.#phase = phase;
+      path?.enter(phase, duration, read());
       refresh();
       report?.({ generation: frame.generation, revision: frame.revision, phase });
     };
@@ -180,13 +195,13 @@ export class StructuralPresence {
         publish(present ? 'present' : 'absent');
         return;
       }
-      publish(present ? 'mounting' : 'unmounting');
+      publish(present ? 'mounting' : 'unmounting', duration);
       if (signal.aborted || token !== attempt) return;
       const wait = new AbortController();
       pending = wait;
-      const over = settled
+      const over = ends
         ? new Promise<void>((resolve) =>
-            wait.signal.addEventListener('abort', settled(resolve), { once: true })
+            wait.signal.addEventListener('abort', ends(resolve), { once: true })
           )
         : ownedDelay(duration, wait.signal);
       void Promise.resolve<unknown>(over).then(

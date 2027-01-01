@@ -9,6 +9,7 @@ export type SurfaceBindingAnatomyPort = Pick<
   | 'resolvePartInstance'
   | 'descendantsOf'
   | 'resolveSelfRole'
+  | 'inDomain'
   | 'resolveAncestorInstance'
   | 'resolveSelfInstance'
   | 'resolvePartTarget'

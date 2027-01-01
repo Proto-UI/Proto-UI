@@ -94,7 +94,7 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -218,7 +218,8 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
                 ...Parameters<typeof $material.update>
             ] = [[...$merged.values()].join(" "), $renderInputs.material === "auto", $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry.land();
-            this.#hostRoot.classes($rendered[0]);
+            this.#hostRoot.attribute("data-pui-style", $rendered[0]);
+            this.#hostRoot.classes("");
             $materialInputs.current = $rendered;
             $material.update($rendered[2], $rendered[3]);
             $material.commitStyle($rendered[0]);

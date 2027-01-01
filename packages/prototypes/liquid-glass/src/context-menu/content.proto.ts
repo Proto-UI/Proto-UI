@@ -5,7 +5,7 @@ import {
   type ContextMenuContentExposes,
 } from '@proto.ui/prototypes-base/context-menu';
 import { asHeldMenu } from '../held-panel.proto';
-import { pointerForm } from '../control-profile';
+import { menuGlass, pointerForm } from '../control-profile';
 import { setupMenuPanel } from '../menu-row';
 import { EDGE, MENU, MENU_FINE } from '../overlay-surface';
 
@@ -26,20 +26,22 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
     const behavior = asContextMenuContent();
     asHeldMenu();
     setupMenuPanel(def);
-    behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 100 });
+    def.props.setDefaults({ appear: true, enterDuration: 150, leaveDuration: 100 });
     const { open } = behavior.stateHandles;
 
     def.feedback.style.use(
       tw(
         MENU,
-        'z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto outline-none'
+        'z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto outline-none',
+        // `duration-150` also gives transitions a length. The place must not move with them.
+        'transition-none origin-[var(--proto-ui-transform-origin)]'
       )
     );
     def.rule({
       when: (w) =>
         w.all(
           w.state(open).eq(true),
-          w.state(behavior.asTransition.transitionState).eq('entering'),
+          w.state(behavior.stateHandles.transitionState).eq('entering'),
           w.meta('preference.reducedMotion').eq('no-preference')
         ),
       intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95 duration-150')),
@@ -48,14 +50,10 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
       when: (w) =>
         w.all(
           w.state(open).eq(false),
-          w.state(behavior.asTransition.transitionState).eq('leaving'),
+          w.state(behavior.stateHandles.transitionState).eq('leaving'),
           w.meta('preference.reducedMotion').eq('no-preference')
         ),
       intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95 duration-100')),
-    });
-    def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
     });
     pointerForm(def, MENU_FINE);
     // The glass draws its own edge. Without it the shape needs a line.
@@ -73,9 +71,6 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
       source: { kind: 'in-app-backdrop' },
       fallback: { fill: 'style', foreground: 'style' },
     });
-    def.rule({
-      when: (w) => w.all(w.state(open).eq(true), w.prop('material').eq('auto')),
-      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
-    });
+    menuGlass(def, (w) => w.all(w.state(open).eq(true), w.prop('material').eq('auto')));
   },
 });

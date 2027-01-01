@@ -10,7 +10,13 @@ import { AUTHORING_DECLARATIONS, createProtoProgram } from '@proto.ui/compiler/f
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { walkStmts } from '@proto.ui/compiler/ir';
 import { targetDeclarationModule } from '@proto.ui/compiler/target-dispatch';
+import { emitFlutter } from '@proto.ui/compiler/targets/flutter';
 import { emitGpui, emitGpuiDeclaration } from '@proto.ui/compiler/targets/gpui';
+import {
+  GPUI_NATIVE_CASES,
+  GPUI_SEPARATE_PARTS,
+  GPUI_UNEXPRESSED,
+} from './fixtures/gpui-native-cases.mjs';
 import {
   C45_RULES_V1,
   C45_RULES_V2,
@@ -31,14 +37,22 @@ import {
   authoredHostBinding,
   authoredKeyedTaskSource,
   authoredPairSource,
+  authoredSeparately,
+  authoredWatcher,
   authoredParts,
   authoredRovingSource,
+  authoredScrollSources,
+  authoredRequests,
   authoredSource,
   authoredSyncRetirementSource,
   authoredTaskPolicySource,
   authoredUtf16OrderSource,
   officialPart,
 } from './fixtures/authoring-source.mjs';
+import { NULLABLE_PROPS, NULLABLE_TEXT } from './fixtures/fallback-props.mjs';
+import { numberWords, numberWordsRust } from './fixtures/number-words.mjs';
+import { listPosition, listPositionRust } from './fixtures/list-position.mjs';
+import { plainValue, plainValueRust } from './fixtures/plain-value.mjs';
 import { equals as runtimeEquals } from '../../core/src/authoring.ts';
 import { capturedPair } from './fixtures/native-semantics.ts';
 import { observerProbe, observedTask } from './fixtures/native-observers.mjs';
@@ -307,7 +321,7 @@ function fallbackProbe() {
   const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
   const entry = fileURLToPath(new URL('./__gpui_fallback_probe.proto.ts', import.meta.url));
   const source = `
-    import { definePrototype } from '@proto.ui/core/authoring';
+    import { definePrototype, text } from '@proto.ui/core/authoring';
 
     export default definePrototype({
       name: 'fallback-probe',
@@ -330,6 +344,7 @@ function fallbackProbe() {
             constraints: { minLength: 2, sorted: 'asc' },
             empty: 'fallback',
           },
+          ${NULLABLE_PROPS}
           tone: { type: 'enum', options: ['soft', 'loud'], optional: true, empty: 'fallback' },
           marks: {
             type: 'number-list',
@@ -349,6 +364,8 @@ function fallbackProbe() {
           const tone = read.get(props.tone);
           return tone.kind === 'omitted' ? 'none' : tone.value;
         });
+        ${NULLABLE_TEXT}
+        def.expose.state('amounts', amounts);
         def.expose.state('tone', toneText);
         def.expose.state('marks', props.marks);
         def.expose.state('size', props.size);
@@ -560,6 +577,60 @@ function verticalAxisProbe() {
   return produced.component;
 }
 
+/** A track of 100px with two panes, 20px and 30px wide, that a contact begins on. */
+function axisPanesProbe() {
+  const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
+  const entry = fileURLToPath(new URL('./__gpui_axis_panes.proto.ts', import.meta.url));
+  const source = `
+    import { createAnatomyFamily, definePrototype, tw, type AxisSample } from '@proto.ui/core/authoring';
+    const family = createAnatomyFamily('AxisPanes', { roles: { root: {}, pane: {} } });
+    const Narrow = definePrototype({ name: 'narrow-pane', setup(def) {
+      def.anatomy.claim(family, { role: 'pane' });
+      def.rule({ when: () => true, style: tw('h-5 w-5') });
+      return (view) => view.el('div');
+    } });
+    const Wide = definePrototype({ name: 'wide-pane', setup(def) {
+      def.anatomy.claim(family, { role: 'pane' });
+      def.rule({ when: () => true, style: tw('h-5 w-7.5') });
+      return (view) => view.el('div');
+    } });
+    export default definePrototype({
+      name: 'axis-panes',
+      setup(def) {
+        const dragged = def.expose.event<AxisSample>('dragged');
+        def.anatomy.claim(family, { role: 'root' });
+        def.rule({ when: () => true, style: tw('flex h-5 w-25') });
+        def.view.axis({
+          mode: 'horizontal',
+          family,
+          originRole: 'pane',
+          deltaBasisRole: 'pane',
+          onSample: def.action<[AxisSample], void>('onAxis', (run, sample) => {
+            run.emit(dragged, sample);
+          }),
+        });
+        return (view) => view.el('div', {}, [
+          view.child(Narrow, { key: 'a', props: {} }),
+          view.child(Wide, { key: 'b', props: {} }),
+        ]);
+      },
+    });
+  `;
+  const prog = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: repoRoot,
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    sourceOverrides: { [entry]: source },
+  });
+  const produced = produceComponentIR(prog, {
+    fileName: entry,
+    publicName: 'AxisPanes',
+    exportName: 'default',
+  });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  return produced.component;
+}
+
 function packageSources(tables, name) {
   return tables
     .filter((table) => /^name = "([^"\r\n]+)"\r?$/m.exec(table)?.[1] === name)
@@ -654,15 +725,24 @@ test('Waves 1-3 capabilities lower to native GPUI Rust and unsupported capabilit
   assert.match(rust, /node\.track_focus\(&self\.focus_handle\)/);
   assert.match(rust, /node\.aria_label\(/);
   assert.match(rust, /node\.absolute\(\)/);
-  assert.match(rust, /node\.left\(g::px\(/);
-  assert.match(rust, /node\.top\(g::px\(/);
+  assert.match(rust, /p::positioning::positioned\(/);
   assert.match(rust, /node\.invisible\(\)/);
-  assert.match(rust, /g::deferred\(/);
-  assert.match(rust, /ev\.keystroke\.key == "escape"/);
+  assert.match(rust, /p::dismissal::in_front\(/);
+  assert.match(rust, /p::dismissal::dismissible\([\s\S]*escape: /);
+
+  const picker = readonlyBadge();
+  picker.capabilities = [{ kind: 'file-picker', inputs: [], source: src }];
+  picker.view = { kind: 'element', tag: 'native-control', children: [], source: src };
+  assert.match(emitGpui(picker), /FilePicker/);
 
   const unsupportedCap = readonlyBadge();
-  unsupportedCap.capabilities = [{ kind: 'file-picker', inputs: [], source: src }];
-  unsupportedCap.view = { kind: 'element', tag: 'native-control', children: [], source: src };
+  unsupportedCap.capabilities = [
+    {
+      kind: 'hitParticipation',
+      inputs: [{ name: 'mode', fn: 'badgeLabel', source: src }],
+      source: src,
+    },
+  ];
   assert.throws(
     () => emitGpui(unsupportedCap),
     (error) => {
@@ -909,10 +989,17 @@ test('external Rust consumer renders and interacts with generated views in headl
   );
   const geometryExact = authoredSource(presentationFile, 'Exact', 'Exact');
   assert.equal(geometryExact.status, 'produced', JSON.stringify(geometryExact.diagnostics));
+  const fade = authoredSource(presentationFile, 'Fade', 'Fade');
+  assert.equal(fade.status, 'produced', JSON.stringify(fade.diagnostics));
   const geometryLater = authoredSource(presentationFile, 'Later', 'Later');
   assert.equal(geometryLater.status, 'produced', JSON.stringify(geometryLater.diagnostics));
   const viewAxisBoth = authoredSource(presentationFile, 'Axis', 'Axis');
   assert.equal(viewAxisBoth.status, 'produced', JSON.stringify(viewAxisBoth.diagnostics));
+  const { scrollBox, horizontalScroll, chatBox } = authoredScrollSources();
+  const scrollRows = authoredSource(presentationFile, 'ScrollRows', 'ScrollRows');
+  assert.equal(scrollRows.status, 'produced', JSON.stringify(scrollRows.diagnostics));
+  const dualScroll = authoredSource(presentationFile, 'DualScroll', 'DualScroll');
+  assert.equal(dualScroll.status, 'produced', JSON.stringify(dualScroll.diagnostics));
   writeFileSync(
     join(crate, 'tests', 'equals_parity', 'cases.rs'),
     equalsCases([
@@ -947,6 +1034,17 @@ test('external Rust consumer renders and interacts with generated views in headl
     ]),
     { flag: 'wx' }
   );
+  const positions = listPosition();
+  assert.equal(positions.status, 'produced', JSON.stringify(positions.diagnostics));
+  writeFileSync(join(crate, 'tests', 'list_position', 'cases.rs'), listPositionRust(), {
+    flag: 'wx',
+  });
+  const plainValues = plainValue();
+  assert.equal(plainValues.status, 'produced', JSON.stringify(plainValues.diagnostics));
+  writeFileSync(join(crate, 'tests', 'plain_value', 'cases.rs'), plainValueRust(), { flag: 'wx' });
+  writeFileSync(join(crate, 'tests', 'number_words', 'cases.rs'), numberWordsRust(), {
+    flag: 'wx',
+  });
   const tabsFile = 'context-owned-async-tabs.proto.ts.txt';
   const tabsOwner = authoredSource(tabsFile, 'AsyncTabsOwner', 'default');
   const tabsPanel = authoredSource(tabsFile, 'AsyncTabPanel', 'AsyncTabPanel');
@@ -1014,7 +1112,7 @@ test('external Rust consumer renders and interacts with generated views in headl
   };
   // Keep binding ids and public names. These spellings would capture the dispatch
   // closures or match imported enum variants if copied to Rust argument patterns.
-  const values = returnedValues(),
+  const values = returnedValues(true),
     pair = capturedPair();
   for (const [action, name] of [
     ['increment', 'owner'],
@@ -1124,10 +1222,25 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['focused_badge', focused],
     ['generated_empty', emptyBox],
     ['geometry_exact', geometryExact.component],
+    ['fade', fade.component],
     ['geometry_later', geometryLater.component],
     ['view_axis_both', viewAxisBoth.component],
+    [
+      'placed',
+      authoredSource(
+        new URL('./fixtures/authoring-overlay/placed.proto.ts.txt', import.meta.url),
+        'Placed',
+        'Placed'
+      ).component,
+    ],
+    ['view_axis_panes', axisPanesProbe()],
     ['view_axis_surface', axisGestureSurfaceProbe()],
     ['view_axis_vertical', verticalAxisProbe()],
+    ['scroll_box', scrollBox.component],
+    ['chat_box', chatBox.component],
+    ['scroll_rows', scrollRows.component],
+    ['horizontal_scroll', horizontalScroll.component],
+    ['dual_scroll', dualScroll.component],
     ['selection_control', controlledSelection()],
     ['dynamic_selection', dynamicSelection()],
     ['failure_reader', failureReader, keyedFileBinding],
@@ -1143,6 +1256,9 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['sync_tree', syncTree.component],
     ['equals_parity', equalsParity.component],
     ['utf16_order', utf16Order.component],
+    ['list_position', positions.component],
+    ['plain_value', plainValues.component],
+    ['number_words', numberWords()],
     ['bidi_text', bidiText.component],
     ['literal_values', literal.component],
     [
@@ -1189,6 +1305,14 @@ test('external Rust consumer renders and interacts with generated views in headl
       'RovingNoArrowList',
       'RovingTabList',
     ].map((name) => [name.replace(/(?!^)[A-Z]/g, '_$&').toLowerCase(), roving(name)]),
+    ...['Picture', 'Picker'].map((name) => [
+      name.toLowerCase(),
+      authoredSource(
+        new URL('./fixtures/authoring-native-controls/controls.proto.ts.txt', import.meta.url),
+        name,
+        name
+      ).component,
+    ]),
     [
       'text_single',
       authoredSource(
@@ -1230,6 +1354,7 @@ test('external Rust consumer renders and interacts with generated views in headl
       'PlainPress',
       'PressFacts',
       'Region',
+      'Sheet',
     ]
       .map((name) => {
         const produced = authoredHostBinding(name);
@@ -1270,6 +1395,32 @@ test('external Rust consumer renders and interacts with generated views in headl
       .join('\n'),
     { flag: 'wx' }
   );
+  // An owner and its choices ask each other for actions and the focus.
+  const [group, choice, selector] = ['Group', 'Choice', 'default'].map((name) => {
+    const produced = authoredRequests(name);
+    assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+    return produced.component;
+  });
+  const commands = {
+    family: group.families[0].id,
+    selection: group.keys[0].binding.id,
+  };
+  const commandModules = new Map(
+    Object.entries(commands).map(([name, id]) => [id, `crate::part_commands::${name}`])
+  );
+  writeFileSync(
+    join(crate, 'src', 'part_commands.rs'),
+    Object.entries({
+      family: emitGpuiDeclaration(choice, commands.family),
+      selection: emitGpuiDeclaration(choice, commands.selection),
+      group_part: emitGpui(group, { shared: commandModules }),
+      choice_part: emitGpui(choice, { shared: commandModules }),
+      selector: emitGpui(selector),
+    })
+      .map(([name, code]) => `pub mod ${name} {\n${code}\n}\n`)
+      .join('\n'),
+    { flag: 'wx' }
+  );
   // One file per component and per shared declaration, named as the project build names them.
   const separate = join(crate, 'src', 'separate_modules');
   const separateFiles = new Map();
@@ -1277,18 +1428,29 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['LevelOwner', authoredContextSource()],
     ['LevelReader', authoredContextSource('LevelReader', 'LevelReader')],
     ['List', authoredParts('List')],
-    ['CollapsibleRoot', officialPart('base/collapsible/root')],
-    ['CollapsibleContent', officialPart('base/collapsible/content')],
-    ['TabsRoot', officialPart('base/tabs/root')],
-    ['TabsIndicator', officialPart('base/tabs/indicator')],
-    ['FieldsetRoot', officialPart('base/fieldset/root')],
-    ['FieldsetLegend', officialPart('base/fieldset/legend')],
-    ['FieldsetDescription', officialPart('base/fieldset/description')],
-    ['ProgressRoot', officialPart('base/progress/root')],
-    ['ProgressLabel', officialPart('base/progress/label')],
-    ['DialogTitle', officialPart('base/dialog/title')],
-    ['SwitchRoot', officialPart('base/switch/root')],
-    ['SwitchThumb', officialPart('base/switch/thumb')],
+    ...authoredSeparately(),
+    ...Object.entries(GPUI_SEPARATE_PARTS).flatMap(([family, roles]) =>
+      roles.map((role) => [
+        `-${family}-${role}`.replace(/-(\w)/g, (_, letter) => letter.toUpperCase()),
+        officialPart(`base/${family}/${role}`),
+      ])
+    ),
+    ['RadioRoot', officialPart('base/radio-group/root')],
+    ['RadioItem', officialPart('base/radio-group/item')],
+    ['Month', officialPart('base/calendar/calendar')],
+    ...['Grid', 'Row', 'Day', 'Heading', 'Weekday'].map((part) => [
+      `Month${part}`,
+      officialPart('base/calendar/calendar', `calendar${part}`),
+    ]),
+    ['MonthNext', officialPart('base/calendar/next')],
+    ['SelectableRow', officialPart('base/selectable-row/root')],
+    ['GlassSliderTrack', officialPart('liquid-glass/slider/track')],
+    ['DuostrapDialogContent', officialPart('duostrap/dialog/content')],
+    ['ShadcnDrawerContent', officialPart('shadcn/drawer/content')],
+    ...['Root', 'Viewport', 'Scrollbar', 'Thumb'].map((role) => [
+      `ShadcnScroll${role}`,
+      officialPart(`shadcn/scroll-area/${role.toLowerCase()}`),
+    ]),
     ['ToggleGroupRoot', officialPart('brutalist/toggle-group/root')],
     ['ToolbarRoot', officialPart('duostrap/toolbar/root')],
   ]) {
@@ -1301,7 +1463,10 @@ test('external Rust consumer renders and interacts with generated views in headl
       separateFiles.set(module.name, text);
       shared.set(id, module.specifier);
     }
-    separateFiles.set(name, emitGpui(component, { shared }));
+    const missing = [];
+    const onWarning = ({ message }) => missing.push(message.match(/without its (.*?)\./)[1]);
+    separateFiles.set(name, emitGpui(component, { shared, onWarning }));
+    assert.deepEqual(missing, GPUI_UNEXPRESSED[name] ?? [], name);
   }
   mkdirSync(separate);
   for (const [name, text] of separateFiles) writeFileSync(join(separate, `${name}.rs`), text);
@@ -1328,6 +1493,7 @@ test('external Rust consumer renders and interacts with generated views in headl
         'base/live-region',
         'base/native-file-input',
         'base/checkbox',
+        'base/label',
         'brutalist/skeleton',
         'brutalist/spinner',
       ].map((part) => {
@@ -1376,7 +1542,11 @@ test('external Rust consumer renders and interacts with generated views in headl
       .join('\n'),
     { flag: 'wx' }
   );
-  assert.deepEqual(warned, ['glass_button: its motion. The size does not change.']);
+  assert.deepEqual(warned, [
+    'glass_button: its grow. GPUI paints the root at the size of its layout.',
+    'glass_button: its pull. GPUI keeps a held root in place.',
+    'glass_button: its light. GPUI keeps the fill of a held root.',
+  ]);
   // The native printer opens the module with a wrapped attribute; the old emitter cannot.
   assert.ok(emitGpui(pressProbe()).startsWith('#[allow(\n'), 'the press probe prints natively');
   for (const [module, program, bindings] of programs) {
@@ -1478,166 +1648,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     result.stdout,
     /^test authoring_badge::retained_authoring_badge_paints_its_label_chip_and_nested_dot_as_inputs_change \.\.\. ok\r?$/m
   );
-  for (const passedCase of [
-    /^test badge_focus_follows_pointer_and_survives_repaint \.\.\. ok\r?$/m,
-    /^test controlled_source::accesskit_pressed_follows_accepted_input_and_preserves_disabled_naming \.\.\. ok\r?$/m,
-    /^test observer_probe::state_observers_follow_effects_and_ignore_failed_or_equal_publications \.\.\. ok\r?$/m,
-    /^test observer_probe::input_and_context_observers_keep_committed_baselines_across_rebinding \.\.\. ok\r?$/m,
-    /^test observer_probe::observer_segments_follow_implicit_reentry_after_all_commit_effects \.\.\. ok\r?$/m,
-    /^test observer_probe::task_segments_publish_one_observation_at_each_await \.\.\. ok\r?$/m,
-    /^test observer_probe::observed_task_unmount_cancels_queued_publication \.\.\. ok\r?$/m,
-    /^test observer_probe::observed_task_cancel_suppresses_the_next_segment \.\.\. ok\r?$/m,
-    /^test observer_probe::later_native_submissions_cannot_overtake_reserved_change_observers \.\.\. ok\r?$/m,
-    /^test lifecycle_probe::view_epochs_cleanup_detach_and_remount_without_recreation_or_move_cleanup \.\.\. ok\r?$/m,
-    /^test lifecycle_probe::keyed_retirement_runs_cleanup_after_parent_effects_before_withdrawing_context \.\.\. ok\r?$/m,
-    /^test scoped_mount::context_reader_requires_its_provider_and_repaints_on_publication_and_rebind \.\.\. ok\r?$/m,
-    /^test scoped_mount::a_style_rule_follows_the_context_it_reads \.\.\. ok\r?$/m,
-    /^test scoped_mount::context_relay_publishes_its_own_value_to_the_scope_it_hands_children \.\.\. ok\r?$/m,
-    /^test scoped_mount::mounted_after_paint_once_per_epoch \.\.\. ok\r?$/m,
-    /^test scoped_mount::created_and_unmounted_hooks_bracket_the_view_and_outlive_the_last_handle \.\.\. ok\r?$/m,
-    /^test slot_content::content_keeps_its_element_state_through_an_input_change_and_a_style_rule \.\.\. ok\r?$/m,
-    /^test slot_content::a_root_slot_draws_the_current_content_and_releases_what_it_replaced \.\.\. ok\r?$/m,
-    /^test control_label::a_label_names_its_button_and_runs_its_action \.\.\. ok\r?$/m,
-    /^test control_label::a_label_names_a_root_that_declares_no_role \.\.\. ok\r?$/m,
-    /^test control_label::an_association_follows_its_only_mounted_pair \.\.\. ok\r?$/m,
-    /^test ordered_parts::official_toggle_group_normalizes_text_list_defaults \.\.\. ok\r?$/m,
-    ...['separate_modules', 'one_module'].flatMap((form) =>
-      [
-        'lookups_follow_the_drawn_order_and_the_committed_states',
-        'identity_follows_the_drawn_entity_through_filter_reorder_and_replacement',
-        'a_part_belongs_to_the_nearest_root_and_follows_a_new_scope',
-        'a_failed_lookup_ends_the_action_without_a_commit',
-        'a_new_part_among_cached_views_gets_its_own_place',
-        'an_observed_input_reads_the_order_of_the_frame_it_changes_with',
-      ].map((name) => new RegExp(`^test ordered_parts::${form}::${name} \\.\\.\\. ok\\r?$`, 'm'))
-    ),
-    ...[
-      'plain_cached_list_and_deferred_rows_follow_the_tree',
-      'a_part_that_moves_past_reused_views_gets_its_new_place',
-      'a_hidden_row_stays_and_a_measured_row_never_joins',
-      'every_window_keeps_its_own_places',
-      'a_preference_that_arrives_with_a_frame_reads_the_order_of_that_frame',
-      'a_geometry_sample_and_a_literal_state_follow_the_parts_of_the_frame',
-      'a_part_that_is_a_button_reads_its_place_on_focus_and_keeps_it_through_a_press',
-    ].map((name) => new RegExp(`^test ordered_parts::places::${name} \\.\\.\\. ok\\r?$`, 'm')),
-    /^test separate_modules::a_reader_follows_the_owner_that_another_file_holds \.\.\. ok\r?$/m,
-    ...[
-      'a_fieldset_takes_its_name_and_description_from_its_parts',
-      'a_progress_bar_reports_its_range_and_takes_the_name_of_its_label',
-      'a_glass_root_points_at_the_accessible_text_inside_its_part',
-      'a_title_shows_its_text_and_has_no_name_of_its_own',
-    ].map((name) => new RegExp(`^test accessible_parts::${name} \\.\\.\\. ok\\r?$`, 'm')),
-    /^test separate_modules::collapsible_content_leaves_when_it_closes_and_starts_anew \.\.\. ok\r?$/m,
-    /^test separate_modules::a_reader_without_an_owner_names_the_missing_key \.\.\. ok\r?$/m,
-    /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
-    /^test official_button::it_presses_by_pointer_and_key_and_prevents_only_its_own_space \.\.\. ok\r?$/m,
-    /^test official_button::it_styles_for_reduced_motion_before_it_paints \.\.\. ok\r?$/m,
-    /^test official_button::it_moves_to_its_pressed_style_unless_motion_is_reduced \.\.\. ok\r?$/m,
-    /^test official_button::it_leaves_the_tab_order_while_disabled_and_the_keyboard_once_unmounted \.\.\. ok\r?$/m,
-    /^test host_bindings::a_hidden_button_takes_no_space_input_or_focus \.\.\. ok\r?$/m,
-    /^test host_bindings::a_press_that_ends_early_keeps_focus_and_a_disabled_region_its_place \.\.\. ok\r?$/m,
-    /^test host_bindings::busy_state_reaches_the_accessibility_node_of_a_named_and_an_unnamed_root \.\.\. ok\r?$/m,
-    /^test host_bindings::accessible_activation_toggles_a_named_checkbox_until_it_is_disabled \.\.\. ok\r?$/m,
-    /^test host_bindings::press_commits_carry_click_keys_and_mouse_release_modifiers \.\.\. ok\r?$/m,
-    /^test official_checkbox::base_checkbox_ignores_enter_and_commits_space_and_modified_clicks \.\.\. ok\r?$/m,
-    /^test host_bindings::input_around_a_bare_or_portalled_root_reaches_its_listeners \.\.\. ok\r?$/m,
-    /^test official_button::it_forgets_a_press_that_a_drag_or_its_window_or_disabling_took \.\.\. ok\r?$/m,
-    /^test official_button::it_shows_focus_after_a_key_and_loses_it_with_its_window \.\.\. ok\r?$/m,
-    /^test official_button::it_draws_each_focus_change \.\.\. ok\r?$/m,
-    /^test official_button::it_reports_no_focus_while_it_is_hidden \.\.\. ok\r?$/m,
-    /^test official_button::it_takes_its_name_from_bare_text_in_the_slot \.\.\. ok\r?$/m,
-    /^test native_inputs::native_input_deadlines_use_entry_state_and_pointer_facts_are_honest \.\.\. ok\r?$/m,
-    /^test native_inputs::global_pointer_input_observes_its_window_outside_the_root_and_retires_with_the_view \.\.\. ok\r?$/m,
-    /^test native_inputs::performance_key_local_key_down_up_facts_and_prevent_default \.\.\. ok\r?$/m,
-    /^test public_action_values::public_actions_preserve_scalar_text_record_and_early_return_values \.\.\. ok\r?$/m,
-    /^test public_action_values::queued_typed_results_resolve_in_order_and_wake_their_futures \.\.\. ok\r?$/m,
-    /^test public_action_values::queued_typed_results_become_disposed_when_their_owner_is_released \.\.\. ok\r?$/m,
-    /^test public_action_values::another_owners_signal_queues_a_typed_public_result \.\.\. ok\r?$/m,
-    /^test staged_failure::a_failed_entry_publishes_nothing_and_a_reentrant_request_waits_for_the_publication \.\.\. ok\r?$/m,
-    /^test structured_flow::helper_exit_preserves_caller_suffix_and_operand_snapshots \.\.\. ok\r?$/m,
-    /^test structured_flow::converging_calls_preserve_each_branch_and_the_caller_suffix \.\.\. ok\r?$/m,
-    /^test structured_flow::conditional_await_joins_consume_each_prepared_site_once \.\.\. ok\r?$/m,
-    /^test structured_flow::zero_operand_cancel_is_guarded_and_failed_work_does_not_cancel \.\.\. ok\r?$/m,
-    /^test structured_flow::nested_joins_preserve_pending_values_without_early_publication \.\.\. ok\r?$/m,
-    /^test captured_pair::distinct_parameters_survive_two_awaits \.\.\. ok\r?$/m,
-    /^test sync_retirement::host_drop::independent_leaf_release_drops_host_resources_while_another_owner_is_live \.\.\. ok\r?$/m,
-    /^test sync_retirement::host_drop::host_appearance_on_an_unstyled_reader_releases_after_the_window_drops_it \.\.\. ok\r?$/m,
-    /^test sync_retirement::host_drop::key_removal_releases_host_captures_after_logical_withdrawal \.\.\. ok\r?$/m,
-    /^test sync_retirement::host_drop::live_replacement_releases_old_appearance_and_resolver_captures \.\.\. ok\r?$/m,
-    /^test sync_retirement::removing_a_synchronous_keyed_branch_retires_actions_and_descendant_observers \.\.\. ok\r?$/m,
-    /^test sync_retirement::withdrawn_style_binding_rejects_mount_and_rebind_before_mutation \.\.\. ok\r?$/m,
-    /^test keyed_task_source::reorder_removal_and_physical_move_preserve_the_correct_owned_task \.\.\. ok\r?$/m,
-    /^test keyed_task_source::releasing_the_parent_ends_retained_keyed_tasks_before_their_files_can_publish \.\.\. ok\r?$/m,
-    /^test direct_pair::original_parameter_is_first_read_after_two_awaits_and_a_jump \.\.\. ok\r?$/m,
-    /^test equals_parity::generated_equals_matches_runtime_equals_for_composites \.\.\. ok\r?$/m,
-    /^test utf16_order::string_relations_order_by_utf16_code_unit_like_javascript \.\.\. ok\r?$/m,
-    /^test literal_values::a_literal_type_reaches_states_events_context_and_results \.\.\. ok\r?$/m,
-    /^test bidi_text::bidi_controls_in_authored_text_compile_and_render_unchanged \.\.\. ok\r?$/m,
-    /^test direct_pair::superseded_second_read_cannot_publish_its_prefix_on_the_same_reader \.\.\. ok\r?$/m,
-    /^test pair_source::two_file_awaits_publish_each_stage_and_read_current_context \.\.\. ok\r?$/m,
-    /^test pair_source::ending_the_owner_during_the_second_await_isolates_its_replacement \.\.\. ok\r?$/m,
-    /^test resumed_failure::failed_action_discards_task_cancellation_and_both_serial_reads_complete \.\.\. ok\r?$/m,
-    /^test resumed_failure::failed_action_discards_task_start_before_any_receipt_or_file_request \.\.\. ok\r?$/m,
-    /^test resumed_failure::failed_resumed_writes_stay_unpublished_and_the_next_read_commits \.\.\. ok\r?$/m,
-    /^test resumed_failure::queued_read_starts_with_current_context_after_the_active_read_fails \.\.\. ok\r?$/m,
-    /^test task_policy_source::cancelling_serial_reads_keeps_parallel_work_live_and_allows_a_fresh_read \.\.\. ok\r?$/m,
-    /^test task_policy_source::declared_serial_and_parallel_tasks_capture_context_at_their_own_start \.\.\. ok\r?$/m,
-    /^test task_policy_source::disposing_a_reader_retires_its_active_and_queued_serial_submissions \.\.\. ok\r?$/m,
-    /^test task_policy_source::restarting_serial_reads_in_one_action_cancels_the_old_reads_and_starts_the_replacement \.\.\. ok\r?$/m,
-    /^test context_source::authored_owner_keeps_the_keyed_reader_and_supplies_a_reader_in_another_window \.\.\. ok\r?$/m,
-    /^test context_source::required_reader_rejects_absence_and_the_other_key_with_the_same_label \.\.\. ok\r?$/m,
-    /^test context_source::equal_replacement_withdraws_the_old_provider_and_a_physical_move_retains_the_reader \.\.\. ok\r?$/m,
-    /^test tabs_source::default_owner_keeps_its_pending_panel_through_select_and_physical_reattachment \.\.\. ok\r?$/m,
-    /^test tabs_source::ready_file_and_business_error_publish_after_the_loading_commit \.\.\. ok\r?$/m,
-    /^test tabs_source::pending_panel_reads_the_current_provider_after_an_equal_rebind \.\.\. ok\r?$/m,
-    /^test tabs_source::latest_reload_and_explicit_cancel_have_distinct_terminal_outcomes \.\.\. ok\r?$/m,
-    /^test tabs_source::released_panel_cannot_submit_a_late_file_result_to_its_replacement \.\.\. ok\r?$/m,
-    /^test svg_geometry::circle_ellipse_and_rounded_rect_record_exact_cubic_arguments \.\.\. ok\r?$/m,
-    /^test glass::glass_reads_the_stated_scene_at_its_own_place_and_keeps_its_picture \.\.\. ok\r?$/m,
-    /^test glass::a_part_that_cannot_be_glass_keeps_its_background_and_says_why \.\.\. ok\r?$/m,
-    /^test glass::glass_is_shown_by_default_when_preferences_are_unknown \.\.\. ok\r?$/m,
-    /^test glass::an_official_button_shows_the_glass_that_its_rules_ask_for \.\.\. ok\r?$/m,
-    /^test glass::tinted_glass_paints_its_style_fill_and_keeps_its_opaque_fallback \.\.\. ok\r?$/m,
-    /^test glass::the_lens_draws_the_colours_and_shifts_measured_on_the_simulator \.\.\. ok\r?$/m,
-    /^test svg_geometry::gpui_paints_svg_shapes_with_their_transform_stroke_and_fill_rule \.\.\. ok\r?$/m,
-    /^test svg_geometry::generated_static_and_dynamic_svg_components_render_in_headless_gpui \.\.\. ok\r?$/m,
-    /^test handwritten_baseline::gpui_generated_and_handwritten_toggle_match_independent_uncontrolled_and_controlled_traces \.\.\. ok\r?$/m,
-    /^test handwritten_baseline::gpui_toggle_baseline_harness_rejects_broken_negative_control \.\.\. ok\r?$/m,
-    /^test handwritten_baseline::gpui_generated_and_handwritten_empty_views_mount_and_render_identically \.\.\. ok\r?$/m,
-    /^test handwritten_baseline::gpui_generated_and_handwritten_readonly_badge_match_independent_trace \.\.\. ok\r?$/m,
-    /^test view_geometry::exact_revision_returns_real_laid_out_gpui_bounds_after_frame_commit \.\.\. ok\r?$/m,
-    /^test view_geometry::exact_v1_is_superseded_while_at_least_resolves_with_v2_on_coalesced_commit \.\.\. ok\r?$/m,
-    /^test view_geometry::no_duplicate_commit_on_unrelated_parent_rerender_or_window_refresh \.\.\. ok\r?$/m,
-    /^test view_geometry::disposed_and_unmounted_owner_cancels_pending_geometry_requests_cleanly \.\.\. ok\r?$/m,
-    /^test view_geometry::detached_geometry_lease_clears_pending_requests_before_remount \.\.\. ok\r?$/m,
-    /^test view_geometry::rapid_detach_and_remount_before_executor_flush_clears_pending_and_advances_generation \.\.\. ok\r?$/m,
-    /^test view_axis::both_axis_captured_drag_matches_canonical_ratios_deltas_and_outside_bounds_capture \.\.\. ok\r?$/m,
-    /^test view_axis::disabled_read_only_rtl_and_epoch_cancel_active_drag_and_directional_activation_recognizes_axis \.\.\. ok\r?$/m,
-    /^test view_axis::vertical_axis_hidden_geometry_window_blur_and_detach_remount_generation \.\.\. ok\r?$/m,
-    /^test list_detail_edit::workspace_list_detail_tabs_and_leave_during_pending_request \.\.\. ok\r?$/m,
-    /^test list_detail_edit::record_editor_validation_failure_recovery_retry_and_retire_cancel \.\.\. ok\r?$/m,
-    /^test list_detail_edit::shared_rule_edit_propagates_to_gpui_compiled_editor \.\.\. ok\r?$/m,
-    ...[
-      'keyboard_navigation_follows_orientation_looping_and_disabled_members',
-      'explicit_focus_actions_follow_selected_active_and_loop',
-      'entry_policies_choose_initial_tab_stops_and_focus_selected',
-      'focus_selected_prefers_selected_and_only_manual_never_falls_back',
-      'tab_order_has_one_roving_stop_and_skips_a_manual_group_without_entry',
-      'deferred_entry_requests_wait_for_members_and_the_latest_request_wins',
-      'pending_entry_applies_when_a_disabled_member_becomes_eligible',
-      'keyboard_navigation_ignores_other_policies_and_focus_outside_members',
-      'unmounted_members_leave_the_navigation_order',
-      'entry_policies_can_observe_a_focus_traversal_with_one_stop',
-    ].map((name) => new RegExp(`^test roving_focus::${name} \\.\\.\\. ok\\r?$`, 'm')),
-    ...[
-      'uncontrolled_input_edits_blur_change_and_reset_value',
-      'controlled_input_restores_rejected_edits_and_accepts_owner_updates',
-      'read_only_disabled_and_max_length_gating',
-      'multiline_textarea_preserves_newlines_and_reports_multiline_role',
-      'authoring_native_controls_single_and_multi_report_text_edit_facts',
-      'controlled_ime_composition_defers_and_never_reverts_accepted_candidates',
-    ].map((name) => new RegExp(`^test text_control::${name} \\.\\.\\. ok\\r?$`, 'm')),
-  ]) {
+  for (const passedCase of GPUI_NATIVE_CASES) {
     assert.match(result.stdout, passedCase);
   }
   // Real GPUI library packaging verification via Cargo (`cargo build --lib`).
@@ -1687,4 +1698,29 @@ test('external Rust consumer renders and interacts with generated views in headl
   assert.deepEqual(packageSources(resolved, 'gpui'), [sdkSource]);
   t.diagnostic(`Resolved GPUI: ${sdkSource}#gpui@${gpuiVersion}`);
   if (!retainedRoot) rmSync(crate, { recursive: true });
+});
+
+test('an action before disposal is refused as soon as something outside the part can see it', () => {
+  const ir = structuredClone(authoredWatcher().component);
+  const count = ir.behaviors.find(({ binding }) => binding.name === 'count');
+  ir.beforeDispose = [count.binding.id];
+  ir.capabilities = ir.capabilities.filter(({ kind }) => kind !== 'boundary');
+  const onWarning = () => {};
+  const shared = new Map(ir.families.map(({ id }) => [id, 'super::family']));
+  for (const emit of [emitGpui, emitFlutter]) assert.ok(emit(ir, { onWarning, shared }));
+
+  const told = { ...count.binding, id: 'told', name: 'told', type: 'number' };
+  ir.signals = [...ir.signals, told];
+  count.body = [
+    { kind: 'emit', target: 'told', value: { kind: 'state', id: ir.fields.at(-1).binding.id } },
+  ].map((stmt) => ({ ...stmt, source: count.binding.source }));
+  for (const [name, emit] of [
+    ['GPUI', emitGpui],
+    ['Flutter', emitFlutter],
+  ])
+    assert.throws(() => emit(ir, { onWarning, shared }), {
+      code: 'host-lowering',
+      message: new RegExp(`${name} does not lower def\\.lifecycle\\.onBeforeDispose yet`),
+      source: count.binding.source,
+    });
 });

@@ -148,68 +148,22 @@ it.each([
     }
   }
 );
-it.each(['value', 'orientation'] as const)(
-  'Resizable yields when %s publication synchronously disposes its owner',
-  async (boundary) => {
-    const { make, actions } = runtimeHarness();
-    let root: any,
-      armed = false,
-      retired = false;
-    const retire = () => {
-      if (armed && !retired) {
-        retired = true;
-        void root.session.dispose();
-      }
-    };
-    const proto = definePrototype({
-      ...resizableRoot,
-      name: 'resizable-sync-retirement-' + boundary,
-      setup(def: any) {
-        const state = new Proxy(def.state, {
-          get(target, key) {
-            if (key !== 'string') return Reflect.get(target, key);
-            return (...args: any[]) => {
-              const handle = target.string(...args);
-              if (args[0] === 'orientation') def.expose.state('__testOrientation', handle);
-              return handle;
-            };
-          },
-        });
-        resizableRoot.setup(
-          new Proxy(def, {
-            get(target, key) {
-              return key === 'state' ? state : Reflect.get(target, key);
-            },
-          })
-        );
-      },
-    });
-    const props: any = { defaultValue: 50 };
-    root = make(proto, null, props);
-    await root.session.mount();
-    root.exposes.value.subscribe((e: any) => {
-      if (e.type === 'next' && boundary === 'value') retire();
-    });
-    root.exposes.__testOrientation.subscribe((e: any) => {
-      if (e.type === 'next' && boundary === 'orientation') retire();
-    });
-    armed = true;
-
-    try {
-      if (boundary === 'value' || boundary === 'orientation') {
-        expect(() =>
-          boundary === 'orientation'
-            ? root.session.controller.applyRawProps({ orientation: 'vertical' })
-            : root.session.invokeInCallbackScope(() => root.exposes.requestValue(60, true))
-        ).not.toThrow();
-        expect(retired).toBe(true);
-        expect(actions).toEqual([]);
-      }
-    } finally {
-      await root.session.dispose();
-    }
+it('Resizable yields when a reader of its sizes disposes its owner', async () => {
+  const { make, actions } = runtimeHarness();
+  const root = make(resizableRoot);
+  await root.session.mount();
+  root.exposes.sizes.subscribe((event: any) => {
+    if (event.type === 'next') void root.session.dispose();
+  });
+  try {
+    expect(() =>
+      root.session.invokeInCallbackScope(() => root.exposes.requestResize(0, 60, true))
+    ).not.toThrow();
+    expect(actions).toEqual([]);
+  } finally {
+    await root.session.dispose();
   }
-);
+});
 
 it.each(['unmount', 'dispose', 'remount'] as const)(
   'Toast accessible action preserves synchronous %s retirement',
@@ -292,15 +246,15 @@ it.each(['dispose', 'unmount', 'remount'] as const)(
     armed = true;
     try {
       expect(() =>
-        root.session.invokeInCallbackScope(() => root.exposes.requestValue(60, true))
+        root.session.invokeInCallbackScope(() => root.exposes.requestResize(0, 60, true))
       ).not.toThrow();
       expect(retired).toBe(true);
       expect(actions).toEqual([]);
       if (operation === 'unmount') {
         armed = false;
         await root.session.mount();
-        root.session.invokeInCallbackScope(() => root.exposes.requestValue(70, true));
-        expect(actions).toEqual(['sizesChange', 'valueChange', 'sizesCommit', 'valueCommit']);
+        root.session.invokeInCallbackScope(() => root.exposes.requestResize(0, 70, true));
+        expect(actions).toEqual(['sizesChange', 'sizesCommit']);
       }
     } finally {
       await observer.session.dispose();

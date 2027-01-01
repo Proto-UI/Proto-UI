@@ -10,7 +10,7 @@ statement:
 criteria:
   - id: P-LIQUID-GLASS-SLIDER-VALUES-BASE
     text:
-      en: Each of the six Values entries composes only with Values Root and preserves Base indexed mapping, controlled acceptance/refusal, vetoable proposals and immediate keyboard completion; no Values Thumb is a scalar-Thumb alias.
+      en: Each of the six Values entries composes only with Values Root and preserves Base indexed mapping, controlled acceptance/refusal and immediate keyboard completion; no Values Thumb is a scalar-Thumb alias.
   - id: P-LIQUID-GLASS-SLIDER-VALUES-VISUAL
     text:
       en: 'Values Thumbs project selected segments and Root orientation/direction without installing pointer semantics; family paint maps real derived facts only. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'

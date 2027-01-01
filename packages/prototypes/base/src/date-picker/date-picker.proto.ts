@@ -1,154 +1,152 @@
-import type {
-  DatePickerRootProps,
-  DatePickerRootExposes,
-  DatePickerRootAsHookContract,
-  DatePickerTriggerProps,
-  DatePickerTriggerExposes,
-  DatePickerTriggerAsHookContract,
-  DatePickerDayProps,
-  DatePickerDayExposes,
-  DatePickerDayAsHookContract,
-  DatePickerValueProps,
-  DatePickerValueExposes,
-  DatePickerValueAsHookContract,
-} from './types';
-export type * from './types';
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { asCalendarRoot, asCalendarDay, CALENDAR_CONTEXT } from '../calendar';
-import {
-  asPopoverRoot,
-  asPopoverTrigger,
-  POPOVER_CONTEXT,
-  POPOVER_FAMILY,
-  type PopoverContextValue,
-} from '../popover';
+import { defineAsHook, definePrototype, list, type Option } from '@proto.ui/core/authoring';
+import { asCalendarRoot, asCalendarDay } from '../calendar/calendar.proto';
+import { CALENDAR_CONTEXT } from '../calendar/shared';
+import { asPopoverRoot } from '../popover/root.proto';
+import { asPopoverTrigger } from '../popover/trigger.proto';
+import { POPOVER_FAMILY } from '../popover/authoring';
 
-function setupRoot(def: DefHandle<DatePickerRootProps, DatePickerRootExposes>) {
-  asPopoverRoot();
-  const calendar = asCalendarRoot();
-  let mounted = false;
-  let lastCompletion = 0;
-  let requestSession: { id: number; openSessionId: number } | null = null;
-  calendar.registerSelectionCapture(({ id, context }) => {
-    const popup = context.read(POPOVER_CONTEXT) as unknown as PopoverContextValue;
-    requestSession = mounted && popup.open ? { id, openSessionId: popup.openSessionId } : null;
-  });
-  def.context.subscribe(CALENDAR_CONTEXT, (run) => {
-    const next = run.context.read(CALENDAR_CONTEXT);
-    const completion = next.selectionCommit;
-    if (!completion || completion.id <= lastCompletion) return;
-    lastCompletion = completion.id;
-    const popup = run.context.read(POPOVER_CONTEXT) as unknown as PopoverContextValue;
-    if (
-      completion.id !== requestSession?.id ||
-      !mounted ||
-      requestSession.openSessionId !== popup.openSessionId ||
-      !completion.complete ||
-      next.disabled ||
-      next.readOnly ||
-      !popup.open
-    )
-      return;
-    const request = run.anatomy.partsOf(POPOVER_FAMILY, 'root')[0]?.getExpose('request');
-    if (typeof request !== 'function')
-      throw new Error('[date-picker] The popover root does not take requests.');
-    request(false, 'date-selection', completion.reason);
-  });
-  def.context.subscribe(POPOVER_CONTEXT);
-  def.lifecycle.onMounted(() => {
-    mounted = true;
-  });
-  def.lifecycle.onUnmounted(() => {
-    mounted = false;
-    requestSession = null;
-  });
-  def.lifecycle.onBeforeDispose(() => {
-    mounted = false;
-    requestSession = null;
-  });
-}
-export const asDatePickerRoot = defineAsHook<
-  DatePickerRootProps,
-  DatePickerRootExposes,
-  DatePickerRootAsHookContract
->({ name: 'as-date-picker-root', setup: setupRoot });
-export const datePickerRoot = definePrototype({ name: 'base-date-picker-root', setup: setupRoot });
-function setupTrigger(_def: DefHandle<DatePickerTriggerProps, DatePickerTriggerExposes>) {
-  asPopoverTrigger();
-}
-export const asDatePickerTrigger = defineAsHook<
-  DatePickerTriggerProps,
-  DatePickerTriggerExposes,
-  DatePickerTriggerAsHookContract
->({
+export const asDatePickerRoot = defineAsHook({
+  name: 'as-date-picker-root',
+  setup(def) {
+    const popover = asPopoverRoot();
+    const calendar = asCalendarRoot();
+    const mounted = def.state.define<boolean>('__authoring_pickerMounted', {
+      initialize: () => false,
+    });
+    const requestSession = def.state.define<Option<{ id: number; openSessionId: number }>>(
+      '__authoring_requestSession',
+      { initialize: () => ({ kind: 'none' }) }
+    );
+    calendar.onSelectionRequest((run, id) => {
+      if (run.get(mounted) && run.get(popover.open)) {
+        run.set(requestSession, {
+          kind: 'some',
+          value: { id, openSessionId: run.get(popover.openSessionId) },
+        });
+      } else run.set(requestSession, { kind: 'none' });
+    });
+    const commit = def.derive(
+      'selectionCommit',
+      (read) => read.get(calendar.snapshot).selectionCommit
+    );
+    def.observe(
+      commit,
+      def.action('completePicker', (run) => {
+        const next = run.get(calendar.snapshot);
+        const completion = next.selectionCommit ?? {
+          id: 0,
+          complete: false,
+          reason: 'programmatic',
+        };
+        const session = run.get(requestSession);
+        if (session.kind === 'none' || completion.id !== session.value.id) return;
+        run.set(requestSession, { kind: 'none' });
+        if (
+          !run.get(mounted) ||
+          session.value.openSessionId !== run.get(popover.openSessionId) ||
+          !completion.complete ||
+          next.disabled ||
+          next.readOnly ||
+          !run.get(popover.open)
+        )
+          return;
+        const roots = run.anatomy.order.partsOf(POPOVER_FAMILY, 'root');
+        if (roots.length > 0)
+          roots.at(0).call('request', false, 'date-selection', completion.reason);
+      })
+    );
+    def.lifecycle.onMounted(
+      def.action('mountPicker', (run) => {
+        run.set(mounted, true);
+      })
+    );
+    const retire = def.action('retirePicker', (run) => {
+      run.set(mounted, false);
+      run.set(requestSession, { kind: 'none' });
+    });
+    def.lifecycle.onUnmounted(retire);
+    def.lifecycle.onBeforeDispose(retire);
+    return { calendar, popover };
+  },
+});
+export const datePickerRoot = definePrototype({
+  name: 'base-date-picker-root',
+  setup() {
+    asDatePickerRoot();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export const asDatePickerTrigger = defineAsHook({
   name: 'as-date-picker-trigger',
-  setup: setupTrigger,
+  setup: () => ({ trigger: asPopoverTrigger() }),
 });
 export const datePickerTrigger = definePrototype({
   name: 'base-date-picker-trigger',
-  setup: setupTrigger,
+  setup() {
+    asDatePickerTrigger();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });
-function setupDay(_def: DefHandle<DatePickerDayProps, DatePickerDayExposes>) {
-  const calendar = asCalendarDay();
-  return calendar.render;
+
+export const asDatePickerDay = defineAsHook({
+  name: 'as-date-picker-day',
+  setup: () => ({ calendar: asCalendarDay() }),
+  render: (r, day) => r.el('div', {}, [r.get(day.calendar.dayNumber)]),
+});
+export const datePickerDay = definePrototype({
+  name: 'base-date-picker-day',
+  setup() {
+    const { calendar } = asDatePickerDay();
+    return (r) => r.el('div', {}, [r.get(calendar.dayNumber)]);
+  },
+});
+
+function formatValues(values: readonly string[], start: number, end: number): string {
+  if (end <= start) return '';
+  if (end === start + 1) return list.at(values, start, '');
+  const middle = start + (end - start - ((end - start) % 2)) / 2;
+  return formatValues(values, start, middle) + ', ' + formatValues(values, middle, end);
 }
-export const asDatePickerDay = defineAsHook<
-  DatePickerDayProps,
-  DatePickerDayExposes,
-  DatePickerDayAsHookContract
->({ name: 'as-date-picker-day', setup: setupDay });
-export const datePickerDay = definePrototype({ name: 'base-date-picker-day', setup: setupDay });
-function setupValue(def: DefHandle<DatePickerValueProps, DatePickerValueExposes>) {
-  def.props.define({ placeholder: { type: 'string' } });
-  def.props.setDefaults({ placeholder: 'Pick a date' });
-  const display = def.state.string('displayValue', '');
-  def.expose.state('displayValue', display);
-  let mounted = false;
-  const sync = (run: RunHandle<{ placeholder?: string }>) => {
-    const c = run.context.read(CALENDAR_CONTEXT);
-    const text =
-      c.mode === 'multiple'
-        ? c.values.join(', ')
-        : c.mode === 'range'
-          ? c.range.from
-            ? c.range.to
-              ? `${c.range.from} – ${c.range.to}`
-              : `${c.range.from} …`
-            : ''
-          : c.value;
-    const next = text || run.props.get().placeholder || '';
-    if (next !== display.get()) {
-      display.set(next, 'date picker display');
-      if (mounted) run.update();
-    }
-  };
-  def.context.subscribe(CALENDAR_CONTEXT, sync);
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted((run) => {
-    mounted = true;
-    sync(run);
-    run.update();
-  });
-  def.lifecycle.onUpdated((run) => {
-    try {
-      sync(run);
-    } catch (error) {
-      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return;
-      throw error;
-    }
-  });
-  def.props.watchAll(sync);
-  def.lifecycle.onUnmounted(() => {
-    mounted = false;
-  });
-  return () => [display.get()];
-}
-export const asDatePickerValue = defineAsHook<
-  DatePickerValueProps,
-  DatePickerValueExposes,
-  DatePickerValueAsHookContract
->({ name: 'as-date-picker-value', setup: setupValue });
+
+export const asDatePickerValue = defineAsHook({
+  name: 'as-date-picker-value',
+  setup(def) {
+    const props = def.props.define({ placeholder: { type: 'string', default: 'Pick a date' } });
+    const displayValue = def.state.define<string>('displayValue', { initialize: () => '' });
+    def.expose.state('displayValue', displayValue);
+    const context = def.context.consumeOptional(CALENDAR_CONTEXT);
+    const sync = def.action('syncDisplay', (run) => {
+      const consumed = run.get(context);
+      if (consumed.kind === 'none') return;
+      const c = consumed.value;
+      const from = c.range.from ?? '';
+      const to = c.range.to ?? '';
+      const text =
+        c.mode === 'multiple'
+          ? formatValues(c.values, 0, c.values.length)
+          : c.mode === 'range'
+            ? from !== ''
+              ? to !== ''
+                ? from + ' – ' + to
+                : from + ' …'
+              : ''
+            : c.value;
+      run.set(displayValue, text === '' ? run.get(props.placeholder) : text);
+    });
+    def.observe([context, props.placeholder], sync);
+    def.lifecycle.onCreated(sync);
+    def.lifecycle.onMounted(sync);
+    return { displayValue };
+  },
+  render: (r, result) => r.el('div', {}, [r.get(result.displayValue)]),
+});
 export const datePickerValue = definePrototype({
   name: 'base-date-picker-value',
-  setup: setupValue,
+  setup() {
+    const value = asDatePickerValue();
+    return (r) => r.el('div', {}, [r.get(value.displayValue)]);
+  },
 });
+
+export default datePickerRoot;

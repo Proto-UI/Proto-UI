@@ -700,6 +700,94 @@ test('Table-structure runtime implementations are admitted while authored equiva
   );
 });
 
+test('module sources stay in the closure without leaking runtime or global diagnostics', (t) => {
+  const modules = path.resolve(import.meta.dirname, '../../modules');
+  const src = path.join(modules, 'text-control/src');
+  const index = path.join(src, 'index.ts');
+  const f = fixture(t, {
+    'tsconfig.json': JSON.stringify({
+      compilerOptions: {
+        paths: {
+          '@proto.ui/module-text-control': [index],
+          '@proto.ui/module-*': [path.join(modules, '*/src/index.ts')],
+          '@proto.ui/core': [path.join(CORE_RUNTIME_SOURCE_ROOT, 'index.ts')],
+          '@proto.ui/types': [path.resolve(import.meta.dirname, '../../types/src/index.ts')],
+        },
+      },
+    }),
+    'entry.ts': `
+      import { declareTextControl } from '@proto.ui/module-text-control';
+      import '@proto.ui/module-anatomy';
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export const control = declareTextControl({ content: 'plain-text', lineMode: 'single', engine: 'host' });
+      export default definePrototype({ name: 'owner', setup() {
+        return view => view.el('div', {}, []);
+      } });
+    `,
+  });
+  const program = createProtoProgram({ rootNames: [f.file()], project: f.file('tsconfig.json') });
+  const result = analyzeProtoProgram(program);
+  assert.equal(result.sourceClosure.complete, true, JSON.stringify(result.sourceClosure.missing));
+  for (const file of [
+    index,
+    path.join(src, 'impl.ts'),
+    path.join(ANATOMY_RUNTIME_SOURCE_ROOT, 'impl.ts'),
+  ]) {
+    assert.ok(
+      result.sourceClosure.files.some((item) => item.path === file),
+      file
+    );
+    assert.equal(isTrustedRuntimeImplementationSource(file), true);
+    assert.equal(isTrustedRuntimeImplementationSource(program.getSourceFile(file)), true);
+  }
+  assert.deepEqual(result.diagnostics, []);
+  for (const file of [
+    src,
+    `${src}-adjacent.ts`,
+    path.join(modules, 'text-control.ts'),
+    path.join(modules, 'text-control/test/src/entry.ts'),
+    path.join(modules, '../src/entry.ts'),
+  ])
+    assert.equal(isTrustedRuntimeImplementationSource(file), false, file);
+});
+
+test('an authored generator still reports a missing global alongside runtime imports', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `import '@proto.ui/module-anatomy'; export function* values() { yield 1; }`,
+  });
+  const result = f.analyze({
+    project: path.resolve(import.meta.dirname, '../../../tsconfig.json'),
+  });
+  assert.equal(result.sourceClosure.complete, true);
+  assert.equal(result.analysisComplete, false);
+  assert.ok(
+    result.diagnostics.some(
+      (item) => item.code === 'PUI_TYPESCRIPT_2318' && item.message.includes('IterableIterator')
+    )
+  );
+});
+
+test('authored iteration, array methods and Set still report their source locations', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `import './modules/sample/src/helper';`,
+    'modules/sample/src/helper.ts': `export const values = [1, 2];
+      for (const value of values) {}
+      values.slice(1);
+      new Set(values);`,
+  });
+  const file = f.file('modules/sample/src/helper.ts');
+  assert.equal(isTrustedRuntimeImplementationSource(file), false);
+  const { diagnostics } = f.analyze();
+  assert.deepEqual(
+    diagnostics.map(({ code, location }) => [code, location?.file, location?.line]),
+    [
+      ['PUI_TYPESCRIPT_2488', file, 2],
+      ['PUI_TYPESCRIPT_2339', file, 3],
+      ['PUI_TYPESCRIPT_2583', file, 4],
+    ]
+  );
+});
+
 test('Base Tabs uses the production selection helper for controlled and pending inputs', (t) => {
   const file = path.resolve(import.meta.dirname, '../../prototypes/base/src/tabs/selection.ts');
   const f = fixture(t);
@@ -1110,6 +1198,27 @@ test('== and != are admitted only where both operands have one common scalar typ
   assert.equal(result.sourceValid, false);
 });
 
+test('a nullable scalar compares strictly with null and with its own scalar alone', (t) => {
+  const f = fixture(t, {
+    'entry.ts': `
+      declare const n: number | null;
+      declare const other: number | null;
+      declare const wide: string | number | null;
+      declare const late: number | undefined;
+      export const placed = [n === null, n !== null, n === 1, n === other];
+      export const open = [
+        wide === n,
+        late === null,
+      ];
+    `,
+  });
+  const lines = f
+    .analyze()
+    .diagnostics.filter((item) => item.capabilityKey === 'frontend/equality-domain-compatibility')
+    .map((item) => item.location.line);
+  assert.deepEqual(lines, [8, 9]);
+});
+
 test('strict equality across scalar types is defined and awaits lowering instead of being rejected', (t) => {
   const f = fixture(t, {
     'entry.ts':
@@ -1154,12 +1263,12 @@ test('text checks resolve the actual String receiver without matching unrelated 
     declare const text: string;
     const units = text.length;
     const broken = text.charAt(0);
-    const indexed = text[0];
+    const keys = [text[0], text['length'], text['charAt']];
   `,
   });
   const result = f.analyze();
   const textErrors = errors(result, 'proto/text-api');
-  assert.equal(textErrors.length, 3);
+  assert.equal(textErrors.length, 5);
   assert.ok(textErrors.every((item) => item.location.line >= 6));
   assert.equal(errors(result).filter((item) => item.code.startsWith('PUI_TYPESCRIPT')).length, 0);
 });
@@ -1240,6 +1349,21 @@ test('public type projections keep their selected keys and readonly modifiers', 
   }).analyze();
   assert.ok(invalid.diagnostics.some((item) => item.code === 'PUI_TYPESCRIPT_2540'));
   assert.ok(errors(invalid).some((item) => item.code === 'PUI_TYPESCRIPT_2339'));
+});
+
+test('ReturnType preserves the inferred result of a setup function', (t) => {
+  const result = fixture(t, {
+    'entry.ts': `
+      function setup(input: string) { return { label: input }; }
+      declare const result: ReturnType<typeof setup>;
+      const label: string = result.label;
+      const mistake: number = result.label;
+    `,
+  }).analyze();
+  assert.deepEqual(
+    result.diagnostics.map((item) => item.code),
+    ['PUI_TYPESCRIPT_2322']
+  );
 });
 
 test('known user type violations are errors; absent authoring APIs and prelude members are capability debt', (t) => {

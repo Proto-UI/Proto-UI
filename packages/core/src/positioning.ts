@@ -1,4 +1,3 @@
-import type { State } from './state';
 export type AnchoredPositionSide = 'top' | 'right' | 'bottom' | 'left';
 export type AnchoredPositionAlign = 'start' | 'center' | 'end';
 export type AnchoredPositionStrategy = 'absolute' | 'fixed';
@@ -23,6 +22,22 @@ export type AnchoredPositionConfig = Readonly<{
    * floating element where the user sees the anchor.
    */
   excludeAnchorTranslation?: boolean;
+  /**
+   * Lays the box over the anchor: both share the edge that is away from `side`, and `sideOffset` does
+   * not count. The box opens to `side`, or to the opposite side when that has more room.
+   */
+  overAnchor?: boolean;
+  /** With `y`, a point of the viewport that takes the place of the anchor. */
+  x?: number;
+  y?: number;
+  /** With `x` and `y`, the size of an anchor whose top left corner is that point. */
+  anchorWidth?: number;
+  anchorHeight?: number;
+  /** An arrow of the box, on its edge towards the anchor. */
+  arrowWidth?: number;
+  arrowHeight?: number;
+  arrowRadius?: number;
+  arrowPadding?: number;
 }>;
 
 export type AnchoredPositionSnapshot = Readonly<{
@@ -63,6 +78,8 @@ export type TargetAlignmentConnection = Readonly<{
   atStart: boolean;
   atEnd: boolean;
   constraints: TargetAlignmentConstraints;
+  /** Puts the start of `inlineTarget` on that of `inlineReference`. Ignored with `sizeMatch`. */
+  inlineStart?: 'target';
   /** Optional neutral used-border-box matching, owned by this geometry lease. */
   sizeMatch?: Readonly<{ reference: unknown; targets: readonly unknown[] }>;
 }>;
@@ -96,8 +113,8 @@ export type AvailableSpaceFrame = Readonly<{
 }>;
 export type AvailableSpaceConnection = Readonly<{ target: unknown; boundary: 'root-content' }>;
 export interface AvailableSpaceHandle {
-  /** Setup-only; resolved and observed by Positioning, never by the prototype host. */
-  bindLayout?(binding: AvailableLayoutBinding): void;
+  /** Gives the whole layout at once. The view takes the last one when it connects. */
+  setLayout?(frame: AvailableLayoutFrame): void;
   connect(connection: AvailableSpaceConnection): void;
   requestUpdate(): void;
   disconnect(): void;
@@ -111,20 +128,31 @@ export type AvailableLayoutUnit =
   | 'root-text'
   | 'available'
   | 'available-minus-root-text';
-export type AvailableLayoutValue<T> = T | State<T>;
-export type AvailableLayoutLengthBinding = Readonly<{
-  unit: AvailableLayoutValue<AvailableLayoutUnit>;
-  value: AvailableLayoutValue<number>;
-}>;
 export type AvailableLayoutLength = Readonly<{ unit: AvailableLayoutUnit; value: number }>;
-export type AvailableLayoutBinding = Readonly<{
-  enabled?: AvailableLayoutValue<boolean>;
-  edge: AvailableLayoutValue<AvailableLayoutEdge>;
-  extent: AvailableLayoutValue<AvailableLayoutExtent>;
-  fraction?: AvailableLayoutValue<number>;
-  minimum?: AvailableLayoutLengthBinding;
-  maximum?: AvailableLayoutLengthBinding;
-  displacement?: State<number>;
+/** The values of `availableLayout` at one moment, before they are checked. */
+export type AvailableLayoutValues = Readonly<{
+  edge: AvailableLayoutEdge;
+  extent: AvailableLayoutExtent;
+  fraction?: number;
+  minimum?: AvailableLayoutLength;
+  maximum?: AvailableLayoutLength;
+  displacement?: number;
+  /**
+   * Room in px between the panel and its edge and between it and both sides. The extent and the way
+   * out count from the edge, so they include the room. A `fraction` above `until` closes it evenly, and at 1
+   * it is gone. An intrinsic extent keeps it.
+   */
+  inset?: Readonly<{ size: number; until: number }>;
+  /**
+   * How `fraction` and `displacement` reach a new value. While `when` is true they settle on this
+   * spring, from the place drawn now and with the speed that they had last. Otherwise they are there
+   * at once, as a hand needs it.
+   */
+  settle?: Readonly<{
+    when: boolean;
+    response: number;
+    damping: number;
+  }>;
 }>;
 export type AvailableLayoutSnapshot = Readonly<{
   edge: AvailableLayoutEdge;
@@ -133,7 +161,10 @@ export type AvailableLayoutSnapshot = Readonly<{
   minimum: AvailableLayoutLength;
   maximum: AvailableLayoutLength;
   displacement: number;
+  inset?: Readonly<{ size: number; until: number }> | null;
+  /** Null while a new value is there at once. */
+  settle: Readonly<{ response: number; damping: number }> | null;
 }>;
 export type AvailableLayoutFrame =
   | Readonly<{ status: 'ready'; value: AvailableLayoutSnapshot }>
-  | Readonly<{ status: 'disabled' | 'invalid' }>;
+  | Readonly<{ status: 'invalid' }>;

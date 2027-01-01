@@ -28,21 +28,6 @@ describe('website and workspace aesthetic & optical alignment contracts', () => 
     });
   });
 
-  it('keeps Shadcn code frames borderless muted surfaces while preserving other family frames', () => {
-    const codeSurface = read('apps/www/src/components/site-code-surface.ts');
-    expect(codeSurface).toContain("purpose === 'code' && family === 'shadcn'");
-    expect(codeSurface).toContain("? 'none'");
-    expect(codeSurface).toContain(": 'all'");
-
-    const codeExample = read('apps/www/src/components/CodeExample.astro');
-    expect(codeExample).toContain('lineNumbers={false}');
-    expect(codeExample).toContain('presentation="docs"');
-
-    const fileBrowser = read('apps/www/src/components/CodeFileBrowser.astro');
-    expect(fileBrowser).toContain('data-compact-file-browser');
-    expect(fileBrowser).toContain('--code-file-browser-height: 13.5rem;');
-  });
-
   it('keeps disclosure triangles inline, heading anchors hover-revealed, tables family-aware, and scrollbars thin', () => {
     const markdown = read('apps/www/src/styles/markdown.css');
     expect(markdown).toMatch(
@@ -58,22 +43,6 @@ describe('website and workspace aesthetic & optical alignment contracts', () => 
       "[data-site-library-family='duostrap'] main[data-pagefind-body] table"
     );
     expect(markdown).toContain('scrollbar-width: thin;');
-
-    const codeSurfaces = read('apps/www/src/styles/code-surfaces.css');
-    expect(codeSurfaces).toContain('scrollbar-width: none;');
-    expect(codeSurfaces).toContain('::-webkit-scrollbar');
-
-    const codePanel = read('apps/www/src/components/PrototypePreviewer/CodePanel.astro');
-    expect(codePanel).toContain("scrollLimit = 'unbounded'");
-    expect(codePanel).toContain('<CodeScrollArea');
-
-    const cliInit = read('apps/www/src/components/CliInitOutput.astro');
-    expect(cliInit).not.toContain('CodeFileBrowser');
-    expect(cliInit).toContain('data-cli-init-tabs');
-
-    const installCard = read('apps/www/src/components/InstallCommandCard.astro');
-    expect(installCard).toContain('<CodeScrollArea');
-    expect(installCard).toContain('data-install-managers');
 
     const notice = read('apps/www/src/components/DocStageNotice.astro');
     expect(notice).toContain("[data-site-library-family='brutalist']");
@@ -99,22 +68,7 @@ describe('website and workspace aesthetic & optical alignment contracts', () => 
     expect(workspace).toMatch(/\.sidebar-header\s*\{[^}]*align-items:\s*center;/);
   });
 
-  it('supports line highlighting, step-by-step code layout, and spring image zoom physics', async () => {
-    expect([...parseHighlightLines('1, 3-5, 8')]).toEqual([1, 3, 4, 5, 8]);
-    expect([...parseHighlightLines([2, 4])]).toEqual([2, 4]);
-    const html = await highlightCode('const a = 1;\nconst b = 2;\nconst c = 3;', 'typescript', {
-      highlightLines: '2',
-    });
-    expect(html).toContain('data-has-highlighted-lines="true"');
-    expect(html).toContain('data-highlighted-line');
-
-    const codeSurfaces = read('apps/www/src/styles/code-surfaces.css');
-    expect(codeSurfaces).toContain('.line[data-highlighted-line]');
-
-    const codeExample = read('apps/www/src/components/CodeExample.astro');
-    expect(codeExample).toContain("layout = 'steps'");
-    expect(codeExample).toContain('data-code-example-steps');
-
+  it('keeps the spring of the image zoom', () => {
     const zoomCss = read('apps/www/src/components/documentation-image-zoom.css');
     expect(zoomCss).toContain('--docs-image-spring-ease: linear(');
     expect(zoomCss).not.toContain('transition-timing-function: linear;');

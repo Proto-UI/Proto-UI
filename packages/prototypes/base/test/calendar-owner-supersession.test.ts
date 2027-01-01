@@ -209,6 +209,13 @@ it.each(['unmount', 'dispose'] as const)(
       await retirement;
       expect(retired).toBe(true);
       expect(laterWrites).toEqual([]);
+      if (operation === 'unmount') {
+        await session.mount();
+        expect(api.month.get()).toBe('2026-11');
+        expect(api.disabled.get()).toBe(true);
+        expect(api.direction.get()).toBe('rtl');
+        expect(laterWrites.sort()).toEqual(['direction', 'disabled', 'month']);
+      }
     } finally {
       for (const unsubscribe of off) unsubscribe();
       await retirement;

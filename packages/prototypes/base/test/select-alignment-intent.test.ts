@@ -77,9 +77,9 @@ describe('initial Select semantic alignment intent', () => {
     expect(intent.fallbackValue).toBe('b');
     const target = intent.targetAlignment;
     expect(target).not.toHaveProperty('fallbackValue');
-    expect(target.sizeMatch.reference).toBe(trigger);
-    expect(target.sizeMatch.targets).toEqual(records.map((record) => record.row));
-    expect(target.blockTarget).toBe(target.sizeMatch.targets[1]);
+    expect(target.sizeMatch!.reference).toBe(trigger);
+    expect(target.sizeMatch!.targets).toEqual(records.map((record) => record.row));
+    expect(target.blockTarget).toBe(target.sizeMatch!.targets[1]);
     expect(target.inlineTarget).toBe(records[1].text);
     expect(target).toMatchObject({ atStart: false, atEnd: false });
   });
@@ -171,7 +171,7 @@ describe('initial Select semantic alignment intent', () => {
     expect(Object.isFrozen(unfrozenPart)).toBe(false);
     expect(Object.isFrozen(result)).toBe(true);
     expect(Object.isFrozen(result.sizeMatch)).toBe(true);
-    expect(Object.isFrozen(result.sizeMatch.targets)).toBe(true);
+    expect(Object.isFrozen(result.sizeMatch!.targets)).toBe(true);
     expect(Object.isFrozen(result.constraints)).toBe(true);
   });
   it('declares constraints consumable by the shared solver without semantic values', () => {

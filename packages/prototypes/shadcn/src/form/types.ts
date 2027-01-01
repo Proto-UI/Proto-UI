@@ -3,7 +3,7 @@ import type {
   FormFieldProps,
   FormActionProps,
 } from '@proto.ui/prototypes-base/form';
-import type { ShadcnStyleProps } from '../style-scope';
+import type { ShadcnStyleProps } from '../style-scope/context';
 import type { ShadcnFormActionSize, ShadcnFormActionVariant } from './action-visual';
 export type { ShadcnFormActionSize, ShadcnFormActionVariant } from './action-visual';
 

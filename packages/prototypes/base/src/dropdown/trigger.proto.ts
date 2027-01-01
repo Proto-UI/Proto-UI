@@ -11,7 +11,7 @@ import {
   type PressCommitFacts,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import { DROPDOWN_AUTHORING_CONTEXT, DROPDOWN_FAMILY } from './authoring';
+import { DROPDOWN_CONTEXT, DROPDOWN_FAMILY } from './authoring';
 
 export type DropdownTriggerHookResult = {
   disabled: StateHandle<boolean>;
@@ -43,7 +43,7 @@ export const asDropdownTrigger: AsHook<DropdownTriggerHookResult> =
       const focus = asFocusable();
       focus.configure({ disabled });
 
-      const context = def.context.consumeOptional(DROPDOWN_AUTHORING_CONTEXT);
+      const context = def.context.consumeOptional(DROPDOWN_CONTEXT);
       const sync = def.action('syncContext', (run) => {
         const menu = run.get(context);
         run.set(expanded, menu.kind === 'some' && menu.value.open);

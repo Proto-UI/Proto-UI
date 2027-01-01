@@ -1,27 +1,22 @@
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
 import type { FormRootExposes } from '@proto.ui/prototypes-base/form';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asFormRoot } from '@proto.ui/prototypes-base/form';
-import { setupShadcnStyleScope, setupShadcnStyleSelection, SHADCN_STYLE_IDS } from '../style-scope';
+import { asFormRoot } from '@proto.ui/prototypes-base/form/root/proto';
+import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 import type { ShadcnFormRootProps } from './types';
 
-export default definePrototype<ShadcnFormRootProps, FormRootExposes>({
+/** Policy and layout of a Form of this library, and not the FormProvider of react-hook-form. */
+export default definePrototype({
   name: 'shadcn-form-root',
-  modules: asFormRoot.modules,
   setup(def) {
-    const inherited = asFormRoot();
-    // Proto Form policy/layout, not react-hook-form FormProvider API parity.
-    setupShadcnStyleScope(def);
-    const style = setupShadcnStyleSelection(def, 'nova');
-    def.feedback.style.use(tw('flex w-full min-w-0 flex-col text-foreground'));
-    for (const profile of SHADCN_STYLE_IDS) {
-      def.rule({
-        when: (w) => w.state(style).eq(profile),
-        intent: (i) =>
-          i.feedback.style.use(
-            tw(profile === 'nova' || profile === 'lyra' || profile === 'mira' ? 'gap-5' : 'gap-6')
-          ),
-      });
-    }
-    return inherited.render;
+    asFormRoot();
+    const scope = setupShadcnStyleScope04(def);
+    const close = def.derive<boolean>('formClose', (read) => {
+      const style = read.get(scope);
+      return style === 'inherit' || style === 'nova' || style === 'lyra' || style === 'mira';
+    });
+    def.rule({ when: () => true, style: tw('flex w-full min-w-0 flex-col text-foreground') });
+    def.rule({ when: (read) => read.get(close), style: tw('gap-5') });
+    def.rule({ when: (read) => !read.get(close), style: tw('gap-6') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<ShadcnFormRootProps, FormRootExposes>;

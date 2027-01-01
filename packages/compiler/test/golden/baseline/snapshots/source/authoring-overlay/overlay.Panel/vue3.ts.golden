@@ -6,7 +6,7 @@ import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
-import { type InjectionKey, type PropType, Teleport, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, provide, shallowRef, watch } from "vue";
+import { type InjectionKey, type PropType, Teleport, defineComponent, h, inject, mergeProps, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, provide, shallowRef, watch } from "vue";
 interface Floating_partsParts {
     readonly root: {
         readonly open: () => void;
@@ -45,10 +45,11 @@ const Panel = defineComponent({
             default: 0
         }
     },
+    inheritAttrs: false,
     emits: {
         positioned: (_v: Data2) => true
     },
-    setup(props, { slots: $slots, emit: $emit }) {
+    setup(props, { slots: $slots, attrs: $attrs, emit: $emit }) {
         let $rendered: readonly unknown[];
         const $part_fam_0 = new PartParticipant<Floating_partsParts, "surface">("surface", false);
         const $inj_part_fam_0 = inject(Floating_partsDomain, undefined);
@@ -222,10 +223,10 @@ const Panel = defineComponent({
                         $portalOwner.value.append($portalTarget);
                     return h(Teleport, {
                         to: $portalTarget
-                    }, [h("section", {
+                    }, [h("section", mergeProps({
                             ref: $bindView,
                             class: "layer"
-                        }, [...($presence.keepsContent(context_open(), $overlay.isOpen(context_open())) ? [h(Label, { key: "caption" }), ...$slots.default?.() ?? []] : [])])]);
+                        }, $attrs), [...($presence.keepsContent(context_open(), $overlay.isOpen(context_open())) ? [h(Label, { key: "caption" }), ...$slots.default?.() ?? []] : [])])]);
                 })()] : []);
         };
     }

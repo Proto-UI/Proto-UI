@@ -1062,7 +1062,7 @@ mod __pui_generated {
             if local_1.as_str() != cap_0.as_str() {
                 pending_0.write(AuthoringTabsData8::Case5(AuthoringTabsData7 {
                     requested: cap_0,
-                    current: String::from(local_1.as_str()),
+                    current: local_1,
                 }));
                 let mut changed = false;
                 if let Some(next) = pending_0.finish() {
@@ -1080,7 +1080,7 @@ mod __pui_generated {
             match &aw_1 {
                 AuthoringTabsData10::Case0(arm_2) => {
                     pending_0.write(AuthoringTabsData8::Case1(AuthoringTabsData6 {
-                        selected: String::from(local_1.as_str()),
+                        selected: local_1,
                         failure: (&arm_2.error).clone(),
                     }));
                     let mut changed = false;

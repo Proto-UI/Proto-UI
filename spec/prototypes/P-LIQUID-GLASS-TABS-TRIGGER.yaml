@@ -17,7 +17,7 @@ criteria:
       en: Expose the independently defined liquid-glass-tabs-trigger prototype and typed tabsTrigger export through @proto.ui/prototypes-liquid-glass/tabs. This is a private source-only entry; registry publication or unsupported Compiler/non-Web admission must not be inferred.
   - id: P-LIQUID-GLASS-TABS-TRIGGER-VISUAL-DEFAULT
     text:
-      en: With appearance=default, provide borderless rounded medium-weight labels on the material track. Selected uses a flat segmented fill (bg-segmented-selected on iOS regular, bg-primary under macOS fine control profile or list prominence=prominent, with bg-primary-strong or high-contrast inset ring under more contrast); hover, focus-visible and disabled appearance consumes Base facts without introducing selection or press truth. Underline must remove the segment fill, radius and elevation. Native optical fidelity remains separately unverified.
+      en: With appearance=default, provide borderless rounded labels of regular weight on the material track. Selected is medium and uses a flat segmented fill (bg-segmented-selected on iOS regular, bg-primary under macOS fine control profile or list prominence=prominent, with bg-primary-strong or high-contrast inset ring under more contrast); hover, focus-visible and disabled appearance consumes Base facts without introducing selection or press truth. Underline must remove the segment fill, radius and elevation. Native optical fidelity remains separately unverified.
   - id: P-LIQUID-GLASS-TABS-TRIGGER-APPEARANCE
     text:
       en: 'Accept appearance=default|underline with default as the omission behavior. Underline is a Runtime consumer opt-in: transparent unframed medium-weight 16px label, muted inactive text, foreground selected/hover text and a reserved 2px selected underline spanning the label. Focus-visible remains perceivable and disabled remains gated/dimmed. Selection, hover, press, focus-visible and disabled truth stay Base-owned. Default-to-underline-to-default must withdraw obsolete paint and reproduce the original current-state default contribution; no static-selector representation or upstream line/vertical parity is mandated.'
@@ -27,8 +27,8 @@ criteria:
       zh-CN: '当 appearance=default 且所属 List 选择 variant=line 时，呈现无胶囊底色和阴影的透明 Liquid Glass 线条标签项，选中态采用 `border-b-2 border-primary` 底部指示线，悬停提升文字对比度，保留 Liquid Glass 焦点环与禁用门控。'
   - id: P-LIQUID-GLASS-TABS-TRIGGER-BAR
     text:
-      en: When appearance=default and the owning List selects variant=bar, render a tab of 94 by 54 CSS pixels with its children in a column, an icon over a 10-pixel label. Neighbours overlap by 8. The selected tab has a flat translucent fill and the primary-bar colour, never glass. When the host does not report that no contrast is requested, the selected text uses the stronger primary-ink. The caller supplies both icon and label, and the label is the accessible name.
-      zh-CN: 当 appearance=default 且所属 List 选择 variant=bar 时，呈现 94×54 CSS 像素的标签，子内容纵向排列，图标位于 10 像素文字上方。相邻标签重叠 8 像素。选中标签使用扁平半透明底色与 primary-bar 颜色，不使用玻璃。宿主未报告对比度偏好为 no-preference 时，选中文字使用更深的 primary-ink。图标与文字均由调用方提供，文字即无障碍名称。
+      en: When appearance=default and the owning List selects variant=bar, render a tab of 94 by 54 CSS pixels with its children in a column, an icon over a 10-pixel label. Neighbours overlap by 8. Labels lie above the lens. The tab under the lens has the primary-bar colour; how it looks inside a held lens is up to the lens of the Indicator. Without an Indicator in the List the selected tab draws the flat translucent fill itself. A Trigger is never glass. When the host does not report that no contrast is requested, the selected text uses the stronger primary-ink. The caller supplies both icon and label, and the label is the accessible name.
+      zh-CN: 当 appearance=default 且所属 List 选择 variant=bar 时，呈现 94×54 CSS 像素的标签，子内容纵向排列，图标位于 10 像素文字上方。相邻标签重叠 8 像素。文字位于透镜之上。透镜下的标签使用 primary-bar 颜色；按住的透镜之内如何呈现由 Indicator 的透镜决定。List 中没有 Indicator 时，选中标签自行绘制扁平半透明底色。Trigger 从不使用玻璃。宿主未报告对比度偏好为 no-preference 时，选中文字使用更深的 primary-ink。图标与文字均由调用方提供，文字即无障碍名称。
 openQuestions:
   - id: P-LIQUID-GLASS-TABS-TRIGGER-Q-ADMISSION
     question:
@@ -50,6 +50,12 @@ verifies:
   tests:
     - T-RUNTIME-TABS-APPEARANCE-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: The lens shows the labels larger, not the tab itself.
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: The Indicator draws the mark of a bar; the tab under the lens is blue and larger.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Removed default borders and inset rings on variant=default; selected uses Apple segmented fill (grey on iOS regular, blue on macOS fine or list prominence=prominent).

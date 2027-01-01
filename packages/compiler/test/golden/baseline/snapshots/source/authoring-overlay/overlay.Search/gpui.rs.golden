@@ -1,0 +1,120 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support as p;
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug)]
+    pub struct SearchProps {
+        pub item: String,
+        pub query: String,
+    }
+
+    impl SearchProps {
+        pub fn new() -> Self {
+            Self {
+                item: String::from(""),
+                query: String::from(""),
+            }
+        }
+    }
+
+    impl Default for SearchProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct SearchProjection {}
+
+    impl SearchProjection {}
+
+    pub struct Search {
+        props: SearchProps,
+        style_projection: Option<Box<dyn Fn(&SearchProjection, &mut Sty)>>,
+        resolve_token: Box<dyn Fn(&str, &mut Sty)>,
+    }
+
+    impl Search {
+        pub fn new(props: SearchProps, resolve_token: impl Fn(&str, &mut Sty) + 'static) -> Self {
+            Self {
+                props,
+                style_projection: None,
+                resolve_token: Box::new(resolve_token),
+            }
+        }
+
+        pub fn with_style_projection(
+            mut self,
+            s: impl Fn(&SearchProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.style_projection = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> SearchProjection {
+            SearchProjection {}
+        }
+
+        pub fn set_props(&mut self, props: SearchProps, cx: &mut Cx<Self>) {
+            let changed = self.props.item != props.item || self.props.query != props.query;
+            self.props = props;
+            if changed {
+                cx.notify();
+            }
+        }
+
+        fn __pui_fn_0(p0: &str, p1: &str) -> bool {
+            p::fold_text(p0)
+                .as_str()
+                .contains(p::fold_text(p1).as_str())
+        }
+    }
+
+    impl g::Render for Search {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let __pui_cse_0 = self.props.item.as_str();
+            let __pui_cse_1 = self.props.query.as_str();
+            let text_1 = Str::from(if Self::__pui_fn_0(__pui_cse_0, __pui_cse_1) {
+                String::from(__pui_cse_0)
+            } else {
+                String::from("")
+            });
+            let mut node = g::div();
+            if Self::__pui_fn_0(__pui_cse_0, __pui_cse_1) {
+                (self.resolve_token)("match", node.style());
+            }
+            node.style().display.get_or_insert(g::Display::Flex);
+            node.style()
+                .flex_direction
+                .get_or_insert(g::FlexDirection::Row);
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(("Search/1", cx.entity_id()).into(), text_1));
+            node
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

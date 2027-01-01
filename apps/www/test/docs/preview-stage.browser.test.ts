@@ -22,14 +22,18 @@ afterAll(async () => {
   await stopServer();
 });
 
-/** The stage, and everything that the open demo put on it, in page pixels. */
+/**
+ * The stage, and everything that the open demo put on it, from the corner of the previewer. The
+ * article above it may still wrap its text anew, which moves the whole previewer.
+ */
 const measure = (target: Page) =>
   target.evaluate(() => {
+    const preview = document.querySelector('.proto-previewer')!;
+    const origin = preview.getBoundingClientRect();
     const box = (node: Element) => {
       const { x, y, width, height } = node.getBoundingClientRect();
-      return { x: x + scrollX, y: y + scrollY, width, height };
+      return { x: x - origin.x, y: y - origin.y, width, height };
     };
-    const preview = document.querySelector('.proto-previewer')!;
     const stage = preview.querySelector('[data-material-scene]')!;
     const panels = [...stage.querySelectorAll('[data-material-overlay-mount] [data-pui-root]')];
     return {
@@ -88,7 +92,7 @@ it.each(RUNTIMES)(
   120_000
 );
 
-it('a sheet fills the bottom of the stage and not of the window', async () => {
+it('a sheet stands 8 px inside the bottom of the stage and not of the window', async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   try {
     const target = await context.newPage();
@@ -102,7 +106,7 @@ it('a sheet fills the bottom of the stage and not of the window', async () => {
         const sheet = panels.find(({ height }) => height < stage.height)!;
         return [sheet.width - stage.width, sheet.y + sheet.height - stage.y - stage.height];
       })
-      .toEqual([0, 0]);
+      .toEqual([-16, -8]);
   } finally {
     await context.close();
   }

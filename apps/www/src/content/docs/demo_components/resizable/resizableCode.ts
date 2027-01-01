@@ -211,11 +211,9 @@ ${wrapHtmlBackdrop(
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
   const root = document.querySelector('#${f.id}-resizable-collapsible');
-  setElementProps(root, {
-    defaultSizes: [25, 50, 25],
-    constraints: [{ min: 15, max: 35, collapsible: true }, { min: 30 }, { min: 15, max: 35 }]${spJs},
-  });
-  root.querySelectorAll('${pTag}').forEach((panel, index) => setElementProps(panel, { index${spJs} }));
+  const limits = [{ min: 15, max: 35, collapsible: true }, { min: 30 }, { min: 15, max: 35 }];
+  setElementProps(root, { defaultSizes: [25, 50, 25]${spJs} });
+  root.querySelectorAll('${pTag}').forEach((panel, index) => setElementProps(panel, { index, ...limits[index]${spJs} }));
   root.querySelectorAll('${hTag}').forEach((handle, index) => setElementProps(handle, { index, withHandle: true${spJs} }));
 </script>
     `),
@@ -392,26 +390,21 @@ export function ResizableCollapsibleDemo() {
       f,
       `<${R}${sp}
       defaultSizes={[25, 50, 25]}
-      constraints={[
-        { min: 15, max: 35, collapsible: true },
-        { min: 30 },
-        { min: 15, max: 35 },
-      ]}
       className="${f.wideOuterClass}"
     >
-      <${P}${sp} index={0}>
+      <${P}${sp} index={0} min={15} max={35} collapsible>
         <div className="flex h-full items-center justify-center p-6">
           <span className="font-semibold text-sm">Sidebar</span>
         </div>
       </${P}>
       <${H}${sp} index={0} withHandle />
-      <${P}${sp} index={1}>
+      <${P}${sp} index={1} min={30}>
         <div className="flex h-full items-center justify-center p-6">
           <span className="font-semibold text-sm">Editor</span>
         </div>
       </${P}>
       <${H}${sp} index={1} withHandle />
-      <${P}${sp} index={2}>
+      <${P}${sp} index={2} min={15} max={35}>
         <div className="flex h-full items-center justify-center p-6">
           <span className="font-semibold text-sm">Inspector</span>
         </div>
@@ -485,12 +478,12 @@ export function ResizableCollapsibleDemo() {
 
   const vueTemplateCollapsible = wrapHtmlBackdrop(
     f,
-    `<${R}${sp} :defaultSizes="[25, 50, 25]" :constraints="[{ min: 15, max: 35, collapsible: true }, { min: 30 }, { min: 15, max: 35 }]" class="${f.wideOuterClass}">
-    <${P}${sp} :index="0"><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">Sidebar</span></div></${P}>
+    `<${R}${sp} :defaultSizes="[25, 50, 25]" class="${f.wideOuterClass}">
+    <${P}${sp} :index="0" :min="15" :max="35" collapsible><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">Sidebar</span></div></${P}>
     <${H}${sp} :index="0" :withHandle="true" />
-    <${P}${sp} :index="1"><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">Editor</span></div></${P}>
+    <${P}${sp} :index="1" :min="30"><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">Editor</span></div></${P}>
     <${H}${sp} :index="1" :withHandle="true" />
-    <${P}${sp} :index="2"><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">Inspector</span></div></${P}>
+    <${P}${sp} :index="2" :min="15" :max="35"><div class="flex h-full items-center justify-center p-6"><span class="font-semibold text-sm">Inspector</span></div></${P}>
   </${R}>`,
     'max-w-2xl'
   );

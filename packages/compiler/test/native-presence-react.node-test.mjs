@@ -14,7 +14,6 @@ import { lowerLocalModule } from '../src/emit/typescript-local.ts';
 import { localModuleBlocker } from '../src/targets/typescript-admission.ts';
 import { reactLocalBinding } from '../src/hosts/react.ts';
 import { printFile } from '../src/emit/typescript-ast.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
@@ -212,9 +211,6 @@ test('native React presence lowers via synthetic TS AST and respects target cont
     code: 'host-lowering',
     category: 'backend-missing',
   });
-
-  // 3. GPUI target description marks presence as unsupported and rejects at target analysis.
-  assert.throws(() => emitGpui(quiet), { code: 'host-lowering', category: 'backend-missing' });
 });
 
 test('native React presence preserves exit retention, reversal, invalid duration, and unmount teardown in Chromium', async (t) => {

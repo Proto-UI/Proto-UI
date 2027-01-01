@@ -1,10 +1,33 @@
 import { call, factory as f, identifier as id, member, property } from '../typescript-ast.ts';
 import { tsBlock as block, tsParam as param, tsVariable as variable } from '../typescript-flow.ts';
-import { SCROLL_FACTS } from '../../ir.ts';
+import { scrollFacts, type CapabilityUse } from '../../ir.ts';
 import { invokeBehavior, readBehavior } from './expressions.ts';
 import { arrow, exprStmt, functionArrow } from './types.ts';
 import ts from 'typescript';
 import type { LowerBodyContext } from './types.ts';
+
+/** Hands the facts of a surface to its publisher. */
+export function scrollFactsListener(
+  ctx: LowerBodyContext,
+  scroll: CapabilityUse<'scroll'>
+): ts.Expression {
+  const facts = ctx.names.scope().take('$facts');
+  const at = (path: string) =>
+    path.split('.').reduce<ts.Expression>((base, field) => member(base, field), id(facts));
+  const values = scrollFacts(scroll).map(([key]) =>
+    key === 'atEnd'
+      ? at(`${scroll.mode}.atEnd`)
+      : key === 'following'
+        ? f.createStrictInequality(at('endFollow.state'), f.createStringLiteral('paused'))
+        : at(key)
+  );
+  return functionArrow(
+    [param(facts)],
+    call(ctx.actions('observeNativeAction'), [
+      invokeBehavior(ctx, scroll.meta!.publish!, values, ctx.accepted),
+    ])
+  );
+}
 
 export function emitPartClaimAttachBindings(ctx: LowerBodyContext): void {
   const {
@@ -33,21 +56,12 @@ export function emitPartClaimAttachBindings(ctx: LowerBodyContext): void {
   const chrome = surface?.meta?.chrome;
   const connect = chrome ? names.take('$connectChrome') : undefined;
   if (surface) {
-    const facts = names.scope().take('$facts');
-    const values = SCROLL_FACTS.map(([key]) =>
-      key.split('.').reduce<ts.Expression>((base, field) => member(base, field), id(facts))
-    );
     const bind = call(id(imports.add('@proto.ui/compiler/support/viewport', 'bindScrollSurface')), [
       id(root),
       id(signal),
       f.createStringLiteral(surface.policies?.projection ?? 'auto'),
       call(id(imports.add('@proto.ui/compiler/support/viewport', 'createWebMoveGestureHost')), []),
-      functionArrow(
-        [param(facts)],
-        call(actions('observeNativeAction'), [
-          invokeBehavior(ctx, surface.meta!.publish!, values, accepted),
-        ])
-      ),
+      scrollFactsListener(ctx, surface),
     ]);
     viewGroups.push(connect ? variable(connect, bind) : exprStmt(bind));
   }
@@ -92,7 +106,10 @@ export function emitPartClaimAttachBindings(ctx: LowerBodyContext): void {
         );
       }),
       ...claim.roleSpec.actions.map((action) => {
-        const actionFn = ir.actions.find((item) => item.name === action.name)!.fn;
+        const exposed = ir.actions.find((item) => item.name === action.name)!;
+        const actionFn = exposed.fn;
+        if (exposed.convention === 'synchronous')
+          return property(action.name, id(ctx.synchronousNames.get(exposed.name)!));
         if (action.result) return property(action.name, id(fnNames.get(actionFn)!));
         const scope = names.scope();
         const argNames = action.params.map((_, index) => scope.take(`a${index}`));

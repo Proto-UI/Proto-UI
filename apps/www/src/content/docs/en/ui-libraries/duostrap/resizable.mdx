@@ -37,7 +37,6 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 <CodeExample
   usage={getPrototypeUsage('duostrap/resizable')}
-  layout="browser"
   initialHost="wc"
   label="Resizable usage example"
 />
@@ -53,7 +52,7 @@ DuostrapResizableRoot
 
 - **Indexed panels and handles**: render `N` `Panel` parts (`index: 0..N-1`) and `N - 1` `Handle` parts (`index: 0..N-2`). Each handle resizes only its adjacent pair and defaults its accessible name to `Resize panels`.
 - **Classic Duostrap cues**: directional `ew-resize` / `ns-resize` cursors, `#52a8ec` focus glow on keyboard focus, and flat `#e6e6e6` `opacity-65` styling when disabled.
-- **Constraints and controlled state**: configure per-panel `min`, `max`, `collapsible`, and `collapsedSize` via `constraints`; supply `sizes` for controlled mode and listen to `sizesChange` / `sizesCommit`.
+- **Constraints and controlled state**: set `min`, `max`, `collapsible`, and `collapsedSize` on each `Panel`; supply `sizes` for controlled mode and listen to `sizesChange` / `sizesCommit`.
 
 ## Examples
 
@@ -105,14 +104,8 @@ Combine three panels with a collapsible sidebar. Focus the first handle and pres
   headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
   rows={[
     { name: 'sizes', type: 'readonly number[]', default: '—' },
-    { name: 'defaultSizes', type: 'readonly number[]', default: '—' },
-    { name: 'constraints', type: 'readonly ResizablePanelConstraint[]', default: '[]' },
-    { name: 'value', type: 'number', default: '—' },
-    { name: 'defaultValue', type: 'number', default: '50' },
-    { name: 'min', type: 'number', default: '10' },
-    { name: 'max', type: 'number', default: '90' },
+    { name: 'defaultSizes', type: 'readonly number[]', default: '[50, 50]' },
     { name: 'step', type: 'number', default: '1' },
-    { name: 'collapsible', type: 'boolean', default: 'false' },
     { name: 'disabled', type: 'boolean', default: 'false' },
     { name: 'readOnly', type: 'boolean', default: 'false' },
     { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'" },
@@ -126,13 +119,17 @@ Combine three panels with a collapsible sidebar. Focus the first handle and pres
   headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
   rows={[
     { name: 'Panel.index', type: 'number', default: '0' },
+    { name: 'Panel.min', type: 'number', default: '0' },
+    { name: 'Panel.max', type: 'number', default: '100' },
+    { name: 'Panel.collapsible', type: 'boolean', default: 'false' },
+    { name: 'Panel.collapsedSize', type: 'number', default: '0' },
     { name: 'Handle.index', type: 'number', default: '0' },
     { name: 'Handle.withHandle', type: 'boolean', default: 'false' },
   ]}
 />
 
-- **Exposed states**: Root exposes `value` and `sizes`; Panel exposes `size`; Handle exposes `value`, `focusVisible`, and `disabled`.
-- **Events & methods**: Root emits `sizesChange`, `sizesCommit`, `valueChange`, and `valueCommit`, and exposes `requestResize(index, next, commit?)`, `requestSizes(next, commit?)`, `requestValue(next, commit?)`, and `cancelResize()`.
+- **Exposed states**: Root exposes `sizes`; Panel exposes `size`; Handle exposes `value`, `focusVisible`, and `disabled`.
+- **Events & methods**: Root emits `sizesChange` and `sizesCommit`, and exposes `requestResize(index, next, commit?)`, `requestSizes(next, commit?)`, and `cancelResize()`.
 
 ## References
 

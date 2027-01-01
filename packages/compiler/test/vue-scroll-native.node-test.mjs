@@ -8,7 +8,6 @@ import { createRequire } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Window } from 'happy-dom';
-import { numberBits } from '../src/ir.ts';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
@@ -48,11 +47,18 @@ function authoredPresentation(name) {
   return result.component;
 }
 
-const verticalProbeSource = `import {
-  definePrototype,
-  tw,
-  type ScrollSample,
-} from '@proto.ui/core/authoring';
+/** What a probe tells of its surface, and an event for each place that it comes to. */
+const facts = (axis) => `
+    const moved = def.expose.event<number>('moved');
+    def.observe(
+      surface.${axis}.position,
+      def.action('tell', (run) => run.emit(moved, run.get(surface.${axis}.position)))
+    );
+    def.expose.state('at', surface.${axis}.position);
+    def.expose.state('ratio', surface.${axis}.visibleRatio);
+    def.expose.state('more', surface.${axis}.canScrollAfter);`;
+
+const verticalProbeSource = `import { definePrototype, tw } from '@proto.ui/core/authoring';
 
 export default definePrototype({
   name: 'scroll-probe',
@@ -60,59 +66,32 @@ export default definePrototype({
     const props = def.props.define({
       position: { type: 'number', default: 0 },
     });
-    const lastRevision = def.state.define<number>('lastRevision', { initialize: () => -1 });
-    const lastPosition = def.state.define<number>('lastPosition', { initialize: () => -1 });
-    const sampled = def.expose.event<ScrollSample>('sampled');
-    def.view.scroll({
-      mode: 'vertical',
-      preserveAnchor: true,
-      position: props.position,
-      onSample: def.action<[ScrollSample], void>('record', (run, sample) => {
-        run.set(lastRevision, sample.revision);
-        run.set(lastPosition, sample.position);
-        run.emit(sampled, sample);
-      }),
-    });
-    def.expose.state('lastRevision', lastRevision);
-    def.expose.state('lastPosition', lastPosition);
+    const surface = def.view.scroll({ mode: 'vertical', preserveAnchor: true });
+    def.observe(
+      props.position,
+      def.action('follow', (run) => surface.moveTo(run.get(props.position), false))
+    );${facts('vertical')}
     return (view) => view.el('section', { style: tw('scroll-root') }, [view.slot()]);
   },
 });
 `;
 
-const horizontalStateSource = `import {
-  definePrototype,
-  type ScrollSample,
-} from '@proto.ui/core/authoring';
+const horizontalStateSource = `import { definePrototype } from '@proto.ui/core/authoring';
 
 export default definePrototype({
   name: 'horizontal-scroll',
   setup(def) {
-    const pos = def.state.define<number>('pos', { initialize: () => 0 });
-    const sampled = def.expose.event<ScrollSample>('sampled');
-    def.view.scroll({
-      mode: 'horizontal',
-      position: pos,
-      onSample: def.action<[ScrollSample], void>('record', (run, sample) => {
-        run.emit(sampled, sample);
-      }),
-    });
+    const surface = def.view.scroll({ mode: 'horizontal' });
     def.expose.action(
       'jump',
-      def.action<[number], void>('jump', (run, next) => {
-        run.set(pos, next);
-      })
-    );
+      def.action<[number], void>('jump', (_run, next) => surface.moveTo(next, false))
+    );${facts('horizontal')}
     return (view) => view.el('section', {}, [view.slot()]);
   },
 });
 `;
 
-const contextScrollSource = `import {
-  createContextKey,
-  definePrototype,
-  type ScrollSample,
-} from '@proto.ui/core/authoring';
+const contextScrollSource = `import { createContextKey, definePrototype } from '@proto.ui/core/authoring';
 
 export const SCROLL_POS = createContextKey<number>('scroll-pos');
 
@@ -120,14 +99,8 @@ export default definePrototype({
   name: 'context-scroll',
   setup(def) {
     const pos = def.context.consume(SCROLL_POS);
-    const sampled = def.expose.event<ScrollSample>('sampled');
-    def.view.scroll({
-      mode: 'vertical',
-      position: pos,
-      onSample: def.action<[ScrollSample], void>('record', (run, sample) => {
-        run.emit(sampled, sample);
-      }),
-    });
+    const surface = def.view.scroll({ mode: 'vertical' });
+    def.observe(pos, def.action('follow', (run) => surface.moveTo(run.get(pos), false)));${facts('vertical')}
     return (view) => view.el('section', {}, [view.slot()]);
   },
 });
@@ -144,10 +117,7 @@ export default definePrototype({
 });
 `;
 
-const controlledScrollSource = `import {
-  definePrototype,
-  type ScrollSample,
-} from '@proto.ui/core/authoring';
+const controlledScrollSource = `import { definePrototype } from '@proto.ui/core/authoring';
 
 export default definePrototype({
   name: 'controlled-scroll',
@@ -157,16 +127,10 @@ export default definePrototype({
     });
     const pos = def.state.define<number>('pos', { initialize: () => 0 });
     const positionChange = def.expose.event<number>('positionChange');
-    const sampled = def.expose.event<ScrollSample>('sampled');
     def.expose.controlled(props.position, positionChange, pos);
-    def.view.scroll({
-      mode: 'vertical',
-      position: pos,
-      onSample: def.action<[ScrollSample], void>('record', (run, sample) => {
-        run.emit(sampled, sample);
-      }),
-    });
-    def.expose.state('pos', pos);
+    const surface = def.view.scroll({ mode: 'vertical' });
+    def.observe(pos, def.action('follow', (run) => surface.moveTo(run.get(pos), false)));
+    def.expose.state('pos', pos);${facts('vertical')}
     return (view) => view.el('section', {}, [view.slot()]);
   },
 });
@@ -184,60 +148,6 @@ export default definePrototype({
   },
 });
 `;
-
-function withNullaryCallback(base) {
-  const ir = structuredClone(base);
-  const src = ir.source;
-  const zero = { kind: 'lit', value: { kind: 'number', bits: numberBits(0) } };
-  const one = { kind: 'lit', value: { kind: 'number', bits: numberBits(1) } };
-  ir.id = 'nullary-scroll';
-  ir.name = 'NullaryScroll';
-  ir.fields = [
-    ...ir.fields,
-    {
-      kind: 'state',
-      binding: { id: 'hits', name: 'hits', type: 'number', source: src },
-      init: 'init_hits',
-    },
-  ];
-  ir.projections = [...ir.projections, { name: 'hits', fn: 'read_hits' }];
-  ir.behaviors = [
-    ...ir.behaviors,
-    {
-      binding: { id: 'init_hits', name: 'init_hits', type: 'number', source: src },
-      phase: 'init',
-      params: [],
-      dependencies: [],
-      body: [{ kind: 'return', value: zero, source: src }],
-    },
-    {
-      binding: { id: 'read_hits', name: 'read_hits', type: 'number', source: src },
-      phase: 'pure',
-      params: [],
-      dependencies: ['hits'],
-      body: [{ kind: 'return', value: { kind: 'state', id: 'hits' }, source: src }],
-    },
-    {
-      binding: { id: 'act_ping', name: 'ping', type: 'unit', source: src },
-      phase: 'action',
-      params: [],
-      dependencies: ['hits'],
-      body: [
-        {
-          kind: 'set',
-          target: 'hits',
-          value: { kind: 'bin', op: 'add', left: { kind: 'state', id: 'hits' }, right: one },
-          source: src,
-        },
-        { kind: 'return', source: src },
-      ],
-    },
-  ];
-  ir.capabilities = ir.capabilities.map((cap) =>
-    cap.kind === 'scroll' ? { ...cap, callback: 'act_ping' } : cap
-  );
-  return ir;
-}
 
 const loadModule = (text, Vue) => loadGenerated(text, { vue: Vue });
 
@@ -343,14 +253,9 @@ test('standalone root scroll lowers natively on Vue 3 and Vue 2', () => {
   const bareProbe = produce(bareScrollSource, 'BareScroll');
   const controlledProbe = produce(controlledScrollSource, 'ControlledScroll');
 
-  const programs = [
-    anchored,
-    verticalProbe,
-    horizontalProbe,
-    contextProbe,
-    bareProbe,
-    controlledProbe,
-  ];
+  // A surface that only scrolls needs no component state.
+  const silent = [anchored, bareProbe];
+  const programs = [...silent, verticalProbe, horizontalProbe, contextProbe, controlledProbe];
 
   for (const [target, emit] of [
     ['vue3', emitVue3],
@@ -367,32 +272,29 @@ test('standalone root scroll lowers natively on Vue 3 and Vue 2', () => {
         /\bbindInputView\b/,
         `${target} ${ir.name} uses legacy bindInputView`
       );
-      assert.match(
-        code,
-        /import \{ ViewGeometry \} from "@proto\.ui\/compiler\/support\/view-geometry";/,
-        `${target} ${ir.name}`
-      );
-      assert.match(
-        code,
-        /import \{ bindScroll \} from "@proto\.ui\/compiler\/support\/viewport";/,
-        `${target} ${ir.name}`
-      );
-      assert.match(code, /\bbindViewEpoch\(/, `${target} ${ir.name}`);
-      assert.match(
-        code,
-        /\$geometry\.attach\(_root, \$signal, undefined\);/,
-        `${target} ${ir.name}`
-      );
-      assert.match(code, /\$geometry\.commitRender\(\$rendered\);/, `${target} ${ir.name}`);
+      const binding = silent.includes(ir)
+        ? [
+            /import \{ ViewGeometry \} from "@proto\.ui\/compiler\/support\/view-geometry";/,
+            /import \{ bindScroll \} from "@proto\.ui\/compiler\/support\/viewport";/,
+            /\$geometry\.attach\(_root, \$signal, undefined\);/,
+            /\$geometry\.commitRender\(\$rendered\);/,
+          ]
+        : [
+            /import \{ ScrollSurface \} from "@proto\.ui\/compiler\/support\/viewport";/,
+            /\$scroll\.attach\(_root, \$signal, /,
+          ];
+      for (const line of [...binding, /\bbindViewEpoch\(/])
+        assert.match(code, line, `${target} ${ir.name}`);
+      assert.equal(/ViewGeometry/.test(code), silent.includes(ir), `${target} ${ir.name}`);
       if (target === 'vue3') {
         assert.match(code, /\bonMounted\(/, ir.name);
-        assert.match(code, /\bonUpdated\(/, ir.name);
+        if (silent.includes(ir)) assert.match(code, /\bonUpdated\(/, ir.name);
         assert.match(code, /\bonActivated\(/, ir.name);
         assert.match(code, /\bonDeactivated\(/, ir.name);
         assert.match(code, /\bonBeforeUnmount\(/, ir.name);
       } else {
         assert.match(code, /\bmounted\(\)/, ir.name);
-        assert.match(code, /\bupdated\(\)/, ir.name);
+        if (silent.includes(ir)) assert.match(code, /\bupdated\(\)/, ir.name);
         assert.match(code, /\bactivated\(\)/, ir.name);
         assert.match(code, /\bdeactivated\(\)/, ir.name);
         assert.match(code, /\bbeforeDestroy\(\)/, ir.name);
@@ -407,8 +309,6 @@ test('scroll admission follows TargetDescription realizations and fails closed',
   const options = { capabilities: ['scroll'] };
   const verticalProbe = produce(verticalProbeSource, 'ScrollProbe');
   const multiCap = produce(multiCapScrollSource, 'MultiCapScroll');
-  const nullaryProbe = withNullaryCallback(produce(bareScrollSource, 'NullaryScroll'));
-
   for (const target of ['vue3', 'vue2']) {
     const unit = analyzeComponent(verticalProbe, target);
     assert.equal(localModuleBlocker(unit), undefined);
@@ -418,12 +318,6 @@ test('scroll admission follows TargetDescription realizations and fails closed',
       'scroll with accessible on one root',
       `${target} rejects extra capabilities`
     );
-
-    assert.equal(
-      localModuleBlocker(analyzeComponent(nullaryProbe, target)),
-      undefined,
-      `${target} admits a zero-argument scroll callback`
-    );
   }
 
   // A host without the current geometry-effects hook fails closed at lowering time.
@@ -431,7 +325,8 @@ test('scroll admission follows TargetDescription realizations and fails closed',
     ...webComponentsLocalBinding(ctx),
     geometryEffects: undefined,
   });
-  const wcUnit = analyzeComponent(verticalProbe, 'web-components');
+  const bare = produce(bareScrollSource, 'BareScroll');
+  const wcUnit = analyzeComponent(bare, 'web-components');
 
   assert.throws(
     () => lowerLocalModule(wcUnit, withoutGeometryEffects, options),
@@ -443,18 +338,17 @@ test('scroll admission follows TargetDescription realizations and fails closed',
     'Web Components provides the current geometry-effects hook'
   );
   assert.ok(
-    lowerLocalModule(analyzeComponent(verticalProbe, 'react'), reactLocalBinding, options),
+    lowerLocalModule(analyzeComponent(bare, 'react'), reactLocalBinding, options),
     'React provides the current geometry-effects hook'
   );
 
-  // Direct IR with a mismatched callback payload stays out of native admission.
-  const badPayload = withNullaryCallback(produce(bareScrollSource, 'BadPayloadScroll'));
-  const ping = badPayload.behaviors.find((fn) => fn.binding.id === 'act_ping');
-  ping.params = [{ id: 'bad', name: 'bad', type: 'text', source: badPayload.source }];
-  assert.equal(
-    localModuleBlocker(analyzeComponent(badPayload, 'vue3')),
-    'the scroll callback does not take a complete ScrollSample',
-    'non-ScrollSample payload rejected'
+  // Direct IR: facts of another shape are no facts.
+  const badFacts = structuredClone(verticalProbe);
+  badFacts.domains.find(({ kind }) => kind === 'scroll').entries.pop();
+  assert.throws(
+    () => analyzeComponent(badFacts, 'vue3'),
+    (error) => error?.name === 'ComponentIRDiagnostic',
+    'facts of another shape are rejected'
   );
 });
 
@@ -465,6 +359,7 @@ test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepA
   const horizontalIr = produce(horizontalStateSource, 'HorizontalScroll');
   const contextIr = produce(contextScrollSource, 'ContextScroll');
   const controlledIr = produce(controlledScrollSource, 'ControlledScroll');
+  const boxIr = authoredPresentation('ScrollBox');
 
   for (const [target, emit] of [
     ['vue3', emitVue3],
@@ -498,7 +393,7 @@ test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepA
             render: () =>
               Vue.h(
                 ScrollProbe,
-                { ref, position: pos.value, onSampled: (s) => events.push(s) },
+                { ref, position: pos.value, onMoved: (at) => events.push(at) },
                 () =>
                   Array.from({ length: 10 }, (_, i) => Vue.h('div', { key: String(i) }, String(i)))
               ),
@@ -519,7 +414,7 @@ test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepA
                 {
                   ref: 'probe',
                   props: { position: this.position },
-                  on: { sampled: (s) => events.push(s) },
+                  on: { moved: (at) => events.push(at) },
                 },
                 Array.from({ length: 10 }, (_, i) => h('div', { key: String(i) }, String(i)))
               );
@@ -538,53 +433,25 @@ test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepA
 
         const root = host.querySelector('section');
         assert.equal(root.style.getPropertyValue('overflow-y'), 'auto');
-        assert.equal(root.style.getPropertyValue('overflow-anchor'), 'none');
-        assert.equal(events.length, 1);
-        assert.deepEqual(events[0], {
-          generation: 1,
-          revision: 0,
-          position: 0,
-          viewportRatio: 0.25,
-          atStart: true,
-          atEnd: false,
-        });
-        assert.equal(handle.lastRevision, 0);
-        assert.equal(handle.lastPosition, 0);
+        assert.deepEqual([handle.at, handle.ratio, handle.more, events], [0, 0.25, true, []]);
 
         await setPosition(0.5);
         assert.equal(root.scrollTop, 90);
-        assert.deepEqual(events.at(-1), {
-          generation: 1,
-          revision: 1,
-          position: 0.5,
-          viewportRatio: 0.25,
-          atStart: false,
-          atEnd: false,
-        });
-        assert.equal(handle.lastRevision, 1);
-        assert.equal(handle.lastPosition, 0.5);
+        assert.deepEqual([handle.at, handle.more, events], [0.5, true, [0.5]]);
 
         root.scrollTop = 180;
         root.dispatchEvent(new win.Event('scroll'));
         assert.equal(root.scrollTop, 180);
-        assert.deepEqual(events.at(-1), {
-          generation: 1,
-          revision: 1,
-          position: 1,
-          viewportRatio: 0.25,
-          atStart: false,
-          atEnd: true,
-        });
+        assert.deepEqual([handle.at, handle.more, events], [1, false, [0.5, 1]]);
 
         const countBeforeUnmount = events.length;
         unmount();
         assert.equal(root.style.getPropertyValue('overflow-y'), '');
-        assert.equal(root.style.getPropertyValue('overflow-anchor'), '');
         root.scrollTop = 0;
         root.dispatchEvent(new win.Event('scroll'));
         assert.equal(events.length, countBeforeUnmount);
         assert.throws(
-          () => handle.lastRevision,
+          () => handle.at,
           (error) => error?.name === 'DisposedInstanceError' && error?.code === 'disposed'
         );
       });
@@ -653,7 +520,7 @@ test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepA
             render: () =>
               Vue.h(Vue.KeepAlive, null, () =>
                 visible.value
-                  ? Vue.h(HorizontalScroll, { ref, onSampled: (s) => events.push(s) }, () =>
+                  ? Vue.h(HorizontalScroll, { ref, onMoved: (at) => events.push(at) }, () =>
                       Array.from({ length: 10 }, (_, i) =>
                         Vue.h('div', { key: String(i) }, String(i))
                       )
@@ -679,7 +546,7 @@ test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepA
                     ? [
                         h(
                           HorizontalScroll,
-                          { ref: 'scroll', on: { sampled: (s) => events.push(s) } },
+                          { ref: 'scroll', on: { moved: (at) => events.push(at) } },
                           Array.from({ length: 10 }, (_, i) =>
                             h('div', { key: String(i) }, String(i))
                           )
@@ -704,46 +571,28 @@ test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepA
 
         const root = host.querySelector('section');
         assert.equal(root.style.getPropertyValue('overflow-x'), 'auto');
-        assert.deepEqual(events[0], {
-          generation: 1,
-          revision: 0,
-          position: 0,
-          viewportRatio: 0.5,
-          atStart: true,
-          atEnd: false,
-        });
+        assert.deepEqual([handle.at, handle.ratio, handle.more], [0, 0.5, true]);
 
         assert.equal(handle.jump(0.5).status, 'committed');
         await Vue.nextTick();
         assert.equal(root.scrollLeft, 80);
-        assert.deepEqual(events.at(-1), {
-          generation: 1,
-          revision: 1,
-          position: 0.5,
-          viewportRatio: 0.5,
-          atStart: false,
-          atEnd: false,
-        });
+        assert.deepEqual([handle.at, handle.more, events], [0.5, true, [0.5]]);
 
         await setVisible(false);
         assert.equal(root.style.getPropertyValue('overflow-x'), '');
-        const countWhileInactive = events.length;
+        // A move that nobody can see is no move, and none for later.
         assert.equal(handle.jump(1).status, 'committed');
         await Vue.nextTick();
-        assert.equal(events.length, countWhileInactive);
+        assert.deepEqual(events, [0.5]);
 
         await setVisible(true);
         assert.equal(host.querySelector('section'), root);
         assert.equal(root.style.getPropertyValue('overflow-x'), 'auto');
+        assert.equal(root.scrollLeft, 80);
+        assert.equal(handle.jump(1).status, 'committed');
+        await Vue.nextTick();
         assert.equal(root.scrollLeft, 160);
-        assert.deepEqual(events.at(-1), {
-          generation: 2,
-          revision: 0,
-          position: 1,
-          viewportRatio: 0.5,
-          atStart: false,
-          atEnd: true,
-        });
+        assert.deepEqual([handle.at, handle.more, events], [1, false, [0.5, 1]]);
       });
 
       // Case D: Context-driven scroll position re-renders and commits on provider updates.
@@ -761,7 +610,7 @@ test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepA
             setup() {
               Vue.provide(SCROLL_POS, () => pos.value);
               return () =>
-                Vue.h(ContextScroll, { onSampled: (s) => events.push(s) }, () =>
+                Vue.h(ContextScroll, { onMoved: (at) => events.push(at) }, () =>
                   Array.from({ length: 10 }, (_, i) => Vue.h('div', { key: String(i) }, String(i)))
                 );
             },
@@ -781,7 +630,7 @@ test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepA
             render(h) {
               return h(
                 ContextScroll,
-                { on: { sampled: (s) => events.push(s) } },
+                { on: { moved: (at) => events.push(at) } },
                 Array.from({ length: 10 }, (_, i) => h('div', { key: String(i) }, String(i)))
               );
             },
@@ -799,13 +648,10 @@ test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepA
 
         const root = host.querySelector('section');
         assert.equal(root.scrollTop, 0);
-        assert.equal(events.at(-1).revision, 0);
-        assert.equal(events.at(-1).position, 0);
 
         await setContext(0.5);
         assert.equal(root.scrollTop, 90);
-        assert.equal(events.at(-1).revision, 1);
-        assert.equal(events.at(-1).position, 0.5);
+        assert.deepEqual(events, [0.5]);
       });
 
       // Case E: dynamic controlled position updates cell, publishes revision, and commits on update.
@@ -825,7 +671,7 @@ test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepA
             render: () =>
               Vue.h(
                 ControlledScroll,
-                { ref, position: pos.value, onSampled: (s) => events.push(s) },
+                { ref, position: pos.value, onMoved: (at) => events.push(at) },
                 () =>
                   Array.from({ length: 10 }, (_, i) => Vue.h('div', { key: String(i) }, String(i)))
               ),
@@ -846,7 +692,7 @@ test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepA
                 {
                   ref: 'ctrl',
                   props: { position: this.position },
-                  on: { sampled: (s) => events.push(s) },
+                  on: { moved: (at) => events.push(at) },
                 },
                 Array.from({ length: 10 }, (_, i) => h('div', { key: String(i) }, String(i)))
               );
@@ -867,13 +713,11 @@ test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepA
         const root = host.querySelector('section');
         assert.equal(handle.pos, 0);
         assert.equal(root.scrollTop, 0);
-        assert.equal(events.at(-1).revision, 0);
 
         await setControlled(0.5);
         assert.equal(handle.pos, 0.5);
         assert.equal(root.scrollTop, 90);
-        assert.equal(events.at(-1).revision, 1);
-        assert.equal(events.at(-1).position, 0.5);
+        assert.deepEqual(events, [0.5]);
 
         // Withdrawal retains the last accepted controlled position without regressing scrollTop.
         await setControlled(undefined);
@@ -881,72 +725,66 @@ test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepA
         assert.equal(root.scrollTop, 90);
       });
 
-      // Case F: the generated updated hook is load-bearing for prop commits.
-      await t.test(
-        'negative control: dropping the updated geometry commit stalls prop updates',
-        async (t) => {
-          const generated = emit(verticalIr);
-          let replaced = 0;
-          const updatedHook = target === 'vue3' ? 'onUpdated\\(\\(\\) => \\{' : 'updated\\(\\) \\{';
-          const mutated = generated.replace(
-            new RegExp(`(${updatedHook}[\\s\\S]*?)\\$geometry\\.commitRender\\(\\$rendered\\);`),
-            (_match, prefix) => {
-              replaced += 1;
-              return `${prefix}/* dropped updated geometry commit */`;
-            }
-          );
-          assert.equal(replaced, 1, `${target} should emit one updated geometry commit`);
-
-          const { ScrollProbe } = loadModule(mutated, Vue);
-          const host = win.document.createElement('main');
-          win.document.body.append(host);
-          t.after(() => host.remove());
-          const events = [];
-          let setPosition;
-          let unmount;
-          if (target === 'vue3') {
-            const pos = Vue.ref(0);
-            const app = Vue.createApp({
-              render: () =>
-                Vue.h(ScrollProbe, { position: pos.value, onSampled: (s) => events.push(s) }, () =>
-                  Array.from({ length: 10 }, (_, i) => Vue.h('div', { key: String(i) }, String(i)))
-                ),
-            });
-            app.mount(host);
-            setPosition = (next) => {
-              pos.value = next;
-              return Vue.nextTick();
-            };
-            unmount = () => app.unmount();
-          } else {
-            const vm = new Vue({
-              data: () => ({ position: 0 }),
-              render(h) {
-                return h(
-                  ScrollProbe,
-                  { props: { position: this.position }, on: { sampled: (s) => events.push(s) } },
-                  Array.from({ length: 10 }, (_, i) => h('div', { key: String(i) }, String(i)))
-                );
-              },
-            }).$mount(host.appendChild(win.document.createElement('div')));
-            setPosition = (next) => {
-              vm.position = next;
-              return Vue.nextTick();
-            };
-            unmount = () => {
-              vm.$destroy();
-              vm.$el.remove();
-            };
+      // Case F: the generated sync after an update is load-bearing for the axis.
+      await t.test('negative control: dropping the updated sync keeps the old axis', async (t) => {
+        const generated = emit(boxIr);
+        let replaced = 0;
+        const mutated = generated.replace(
+          /(\$commitView = \(\) => \{\s*)\$scroll\.sync\(\);/,
+          (_match, prefix) => {
+            replaced += 1;
+            return `${prefix}/* dropped updated sync */`;
           }
-          t.after(unmount);
+        );
+        assert.equal(replaced, 1, `${target} should emit one updated sync`);
 
-          const root = host.querySelector('section');
-          assert.equal(events.length, 1);
-          await setPosition(0.5);
-          assert.equal(root.scrollTop, 0);
-          assert.equal(events.length, 1);
+        const { ScrollBox } = loadModule(mutated, Vue);
+        const host = win.document.createElement('main');
+        win.document.body.append(host);
+        t.after(() => host.remove());
+        let setAxis;
+        let unmount;
+        if (target === 'vue3') {
+          const axis = Vue.ref('vertical');
+          const app = Vue.createApp({
+            render: () =>
+              Vue.h(ScrollBox, { axis: axis.value }, () =>
+                Array.from({ length: 10 }, (_, i) => Vue.h('div', { key: String(i) }, String(i)))
+              ),
+          });
+          app.mount(host);
+          setAxis = (next) => {
+            axis.value = next;
+            return Vue.nextTick();
+          };
+          unmount = () => app.unmount();
+        } else {
+          const vm = new Vue({
+            data: () => ({ axis: 'vertical' }),
+            render(h) {
+              return h(
+                ScrollBox,
+                { props: { axis: this.axis } },
+                Array.from({ length: 10 }, (_, i) => h('div', { key: String(i) }, String(i)))
+              );
+            },
+          }).$mount(host.appendChild(win.document.createElement('div')));
+          setAxis = (next) => {
+            vm.axis = next;
+            return Vue.nextTick();
+          };
+          unmount = () => {
+            vm.$destroy();
+            vm.$el.remove();
+          };
         }
-      );
+        t.after(unmount);
+
+        const root = host.querySelector('section');
+        await setAxis('horizontal');
+        assert.equal(root.style.getPropertyValue('overflow-y'), 'auto');
+        assert.notEqual(root.style.getPropertyValue('overflow-x'), 'auto');
+      });
     });
   }
 });

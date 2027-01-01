@@ -13,7 +13,7 @@ import type {
   Focusable,
   StateHandle,
 } from '@proto.ui/core/authoring';
-import type { TabsActivationMode, TabsOrientation } from './shared';
+import type { TabsActivationMode, TabsDirection, TabsOrientation } from './shared';
 
 export interface TabsRootProps {
   value?: string;
@@ -39,10 +39,18 @@ export type TabsRootAsHookContract = {
 export interface TabsListProps {
   orientation?: TabsOrientation;
   loop?: boolean;
+  /** A held drag takes the mark along and selects on release. It needs triggers of equal size. */
+  draggable?: boolean;
+  direction?: TabsDirection;
   a11yLabel?: string;
 }
 export interface TabsListHookResult {
   readonly orientation: StateHandle<'horizontal' | 'vertical'>;
+  readonly direction: StateHandle<TabsDirection>;
+  readonly held: StateHandle<boolean>;
+  readonly dragging: StateHandle<boolean>;
+  /** What an omitted `draggable` means. Only for a layout with triggers of equal size. */
+  readonly dragsByDefault: StateHandle<boolean>;
   readonly focusFirst: ActionHandle<[], void>;
   readonly focusLast: ActionHandle<[], void>;
   readonly focusNext: ActionHandle<[], void>;
@@ -70,6 +78,10 @@ export interface TabsTriggerHookResult {
   readonly focusVisible: Focusable['focusVisible'];
   readonly pressed: StateHandle<boolean>;
   readonly selected: StateHandle<boolean>;
+  /** The mark is at this trigger: under a hand the nearest one, else the selected one. */
+  readonly marked: DerivedHandle<boolean>;
+  /** A hand holds the mark at this trigger. */
+  readonly underHand: DerivedHandle<boolean>;
   readonly focusSelf: Focusable['focusSelf'];
   readonly click: EventHandle<void>;
 }
@@ -115,6 +127,9 @@ export interface TabsIndicatorHookResult {
   readonly placed: StateHandle<boolean>;
   /** Whether it goes to its place by a choice, and not because it or the triggers are new. */
   readonly moved: StateHandle<boolean>;
+  readonly held: StateHandle<boolean>;
+  readonly dragging: StateHandle<boolean>;
+  readonly direction: StateHandle<TabsDirection>;
 }
 export type TabsIndicatorExposes = {
   value: ExposeState<string>;
@@ -123,6 +138,7 @@ export type TabsIndicatorExposes = {
   offset: ExposeState<number>;
   extent: ExposeState<number>;
   placed: ExposeState<boolean>;
+  dragging: ExposeState<boolean>;
 };
 export type TabsIndicatorStateHandles = {
   value: State<string>;
@@ -132,5 +148,8 @@ export type TabsIndicatorStateHandles = {
   extent: State<number>;
   placed: State<boolean>;
   moved: State<boolean>;
+  held: State<boolean>;
+  dragging: State<boolean>;
+  direction: State<TabsDirection>;
 };
 export type TabsIndicatorAsHookContract = { state: TabsIndicatorStateHandles };

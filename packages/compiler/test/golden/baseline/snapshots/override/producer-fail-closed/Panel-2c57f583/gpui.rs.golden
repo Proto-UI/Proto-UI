@@ -12,6 +12,7 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
+    use ::proto_ui_gpui_support as p;
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
@@ -76,12 +77,27 @@ mod __pui_generated {
             use g::Styled as _;
             let mut node = g::div();
             node = node.absolute();
-            node = node.left(g::px(1.0 as f32));
-            node = node.top(g::px(2.0 as f32));
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
-            node
+            p::positioning::positioned(
+                node,
+                p::positioning::Position {
+                    side: p::positioning::Side::Bottom,
+                    align: p::positioning::Align::Center,
+                    x: 1.0,
+                    y: 2.0,
+                    at_point: true,
+                    anchor_width: 0.0,
+                    anchor_height: 0.0,
+                    side_offset: 0.0,
+                    over_anchor: false,
+                    align_offset: 0.0,
+                    avoid_collisions: true,
+                    collision_padding: 0.0,
+                },
+                None,
+            )
         }
     }
 }

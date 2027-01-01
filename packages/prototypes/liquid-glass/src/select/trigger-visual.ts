@@ -13,6 +13,19 @@ export function setupSelectTriggerVisual(
 ): RenderFn {
   setupGlassCommand(def, state);
   def.feedback.style.use(tw('min-w-0 max-w-full justify-between whitespace-normal text-start'));
+  // The list takes the place of the control. Where it does not grow out of it, the control goes at once.
+  def.meta?.subscribe(['preference.controlProfile', 'preference.reducedMotion'], () => {});
+  def.rule({
+    when: (w) =>
+      w.all(
+        w.state(state.covered).eq(true),
+        w.any(
+          w.meta('preference.controlProfile').eq('fine'),
+          w.not(w.meta('preference.reducedMotion').eq('no-preference'))
+        )
+      ),
+    intent: (i) => i.feedback.style.use(tw('opacity-0')),
+  });
   if (invalid) {
     def.rule({
       when: (w) => w.state(invalid).eq(true),

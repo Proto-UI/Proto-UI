@@ -1,0 +1,124 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, runSynchronous } from "@proto.ui/compiler/support/actions";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
+interface FrameParts {
+    readonly root: {};
+    readonly caption: {};
+    readonly entry: {};
+}
+const FrameDomain = createElementContext<PartScope<FrameParts>>("FrameDomain");
+export interface FrameProjection {
+}
+export interface FrameHandle extends FrameProjection {
+    shown(): boolean;
+}
+type FrameView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+    readonly handle: FrameHandle;
+};
+class Frame extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, FrameDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
+    #view: FrameView | undefined;
+    #open(): FrameView {
+        const $host = this;
+        const $part_fam_0 = new PartParticipant<FrameParts, "root">("root", true);
+        const $owner = new LiveInputs(() => undefined);
+        const readConnection = () => this.#epoch;
+        function shown(): ActionDispatch<boolean> {
+            const $generation = readConnection();
+            return dispatchAction($owner, (): ActionResult<boolean> => {
+                const operand = $owner.active() && $generation === readConnection();
+                return actionValue(committed, operand);
+            });
+        }
+        function $method_shown(): boolean {
+            if (!$owner.active())
+                return false;
+            const $generation = readConnection();
+            return runSynchronous($owner, (): ActionResult<boolean> => {
+                const operand = $owner.active() && $generation === readConnection();
+                return actionValue(committed, operand);
+            }, () => (false), () => $host.isConnected);
+        }
+        this.#anatomyProvide0 = () => {
+            return $part_fam_0!;
+        };
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $part_fam_0.attach(_root_2, $signal, {});
+        });
+        const $render = () => {
+            this.#hostRoot.classes("");
+        };
+        return this.#view = {
+            root: this,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            retire: () => {
+                $owner.release();
+                this.#hostRoot.release();
+            },
+            handle: Object.freeze({
+                shown: $method_shown
+            })
+        };
+    }
+    shown(...args: Parameters<FrameHandle["shown"]>) {
+        return (this.#view ?? this.#open()).handle.shown(...args);
+    }
+    #anatomyProvide0: (() => PartScope<FrameParts>) | undefined;
+    connectedCallback(): void {
+        this.#hostRoot.reconnect();
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = this;
+        try {
+            view.render();
+            view.bind(view.root);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
+    }
+    disconnectedCallback(): void {
+        this.#view?.bind(null);
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            this.#root = undefined;
+            view.retire();
+        });
+    }
+}
+export { Frame };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { colorContrast } from '@proto.ui/module-feedback/internal/style';
+import { PANEL_FILL_DESTRUCTIVE_STRONG } from '../src/overlay-surface';
 import { THEME } from '../src/theme';
 
 const channels = (color: string) => {
@@ -9,11 +10,18 @@ const channels = (color: string) => {
   return { rgb: [r!, g!, b!], alpha };
 };
 /** Contrast of a text colour on a fill. A fill that lets the page through needs what is under it. */
-const contrast = (mode: 'light' | 'dark', fill: string, ink: string, under = 'background') => {
+const contrast = (
+  mode: 'light' | 'dark',
+  fill: string,
+  ink: string,
+  under = 'background',
+  share = 1
+) => {
   const palette: Readonly<Record<string, string>> = THEME[mode];
   const top = channels(palette[fill]!);
   const base = channels(palette[under]!).rgb;
-  const mixed = top.rgb.map((value, i) => value * top.alpha + base[i]! * (1 - top.alpha));
+  const alpha = top.alpha * share;
+  const mixed = top.rgb.map((value, i) => value * alpha + base[i]! * (1 - alpha));
   const paint = (rgb: number[]) => [...rgb.map((value) => value / 255), 1] as never;
   return colorContrast(paint(mixed), paint(channels(palette[ink]!).rgb));
 };
@@ -34,6 +42,18 @@ describe('Liquid Glass theme contrast', () => {
           4.5
         );
       }
+    }
+  );
+  it.each(['light', 'dark'] as const)(
+    '%s red commands in a panel reach 4.5:1 with increased contrast',
+    (mode) => {
+      // `PANEL_FILL_DESTRUCTIVE_STRONG` and the current red row of a menu: half the grey fill.
+      expect(PANEL_FILL_DESTRUCTIVE_STRONG).toBe('bg-fill/50 text-destructive-ink');
+      expect(contrast(mode, 'fill', 'destructive-ink', 'secondary', 0.5)).toBeGreaterThanOrEqual(
+        4.5
+      );
+      // The whole fill would not do.
+      expect(contrast(mode, 'fill', 'destructive-ink', 'secondary')).toBeLessThan(4.5);
     }
   );
   it.each(['light', 'dark'] as const)('%s fields and the strong switch are readable', (mode) => {

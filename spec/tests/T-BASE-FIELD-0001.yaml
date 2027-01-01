@@ -15,12 +15,12 @@ cases:
     title: Field owner boundary
     covers:
       - C-FIELD-0001-OWNER
-    expectation: Root alone owns field validation, touched and dirty facts. Control alone owns its value and editor. A generic control author explicitly reports finite JSON canonical value through asFieldControl and consumes effective disabled/readOnly/required; no DOM, unrelated expose, callback Prop, hidden input, native form or submission discovery is admitted.
+    expectation: Root alone owns field validation, touched and dirty facts. Control alone owns its value and editor. A control tells its canonical value, its start value, focus, composition and its own disabled/readOnly/required in declared states of its part, offers an action that takes the focus (a group passes it to one of its items), and consumes what the Field asks of it; no DOM, unrelated expose, callback Prop, hidden input, native form or submission discovery is admitted.
   - id: T-BASE-FIELD-0001-CASE-ANATOMY
     title: Field anatomy boundary
     covers:
       - C-FIELD-0001-ANATOMY
-    expectation: A Root establishes an opaque family domain with one Control, at most one Label, Description and Error, and zero or more passive Validity consumers. Progressive mounting may temporarily omit Control; missing/ambiguous or retired Control cannot validate or accept a result. Duplicate registered singleton roles fail closed; nested Roots never share values, requests or IDREF targets.
+    expectation: A Root establishes an opaque family domain with one Control, at most one Label, Description and Error, and zero or more passive Validity consumers. Progressive mounting may temporarily omit Control; missing/ambiguous or retired Control cannot validate or accept a result. With two Controls the Root knows neither; nested Roots never share values, requests or IDREF targets.
   - id: T-BASE-FIELD-0001-CASE-VALUES
     title: Field values boundary
     covers:
@@ -40,7 +40,7 @@ cases:
     title: Field async boundary
     covers:
       - C-FIELD-0001-ASYNC
-    expectation: 'externalValidation emits validationRequest only after built-in constraints pass: {requestId,value,reason}. The consumer owns asynchronous execution. Each opaque JSON requestId binds the Root, current Control lease and value/policy revision. Replacement, detach, retirement, value change, composition start, disable/readOnly transition, prop policy change, cancel, reset and superseding request invalidate old results. resolveValidation accepts only the current request once and a finite {invalid,errors?} result; malformed, cross-root, canceled or stale results are rejected. Pending is not valid; absent Control is unvalidated even when invalid=false is controlled.'
+    expectation: 'externalValidation emits validationRequest only after built-in constraints pass: {requestId,value,reason}. The consumer owns asynchronous execution. Each opaque JSON requestId binds the Root, current Control lease and value/policy revision. Replacement, detach, retirement, value change, composition start, disable/readOnly transition, prop policy change, cancel, reset and superseding request invalidate old results. resolveValidation accepts only the current request once and a typed {invalid,errors?} result; cross-root, canceled or stale results are rejected. Pending is not valid; absent Control is unvalidated even when invalid=false is controlled.'
   - id: T-BASE-FIELD-0001-CASE-RELATIONS
     title: Field relations boundary
     covers:
@@ -60,7 +60,7 @@ cases:
     title: Field bounds boundary
     covers:
       - C-FIELD-0001-BOUNDS
-    expectation: This Field contract admits no Fieldset/Form, submission, form reset, serialized form values, server request implementation, debounce, native browser validity API forwarding or arbitrary cross-control value inference. Generic compositions reuse the reporting bridge and must explicitly own control-specific keyboard/value semantics. Base UI, shadcn, archived Bootstrap and Apple HIG are independent comparisons, not normative authority or implementation inheritance.
+    expectation: This Field contract admits no Fieldset/Form, submission, form reset, serialized form values, server request implementation, debounce, native browser validity API forwarding or arbitrary cross-control value inference. Custom controls connect through the same setup function as the official ones and must explicitly own control-specific keyboard/value semantics. Base UI, shadcn, archived Bootstrap and Apple HIG are independent comparisons, not normative authority or implementation inheritance.
   - id: T-BASE-FIELD-0001-CASE-REVIEW-R1
     title: Control-local readOnly invalidates pending work on both effective transition edges
     covers:
@@ -68,11 +68,11 @@ cases:
       - C-FIELD-0001-VALIDATION
     expectation: An editable request is rejected after readOnly=true; a request started while readonly is rejected after readOnly=false. The canonical editor policy updates and a fresh request remains usable.
   - id: T-BASE-FIELD-0001-CASE-REVIEW-R2
-    title: Dense payload normalization precedes pending consumption and retained-state mutation
+    title: A value that a custom control refuses changes nothing
     covers:
       - C-FIELD-0001-VALUES
       - C-FIELD-0001-ASYNC
-    expectation: Sparse value/initialValue/errors arrays, including inherited slots, fail without changing canonical state. The same pending id accepts a subsequent valid result. Payload fields/items are captured once; thrown read errors retain identity and newer reentrant reports/requests win.
+    expectation: A mixed, sparse or nonfinite value is refused without changing the canonical state, and the pending request still takes its result.
   - id: T-BASE-FIELD-0001-CASE-COMPOSITION-RETIREMENT
     title: A rejoined Field control cannot inherit a retired composition
     covers: [C-FIELD-0001-OWNER, C-FIELD-0001-ANATOMY, C-FIELD-0001-VALIDATION, C-FIELD-0001-ASYNC]
@@ -163,7 +163,7 @@ implementations:
       - T-BASE-FIELD-0001-CASE-REVIEW-R1
       - T-BASE-FIELD-0001-CASE-REVIEW-R2
     notes:
-      - Twenty-five shared cases execute Base and four actual styled prototypes through this Adapter, including both readonly policy edges and sparse-result lease recovery.
+      - Thirty shared cases execute Base and four actual styled prototypes through this Adapter, including both readonly policy edges and one answer for each open request.
   - id: field-react
     kind: adapter-test
     status: passing
@@ -179,7 +179,7 @@ implementations:
       - T-BASE-FIELD-0001-CASE-REVIEW-R1
       - T-BASE-FIELD-0001-CASE-REVIEW-R2
     notes:
-      - Twenty-five shared cases execute Base and four actual styled prototypes through this Adapter, including both readonly policy edges and sparse-result lease recovery.
+      - Thirty shared cases execute Base and four actual styled prototypes through this Adapter, including both readonly policy edges and one answer for each open request.
   - id: field-vue
     kind: adapter-test
     status: passing
@@ -195,7 +195,7 @@ implementations:
       - T-BASE-FIELD-0001-CASE-REVIEW-R1
       - T-BASE-FIELD-0001-CASE-REVIEW-R2
     notes:
-      - Twenty-five shared cases execute Base and four actual styled prototypes through this Adapter, including both readonly policy edges and sparse-result lease recovery.
+      - Thirty shared cases execute Base and four actual styled prototypes through this Adapter, including both readonly policy edges and one answer for each open request.
   - id: field-vue2
     kind: adapter-test
     status: passing
@@ -211,7 +211,7 @@ implementations:
       - T-BASE-FIELD-0001-CASE-REVIEW-R1
       - T-BASE-FIELD-0001-CASE-REVIEW-R2
     notes:
-      - Twenty-five shared cases execute Base and four actual styled prototypes through this Adapter, including both readonly policy edges and sparse-result lease recovery.
+      - Thirty shared cases execute Base and four actual styled prototypes through this Adapter, including both readonly policy edges and one answer for each open request.
   - id: field-native-browser
     kind: adapter-test
     status: planned
@@ -261,6 +261,9 @@ openQuestions:
     blocks:
       - activation:T-BASE-FIELD-0001
 revisions:
+  - version: 0.4.0
+    change: revised
+    summary: The custom control of these tests is authored in the portable language.
   - version: 0.4.0-alpha.0
     change: revised
     summary: Drop the Liquid Glass material case. Its Field control is flat content paint without a glass candidate.

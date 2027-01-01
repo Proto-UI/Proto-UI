@@ -24,8 +24,8 @@ criteria:
       en: An accepted session must callback in start, zero or more moves, then either end or cancel order, with end and cancel mutually exclusive for the same session.
   - id: C-MOVE-GESTURE-0001-C
     text:
-      zh-CN: 每个 sample 必须包含当前 host-local position、相对上一 sample 的 delta、相对 start 的 totalDelta、输入种类与 timestamp；这些值不得写入作者 State。
-      en: Every sample must contain current host-local position, delta from the previous sample, totalDelta from start, input kind, and timestamp; these values must not be written into author State.
+      zh-CN: 每个 sample 必须包含当前 host-local position、相对上一 sample 的 delta、相对 start 的 totalDelta、输入种类、自一次连续按压起的 pressCount、按住的修饰键与 timestamp；原始 sample 不得由宿主写入作者 State。
+      en: Every sample must contain current host-local position, delta from the previous sample, totalDelta from start, input kind, the pressCount of a row of presses, the held modifier keys, and timestamp. A host must not write these values into author State; an authored axis passes the facts of C-AXIS-INPUT-CONTACT-0001 to its action.
   - id: C-MOVE-GESTURE-0001-D
     text:
       zh-CN: target replacement、detach、host cancel、ownership loss 与 dispose 必须产生明确 cancel reason，并释放 capture/recognizer、observer、listener、target reference 与宿主样式。
@@ -43,6 +43,9 @@ dependsOn:
 verifies:
   tests: [T-MOVE-GESTURE-0001]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: A sample counts presses and names held keys. An authored axis passes the facts of the contact on.
   - version: 0.2.0-rc.7
     change: introduced
     summary: Defined the first bounded immediate Move Gesture lifecycle and cancellation guarantees.

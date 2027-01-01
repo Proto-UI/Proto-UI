@@ -1,3 +1,4 @@
+import { isGlassLayer } from './glass-mark';
 import { runAllSteps } from '../host/synchronous-steps';
 type HostWatcher = {
   host: HTMLElement;
@@ -68,6 +69,8 @@ export function observeMaterialGeometry(
     const listeners = new Set<HostWatcher>(),
       hostWatchers = new Map<HTMLElement, Set<HostWatcher>>();
     let frame: number | null = null;
+    /** Runs until the browser has finished the frame in which this watcher has drawn. */
+    let finishing: number | null = null;
     let revision = 0;
     /** What has changed since the last frame. */
     let dirty = new Set<Node>();
@@ -91,9 +94,16 @@ export function observeMaterialGeometry(
     const schedule = (changed: Iterable<Node> = [doc]) => {
       if (!listeners.size) return;
       for (const node of changed) dirty.add(node);
-      if (frame !== null) return;
+      if (frame !== null || finishing !== null) return;
       frame = win.requestAnimationFrame(() => {
         frame = null;
+        // Frame callbacks run in the order in which they were asked for. Asking again only after
+        // this frame puts the watcher behind every motion that asked during it, so that the glass
+        // is drawn at the place where the part is shown and not at the one of the frame before.
+        finishing = win.setTimeout(() => {
+          finishing = null;
+          if (dirty.size) schedule([]);
+        });
         const seen = dirty;
         dirty = new Set();
         const due = [...listeners].filter(({ host, scene }) => touched(host, scene(), seen));
@@ -158,6 +168,11 @@ export function observeMaterialGeometry(
         }
       const foreign = records.filter(
         (record) =>
+          !(
+            record.type === 'childList' &&
+            [...record.addedNodes, ...record.removedNodes].every(isGlassLayer)
+          ) &&
+          !isGlassLayer(record.target) &&
           !matchesOwnAttribute(record, 'data-pui-style', (w) => w.ownTokens) &&
           !matchesOwnAttribute(record, 'style', (w) => w.ownStyle)
       );
@@ -234,6 +249,7 @@ export function observeMaterialGeometry(
       },
       stop() {
         if (frame !== null) win.cancelAnimationFrame(frame);
+        if (finishing !== null) win.clearTimeout(finishing);
         mutation.disconnect();
         for (const root of roots.values()) root.stop();
         roots.clear();

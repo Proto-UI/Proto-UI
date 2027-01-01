@@ -1,8 +1,5 @@
-import type {
-  ScrollSurfaceHandle,
-  ScrollSurfaceRequest,
-  ScrollSurfaceRequestOutcome,
-} from './scroll.ts';
+import { resolveScrollPart } from './authoring-capabilities.ts';
+import type { ScrollSurfaceHandle, ScrollSurfaceRequestOutcome } from './scroll.ts';
 import type { AccessibleHandle } from './a11y.ts';
 import type {
   FocusRoving,
@@ -10,20 +7,24 @@ import type {
   GeometrySample,
   ReadContext,
   ReadHandle,
+  ScrollSurfaceFacts,
   ScrollViewHandle,
   ViewDefinition,
 } from './authoring-types.ts';
 import type { FocusRovingConfigPatch, FocusRovingHandle } from './focus.ts';
 
 export function createScrollViewHandle(
-  surface: ScrollSurfaceHandle | undefined,
-  mode?: 'horizontal' | 'vertical'
+  surface: ScrollSurfaceHandle,
+  facts: ScrollSurfaceFacts,
+  moveTo: ScrollViewHandle['moveTo']
 ): ScrollViewHandle {
-  if (surface && mode) surface.configure({ axes: mode });
   return Object.freeze({
-    request(request: ScrollSurfaceRequest): ScrollSurfaceRequestOutcome {
-      if (!surface) return { kind: 'rejected', reason: 'unavailable' };
-      return surface.request(request);
+    ...facts,
+    moveTo,
+    request(request: Parameters<ScrollViewHandle['request']>[0]): ScrollSurfaceRequestOutcome {
+      return surface.request(
+        request.kind === 'reveal' ? { ...request, part: resolveScrollPart(request.part) } : request
+      );
     },
   });
 }
@@ -140,8 +141,8 @@ export function createFocusRoving(
     }
   }
   return Object.freeze({
-    focusFirst: () => roving?.focusFirst(),
-    focusLast: () => roving?.focusLast(),
+    focusFirst: (options?: Parameters<FocusRoving['focusFirst']>[0]) => roving?.focusFirst(options),
+    focusLast: (options?: Parameters<FocusRoving['focusLast']>[0]) => roving?.focusLast(options),
     focusNext: () => roving?.focusNext(),
     focusPrev: () => roving?.focusPrev(),
     focusSelected: () => roving?.focusSelected(),

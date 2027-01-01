@@ -1,4 +1,5 @@
 /** node --expose-gc packages/compiler/test/benchmark-shared-output.mjs <base> <candidate> [repeats=5]
+ * 单个工作树基线用 <checkout> --single [repeats=5]，省去第二次编译。
  * Compare fresh-Program React builds and the deployable ES modules for all Web hosts.
  * Each checkout must have dependencies installed and @proto.ui/core built.
  */
@@ -23,7 +24,8 @@ const ids = [
 const repeats = Number(process.argv[4] ?? 5);
 assert.ok(Number.isSafeInteger(repeats) && repeats > 0);
 const runs = [];
-for (const checkout of process.argv.slice(2, 4)) {
+const count = process.argv[3] === '--single' ? 1 : 2;
+for (const checkout of process.argv.slice(2, 2 + count)) {
   const root = path.resolve(checkout);
   const resolveDir = path.resolve(root, 'packages/compiler/test');
   const fixture = pathToFileURL(path.join(resolveDir, 'fixtures/web-hosts.mjs'));
@@ -31,8 +33,8 @@ for (const checkout of process.argv.slice(2, 4)) {
   const esbuild = createRequire(fixture)('esbuild');
   runs.push({ checkout, root, resolveDir, createParts, webEmitters, esbuild, metrics: {} });
 }
-assert.equal(runs.length, 2);
-assert.equal(runs[0].esbuild.version, runs[1].esbuild.version);
+assert.equal(runs.length, count);
+if (count === 2) assert.equal(runs[0].esbuild.version, runs[1].esbuild.version);
 
 const workloads = {
   official({ createParts }) {
@@ -53,13 +55,16 @@ for (const [name, prepare] of Object.entries(workloads)) {
       process.chdir(run.root);
       globalThis.gc?.();
       const start = performance.now();
-      const output = prepare(run).map((ir) => run.webEmitters.react(ir));
+      const parts = prepare(run);
+      const prepared = performance.now();
+      const output = parts.map((ir) => run.webEmitters.react(ir));
       const ms = performance.now() - start;
       const digest = createHash('sha256').update(output.join('\0')).digest('hex');
-      if (!i) run.metrics[name] = { digest, samplesMs: [], bytes: {} };
+      if (!i) run.metrics[name] = { digest, samplesMs: [], prepareSamplesMs: [], bytes: {} };
       else {
         assert.equal(digest, run.metrics[name].digest);
         run.metrics[name].samplesMs.push(ms);
+        run.metrics[name].prepareSamplesMs.push(prepared - start);
       }
     }
   }

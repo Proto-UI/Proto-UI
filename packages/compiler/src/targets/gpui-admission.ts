@@ -5,6 +5,7 @@
  * connections, pressed role and view nodes, then capability operations, then the Rust
  * spelling of every authored name the printers expose.
  */
+import { isAxisSampleRecord } from './axis-sample.ts';
 import {
   capabilityOf,
   componentBodies,
@@ -14,22 +15,30 @@ import {
   type CapabilityUse,
   type ComponentBody,
   type ComponentIR,
+  type DataType,
   type EventConnection,
   type Expr,
   type SourceSpan,
+  type ValueType,
   type ViewNode,
 } from '../ir.ts';
 import { ANATOMY_LOOKUPS } from '../emit/rust-anatomy.ts';
+import { hasEdgeLayout } from '../capabilities.ts';
+import { capInput } from '../hosts/gpui-bindings.ts';
 import { factsRead, type LoweredUnit } from '../middle.ts';
+import { endsUnseen } from '../middle/body-facts.ts';
 import type { SharedModules } from '../shared-declarations.ts';
 import { boundaryAliases, publicIdent, validateGpuiNames } from '../emit/rust-names.ts';
 import {
   GPUI_CAP_OPS,
   GPUI_GLOBAL_POINTER_EVENTS,
   GPUI_LOCAL_EVENTS,
+  GPUI_PART_COMMANDS,
   GPUI_ROVING_CAP_OPS,
-  isGpuiAxisSampleRecord,
+  isContextMenuIntentRecord,
   isGpuiGeometrySampleRecord,
+  isGpuiPresenceSampleRecord,
+  isGpuiMediaCallback,
   isGpuiTextEditFactsRecord,
 } from './gpui-capabilities.ts';
 import { GPUI_ROLES } from '../ir/gpui-roles.ts';
@@ -40,6 +49,7 @@ import {
   refuseStyleVariables,
   type StyleVariable,
 } from '../style-variables.ts';
+import { admitAuthoringOperations } from './authoring-admission.ts';
 import { reject } from './validate.ts';
 
 /** The width utility whose whole value is the percentage of the element's own width. */
@@ -88,20 +98,6 @@ export function gpuiRole(
   return accessible?.inputs.length || accessible?.meta?.relations?.length ? 'Group' : undefined;
 }
 
-/** Whether the element's own text is its accessible name, because the author gave no other. As a
- * plain `div` on the Web, an element without a role has no name. */
-const namedByContent = (
-  view: ViewNode,
-  accessible: CapabilityUse<'accessible'> | undefined,
-  connections?: readonly EventConnection[]
-) => {
-  const role = gpuiRole(view, accessible, connections);
-  return (
-    !accessible?.inputs.some((input) => input.name === 'name') &&
-    (role === 'Button' || (role !== undefined && accessible?.meta?.nameFromContent === true))
-  );
-};
-
 /** Roles whose missing name AccessKit takes from the text nodes below them. */
 const NAMED_BY_DESCENDANTS: ReadonlySet<string> = new Set([
   'Button',
@@ -120,30 +116,41 @@ export const gpuiNamedByDescendants = (view: ViewNode, role: string | undefined)
   role !== undefined && NAMED_BY_DESCENDANTS.has(role) && hasSlot(view);
 
 /** The roles that a changing role can take, or `undefined` when GPUI cannot report one of them.
- * The empty text is no role. */
+ * GPUI drops a role that says nothing, so such a name is no role, as the empty text is. A role that AccessKit names from its content needs an authored name,
+ * because the choice between a label and the content is made when the component is compiled. */
 export function gpuiRoleChoices(
   types: ComponentIR['types'],
   body: ComponentBody,
   fn: string
 ): readonly (keyof typeof GPUI_ROLES)[] | undefined {
-  const keys = [...(textChoices(types, body)(fn) ?? ['?'])].filter((key) => key !== '');
+  const keys = [...(textChoices(types, body)(fn) ?? ['?'])].filter(
+    (key) => !['', 'generic', 'none', 'presentation'].includes(key)
+  );
+  const named = capabilityOf(body.capabilities, 'accessible')?.inputs.some(
+    (input) => input.name === 'name'
+  );
   return keys.every(
     (key): key is keyof typeof GPUI_ROLES =>
       Object.hasOwn(GPUI_ROLES, key) &&
-      !NAMED_BY_DESCENDANTS.has(GPUI_ROLES[key as keyof typeof GPUI_ROLES])
+      (named || !NAMED_BY_DESCENDANTS.has(GPUI_ROLES[key as keyof typeof GPUI_ROLES]))
   )
     ? keys
     : undefined;
 }
 
 /** The relations that become a name or a description. */
-const GPUI_RELATIONS = new Set(['labelledBy', 'describedBy']);
+const GPUI_RELATIONS = new Set(['labelledBy', 'describedBy', 'errorMessage']);
 
 function connectionReason(body: ComponentBody, connection: EventConnection) {
   const { scope, event, payload, response } = connection;
   if (scope && !GPUI_GLOBAL_POINTER_EVENTS.has(event) && event !== 'key.down')
     return `Window-global ${event} routing is not implemented.`;
   if (!GPUI_LOCAL_EVENTS.has(event)) return `The native ${event} lifecycle is not implemented.`;
+  if (
+    event === 'host:dblclick' &&
+    !body.connections?.some((c) => !c.scope && c.event === 'press.commit')
+  )
+    return 'GPUI counts the clicks of a press, so host:dblclick needs a press.commit beside it.';
   if (payload && event.startsWith('key.')) {
     const read = factsRead(body, connection);
     if (read.has('code'))
@@ -159,6 +166,9 @@ function connectionReason(body: ComponentBody, connection: EventConnection) {
   if (response && (event === 'pointer.enter' || event === 'pointer.leave'))
     return 'GPUI hover transitions can occur during layout and have no native default-action deadline.';
 }
+
+/** Lookups that start at a family instead of at parts. */
+const FAMILY_LOOKUPS = new Set(['partsOf', 'descendantsOf', 'indexOfSelf', 'idOfSelf']);
 
 /** A private family is found only inside its module, so a lookup needs both its root and the
  * role there. */
@@ -188,15 +198,21 @@ function admitAnatomyLookups(unit: LoweredUnit, shared?: SharedModules): void {
       if (cap.kind === 'anatomy' && cap.meta)
         for (const { role, source } of cap.meta.subscriptions ?? [])
           admit(body.id, cap.meta.family, role, source);
-    for (const { family, role } of unit.bodies.get(body.id)!.partRelations)
+    const { controlLabel, partRelations } = unit.bodies.get(body.id)!;
+    if (controlLabel?.pair) {
+      const { family, labelRole, targetRole } = controlLabel.pair;
+      admit(body.id, family, labelRole, controlLabel.source);
+      admit(body.id, family, targetRole, controlLabel.source);
+    }
+    for (const { family, role } of partRelations)
       admit(body.id, family, role, capabilityOf(body.capabilities, 'accessible')!.source);
     for (const facts of unit.bodies.get(body.id)!.behaviors.values())
       for (const { cap, op, args, source } of facts.capOpSites)
-        if (cap === 'anatomy' && (op === 'partsOf' || op === 'indexOfSelf' || op === 'idOfSelf'))
+        if (cap === 'anatomy' && FAMILY_LOOKUPS.has(op))
           admit(
             body.id,
             text(args[0]),
-            op === 'partsOf' ? text(args[1]) : 'root',
+            op.endsWith('sOf') ? text(args[1]) : 'root',
             source ?? body.source
           );
   }
@@ -204,6 +220,7 @@ function admitAnatomyLookups(unit: LoweredUnit, shared?: SharedModules): void {
 
 export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
   const bodies = componentBodies(unit.ir);
+  admitAuthoringOperations(unit, bodies, 'GPUI');
   refuseStyleVariables('GPUI', unit.styleVariables, isOwnStyleVariable);
   admitAnatomyLookups(unit, shared);
   const byId = new Map(bodies.map((body) => [body.id, body]));
@@ -225,27 +242,84 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         : isActivationSurface(view, undefined)
     );
   for (const body of bodies) {
-    for (const [kind, keys] of [
-      ['onUpdated', body.updated ?? []],
-      ['onBeforeDispose', body.beforeDispose ?? []],
-    ] as const)
-      for (const id of keys) {
-        const fn = body.behaviors.find((item) => item.binding.id === id);
-        reject(
-          'host-lowering',
-          fn?.binding.source ?? body.source,
-          `GPUI does not lower def.lifecycle.${kind} yet.`,
-          [body.id, id]
-        );
-      }
+    for (const id of body.beforeDispose ?? []) {
+      if (endsUnseen(unit.bodies.get(body.id)!, id)) continue;
+      const fn = body.behaviors.find((item) => item.binding.id === id);
+      reject(
+        'host-lowering',
+        fn?.binding.source ?? body.source,
+        'GPUI does not lower def.lifecycle.onBeforeDispose yet.',
+        [body.id, id]
+      );
+    }
     for (const connection of body.connections ?? []) {
       const reason = connectionReason(body, connection);
       if (reason)
         reject('host-lowering', connection.source, `GPUI: ${reason}`, [body.id, connection.fn]);
     }
     const accessible = capabilityOf(body.capabilities, 'accessible');
+    const place = capabilityOf(body.capabilities, 'positioning');
+    const overlay = capabilityOf(body.capabilities, 'overlay');
+    const regions = overlay?.meta?.regions;
+    if (regions) {
+      const joined = body.capabilities.some(
+        (cap) => cap.kind === 'anatomy' && cap.meta?.family === regions.family
+      );
+      if (!joined)
+        reject(
+          'host-lowering',
+          overlay.source,
+          'GPUI: overlay regions require a family the root joins.',
+          [body.id]
+        );
+    }
+    const hit = capabilityOf(body.capabilities, 'hitParticipation');
+    if (hit && !overlay?.meta?.modal)
+      reject(
+        'host-lowering',
+        hit.source,
+        'GPUI: only the root of a modal overlay can let presses through.',
+        [body.id]
+      );
+    const scope = capabilityOf(body.capabilities, 'focusScope');
+    const refuseScope = (reason: string) =>
+      reject('host-lowering', scope!.source, `GPUI: a focus scope ${reason}.`, [body.id]);
+    if (scope && !capabilityOf(body.capabilities, 'boundary')?.callback)
+      refuseScope('needs `def.view.boundary` with onDismiss on the same root');
+    if (scope && capabilityOf(body.capabilities, 'focus'))
+      refuseScope('stands on a root that does not take the focus itself');
+    if (
+      place &&
+      !(capInput(place, 'x') && capInput(place, 'y') && !capInput(place, 'atPoint')) &&
+      !(regions?.anchor ?? regions?.trigger)
+    )
+      reject(
+        'host-lowering',
+        place.source,
+        'GPUI: positioning needs an anchor: x and y in the window, or a part of its overlay.',
+        [body.id]
+      );
+    if (place && capInput(place, 'arrowWidth') && body.view.kind === 'slot')
+      reject('host-lowering', place.source, 'GPUI: the arrow needs a surface of its own.', [
+        body.id,
+      ]);
     const roving = capabilityOf(body.capabilities, 'focusRoving');
     const focus = capabilityOf(body.capabilities, 'focus');
+    const entry = capabilityOf(body.capabilities, 'focusEntry');
+    if (entry?.policies?.strategy !== 'descendant-first' && entry)
+      reject(
+        'host-lowering',
+        entry.source,
+        'GPUI: focusEntry without descendant-first is an ordinary tab stop. Use focus.',
+        [body.id]
+      );
+    if (entry && (focus || roving))
+      reject(
+        'host-lowering',
+        entry.source,
+        'GPUI: focusEntry on a root that is already a tab stop.',
+        [body.id]
+      );
     if (roving) {
       for (const input of roving.inputs) {
         if (input.name === 'selectOnFocus')
@@ -304,6 +378,14 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         'GPUI: a component cannot both own a roving group and publish roving member status.',
         [body.id, memberStatus.fn]
       );
+    const participates = focus?.inputs.find((input) => input.name === 'participates');
+    if (memberStatus && participates)
+      reject(
+        'host-lowering',
+        participates.source,
+        'GPUI: the roving group alone decides which member is in the tab order.',
+        [body.id, participates.fn]
+      );
     for (const cap of body.capabilities) {
       const candidate = cap.kind === 'material-rule' ? cap.meta?.candidate : undefined;
       const source =
@@ -317,11 +399,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
             ? 'a scene that the application states has no name, so no part can ask for one by name.'
             : candidate?.intent === 'adaptive-blur'
               ? 'GPUI gives no part the pixels behind it to blur, and glass is no substitute.'
-              : candidate?.fade
-                ? 'glass and the fill of the style cannot fade into each other yet.'
-                : candidate?.variant === 'lens'
-                  ? 'the lens of a held control is not drawn yet.'
-                  : undefined;
+              : undefined;
       if (reason) reject('host-lowering', cap.source, `GPUI: ${reason}`, [body.id]);
     }
     const role = accessible?.inputs.find((input) => input.name === 'role');
@@ -329,27 +407,23 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       reject(
         'host-lowering',
         role.source,
-        'GPUI: a role that changes must be one of a known set of roles that AccessKit has and that do not take their name from their content.',
+        'GPUI: a role that changes must be one of a known set of roles that AccessKit has, and one that takes its name from its content needs a name of its own.',
         [body.id, role.fn]
       );
     for (const { key, target } of accessible?.meta?.relations ?? []) {
       const family = typeof target === 'object' && 'kind' in target ? target.family : undefined;
       if (
         family === undefined &&
+        key !== 'errorMessage' &&
         GPUI_RELATIONS.has(key) &&
         capabilityOf(body.capabilities, 'text-control')
       )
         continue;
       const reason = !GPUI_RELATIONS.has(key)
-        ? `AccessKit tells assistive technology nothing about a ${key} relation.`
+        ? `GPUI gives no part the identity of another one, so a ${key} relation has no target.`
         : family === undefined
           ? 'an element has no id here, so only a part of a family can name or describe it.'
-          : !body.capabilities.some(
-                (cap) =>
-                  cap.kind === 'anatomy' && cap.meta?.role === 'root' && cap.meta.family === family
-              )
-            ? 'a part takes its name or description from parts inside it, so it has to be the root of their family.'
-            : undefined;
+          : undefined;
       if (reason) reject('host-lowering', accessible!.source, `GPUI: ${reason}`, [body.id]);
     }
     const pressed = accessible?.inputs.find((input) => input.name === 'pressed');
@@ -368,36 +442,32 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         'GPUI: accessible pressed requires a root with a native button role.',
         [body.id, pressed.fn]
       );
-    admitNativeControlLabel('GPUI', body, unit.bodies.get(body.id)!.controlLabel, false);
+    admitNativeControlLabel('GPUI', body, unit.bodies.get(body.id)!.controlLabel, {
+      nestedPresses: 'foreign',
+      readsSlotText: true,
+    });
+    const admitSample = (
+      cap: Pick<CapabilityUse, 'kind' | 'callback' | 'source'> | undefined,
+      record: string,
+      takes: (types: readonly DataType[], type: ValueType) => boolean
+    ) => {
+      const cb = cap?.callback && body.behaviors.find((fn) => fn.binding.id === cap.callback);
+      if (!cap || !cb) return;
+      const refuse = (reason: string) =>
+        reject('host-lowering', cap.source, `GPUI: ${reason}`, [body.id, cb.binding.id]);
+      if (cb.params.length > 1)
+        refuse(`${cap.kind} callback accepts at most one ${record} parameter.`);
+      if (cb.params.length === 1 && !takes(unit.ir.types, cb.params[0]!.type))
+        refuse(`${cap.kind} callback parameter must be a ${record} record.`);
+      if (
+        cap.kind !== 'contextMenuInput' &&
+        unit.bodies.get(body.id)?.serialized &&
+        cb.binding.type !== 'unit'
+      )
+        refuse(`serialized ${cap.kind} callback must return unit.`);
+    };
     const geometry = capabilityOf(body.capabilities, 'geometry');
-    if (geometry?.callback) {
-      const cb = body.behaviors.find((fn) => fn.binding.id === geometry.callback);
-      if (cb) {
-        if (cb.params.length > 1)
-          reject(
-            'host-lowering',
-            geometry.source,
-            'GPUI: geometry callback accepts at most one GeometrySample parameter.',
-            [body.id, geometry.callback]
-          );
-        if (cb.params.length === 1) {
-          if (!isGpuiGeometrySampleRecord(unit.ir.types, cb.params[0]!.type))
-            reject(
-              'host-lowering',
-              geometry.source,
-              'GPUI: geometry callback parameter must be a GeometrySample record.',
-              [body.id, geometry.callback]
-            );
-        }
-        if (unit.bodies.get(body.id)?.serialized && cb.binding.type !== 'unit')
-          reject(
-            'host-lowering',
-            geometry.source,
-            'GPUI: serialized geometry callback must return unit.',
-            [body.id, geometry.callback]
-          );
-      }
-    }
+    admitSample(geometry, 'GeometrySample', isGpuiGeometrySampleRecord);
     const axis = capabilityOf(body.capabilities, 'axis');
     if (axis) {
       if (axis.policies?.activation === 'directional' && axis.mode === 'both')
@@ -420,50 +490,46 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
             [body.id]
           );
         const { inputRole = 'root', geometryRole = 'root' } = regions;
-        if (inputRole !== claim.meta?.role || geometryRole !== claim.meta.role)
+        const elsewhere = geometryRole !== claim?.meta?.role;
+        if (inputRole !== claim?.meta?.role || (elsewhere && regions.travelRole))
           reject(
             'host-lowering',
             axis.source,
-            'GPUI: an axis that listens to or measures another part is unsupported.',
+            'GPUI: an axis listens to its own part, and measures another one only without a `travelRole`.',
             [body.id]
           );
-        if (axis.mode === 'both' && regions.travelRole)
+        if (axis.mode === 'both' && (regions.travelRole || regions.deltaBasisRole))
           reject('host-lowering', axis.source, 'GPUI: an axis policy for one axis on both.', [
             body.id,
           ]);
       }
-      if (axis.mode === 'both' && axis.policies?.contactBasis === 'cancel-on-extent-change')
+      if (
+        axis.mode === 'both' &&
+        (axis.policies?.contactBasis === 'cancel-on-extent-change' ||
+          capInput(axis, 'contactBasis'))
+      )
         reject('host-lowering', axis.source, 'GPUI: an axis policy for one axis on both.', [
           body.id,
         ]);
-      if (axis.callback) {
-        const cb = body.behaviors.find((fn) => fn.binding.id === axis.callback);
-        if (cb) {
-          if (cb.params.length > 1)
-            reject(
-              'host-lowering',
-              axis.source,
-              'GPUI: axis callback accepts at most one AxisSample parameter.',
-              [body.id, axis.callback]
-            );
-          if (cb.params.length === 1 && !isGpuiAxisSampleRecord(unit.ir.types, cb.params[0]!.type))
-            reject(
-              'host-lowering',
-              axis.source,
-              'GPUI: axis callback parameter must be an AxisSample record.',
-              [body.id, axis.callback]
-            );
-          if (unit.bodies.get(body.id)?.serialized && cb.binding.type !== 'unit')
-            reject(
-              'host-lowering',
-              axis.source,
-              'GPUI: serialized axis callback must return unit.',
-              [body.id, axis.callback]
-            );
-        }
-      }
+      admitSample(axis, 'AxisSample', isAxisSampleRecord);
     }
+    const contextMenu = capabilityOf(body.capabilities, 'contextMenuInput');
+    admitSample(contextMenu, 'ContextMenuInputIntent', isContextMenuIntentRecord);
     const textControl = capabilityOf(body.capabilities, 'text-control');
+    const media =
+      capabilityOf(body.capabilities, 'image-view') ??
+      capabilityOf(body.capabilities, 'file-picker');
+    if (media?.callback) {
+      const cb = body.behaviors.find((fn) => fn.binding.id === media.callback);
+      if (
+        !cb ||
+        !isGpuiMediaCallback(unit.ir.types, media.kind, cb, unit.bodies.get(body.id)!.serialized)
+      )
+        reject('host-lowering', media.source, `GPUI: invalid ${media.kind} callback signature.`, [
+          body.id,
+          media.callback,
+        ]);
+    }
     if (textControl?.callback) {
       const cb = body.behaviors.find((fn) => fn.binding.id === textControl.callback);
       if (cb) {
@@ -492,6 +558,19 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
     }
     // The view owns its composed children, so they would keep their state while they are absent.
     const presence = capabilityOf(body.capabilities, 'presence');
+    admitSample(presence, 'PresenceSample', isGpuiPresenceSampleRecord);
+    const way = presence?.meta?.path;
+    const refuseWay = (reason: string) =>
+      reject('host-lowering', presence!.source, `GPUI: a presence path ${reason}.`, [body.id]);
+    if (way && presence!.policies?.until === 'motion')
+      refuseWay('ends by its own time, not with the springs of the root');
+    if (
+      way?.closed.top &&
+      (!overlay?.meta?.availableSpace ||
+        hasEdgeLayout(overlay) ||
+        capabilityOf(body.capabilities, 'positioning'))
+    )
+      refuseWay('moves the top of a layer that stands in the window, as a dialog does');
     const composed = presence && [...viewNodes(body.view)].find((node) => node.kind === 'child');
     if (composed)
       reject(
@@ -513,8 +592,6 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         [body.id]
       );
     for (const node of viewNodes(body.view)) {
-      if (node.kind === 'element' && node.decoration)
-        reject('host-lowering', node.source, 'GPUI does not support owned decorations.', [body.id]);
       if (
         node.kind === 'view-choice' &&
         [...node.whenTrue, ...node.whenFalse].some((branch) =>
@@ -524,26 +601,11 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         reject('host-lowering', node.source, 'GPUI: conditional text children are not supported.', [
           body.id,
         ]);
-      if (node.kind === 'element' && node.tag === 'native-control' && !textControl)
+      if (node.kind === 'element' && node.tag === 'native-control' && !textControl && !media)
         reject(
           'host-lowering',
           node.source,
           'GPUI does not yet support native lowering for native-control view nodes.',
-          [body.id]
-        );
-      const root = node === body.view;
-      const own = root ? accessible : undefined;
-      const input = root ? body.connections : undefined;
-      if (
-        node.kind === 'element' &&
-        hasSlot(node) &&
-        namedByContent(node, own, input) &&
-        !gpuiNamedByDescendants(node, gpuiRole(node, own, input))
-      )
-        reject(
-          'host-lowering',
-          [...viewNodes(node)].find((inner) => inner.kind === 'slot')!.source,
-          'GPUI: a slot supplies text that the name of its element cannot read. Give the element an accessible name.',
           [body.id]
         );
       if (node.kind === 'svg') {
@@ -560,11 +622,19 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
   }
   for (const body of bodies) {
     const facts = unit.bodies.get(body.id)!.behaviors;
+    /** Whether only actions and tasks run `fn`, themselves or through their helpers. */
+    const runs = (fn: (typeof body.behaviors)[number]): boolean => {
+      if (fn.phase !== 'pure') return fn.phase !== 'init';
+      const callers = body.behaviors.filter(
+        (other) => other !== fn && facts.get(other.binding.id)?.calls.has(fn.binding.id)
+      );
+      return callers.length > 0 && callers.every(runs);
+    };
     for (const fn of body.behaviors) {
       for (const site of facts.get(fn.binding.id)?.capOpSites ?? []) {
         if (GPUI_CAP_OPS.has(`${site.cap}.${site.op}`)) continue;
         if (site.cap === 'anatomy' && ANATOMY_LOOKUPS.has(site.op)) {
-          if (fn.phase === 'action' || fn.phase === 'task') continue;
+          if (runs(fn)) continue;
           reject(
             'host-lowering',
             site.source ?? body.source,
@@ -575,9 +645,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         reject(
           'host-lowering',
           site.source ?? body.source,
-          site.cap === 'text' && site.op === 'fold'
-            ? 'GPUI does not yet bind text.fold Unicode NFKD decomposition and Mark removal.'
-            : `GPUI does not support capability operation ${site.cap}.${site.op}.`,
+          `GPUI does not support capability operation ${site.cap}.${site.op}.`,
           [body.id]
         );
       }
@@ -587,6 +655,24 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
           if (effect.kind !== 'call' || effect.effect !== 'cap') continue;
           const cap = effect.cap ?? '';
           const op = effect.op ?? effect.fn;
+          if (op === 'focusSelf') {
+            const options = effect.args[cap === 'anatomy' ? 1 : 0];
+            if (options && options.kind !== 'lit')
+              reject(
+                'host-lowering',
+                effect.source,
+                'GPUI cannot deliver dynamic focusSelf options.',
+                [body.id, fn.binding.id]
+              );
+          }
+          if (cap === 'presence' && capabilityOf(body.capabilities, 'presence')?.meta?.path)
+            reject(
+              'host-lowering',
+              effect.source,
+              'GPUI does not take presence controls while a path leads the view.',
+              [body.id]
+            );
+          if (GPUI_PART_COMMANDS.has(`${cap}.${op}`)) continue;
           if (
             cap === 'focusRoving' &&
             GPUI_ROVING_CAP_OPS.has(`${cap}.${op}`) &&
@@ -646,7 +732,10 @@ function admitNames(unit: LoweredUnit): void {
     if (focus?.meta?.command) publicIdent(focus.meta.command, body.id, focus.source);
     if (focus?.meta?.blurCommand) publicIdent(focus.meta.blurCommand, body.id, focus.source);
     const textControl = capabilityOf(body.capabilities, 'text-control');
-    if (textControl?.meta?.reset) publicIdent(textControl.meta.reset, body.id, textControl.source);
+    for (const command of [textControl?.meta?.reset, textControl?.meta?.select])
+      if (command) publicIdent(command, body.id, textControl!.source);
+    const picker = capabilityOf(body.capabilities, 'file-picker');
+    if (picker?.meta?.reset) publicIdent(picker.meta.reset, body.id, picker.source);
     for (const s of body.signals) publicIdent(s.name, s.id, s.source);
   }
   for (const key of ir.keys)

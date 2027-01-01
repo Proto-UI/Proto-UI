@@ -16,6 +16,6 @@ description: 'Proto UI 的官方入口、社区渠道与参与链接'
 
 ## 参与
 
-- 贡献指南：https://www.proto-ui.com/zh-cn/ecosystem/contribute/
+- 贡献指南：https://www.proto-ui.com/zh-cn/contribute/
 - Issues：https://github.com/Proto-UI/Proto-UI/issues
 - Pull Requests：https://github.com/Proto-UI/Proto-UI/pulls

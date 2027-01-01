@@ -17,10 +17,10 @@ l","relaxed"]),tracking:readFallbackEnum(hasVueProp($vueInst?.vnode.props,"track
 mal",["normal","tight","tighter"]),emphasis:readFallbackEnum(hasVueProp($vueInst?.vnode.props,"emphasis"),props.emphasis,prevProp($prev,
 "emphasis"),"normal",["normal","italic"]),decoration:readFallbackEnum(hasVueProp($vueInst?.vnode.props,"decoration"),props.decoration,
 prevProp($prev,"decoration"),"none",["none","underline","line-through"])}));return()=>{const $renderInputs=$admitInputs();return h("\
-span",{class:[$tw.get($renderInputs.size)??"",$renderInputs.tone==="default"?"text-foreground":$renderInputs.tone==="muted"?"text-mu\
-ted-foreground":$renderInputs.tone==="inherit"?"text-inherit":"",$tw_2.get($renderInputs.weight)??"",$renderInputs.font==="body"?"fo\
-nt-sans":$renderInputs.font==="heading"?"font-heading":$renderInputs.font==="mono"?"font-mono":"",$tw_3.get($renderInputs.leading)??
-"",$renderInputs.tracking==="normal"?"tracking-normal":$renderInputs.tracking==="tighter"?"tracking-tighter":$renderInputs.tracking===
-"tight"?"tracking-tight":"",$renderInputs.emphasis==="normal"?"not-italic":$renderInputs.emphasis==="italic"?"italic":"",$renderInputs.
-decoration==="none"?"no-underline":$renderInputs.decoration==="underline"?"underline":$renderInputs.decoration==="line-through"?"lin\
-e-through":""].filter(Boolean).join(" ")},[...$slots.default?.()??[]])}}})}export{bind as default};
+span",{"data-pui-style":[$tw.get($renderInputs.size)??"",$renderInputs.tone==="default"?"text-foreground":$renderInputs.tone==="mute\
+d"?"text-muted-foreground":$renderInputs.tone==="inherit"?"text-inherit":"",$tw_2.get($renderInputs.weight)??"",$renderInputs.font===
+"body"?"font-sans":$renderInputs.font==="heading"?"font-heading":$renderInputs.font==="mono"?"font-mono":"",$tw_3.get($renderInputs.
+leading)??"",$renderInputs.tracking==="normal"?"tracking-normal":$renderInputs.tracking==="tighter"?"tracking-tighter":$renderInputs.
+tracking==="tight"?"tracking-tight":"",$renderInputs.emphasis==="normal"?"not-italic":$renderInputs.emphasis==="italic"?"italic":"",
+$renderInputs.decoration==="none"?"no-underline":$renderInputs.decoration==="underline"?"underline":$renderInputs.decoration==="line\
+-through"?"line-through":""].filter(Boolean).join(" ")},[...$slots.default?.()??[]])}}})}export{bind as default};

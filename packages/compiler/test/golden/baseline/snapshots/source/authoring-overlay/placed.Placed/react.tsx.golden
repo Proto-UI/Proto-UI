@@ -1,0 +1,82 @@
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readBool, readEnum, readNumber } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { Fragment, type ReactNode, createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
+import { createPortal } from "react-dom";
+export interface PlacedProps {
+    readonly side?: "top" | "right" | "bottom" | "left";
+    readonly align?: "start" | "center" | "end";
+    readonly x?: number;
+    readonly y?: number;
+    readonly width?: number;
+    readonly height?: number;
+    readonly portal?: boolean;
+    readonly className?: string;
+    readonly children?: ReactNode;
+}
+function Placed(props: PlacedProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $geometry.attach(_root, $signal, undefined);
+        $overlay.attach($geometry, _root, $overlay.owner as HTMLElement, $signal, () => {
+            const $inputs = $owner.read();
+            return {
+                open: true,
+                portal: $inputs.portal,
+                shown: true,
+                position: {
+                    placement: $inputs.side,
+                    align: $inputs.align,
+                    x: $inputs.x,
+                    y: $inputs.y,
+                    anchorWidth: $inputs.width,
+                    anchorHeight: $inputs.height,
+                    sideOffset: 10,
+                    collisionPadding: 4,
+                    arrowWidth: 20,
+                    arrowHeight: 10,
+                    arrowPadding: 6
+                }
+            };
+        }, {}, undefined, undefined);
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const side = Object.hasOwn(props, "side") ? readEnum(props.side, ["top", "right", "bottom", "left"], "Placed.side") : "bottom";
+    const align = Object.hasOwn(props, "align") ? readEnum(props.align, ["start", "center", "end"], "Placed.align") : "center";
+    const x = Object.hasOwn(props, "x") ? readNumber(props.x, "Placed.x") : 0;
+    const y = Object.hasOwn(props, "y") ? readNumber(props.y, "Placed.y") : 0;
+    const width = Object.hasOwn(props, "width") ? readNumber(props.width, "Placed.width") : 0;
+    const height = Object.hasOwn(props, "height") ? readNumber(props.height, "Placed.height") : 0;
+    const portal = Object.hasOwn(props, "portal") ? readBool(props.portal, "Placed.portal") : false;
+    const $owner = usePublishedInputs({
+        side: side,
+        align: align,
+        x: x,
+        y: y,
+        width: width,
+        height: height,
+        portal: portal
+    });
+    const [$geometry] = useState(() => new ViewGeometry());
+    const [$overlay] = useState(() => new OverlaySurface());
+    const [$portalOwner, $setPortalOwner] = useState<HTMLElement | null>(null);
+    const $rendered: readonly unknown[] = [true, portal, side, align, x, y, width, height, 10, 4, 20, 10, 6];
+    useInsertionEffect(() => {
+        $geometry.land();
+    });
+    useLayoutEffect(() => {
+        $overlay.project();
+        $geometry.commitRender($rendered);
+    });
+    return createElement(Fragment, null, createElement("span", {
+        ref: $setPortalOwner,
+        style: {
+            display: "contents"
+        }
+    }), $portalOwner ? createPortal(createElement("div", {
+        ref: $bindView,
+        className: ["bg-popover border border-border", props.className].filter(Boolean).join(" ")
+    }, ...($overlay.isOpen(true) ? [props.children] : [])), $overlay.target($portalOwner)) : null);
+}
+export { Placed };

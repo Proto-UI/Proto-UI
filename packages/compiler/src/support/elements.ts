@@ -456,6 +456,7 @@ export class HostRoot {
     if (
       this.#classes &&
       !this.#classes.some(isDisplayUtilityClass) &&
+      !words(this.#el.getAttribute('data-pui-style')).some(isDisplayUtilityClass) &&
       ![...live].some((token) => !added.has(token) && isDisplayUtilityClass(token))
     ) {
       addDisplayRule(this.#el.ownerDocument);

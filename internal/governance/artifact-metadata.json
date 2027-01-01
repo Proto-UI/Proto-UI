@@ -4,6 +4,20 @@
     {
       "committed": true,
       "manualEdit": false,
+      "id": "compiler-html-element-members",
+      "paths": ["packages/compiler/src/hosts/web-components/html-element-members.generated.ts"],
+      "command": "node scripts/build/generate-html-element-members.mjs",
+      "inputs": [
+        "packages/compiler/src/support/typescript-lib-members.ts",
+        "TypeScript lib.dom.d.ts and lib.es2022.d.ts"
+      ],
+      "version": "TypeScript pinned in packages/compiler/package.json",
+      "checkCommand": "node --test packages/compiler/test/browser.node-test.mjs",
+      "checkKind": "invariant-test"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
       "id": "compiler-golden-manifest",
       "paths": ["packages/compiler/test/golden/manifest.mjs"],
       "command": "node packages/compiler/test/golden/tools/inventory.mjs generate \"$GOLDEN_INVENTORY\"",
@@ -570,6 +584,32 @@
       "deletable": false,
       "requiresBrowser": false,
       "generatorInput": false,
+      "id": "compiler-authoring-list-position-fixture",
+      "pathPrefixes": [
+        "packages/compiler/test/fixtures/authoring-list-position/",
+        "packages/compiler/test/fixtures/list-position.mjs"
+      ],
+      "behavior": "Authored source program fixture (positions.proto.ts.txt) with TypeScript project config that uses every list operation by position, and its shared cases, which the Web, GPUI and Flutter tests of the Compiler run."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-plain-value-fixture",
+      "pathPrefixes": [
+        "packages/compiler/test/fixtures/authoring-plain-value/",
+        "packages/compiler/test/fixtures/plain-value.mjs"
+      ],
+      "behavior": "Authored source program fixture (values.proto.ts.txt) with TypeScript project config that makes, compares and reads a value of every kind a form can hold, and its shared cases, which the Web, GPUI and Flutter tests of the Compiler run."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
       "id": "compiler-authoring-literal-fixture",
       "pathPrefixes": ["packages/compiler/test/fixtures/authoring-literal/"],
       "behavior": "Authored source program fixture (tone.proto.ts.txt) with TypeScript project config exercising literal attribute and tone value preservation, consumed by compiler node tests and enrolled in golden baseline coverage."
@@ -613,6 +653,16 @@
       "id": "compiler-authoring-overlay-fixture",
       "pathPrefixes": ["packages/compiler/test/fixtures/authoring-overlay/"],
       "behavior": "Authored source program fixture (overlay.proto.ts.txt) with TypeScript project config exercising overlay positioning and content host projection, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-alignment-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/alignment/"],
+      "behavior": "Authored source program fixture (row.proto.ts.txt) that aligns a row of an overlay with its trigger, consumed by compiler node tests and enrolled in golden baseline coverage."
     },
     {
       "productLayer": "compiler",
@@ -802,6 +852,7 @@
       "generatorInput": false,
       "id": "compiler-root-flutter-fixture-modules",
       "paths": [
+        "packages/compiler/test/fixtures/field-probe.mjs",
         "packages/compiler/test/fixtures/flutter-parts.mjs",
         "packages/compiler/test/fixtures/flutter-sdk.mjs",
         "packages/compiler/test/fixtures/flutter-segment-programs.ts"
@@ -817,6 +868,7 @@
       "id": "compiler-root-gpui-fixture-modules",
       "paths": [
         "packages/compiler/test/fixtures/gpui-consumer.mjs",
+        "packages/compiler/test/fixtures/gpui-native-cases.mjs",
         "packages/compiler/test/fixtures/gpui-longitudinal.rs",
         "packages/compiler/test/fixtures/gpui-segments.rs",
         "packages/compiler/test/fixtures/gpui-v6-programs.ts"
@@ -846,6 +898,8 @@
         "packages/compiler/test/fixtures/direct-pair.mjs",
         "packages/compiler/test/fixtures/dom-gestures.mjs",
         "packages/compiler/test/fixtures/emit-behavior.mjs",
+        "packages/compiler/test/fixtures/fallback-props.mjs",
+        "packages/compiler/test/fixtures/number-words.mjs",
         "packages/compiler/test/fixtures/handle-read.mjs",
         "packages/compiler/test/fixtures/input-consumer.mjs",
         "packages/compiler/test/fixtures/installed-consumer.mjs",
@@ -942,6 +996,16 @@
       "id": "website-browser-page-fixture-radio-group-entry",
       "pathPrefixes": ["apps/www/test/fixtures/radio-group-entry/"],
       "behavior": "Standalone Vite HTML/TypeScript browser fixture page (index.html, main.ts, vite.config.ts) serving as an isolated page host for radio group keyboard entry and selection navigation tests."
+    },
+    {
+      "productLayer": "docs-site",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "website-browser-page-fixture-tabs-drag",
+      "pathPrefixes": ["apps/www/test/fixtures/tabs-drag/"],
+      "behavior": "Standalone Vite HTML/TypeScript browser fixture page (index.html, main.ts, vite.config.ts) serving as an isolated page host for the Tabs drag test with a real pointer."
     },
     {
       "productLayer": "docs-site",

@@ -118,7 +118,7 @@ const SWITCH_RECIPES = [
     'h-[18.4px]',
     'w-[32px]',
     'size-4',
-    'translate-x-[calc(100%_-_2px)]',
+    'translate-x-[calc((100%_-_2px)*var(--pui-percentage)/100)]',
     'h-[14px]',
     'w-[24px]',
     'size-3',
@@ -128,7 +128,7 @@ const SWITCH_RECIPES = [
     'h-[18.4px]',
     'w-[32px]',
     'size-4',
-    'translate-x-[calc(100%_-_2px)]',
+    'translate-x-[calc((100%_-_2px)*var(--pui-percentage)/100)]',
     'h-[14px]',
     'w-[24px]',
     'size-3',
@@ -138,7 +138,7 @@ const SWITCH_RECIPES = [
     'h-[18.4px]',
     'w-[32px]',
     'size-4',
-    'translate-x-[calc(100%_-_2px)]',
+    'translate-x-[calc((100%_-_2px)*var(--pui-percentage)/100)]',
     'h-[14px]',
     'w-[24px]',
     'size-3',
@@ -148,7 +148,7 @@ const SWITCH_RECIPES = [
     'h-[18.4px]',
     'w-[32px]',
     'size-4',
-    'translate-x-[calc(100%_-_2px)]',
+    'translate-x-[calc((100%_-_2px)*var(--pui-percentage)/100)]',
     'h-[14px]',
     'w-[24px]',
     'size-3',
@@ -158,29 +158,47 @@ const SWITCH_RECIPES = [
     'h-[16.6px]',
     'w-[28px]',
     'size-3.5',
-    'translate-x-[calc(100%_-_2px)]',
+    'translate-x-[calc((100%_-_2px)*var(--pui-percentage)/100)]',
     'h-[14px]',
     'w-[24px]',
     'size-3',
   ],
-  ['luma', 'h-5', 'w-11', 'w-6', 'translate-x-[calc(100%_-_8px)]', 'h-4', 'w-7', 'w-4'],
+  [
+    'luma',
+    'h-5',
+    'w-11',
+    'w-6',
+    'translate-x-[calc((100%_-_8px)*var(--pui-percentage)/100)]',
+    'h-4',
+    'w-7',
+    'w-4',
+  ],
   [
     'sera',
     'h-4.5',
     'w-8.25',
     'size-3.5',
-    'translate-x-[calc(100%_+_2px)]',
+    'translate-x-[calc(0.0625rem_+_(100%_+_2px_-_0.0625rem)*var(--pui-percentage)/100)]',
     'h-3.5',
     'w-6.25',
     'size-2.5',
   ],
-  ['rhea', 'h-5', 'w-8', 'size-4', 'translate-x-[calc(100%_-_4px)]', 'h-4', 'w-6', 'size-3'],
+  [
+    'rhea',
+    'h-5',
+    'w-8',
+    'size-4',
+    'translate-x-[calc((100%_-_4px)*var(--pui-percentage)/100)]',
+    'h-4',
+    'w-6',
+    'size-3',
+  ],
   [
     'new-york-v4',
     'h-[1.15rem]',
     'w-8',
     'size-4',
-    'translate-x-[calc(100%_-_2px)]',
+    'translate-x-[calc((100%_-_2px)*var(--pui-percentage)/100)]',
     'h-3.5',
     'w-6',
     'size-3',
@@ -208,6 +226,7 @@ describe('source-bound binary profiles retain Base ownership', () => {
       expect(styleContains(root, width)).toBe(true);
       expect(styleContains(thumb, thumbSize)).toBe(true);
       expect(styleContains(thumb, translate)).toBe(true);
+      expect(thumb.style.getPropertyValue('--pui-percentage')).toBe('100');
       if (previous && previous[1] !== height) expect(styleContains(root, previous[1])).toBe(false);
       if (previous && previous[2] !== width) expect(styleContains(root, previous[2])).toBe(false);
       if (previous && previous[4] !== translate)
@@ -286,14 +305,26 @@ describe('source-bound binary profiles retain Base ownership', () => {
     scoped('rhea', root);
     await settle();
     expect(styleContains(thumb, 'rounded-none')).toBe(true);
-    expect(styleContains(thumb, 'translate-x-[calc(100%_+_2px)]')).toBe(true);
+    expect(
+      styleContains(
+        thumb,
+        'translate-x-[calc(0.0625rem_+_(100%_+_2px_-_0.0625rem)*var(--pui-percentage)/100)]'
+      )
+    ).toBe(true);
     expect(styleContains(thumb, 'shadow-sm')).toBe(false);
     setElementProps(root, { styleProfile: 'mira', checked: true });
     await settle();
     expect(styleContains(thumb, 'rounded-full')).toBe(true);
     expect(styleContains(thumb, 'size-3.5')).toBe(true);
-    expect(styleContains(thumb, 'translate-x-[calc(100%_-_2px)]')).toBe(true);
-    expect(styleContains(thumb, 'translate-x-[calc(100%_+_2px)]')).toBe(false);
+    expect(styleContains(thumb, 'translate-x-[calc((100%_-_2px)*var(--pui-percentage)/100)]')).toBe(
+      true
+    );
+    expect(
+      styleContains(
+        thumb,
+        'translate-x-[calc(0.0625rem_+_(100%_+_2px_-_0.0625rem)*var(--pui-percentage)/100)]'
+      )
+    ).toBe(false);
   });
 
   it('repaints live light/dark Switch palette without reselecting or changing checked', async () => {

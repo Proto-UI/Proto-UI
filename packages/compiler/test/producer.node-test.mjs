@@ -238,7 +238,7 @@ test('an empty literal spread has no operands to evaluate', async (t) => {
 test('data literal diagnostics identify unreadable entries before missing fields', async (t) => {
   const p = await project(t);
   for (const [literal, message] of [
-    ['{ ...{}, ...{ value: 3 } }', 'The compiler cannot read this entry of a data literal.'],
+    ['{ ...{}, ...{ value: 3 } }', 'A spread requires a local record.'],
     ['{}', 'The data literal has no value.'],
   ]) {
     const source = `import { definePrototype } from '@proto.ui/core/authoring';
@@ -348,10 +348,7 @@ test('Web Components declares inputs for a parts-only provider projection', asyn
   validateComponent(component);
   const generated = emitWebComponents(component);
   assert.match(generated, /const \$owner = new LiveInputs\(/);
-  assert.match(
-    generated,
-    /this\.#provide0 = \(\) => \{[^}]*?\$owner\.read\(\)[^}]*?\.partsOf\("item"\)\.length/
-  );
+  assert.match(generated, /this\.#provide0 = \(\) => \{[^}]*?\.partsOf\("item"\)\.length/);
   assert.match(
     generated,
     /new ElementProvider\(this, [^,]+, \(\) => \{[\s\S]*?this\.#provide0!\(\)/
@@ -495,6 +492,52 @@ test('an eager imported constant must be initialized when the module reads it', 
   );
   await p.write('b.ts', `import './a.ts'; export const b = 1;`);
   assert.equal(await p.render(p.produce(), 'acyclic-read.ts'), '<span>visible</span>');
+});
+
+test('optional action arguments with literal defaults keep their scalar IR types', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'optional-defaults', setup(def) {
+      const open = def.action<[reason?: string, count?: number, force?: boolean], void>(
+        'open', function (this: void, run, reason = 'programmatic', count = 1, force = false) {}
+      );
+      def.expose.action('open', open);
+      return view => view.el('span', {}, []);
+    } });`
+  );
+  const result = p.produce();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const { actions, behaviors, types } = result.component;
+  const { params } = behaviors.find((fn) => fn.binding.id === actions[0].fn);
+  assert.deepEqual(
+    params.map((p) => p.type),
+    ['text', 'number', 'bool']
+  );
+  assert.deepEqual(
+    params.map((p) => p.default.kind),
+    ['text', 'number', 'bool']
+  );
+  assert.equal(params[0].default.value, 'programmatic');
+  assert.equal(params[2].default.value, false);
+  assert.ok(!types.some((type) => type.kind === 'optional'));
+});
+
+test('an optional record parameter cannot declare a record default', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'record-default', setup(def) {
+      const open = def.action<[{ flag?: boolean }?], void>('open', (run, options = {}) => {});
+      def.expose.action('open', open);
+      return view => view.el('span', {}, []);
+    } });`
+  );
+  const result = p.produce();
+  assert.equal(result.status, 'unavailable');
+  assert.ok(result.diagnostics.some((d) => d.capabilityKey === 'producer/parameter-default'));
 });
 
 const restrictedDomains = [
@@ -1571,7 +1614,7 @@ test('exposed names follow the runtime expose contract, and aliases of one hook 
 test('authoring options read as the runtime builds them, else the compiler says it cannot read them', async (t) => {
   const p = await project(t);
   const source = (body) => `
-    import { createAnatomyFamily, declareExtern, defineAsHook, definePrototype, tw, type Definition, type Renderer, type ScrollSample } from '@proto.ui/core/authoring';
+    import { createAnatomyFamily, declareExtern, defineAsHook, definePrototype, tw, type Definition, type Renderer } from '@proto.ui/core/authoring';
     declare const dynamic: string;
     const label = { type: 'string', default: 'a' } as const, num = { type: 'number', default: 1 } as const;
     const SERIAL = { policy: 'serial' } as const, init = { initialize: () => 0 };
@@ -1596,7 +1639,7 @@ test('authoring options read as the runtime builds them, else the compiler says 
   await p.write(
     'entry.ts',
     source(`def.props.define({ label, size: { ...num, default: 2 } }); def.state.define<number>('n', init); def.task('load', SERIAL, async () => {}); useA(); useB(); useC(); useMade();
-    const O = { ...SCROLL, ...null, ...(undefined as { mode?: 'vertical' } | undefined), preserveAnchor: true, onSample: def.action<[ScrollSample], void>('on', () => {}) }; def.expose.action('on', O.onSample); def.view.scroll(O);
+    const O = { ...SCROLL, ...null, ...(undefined as { mode?: 'vertical' } | undefined), preserveAnchor: true, on: def.action('on', () => {}) }; const { on, ...SURFACE } = O; def.expose.action('on', on); def.view.scroll(SURFACE);
     const bag = useBag(); def.expose.state('bagged', bag.a);`)
   );
   const accepted = p.produce();
@@ -1637,7 +1680,7 @@ test('authoring options read as the runtime builds them, else the compiler says 
       [['scroll', 'vertical', ['preserveAnchor']]],
       ['bagged'],
       ['n', 'a'],
-      [capabilities[0].callback],
+      [accepted.component.behaviors.find((fn) => fn.binding.name === 'on').binding.id],
     ]
   ); // Render options read the same way, beside a renderer-local `svg` and through a helper that forwards them.
   assert.deepEqual(

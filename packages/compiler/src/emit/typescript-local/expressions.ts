@@ -16,6 +16,8 @@ import {
   call,
   factory as f,
   identifier as id,
+  OPERATION_SUPPORT,
+  plainNode,
   lowerExpression,
   member,
   textType,
@@ -53,6 +55,7 @@ export type PureFunctionContext = Pick<
   | 'resolved'
 > & {
   readonly sharedFunctions?: SharedFunctions;
+  readonly currentView?: ts.Expression;
   readonly info: Pick<LowerBodyContext['info'], 'inlinedPureBehaviors'>;
   readonly host: Pick<LowerBodyContext['host'], 'notify'>;
   readonly overlaySurface?: LowerBodyContext['overlaySurface'];
@@ -143,6 +146,30 @@ export function lowerBodyExpression(
       return lowerCheckedEquality(data, unit, expr, left, right);
     },
     capability(expr, args) {
+      if (expr.cap === 'data' && expr.op === 'admit') {
+        const shape = expr.args[1];
+        if (shape?.kind !== 'lit' || shape.value.kind !== 'text')
+          reject('ir-shape', expr.source ?? ir.source, 'data.admit requires a literal shape.');
+        return call(
+          id(imports.add('@proto.ui/compiler/support/values', 'admitData', 'admitData')),
+          [args[0]!, plainNode(JSON.parse(shape.value.value))]
+        );
+      }
+      if (expr.cap === 'view' && expr.op === 'isCurrent')
+        return (
+          ctx.currentView ??
+          reject(
+            'host-lowering',
+            expr.source ?? ir.source,
+            'View ownership requires an action lease.'
+          )
+        );
+      const operation = OPERATION_SUPPORT[`${expr.cap}.${expr.op}`];
+      if (operation)
+        return call(
+          id(imports.add('@proto.ui/compiler/support/values', operation, operation)),
+          args
+        );
       if (expr.cap === 'overlay' || expr.cap === 'focusScope') {
         const surface = ctx.overlaySurface;
         if (!surface)
@@ -309,6 +336,16 @@ export function lowerBodyExpression(
           args[0]!,
           functionArrow([param(item)], call(member(call(id(item)), stateName))),
           args[2]!,
+        ]);
+      }
+      if (expr.op === 'record') {
+        // Every name is a plain one, also `__proto__`; the later of two parts stays.
+        const item = (scope ? scope.scope() : names.scope()).take('$p');
+        const state = (at: number) => call(member(call(id(item)), lit(expr.args[at])));
+        return call(member(id('Object'), 'fromEntries'), [
+          call(member(args[0]!, 'map'), [
+            functionArrow([param(item)], f.createArrayLiteralExpression([state(1), state(2)])),
+          ]),
         ]);
       }
       if (expr.op === 'values') {

@@ -172,7 +172,7 @@ class LiquidGlassProgressTrack extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "aria-hidden"];
+    static observedAttributes = ["class", "data-pui-style", "aria-hidden", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -305,14 +305,19 @@ class LiquidGlassProgressTrack extends HTMLElement {
                 ...Parameters<typeof $material.update>
             ] = [["relative flex w-full items-center overflow-hidden rounded-full ring-1 ring-inset shadow-inner", liquidGlassProgressProminence($renderInputs.prominence, $ctx()) === "regular" ? "h-2 bg-muted text-foreground ring-foreground/10" : liquidGlassProgressProminence($renderInputs.prominence, $ctx()) === "prominent" ? "h-2.5 bg-muted text-foreground ring-primary/25" : liquidGlassProgressProminence($renderInputs.prominence, $ctx()) === "destructive" ? "h-2 bg-muted text-foreground ring-destructive/25" : ""].filter(Boolean).join(" "), $renderInputs.material === "auto", $renderInputs.preferenceSource, $renderInputs.materialProvider];
             $geometry.land();
-            this.#hostRoot.classes($rendered[0]);
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassProgressTrack.styleProjection")?.(Object.freeze({
-                value: value,
-                percentage: percentage,
-                indeterminate: indeterminate,
-                status: status
-            })));
+            this.#hostRoot.attribute("data-pui-style", $rendered[0]);
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
+            this.#hostRoot.styles({
+                ...readCallback(this.#in_styleProjection, "LiquidGlassProgressTrack.styleProjection")?.(Object.freeze({
+                    value: value,
+                    percentage: percentage,
+                    indeterminate: indeterminate,
+                    status: status
+                })),
+                "--pui-value": String(value),
+                "--pui-percentage": String(percentage)
+            });
+            this.#hostRoot.classes("");
             $materialInputs.current = $rendered;
             $material.update($rendered[2], $rendered[3]);
             $material.commitStyle($rendered[0]);

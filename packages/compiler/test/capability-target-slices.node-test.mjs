@@ -121,14 +121,9 @@ test('target analysis checks supplied capability inputs and policies', () => {
     'gpui'
   );
   missing(
-    component({ kind: 'positioning', inputs: [input('sideOffset', 'offset')] }),
+    component({ kind: 'positioning', policies: { strategy: 'absolute' } }),
     'gpui',
-    /positioning input sideOffset/
-  );
-  missing(
-    component({ kind: 'positioning', policies: { placement: 'top' } }),
-    'gpui',
-    /placement=top/
+    /strategy=absolute/
   );
   selected(
     component({
@@ -138,13 +133,21 @@ test('target analysis checks supplied capability inputs and policies', () => {
     }),
     'react'
   );
+  selected(
+    component({
+      kind: 'positioning',
+      inputs: [input('sideOffset', 'offset'), input('arrowWidth', 'offset')],
+      policies: { placement: 'top' },
+    }),
+    'gpui'
+  );
 });
 
 test('target analysis rejects unsupported callbacks and payloads before emission', () => {
   const callback = component({ kind: 'positioning', callback: 'onSample' });
   selected(component({ kind: 'positioning' }), 'gpui');
   missing(callback, 'gpui', /positioning callbacks/);
-  missing(callback, 'flutter', /capability positioning/);
+  missing(callback, 'flutter', /positioning callbacks/);
   selected(callback, 'vue3');
   const edit = component({ kind: 'text-control', callback: 'onSample' });
   edit.view.tag = 'native-control';
@@ -154,7 +157,7 @@ test('target analysis rejects unsupported callbacks and payloads before emission
   selected(edit, 'flutter');
   const boundary = component({ kind: 'boundary', callback: 'onSample' }, ['text']);
   selected(component({ kind: 'boundary', callback: 'onSample' }), 'gpui');
-  missing(boundary, 'gpui', /without a payload/);
+  selected(boundary, 'gpui');
   selected(boundary, 'flutter');
 });
 
@@ -238,14 +241,14 @@ test('capability metadata and target-specific input slices use the same analysis
     inputs: [input('closeOnOutsidePress', 'enabled')],
     callback: 'onSample',
   });
-  missing(outside, 'gpui', /closeOnOutsidePress/);
+  selected(outside, 'gpui');
   selected(outside, 'flutter');
   const escape = component({
     kind: 'boundary',
     inputs: [input('closeOnEscape', 'enabled')],
     callback: 'onSample',
   });
-  missing(escape, 'flutter', /closeOnEscape/);
+  selected(escape, 'flutter');
   selected(escape, 'gpui');
 });
 
@@ -261,19 +264,19 @@ test('pruning a Flutter relation retains non-enumerable accessible metadata', ()
   assert.match(warnings[0].message, /accessible describedBy/);
 });
 
-test('Flutter does not accept scroll, portal, control or accessibility options that it ignores', () => {
+test('Flutter does not accept scroll, container, control or accessibility options that it ignores', () => {
   for (const declaration of [
-    { kind: 'positioning', inputs: [input('x', 'offset'), input('y', 'offset')] },
-    { kind: 'scroll', inputs: [input('position', 'offset')] },
-    { kind: 'scroll', inputs: [input('preserveAnchor', 'enabled')] },
-    { kind: 'overlay', inputs: [input('open', 'enabled'), input('portal', 'enabled')] },
+    { kind: 'scroll', mode: 'vertical', inputs: [input('preserveAnchor', 'enabled')] },
     { kind: 'overlay', inputs: [input('open', 'enabled'), input('container', 'label')] },
-    { kind: 'accessible', meta: { role: 'radio' } },
   ]) {
     const ir = component(declaration);
     missing(ir, 'flutter', /does not implement/);
     selected(ir, 'react');
   }
+  assert.throws(
+    () => analyzeComponent(component({ kind: 'accessible', meta: { role: 'meter' } }), 'flutter'),
+    { code: 'host-unexpressed' }
+  );
   selected(component({ kind: 'accessible', meta: { role: 'checkbox' } }), 'flutter');
   const namedControl = component({ kind: 'text-control', inputs: [input('name', 'label')] });
   namedControl.view.tag = 'native-control';
@@ -340,8 +343,7 @@ test('style rules require a root that receives the selected host style binding',
       view: { ...ir.view, tag: 'native-control', source: viewSource },
       capabilities: [{ ...control, source: viewSource }, ...ir.capabilities],
     };
-    for (const target of [...web, 'flutter', ...(control.kind === 'text-control' ? ['gpui'] : [])])
-      styled(native, target);
+    for (const target of [...web, 'flutter', 'gpui']) styled(native, target);
     const plain = { ...native, capabilities: native.capabilities.slice(0, 1) };
     const facts = selected(plain, 'flutter');
     assert.equal(facts.realizations.get(control.kind).role, flutterRole);
@@ -365,8 +367,8 @@ test('host selection records only reached implementations and applies their stor
     if (sync) assert.match(facts.realizations.get('focus').reason, /focus-visible/);
   }
   const scope = component({ kind: 'focusScope' });
-  missing(scope, 'gpui', /scoped entry or restoration/);
-  assert.equal(selected(scope, 'flutter').realizations.get('focusScope').role, 'native');
+  for (const target of ['gpui', 'flutter'])
+    assert.equal(selected(scope, target).realizations.get('focusScope').role, 'native');
 });
 
 test('authored viewport options reserve the renderer only on hosts with a renderer prop', () => {
@@ -392,16 +394,17 @@ test('authored viewport options reserve the renderer only on hosts with a render
     );
   }
   const scroll = ir.capabilities.find((cap) => cap.kind === 'scroll');
-  for (const [target, detail] of [
-    ['gpui', /scroll sampling/],
-    ['flutter', /scroll input preserveAnchor/],
+  const windowCap = ir.capabilities.find((cap) => cap.kind === 'window');
+  for (const [target, capability, detail] of [
+    ['gpui', windowCap, /keyed viewport materializer/],
+    ['flutter', scroll, /scroll input preserveAnchor/],
   ]) {
     assert.throws(
       () => analyzeComponent(ir, target),
       (error) => {
         assert.equal(error.category, 'backend-missing');
-        assert.deepEqual(error.source, scroll.source);
-        assert.deepEqual(error.bindings, [ir.id, scroll.callback]);
+        assert.deepEqual(error.source, capability.source);
+        assert.deepEqual(error.bindings, [ir.id, capability.callback].filter(Boolean));
         assert.match(error.message, detail);
         return true;
       }
@@ -410,13 +413,17 @@ test('authored viewport options reserve the renderer only on hosts with a render
 });
 
 test('portable capability inputs retain group and data-type constraints', () => {
-  for (const name of ['x', 'y']) {
+  for (const [name, issue] of [
+    ['x', /requires inputs x, y together/],
+    ['y', /requires inputs x, y together/],
+    ['anchorWidth', /anchorWidth requires input x/],
+  ]) {
     const ir = component({ kind: 'positioning', inputs: [input(name, 'offset')] });
     assert.throws(
       () => validateComponent(ir),
       (error) => {
         assert.equal(error.category, 'invalid-ir');
-        assert.match(error.message, /requires inputs x, y together/);
+        assert.match(error.message, issue);
         return true;
       }
     );

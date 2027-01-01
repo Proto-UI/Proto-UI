@@ -2,19 +2,16 @@ import { afterEach, expect, it } from 'vitest';
 import { definePrototype, type AsHookResult } from '@proto.ui/core';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { asCarouselPrevious, asCarouselNext } from '../src/carousel';
-import { asTreeToggle } from '../src/tree';
 import { asMessageScrollerJump } from '../src/message-scroller';
 import { asDataTablePrevious, asDataTableNext } from '../src/data-table';
-import { asDatePickerTrigger, asDatePickerDay } from '../src/date-picker';
+import { asDatePickerDay } from '../src/date-picker';
 import { calendarRoot } from '../src/calendar';
-import { treeRoot } from '../src/tree';
 import { messageScrollerRoot } from '../src/message-scroller';
 import { dataTableRoot } from '../src/data-table';
 import { carouselRoot, carouselViewport, carouselSlide } from '../src/carousel';
 import { datePickerRoot } from '../src/date-picker';
 for (const proto of [
   calendarRoot,
-  treeRoot,
   messageScrollerRoot,
   dataTableRoot,
   carouselRoot,
@@ -26,11 +23,9 @@ for (const proto of [
 const rows: Array<[string, () => AsHookResult<any, any>, string]> = [
   ['carousel-previous', asCarouselPrevious, 'as-button'],
   ['carousel-next', asCarouselNext, 'as-button'],
-  ['tree-toggle', asTreeToggle, 'as-button'],
   ['message-scroller-jump', asMessageScrollerJump, 'as-button'],
   ['data-table-previous', asDataTablePrevious, 'as-button'],
   ['data-table-next', asDataTableNext, 'as-button'],
-  ['date-picker-trigger', asDatePickerTrigger, 'as-popover-trigger'],
   ['date-picker-day', asDatePickerDay, 'as-calendar-day'],
 ];
 const flush = async () => {
@@ -52,7 +47,7 @@ for (const [name, use, child] of rows) {
     })
   );
   it(`${name} keeps real inherited identity in ${child} and never flattens it`, async () => {
-    const component = name.replace(/-(previous|next|toggle|jump|trigger|day)$/, '');
+    const component = name.replace(/-(previous|next|jump|trigger|day)$/, '');
     const root = document.createElement(`frame-base-${component}-root`);
     setElementProps(root, { defaultMonth: '2026-10', newContentCount: 5 });
     const el = document.createElement(`frame-${name}`) as any;

@@ -1,6 +1,6 @@
 /** Custom-element binding for an already compiled local TypeScript module. */
 import type { LocalHost, LocalHostContext } from '../emit/typescript-local.ts';
-import { call } from '../emit/typescript-ast.ts';
+import { call, member } from '../emit/typescript-ast.ts';
 import { tsVariable as variable } from '../emit/typescript-flow.ts';
 import { priv } from './web-components/ast.ts';
 import { eventDeclarations, webComponentsDeclarations } from './web-components/surface.ts';
@@ -28,6 +28,7 @@ import {
   bindSlot,
   bindStorage,
   bindStyleProjection,
+  bindSurfaceClass,
   bindSync,
   bindViewChoice,
   bindWindowRenderItem,
@@ -76,6 +77,7 @@ export function webComponentsLocalBinding(context: LocalHostContext): LocalHost 
     contextProvide: (key, _rendered, read, meta) => bindContextProvide(state, key, read, meta),
     styleProjection: (type, origin) => bindStyleProjection(state, type, origin),
     slot: (attributes) => bindSlot(state, attributes),
+    ...(context.callerClass ? { rootClassName: () => bindSurfaceClass(state) } : {}),
     viewChoice: (condition, whenTrue, whenFalse) =>
       bindViewChoice(state, condition, whenTrue, whenFalse),
     windowRenderItem: () => bindWindowRenderItem(state),
@@ -91,6 +93,7 @@ export function webComponentsLocalBinding(context: LocalHostContext): LocalHost 
     storage: (name, type, writable, _hint, select) =>
       bindStorage(state, name, type, writable, select),
     inactive: state.detached,
+    methodConnected: () => member(capturedHost(state), 'isConnected'),
     notify: () => notifyHost(state),
     element: (tag, svg, attributes, children) => bindElement(state, tag, svg, attributes, children),
     keyedChild: (component, key, props = []) => bindKeyedChild(state, component, key, props),

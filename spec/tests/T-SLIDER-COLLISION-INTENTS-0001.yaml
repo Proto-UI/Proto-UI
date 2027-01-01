@@ -36,7 +36,7 @@ cases:
       - C-SLIDER-VALUE-0001-SESSION
       - C-SLIDER-VALUE-0001-BOUNDARY
       - P-BASE-SLIDER-VALUES-COLLISION-ENTRY
-    expectation: selected-session-only-input-with-veto-aware-index-and-no-host-focus-or-stale-retirement-frame
+    expectation: selected-session-only-input-and-no-stale-retirement-frame
 implementations:
   - id: slider-collision-numerical-intents
     kind: fixture
@@ -68,7 +68,7 @@ implementations:
       - T-SLIDER-COLLISION-INTENTS-0001-CASE-ROOT
     notes:
       - React fake harness, Vue, Vue2 and WC with actual Root and three Thumb mappings in happy-dom.
-      - Synchronous veto, controlled non-echo and nested edit checks are not native-browser or async-host admission.
+      - Controlled non-echo checks are not native-browser or async-host admission.
 verifies:
   contracts:
     - C-SLIDER-VALUE-0001
@@ -76,7 +76,7 @@ verifies:
     - P-BASE-SLIDER-VALUES
 sources:
   - path: packages/prototypes/base/test/slider-values-collision.test.ts
-  - path: packages/prototypes/base/src/slider/values-collision.ts
+  - path: packages/prototypes/base/src/slider/values-numeric.ts
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced

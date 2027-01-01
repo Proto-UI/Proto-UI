@@ -62,7 +62,7 @@ cent"||$renderInputs.variant==="scrim"?($t.push(15,16),$renderInputs.pressed?!$r
 push(19,18):($renderInputs.hovered||$renderInputs.focusVisible)&&$t.push(17,18):!$renderInputs.hovered&&!$renderInputs.focusVisible?
 $t.push(22,21):($renderInputs.hovered||$renderInputs.focusVisible)&&$t.push(20,21)):$renderInputs.variant==="transparent"&&$t.push(11,
 12,13,14),$renderInputs.focusVisible&&$t.push(29,30,31,32,33));const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);
-return h("div",{class:[...$merged.values()].join(" ")},[...$vm.$slots.default??[]])},$vm.$watch(()=>[$frame.value.preferenceSource],
-()=>$preferences.update($frame.value.preferenceSource),{immediate:!0}),$vm.$on("hook:mounted",()=>{$viewEpoch($vm.$el)}),$vm.$on("ho\
-ok:activated",()=>{$viewEpoch($vm.$el)}),$vm.$on("hook:deactivated",()=>{$viewEpoch(null)}),$vm.$on("hook:beforeDestroy",()=>{$viewEpoch(
-null),$owner.release()}),{}}})}export{bind as default};
+return h("div",{attrs:{"data-pui-style":[...$merged.values()].join(" ")}},[...$vm.$slots.default??[]])},$vm.$watch(()=>[$frame.value.
+preferenceSource],()=>$preferences.update($frame.value.preferenceSource),{immediate:!0}),$vm.$on("hook:mounted",()=>{$viewEpoch($vm.
+$el)}),$vm.$on("hook:activated",()=>{$viewEpoch($vm.$el)}),$vm.$on("hook:deactivated",()=>{$viewEpoch(null)}),$vm.$on("hook:beforeDe\
+stroy",()=>{$viewEpoch(null),$owner.release()}),{}}})}export{bind as default};

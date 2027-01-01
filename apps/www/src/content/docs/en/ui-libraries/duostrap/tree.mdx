@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Tree renders nested hierarchies with classic Duostrap `.well` / `.nav-list` navigation styling and `.btn-mini` disclosure toggles, supporting single selection, expandable branches, RTL mirroring, and full tree-view keyboard navigation.
+Tree renders nested hierarchies with classic Duostrap `.well` / `.nav-list` navigation styling and caret arrows, supporting single selection, expandable branches, RTL mirroring, and full tree-view keyboard navigation.
 
 ## Preview
 
@@ -33,7 +33,6 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 <CodeExample
   usage={getPrototypeUsage('duostrap/tree')}
-  layout="browser"
   initialHost="wc"
   label="Tree usage example"
 />
@@ -41,7 +40,8 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 ### Structure & Semantics
 
 - **Explicit hierarchy & grouping**: Give each `Item` a unique `nodeKey` and set `parentKey` to its parent branch. Place children inside a `TreeGroup` with the parent's `nodeKey` so `aria-controls` and `aria-labelledby` stay synchronized.
-- **Historical visual projection**: `Root` uses the inset `.well` container (`#f5f5f5`), `Item` uses `.nav-list` `#08c` links, `#eee` hover/focus fill, and active `#08c` highlight, while `Toggle` renders a tactile `.btn-mini` button.
+- **One line per row**: Put `Item` and its `Toggle` side by side in one flex row without a gap. The Item keeps a column free at its start and the Toggle draws its own arrow there, so names of one level start at the same place with or without an arrow. The content of a `Toggle` is only its accessible name.
+- **Classic look**: `Root` is an inset `.well`. Rows follow `.nav-list`: `#08c` links, an `#eee` fill on hover and focus, and white on `#08c` when chosen. The arrow is the caret of the dropdown button.
 - **Keyboard & RTL**: Up/Down, `Home`/`End`, and first-letter typing move focus in visual order; `direction="rtl"` mirrors the 15px group indentation and swaps Left/Right arrow mappings.
 
 ## Examples
@@ -125,9 +125,9 @@ Set `direction="rtl"` on `Root` to mirror group indentation (`15px` on the right
       description: 'Emitted when branch expansion changes are requested',
     },
     {
-      name: 'getTree',
-      type: '() => TreeEntry[]',
-      description: 'Returns the current validated tree snapshot',
+      name: 'getKeys',
+      type: '() => string[]',
+      description: 'Every key, parents before their children. Empty while the hierarchy is invalid',
     },
     {
       name: 'getExpandedKeys',

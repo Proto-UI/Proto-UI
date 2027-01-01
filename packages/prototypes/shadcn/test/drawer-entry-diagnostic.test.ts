@@ -11,7 +11,7 @@ it('bundles actual www rendering with observation-only projector and real box/re
   expect(script).toContain('goal-value');
   expect(script).toContain('unresolved-units');
   expect(script).toContain('__drawerEntryProbe');
-  expect(sceneCss).toContain('[data-material-overlay-mount]:empty');
+  expect(sceneCss).toContain('[data-material-overlay-mount]');
   const css = await buildPublicDrawerBoxCss(['max-w-sm', 'mx-auto', 'w-full']);
   expect(css).toContain('.max-w-sm');
   expect(css).toContain('.mx-auto');

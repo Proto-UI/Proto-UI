@@ -40,7 +40,7 @@ Each group changes one property around the same base: a button of 91 × 50, a ci
 
 ## Blind frames
 
-`matrix.py` draws them with a fixed seed, before the first capture: two of the five photographs from a camera and two of the six computed ones, wherever they appear, one of the two `soft` pages, and 22 of the 67 `mix` pages. The groups from `wheel` to `film-drift` came later, still before the first capture; a second draw hides about a third of each. `place` came after the first trial, with a third draw. Of the gestures of `touch` a third is blind. All blind frames are uploaded apart, as `apple-glass-matrix-blind-*`. Nobody opens them or fits to them. A finished term is scored on them once, and that number is the one to report. A term that gets better on the other frames but not there is not merged.
+`matrix.py` draws them with a fixed seed, before the first capture: two of the five photographs from a camera and two of the six computed ones, wherever they appear, one of the two `soft` pages, and 22 of the 67 `mix` pages. The groups from `wheel` to `film-drift` came later, still before the first capture; a second draw hides about a third of each. `place` came after the first trial, with a third draw. Of the gestures of `touch` a third is blind; of part 21, all those over a blind photograph. All blind frames are uploaded apart, as `apple-glass-matrix-blind-*`. Nobody opens them or fits to them. A finished term is scored on them once, and that number is the one to report. A term that gets better on the other frames but not there is not merged.
 
 Report per group: the median, the worst tenth and the worst case. An average alone hides the faults.
 
@@ -52,7 +52,7 @@ Report per group: the median, the worst tenth and the worst case. An average alo
 
 ## Runners
 
-Parts 1 to 10 hold the frames at 3 pixels per point, about 12 minutes each. Part 11 holds the other screen, part 12 the controls under a finger, part 13 the group `place`, parts 14 to 20 the group `touch`. Part 0 is one open frame of every group.
+Parts 1 to 10 hold the frames at 3 pixels per point, about 12 minutes each. Part 11 holds the other screen, part 12 the controls under a finger, part 13 the group `place`, parts 14 to 20 the group `touch`, part 21 the held lens of a tab bar over the photographs. Part 0 is one open frame of every group.
 
 The input `runner` chooses the image, because the pools of macOS machines are often full. `macos-26`, `macos-15`, `macos-26-intel` and `macos-15-intel` all hold the iOS 26.2 simulator and an iPhone 16e. The images of macOS 15 build with Xcode 26.3, the others with their default. `pool.tsv` names the image of every frame.
 

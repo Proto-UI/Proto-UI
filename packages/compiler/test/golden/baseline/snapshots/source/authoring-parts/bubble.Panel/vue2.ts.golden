@@ -1,0 +1,227 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
+import { readBool, readCallback, readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
+interface BubbleParts {
+    readonly root: {};
+    readonly pin: {};
+    readonly panel: {};
+}
+const BubbleDomain = Symbol("BubbleDomain");
+export interface PanelProjection {
+    readonly closed: string;
+}
+export interface PanelHandle extends PanelProjection {
+}
+const PanelKey = Symbol();
+const readPanelOwner = (vm: object) => (vm as {
+    [PanelKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: PanelHandle;
+        readonly provide: () => Record<PropertyKey, unknown>;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[PanelKey];
+const Panel = (Vue as VueConstructor<Vue & {
+    readonly $inj_part_fam_0?: PartScope<BubbleParts>;
+}>).extend({
+    name: "Panel",
+    props: {
+        open: {
+            type: null as unknown as PropType<boolean>,
+            default: true
+        },
+        closable: {
+            type: null as unknown as PropType<boolean>,
+            default: true
+        },
+        portal: {
+            type: null as unknown as PropType<boolean>,
+            default: true
+        },
+        side: {
+            type: String as unknown as PropType<"top" | "right" | "bottom" | "left">,
+            default: "bottom"
+        },
+        x: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        y: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        atPoint: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        styleProjection: {
+            type: null as unknown as PropType<(projection: PanelProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    inject: {
+        $inj_part_fam_0: {
+            from: BubbleDomain,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        let $rendered: readonly unknown[];
+        const $part_fam_0 = new PartParticipant<BubbleParts, "panel">("panel", false);
+        $part_fam_0.bind($vm.$inj_part_fam_0);
+        const $owner = new LiveInputs(() => ({
+            open: $vm.open as unknown === undefined ? true : readBool($vm.open, "Panel.open"),
+            closable: $vm.closable as unknown === undefined ? true : readBool($vm.closable, "Panel.closable"),
+            portal: $vm.portal as unknown === undefined ? true : readBool($vm.portal, "Panel.portal"),
+            side: $vm.side as unknown === undefined ? "bottom" : readEnum($vm.side, ["top", "right", "bottom", "left"], "Panel.side"),
+            x: $vm.x as unknown === undefined ? 0 : readNumber($vm.x, "Panel.x"),
+            y: $vm.y as unknown === undefined ? 0 : readNumber($vm.y, "Panel.y"),
+            atPoint: $vm.atPoint as unknown === undefined ? false : readBool($vm.atPoint, "Panel.atPoint")
+        }));
+        const $initialInputs = $owner.read();
+        const closed = Vue.observable({
+            value: "" as string
+        });
+        const $geometry = new ViewGeometry();
+        const $overlay = new OverlaySurface();
+        function $publishView(): void {
+            const $inputs = $owner.read();
+            $geometry.publishInputs($inputs.open, $inputs.portal, $inputs.side, 10, 4, $inputs.x, $inputs.y, $inputs.atPoint, true, $inputs.closable, false);
+        }
+        const $commitView = () => {
+            $overlay.project();
+            $geometry.commitRender($rendered, $publishView);
+        };
+        $geometry.publishInputs($initialInputs.open, $initialInputs.portal, $initialInputs.side, 10, 4, $initialInputs.x, $initialInputs.y, $initialInputs.atPoint, true, $initialInputs.closable, false);
+        function dismiss(reason: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(reason, "Panel.dismiss.reason");
+            return dispatchAction($owner, () => {
+                closed.value = closed.value + reason + " ";
+                return;
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $geometry.attach(_root, $signal, undefined);
+            $overlay.attach($geometry, _root, $vm.$el as HTMLElement, $signal, () => {
+                const $inputs = $owner.read();
+                return {
+                    open: $inputs.open,
+                    portal: $inputs.portal,
+                    shown: $inputs.open,
+                    position: {
+                        placement: $inputs.side,
+                        sideOffset: 10,
+                        collisionPadding: 4,
+                        x: $inputs.x,
+                        y: $inputs.y,
+                        atPoint: $inputs.atPoint,
+                        align: "start",
+                        strategy: "fixed"
+                    },
+                    boundary: {
+                        closeOnEscape: true,
+                        closeOnOutsidePress: $inputs.closable,
+                        closeOnFocusOutside: false
+                    }
+                };
+            }, {
+                trigger: () => {
+                    return $part_fam_0.domain ? $part_fam_0.domain.surfacesOf("pin") : [];
+                }
+            }, $sample => {
+                observeNativeAction(dismiss($sample));
+            }, undefined);
+            $part_fam_0.attach(_root, $signal, {});
+        });
+        Object.defineProperty($vm, PanelKey, {
+            value: {
+                render: (h: CreateElement): VNode => {
+                    const $renderInputs = $owner.read();
+                    $rendered = [$renderInputs.open, $renderInputs.portal, $renderInputs.side, 10, 4, $renderInputs.x, $renderInputs.y, $renderInputs.atPoint, true, $renderInputs.closable, false];
+                    $geometry.land();
+                    return h("span", {
+                        style: {
+                            display: "contents"
+                        }
+                    }, [h("div", {
+                            ref: "overlaySurface",
+                            class: [$vm.$vnode?.data?.staticClass, $vm.$vnode?.data?.class],
+                            style: ([readCallback($vm.styleProjection, "Panel.styleProjection")?.(Object.freeze({
+                                    closed: closed.value
+                                })), $vm.$vnode?.data?.staticStyle] as (object | string | undefined)[]).concat($vm.$vnode?.data?.style),
+                            attrs: { ...$vm.$attrs }
+                        }, [...($overlay.isOpen($renderInputs.open) ? [...$vm.$slots.default ?? []] : [])])]);
+                },
+                provide() {
+                    return {
+                        [BubbleDomain]: $part_fam_0
+                    };
+                },
+                handle: Object.freeze({
+                    get closed(): string {
+                        $owner.read();
+                        return closed.value;
+                    }
+                }),
+                mounted() {
+                    $viewEpoch($vm.$refs.overlaySurface as HTMLElement);
+                    $commitView();
+                },
+                updated() {
+                    $commitView();
+                },
+                activated() {
+                    $viewEpoch($vm.$refs.overlaySurface as HTMLElement);
+                    $commitView();
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readPanelOwner(this).render(h);
+    },
+    computed: {
+        handle(): PanelHandle {
+            return readPanelOwner(this).handle;
+        }
+    },
+    provide(): Record<PropertyKey, unknown> {
+        return readPanelOwner(this).provide();
+    },
+    mounted() {
+        readPanelOwner(this).mounted();
+    },
+    updated() {
+        readPanelOwner(this).updated();
+    },
+    activated() {
+        readPanelOwner(this).activated();
+    },
+    deactivated() {
+        readPanelOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readPanelOwner(this).beforeDestroy();
+    },
+    inheritAttrs: false
+});
+export { Panel };

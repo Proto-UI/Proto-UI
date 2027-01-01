@@ -326,13 +326,15 @@ test('native React file-picker and text-control lowering', async (t) => {
   });
 
   await t.test('each target admits the native controls it realizes', () => {
-    for (const target of ['gpui', 'flutter']) {
-      assert.throws(
-        () => analyzeComponent(pickerIr, target),
-        (error) => error.code === 'host-lowering' && error.category === 'backend-missing',
-        `file-picker on ${target}`
-      );
-    }
+    assert.equal(
+      analyzeComponent(pickerIr, 'gpui').bodies.get(pickerIr.id).realizations.get('file-picker')
+        .role,
+      'translated'
+    );
+    assert.throws(
+      () => analyzeComponent(pickerIr, 'flutter'),
+      (error) => error.code === 'host-lowering' && error.category === 'backend-missing'
+    );
     for (const ir of [stateEditorIr, singleEditorIr, multiEditorIr])
       assert.equal(
         analyzeComponent(ir, 'gpui').bodies.get(ir.id).realizations.get('text-control').role,

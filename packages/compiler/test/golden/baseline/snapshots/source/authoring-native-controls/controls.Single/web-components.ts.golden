@@ -74,6 +74,7 @@ export interface SingleProjection {
 }
 export interface SingleHandle extends SingleProjection {
     rename(next: string): ActionDispatch<void>;
+    select(anchor: number, focus: number): boolean;
     focusSelf(options?: FocusRequestOptions): void;
 }
 type SingleView = {
@@ -319,6 +320,11 @@ class Single extends HTMLElement {
             },
             handle: Object.freeze({
                 rename: rename,
+                select(anchor: number, focus: number): boolean {
+                    if (!$owner.active())
+                        return false;
+                    return $nativeControl.setSelection(anchor, focus);
+                },
                 focusSelf(options?: FocusRequestOptions): void {
                     $focusTarget.focusSelf(options);
                 }
@@ -327,6 +333,9 @@ class Single extends HTMLElement {
     }
     rename(...args: Parameters<SingleHandle["rename"]>) {
         return (this.#view ?? this.#open()).handle.rename(...args);
+    }
+    select(...args: Parameters<SingleHandle["select"]>) {
+        return (this.#view ?? this.#open()).handle.select(...args);
     }
     focusSelf(...args: Parameters<SingleHandle["focusSelf"]>) {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);

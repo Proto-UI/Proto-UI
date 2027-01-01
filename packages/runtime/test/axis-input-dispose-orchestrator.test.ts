@@ -6,7 +6,8 @@ import {
   type AxisInputHandle,
   type AxisInputHost,
   type AxisInputHostBinding,
-  type AxisInputSample,
+  type AxisContactFacts,
+  AxisInputSample,
 } from '@proto.ui/core';
 import { getActiveAsHookContext } from '@proto.ui/core/internal';
 import {
@@ -17,6 +18,19 @@ import {
 } from '@proto.ui/module-anatomy';
 import { AXIS_INPUT_HOST_CAP, AXIS_INPUT_RUN_IN_CALLBACK_CAP } from '@proto.ui/module-axis-input';
 import { createRuntimeInstance } from '../src';
+
+const contact: AxisContactFacts = {
+  x: 0,
+  y: 0,
+  distanceX: 0,
+  distanceY: 0,
+  pointerType: 'mouse',
+  pressCount: 1,
+  altKey: false,
+  ctrlKey: false,
+  metaKey: false,
+  shiftKey: false,
+};
 
 describe('axis-input terminal disposal through RuntimeModuleOrchestrator', () => {
   it('delivers one cancel(reason=disposed) to all listeners when orchestrator.dispose() sets isDisposed before module hooks', () => {
@@ -49,6 +63,7 @@ describe('axis-input terminal disposal through RuntimeModuleOrchestrator', () =>
               position: 0.5,
               delta: 0.1,
               totalDelta: 0.3,
+              contact,
             });
           }
         });
@@ -110,6 +125,7 @@ describe('axis-input terminal disposal through RuntimeModuleOrchestrator', () =>
       position: 0.2,
       delta: 0,
       totalDelta: 0,
+      contact,
     };
     bindings[0]!.binding.onSample(startSample);
     expect(samplesA).toEqual([startSample]);

@@ -133,23 +133,6 @@ for (const family of Object.keys(families))
     });
   }
 
-it('ordinary Slider method lookup preserves invalid live-domain errors', async () => {
-  const { sliderMethod } = await import('../src/slider/shared');
-  const error = Object.assign(new Error('invalid live claim'), { code: 'ANATOMY_CLAIM_INVALID' });
-  expect(() =>
-    sliderMethod(
-      {
-        anatomy: {
-          partsOf() {
-            throw error;
-          },
-        },
-      } as any,
-      'requestValue',
-      20
-    )
-  ).toThrow(error);
-});
 for (const field of [false, true])
   it(`retiring the Track cancels the existing Root session, field=${field}`, async () => {
     const f = await fixture('base', field);

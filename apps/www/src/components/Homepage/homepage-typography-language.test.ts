@@ -1,5 +1,4 @@
-import { afterAll, beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { retainHappyDomMutationCallbacks } from '../../../../../scripts/test/happy-dom-mutation-keepalive.mjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initHomepageRuntime } from './homepage-runtime-client';
 import type { MaterializedProjectionCandidate } from '../PrototypePreviewer/projection-materializer';
 
@@ -37,11 +36,6 @@ vi.mock('../PrototypePreviewer/projection-theme', async (original) => {
     watchProjectionThemeSurfaceStyle: () => () => {},
   };
 });
-let observerKeeper: ReturnType<typeof retainHappyDomMutationCallbacks>;
-beforeAll(() => {
-  observerKeeper = retainHappyDomMutationCallbacks(window);
-});
-afterAll(() => observerKeeper.restore());
 let handle: NonNullable<ReturnType<typeof initHomepageRuntime>> | undefined;
 afterEach(async () => {
   await handle?.destroy();

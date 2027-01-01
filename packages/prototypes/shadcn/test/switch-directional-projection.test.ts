@@ -80,7 +80,7 @@ describe('Shadcn Switch existing Base preview projection', () => {
       expect(f.root.getExposes().dragging.get()).toBe(true);
       expect(f.thumb.getExposes().percentage.get()).toBe(50);
       expect(f.thumb.style.getPropertyValue('--pui-percentage')).toBe('50');
-      expect(styleContains(f.thumb, 'data-[dragging]:transition-none')).toBe(true);
+      expect(styleContains(f.thumb, 'transition-none')).toBe(true);
       expect(f.thumb.hasAttribute('data-dragging')).toBe(true);
       expect(f.root.getAttribute('aria-checked')).toBe('false');
       expect(f.changes).toEqual([]);
@@ -88,6 +88,7 @@ describe('Shadcn Switch existing Base preview projection', () => {
       await settle();
       expect(f.thumb.getExposes().percentage.get()).toBe(0);
       expect(f.thumb.hasAttribute('data-dragging')).toBe(false);
+      expect(styleContains(f.thumb, 'transition-none')).toBe(false);
       expect(styleContains(f.thumb, 'transition-transform')).toBe(true);
       expect(f.changes).toEqual([]);
     }
@@ -113,6 +114,29 @@ describe('Shadcn Switch existing Base preview projection', () => {
           profile === 'rhea' ? 'translate-x-[calc(100%_-_4px)]' : 'translate-x-[calc(100%_-_2px)]'
         )
       ).toBe(true);
+    }
+  );
+  it.each(['ltr', 'rtl'])(
+    'turns the track colour when the knob crosses the middle %s',
+    async (direction) => {
+      const f = await fixture('new-york-v4', direction);
+      const sign = direction === 'rtl' ? -1 : 1;
+      const start = direction === 'rtl' ? 23 : 9;
+      const to = async (share: number) => {
+        f.send('pointermove', start + sign * f.travel * share);
+        await settle();
+        return styleContains(f.root, 'bg-primary');
+      };
+      f.send('pointerdown', start);
+      expect(await to(0.4)).toBe(false);
+      expect(await to(0.6)).toBe(true);
+      expect(f.root.getAttribute('aria-checked')).toBe('false');
+      expect(await to(0.4)).toBe(false);
+      expect(await to(0.6)).toBe(true);
+      f.send('pointercancel', start);
+      await settle();
+      expect(styleContains(f.root, 'bg-primary')).toBe(false);
+      expect(f.changes).toEqual([]);
     }
   );
   it.each(['new-york-v4', 'rhea'])('keeps own-reference affine recipes in CSS %s', (profile) => {

@@ -52,7 +52,7 @@ class ShadcnLiveRegionRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "role", "aria-live", "aria-atomic"];
+    static observedAttributes = ["class", "data-pui-style", "role", "aria-live", "aria-atomic"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -78,10 +78,11 @@ class ShadcnLiveRegionRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $admitInputs();
-            this.#hostRoot.classes("min-w-0 max-w-full text-foreground");
+            this.#hostRoot.attribute("data-pui-style", "min-w-0 max-w-full text-foreground");
             this.#hostRoot.attribute("role", $renderInputs.politeness === "assertive" ? "alert" : "status");
             this.#hostRoot.attribute("aria-live", $renderInputs.politeness);
             this.#hostRoot.attribute("aria-atomic", $renderInputs.atomic ? "true" : "false");
+            this.#hostRoot.classes("");
         };
         this.#root = this;
         try {

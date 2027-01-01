@@ -225,6 +225,9 @@ importers:
       '@astrojs/check':
         specifier: ^0.9.8
         version: 0.9.8(prettier-plugin-astro@0.14.1)(prettier@3.8.1)(typescript@5.9.3)
+      '@astrojs/compiler':
+        specifier: ^2.13.0
+        version: 2.13.1
       '@proto.ui/compiler':
         specifier: workspace:*
         version: link:../../packages/compiler
@@ -1226,9 +1229,6 @@ importers:
       '@proto.ui/module-base':
         specifier: workspace:*
         version: link:../base
-      '@proto.ui/module-state':
-        specifier: workspace:*
-        version: link:../state
 
   packages/modules/presence:
     dependencies:

@@ -61,30 +61,35 @@ for (const [family, projection] of [
                     ref: (el: any) => (refs.value = el),
                   }),
                 ]),
-                VueAny.h(Content, { ref: (el: any) => (refs.content = el) }, () => [
-                  VueAny.h(Surface, { ref: (el: unknown) => (refs.surface = el) }, () => [
-                    VueAny.h(Viewport, { ref: (el: unknown) => (refs.viewport = el) }, () => [
-                      VueAny.h(
-                        Item,
-                        {
-                          value: 'alpha',
-                          textValue: 'Alpha',
-                          ref: (el: unknown) => (refs.alpha = el),
-                        },
-                        () => [VueAny.h(ItemText, null, () => 'Alpha')]
-                      ),
-                      VueAny.h(
-                        Item,
-                        {
-                          value: 'beta',
-                          textValue: 'Beta',
-                          ref: (el: unknown) => (refs.beta = el),
-                        },
-                        () => [VueAny.h(ItemText, null, () => 'Beta')]
-                      ),
+                // A page without layout never gets the list ready over its control, which is what a mouse gets.
+                VueAny.h(
+                  Content,
+                  { position: 'popper', ref: (el: any) => (refs.content = el) },
+                  () => [
+                    VueAny.h(Surface, { ref: (el: unknown) => (refs.surface = el) }, () => [
+                      VueAny.h(Viewport, { ref: (el: unknown) => (refs.viewport = el) }, () => [
+                        VueAny.h(
+                          Item,
+                          {
+                            value: 'alpha',
+                            textValue: 'Alpha',
+                            ref: (el: unknown) => (refs.alpha = el),
+                          },
+                          () => [VueAny.h(ItemText, null, () => 'Alpha')]
+                        ),
+                        VueAny.h(
+                          Item,
+                          {
+                            value: 'beta',
+                            textValue: 'Beta',
+                            ref: (el: unknown) => (refs.beta = el),
+                          },
+                          () => [VueAny.h(ItemText, null, () => 'Beta')]
+                        ),
+                      ]),
                     ]),
-                  ]),
-                ]),
+                  ]
+                ),
               ]
             );
         },

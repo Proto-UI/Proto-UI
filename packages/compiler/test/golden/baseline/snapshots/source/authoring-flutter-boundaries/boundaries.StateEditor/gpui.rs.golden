@@ -178,7 +178,6 @@ mod __pui_generated {
             cx: &mut Cx<Self>,
         ) {
             if !events.is_empty() {
-                self.text_control.schedule_controlled_restore(cx);
                 cx.notify();
             }
         }
@@ -219,6 +218,7 @@ mod __pui_generated {
                 let events = view.text_control.handle_key_down(ev, window, cx);
                 view.__pui_text_events(events, cx);
             }));
+            node = p::text_control::text_control_selection(node, &self.text_control);
             node = node.child(self.text_control.element(&self.focus_handle));
             p::text_control::text_control_a11y(node, &self.text_control, window, cx)
         }

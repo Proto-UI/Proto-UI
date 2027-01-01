@@ -2,12 +2,11 @@ import type { PropsBaseType } from '@proto.ui/types';
 import type { AnatomyFamily } from './anatomy';
 import type { RunHandle } from './handles';
 
-/** Host-owned association only. It contains no coordinates, contact ID, or DOM access. */
-declare const inputOriginAnchorBrand: unique symbol;
-export type InputOriginAnchor = Readonly<{ [inputOriginAnchorBrand]: true }>;
 export type ContextMenuInputIntent = Readonly<{
   origin: 'pointer' | 'keyboard' | 'long-press';
-  anchor: InputOriginAnchor;
+  /** A point of the viewport: the press, or the lower left corner of the part for the keyboard. */
+  x: number;
+  y: number;
 }>;
 export type ContextMenuInputBinding = Readonly<{
   anatomy: AnatomyFamily;

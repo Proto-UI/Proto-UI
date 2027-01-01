@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Brutalist Toggle Group pairs `rounded-base` corners, crisp 2px black borders, bold DM Sans headings, and a persistent 2px active inset frame with single- or multi-select roving focus.
+Brutalist Toggle Group puts its choices in one black 2px frame with a hard shadow. The chosen one is filled with the main colour. It supports single and multiple selection with roving focus.
 
 ## Preview
 
@@ -29,7 +29,6 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 <CodeExample
   usage={getPrototypeUsage('brutalist/components/toggle-group')}
-  layout="browser"
   initialHost="wc"
   label="Toggle Group usage example"
 />
@@ -42,14 +41,14 @@ ToggleGroupRoot
 └── ToggleGroupItem
 ```
 
-- **Visual contract**: The group surface retains a 3px foreground offset shadow with no press translation; items follow Brutalist's flat toggle grammar with black hover/active borders and a persistent 2px inset frame when active.
+- **Visual contract**: Choices share one frame. With `spacing={0}` a 2px line parts them; with a gap the chosen one has its own border. `outline` with a gap makes each choice a key with its own frame and shadow. Nothing moves on press. Labels have the weight of a Button.
 - **Selection & keyboard**: Both `value` and `defaultValue` are string arrays. Arrow keys move roving focus without toggling; `Space` or `Enter` commits a toggle. Pass `value` for controlled mode and listen to `valueChange`.
 
 ## Examples
 
 ### Outline
 
-Use `variant="outline"` for bordered items in a single-select group.
+Use `variant="outline"` to give each choice a frame and shadow of its own.
 
 <PrototypePreviewer
   demoId="demo-brutalist-toggle-group-outline"
@@ -59,7 +58,7 @@ Use `variant="outline"` for bordered items in a single-select group.
 
 ### Size
 
-Choose `sm` (36px), `default` (40px), or `lg` (44px) to match Brutalist Toggle sizing.
+Choose `sm` (36px), `default` (40px), or `lg` (44px). With the frame included, these are the same heights as a Brutalist Button.
 
 <PrototypePreviewer
   demoId="demo-brutalist-toggle-group-sizes"
@@ -126,7 +125,6 @@ Set `disabled` on `Root` or individual `Item` elements to block interaction.
   rows={[
     { name: 'value', type: 'string', default: "'' (unique in group)" },
     { name: 'disabled', type: 'boolean', default: 'false' },
-    { name: 'variant', type: "'default' | 'outline'", default: 'inherits Root' },
     { name: 'size', type: "'default' | 'sm' | 'lg'", default: 'inherits Root' },
   ]}
 />

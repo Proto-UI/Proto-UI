@@ -41,11 +41,11 @@ export default {
             children: [
               {
                 kind: 'box',
-                className: 'flex items-start justify-between gap-4 min-w-0',
+                className: 'flex items-center justify-between gap-4 min-w-0',
                 children: [
                   {
                     kind: 'box',
-                    className: 'grid gap-1 min-w-0',
+                    className: 'grid min-w-0',
                     children: [
                       {
                         kind: 'proto',
@@ -83,11 +83,11 @@ export default {
             children: [
               {
                 kind: 'box',
-                className: 'flex items-start justify-between gap-4 min-w-0',
+                className: 'flex items-center justify-between gap-4 min-w-0',
                 children: [
                   {
                     kind: 'box',
-                    className: 'grid gap-1 min-w-0',
+                    className: 'grid min-w-0',
                     children: [
                       {
                         kind: 'proto',

@@ -78,7 +78,7 @@ class DuostrapMeterTrack extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "aria-hidden"];
+    static observedAttributes = ["class", "data-pui-style", "aria-hidden", "style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -165,14 +165,19 @@ class DuostrapMeterTrack extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes("block h-[20px] w-full overflow-hidden rounded-[4px] bg-[#f7f7f7_linear-gradient(#f5f5f5,#f9f9f9)_0_0_repeat-x] shadow-[inset_0_1px_2px_rgb(0_0_0/10%)]");
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapMeterTrack.styleProjection")?.(Object.freeze({
-                value: value,
-                percentage: percentage,
-                indeterminate: indeterminate,
-                status: status
-            })));
+            this.#hostRoot.attribute("data-pui-style", "block h-[20px] w-full overflow-hidden rounded-[4px] bg-[#f7f7f7_linear-gradient(#f5f5f5,#f9f9f9)_0_0_repeat-x] shadow-[inset_0_1px_2px_rgb(0_0_0/10%)]");
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
+            this.#hostRoot.styles({
+                ...readCallback(this.#in_styleProjection, "DuostrapMeterTrack.styleProjection")?.(Object.freeze({
+                    value: value,
+                    percentage: percentage,
+                    indeterminate: indeterminate,
+                    status: status
+                })),
+                "--pui-value": String(value),
+                "--pui-percentage": String(percentage)
+            });
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,

@@ -1,104 +1,23 @@
 // Compile-only public consumer regressions. Every family has independent positive and negative checks.
 import type { ProtoAdapterProps, ProtoAdapterExposes } from '@proto.ui/adapter-base';
 import type { ExposeOf, ExposeEvent } from '@proto.ui/core';
-import * as f0c0 from '../../base/src/tree';
 import * as f0c1 from '../../base/src/message-scroller';
 import * as f0c2 from '../../base/src/virtual-list';
 import * as f0c3 from '../../base/src/data-table';
-import * as f1c0 from '../../shadcn/src/tree';
 import * as f1c1 from '../../shadcn/src/message-scroller';
 import * as f1c2 from '../../shadcn/src/virtual-list';
 import * as f1c3 from '../../shadcn/src/data-table';
-import * as f2c0 from '../../brutalist/src/tree';
 import * as f2c1 from '../../brutalist/src/message-scroller';
 import * as f2c2 from '../../brutalist/src/virtual-list';
 import * as f2c3 from '../../brutalist/src/data-table';
-import * as f3c0 from '../../duostrap/src/tree';
 import * as f3c1 from '../../duostrap/src/message-scroller';
 import * as f3c2 from '../../duostrap/src/virtual-list';
 import * as f3c3 from '../../duostrap/src/data-table';
-import * as f4c0 from '../../liquid-glass/src/tree';
 import * as f4c1 from '../../liquid-glass/src/message-scroller';
 import * as f4c2 from '../../liquid-glass/src/virtual-list';
 import * as f4c3 from '../../liquid-glass/src/data-table';
 type Assert<T extends true> = T;
 type NotAny<T> = 0 extends 1 & T ? false : true;
-
-{
-  type P = ProtoAdapterProps<typeof f0c0.treeRoot>;
-  type E = ExposeOf<typeof f0c0.treeRoot>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { value: 'a', expandedKeys: ['a'] };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { value: 1 };
-  const x = null as unknown as ProtoAdapterExposes<typeof f0c0.treeRoot>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-  const selected: boolean = x.requestValue('a');
-  x.requestExpanded('a', true);
-  const count: number = x.count.get();
-  const nodes = x.getTree();
-  const key: string | undefined = nodes[0]?.key;
-  x.getCollectionItems();
-  // @ts-expect-error selection key is a string
-  x.requestValue(1);
-  // @ts-expect-error expansion is boolean
-  x.requestExpanded('a', 'yes');
-}
-
-{
-  type P = ProtoAdapterProps<typeof f0c0.treeItem>;
-  type E = ExposeOf<typeof f0c0.treeItem>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { nodeKey: 'a', disabled: false };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { nodeKey: 3 };
-  const x = null as unknown as ProtoAdapterExposes<typeof f0c0.treeItem>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-  x.focusSelf({ reason: 'keyboard' });
-  const value: boolean = x.selected.get();
-  const index: number = x.collectionIndex.get();
-  const key: string = x.getNode().key;
-  // @ts-expect-error private collection metadata is not public
-  x.__collectionItem();
-  // @ts-expect-error invalid focus reason
-  x.focusSelf({ reason: 'invalid' });
-  // @ts-expect-error boolean state is not a number
-  const wrong: number = x.selected.get();
-}
-
-{
-  type P = ProtoAdapterProps<typeof f0c0.treeGroup>;
-  type E = ExposeOf<typeof f0c0.treeGroup>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { nodeKey: 'a' };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { nodeKey: true };
-  const x = null as unknown as ProtoAdapterExposes<typeof f0c0.treeGroup>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-}
-
-{
-  type P = ProtoAdapterProps<typeof f0c0.treeToggle>;
-  type E = ExposeOf<typeof f0c0.treeToggle>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { nodeKey: 'a', disabled: true };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { disabled: 2 };
-  const x = null as unknown as ProtoAdapterExposes<typeof f0c0.treeToggle>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-  x.focusSelf();
-  const disabled: boolean = x.disabled.get();
-  // @ts-expect-error event signals are not instance methods
-  x.click();
-}
 
 {
   type P = ProtoAdapterProps<typeof f0c1.messageScrollerRoot>;
@@ -328,82 +247,6 @@ type NotAny<T> = 0 extends 1 & T ? false : true;
   x.notARealExpose();
   x.focusSelf();
   const value: boolean = x.disabled.get();
-}
-
-{
-  type P = ProtoAdapterProps<typeof f1c0.treeRoot>;
-  type E = ExposeOf<typeof f1c0.treeRoot>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { value: 'a', expandedKeys: ['a'] };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { value: 1 };
-  const x = null as unknown as ProtoAdapterExposes<typeof f1c0.treeRoot>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-  const selected: boolean = x.requestValue('a');
-  x.requestExpanded('a', true);
-  const count: number = x.count.get();
-  const nodes = x.getTree();
-  const key: string | undefined = nodes[0]?.key;
-  x.getCollectionItems();
-  // @ts-expect-error selection key is a string
-  x.requestValue(1);
-  // @ts-expect-error expansion is boolean
-  x.requestExpanded('a', 'yes');
-}
-
-{
-  type P = ProtoAdapterProps<typeof f1c0.treeItem>;
-  type E = ExposeOf<typeof f1c0.treeItem>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { nodeKey: 'a', disabled: false };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { nodeKey: 3 };
-  const x = null as unknown as ProtoAdapterExposes<typeof f1c0.treeItem>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-  x.focusSelf({ reason: 'keyboard' });
-  const value: boolean = x.selected.get();
-  const index: number = x.collectionIndex.get();
-  const key: string = x.getNode().key;
-  // @ts-expect-error private collection metadata is not public
-  x.__collectionItem();
-  // @ts-expect-error invalid focus reason
-  x.focusSelf({ reason: 'invalid' });
-  // @ts-expect-error boolean state is not a number
-  const wrong: number = x.selected.get();
-}
-
-{
-  type P = ProtoAdapterProps<typeof f1c0.treeGroup>;
-  type E = ExposeOf<typeof f1c0.treeGroup>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { nodeKey: 'a' };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { nodeKey: true };
-  const x = null as unknown as ProtoAdapterExposes<typeof f1c0.treeGroup>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-}
-
-{
-  type P = ProtoAdapterProps<typeof f1c0.treeToggle>;
-  type E = ExposeOf<typeof f1c0.treeToggle>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { nodeKey: 'a', disabled: true };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { disabled: 2 };
-  const x = null as unknown as ProtoAdapterExposes<typeof f1c0.treeToggle>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-  x.focusSelf();
-  const disabled: boolean = x.disabled.get();
-  // @ts-expect-error event signals are not instance methods
-  x.click();
 }
 
 {
@@ -637,82 +480,6 @@ type NotAny<T> = 0 extends 1 & T ? false : true;
 }
 
 {
-  type P = ProtoAdapterProps<typeof f2c0.treeRoot>;
-  type E = ExposeOf<typeof f2c0.treeRoot>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { value: 'a', expandedKeys: ['a'] };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { value: 1 };
-  const x = null as unknown as ProtoAdapterExposes<typeof f2c0.treeRoot>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-  const selected: boolean = x.requestValue('a');
-  x.requestExpanded('a', true);
-  const count: number = x.count.get();
-  const nodes = x.getTree();
-  const key: string | undefined = nodes[0]?.key;
-  x.getCollectionItems();
-  // @ts-expect-error selection key is a string
-  x.requestValue(1);
-  // @ts-expect-error expansion is boolean
-  x.requestExpanded('a', 'yes');
-}
-
-{
-  type P = ProtoAdapterProps<typeof f2c0.treeItem>;
-  type E = ExposeOf<typeof f2c0.treeItem>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { nodeKey: 'a', disabled: false };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { nodeKey: 3 };
-  const x = null as unknown as ProtoAdapterExposes<typeof f2c0.treeItem>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-  x.focusSelf({ reason: 'keyboard' });
-  const value: boolean = x.selected.get();
-  const index: number = x.collectionIndex.get();
-  const key: string = x.getNode().key;
-  // @ts-expect-error private collection metadata is not public
-  x.__collectionItem();
-  // @ts-expect-error invalid focus reason
-  x.focusSelf({ reason: 'invalid' });
-  // @ts-expect-error boolean state is not a number
-  const wrong: number = x.selected.get();
-}
-
-{
-  type P = ProtoAdapterProps<typeof f2c0.treeGroup>;
-  type E = ExposeOf<typeof f2c0.treeGroup>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { nodeKey: 'a' };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { nodeKey: true };
-  const x = null as unknown as ProtoAdapterExposes<typeof f2c0.treeGroup>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-}
-
-{
-  type P = ProtoAdapterProps<typeof f2c0.treeToggle>;
-  type E = ExposeOf<typeof f2c0.treeToggle>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { nodeKey: 'a', disabled: true };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { disabled: 2 };
-  const x = null as unknown as ProtoAdapterExposes<typeof f2c0.treeToggle>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-  x.focusSelf();
-  const disabled: boolean = x.disabled.get();
-  // @ts-expect-error event signals are not instance methods
-  x.click();
-}
-
-{
   type P = ProtoAdapterProps<typeof f2c1.messageScrollerRoot>;
   type E = ExposeOf<typeof f2c1.messageScrollerRoot>;
   type ExactProps = Assert<NotAny<P>>;
@@ -940,82 +707,6 @@ type NotAny<T> = 0 extends 1 & T ? false : true;
   x.notARealExpose();
   x.focusSelf();
   const value: boolean = x.disabled.get();
-}
-
-{
-  type P = ProtoAdapterProps<typeof f3c0.treeRoot>;
-  type E = ExposeOf<typeof f3c0.treeRoot>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { value: 'a', expandedKeys: ['a'] };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { value: 1 };
-  const x = null as unknown as ProtoAdapterExposes<typeof f3c0.treeRoot>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-  const selected: boolean = x.requestValue('a');
-  x.requestExpanded('a', true);
-  const count: number = x.count.get();
-  const nodes = x.getTree();
-  const key: string | undefined = nodes[0]?.key;
-  x.getCollectionItems();
-  // @ts-expect-error selection key is a string
-  x.requestValue(1);
-  // @ts-expect-error expansion is boolean
-  x.requestExpanded('a', 'yes');
-}
-
-{
-  type P = ProtoAdapterProps<typeof f3c0.treeItem>;
-  type E = ExposeOf<typeof f3c0.treeItem>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { nodeKey: 'a', disabled: false };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { nodeKey: 3 };
-  const x = null as unknown as ProtoAdapterExposes<typeof f3c0.treeItem>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-  x.focusSelf({ reason: 'keyboard' });
-  const value: boolean = x.selected.get();
-  const index: number = x.collectionIndex.get();
-  const key: string = x.getNode().key;
-  // @ts-expect-error private collection metadata is not public
-  x.__collectionItem();
-  // @ts-expect-error invalid focus reason
-  x.focusSelf({ reason: 'invalid' });
-  // @ts-expect-error boolean state is not a number
-  const wrong: number = x.selected.get();
-}
-
-{
-  type P = ProtoAdapterProps<typeof f3c0.treeGroup>;
-  type E = ExposeOf<typeof f3c0.treeGroup>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { nodeKey: 'a' };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { nodeKey: true };
-  const x = null as unknown as ProtoAdapterExposes<typeof f3c0.treeGroup>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-}
-
-{
-  type P = ProtoAdapterProps<typeof f3c0.treeToggle>;
-  type E = ExposeOf<typeof f3c0.treeToggle>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { nodeKey: 'a', disabled: true };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { disabled: 2 };
-  const x = null as unknown as ProtoAdapterExposes<typeof f3c0.treeToggle>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-  x.focusSelf();
-  const disabled: boolean = x.disabled.get();
-  // @ts-expect-error event signals are not instance methods
-  x.click();
 }
 
 {
@@ -1249,82 +940,6 @@ type NotAny<T> = 0 extends 1 & T ? false : true;
 }
 
 {
-  type P = ProtoAdapterProps<typeof f4c0.treeRoot>;
-  type E = ExposeOf<typeof f4c0.treeRoot>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { value: 'a', expandedKeys: ['a'] };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { value: 1 };
-  const x = null as unknown as ProtoAdapterExposes<typeof f4c0.treeRoot>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-  const selected: boolean = x.requestValue('a');
-  x.requestExpanded('a', true);
-  const count: number = x.count.get();
-  const nodes = x.getTree();
-  const key: string | undefined = nodes[0]?.key;
-  x.getCollectionItems();
-  // @ts-expect-error selection key is a string
-  x.requestValue(1);
-  // @ts-expect-error expansion is boolean
-  x.requestExpanded('a', 'yes');
-}
-
-{
-  type P = ProtoAdapterProps<typeof f4c0.treeItem>;
-  type E = ExposeOf<typeof f4c0.treeItem>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { nodeKey: 'a', disabled: false };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { nodeKey: 3 };
-  const x = null as unknown as ProtoAdapterExposes<typeof f4c0.treeItem>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-  x.focusSelf({ reason: 'keyboard' });
-  const value: boolean = x.selected.get();
-  const index: number = x.collectionIndex.get();
-  const key: string = x.getNode().key;
-  // @ts-expect-error private collection metadata is not public
-  x.__collectionItem();
-  // @ts-expect-error invalid focus reason
-  x.focusSelf({ reason: 'invalid' });
-  // @ts-expect-error boolean state is not a number
-  const wrong: number = x.selected.get();
-}
-
-{
-  type P = ProtoAdapterProps<typeof f4c0.treeGroup>;
-  type E = ExposeOf<typeof f4c0.treeGroup>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { nodeKey: 'a' };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { nodeKey: true };
-  const x = null as unknown as ProtoAdapterExposes<typeof f4c0.treeGroup>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-}
-
-{
-  type P = ProtoAdapterProps<typeof f4c0.treeToggle>;
-  type E = ExposeOf<typeof f4c0.treeToggle>;
-  type ExactProps = Assert<NotAny<P>>;
-  type ExactExposes = Assert<NotAny<E>>;
-  const props: P = { nodeKey: 'a', disabled: true };
-  // @ts-expect-error wrong public prop domain
-  const invalid: P = { disabled: 2 };
-  const x = null as unknown as ProtoAdapterExposes<typeof f4c0.treeToggle>;
-  // @ts-expect-error no arbitrary instance keys
-  x.notARealExpose();
-  x.focusSelf();
-  const disabled: boolean = x.disabled.get();
-  // @ts-expect-error event signals are not instance methods
-  x.click();
-}
-
-{
   type P = ProtoAdapterProps<typeof f4c1.messageScrollerRoot>;
   type E = ExposeOf<typeof f4c1.messageScrollerRoot>;
   type ExactProps = Assert<NotAny<P>>;
@@ -1555,24 +1170,6 @@ type NotAny<T> = 0 extends 1 & T ? false : true;
 }
 
 // Contract domains must stand independently of any Base/styled equality.
-const treeRootHook = null as unknown as ReturnType<typeof f0c0.asTreeRoot>;
-const selected: string = treeRootHook.stateHandles!.value.get();
-const count: number = treeRootHook.stateHandles!.collectionCount.get();
-// @ts-expect-error collection expose alias is not the handle's registered name
-treeRootHook.stateHandles!.count;
-// @ts-expect-error value handle takes strings
-treeRootHook.stateHandles!.value.set(1);
-const treeItemHook = null as unknown as ReturnType<typeof f0c0.asTreeItem>;
-const level: number = treeItemHook.stateHandles!.level.get();
-const branch: boolean = treeItemHook.stateHandles!.branch.get();
-// @ts-expect-error branch is boolean
-treeItemHook.stateHandles!.branch.set('true');
-const toggle = null as unknown as ReturnType<typeof f0c0.asTreeToggle>;
-const toggleFocus: boolean | undefined = toggle
-  .getAsHookHandle?.('as-button')
-  ?.stateHandles?.focusVisible.get();
-// @ts-expect-error nested authored Button states are not flattened
-toggle.stateHandles!.focusVisible;
 const message = null as unknown as ReturnType<typeof f0c1.asMessageScrollerViewport>;
 const following: 'off' | 'pending' | 'following' | 'paused' =
   message.stateHandles!['@scroll/endFollowState'].get();

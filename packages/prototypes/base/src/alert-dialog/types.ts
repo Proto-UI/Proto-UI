@@ -1,14 +1,12 @@
-import type { useOpenState } from '../tools/use-open-state';
 import type {
   ObservedStateHandle,
-  BorrowedStateHandle,
   ExposeEvent,
   ExposeMethod,
   ExposeState,
   State,
 } from '@proto.ui/core';
-import type { AlertDialogOpenFocusReason } from './shared';
-import type { TransitionExposes, TransitionHandles, TransitionProps } from '../transition/types';
+import type { OverlayFocusReason } from '../behaviors/overlay-root';
+import type { DialogPresenceExposes, DialogPresenceProps } from '../dialog/types';
 
 export interface AlertDialogRootProps {
   open?: boolean;
@@ -25,21 +23,12 @@ export type AlertDialogRootExposes = {
 
   openChange: ExposeEvent<{
     open: boolean;
-    reason: string | null;
-    focusReason: AlertDialogOpenFocusReason | null;
+    reason: string;
+    focusReason: OverlayFocusReason;
   }>;
 };
 
-export type AlertDialogRootStateHandles = {
-  open: State<boolean>;
-};
-
-/** Open is owned by the authored helper child, not this Root capture frame. */
-export type AlertDialogRootAsHookContract = {
-  asHooks: {
-    useOpenState: ReturnType<typeof useOpenState>;
-  };
-};
+export type AlertDialogRootAsHookContract = {};
 
 export interface AlertDialogTriggerProps {
   disabled?: boolean;
@@ -66,53 +55,21 @@ export type AlertDialogCommandStateHandles = {
   pressed: State<boolean>;
 };
 
-export type AlertDialogMaskProps = TransitionProps & {
+export type AlertDialogMaskProps = DialogPresenceProps & {
   passthrough?: boolean;
 };
 
-export type AlertDialogMaskExposes = TransitionExposes;
+export type AlertDialogMaskExposes = DialogPresenceExposes;
 
-export type AlertDialogMaskStateHandles = {
-  open: State<boolean>;
-};
+export type AlertDialogMaskAsHookContract = {};
 
-export type AlertDialogMaskAsHookContract = {
-  state: AlertDialogMaskStateHandles;
-  asHooks: {
-    asTransition: TransitionHandles;
-  };
-};
+export type AlertDialogContentProps = DialogPresenceProps;
 
-export type AlertDialogMaskHandles = {
-  stateHandles: {
-    open: BorrowedStateHandle<boolean, AlertDialogMaskProps>;
-  };
-  asTransition: TransitionHandles;
-};
-
-export type AlertDialogContentProps = TransitionProps;
-
-export type AlertDialogContentExposes = TransitionExposes & {
+export type AlertDialogContentExposes = DialogPresenceExposes & {
   open: ExposeState<boolean>;
 };
 
-export type AlertDialogContentStateHandles = {
-  open: State<boolean>;
-};
-
-export type AlertDialogContentAsHookContract = {
-  state: AlertDialogContentStateHandles;
-  asHooks: {
-    asTransition: TransitionHandles;
-  };
-};
-
-export type AlertDialogContentHandles = {
-  stateHandles: {
-    open: BorrowedStateHandle<boolean, AlertDialogContentProps>;
-  };
-  asTransition: TransitionHandles;
-};
+export type AlertDialogContentAsHookContract = {};
 
 export interface AlertDialogTitleProps {}
 

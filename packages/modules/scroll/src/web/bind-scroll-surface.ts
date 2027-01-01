@@ -1,12 +1,128 @@
 import type {
   MoveGestureHost,
+  ScrollAxis,
   ScrollProjectionPreference,
   ScrollSurfaceConfig,
   ScrollSurfaceSnapshot,
 } from '@proto.ui/core';
 import type { PartDomain } from '@proto.ui/module-anatomy/web';
 import { resolveScrollProjection } from '../projection';
+import type { ScrollSurfaceHostLease } from '../caps';
 import { createWebScrollSurfaceHost } from './create-web-scroll-host';
+
+type Followed = readonly [axis: string, preserveAnchor: boolean];
+
+/** A surface with one axis, for as long as its component lives. */
+export class ScrollSurface {
+  #view?: { lease: ScrollSurfaceHostLease; now: Followed; follow(next: Followed): void };
+  #read: () => Followed;
+  #follows: boolean;
+  #projection: ScrollProjectionPreference;
+  #waiting?: { axis: string; position: number; behavior: 'smooth' | 'instant' };
+  #waitingPause = false;
+  #retired = false;
+
+  /** `read` says what the component wants now. `follows` keeps the surface at its end. */
+  constructor(
+    read: () => Followed,
+    follows = false,
+    projection: ScrollProjectionPreference = 'system'
+  ) {
+    this.#projection = projection;
+    this.#read = read;
+    this.#follows = follows;
+  }
+
+  attach(
+    root: HTMLElement,
+    signal: AbortSignal,
+    onFacts: (facts: ScrollSurfaceSnapshot) => void = () => {}
+  ) {
+    if (signal.aborted) return;
+    this.#retired = false;
+    const host = createWebScrollSurfaceHost(root, {});
+    const connect = ([axis, preserveAnchor]: Followed) => {
+      const axes = axis as ScrollAxis;
+      const config: ScrollSurfaceConfig = {
+        axes,
+        projection: this.#projection,
+        endFollow: this.#follows ? { mode: 'while-at-end', axis: axes } : { mode: 'off' },
+        anchor: preserveAnchor ? { mode: 'preserve-visible', axis: axes } : { mode: 'off' },
+      };
+      return {
+        config,
+        projection: resolveScrollProjection(config, host.support, host.preference),
+        onFacts,
+      };
+    };
+    const now = this.#read();
+    const lease = host.attach(connect(now));
+    if (signal.aborted) return lease.dispose();
+    const view = {
+      lease,
+      now,
+      follow: (next: Followed) => {
+        view.now = next;
+        lease.update(connect(next));
+      },
+    };
+    this.#view = view;
+    signal.addEventListener(
+      'abort',
+      () => {
+        if (this.#view === view) {
+          this.#view = this.#waiting = undefined;
+          this.#waitingPause = false;
+          this.#retired = true;
+        }
+        lease.dispose();
+      },
+      { once: true }
+    );
+    const waiting = this.#waiting,
+      pause = this.#waitingPause;
+    this.#waiting = undefined;
+    this.#waitingPause = false;
+    if (waiting?.axis === now[0]) this.#go(waiting);
+    if (pause) lease.pauseFollowing?.();
+  }
+
+  /** Follows what the component says now. */
+  sync() {
+    const view = this.#view;
+    if (!view) return;
+    const next = this.#read();
+    if (next[0] !== view.now[0] || next[1] !== view.now[1]) view.follow(next);
+  }
+
+  moveTo(position: number, smooth: boolean) {
+    if (this.#retired) return;
+    const [axis] = this.#read();
+    const move = { axis, position, behavior: smooth ? ('smooth' as const) : ('instant' as const) };
+    if (!this.#view) this.#waiting = move;
+    else {
+      this.sync();
+      this.#go(move);
+    }
+  }
+
+  /** Before the surface is there it is about to go to its end, unless something else waits. */
+  toEnd() {
+    this.#waiting = undefined;
+    this.#waitingPause = false;
+    const [axis] = this.#read();
+    this.#view?.lease.request({ kind: 'to-end', axis: axis as ScrollAxis });
+  }
+
+  pauseFollowing() {
+    if (this.#view) this.#view.lease.pauseFollowing?.();
+    else this.#waitingPause = !this.#retired;
+  }
+
+  #go({ axis, ...move }: { axis: string; position: number; behavior: 'smooth' | 'instant' }) {
+    this.#view!.lease.request({ kind: 'to', axis: axis as ScrollAxis, ...move });
+  }
+}
 
 export function bindScrollSurface(
   root: HTMLElement,

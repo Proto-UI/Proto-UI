@@ -8,6 +8,6 @@ Object.hasOwn(props,"busy"),props.busy,prevProp($prev,"busy"),!1)})),$owner=useR
 busy),busyRef=useRef(busy);useInputPublication({busy:$published.busy},($before,$after)=>observeCallback(dispatchAction($owner,()=>{$before.
 busy!==$after.busy&&observeCallback(syncBusy())})),[$published.busy]);function syncBusy(){return dispatchAction($owner,$inputs=>{let busy_3=busyRef.
 current;busy_3=$inputs.busy,set_busy(busyRef.current=busy_3)})}const $handle=useRef(null);return useRetainedHandle($owner,ref,()=>$handle.
-current??=Object.freeze({get busy(){return $owner.read(),busyRef.current}}),[$owner],createElement("div",{...props.previewRoot,className:[
-"block min-w-0 max-w-full text-foreground",props.className].filter(Boolean).join(" "),style:readCallback(props.styleProjection,"Liqu\
-idGlassAsyncRegionRoot.styleProjection")?.(Object.freeze({busy})),"aria-busy":busy?"true":"false"},props.children))})}export{bind as default};
+current??=Object.freeze({get busy(){return $owner.read(),busyRef.current}}),[$owner],createElement("div",{...props.previewRoot,"data\
+-pui-style":"block min-w-0 max-w-full text-foreground",className:props.className,style:readCallback(props.styleProjection,"LiquidGla\
+ssAsyncRegionRoot.styleProjection")?.(Object.freeze({busy})),"aria-busy":busy?"true":"false"},props.children))})}export{bind as default};

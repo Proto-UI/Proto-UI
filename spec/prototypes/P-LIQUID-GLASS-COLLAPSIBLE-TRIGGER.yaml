@@ -8,8 +8,8 @@ lifecycleRationale:
   zh-CN: 实现投影保留 draft，等待精确源码 native browser evidence、独立审查与明确稳定准入；Base draft 依赖仍是 draft。
 summary: liquid-glass presentation over independent Base Collapsible trigger.
 statement:
-  zh-CN: liquid-glass Trigger 直接消费 asCollapsibleTrigger，保留完整 Base 协议。它声明一个共享 rounded-rect/style material slot，来源为 in-app backdrop，fallback fill/foreground 来自最终不透明 style。两条互斥规则消费已有 Base pressed 状态，请求 liquid-glass rest 或 pressed deformation。不增加第二个语义 owner 或组件私有 material flag，也不以 adaptive native blur 替换。当前只提供 typed 光学意图；实际自实现 host paint、preferences、source provenance 与 GPUI 证据仍独立且未完成。
-  en: 'The liquid-glass Trigger directly consumes asCollapsibleTrigger and retains the complete Base protocol. It declares one shared rounded-rect/style material slot sourced from the in-app backdrop, with final-style opaque fill and foreground fallback. Two mutually exclusive rules consume the existing Base pressed state to request liquid-glass rest or pressed deformation. The projection introduces no second semantic owner or component-private material flag and never substitutes adaptive native blur. This is typed optical intent only: actual self-implemented host paint, preferences, source provenance and GPUI evidence remain separate and unfinished.'
+  zh-CN: Liquid Glass Trigger 直接消费 asCollapsibleTrigger，保留 Base 的激活、焦点和无障碍语义。箭头随展开状态转动。粗指针按住可用的行时，整行变灰。精确指针下，箭头位于标签前，按住时保留原背景。Trigger 在静止和按住时都不请求材质。
+  en: The Liquid Glass Trigger uses asCollapsibleTrigger for activation, focus and accessibility. The arrow turns with the expanded state. Pressing an enabled row with a coarse pointer greys the whole row. With a fine pointer the arrow precedes the label and pressing leaves the background unchanged. The Trigger requests no material at rest or while held.
 criteria:
   - id: P-LIQUID-GLASS-COLLAPSIBLE-TRIGGER-BASE-INHERITANCE
     text:

@@ -197,6 +197,30 @@ export const Region = definePrototype({
   },
 });
 
+/** A panel that slides in from below, and keeps its content until it has slid out again. */
+export const Sheet = definePrototype({
+  name: 'sheet',
+  setup(def) {
+    const props = def.props.define({
+      open: { type: 'boolean', default: false },
+      drag: { type: 'number', default: 0 },
+      held: { type: 'boolean', default: false },
+    });
+    const away = def.derive('away', (read) => (read.get(props.open) ? 0 : 1));
+    def.view.presence({ present: props.open, mode: 'transition', until: 'motion' });
+    def.view.motion({
+      scale: 1,
+      response: 0.1,
+      damping: 1,
+      slideY: away,
+      offsetY: props.drag,
+      followY: def.derive('follow', (read) => (read.get(props.held) ? 1 : 0)),
+      opacity: def.derive('shown', (read) => (read.get(props.open) ? 1 : 0)),
+    });
+    return (view) => view.el('div', {}, [view.slot()]);
+  },
+});
+
 const PlainTrigger = definePrototype({
   name: 'plain-trigger',
   setup(def) {

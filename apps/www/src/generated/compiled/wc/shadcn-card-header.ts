@@ -77,7 +77,7 @@ class ShadcnCardHeader extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class"];
+    static observedAttributes = ["class", "data-pui-style"];
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
@@ -123,7 +123,8 @@ class ShadcnCardHeader extends HTMLElement {
             const $renderInputs = $admitInputs();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
             const $s_2 = cardPartDensity($ctx_2());
-            this.#hostRoot.classes([$s === "new-york-v4" ? "px-6" : $s === "rhea" ? $s_2 === "default" ? "px-5" : $s_2 === "sm" ? "px-4" : "" : $s === "luma" ? $s_2 === "default" ? "px-6" : $s_2 === "sm" ? "px-4" : "" : "", "grid auto-rows-min grid-rows-[auto_auto] items-start", $s === "rhea" ? "rounded-t-[min(var(--pui-radius-4xl),24px)] gap-1.5" : $s === "luma" ? "rounded-t-[var(--pui-radius-4xl)] gap-1.5" : $s === "new-york-v4" ? "gap-2" : "", $renderInputs.divider ? ["border-b border-border", $s === "new-york-v4" ? "pb-6" : $s === "rhea" ? $s_2 === "default" ? "pb-5" : $s_2 === "sm" ? "pb-4" : "" : $s === "luma" ? $s_2 === "default" ? "pb-6" : $s_2 === "sm" ? "pb-4" : "" : ""].filter(Boolean).join(" ") : ""].filter(Boolean).join(" "));
+            this.#hostRoot.attribute("data-pui-style", [$s === "new-york-v4" ? "px-6" : $s === "rhea" ? $s_2 === "default" ? "px-5" : $s_2 === "sm" ? "px-4" : "" : $s === "luma" ? $s_2 === "default" ? "px-6" : $s_2 === "sm" ? "px-4" : "" : "", "grid auto-rows-min grid-rows-[auto_auto] items-start", $s === "rhea" ? "rounded-t-[min(var(--pui-radius-4xl),24px)] gap-1.5" : $s === "luma" ? "rounded-t-[var(--pui-radius-4xl)] gap-1.5" : $s === "new-york-v4" ? "gap-2" : "", $renderInputs.divider ? ["border-b border-border", $s === "new-york-v4" ? "pb-6" : $s === "rhea" ? $s_2 === "default" ? "pb-5" : $s_2 === "sm" ? "pb-4" : "" : $s === "luma" ? $s_2 === "default" ? "pb-6" : $s_2 === "sm" ? "pb-4" : "" : ""].filter(Boolean).join(" ") : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes("");
         };
         this.#rerender = () => {
             if (!$stale)

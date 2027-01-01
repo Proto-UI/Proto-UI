@@ -346,9 +346,6 @@ class CompositeProbe extends HTMLElement {
             return dispatchAction($owner, $inputs => {
                 let current_2: Data5 = current;
                 let lastOutcome_2: Data8 = lastOutcome;
-                let pendingEffect: [
-                    Data12
-                ] | undefined;
                 const gate_2 = $inputs.gate;
                 if (gate_2.kind === "present") {
                     if (gate_2.value === "locked") {
@@ -367,13 +364,13 @@ class CompositeProbe extends HTMLElement {
                         break;
                     }
                 }
-                pendingEffect = [summary($inputs.leftNum, $inputs.leftText, current_2, lastOutcome_2)];
+                const operand = summary($inputs.leftNum, $inputs.leftText, current_2, lastOutcome_2);
                 if (!Object.is(current, current = current_2))
                     $invalidate();
                 if (!Object.is(lastOutcome, lastOutcome = lastOutcome_2))
                     $invalidate();
-                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
-                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
+                return sendSignals($owner, () => {
+                    $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("changed", { detail: operand, bubbles: true, cancelable: true }));
                 });
             });
         }

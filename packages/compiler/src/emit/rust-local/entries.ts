@@ -74,15 +74,23 @@ export function lowerBodyEntries(ctx: BodyLoweringContext) {
       body: finishBlock([...prev, ...stmts], terminal ? undefined : host.committed()),
     };
   };
-  const actions = body.actions.map((a, i): RustAction => ({ name: actionIds[i]!, ...entry(a.fn) }));
+  const actions = body.actions.map(
+    (a, i): RustAction => ({
+      name: actionIds[i]!,
+      synchronous: a.convention === 'synchronous',
+      ...entry(a.fn),
+    })
+  );
   for (const c of body.connections ?? []) entry(c.fn);
   for (const cap of body.capabilities) capabilityActionIds(cap).forEach(entry);
   for (const node of viewNodes(body.view))
     if (node.kind === 'element' && node.activate) entry(node.activate);
   for (const o of body.observers ?? []) entry(o.fn);
+  for (const { replies } of info.behaviors.values()) replies.forEach(entry);
   const created = body.created.map(entry);
   const mounted = (body.mounted ?? []).map(entry);
+  const updated = (body.updated ?? []).map(entry);
   const unmounted = (body.unmounted ?? []).map(entry);
   const entries = [...lowered.values()];
-  return { entry, actions, created, mounted, unmounted, entries };
+  return { entry, actions, created, mounted, updated, unmounted, entries };
 }

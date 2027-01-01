@@ -28,7 +28,6 @@ In the `0.4.0-alpha.0` workspace train, the package exports all five parts from 
 
 <CodeExample
   usage={getPrototypeUsage('base/tabs')}
-  layout="browser"
   initialHost="wc"
   label="Tabs usage example"
 />
@@ -63,7 +62,7 @@ Pass `value` to control the active tab; changes emit `valueChange`.
 
 ### Part Props
 
-- **List**: `orientation` (default `'horizontal'`), `loop` (default `false`), `a11yLabel` (default `''`).
+- **List**: `orientation` (default `'horizontal'`), `loop` (default `false`), `draggable` (default `false`), `direction` (`'ltr'` or `'rtl'`, default `'ltr'`), `a11yLabel` (default `''`). With `draggable` and one `Indicator` in the list, the mark goes to the trigger under a press and follows a held drag, and a press selects on release instead of on press; the trigger that it is at on release is selected once. It needs triggers of equal size.
 - **Trigger**: `value` (default `''`), `disabled` (default `false`).
 - **Content**: `value` (default `''`), `keepMounted` (default `false`).
 - **Indicator**: No additional props.

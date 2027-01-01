@@ -31,12 +31,11 @@ const shared = 'shared-context-blocked';
 // Delete the corresponding entry in the same change as its cutover.
 const exceptions: Record<string, Exception> = {
   'scripts/runtime-retry-urls.mjs': allow(fallback, 'react:retry', 'vue:retry', 'vue2:retry'),
-  'src/components/code-example-tabs.ts': allow(
+  'src/components/code/site-tabs.ts': allow(
     shared,
     `${props},type WebComponentAdapterElement`,
     'AdaptToWebComponent(shadcnTabs[part])'
   ),
-  'src/components/code-example-tree.ts': allow(shared, props, adapt),
   'src/components/documentation-image-controls.ts': allow(
     shared,
     props,
@@ -70,7 +69,8 @@ const exceptions: Record<string, Exception> = {
   ),
   'src/components/PrototypePreviewer/preview-material-sink.ts': allow(
     scene,
-    'base:subscribeWebPortalProjection,isWebPortalMaterialSuspended,subscribeWebPortalMaterialSuspension'
+    'base:subscribeWebPortalProjection,isWebPortalMaterialSuspended,subscribeWebPortalMaterialSuspension',
+    'base/web-material:createWebMaterialProvider'
   ),
   'src/components/PrototypePreviewer/preview-material-scene.ts': allow(
     scene,

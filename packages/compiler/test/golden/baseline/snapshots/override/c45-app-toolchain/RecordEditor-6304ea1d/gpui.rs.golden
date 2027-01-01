@@ -852,7 +852,6 @@ mod __pui_generated {
             }
             let mut pending_0 = p::PendingWrite::new(&self.field_0);
             let mut pending_5 = p::PendingWrite::new(&self.field_5);
-            let mut effect_1: Option<()> = None;
             if self.props.recordId.as_str() == "" {
                 pending_0.write(String::from("idle"));
                 pending_5.write(RecordEditorData7::Case2(RecordEditorData1 {}));
@@ -873,14 +872,11 @@ mod __pui_generated {
                 }
                 return ActionOutcome::Committed;
             }
-            effect_1 = Some(());
             p::begin_delivery(cx);
-            if let Some(prepared_2) = effect_1.take() {
-                {
-                    let start =
-                        move |owner: &mut Self, cx: &mut Cx<Self>| owner.__pui_task_14_entry(cx);
-                    self.owned_task_0.defer(cx, start);
-                }
+            {
+                let start =
+                    move |owner: &mut Self, cx: &mut Cx<Self>| owner.__pui_task_14_entry(cx);
+                self.owned_task_0.defer(cx, start);
             }
             self.publication.mark(cx, true, Self::__pui_resume);
             ActionOutcome::Committed
@@ -943,18 +939,17 @@ mod __pui_generated {
             }
             let mut pending_0 = p::PendingWrite::new(&self.field_0);
             let mut pending_5 = p::PendingWrite::new(&self.field_5);
-            let mut effect_1: Option<(String, String, f64, String)> = None;
-            let local_2: String = String::from(self.field_2.as_str());
-            let local_3: f64 = self.field_3;
-            let local_4: String = String::from(self.field_4.as_str());
-            let local_5: RecordEditorData8 =
-                Self::__pui_fn_6(local_2.as_str(), local_3, local_4.as_str());
-            match &local_5 {
-                RecordEditorData8::Case0(arm_6) => {
+            let local_1: String = String::from(self.field_2.as_str());
+            let local_2: f64 = self.field_3;
+            let local_3: String = String::from(self.field_4.as_str());
+            let local_4: RecordEditorData8 =
+                Self::__pui_fn_6(local_1.as_str(), local_2, local_3.as_str());
+            match &local_4 {
+                RecordEditorData8::Case0(arm_5) => {
                     pending_0.write(String::from("editing"));
                     pending_5.write(RecordEditorData7::Case5(RecordEditorData5 {
-                        code: String::from(arm_6.code.as_str()),
-                        message: String::from(arm_6.message.as_str()),
+                        code: String::from(arm_5.code.as_str()),
+                        message: String::from(arm_5.message.as_str()),
                     }));
                     let mut changed = false;
                     if let Some(next) = pending_0.finish() {
@@ -973,32 +968,28 @@ mod __pui_generated {
                     }
                     return ActionOutcome::Committed;
                 }
-                RecordEditorData8::Case1(arm_7) => {}
+                RecordEditorData8::Case1(arm_6) => {}
             }
-            effect_1 = Some((
-                String::from(self.props.recordId.as_str()),
-                local_2,
-                local_3,
-                local_4,
-            ));
+            let local_7: String = String::from(self.props.recordId.as_str());
+            let local_8: String = local_1;
+            let local_9: f64 = local_2;
+            let local_10: String = local_3;
             p::begin_delivery(cx);
-            if let Some(prepared_8) = effect_1.take() {
-                let start_arg_9 = prepared_8.0;
-                let start_arg_10 = prepared_8.1;
-                let start_arg_11 = prepared_8.2;
-                let start_arg_12 = prepared_8.3;
-                {
-                    let start = move |owner: &mut Self, cx: &mut Cx<Self>| {
-                        owner.__pui_task_15_entry(
-                            cx,
-                            start_arg_9,
-                            start_arg_10,
-                            start_arg_11,
-                            start_arg_12,
-                        )
-                    };
-                    self.owned_task_1.defer(cx, start);
-                }
+            let start_arg_11 = local_7;
+            let start_arg_12 = local_8;
+            let start_arg_13 = local_9;
+            let start_arg_14 = local_10;
+            {
+                let start = move |owner: &mut Self, cx: &mut Cx<Self>| {
+                    owner.__pui_task_15_entry(
+                        cx,
+                        start_arg_11,
+                        start_arg_12,
+                        start_arg_13,
+                        start_arg_14,
+                    )
+                };
+                self.owned_task_1.defer(cx, start);
             }
             self.publication.mark(cx, true, Self::__pui_resume);
             ActionOutcome::Committed

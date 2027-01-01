@@ -131,15 +131,16 @@ describe('shadcn dark-mode, focus-visible, and hover rule ordering', () => {
     setElementProps(field, { invalid: true, errors: ['Required'] });
     await flush();
     expect(invalidCheckbox.getAttribute('aria-invalid')).toBe('true');
-    expect(tokens(invalidCheckbox)).toContain('dark:data-[invalid]:ring-destructive/40');
+    expect(tokens(invalidCheckbox)).toContain('ring-destructive/40');
+    expect(tokens(invalidCheckbox)).not.toContain('ring-destructive/20');
     focusViaKeyboard(invalidCheckbox);
     await flush();
-    expect(tokens(invalidCheckbox)).toContain(
-      'data-[focus-visible]:data-[invalid]:border-destructive'
+    // The validity wins over the focus colour, and the focus keeps its width.
+    expect(tokens(invalidCheckbox)).toEqual(
+      expect.arrayContaining(['border-destructive', 'ring-3', 'ring-destructive/40'])
     );
-    expect(tokens(invalidCheckbox)).toContain(
-      'dark:data-[focus-visible]:data-[invalid]:ring-destructive/40'
-    );
+    expect(tokens(invalidCheckbox)).not.toContain('border-ring');
+    expect(tokens(invalidCheckbox)).not.toContain('ring-ring/50');
   });
 
   it('keeps focusVisible border-ring and dark destructive hover on AlertDialog actions', async () => {

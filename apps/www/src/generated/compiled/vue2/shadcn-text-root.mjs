@@ -31,5 +31,5 @@ weight);if($m_2&&$t.push(...$m_2),$renderInputs.font==="body"?$t.push(23):$rende
 actionProfile!=="sera"&&($renderInputs.tracking==="normal"?$t.push(30):$renderInputs.tracking==="tighter"?$t.push(29):$renderInputs.
 tracking==="tight"&&$t.push(28)),$renderInputs.emphasis==="normal"?$t.push(32):$renderInputs.emphasis==="italic"&&$t.push(31),$renderInputs.
 decoration==="none"?$t.push(35):$renderInputs.decoration==="underline"?$t.push(34):$renderInputs.decoration==="line-through"&&$t.push(
-33);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("span",{class:[...$merged.values()].join(
-" ")},[...$vm.$slots.default??[]])},{}}})}export{bind as default};
+33);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("span",{attrs:{"data-pui-style":[...$merged.
+values()].join(" ")}},[...$vm.$slots.default??[]])},{}}})}export{bind as default};

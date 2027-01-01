@@ -6,8 +6,20 @@ import {
 
 export const FIELD_FAMILY = createAnatomyFamily('base-field', {
   roles: {
-    root: {},
-    control: {},
+    root: { actions: { __fieldNotify: ['string'] } },
+    control: {
+      states: {
+        __fieldActive: 'boolean',
+        __fieldValue: 'data',
+        __fieldInitialValue: 'data',
+        __fieldFocused: 'boolean',
+        __fieldComposing: 'boolean',
+        __fieldOwnDisabled: 'boolean',
+        __fieldOwnReadOnly: 'boolean',
+        __fieldOwnRequired: 'boolean',
+      },
+      actions: { __focusControl: [], __resetControl: [] },
+    },
     label: {},
     description: {},
     error: {},
@@ -41,12 +53,16 @@ export type FieldFeedback = {
   touched: boolean;
   filled: boolean;
   focused: boolean;
-  flags: string[];
-  errors: string[];
+  flags: readonly string[];
+  errors: readonly string[];
   errorMessage: string;
   disabled: boolean;
   readOnly: boolean;
   required: boolean;
+  minLength: number;
+  maxLength: number;
+  /** Enter in a control of one line submits a Form. */
+  submits: boolean;
 };
 export const FIELD_CONTEXT = createContextKey<FieldFeedback>('base-field');
 
