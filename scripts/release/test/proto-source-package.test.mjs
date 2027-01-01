@@ -275,7 +275,7 @@ test('styled Tabs and CheckboxGroup leaves resolve to the same sources in a work
     const files = writeProtoSourceFiles({ dir, name: manifest.name, manifest }, stage);
     writeFileSync(path.join(stage, 'package.json'), JSON.stringify({ exports }));
     assert.ok(files.includes('src/checkbox-group/indicator-paint.ts'));
-    assert.ok(!files.includes('src/checkbox-group/root.proto.ts'));
+    assert.equal(files.includes('src/checkbox-group/root.proto.ts'), family === 'shadcn');
     const parts = [
       'tabs/root',
       'tabs/list',
@@ -285,6 +285,7 @@ test('styled Tabs and CheckboxGroup leaves resolve to the same sources in a work
       'checkbox-group/all',
     ];
     if (family !== 'brutalist') parts.push('tabs/indicator');
+    if (family === 'shadcn') parts.push('checkbox-group/root');
     for (const part of parts) {
       const specifier = `${manifest.name}/${part}/proto`;
       const source = `src/${part}.proto.ts`;
@@ -318,7 +319,7 @@ test('styled Tabs and CheckboxGroup leaves resolve to the same sources in a work
   }
 });
 
-test('the actual Shadcn dialog, switch and tabs source closures survive packing', (t) => {
+test('the actual Shadcn card, dialog, switch and tabs source closures survive packing', (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'shadcn-family-source-pack-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const pkg = getPublicPackages().find(
@@ -326,7 +327,7 @@ test('the actual Shadcn dialog, switch and tabs source closures survive packing'
   );
   assert.ok(pkg);
   const manifest = createPublishManifest(pkg, { access: 'public' });
-  for (const family of ['dialog', 'switch', 'tabs'])
+  for (const family of ['card', 'dialog', 'switch', 'tabs'])
     assert.deepEqual(manifest.exports[`./${family}`], {
       proto: `./src/${family}/index.ts`,
       types: `./dist/${family}/index.d.ts`,
@@ -335,6 +336,13 @@ test('the actual Shadcn dialog, switch and tabs source closures survive packing'
     });
   const closure = protoSourceFiles(pkg);
   for (const file of [
+    'src/card/index.ts',
+    'src/card/root.proto.ts',
+    'src/card/header.proto.ts',
+    'src/card/content.proto.ts',
+    'src/card/footer.proto.ts',
+    'src/card/authoring.ts',
+    'src/card/types.ts',
     'src/dialog/index.ts',
     'src/dialog/recipes.ts',
     'src/dialog/close-icon.proto.ts',
