@@ -91,12 +91,6 @@ mod __pui_generated {
     pub struct __PuiPart0_1 {}
 
     #[derive(Clone, Debug, PartialEq)]
-    pub struct __PuiPart0_3 {}
-
-    #[derive(Clone, Debug, PartialEq)]
-    pub struct __PuiPart0_4 {}
-
-    #[derive(Clone, Debug, PartialEq)]
     pub struct __PuiPart0_5 {}
 
     #[derive(Clone, Debug, PartialEq, Eq)]
@@ -567,8 +561,6 @@ mod __pui_generated {
         retired: bool,
         tree: an::Tree,
         parts_0_1: g::Entity<an::Parts<__PuiPart0_1>>,
-        parts_0_3: g::Entity<an::Parts<__PuiPart0_3>>,
-        parts_0_4: g::Entity<an::Parts<__PuiPart0_4>>,
         parts_0_5: g::Entity<an::Parts<__PuiPart0_5>>,
     }
 
@@ -617,8 +609,6 @@ mod __pui_generated {
             app.new(|cx| {
                 let tree = an::Tree::default();
                 let parts_0_1 = cx.new(|_| an::Parts::new(&tree));
-                let parts_0_3 = cx.new(|_| an::Parts::new(&tree));
-                let parts_0_4 = cx.new(|_| an::Parts::new(&tree));
                 let parts_0_5 = cx.new(|_| an::Parts::new(&tree));
                 Self::__pui_observe_release(cx);
                 let owner = Self {
@@ -629,8 +619,6 @@ mod __pui_generated {
                     retired: false,
                     tree,
                     parts_0_1,
-                    parts_0_3,
-                    parts_0_4,
                     parts_0_5,
                 };
                 owner
@@ -669,8 +657,6 @@ mod __pui_generated {
                 .scope
                 .shared
                 .with(&self.parts_0_1)
-                .with(&self.parts_0_3)
-                .with(&self.parts_0_4)
                 .with(&self.parts_0_5);
             s
         }
@@ -1333,66 +1319,6 @@ mod __pui_generated {
                     });
                 }
             };
-            let local_7: an::Snapshot<__PuiPart0_3> = match an::at(
-                &match self.scope.shared.get::<an::Parts<__PuiPart0_3>>() {
-                    Some(parts) => parts.read(cx).all(),
-                    None => {
-                        return ActionOutcome::Failed(p::SegmentFailure {
-                            reason: "missing-anatomy-root",
-                            file:
-                                "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
-                            start: 2300,
-                            end: 2344,
-                        });
-                    }
-                },
-                0.0,
-            ) {
-                Some(part) => part.clone(),
-                None => {
-                    return ActionOutcome::Failed(p::SegmentFailure {
-                        reason: "missing-anatomy-part",
-                        file:
-                            "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
-                        start: 2300,
-                        end: 2350,
-                    });
-                }
-            };
-            let local_8: an::Snapshot<__PuiPart0_4> = match an::at(
-                &match self.scope.shared.get::<an::Parts<__PuiPart0_4>>() {
-                    Some(parts) => parts.read(cx).all(),
-                    None => {
-                        return ActionOutcome::Failed(p::SegmentFailure {
-                            reason: "missing-anatomy-root",
-                            file:
-                                "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
-                            start: 2374,
-                            end: 2417,
-                        });
-                    }
-                },
-                0.0,
-            ) {
-                Some(part) => part.clone(),
-                None => {
-                    return ActionOutcome::Failed(p::SegmentFailure {
-                        reason: "missing-anatomy-part",
-                        file:
-                            "packages/compiler/test/fixtures/authoring-overlay/alignment.proto.ts.txt",
-                        start: 2374,
-                        end: 2423,
-                    });
-                }
-            };
-            let local_9: an::Snapshot<__PuiPart0_1> = (&local_3).clone();
-            let local_10: an::Snapshot<__PuiPart0_1> = (&local_3).clone();
-            let local_11: an::Snapshot<__PuiPart0_5> = (&local_6).clone();
-            let local_12: an::Snapshot<__PuiPart0_5> = local_6;
-            let local_13: bool = !local_5;
-            let local_14: bool = local_5;
-            let local_15: an::Snapshot<__PuiPart0_1> = local_3;
-            let local_16: ::std::rc::Rc<[an::Snapshot<__PuiPart0_5>]> = local_4;
             p::begin_delivery(cx);
             self.target_alignment.ask(true, Self::__pui_unaligned, cx);
             self.publication.mark(cx, true, Self::__pui_resume);
@@ -1702,17 +1628,7 @@ mod __pui_generated {
                 a(&self.projection(), node.style());
             }
             node = node.children(self.content.as_ref().map(|content| content(window, cx)));
-            if self.retired {
-                node.into_any_element()
-            } else {
-                an::part(
-                    node,
-                    self.scope.shared.get::<an::Parts<__PuiPart0_3>>(),
-                    cx.entity_id(),
-                    __PuiPart0_3 {},
-                )
-                .into_any_element()
-            }
+            node
         }
     }
 
@@ -1924,17 +1840,7 @@ mod __pui_generated {
                 a(&self.projection(), node.style());
             }
             node = node.children(self.content.as_ref().map(|content| content(window, cx)));
-            if self.retired {
-                node.into_any_element()
-            } else {
-                an::part(
-                    node,
-                    self.scope.shared.get::<an::Parts<__PuiPart0_4>>(),
-                    cx.entity_id(),
-                    __PuiPart0_4 {},
-                )
-                .into_any_element()
-            }
+            node
         }
     }
 

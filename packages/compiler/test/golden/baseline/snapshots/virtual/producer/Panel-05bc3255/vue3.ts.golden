@@ -1,22 +1,8 @@
 import { defineComponent, h } from "vue";
-function label(): string {
-    const switchValue: string = "primary";
-    if (switchValue === "primary") {
-        return "First";
-    }
-    else {
-        if (switchValue === "secondary") {
-            return "Second";
-        }
-        else {
-            return "Other";
-        }
-    }
-}
 const Panel = defineComponent({
     name: "Panel",
     setup(_props) {
-        return () => h("div", null, [label()]);
+        return () => h("div", null, ["First"]);
     }
 });
 export { Panel };

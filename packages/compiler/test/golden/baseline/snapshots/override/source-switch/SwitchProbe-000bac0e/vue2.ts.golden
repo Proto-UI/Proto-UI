@@ -33,26 +33,7 @@ const SwitchProbe = Vue.extend({
             return dispatchAction($owner, (): ActionResult<string> => {
                 let log_2: string = log.value;
                 log_2 = "";
-                const switchValue: string = "c";
-                if (switchValue === "a") {
-                    log_2 = log_2 + "a";
-                }
-                else {
-                    if (switchValue === "b") {
-                        log_2 = log_2 + "b";
-                        log_2 = log_2 + "c";
-                    }
-                    else {
-                        if (switchValue === "c") {
-                            log_2 = log_2 + "c";
-                        }
-                        else {
-                            log_2 = log_2 + "d";
-                            log_2 = log_2 + "b";
-                            log_2 = log_2 + "c";
-                        }
-                    }
-                }
+                log_2 = log_2 + "c";
                 log_2 = log_2 + "!";
                 const operand = log_2;
                 log.value = log_2;

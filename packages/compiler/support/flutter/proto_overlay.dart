@@ -616,6 +616,8 @@ final class ProtoPresence extends StatefulWidget {
   const ProtoPresence({
     super.key,
     required this.present,
+    this.early = false,
+    this.controls,
     this.milliseconds,
     this.path,
     this.interrupt = 'reverse',
@@ -625,6 +627,11 @@ final class ProtoPresence extends StatefulWidget {
   });
 
   final bool present;
+
+  /// Whether the root stands before it is [present], so that it can be measured. An action that
+  /// lets the root leave ends this too.
+  final bool early;
+  final ProtoPresenceControls? controls;
   final double? milliseconds;
 
   /// A [ProtoPresenceMove] around the root shows it.
@@ -641,6 +648,17 @@ final class ProtoPresence extends StatefulWidget {
 
   @override
   State<ProtoPresence> createState() => _ProtoPresenceState();
+}
+
+/// What the actions of a part ask of its phases. While the part is not mounted, nothing is asked.
+final class ProtoPresenceControls {
+  _ProtoPresenceState? _presence;
+
+  void enter() => _presence?._ask(true);
+  void leave() => _presence?._ask(false);
+
+  /// Ends the phase that runs.
+  void complete() => _presence?._complete();
 }
 
 final class _ProtoPresenceState extends State<ProtoPresence>
@@ -661,22 +679,46 @@ final class _ProtoPresenceState extends State<ProtoPresence>
     if (_moves.advance(elapsed)) _finish();
   });
 
-  bool get _there => widget.present || _phase != 'absent';
+  /// The target that an action chose. It holds until [ProtoPresence.present] changes.
+  bool? _asked;
+
+  bool get _present => _asked ?? widget.present;
+  bool get _there =>
+      _present || _phase != 'absent' || widget.early && _asked == null;
 
   @override
   void initState() {
     super.initState();
+    widget.controls?._presence = this;
     _commitAfterFrame();
   }
 
   @override
   void didUpdateWidget(ProtoPresence oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.present != widget.present) _commitAfterFrame();
+    if (oldWidget.present == widget.present) return;
+    _asked = null;
+    _commitAfterFrame();
   }
+
+  void _ask(bool target) {
+    setState(() => _asked = target);
+    _afterFrame(() => _commit(target));
+  }
+
+  void _complete() => _afterFrame(() {
+    if (_phase == 'mounting' || _phase == 'unmounting') _finish();
+  });
+
+  void _afterFrame(VoidCallback act) => WidgetsBinding.instance
+    ..addPostFrameCallback((_) {
+      if (mounted) act();
+    })
+    ..ensureVisualUpdate();
 
   @override
   void dispose() {
+    if (widget.controls?._presence == this) widget.controls?._presence = null;
     _end?.cancel();
     _ticker.dispose();
     _moves.dispose();
@@ -686,13 +728,14 @@ final class _ProtoPresenceState extends State<ProtoPresence>
   void _commitAfterFrame() =>
       WidgetsBinding.instance.addPostFrameCallback((_) => _commit());
 
-  void _commit() {
-    if (!mounted || _target == widget.present) return;
+  void _commit([bool? to]) {
+    final present = to ?? _present;
+    if (!mounted || _target == present) return;
     final first = _target == null;
     final passing = _phase == 'mounting' || _phase == 'unmounting';
     // The end of the phase asks again.
     if (passing && widget.interrupt == 'wait') return;
-    final present = _target = widget.present;
+    _target = present;
     _stop();
     final immediate = !first && widget.interrupt == 'immediate';
     if (!_lasts || first && !present || immediate) return _enter(_settled);
@@ -729,7 +772,7 @@ final class _ProtoPresenceState extends State<ProtoPresence>
   void _finish() {
     _stop();
     _enter(_settled);
-    if (_target != widget.present) _commit();
+    if (_target != _present) _commit();
   }
 
   /// Where the root is on its path, or null for where its style puts it.
@@ -752,7 +795,7 @@ final class _ProtoPresenceState extends State<ProtoPresence>
     WidgetsBinding.instance
       ..addPostFrameCallback((_) {
         final waits = widget.interrupt == 'wait';
-        if (mounted && !_moving && (waits || _target == widget.present)) {
+        if (mounted && !_moving && (waits || _target == _present)) {
           _rest();
         }
       })
@@ -1404,4 +1447,20 @@ class _ProtoContextMenuInputState extends State<ProtoContextMenuInput> {
       ),
     ),
   );
+}
+
+/// Requests to line up a part of the surface with a part of its anchor. A surface stands only
+/// beside its anchor here, so each request is answered once the action that made it is over.
+final class ProtoTargetAlignment {
+  int _latest = 0;
+
+  /// A later request, or a withdrawal, takes the place of one without an answer so far.
+  void ask(void Function() unavailable) {
+    final own = ++_latest;
+    scheduleMicrotask(() {
+      if (own == _latest) unavailable();
+    });
+  }
+
+  void withdraw() => _latest++;
 }

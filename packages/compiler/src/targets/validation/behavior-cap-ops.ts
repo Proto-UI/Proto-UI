@@ -525,6 +525,8 @@ export function checkCapCallStmt(
     if (!family || !caps.some((c) => c.kind === 'positioning' && c.meta?.targetAlignment))
       state.fail('ir-shape', stmt.source, 'Undeclared positioning.targetAlignment.');
     if (!args.length) return;
+    // A host that lines up nothing keeps only that it was asked.
+    if (args.length === 1 && stmt.args[0]!.kind === 'lit' && args[0] === 'bool') return;
     if (args.length < 13 || args.length > 16)
       state.fail('ir-shape', stmt.source, 'Invalid targetAlignment arity.');
     const inline = stmt.args[args.length - 1];

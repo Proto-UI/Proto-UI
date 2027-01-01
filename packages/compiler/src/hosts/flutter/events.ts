@@ -293,21 +293,24 @@ export function wrapLocalEvents(
     tree = call(name(fw('MouseRegion')), [...mouseArgs, named('child', tree)]);
   }
   if (hasViewEpoch) {
-    tree = call(name(host.support('ProtoViewEpoch')), [
-      named('key', name(viewKey)),
-      named('onMounted', name(beginView)),
-      ...(ctx.body.mounted?.length
+    const told = (key: string, actions: readonly string[] = []) =>
+      actions.length
         ? [
-            named('onCommitted', {
+            named(key, {
               kind: 'closure',
-              body: ctx.body.mounted.map((fnId) => ({
+              body: actions.map((fnId) => ({
                 kind: 'if',
                 cond: bin('&&', name('mounted'), name(ctx.viewMounted)),
                 then: [{ kind: 'expr', expr: lowered.actionCall(fnId) }],
               })),
             }),
           ]
-        : []),
+        : [];
+    tree = call(name(host.support('ProtoViewEpoch')), [
+      named('key', name(viewKey)),
+      named('onMounted', name(beginView)),
+      ...told('onCommitted', ctx.body.mounted),
+      ...told('onUpdated', ctx.body.updated),
       named('onUnmounted', name(endView)),
       ...(detachInputs ? [named('onDetached', name(detachInputs))] : []),
       named('child', tree),

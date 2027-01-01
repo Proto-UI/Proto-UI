@@ -1154,6 +1154,30 @@ const callbackSetup = `
   changes.subscribe((run, value) => run.set(label, run.get(label) + '/' + value));
   def.lifecycle.onCreated(publish);`;
 
+const settledSetup = `
+  const held = def.state.define<{ kind: 'none' } | { kind: 'some'; value: string }>('held', {
+    initialize: () => ({ kind: 'some', value: 'start' }),
+  });
+  const show = (run: ActionContext) => {
+    const now = run.get(held);
+    run.set(label, run.get(label) + (now.kind === 'some' ? now.value : '-'));
+  };
+  const step = (run: ActionContext, mode: string, value: string) => {
+    if (mode !== 'keep') run.set(held, { kind: 'none' });
+    if (value !== '') run.set(held, { kind: 'some', value });
+    show(run);
+  };
+  def.lifecycle.onCreated(def.action('steps', run => {
+    step(run, 'keep', '');
+    step(run, 'clear', '');
+    // Known here, and open again once a test that only the run can answer has set it.
+    if (run.get(label) === 'start-') run.set(held, { kind: 'some', value: 'again' });
+    show(run);
+    if (run.get(label) === 'never') run.set(held, { kind: 'none' });
+    show(run);
+    step(run, 'clear', 'last');
+  }));`;
+
 test('date.format validates operand count, types and the closed set of date options', () => {
   const component = produceOperations(formatSetup);
   for (const change of [
@@ -1184,17 +1208,21 @@ test('date.format validates operand count, types and the closed set of date opti
 });
 
 test('all Web targets execute UTC formatting and ordered late subscriptions in one segment', async (t) => {
+  // What a constant argument settles is known at once, until a test of the run opens it again.
+  const constant = produceOperations(settledSetup);
   const ir = produceOperations(formatSetup + callbackSetup);
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
   for (const [target, emit] of Object.entries(emitters)) {
     const compiled = emit(ir);
-    typecheckNativeModule([compiled], target);
+    const settled = emit(constant);
+    assert.doesNotMatch(settled, /["'](keep|clear)["']/);
+    typecheckNativeModule([compiled, settled], target);
     const trace = await inputTraces(
       browser,
       target,
       'Operations',
-      { compiled },
+      { compiled, settled },
       async ({ target, name }) => {
         const { createElement, createRoot, flushSync, createApp, nextTick, Vue } = window.consumer;
         const Part = window.consumer[name];
@@ -1203,7 +1231,7 @@ test('all Web targets execute UTC formatting and ordered late subscriptions in o
           const root = createRoot(host);
           flushSync(() => root.render(createElement(Part)));
           // React renders what an effect set in a task of its own; a busy machine runs it late.
-          for (let frame = 0; frame < 120 && !host.textContent.includes('/Thursday'); frame++)
+          for (let frame = 0; frame < 120 && !/\/Thursday|last/.test(host.textContent); frame++)
             await new Promise(requestAnimationFrame);
         } else if (target === 'vue2') {
           new Vue({ render: (h) => h(Part) }).$mount(
@@ -1214,8 +1242,9 @@ test('all Web targets execute UTC formatting and ordered late subscriptions in o
           createApp(Part).mount(host);
           await nextTick();
         } else {
-          customElements.define('test-operations', Part);
-          const el = host.appendChild(document.createElement('test-operations'));
+          const tag = `test-operations-${crypto.randomUUID()}`;
+          customElements.define(tag, Part);
+          const el = host.appendChild(document.createElement(tag));
           await Promise.resolve();
           return (el.shadowRoot ?? el).textContent;
         }
@@ -1224,6 +1253,7 @@ test('all Web targets execute UTC formatting and ordered late subscriptions in o
     );
     const day = 'ThursdayThursday';
     assert.equal(trace.compiled, `${day}${day}!/${day}!`, target);
+    assert.equal(trace.settled, 'start-againagainlast', target);
   }
 });
 

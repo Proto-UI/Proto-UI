@@ -417,7 +417,8 @@ const flutter = {
       align: ['start', 'center', 'end'],
       strategy: ['fixed'],
     },
-    metadata: [],
+    unexpressedAlignment: 'Flutter does not size a surface around the target.',
+    metadata: ['targetAlignment'],
     callback: 'none',
     unexpressed: [
       { input: 'arrowWidth', reason: FLUTTER_NO_ARROW },
@@ -593,6 +594,8 @@ const flutter = {
       option: 'Flutter Semantics has no option role.',
       tree: 'Flutter Semantics has no tree role.',
       treeitem: 'Flutter Semantics has no treeitem role.',
+      combobox: 'Flutter names a combobox role that its own checks refuse in every tree.',
+      tooltip: 'Flutter names a tooltip role that its own checks refuse in every tree.',
     },
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
     metadataValues: {

@@ -37,8 +37,6 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((props, ref) => {
                 Data1
             ] | undefined;
             const role = name(performance.now());
-            const state: string = "label";
-            const action: string = "activate";
             const parts = $part_fam_0.partsOf("member");
             const selected = parts.filter($p => $p().label() === "x");
             const index = parts.findIndex($p => $p().label() === "x");

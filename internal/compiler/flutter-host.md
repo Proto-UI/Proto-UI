@@ -141,3 +141,11 @@ Positioning without an overlay or without an anchor is refused. `portal` and the
 - One part inside another is asked first. The outer one hears a right press or a key that the inner one does not take, but no long press.
 - A long press is no press: the part does not also run its `press.commit`, even when it declines the request. The Web keeps the click of a declined one.
 - A request that has to wait behind a running action counts as declined.
+
+### The content of a Select
+
+- A layer can open before its presence: `ProtoPresence(early:)` lets the root stand, unseen by the style of the part, so that it can be measured.
+- `controls.enter`, `leave` and `complete` lead the phases (`ProtoPresenceControls`). The target that an action chose holds until `present` changes. Without a mounted part they do nothing.
+- Target alignment is a warning. Each request is answered `unavailable` with the reason `unsupported-host`, once the action that asked is over. A Select in the mode `auto` then opens beside its trigger, and `item-aligned` stays closed. The middle end drops the operands that no native host reads.
+- `onUpdated` runs after a frame in which the mounted part was built again.
+- The `combobox` and `tooltip` roles are warnings: Flutter names both, but its own debug checks refuse them in every tree.
