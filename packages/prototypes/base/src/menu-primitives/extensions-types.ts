@@ -1,4 +1,5 @@
-import type { ActionContext, AnatomyFamily, ContextKey } from '@proto.ui/core/authoring';
+import type { AnatomyFamily, ContextKey } from '@proto.ui/core/authoring';
+import type { MenuExtensionsEnv } from './extensions-item-helpers';
 import type {
   AsHookCaller,
   ExposeEvent,
@@ -129,7 +130,7 @@ export type MenuRadioItemAsHookContract = {
 export type MenuSubOpenRequest = Readonly<{
   open: boolean;
   reason: string;
-  focusReason: MenuExtensionFocusReason | null;
+  focusReason: MenuExtensionFocusReason;
   entry?: 'first' | 'last' | null;
 }>;
 
@@ -147,7 +148,7 @@ export type MenuSubExposes = {
   openChange: ExposeEvent<{
     open: boolean;
     reason: string | null;
-    focusReason: MenuExtensionFocusReason | null;
+    focusReason: MenuExtensionFocusReason;
   }>;
 };
 export type MenuSubAsHookContract = {
@@ -198,25 +199,10 @@ export type MenuSubContentAsHookContract = {
   state: { open: State<boolean> };
 };
 
-export type MenuExtensionsConfig<ParentCtx extends Record<string, any>> = {
-  slug: string;
-  family: AnatomyFamily<any>;
-  parentContext: ContextKey<ParentCtx>;
-  panelContext?: ContextKey<{ value: string; open: boolean }>;
-  /** The context of the submenus, for a family that declares it. */
-  subContext?: ContextKey<MenuSubContext>;
-  isParentOpen: (ctx: ParentCtx, panel: { value: string; open: boolean } | null) => boolean;
-  isParentDisabled: (ctx: ParentCtx) => boolean;
-  requestParentClose: (
-    run: ActionContext,
-    reason: string,
-    focusReason: MenuExtensionFocusReason
-  ) => void;
-  useParentCollection?: boolean;
-  focusableWhenDisabled?: boolean;
-  parentHandlesSubmenuArrowRight?: boolean;
-  parentHandlesSubmenuArrowLeft?: boolean;
-};
+export type MenuExtensionsConfig = Pick<
+  MenuExtensionsEnv,
+  'family' | 'parent' | 'counted' | 'focusableWhenDisabled' | 'arrowsInParent'
+> & { slug: string };
 
 export type MenuExtensionsProtocol = {
   groupScopeFamily: AnatomyFamily<any>;

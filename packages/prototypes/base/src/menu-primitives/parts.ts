@@ -27,16 +27,6 @@ export function invoke<T>(part: MenuPart | undefined, name: string, ...args: unk
   return part?.getExpose<(...args: unknown[]) => T>(name)?.(...args);
 }
 
-// 焦点请求在关闭状态提交后送达，避免被离场中的内容覆盖。
-export function restoreTrigger(
-  run: ActionContext,
-  family: MenuFamily,
-  reason: 'keyboard' | 'pointer' | 'programmatic'
-) {
-  const trigger: PartView<{ focusSelf: true }> | undefined = parts(run, family, 'trigger')[0];
-  trigger?.focusSelf({ reason });
-}
-
 export function focused(part: MenuPart) {
   return part.getExpose<{ get(): boolean }>('focused')?.get() === true;
 }
