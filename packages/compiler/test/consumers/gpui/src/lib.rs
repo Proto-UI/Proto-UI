@@ -20,6 +20,7 @@ pub mod focused_badge;
 pub mod generated_empty;
 pub mod geometry_exact;
 pub mod geometry_later;
+pub mod chat_box;
 pub mod dual_scroll;
 pub mod horizontal_scroll;
 pub mod handwritten_badge;

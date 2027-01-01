@@ -115,15 +115,17 @@ The target description lists each such fact with the one role that works without
 
 A surface with one axis that nothing reads or moves is a `SingleChildScrollView`. Every other one imports `proto_scroll.dart`, which an application adds beside `proto_support.dart`.
 
-- `ProtoScrollLine` is a surface with one axis that gives its facts or is moved. A smooth `moveTo` takes 300 ms, and none when the platform turns animations off.
+- `ProtoScrollLine` is a surface with one axis that gives its facts, is moved, follows its end or keeps its anchor. A smooth `moveTo` takes 300 ms, and none when the platform turns animations off.
 - `ProtoScroll` moves its content any way with one drag. The content is as wide as the surface, or as its widest unbreakable part. A child that builds itself for its width, such as a `LayoutBuilder`, takes the width of the surface.
 - The style of the part lies around the surface and does not scroll.
 - Arrow keys, Page Up, Page Down, Home and End move a surface with two axes while it has the focus itself, by the steps of GPUI. A field inside keeps its keys.
+- With `follow: 'end'` the surface is at its end in the same frame that lays out the new content.
+- With `preserveAnchor` the first of the rows may change. The surface then moves by what came before the old first row, in the same frame. The rows need keys, as anywhere in Flutter, and may come from the slot.
 - `scrolling` ends 120 ms after the last movement, as on the Web and GPUI.
 - `createAnatomyFamily({ scrollbars })` names the parts that draw the scrollbars. Each part is generated alone, so its library states its place as a fact of the family, with no search at run time.
 - A thumb is as long as the share that shows, at least 18 pixels. It keeps the point where it was taken, and is gone when there is nothing to scroll.
 - A scrollbar leaves the corner to the other one: `var(--proto-ui-scroll-track-end-inset,0px)` reaches the resolver of the application as the measured thickness.
-- Without `chrome`, or with `projection: 'system'`, the platform shows its own scrollbars. `preserveAnchor` is refused.
+- Without `chrome`, or with `projection: 'system'`, the platform shows its own scrollbars.
 
 ## Overlays
 

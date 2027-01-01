@@ -557,7 +557,10 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
         f.createNewExpression(
           id(imports.add('@proto.ui/compiler/support/viewport', 'ScrollSurface')),
           undefined,
-          [functionArrow([], block(followed.latest()))]
+          [
+            functionArrow([], block(followed.latest())),
+            ...(scroll.meta?.follow ? [f.createTrue()] : []),
+          ]
         )
       )
     );
@@ -578,7 +581,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
           call(member(surface, 'attach'), [
             id(rootName),
             id(signalName),
-            ...(scroll.meta?.publish ? [scrollFactsListener(ctx, scroll.meta.publish)] : []),
+            ...(scroll.meta?.publish ? [scrollFactsListener(ctx, scroll)] : []),
           ])
         ),
       ],

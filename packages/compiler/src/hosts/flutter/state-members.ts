@@ -463,7 +463,10 @@ export function appendPartAndContextFields(
       ...(handle ? { late: true } : {}),
       final: true,
       name: field,
-      init: call(name(type), axis ? [axis] : []),
+      init: call(name(type), [
+        ...(axis ? [axis] : []),
+        ...(scroll?.meta?.follow ? [named('follows', { kind: 'bool', value: true })] : []),
+      ]),
     });
   }
   if (hasViewEpoch) {

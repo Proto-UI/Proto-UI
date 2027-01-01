@@ -149,6 +149,7 @@ mod __pui_generated {
                 let scroll = p::scroll::ProtoScroll::new(p::scroll::ScrollConfig {
                     axis: p::scroll::ScrollAxis::Vertical,
                     preserve_anchor: true,
+                    follow: false,
                 });
                 Self::__pui_observe_release(cx);
                 let mut owner = Self {
@@ -334,6 +335,7 @@ mod __pui_generated {
             self.scroll.publish(p::scroll::ScrollConfig {
                 axis: p::scroll::ScrollAxis::Vertical,
                 preserve_anchor: true,
+                follow: false,
             });
         }
 

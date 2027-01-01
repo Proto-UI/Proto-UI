@@ -15,7 +15,7 @@ import {
 } from '../../capabilities.ts';
 import {
   viewNodes,
-  SCROLL_FACTS,
+  scrollFacts,
   walkStmts,
   type CapabilityUse,
   type ComponentBody,
@@ -218,11 +218,14 @@ export function validateBodyCapabilities(
         shapeFail('Scroll surface options require mode both.');
       else if (cap.mode === undefined && body.capabilities.some((c) => c.kind === 'window'))
         shapeFail('A window requires a scroll axis that stays.');
+      if (cap.meta?.follow && (cap.meta.follow !== 'end' || !cap.mode || cap.mode === 'both'))
+        shapeFail('A surface that follows its end requires one axis that stays.');
       if (cap.meta?.publish !== undefined) {
         const pub = actionRef(cap.meta.publish, cap.source);
+        const facts = scrollFacts(cap);
         if (
-          pub.params.length !== SCROLL_FACTS.length ||
-          pub.params.some((p, i) => p.type !== SCROLL_FACTS[i]![1])
+          pub.params.length !== facts.length ||
+          pub.params.some((p, i) => p.type !== facts[i]![1])
         )
           fail('type-mismatch', cap.source, 'The scroll publisher requires one complete snapshot.');
         privatePublishers.set(cap.meta.publish, { kind: 'scroll', source: cap.source });

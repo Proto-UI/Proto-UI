@@ -273,8 +273,8 @@ const CAPABILITY_ROWS = {
     inputs: { mode: 'text', preserveAnchor: 'bool' },
     modes: ['vertical', 'horizontal', 'both'],
     modeInput: ['horizontal', 'vertical'],
-    sourceOptions: ['chrome'],
-    metadata: { publish: 'text', chrome: 'record' },
+    sourceOptions: ['chrome', 'follow'],
+    metadata: { publish: 'text', chrome: 'record', follow: 'text' },
     policies: { projection: ['auto', 'system', 'composed'] },
   },
   window: {

@@ -28,7 +28,7 @@ import {
 import { defineCallbacks } from './callbacks.ts';
 import { focusScopeViewHandle, overlayViewHandle } from './capabilities.ts';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
-import { SCROLL_FACTS, INPUT_EVENTS, inputFields, lookupDataType } from '../ir.ts';
+import { scrollFacts, INPUT_EVENTS, inputFields, lookupDataType } from '../ir.ts';
 import type * as IR from '../ir.ts';
 import {
   DEF_FNS,
@@ -903,11 +903,23 @@ function defScrollSurface(
       },
     };
   }
+  const follow = pick(options, 'follow');
+  if (follow !== undefined) {
+    const mode = pick(options, 'mode');
+    if (follow !== 'end' || (mode !== 'horizontal' && mode !== 'vertical'))
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'capability-input',
+        host.at(options, 'follow', site),
+        'scroll.follow is end and needs a mode that stays.'
+      );
+    meta = { follow: 'end' };
+  }
   const cap = host.lowerCap(comp, 'scroll', site, options, meta);
   const result: Record<string, unknown> = {};
   const horizontal: Record<string, unknown> = {};
   const vertical: Record<string, unknown> = {};
-  const entries = SCROLL_FACTS.map(([key, type]) => {
+  const entries = scrollFacts(cap).map(([key, type]) => {
     const name = key.replace('.', '_');
     const binding = { id: comp.nextId(`scroll_${name}`), name, type, source };
     const handle = host.handle({ kind: 'state', id: binding.id, type });
@@ -923,18 +935,23 @@ function defScrollSurface(
     vertical: host.run.obj(vertical),
   };
   if (cap.mode === 'both') return host.run.obj(facts);
-  const setupOnly = (site: ts.CallExpression) =>
-    rejectSource(
-      DIAGNOSTIC_CODES.capabilityInput,
-      'scroll-setup',
-      site,
-      'scroll.moveTo is not supported during setup; use it from an action or event handler.'
-    );
-  const moveTo = host.handle(
-    { kind: 'scroll-move', cap },
-    host.authFn('scroll.moveTo', setupOnly)
-  );
-  return host.run.obj({ ...facts, moveTo });
+  const command = (op: IR.ScrollCommand) => {
+    const setupOnly = (site: ts.CallExpression) =>
+      rejectSource(
+        DIAGNOSTIC_CODES.capabilityInput,
+        'scroll-setup',
+        site,
+        `scroll.${op} is not supported during setup; use it from an action or event handler.`
+      );
+    return host.handle({ kind: 'scroll-command', op, cap }, host.authFn(`scroll.${op}`, setupOnly));
+  };
+  return host.run.obj({
+    ...facts,
+    moveTo: command('moveTo'),
+    ...(cap.meta?.follow
+      ? { toEnd: command('toEnd'), pauseFollowing: command('pauseFollowing') }
+      : {}),
+  });
 }
 
 /** The entries of the authored `availableLayout` record under the names of their inputs. */
@@ -1395,7 +1412,7 @@ function defCall(
   if (path === 'meta.preference') return defMetaPreference(host, comp, a, site);
   if (ns === 'view' && method === 'scroll') {
     const both = pick(a[0], 'mode') === 'both';
-    for (const option of both ? ['preserveAnchor'] : ['chrome', 'projection']) {
+    for (const option of both ? ['preserveAnchor', 'follow'] : ['chrome', 'projection']) {
       if (pick(a[0], option) !== undefined)
         rejectSource(
           DIAGNOSTIC_CODES.capabilityInput,

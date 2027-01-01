@@ -214,6 +214,7 @@ export type {
   PresencePathEnd,
   PresenceViewHandle,
   ScrollViewHandle,
+  FollowingScrollViewHandle,
   AnatomyDefinition,
   AnatomyCardinality,
   AnatomyFamilySpec,
@@ -2578,10 +2579,29 @@ function createAuthoringOwner(
               scroll.follow(now.axis, now.preserveAnchor);
             }
           );
-        return createScrollViewHandle(scroll.getSurface(), facts, (position, smooth) => {
-          if (!acting) throw new Error('[Authoring] scroll.moveTo requires an action');
-          // After the writes of the action, and along the axis that they chose.
-          acting(() => scroll.moveTo(axisOf(readView(new Map(), () => true)), position, smooth));
+        // After the writes of the action.
+        const later = (name: string, effect: Effect) => {
+          if (!acting) throw new Error(`[Authoring] scroll.${name} requires an action`);
+          acting(effect);
+        };
+        const surface = scroll.getSurface();
+        const handle = createScrollViewHandle(surface, facts, (position, smooth) =>
+          // Along the axis that the action chose.
+          later('moveTo', () =>
+            scroll.moveTo(axisOf(readView(new Map(), () => true)), position, smooth)
+          )
+        );
+        if (options.follow === undefined) return handle;
+        const state = fact(surface.endFollow.state);
+        const following = make<DerivedHandle<boolean>>();
+        // Before its first layout the surface is about to go to its end.
+        derivations.set(following, (read: ReadContext) => read.get(state) !== 'paused');
+        return Object.freeze({
+          ...handle,
+          atEnd: fact(surface[mode as ScrollAxis].atEnd),
+          following,
+          toEnd: () => later('toEnd', () => scroll.toEnd()),
+          pauseFollowing: () => later('pauseFollowing', () => scroll.pauseFollowing()),
         });
       },
       window(options) {

@@ -1,7 +1,7 @@
 /** Lower declared host-domain handles into ordinary state and publishing actions. */
 import {
   walkStmts,
-  SCROLL_FACTS,
+  scrollFacts,
   capabilityOf,
   numberBits,
   type Behavior,
@@ -239,7 +239,7 @@ function lowerBody<T extends ComponentBody>(body: T): Omit<T, 'domains'> {
       const scroll = cap as CapabilityUse<'scroll'>;
       const bindings = domain.entries.map((entry) => entry.binding);
       bindings.forEach((binding, index) => {
-        const value = SCROLL_FACTS[index]![2];
+        const value = scrollFacts(scroll)[index]![2];
         addState(
           binding,
           typeof value === 'number'

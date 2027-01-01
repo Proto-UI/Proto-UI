@@ -732,6 +732,7 @@ export function gpuiScrollConfigExpr(
         name: 'preserve_anchor',
         value: scroll.preserveAnchor ? b.value(scroll.preserveAnchor, at).e : rBool(false),
       },
+      { name: 'follow', value: rBool(scroll.follow) },
     ],
   };
 }

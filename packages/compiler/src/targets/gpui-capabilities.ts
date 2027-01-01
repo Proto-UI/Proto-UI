@@ -5,7 +5,13 @@
  */
 import type { CapabilityKind } from '../capabilities.ts';
 import { isRecordOf } from './axis-sample.ts';
-import { lookupDataType, type Behavior, type DataType, type ValueType } from '../ir.ts';
+import {
+  lookupDataType,
+  SCROLL_COMMAND_OPS,
+  type Behavior,
+  type DataType,
+  type ValueType,
+} from '../ir.ts';
 
 /** Capability realizations supported by the native GPUI Rust backend. */
 export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<CapabilityKind>([
@@ -97,7 +103,7 @@ export const GPUI_PART_COMMANDS: ReadonlySet<string> = new Set([
   'presence.enter',
   'presence.leave',
   'presence.complete',
-  'scroll.moveTo',
+  ...SCROLL_COMMAND_OPS,
 ]);
 
 /** Window-scoped pointer phases with a native GPUI global boundary route. */

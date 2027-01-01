@@ -776,6 +776,8 @@ export type AuthoringScroll = {
   /** What a surface with one axis follows at run time. */
   follow(axis: ScrollAxis, preserveAnchor: boolean): void;
   moveTo(axis: ScrollAxis, position: number, smooth: boolean): void;
+  toEnd(): void;
+  pauseFollowing(): void;
 };
 export type WindowSample = Stamped<{
   start: number;
@@ -850,6 +852,19 @@ export interface ScrollViewHandle extends ScrollSurfaceFacts {
       | ScrollSurfaceRequest
       | { kind: 'reveal'; axis: 'vertical'; family: CoreAnatomyFamily; part: PartView<{}> }
   ): ScrollSurfaceRequestOutcome;
+}
+/**
+ * A surface that stays at its end while its content grows. It stops when a person or `moveTo` leads
+ * it away, and goes on once it is back at the end.
+ */
+export interface FollowingScrollViewHandle extends ScrollViewHandle {
+  /** Whether the surface is within one pixel of its end. */
+  readonly atEnd: ReadHandle<boolean>;
+  readonly following: ReadHandle<boolean>;
+  /** Goes to the end without an animation and follows it again. */
+  toEnd(): void;
+  /** Stops without a move, until a person scrolls to the end or `toEnd` is called. */
+  pauseFollowing(): void;
 }
 export type { MaterialCandidate, MaterialIntent, MaterialSourceRequest };
 export type MaterialBackend = 'self-optical' | 'system-native' | 'browser-compositor';
@@ -1051,6 +1066,11 @@ export interface ViewDefinition {
     onSample: Handler<AxisSample>;
   }): void;
   scroll<R extends PartRoles, T>(options: DualAxisScrollOptions<R, T>): ScrollSurfaceFacts;
+  scroll(options: {
+    mode: ScrollAxis;
+    follow: 'end';
+    preserveAnchor?: BoolIn;
+  }): FollowingScrollViewHandle;
   scroll(options: { mode: InputVal<ScrollAxis>; preserveAnchor?: BoolIn }): ScrollViewHandle;
   window(options: {
     keys: ReadHandle<readonly string[]>;

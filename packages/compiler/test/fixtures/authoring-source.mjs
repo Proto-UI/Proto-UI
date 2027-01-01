@@ -38,7 +38,9 @@ export function authoredScrollSources() {
   assert.equal(scrollBox.status, 'produced', JSON.stringify(scrollBox.diagnostics));
   const horizontalScroll = authoredSource(file, 'HorizontalScroll', 'HorizontalScroll');
   assert.equal(horizontalScroll.status, 'produced', JSON.stringify(horizontalScroll.diagnostics));
-  return { scrollBox, horizontalScroll };
+  const chatBox = authoredSource(file, 'ChatBox', 'ChatBox');
+  assert.equal(chatBox.status, 'produced', JSON.stringify(chatBox.diagnostics));
+  return { scrollBox, horizontalScroll, chatBox };
 }
 
 export function authoredContextSource(publicName = 'LevelOwner', exportName = 'default') {

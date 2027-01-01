@@ -131,20 +131,60 @@ mixin _Watches<T extends StatefulWidget> on State<T> {
   }
 }
 
-/// Where a part asks its surface with one axis to go.
+/// What a part asks of its surface with one axis, and whether the surface follows its end.
 final class ProtoScrollMoves {
-  ProtoScrollMoves(this._axis);
+  ProtoScrollMoves(this._axis, {this.follows = false}) : _following = follows;
 
   /// The axis that the part chooses now. The surface follows it with the next frame.
   final String Function() _axis;
+
+  /// Whether the surface stays at its end while its content grows, until it is led away.
+  final bool follows;
+  bool _following, _paused = false;
   _ProtoScrollLineState? _surface;
   (String, double, bool)? _asked;
+
+  bool get following => _following;
+  bool get atEnd => _surface?._atEnd ?? true;
 
   /// Goes to [position], from 0 to 1. The last request waits until the surface has its place.
   void moveTo(double position, bool smooth) {
     final to = position.isFinite ? position.clamp(0.0, 1.0) : 0.0;
     _asked = (_axis(), to, smooth);
     _surface?._move();
+  }
+
+  /// Goes to the end and follows it again.
+  void toEnd() {
+    _asked = null;
+    _paused = false;
+    _following = follows;
+    _surface?._toEnd();
+  }
+
+  /// Stays here until a person scrolls to the end or [toEnd] is called.
+  void pauseFollowing() {
+    _paused = follows;
+    _following = false;
+    _surface?._tell();
+  }
+
+  /// The surface moved, or its layout changed, and is [atEnd] now or not.
+  void _hear(bool atEnd, {required bool byPerson, required bool moved}) {
+    if (!follows) return;
+    if (atEnd && (byPerson || !_paused)) {
+      _following = true;
+      _paused = false;
+    } else if (!atEnd && moved) {
+      _following = false;
+    }
+  }
+
+  void _leave() {
+    _surface = null;
+    _asked = null;
+    _paused = false;
+    _following = follows;
   }
 
   /// What was meant for another axis than [axis] is dropped.
@@ -159,6 +199,7 @@ class ProtoScrollLine extends StatefulWidget {
     super.key,
     required this.axis,
     this.moves,
+    this.preservesAnchor = false,
     this.onFacts,
     required this.child,
   });
@@ -166,6 +207,9 @@ class ProtoScrollLine extends StatefulWidget {
   /// `horizontal` or `vertical`.
   final String axis;
   final ProtoScrollMoves? moves;
+
+  /// Whether content that comes above leaves what shows where it is.
+  final bool preservesAnchor;
   final ProtoScrollFacts? onFacts;
   final Widget child;
 
@@ -175,14 +219,17 @@ class ProtoScrollLine extends StatefulWidget {
 
 class _ProtoScrollLineState extends State<ProtoScrollLine>
     with _Watches<ProtoScrollLine> {
-  late final _offset = ScrollController()..addListener(_moved);
-  (String, bool, ProtoScrollAxis)? _told;
+  late final _offset = _LineController(this)..addListener(_wentOn);
+  (String, bool, ProtoScrollAxis, bool, bool)? _told;
 
   /// Where the axis that is off now was left.
   double _left = 0;
 
   /// Whether the frame that lays the surface out along its new axis still comes.
   bool _turns = false;
+
+  /// What began the content at the last layout, and how far from its beginning it was.
+  (RenderBox, double)? _head;
 
   @override
   void initState() {
@@ -197,6 +244,7 @@ class _ProtoScrollLineState extends State<ProtoScrollLine>
     super.didUpdateWidget(old);
     widget.moves?._follow(widget.axis);
     if (old.axis == widget.axis || !_offset.hasClients) return;
+    _head = null;
     final at = _offset.position, left = _left;
     _left = at.hasPixels ? at.pixels : 0;
     at.correctPixels(left);
@@ -218,11 +266,7 @@ class _ProtoScrollLineState extends State<ProtoScrollLine>
   @override
   void dispose() {
     final moves = widget.moves;
-    if (identical(moves?._surface, this)) {
-      moves!
-        .._surface = null
-        .._asked = null;
-    }
+    if (identical(moves?._surface, this)) moves!._leave();
     _offset.dispose();
     super.dispose();
   }
@@ -235,6 +279,18 @@ class _ProtoScrollLineState extends State<ProtoScrollLine>
     return placed ? at : null;
   }
 
+  /// Within one pixel of the end, as on the Web.
+  bool get _atEnd {
+    final at = _placed;
+    return at == null || _range(at) - at.pixels <= 1;
+  }
+
+  void _wentOn() {
+    final at = _offset.position as _LinePosition;
+    widget.moves?._hear(_atEnd, byPerson: at.byPerson, moved: true);
+    _moved();
+  }
+
   void _move() {
     final at = _placed, asked = widget.moves?._asked;
     if (at == null || asked == null || _turns || asked.$1 != widget.axis)
@@ -245,17 +301,91 @@ class _ProtoScrollLineState extends State<ProtoScrollLine>
       unawaited(at.animateTo(to, duration: _glide, curve: Curves.easeOut));
     } else {
       at.jumpTo(to);
+      // A surface that is there already does not move, and may still follow its end or not.
+      widget.moves!._hear(_atEnd, byPerson: false, moved: true);
+      _tell();
     }
+  }
+
+  void _toEnd() {
+    final at = _placed;
+    if (at != null) at.jumpTo(_range(at));
+    _tell();
+  }
+
+  /// Where the surface lies in a layout that leaves [range] to scroll, before it is painted.
+  double _place(_LinePosition at, double range) {
+    final moves = widget.moves, last = _head;
+    final head = _head = widget.preservesAnchor ? _findHead(at) : null;
+    if (moves != null && moves.following) {
+      final there = at.viewportDimension > 0 && moves._asked == null;
+      return there ? math.max(at.pixels, range) : at.pixels;
+    }
+    if (last == null || head == null || at.glides || last.$1 == head.$1) {
+      return at.pixels;
+    }
+    // What began the content is further in now, so something came before it.
+    final now = _distance(last.$1, at);
+    return now == null ? at.pixels : at.pixels + math.max(0, now - last.$2);
+  }
+
+  /// The first of the rows that the content consists of.
+  (RenderBox, double)? _findHead(_LinePosition at) {
+    final content = at.content;
+    RenderObject? row = content;
+    while (row != null) {
+      RenderObject? first;
+      var count = 0;
+      row.visitChildren((child) {
+        first ??= child;
+        count++;
+      });
+      if (count != 1) {
+        row = first ?? row;
+        break;
+      }
+      row = first;
+    }
+    if (row is! RenderBox || identical(row, content)) return null;
+    final distance = _distance(row, at);
+    return distance == null ? null : (row, distance);
+  }
+
+  /// How far [row] is from where the text begins, or null when it is no longer in the content.
+  double? _distance(RenderBox row, _LinePosition at) {
+    final content = at.content;
+    RenderObject? up = row;
+    while (up != null && !identical(up, content)) up = up.parent;
+    if (up == null || content == null) return null;
+    final place = MatrixUtils.transformPoint(
+      row.getTransformTo(content),
+      Offset.zero,
+    );
+    return switch (at.axisDirection) {
+      AxisDirection.down || AxisDirection.up => place.dy,
+      AxisDirection.right => place.dx,
+      // From right to left the far side of the row serves as well: only its moves count.
+      AxisDirection.left => content.size.width - place.dx,
+    };
   }
 
   @override
   void _report() {
-    final onFacts = widget.onFacts;
-    if (onFacts == null || !_offset.hasClients) return;
-    final at = _offset.position;
+    if (!_offset.hasClients) return;
+    final at = _offset.position, moves = widget.moves;
     if (!at.hasPixels || !at.hasContentDimensions) return;
-    final now = (widget.axis, _moving != null, ProtoScrollAxis._of(at));
-    if (now == _told) return;
+    if (!(at as _LinePosition).glides) {
+      moves?._hear(_atEnd, byPerson: false, moved: false);
+    }
+    final onFacts = widget.onFacts;
+    final now = (
+      widget.axis,
+      _moving != null,
+      ProtoScrollAxis._of(at),
+      _atEnd,
+      moves?.following ?? false,
+    );
+    if (onFacts == null || now == _told) return;
     _told = now;
     const still = ProtoScrollAxis();
     final across = widget.axis == 'horizontal';
@@ -280,6 +410,107 @@ class _ProtoScrollLineState extends State<ProtoScrollLine>
           child: widget.child,
         ),
       );
+}
+
+class _LineController extends ScrollController {
+  _LineController(this._surface);
+  final _ProtoScrollLineState _surface;
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) => _LinePosition(
+    _surface,
+    physics: physics,
+    context: context,
+    oldPosition: oldPosition,
+  );
+}
+
+/// The offset of a surface that knows who moves it and has its place before it is painted.
+class _LinePosition extends ScrollPositionWithSingleContext {
+  _LinePosition(
+    this._surface, {
+    required super.physics,
+    required super.context,
+    super.oldPosition,
+  });
+  final _ProtoScrollLineState _surface;
+
+  /// Whether the last move came from a person.
+  bool byPerson = false;
+  bool _keyed = false;
+
+  bool get glides => activity is DrivenScrollActivity;
+
+  /// What the viewport shows a part of.
+  RenderBox? get content {
+    RenderBox? found;
+    final viewport = context.storageContext.findRenderObject();
+    void look(RenderObject at) {
+      if (at is RenderAbstractViewport) {
+        at.visitChildren((child) => found = child as RenderBox);
+      } else {
+        at.visitChildren(look);
+      }
+    }
+
+    if (viewport != null) look(viewport);
+    return found;
+  }
+
+  @override
+  bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
+    final to = _surface._place(this, math.max(0, maxScrollExtent));
+    if (to != pixels) correctPixels(to);
+    return super.applyContentDimensions(minScrollExtent, maxScrollExtent);
+  }
+
+  @override
+  void applyUserOffset(double delta) {
+    byPerson = true;
+    super.applyUserOffset(delta);
+  }
+
+  @override
+  void pointerScroll(double delta) {
+    byPerson = true;
+    super.pointerScroll(delta);
+  }
+
+  // The keys of the platform come here.
+  @override
+  Future<void> moveTo(
+    double to, {
+    Duration? duration,
+    Curve? curve,
+    bool? clamp,
+  }) {
+    _keyed = true;
+    try {
+      return super.moveTo(to, duration: duration, curve: curve, clamp: clamp);
+    } finally {
+      _keyed = false;
+    }
+  }
+
+  @override
+  Future<void> animateTo(
+    double to, {
+    required Duration duration,
+    required Curve curve,
+  }) {
+    byPerson = _keyed;
+    return super.animateTo(to, duration: duration, curve: curve);
+  }
+
+  @override
+  void jumpTo(double value) {
+    byPerson = _keyed;
+    super.jumpTo(value);
+  }
 }
 
 /// A surface whose content may be wider and taller than itself. A drag goes any way.
