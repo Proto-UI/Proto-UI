@@ -260,11 +260,11 @@ function inferExprType(
       right = checkExprType(state, e.right, scope, src);
     const texts = isTextType(state, left) && isTextType(state, right);
     if (e.op === 'eq' || e.op === 'neq') {
-      if (state.context.partTypes.has(left) || state.context.partTypes.has(right))
+      if (state.context.resultTypes.has(left) || state.context.resultTypes.has(right))
         state.context.fail(
           'type-mismatch',
           src,
-          'Anatomy parts have no equality. Compare a state they expose.'
+          'Anatomy parts and records of them have no equality. Compare a state they expose.'
         );
       if (e.operandType !== undefined) {
         state.context.checkType(e.operandType, src);

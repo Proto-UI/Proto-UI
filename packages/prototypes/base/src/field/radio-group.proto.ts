@@ -28,6 +28,7 @@ export const asFieldRadioGroup: AsHook<RadioGroupRootHookResult> =
           value: group.value,
           // The group decides which of its items takes the focus.
           focus: group.focusSelf,
+          reset: group.resetValue,
           initialValue: group.initialValue,
           focused: group.focused,
           composing: def.derive<boolean>('radioComposing', () => false),

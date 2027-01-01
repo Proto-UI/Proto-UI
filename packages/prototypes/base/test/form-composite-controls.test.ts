@@ -96,7 +96,6 @@ it('Form implicit Enter submits a focused single editor but ignores composition,
   }
   input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, composed: true }));
   await flush();
-  expect(control.getExposes().__implicitSubmitEligible()).toBe(false);
   input.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true })
   );

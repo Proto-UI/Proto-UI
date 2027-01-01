@@ -1135,9 +1135,9 @@ export function lowerBody(
         fail(key, node!, `${message} Use a literal or an already evaluated constant.`);
       return value;
     },
-    namedState: (dt, call) => {
+    namedState: (dt, call, at = 0) => {
       const stateName = env.staticName(
-        call.arguments[0],
+        call.arguments[at],
         'producer/anatomy',
         call,
         'Anatomy state name must be known at compile time.'

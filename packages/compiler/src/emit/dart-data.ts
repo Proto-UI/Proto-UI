@@ -129,6 +129,8 @@ export class DartData {
     if (dt.kind === 'text-list') return { name: 'List', args: [{ name: 'String' }] };
     if (dt.kind === 'number-list') return { name: 'List', args: [{ name: 'double' }] };
     if (dt.kind === 'plain') return { name: 'Object', nullable: true };
+    if (dt.kind === 'plain-record')
+      return { name: 'Map', args: [{ name: 'String' }, { name: 'Object', nullable: true }] };
     if (dt.kind !== 'record' && dt.kind !== 'tagged') return { name: 'String' };
     const foreign = this.#foreign.type?.(t);
     if (foreign) return foreign;

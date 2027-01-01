@@ -49,6 +49,8 @@ export interface UnitValidationContext {
   readonly families: ReadonlyMap<string, AnatomyFamilyIR>;
   readonly recordFields: ReadonlyMap<ValueType, ReadonlyMap<string, ValueType>>;
   readonly partTypes: ReadonlySet<ValueType>;
+  /** `partTypes`, and what holds a record of plain values: a result or a payload, never kept. */
+  readonly resultTypes: ReadonlySet<ValueType>;
   readonly keyMap: ReadonlyMap<string, Binding>;
   readonly externs: ReadonlyMap<string, ExternIR>;
   readonly externalCount: number;
@@ -90,6 +92,7 @@ export function validateTypesAndExterns(
   const dtOf = (t?: ValueType) => (t ? lookupDataType(ir.types, t) : undefined);
   const recordFields = new Map<ValueType, ReadonlyMap<string, ValueType>>();
   const partTypes = new Set<ValueType>();
+  const resultTypes = new Set<ValueType>();
   const isText = (t: ValueType): boolean => t === 'text' || dtOf(t)?.kind === 'text-literal';
   const checkPrior = (t: ValueType, before: number, src: SourceSpan | undefined): void => {
     if (
@@ -125,6 +128,7 @@ export function validateTypesAndExterns(
         'text-list',
         'number-list',
         'plain',
+        'plain-record',
         'part',
         'parts',
       ].includes(dt.kind)
@@ -138,9 +142,11 @@ export function validateTypesAndExterns(
       );
     // An admission is a local result, never a transportable binding.
     let containsPart = dt.kind === 'part' || dt.kind === 'parts' || dt.kind === 'admission';
+    let transient = dt.kind === 'plain-record';
     if (dt.kind === 'presence' || dt.kind === 'nullable' || dt.kind === 'optional') {
       checkPrior(dt.value, i, dt.source);
       containsPart = partTypes.has(dt.value);
+      transient = resultTypes.has(dt.value);
     } else if (dt.kind === 'record') {
       const fields = new Map<string, ValueType>();
       for (const f of dt.fields) {
@@ -151,6 +157,7 @@ export function validateTypesAndExterns(
           reject('ir-shape', f.source, 'Invalid optional field.');
         fields.set(f.name, f.type);
         containsPart ||= partTypes.has(f.type);
+        transient ||= resultTypes.has(f.type);
       }
       recordFields.set(`data:${i}`, fields);
     } else if (dt.kind === 'tagged') {
@@ -175,9 +182,11 @@ export function validateTypesAndExterns(
             `Payload would overwrite discriminant ${dt.discriminant}.`
           );
         containsPart ||= partTypes.has(arm.payload);
+        transient ||= resultTypes.has(arm.payload);
       }
     }
     if (containsPart) partTypes.add(`data:${i}`);
+    if (containsPart || transient) resultTypes.add(`data:${i}`);
   });
 
   const externs = new Map<string, ExternIR>();
@@ -221,6 +230,7 @@ export function validateTypesAndExterns(
     families,
     recordFields,
     partTypes,
+    resultTypes,
     keyMap,
     externs,
     externalCount,
@@ -241,7 +251,7 @@ export function validateBodyBindings(
   fail: BodyFail,
   options: ValidateOptions
 ): BodyValidationContext {
-  const { partTypes, keyMap, dtOf, isText, unwrapPres } = unit;
+  const { partTypes, resultTypes, keyMap, dtOf, isText, unwrapPres } = unit;
   const domainBindings: Binding[] = [];
   const isRepeatedDomain = repeatCheck();
   for (const domain of body.domains ?? []) {
@@ -404,13 +414,13 @@ export function validateBodyBindings(
     const key =
       keyMap.get(provided.key) ??
       fail('unknown-binding', provided.source, `Unknown context key ${provided.key}.`);
-    if (partTypes.has(pureRef(provided.fn, provided.source, key.type).binding.type))
+    if (resultTypes.has(pureRef(provided.fn, provided.source, key.type).binding.type))
       fail('type-mismatch', provided.source, 'Context provider cannot expose part.');
   }
   const sourceOf = (id: string): SourceSpan => fns.get(id)?.binding.source ?? body.source;
   for (const projection of body.projections) {
     const fn = pureRef(projection.fn, sourceOf(projection.fn));
-    if (partTypes.has(fn.binding.type))
+    if (resultTypes.has(fn.binding.type))
       fail(
         'type-mismatch',
         fn.binding.source,
@@ -445,7 +455,7 @@ export function validateBodyBindings(
     const fn = actionRef(action.fn, sourceOf(action.fn));
     if (action.disposed !== undefined && !matchesFallback(action.disposed, fn.binding.type))
       fail('type-mismatch', fn.binding.source, `Invalid disposed fallback for ${action.name}.`);
-    if (partTypes.has(fn.binding.type) || someParameter(fn, (type) => partTypes.has(type)))
+    if (partTypes.has(fn.binding.type) || someParameter(fn, (type) => resultTypes.has(type)))
       fail('type-mismatch', fn.binding.source, `Public action ${action.name} cannot expose part.`);
   }
   for (const created of body.created) actionRef(created, sourceOf(created), true);
@@ -459,7 +469,7 @@ export function validateBodyBindings(
     fail('ir-shape', body.source, 'Omit connections when empty.');
 
   for (const p of body.props) {
-    if (partTypes.has(p.type))
+    if (resultTypes.has(p.type))
       fail('type-mismatch', p.source, `Public prop ${p.name} cannot expose part.`);
     if (
       p.options !== undefined &&
@@ -538,6 +548,13 @@ export function validateBodyBindings(
       }
     }
   }
+  for (const { binding } of body.fields)
+    if (resultTypes.has(binding.type))
+      fail(
+        'type-mismatch',
+        binding.source,
+        `State ${binding.name} cannot hold a part or a record.`
+      );
   for (const s of body.signals)
     if (partTypes.has(s.type))
       fail('type-mismatch', s.source, `Public signal ${s.name} cannot expose part.`);

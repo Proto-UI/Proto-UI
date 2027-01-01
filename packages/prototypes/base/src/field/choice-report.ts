@@ -70,6 +70,7 @@ export interface CheckedFieldFacts {
   proposals: StateHandle<number>;
   proposedFrom: StateHandle<boolean>;
   activate: ActionHandle<[], void>;
+  resetValue: ActionHandle<[], boolean>;
 }
 
 /** Makes a part that is on or off the control of the Field around it. */
@@ -94,6 +95,7 @@ export function setupCheckedFieldControl<Part extends CheckedFieldFacts>(
       disabled: props.disabled,
       readOnly: props.readOnly,
       required: props.required,
+      reset: part.resetValue,
     },
     policy
   );

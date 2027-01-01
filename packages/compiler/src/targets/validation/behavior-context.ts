@@ -19,7 +19,13 @@ import type { UnitValidationContext } from './types-and-bindings.ts';
 
 export interface BehaviorValidationContext extends Pick<
   UnitValidationContext,
-  'externs' | 'families' | 'recordFields' | 'partTypes' | 'checkBinding' | 'checkDeclaration'
+  | 'externs'
+  | 'families'
+  | 'recordFields'
+  | 'partTypes'
+  | 'resultTypes'
+  | 'checkBinding'
+  | 'checkDeclaration'
 > {
   expanded?: boolean;
   realized?: boolean;

@@ -38,6 +38,9 @@ export type DataShape =
   | { readonly enum: readonly string[] };
 /** Any value of a form. */
 export type PlainValue = string | number | boolean | readonly string[] | readonly number[] | null;
+
+/** Plain values by name, as a Form gives them to the application. */
+export type PlainRecord = Readonly<Record<string, PlainValue>>;
 export interface DataOperations {
   /** Lets a value of one kind stand where any value of a form may stand. */
   of(value: PlainValue): PlainValue;
@@ -275,6 +278,11 @@ export interface OrderedParts<R extends PartRole> {
     values: readonly StateValues[RoleStates<R>[K]][]
   ): OrderedParts<R>;
   values<K extends RoleStateKeysOf<R, 'string'>>(state: K): readonly string[];
+  /** The texts of one state as keys for the values of another. A later part wins a shared key. */
+  record<K extends RoleStateKeysOf<R, 'string'>, V extends RoleStateKeysOf<R, 'data'>>(
+    key: K,
+    value: V
+  ): PlainRecord;
   indexOfState<K extends keyof RoleStates<R> & string>(
     state: K,
     value: StateValues[RoleStates<R>[K]]

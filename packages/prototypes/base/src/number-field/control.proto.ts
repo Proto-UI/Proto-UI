@@ -32,6 +32,8 @@ function setupNumberFieldControl(def: Definition) {
       ),
       focused: editor.focused,
       composing: editor.composing,
+      reset: editor.reset,
+      submits: editor.submits,
       ...own,
     },
     policy

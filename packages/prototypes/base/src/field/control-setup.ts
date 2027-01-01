@@ -29,6 +29,10 @@ export interface FieldControlFacts<T> {
   required: Fact<boolean>;
   /** How the part takes the focus when it does not hold it itself, as a group does. */
   focus?: ActionHandle<[], void>;
+  /** Back to the value that it started with. An owner is asked for it instead. */
+  reset: ActionHandle<[], boolean>;
+  /** Whether Enter in it submits the Form. Without one it never does. */
+  submits?: Fact<boolean>;
 }
 
 /** The control's policy together with that of the Field around it, if there is one. */
@@ -124,6 +128,13 @@ export function setupFieldControl<T extends PlainValue>(
   def.expose.state('__fieldOwnDisabled', own('ownDisabledFact', facts.disabled));
   def.expose.state('__fieldOwnReadOnly', own('ownReadOnlyFact', facts.readOnly));
   def.expose.state('__fieldOwnRequired', own('ownRequiredFact', facts.required));
+  def.expose.state(
+    '__fieldSubmits',
+    typeof facts.submits === 'undefined'
+      ? def.derive<boolean>('submitsNothing', () => false)
+      : own('submitsForm', facts.submits)
+  );
+  def.expose.action('__resetControl', facts.reset);
   def.expose.action(
     '__focusControl',
     facts.focus ??

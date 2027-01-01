@@ -6,15 +6,7 @@ import { setupTextFieldControl } from './text-control';
 export const asFieldTextControl = defineAsHook({
   name: 'as-field-text-control',
   setup(def) {
-    const control = setupTextFieldControl(def, (policy) => setupInputEditor(def, policy));
-    def.expose.action(
-      '__implicitSubmitEligible',
-      def.action<[], boolean>(
-        'implicitSubmitEligible',
-        (run) => run.get(control.focused) && !run.get(control.composing)
-      )
-    );
-    return control;
+    return setupTextFieldControl(def, (policy) => setupInputEditor(def, policy), true);
   },
   projectHandle: (captured) => projectFieldControl(captured, 'as-field-control', () => null),
 });

@@ -31,10 +31,12 @@ export function setupTextareaEditor(def: Definition, policy?: TextEditingPolicy)
     rows: { type: 'number', default: 2, empty: 'fallback' },
     wrap: { type: 'enum', options: WRAP_MODES, default: 'soft', empty: 'fallback' },
   });
+  const inField = typeof policy !== 'undefined';
   const editing = setupTextEditing(def, true, policy);
   const native = def.native.textControl({
     lineMode: 'multiline',
-    value: editing.props.value,
+    // In a Field the part itself holds the text, so that a Form can reset it.
+    value: inField ? editing.value : editing.props.value,
     defaultValue: editing.props.defaultValue,
     disabled: editing.disabled,
     readOnly: editing.readOnly,
@@ -48,7 +50,8 @@ export function setupTextareaEditor(def: Definition, policy?: TextEditingPolicy)
     wrap: own.wrap,
     onEdit: editing.onEdit,
   });
-  def.expose.method('resetValue', native.resetValue);
+  if (inField) def.expose.method('resetValue', editing.reset, { disposed: false });
+  else def.expose.method('resetValue', native.resetValue);
   return editing;
 }
 

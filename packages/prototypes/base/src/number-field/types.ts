@@ -93,7 +93,6 @@ export type NumberFieldInputExposes = {
   focusVisible: ExposeState<boolean>;
   focusSelf: ExposeMethod<() => void>;
   resetValue: ExposeMethod<() => boolean>;
-  __implicitSubmitEligible: ExposeMethod<() => boolean>;
 };
 export type NumberFieldInputAsHookContract = {
   state: {

@@ -95,6 +95,10 @@ export function internPlain(host: ProducerHost, source: IR.SourceSpan): IR.DataR
   return internType(host, 'plain', () => ({ kind: 'plain', source }));
 }
 
+export function internPlainRecord(host: ProducerHost, source: IR.SourceSpan): IR.DataRef {
+  return internType(host, 'plain-record', () => ({ kind: 'plain-record', source }));
+}
+
 /** Whether a union names every kind of a plain value, and nothing else. */
 function isPlainUnion(host: ProducerHost, type: ts.UnionType): boolean {
   const kinds = type.types.map((part): string => {
@@ -282,6 +286,9 @@ export function lowerType(
     !isAuthHandle(type, ch) &&
     type.getCallSignatures().length === 0
   ) {
+    const named = ch.getIndexTypeOfType(type, ts.IndexKind.String);
+    if (named?.isUnion() && isPlainUnion(host, named) && type.getProperties().length === 0)
+      return internPlainRecord(host, sp());
     return guardCycle(() =>
       internRecord(host, lowerObjectFields(host, type, node, undefined, active), sp())
     );

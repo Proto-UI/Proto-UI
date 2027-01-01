@@ -64,6 +64,8 @@ export type DataType = WithSource &
     | { kind: 'number-list' }
     /** Any value of a form: a text, a number, a boolean, a list of texts or of numbers, or null. */
     | { kind: 'plain' }
+    /** Plain values by name. Only a result or a payload: no State, Context or prop holds one. */
+    | { kind: 'plain-record' }
     | { kind: 'nullable'; value: ValueType }
     | { kind: 'optional'; value: ValueType }
     | { kind: 'presence'; value: ValueType }

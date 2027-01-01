@@ -16,7 +16,7 @@ export const asFieldTextarea = defineAsHook({
     });
     def.lifecycle.onCreated(check);
     def.observe([props.labelledBy, props.describedBy], check);
-    return setupTextFieldControl(def, (policy) => setupTextareaEditor(def, policy));
+    return setupTextFieldControl(def, (policy) => setupTextareaEditor(def, policy), false);
   },
   projectHandle: (captured) =>
     projectFieldControl(captured, 'as-optional-field-control', () => null),
