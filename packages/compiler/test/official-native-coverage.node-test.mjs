@@ -198,11 +198,21 @@ const both = [
     (library) => `${library}/select/value`
   ),
 ];
-const sliderValuesParts = ['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
-  (part) => `base/slider/values-${part}`
+const sliderValuesParts = ['base', 'shadcn'].flatMap((library) =>
+  ['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
+    (part) => `${library}/slider/values-${part}`
+  )
 );
-const resizableParts = ['root', 'panel', 'handle'].map((part) => `base/resizable/${part}`);
-const carouselParts = ['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`);
+const resizableParts = ['base', 'shadcn'].flatMap((library) =>
+  ['root', 'panel', 'handle'].map((part) => `${library}/resizable/${part}`)
+);
+const carouselParts = [
+  ...['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`),
+  'shadcn/carousel/root',
+  'shadcn/carousel/slide',
+];
+// Their drawing uses owned decorations.
+const undecorated = ['shadcn/slider/values-track', 'shadcn/slider/values-thumb'];
 const gpui = [
   ...calendarTexts,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -473,6 +483,7 @@ const targets = {
       ...resizableParts,
       ...carouselParts,
       'base/slider/field-thumb',
+      'shadcn/slider/field-thumb',
       ...menuParts,
       ...calendarOwners,
       ...radioParts,
@@ -596,7 +607,7 @@ const targets = {
     compiles: [
       ...calendarTexts,
       ...calendarOwners,
-      ...sliderValuesParts,
+      ...sliderValuesParts.filter((part) => !undecorated.includes(part)),
       ...resizableParts,
       ...carouselParts,
       'base/slider/field-thumb',
@@ -862,8 +873,13 @@ const targets = {
       ...['busy', 'describedBy', 'errorMessage', 'labelledBy'].map(
         (fact) => `base/slider/values-root ${fact}`
       ),
-      'base/resizable/handle orientation',
-      'base/resizable/handle separator',
+      ...['busy', 'describedBy', 'errorMessage', 'labelledBy'].map(
+        (fact) => `shadcn/slider/values-root ${fact}`
+      ),
+      ...['base', 'shadcn'].flatMap((library) => [
+        `${library}/resizable/handle orientation`,
+        `${library}/resizable/handle separator`,
+      ]),
       'base/slider/field-thumb orientation',
       'base/slider/values-thumb labelledBy',
       'base/slider/values-thumb orientation',
@@ -1007,7 +1023,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 882;
+const partCount = 894;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
