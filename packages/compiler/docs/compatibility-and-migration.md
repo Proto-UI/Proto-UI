@@ -28,7 +28,7 @@ Portable `.proto.ts` modules compile under a closed-world TypeScript program (`n
 
 ### Portable Surface
 
-- **17 portable value exports**: `tw`, `equals`, `date`, `text`, `list`, `data`, `createContextKey`, `createAnatomyFamily`, `declareExtern`, `delay`, `asFocusScope`, `asFocusable`, `asAccessible`, `asTrigger`, `asControlLabel`, `defineAsHook`, `definePrototype`.
+- **18 portable value exports**: `tw`, `equals`, `date`, `number`, `text`, `list`, `data`, `createContextKey`, `createAnatomyFamily`, `declareExtern`, `delay`, `asFocusScope`, `asFocusable`, `asAccessible`, `asTrigger`, `asControlLabel`, `defineAsHook`, `definePrototype`.
 - **Portable namespace operations** include `data.admit` for checking and copying external values against a static shape and `text.fromNumber` for formatting numbers. `list.contains`, `list.unique` and `list.without` operate on ordered string lists. `list.copy`, `list.append`, `list.take`, `list.concat`, `list.length`, `list.at`, `list.with` and `list.withoutAt` accept both string and number lists. `list.sum` takes a number list. `list.join` writes a string list as one text. `data.of`, `data.isEmpty` and `data.textLength` work on a `PlainValue`, the one type for any value of a form.
 - **3 host-only exports** (valid in host bootstrap code, rejected inside portable `.proto.ts`): `bindAuthoring`, `bindTaskExtern`, `InputRejection`.
 - **`Definition` namespaces**: `view`, `native`, `anatomy`, `props`, `state`, `expose`, `event`, `lifecycle`, `context`, `meta`.
