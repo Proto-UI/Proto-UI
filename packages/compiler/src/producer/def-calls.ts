@@ -1412,7 +1412,7 @@ function defCall(
   if (path === 'meta.preference') return defMetaPreference(host, comp, a, site);
   if (ns === 'view' && method === 'scroll') {
     const both = pick(a[0], 'mode') === 'both';
-    for (const option of both ? ['preserveAnchor', 'follow'] : ['chrome', 'projection']) {
+    for (const option of both ? ['preserveAnchor', 'follow'] : ['chrome']) {
       if (pick(a[0], option) !== undefined)
         rejectSource(
           DIAGNOSTIC_CODES.capabilityInput,

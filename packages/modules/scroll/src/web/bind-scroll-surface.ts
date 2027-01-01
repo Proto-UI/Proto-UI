@@ -17,12 +17,18 @@ export class ScrollSurface {
   #view?: { lease: ScrollSurfaceHostLease; now: Followed; follow(next: Followed): void };
   #read: () => Followed;
   #follows: boolean;
+  #projection: ScrollProjectionPreference;
   #waiting?: { axis: string; position: number; behavior: 'smooth' | 'instant' };
   #waitingPause = false;
   #retired = false;
 
   /** `read` says what the component wants now. `follows` keeps the surface at its end. */
-  constructor(read: () => Followed, follows = false) {
+  constructor(
+    read: () => Followed,
+    follows = false,
+    projection: ScrollProjectionPreference = 'system'
+  ) {
+    this.#projection = projection;
     this.#read = read;
     this.#follows = follows;
   }
@@ -34,18 +40,23 @@ export class ScrollSurface {
   ) {
     if (signal.aborted) return;
     this.#retired = false;
+    const host = createWebScrollSurfaceHost(root, {});
     const connect = ([axis, preserveAnchor]: Followed) => {
       const axes = axis as ScrollAxis;
       const config: ScrollSurfaceConfig = {
         axes,
-        projection: 'system',
+        projection: this.#projection,
         endFollow: this.#follows ? { mode: 'while-at-end', axis: axes } : { mode: 'off' },
         anchor: preserveAnchor ? { mode: 'preserve-visible', axis: axes } : { mode: 'off' },
       };
-      return { config, projection: 'system' as const, onFacts };
+      return {
+        config,
+        projection: resolveScrollProjection(config, host.support, host.preference),
+        onFacts,
+      };
     };
     const now = this.#read();
-    const lease = createWebScrollSurfaceHost(root, {}).attach(connect(now));
+    const lease = host.attach(connect(now));
     if (signal.aborted) return lease.dispose();
     const view = {
       lease,

@@ -16,6 +16,9 @@ import { FORM_CONTEXT } from '../form/shared';
 import { FIELD_CONTEXT, FIELD_FAMILY } from './authoring';
 import type { FieldStatus, FieldValidationReason } from './types';
 
+// Custom controls must consume the same typed channel as the Field root.
+export { FIELD_CONTEXT };
+
 type Request = { requestId: string; value: PlainValue; reason: FieldValidationReason };
 /** What `FieldValiditySnapshot` says, with the flags as texts. */
 type Validity = {

@@ -11,6 +11,7 @@ import type {
   ScrollAxisSnapshot,
   ScrollEndFollowRequestStatus,
   ScrollEndFollowState,
+  ScrollProjectionPreference,
   ScrollResolvedProjection,
   ScrollSurfaceConfig,
   ScrollSurfaceConfigPatch,
@@ -243,11 +244,16 @@ export class ScrollModuleImpl extends ModuleBase {
   }
 
   /** One axis, which a handle can still change before the surface is there. */
-  declareAxis(mode: unknown, preserveAnchor: boolean, followsEnd: boolean): void {
+  declareAxis(
+    mode: unknown,
+    preserveAnchor: boolean,
+    followsEnd: boolean,
+    projection: ScrollProjectionPreference = 'system'
+  ): void {
     const axes = mode === 'horizontal' ? mode : 'vertical';
     this.configure({
       axes,
-      projection: 'system',
+      projection,
       anchor: preserveAnchor ? { mode: 'preserve-visible', axis: axes } : ANCHOR_OFF,
       ...(followsEnd ? { endFollow: { mode: 'while-at-end', axis: axes } } : {}),
     });

@@ -160,6 +160,8 @@ describe('MessageScroller finite-data reading criteria', () => {
 
   it.each([
     ['partially visible above', -30, 10, 'candidate'],
+    ['has zero height inside the viewport', 20, 20, 'fallback'],
+    ['has reversed bounds inside the viewport', 30, 15, 'fallback'],
     ['ends at the top boundary', -30, 0, 'fallback'],
     ['starts at the bottom boundary', 100, 130, 'fallback'],
   ] as const)('checks visible intersection when an entry %s', (_reason, start, end, expected) => {
