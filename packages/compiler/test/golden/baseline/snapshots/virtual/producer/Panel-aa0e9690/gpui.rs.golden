@@ -18,16 +18,6 @@ mod __pui_generated {
     type Str = g::SharedString;
     type Sty = g::StyleRefinement;
 
-    #[derive(Clone, Debug, PartialEq)]
-    pub struct PanelData0 {
-        pub atEnd: bool,
-        pub atStart: bool,
-        pub generation: f64,
-        pub position: f64,
-        pub revision: f64,
-        pub viewportRatio: f64,
-    }
-
     pub use pc::MissingContext;
 
     #[derive(Clone, Default, PartialEq)]
@@ -156,10 +146,9 @@ mod __pui_generated {
             app.new(|cx| {
                 let field_0 = 0.0;
                 let field_1 = 0.0;
-                let scroll = p::scroll::ProtoScroll::new(p::scroll::ScrollAxis::Vertical);
-                scroll.publish(p::scroll::ScrollConfig {
+                let scroll = p::scroll::ProtoScroll::new(p::scroll::ScrollConfig {
+                    axis: p::scroll::ScrollAxis::Vertical,
                     preserve_anchor: true,
-                    position: None,
                 });
                 Self::__pui_observe_release(cx);
                 let mut owner = Self {
@@ -343,26 +332,13 @@ mod __pui_generated {
 
         fn __pui_publish_scroll(&self) {
             self.scroll.publish(p::scroll::ScrollConfig {
+                axis: p::scroll::ScrollAxis::Vertical,
                 preserve_anchor: true,
-                position: None,
             });
         }
 
         pub fn scroll_handle(&self) -> g::ScrollHandle {
             self.scroll.gpui_handle()
-        }
-
-        fn __pui_scroll_sample(&mut self, cx: &mut Cx<Self>, sample: p::scroll::ScrollSample) {
-            if self.retired {
-                return;
-            }
-            p::dispatch_action(
-                !self.retired,
-                self,
-                cx,
-                move |__pui_v, __pui_c| __pui_v.__pui_submit(PanelCommand::Action5, __pui_c),
-                |_, _| {},
-            );
         }
 
         fn __pui_fn_13(arg_0: f64) -> String {
@@ -422,7 +398,7 @@ mod __pui_generated {
                     self.scroll.handle(),
                     cx.weak_entity(),
                     cx.entity_id(),
-                    Some(Self::__pui_scroll_sample),
+                    None,
                 )
                 .into_any_element()
             }
