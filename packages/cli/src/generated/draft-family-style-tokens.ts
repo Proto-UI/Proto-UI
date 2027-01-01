@@ -141,7 +141,6 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'dark:data-[expanded]:not-[data-disabled]:text-primary-foreground',
     'dark:data-[focused]:not-[data-disabled]:not-[data-expanded]:bg-muted',
     'dark:data-[focused]:not-[data-disabled]:not-[data-expanded]:text-foreground',
-    'dark:data-[hovered]:not-[data-disabled]:text-ring',
     'dark:not-[data-disabled]:not-[data-expanded]:not-[data-focused]:text-foreground',
     'dark:text-secondary-foreground',
     'data-[active]:border-[#953b39]',
