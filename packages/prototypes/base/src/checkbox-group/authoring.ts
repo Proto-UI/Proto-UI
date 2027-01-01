@@ -5,12 +5,21 @@ export const CHECKBOX_GROUP_FAMILY = createAnatomyFamily('base-checkbox-group', 
       actions: {
         requestToggle: ['string'],
         requestAll: [],
-        __itemsChanged: ['string', 'string', 'boolean'],
+        __itemsChanged: [],
         __focus: [],
       },
     },
-    item: {},
-    all: {},
+    // `groupDisabled` is the item's own input. `disabled` also follows the Root.
+    item: {
+      states: {
+        groupValue: 'string',
+        groupDisabled: 'boolean',
+        disabled: 'boolean',
+        focused: 'boolean',
+      },
+      focusSelf: true,
+    },
+    all: { states: { focused: 'boolean' } },
   },
   cardinality: {
     root: { min: 1, max: 1 },

@@ -31,6 +31,7 @@ const SELECT_FAMILY_SPEC = {
         __reportPlacement: ['boolean'],
         __requestOpen: ['boolean', 'string', 'string', 'string'],
         __requestValue: ['string', 'string', 'string'],
+        __resetValue: ['string'],
         __setCommitReason: ['string'],
         __refreshSelectedText: [],
         __setActiveValue: ['string', 'boolean'],
@@ -58,7 +59,6 @@ const SELECT_FAMILY_SPEC = {
       },
       actions: {
         __fieldSelectChange: [],
-        __applyFieldPolicy: ['boolean', 'boolean'],
       },
       focusSelf: true,
     },

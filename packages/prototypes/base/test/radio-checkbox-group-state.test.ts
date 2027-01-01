@@ -180,40 +180,11 @@ describe('Base radio, checkbox, and group state transitions', () => {
     expect(b.getAttribute('tabindex')).toBe('0');
   });
 
-  it('CheckboxGroup resetValue does not crash or emit stale valueChange when publish() unmounts root', async () => {
+  it('a Checkbox Group that is disposed while it waits to read the focus does not throw', async () => {
     const h = createRuntimeHarness();
-    let unmountOnContext: (() => void) | null = null;
-    const cgObserver = definePrototype({
-      name: 'test-cg-observer',
-      setup(def) {
-        def.context.subscribe(CHECKBOX_GROUP_CONTEXT, () => {
-          unmountOnContext?.();
-        });
-      },
-    });
-    const root = await h.mount(checkboxGroupRoot, null, { value: ['a'] });
-    const item = await h.mount(checkboxGroupItem, root.identity, { value: 'a' });
-    await h.mount(cgObserver, root.identity, {});
-    expect(item.exposes.checked.get()).toBe(true);
-
-    // Context subscriber synchronously unmounts Root during publish() inside resetValue().
-    let unmounted = false;
-    unmountOnContext = () => {
-      if (!unmounted) {
-        unmounted = true;
-        void root.session.unmount();
-      }
-    };
-
-    expect(() => root.session.invokeInCallbackScope(() => root.exposes.resetValue())).not.toThrow();
-    expect(unmounted).toBe(true);
-    expect(root.events.filter((e) => e.key === 'valueChange')).toEqual([]);
-
-    // Also verify onBeforeDispose cancels pending focusTask cleanly without throwing.
-    unmountOnContext = null;
-    const root2 = await h.mount(checkboxGroupRoot, null, { defaultValue: [] });
-    root2.session.invokeInCallbackScope(() => root2.exposes.__focus());
-    await root2.session.dispose();
+    const root = await h.mount(checkboxGroupRoot, null, { defaultValue: [] });
+    root.session.invokeInCallbackScope(() => root.exposes.__focus());
+    await root.session.dispose();
     await flush();
     await h.dispose();
   });

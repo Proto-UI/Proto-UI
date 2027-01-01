@@ -927,7 +927,10 @@ const cases = [
     event: 'valueChange',
     family: CHECKBOX_GROUP_FAMILY,
     role: 'item',
-    part: (def: any) => def.expose.method('__groupItem', () => ({ value: 'one', disabled: false })),
+    part: (def: any) => {
+      def.expose.state('groupValue', def.state.string('groupValue', 'one'));
+      def.expose.state('groupDisabled', def.state.bool('groupDisabled', false));
+    },
   },
   {
     name: 'Carousel index',

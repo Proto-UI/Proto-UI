@@ -1,7 +1,6 @@
 import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
 import { asFieldRoot } from '../field/root.proto';
-import { FIELD_CONTEXT, FIELD_FAMILY, copyFieldValue } from '../field/shared';
-import type { FieldControlSnapshot } from '../field/shared';
+import { FIELD_CONTEXT, FIELD_FAMILY, copyFieldValue, readFieldControl } from '../field/shared';
 import { FORM_FAMILY, FORM_CONTEXT } from './shared';
 import { formMethod } from './method';
 import type { FormFieldProps, FormFieldExposes, FormFieldAsHookContract } from './types';
@@ -20,8 +19,8 @@ function setup(def: DefHandle<FormFieldProps, FormFieldExposes>) {
     return true;
   });
   def.expose.method('__formField', () => {
-    const get = run?.anatomy.partsOf(FIELD_FAMILY, 'control')[0]?.getExpose('__fieldSnapshot');
-    const snapshot: FieldControlSnapshot | null = typeof get === 'function' ? get() : null;
+    const control = run?.anatomy.partsOf(FIELD_FAMILY, 'control')[0];
+    const snapshot = control ? readFieldControl(control) : null;
     return {
       name: run?.props.get().name ?? '',
       value: copyFieldValue(snapshot?.value ?? null),

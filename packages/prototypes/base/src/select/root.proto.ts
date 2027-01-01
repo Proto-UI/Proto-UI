@@ -556,6 +556,17 @@ function setupSelectRoot(def: Definition) {
       submitValueRequest(run, nextValue, nextTextValue, normalized, run.get(controlledValue));
     }
   );
+  // A Form takes its first value back. That is no choice of the user, so only an owner is asked.
+  const __resetValue = def.action<[string], void>('__resetValue', (run, initial) => {
+    if (run.get(controlledValue)) {
+      submitValueRequest(run, initial, '', 'programmatic', true);
+      return;
+    }
+    cancelOutstandingAcceptances(run);
+    run.set(value, initial);
+    run.set(textValue, resolveTextValue(run, initial));
+    if (run.get(open)) run.set(activeValue, initial);
+  });
   const commit = def.action<[string], boolean>('commit', (run, nextValue) => {
     const rawReason = run.get(pendingCommitReason);
     const reason = rawReason === 'keyboard' || rawReason === 'pointer' ? rawReason : 'programmatic';
@@ -685,6 +696,7 @@ function setupSelectRoot(def: Definition) {
   def.expose.action('commit', commit);
   def.expose.action('__requestOpen', __requestOpen);
   def.expose.action('__requestValue', __requestValue);
+  def.expose.action('__resetValue', __resetValue);
   def.expose.action('__setCommitReason', __setCommitReason);
   def.expose.action('__setActiveValue', __setActiveValue);
   def.expose.action('__clearActiveValue', __clearActiveValue);
