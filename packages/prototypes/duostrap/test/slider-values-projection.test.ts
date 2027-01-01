@@ -174,3 +174,17 @@ it('preserves segment selectors, root ARIA and RTL/vertical key intent', async (
     'right-[calc(var(--pui-start-percentage)*1%)]'
   );
 });
+
+it('keeps both indexed thumbs and their minimum gap when moving to keyboard bounds', async () => {
+  const f = await fixture({ minStepsBetweenValues: 2 });
+  const [low, high] = f.thumbs;
+  await key(low, 'End');
+  expect(f.x.getValue()).toEqual([70, 80]);
+  expect(low.getAttribute('aria-valuenow')).toBe('70');
+  await key(high, 'Home');
+  expect(f.x.getValue()).toEqual([70, 80]);
+  expect(high.getAttribute('aria-valuenow')).toBe('80');
+  await key(low, 'Home');
+  expect(f.x.getValue()).toEqual([0, 80]);
+  expect(f.marker.parentElement).toBe(low);
+});

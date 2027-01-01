@@ -82,3 +82,4 @@ export {
   matchOrderedPrefix,
   stepOrderedIndex,
 } from './authoring-capabilities.ts';
+export { windowRange as selectWindowRange } from './window-range.ts';

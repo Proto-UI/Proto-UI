@@ -230,8 +230,14 @@
       "@proto.ui/prototypes-base/meter/value/proto": [
         "packages/prototypes/base/src/meter/value.proto.ts"
       ],
+      "@proto.ui/prototypes-base/select/content/proto": [
+        "packages/prototypes/base/src/select/content.proto.ts"
+      ],
       "@proto.ui/prototypes-base/select/group/proto": [
         "packages/prototypes/base/src/select/group.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/select/item/proto": [
+        "packages/prototypes/base/src/select/item.proto.ts"
       ],
       "@proto.ui/prototypes-base/select/item-text/proto": [
         "packages/prototypes/base/src/select/item-text.proto.ts"
@@ -239,11 +245,17 @@
       "@proto.ui/prototypes-base/select/label/proto": [
         "packages/prototypes/base/src/select/label.proto.ts"
       ],
+      "@proto.ui/prototypes-base/select/root/proto": [
+        "packages/prototypes/base/src/select/root.proto.ts"
+      ],
       "@proto.ui/prototypes-base/select/separator/proto": [
         "packages/prototypes/base/src/select/separator.proto.ts"
       ],
       "@proto.ui/prototypes-base/select/surface/proto": [
         "packages/prototypes/base/src/select/surface.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/select/trigger/proto": [
+        "packages/prototypes/base/src/select/trigger.proto.ts"
       ],
       "@proto.ui/prototypes-base/select/value/proto": [
         "packages/prototypes/base/src/select/value.proto.ts"
@@ -269,8 +281,20 @@
       "@proto.ui/prototypes-base/context-menu/trigger/proto": [
         "packages/prototypes/base/src/context-menu/trigger.proto.ts"
       ],
+      "@proto.ui/prototypes-base/context-menu/root/proto": [
+        "packages/prototypes/base/src/context-menu/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/context-menu/content/proto": [
+        "packages/prototypes/base/src/context-menu/content.proto.ts"
+      ],
       "@proto.ui/prototypes-base/context-menu/item/proto": [
         "packages/prototypes/base/src/context-menu/item.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dropdown/root/proto": [
+        "packages/prototypes/base/src/dropdown/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dropdown/content/proto": [
+        "packages/prototypes/base/src/dropdown/content.proto.ts"
       ],
       "@proto.ui/prototypes-base/dropdown/item/proto": [
         "packages/prototypes/base/src/dropdown/item.proto.ts"

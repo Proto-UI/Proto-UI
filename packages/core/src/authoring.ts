@@ -3431,7 +3431,10 @@ function createAuthoringOwner(
         return;
       }
       const accept = () => publish(next, []);
-      observeDelivery(methodObservers ? runSynchronous(accept) : dispatch(accept));
+      const result = methodObservers ? runSynchronous(accept) : dispatch(accept);
+      // The synchronous raw-prop setter keeps the legacy subscriber exception contract.
+      if (result.status === 'effect-failed') throwLegacyDeliveryError(result.errors);
+      observeDelivery(result);
     });
     def.lifecycle.onCreated((run) => {
       declaring = false;

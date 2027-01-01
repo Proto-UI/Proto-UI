@@ -165,6 +165,8 @@ it('retires before actual Root disposal and makes a late Web host cleanup harmle
   document.body.append(root);
   for (let i = 0; i < 12; i++) await Promise.resolve();
   const collection = root.getExposes().getCollection();
+  expect(typeof collection.isRequestCurrent).toBe('function');
+
   const host = attachWebVirtualList({
     viewport,
     content,
@@ -176,6 +178,10 @@ it('retires before actual Root disposal and makes a late Web host cleanup harmle
   for (let i = 0; i < 12; i++) await Promise.resolve();
   expect(content.children).toHaveLength(0);
   expect(() => collection.snapshot()).toThrow(/terminal disposal/);
+  expect(() =>
+    collection.isRequestCurrent({ generation: 0, revision: 0, start: 0, end: 0, keys: [] })
+  ).toThrow(/terminal disposal/);
+
   expect(() => host.refresh()).not.toThrow();
   expect(host.ensureVisible('a')).toBe(false);
   expect(() => host.dispose()).not.toThrow();

@@ -201,12 +201,14 @@ const both = [
     (library) => `${library}/select/value`
   ),
 ];
-const sliderValuesParts = ['base', 'duostrap'].flatMap((library) =>
+const sliderValuesParts = ['base', 'brutalist', 'duostrap'].flatMap((library) =>
   ['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
     (part) => `${library}/slider/values-${part}`
   )
 );
-const resizableParts = ['root', 'panel', 'handle'].map((part) => `base/resizable/${part}`);
+const resizableParts = ['base', 'duostrap'].flatMap((family) =>
+  ['root', 'panel', 'handle'].map((part) => `${family}/resizable/${part}`)
+);
 const carouselParts = ['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`);
 const gpui = [
   ...calendarTexts,
@@ -478,6 +480,7 @@ const targets = {
       ...resizableParts,
       ...carouselParts,
       'base/slider/field-thumb',
+      'brutalist/slider/field-thumb',
       ...menuParts,
       ...calendarOwners,
       ...radioParts,
@@ -603,6 +606,7 @@ const targets = {
       ...resizableParts,
       ...carouselParts,
       'base/slider/field-thumb',
+      'brutalist/slider/field-thumb',
       ...libraries.map((library) => `${library}/drawer/handle`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/drawer/content`
@@ -854,18 +858,21 @@ const targets = {
         ...fieldControls,
         ...codeFamilies.map((family) => `${family}/control`),
         'base/slider/field-thumb',
+        'brutalist/slider/field-thumb',
       ].flatMap((part) =>
         ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map((fact) => `${part} ${fact}`)
       ),
-      ...['base', 'duostrap'].flatMap((library) =>
+      ...['base', 'brutalist', 'duostrap'].flatMap((library) =>
         ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map(
           (fact) => `${library}/slider/values-root ${fact}`
         )
       ),
       'base/resizable/handle orientation',
       'base/resizable/handle separator',
-      'base/slider/field-thumb orientation',
-      ...['base', 'duostrap'].flatMap((library) => [
+      'duostrap/resizable/handle orientation',
+      'duostrap/resizable/handle separator',
+      ...['base', 'brutalist'].map((library) => `${library}/slider/field-thumb orientation`),
+      ...['base', 'brutalist', 'duostrap'].flatMap((library) => [
         `${library}/slider/values-thumb labelledBy`,
         `${library}/slider/values-thumb orientation`,
       ]),
@@ -1009,7 +1016,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 892;
+const partCount = 902;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
