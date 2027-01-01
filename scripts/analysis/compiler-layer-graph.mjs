@@ -79,6 +79,7 @@ const TARGET_FILES = [
   'target-dispatch.ts',
   'target-emit-bindings.ts',
   'multi-part.ts',
+  'multi-part-planner.ts',
   'shared-functions.ts',
 ];
 export const LAYER_MAPPING_DOC = Object.freeze({

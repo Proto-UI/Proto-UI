@@ -1,44 +1,32 @@
-import type { SliderValuesPartExposes } from '@proto.ui/prototypes-base/slider';
-import type { SliderValuesPartProps } from '@proto.ui/prototypes-base/slider';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asSliderValuesIndicator } from '@proto.ui/prototypes-base/slider';
-export default definePrototype<SliderValuesPartProps, SliderValuesPartExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSliderValuesIndicator } from '@proto.ui/prototypes-base/slider/values-indicator/proto';
+
+export default definePrototype({
   name: 'brutalist-slider-values-indicator',
   setup(def) {
-    const inherited = asSliderValuesIndicator();
-    def.feedback.style.use(
-      tw('pointer-events-none absolute h-full w-[calc(var(--pui-extent)*1%)] rounded-sm bg-primary')
-    );
+    const { orientation, direction } = asSliderValuesIndicator();
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.orientation).eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('top-0')),
+      when: () => true,
+      style: tw('pointer-events-none absolute rounded-sm bg-primary'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(inherited.stateHandles!.direction).eq('ltr'),
-          w.state(inherited.stateHandles!.orientation).eq('horizontal')
-        ),
-      intent: (i) => i.feedback.style.use(tw('left-[calc(var(--pui-start-percentage)*1%)]')),
+      when: (read) => read.get(orientation) === 'horizontal' && read.get(direction) === 'ltr',
+      style: tw(
+        'top-0 h-full w-[calc(var(--pui-extent)*1%)] left-[calc(var(--pui-start-percentage)*1%)]'
+      ),
     });
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.orientation).eq('vertical'),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(
-            'left-0 top-auto bottom-[calc(var(--pui-start-percentage)*1%)] h-[calc(var(--pui-extent)*1%)] w-full'
-          )
-        ),
+      when: (read) => read.get(orientation) === 'horizontal' && read.get(direction) === 'rtl',
+      style: tw(
+        'left-auto right-[calc(var(--pui-start-percentage)*1%)] top-0 h-full w-[calc(var(--pui-extent)*1%)]'
+      ),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(inherited.stateHandles!.direction).eq('rtl'),
-          w.state(inherited.stateHandles!.orientation).eq('horizontal')
-        ),
-      intent: (i) =>
-        i.feedback.style.use(tw('left-auto right-[calc(var(--pui-start-percentage)*1%)]')),
+      when: (read) => read.get(orientation) === 'vertical',
+      style: tw(
+        'left-0 top-auto bottom-[calc(var(--pui-start-percentage)*1%)] h-[calc(var(--pui-extent)*1%)] w-full'
+      ),
     });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

@@ -473,6 +473,35 @@ it('keeps context intent distinct from click and retains controlled open through
   expect(opens.at(-1)).toEqual(expect.objectContaining({ open: false }));
 });
 
+it('aligns its dropdown at start with a two-pixel gap and honors an explicit zero gap', async () => {
+  const root = element(dropdown.dropdownRoot);
+  const trigger = element(dropdown.dropdownTrigger);
+  const content = element(dropdown.dropdownContent, { avoidCollisions: false });
+  const item = element(dropdown.dropdownItem, { value: 'save' });
+  item.textContent = 'Save';
+  function place(node: HTMLElement, x: number, y: number, width: number, height: number) {
+    node.getBoundingClientRect = () => new DOMRect(x, y, width, height);
+    Object.defineProperties(node, {
+      offsetWidth: { configurable: true, get: () => width },
+      offsetHeight: { configurable: true, get: () => height },
+    });
+  }
+  place(trigger, 101, 101, 50, 20);
+  place(content, 0, 0, 40, 10);
+  content.append(item);
+  root.append(trigger, content);
+  document.body.append(root);
+  await flush();
+  trigger.click();
+  await expect.poll(() => [content.style.left, content.style.top]).toEqual(['101px', '123px']);
+  root.getExposes().close('test-layout');
+  await expect.poll(() => root.getExposes().open.get()).toBe(false);
+  setElementProps(content, { align: 'end', sideOffset: 0, avoidCollisions: false });
+  trigger.click();
+  await expect.poll(() => [content.style.left, content.style.top]).toEqual(['111px', '121px']);
+  expect(content.contains(item)).toBe(true);
+});
+
 it('keeps dropdown group naming, caller shortcut content and disabled actions scoped to the owner', async () => {
   const root = element(dropdown.dropdownRoot, { open: true });
   const trigger = element(dropdown.dropdownTrigger);

@@ -201,11 +201,29 @@ const both = [
     (library) => `${library}/select/value`
   ),
 ];
-const sliderValuesParts = ['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
-  (part) => `base/slider/values-${part}`
+const sliderValuesParts = ['base', 'brutalist'].flatMap((library) =>
+  ['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
+    (part) => `${library}/slider/values-${part}`
+  )
 );
-const resizableParts = ['root', 'panel', 'handle'].map((part) => `base/resizable/${part}`);
+const resizableParts = ['base', 'duostrap'].flatMap((family) =>
+  ['root', 'panel', 'handle'].map((part) => `${family}/resizable/${part}`)
+);
 const carouselParts = ['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`);
+const shadcnLayoutParts = [
+  ...['root', 'viewport', 'slide'].map((part) => `shadcn/carousel/${part}`),
+  ...['root', 'panel', 'handle'].map((part) => `shadcn/resizable/${part}`),
+  'shadcn/slider/field-thumb',
+  ...['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
+    (part) => `shadcn/slider/values-${part}`
+  ),
+];
+// These three parts draw an owned decoration. Flutter does not lower that capability.
+const shadcnFlutterDecoratedSliders = new Set([
+  'shadcn/slider/field-thumb',
+  'shadcn/slider/values-track',
+  'shadcn/slider/values-thumb',
+]);
 const gpui = [
   ...calendarTexts,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -375,8 +393,7 @@ const gpuiOwners = [
 const menus = ['base/context-menu', 'base/dropdown'];
 const duostrapMenuParts = [
   ...['root', 'content', 'trigger', 'item'].map((part) => 'duostrap/context-menu/' + part),
-  'duostrap/dropdown/root',
-  'duostrap/dropdown/item',
+  ...['root', 'content', 'item'].map((part) => 'duostrap/dropdown/' + part),
 ];
 const menuRows = ['item', 'checkbox-item', 'radio-item', 'sub-trigger'];
 const menuPanels = ['content', 'sub-content'];
@@ -406,8 +423,10 @@ const gpuiRelationWarnings = libraries
     ...['base/select/content id', 'base/select/content target'],
     'base/context-menu/trigger controls',
     'duostrap/context-menu/trigger controls',
-    'duostrap/context-menu/content id',
-    'duostrap/context-menu/content excludeAnchorTranslation',
+    ...['context-menu', 'dropdown'].flatMap((menu) => [
+      `duostrap/${menu}/content id`,
+      `duostrap/${menu}/content excludeAnchorTranslation`,
+    ]),
     ...menus.flatMap((menu) => [
       `${menu}/sub-trigger controls`,
       ...menuPanels.flatMap((part) => [
@@ -483,7 +502,9 @@ const targets = {
       ...sliderValuesParts,
       ...resizableParts,
       ...carouselParts,
+      ...shadcnLayoutParts,
       'base/slider/field-thumb',
+      'brutalist/slider/field-thumb',
       ...menuParts,
       ...duostrapMenuParts,
       ...calendarOwners,
@@ -609,7 +630,9 @@ const targets = {
       ...sliderValuesParts,
       ...resizableParts,
       ...carouselParts,
+      ...shadcnLayoutParts.filter((part) => !shadcnFlutterDecoratedSliders.has(part)),
       'base/slider/field-thumb',
+      'brutalist/slider/field-thumb',
       ...libraries.map((library) => `${library}/drawer/handle`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/drawer/content`
@@ -832,8 +855,10 @@ const targets = {
         ...menuRows.map((part) => `${menu}/${part} focusSelf`),
         `${menu}/sub-trigger hasPopup`,
       ]),
-      ...['excludeAnchorTranslation', 'id', 'orientation', 'portal'].map(
-        (fact) => `duostrap/context-menu/content ${fact}`
+      ...['context-menu', 'dropdown'].flatMap((menu) =>
+        ['excludeAnchorTranslation', 'id', 'orientation', 'portal'].map(
+          (fact) => `duostrap/${menu}/content ${fact}`
+        )
       ),
       'duostrap/context-menu/trigger hasPopup',
       'duostrap/context-menu/item focusSelf',
@@ -868,17 +893,32 @@ const targets = {
         ...fieldControls,
         ...codeFamilies.map((family) => `${family}/control`),
         'base/slider/field-thumb',
+        'brutalist/slider/field-thumb',
       ].flatMap((part) =>
         ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map((fact) => `${part} ${fact}`)
       ),
-      ...['busy', 'describedBy', 'errorMessage', 'labelledBy'].map(
-        (fact) => `base/slider/values-root ${fact}`
+      ...['base', 'brutalist'].flatMap((library) =>
+        ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map(
+          (fact) => `${library}/slider/values-root ${fact}`
+        )
       ),
+      ...['orientation', 'separator'].map((fact) => `shadcn/resizable/handle ${fact}`),
+      ...['busy', 'labelledBy', 'describedBy', 'errorMessage'].flatMap((fact) => [
+        `shadcn/slider/values-root ${fact}`,
+        `shadcn/slider/field-thumb ${fact}`,
+      ]),
+      'shadcn/slider/field-thumb orientation',
+      'shadcn/slider/values-thumb orientation',
+      'shadcn/slider/values-thumb labelledBy',
       'base/resizable/handle orientation',
       'base/resizable/handle separator',
-      'base/slider/field-thumb orientation',
-      'base/slider/values-thumb labelledBy',
-      'base/slider/values-thumb orientation',
+      'duostrap/resizable/handle orientation',
+      'duostrap/resizable/handle separator',
+      ...['base', 'brutalist'].flatMap((library) => [
+        `${library}/slider/field-thumb orientation`,
+        `${library}/slider/values-thumb labelledBy`,
+        `${library}/slider/values-thumb orientation`,
+      ]),
       ...numberFields.flatMap((family) => [
         `${family}/control spinbutton`,
         `${family}/input spinbutton`,
@@ -1019,7 +1059,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 892;
+const partCount = 916;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
