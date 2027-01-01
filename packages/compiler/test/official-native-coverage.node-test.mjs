@@ -457,7 +457,7 @@ const partsThatCallOnTheWayOut = [
   'liquid-glass',
   'shadcn',
 ].flatMap((library) => [
-  ...(library === 'base' ? ['base/toast/root'] : []),
+  ...(['base', 'shadcn'].includes(library) ? [`${library}/toast/root`] : []),
   `${library}/hover-card/content`,
   `${library}/tooltip/content`,
   `${library}/autocomplete/trigger`,
@@ -507,7 +507,9 @@ const targets = {
       ...fieldRoots,
       ...codeParts,
       'base/toast/root',
+      'shadcn/toast/root',
       'base/toast/viewport',
+      'shadcn/toast/viewport',
       ...libraries.map((library) => `${library}/drawer/root`),
       'liquid-glass/slider/thumb',
       'liquid-glass/slider/track',
@@ -646,6 +648,7 @@ const targets = {
       ...flutterOverlays,
       ...menuParts,
       'base/toast/viewport',
+      'shadcn/toast/viewport',
       ...searchGroups,
       ...partsThatCallOnTheWayOut,
       ...both,
@@ -833,6 +836,7 @@ const targets = {
       ...flutterPanels.flatMap((part) => [`${part} describedBy`, `${part} labelledBy`]),
       ...libraries5.map((library) => `${library}/hover-card/content portal`),
       'base/toast/viewport portal',
+      'shadcn/toast/viewport portal',
       'base/radio-group/item focusSelf',
       'shadcn/radio-group/item focusSelf',
       ...menus.flatMap((menu) => [
@@ -911,7 +915,9 @@ const targets = {
         `${library}/field/textarea wrap`,
       ]),
       'base/field/select-trigger hasPopup',
-      ...['atomic', 'describedBy', 'labelledBy'].map((fact) => `base/toast/root ${fact}`),
+      ...['base', 'shadcn'].flatMap((library) =>
+        ['atomic', 'describedBy', 'labelledBy'].map((fact) => `${library}/toast/root ${fact}`)
+      ),
       'liquid-glass/tabs/indicator glass',
       'liquid-glass/toggle-group/indicator glass',
       'base/select/item option',
@@ -1040,7 +1046,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 909;
+const partCount = 911;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
