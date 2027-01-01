@@ -273,6 +273,12 @@
       "import": "./dist/checkbox-group/item.proto.js",
       "default": "./dist/checkbox-group/item.proto.js"
     },
+    "./checkbox-group/root/proto": {
+      "proto": "./src/checkbox-group/root.proto.ts",
+      "types": "./dist/checkbox-group/root.proto.d.ts",
+      "import": "./dist/checkbox-group/root.proto.js",
+      "default": "./dist/checkbox-group/root.proto.js"
+    },
     "./autocomplete": {
       "types": "./dist/autocomplete/index.d.ts",
       "import": "./dist/autocomplete/index.js",
@@ -428,6 +434,7 @@
     "src/checkbox-group/all.proto.ts",
     "src/checkbox-group/indicator-paint.ts",
     "src/checkbox-group/item.proto.ts",
+    "src/checkbox-group/root.proto.ts",
     "src/checkbox/composition.ts",
     "src/checkbox/index.ts",
     "src/checkbox/indicator.proto.ts",
@@ -455,10 +462,10 @@
     "src/dialog/header.proto.ts",
     "src/dialog/index.ts",
     "src/dialog/overlay.proto.ts",
+    "src/dialog/paint.ts",
     "src/dialog/preset.ts",
     "src/dialog/recipes.ts",
     "src/dialog/root.proto.ts",
-    "src/dialog/style.ts",
     "src/dialog/title.proto.ts",
     "src/dialog/trigger.proto.ts",
     "src/dialog/types.ts",

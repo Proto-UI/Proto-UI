@@ -181,7 +181,7 @@ export function lowerLocalModule(
     );
     const isPublicModule = ownsPublicInstance(unit, body);
     const hasOwnerLease = isPublicModule && needsOwnerLease(body);
-    const hasFallback = component.props.some((prop) => prop.empty === 'fallback');
+    const hasFallback = component.props.some((prop) => !!prop.empty);
     const host = bindHost({
       names,
       imports,
@@ -414,6 +414,11 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     anatomySupport,
     functions,
     fnNames,
+    synchronousNames: new Map(
+      ir.actions
+        .filter((action) => action.convention === 'synchronous')
+        .map((action) => [action.name, names.take(`$method_${action.name}`)])
+    ),
     grouped,
     joined,
     dynamic,

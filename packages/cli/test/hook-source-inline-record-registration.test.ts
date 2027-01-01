@@ -240,26 +240,9 @@ describe('source-proven inline record arguments in child registration', () => {
     });
   }
 
-  it('resolves the shipped Field Textarea optional-control invalid source', async () => {
+  it('follows the invalid state that the shipped Field Textarea gets from its Field', async () => {
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
     const file = path.join(root, 'packages/prototypes/brutalist/src/field/textarea.proto.ts');
-    const source = ts.createSourceFile(
-      file,
-      await readFile(file, 'utf8'),
-      ts.ScriptTarget.Latest,
-      true
-    );
-    const summary = createHookSourceSummaryContext();
-    summary.registerSource(source);
-    const result = probe(source, summary, 'textarea', 'binding');
-    expect(result.leaf.value.kind).toBe('state');
-    if (result.leaf.value.kind === 'state') {
-      expect(result.leaf.value.state.declaredName).toBe('invalid');
-      expect(result.leaf.value.state.owner.file).toMatch(
-        /[/\\]base[/\\]src[/\\]field[/\\]control-binding\.proto\.ts$/
-      );
-      expect(result.leaf.value.state.declaration.file).toBe(result.leaf.value.state.owner.file);
-    }
     const tokens = await collectProtoStyleTokensFromFiles([file]);
     expect(tokens).toContain('data-[invalid]:border-2');
     expect(tokens).toContain('data-[invalid]:border-destructive');

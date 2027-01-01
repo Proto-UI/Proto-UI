@@ -12,6 +12,7 @@ export interface TaskSegmentDeps {
   host: RustFlowHost;
   facts: BehaviorFacts;
   failAs: (mode: FlowMode) => (reason: string, source: IrStmt['source']) => Expr;
+  foundAs: (mode: FlowMode) => (result: Expr) => Expr;
   finishBlock: (stmts: Stmt[], tail?: Expr) => Block;
 }
 
@@ -24,7 +25,7 @@ export function emitTaskSegment(
   emitSegment: (ctx: RustFlowContext) => void,
   deps: TaskSegmentDeps
 ): void {
-  const { host, facts, failAs, finishBlock } = deps;
+  const { host, facts, failAs, foundAs, finishBlock } = deps;
   const task = host.task!;
   const out: Stmt[] = [];
   for (const w of task.writtenFields) {
@@ -66,6 +67,7 @@ export function emitTaskSegment(
     lastUse: facts.lastUse,
     mode: 'task',
     fail: failAs('task'),
+    found: foundAs('task'),
     out,
     seq: { n: 0 },
     labels: new Map(),

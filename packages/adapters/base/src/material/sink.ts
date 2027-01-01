@@ -284,8 +284,8 @@ type Admission =
       /** The style fill, if it fades over the glass. */
       veil: ReturnType<typeof resolveRestFill>;
       notes: readonly string[];
-      /** The colour and the growth under the lens of what it bends over it, if it does. */
-      labels: Readonly<{ ink: string; grow: number }> | null;
+      /** The colour and the growth under the lens of what it bends over it, if it does, and the share of its full size at rest. */
+      labels: Readonly<{ ink: string; grow: number; rest: number }> | null;
     }>;
 
 function bindDocument(
@@ -344,7 +344,8 @@ function bindDocument(
   let shadow: GlassPaint['shadow'] = null;
   /** What lies over this lens, and how it shows it. */
   let labels: LensLabels | null | undefined;
-  let bend: { radius: number; ink: string; grow: number; veil: boolean } | null = null;
+  let bend: { radius: number; ink: string; grow: number; rest: number; veil: boolean } | null =
+    null;
 
   const owned = new Map<string, { before: [string, string]; applied: [string, string] }>();
   const reported = new Map<string, { before?: string; applied?: string }>();
@@ -365,10 +366,11 @@ function bindDocument(
   /** Shows what lies over the lens as the lens bends it. It grows with the glass that comes out. */
   function bendLabels() {
     if (!bend || !labels || !painted) return;
-    const { radius, ink, grow, veil } = bend;
+    const { radius, ink, grow, rest, veil } = bend;
     labels.update({
       lens: host.getBoundingClientRect(),
       radius,
+      full: host.offsetHeight / rest,
       grow,
       share: veil ? 1 - cover.position : 1,
       ink,
@@ -684,7 +686,9 @@ function bindDocument(
       // The rim takes the place of the neutral hairline that separates the opaque fallback.
       hairline: tokens.includes('border-border'),
       notes: policy.diagnostics,
-      labels: glass.labels ? { ink: rgbaCss(foreground), grow: glass.labels.grow } : null,
+      labels: glass.labels
+        ? { ink: rgbaCss(foreground), grow: glass.labels.grow, rest: glass.minify?.rest ?? 1 }
+        : null,
       veil: glass.fade ? (resolveRestFill(restTokens, palette.colors) ?? fill) : null,
     };
   }

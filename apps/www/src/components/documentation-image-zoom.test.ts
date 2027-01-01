@@ -63,7 +63,7 @@ describe('borderless image presentation / maintainer request #796', () => {
           { open: false, reason: 'close.press', focusReason: 'keyboard' },
         ]);
         expect(root.getExposes?.().open.get()).toBe(false);
-        content.getExposes?.().complete();
+        await vi.waitFor(() => expect(content.getExposes?.().transitionState.get()).toBe('closed'));
         await settle();
         expect(document.activeElement).toBe(trigger);
         expect(restore).toHaveBeenCalledTimes(1);
@@ -77,7 +77,7 @@ describe('borderless image presentation / maintainer request #796', () => {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         await settle();
         expect(root.getExposes?.().open.get()).toBe(false);
-        content.getExposes?.().complete();
+        await vi.waitFor(() => expect(content.getExposes?.().transitionState.get()).toBe('closed'));
         await settle();
         expect(document.activeElement).toBe(trigger);
         expect(restore).toHaveBeenCalledTimes(2);
@@ -102,7 +102,7 @@ describe('borderless image presentation / maintainer request #796', () => {
     expect(requests.at(-1)).toMatchObject({ reason: 'outside.press', focusReason: 'pointer' });
     expect(document.activeElement).toBe(trigger);
     expect(restore).toHaveBeenCalledWith({ reason: 'pointer', preventScroll: true });
-    content.getExposes?.().complete();
+    await vi.waitFor(() => expect(content.getExposes?.().transitionState.get()).toBe('closed'));
     await settle();
     expect(restore).toHaveBeenCalledTimes(1);
   });
@@ -165,7 +165,7 @@ describe('borderless image presentation / maintainer request #796', () => {
     root.getExposes?.().close('test.close');
     await settle();
     expect(trigger.hasAttribute('data-docs-image-origin-hidden')).toBe(true);
-    content.getExposes?.().complete();
+    await vi.waitFor(() => expect(content.getExposes?.().transitionState.get()).toBe('closed'));
     await settle();
     expect(trigger.hasAttribute('data-docs-image-origin-hidden')).toBe(false);
     expect(trigger.hasAttribute('data-docs-image-source-instant')).toBe(false);

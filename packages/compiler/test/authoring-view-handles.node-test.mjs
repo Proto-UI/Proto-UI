@@ -24,7 +24,7 @@ function produce(source, publicName) {
   });
 }
 
-test('a contact basis handle follows Web inputs and cannot be silently dropped', () => {
+test('a contact basis handle reaches every target', () => {
   const source = `
     import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
     export default definePrototype({
@@ -44,7 +44,8 @@ test('a contact basis handle follows Web inputs and cannot be silently dropped',
   const axis = ir.capabilities.find((cap) => cap.kind === 'axis');
   assert.ok(axis.inputs.some((input) => input.name === 'contactBasis'));
   assert.match(emitReact(ir), /contactBasis:/);
-  for (const emit of [emitGpui, emitFlutter]) assert.throws(() => emit(ir), /contactBasis/);
+  assert.match(emitGpui(ir), /contact_basis: Some\(p::view_axis::AxisContactBasis::named\(/);
+  assert.match(emitFlutter(ir), /contactBasisValue:/);
   axis.policies = { contactBasis: 'preserve-start' };
   assert.throws(() => emitReact(ir), /both static and dynamic contactBasis/);
 });

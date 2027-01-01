@@ -20,6 +20,7 @@ interface Base_selectParts {
         readonly __reportPlacement: (a0: boolean) => void;
         readonly __requestOpen: (a0: boolean, a1: string, a2: string, a3: string) => void;
         readonly __requestValue: (a0: string, a1: string, a2: string) => void;
+        readonly __resetValue: (a0: string) => void;
         readonly __setCommitReason: (a0: string) => void;
         readonly __refreshSelectedText: () => void;
         readonly __setActiveValue: (a0: string, a1: boolean) => void;
@@ -27,8 +28,9 @@ interface Base_selectParts {
         readonly __recordFocusHandoff: () => void;
         readonly __retireFocusHandoff: (a0: number, a1: string, a2: boolean, a3: string) => void;
         readonly __pointerMove: (a0: string) => void;
-        readonly __flushEvents: (a0: string, a1: number, a2: number, a3: boolean, a4: string, a5: number) => void;
-        readonly __afterValueEvent: (a0: number, a1: number, a2: boolean, a3: string, a4: number) => void;
+        readonly __flushEvents: (a0: string, a1: number, a2: number, a3: boolean, a4: string) => void;
+        readonly __afterValueEvent: (a0: number, a1: number, a2: boolean, a3: string) => void;
+        readonly __flushNotifications: () => void;
         readonly commit: (a0: string) => ActionDispatch<boolean>;
     };
     readonly trigger: {
@@ -43,7 +45,6 @@ interface Base_selectParts {
         readonly selectFieldDisabled: () => boolean;
         readonly selectFieldReadOnly: () => boolean;
         readonly __fieldSelectChange: () => void;
-        readonly __applyFieldPolicy: (a0: boolean, a1: boolean) => void;
         readonly focusSelf: (options?: FocusRequestOptions) => void;
     };
     readonly value: {};
@@ -73,7 +74,6 @@ interface Base_selectParts {
         readonly effectiveTextValue: () => string;
         readonly effectiveDisabled: () => boolean;
         readonly snapshotEntry: () => string;
-        readonly textCount: () => number;
         readonly alignmentEntry: () => string;
         readonly collectionIndex: () => number;
         readonly collectionTotal: () => number;

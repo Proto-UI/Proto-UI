@@ -1,4 +1,4 @@
-import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, inputGeneration, runSynchronous } from "@proto.ui/compiler/support/actions";
 import { PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type InstanceAssociations, createAnatomyLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
@@ -10,10 +10,16 @@ interface FrameParts {
     readonly entry: {};
 }
 const FrameDomain = Symbol("FrameDomain");
+export interface CaptionProjection {
+}
+export interface CaptionHandle extends CaptionProjection {
+    shown(): boolean;
+}
 const CaptionKey = Symbol();
 const readCaptionOwner = (vm: object) => (vm as {
     [CaptionKey]: {
         readonly render: (h: CreateElement) => VNode;
+        readonly handle: CaptionHandle;
         readonly provide: () => Record<PropertyKey, unknown>;
         readonly created: () => void;
         readonly mounted: () => void;
@@ -50,6 +56,22 @@ const Caption = (Vue as VueConstructor<Vue & {
             active: $vm.active as unknown === undefined ? true : readBool($vm.active, "Caption.active")
         }));
         const $initialInputs = $owner.read();
+        function shown(): ActionDispatch<boolean> {
+            const $generation = inputGeneration($owner);
+            return dispatchAction($owner, (): ActionResult<boolean> => {
+                const operand = $owner.active() && $generation === inputGeneration($owner);
+                return actionValue(committed, operand);
+            });
+        }
+        function $method_shown(): boolean {
+            if (!$owner.active())
+                return false;
+            const $generation = inputGeneration($owner);
+            return runSynchronous($owner, (): ActionResult<boolean> => {
+                const operand = $owner.active() && $generation === inputGeneration($owner);
+                return actionValue(committed, operand);
+            }, () => (false));
+        }
         const $partRelations = createAccessiblePartRelations();
         const $labelParticipant = createAnatomyLabelParticipant("caption", "entry");
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
@@ -68,6 +90,9 @@ const Caption = (Vue as VueConstructor<Vue & {
                         [FrameDomain]: $part_fam_0
                     };
                 },
+                handle: Object.freeze({
+                    shown: $method_shown
+                }),
                 created() {
                     $vm.$watch(() => ["caption"], () => $partRelations.sync("caption", []), {
                         immediate: true
@@ -98,6 +123,11 @@ const Caption = (Vue as VueConstructor<Vue & {
     },
     render(h: CreateElement): VNode {
         return readCaptionOwner(this).render(h);
+    },
+    computed: {
+        handle(): CaptionHandle {
+            return readCaptionOwner(this).handle;
+        }
     },
     provide(): Record<PropertyKey, unknown> {
         return readCaptionOwner(this).provide();

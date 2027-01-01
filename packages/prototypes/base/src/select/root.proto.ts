@@ -109,27 +109,11 @@ function setupSelectRoot(def: Definition) {
     initialize: () => 0,
   });
   const valueRequestDepth = def.state.define<number>('valueRequestDepth', { initialize: () => 0 });
-  const nextFrameToken = def.state.define<number>('nextFrameToken', { initialize: () => 1 });
   const collectionSnapshot = def.state.define<string[]>('collectionSnapshot', {
     initialize: () => [],
   });
-  const frameCount = def.state.define<number>('frameCount', { initialize: () => 0 });
-  const frameToken0 = def.state.define<number>('frameToken0', { initialize: () => 0 });
-  const frameToken1 = def.state.define<number>('frameToken1', { initialize: () => 0 });
-  const frameToken2 = def.state.define<number>('frameToken2', { initialize: () => 0 });
-  const frameToken3 = def.state.define<number>('frameToken3', { initialize: () => 0 });
-  const frameToken4 = def.state.define<number>('frameToken4', { initialize: () => 0 });
-  const frameToken5 = def.state.define<number>('frameToken5', { initialize: () => 0 });
-  const frameToken6 = def.state.define<number>('frameToken6', { initialize: () => 0 });
-  const frameToken7 = def.state.define<number>('frameToken7', { initialize: () => 0 });
-  const framePending0 = def.state.define<boolean>('framePending0', { initialize: () => false });
-  const framePending1 = def.state.define<boolean>('framePending1', { initialize: () => false });
-  const framePending2 = def.state.define<boolean>('framePending2', { initialize: () => false });
-  const framePending3 = def.state.define<boolean>('framePending3', { initialize: () => false });
-  const framePending4 = def.state.define<boolean>('framePending4', { initialize: () => false });
-  const framePending5 = def.state.define<boolean>('framePending5', { initialize: () => false });
-  const framePending6 = def.state.define<boolean>('framePending6', { initialize: () => false });
-  const framePending7 = def.state.define<boolean>('framePending7', { initialize: () => false });
+  /** Controlled value requests whose owner has not answered, by their sequence. */
+  const unanswered = def.state.define<string[]>('unanswered', { initialize: () => [] });
 
   const pendingOpenEvent = def.state.define<number>('pendingOpenEvent', { initialize: () => 0 });
   const pendingValueEvent = def.state.define<number>('pendingValueEvent', { initialize: () => 0 });
@@ -138,18 +122,12 @@ function setupSelectRoot(def: Definition) {
   const openEventFocusReason = def.state.define<string>('openEventFocusReason', {
     initialize: () => '',
   });
-  const openEventPending = def.state.define<boolean>('openEventPending', {
-    initialize: () => false,
-  });
   const valueEventValue = def.state.define<string>('valueEventValue', { initialize: () => '' });
   const valueEventTextValue = def.state.define<string>('valueEventTextValue', {
     initialize: () => '',
   });
   const valueEventReason = def.state.define<string>('valueEventReason', {
     initialize: () => 'programmatic',
-  });
-  const valueEventPrevious = def.state.define<string>('valueEventPrevious', {
-    initialize: () => '',
   });
 
   const controlledOpen = def.derive<boolean>(
@@ -218,237 +196,18 @@ function setupSelectRoot(def: Definition) {
     reason: string;
   }>('valueChange');
 
-  const readFrameToken = (run: ActionContext, index: number): number => {
-    if (index === 0) return run.get(frameToken0);
-    if (index === 1) return run.get(frameToken1);
-    if (index === 2) return run.get(frameToken2);
-    if (index === 3) return run.get(frameToken3);
-    if (index === 4) return run.get(frameToken4);
-    if (index === 5) return run.get(frameToken5);
-    if (index === 6) return run.get(frameToken6);
-    if (index === 7) return run.get(frameToken7);
-    return 0;
-  };
-  const writeFrameToken = (run: ActionContext, index: number, next: number): void => {
-    if (index === 0) {
-      run.set(frameToken0, next);
-      return;
-    }
-    if (index === 1) {
-      run.set(frameToken1, next);
-      return;
-    }
-    if (index === 2) {
-      run.set(frameToken2, next);
-      return;
-    }
-    if (index === 3) {
-      run.set(frameToken3, next);
-      return;
-    }
-    if (index === 4) {
-      run.set(frameToken4, next);
-      return;
-    }
-    if (index === 5) {
-      run.set(frameToken5, next);
-      return;
-    }
-    if (index === 6) {
-      run.set(frameToken6, next);
-      return;
-    }
-    if (index === 7) run.set(frameToken7, next);
-  };
-  const readFramePending = (run: ActionContext, index: number): boolean => {
-    if (index === 0) return run.get(framePending0);
-    if (index === 1) return run.get(framePending1);
-    if (index === 2) return run.get(framePending2);
-    if (index === 3) return run.get(framePending3);
-    if (index === 4) return run.get(framePending4);
-    if (index === 5) return run.get(framePending5);
-    if (index === 6) return run.get(framePending6);
-    if (index === 7) return run.get(framePending7);
-    return false;
-  };
-  const writeFramePending = (run: ActionContext, index: number, next: boolean): void => {
-    if (index === 0) {
-      run.set(framePending0, next);
-      return;
-    }
-    if (index === 1) {
-      run.set(framePending1, next);
-      return;
-    }
-    if (index === 2) {
-      run.set(framePending2, next);
-      return;
-    }
-    if (index === 3) {
-      run.set(framePending3, next);
-      return;
-    }
-    if (index === 4) {
-      run.set(framePending4, next);
-      return;
-    }
-    if (index === 5) {
-      run.set(framePending5, next);
-      return;
-    }
-    if (index === 6) {
-      run.set(framePending6, next);
-      return;
-    }
-    if (index === 7) run.set(framePending7, next);
-  };
-  const findFrameIndex = (run: ActionContext, token: number, total: number): number => {
-    if (token === 0 || total <= 0) return -1;
-    if (total > 0 && readFrameToken(run, 0) === token) return 0;
-    if (total > 1 && readFrameToken(run, 1) === token) return 1;
-    if (total > 2 && readFrameToken(run, 2) === token) return 2;
-    if (total > 3 && readFrameToken(run, 3) === token) return 3;
-    if (total > 4 && readFrameToken(run, 4) === token) return 4;
-    if (total > 5 && readFrameToken(run, 5) === token) return 5;
-    if (total > 6 && readFrameToken(run, 6) === token) return 6;
-    if (total > 7 && readFrameToken(run, 7) === token) return 7;
-    return -1;
-  };
-  const shiftFrames = (run: ActionContext, index: number, total: number): void => {
-    if (index <= 0 && 1 < total) {
-      writeFrameToken(run, 0, readFrameToken(run, 1));
-      writeFramePending(run, 0, readFramePending(run, 1));
-    }
-    if (index <= 1 && 2 < total) {
-      writeFrameToken(run, 1, readFrameToken(run, 2));
-      writeFramePending(run, 1, readFramePending(run, 2));
-    }
-    if (index <= 2 && 3 < total) {
-      writeFrameToken(run, 2, readFrameToken(run, 3));
-      writeFramePending(run, 2, readFramePending(run, 3));
-    }
-    if (index <= 3 && 4 < total) {
-      writeFrameToken(run, 3, readFrameToken(run, 4));
-      writeFramePending(run, 3, readFramePending(run, 4));
-    }
-    if (index <= 4 && 5 < total) {
-      writeFrameToken(run, 4, readFrameToken(run, 5));
-      writeFramePending(run, 4, readFramePending(run, 5));
-    }
-    if (index <= 5 && 6 < total) {
-      writeFrameToken(run, 5, readFrameToken(run, 6));
-      writeFramePending(run, 5, readFramePending(run, 6));
-    }
-    if (index <= 6 && 7 < total) {
-      writeFrameToken(run, 6, readFrameToken(run, 7));
-      writeFramePending(run, 6, readFramePending(run, 7));
-    }
-  };
-  const removeFrameToken = (run: ActionContext, token: number): void => {
-    const total = run.get(frameCount);
-    const index = findFrameIndex(run, token, total);
-    if (index < 0) return;
-    shiftFrames(run, index, total);
-    writeFrameToken(run, total - 1, 0);
-    writeFramePending(run, total - 1, false);
-    run.set(frameCount, total - 1);
-  };
-  const scanPendingFrame = (run: ActionContext): number => {
-    const total = run.get(frameCount);
-    if (total > 7 && readFramePending(run, 7)) return readFrameToken(run, 7);
-    if (total > 6 && readFramePending(run, 6)) return readFrameToken(run, 6);
-    if (total > 5 && readFramePending(run, 5)) return readFrameToken(run, 5);
-    if (total > 4 && readFramePending(run, 4)) return readFrameToken(run, 4);
-    if (total > 3 && readFramePending(run, 3)) return readFrameToken(run, 3);
-    if (total > 2 && readFramePending(run, 2)) return readFrameToken(run, 2);
-    if (total > 1 && readFramePending(run, 1)) return readFrameToken(run, 1);
-    if (total > 0 && readFramePending(run, 0)) return readFrameToken(run, 0);
-    return 0;
-  };
-  const nearestPendingFrameToken = (run: ActionContext): number => scanPendingFrame(run);
-  const setFramePendingToken = (run: ActionContext, token: number, next: boolean): void => {
-    const total = run.get(frameCount);
-    const index = findFrameIndex(run, token, total);
-    if (index >= 0) writeFramePending(run, index, next);
-  };
-  const clearFramePending = (run: ActionContext, index: number, total: number): void => {
-    if (index <= 0 && 0 < total) writeFramePending(run, 0, false);
-    if (index <= 1 && 1 < total) writeFramePending(run, 1, false);
-    if (index <= 2 && 2 < total) writeFramePending(run, 2, false);
-    if (index <= 3 && 3 < total) writeFramePending(run, 3, false);
-    if (index <= 4 && 4 < total) writeFramePending(run, 4, false);
-    if (index <= 5 && 5 < total) writeFramePending(run, 5, false);
-    if (index <= 6 && 6 < total) writeFramePending(run, 6, false);
-    if (index <= 7 && 7 < total) writeFramePending(run, 7, false);
-  };
+  const isUnanswered = (run: ActionContext, seq: number): boolean =>
+    list.contains(run.get(unanswered), text.fromNumber(seq));
+  const forgetRequest = (run: ActionContext, seq: number): void =>
+    run.set(unanswered, list.without(run.get(unanswered), text.fromNumber(seq)));
   const cancelOutstandingAcceptances = (run: ActionContext): void => {
     run.set(pendingControlledChanges, 0);
-    clearFramePending(run, 0, run.get(frameCount));
-  };
-  const clearFrameSlots = (run: ActionContext): void => {
-    writeFrameToken(run, 0, 0);
-    writeFramePending(run, 0, false);
-    writeFrameToken(run, 1, 0);
-    writeFramePending(run, 1, false);
-    writeFrameToken(run, 2, 0);
-    writeFramePending(run, 2, false);
-    writeFrameToken(run, 3, 0);
-    writeFramePending(run, 3, false);
-    writeFrameToken(run, 4, 0);
-    writeFramePending(run, 4, false);
-    writeFrameToken(run, 5, 0);
-    writeFramePending(run, 5, false);
-    writeFrameToken(run, 6, 0);
-    writeFramePending(run, 6, false);
-    writeFrameToken(run, 7, 0);
-    writeFramePending(run, 7, false);
+    run.set(unanswered, []);
   };
   const notifyFieldChange = (run: ActionContext): void => {
     const triggers = run.anatomy.order.partsOf(SELECT_FAMILY, 'trigger');
     if (triggers.length !== 1) return;
     triggers.at(0).call('__fieldSelectChange');
-  };
-  const flushControlledNotifications = (run: ActionContext): void => {
-    if (run.get(valueRequestDepth) !== 0) return;
-    if (run.get(queuedControlledNotifications) > 0) {
-      run.set(queuedControlledNotifications, run.get(queuedControlledNotifications) - 1);
-      notifyFieldChange(run);
-    }
-    if (run.get(valueRequestDepth) !== 0) return;
-    if (run.get(queuedControlledNotifications) > 0) {
-      run.set(queuedControlledNotifications, run.get(queuedControlledNotifications) - 1);
-      notifyFieldChange(run);
-    }
-    if (run.get(valueRequestDepth) !== 0) return;
-    if (run.get(queuedControlledNotifications) > 0) {
-      run.set(queuedControlledNotifications, run.get(queuedControlledNotifications) - 1);
-      notifyFieldChange(run);
-    }
-    if (run.get(valueRequestDepth) !== 0) return;
-    if (run.get(queuedControlledNotifications) > 0) {
-      run.set(queuedControlledNotifications, run.get(queuedControlledNotifications) - 1);
-      notifyFieldChange(run);
-    }
-    if (run.get(valueRequestDepth) !== 0) return;
-    if (run.get(queuedControlledNotifications) > 0) {
-      run.set(queuedControlledNotifications, run.get(queuedControlledNotifications) - 1);
-      notifyFieldChange(run);
-    }
-    if (run.get(valueRequestDepth) !== 0) return;
-    if (run.get(queuedControlledNotifications) > 0) {
-      run.set(queuedControlledNotifications, run.get(queuedControlledNotifications) - 1);
-      notifyFieldChange(run);
-    }
-    if (run.get(valueRequestDepth) !== 0) return;
-    if (run.get(queuedControlledNotifications) > 0) {
-      run.set(queuedControlledNotifications, run.get(queuedControlledNotifications) - 1);
-      notifyFieldChange(run);
-    }
-    if (run.get(valueRequestDepth) !== 0) return;
-    if (run.get(queuedControlledNotifications) > 0) {
-      run.set(queuedControlledNotifications, run.get(queuedControlledNotifications) - 1);
-      notifyFieldChange(run);
-    }
   };
   const buildSnapshot = (run: ActionContext): string[] => {
     const parts = run.anatomy.order.partsOf(SELECT_FAMILY, 'item');
@@ -486,38 +245,46 @@ function setupSelectRoot(def: Definition) {
     return roots.length === 1 ? 0 : -1;
   };
 
+  /** Reports one accepted change to the Field. The next one is a publication of its own. */
+  const flushControlledNotifications = (run: ActionContext): void => {
+    const queued = run.get(queuedControlledNotifications);
+    if (run.get(valueRequestDepth) !== 0 || queued === 0) return;
+    run.set(queuedControlledNotifications, queued - 1);
+    notifyFieldChange(run);
+    if (queued === 1) return;
+    const rootIndex = selfRootIndex(run);
+    if (rootIndex < 0) return;
+    const roots = run.anatomy.order.partsOf(SELECT_FAMILY, 'root');
+    roots.at(rootIndex).call('__flushNotifications');
+  };
+  const leaveValueRequest = (run: ActionContext, seq: number): void => {
+    forgetRequest(run, seq);
+    const depth = run.get(valueRequestDepth);
+    run.set(valueRequestDepth, depth > 0 ? depth - 1 : 0);
+  };
+
   const scheduleFlush = (
     run: ActionContext,
     kind: string,
     seq: number,
     epoch: number,
     controlled: boolean,
-    previous: string,
-    frameToken: number
+    previous: string
   ): void => {
     if (kind === 'open') run.set(pendingOpenEvent, seq);
     else run.set(pendingValueEvent, seq);
     const rootIndex = selfRootIndex(run);
     if (rootIndex < 0) {
       if (kind === 'value') {
-        const total = run.get(frameCount);
-        const index = findFrameIndex(run, frameToken, total);
-        if (index >= 0 && readFramePending(run, index))
+        if (isUnanswered(run, seq))
           run.set(pendingControlledChanges, run.get(pendingControlledChanges) + 1);
-        removeFrameToken(run, frameToken);
-        const depth = run.get(valueRequestDepth);
-        run.set(valueRequestDepth, depth > 0 ? depth - 1 : 0);
+        leaveValueRequest(run, seq);
         flushControlledNotifications(run);
       }
       return;
     }
     const roots = run.anatomy.order.partsOf(SELECT_FAMILY, 'root');
-    const rootPart = roots.at(rootIndex);
-    if (kind === 'open') {
-      rootPart.call('__flushEvents', 'open', seq, epoch, false, '', 0);
-      return;
-    }
-    rootPart.call('__flushEvents', 'value', seq, epoch, controlled, previous, frameToken);
+    roots.at(rootIndex).call('__flushEvents', kind, seq, epoch, controlled, previous);
   };
 
   const canSubmitOpen = (run: ActionContext): boolean => !run.get(disabled);
@@ -563,9 +330,8 @@ function setupSelectRoot(def: Definition) {
     run.set(openEventOpen, nextOpen);
     run.set(openEventReason, reason);
     run.set(openEventFocusReason, focusReason);
-    run.set(openEventPending, pending);
     if (!isControlled) run.set(open, nextOpen);
-    scheduleFlush(run, 'open', sequence, epoch, false, '', 0);
+    scheduleFlush(run, 'open', sequence, epoch, false, '');
   };
 
   const submitValueRequest = (
@@ -580,15 +346,9 @@ function setupSelectRoot(def: Definition) {
     const selection = run.get(selectionSequence) + 1;
     run.set(selectionSequence, selection);
     const controlledRequest = controlledValueNow;
-    const countNow = run.get(frameCount);
-    const frameToken = controlledRequest && countNow < 8 ? run.get(nextFrameToken) : 0;
-    if (controlledRequest && countNow < 8) {
-      run.set(nextFrameToken, run.get(nextFrameToken) + 1);
-      writeFrameToken(run, countNow, frameToken);
-      writeFramePending(run, countNow, true);
-      run.set(frameCount, countNow + 1);
-    }
-    if (controlledRequest === false) cancelOutstandingAcceptances(run);
+    if (controlledRequest)
+      run.set(unanswered, list.append(run.get(unanswered), text.fromNumber(selection)));
+    else cancelOutstandingAcceptances(run);
     run.set(valueRequestDepth, run.get(valueRequestDepth) + 1);
     run.set(activeValue, nextValue);
     run.set(requestReason, 'item.select');
@@ -596,31 +356,26 @@ function setupSelectRoot(def: Definition) {
     run.set(valueEventValue, nextValue);
     run.set(valueEventTextValue, nextTextValue);
     run.set(valueEventReason, reason);
-    run.set(valueEventPrevious, previousValue);
     if (!controlledRequest) {
       run.set(value, nextValue);
       run.set(textValue, nextTextValue !== '' ? nextTextValue : resolveTextValue(run, nextValue));
     }
-    scheduleFlush(run, 'value', selection, epoch, controlledRequest, previousValue, frameToken);
+    scheduleFlush(run, 'value', selection, epoch, controlledRequest, previousValue);
   };
 
-  const flushEvents = def.action<[string, number, number, boolean, string, number], void>(
+  const flushEvents = def.action<[string, number, number, boolean, string], void>(
     '__flushEvents',
-    (run, kind, seq, epoch, controlled, previous, frameToken) => {
+    (run, kind, seq, epoch, controlled, previous) => {
       if (epoch !== run.get(viewEpoch)) {
         if (kind === 'value') {
-          removeFrameToken(run, frameToken);
-          const depth = run.get(valueRequestDepth);
-          run.set(valueRequestDepth, depth > 0 ? depth - 1 : 0);
+          leaveValueRequest(run, seq);
         }
         return;
       }
       const pending = kind === 'open' ? run.get(pendingOpenEvent) : run.get(pendingValueEvent);
       if (pending !== seq) {
         if (kind === 'value') {
-          removeFrameToken(run, frameToken);
-          const depth = run.get(valueRequestDepth);
-          run.set(valueRequestDepth, depth > 0 ? depth - 1 : 0);
+          leaveValueRequest(run, seq);
           flushControlledNotifications(run);
         }
         return;
@@ -632,7 +387,6 @@ function setupSelectRoot(def: Definition) {
         const nextOpen = run.get(openEventOpen);
         const reason = run.get(openEventReason);
         const focusReason = run.get(openEventFocusReason);
-        run.set(openEventPending, false);
         if (rootIndex < 0) return;
         run.emit(openChange, {
           open: nextOpen,
@@ -649,35 +403,31 @@ function setupSelectRoot(def: Definition) {
         reason: reason === 'keyboard' || reason === 'pointer' ? reason : 'programmatic',
       };
       if (rootIndex < 0) {
-        removeFrameToken(run, frameToken);
-        const depth = run.get(valueRequestDepth);
-        run.set(valueRequestDepth, depth > 0 ? depth - 1 : 0);
+        leaveValueRequest(run, seq);
         flushControlledNotifications(run);
         return;
       }
       const roots = run.anatomy.order.partsOf(SELECT_FAMILY, 'root');
       const rootPart = roots.at(rootIndex);
       run.emit(valueChange, requestValue);
-      rootPart.call('__afterValueEvent', seq, epoch, controlled, previous, frameToken);
+      rootPart.call('__afterValueEvent', seq, epoch, controlled, previous);
     }
   );
 
-  const afterValueEvent = def.action<[number, number, boolean, string, number], void>(
+  const afterValueEvent = def.action<[number, number, boolean, string], void>(
     '__afterValueEvent',
-    (run, seq, epoch, controlled, previous, frameToken) => {
-      const total = run.get(frameCount);
-      const index = findFrameIndex(run, frameToken, total);
-      const framePending = index >= 0 ? readFramePending(run, index) : false;
+    (run, seq, epoch, controlled, previous) => {
       if (epoch === run.get(viewEpoch) && seq === run.get(selectionSequence)) {
         if (!controlled && run.get(value) !== previous) notifyFieldChange(run);
       }
-      if (framePending) run.set(pendingControlledChanges, run.get(pendingControlledChanges) + 1);
-      removeFrameToken(run, frameToken);
-      const depth = run.get(valueRequestDepth);
-      run.set(valueRequestDepth, depth > 0 ? depth - 1 : 0);
+      if (isUnanswered(run, seq))
+        run.set(pendingControlledChanges, run.get(pendingControlledChanges) + 1);
+      leaveValueRequest(run, seq);
       flushControlledNotifications(run);
     }
   );
+
+  const flushNotifications = def.action('__flushNotifications', flushControlledNotifications);
 
   const syncControlledOpen = def.action('syncControlledOpen', (run) => {
     const controlled = run.get(props.open);
@@ -720,9 +470,10 @@ function setupSelectRoot(def: Definition) {
     run.set(textValue, resolveTextValue(run, nextValue));
     if (nextValue !== previousValue) {
       run.set(focusHandoffBaseline, run.get(focusHandoff));
-      const token = nearestPendingFrameToken(run);
-      if (token !== 0) {
-        setFramePendingToken(run, token, false);
+      const waiting = run.get(unanswered);
+      const latest = list.at(waiting, waiting.length - 1, '');
+      if (latest !== '') {
+        run.set(unanswered, list.without(waiting, latest));
         run.set(queuedControlledNotifications, run.get(queuedControlledNotifications) + 1);
       } else if (run.get(pendingControlledChanges) > 0) {
         run.set(pendingControlledChanges, run.get(pendingControlledChanges) - 1);
@@ -746,8 +497,7 @@ function setupSelectRoot(def: Definition) {
     run.set(pendingControlledChanges, 0);
     run.set(queuedControlledNotifications, 0);
     run.set(valueRequestDepth, 0);
-    run.set(frameCount, 0);
-    clearFrameSlots(run);
+    run.set(unanswered, []);
     refreshSelectedText(run);
   });
   def.lifecycle.onMounted(mounted);
@@ -762,8 +512,7 @@ function setupSelectRoot(def: Definition) {
     run.set(pendingControlledChanges, 0);
     run.set(queuedControlledNotifications, 0);
     run.set(valueRequestDepth, 0);
-    run.set(frameCount, 0);
-    clearFrameSlots(run);
+    run.set(unanswered, []);
   });
   def.lifecycle.onUnmounted(retireView);
   def.lifecycle.onBeforeDispose(retireView);
@@ -807,6 +556,17 @@ function setupSelectRoot(def: Definition) {
       submitValueRequest(run, nextValue, nextTextValue, normalized, run.get(controlledValue));
     }
   );
+  // A Form takes its first value back. That is no choice of the user, so only an owner is asked.
+  const __resetValue = def.action<[string], void>('__resetValue', (run, initial) => {
+    if (run.get(controlledValue)) {
+      submitValueRequest(run, initial, '', 'programmatic', true);
+      return;
+    }
+    cancelOutstandingAcceptances(run);
+    run.set(value, initial);
+    run.set(textValue, resolveTextValue(run, initial));
+    if (run.get(open)) run.set(activeValue, initial);
+  });
   const commit = def.action<[string], boolean>('commit', (run, nextValue) => {
     const rawReason = run.get(pendingCommitReason);
     const reason = rawReason === 'keyboard' || rawReason === 'pointer' ? rawReason : 'programmatic';
@@ -936,6 +696,7 @@ function setupSelectRoot(def: Definition) {
   def.expose.action('commit', commit);
   def.expose.action('__requestOpen', __requestOpen);
   def.expose.action('__requestValue', __requestValue);
+  def.expose.action('__resetValue', __resetValue);
   def.expose.action('__setCommitReason', __setCommitReason);
   def.expose.action('__setActiveValue', __setActiveValue);
   def.expose.action('__clearActiveValue', __clearActiveValue);
@@ -944,6 +705,7 @@ function setupSelectRoot(def: Definition) {
   def.expose.action('__pointerMove', __pointerMove);
   def.expose.action('__flushEvents', flushEvents);
   def.expose.action('__afterValueEvent', afterValueEvent);
+  def.expose.action('__flushNotifications', flushNotifications);
   def.expose.action('__refreshSelectedText', refresh);
   def.expose.action('openDropdown', openDropdown, { legacyRequest: true });
   def.expose.action('close', close, { legacyRequest: true });

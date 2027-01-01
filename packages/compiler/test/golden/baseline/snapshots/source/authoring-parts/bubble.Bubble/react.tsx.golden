@@ -1,0 +1,29 @@
+import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type ReactNode, createContext, createElement, useInsertionEffect, useState } from "react";
+interface BubbleParts {
+    readonly root: {};
+    readonly pin: {};
+    readonly panel: {};
+}
+const BubbleDomain = createContext<PartScope<BubbleParts> | undefined>(undefined);
+export interface BubbleProps {
+    readonly className?: string;
+    readonly children?: ReactNode;
+}
+function Bubble(props: BubbleProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $part_fam_0.attach(_root, $signal, {});
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const [$part_fam_0] = useState(() => new PartParticipant<BubbleParts, "root">("root", true));
+    usePublishedInputs(undefined);
+    return createElement(BubbleDomain.Provider, {
+        value: $part_fam_0
+    }, createElement("div", {
+        ref: $bindView,
+        className: props.className
+    }, props.children));
+}
+export { Bubble };

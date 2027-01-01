@@ -1,4 +1,5 @@
 import type { ExposeState, State } from '@proto.ui/core';
+import type { AsHook } from '@proto.ui/core/authoring';
 export type DatePickerRootProps = import('../calendar').CalendarRootProps &
   import('../popover').PopoverRootProps;
 export type DatePickerRootExposes = import('../calendar').CalendarRootExposes &
@@ -29,3 +30,28 @@ export interface DatePickerValueProps {
 }
 export type DatePickerValueExposes = { displayValue: ExposeState<string> };
 export type DatePickerValueAsHookContract = { state: { displayValue: State<string> } };
+
+type WithChildren<H extends () => unknown, C extends { asHooks: object }> = AsHook<
+  ReturnType<H> & {
+    getAsHookHandle?<K extends keyof C['asHooks']>(name: K): C['asHooks'][K] | undefined;
+    getAsHookHandle?<Handle = unknown>(name: string): Handle | undefined;
+  }
+>;
+export type DatePickerRootHook = WithChildren<
+  typeof import('./date-picker.proto').asDatePickerRoot,
+  DatePickerRootAsHookContract
+>;
+export type DatePickerTriggerHook = WithChildren<
+  typeof import('./date-picker.proto').asDatePickerTrigger,
+  DatePickerTriggerAsHookContract
+>;
+export type DatePickerDayHook = WithChildren<
+  () => ReturnType<typeof import('./date-picker.proto').asDatePickerDay> & {
+    getState?(key: string): undefined;
+  },
+  DatePickerDayAsHookContract
+>;
+export type DatePickerContentHook = WithChildren<
+  typeof import('./content.proto').asDatePickerContent,
+  DatePickerContentAsHookContract
+>;

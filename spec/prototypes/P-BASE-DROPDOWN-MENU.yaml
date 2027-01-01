@@ -109,8 +109,13 @@ criteria:
 
 sources:
   - path: packages/prototypes/base/src/dropdown/root.proto.ts
-  - path: packages/prototypes/base/src/dropdown/shared.ts
-  - path: packages/prototypes/base/src/menu-primitives/extensions.ts
+  - path: packages/prototypes/base/src/dropdown/authoring.ts
+  - path: packages/prototypes/base/src/dropdown/checkbox-item.proto.ts
+  - path: packages/prototypes/base/src/dropdown/radio-group.proto.ts
+  - path: packages/prototypes/base/src/dropdown/radio-item.proto.ts
+  - path: packages/prototypes/base/src/dropdown/sub.proto.ts
+  - path: packages/prototypes/base/src/dropdown/sub-trigger.proto.ts
+  - path: packages/prototypes/base/src/dropdown/sub-content.proto.ts
   - path: packages/prototypes/base/test/dropdown.test.ts
   - path: https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/
     label: WAI-ARIA APG Menu Button Pattern
@@ -132,6 +137,9 @@ verifies:
     - T-BASE-DROPDOWN-MENU-0001
     - { id: T-BASE-DROPDOWN-EXTENSIONS-0001, since: 0.3.0 }
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: A submenu asks and closes over typed part calls and keeps its request in State. The focus reason of its openChange is never null.
   - version: 0.3.0
     change: revised
     summary: Added draft Base definitions for Dropdown CheckboxItem, RadioGroup/RadioItem, and nested Sub/SubTrigger/SubContent.

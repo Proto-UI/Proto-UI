@@ -30,6 +30,8 @@ export interface DartHost {
   failure(reason: string): Expr;
   /** Private method requesting focus on this body after a commit. */
   requestFocus?: string;
+  /** The field that takes what a commit asks of this capability. */
+  asked?(cap: string): Expr;
   /** The roving group this body owns. */
   roving?(): Expr;
   /** Result type and value of a completed action. */

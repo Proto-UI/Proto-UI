@@ -1,0 +1,104 @@
+{
+  "version": 6,
+  "id": "Pin",
+  "name": "Pin",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+    "start": 406,
+    "end": 572
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "anatomy",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+        "start": 465,
+        "end": 507
+      },
+      "inputs": [],
+      "meta": {
+        "family": "fam:0",
+        "role": "pin"
+      }
+    }
+  ],
+  "behaviors": [],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "slot",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+          "start": 550,
+          "end": 561
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+      "start": 530,
+      "end": 563
+    }
+  },
+  "families": [
+    {
+      "id": "fam:0",
+      "debugName": "Bubble",
+      "roles": [
+        {
+          "name": "root",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+            "start": 158,
+            "end": 166
+          }
+        },
+        {
+          "name": "pin",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+            "start": 168,
+            "end": 175
+          }
+        },
+        {
+          "name": "panel",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+            "start": 177,
+            "end": 186
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/bubble.proto.ts.txt",
+        "start": 117,
+        "end": 191
+      }
+    }
+  ],
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

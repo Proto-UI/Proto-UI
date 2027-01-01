@@ -8,15 +8,18 @@ export const FLUTTER_SEMANTICS_ROLES = {
   alertdialog: 'alertDialog',
   cell: 'cell',
   columnheader: 'columnHeader',
-  combobox: 'comboBox',
   dialog: 'dialog',
   form: 'form',
+  // A grid is a table to Flutter: its rows stand in it and its cells in them.
+  grid: 'table',
+  gridcell: 'cell',
   list: 'list',
+  menu: 'menu',
+  menuitem: 'menuItem',
   region: 'region',
   row: 'row',
   status: 'status',
   table: 'table',
-  tooltip: 'tooltip',
 } as const;
 
 /** Roles Flutter expresses through Semantics flags or asserts role-specific state itself. */
@@ -25,7 +28,12 @@ export const FLUTTER_FLAG_ROLES = [
   'checkbox',
   'group',
   'heading',
+  'menuitemcheckbox',
+  'menuitemradio',
   'progressbar',
+  'radio',
+  'radiogroup',
+  'slider',
   'switch',
   'tab',
   'tablist',

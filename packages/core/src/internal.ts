@@ -1,4 +1,3 @@
-export { createInputOriginAnchor } from './context-menu-input.ts';
 export type * from './authoring-layer';
 export type { AuthoringScroll } from './authoring-types';
 export { bindUnboundAuthoring } from './internal/authoring-host.ts';
@@ -6,10 +5,12 @@ export {
   createFallbackPresenceOwner,
   createFeedbackPresenceOwner,
   createPresence,
+  followPath,
   whenSettled,
   type PresencePhase,
   type PresenceScheduler,
 } from './authoring-presence-runtime.ts';
+export { createPresencePathEnds } from './authoring-presence-path.ts';
 export * from './exposed-state-names.ts';
 export * from './spec/feedback/root-effect.ts';
 export { isPercentageRootTranslationV1 } from './spec/feedback/application-role.ts';
@@ -52,6 +53,8 @@ export {
   AUTHORING_ACCESSIBLE_ROLES,
   AUTHORING_ACCESSIBLE_STATE_KEYS,
   AUTHORING_ACCESSIBLE_STATE_SPECS,
+  AUTHORING_DATE_OPTIONS,
+  AUTHORING_NUMBER_OPTIONS,
   AUTHORING_DEF_METHODS,
   AUTHORING_DEF_NAMESPACES,
   AUTHORING_HIT_PARTICIPATION_MODES,

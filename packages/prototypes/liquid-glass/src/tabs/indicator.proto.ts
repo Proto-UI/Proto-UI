@@ -120,7 +120,10 @@ export default definePrototype({
       ),
       grow: def.derive('grow', (read) => (read.get(grows) ? GROWTH.grow : 0)),
       growAcross: def.derive('growAcross', (read) => (read.get(grows) ? GROWTH.growAcross : 0)),
-      stretch: def.derive('stretch', (read) => (read.get(grows) ? HELD.stretch : 0)),
+      // Only behind a hand. Apple's taps follow no rule that we could find.
+      stretch: def.derive('stretch', (read) =>
+        read.get(grows) && read.get(held) ? HELD.stretch : 0
+      ),
       response: def.derive('response', (read) =>
         read.get(lifted) ? LIFT.response : LAND.response
       ),

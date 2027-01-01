@@ -1004,7 +1004,7 @@ test('FR-4 negative diagnostics: invalid hitParticipation modes, invalid anatomy
     )
   );
 
-  // 5. Non-web hosts (GPUI & Flutter) fail closed with structured host-lowering diagnostics
+  // 5. GPUI fails closed with a structured host-lowering diagnostic
   const hitOnlyIr = produce(
     `
       import { definePrototype } from '@proto.ui/core/authoring';
@@ -1019,16 +1019,10 @@ test('FR-4 negative diagnostics: invalid hitParticipation modes, invalid anatomy
     'default',
     'HitOnlyNonWeb'
   );
-  for (const [name, emit] of [
-    ['gpui', emitGpui],
-    ['flutter', emitFlutter],
-  ]) {
-    assert.throws(
-      () => emit(hitOnlyIr, { componentName: 'HitOnlyNonWeb' }),
-      (err) => err?.code === 'host-lowering' && /hitParticipation/.test(err.message),
-      `${name} should fail closed on hitParticipation`
-    );
-  }
+  assert.throws(
+    () => emitGpui(hitOnlyIr, { componentName: 'HitOnlyNonWeb' }),
+    (err) => err?.code === 'host-lowering' && /let presses through/.test(err.message)
+  );
 
   const menuRootIr = produce(MENU_SOURCE, 'MenuRoot', 'MenuRoot');
   assert.throws(
@@ -1044,17 +1038,8 @@ test('FR-4 negative diagnostics: invalid hitParticipation modes, invalid anatomy
     },
     'gpui should fail closed on anatomy'
   );
-  // Flutter finds the parts, and stops at the first fact of a menu that it cannot express.
-  assert.throws(
-    () => emitFlutter(menuRootIr, { componentName: 'MenuRoot' }),
-    (err) => {
-      assert.equal(err.code, 'host-lowering');
-      assert.match(err.message, /flutter does not implement accessible metadata role=menu\./);
-      assert.match(err.source.file, /MenuRoot\.proto\.ts$/);
-      assert.match(MENU_SOURCE.slice(err.source.start, err.source.end), /^asAccessible\(\)/);
-      return true;
-    }
-  );
+  // Flutter finds the parts of other modules while it runs.
+  assert.match(emitFlutter(menuRootIr, { componentName: 'MenuRoot' }), /SemanticsRole\.menu\b/);
 
   // 6. Direct IR validator rejects malformed anatomy.step arity and non-string anatomy.matchPrefix state
   const malformedIr = structuredClone(menuRootIr);

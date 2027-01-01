@@ -12,15 +12,25 @@ import {
   type ValueType,
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
+import { holdsFocus } from '../middle/body-facts.ts';
 
 const SCALARS = new Set<ValueType>(['bool', 'number', 'text']);
 
 /** Capability operations an expression may read here. */
 const OPERATIONS = new Set([
+  'date.format',
+  'number.format',
+  'number.parse',
+  'number.canFormat',
+  'value.null',
+  'value.coalesce',
+  'view.isCurrent',
   'text.contains',
   'text.utf16Length',
   'text.sliceUtf16',
   'text.trim',
+  'text.keep',
+  'text.fold',
   'text.fromNumber',
   'list.contains',
   'list.copy',
@@ -33,11 +43,16 @@ const OPERATIONS = new Set([
   'list.retain',
   'list.withoutAll',
   'list.indexOf',
+  'list.at',
+  'list.with',
+  'list.withoutAt',
+  'list.sum',
   'list.children',
   'list.ancestors',
   'list.preorder',
   'clock.now',
   'anatomy.partsOf',
+  'anatomy.descendantsOf',
   'anatomy.length',
   'anatomy.at',
   'anatomy.get',
@@ -49,6 +64,7 @@ const OPERATIONS = new Set([
   'anatomy.indexOfSelf',
   'anatomy.idOfSelf',
   'anatomy.step',
+  'anatomy.matchPrefix',
   'anatomy.values',
 ]);
 
@@ -56,12 +72,17 @@ const OPERATIONS = new Set([
 const EFFECTS = new Set([
   'anatomy.call',
   'anatomy.focusSelf',
+  'anatomy.request',
   'focus.focusSelf',
   'focusRoving.focusFirst',
   'focusRoving.focusLast',
   'focusRoving.focusNext',
   'focusRoving.focusPrev',
   'focusRoving.focusSelected',
+  'positioning.targetAlignment',
+  'presence.enter',
+  'presence.leave',
+  'presence.complete',
 ]);
 
 export const supportsDartOperation = (cap: string, op: string): boolean =>
@@ -74,17 +95,21 @@ const ADMITTED_CAPABILITIES = new Set([
   'accessible',
   'anatomy',
   'axis',
+  'contextMenuInput',
   'boundary',
   'control-label',
   'focus',
   'focusEntry',
   'focusRoving',
   'focusScope',
+  'geometry',
+  'hitParticipation',
   'image-view',
   'material',
   'material-rule',
   'motion',
   'overlay',
+  'positioning',
   'preferences',
   'presence',
   'scroll',
@@ -95,6 +120,7 @@ const ADMITTED_CAPABILITIES = new Set([
 
 const LOCAL_PRESS_EVENTS = new Set(['press.commit', 'press.start', 'press.end', 'press.cancel']);
 const POINTER_EVENTS = new Set([
+  'host:dblclick',
   'pointer.down',
   'pointer.move',
   'pointer.up',
@@ -129,10 +155,10 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     const connectionAdmitted = (c: NonNullable<ComponentBody['connections']>[number]): boolean => {
       if (c.scope && !FLUTTER_GLOBAL_EVENTS.has(c.event)) return false;
       if (KEY_EVENTS.has(c.event)) return paramCountOf(c.fn) <= (c.payload ? 1 : 0);
-      if (c.response) return false;
+      if (c.response && (c.event !== 'pointer.down' || holdsFocus(body))) return false;
       return (
         (LOCAL_PRESS_EVENTS.has(c.event) || POINTER_EVENTS.has(c.event)) &&
-        paramCountOf(c.fn) === (c.payload ? 1 : 0)
+        paramCountOf(c.fn) <= (c.payload ? 1 : 0)
       );
     };
     const hasNativeControl = Boolean(
@@ -173,18 +199,25 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
 }
 
 /** Value classes hold scalars, literals, string lists, other value classes and their presence;
- * a nested presence has no Dart spelling. Parts are only read where they are looked up. */
+ * of nested ones only a presence of a nullable scalar has a Dart spelling. Parts are only read where they are looked up. */
 function dataAdmitted(types: readonly DataType[], dt: DataType): boolean {
   const value = (t: ValueType, optional = true): boolean => {
     if (SCALARS.has(t) || t === 'tokens') return true;
     const inner = lookupDataType(types, t);
     if (!inner || inner.kind === 'part' || inner.kind === 'parts') return false;
     if (inner.kind === 'text-list' || inner.kind === 'number-list') return true;
-    return inner.kind !== 'presence' || (optional && value(inner.value, false));
+    return (
+      (inner.kind !== 'presence' && inner.kind !== 'nullable') ||
+      (optional && value(inner.value, false))
+    );
   };
   if (/^(text-literal|text-list|number-list|part|parts)$/.test(dt.kind)) return true;
-  if (dt.kind === 'presence') return value(dt.value, false);
-  if (dt.kind === 'record') return dt.fields.every((f) => value(f.type));
+  if (dt.kind === 'presence') {
+    const inner = lookupDataType(types, dt.value);
+    return inner?.kind === 'nullable' ? SCALARS.has(inner.value) : value(dt.value, false);
+  }
+  if (dt.kind === 'optional' || dt.kind === 'nullable') return value(dt.value, false);
+  if (dt.kind === 'record') return dt.fields.every((f) => value(f.type, !f.optional));
   if (dt.kind === 'tagged') {
     return dt.cases.every((c) => value(c.payload));
   }

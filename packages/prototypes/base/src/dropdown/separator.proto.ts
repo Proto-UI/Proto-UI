@@ -1,10 +1,10 @@
 import { asAccessible, defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
-import { DROPDOWN_AUTHORING_CONTEXT, DROPDOWN_FAMILY } from './authoring';
+import { DROPDOWN_CONTEXT, DROPDOWN_FAMILY } from './authoring';
 
 export const asDropdownSeparator: AsHook<void> = defineAsHook({
   name: 'as-dropdown-separator',
   setup(def) {
-    def.context.consume(DROPDOWN_AUTHORING_CONTEXT);
+    def.context.consume(DROPDOWN_CONTEXT);
     def.anatomy.claim(DROPDOWN_FAMILY, { role: 'separator' });
     const orientation = def.state.define<'horizontal' | 'vertical'>('separatorOrientation', {
       initialize: () => 'horizontal',

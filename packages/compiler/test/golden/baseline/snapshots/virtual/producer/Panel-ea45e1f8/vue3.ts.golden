@@ -2,7 +2,7 @@ import { defineComponent, h } from "vue";
 const Panel = defineComponent({
     name: "Panel",
     setup(_props) {
-        return () => h("span", null, [-1 + -1 === -2 ? "matched" : "wrong", true ? "on" : "off", false ? "on" : "off", true ? "on" : "off", true ? "on" : "off", true ? "on" : "off"]);
+        return () => h("span", null, [-1 + -1 === -2 ? "matched" : "wrong", "on", "off", "on", "on", "on"]);
     }
 });
 export { Panel };

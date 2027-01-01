@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { definePrototype } from '@proto.ui/core';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { fieldRoot, fieldControl, asFieldControl } from '../src/field';
+import { readFieldControl } from '../src/field/shared';
+
+const fieldFacts = (api: any) => readFieldControl({ getExpose: (key) => api[key] })!;
 
 AdaptToWebComponent(fieldRoot);
 AdaptToWebComponent(fieldControl);
@@ -48,7 +51,7 @@ describe('Field validation interruptions (draft C-FIELD-0001)', () => {
       const old = f.api.validate();
       compose(f.editor, 'compositionstart');
       await flush();
-      expect(f.bridge.__fieldSnapshot().composing).toBe(true);
+      expect(fieldFacts(f.bridge).composing).toBe(true);
       expect(f.api.resolveValidation(old, { invalid: true })).toBe(false);
       expect(f.api.validate()).toBeNull();
       setElementProps(
@@ -61,7 +64,7 @@ describe('Field validation interruptions (draft C-FIELD-0001)', () => {
       compose(f.editor, 'compositionend');
       await flush();
       expect(f.bridge.composing.get()).toBe(false);
-      expect(f.bridge.__fieldSnapshot().composing).toBe(false);
+      expect(fieldFacts(f.bridge).composing).toBe(false);
       expect(f.requests).toHaveLength(1);
       const next = f.api.validate();
       expect(next).not.toBeNull();
@@ -104,14 +107,14 @@ describe('Field policy termination boundaries', () => {
       compose(f.editor, 'compositionend');
       await flush();
       expect(f.bridge.composing.get()).toBe(true);
-      expect(f.bridge.__fieldSnapshot().composing).toBe(true);
+      expect(fieldFacts(f.bridge).composing).toBe(true);
       expect(f.api.validate()).toBeNull();
       expect(f.api.resolveValidation(old, { invalid: true })).toBe(false);
       expect(f.requests).toHaveLength(1);
       compose(f.editor, 'compositionend');
       await flush();
       expect(f.bridge.composing.get()).toBe(false);
-      expect(f.bridge.__fieldSnapshot().composing).toBe(false);
+      expect(fieldFacts(f.bridge).composing).toBe(false);
       if (policy === 'disabled') expect(f.api.validate()).toBeNull();
       else expect(f.api.validate()).not.toBeNull();
     }
@@ -130,7 +133,7 @@ describe('Field policy termination boundaries', () => {
       f.editor.value = 'unaccepted composition candidate';
       compose(f.editor, 'compositionend');
       await flush();
-      expect(f.bridge.__fieldSnapshot()).toMatchObject({
+      expect(fieldFacts(f.bridge)).toMatchObject({
         value: 'same',
         initialValue: 'same',
         composing: false,

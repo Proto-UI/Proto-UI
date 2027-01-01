@@ -865,8 +865,8 @@ test('non-web targets: Flutter and GPUI map value ranges natively and fail close
   // Flutter maps minValue/maxValue strings and a finite value fallback to native Semantics.
   const progressRange = emitFlutter(irs.ProgressRange, { onWarning: () => {} });
   assert.match(progressRange, /SemanticsRole\.progressBar/);
-  assert.match(progressRange, /minValue:.*\.toString\(\)/);
-  assert.match(progressRange, /maxValue:.*\.toString\(\)/);
+  assert.match(progressRange, /minValue: .*protoFormatNumber\(/);
+  assert.match(progressRange, /maxValue: .*protoFormatNumber\(/);
   assert.match(progressRange, /isFinite/);
 
   const meterWarnings = [];

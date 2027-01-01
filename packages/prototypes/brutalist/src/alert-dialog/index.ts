@@ -1,5 +1,10 @@
 import type { Prototype } from '@proto.ui/core';
 import type {
+  AlertDialogContentExposes,
+  AlertDialogMaskExposes,
+  AlertDialogMaskProps,
+  AlertDialogRootExposes,
+  AlertDialogRootProps,
   AlertDialogActionExposes,
   AlertDialogActionProps,
   AlertDialogCancelExposes,
@@ -13,6 +18,9 @@ import type {
 } from '@proto.ui/prototypes-base/alert-dialog';
 import alertDialogHeaderProto from './header.proto';
 import alertDialogFooterProto from './footer.proto';
+import alertDialogRootProto from './root.proto';
+import alertDialogMaskProto from './mask.proto';
+import alertDialogContentProto from './content.proto';
 import alertDialogTriggerProto from './trigger.proto';
 import alertDialogActionProto from './action.proto';
 import alertDialogCancelProto from './cancel.proto';
@@ -23,12 +31,20 @@ import type {
   BrutalistAlertDialogFooterProps,
   BrutalistAlertDialogHeaderExposes,
   BrutalistAlertDialogHeaderProps,
+  BrutalistAlertDialogContentProps,
 } from './types';
 
-export { default as alertDialogRoot } from './root.proto';
+export const alertDialogRoot: Prototype<AlertDialogRootProps, AlertDialogRootExposes> =
+  alertDialogRootProto as Prototype<AlertDialogRootProps, AlertDialogRootExposes>;
 export const alertDialogTrigger: Prototype<AlertDialogTriggerProps, AlertDialogTriggerExposes> =
   alertDialogTriggerProto as Prototype<AlertDialogTriggerProps, AlertDialogTriggerExposes>;
-export { default as alertDialogContent } from './content.proto';
+export const alertDialogContent: Prototype<
+  BrutalistAlertDialogContentProps,
+  AlertDialogContentExposes
+> = alertDialogContentProto as Prototype<
+  BrutalistAlertDialogContentProps,
+  AlertDialogContentExposes
+>;
 export const alertDialogHeader: Prototype<
   BrutalistAlertDialogHeaderProps,
   BrutalistAlertDialogHeaderExposes
@@ -60,8 +76,9 @@ export const alertDialogAction = alertDialogActionProto as Prototype<
   AlertDialogActionProps,
   AlertDialogActionExposes
 >;
-export { default as alertDialogMask } from './mask.proto';
-export { default } from './root.proto';
+export const alertDialogMask: Prototype<AlertDialogMaskProps, AlertDialogMaskExposes> =
+  alertDialogMaskProto as Prototype<AlertDialogMaskProps, AlertDialogMaskExposes>;
+export default alertDialogRoot;
 export type {
   BrutalistAlertDialogSize,
   BrutalistAlertDialogContentProps,

@@ -130,7 +130,7 @@ mod __pui_generated {
             node = node.children(self.content.as_ref().map(|content| content(window, cx)));
             p::positioning::positioned(
                 if self.props.portal {
-                    g::deferred(node).into_any_element()
+                    p::dismissal::in_front(node, cx.entity_id(), true, false).into_any_element()
                 } else {
                     node.into_any_element()
                 },
@@ -139,9 +139,11 @@ mod __pui_generated {
                     align: p::positioning::Align::named(self.props.align.as_str()),
                     x: self.props.x,
                     y: self.props.y,
+                    at_point: true,
                     anchor_width: self.props.width,
                     anchor_height: self.props.height,
                     side_offset: 10.0,
+                    over_anchor: false,
                     align_offset: 0.0,
                     avoid_collisions: true,
                     collision_padding: 4.0,
@@ -152,7 +154,7 @@ mod __pui_generated {
                     radius: 0.0,
                     padding: 6.0,
                     surface: __pui_surface,
-                    deferred: self.props.portal,
+                    layer: self.props.portal.then(|| cx.entity_id()),
                 }),
             )
         }

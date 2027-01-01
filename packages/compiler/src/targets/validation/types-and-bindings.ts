@@ -6,6 +6,7 @@ import {
   validateNumberConstraintsSpec,
   validateNumberListConstraintsSpec,
 } from '@proto.ui/core/internal';
+import { decodeDataShape } from '../../ir/data-shape.ts';
 import { isScalarText } from '@proto.ui/core/value-equality';
 import { PREFERENCE_KEYS } from '../../capabilities.ts';
 import {
@@ -115,8 +116,11 @@ export function validateTypesAndExterns(
     if (
       ![
         'presence',
+        'nullable',
+        'optional',
         'record',
         'tagged',
+        'admission',
         'text-literal',
         'text-list',
         'number-list',
@@ -127,8 +131,13 @@ export function validateTypesAndExterns(
       reject('ir-shape', dt.source, `Unknown data type ${dt.kind}.`);
     if (dt.kind === 'text-literal' && !isScalarText(dt.value))
       reject('ir-shape', dt.source, 'Invalid text literal type.');
-    let containsPart = dt.kind === 'part' || dt.kind === 'parts';
-    if (dt.kind === 'presence') {
+    if (dt.kind === 'admission')
+      decodeDataShape(dt.shape, (message) =>
+        reject('ir-shape', dt.source, `data.admit: ${message}`)
+      );
+    // An admission is a local result, never a transportable binding.
+    let containsPart = dt.kind === 'part' || dt.kind === 'parts' || dt.kind === 'admission';
+    if (dt.kind === 'presence' || dt.kind === 'nullable' || dt.kind === 'optional') {
       checkPrior(dt.value, i, dt.source);
       containsPart = partTypes.has(dt.value);
     } else if (dt.kind === 'record') {
@@ -137,6 +146,8 @@ export function validateTypesAndExterns(
         if (!isScalarText(f.name)) reject('ir-shape', f.source, 'Invalid record field name.');
         if (fields.has(f.name)) reject('ir-shape', dt.source, `Duplicate field ${f.name}.`);
         checkPrior(f.type, i, f.source);
+        if (f.optional !== undefined && f.optional !== true)
+          reject('ir-shape', f.source, 'Invalid optional field.');
         fields.set(f.name, f.type);
         containsPart ||= partTypes.has(f.type);
       }
@@ -405,8 +416,34 @@ export function validateBodyBindings(
         `Public projection ${projection.name} cannot expose part.`
       );
   }
+  const matchesFallback = (value: unknown, type: ValueType): boolean => {
+    if (type === 'bool') return typeof value === 'boolean';
+    if (type === 'number') return typeof value === 'number' && Number.isFinite(value);
+    if (type === 'text') return typeof value === 'string' && isScalarText(value);
+    const data = dtOf(type);
+    if (data?.kind === 'text-literal') return value === data.value;
+    if (data?.kind === 'nullable') return value === null || matchesFallback(value, data.value);
+    if (data?.kind === 'text-list' || data?.kind === 'number-list') {
+      const element = data.kind === 'text-list' ? 'text' : 'number';
+      return (
+        Array.isArray(value) && Array.from(value).every((item) => matchesFallback(item, element))
+      );
+    }
+    if (data?.kind !== 'record' || !value || typeof value !== 'object' || Array.isArray(value))
+      return false;
+    return (
+      Object.keys(value).every((key) => data.fields.some((field) => field.name === key)) &&
+      data.fields.every((field) =>
+        Object.hasOwn(value, field.name)
+          ? matchesFallback((value as Record<string, unknown>)[field.name], field.type)
+          : field.optional
+      )
+    );
+  };
   for (const action of body.actions) {
     const fn = actionRef(action.fn, sourceOf(action.fn));
+    if (action.disposed !== undefined && !matchesFallback(action.disposed, fn.binding.type))
+      fail('type-mismatch', fn.binding.source, `Invalid disposed fallback for ${action.name}.`);
     if (partTypes.has(fn.binding.type) || someParameter(fn, (type) => partTypes.has(type)))
       fail('type-mismatch', fn.binding.source, `Public action ${action.name} cannot expose part.`);
   }
@@ -451,8 +488,14 @@ export function validateBodyBindings(
         body.controlled?.some((pair) => pair.prop === p.id && pair.local === undefined)
       )
         fail('ir-shape', p.source, `Fixed-instance prop ${p.name} cannot declare empty.`);
+      const nullable = dtOf(unwrappedPropType);
+      if (
+        (p.empty === 'accept') !== (nullable?.kind === 'nullable') ||
+        (nullable?.kind === 'nullable' && nullable.value !== 'number')
+      )
+        fail('type-mismatch', p.source, `Prop ${p.name} does not match its empty policy.`);
       if (p.default === undefined && dtOf(p.type)?.kind !== 'presence') {
-        fail('ir-shape', p.source, `Prop ${p.name} with empty: 'fallback' requires a default.`);
+        fail('ir-shape', p.source, `Prop ${p.name} with empty: '${p.empty}' requires a default.`);
       }
       if (p.default !== undefined && !defaultType)
         fail('ir-shape', p.source, `Invalid default literal for ${p.name}.`);
@@ -466,7 +509,7 @@ export function validateBodyBindings(
         fail(
           'ir-shape',
           p.source,
-          `Prop ${p.name} with empty: 'fallback' requires a finite default.`
+          `Prop ${p.name} with empty: '${p.empty}' requires a finite default.`
         );
     }
     if (p.default !== undefined) {
@@ -480,7 +523,7 @@ export function validateBodyBindings(
             ? p.default.kind === 'texts'
             : type?.kind === 'number-list'
               ? p.default.kind === 'numbers'
-              : p.type === actual;
+              : p.type === actual || (type?.kind === 'nullable' && type.value === actual);
       if (!matchesDefault) fail('type-mismatch', p.source, 'Default value mismatch.');
       if (p.options && p.default.kind === 'text' && !p.options.includes(p.default.value))
         fail('ir-shape', p.source, `Invalid enum default ${p.default.value}.`);

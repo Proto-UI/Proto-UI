@@ -181,6 +181,7 @@ export function axisInputConformance(
           mode: 'both',
           reverse: true,
           family,
+          originRole: 'root',
           onSample: def.action<[AxisSample], void>('sample', (_run, sample) => {
             samples.push(sample);
           }),
@@ -195,28 +196,35 @@ export function axisInputConformance(
       root.getBoundingClientRect = () =>
         ({ left: 10, top: 20, width: 100, height: 200 }) as DOMRect;
       root.setPointerCapture = () => {};
-      const pointer = (type: string, clientX: number, clientY: number, shiftKey = false) =>
-        m.dispatch(
-          root,
-          new PointerEvent(type, {
-            bubbles: true,
-            cancelable: true,
-            pointerId: 9,
-            pointerType: 'pen',
-            isPrimary: true,
-            button: 0,
-            clientX,
-            clientY,
-            shiftKey,
-          })
-        );
+      const pointer = (
+        type: string,
+        clientX: number,
+        clientY: number,
+        shiftKey = false,
+        timeStamp?: number
+      ) => {
+        const event = new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 9,
+          pointerType: 'pen',
+          isPrimary: true,
+          button: 0,
+          clientX,
+          clientY,
+          shiftKey,
+        });
+        if (timeStamp) Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+        return m.dispatch(root, event);
+      };
       await pointer('pointerdown', 35, 70);
       await pointer('pointerup', 35, 70);
       await pointer('pointerdown', 35, 70);
       await pointer('pointermove', 60, 20, true);
       await pointer('pointercancel', 60, 20);
       await m.flush();
-      const facts = { pointerType: 'pen', altKey: false, ctrlKey: false, metaKey: false };
+      const keys = { altKey: false, ctrlKey: false, metaKey: false };
+      const facts = { pointerType: 'pen', originIndex: 0, ...keys };
       const moved = { ratioX: 0.5, ratioY: 1, totalX: -0.25, totalY: 0.25, x: 50, y: 0 };
       const way = { distanceX: 25, distanceY: -50, pressCount: 2, shiftKey: true };
       expect(samples.slice(2)).toMatchObject([
@@ -225,6 +233,17 @@ export function axisInputConformance(
         { ...facts, ...moved, ...way, phase: 'cancel', deltaX: 0, deltaY: 0 },
       ]);
       expect(samples[0]).toMatchObject({ pressCount: 1, distanceX: 0, shiftKey: false });
+      samples.length = 0;
+      await pointer('pointerdown', 35, 70, false, 1000);
+      await pointer('pointermove', 40, 70, false, 1400);
+      await pointer('pointermove', 50, 90, false, 1420);
+      await pointer('pointermove', 60, 110, false, 1440);
+      await pointer('pointerup', 60, 110, false, 1448);
+      await m.flush();
+      expect(samples.map((sample) => [sample.velocityX, sample.velocityY])).toEqual([
+        ...Array(4).fill([0, 0]),
+        [-5, -5],
+      ]);
     } finally {
       await m.unmount();
     }

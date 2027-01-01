@@ -11,7 +11,9 @@ final class AxisData0 {
     required this.distanceX,
     required this.distanceY,
     required this.generation,
+    required this.layoutProgress,
     required this.metaKey,
+    required this.originIndex,
     required this.phase,
     required this.pointerType,
     required this.pressCount,
@@ -22,6 +24,8 @@ final class AxisData0 {
     required this.shiftKey,
     required this.totalX,
     required this.totalY,
+    required this.velocityX,
+    required this.velocityY,
     required this.x,
     required this.y,
   });
@@ -33,7 +37,9 @@ final class AxisData0 {
   final double distanceX;
   final double distanceY;
   final double generation;
+  final double layoutProgress;
   final bool metaKey;
+  final double originIndex;
   final String phase;
   final String pointerType;
   final double pressCount;
@@ -44,6 +50,8 @@ final class AxisData0 {
   final bool shiftKey;
   final double totalX;
   final double totalY;
+  final double velocityX;
+  final double velocityY;
   final double x;
   final double y;
 
@@ -57,7 +65,9 @@ final class AxisData0 {
       distanceX == other.distanceX &&
       distanceY == other.distanceY &&
       generation == other.generation &&
+      layoutProgress == other.layoutProgress &&
       metaKey == other.metaKey &&
+      originIndex == other.originIndex &&
       phase == other.phase &&
       pointerType == other.pointerType &&
       pressCount == other.pressCount &&
@@ -68,6 +78,8 @@ final class AxisData0 {
       shiftKey == other.shiftKey &&
       totalX == other.totalX &&
       totalY == other.totalY &&
+      velocityX == other.velocityX &&
+      velocityY == other.velocityY &&
       x == other.x &&
       y == other.y;
 
@@ -81,7 +93,9 @@ final class AxisData0 {
     distanceX == 0.0 ? 0.0 : distanceX,
     distanceY == 0.0 ? 0.0 : distanceY,
     generation == 0.0 ? 0.0 : generation,
+    layoutProgress == 0.0 ? 0.0 : layoutProgress,
     metaKey,
+    originIndex == 0.0 ? 0.0 : originIndex,
     phase,
     pointerType,
     pressCount == 0.0 ? 0.0 : pressCount,
@@ -92,6 +106,8 @@ final class AxisData0 {
     shiftKey,
     totalX == 0.0 ? 0.0 : totalX,
     totalY == 0.0 ? 0.0 : totalY,
+    velocityX == 0.0 ? 0.0 : velocityX,
+    velocityY == 0.0 ? 0.0 : velocityY,
     x == 0.0 ? 0.0 : x,
     y == 0.0 ? 0.0 : y,
   ]);
@@ -154,7 +170,9 @@ class AxisState extends State<Axis> {
             distanceX: sample.distanceX,
             distanceY: sample.distanceY,
             generation: sample.generation,
+            layoutProgress: sample.layoutProgress,
             metaKey: sample.metaKey,
+            originIndex: sample.originIndex,
             phase: sample.phase,
             pointerType: sample.pointerType,
             pressCount: sample.pressCount,
@@ -165,6 +183,8 @@ class AxisState extends State<Axis> {
             shiftKey: sample.shiftKey,
             totalX: sample.totalX,
             totalY: sample.totalY,
+            velocityX: sample.velocityX,
+            velocityY: sample.velocityY,
             x: sample.x,
             y: sample.y,
           ),

@@ -6,7 +6,15 @@ import type {
   RadioGroupIndicatorAsHookContract,
   RadioGroupIndicatorExposes,
   RadioGroupIndicatorProps,
+  RadioGroupRootProps,
+  RadioGroupRootExposes,
+  RadioGroupRootAsHookContract,
+  RadioGroupItemProps,
+  RadioGroupItemExposes,
+  RadioGroupItemAsHookContract,
 } from './types';
+import radioGroupRootProto, { asRadioGroupRoot as asRadioGroupRootProto } from './root.proto';
+import radioGroupItemProto, { asRadioGroupItem as asRadioGroupItemProto } from './item.proto';
 
 export type {
   RadioGroupRootProps,
@@ -25,8 +33,28 @@ export type {
   RadioGroupIndicatorAsHookContract,
 } from './types';
 export { RADIO_GROUP_FAMILY } from './shared';
-export { asRadioGroupRoot, default as radioGroupRoot } from './root.proto';
-export { asRadioGroupItem, default as radioGroupItem } from './item.proto';
+export const asRadioGroupRoot: AsHookCaller<
+  RadioGroupRootProps,
+  RadioGroupRootExposes,
+  RadioGroupRootAsHookContract
+> = asRadioGroupRootProto as unknown as AsHookCaller<
+  RadioGroupRootProps,
+  RadioGroupRootExposes,
+  RadioGroupRootAsHookContract
+>;
+export const radioGroupRoot: Prototype<RadioGroupRootProps, RadioGroupRootExposes> =
+  radioGroupRootProto as unknown as Prototype<RadioGroupRootProps, RadioGroupRootExposes>;
+export const asRadioGroupItem: AsHookCaller<
+  RadioGroupItemProps,
+  RadioGroupItemExposes,
+  RadioGroupItemAsHookContract
+> = asRadioGroupItemProto as unknown as AsHookCaller<
+  RadioGroupItemProps,
+  RadioGroupItemExposes,
+  RadioGroupItemAsHookContract
+>;
+export const radioGroupItem: Prototype<RadioGroupItemProps, RadioGroupItemExposes> =
+  radioGroupItemProto as unknown as Prototype<RadioGroupItemProps, RadioGroupItemExposes>;
 export type { RadioGroupIndicatorHookResult } from './indicator.proto';
 export const asRadioGroupIndicator: AsHookCaller<
   RadioGroupIndicatorProps,

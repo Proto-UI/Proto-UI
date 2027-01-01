@@ -363,25 +363,11 @@ test('GPUI leads the place and the opacity, and content leaves when they rest', 
       ),
       { onWarning: (warning) => warnings.push(warning) }
     );
-  assert.match(emit('transition'), /\|\| __pui_motion\.moving\(\)/);
+  assert.match(emit('transition'), /Until::Rest\(__pui_motion\.moving\(\)\)/);
   assert.doesNotMatch(emit('immediate'), /__pui_motion\.moving\(\)/);
   const laid = emitGpui(component(LAID_OUT), { onWarning: (warning) => warnings.push(warning) });
   assert.match(laid, /view_motion_on_way\([\s\S]*Way \{\s*spring: \[0\.5/);
   assert.deepEqual(warnings, []);
-});
-
-test('GPUI has no clock for a leave of its own duration', () => {
-  assert.throws(
-    () =>
-      emitGpui(
-        component(
-          undefined,
-          'true',
-          `def.view.presence({ present: held, mode: 'transition', duration: 200 });`
-        )
-      ),
-    /presence/
-  );
 });
 
 test('Flutter reports just the omitted velocity stretch and keeps the size spring', () => {

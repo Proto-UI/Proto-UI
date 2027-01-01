@@ -55,6 +55,8 @@ export type AnatomyPort = ModulePort & {
   resolveSelfInstance(): unknown;
   /** Current same-family claim role for module-to-module consistency checks. */
   resolveSelfRole(family: AnatomyFamily): string | null;
+  /** Whether a root of the family is still around the current instance. */
+  inDomain(family: AnatomyFamily): boolean;
   /** Nearest same-family ancestor identity for module-to-module structural coordination. */
   resolveAncestorInstance(
     family: AnatomyFamily,

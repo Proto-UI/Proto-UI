@@ -271,8 +271,26 @@
           }
         },
         {
+          "name": "layoutProgress",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1340,
+            "end": 1379
+          }
+        },
+        {
           "name": "metaKey",
           "type": "bool",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1340,
+            "end": 1379
+          }
+        },
+        {
+          "name": "originIndex",
+          "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
             "start": 1340,
@@ -362,6 +380,24 @@
         },
         {
           "name": "totalY",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1340,
+            "end": 1379
+          }
+        },
+        {
+          "name": "velocityX",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",
+            "start": 1340,
+            "end": 1379
+          }
+        },
+        {
+          "name": "velocityY",
           "type": "number",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt",

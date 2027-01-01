@@ -109,10 +109,6 @@ function readData9($v: unknown, $o: string): Data9 {
 function init___authoring_controlledMode(value_3: Data0): boolean {
     return value_3.kind === "present";
 }
-function init___authoring_initialValue(value_3: Data0, defaultValue_2: string): string {
-    const controlled = value_3;
-    return controlled.kind === "present" ? controlled.value : defaultValue_2;
-}
 function init_value(value_3: Data0, defaultValue_2: string): string {
     const controlled = value_3;
     return controlled.kind === "present" ? controlled.value : defaultValue_2;
@@ -162,10 +158,32 @@ type ShadcnTextareaRootView = {
 class ShadcnTextareaRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["value", "defaultValue", "disabled", "readOnly", "placeholder", "rows", "required", "name", "autoComplete", "minLength", "maxLength", "wrap", "labelledBy", "describedBy", "styleProfile", "preferenceSource", "styleProjection", "instanceAssociations", "surfaceClass"]);
+        upgradeProperties(this, ["rows", "wrap", "value", "defaultValue", "placeholder", "name", "autoComplete", "disabled", "readOnly", "required", "minLength", "maxLength", "labelledBy", "describedBy", "styleProfile", "preferenceSource", "styleProjection", "instanceAssociations", "surfaceClass"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
+    #in_rows: number | undefined;
+    #has_rows = false;
+    get rows(): number | undefined {
+        return this.#in_rows;
+    }
+    set rows(value: number | undefined) {
+        this.#has_rows = true;
+        this.#in_rows = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
+    #in_wrap: ShadcnTextareaRootWrap | undefined;
+    #has_wrap = false;
+    get wrap(): ShadcnTextareaRootWrap | undefined {
+        return this.#in_wrap;
+    }
+    set wrap(value: ShadcnTextareaRootWrap | undefined) {
+        this.#has_wrap = true;
+        this.#in_wrap = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
     #in_value: string | undefined;
     set value(value: string | undefined) {
         this.#in_value = value;
@@ -183,22 +201,6 @@ class ShadcnTextareaRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_disabled: boolean | undefined;
-    #has_disabled = false;
-    set disabled(value: boolean | undefined) {
-        this.#has_disabled = true;
-        this.#in_disabled = value;
-        this.#invalidate?.();
-        this.#view?.observe();
-    }
-    #in_readOnly: boolean | undefined;
-    #has_readOnly = false;
-    set readOnly(value: boolean | undefined) {
-        this.#has_readOnly = true;
-        this.#in_readOnly = value;
-        this.#invalidate?.();
-        this.#view?.observe();
-    }
     #in_placeholder: string | undefined;
     #has_placeholder = false;
     get placeholder(): string | undefined {
@@ -207,28 +209,6 @@ class ShadcnTextareaRoot extends HTMLElement {
     set placeholder(value: string | undefined) {
         this.#has_placeholder = true;
         this.#in_placeholder = value;
-        this.#invalidate?.();
-        this.#view?.observe();
-    }
-    #in_rows: number | undefined;
-    #has_rows = false;
-    get rows(): number | undefined {
-        return this.#in_rows;
-    }
-    set rows(value: number | undefined) {
-        this.#has_rows = true;
-        this.#in_rows = value;
-        this.#invalidate?.();
-        this.#view?.observe();
-    }
-    #in_required: boolean | undefined;
-    #has_required = false;
-    get required(): boolean | undefined {
-        return this.#in_required;
-    }
-    set required(value: boolean | undefined) {
-        this.#has_required = true;
-        this.#in_required = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
@@ -254,6 +234,35 @@ class ShadcnTextareaRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
+    #in_ariaLabel: string | undefined;
+    #has_ariaLabel = false;
+    #in_disabled: boolean | undefined;
+    #has_disabled = false;
+    set disabled(value: boolean | undefined) {
+        this.#has_disabled = true;
+        this.#in_disabled = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
+    #in_readOnly: boolean | undefined;
+    #has_readOnly = false;
+    set readOnly(value: boolean | undefined) {
+        this.#has_readOnly = true;
+        this.#in_readOnly = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
+    #in_required: boolean | undefined;
+    #has_required = false;
+    get required(): boolean | undefined {
+        return this.#in_required;
+    }
+    set required(value: boolean | undefined) {
+        this.#has_required = true;
+        this.#in_required = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
     #in_minLength: number | undefined;
     #has_minLength = false;
     get minLength(): number | undefined {
@@ -276,19 +285,6 @@ class ShadcnTextareaRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_wrap: ShadcnTextareaRootWrap | undefined;
-    #has_wrap = false;
-    get wrap(): ShadcnTextareaRootWrap | undefined {
-        return this.#in_wrap;
-    }
-    set wrap(value: ShadcnTextareaRootWrap | undefined) {
-        this.#has_wrap = true;
-        this.#in_wrap = value;
-        this.#invalidate?.();
-        this.#view?.observe();
-    }
-    #in_ariaLabel: string | undefined;
-    #has_ariaLabel = false;
     #in_labelledBy: string | undefined;
     #has_labelledBy = false;
     get labelledBy(): string | undefined {
@@ -353,19 +349,19 @@ class ShadcnTextareaRoot extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
+        rows: number | undefined;
+        wrap: ShadcnTextareaRootWrap | undefined;
         value: string | undefined;
         defaultValue: string | undefined;
-        disabled: boolean | undefined;
-        readOnly: boolean | undefined;
         placeholder: string | undefined;
-        rows: number | undefined;
-        required: boolean | undefined;
         name: string | undefined;
         autoComplete: string | undefined;
+        ariaLabel: string | undefined;
+        disabled: boolean | undefined;
+        readOnly: boolean | undefined;
+        required: boolean | undefined;
         minLength: number | undefined;
         maxLength: number | undefined;
-        wrap: ShadcnTextareaRootWrap | undefined;
-        ariaLabel: string | undefined;
         labelledBy: string | undefined;
         describedBy: string | undefined;
         styleProfile: ShadcnTextareaRootStyleProfile | undefined;
@@ -374,6 +370,22 @@ class ShadcnTextareaRoot extends HTMLElement {
         instanceAssociations: InstanceAssociations | undefined;
         surfaceClass: string | undefined;
     }>): void {
+        if (Object.hasOwn($nextProps, "rows"))
+            this.rows = $nextProps["rows"] as number | undefined;
+        else if (this.#has_rows) {
+            this.#has_rows = false;
+            this.#in_rows = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "wrap"))
+            this.wrap = $nextProps["wrap"] as ShadcnTextareaRootWrap | undefined;
+        else if (this.#has_wrap) {
+            this.#has_wrap = false;
+            this.#in_wrap = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
         if (Object.hasOwn($nextProps, "value"))
             this.value = $nextProps["value"] as string | undefined;
         else if (this.#in_value !== undefined) {
@@ -389,43 +401,11 @@ class ShadcnTextareaRoot extends HTMLElement {
             this.#invalidate?.();
             this.#view?.observe();
         }
-        if (Object.hasOwn($nextProps, "disabled"))
-            this.disabled = $nextProps["disabled"] as boolean | undefined;
-        else if (this.#has_disabled) {
-            this.#has_disabled = false;
-            this.#in_disabled = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "readOnly"))
-            this.readOnly = $nextProps["readOnly"] as boolean | undefined;
-        else if (this.#has_readOnly) {
-            this.#has_readOnly = false;
-            this.#in_readOnly = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
         if (Object.hasOwn($nextProps, "placeholder"))
             this.placeholder = $nextProps["placeholder"] as string | undefined;
         else if (this.#has_placeholder) {
             this.#has_placeholder = false;
             this.#in_placeholder = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "rows"))
-            this.rows = $nextProps["rows"] as number | undefined;
-        else if (this.#has_rows) {
-            this.#has_rows = false;
-            this.#in_rows = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "required"))
-            this.required = $nextProps["required"] as boolean | undefined;
-        else if (this.#has_required) {
-            this.#has_required = false;
-            this.#in_required = undefined;
             this.#invalidate?.();
             this.#view?.observe();
         }
@@ -445,6 +425,42 @@ class ShadcnTextareaRoot extends HTMLElement {
             this.#invalidate?.();
             this.#view?.observe();
         }
+        if (Object.hasOwn($nextProps, "ariaLabel")) {
+            this.#has_ariaLabel = true;
+            this.#in_ariaLabel = $nextProps["ariaLabel"];
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        else if (this.#has_ariaLabel) {
+            this.#has_ariaLabel = false;
+            this.#in_ariaLabel = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "disabled"))
+            this.disabled = $nextProps["disabled"] as boolean | undefined;
+        else if (this.#has_disabled) {
+            this.#has_disabled = false;
+            this.#in_disabled = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "readOnly"))
+            this.readOnly = $nextProps["readOnly"] as boolean | undefined;
+        else if (this.#has_readOnly) {
+            this.#has_readOnly = false;
+            this.#in_readOnly = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
+        if (Object.hasOwn($nextProps, "required"))
+            this.required = $nextProps["required"] as boolean | undefined;
+        else if (this.#has_required) {
+            this.#has_required = false;
+            this.#in_required = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
         if (Object.hasOwn($nextProps, "minLength"))
             this.minLength = $nextProps["minLength"] as number | undefined;
         else if (this.#has_minLength) {
@@ -458,26 +474,6 @@ class ShadcnTextareaRoot extends HTMLElement {
         else if (this.#has_maxLength) {
             this.#has_maxLength = false;
             this.#in_maxLength = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "wrap"))
-            this.wrap = $nextProps["wrap"] as ShadcnTextareaRootWrap | undefined;
-        else if (this.#has_wrap) {
-            this.#has_wrap = false;
-            this.#in_wrap = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "ariaLabel")) {
-            this.#has_ariaLabel = true;
-            this.#in_ariaLabel = $nextProps["ariaLabel"];
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        else if (this.#has_ariaLabel) {
-            this.#has_ariaLabel = false;
-            this.#in_ariaLabel = undefined;
             this.#invalidate?.();
             this.#view?.observe();
         }
@@ -538,19 +534,19 @@ class ShadcnTextareaRoot extends HTMLElement {
             return this.#ctx0.read();
         };
         const $readInputs = retainInputs(($prev?: unknown) => ({
+            rows: readFallbackFinite(this.#has_rows, this.#in_rows, prevProp($prev, "rows"), 2),
+            wrap: readFallbackEnum(this.#has_wrap, this.#in_wrap, prevProp($prev, "wrap"), "soft", ["soft", "hard"]),
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readText(this.#in_value, "ShadcnTextareaRoot.value")),
             defaultValue: readFallbackText(this.#has_defaultValue, this.#in_defaultValue, prevProp($prev, "defaultValue"), ""),
-            disabled: readFallbackBool(this.#has_disabled, this.#in_disabled, prevProp($prev, "disabled"), false),
-            readOnly: readFallbackBool(this.#has_readOnly, this.#in_readOnly, prevProp($prev, "readOnly"), false),
             placeholder: readFallbackText(this.#has_placeholder, this.#in_placeholder, prevProp($prev, "placeholder"), ""),
-            rows: readFallbackFinite(this.#has_rows, this.#in_rows, prevProp($prev, "rows"), 2),
-            required: readFallbackBool(this.#has_required, this.#in_required, prevProp($prev, "required"), false),
             name: readFallbackText(this.#has_name, this.#in_name, prevProp($prev, "name"), ""),
             autoComplete: readFallbackText(this.#has_autoComplete, this.#in_autoComplete, prevProp($prev, "autoComplete"), ""),
+            ariaLabel: readFallbackText(this.#has_ariaLabel, this.#in_ariaLabel, prevProp($prev, "ariaLabel"), ""),
+            disabled: readFallbackBool(this.#has_disabled, this.#in_disabled, prevProp($prev, "disabled"), false),
+            readOnly: readFallbackBool(this.#has_readOnly, this.#in_readOnly, prevProp($prev, "readOnly"), false),
+            required: readFallbackBool(this.#has_required, this.#in_required, prevProp($prev, "required"), false),
             minLength: readFallbackFinite(this.#has_minLength, this.#in_minLength, prevProp($prev, "minLength"), -1),
             maxLength: readFallbackFinite(this.#has_maxLength, this.#in_maxLength, prevProp($prev, "maxLength"), -1),
-            wrap: readFallbackEnum(this.#has_wrap, this.#in_wrap, prevProp($prev, "wrap"), "soft", ["soft", "hard"]),
-            ariaLabel: readFallbackText(this.#has_ariaLabel, this.#in_ariaLabel, prevProp($prev, "ariaLabel"), ""),
             labelledBy: readFallbackText(this.#has_labelledBy, this.#in_labelledBy, prevProp($prev, "labelledBy"), ""),
             describedBy: readFallbackText(this.#has_describedBy, this.#in_describedBy, prevProp($prev, "describedBy"), ""),
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnTextareaRoot.styleProfile"),
@@ -565,8 +561,10 @@ class ShadcnTextareaRoot extends HTMLElement {
         let preference_colorScheme: string = "unknown";
         let preference_viewport: string = "unknown";
         const __authoring_controlledMode: boolean = init___authoring_controlledMode($initialInputs.value);
-        const __authoring_initialValue: string = init___authoring_initialValue($initialInputs.value, $initialInputs.defaultValue);
         let value: string = init_value($initialInputs.value, $initialInputs.defaultValue);
+        let __authoring_initialValue: string = value;
+        const edits: number = 0;
+        const editKind: string = "";
         let disabled: boolean = $initialInputs.disabled;
         let readOnly: boolean = $initialInputs.readOnly;
         let composing: boolean = false;
@@ -638,6 +636,7 @@ class ShadcnTextareaRoot extends HTMLElement {
             return dispatchAction($owner, () => {
                 let composing_2: boolean = composing;
                 let value_3: string = value;
+                let __authoring_initialValue_2: string = __authoring_initialValue;
                 let pendingEffect: [
                     Data4
                 ] | undefined;
@@ -659,18 +658,23 @@ class ShadcnTextareaRoot extends HTMLElement {
                 composing_2 = facts.composing;
                 if (facts.type === "reset") {
                     value_3 = facts.value;
-                    if (__authoring_controlledMode) {
-                        pendingEffect = [Object.freeze({ value: __authoring_initialValue, composing: false, data: facts.data, inputType: facts.inputType })];
+                    if (!__authoring_controlledMode) {
+                        __authoring_initialValue_2 = facts.value;
+                    }
+                    else {
+                        pendingEffect = [Object.freeze({ value: __authoring_initialValue_2, composing: false, data: facts.data, inputType: facts.inputType })];
                     }
                     if (!Object.is(composing, composing = composing_2))
                         $invalidate();
                     if (!Object.is(value, value = value_3))
                         $invalidate();
+                    if (!Object.is(__authoring_initialValue, __authoring_initialValue = __authoring_initialValue_2))
+                        $invalidate();
                     return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
                         $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("valueChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
                     });
                 }
-                if (!__authoring_controlledMode) {
+                if (!__authoring_controlledMode && !disabled && !readOnly) {
                     value_3 = facts.value;
                 }
                 if (facts.type === "input") {

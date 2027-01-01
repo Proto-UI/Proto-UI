@@ -1,7 +1,12 @@
 /** Which analysed components the TypeScript printers lower. Portable validation and target
  * selection run first, so only the combinations these printers lack are decided here. */
-import { CAPABILITY_REGISTRY, isNativeControl, type CapabilityKind } from '../capabilities.ts';
-import { hasTsOperation, LIST_SUPPORT } from '../emit/typescript-ast.ts';
+import {
+  CAPABILITY_REGISTRY,
+  isNativeControl,
+  isOverlaySurface,
+  type CapabilityKind,
+} from '../capabilities.ts';
+import { hasTsOperation, OPERATION_SUPPORT } from '../emit/typescript-ast.ts';
 import {
   hasSlot,
   inputShape,
@@ -59,7 +64,7 @@ export function needsOwnerLease(body: ComponentBody): boolean {
 function ownsInstance(body: ComponentBody): boolean {
   return Boolean(
     coreOwnsInstance(body) ||
-    body.props.some((input) => input.controlMode === 'fixed-instance' || input.empty === 'fallback')
+    body.props.some((input) => input.controlMode === 'fixed-instance' || input.empty)
   );
 }
 
@@ -80,13 +85,29 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   positioning: { beside: [], drawnRoot: true },
   focusScope: { beside: [], drawnRoot: true },
   boundary: { beside: [], drawnRoot: true },
-  geometry: { beside: ['presence'], drawnRoot: true, composes: true },
+  geometry: {
+    beside: [
+      'presence',
+      'axis',
+      'anatomy',
+      'accessible',
+      'hitParticipation',
+      'motion',
+      'preferences',
+      'style-rule',
+      'material',
+      'material-rule',
+    ],
+    drawnRoot: true,
+    composes: true,
+  },
   presence: { drawnRoot: true, composes: true },
   axis: { drawnRoot: true },
   scroll: { beside: ['window'], drawnRoot: true, composes: true },
   window: { beside: ['scroll'], drawnRoot: true },
   material: {
     beside: [
+      'geometry',
       'preferences',
       'motion',
       'style-rule',
@@ -138,6 +159,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   focusEntry: { composes: true },
   preferences: {
     beside: [
+      'geometry',
       'focus',
       'accessible',
       'control-label',
@@ -159,6 +181,8 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   },
   anatomy: {
     beside: [
+      'text-control',
+      'geometry',
       'focus',
       'accessible',
       'hitParticipation',
@@ -180,12 +204,13 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
   'style-rule': { composes: true },
 };
 
-/** An overlay with any of these shares one geometry and one set of regions between them. */
+/** These share the geometry and the regions of their overlay. */
 const SURFACE = ['presence', 'positioning', 'focusScope', 'boundary'] as const;
 const SURFACE_ROOT: readonly CapabilityKind[] = [
   'overlay',
   ...SURFACE,
   'focusRoving',
+  'scroll',
   'anatomy',
   'hitParticipation',
   'motion',
@@ -239,14 +264,15 @@ function callbackBlocker(
       return 'the contextMenuInput callback does not return bool';
     const intent = lookupDataType(unit.ir.types, callback.params[0]!.type);
     const origin = intent?.kind === 'record' && intent.fields.find((f) => f.name === 'origin');
-    const anchor = intent?.kind === 'record' && intent.fields.find((f) => f.name === 'anchor');
+    const point = (name: string) =>
+      intent?.kind === 'record' && intent.fields.find((f) => f.name === name)?.type === 'number';
     if (
       intent?.kind !== 'record' ||
-      intent.fields.length !== 2 ||
+      intent.fields.length !== 3 ||
       !origin ||
       origin.type !== 'text' ||
-      !anchor ||
-      lookupDataType(unit.ir.types, anchor.type)?.kind !== 'record'
+      !point('x') ||
+      !point('y')
     )
       return 'the contextMenuInput callback does not take a context-menu intent';
     return;
@@ -289,7 +315,7 @@ function capabilityBlocker(
   const observing = (use: CapabilityUse) =>
     use.kind === 'boundary' && use.meta?.observation === 'focus.move';
   const kinds = new Set(capabilities.map((use) => use.kind));
-  const surface = kinds.has('overlay') && SURFACE.some((kind) => kinds.has(kind));
+  const surface = isOverlaySurface(capabilities);
   if (!surface && capabilities.some(observing)) kinds.delete('boundary');
   const dualAxis = capabilities.some((use) => use.kind === 'scroll' && use.mode === 'both');
   const activates = capabilities.some(
@@ -336,7 +362,8 @@ function capabilityBlocker(
       case 'overlay': {
         const regions = use.meta?.regions;
         if (!regions) break;
-        if (!surface) return 'overlay regions without a positioned surface';
+        if (!SURFACE.some((other) => kinds.has(other)))
+          return 'overlay regions without a positioned surface';
         if (
           !capabilities.some((cap) => cap.kind === 'anatomy' && cap.meta?.family === regions.family)
         )
@@ -351,7 +378,8 @@ function capabilityBlocker(
           (activation === 'directional' ||
             contactBasis === 'cancel-on-extent-change' ||
             use.inputs.some((input) => input.name === 'contactBasis') ||
-            regions?.travelRole)
+            regions?.travelRole ||
+            regions?.deltaBasisRole)
         )
           return 'an axis policy for one axis on both';
         if (activation === 'directional' && element?.activate)
@@ -362,8 +390,9 @@ function capabilityBlocker(
         );
         if (claim?.kind !== 'anatomy') return 'axis regions of a family the root does not join';
         const { inputRole = 'root', geometryRole = 'root' } = regions;
-        if (inputRole !== claim.meta?.role || geometryRole !== claim.meta.role)
-          return 'an axis that listens to or measures another part';
+        if (inputRole !== claim.meta?.role) return 'an axis that listens to another part';
+        if (geometryRole !== inputRole && regions.travelRole)
+          return 'an axis that measures another part and the travel in it';
         break;
       }
       case 'material-rule':
@@ -492,8 +521,10 @@ const FOCUS_SCOPE_OPS = new Set(
 );
 
 const loweredOp = (op: string): boolean =>
+  op === 'data.admit' ||
   hasTsOperation(op) ||
-  Object.hasOwn(LIST_SUPPORT, op) ||
+  op === 'view.isCurrent' ||
+  Object.hasOwn(OPERATION_SUPPORT, op) ||
   ANATOMY_OPS.has(op) ||
   FOCUS_ROVING_OPS.has(op) ||
   PRESENCE_OPS.has(op) ||

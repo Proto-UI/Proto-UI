@@ -68,6 +68,15 @@
       ]
     },
     {
+      "file": "packages/prototypes/base/src/behaviors/root-label.proto.ts",
+      "entries": [
+        {
+          "kind": "asHook",
+          "name": "as-root-label"
+        }
+      ]
+    },
+    {
       "file": "packages/prototypes/base/src/calendar/calendar.proto.ts",
       "entries": [
         {

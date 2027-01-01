@@ -236,7 +236,7 @@ class DuostrapTabsIndicator extends HTMLElement {
                     }
                     count_2 = triggers.length;
                     index_2 = at;
-                    const chosen = true && turned;
+                    const chosen = turned;
                     inline_25_exit: {
                         const hold = $inputs.$ctx();
                         const drags = hold.kind === "some" && hold.value.dragging;
@@ -308,7 +308,7 @@ class DuostrapTabsIndicator extends HTMLElement {
                     const hold = $inputs.$ctx();
                     const drags = hold.kind === "some" && hold.value.dragging;
                     const found = index >= 0;
-                    const goes = found && placed_2 && true && !drags;
+                    const goes = found && placed_2 && !drags;
                     const turns = goes !== moved_2 || drags !== dragging_2;
                     moved_2 = goes;
                     dragging_2 = drags;
@@ -378,14 +378,12 @@ class DuostrapTabsIndicator extends HTMLElement {
                     }
                     count_2 = triggers.length;
                     index_2 = at;
-                    const chosen = false && turned;
                     inline_69_exit: {
                         const hold = $inputs.$ctx();
                         const drags = hold.kind === "some" && hold.value.dragging;
                         const found = index_2 >= 0;
-                        const goes = found && placed_2 && chosen && !drags;
-                        const turns = goes !== moved_2 || drags !== dragging_2;
-                        moved_2 = goes;
+                        const turns = moved_2 || drags !== dragging_2;
+                        moved_2 = false;
                         dragging_2 = drags;
                         held_2 = hold.kind === "some" && hold.value.held;
                         direction_2 = hold.kind === "some" ? hold.value.direction : "ltr";
@@ -456,9 +454,8 @@ class DuostrapTabsIndicator extends HTMLElement {
                     const hold = $inputs.$ctx();
                     const drags = hold.kind === "some" && hold.value.dragging;
                     const found = index_2 >= 0;
-                    const goes = found && placed_2 && false && !drags;
-                    const turns = goes !== moved_2 || drags !== dragging_2;
-                    moved_2 = goes;
+                    const turns = moved_2 || drags !== dragging_2;
+                    moved_2 = false;
                     dragging_2 = drags;
                     held_2 = hold.kind === "some" && hold.value.held;
                     direction_2 = hold.kind === "some" ? hold.value.direction : "ltr";

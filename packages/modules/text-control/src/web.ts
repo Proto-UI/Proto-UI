@@ -102,7 +102,8 @@ function attachTarget(
       event.stopPropagation();
     const selection = readSelection();
     const next = selectionKey(selection);
-    if (!options.directSelectionOnly && next === lastSelection) return;
+    // An editor that takes the focus says where its caret stands, even if it never moved.
+    if (!options.directSelectionOnly && event?.type !== 'focus' && next === lastSelection) return;
     lastSelection = next;
     send('selectionchange', null, null, selection);
   };
@@ -159,7 +160,7 @@ function attachTarget(
   ] as const;
   for (const type of eventTypes) target.addEventListener(type, emit);
   const selectionTypes = options.directSelectionOnly
-    ? (['selectionchange'] as const)
+    ? (['selectionchange', 'focus'] as const)
     : (['select', 'selectionchange', 'keyup', 'pointerup', 'focus'] as const);
   for (const type of selectionTypes) target.addEventListener(type, emitSelection);
   const documentTarget = target.ownerDocument;

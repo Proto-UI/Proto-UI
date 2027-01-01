@@ -6,8 +6,7 @@ import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anat
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
 interface Base_dialogParts {
     readonly root: {
-        readonly toggle: (a0: string, a1: string) => void;
-        readonly close: (a0: string, a1: string) => void;
+        readonly request: (a0: boolean, a1: string, a2: string) => void;
     };
     readonly trigger: {};
     readonly mask: {};

@@ -3,9 +3,11 @@ import { definePrototype, type Prototype } from '@proto.ui/core';
 import type { RuntimeHost } from '@proto.ui/runtime';
 import { executeWithHost } from '@proto.ui/runtime';
 import { EVENT_GLOBAL_TARGET_CAP, EVENT_ROOT_TARGET_CAP } from '@proto.ui/module-event';
-import { definePrototype as defineAuthoringPrototype } from '@proto.ui/core/authoring';
+import {
+  definePrototype as defineAuthoringPrototype,
+  type KeyFacts,
+} from '@proto.ui/core/authoring';
 import { useEscapeKey, useOpenState } from '../src/tools';
-import { useTypeaheadNavigation } from '../src/behaviors';
 
 function createHost() {
   const rootTarget = new EventTarget();
@@ -40,19 +42,17 @@ describe('prototypes/base: useEscapeKey', () => {
     const matches: string[] = [];
     const proto = defineAuthoringPrototype({
       name: 'test-keyboard-owner',
-      setup() {
+      setup(def) {
         const { open } = useOpenState();
         useEscapeKey({ onEscape: (run) => run.set(open, true) });
-        useTypeaheadNavigation({
-          isEnabled: (run) => run.get(open),
-          getEntries: () => ['alpha', 'beta', 'École', 'Echo'],
-          getCurrentIndex: () => -1,
-          getText: (entry) => entry,
-          onMatch: (run, entry) => {
-            matches.push(entry);
+        def.event.onGlobal(
+          'key.down',
+          def.action<[KeyFacts], void>('letter', (run, event) => {
+            if (event.key === 'Escape' || !run.get(open)) return;
+            matches.push(event.key);
             run.set(open, false);
-          },
-        });
+          })
+        );
         return (r) => r.slot();
       },
     });
@@ -64,12 +64,12 @@ describe('prototypes/base: useEscapeKey', () => {
       host.globalTarget.dispatchEvent(new CustomEvent('key.down', { detail: { key } }));
     key(a, 'Escape');
     key(b, 'a');
-    key(a, 'b');
     key(a, 'a');
-    expect(matches).toEqual(['beta']);
+    key(a, 'b');
+    expect(matches).toEqual(['a']);
     key(b, 'Escape');
     key(b, 'e');
-    expect(matches).toEqual(['beta', 'Echo']);
+    expect(matches).toEqual(['a', 'e']);
     await first.session.dispose();
     await second.session.dispose();
   });

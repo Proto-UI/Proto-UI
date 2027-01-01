@@ -81,7 +81,7 @@ criteria:
       en: The GPUI source lowering passes a factory-only Rust reference through InstanceAssociations, separately from Props. One exact live label and target in the same window may contribute the derived name of C-CONTROL-LABEL-0001-NATIVE-NAME and an explicitly enabled action on the visible label node. Explicit naming sources retain ownership and conflict independently of activation. A pointer press that a view inside the Label takes the focus with stays with that view and never reaches the target. The host does not guess about other native children. A child that listens without taking the focus shares the press. Pair revision and both view epochs retire requests after rebinding, duplicate adoption, detach or disposal.
   - id: C-CONTROL-LABEL-0001-ANATOMY
     text:
-      en: A participant may instead declare one setup-only {family,labelRole,targetRole} anatomy pair. In 0.4 authoring, asControlLabel().label(options, pair) and asControlLabel().target(action, pair) require a prior claim for the matching role. Omitting the pair preserves explicit association mode. ControlLabel alone resolves the opaque nearest-root domain and exact self role through AnatomyPort, retains a module-private pair reference for that domain/role tuple, and uses its existing live registry and physical tree-scope guard. The descriptor contains no host IDs or callbacks; the internal reference never enters Props/Context. Explicit non-null InstanceAssociations conflicts with this mode and is rejected. Missing domain, mismatched role, zero/multiple live targets, adoption, detach, replacement and terminal cleanup fail closed or refresh exact leases. Anatomy supplies structure, not a new value or activation owner. Naming may be disabled so a pre-existing A11y part relationship remains the sole name owner.
+      en: A participant may instead declare one setup-only {family,labelRole,targetRole} anatomy pair. In 0.4 authoring, asControlLabel().label(options, pair) and asControlLabel().target(action, pair) require a prior claim for the matching role. Omitting the pair preserves explicit association mode. ControlLabel alone resolves the opaque nearest-root domain and exact self role through AnatomyPort, retains a module-private pair reference for that domain/role tuple, and uses its existing live registry and physical tree-scope guard. The descriptor contains no host IDs or callbacks; the internal reference never enters Props/Context. Explicit non-null InstanceAssociations conflicts with this mode and is rejected. Missing domain, mismatched role, zero/multiple live targets, adoption, detach, replacement and terminal cleanup fail closed or refresh exact leases. Anatomy supplies structure, not a new value or activation owner. Naming may be disabled so a pre-existing A11y part relationship remains the sole name owner. On GPUI and Flutter the nearest family root holds the reference of the pair, and such a part has no association input.
 dependsOn:
   modules:
     - M-ANATOMY-0001
@@ -125,6 +125,9 @@ openQuestions:
       en: Does the completed slice satisfy paired real input, naming, reentrancy, duplicate binding and remount evidence across all four Web adapters?
     blocks: [activation:C-CONTROL-LABEL-0001]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Flutter pairs a Label and a target through their family root, as GPUI does.
   - version: 0.4.0-alpha.0
     change: revised
     summary: GPUI pairs a Label and a target through their family root, and a press that a focusable view inside the Label takes no longer has to be refused at compile time.

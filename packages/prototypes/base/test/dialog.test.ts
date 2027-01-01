@@ -81,9 +81,8 @@ async function flushViewReconciliation(): Promise<void> {
 
 async function completeTransitions(...elements: any[]): Promise<void> {
   for (const element of elements) {
-    const exposes = element?.getExposes?.();
-    const state = exposes?.transitionState?.get?.();
-    if (state === 'entering' || state === 'leaving') exposes.controls.complete();
+    const state = element?.getExposes?.().transitionState;
+    if (state) await vi.waitFor(() => expect(state.get()).toMatch(/^(entered|closed)$/));
   }
   await flushViewReconciliation();
 }
@@ -466,7 +465,7 @@ describe('prototypes/base: dialog', () => {
       await flushViewReconciliation();
 
       expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining('Alert Dialog requires a Dialog Description')
+        '[A11y] base-dialog-content: an alert dialog needs a description with its message.'
       );
 
       root.remove();
@@ -539,9 +538,7 @@ describe('prototypes/base: dialog', () => {
     expect(mask.getExposes().transitionState.get()).toBe('entering');
     expect(content.getExposes().transitionState.get()).toBe('entering');
 
-    mask.getExposes().controls.complete();
-    content.getExposes().controls.complete();
-    await Promise.resolve();
+    await completeTransitions(mask, content);
 
     expect(mask.getExposes().transitionState.get()).toBe('entered');
     expect(content.getExposes().transitionState.get()).toBe('entered');
@@ -552,9 +549,7 @@ describe('prototypes/base: dialog', () => {
     expect(mask.getExposes().transitionState.get()).toBe('leaving');
     expect(content.getExposes().transitionState.get()).toBe('leaving');
 
-    mask.getExposes().controls.complete();
-    content.getExposes().controls.complete();
-    await Promise.resolve();
+    await completeTransitions(mask, content);
 
     expect(mask.getExposes().transitionState.get()).toBe('closed');
     expect(content.getExposes().transitionState.get()).toBe('closed');
@@ -574,6 +569,8 @@ describe('prototypes/base: dialog', () => {
       Prototype<DialogContentProps, DialogContentExposes>
     >;
     root.append(trigger, mask, content);
+    // Content leaves long after Mask.
+    setElementProps(content, { leaveDuration: 900 });
     document.body.appendChild(root);
 
     try {

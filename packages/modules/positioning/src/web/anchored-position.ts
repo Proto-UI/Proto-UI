@@ -1,3 +1,4 @@
+import { ownAnchorTranslation } from './anchor-translation';
 import { arrowRoom, drawArrow, surfaceRest, type ArrowOptions } from './surface-arrow';
 import type { LayoutFrame, ViewStamp } from './view-geometry';
 
@@ -20,9 +21,13 @@ export interface PositionOptions extends ArrowOptions {
   alignOffset?: number;
   avoidCollisions?: boolean;
   overAnchor?: boolean;
+  /** Places the surface as if the anchor had no translation of its own. */
+  excludeAnchorTranslation?: boolean;
   collisionPadding?: number;
   x?: number;
   y?: number;
+  /** `false` leaves the point out, so the anchor part counts. */
+  atPoint?: boolean;
   anchorWidth?: number;
   anchorHeight?: number;
 }
@@ -50,6 +55,12 @@ export function anchorBox(x: number, y: number, ownWidth = 0, ownHeight = 0) {
   return { x, y, left: x, top: y, right: x + width, bottom: y + height, width, height };
 }
 
+function anchorRect(anchor: HTMLElement, atRest: boolean) {
+  const { left, top, width, height } = anchor.getBoundingClientRect();
+  const shift = atRest ? ownAnchorTranslation(anchor) : { x: 0, y: 0 };
+  return anchorBox(left - shift.x, top - shift.y, width, height);
+}
+
 export function measurePosition(
   frame: LayoutFrame,
   anchor: HTMLElement | undefined,
@@ -71,10 +82,10 @@ export function measurePosition(
   const padding = Math.max(0, collisionPadding);
   let placement = options.placement ?? 'bottom';
   const a =
-    options.x !== undefined && options.y !== undefined
+    options.atPoint !== false && options.x !== undefined && options.y !== undefined
       ? anchorBox(options.x, options.y, options.anchorWidth, options.anchorHeight)
       : anchor?.getClientRects().length
-        ? anchor.getBoundingClientRect()
+        ? anchorRect(anchor, options.excludeAnchorTranslation === true)
         : undefined;
   if (!a || ![a.right, a.bottom, gap, alignOffset, padding].every(Number.isFinite)) {
     drawArrow(root, placement, 0, 0, {});

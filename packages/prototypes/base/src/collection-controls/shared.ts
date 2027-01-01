@@ -1,15 +1,8 @@
-import type { AnatomyFamily, AnatomyPartView, RunHandle } from '@proto.ui/core';
+type Part = { getExpose(name: string): unknown };
 
-export function readPartState<T>(part: AnatomyPartView, key: string): T | undefined {
-  const state = part.getExpose(key);
-  return state && typeof state === 'object' && 'get' in state
-    ? (state as { get(): T }).get()
-    : undefined;
-}
-
-export function callOwner(
-  run: RunHandle<any>,
-  family: AnatomyFamily,
+export function callOwner<Family>(
+  run: { anatomy: { partsOf(family: Family, role: 'root'): readonly Part[] } },
+  family: Family,
   method: string,
   ...args: unknown[]
 ): unknown {

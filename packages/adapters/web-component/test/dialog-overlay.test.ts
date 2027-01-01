@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getLogicalTriggerSurfaceRoot } from '../src/platform/instance-tree';
 import { isWebComponentPortaled } from '../src/portal-mount';
 import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
@@ -19,7 +19,6 @@ async function waitForDialogInputReady(content: any, ...targets: HTMLElement[]):
   const ownerDocument = content.ownerDocument as Document;
   const view = ownerDocument.defaultView!;
   const portalParent = content.parentNode;
-  const owner = content.getExposes().getPresentationOwner();
   const transitionState = content.getExposes().transitionState;
   const lifecycle = { ...contentViewLifecycle };
   expect(transitionState).toBeDefined();
@@ -37,7 +36,6 @@ async function waitForDialogInputReady(content: any, ...targets: HTMLElement[]):
   expect(content.parentNode).toBe(portalParent);
   expect(content.parentElement).toBe(ownerDocument.body);
   expect(isWebComponentPortaled(content)).toBe(true);
-  expect(content.getExposes().getPresentationOwner()).toBe(owner);
   expect(content.getExposes().transitionState).toBe(transitionState);
   expect(contentViewLifecycle).toEqual(lifecycle);
   expect(content.hasAttribute('data-pui-portal-preparing')).toBe(false);
@@ -95,9 +93,8 @@ function styleContains(el: Element, token: string): boolean {
 
 async function completeTransitions(...elements: any[]): Promise<void> {
   for (const element of elements) {
-    const exposes = element?.getExposes?.();
-    const state = exposes?.transitionState?.get?.();
-    if (state === 'entering' || state === 'leaving') exposes.controls.complete();
+    const state = element?.getExposes?.().transitionState;
+    if (state) await vi.waitFor(() => expect(state.get()).toMatch(/^(entered|closed)$/));
   }
   await Promise.resolve();
   await Promise.resolve();

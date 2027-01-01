@@ -33,9 +33,8 @@ async function settle() {
 
 async function completeTransitions(...elements: Array<HTMLElement | null>): Promise<void> {
   for (const element of elements) {
-    const exposes = (element as any)?.getExposes?.();
-    const state = exposes?.transitionState?.get?.();
-    if (state === 'entering' || state === 'leaving') exposes.controls.complete();
+    const state = (element as any)?.getExposes?.().transitionState;
+    if (state) await vi.waitFor(() => expect(state.get()).toMatch(/^(entered|closed)$/));
   }
   await settle();
 }

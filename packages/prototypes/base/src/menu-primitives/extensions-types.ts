@@ -1,4 +1,5 @@
-import type { ActionContext, AnatomyFamily, ContextKey } from '@proto.ui/core/authoring';
+import type { AnatomyFamily, ContextKey } from '@proto.ui/core/authoring';
+import type { MenuExtensionsEnv } from './extensions-item-helpers';
 import type {
   AsHookCaller,
   ExposeEvent,
@@ -9,7 +10,7 @@ import type {
   Prototype,
   State,
 } from '@proto.ui/core';
-import type { TransitionExposes, TransitionProps } from '../transition/types';
+import type { PresenceExposes, PresenceProps } from '../transition/types';
 
 export type MenuExtensionFocusReason = 'programmatic' | 'keyboard' | 'pointer';
 
@@ -20,9 +21,10 @@ export type MenuSubContext = {
   controlled: boolean;
   disabled: boolean;
   parentOpen: boolean;
-  requestReason: string | null;
-  requestFocusReason: MenuExtensionFocusReason | null;
-  requestEntry: 'first' | 'last' | null;
+  /** Empty when no request said it. */
+  requestReason: string;
+  requestFocusReason: string;
+  requestEntry: string;
   entrySeq: number;
 };
 
@@ -128,7 +130,7 @@ export type MenuRadioItemAsHookContract = {
 export type MenuSubOpenRequest = Readonly<{
   open: boolean;
   reason: string;
-  focusReason: MenuExtensionFocusReason | null;
+  focusReason: MenuExtensionFocusReason;
   entry?: 'first' | 'last' | null;
 }>;
 
@@ -146,7 +148,7 @@ export type MenuSubExposes = {
   openChange: ExposeEvent<{
     open: boolean;
     reason: string | null;
-    focusReason: MenuExtensionFocusReason | null;
+    focusReason: MenuExtensionFocusReason;
   }>;
 };
 export type MenuSubAsHookContract = {
@@ -178,7 +180,7 @@ export type MenuSubTriggerAsHookContract = {
   };
 };
 
-export type MenuSubContentProps = TransitionProps & {
+export type MenuSubContentProps = PresenceProps & {
   side?: 'top' | 'right' | 'bottom' | 'left';
   align?: 'start' | 'center' | 'end';
   sideOffset?: number;
@@ -186,7 +188,7 @@ export type MenuSubContentProps = TransitionProps & {
   avoidCollisions?: boolean;
   collisionPadding?: number;
 };
-export type MenuSubContentExposes = TransitionExposes & {
+export type MenuSubContentExposes = PresenceExposes & {
   open: ExposeState<boolean>;
   focusFirst: ExposeMethod<() => void>;
   focusLast: ExposeMethod<() => void>;
@@ -197,23 +199,10 @@ export type MenuSubContentAsHookContract = {
   state: { open: State<boolean> };
 };
 
-export type MenuExtensionsConfig<ParentCtx extends Record<string, any>> = {
-  slug: string;
-  family: AnatomyFamily<any>;
-  parentContext: ContextKey<ParentCtx>;
-  panelContext?: ContextKey<{ value: string; open: boolean }>;
-  isParentOpen: (ctx: ParentCtx, panel: { value: string; open: boolean } | null) => boolean;
-  isParentDisabled: (ctx: ParentCtx) => boolean;
-  requestParentClose: (
-    run: ActionContext,
-    reason: string,
-    focusReason: MenuExtensionFocusReason
-  ) => void;
-  useParentCollection?: boolean;
-  focusableWhenDisabled?: boolean;
-  parentHandlesSubmenuArrowRight?: boolean;
-  parentHandlesSubmenuArrowLeft?: boolean;
-};
+export type MenuExtensionsConfig = Pick<
+  MenuExtensionsEnv,
+  'family' | 'parent' | 'counted' | 'focusableWhenDisabled' | 'arrowsInParent'
+> & { slug: string };
 
 export type MenuExtensionsProtocol = {
   groupScopeFamily: AnatomyFamily<any>;

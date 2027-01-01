@@ -137,7 +137,7 @@ it('toast owns accessible announcement, dismiss and reopen', async () => {
   expect(root.getExposes().open.get()).toBe(true);
 });
 it('toast pauses timeout on hover and resumes the remaining duration', async () => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const { root } = makeToast({ duration: 1000 });
   await flush();
   await vi.advanceTimersByTimeAsync(400);
@@ -153,7 +153,7 @@ it('toast pauses timeout on hover and resumes the remaining duration', async () 
   expect(root.getExposes().open.get()).toBe(false);
 });
 it('controlled toast emits one timeout request and remains owner-open', async () => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const { root } = makeToast({ open: true, duration: 100 });
   const events: unknown[] = [];
   root.addEventListener('openChange', (e: any) => events.push(e.detail));
@@ -163,7 +163,7 @@ it('controlled toast emits one timeout request and remains owner-open', async ()
   expect(events).toEqual([{ open: false, reason: 'timeout' }]);
 });
 it('toast viewport hotkey focuses the notification and pauses until focus leaves', async () => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const viewport = element('base-toast-viewport');
   const { root, close } = makeToast({ duration: 1000 });
   viewport.append(root);
@@ -184,7 +184,7 @@ it('toast viewport hotkey focuses the notification and pauses until focus leaves
   expect(root.getExposes().open.get()).toBe(false);
 });
 it('toast discards transient hover when a closed view reopens with a fresh timeout', async () => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const { root, close } = makeToast({ duration: 1000 });
   await flush();
   await vi.advanceTimersByTimeAsync(400);
@@ -200,7 +200,7 @@ it('toast discards transient hover when a closed view reopens with a fresh timeo
   expect(root.getExposes().open.get()).toBe(false);
 });
 it('toast retains an explicit owner pause across close and reopen', async () => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const { root, close } = makeToast({ duration: 100, paused: true });
   await flush();
   close.click();

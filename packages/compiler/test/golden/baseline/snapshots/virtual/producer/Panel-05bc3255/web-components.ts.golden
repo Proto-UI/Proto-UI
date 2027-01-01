@@ -1,17 +1,3 @@
-function label(): string {
-    const switchValue: string = "primary";
-    if (switchValue === "primary") {
-        return "First";
-    }
-    else {
-        if (switchValue === "secondary") {
-            return "Second";
-        }
-        else {
-            return "Other";
-        }
-    }
-}
 class Panel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -21,7 +7,7 @@ class Panel extends HTMLElement {
         const _root = this.ownerDocument.createElement("div");
         const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         const $render = () => {
-            text.data = label();
+            text.data = "First";
         };
         this.#root = _root;
         this.append(_root);

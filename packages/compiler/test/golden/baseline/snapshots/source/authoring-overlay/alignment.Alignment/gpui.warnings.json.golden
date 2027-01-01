@@ -1,0 +1,7 @@
+[
+  {
+    "code": "host-unexpressed",
+    "category": "host-limit",
+    "message": "packages/compiler/test/fixtures/alignment/row.proto.ts.txt:1659-1823: gpui compiles this part without its target alignment. GPUI does not size a surface around the target."
+  }
+]
