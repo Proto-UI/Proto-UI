@@ -51,7 +51,15 @@ it('puts the chosen row on the control with a mouse, and falls back where the pa
       await page.addScriptTag({ content: outputFiles[0]!.text });
       await page.evaluate((named) => (window as any).show('Two', named), named);
       await page.waitForTimeout(100);
-      await page.locator('liquid-glass-select-trigger').click();
+      const trigger = page.locator('liquid-glass-select-trigger');
+      await expect.poll(() => trigger.getAttribute('role')).toBe('combobox');
+      expect(await trigger.getAttribute('aria-expanded')).toBe('false');
+      // The opening control keeps both its slotted value and the decorative chevron.
+      expect(await trigger.locator('liquid-glass-select-value').count()).toBe(1);
+      expect(await trigger.locator('svg[aria-hidden="true"] path').getAttribute('d')).toBe(
+        'm7 15 5 5 5-5M7 9l5-5 5 5'
+      );
+      await trigger.click();
       await page.waitForTimeout(900);
       const seen = await page.evaluate(() => {
         const of = (name: string) => document.querySelector<any>(`liquid-glass-select-${name}`)!;
@@ -74,6 +82,12 @@ it('puts the chosen row on the control with a mouse, and falls back where the pa
           visible: getComputedStyle(of('surface')).visibility,
         };
       });
+      expect(await trigger.getAttribute('aria-expanded')).toBe('true');
+      if (!touch && named && process.env.PROTO_UI_SELECT_SCREENSHOT)
+        await page.screenshot({
+          path: process.env.PROTO_UI_SELECT_SCREENSHOT,
+          clip: { x: 60, y: 225, width: 245, height: 180 },
+        });
       await context.close();
       return seen;
     };

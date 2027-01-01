@@ -340,6 +340,7 @@ const gpuiMotionWarnings = [
       'form/reset',
       'form/submit',
       'popover/trigger',
+      'select/trigger',
       'tabs/list',
       'toggle/toggle',
       'toolbar/root',
@@ -399,7 +400,11 @@ const gpuiRelationWarnings = libraries
   .concat(
     'base/date-picker/date-picker#datePickerTrigger controls',
     ...calendarCurrent,
-    ...['base/field/select-trigger controls', 'base/select/trigger controls'],
+    ...[
+      'base/field/select-trigger controls',
+      'base/select/trigger controls',
+      'liquid-glass/select/trigger controls',
+    ],
     ...['base', 'liquid-glass'].flatMap((lib) => [
       `${lib}/select/content id`,
       `${lib}/select/content target`,
@@ -491,6 +496,7 @@ const targets = {
       'base/select/root',
       'liquid-glass/select/root',
       'base/select/trigger',
+      'liquid-glass/select/trigger',
       ...fieldControls,
       ...fieldRoots,
       ...codeParts,
@@ -623,6 +629,7 @@ const targets = {
       ...radioParts,
       'base/select/item',
       'base/select/trigger',
+      'liquid-glass/select/trigger',
       'base/input-otp/slot',
       'shadcn/input-otp/slot',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -818,6 +825,7 @@ const targets = {
         )
       ),
       'base/select/trigger combobox',
+      'liquid-glass/select/trigger combobox',
       'base/field/select-trigger combobox',
       ...libraries5.map((library) => `${library}/tooltip/content tooltip`),
       'base/date-picker/date-picker#datePickerTrigger hasPopup',
@@ -908,6 +916,7 @@ const targets = {
       ]),
       ...alertDialogTriggers.map((id) => `${id} hasPopup`),
       'base/select/trigger hasPopup',
+      'liquid-glass/select/trigger hasPopup',
       'liquid-glass/alert-dialog/action hoverLight',
       'liquid-glass/alert-dialog/cancel hoverLight',
       ...tooltipTriggers.map((id) => `${id} describedBy`),
@@ -1021,7 +1030,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 895;
+const partCount = 896;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
