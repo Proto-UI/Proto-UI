@@ -1,15 +1,11 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asContextMenuRoot,
-  type ContextMenuRootProps,
-  type ContextMenuRootExposes,
-} from '@proto.ui/prototypes-base/context-menu';
-export default definePrototype<ContextMenuRootProps, ContextMenuRootExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asContextMenuRoot } from '@proto.ui/prototypes-base/context-menu';
+
+export default definePrototype({
   name: 'duostrap-context-menu-root',
-  modules: asContextMenuRoot.modules,
   setup(def) {
-    const behavior = asContextMenuRoot();
-    def.feedback.style.use(tw('relative inline-block min-w-0'));
-    return behavior.render;
+    asContextMenuRoot();
+    def.rule({ when: () => true, style: tw('relative inline-block min-w-0') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

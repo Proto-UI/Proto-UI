@@ -370,6 +370,11 @@ const gpuiOwners = [
   'popover',
 ].map((family) => `${family}/trigger`);
 const menus = ['base/context-menu', 'base/dropdown'];
+const duostrapMenuParts = [
+  ...['root', 'content', 'trigger', 'item'].map((part) => 'duostrap/context-menu/' + part),
+  'duostrap/dropdown/root',
+  'duostrap/dropdown/item',
+];
 const menuRows = ['item', 'checkbox-item', 'radio-item', 'sub-trigger'];
 const menuPanels = ['content', 'sub-content'];
 const menuParts = menus
@@ -397,6 +402,9 @@ const gpuiRelationWarnings = libraries
     ...['base/field/select-trigger controls', 'base/select/trigger controls'],
     ...['base/select/content id', 'base/select/content target'],
     'base/context-menu/trigger controls',
+    'duostrap/context-menu/trigger controls',
+    'duostrap/context-menu/content id',
+    'duostrap/context-menu/content excludeAnchorTranslation',
     ...menus.flatMap((menu) => [
       `${menu}/sub-trigger controls`,
       ...menuPanels.flatMap((part) => [
@@ -474,6 +482,7 @@ const targets = {
       ...carouselParts,
       'base/slider/field-thumb',
       ...menuParts,
+      ...duostrapMenuParts,
       ...calendarOwners,
       ...radioParts,
       'base/select/content',
@@ -624,6 +633,7 @@ const targets = {
       ]),
       ...flutterOverlays,
       ...menuParts,
+      ...duostrapMenuParts,
       'base/toast/viewport',
       ...searchGroups,
       ...partsThatCallOnTheWayOut,
@@ -823,6 +833,12 @@ const targets = {
         ...menuRows.map((part) => `${menu}/${part} focusSelf`),
         `${menu}/sub-trigger hasPopup`,
       ]),
+      ...['excludeAnchorTranslation', 'id', 'orientation', 'portal'].map(
+        (fact) => `duostrap/context-menu/content ${fact}`
+      ),
+      'duostrap/context-menu/trigger hasPopup',
+      'duostrap/context-menu/item focusSelf',
+      'duostrap/dropdown/item focusSelf',
       'base/context-menu/trigger hasPopup',
       'base/context-menu/group labelledBy',
       'base/context-menu/separator orientation',
@@ -1007,7 +1023,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 882;
+const partCount = 888;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
