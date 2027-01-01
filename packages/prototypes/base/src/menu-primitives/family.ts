@@ -313,8 +313,8 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       epoch = 0;
     const sync = def.action('syncTrigger', (run) => {
       const ctx = run.context.tryRead(context);
-      run.set(disabled, !!ctx?.disabled || run.get(props.disabled));
-      run.set(expanded, !!ctx?.value && ctx.value === run.get(props.value));
+      run.set(disabled, ctx?.disabled === true || run.get(props.disabled));
+      run.set(expanded, ctx !== null && ctx.value !== '' && ctx.value === run.get(props.value));
     });
     def.observe([parent, props.disabled, props.value], sync);
     def.lifecycle.onCreated(sync);
@@ -351,7 +351,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
         if (!run.get(focus.focused) || run.get(disabled)) return;
         root(run, '__current', run.get(id));
         const ctx = run.context.tryRead(context);
-        if (!navigation && ctx?.value && ctx.value !== run.get(props.value))
+        if (!navigation && ctx !== null && ctx.value !== '' && ctx.value !== run.get(props.value))
           root(run, 'requestValue', run.get(props.value), 'focus-switch');
       })
     );
@@ -398,7 +398,8 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     def.event.on(
       'pointer.enter',
       def.action('hover', (run) => {
-        if (!run.get(disabled) && run.context.tryRead(context)?.value)
+        const ctx = run.context.tryRead(context);
+        if (!run.get(disabled) && ctx !== null && ctx.value !== '')
           root(run, 'requestValue', run.get(props.value), 'pointer-switch');
       })
     );
