@@ -1,0 +1,26 @@
+-- vue / root
+vue log GLASS_SYNC undefined
+vue log GLASS_TIMER undefined
+vue Final [ undefined, undefined ]
+-- vue / panel
+vue log GLASS_SYNC undefined
+vue ERROR Maximum recursive updates exceeded in component <LiquidGlassSelectContent>. This means you have a reactive effect that is mutating its own dependencies and thus recursively triggering itself. Possible sources include component template, render function, updated hook or watcher source function.
+vue ERROR Maximum recursive updates exceeded in component <LiquidGlassSelectContent>. This means you have a reactive effect that is mutating its own dependencies and thus recursively triggering itself. Possible sources include component template, render function, updated hook or watcher source function.
+vue log GLASS_TIMER undefined
+vue Final [ undefined, undefined ]
+-- vue / control
+vue log GLASS_SYNC 
+vue log GLASS_TIMER apple
+vue Final [ 'apple', 'false' ]
+-- vue2 / root
+vue2 log GLASS_SYNC undefined
+vue2 log GLASS_TIMER undefined
+vue2 Final [ undefined, undefined ]
+-- vue2 / panel
+vue2 log GLASS_SYNC undefined
+vue2 TIMEOUT: page main thread did not finish rendering
+page.addScriptTag: Target page, context or browser has been closed
+-- vue2 / control
+vue2 log GLASS_SYNC 
+vue2 log GLASS_TIMER apple
+vue2 Final [ 'apple', 'false' ]

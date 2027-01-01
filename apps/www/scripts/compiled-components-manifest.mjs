@@ -25,7 +25,8 @@ export const PREVIEW_REGISTRY_FILE = 'previewer-registry.generated.ts';
 /** @param {CompiledWcEntry} entry */
 export function isPreviewEntry(entry) {
   if (entry.surface !== 'compiled-interactive-ready') return true;
-  // Select 缺 Root，ScrollArea 缺 Viewport，Switch 和 Collapsible 缺完整交互链。
+  if (LIVE_GLASS_SELECT_IDS.has(entry.id)) return true;
+  // Other Select roots have not been admitted. ScrollArea 缺 Viewport，Switch 和 Collapsible 缺完整交互链。
   // Fieldset 还要向 Adapter Field 传播 disabled。Tabs 只接纳联编且无光学依赖的组。
   if (/-(select|scroll-area|switch|collapsible|fieldset)-/.test(entry.id)) return false;
   if (entry.id.includes('-tabs-')) return false; // 在 wc-registry 中与虚拟 Content 一起注册。
@@ -33,6 +34,26 @@ export function isPreviewEntry(entry) {
 }
 
 const readoutFamilies = ['base', 'brutalist', 'duostrap', 'shadcn'];
+
+// The remaining seven Glass Select parts already have checked entries below.
+const glassSelect = familyEntries(
+  ['liquid-glass'],
+  [
+    'select/root',
+    'select/trigger',
+    'select/value',
+    'select/content',
+    'select/surface',
+    'select/viewport',
+    'select/group',
+    'select/label',
+    'select/separator',
+    'select/item',
+    'select/item-text',
+  ]
+);
+
+export const LIVE_GLASS_SELECT_IDS = new Set(glassSelect.map((part) => part.id));
 
 const linkedReadouts = [
   ...familyEntries(readoutFamilies, [
@@ -82,6 +103,10 @@ export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
 
 // 这些组件在构建时联编。混合树的注册仍由 isPreviewEntry 单独决定。
 export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
+  ...familyEntries(
+    ['liquid-glass'],
+    ['select/root', 'select/trigger', 'select/content', 'select/item']
+  ),
   ...familyEntries(FAMILIES, [
     'alert-dialog/action',
     'alert-dialog/cancel',
@@ -1465,6 +1490,7 @@ for (const entry of [
 const requiredLinks = Object.freeze(
   [
     ...linkedReadouts.map((entry) => entry.id),
+    ...glassSelect.map((entry) => entry.id),
     ...FAMILIES.flatMap((family) => [`${family}-checkbox-root`, `${family}-checkbox-indicator`]),
     ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((family) => [
       `${family}-tabs-root`,
