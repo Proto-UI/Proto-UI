@@ -25,6 +25,7 @@ import {
   fieldRadioGroup,
   FIELD_CONTEXT,
 } from '../src/field';
+import { readFieldControl } from '../src/field/shared';
 import { radioGroupRoot, radioGroupItem, RADIO_GROUP_FAMILY } from '../src/radio-group';
 import { checkboxRoot } from '../src/checkbox';
 import { formRoot, formField } from '../src/form';
@@ -626,7 +627,7 @@ for (const kind of ['checkbox', 'radio'] as const)
         );
         expect(h.actions).not.toContain('validationRequest');
         if (boundary === 'remount') {
-          expect(control.exposes.__fieldSnapshot()).toMatchObject({
+          expect(readFieldControl({ getExpose: (key) => control.exposes[key] })).toMatchObject({
             active: true,
             value: kind === 'checkbox' ? false : 'a',
           });
