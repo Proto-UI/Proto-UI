@@ -52,7 +52,7 @@ LiquidGlassResizableRoot (variant="default" | "nested", material="auto" | "opaqu
 
 - **Hierarchy & concentric geometry**: content panels stay neutral while the outer `Root` supplies a `rounded-2xl` shell. Pass `variant="nested"` on inner split groups to prevent stacked frames; enable `withHandle` on `Handle` to display a centered `rounded-full` capsule grabber.
 - **Accessible fallbacks**: `material="auto"` enables translucent layering only when reduced-transparency and forced-colors preferences are inactive; passing `material="opaque"` forces solid fills. Disabled handles preserve opaque legibility without dimming the surface with `opacity`.
-- **Multi-panel, constraints & keyboard**: supports `sizes` / `defaultSizes`, per-panel `constraints`, pointer drag, arrow keys, `Shift` acceleration, `Home` / `End`, and `Enter` collapsing, with `Resize panels` as the default handle label.
+- **Multi-panel, constraints & keyboard**: supports `sizes` / `defaultSizes`, limits on each `Panel`, pointer drag, arrow keys, `Shift` acceleration, `Home` / `End`, and `Enter` collapsing, with `Resize panels` as the default handle label.
 
 ## Examples
 
@@ -106,14 +106,8 @@ Combine three panels with a collapsible sidebar. Focus the first handle and pres
     { name: 'variant', type: "'default' | 'nested'", default: "'default'" },
     { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
     { name: 'sizes', type: 'readonly number[]', default: '—' },
-    { name: 'defaultSizes', type: 'readonly number[]', default: '—' },
-    { name: 'constraints', type: 'readonly ResizablePanelConstraint[]', default: '[]' },
-    { name: 'value', type: 'number', default: '—' },
-    { name: 'defaultValue', type: 'number', default: '50' },
-    { name: 'min', type: 'number', default: '10' },
-    { name: 'max', type: 'number', default: '90' },
+    { name: 'defaultSizes', type: 'readonly number[]', default: '[50, 50]' },
     { name: 'step', type: 'number', default: '1' },
-    { name: 'collapsible', type: 'boolean', default: 'false' },
     { name: 'disabled', type: 'boolean', default: 'false' },
     { name: 'readOnly', type: 'boolean', default: 'false' },
     { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'" },
@@ -127,6 +121,10 @@ Combine three panels with a collapsible sidebar. Focus the first handle and pres
   headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
   rows={[
     { name: 'Panel.index', type: 'number', default: '0' },
+    { name: 'Panel.min', type: 'number', default: '0' },
+    { name: 'Panel.max', type: 'number', default: '100' },
+    { name: 'Panel.collapsible', type: 'boolean', default: 'false' },
+    { name: 'Panel.collapsedSize', type: 'number', default: '0' },
     { name: 'Handle.index', type: 'number', default: '0' },
     { name: 'Handle.withHandle', type: 'boolean', default: 'false' },
     { name: 'Handle.prominence', type: "'regular' | 'prominent'", default: "'regular'" },
@@ -134,8 +132,8 @@ Combine three panels with a collapsible sidebar. Focus the first handle and pres
   ]}
 />
 
-- **Exposed states**: Root exposes `value` and `sizes`; Panel exposes `size`; Handle exposes `value`, `focusVisible`, and `disabled`.
-- **Events & methods**: Root emits `sizesChange`, `sizesCommit`, `valueChange`, and `valueCommit`, and exposes `requestResize(index, next, commit?)`, `requestSizes(next, commit?)`, `requestValue(next, commit?)`, and `cancelResize()`.
+- **Exposed states**: Root exposes `sizes`; Panel exposes `size`; Handle exposes `value`, `focusVisible`, and `disabled`.
+- **Events & methods**: Root emits `sizesChange` and `sizesCommit`, and exposes `requestResize(index, next, commit?)`, `requestSizes(next, commit?)`, and `cancelResize()`.
 
 ## References
 

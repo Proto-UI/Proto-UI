@@ -342,7 +342,7 @@ describe('Liquid content: data and collection ownership survives neutral paint',
   });
 
   it('preserves controlled Resizable ratios and accepted owner updates without glass panels', async () => {
-    const root = make(resize.resizableRoot, { value: 40 });
+    const root = make(resize.resizableRoot, { sizes: [40, 60] });
     const first = make(resize.resizablePanel, { index: 0 });
     const second = make(resize.resizablePanel, { index: 1 });
     const handle = make(resize.resizableHandle);
@@ -352,13 +352,13 @@ describe('Liquid content: data and collection ownership survives neutral paint',
     document.body.append(root);
     await flush();
     const requests: unknown[] = [];
-    root.addEventListener('valueChange', (event) => requests.push((event as CustomEvent).detail));
-    expect(root.getExposes().requestValue(65)).toBe(true);
+    root.addEventListener('sizesChange', (event) => requests.push((event as CustomEvent).detail));
+    expect(root.getExposes().requestResize(0, 65)).toBe(true);
     await flush();
-    expect(requests).toEqual([{ value: 65 }]);
-    expect(root.getExposes().value.get()).toBe(40);
+    expect(requests).toEqual([{ sizes: [65, 35] }]);
+    expect(root.getExposes().sizes.get()).toEqual([40, 60]);
     expect(second.getExposes().size.get()).toBe(60);
-    setElementProps(root, { value: 65, orientation: 'vertical' });
+    setElementProps(root, { sizes: [65, 35], orientation: 'vertical' });
     await flush();
     expect(first.getExposes().size.get()).toBe(65);
     expect(second.getExposes().size.get()).toBe(35);

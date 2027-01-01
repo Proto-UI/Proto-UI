@@ -1116,6 +1116,24 @@
       "import": "./dist/resizable/index.js",
       "default": "./dist/resizable/index.js"
     },
+    "./resizable/root/proto": {
+      "proto": "./src/resizable/root.proto.ts",
+      "types": "./dist/resizable/root.proto.d.ts",
+      "import": "./dist/resizable/root.proto.js",
+      "default": "./dist/resizable/root.proto.js"
+    },
+    "./resizable/panel/proto": {
+      "proto": "./src/resizable/panel.proto.ts",
+      "types": "./dist/resizable/panel.proto.d.ts",
+      "import": "./dist/resizable/panel.proto.js",
+      "default": "./dist/resizable/panel.proto.js"
+    },
+    "./resizable/handle/proto": {
+      "proto": "./src/resizable/handle.proto.ts",
+      "types": "./dist/resizable/handle.proto.d.ts",
+      "import": "./dist/resizable/handle.proto.js",
+      "default": "./dist/resizable/handle.proto.js"
+    },
     "./carousel": {
       "proto": "./src/carousel/index.ts",
       "types": "./dist/carousel/index.d.ts",
@@ -1618,9 +1636,13 @@
     "src/radio-group/root.proto.ts",
     "src/radio-group/shared.ts",
     "src/radio-group/types.ts",
+    "src/resizable/authoring.ts",
+    "src/resizable/handle.proto.ts",
     "src/resizable/index.ts",
-    "src/resizable/model.ts",
-    "src/resizable/resizable.proto.ts",
+    "src/resizable/layout.ts",
+    "src/resizable/panel.proto.ts",
+    "src/resizable/part.ts",
+    "src/resizable/root.proto.ts",
     "src/resizable/types.ts",
     "src/scroll-area/index.ts",
     "src/scroll-area/root.proto.ts",

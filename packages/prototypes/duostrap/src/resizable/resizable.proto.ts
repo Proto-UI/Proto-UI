@@ -12,6 +12,7 @@ import {
   asResizablePanel,
   asResizableHandle,
   RESIZABLE_CONTEXT,
+  type ResizableContext,
 } from '@proto.ui/prototypes-base/resizable';
 export type * from '@proto.ui/prototypes-base/resizable';
 
@@ -79,7 +80,8 @@ export const resizableHandle = definePrototype<
       }
     };
     const syncAxis = (run: RunHandle<DuostrapResizableHandleProps>) => {
-      const nextAxis = run.context.read(RESIZABLE_CONTEXT).orientation;
+      const nextAxis = run.context.read(RESIZABLE_CONTEXT)
+        .orientation as ResizableContext['orientation'];
       if (axis.get() !== nextAxis) {
         axis.set(nextAxis, 'resizable owner axis');
         refresh(run);

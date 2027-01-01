@@ -434,6 +434,15 @@
       "@proto.ui/prototypes-base/slider/field-thumb/proto": [
         "packages/prototypes/base/src/slider/field-thumb.proto.ts"
       ],
+      "@proto.ui/prototypes-base/resizable/root/proto": [
+        "packages/prototypes/base/src/resizable/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/resizable/panel/proto": [
+        "packages/prototypes/base/src/resizable/panel.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/resizable/handle/proto": [
+        "packages/prototypes/base/src/resizable/handle.proto.ts"
+      ],
       "@proto.ui/prototypes-base/slider/thumb/proto": [
         "packages/prototypes/base/src/slider/thumb.proto.ts"
       ],
