@@ -5,15 +5,33 @@ import carouselPreviousProto, {
 import carouselNextProto, {
   asCarouselNext as asCarouselNextProto,
 } from './next.proto';
+import carouselRootProto, { asCarouselRoot } from './root.proto';
+import carouselViewportProto, { asCarouselViewport } from './viewport.proto';
+import carouselSlideProto, { asCarouselSlide } from './slide.proto';
 import type {
   CarouselNavigationAsHookContract,
   CarouselNextExposes,
   CarouselNextProps,
   CarouselPreviousExposes,
   CarouselPreviousProps,
+  CarouselRootExposes,
+  CarouselRootProps,
+  CarouselSlideExposes,
+  CarouselSlideProps,
+  CarouselViewportExposes,
+  CarouselViewportProps,
 } from './types';
 
-export * from './carousel.proto';
+export type * from './types';
+export * from './model';
+export { CAROUSEL_CONTEXT, CAROUSEL_FAMILY, type CarouselContext } from './authoring';
+export { asCarouselRoot, asCarouselViewport, asCarouselSlide };
+export const carouselRoot: Prototype<CarouselRootProps, CarouselRootExposes> =
+  carouselRootProto as Prototype<CarouselRootProps, CarouselRootExposes>;
+export const carouselViewport: Prototype<CarouselViewportProps, CarouselViewportExposes> =
+  carouselViewportProto as Prototype<CarouselViewportProps, CarouselViewportExposes>;
+export const carouselSlide: Prototype<CarouselSlideProps, CarouselSlideExposes> =
+  carouselSlideProto as Prototype<CarouselSlideProps, CarouselSlideExposes>;
 
 export const asCarouselPrevious: AsHookCaller<
   CarouselPreviousProps,
