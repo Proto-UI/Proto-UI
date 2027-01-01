@@ -102,7 +102,7 @@ for (const f of families) {
     root.append(panel, handle);
     document.body.append(root);
     await flush();
-    root.getExposes().requestValue(65);
+    root.getExposes().requestResize(0, 65);
     await flush();
     expect(panel.getExposes().size.get()).toBe(35);
     expect(panel.style.getPropertyValue('--pui-size')).toBe('35');

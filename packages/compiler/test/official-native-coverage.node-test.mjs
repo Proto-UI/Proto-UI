@@ -193,6 +193,7 @@ const both = [
 const sliderValuesParts = ['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
   (part) => `base/slider/values-${part}`
 );
+const resizableParts = ['root', 'panel', 'handle'].map((part) => `base/resizable/${part}`);
 const gpui = [
   ...calendarTexts,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -459,6 +460,7 @@ const targets = {
       ...gpuiMasks,
       ...gpuiPanels,
       ...sliderValuesParts,
+      ...resizableParts,
       'base/slider/field-thumb',
       ...menuParts,
       ...calendarOwners,
@@ -583,6 +585,7 @@ const targets = {
       ...calendarTexts,
       ...calendarOwners,
       ...sliderValuesParts,
+      ...resizableParts,
       'base/slider/field-thumb',
       ...libraries.map((library) => `${library}/drawer/handle`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
@@ -839,6 +842,7 @@ const targets = {
       ...['busy', 'describedBy', 'errorMessage', 'labelledBy'].map(
         (fact) => `base/slider/values-root ${fact}`
       ),
+      'base/resizable/handle orientation',
       'base/slider/field-thumb orientation',
       'base/slider/values-thumb labelledBy',
       'base/slider/values-thumb orientation',
@@ -977,7 +981,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 856;
+const partCount = 859;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

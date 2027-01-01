@@ -275,6 +275,21 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base ProgressValue and asProgressValue used by closed-world compiler consumers; the component family is documented at ./progress (P-BASE-PROGRESS).',
         },
+        './resizable/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ResizableRoot and asResizableRoot used by closed-world compiler consumers; the component family is documented at ./resizable (P-BASE-RESIZABLE).',
+        },
+        './resizable/panel/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ResizablePanel and asResizablePanel used by closed-world compiler consumers; the component family is documented at ./resizable (P-BASE-RESIZABLE).',
+        },
+        './resizable/handle/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ResizableHandle and asResizableHandle used by closed-world compiler consumers; the component family is documented at ./resizable (P-BASE-RESIZABLE).',
+        },
         './slider/root/proto': {
           kind: 'non-component',
           reason:

@@ -25,11 +25,16 @@ function wrapStage(family: string, node: DemoNode, maxWidthClass = 'max-w-lg'): 
   };
 }
 
-function makePanel(family: string, index: number, children: DemoNode[]): DemoNode {
+function makePanel(
+  family: string,
+  index: number,
+  children: DemoNode[],
+  limits: Record<string, unknown> = {}
+): DemoNode {
   return {
     kind: 'proto',
     prototypeId: `${family}-resizable-panel`,
-    props: { index },
+    props: { index, ...limits },
     className: 'min-w-0 min-h-0',
     children,
   };
@@ -215,22 +220,21 @@ export function createResizableRtlDemo(family: ResizableFamily | string): DemoSp
   };
 }
 
-/** Three-panel workspace with collapsible leading panel and per-panel constraints. */
+/** Three-panel workspace with a collapsible leading panel and limits on each panel. */
 export function createResizableCollapsibleDemo(family: ResizableFamily | string): DemoSpec {
   const group: DemoNode = {
     kind: 'proto',
     prototypeId: `${family}-resizable-root`,
     props: {
       defaultSizes: [25, 50, 25],
-      constraints: [{ min: 15, max: 35, collapsible: true }, { min: 30 }, { min: 15, max: 35 }],
     },
     className: outerFrameClass(family, 'h-56 w-full max-w-2xl'),
     children: [
-      makePanel(family, 0, [paneLabel('Sidebar')]),
+      makePanel(family, 0, [paneLabel('Sidebar')], { min: 15, max: 35, collapsible: true }),
       makeHandle(family, 0, { withHandle: true }),
-      makePanel(family, 1, [paneLabel('Editor')]),
+      makePanel(family, 1, [paneLabel('Editor')], { min: 30 }),
       makeHandle(family, 1, { withHandle: true }),
-      makePanel(family, 2, [paneLabel('Inspector')]),
+      makePanel(family, 2, [paneLabel('Inspector')], { min: 15, max: 35 }),
     ],
   };
   return {
