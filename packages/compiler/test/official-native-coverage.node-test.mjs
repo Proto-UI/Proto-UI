@@ -68,9 +68,11 @@ const calendarCurrent = [
 const fieldControls = [
   'base/checkbox-group/root',
   'shadcn/checkbox-group/root',
+  'base/field/checkbox',
   'base/field/control',
   'base/field/radio-group',
   'base/field/select-trigger',
+  'base/field/switch',
   'base/field/textarea',
 ];
 const checkboxGroupParts = [
