@@ -493,6 +493,7 @@ const targets = {
       'base/select/content',
       'liquid-glass/select/content',
       'base/select/item',
+      'liquid-glass/select/item',
       'base/select/root',
       'liquid-glass/select/root',
       'base/select/trigger',
@@ -628,6 +629,7 @@ const targets = {
       ),
       ...radioParts,
       'base/select/item',
+      'liquid-glass/select/item',
       'base/select/trigger',
       'liquid-glass/select/trigger',
       'base/input-otp/slot',
@@ -904,6 +906,7 @@ const targets = {
       'liquid-glass/tabs/indicator glass',
       'liquid-glass/toggle-group/indicator glass',
       'base/select/item option',
+      'liquid-glass/select/item option',
       ...searchGroups.map((id) => `${id} labelledBy`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/input/root labelledBy`,
@@ -1030,7 +1033,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 896;
+const partCount = 897;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
