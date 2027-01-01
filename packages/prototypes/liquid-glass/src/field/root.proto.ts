@@ -1,12 +1,9 @@
+import { asFieldRoot } from '@proto.ui/prototypes-base/field/root/proto';
+import type { Prototype } from '@proto.ui/core/authoring';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { ROW } from '../content-surface';
 import { FIELDSET_ROWS } from '../fieldset/rows-context';
-import { projectBase, useBaseVisual } from './base-projection';
-import {
-  asFieldRoot,
-  type FieldRootProps,
-  type FieldRootExposes,
-} from '@proto.ui/prototypes-base/field';
+import { type FieldRootProps, type FieldRootExposes } from '@proto.ui/prototypes-base/field';
 
 export type LiquidGlassFieldOrientation = 'vertical' | 'horizontal';
 export type LiquidGlassFieldRootProps = FieldRootProps & {
@@ -16,7 +13,7 @@ export type LiquidGlassFieldRootProps = FieldRootProps & {
 const prototype = definePrototype({
   name: 'liquid-glass-field-root',
   setup(def) {
-    const inherited = asFieldRoot();
+    const { invalid } = asFieldRoot();
     const { orientation } = def.props.define({
       orientation: {
         type: 'enum',
@@ -38,22 +35,13 @@ const prototype = definePrototype({
       when: (read) => read.get(orientation) === 'horizontal' && read.get(row).kind === 'none',
       style: tw('flex-row items-center justify-between gap-3'),
     });
-    // Base Field still owns validity; its Core state carries the invalid ink.
-    useBaseVisual((base) => {
-      base.rule({
-        when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
-        intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
-      });
-    });
+    def.rule({ when: (r) => r.get(invalid), style: tw('text-destructive-ink') });
     def.rule({
       when: (read) => read.get(row).kind === 'some',
       style: tw(ROW),
     });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
-export default projectBase<LiquidGlassFieldRootProps, FieldRootExposes>(
-  prototype,
-  asFieldRoot.modules
-);
+export default prototype as Prototype<LiquidGlassFieldRootProps, FieldRootExposes>;

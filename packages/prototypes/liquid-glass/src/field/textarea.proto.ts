@@ -1,12 +1,12 @@
+import { ROW_TEXTAREA, FIELD_DISABLED } from '../content-surface';
+import { setupFieldPaint04 } from '../field/paint04';
+import { asFieldTextarea } from '@proto.ui/prototypes-base/field/textarea/proto';
+import type { Prototype } from '@proto.ui/core/authoring';
 import { definePrototype } from '@proto.ui/core/authoring';
 import {
-  asFieldTextarea,
   type FieldTextareaExposes,
   type FieldTextareaProps,
 } from '@proto.ui/prototypes-base/field';
-import { ROW_TEXTAREA } from '../content-surface';
-import { fieldsetRow, setupFieldPaint } from '../field-paint';
-import { projectBase, useBaseVisual } from './base-projection';
 
 export type LiquidGlassFieldTextareaProps = FieldTextareaProps;
 export type LiquidGlassFieldTextareaExposes = FieldTextareaExposes;
@@ -16,31 +16,24 @@ export type LiquidGlassFieldTextareaExposes = FieldTextareaExposes;
 // label/description/error relationships on the same physical editor.
 const prototype = definePrototype({
   name: 'liquid-glass-field-textarea',
-  setup() {
-    const inherited = asFieldTextarea();
-    const state = inherited.stateHandles;
-    const binding = inherited.getAsHookHandle!('as-optional-field-control');
-    if (!state || !binding)
-      throw new Error('[liquid-glass-field-textarea] Base Textarea and Field facts are required.');
-    useBaseVisual((base) => {
-      setupFieldPaint(
-        base,
-        {
-          focus: state.focusVisible,
-          disabled: state.disabled,
-          invalid: binding.state.invalid,
-          row: fieldsetRow(base),
-          rowStyle: ROW_TEXTAREA,
-        },
-        'block min-h-24 w-full min-w-0 resize-y'
-      );
-    });
-    // Base keeps the single host-owned physical editor.
-    return () => null;
+  setup(def) {
+    const state = asFieldTextarea();
+    setupFieldPaint04(
+      def,
+      state.focusVisible,
+      state.disabled,
+      state.invalid,
+      'block min-h-24 w-full min-w-0 resize-y',
+      '',
+      ROW_TEXTAREA,
+      FIELD_DISABLED,
+      true
+    );
+    return (r) => r.nativeControl();
   },
 });
 
-export default projectBase<LiquidGlassFieldTextareaProps, LiquidGlassFieldTextareaExposes>(
-  prototype,
-  asFieldTextarea.modules
-);
+export default prototype as Prototype<
+  LiquidGlassFieldTextareaProps,
+  LiquidGlassFieldTextareaExposes
+>;

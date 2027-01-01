@@ -1,36 +1,25 @@
-import type {
-  NumberFieldControlExposes,
-  NumberFieldPartProps,
-} from '@proto.ui/prototypes-base/number-field';
+import { ROW_FIELD, FIELD_DISABLED } from '../content-surface';
+import { setupFieldPaint04 } from '../field/paint04';
 import { definePrototype } from '@proto.ui/core/authoring';
-import { asNumberFieldControl } from '@proto.ui/prototypes-base/number-field';
-import { fieldsetRow, setupFieldPaint } from '../field-paint';
-import { projectBase, useBaseVisual } from '../field/base-projection';
+import { asNumberFieldControl } from '@proto.ui/prototypes-base/number-field/control/proto';
 
 const prototype = definePrototype({
   name: 'liquid-glass-number-field-control',
-  setup() {
-    const inherited = asNumberFieldControl();
-    const state = inherited.stateHandles!;
-    const binding = inherited.getAsHookHandle?.('as-field-control');
-    useBaseVisual((base) => {
-      setupFieldPaint(
-        base,
-        {
-          focus: state.focusVisible,
-          disabled: state.disabled,
-          invalid: binding?.state.invalid,
-          row: fieldsetRow(base),
-        },
-        'block min-h-12 w-full min-w-0 flex-1 font-sans tabular-nums'
-      );
-    });
-    // Base keeps the single host-owned physical editor.
-    return () => null;
+  setup(def) {
+    const state = asNumberFieldControl();
+    setupFieldPaint04(
+      def,
+      state.focusVisible,
+      state.disabled,
+      state.invalid,
+      'block min-h-12 w-full min-w-0 flex-1 font-sans tabular-nums',
+      '',
+      ROW_FIELD,
+      FIELD_DISABLED,
+      true
+    );
+    return (r) => r.nativeControl();
   },
 });
 
-export default projectBase<NumberFieldPartProps, NumberFieldControlExposes>(
-  prototype,
-  asNumberFieldControl.modules
-);
+export default prototype;

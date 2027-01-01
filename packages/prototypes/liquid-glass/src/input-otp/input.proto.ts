@@ -1,41 +1,35 @@
+import { LIQUID_GLASS_INPUT_OTP_VISUAL, OTP_FIELD } from './visual';
+import { ROW_FIELD, FIELD_DISABLED } from '../content-surface';
+import { setupFieldPaint04 } from '../field/paint04';
+import type { Prototype } from '@proto.ui/core/authoring';
 import type { InputOtpInputExposes, InputOtpInputProps } from '@proto.ui/prototypes-base/input-otp';
 import { definePrototype } from '@proto.ui/core/authoring';
-import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field';
-import { asInputOtpInput } from '@proto.ui/prototypes-base/input-otp';
-import { setupFieldPaint } from '../field-paint';
-import { projectBase, useBaseVisual } from '../field/base-projection';
-import { LIQUID_GLASS_INPUT_OTP_VISUAL } from './visual';
+import { asInputOtpInput } from '@proto.ui/prototypes-base/input-otp/input/proto';
 
 const prototype = definePrototype({
   name: 'liquid-glass-input-otp-input',
-  setup() {
-    const inherited = asInputOtpInput();
-    const state = inherited.stateHandles!;
-    useBaseVisual((base) => {
-      const invalid = base.state.bool('liquidGlassOtpInputInvalid', false);
-      const syncInvalid: Parameters<typeof base.lifecycle.onCreated>[0] = (run) => {
-        const next = Boolean(
-          run.context.tryRead(LIQUID_GLASS_INPUT_OTP_VISUAL)?.invalid ||
-          run.context.tryRead(FIELD_CONTEXT)?.invalid
-        );
-        if (invalid.get() !== next) invalid.set(next, 'reason: Liquid Glass OTP input invalid');
-      };
-      base.context.trySubscribe(LIQUID_GLASS_INPUT_OTP_VISUAL, syncInvalid);
-      base.context.trySubscribe(FIELD_CONTEXT, syncInvalid);
-      base.lifecycle.onCreated(syncInvalid);
-      base.lifecycle.onMounted(syncInvalid);
-      setupFieldPaint(
-        base,
-        { focus: state.focusVisible, disabled: state.disabled, invalid },
-        'block min-h-12 w-full min-w-0 flex-1 font-sans tabular-nums'
-      );
+  setup(def) {
+    const state = asInputOtpInput();
+    const visual = def.context.consumeOptional(LIQUID_GLASS_INPUT_OTP_VISUAL);
+    const field = def.context.consumeOptional(OTP_FIELD);
+    const invalid = def.derive('liquidGlassOtpInputInvalid', (r) => {
+      const v = r.get(visual);
+      const f = r.get(field);
+      return (v.kind === 'some' && v.value.invalid) || (f.kind === 'some' && f.value.invalid);
     });
-    // Base keeps the single host-owned physical editor.
-    return () => null;
+    setupFieldPaint04(
+      def,
+      state.focusVisible,
+      state.disabled,
+      invalid,
+      'block min-h-12 w-full min-w-0 flex-1 font-sans tabular-nums',
+      '',
+      ROW_FIELD,
+      FIELD_DISABLED,
+      false
+    );
+    return (r) => r.nativeControl();
   },
 });
 
-export default projectBase<InputOtpInputProps, InputOtpInputExposes>(
-  prototype,
-  asInputOtpInput.modules
-);
+export default prototype as Prototype<InputOtpInputProps, InputOtpInputExposes>;

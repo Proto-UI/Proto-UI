@@ -9,7 +9,7 @@ import type {
 } from './types';
 
 export { default as radioGroupRoot, default as liquidGlassRadioGroupRoot } from './root.proto';
-export const radioGroupItem = radioGroupItemProto as Prototype<
+export const radioGroupItem = radioGroupItemProto as unknown as Prototype<
   LiquidGlassRadioGroupItemProps,
   LiquidGlassRadioGroupItemExposes
 >;

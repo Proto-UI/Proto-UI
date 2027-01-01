@@ -1,7 +1,7 @@
+import type { Prototype } from '@proto.ui/core/authoring';
 import type { FormRootProps, FormRootExposes } from '@proto.ui/prototypes-base/form';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { asFormRoot } from '@proto.ui/prototypes-base/form';
-import { projectBase } from '../field/base-projection';
+import { asFormRoot } from '@proto.ui/prototypes-base/form/root/proto';
 
 const prototype = definePrototype({
   name: 'liquid-glass-form-root',
@@ -11,8 +11,8 @@ const prototype = definePrototype({
       when: () => true,
       style: tw('flex w-full min-w-0 flex-col gap-5 text-foreground'),
     });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
-export default projectBase<FormRootProps, FormRootExposes>(prototype, asFormRoot.modules);
+export default prototype as Prototype<FormRootProps, FormRootExposes>;

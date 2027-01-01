@@ -5,6 +5,7 @@ import { definePrototype as define04 } from '@proto.ui/core/authoring';
 import fieldSelectTrigger, {
   asFieldSelectTrigger,
 } from '@proto.ui/prototypes-base/field/select-trigger/proto';
+import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field/root/proto';
 import { selectRoot, selectTrigger, SELECT_CONTEXT } from '../src/select';
 import type { SelectValueRequest } from '../src/select';
 import {
@@ -56,6 +57,9 @@ const fieldSkin = define04({
     const { fieldInvalid } = asFieldSelectTrigger();
     const invalid = def.derive<boolean>('skinInvalid', (read) => read.get(fieldInvalid));
     def.expose.state('skinInvalid', invalid);
+    const field = def.context.consume(FIELD_CONTEXT);
+    const fromRoot = def.derive<boolean>('receivedInvalid', (read) => read.get(field).invalid);
+    def.expose.state('receivedInvalid', fromRoot);
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });
@@ -95,12 +99,13 @@ function mount(options: { probe?: boolean; skin?: boolean } = {}) {
 it('lets an authoring skin read the same live validation as the public exposure', async () => {
   const { field, trigger } = mount({ skin: true });
   const view = trigger as HTMLElement & {
-    getExposes(): Record<'skinInvalid' | 'invalid', { get(): boolean }>;
+    getExposes(): Record<'skinInvalid' | 'receivedInvalid' | 'invalid', { get(): boolean }>;
   };
   for (const invalid of [false, true, false]) {
     setElementProps(field, { invalid });
     await flush();
     expect(view.getExposes().skinInvalid.get()).toBe(invalid);
+    expect(view.getExposes().receivedInvalid.get()).toBe(invalid);
     expect(view.getExposes().invalid.get()).toBe(invalid);
   }
 });

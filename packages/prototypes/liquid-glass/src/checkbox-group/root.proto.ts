@@ -1,10 +1,10 @@
+import type { Prototype } from '@proto.ui/core/authoring';
 import type {
   CheckboxGroupRootProps,
   CheckboxGroupRootExposes,
 } from '@proto.ui/prototypes-base/checkbox-group';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { asCheckboxGroupRoot } from '@proto.ui/prototypes-base/checkbox-group';
-import { projectBase } from '../field/base-projection';
+import { asCheckboxGroupRoot } from '@proto.ui/prototypes-base/checkbox-group/root/proto';
 
 type LiquidGlassCheckboxGroupRootProps = CheckboxGroupRootProps & {
   orientation?: 'vertical' | 'horizontal';
@@ -30,11 +30,8 @@ const prototype = definePrototype({
       when: (read) => read.get(orientation) === 'horizontal',
       style: tw('flex-row flex-wrap items-center gap-4'),
     });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
-export default projectBase<LiquidGlassCheckboxGroupRootProps, CheckboxGroupRootExposes>(
-  prototype,
-  asCheckboxGroupRoot.modules
-);
+export default prototype as Prototype<LiquidGlassCheckboxGroupRootProps, CheckboxGroupRootExposes>;
