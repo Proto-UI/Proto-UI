@@ -16,9 +16,8 @@ import {
 } from '../src/field';
 import textarea from '../src/textarea';
 import labelRoot from '../src/label';
-import { readFieldControl } from '../src/field/shared';
+import { fieldFacts } from './field-facts';
 
-const fieldFacts = (api: any) => readFieldControl({ getExpose: (key) => api[key] })!;
 let handle: ReturnType<typeof asFieldTextarea>;
 const consumer = definePrototype({
   name: 'test-field-textarea-consumer',

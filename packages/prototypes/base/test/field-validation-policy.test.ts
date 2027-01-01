@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { definePrototype } from '@proto.ui/core';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import {
   fieldRoot,
@@ -8,7 +7,6 @@ import {
   fieldDescription,
   fieldError,
   fieldValidity,
-  asFieldControl,
 } from '../src/field';
 for (const proto of [
   fieldRoot,

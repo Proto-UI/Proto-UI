@@ -52,7 +52,7 @@ FieldRoot
 ```
 
 - **Root**：管理 `invalid`、`pending`、`dirty`、`touched`、`filled`、`focused` 状态以及 `disabled`、`readOnly`、`required`、`orientation` 与 `styleProfile`。嵌套 `Root` 保持独立作用域。
-- **Control**：默认提供单行文本输入控件；也可直接使用同包导出的 `fieldTextarea`、`fieldSelectTrigger`、`fieldSwitch`、`fieldCheckbox`、`fieldRadioGroup`，或通过 Base 的 `asFieldControl` 接入自定义控件。
+- **Control**：默认提供单行文本输入控件；也可直接使用同包导出的 `fieldTextarea`、`fieldSelectTrigger`、`fieldSwitch`、`fieldCheckbox`、`fieldRadioGroup`，或通过 Base 的 `setupFieldControl` 接入自定义控件。
 - **Label**：自动通过 `aria-labelledby` 命名同字段下的控件，点击时默认聚焦控件（可通过 `activation={false}` 关闭）。
 - **Description / Error**：自动维护 `aria-describedby` 与（仅在 `invalid` 时）`aria-errormessage` 关联，并在卸载时清理。`Error` 默认在有效状态下卸载节点（设置 `keepMounted` 可保留隐藏节点）。
 - **Validity**：只读状态观察部件，可通过 `getValidity()` 读取当前校验快照。

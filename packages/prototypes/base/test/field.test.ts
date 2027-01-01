@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { definePrototype } from '@proto.ui/core';
+import { data, definePrototype as defineControl, type PlainValue } from '@proto.ui/core/authoring';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import {
   fieldRoot,
@@ -8,8 +8,9 @@ import {
   fieldDescription,
   fieldError,
   fieldValidity,
-  asFieldControl,
 } from '../src/field';
+import { setupFieldControl } from '../src/field/control-setup';
+import { fieldFacts } from './field-facts';
 for (const proto of [
   fieldRoot,
   fieldControl,
@@ -235,19 +236,49 @@ describe('Base Field canonical ownership and lifecycle', () => {
   });
 });
 
-let customSequence = 0;
-function genericFixture(value: unknown, rootProps: Record<string, unknown> = {}) {
+const customControl = defineControl({
+  name: 'x-field-custom-control',
+  setup(def) {
+    const value = def.state.define<PlainValue>('value', { initialize: () => null });
+    const start = def.state.define<PlainValue>('start', { initialize: () => null });
+    const never = def.derive<boolean>('never', () => false);
+    setupFieldControl(def, {
+      value,
+      initialValue: start,
+      focused: never,
+      composing: never,
+      disabled: never,
+      readOnly: never,
+      required: never,
+      reset: def.action<[], boolean>('reset', (run) => {
+        run.set(value, run.get(start));
+        return true;
+      }),
+    });
+    // A value from outside comes in at one place, where the control checks and copies it.
+    def.expose.action(
+      'choose',
+      def.action<[unknown], boolean>('choose', (run, raw) => {
+        const admitted = data.admit(raw, {
+          oneOf: ['null', 'string', 'number', 'boolean', { list: { oneOf: ['string', 'number'] } }],
+        });
+        if (admitted === undefined) return false;
+        run.set(value, admitted as PlainValue);
+        return true;
+      })
+    );
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+AdaptToWebComponent(customControl as any);
+async function custom(value: unknown, rootProps: Record<string, unknown> = {}) {
   const root = part('root', { required: true, ...rootProps });
-  const proto = definePrototype({
-    name: `field-generic-${++customSequence}`,
-    setup(def) {
-      const field = asFieldControl();
-      def.lifecycle.onCreated(() => field.report({ value: value as any }));
-    },
-  });
-  AdaptToWebComponent(proto);
-  const control = document.createElement(proto.name) as any;
+  const control = document.createElement('x-field-custom-control') as any;
   root.append(control);
+  document.body.append(root);
+  await flush();
+  expect(control.getExposes().choose(value)).toBe(true);
+  await flush();
   return { root, control };
 }
 describe('Field finite value and negative boundaries', () => {
@@ -263,34 +294,28 @@ describe('Field finite value and negative boundaries', () => {
   ])(
     'required semantics for %j are explicit, with no trim or string coercion',
     async (value, invalid) => {
-      const f = genericFixture(value);
-      document.body.append(f.root);
-      await flush();
+      const f = await custom(value);
       f.root.getExposes().validate();
       expect(f.root.getExposes().invalid.get()).toBe(invalid);
     }
   );
-  it('generic bridge refuses non-finite, object, mixed-array and callback values without poisoning canonical validity', async () => {
-    const f = genericFixture('accepted', { externalValidation: true });
-    document.body.append(f.root);
-    await flush();
-    const root = f.root.getExposes(),
-      control = f.control.getExposes();
+  it('a value that a custom control refuses changes nothing', async () => {
+    const f = await custom('accepted', { externalValidation: true });
+    const root = f.root.getExposes();
     const request = root.validate();
-    for (const value of [Infinity, NaN, {}, [1, 'x'], [NaN], new Array(1), () => {}, undefined])
-      expect(control.reportField({ value, reason: 'input' })).toBe(false);
+    const { choose } = f.control.getExposes();
+    for (const value of [Infinity, NaN, {}, [1, 'x'], [NaN], [true], new Array(1)])
+      expect(choose(value)).toBe(false);
+    for (const value of [() => {}, undefined]) expect(() => choose(value)).toThrow('expected data');
     expect(root.resolveValidation(request, { invalid: false })).toBe(true);
   });
-  it('generic bridge admits numeric arrays as defensive canonical snapshots', async () => {
-    const f = genericFixture('accepted', { externalValidation: true });
-    document.body.append(f.root);
-    await flush();
+  it('a custom control keeps its own copy of a list', async () => {
+    const f = await custom('accepted', { externalValidation: true });
     const supplied = [1, 2];
-    const control = f.control.getExposes();
-    expect(control.reportField({ value: supplied, reason: 'sync' })).toBe(true);
+    expect(f.control.getExposes().choose(supplied)).toBe(true);
     supplied[0] = 999;
-    expect(control.__fieldValue.get()).toEqual([1, 2]);
-    expect(f.root.getExposes().getValidity().filled).toBe(true);
+    expect(fieldFacts(f.control.getExposes()).value).toEqual([1, 2]);
+    expect(f.root.getExposes().getValidity()).toMatchObject({ filled: true, dirty: true });
   });
   it('length is explicit UTF-16 string length and optional empty values bypass length', async () => {
     const f = await mount(fixture({ minLength: 3, maxLength: 4, validationMode: 'onChange' }));

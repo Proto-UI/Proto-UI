@@ -21,8 +21,8 @@ criteria:
       en: A Root establishes an opaque family domain with one Control, at most one Label, Description and Error, and zero or more passive Validity consumers. Progressive mounting may temporarily omit Control; missing/ambiguous or retired Control cannot validate or accept a result. With two Controls the Root knows neither; nested Roots never share values, requests or IDREF targets.
   - id: C-FIELD-0001-VALUES
     text:
-      zh-CN: 值域为 null、有限数值、boolean、string 或同质稠密自有元素 string[] 或有限 number[]，拒绝混合/稀疏/非有限数组，边界返回防御性副本。required 将 null、false、空字符串和空数组判为空；0、空白字符串及包含空字符串的非空数组有效。不隐式 trim/coerce，不校验任意对象。可选空字符串跳过长度；Root minLength/maxLength 仅按非空字符串 UTF-16 code units 计数，并投射默认编辑器。
-      en: Admitted values are null, finite number, boolean, string or a homogeneous dense own-item string or finite-number array; mixed, sparse and nonfinite arrays are rejected; values and result snapshots are defensively copied. required treats null, false, empty string and empty array as empty; 0, whitespace and a nonempty array containing an empty string are filled. No trim, coercion or generic object validation occurs. Optional empty strings bypass length checks; Root minLength/maxLength use UTF-16 code-unit length only for nonempty strings and also project to the default editor.
+      zh-CN: 值域为 null、有限数值、boolean、string 或同质稠密自有元素 string[] 或有限 number[]，控件在接收处拒绝混合/稀疏/非有限数组，边界返回防御性副本。required 将 null、false、空字符串和空数组判为空；0、空白字符串及包含空字符串的非空数组有效。不隐式 trim/coerce，不校验任意对象。可选空字符串跳过长度；Root minLength/maxLength 仅按非空字符串 UTF-16 code units 计数，并投射默认编辑器。
+      en: Admitted values are null, finite number, boolean, string or a homogeneous dense own-item string or finite-number array; mixed, sparse and nonfinite arrays are rejected where the control takes them in; values and result snapshots are defensively copied. required treats null, false, empty string and empty array as empty; 0, whitespace and a nonempty array containing an empty string are filled. No trim, coercion or generic object validation occurs. Optional empty strings bypass length checks; Root minLength/maxLength use UTF-16 code-unit length only for nonempty strings and also project to the default editor.
   - id: C-FIELD-0001-OWNERSHIP
     text:
       zh-CN: 是否提供 invalid 决定 validity 受控所有权，errors 随 owner 值；defaultInvalid/defaultErrors 仅初始化非受控状态一次。校验发一次 validityChange 提案，不乐观改写 owner。owner 同步、挂载、值修订、取消、reset 不发校验提案；同步重入的新 owner 接受优先。编辑值/defaultValue 的所有权由 TextControl 初始化独立固定。
@@ -49,12 +49,12 @@ criteria:
       en: All four visual families consume Base atoms directly and preserve module declarations and expose semantics. Existing TextControl, Focus, Context, Anatomy, State, A11y and lifecycle modules remain the owners of host transport and cleanup. Unsupported native required/invalid/busy/readOnly or description/error relations remain explicit capability gaps; JS transport is no evidence of GPUI accessibility or optical paint.
   - id: C-FIELD-0001-BOUNDS
     text:
-      zh-CN: 此 Field 不准入 Fieldset/Form、submission、form reset、表单值序列化、服务器请求实现、debounce、原生 validity API forwarding 或任意跨控件值推断。通用组合复用报告桥，明确拥有自身键盘/值语义。Base UI、shadcn、归档 Bootstrap、Apple HIG 仅作独立比较，不作为规范权威或实现继承。
-      en: This Field contract admits no Fieldset/Form, submission, form reset, serialized form values, server request implementation, debounce, native browser validity API forwarding or arbitrary cross-control value inference. Generic compositions reuse the reporting bridge and must explicitly own control-specific keyboard/value semantics. Base UI, shadcn, archived Bootstrap and Apple HIG are independent comparisons, not normative authority or implementation inheritance.
+      zh-CN: 此 Field 不准入 Fieldset/Form、submission、form reset、表单值序列化、服务器请求实现、debounce、原生 validity API forwarding 或任意跨控件值推断。自定义控件使用与官方控件相同的接入函数，明确拥有自身键盘/值语义。Base UI、shadcn、归档 Bootstrap、Apple HIG 仅作独立比较，不作为规范权威或实现继承。
+      en: This Field contract admits no Fieldset/Form, submission, form reset, serialized form values, server request implementation, debounce, native browser validity API forwarding or arbitrary cross-control value inference. Custom controls connect through the same setup function as the official ones and must explicitly own control-specific keyboard/value semantics. Base UI, shadcn, archived Bootstrap and Apple HIG are independent comparisons, not normative authority or implementation inheritance.
   - id: C-FIELD-0001-CHANGE-ONLY
     text:
-      en: An accepted native change-only commit must update the Field control snapshot and reporting bridge after synchronous controlled-owner callbacks. Uncontrolled input/change both update TextControl canonical value. Rejected controlled candidates never become accepted values; the accepted change retires old validation and drives onChange mode.
-      zh-CN: 已接受的原生 change-only commit 必须在同步受控 owner 回调后更新 Field control 快照及报告桥；TextControl 的非受控 input/change 均更新 canonical 值。被拒绝的受控 candidate 不得当成已接受值；已接受变化使旧校验失效并驱动 onChange 模式。
+      en: An accepted native change-only commit must update the facts that the control states to the Field after synchronous controlled-owner callbacks. Uncontrolled input/change both update TextControl canonical value. Rejected controlled candidates never become accepted values; the accepted change retires old validation and drives onChange mode.
+      zh-CN: 已接受的原生 change-only commit 必须在同步受控 owner 回调后更新控件向 Field 陈述的事实；TextControl 的非受控 input/change 均更新 canonical 值。被拒绝的受控 candidate 不得当成已接受值；已接受变化使旧校验失效并驱动 onChange 模式。
   - id: C-FIELD-0001-RESULT-RECORD
     text:
       en: A validation result is a typed record with a required boolean invalid and an optional Text list errors. The Root copies it. Errors without invalid=true are dropped. What a host passes against these types is an error of the host and has no defined outcome.
@@ -71,7 +71,6 @@ dependsOn:
 sources:
   - path: packages/prototypes/base/src/field/root.proto.ts
   - path: packages/prototypes/base/src/field/control-setup.ts
-  - path: packages/prototypes/base/src/field/control-binding.proto.ts
   - path: packages/modules/a11y/src/web.ts
 openQuestions:
   - id: C-FIELD-0001-Q-ADMISSION
@@ -81,6 +80,9 @@ openQuestions:
     blocks:
       - activation:C-FIELD-0001
 revisions:
+  - version: 0.4.0
+    change: revised
+    summary: Custom controls connect through the setup function of the portable language. The reporting bridge of the 0.3 API is gone.
   - version: 0.4.0
     change: revised
     summary: The Root is authored in the portable language, reads typed states of its Control and takes a typed result; checks of hostile payloads and the exception for a second Control are gone.

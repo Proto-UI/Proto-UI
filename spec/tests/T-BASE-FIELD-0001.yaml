@@ -60,7 +60,7 @@ cases:
     title: Field bounds boundary
     covers:
       - C-FIELD-0001-BOUNDS
-    expectation: This Field contract admits no Fieldset/Form, submission, form reset, serialized form values, server request implementation, debounce, native browser validity API forwarding or arbitrary cross-control value inference. Generic compositions reuse the reporting bridge and must explicitly own control-specific keyboard/value semantics. Base UI, shadcn, archived Bootstrap and Apple HIG are independent comparisons, not normative authority or implementation inheritance.
+    expectation: This Field contract admits no Fieldset/Form, submission, form reset, serialized form values, server request implementation, debounce, native browser validity API forwarding or arbitrary cross-control value inference. Custom controls connect through the same setup function as the official ones and must explicitly own control-specific keyboard/value semantics. Base UI, shadcn, archived Bootstrap and Apple HIG are independent comparisons, not normative authority or implementation inheritance.
   - id: T-BASE-FIELD-0001-CASE-REVIEW-R1
     title: Control-local readOnly invalidates pending work on both effective transition edges
     covers:
@@ -68,7 +68,7 @@ cases:
       - C-FIELD-0001-VALIDATION
     expectation: An editable request is rejected after readOnly=true; a request started while readonly is rejected after readOnly=false. The canonical editor policy updates and a fresh request remains usable.
   - id: T-BASE-FIELD-0001-CASE-REVIEW-R2
-    title: A value that the bridge refuses changes nothing
+    title: A value that a custom control refuses changes nothing
     covers:
       - C-FIELD-0001-VALUES
       - C-FIELD-0001-ASYNC
@@ -261,6 +261,9 @@ openQuestions:
     blocks:
       - activation:T-BASE-FIELD-0001
 revisions:
+  - version: 0.4.0
+    change: revised
+    summary: The custom control of these tests is authored in the portable language.
   - version: 0.4.0-alpha.0
     change: revised
     summary: Drop the Liquid Glass material case. Its Field control is flat content paint without a glass candidate.

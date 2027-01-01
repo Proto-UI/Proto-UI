@@ -104,13 +104,6 @@ export interface FieldControlBindingProps {
   readOnly?: boolean;
   required?: boolean;
 }
-export type FieldControlReport = {
-  value: FieldValue;
-  initialValue?: FieldValue;
-  focused?: boolean;
-  composing?: boolean;
-  reason?: 'sync' | 'input' | 'change' | 'blur' | 'compositionend';
-};
 export type FieldControlBindingStates = {
   fieldDisabled: State<boolean>;
   fieldReadOnly: State<boolean>;
@@ -122,8 +115,6 @@ export type FieldControlBindingHandles = {
   state: {
     [K in keyof FieldControlBindingStates]: BorrowedStateHandle<boolean, FieldControlBindingProps>;
   };
-  report: (report: FieldControlReport) => boolean;
-  setPolicy: (policy: { disabled?: boolean; readOnly?: boolean; required?: boolean }) => boolean;
 };
 export interface FieldControlProps {
   value?: string;

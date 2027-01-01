@@ -50,7 +50,7 @@ import {
 ### 组合与校验说明
 
 - **自动无障碍关联**：`Label`、`Description` 与 `Error` 自动通过 `aria-labelledby`、`aria-describedby` 与（仅在无效时）`aria-errormessage` 关联到控件，卸载时自动清理。
-- **已绑定控件**：除默认单行文本 `Control` 外，可直接组合 `fieldTextarea`、`fieldSelectTrigger` 与 `fieldSwitch`，或通过 Base 的 `asFieldControl` 桥接自定义值控件。
+- **已绑定控件**：除默认单行文本 `Control` 外，可直接组合 `fieldTextarea`、`fieldSelectTrigger` 与 `fieldSwitch`，或通过 Base 的 `setupFieldControl` 桥接自定义值控件。
 - **内置与异步校验**：支持 `required`、`minLength`、`maxLength`（按 UTF-16 码元计数）、`validationMode`（`'onBlur'` / `'onChange'` / `'manual'`）、受控 `invalid` 与 `externalValidation`。如需整组禁用或整表提交，请配合 [Fieldset](../fieldset/) 或 [Form](../form/) 使用。
 
 ## 示例
