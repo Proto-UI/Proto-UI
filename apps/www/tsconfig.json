@@ -294,6 +294,12 @@
       "@proto.ui/prototypes-base/number-field/control/proto": [
         "packages/prototypes/base/src/number-field/control.proto.ts"
       ],
+      "@proto.ui/prototypes-base/toast/root/proto": [
+        "packages/prototypes/base/src/toast/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/toast/viewport/proto": [
+        "packages/prototypes/base/src/toast/viewport.proto.ts"
+      ],
       "@proto.ui/prototypes-base/field/description/proto": [
         "packages/prototypes/base/src/field/description.proto.ts"
       ],

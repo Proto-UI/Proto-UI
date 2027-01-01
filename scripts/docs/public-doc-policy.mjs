@@ -645,6 +645,16 @@ export const publicDocPolicy = {
           reason:
             'Atomic 0.4 authoring subpath for Base NumberFieldControl. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
         },
+        './toast/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base ToastRoot. The family is documented at ./toast (P-BASE-TOAST).',
+        },
+        './toast/viewport/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base ToastViewport. The family is documented at ./toast (P-BASE-TOAST).',
+        },
         './field/description/proto': {
           kind: 'non-component',
           reason:
