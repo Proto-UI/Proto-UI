@@ -763,6 +763,9 @@ const targets = {
       ...fieldControls.flatMap((part) =>
         ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map((fact) => `${part} ${fact}`)
       ),
+      'base/field/control minLength',
+      'base/field/textarea minLength',
+      'base/field/textarea wrap',
       'base/field/select-trigger hasPopup',
       ...['atomic', 'describedBy', 'labelledBy'].map((fact) => `base/toast/root ${fact}`),
       'liquid-glass/tabs/indicator glass',
