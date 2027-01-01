@@ -1,10 +1,12 @@
 import type { Prototype } from '@proto.ui/core';
 import numberFieldRootProto from './root.proto';
+import numberFieldControlProto from './control.proto';
 import numberFieldInputProto from './input.proto';
 import numberFieldLabelProto from './label.proto';
 import numberFieldIncrementProto from './increment.proto';
 import numberFieldDecrementProto from './decrement.proto';
 import type {
+  NumberFieldControlExposes,
   NumberFieldRootProps,
   NumberFieldRootExposes,
   NumberFieldInputExposes,
@@ -29,4 +31,7 @@ export const numberFieldIncrement: Prototype<NumberFieldPartProps, NumberFieldSt
 export const numberFieldDecrement: Prototype<NumberFieldPartProps, NumberFieldStepExposes> =
   numberFieldDecrementProto as Prototype<NumberFieldPartProps, NumberFieldStepExposes>;
 export type * from '@proto.ui/prototypes-base/number-field';
-export { default as numberFieldControl } from './control.proto';
+export const numberFieldControl = numberFieldControlProto as Prototype<
+  NumberFieldPartProps,
+  NumberFieldControlExposes
+>;

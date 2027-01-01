@@ -82,10 +82,11 @@ const fieldControls = [
   'base/field/select-trigger',
   'base/field/switch',
 ];
-const numberFields = ['base', 'brutalist', 'shadcn'].map((library) => `${library}/number-field`);
+const numberFields = ['base', 'brutalist', 'duostrap', 'shadcn'].map(
+  (library) => `${library}/number-field`
+);
 const codeFamilies = ['base/input-otp', 'shadcn/input-otp', ...numberFields];
 const codeParts = [
-  ...['input', 'label', 'root'].map((part) => `duostrap/number-field/${part}`),
   ...numberFields.map((family) => `${family}/label`),
   ...codeFamilies.flatMap((family) =>
     ['control', 'input', 'root'].map((part) => `${family}/${part}`)
@@ -212,6 +213,20 @@ const resizableParts = ['base', 'duostrap'].flatMap((family) =>
   ['root', 'panel', 'handle'].map((part) => `${family}/resizable/${part}`)
 );
 const carouselParts = ['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`);
+const shadcnLayoutParts = [
+  ...['root', 'viewport', 'slide'].map((part) => `shadcn/carousel/${part}`),
+  ...['root', 'panel', 'handle'].map((part) => `shadcn/resizable/${part}`),
+  'shadcn/slider/field-thumb',
+  ...['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
+    (part) => `shadcn/slider/values-${part}`
+  ),
+];
+// These three parts draw an owned decoration. Flutter does not lower that capability.
+const shadcnFlutterDecoratedSliders = new Set([
+  'shadcn/slider/field-thumb',
+  'shadcn/slider/values-track',
+  'shadcn/slider/values-thumb',
+]);
 const gpui = [
   ...calendarTexts,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -481,6 +496,7 @@ const targets = {
       ...sliderValuesParts,
       ...resizableParts,
       ...carouselParts,
+      ...shadcnLayoutParts,
       'base/slider/field-thumb',
       'brutalist/slider/field-thumb',
       ...menuParts,
@@ -607,6 +623,7 @@ const targets = {
       ...sliderValuesParts,
       ...resizableParts,
       ...carouselParts,
+      ...shadcnLayoutParts.filter((part) => !shadcnFlutterDecoratedSliders.has(part)),
       'base/slider/field-thumb',
       'brutalist/slider/field-thumb',
       ...libraries.map((library) => `${library}/drawer/handle`),
@@ -870,6 +887,14 @@ const targets = {
           (fact) => `${library}/slider/values-root ${fact}`
         )
       ),
+      ...['orientation', 'separator'].map((fact) => `shadcn/resizable/handle ${fact}`),
+      ...['busy', 'labelledBy', 'describedBy', 'errorMessage'].flatMap((fact) => [
+        `shadcn/slider/values-root ${fact}`,
+        `shadcn/slider/field-thumb ${fact}`,
+      ]),
+      'shadcn/slider/field-thumb orientation',
+      'shadcn/slider/values-thumb orientation',
+      'shadcn/slider/values-thumb labelledBy',
       'base/resizable/handle orientation',
       'base/resizable/handle separator',
       'duostrap/resizable/handle orientation',
@@ -879,8 +904,6 @@ const targets = {
         `${library}/slider/values-thumb labelledBy`,
         `${library}/slider/values-thumb orientation`,
       ]),
-      'duostrap/number-field/input labelledBy',
-      'duostrap/number-field/input spinbutton',
       ...numberFields.flatMap((family) => [
         `${family}/control spinbutton`,
         `${family}/input spinbutton`,
@@ -1021,7 +1044,7 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 902;
+const partCount = 916;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through

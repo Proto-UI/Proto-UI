@@ -23,7 +23,7 @@ export function menuPanel(
   open: StateHandle<boolean>,
   options: {
     side: 'bottom' | 'right';
-    align: 'center' | 'start';
+    align: 'center' | 'start' | 'end';
     offset: number;
     dismiss: (run: ActionContext, reason: DismissReason) => void;
     outside: boolean;
@@ -123,10 +123,17 @@ export function menuPanel(
   return { roving, overlay, presence, entry, side: props.side };
 }
 
+/** Default positioning of the existing panel, overridable by each instance. */
+export type MenuPanelDefaults = {
+  align?: 'start' | 'center' | 'end';
+  sideOffset?: number;
+};
+
 export function setupMenuContent(
   def: Definition,
   menu: ActionMenu,
-  timing?: OverlayTiming
+  timing?: OverlayTiming,
+  defaults?: MenuPanelDefaults
 ): OverlayPresence & {
   open: StateHandle<boolean>;
   side: PropHandle<'top' | 'right' | 'bottom' | 'left'>;
@@ -161,8 +168,8 @@ export function setupMenuContent(
   const level = def.derive<string>('panelLevel', () => '');
   const { presence, entry, side } = menuPanel(def, family, open, {
     side: 'bottom',
-    align: opensAt === 'trigger' ? 'center' : 'start',
-    offset: opensAt === 'trigger' ? 4 : 0,
+    align: defaults?.align ?? (opensAt === 'trigger' ? 'center' : 'start'),
+    offset: defaults?.sideOffset ?? (opensAt === 'trigger' ? 4 : 0),
     dismiss,
     outside: true,
     loop: false,

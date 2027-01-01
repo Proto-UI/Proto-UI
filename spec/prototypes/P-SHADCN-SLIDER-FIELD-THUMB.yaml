@@ -39,6 +39,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Shadcn Field-bound Slider Thumb projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.4.0
+    change: revised
+    summary: Moved the part to the 0.4 authoring API. It shares its drawing with the Thumb.
 tags:
   - prototype
   - shadcn

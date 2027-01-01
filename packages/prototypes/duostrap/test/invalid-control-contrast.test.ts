@@ -86,20 +86,22 @@ describe('Bootstrap light control invalid ink (simulated WC host)', () => {
         expect(field.getExposes().invalid!.get()).toBe(true);
         expect(field.hasAttribute('data-invalid')).toBe(true);
         expect(target.getAttribute('aria-invalid')).toBe('true');
-        // A conditional token remains emitted on valid controls: the state attribute,
-        // not token removal, is the activation gate in the WC lowering.
+        // Legacy paint uses a state selector. Native authoring activates the
+        // exact ink directly and removes it when its Field becomes valid.
         const painted = [control, ...control.querySelectorAll('[data-pui-style]')].find((el) =>
           tokens(el).some((t) => t.endsWith('text-[#953b39]'))
         );
         expect(painted, control.outerHTML).toBeDefined();
         const ink = tokens(painted!).find((t) => t.endsWith('text-[#953b39]'))!;
-        expect(ink).toBe('data-[invalid]:text-[#953b39]');
+        const selector = proto === numberFieldControl ? '' : 'data-[invalid]:';
+        expect(ink).toBe(selector + 'text-[#953b39]');
         // Join the actual emitted token to the real generated website stylesheet.
         expect(deliveredTokens).toContain(ink);
-        expect(deliveredTokens).toContain('data-[invalid]:border-[#953b39]');
+        expect(deliveredTokens).toContain(selector + 'border-[#953b39]');
         expect(deliveredCss).toContain(`[data-pui-style~="${ink}"]`);
         expect(deliveredCss).toContain('color: #953b39;');
-        expect(painted!.hasAttribute('data-invalid')).toBe(true);
+        if (proto === numberFieldControl) expect(painted).toBe(target);
+        else expect(painted!.hasAttribute('data-invalid')).toBe(true);
         expect(tokens(painted!)).not.toContain('data-[invalid]:text-destructive');
         expect(tokens(painted!)).not.toContain('text-destructive');
         if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
@@ -118,9 +120,16 @@ describe('Bootstrap light control invalid ink (simulated WC host)', () => {
       await settle();
       expect(field.hasAttribute('data-invalid')).toBe(false);
       expect(target.getAttribute('aria-invalid')).not.toBe('true');
-      const painted = [control, ...control.querySelectorAll('[data-pui-style]')].find((el) =>
-        tokens(el).some((t) => t.endsWith('text-[#953b39]'))
-      );
+      const painted =
+        proto === numberFieldControl
+          ? target
+          : [control, ...control.querySelectorAll('[data-pui-style]')].find((el) =>
+              tokens(el).some((t) => t.endsWith('text-[#953b39]'))
+            );
+      if (proto === numberFieldControl) {
+        expect(tokens(target)).not.toContain('text-[#953b39]');
+        expect(tokens(target)).not.toContain('border-[#953b39]');
+      }
       expect(painted).toBeDefined();
       expect(painted!.hasAttribute('data-invalid')).toBe(false);
       expect(tokens(painted!)).toContain(
