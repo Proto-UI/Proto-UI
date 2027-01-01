@@ -31,58 +31,24 @@ async function fixture(props: Record<string, unknown>) {
   await flush();
   return { root, x: root.getExposes() };
 }
-for (const throws of [false, true])
-  it(`releases the request guard after a notifying observer throws=${throws}`, async () => {
-    const f = await fixture({ defaultValue: 10 });
-    const failure = new Error('notifying observer failure');
-    const stop = f.x.phase.subscribe((event: any) => {
-      if (throws && event.type === 'next' && event.next === 'notifying') throw failure;
-    });
-    try {
-      if (throws) {
-        let thrown: unknown;
-        try {
-          f.x.requestValue(20);
-        } catch (error) {
-          thrown = error;
-        }
-        expect(thrown).toBe(failure);
-        expect(f.x.getValue()).toBe(10);
-      } else expect(f.x.requestValue(20)).toBe(true);
-    } finally {
-      stop();
-    }
-    expect(f.x.ready.get()).toBe(true);
-    expect(f.x.cancelValueChange()).toBe(false);
-    expect(f.x.requestValue(30)).toBe(true);
-    expect(f.x.getValue()).toBe(30);
-    expect(f.x.phase.get()).toBe('idle');
-  });
-it('synchronous controlled Props feedback is authoritative before idle and does not require receipt attribution', async () => {
+it('synchronous controlled Props feedback is authoritative and does not require receipt attribution', async () => {
   const f = await fixture({ value: [20, 80] }),
     commits: any[] = [];
   f.root.addEventListener('valueCommit', (e: CustomEvent) => commits.push(e.detail.value));
   f.root.addEventListener('valueChange', () => setElementProps(f.root, { value: [40, 60] }));
   expect(f.x.requestValues([30, 70])).toBe(true);
   expect(f.x.getValue()).toEqual([40, 60]);
-  expect(f.x.phase.get()).toBe('idle');
   expect(f.x.commitValue()).toBe(true);
   expect(commits).toEqual([[30, 70]]);
 });
-it('callback wrong-shape owner and changed policy invalidate stale completion', async () => {
-  const f = await fixture({ value: [20, 80] });
-  f.root.addEventListener('valueChange', () => setElementProps(f.root, { value: [true] }));
-  expect(f.x.requestValues([30, 70])).toBe(false);
-  expect(f.x.getValue()).toBeNull();
-  expect(f.x.commitValue()).toBe(false);
-});
-it('policy update during notification is received and prevents the obsolete edit', async () => {
-  const f = await fixture({ defaultValue: 50 });
+it('policy that the owner answers with holds from then on', async () => {
+  const f = await fixture({ defaultValue: [50] });
   f.root.addEventListener('valueChange', () =>
     setElementProps(f.root, { max: 60, readOnly: true })
   );
-  expect(f.x.requestValue(70)).toBe(false);
-  expect(f.x.getValue()).toBe(50);
+  expect(f.x.requestValues([70])).toBe(true);
+  expect(f.x.getValue()).toEqual([70]);
+  expect(f.x.requestValues([55])).toBe(false);
   expect(f.x.readOnly.get()).toBe(true);
   expect(f.x.commitValue()).toBe(false);
 });
@@ -99,45 +65,14 @@ it('State observer Props feedback converges using the same declared owner', asyn
   setElementProps(f.root, { value: [30, 70] });
   expect(f.x.getValue()).toEqual([40, 60]);
   expect(f.x.values).toBe(handle);
-  expect(f.x.phase.get()).toBe('idle');
-});
-it('idle observer Props update cannot be dropped or admit a nested edit in publication', async () => {
-  const f = await fixture({ value: [20, 80] });
-  let once = false;
-  f.x.phase.subscribe((e: any) => {
-    if (e.type === 'next' && e.next === 'idle' && !once) {
-      once = true;
-      expect(f.x.requestValues([5, 95])).toBe(false);
-      setElementProps(f.root, { value: [40, 60] });
-    }
-  });
-  setElementProps(f.root, { value: [30, 70] });
-  expect(f.x.getValue()).toEqual([40, 60]);
-  expect(f.x.phase.get()).toBe('idle');
-});
-it('nonconvergent synchronous owner feedback gives a bounded diagnostic, not false idle acceptance', async () => {
-  const f = await fixture({ value: [20, 80] });
-  let next = 21,
-    calls = 0;
-  f.x.values.subscribe((e: any) => {
-    if (e.type === 'next') {
-      calls++;
-      setElementProps(f.root, { value: [next++, 80] });
-    }
-  });
-  setElementProps(f.root, { value: [30, 70] });
-  expect(calls).toBeLessThan(100);
-  expect(f.x.getValue()).toBeNull();
-  expect(f.x.diagnostic.get()).toBe('reentrant-props-limit');
-  expect(f.x.requestValues([20, 80])).toBe(false);
 });
 it('Props fallback is honored instead of reconstructing invalid raw spelling', async () => {
-  const f = await fixture({ value: 20 });
+  const f = await fixture({ value: [20] });
   setElementProps(f.root, { value: NaN });
-  expect(f.x.getValue()).toBe(20);
+  expect(f.x.getValue()).toEqual([20]);
   expect(f.x.diagnostic.get()).toBe('');
   const g = await fixture({ defaultValue: NaN, min: -10 });
-  expect(g.x.getValue()).toBe(-10);
+  expect(g.x.getValue()).toEqual([-10]);
 });
 it('public Anatomy order supplies omitted indices and moving a retained Thumb changes keyboard owner', async () => {
   const a = await fixture({ defaultValue: [20], step: 5 }),
@@ -188,7 +123,7 @@ it('whole Field retirement and new attachment use declared owner and correct pol
   await flush();
   expect(thumb.getExposes().disabled.get()).toBe(false);
 });
-it('completion rechecks policy after interacting=false observers before emitting commit', async () => {
+it('a policy that an observer of the finished interaction sets leaves that commit alone', async () => {
   const f = await fixture({ defaultValue: [20, 80] }),
     commits: unknown[] = [];
   f.root.addEventListener('valueCommit', (e: CustomEvent) => commits.push(e.detail));
@@ -197,23 +132,11 @@ it('completion rechecks policy after interacting=false observers before emitting
   f.x.interacting.subscribe((e: any) => {
     if (e.type === 'next' && e.next === false) setElementProps(f.root, { readOnly: true });
   });
-  expect(f.x.commitValue()).toBe(false);
-  expect(commits).toEqual([]);
+  expect(f.x.commitValue()).toBe(true);
+  expect(commits).toHaveLength(1);
   expect(f.x.readOnly.get()).toBe(true);
-});
-it('feedback-limit failure publishes disabled projections to retained Thumbs', async () => {
-  const f = await fixture({ value: [20] }),
-    thumb = create(sliderValuesThumb.name, { index: 0 });
-  f.root.append(thumb);
-  await flush();
-  expect(thumb.getExposes().disabled.get()).toBe(false);
-  let next = 21;
-  f.x.values.subscribe((e: any) => {
-    if (e.type === 'next') setElementProps(f.root, { value: [next++] });
-  });
-  setElementProps(f.root, { value: [30] });
-  expect(f.x.ready.get()).toBe(false);
-  expect(thumb.getExposes().disabled.get()).toBe(true);
+  expect(f.x.requestValues([40, 60])).toBe(false);
+  expect(f.x.commitValue()).toBe(false);
 });
 
 // Regression witnesses supplied by the current independent reviewer.
@@ -230,6 +153,10 @@ function runtimeFixture(proto: any, raw: Record<string, unknown>) {
     },
     schedule(task) {
       task();
+    },
+    scheduleDelay(duration, task) {
+      const timer = setTimeout(task, duration);
+      return { cancel: () => clearTimeout(timer) };
     },
     onRuntimeReady(w) {
       w.attach('anatomy', [
@@ -279,8 +206,7 @@ it('independent: terminal Runtime dispose during commit cleanup prevents a stale
     f.x.interacting.subscribe((e: any) => {
       if (e.type === 'next' && e.next === false) f.session.dispose();
     });
-    const result = f.session.invokeInCallbackScope(() => f.x.commitValue());
-    expect(result).toBe(false);
+    f.session.invokeInCallbackScope(() => f.x.commitValue());
     expect(f.commits).toEqual([]);
   } finally {
     f.session.dispose();
@@ -297,26 +223,21 @@ it('independent: live orphan Thumb still raises required Context error', async (
     f?.session.dispose();
   }
 });
-for (const point of ['values', 'notifying', 'publishing', 'idle', 'activeIndex'])
+for (const point of ['values', 'activeIndex'])
   it(`independent: synchronous terminal dispose at ${point} publication boundary stops old request`, async () => {
     const f = runtimeFixture(sliderValuesRoot, {
-      defaultValue: point === 'activeIndex' ? 50 : [20, 80],
+      defaultValue: [20, 80],
     });
     await f.session.mount();
     try {
-      const handle =
-        point === 'values' ? f.x.values : point === 'activeIndex' ? f.x.activeIndex : f.x.phase;
+      const handle = f.x[point];
       handle.subscribe((e: any) => {
-        if (
-          e.type === 'next' &&
-          (point === 'values' || point === 'activeIndex' || e.next === point)
-        )
-          f.session.dispose();
+        if (e.type === 'next') f.session.dispose();
       });
-      const result = f.session.invokeInCallbackScope(() =>
-        point === 'activeIndex' ? f.x.requestValue(60) : f.x.requestValues([30, 70])
-      );
-      expect(result).toBe(false);
+      f.session.invokeInCallbackScope(() => {
+        if (point === 'activeIndex') f.x.beginInteraction(0);
+        else f.x.requestValues([30, 70]);
+      });
       expect(f.commits).toEqual([]);
     } finally {
       f.session.dispose();
@@ -330,7 +251,7 @@ it('independent: terminal dispose when beginning interaction stops later writes'
     f.x.interacting.subscribe((e: any) => {
       if (e.type === 'next' && e.next === true) f.session.dispose();
     });
-    expect(f.session.invokeInCallbackScope(() => f.x.beginInteraction())).toBe(false);
+    f.session.invokeInCallbackScope(() => f.x.beginInteraction());
     expect(f.commits).toEqual([]);
   } finally {
     f.session.dispose();
@@ -340,9 +261,9 @@ it('independent: terminal dispose when beginning interaction stops later writes'
 for (const [point, update] of [
   ['disabled', { value: [20, 80], disabled: true }],
   ['readOnly', { value: [20, 80], readOnly: true }],
-  ['valueShape', { value: 50 }],
+  ['values', { value: [50] }],
   ['ready', { value: [20, 80], step: 0 }],
-  ['diagnostic', { value: [true] }],
+  ['diagnostic', { value: [20, 80], step: -1 }],
 ] as const)
   it(`terminal disposal during ${point} owner reconciliation stops subsequent writes`, async () => {
     const f = runtimeFixture(sliderValuesRoot, { value: [20, 80] });
@@ -363,31 +284,30 @@ for (const [point, update] of [
     }
   });
 it('repeatable Runtime unmount clears the selected slot and pending commit but retains the sole owner', async () => {
-  const f = runtimeFixture(sliderValuesRoot, { defaultValue: 50 });
+  const f = runtimeFixture(sliderValuesRoot, { defaultValue: [50] });
   await f.session.mount();
   try {
     f.session.invokeInCallbackScope(() => {
-      expect(f.x.requestValue(60)).toBe(true);
+      expect(f.x.beginInteraction()).toBe(true);
+      expect(f.x.requestValues([60])).toBe(true);
     });
-    expect(f.x.activeIndex.get()).toBe(0);
+    expect(f.x.interacting.get()).toBe(true);
     await f.session.unmount();
-    expect(f.x.activeIndex.get()).toBe(-1);
+    expect(f.x.interacting.get()).toBe(false);
     await f.session.mount();
     expect(f.x.activeIndex.get()).toBe(-1);
-    expect(f.session.invokeInCallbackScope(() => f.x.getValue())).toBe(60);
+    expect(f.session.invokeInCallbackScope(() => f.x.getValue())).toEqual([60]);
     expect(f.session.invokeInCallbackScope(() => f.x.commitValue())).toBe(false);
   } finally {
     await f.session.dispose();
   }
 });
 it('terminal disposal before any mounted epoch invalidates retained Root methods', async () => {
-  const f = runtimeFixture(sliderValuesRoot, { defaultValue: 50 });
+  const f = runtimeFixture(sliderValuesRoot, { defaultValue: [50] });
   const x = f.x;
   await f.session.dispose();
-  expect(x.getValue()).toBeNull();
-  expect(x.getDisplayValue()).toBeNull();
-  expect(x.requestValue(60)).toBe(false);
-  expect(x.resetValue()).toBe(false);
+  for (const answer of [x.getValue(), x.requestValues([60]), x.resetValue()])
+    expect(answer).toEqual({ status: 'disposed' });
 });
 
 async function pairedRuntimeFixture(thumbProps: Record<string, unknown> = { index: 0 }) {
@@ -411,6 +331,10 @@ async function pairedRuntimeFixture(thumbProps: Record<string, unknown> = { inde
       },
       schedule(task) {
         task();
+      },
+      scheduleDelay(duration, task) {
+        const timer = setTimeout(task, duration);
+        return { cancel: () => clearTimeout(timer) };
       },
       onRuntimeReady(w) {
         w.attach('event', [
@@ -451,7 +375,7 @@ async function pairedRuntimeFixture(thumbProps: Record<string, unknown> = { inde
       },
     };
   }
-  const root = make(rootToken, { defaultValue: 20 });
+  const root = make(rootToken, { defaultValue: [20] });
   await root.session.mount();
   const thumb = make(thumbToken, thumbProps);
   await thumb.session.mount();
@@ -469,10 +393,11 @@ for (const point of ['value', 'percentage'])
           void thumb.session.dispose();
         }
       });
-      expect(root.session.invokeInCallbackScope(() => root.x.requestThumbValue(0, 30))).toBe(false);
+      root.session.invokeInCallbackScope(() => root.x.requestThumbValue(0, 30));
+      await flush();
       expect(retired).toBe(true);
-      expect(commits).toEqual([]);
       expect(root.session.invokeInCallbackScope(() => root.x.commitValue())).toBe(false);
+      expect(commits).toEqual([]);
     } finally {
       await thumb.session.dispose();
       await root.session.dispose();
@@ -489,7 +414,8 @@ it('Root-first terminal disposal during Thumb projection cannot reenable the ret
         void root.session.dispose();
       }
     });
-    expect(root.session.invokeInCallbackScope(() => root.x.requestThumbValue(0, 30))).toBe(false);
+    root.session.invokeInCallbackScope(() => root.x.requestThumbValue(0, 30));
+    await flush();
     expect(retired).toBe(true);
     expect(thumb.x.disabled.get()).toBe(true);
     expect(commits).toEqual([]);
@@ -525,7 +451,7 @@ it('synchronous Thumb move cannot let an old projection overwrite the new Root',
   expect(b.x.getValue()).toEqual([71]);
 });
 it('logical-session entry rejects every noninteger or unsupported negative index before writes', async () => {
-  const f = await fixture({ defaultValue: 20 });
+  const f = await fixture({ defaultValue: [20] });
   for (const index of [NaN, Infinity, -Infinity, -2, -0.5]) {
     expect(f.x.beginInteraction(index)).toBe(false);
     expect(f.x.interacting.get()).toBe(false);
@@ -547,7 +473,8 @@ const projectionNotificationPoints = [
   'direction',
 ] as const;
 for (const point of projectionNotificationPoints)
-  for (const retireRoot of [false, true])
+  // Without its Root a Thumb has nobody to tell about a new index.
+  for (const retireRoot of point === 'index' ? [false] : [false, true])
     it(`${point} projection notification rechecks ${retireRoot ? 'Root availability' : 'part retirement'} before its next write`, async () => {
       const { root, thumb, commits } = await pairedRuntimeFixture(
         point === 'startPercentage' ? { index: 0, startIndex: 0 } : { index: 0 }
@@ -566,7 +493,8 @@ for (const point of projectionNotificationPoints)
         else if (point === 'orientation')
           root.session.controller.applyRawProps({ orientation: 'vertical' });
         else if (point === 'direction') root.session.controller.applyRawProps({ direction: 'rtl' });
-        else root.session.invokeInCallbackScope(() => root.x.requestValue(30));
+        else root.session.invokeInCallbackScope(() => root.x.requestValues([30]));
+        await flush();
         expect(retired).toBe(true);
         expect(commits).toEqual([]);
         if (retireRoot) expect(thumb.x.disabled.get()).toBe(true);

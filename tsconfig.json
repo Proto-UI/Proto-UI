@@ -443,6 +443,24 @@
       "@proto.ui/prototypes-base/slider/value/proto": [
         "packages/prototypes/base/src/slider/value.proto.ts"
       ],
+      "@proto.ui/prototypes-base/slider/values-root/proto": [
+        "packages/prototypes/base/src/slider/values-root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/slider/values-track/proto": [
+        "packages/prototypes/base/src/slider/values-track.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/slider/values-thumb/proto": [
+        "packages/prototypes/base/src/slider/values-thumb.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/slider/values-indicator/proto": [
+        "packages/prototypes/base/src/slider/values-indicator.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/slider/values-label/proto": [
+        "packages/prototypes/base/src/slider/values-label.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/slider/values-value/proto": [
+        "packages/prototypes/base/src/slider/values-value.proto.ts"
+      ],
       "@proto.ui/prototypes-base/tooltip/content/proto": [
         "packages/prototypes/base/src/tooltip/content.proto.ts"
       ],

@@ -1,775 +1,618 @@
 import {
+  asAccessible,
+  asControlLabel,
   defineAsHook,
   definePrototype,
   delay,
-  type DelayTask,
-  type DefHandle,
-  type RunHandle,
-  type RendererHandle,
-} from '@proto.ui/core';
-import { asAccessible, asControlLabel } from '@proto.ui/hooks';
-import { FIELD_CONTEXT, FIELD_LABEL_PAIR } from '../field/shared';
-import { asOptionalFieldControl } from '../field/control-binding.proto';
-import { SLIDER_VALUES_CONTEXT, SLIDER_VALUES_FAMILY } from './values-shared';
+  list,
+  type ActionContext,
+  type AsHook,
+  type Renderer,
+} from '@proto.ui/core/authoring';
+import { FIELD_LABEL_PAIR } from '../field/authoring';
+import { reportChoices } from '../field/choice-report';
+import { setupFieldControl } from '../field/control-setup';
+import { clamp, isFiniteNumber, percentage, quantize } from '../progress/range';
+import { SLIDER_VALUES_CONTEXT, SLIDER_VALUES_FAMILY } from './values-authoring';
 import {
-  acceptValuesOwner,
-  projectValuesOwner,
-  compareValuesOwnerInput,
-  validateValuesPolicy,
-  constrainValuesRequest,
-  sliderValuesKeyboard,
+  collide,
+  constrainSlot,
+  finiteValues,
+  isStepKey,
+  isValuesKey,
+  keyValue,
+  nearestSlot,
+  sameValues,
+  slotsMapped,
+  sortedValues,
 } from './values-numeric';
-import { resolveValuesCollision, type SliderValuesCollisionBehavior } from './values-collision';
-import type {
-  SliderValuesRootProps,
-  SliderValuesRootExposes,
-  SliderValuesRootAsHookContract,
-  SliderValuesShape,
-  SliderValuesValue,
-} from './values-types';
+import type { SliderValuesRootHookResult } from './values-types';
 
-function setup(def: DefHandle<SliderValuesRootProps, SliderValuesRootExposes>) {
-  const field = asOptionalFieldControl();
-  def.anatomy.claim(SLIDER_VALUES_FAMILY, { role: 'root' });
-  def.props.define({
-    value: { type: 'any', empty: 'fallback' },
-    defaultValue: { type: 'any', empty: 'fallback' },
-    min: { type: 'number', empty: 'fallback' },
-    max: { type: 'number', empty: 'fallback' },
-    step: { type: 'number', empty: 'fallback' },
-    largeStep: { type: 'number', empty: 'fallback' },
-    minStepsBetweenValues: { type: 'number', empty: 'fallback' },
-    thumbCollisionBehavior: { type: 'enum', options: ['push', 'swap', 'none'], empty: 'fallback' },
-    disabled: { type: 'boolean', empty: 'fallback' },
-    readOnly: { type: 'boolean', empty: 'fallback' },
-    orientation: { type: 'enum', options: ['horizontal', 'vertical'], empty: 'fallback' },
-    direction: { type: 'enum', options: ['ltr', 'rtl'], empty: 'fallback' },
-    ariaLabel: { type: 'string', empty: 'fallback' },
-  });
-  // Missing defaultValue derives from resolved min at creation. It is not an
-  // eagerly installed zero that would replace upstream nonzero-min intent.
-  def.props.setDefaults({
-    min: 0,
-    max: 100,
-    step: 1,
-    largeStep: 10,
-    minStepsBetweenValues: 0,
-    thumbCollisionBehavior: 'push',
-    disabled: false,
-    readOnly: false,
-    orientation: 'horizontal',
-    direction: 'ltr',
-    ariaLabel: '',
-  });
-  const values = def.state.numberList('values', []);
-  const creationValues = def.state.numberList('creationValues', []);
-  const sessionStart = def.state.numberList('sessionStart', []);
-  const proposalValues = def.state.numberList('proposalValues', []);
-  const valueShape = def.state.string('valueShape', 'scalar');
-  const creationShape = def.state.string('creationShape', 'scalar');
-  const proposalShape = def.state.string('proposalShape', 'scalar');
-  const ready = def.state.bool('ready', false),
-    ownerInitialized = def.state.bool('ownerInitialized', false);
-  const created = def.state.bool('created', false);
-  const controlled = def.state.bool('controlled', false),
-    retired = def.state.bool('retired', false);
-  const disabled = def.state.bool('disabled', false),
-    readOnly = def.state.bool('readOnly', false);
-  const phase = def.state.string('phase', 'idle'),
-    diagnostic = def.state.string('diagnostic', '');
-  const working = def.state.bool('working', false),
-    propsDirty = def.state.bool('propsDirty', false),
-    partsDirty = def.state.bool('partsDirty', false);
-  const veto = def.state.bool('veto', false),
-    interacting = def.state.bool('interacting', false),
-    pendingCommit = def.state.bool('pendingCommit', false);
-  const activeIndex = def.state.numberDiscrete('activeIndex', -1),
-    proposalIndex = def.state.numberDiscrete('proposalIndex', -1),
-    revision = def.state.numberDiscrete('revision', 0);
-  const proposalReason = def.state.string('proposalReason', 'none');
-  const min = def.state.numberDiscrete('min', 0),
-    max = def.state.numberDiscrete('max', 100),
-    step = def.state.numberDiscrete('step', 1);
-  const largeStep = def.state.numberDiscrete('largeStep', 10),
-    minSteps = def.state.numberDiscrete('minStepsBetweenValues', 0);
-  const collisionBehavior = def.state.string('thumbCollisionBehavior', 'push');
-  const orientation = def.state.string('orientation', 'horizontal'),
-    direction = def.state.string('direction', 'ltr'),
-    label = def.state.string('label', '');
-  for (const [name, handle] of Object.entries({
-    values,
-    valueShape,
-    ready,
-    disabled,
-    readOnly,
-    phase,
-    diagnostic,
-    activeIndex,
-    interacting,
-  }))
-    def.expose.state(
-      name as
-        | 'values'
-        | 'valueShape'
-        | 'ready'
-        | 'disabled'
-        | 'readOnly'
-        | 'phase'
-        | 'diagnostic'
-        | 'activeIndex'
-        | 'interacting',
-      handle
-    );
-  const a11y = asAccessible();
-  a11y.role('group');
-  a11y.name(label);
-  def.context.provide(SLIDER_VALUES_CONTEXT, {
-    values: [],
-    ready: false,
-    mappingReady: false,
-    min: 0,
-    max: 100,
-    step: 1,
-    largeStep: 10,
-    minStepsBetweenValues: 0,
-    disabled: false,
-    readOnly: false,
-    orientation: 'horizontal',
-    direction: 'ltr',
-    label: '',
-    phase: 'idle',
-    interacting: false,
-    activeIndex: -1,
-  });
-  let run: RunHandle<SliderValuesRootProps> | null = null;
-  let fieldFingerprint: string | null = null,
-    groupFocused = false,
-    resetting = false;
-  let focusTask: DelayTask | null = null;
-  let fieldTask: DelayTask | null = null;
-  let fieldReportEpoch = 0;
-  const cancelFieldReport = () => {
-    fieldReportEpoch++;
-    fieldTask?.cancel();
-    fieldTask = null;
-  };
-  const bump = () => revision.set((revision.get() + 1) % Number.MAX_SAFE_INTEGER);
-  // Exposed State notifications are synchronous external callback boundaries.
-  // Once onUnmounted retires the receiver, stop the old frame before any next
-  // State access or notification; do not catch or reinterpret live errors.
-  const clearSession = (retiring = false) => {
-    pendingCommit.set(false);
-    interacting.set(false);
-    if (retiring ? !run : !live()) return false;
-    activeIndex.set(-1);
-    return retiring ? !!run : live();
-  };
-  const invalidate = (retiring = false) => {
-    bump();
-    clearSession(retiring);
-  };
-  const unwrap = (list: readonly number[], shape: string): SliderValuesValue =>
-    shape === 'scalar' ? list[0] : [...list];
-  const policy = () => ({
-    min: min.get(),
-    max: max.get(),
-    step: step.get(),
-    largeStep: largeStep.get(),
-    minStepsBetweenValues: minSteps.get(),
-  });
-  const display = () =>
-    projectValuesOwner(
-      { rawValues: values.get(), shape: valueShape.get() as SliderValuesShape },
-      min.get(),
-      max.get()
-    );
-  const live = () => !!run && created.get() && !retired.get();
-  const eligible = (reset = false) =>
-    live() && ready.get() && (reset || (!disabled.get() && !readOnly.get()));
-  const fieldValue = () => (valueShape.get() === 'scalar' ? values.get()[0] : [...values.get()]);
-  const reportField = () => {
-    if (!live() || !run || !ownerInitialized.get()) return;
-    const current = run,
-      before = revision.get();
-    if (!current.context.tryRead(FIELD_CONTEXT)) {
-      fieldFingerprint = null;
-      cancelFieldReport();
-      return;
-    }
-    field.setPolicy({ disabled: !ready.get(), readOnly: false });
-    if (!live() || current !== run || before !== revision.get()) return;
-    const value = fieldValue(),
-      fingerprint = JSON.stringify(value);
-    const changed = fieldFingerprint !== null && fieldFingerprint !== fingerprint;
-    fieldFingerprint = fingerprint;
-    field.report({
-      value,
-      initialValue:
-        creationShape.get() === 'scalar' ? creationValues.get()[0] : [...creationValues.get()],
-      focused: groupFocused,
-      reason: 'sync',
-    });
-    if (!changed || resetting || !live() || current !== run || before !== revision.get()) return;
-    // Owner callbacks finish before validation. A newer canonical publication
-    // supersedes a queued report, so old work never validates a different value
-    // and a same-turn sequence validates the latest snapshot only once.
-    cancelFieldReport();
-    const epoch = fieldReportEpoch;
-    fieldTask = delay(0, () => {
-      if (!live() || current !== run || fieldReportEpoch !== epoch) return;
-      fieldTask = null;
-      if (JSON.stringify(fieldValue()) !== fingerprint) return;
-      field.report({ value, focused: groupFocused, reason: 'change' });
-    });
-  };
-  const mapping = (wanted = -1) => {
-    if (!run) return false;
-    const parts = run.anatomy.partsOf(SLIDER_VALUES_FAMILY, 'thumb');
-    const count = values.get().length;
-    if (parts.length !== count) return false;
-    const indices: number[] = [];
-    for (const part of parts) {
-      const getInfo = part.getExpose('getSlotInfo');
-      if (typeof getInfo !== 'function') return false;
-      const info = getInfo();
-      if (
-        !info ||
-        !Number.isInteger(info.index) ||
-        info.index < 0 ||
-        info.index >= count ||
-        indices.includes(info.index)
-      )
-        return false;
-      if (info.index === wanted && (info.disabled || info.readOnly)) return false;
-      indices.push(info.index);
-    }
-    return wanted < 0 || indices.includes(wanted);
-  };
-  const reconcile = (initial = false) => {
-    if (!run) return;
-    const p = run.props.get();
-    const field = run.context.tryRead(FIELD_CONTEXT);
-    const nextDisabled = !!p.disabled || !!field?.disabled,
-      nextReadOnly = !!p.readOnly || !!field?.readOnly;
-    const changedFlags = disabled.get() !== nextDisabled || readOnly.get() !== nextReadOnly;
-    if (changedFlags) cancelFieldReport();
-    // These effective policy facts do not depend on numerical validity.
-    disabled.set(nextDisabled);
-    if (!live()) return;
-    readOnly.set(nextReadOnly);
-    if (!live()) return;
-    const nextControlled = p.value != null;
-    if (initial) controlled.set(nextControlled);
-    if (controlled.get() !== nextControlled) {
-      ready.set(false);
-      if (!live()) return;
-      diagnostic.set('controlled-mode-change');
-      if (!live()) return;
-      invalidate();
-      return;
-    }
-    const input = nextControlled
-      ? p.value
-      : ownerInitialized.get()
-        ? unwrap(values.get(), valueShape.get())
-        : (p.defaultValue ?? p.min);
-    const owner = acceptValuesOwner(input);
-    // Mode and creation intent are independent of policy validity.
-    if (owner.ok && !ownerInitialized.get()) {
-      values.set(owner.rawValues);
-      if (!live()) return;
-      valueShape.set(owner.shape);
-      if (!live()) return;
-      creationValues.set(owner.rawValues);
-      creationShape.set(owner.shape);
-      ownerInitialized.set(true);
-    }
-    const nextPolicy = {
-      min: p.min!,
-      max: p.max!,
-      step: p.step!,
-      largeStep: p.largeStep!,
-      minStepsBetweenValues: p.minStepsBetweenValues!,
-    };
-    const bad = validateValuesPolicy(nextPolicy);
-    if (bad || !owner.ok) {
-      ready.set(false);
-      if (!live()) return;
-      diagnostic.set(bad?.reason ?? (!owner.ok ? owner.reason : 'invalid-values'));
-      if (!live()) return;
-      invalidate();
-      return;
-    }
-    const changedPolicy =
-      min.get() !== nextPolicy.min ||
-      max.get() !== nextPolicy.max ||
-      step.get() !== nextPolicy.step ||
-      largeStep.get() !== nextPolicy.largeStep ||
-      minSteps.get() !== nextPolicy.minStepsBetweenValues ||
-      collisionBehavior.get() !== p.thumbCollisionBehavior ||
-      orientation.get() !== p.orientation ||
-      direction.get() !== p.direction ||
-      changedFlags;
-    const changedShape =
-      valueShape.get() !== owner.shape || values.get().length !== owner.rawValues.length;
-    if (changedPolicy || changedShape) invalidate();
-    if (!live()) return;
-    min.set(nextPolicy.min);
-    max.set(nextPolicy.max);
-    step.set(nextPolicy.step);
-    largeStep.set(nextPolicy.largeStep);
-    minSteps.set(nextPolicy.minStepsBetweenValues);
-    collisionBehavior.set(p.thumbCollisionBehavior!);
-    disabled.set(nextDisabled);
-    if (!live()) return;
-    readOnly.set(nextReadOnly);
-    if (!live()) return;
-    orientation.set(p.orientation!);
-    direction.set(p.direction!);
-    label.set(p.ariaLabel ?? '');
-    if (nextControlled) {
-      values.set(owner.rawValues);
-      if (!live()) return;
-      valueShape.set(owner.shape);
-      if (!live()) return;
-    }
-    ready.set(true);
-    if (!live()) return;
-    diagnostic.set('');
-  };
-  const reconcilePending = () => {
-    for (let pass = 0; pass < 32; pass++) {
-      if (!live()) return false;
-      if (partsDirty.get()) {
-        partsDirty.set(false);
-        invalidate();
-        if (!live()) return false;
-      }
-      if (propsDirty.get()) {
-        propsDirty.set(false);
-        reconcile();
-        if (!live()) return false;
-      }
-      if (!propsDirty.get() && !partsDirty.get()) return true;
-    }
-    diagnostic.set('reentrant-props-limit');
-    if (!live()) return false;
-    ready.set(false);
-    if (!live()) return false;
-    invalidate();
-    return false;
-  };
-  const publish = () => {
-    if (!live() || !run) return;
-    const d = display();
-    run.context.update(SLIDER_VALUES_CONTEXT, {
-      values: d.ok ? d.values : [],
-      ready: ready.get(),
-      mappingReady: ready.get() && mapping(),
-      ...policy(),
-      disabled: disabled.get(),
-      readOnly: readOnly.get(),
-      orientation: orientation.get() as 'horizontal' | 'vertical',
-      direction: direction.get() as 'ltr' | 'rtl',
-      label: label.get(),
-      phase: phase.get(),
-      interacting: interacting.get(),
-      activeIndex: activeIndex.get(),
-    });
-    if (live()) reportField();
-  };
-  // A single declared busy fact protects the idle notification itself against
-  // nested edits. Props are still received and drained, never discarded.
-  const settle = () => {
-    for (let pass = 0; pass < 32; pass++) {
-      if (!live()) return false;
-      phase.set('publishing');
-      if (!live()) return false;
-      if (!reconcilePending()) break;
-      publish();
-      if (!live()) return false;
-      if (propsDirty.get() || partsDirty.get()) continue;
-      phase.set('idle');
-      if (!live()) return false;
-      if (!propsDirty.get() && !partsDirty.get()) return true;
-    }
-    if (live()) {
-      diagnostic.set('reentrant-props-limit');
-      if (!live()) return false;
-      ready.set(false);
-      if (!live() || !clearSession()) return false;
-      propsDirty.set(false);
-      partsDirty.set(false);
-      phase.set('idle');
-      // A terminal failure must reach retained parts as a disabled projection.
-      // Do not restart the exhausted feedback drain from this notification.
-      publish();
-    }
-    return false;
-  };
-  const flush = () => {
-    if (!live() || working.get()) return;
-    working.set(true);
-    try {
-      settle();
-    } finally {
-      if (live()) working.set(false);
-    }
-  };
-  const commit = () => {
-    if (!eligible() || !pendingCommit.get() || !run) return false;
-    const event = {
-      value: unwrap(proposalValues.get(), proposalShape.get()),
-      activeThumbIndex: proposalIndex.get(),
-      reason: proposalReason.get(),
-    };
-    const before = revision.get();
-    if (!clearSession()) return false;
-    // Clearing exposed interaction facts and publishing Context are callback
-    // boundaries: either can synchronously invalidate completion eligibility.
-    if (!settle() || !eligible() || revision.get() !== before || !run) return false;
-    run.expose.emit('valueCommit', event);
-    return true;
-  };
-  const request = (
-    input: unknown,
-    index: number,
-    reason: string,
-    immediate = false,
-    reset = false
-  ) => {
-    if (!eligible(reset) || working.get() || !run) return false;
-    const owner = acceptValuesOwner(input);
-    if (!owner.ok) {
-      diagnostic.set(owner.reason);
-      return false;
-    }
-    if (compareValuesOwnerInput(input, unwrap(values.get(), valueShape.get()))) return false;
-    const before = revision.get();
-    working.set(true);
-    try {
-      veto.set(false);
-      phase.set('notifying');
-      if (!live()) return false;
-      run.expose.emit('valueChange', {
-        value: unwrap(owner.rawValues, owner.shape),
-        activeThumbIndex: index,
-        reason,
+export const asSliderValuesRoot: AsHook<SliderValuesRootHookResult> =
+  defineAsHook<SliderValuesRootHookResult>({
+    name: 'as-slider-values-root',
+    setup(def) {
+      def.anatomy.claim(SLIDER_VALUES_FAMILY, { role: 'root' });
+      const props = def.props.define({
+        value: { type: 'number-list', optional: true, empty: 'fallback' },
+        defaultValue: { type: 'number-list', optional: true, empty: 'fallback' },
+        min: { type: 'number', default: 0, empty: 'fallback' },
+        max: { type: 'number', default: 100, empty: 'fallback' },
+        step: { type: 'number', default: 1, empty: 'fallback' },
+        largeStep: { type: 'number', default: 10, empty: 'fallback' },
+        minStepsBetweenValues: { type: 'number', default: 0, empty: 'fallback' },
+        thumbCollisionBehavior: {
+          type: 'enum',
+          options: ['push', 'swap', 'none'],
+          default: 'push',
+          empty: 'fallback',
+        },
+        disabled: { type: 'boolean', default: false, empty: 'fallback' },
+        readOnly: { type: 'boolean', default: false, empty: 'fallback' },
+        required: { type: 'boolean', default: false, empty: 'fallback' },
+        orientation: {
+          type: 'enum',
+          options: ['horizontal', 'vertical'],
+          default: 'horizontal',
+          empty: 'fallback',
+        },
+        direction: { type: 'enum', options: ['ltr', 'rtl'], default: 'ltr', empty: 'fallback' },
+        ariaLabel: { type: 'string', default: '', empty: 'fallback' },
       });
-      if (!live()) return false;
-      phase.set('publishing');
-      if (!live()) return false;
-      const canceled = veto.get();
-      if (!reconcilePending() || !eligible(reset) || revision.get() !== before) {
-        settle();
-        return false;
-      }
-      if (canceled) {
-        settle();
-        return false;
-      }
-      if (!controlled.get()) {
-        values.set(owner.rawValues);
-        if (!live()) return false;
-        if (!reconcilePending() || !eligible(reset) || revision.get() !== before) {
-          settle();
-          return false;
+
+      /** The owner's values, in the order the owner gave them. */
+      const values = def.state.define<number[]>('values', {
+        // Any list of finite numbers.
+        constraints: { minLength: 0 },
+        initialize: (read) => {
+          const owned = read.get(props.value);
+          if (owned.kind === 'present') return list.copy(owned.value);
+          const given = read.get(props.defaultValue);
+          return given.kind === 'present' ? list.copy(given.value) : [read.get(props.min)];
+        },
+      });
+      const initial = def.state.define<number[]>('initialValues', {
+        initialize: (read) => list.copy(read.get(values)),
+      });
+      const displayValues = def.derive<number[]>('displayValues', (read) =>
+        sortedValues(read.get(values))
+      );
+
+      const problem = def.derive<string>('problem', (read) => {
+        const min = read.get(props.min);
+        const max = read.get(props.max);
+        const step = read.get(props.step);
+        const large = read.get(props.largeStep);
+        const apart = read.get(props.minStepsBetweenValues);
+        if (!isFiniteNumber(min) || !isFiniteNumber(max) || min > max) return 'invalid-bounds';
+        if (!isFiniteNumber(step) || step <= 0) return 'invalid-step';
+        if (!isFiniteNumber(large) || large < 0) return 'invalid-large-step';
+        if (!isFiniteNumber(apart) || apart < 0 || !isFiniteNumber(step * apart))
+          return 'invalid-minimum-steps';
+        return finiteValues(read.get(values)) ? '' : 'invalid-values';
+      });
+      const ready = def.derive<boolean>('ready', (read) => read.get(problem) === '');
+      /** Why the last request came to nothing. */
+      const refusal = def.state.define<string>('refusal', { initialize: () => '' });
+      const diagnostic = def.derive<string>('diagnostic', (read) => {
+        const now = read.get(problem);
+        return now === '' ? read.get(refusal) : now;
+      });
+      /** The names of the Thumbs' slots, as the Thumbs last told them. */
+      const slots = def.state.define<string[]>('slots', { initialize: () => [] });
+      const editable = def.derive<boolean>(
+        'editable',
+        (read) => read.get(ready) && slotsMapped(read.get(slots), list.length(read.get(values)))
+      );
+
+      const mounted = def.state.define<boolean>('valuesMounted', { initialize: () => false });
+      const interacting = def.state.define<boolean>('interacting', { initialize: () => false });
+      const activeIndex = def.state.define<number>('activeIndex', { initialize: () => -1 });
+      const session = def.state.define<number>('session', { initialize: () => 0 });
+      const start = def.state.define<number[]>('sessionStart', { initialize: () => [] });
+      /** The Track's pointer owns the present interaction. */
+      const pointer = def.state.define<boolean>('pointer', { initialize: () => false });
+      /** The pointer holds a Thumb at this place, from 0 to 1. Below 0 it seeks. */
+      const grabbed = def.state.define<number>('grabbed', { initialize: () => -1 });
+
+      // The last list this Root asked for. An owner that has not taken it may still hear its commit.
+      const proposal = def.state.define<number[]>('proposal', { initialize: () => [] });
+      const proposalIndex = def.state.define<number>('proposalIndex', { initialize: () => -1 });
+      const proposalReason = def.state.define<string>('proposalReason', { initialize: () => '' });
+      const uncommitted = def.state.define<boolean>('uncommitted', { initialize: () => false });
+
+      const focused = def.state.define<boolean>('groupFocused', { initialize: () => false });
+      const field = setupFieldControl<number[]>(def, {
+        value: values,
+        initialValue: initial,
+        focused,
+        composing: def.derive<boolean>('valuesComposing', () => false),
+        disabled: def.derive<boolean>(
+          'ownDisabled',
+          (read) => read.get(props.disabled) || !read.get(ready)
+        ),
+        readOnly: props.readOnly,
+        required: props.required,
+      });
+      const openChoices = def.state.define<number>('openChoices', { initialize: () => 0 });
+      const chosenFrom = def.state.define<number[]>('chosenFrom', { initialize: () => [] });
+      reportChoices(def, field, {
+        proposals: openChoices,
+        moved: def.derive<boolean>(
+          'valuesMoved',
+          (read) => !sameValues(read.get(values), read.get(chosenFrom))
+        ),
+      });
+
+      const accessible = asAccessible();
+      accessible.role('group');
+      accessible.name(props.ariaLabel);
+      accessible.state('disabled', field.disabled);
+      def.context.provide(SLIDER_VALUES_CONTEXT, (read) => ({
+        values: list.copy(read.get(displayValues)),
+        editable: read.get(editable),
+        min: read.get(props.min),
+        max: read.get(props.max),
+        disabled: read.get(field.disabled),
+        readOnly: read.get(field.readOnly),
+        orientation: read.get(props.orientation),
+        direction: read.get(props.direction),
+        label: read.get(props.ariaLabel),
+        interacting: read.get(interacting),
+        activeIndex: read.get(activeIndex),
+        session: read.get(session),
+      }));
+
+      // The owner hears of a request after the group has followed it, unless its view is gone.
+      const valueChange = def.expose.event<{
+        value: number[];
+        activeThumbIndex: number;
+        reason: string;
+      }>('valueChange');
+      const valueCommit = def.expose.event<{
+        value: number[];
+        activeThumbIndex: number;
+        reason: string;
+      }>('valueCommit');
+      const views = def.state.define<number>('valuesViews', { initialize: () => 0 });
+      const askedView = def.state.define<number>('askedView', { initialize: () => 0 });
+      const tellChange = def.state.define<boolean>('tellChange', { initialize: () => false });
+      const tellCommit = def.state.define<boolean>('tellCommit', { initialize: () => false });
+      const requests = def.state.define<number>('valueRequests', { initialize: () => 0 });
+      def.observe(
+        requests,
+        def.action('tellOwner', (run) => {
+          const change = run.get(tellChange);
+          const commit = run.get(tellCommit);
+          run.set(tellChange, false);
+          run.set(tellCommit, false);
+          if (!run.get(mounted) || run.get(askedView) !== run.get(views)) return;
+          const index = run.get(proposalIndex);
+          const reason = run.get(proposalReason);
+          if (change)
+            run.emit(valueChange, {
+              value: list.copy(run.get(proposal)),
+              activeThumbIndex: index,
+              reason,
+            });
+          if (commit)
+            run.emit(valueCommit, {
+              value: list.copy(run.get(proposal)),
+              activeThumbIndex: index,
+              reason,
+            });
+        })
+      );
+      const tell = (run: ActionContext) => {
+        run.set(askedView, run.get(views));
+        run.set(requests, run.get(requests) + 1);
+      };
+
+      const limits = (run: ActionContext) => ({
+        min: run.get(props.min),
+        max: run.get(props.max),
+        step: run.get(props.step),
+        gap: run.get(props.step) * run.get(props.minStepsBetweenValues),
+      });
+      const refuses = (run: ActionContext) =>
+        !run.get(mounted) || !run.get(ready) || run.get(field.disabled) || run.get(field.readOnly);
+      const thumbAt = (run: ActionContext, index: number) =>
+        run.anatomy.order
+          .partsOf(SLIDER_VALUES_FAMILY, 'thumb')
+          .where('__locked', false)
+          .indexOfState('index', index);
+
+      const endSession = (run: ActionContext) => {
+        if (run.get(interacting) || run.get(uncommitted)) run.set(session, run.get(session) + 1);
+        run.set(interacting, false);
+        run.set(pointer, false);
+        run.set(activeIndex, -1);
+        run.set(uncommitted, false);
+      };
+      const begin = (run: ActionContext, index: number) => {
+        run.set(start, list.copy(run.get(displayValues)));
+        run.set(uncommitted, false);
+        run.set(activeIndex, index);
+        run.set(interacting, true);
+      };
+      const propose = (
+        run: ActionContext,
+        next: readonly number[],
+        index: number,
+        reason: string
+      ) => {
+        const previous = run.get(values);
+        if (sameValues(next, previous)) return;
+        if (run.get(openChoices) === 0) run.set(chosenFrom, list.copy(previous));
+        if (run.get(props.value).kind === 'omitted') run.set(values, list.copy(next));
+        run.set(refusal, '');
+        run.set(proposal, list.copy(next));
+        run.set(proposalIndex, index);
+        run.set(proposalReason, reason);
+        run.set(uncommitted, true);
+        run.set(activeIndex, index);
+        run.set(openChoices, run.get(openChoices) + 1);
+        run.set(tellChange, true);
+        tell(run);
+      };
+      const commit = (run: ActionContext) => {
+        if (run.get(uncommitted)) {
+          run.set(tellCommit, true);
+          tell(run);
         }
-        valueShape.set(owner.shape);
-        if (!live()) return false;
-        if (!reconcilePending() || !eligible(reset) || revision.get() !== before) {
-          settle();
-          return false;
+        endSession(run);
+      };
+      const proposeSlot = (run: ActionContext, index: number, wanted: number, reason: string) => {
+        if (!run.get(editable) || thumbAt(run, index) < 0) {
+          run.set(refusal, 'invalid-thumb-mapping');
+          return;
         }
-      }
-      proposalValues.set(owner.rawValues);
-      proposalShape.set(owner.shape);
-      proposalIndex.set(index);
-      proposalReason.set(reason);
-      pendingCommit.set(true);
-      activeIndex.set(index);
-      if (!live()) return false;
-      diagnostic.set('');
-      if (!live()) return false;
-      const settled = settle();
-      if (!settled || !eligible(reset) || revision.get() !== before) return false;
-      if (immediate) {
-        commit();
-        settle();
-      }
-      return true;
-    } finally {
-      if (live()) working.set(false);
-    }
-  };
-  const requestIndex = (index: number, input: number, reason: string, immediate = false) => {
-    if (!eligible() || working.get() || !mapping(index)) {
-      if (live()) diagnostic.set('invalid-thumb-mapping');
-      return false;
-    }
-    const d = display();
-    if (!d.ok) return false;
-    const result = constrainValuesRequest(d.values, index, input, policy());
-    if (!result.ok) {
-      diagnostic.set(result.reason);
-      return false;
-    }
-    return request(unwrap(result.values, valueShape.get()), index, reason, immediate);
-  };
-  def.expose.method('getValue', () =>
-    live() && ready.get() ? unwrap(values.get(), valueShape.get()) : null
-  );
-  def.expose.method('getDisplayValue', () => {
-    if (!live()) return null;
-    const d = display();
-    return ready.get() && live() && d.ok ? unwrap(d.values, valueShape.get()) : null;
-  });
-  def.expose.method('requestValue', (next) =>
-    live() && valueShape.get() === 'scalar' && typeof next === 'number'
-      ? request(next, 0, 'imperative')
-      : false
-  );
-  def.expose.method('requestValues', (next) =>
-    live() && valueShape.get() === 'array' && typeof next !== 'number'
-      ? request(next, -1, 'imperative')
-      : false
-  );
-  // Logical numerical input only. Track independently consumes shared input
-  // origin and displacement facts; no host event is synthesized here.
-  def.expose.method('requestInteractionValue', (next) => {
-    if (!eligible() || working.get() || !interacting.get()) return false;
-    const before = revision.get();
-    const index = activeIndex.get();
-    if (index < 0 || !mapping(index)) {
-      if (live()) diagnostic.set('invalid-thumb-mapping');
-      return false;
-    }
-    if (!eligible() || !interacting.get() || revision.get() !== before) return false;
-    const latest = pendingCommit.get()
-      ? projectValuesOwner(
-          { rawValues: proposalValues.get(), shape: proposalShape.get() as SliderValuesShape },
-          min.get(),
-          max.get()
-        )
-      : display();
-    if (!latest.ok) {
-      diagnostic.set(latest.reason);
-      return false;
-    }
-    const result = resolveValuesCollision({
-      behavior: collisionBehavior.get() as SliderValuesCollisionBehavior,
-      values: latest.values,
-      sessionStart: sessionStart.get(),
-      index,
-      nextValue: next,
-      policy: policy(),
-    });
-    if (!result.ok) {
-      diagnostic.set(result.reason);
-      return false;
-    }
-    // A swap also needs an editable target. The public mapping is checked
-    // again after notifications by the existing dirty/revision drain.
-    if (!mapping(result.index)) {
-      if (live()) diagnostic.set('invalid-thumb-mapping');
-      return false;
-    }
-    if (!eligible() || !interacting.get() || revision.get() !== before) return false;
-    return request(unwrap(result.values, valueShape.get()), result.index, 'interaction');
-  });
-  def.expose.method('requestThumbValue', (index, next) => requestIndex(index, next, 'input'));
-  def.expose.method('requestKeyboardValue', (index, key, shift = false) => {
-    if (!eligible() || working.get() || !mapping(index)) return false;
-    const d = display();
-    if (!d.ok) return false;
-    const next = sliderValuesKeyboard(
-      d.values,
-      index,
-      key,
-      policy(),
-      direction.get() as 'ltr' | 'rtl',
-      shift,
-      (reason) => diagnostic.set(reason)
-    );
-    return next === null ? false : requestIndex(index, next, 'keyboard', true);
-  });
-  def.expose.method('beginInteraction', (index = -1) => {
-    if (
-      !Number.isInteger(index) ||
-      index < -1 ||
-      !eligible() ||
-      working.get() ||
-      interacting.get() ||
-      (index >= 0 && !mapping(index))
-    )
-      return false;
-    if (!eligible() || interacting.get()) return false;
-    const d = display();
-    if (!d.ok) return false;
-    const before = revision.get();
-    working.set(true);
-    try {
-      sessionStart.set(d.values);
-      pendingCommit.set(false);
-      interacting.set(true);
-      if (!live()) return false;
-      if (!reconcilePending() || !eligible() || revision.get() !== before) {
-        settle();
-        return false;
-      }
-      activeIndex.set(index);
-      if (!live()) return false;
-      const settled = settle();
-      return settled && eligible() && interacting.get() && revision.get() === before;
-    } finally {
-      if (live()) working.set(false);
-    }
-  });
-  def.expose.method('commitValue', () => {
-    if (!eligible() || working.get()) return false;
-    working.set(true);
-    try {
-      if (!pendingCommit.get() && interacting.get()) {
-        clearSession();
-        settle();
-        return false;
-      }
-      const done = commit();
-      settle();
-      return done;
-    } finally {
-      if (live()) working.set(false);
-    }
-  });
-  def.expose.method('cancelValueChange', () => {
-    if (!live() || !working.get() || phase.get() !== 'notifying') return false;
-    veto.set(true);
-    return true;
-  });
-  def.expose.method('cancelInteraction', () => {
-    if (!live() || working.get()) return false;
-    working.set(true);
-    try {
-      bump();
-      if (!clearSession()) return false;
-      return settle();
-    } finally {
-      if (live()) working.set(false);
-    }
-  });
-  def.expose.method('resetValue', () => {
-    if (!live() || working.get()) return false;
-    cancelFieldReport();
-    resetting = true;
-    try {
-      invalidate();
-      if (!live()) return false;
-      flush();
-      return request(unwrap(creationValues.get(), creationShape.get()), -1, 'reset', false, true);
-    } finally {
-      resetting = false;
-    }
-  });
-  const focusSelf = () => {
-    if (!live() || !run || disabled.get()) return;
-    for (const part of run.anatomy.order.partsOf(SLIDER_VALUES_FAMILY, 'thumb')) {
-      const getInfo = part.getExpose('getSlotInfo');
-      const info = typeof getInfo === 'function' ? getInfo() : null;
-      if (!info || info.disabled) continue;
-      const focus = part.getExpose('focusSelf');
-      if (typeof focus === 'function') focus();
-      return;
-    }
-  };
-  def.expose.method('focusSelf', focusSelf);
-  asControlLabel().target((_current, request) => {
-    if (request.isCurrent()) focusSelf();
-  }, FIELD_LABEL_PAIR);
-  const scheduleFocus = () => {
-    if (!live() || !run?.context.tryRead(FIELD_CONTEXT)) return;
-    focusTask?.cancel();
-    focusTask = delay(0, () => {
-      focusTask = null;
-      if (!live() || !run) return;
-      const focused = run.anatomy
-        .partsOf(SLIDER_VALUES_FAMILY, 'thumb')
-        .some(
-          (part) => (part.getExpose('focused') as { get?(): boolean } | null)?.get?.() === true
+        const next = constrainSlot(run.get(displayValues), index, wanted, limits(run));
+        if (next.problem === '') propose(run, next.values, index, reason);
+        else run.set(refusal, next.problem);
+      };
+      const moveTo = (run: ActionContext, wanted: number) => {
+        const index = run.get(activeIndex);
+        if (!run.get(editable) || thumbAt(run, index) < 0) {
+          run.set(refusal, 'invalid-thumb-mapping');
+          return;
+        }
+        // A controlled owner may not answer. The drag then goes on from what it asked for last.
+        const next = collide(
+          run.get(props.thumbCollisionBehavior),
+          run.get(uncommitted) ? sortedValues(run.get(proposal)) : run.get(displayValues),
+          run.get(start),
+          index,
+          wanted,
+          limits(run)
         );
-      const reason = groupFocused && !focused ? 'blur' : 'sync';
-      groupFocused = focused;
-      field.report({ value: fieldValue(), focused, reason });
-    });
-  };
-  def.expose.method('__focus', scheduleFocus);
-  def.expose.method('invalidateParts', () => {
-    if (!live()) return;
-    partsDirty.set(true);
-    flush();
+        if (next.problem !== '') run.set(refusal, next.problem);
+        else if (thumbAt(run, next.index) < 0) run.set(refusal, 'invalid-thumb-mapping');
+        else propose(run, next.values, next.index, 'interaction');
+      };
+
+      // Limits that make no sense leave nothing to read.
+      def.expose.action(
+        'getValue',
+        def.action<[], number[]>('getValue', (run) =>
+          run.get(ready) ? list.copy(run.get(values)) : []
+        )
+      );
+      def.expose.action(
+        'getDisplayValue',
+        def.action<[], number[]>('getDisplayValue', (run) =>
+          run.get(ready) ? list.copy(run.get(displayValues)) : []
+        )
+      );
+      def.expose.action(
+        'requestValues',
+        def.action<[readonly number[]], boolean>('requestValues', (run, next) => {
+          if (refuses(run)) return false;
+          if (!finiteValues(next)) {
+            run.set(refusal, 'invalid-value-entry');
+            return false;
+          }
+          const before = run.get(requests);
+          propose(run, next, -1, 'imperative');
+          return run.get(requests) !== before;
+        })
+      );
+      def.expose.action(
+        'requestThumbValue',
+        def.action<[number, number], boolean>('requestThumbValue', (run, index, next) => {
+          if (refuses(run)) return false;
+          const before = run.get(requests);
+          proposeSlot(run, index, next, 'input');
+          return run.get(requests) !== before;
+        })
+      );
+      def.expose.action(
+        'requestKeyboardValue',
+        def.action<[number, string, boolean], boolean>(
+          'requestKeyboardValue',
+          (run, index, key, shift) => {
+            if (refuses(run) || !isValuesKey(key)) return false;
+            const before = run.get(requests);
+            const amount =
+              shift || !isStepKey(key) ? run.get(props.largeStep) : run.get(props.step);
+            const wanted = keyValue(
+              run.get(displayValues),
+              index,
+              key,
+              amount,
+              run.get(props.direction) === 'rtl',
+              limits(run)
+            );
+            proposeSlot(run, index, wanted, 'keyboard');
+            if (run.get(requests) === before) return false;
+            commit(run);
+            return true;
+          }
+        )
+      );
+      def.expose.action(
+        'beginInteraction',
+        def.action<[index?: number], boolean>('beginInteraction', (run, index = -1) => {
+          if (refuses(run) || run.get(interacting) || index < -1 || index % 1 !== 0) return false;
+          if (index >= 0 && (!run.get(editable) || thumbAt(run, index) < 0)) return false;
+          // Without an index the interaction is about the whole list.
+          begin(run, index >= 0 ? index : -1);
+          return true;
+        })
+      );
+      def.expose.action(
+        'requestInteractionValue',
+        def.action<[number], boolean>('requestInteractionValue', (run, next) => {
+          if (refuses(run) || !run.get(interacting)) return false;
+          const before = run.get(requests);
+          moveTo(run, next);
+          return run.get(requests) !== before;
+        })
+      );
+      def.expose.action(
+        'commitValue',
+        def.action<[], boolean>('commitValue', (run) => {
+          if (refuses(run)) return false;
+          const before = run.get(requests);
+          commit(run);
+          return run.get(requests) !== before;
+        })
+      );
+      def.expose.action(
+        'cancelInteraction',
+        def.action<[], boolean>('cancelInteraction', (run) => {
+          if (!run.get(mounted)) return false;
+          endSession(run);
+          return true;
+        })
+      );
+      def.expose.action(
+        'resetValue',
+        def.action<[], boolean>('resetValue', (run) => {
+          if (!run.get(mounted) || !run.get(ready)) return false;
+          endSession(run);
+          const before = run.get(requests);
+          propose(run, run.get(initial), -1, 'reset');
+          // A reset waits for no commit, and the Field does not take it for a choice.
+          run.set(uncommitted, false);
+          run.set(openChoices, 0);
+          return run.get(requests) !== before;
+        })
+      );
+
+      // The Track's pointer.
+      const place = (fraction: number) => clamp(fraction, 0, 1);
+      const valueAt = (run: ActionContext, fraction: number) => {
+        const min = run.get(props.min);
+        const max = run.get(props.max);
+        const at = place(fraction);
+        // Bounds whose span overflows have opposite signs, so this sum cannot overflow.
+        const value = isFiniteNumber(max - min)
+          ? min + at * (max - min)
+          : min * (1 - at) + max * at;
+        return quantize(value, min, max, run.get(props.step));
+      };
+      const focusActive = (run: ActionContext) => {
+        const thumbs = run.anatomy.order.partsOf(SLIDER_VALUES_FAMILY, 'thumb');
+        const active = thumbs.indexOfState('index', run.get(activeIndex));
+        if (active >= 0) thumbs.at(active).focusSelf({ reason: 'pointer' });
+      };
+      const drag = (run: ActionContext, position: number, travel: number) => {
+        const before = run.get(activeIndex);
+        const held = run.get(grabbed);
+        moveTo(run, valueAt(run, held < 0 ? position : held + travel));
+        if (run.get(activeIndex) !== before) focusActive(run);
+      };
+      def.expose.action(
+        '__press',
+        def.action<[number, number], void>('pressTrack', (run, position, origin) => {
+          if (refuses(run) || !run.get(editable) || run.get(interacting)) return;
+          const thumbs = run.anatomy.order.partsOf(SLIDER_VALUES_FAMILY, 'thumb');
+          const shown = run.get(displayValues);
+          const free = thumbs.where('__locked', false).values('__slot');
+          const index =
+            origin < 0
+              ? nearestSlot(shown, free, position, limits(run))
+              : thumbs.at(origin).get('__locked')
+                ? -1
+                : thumbs.at(origin).get('index');
+          if (index < 0) return;
+          begin(run, index);
+          run.set(pointer, true);
+          run.set(
+            grabbed,
+            origin < 0
+              ? -1
+              : percentage(list.at(shown, index, 0), run.get(props.min), run.get(props.max)) / 100
+          );
+          focusActive(run);
+          if (origin < 0) moveTo(run, valueAt(run, position));
+        })
+      );
+      def.expose.action(
+        '__drag',
+        def.action<[number, number], void>('dragTrack', (run, position, travel) => {
+          if (run.get(pointer)) drag(run, position, travel);
+        })
+      );
+      def.expose.action(
+        '__release',
+        def.action<[number, number], void>('releaseTrack', (run, position, travel) => {
+          if (!run.get(pointer)) return;
+          drag(run, position, travel);
+          commit(run);
+        })
+      );
+      def.expose.action(
+        '__abandon',
+        def.action<[], void>('abandonTrack', (run) => {
+          if (run.get(pointer)) endSession(run);
+        })
+      );
+
+      // The Thumbs. Each tells the Root when its slot or its own policy changes.
+      const syncThumbs = (run: ActionContext) => {
+        run.set(
+          slots,
+          list.copy(run.anatomy.order.partsOf(SLIDER_VALUES_FAMILY, 'thumb').values('__slot'))
+        );
+        const index = run.get(activeIndex);
+        if (index >= 0 && (!run.get(editable) || thumbAt(run, index) < 0)) endSession(run);
+      };
+      def.expose.action('__syncThumbs', def.action<[], void>('syncThumbs', syncThumbs));
+
+      // The host reports the end of one focus before the start of the next. Read both afterwards,
+      // so that a step between two Thumbs is no blur of the group.
+      const focusTick = def.state.define<number>('focusTick', { initialize: () => 0 });
+      const readFocusLater = def.task<[], void>(
+        'readValuesFocus',
+        { policy: 'latest', lifetime: 'view' },
+        async (task) => {
+          const waited = await task.await(delay, 0);
+          if (waited.kind === 'ok') task.set(focusTick, task.get(focusTick) + 1);
+        }
+      );
+      def.observe(
+        focusTick,
+        def.action('takeValuesFocus', (run) => {
+          const now =
+            run.anatomy.order.partsOf(SLIDER_VALUES_FAMILY, 'thumb').where('focused', true).length >
+            0;
+          const left = run.get(focused) && !now;
+          run.set(focused, now);
+          if (left) field.notify(run, 'blur');
+        })
+      );
+      def.expose.action(
+        '__focusMoved',
+        def.action<[], void>('valuesFocusMoved', (run) => {
+          if (run.get(mounted)) run.start(readFocusLater);
+        })
+      );
+      const focusSelf = def.action<[], void>('focusSelf', (run) => {
+        if (run.get(field.disabled)) return;
+        const thumbs = run.anatomy.order
+          .partsOf(SLIDER_VALUES_FAMILY, 'thumb')
+          .where('disabled', false);
+        if (thumbs.length > 0) thumbs.at(0).focusSelf();
+      });
+      def.expose.action('focusSelf', focusSelf);
+      asControlLabel().target(focusSelf, FIELD_LABEL_PAIR);
+      def.anatomy.subscribeParts(
+        SLIDER_VALUES_FAMILY,
+        'thumb',
+        def.action('valuesThumbsMoved', (run) => {
+          syncThumbs(run);
+          if (run.get(mounted)) run.start(readFocusLater);
+        })
+      );
+      // A removed Track cannot finish its own interaction.
+      def.anatomy.subscribeParts(SLIDER_VALUES_FAMILY, 'track', (run, parts) => {
+        if (parts.length === 0 && run.get(pointer)) endSession(run);
+      });
+
+      def.observe(
+        props.value,
+        def.action('takeValues', (run) => {
+          const next = run.get(props.value);
+          // An owner that lets go leaves the values as they are.
+          if (next.kind !== 'present') return;
+          const resized = list.length(next.value) !== list.length(run.get(values));
+          run.set(values, list.copy(next.value));
+          if (resized) endSession(run);
+        })
+      );
+      def.observe(
+        [
+          props.min,
+          props.max,
+          props.step,
+          props.largeStep,
+          props.minStepsBetweenValues,
+          props.thumbCollisionBehavior,
+          props.orientation,
+          props.direction,
+        ],
+        def.action('takeLimits', endSession)
+      );
+      def.observe(
+        [field.disabled, field.readOnly],
+        def.action('takePolicy', (run) => {
+          endSession(run);
+          run.set(openChoices, 0);
+        })
+      );
+      def.lifecycle.onMounted(
+        def.action('mountValues', (run) => {
+          run.set(mounted, true);
+          run.set(focused, false);
+          // A choice of an earlier view is no longer waiting for its owner.
+          run.set(openChoices, 0);
+          syncThumbs(run);
+        })
+      );
+      def.lifecycle.onUnmounted(
+        def.action('unmountValues', (run) => {
+          run.set(mounted, false);
+          run.set(views, run.get(views) + 1);
+          endSession(run);
+        })
+      );
+
+      def.expose.state('values', values);
+      def.expose.state('displayValues', displayValues);
+      def.expose.state('disabled', field.disabled);
+      def.expose.state('readOnly', field.readOnly);
+      def.expose.state('ready', ready);
+      def.expose.state('diagnostic', diagnostic);
+      def.expose.state('activeIndex', activeIndex);
+      def.expose.state('interacting', interacting);
+      return {
+        values,
+        displayValues,
+        disabled: field.disabled,
+        readOnly: field.readOnly,
+        ready,
+        diagnostic,
+        activeIndex,
+        interacting,
+        render: (renderer: Renderer) => renderer.slot(),
+      };
+    },
+    projectHandle(captured) {
+      return {
+        ...captured,
+        render: (renderer: Renderer) => renderer.slot(),
+      } as unknown as SliderValuesRootHookResult;
+    },
   });
-  def.expose.event('valueChange', { payload: 'json' });
-  def.expose.event('valueCommit', { payload: 'json' });
-  def.props.watchAll((current) => {
-    run = current;
-    propsDirty.set(true);
-    flush();
-  });
-  def.context.trySubscribe(FIELD_CONTEXT, (current) => {
-    run = current;
-    propsDirty.set(true);
-    flush();
-  });
-  def.anatomy.subscribeParts(SLIDER_VALUES_FAMILY, 'thumb', (current) => {
-    run = current;
-    partsDirty.set(true);
-    flush();
-    scheduleFocus();
-  });
-  def.lifecycle.onCreated((current) => {
-    run = current;
-    created.set(true);
-    working.set(true);
-    reconcile(true);
-    if (!live()) return;
-    settle();
-    if (live()) working.set(false);
-  });
-  def.lifecycle.onMounted((current) => {
-    run = current;
-    retired.set(false);
-    working.set(false);
-    propsDirty.set(true);
-    flush();
-  });
-  def.lifecycle.onUnmounted(() => {
-    focusTask?.cancel();
-    focusTask = null;
-    cancelFieldReport();
-    groupFocused = false;
-    fieldFingerprint = null;
-    retired.set(true);
-    ready.set(false);
-    veto.set(true);
-    // This lifecycle callback still owns a valid cleanup scope. End the mount
-    // epoch completely; old edit frames use the stricter live() guard instead.
-    invalidate(true);
-    run = null;
-  });
-  def.lifecycle.onBeforeDispose(() => {
-    // Terminal disposal can also happen without any mounted epoch.
-    run = null;
-    focusTask?.cancel();
-    cancelFieldReport();
-    retired.set(true);
-  });
-  return (r: RendererHandle<any>) => r.slot();
-}
-export const asSliderValuesRoot = defineAsHook<
-  SliderValuesRootProps,
-  SliderValuesRootExposes,
-  SliderValuesRootAsHookContract
->({ name: 'as-slider-values-root', setup });
-export default definePrototype<SliderValuesRootProps, SliderValuesRootExposes>({
+
+const sliderValuesRoot = definePrototype({
   name: 'base-slider-values-root',
-  setup,
+  setup() {
+    asSliderValuesRoot();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });
+
+export default sliderValuesRoot;
