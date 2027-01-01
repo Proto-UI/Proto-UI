@@ -1,3 +1,12 @@
+import { asDropdownContent as asDropdownContent04 } from './content.proto';
+import type {
+  DropdownContentProps,
+  DropdownContentExposes,
+  DropdownContentAsHookContract,
+  DropdownContentHandles,
+} from './types';
+import { asDropdownRoot as asDropdownRoot04 } from './root.proto';
+import type { DropdownRootProps, DropdownRootExposes, DropdownRootAsHookContract } from './types';
 import { asDropdownItem as asDropdownItem04 } from './item.proto';
 import type { DropdownItemProps, DropdownItemExposes, DropdownItemAsHookContract } from './types';
 import type { AsHookCaller, Prototype, State } from '@proto.ui/core';
@@ -59,8 +68,19 @@ export type {
   MenuSubTriggerProps as DropdownSubTriggerProps,
 } from '../menu-primitives/extensions-types';
 
-export { asDropdownRoot, default as dropdownRoot } from './root.proto';
-export { asDropdownContent, default as dropdownContent } from './content.proto';
+export { default as dropdownRoot } from './root.proto';
+export const asDropdownRoot = asDropdownRoot04 as unknown as AsHookCaller<
+  DropdownRootProps,
+  DropdownRootExposes,
+  DropdownRootAsHookContract
+>;
+export { default as dropdownContent } from './content.proto';
+export const asDropdownContent = asDropdownContent04 as unknown as AsHookCaller<
+  DropdownContentProps,
+  DropdownContentExposes,
+  DropdownContentAsHookContract,
+  DropdownContentHandles
+>;
 export { default as dropdownItem } from './item.proto';
 export const asDropdownItem = asDropdownItem04 as unknown as AsHookCaller<
   DropdownItemProps,

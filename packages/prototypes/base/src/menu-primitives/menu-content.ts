@@ -9,7 +9,7 @@ import {
   type ReadHandle,
   type StateHandle,
 } from '@proto.ui/core/authoring';
-import type { OverlayPresence } from '../behaviors/overlay-presence';
+import type { OverlayPresence, OverlayTiming } from '../behaviors/overlay-presence';
 import { menuPresence } from './menu-presence';
 import type { ActionMenu, MenuFacts } from './action-menu';
 import { menuEntry, type MenuEntry } from './menu-entry';
@@ -31,6 +31,7 @@ export function menuPanel(
     rows: ActionMenuFamily;
     level: ReadHandle<string>;
     skipDisabled: boolean;
+    timing?: OverlayTiming;
     point?: { x: ReadHandle<number>; y: ReadHandle<number>; atPoint: ReadHandle<boolean> };
   }
 ): {
@@ -115,13 +116,14 @@ export function menuPanel(
     onDismiss: def.action('dismiss', options.dismiss),
   });
   def.view.focusScope({ entry: 'manual', restore: 'none' });
-  const presence = menuPresence(def, open);
+  const presence = menuPresence(def, open, options.timing);
   return { roving, overlay, presence, entry };
 }
 
 export function setupMenuContent(
   def: Definition,
-  menu: ActionMenu
+  menu: ActionMenu,
+  timing?: OverlayTiming
 ): OverlayPresence & { open: StateHandle<boolean> } {
   const { family, opensAt } = menu;
   def.anatomy.claim(family, { role: 'content' });
@@ -161,6 +163,7 @@ export function setupMenuContent(
     rows: family,
     level,
     skipDisabled: false,
+    timing,
     point: opensAt === 'point' ? point : undefined,
   });
   const enabledOpen = def.derive('typeaheadOpen', (read) => {
