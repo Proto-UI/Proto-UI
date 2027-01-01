@@ -1,23 +1,17 @@
-import { definePrototype } from '@proto.ui/core';
-import {
-  asFieldTextarea,
-  type FieldTextareaProps,
-  type FieldTextareaExposes,
-} from '@proto.ui/prototypes-base/field';
-import type { ShadcnStyleProps } from '../style-scope';
-import { setupTextareaVisual } from '../textarea/visual';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import type { FieldTextareaExposes, FieldTextareaProps } from '@proto.ui/prototypes-base/field';
+import { asFieldTextarea } from '@proto.ui/prototypes-base/field/textarea/proto';
+import type { ShadcnStyleProps } from '../style-scope/context';
+import { setupTextareaVisual04 } from '../textarea/visual04';
+
 export type ShadcnFieldTextareaProps = FieldTextareaProps & ShadcnStyleProps;
 export type ShadcnFieldTextareaExposes = FieldTextareaExposes;
-/** Semantic Field composition: same Base editor and same public-family paint setup. */
-export default definePrototype<ShadcnFieldTextareaProps, ShadcnFieldTextareaExposes>({
+/** The Base editor and the paint of the ordinary Textarea, with what the Field says. */
+export default definePrototype({
   name: 'shadcn-field-textarea',
-  modules: asFieldTextarea.modules,
   setup(def) {
-    const textarea = asFieldTextarea();
-    const binding = textarea.getAsHookHandle!('as-optional-field-control');
-    if (!textarea.stateHandles || !binding)
-      throw new Error('[shadcn-field-textarea] Missing Base/Field facts.');
-    setupTextareaVisual(def, textarea.stateHandles, binding.state.invalid);
-    return textarea.render;
+    const state = asFieldTextarea();
+    setupTextareaVisual04(def, state, { kind: 'some', value: state.invalid });
+    return (r) => r.nativeControl();
   },
-});
+}) as Prototype<ShadcnFieldTextareaProps, ShadcnFieldTextareaExposes>;

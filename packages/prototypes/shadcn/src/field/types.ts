@@ -6,7 +6,7 @@ import type {
   FieldErrorProps,
   FieldValidityProps,
 } from '@proto.ui/prototypes-base/field';
-import type { ShadcnStyleProps } from '../style-scope';
+import type { ShadcnStyleProps } from '../style-scope/context';
 
 export type ShadcnFieldOrientation = 'vertical' | 'horizontal';
 

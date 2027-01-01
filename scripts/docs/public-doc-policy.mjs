@@ -555,6 +555,61 @@ export const publicDocPolicy = {
           reason:
             'Setup function that connects a custom 0.4 control with a Field. It is documented at ./field (P-BASE-FIELD).',
         },
+        './field/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldRoot. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/control/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldControl. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/textarea/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldTextarea. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/checkbox/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldCheckbox. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/switch/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldSwitch. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './field/radio-group/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldRadioGroup. The family is documented at ./field (P-BASE-FIELD).',
+        },
+        './form/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FormRoot. The family is documented at ./form (P-BASE-FORM).',
+        },
+        './form/field/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FormField. The family is documented at ./form (P-BASE-FORM).',
+        },
+        './radio-group/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base RadioGroupRoot. The family is documented at ./radio-group (P-BASE-RADIO-GROUP).',
+        },
+        './number-field/label/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base NumberFieldLabel. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
+        },
+        './radio-group/item/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base RadioGroupItem. The family is documented at ./radio-group (P-BASE-RADIO-GROUP).',
+        },
         './field/description/proto': {
           kind: 'non-component',
           reason:

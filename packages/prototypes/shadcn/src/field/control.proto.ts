@@ -1,17 +1,14 @@
-import { definePrototype } from '@proto.ui/core';
-import { asFieldTextControl, type FieldControlExposes } from '@proto.ui/prototypes-base/field';
-import { setupInputVisual } from '../input/visual';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import type { FieldControlExposes } from '@proto.ui/prototypes-base/field';
+import { asFieldTextControl } from '@proto.ui/prototypes-base/field/control/proto';
+import { setupInputVisual04 } from '../input/visual04';
 import type { ShadcnFieldControlProps } from './types';
 
-export default definePrototype<ShadcnFieldControlProps, FieldControlExposes>({
+export default definePrototype({
   name: 'shadcn-field-control',
-  modules: asFieldTextControl.modules,
   setup(def) {
-    const inherited = asFieldTextControl();
-    const binding = inherited.getAsHookHandle?.('as-field-control');
-    if (!inherited.stateHandles || !binding)
-      throw new Error('[field-control] Base editor and Field binding handles required.');
-    setupInputVisual(def, inherited.stateHandles, binding.state.invalid, true);
-    return inherited.render;
+    const state = asFieldTextControl();
+    setupInputVisual04(def, state, { kind: 'some', value: state.invalid }, true);
+    return (r) => r.nativeControl();
   },
-});
+}) as Prototype<ShadcnFieldControlProps, FieldControlExposes>;

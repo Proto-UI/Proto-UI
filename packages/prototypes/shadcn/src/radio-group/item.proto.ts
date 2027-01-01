@@ -1,11 +1,7 @@
-import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
-import { asRadioGroupItem } from '@proto.ui/prototypes-base/radio-group';
-import {
-  setupShadcnStyleSelection,
-  SHADCN_STYLE_SCOPE,
-  SHADCN_STYLE_IDS,
-  type ShadcnStyleId,
-} from '../style-scope';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core/authoring';
+import { asRadioGroupItem } from '@proto.ui/prototypes-base/radio-group/item/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import { SHADCN_STYLE_IDS, type ShadcnStyleId } from '../style-scope/ids';
 import { RADIO_GROUP_VISUAL } from './visual';
 import type { ShadcnRadioGroupItemExposes, ShadcnRadioGroupItemProps } from './types';
 
@@ -46,68 +42,46 @@ const ITEM_FOCUS: Readonly<Record<ShadcnStyleId, string>> = {
   rhea: 'border-ring ring-3 ring-ring/30',
 };
 
-const radioGroupItem = definePrototype<ShadcnRadioGroupItemProps, ShadcnRadioGroupItemExposes>({
+export default definePrototype({
   name: 'shadcn-radio-group-item',
-  modules: asRadioGroupItem.modules,
   setup(def) {
-    const inherited = asRadioGroupItem();
-    const state = inherited.stateHandles;
-    if (!state) {
-      throw new Error(
-        '[shadcn-radio-group-item] asRadioGroupItem must project Item state handles.'
-      );
-    }
-    const style = setupShadcnStyleSelection(def, 'nova', { supportedStyles: SHADCN_STYLE_IDS });
-    def.context.provide(RADIO_GROUP_VISUAL, { style: 'nova' });
-    let published: ShadcnStyleId = 'nova';
-    const syncVisual = (run: RunHandle<ShadcnRadioGroupItemProps>) => {
-      if (published === style.get()) return;
-      published = style.get();
-      run.context.update(RADIO_GROUP_VISUAL, { style: published });
-    };
-    def.context.trySubscribe(SHADCN_STYLE_SCOPE, syncVisual);
-    def.props.watchRaw(['styleProfile'], syncVisual);
-    def.lifecycle.onCreated(syncVisual);
-    def.lifecycle.onMounted(syncVisual);
-    def.lifecycle.onUpdated(syncVisual);
-    def.feedback.style.use(
-      tw(
+    const { checked, disabled, focusVisible } = asRadioGroupItem();
+    const style = setupShadcnStyleSelection04(def, 'nova');
+    const colorScheme = def.meta.preference('preference.colorScheme');
+    def.context.provide(RADIO_GROUP_VISUAL, (read) => ({ style: read.get(style) }));
+    def.rule({
+      when: () => true,
+      style: tw(
         'flex items-center justify-center aspect-square shrink-0 border outline-none cursor-pointer'
-      )
-    );
-    for (const profile of SHADCN_STYLE_IDS) {
+      ),
+    });
+    for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+      const profile = SHADCN_STYLE_IDS[i]!;
+      def.rule({ when: (read) => read.get(style) === profile, style: tw(ITEM_SURFACE[profile]) });
       def.rule({
-        when: (w) => w.state(style).eq(profile),
-        intent: (i) => i.feedback.style.use(tw(ITEM_SURFACE[profile])),
+        when: (read) => read.get(style) === profile && read.get(checked),
+        style: tw(ITEM_CHECKED[profile]),
       });
       def.rule({
-        when: (w) => w.all(w.state(style).eq(profile), w.state(state.checked).eq(true)),
-        intent: (i) => i.feedback.style.use(tw(ITEM_CHECKED[profile])),
-      });
-      def.rule({
-        when: (w) => w.all(w.state(style).eq(profile), w.state(state.focusVisible).eq(true)),
-        intent: (i) => i.feedback.style.use(tw(ITEM_FOCUS[profile])),
+        when: (read) => read.get(style) === profile && read.get(focusVisible),
+        style: tw(ITEM_FOCUS[profile]),
       });
     }
     def.rule({
-      when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('cursor-not-allowed opacity-50')),
+      when: (read) => read.get(disabled),
+      style: tw('cursor-not-allowed opacity-50'),
     });
-    for (const profile of ['new-york-v4', 'vega', 'nova', 'maia', 'lyra', 'mira'] as const) {
-      def.rule({
-        when: (w) =>
-          w.all(
-            w.state(style).eq(profile),
-            w.meta('colorScheme').eq('dark'),
-            // New York remains outlined, even while checked. Modern styles use
-            // a filled primary surface, so their unfilled dark tint is guarded.
-            ...(profile === 'new-york-v4' ? [] : [w.state(state.checked).eq(false)])
-          ),
-        intent: (i) => i.feedback.style.use(tw('bg-input/30')),
-      });
-    }
-    return inherited.render;
+    // New York stays outlined while checked. The others fill the checked surface, so only their
+    // empty one takes the dark tint; Luma, Sera and Rhea have a surface of their own.
+    def.rule({
+      when: (read) =>
+        read.get(colorScheme) === 'dark' &&
+        read.get(style) !== 'luma' &&
+        read.get(style) !== 'sera' &&
+        read.get(style) !== 'rhea' &&
+        (read.get(style) === 'new-york-v4' || !read.get(checked)),
+      style: tw('bg-input/30'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
-
-export default radioGroupItem;
+}) as unknown as Prototype<ShadcnRadioGroupItemProps, ShadcnRadioGroupItemExposes>;
