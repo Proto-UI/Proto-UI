@@ -434,6 +434,7 @@
     "src/checkbox-group/all.proto.ts",
     "src/checkbox-group/indicator-paint.ts",
     "src/checkbox-group/item.proto.ts",
+    "src/checkbox-group/root.proto.ts",
     "src/checkbox/composition.ts",
     "src/checkbox/index.ts",
     "src/checkbox/indicator.proto.ts",

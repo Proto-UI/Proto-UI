@@ -365,7 +365,6 @@ struct Inner {
     text: String,
     owner_text: String,
     default_value: String,
-    pending_text: Option<String>,
     disabled: bool,
     read_only: bool,
     placeholder: String,
@@ -384,13 +383,16 @@ struct Inner {
     marked_range: Option<Range<usize>>,
     dirty: bool,
     disposed: bool,
-    lease_epoch: u64,
-    edit_generation: u64,
-    in_edit_callback: bool,
-    callback_owner_text: Option<String>,
+    /// The user changed the text, and the owner has not said yet what becomes of it.
+    unanswered: bool,
     on_edit: Option<EditCallback>,
     owner_notify: Option<NotifyCallback>,
-    blur_sub: Option<(AnyWindowHandle, Subscription)>,
+    focus_subs: Option<(AnyWindowHandle, [Subscription; 2])>,
+    state: WeakEntity<ProtoTextState>,
+    /// The editor has the focus of its window.
+    focused: bool,
+    /// The text of the owner moved the caret and nobody has heard of it yet.
+    caret_moved: bool,
     /// How an editor that goes away reaches the window it was shown in.
     app: Option<AsyncApp>,
     last_lines: Vec<LaidOutLine>,
@@ -465,7 +467,7 @@ impl Inner {
         self.selection_reversed = next.selection_reversed;
         self.ends_row = false;
         self.dirty = true;
-        self.edit_generation += 1;
+        self.unanswered = true;
         let input_type = if back { "historyUndo" } else { "historyRedo" };
         vec![self.make_facts("input", None, Some(input_type.into()))]
     }
@@ -533,7 +535,6 @@ impl Inner {
             text,
             owner_text,
             default_value,
-            pending_text: None,
             disabled: config.disabled,
             read_only: config.read_only,
             placeholder: config.placeholder,
@@ -551,13 +552,13 @@ impl Inner {
             marked_range: None,
             dirty: false,
             disposed: false,
-            lease_epoch: 1,
-            edit_generation: 1,
-            in_edit_callback: false,
-            callback_owner_text: None,
+            unanswered: false,
             on_edit: None,
             owner_notify: None,
-            blur_sub: None,
+            focus_subs: None,
+            state: WeakEntity::new_invalid(),
+            focused: false,
+            caret_moved: false,
             app: None,
             last_lines: Vec::new(),
             last_line_height: px(20.0),
@@ -653,7 +654,16 @@ impl Inner {
         self.ends_row = false;
         self.text = next;
         self.marked_range = None;
+        self.caret_moved |=
+            self.focused && range_to_utf16(&self.text, &self.selected_range) != selection;
         true
+    }
+
+    /// The owner kept its text: the edit of the user is taken back.
+    fn settle(&mut self) {
+        if self.controlled && !self.is_composing() && std::mem::take(&mut self.unanswered) {
+            self.apply_owner_text_now(self.owner_text.clone());
+        }
     }
 
     fn line_start_end(&self, byte_offset: usize) -> (usize, usize) {
@@ -779,7 +789,7 @@ impl Inner {
         let data = (!insert_slice.is_empty()).then(|| insert_slice.to_owned());
 
         if was_composing {
-            self.edit_generation += 1;
+            self.unanswered = true;
             events.push(self.make_facts(
                 "compositionEnd",
                 data.clone(),
@@ -801,7 +811,7 @@ impl Inner {
         if text_changed {
             self.dirty = true;
             if !was_composing {
-                self.edit_generation += 1;
+                self.unanswered = true;
             }
             let input_type =
                 explicit_input_type.unwrap_or_else(|| input_type_for_diff(&removed, insert_slice));
@@ -862,7 +872,7 @@ impl Inner {
         let text_changed = self.text != before;
         let data = (!canonical.is_empty()).then_some(canonical);
         let mut events = Vec::new();
-        self.edit_generation += 1;
+        self.unanswered = true;
 
         if !was_composing && is_composing {
             events.push(self.make_facts(
@@ -981,81 +991,43 @@ impl ProtoTextState {
         if events.is_empty() {
             return;
         }
-        let (on_edit, owner_text_snapshot, should_restore_after) = {
-            let mut inner = self.inner.borrow_mut();
-            if inner.disposed {
-                return;
-            }
-            let cb = inner.on_edit.clone();
-            let snapshot = inner.owner_text.clone();
-            let restore = inner.controlled && !inner.is_composing();
-            if cb.is_some() {
-                inner.in_edit_callback = true;
-                inner.callback_owner_text = Some(snapshot.clone());
-            }
-            (cb, snapshot, restore)
+        let on_edit = {
+            let inner = self.inner.borrow();
+            inner.on_edit.clone().filter(|_| !inner.disposed)
         };
-        if let Some(cb) = on_edit {
+        if let Some(on_edit) = on_edit {
             for event in events {
-                let still_live = !self.inner.borrow().disposed;
-                if !still_live {
+                if self.inner.borrow().disposed {
                     break;
                 }
-                cb(event, cx);
+                on_edit(event, cx);
             }
-            let mut inner = self.inner.borrow_mut();
-            if inner.callback_owner_text.as_deref() == Some(owner_text_snapshot.as_str()) {
-                inner.callback_owner_text = None;
-            }
-            inner.in_edit_callback = false;
         }
         cx.notify();
-        if let Some(notify) = self.inner.borrow().owner_notify.clone() {
+        let notify = self.inner.borrow().owner_notify.clone();
+        if let Some(notify) = notify {
             notify(cx);
-        }
-        if should_restore_after {
-            schedule_restore_for(&self.inner, cx);
         }
     }
 }
 
-fn schedule_restore_for(inner_rc: &Rc<RefCell<Inner>>, cx: &mut App) {
-    let (should_schedule, epoch, generation) = {
-        let inner = inner_rc.borrow();
-        if inner.disposed || !inner.controlled || inner.is_composing() {
-            (false, 0, 0)
-        } else {
-            (true, inner.lease_epoch, inner.edit_generation)
-        }
-    };
-    if !should_schedule {
+/// Another text of the owner can move the caret: whoever draws it hears the new place.
+/// The owner may be in the middle of its own update, so the report follows it.
+fn report_moved_caret(inner_rc: &Rc<RefCell<Inner>>, cx: &mut App) {
+    if !std::mem::take(&mut inner_rc.borrow_mut().caret_moved) {
         return;
     }
     let inner_rc = inner_rc.clone();
-    cx.defer(move |app| {
-        let notify = {
-            let mut inner = inner_rc.borrow_mut();
-            if inner.disposed
-                || inner.lease_epoch != epoch
-                || inner.edit_generation != generation
-                || !inner.controlled
-                || inner.is_composing()
-            {
-                return;
-            }
-            let target = inner
-                .pending_text
-                .take()
-                .unwrap_or_else(|| inner.owner_text.clone());
-            if !inner.apply_owner_text_now(target) {
-                return;
-            }
-            inner.owner_notify.clone()
-        };
-        if let Some(notify) = notify {
-            notify(app);
-        }
-    });
+    cx.defer(move |app| report_selection(&inner_rc, app));
+}
+
+fn report_selection(inner_rc: &Rc<RefCell<Inner>>, cx: &mut App) {
+    let state = inner_rc.borrow().state.upgrade();
+    if let Some(state) = state {
+        state.update(cx, |state, cx| {
+            state.change_selection(|inner| inner.focused, cx)
+        });
+    }
 }
 
 impl EntityInputHandler for ProtoTextState {
@@ -1109,7 +1081,7 @@ impl EntityInputHandler for ProtoTextState {
             if inner.marked_range.take().is_none() {
                 return;
             }
-            inner.edit_generation += 1;
+            inner.unanswered = true;
             vec![inner.make_facts("compositionEnd", None, Some("insertCompositionText".into()))]
         };
         self.dispatch_events(events, cx);
@@ -1124,6 +1096,7 @@ impl EntityInputHandler for ProtoTextState {
             if inner.disposed || inner.disabled || inner.read_only {
                 return;
             }
+            inner.settle();
             let range = inner
                 .marked_range
                 .clone()
@@ -1146,6 +1119,7 @@ impl EntityInputHandler for ProtoTextState {
             if inner.disposed || inner.disabled || inner.read_only {
                 return;
             }
+            inner.settle();
             let range = match range_utf16 {
                 Some(r) => range_from_utf16(&inner.text, &r),
                 None => inner
@@ -1171,6 +1145,7 @@ impl EntityInputHandler for ProtoTextState {
             if inner.disposed || inner.disabled || inner.read_only {
                 return;
             }
+            inner.settle();
             inner.apply_marked_replacement(range_utf16, new_text, new_selected_range)
         };
         self.dispatch_events(events, cx);
@@ -1287,6 +1262,7 @@ impl ProtoTextControl {
         }
         let state_inner = inner.clone();
         let entity = cx.new(|_| ProtoTextState { inner: state_inner });
+        inner.borrow_mut().state = entity.downgrade();
         Self { entity, inner }
     }
 
@@ -1327,26 +1303,23 @@ impl ProtoTextControl {
 
             if (inner.disabled || inner.read_only) && inner.marked_range.is_some() {
                 inner.marked_range = None;
-                inner.pending_text = None;
+                inner.unanswered = false;
                 changed = true;
             }
 
             // C-TEXT-CONTROL-0001-D 在挂载时确定值的归属，后续 patch 不切换模式。
             if inner.controlled {
-                if let Some(value) = config.value {
-                    inner.owner_text = canonicalize_text(&value, config.multiline);
-                }
-                let next_owner = inner.owner_text.clone();
-                let defer_unchanged = inner.in_edit_callback
-                    && inner.callback_owner_text.as_deref() == Some(next_owner.as_str());
-                if !defer_unchanged {
-                    inner.callback_owner_text = None;
-                }
-                if inner.is_composing() || defer_unchanged {
-                    inner.pending_text = (inner.text != next_owner).then_some(next_owner);
-                } else {
-                    inner.pending_text = None;
-                    changed |= inner.apply_owner_text_now(next_owner);
+                let before = std::mem::take(&mut inner.owner_text);
+                inner.owner_text = match config.value {
+                    Some(value) => canonicalize_text(&value, config.multiline),
+                    None => before.clone(),
+                };
+                // The answer to an edit can come from another part, some turns later. Until the
+                // next frame or the next edit, a text that stayed the same is no answer.
+                if !inner.is_composing() && (inner.owner_text != before || !inner.unanswered) {
+                    inner.unanswered = false;
+                    let next = inner.owner_text.clone();
+                    changed |= inner.apply_owner_text_now(next);
                 }
             }
             changed
@@ -1354,6 +1327,7 @@ impl ProtoTextControl {
         if changed {
             cx.notify(self.entity.entity_id());
         }
+        report_moved_caret(&self.inner, cx);
     }
 
     /// Execute `resetValue(value?)` per `C-TEXT-CONTROL-0001-RESET`.
@@ -1369,12 +1343,9 @@ impl ProtoTextControl {
                 return (false, None);
             }
             // Retire previous composition, pending restoration, and old callbacks.
-            inner.lease_epoch += 1;
-            inner.edit_generation += 1;
+            inner.unanswered = false;
             inner.marked_range = None;
-            inner.pending_text = None;
             inner.dirty = false;
-            inner.callback_owner_text = None;
 
             let controlled = inner.controlled;
             let next = if controlled {
@@ -1425,7 +1396,8 @@ impl ProtoTextControl {
         (true, Some(facts))
     }
 
-    /// Register a window blur watcher so losing focus commits a dirty `change` event.
+    /// What a frame does first: an edit that the owner did not take goes back, and the focus is
+    /// watched, so that losing it commits a dirty `change` event.
     pub fn watch_blur<T: 'static>(
         &self,
         handle: &FocusHandle,
@@ -1433,6 +1405,8 @@ impl ProtoTextControl {
         cx: &mut Context<T>,
         on_blur: fn(&mut T, &mut Context<T>),
     ) {
+        self.inner.borrow_mut().settle();
+        report_moved_caret(&self.inner, cx);
         let shown_in = window.window_handle();
         let editor = self.entity.entity_id();
         let editable = {
@@ -1459,20 +1433,29 @@ impl ProtoTextControl {
         if self
             .inner
             .borrow()
-            .blur_sub
+            .focus_subs
             .as_ref()
             .is_some_and(|(win, _)| *win == shown_in)
         {
             return;
         }
-        let sub = cx.on_blur(handle, window, move |_, window, cx| {
+        // An editor that takes the focus says where its caret stands, moved or not.
+        let inner_rc = self.inner.clone();
+        let focus = cx.on_focus(handle, window, move |_, _, cx| {
+            inner_rc.borrow_mut().focused = true;
+            let inner_rc = inner_rc.clone();
+            cx.defer(move |app| report_selection(&inner_rc, app));
+        });
+        let inner_rc = self.inner.clone();
+        let blur = cx.on_blur(handle, window, move |_, window, cx| {
+            inner_rc.borrow_mut().focused = false;
             if leaves_keyboard(editor) {
                 window.dismiss_virtual_keyboard();
             }
             cx.defer_in(window, move |view, _window, cx| on_blur(view, cx));
         });
         let mut inner = self.inner.borrow_mut();
-        inner.blur_sub = Some((shown_in, sub));
+        inner.focus_subs = Some((shown_in, [focus, blur]));
         inner.app = Some(cx.to_async());
     }
 
@@ -1485,7 +1468,7 @@ impl ProtoTextControl {
             }
             let mut events = Vec::new();
             if inner.marked_range.take().is_some() {
-                inner.edit_generation += 1;
+                inner.unanswered = true;
                 events.push(inner.make_facts(
                     "compositionEnd",
                     None,
@@ -1583,6 +1566,7 @@ impl ProtoTextControl {
             if inner.disposed || inner.disabled {
                 return Vec::new();
             }
+            inner.settle();
             match key {
                 "a" if cmd && !mods.alt => {
                     let end = inner.text.len();
@@ -1828,31 +1812,6 @@ impl ProtoTextControl {
         events
     }
 
-    /// Schedule controlled owner-value restoration after an edit callback boundary.
-    pub fn schedule_controlled_restore(&self, cx: &mut App) {
-        schedule_restore_for(&self.inner, cx);
-    }
-
-    /// Mark the edit callback boundary active around direct owner dispatch (`handle_key_down`, etc.).
-    pub fn begin_edit_callback(&self) -> Option<String> {
-        let mut inner = self.inner.borrow_mut();
-        if inner.disposed {
-            return None;
-        }
-        let snapshot = inner.owner_text.clone();
-        inner.in_edit_callback = true;
-        inner.callback_owner_text = Some(snapshot.clone());
-        Some(snapshot)
-    }
-
-    pub fn end_edit_callback(&self, snapshot: Option<String>) {
-        let mut inner = self.inner.borrow_mut();
-        if inner.callback_owner_text == snapshot {
-            inner.callback_owner_text = None;
-        }
-        inner.in_edit_callback = false;
-    }
-
     /// Current text value (useful for AccessKit and native inspection).
     pub fn text(&self) -> String {
         self.inner.borrow().text.clone()
@@ -1880,13 +1839,10 @@ impl ProtoTextControl {
             return;
         }
         inner.disposed = true;
-        inner.lease_epoch += 1;
-        inner.edit_generation += 1;
         inner.marked_range = None;
-        inner.pending_text = None;
         inner.on_edit = None;
         inner.owner_notify = None;
-        let shown_in = inner.blur_sub.take().map(|(window, _)| window);
+        let shown_in = inner.focus_subs.take().map(|(window, _)| window);
         let app = inner.app.take();
         drop(inner);
         // A closed dialog takes its editor away before the blur is heard. The entity can live on.
@@ -2447,8 +2403,8 @@ impl Element for ProtoTextElement {
 mod tests {
     use super::{
         canonicalize_text, leaves_keyboard, normalize_max_length, offset_from_utf16, row_at,
-        takes_keyboard, truncate_to_utf16_budget, utf16_len, word_end_after, word_range, word_start_before, Inner,
-        LaidOutLine, Modifiers, ProtoTextConfig, Reach, ShapedLine,
+        takes_keyboard, truncate_to_utf16_budget, utf16_len, word_end_after, word_range,
+        word_start_before, Inner, LaidOutLine, Modifiers, ProtoTextConfig, Reach, ShapedLine,
     };
 
     #[test]

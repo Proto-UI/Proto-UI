@@ -9,7 +9,7 @@ import { emitVue2Declaration } from '@proto.ui/compiler/targets/vue2';
 import { emitVue3Declaration } from '@proto.ui/compiler/targets/vue3';
 import { emitWebComponentsDeclaration } from '@proto.ui/compiler/targets/web-components';
 import { emitters, inputTraces } from './fixtures/input-consumer.mjs';
-import { FIELD_PROBE, fieldProbe } from './fixtures/field-probe.mjs';
+import { FIELD_PROBE, fieldProbe, OTP_PROBE, otpProbe } from './fixtures/field-probe.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const repository = fileURLToPath(new URL('../../../', import.meta.url));
@@ -131,6 +131,8 @@ async function trace({ target }) {
         const name = part.replace(/(?!^)[A-Z]/g, '-$&').toLowerCase();
         if (!customElements.get(name)) customElements.define(name, consumer[part]);
         const element = Object.assign(document.createElement(name), inputs);
+        for (const [key, listen] of Object.entries(inputs).filter(([key]) => /^on[A-Z]/.test(key)))
+          element.addEventListener(key[2].toLowerCase() + key.slice(3), (e) => listen(e.detail));
         element.append(...children.map(make));
         return element;
       };
@@ -152,6 +154,70 @@ async function trace({ target }) {
     await settle();
   };
   const steps = {};
+  if (consumer.OtpProbe) {
+    const said = [];
+    const { host, dispose } = await mount([
+      'FieldProbe',
+      {},
+      ['FieldLabel', { id: 'code' }],
+      [
+        'OtpRoot',
+        {
+          length: 3,
+          onValueChange: ({ value }) => said.push(value),
+          onCompleted: ({ value }) => said.push(`complete ${value}`),
+        },
+        ['OtpControl', {}],
+        ...[0, 1, 2].map((index) => ['OtpProbe', { index }]),
+      ],
+    ]);
+    const editor = host.querySelector('input');
+    const drawn = () =>
+      [...host.querySelectorAll('span')]
+        .map((slot) => slot.textContent)
+        .filter((text) => /^.\*?$/.test(text))
+        .join('');
+    const at = {};
+    const note = async (name) => {
+      await settle();
+      at[name] = [editor.value, drawn()];
+    };
+    const type = async (text, event = 'input') => {
+      editor.value = text;
+      editor.setSelectionRange(text.length, text.length);
+      editor.dispatchEvent(
+        event === 'input'
+          ? new InputEvent(event, { bubbles: true, composed: true })
+          : new CompositionEvent(event, { bubbles: true, composed: true })
+      );
+      await note(`${event} ${text}`);
+    };
+    await note('rest');
+    const label = document.getElementById(editor.getAttribute('aria-labelledby'));
+    for (const press of ['pointerdown', 'pointerup', 'click'])
+      label.dispatchEvent(
+        new PointerEvent(press, { bubbles: true, composed: true, button: 0, detail: 1 })
+      );
+    await note('focus');
+    await type('1a');
+    await type('123');
+    editor.setSelectionRange(0, 2);
+    await note('selected');
+    await type('1239', 'compositionstart');
+    await type('45', 'compositionend');
+    editor.blur();
+    await note('blur');
+    const probe = host.querySelector('span').textContent.trim();
+    dispose();
+    host.remove();
+    return {
+      ...steps,
+      ...at,
+      said,
+      probe,
+      editor: [editor.maxLength, editor.autocomplete, editor.inputMode],
+    };
+  }
   if (consumer.FieldProbe) {
     for (const [part, tag] of [
       ['FieldControl', 'input'],
@@ -705,6 +771,43 @@ async function checkParts(t, program, files, expected) {
       });
     });
 }
+
+test('a one-time code is typed into one field and drawn by its slots', async (t) => {
+  const overrides = {
+    [repository + FIELD_PROBE]: fieldProbe,
+    [repository + OTP_PROBE]: otpProbe,
+  };
+  const parts = {
+    FieldProbe: produce('field/probe', 'FieldProbe', overrides),
+    FieldLabel: produce('field/label', 'FieldLabel'),
+    OtpRoot: produce('input-otp/root', 'OtpRoot'),
+    OtpControl: produce('input-otp/control', 'OtpControl'),
+    OtpProbe: produce('input-otp/probe', 'OtpProbe', overrides),
+  };
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of Object.keys(emitters))
+    await t.test(target, async () => {
+      const names = Object.keys(parts);
+      const { modules, imports } = compile(target, names, parts);
+      assert.deepEqual(await inputTraces(browser, target, names, modules, trace, { imports }), {
+        parts: {
+          rest: ['', '___'],
+          focus: ['', '_*__'],
+          'input 1a': ['1', '1_*_'],
+          'input 123': ['123', '123*'],
+          selected: ['123', '1*2*3'],
+          // A composition is no code yet, so its caret says nothing about the slots.
+          'compositionstart 1239': ['1239', '123'],
+          'compositionend 45': ['45', '45_*'],
+          blur: ['45', '45_'],
+          said: ['1', '123', 'complete 123', '45'],
+          probe: 'input input compositionend blur',
+          editor: [3, 'one-time-code', 'numeric'],
+        },
+      });
+    });
+});
 
 test('a control takes the policy of its Field and reports to it', async (t) => {
   const overrides = { [repository + FIELD_PROBE]: fieldProbe };

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
 import { compile, official, project } from './fixtures/flutter-parts.mjs';
-import { FIELD_PROBE, fieldProbe } from './fixtures/field-probe.mjs';
+import { FIELD_PROBE, fieldProbe, OTP_PROBE, otpProbe } from './fixtures/field-probe.mjs';
 
 test('the official Checkbox roots toggle, announce themselves and leave Enter alone in the SDK', async (t) => {
   const probe = '/virtual/press.proto.ts';
@@ -487,4 +487,80 @@ void main() {
     }),
     ['control reports edits and the lost focus']
   );
+});
+
+test('a one-time code is typed into one field and drawn by its slots on Flutter', (t) => {
+  const [probe, slot] = [FIELD_PROBE, OTP_PROBE].map((file) =>
+    path.resolve(import.meta.dirname, '../../..', file)
+  );
+  const files = compile(
+    [
+      ['FieldProbe', probe],
+      ['OtpRoot', official('base/input-otp/root')],
+      ['OtpControl', official('base/input-otp/control')],
+      ['OtpProbe', slot],
+    ],
+    { sources: { [probe]: fieldProbe, [slot]: otpProbe }, onWarning: () => {} }
+  );
+  const run = project(
+    t,
+    'one_time_code',
+    files,
+    `
+void main() {
+  testWidgets('a code', (tester) async {
+    final said = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FieldProbe(
+          child: Material(
+            child: OtpRoot(
+              length: 3,
+              onValueChange: (detail) => said.add(detail.value),
+              onCompleted: (detail) => said.add('complete \${detail.value}'),
+              child: const Column(
+                children: [
+                  OtpControl(),
+                  OtpProbe(),
+                  OtpProbe(index: 1),
+                  OtpProbe(index: 2),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    String drawn() => tester
+        .widgetList<Text>(find.descendant(of: find.byType(OtpProbe), matching: find.byType(Text)))
+        .map((text) => text.data)
+        .join();
+    final editor = find.byType(EditableText);
+    final field = tester.widget<EditableText>(editor);
+    expect(drawn(), '___');
+    field.focusNode.requestFocus();
+    await tester.pumpAndSettle();
+    expect(drawn(), '_*__');
+    for (final (text, kept, slots) in [('1a', '1', '1_*_'), ('123', '123', '123*')]) {
+      await tester.enterText(editor, text);
+      await tester.pumpAndSettle();
+      expect(field.controller.text, kept);
+      expect(drawn(), slots);
+    }
+    field.controller.selection = const TextSelection(baseOffset: 0, extentOffset: 2);
+    await tester.pumpAndSettle();
+    expect(drawn(), '1*2*3');
+    field.focusNode.unfocus();
+    await tester.pumpAndSettle();
+    expect(drawn(), '123');
+    expect(said, ['1', '123', 'complete 123']);
+  });
+}
+`,
+    {},
+    ["import 'package:flutter/material.dart' show Material, MaterialApp;"]
+  );
+  if (!run) return;
+  assert.deepEqual(run.mutant('.where(kept.contains)', ''), ['a code']);
 });
