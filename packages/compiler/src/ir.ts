@@ -62,6 +62,8 @@ export type DataType = WithSource &
     | { kind: 'admission'; shape: string }
     | { kind: 'text-list' }
     | { kind: 'number-list' }
+    /** Any value of a form: a text, a number, a boolean, a list of texts or of numbers, or null. */
+    | { kind: 'plain' }
     | { kind: 'nullable'; value: ValueType }
     | { kind: 'optional'; value: ValueType }
     | { kind: 'presence'; value: ValueType }
@@ -76,6 +78,17 @@ export const NUMBER_OPERATIONS = {
   parse: { takes: ['text', 'text'], gives: 'number' },
   canFormat: { takes: ['text'], gives: 'bool' },
 } as const;
+
+/** What the operations on a plain value give. */
+export const PLAIN_OPERATIONS = { isEmpty: 'bool', textLength: 'number' } as const;
+
+/** The kinds of value that a plain value can hold. */
+export function isPlainContent(types: readonly DataType[], type: ValueType): boolean {
+  const data = lookupDataType(types, type);
+  if (!data) return type === 'text' || type === 'number' || type === 'bool';
+  if (data.kind === 'nullable') return isPlainContent(types, data.value);
+  return ['text-literal', 'text-list', 'number-list', 'plain'].includes(data.kind);
+}
 
 /** The fields that a record value gives, each as an expression of its own. */
 export function recordFields(
@@ -122,6 +135,7 @@ export const LIST_OPERATIONS: Readonly<Record<string, ListOperation>> = {
   without: listOperation('text', 'list', 'list', 'item'),
   retain: listOperation('text', 'list', 'list', 'list'),
   withoutAll: listOperation('text', 'list', 'list', 'list'),
+  join: listOperation('text', 'item', 'list', 'item'),
   indexOf: listOperation('text', 'number', 'list', 'item'),
   children: listOperation('text', 'list', 'list', 'list', 'item'),
   ancestors: listOperation('text', 'list', 'list', 'list', 'item'),

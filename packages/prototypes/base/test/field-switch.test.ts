@@ -161,12 +161,14 @@ it('reports only accepted controlled truth, never a rejected proposed value', as
   expect(m.root.getExposes().checked.get()).toBe(true);
   expect(requests.map((x) => x.value)).toEqual([true]);
 });
-it('retains duplicate Field control rejection', async () => {
+it('a Field with two controls judges neither', async () => {
   const m = mount();
+  setElementProps(m.field, { required: true });
+  m.field.append(document.createElement(fieldSwitch.name));
   await flush();
-  expect(() => m.field.append(document.createElement(fieldSwitch.name))).toThrow(
-    /control|duplicate|ambiguous/i
-  );
+  const field = (m.field as any).getExposes();
+  expect(field.validate()).toBe(null);
+  expect(field.getValidity().status).toBe('unvalidated');
 });
 it('cancels existing directional preview on Field readOnly and restores the same drag owner', async () => {
   const m = mount();

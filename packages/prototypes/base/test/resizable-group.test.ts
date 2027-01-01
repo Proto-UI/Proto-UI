@@ -185,6 +185,7 @@ it.each([
 );
 it('controlled requests preserve owner truth, coalesce gestures and allow rejected retries', async () => {
   const g = await group(base, { sizes: [25, 35, 40] });
+  expect(g.api().requestSizes([50, 50])).toBe(false);
   g.api().requestResize(1, 50);
   g.api().requestResize(1, 50);
   expect(g.changes).toEqual([[25, 50, 25]]);

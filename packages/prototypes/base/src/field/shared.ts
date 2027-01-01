@@ -167,17 +167,22 @@ export type FieldControlSnapshot = {
   active: boolean;
 };
 
-/** What the control says. A 0.3 control answers a call; a 0.4 control shows states. */
+/** The states in which a control tells what it is. */
 export function readFieldControl(part: {
   getExpose(key: string): unknown;
 }): FieldControlSnapshot | null {
   const stateOf = <T>(name: string) => (part.getExpose(name) as { get?(): T } | null)?.get?.();
-  const read = part.getExpose('__fieldSnapshot');
-  if (typeof read === 'function') return read() as FieldControlSnapshot;
-  const facts = stateOf<FieldControlSnapshot>('__fieldSnapshot');
-  const value = stateOf<FieldValue>('__fieldValue');
-  if (!facts || value === undefined) return facts ?? null;
-  return { ...facts, value, initialValue: stateOf<FieldValue>('__fieldInitialValue') ?? null };
+  if (stateOf<boolean>('__fieldActive') === undefined) return null;
+  return {
+    value: stateOf<FieldValue>('__fieldValue') ?? null,
+    initialValue: stateOf<FieldValue>('__fieldInitialValue') ?? null,
+    focused: !!stateOf<boolean>('__fieldFocused'),
+    composing: !!stateOf<boolean>('__fieldComposing'),
+    disabled: !!stateOf<boolean>('__fieldOwnDisabled'),
+    readOnly: !!stateOf<boolean>('__fieldOwnReadOnly'),
+    required: !!stateOf<boolean>('__fieldOwnRequired'),
+    active: !!stateOf<boolean>('__fieldActive'),
+  };
 }
 
 export const FIELD_LABEL_PAIR = Object.freeze(AUTHORING_FIELD_LABEL_PAIR);

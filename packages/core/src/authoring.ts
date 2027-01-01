@@ -149,6 +149,7 @@ import type {
   DateFormatOptions,
   NumberFormatOptions,
   NumberOperations,
+  PlainValue,
   CallbackList,
   TextOperations,
   ListOperations,
@@ -189,6 +190,7 @@ export { equals } from './authoring-values.ts';
 export { createAnatomyFamily };
 export type {
   PartRequestResult,
+  PartState,
   Accessible,
   AccessibleAutocompleteValue,
   AccessibleCheckedValue,
@@ -298,6 +300,7 @@ export type {
   DateFormatOptions,
   NumberFormatOptions,
   NumberOperations,
+  PlainValue,
   CallbackList,
   TextOperations,
   ListOperations,
@@ -317,7 +320,7 @@ export {
   type TaskHandle,
   type Result,
 } from './authoring-task.ts';
-import { admitData } from './data-admission.ts';
+import { admitData, isEmptyPlain, plainTextLength } from './data-admission.ts';
 import { listAncestors, listChildren, listPreorder } from './list-hierarchy.ts';
 import { canFormatNumber, formatNumber, parseNumber } from './number-format.ts';
 import { listAt, listSum, listWith, listWithoutAt } from './list-position.ts';
@@ -327,7 +330,12 @@ export type { SvgFactories, SvgTemplateNode as SvgNode } from './spec/template';
 export type { OwnedDecorationTarget } from './spec/feedback/style';
 export type { Prototype } from './prototype';
 
-export const data: DataOperations = /* @__PURE__ */ Object.freeze({ admit: admitData });
+export const data: DataOperations = /* @__PURE__ */ Object.freeze({
+  admit: admitData,
+  of: (value: PlainValue) => value,
+  isEmpty: isEmptyPlain,
+  textLength: plainTextLength,
+});
 export const date: DateOperations = /* @__PURE__ */ Object.freeze({
   format(civilDate: string, locale: string, options: DateFormatOptions) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(civilDate)) return '';
@@ -396,6 +404,7 @@ export const list: ListOperations = /* @__PURE__ */ Object.freeze({
     const drop = new Set(blocked);
     return values.filter((value) => !drop.has(value));
   },
+  join: (values: readonly string[], separator: string) => values.join(separator),
   indexOf: (values: readonly string[], item: string) => values.indexOf(item),
   at: listAt as ListOperations['at'],
   with: listWith as ListOperations['with'],
@@ -971,13 +980,19 @@ function createAuthoringOwner(
     methodObservers = observers;
     try {
       const result = next();
-      if (result.status === 'committed') {
-        for (const signal of observers) {
-          if (!alive || generation !== viewGeneration) break;
+      if (result.status === 'disposed') return result;
+      // The change stands even when someone outside fails on it, and so do its own reactions.
+      const errors = result.status === 'effect-failed' ? [...result.errors] : [];
+      for (const signal of observers) {
+        if (!alive || generation !== viewGeneration) break;
+        try {
           observeDelivery(runSegment<[], void>(undefined, signal, []));
+        } catch (error) {
+          if (!errors.length) throw error;
+          errors.push(error);
         }
       }
-      return result;
+      return result.status === 'effect-failed' ? { ...result, errors } : result;
     } finally {
       methodObservers = outer;
     }
@@ -1389,7 +1404,16 @@ function createAuthoringOwner(
       notifications.push(() => {
         if (alive) effect();
       });
-    if (bridged) notifications.push(...effectItems);
+    const publishStates = () => {
+      for (const [index, projection] of projections.entries())
+        projection.publish(projected[index], initial, notifications);
+    };
+    // Whoever an effect calls reads what this part says now. A 0.3 subscriber of the Context may
+    // act at once, and its events must not overtake those of this change.
+    if (bridged) {
+      publishStates();
+      notifications.push(...effectItems);
+    }
     for (const [index, provider] of providers.entries()) {
       // An explicit replacement lasts until the reactive projection itself changes.
       const projection = provided[index];
@@ -1410,7 +1434,8 @@ function createAuthoringOwner(
         entry.current = next;
         notifyModules(() => {
           if (!unchanged(entry.current, next)) return;
-          if (generation !== viewGeneration) {
+          // A view that came back meanwhile has read its interrupted entries already.
+          if (generation !== viewGeneration && viewPhase !== 'mounted') {
             // 保留已计算的基线，避免卸载清理写入内部状态时重放旧视图的通知。
             entry.interrupted = true;
             return;
@@ -1422,8 +1447,7 @@ function createAuthoringOwner(
         });
       }
     }
-    for (const [index, projection] of projections.entries())
-      projection.publish(projected[index], initial, notifications);
+    if (!bridged) publishStates();
     if (!initial) geometry.schedule(needsRender, runtime, notifyModules);
     if (!bridged) notifications.push(...effectItems);
     return deliver(notifications, value);

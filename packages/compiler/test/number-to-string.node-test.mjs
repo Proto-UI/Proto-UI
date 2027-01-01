@@ -19,6 +19,7 @@ import { emitFlutter } from '../src/targets/flutter.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { listPosition, listPositionCases } from './fixtures/list-position.mjs';
+import { plainValue, plainValueCases } from './fixtures/plain-value.mjs';
 import { numberWords, numberWordsCases } from './fixtures/number-words.mjs';
 import { loadGenerated } from './fixtures/load-generated.mjs';
 
@@ -919,6 +920,22 @@ test('list operations by position report the same text on every Web target', asy
       typecheckNativeModule(code, target);
       const mounted = await mountCompiled(target, code, 'ListPosition', { zero: 0 });
       for (const [props, expected] of listPositionCases) {
+        await mounted.setProps(props);
+        assert.equal(mounted.rootEl().textContent, expected, JSON.stringify(props));
+      }
+      await mounted.dispose();
+    });
+});
+
+test('a value of every kind a form can hold reports the same text on every Web target', async (t) => {
+  const result = plainValue();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  for (const [target, emit] of Object.entries(WEB_EMITTERS))
+    await t.test(target, async () => {
+      const code = emit(result.component);
+      typecheckNativeModule(code, target);
+      const mounted = await mountCompiled(target, code, 'PlainValue', { zero: 0 });
+      for (const [props, expected] of plainValueCases) {
         await mounted.setProps(props);
         assert.equal(mounted.rootEl().textContent, expected, JSON.stringify(props));
       }

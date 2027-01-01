@@ -82,7 +82,7 @@ export type FieldRootExposes = {
   resolveValidation: ExposeMethod<(requestId: string, result: FieldValidationResult) => boolean>;
   cancelValidation: ExposeMethod<() => void>;
   resetValidation: ExposeMethod<() => void>;
-  focusControl: ExposeMethod<(options?: FocusRequestOptions) => boolean>;
+  focusControl: ExposeMethod<() => boolean>;
   validationRequest: ExposeEvent<FieldValidationRequest>;
   validityChange: ExposeEvent<FieldValiditySnapshot>;
 };

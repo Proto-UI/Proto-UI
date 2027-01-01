@@ -273,8 +273,7 @@ it.each(['number-field', 'input-otp'])(
     expect(form.getExposes().requestReset()).toBe(true);
     await flush();
     expect(editor(control).value).toBe(component === 'number-field' ? '2' : '12');
-    const own = control.getExposes().__fieldSnapshot;
-    expect((typeof own === 'function' ? own() : own.get()).composing).toBe(false);
+    expect(control.getExposes().__fieldComposing.get()).toBe(false);
   }
 );
 it('Number increment requests trigger Field onChange validation of the canonical number', async () => {

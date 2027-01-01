@@ -530,6 +530,8 @@ function formatCivilDate(args: readonly ts.Expression[]): ts.Expression {
 const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Expression> = {
   'date.format': formatCivilDate,
   'value.null': () => f.createNull(),
+  'data.none': () => f.createNull(),
+  'data.of': ([value]) => value!,
   'value.coalesce': ([value, fallback]) =>
     f.createBinaryExpression(value!, ts.SyntaxKind.QuestionQuestionToken, fallback!),
   'clock.now': () => call(member(identifier('performance'), 'now')),
@@ -648,10 +650,13 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
     f.createArrayLiteralExpression([f.createSpreadElement(left!), f.createSpreadElement(right!)]),
   'list.retain': filterTextList(true),
   'list.withoutAll': filterTextList(false),
+  'list.join': ([values, separator]) => call(member(values!, 'join'), [separator!]),
   'list.indexOf': ([values, item]) => call(member(values!, 'indexOf'), [item!]),
 };
 /** Operations that call a function of `support/values`. */
 export const OPERATION_SUPPORT: Readonly<Record<string, string>> = {
+  'data.isEmpty': 'isEmptyPlain',
+  'data.textLength': 'plainTextLength',
   'number.format': 'formatNumber',
   'number.parse': 'parseNumber',
   'number.canFormat': 'canFormatNumber',

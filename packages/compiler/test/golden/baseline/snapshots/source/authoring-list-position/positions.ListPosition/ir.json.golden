@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
     "start": 621,
-    "end": 2010
+    "end": 2057
   },
   "props": [
     {
@@ -554,7 +554,7 @@
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
           "start": 1052,
-          "end": 1898
+          "end": 1945
         }
       },
       "phase": "pure",
@@ -773,203 +773,245 @@
                                       "kind": "bin",
                                       "op": "concat",
                                       "left": {
-                                        "kind": "capOp",
-                                        "cap": "text",
-                                        "op": "fromNumber",
-                                        "args": [
-                                          {
+                                        "kind": "bin",
+                                        "op": "concat",
+                                        "left": {
+                                          "kind": "bin",
+                                          "op": "concat",
+                                          "left": {
                                             "kind": "capOp",
-                                            "cap": "list",
-                                            "op": "at",
+                                            "cap": "text",
+                                            "op": "fromNumber",
                                             "args": [
                                               {
-                                                "kind": "ref",
-                                                "id": "v_values:2"
-                                              },
-                                              {
-                                                "kind": "ref",
-                                                "id": "v_index:6"
-                                              },
-                                              {
-                                                "kind": "lit",
-                                                "value": {
-                                                  "kind": "number",
-                                                  "bits": "4022000000000000"
+                                                "kind": "capOp",
+                                                "cap": "list",
+                                                "op": "at",
+                                                "args": [
+                                                  {
+                                                    "kind": "ref",
+                                                    "id": "v_values:2"
+                                                  },
+                                                  {
+                                                    "kind": "ref",
+                                                    "id": "v_index:6"
+                                                  },
+                                                  {
+                                                    "kind": "lit",
+                                                    "value": {
+                                                      "kind": "number",
+                                                      "bits": "4022000000000000"
+                                                    }
+                                                  }
+                                                ],
+                                                "source": {
+                                                  "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
+                                                  "start": 1396,
+                                                  "end": 1421
                                                 }
                                               }
                                             ],
                                             "source": {
                                               "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-                                              "start": 1396,
-                                              "end": 1421
+                                              "start": 1380,
+                                              "end": 1422
+                                            }
+                                          },
+                                          "right": {
+                                            "kind": "lit",
+                                            "value": {
+                                              "kind": "text",
+                                              "value": " "
                                             }
                                           }
-                                        ],
-                                        "source": {
-                                          "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-                                          "start": 1380,
-                                          "end": 1422
+                                        },
+                                        "right": {
+                                          "kind": "capOp",
+                                          "cap": "list",
+                                          "op": "at",
+                                          "args": [
+                                            {
+                                              "kind": "ref",
+                                              "id": "v_labels:3"
+                                            },
+                                            {
+                                              "kind": "ref",
+                                              "id": "v_index:6"
+                                            },
+                                            {
+                                              "kind": "lit",
+                                              "value": {
+                                                "kind": "text",
+                                                "value": "none"
+                                              }
+                                            }
+                                          ],
+                                          "source": {
+                                            "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
+                                            "start": 1431,
+                                            "end": 1461
+                                          }
                                         }
                                       },
                                       "right": {
                                         "kind": "lit",
                                         "value": {
                                           "kind": "text",
-                                          "value": " "
+                                          "value": " with "
                                         }
                                       }
                                     },
                                     "right": {
-                                      "kind": "capOp",
-                                      "cap": "list",
-                                      "op": "at",
+                                      "kind": "call",
+                                      "fn": "fn_numbers:7",
                                       "args": [
                                         {
-                                          "kind": "ref",
-                                          "id": "v_labels:3"
-                                        },
-                                        {
-                                          "kind": "ref",
-                                          "id": "v_index:6"
-                                        },
-                                        {
-                                          "kind": "lit",
-                                          "value": {
-                                            "kind": "text",
-                                            "value": "none"
+                                          "kind": "capOp",
+                                          "cap": "list",
+                                          "op": "with",
+                                          "args": [
+                                            {
+                                              "kind": "ref",
+                                              "id": "v_values:2"
+                                            },
+                                            {
+                                              "kind": "ref",
+                                              "id": "v_index:6"
+                                            },
+                                            {
+                                              "kind": "lit",
+                                              "value": {
+                                                "kind": "number",
+                                                "bits": "401c000000000000"
+                                              }
+                                            }
+                                          ],
+                                          "source": {
+                                            "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
+                                            "start": 1491,
+                                            "end": 1518
                                           }
                                         }
-                                      ],
-                                      "source": {
-                                        "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-                                        "start": 1431,
-                                        "end": 1461
-                                      }
+                                      ]
                                     }
                                   },
                                   "right": {
-                                    "kind": "lit",
-                                    "value": {
-                                      "kind": "text",
-                                      "value": " with "
-                                    }
+                                    "kind": "call",
+                                    "fn": "fn_names:8",
+                                    "args": [
+                                      {
+                                        "kind": "capOp",
+                                        "cap": "list",
+                                        "op": "with",
+                                        "args": [
+                                          {
+                                            "kind": "ref",
+                                            "id": "v_labels:3"
+                                          },
+                                          {
+                                            "kind": "ref",
+                                            "id": "v_index:6"
+                                          },
+                                          {
+                                            "kind": "lit",
+                                            "value": {
+                                              "kind": "text",
+                                              "value": "z"
+                                            }
+                                          }
+                                        ],
+                                        "source": {
+                                          "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
+                                          "start": 1528,
+                                          "end": 1557
+                                        }
+                                      }
+                                    ]
                                   }
                                 },
                                 "right": {
-                                  "kind": "call",
-                                  "fn": "fn_numbers:7",
-                                  "args": [
-                                    {
-                                      "kind": "capOp",
-                                      "cap": "list",
-                                      "op": "with",
-                                      "args": [
-                                        {
-                                          "kind": "ref",
-                                          "id": "v_values:2"
-                                        },
-                                        {
-                                          "kind": "ref",
-                                          "id": "v_index:6"
-                                        },
-                                        {
-                                          "kind": "lit",
-                                          "value": {
-                                            "kind": "number",
-                                            "bits": "401c000000000000"
-                                          }
-                                        }
-                                      ],
-                                      "source": {
-                                        "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-                                        "start": 1491,
-                                        "end": 1518
-                                      }
-                                    }
-                                  ]
+                                  "kind": "lit",
+                                  "value": {
+                                    "kind": "text",
+                                    "value": " without "
+                                  }
                                 }
                               },
                               "right": {
                                 "kind": "call",
-                                "fn": "fn_names:8",
+                                "fn": "fn_numbers:7",
                                 "args": [
                                   {
                                     "kind": "capOp",
                                     "cap": "list",
-                                    "op": "with",
+                                    "op": "withoutAt",
                                     "args": [
                                       {
                                         "kind": "ref",
-                                        "id": "v_labels:3"
+                                        "id": "v_values:2"
                                       },
                                       {
                                         "kind": "ref",
                                         "id": "v_index:6"
-                                      },
-                                      {
-                                        "kind": "lit",
-                                        "value": {
-                                          "kind": "text",
-                                          "value": "z"
-                                        }
                                       }
                                     ],
                                     "source": {
                                       "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-                                      "start": 1528,
-                                      "end": 1557
+                                      "start": 1591,
+                                      "end": 1620
                                     }
                                   }
                                 ]
                               }
                             },
                             "right": {
-                              "kind": "lit",
-                              "value": {
-                                "kind": "text",
-                                "value": " without "
-                              }
+                              "kind": "call",
+                              "fn": "fn_names:8",
+                              "args": [
+                                {
+                                  "kind": "capOp",
+                                  "cap": "list",
+                                  "op": "withoutAt",
+                                  "args": [
+                                    {
+                                      "kind": "ref",
+                                      "id": "v_labels:3"
+                                    },
+                                    {
+                                      "kind": "ref",
+                                      "id": "v_index:6"
+                                    }
+                                  ],
+                                  "source": {
+                                    "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
+                                    "start": 1630,
+                                    "end": 1659
+                                  }
+                                }
+                              ]
                             }
                           },
                           "right": {
-                            "kind": "call",
-                            "fn": "fn_numbers:7",
-                            "args": [
-                              {
-                                "kind": "capOp",
-                                "cap": "list",
-                                "op": "withoutAt",
-                                "args": [
-                                  {
-                                    "kind": "ref",
-                                    "id": "v_values:2"
-                                  },
-                                  {
-                                    "kind": "ref",
-                                    "id": "v_index:6"
-                                  }
-                                ],
-                                "source": {
-                                  "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-                                  "start": 1591,
-                                  "end": 1620
-                                }
-                              }
-                            ]
+                            "kind": "lit",
+                            "value": {
+                              "kind": "text",
+                              "value": " sum "
+                            }
                           }
                         },
                         "right": {
-                          "kind": "call",
-                          "fn": "fn_names:8",
+                          "kind": "capOp",
+                          "cap": "text",
+                          "op": "fromNumber",
                           "args": [
                             {
                               "kind": "capOp",
                               "cap": "list",
-                              "op": "withoutAt",
+                              "op": "sum",
                               "args": [
                                 {
                                   "kind": "ref",
-                                  "id": "v_labels:3"
+                                  "id": "v_values:2"
                                 },
                                 {
                                   "kind": "ref",
@@ -978,177 +1020,173 @@
                               ],
                               "source": {
                                 "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-                                "start": 1630,
-                                "end": 1659
+                                "start": 1697,
+                                "end": 1720
                               }
                             }
-                          ]
+                          ],
+                          "source": {
+                            "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
+                            "start": 1681,
+                            "end": 1721
+                          }
                         }
                       },
                       "right": {
                         "kind": "lit",
                         "value": {
                           "kind": "text",
-                          "value": " sum "
+                          "value": " take "
                         }
                       }
                     },
                     "right": {
-                      "kind": "capOp",
-                      "cap": "text",
-                      "op": "fromNumber",
+                      "kind": "call",
+                      "fn": "fn_numbers:7",
                       "args": [
                         {
                           "kind": "capOp",
                           "cap": "list",
-                          "op": "sum",
+                          "op": "append",
                           "args": [
                             {
-                              "kind": "ref",
-                              "id": "v_values:2"
+                              "kind": "capOp",
+                              "cap": "list",
+                              "op": "take",
+                              "args": [
+                                {
+                                  "kind": "ref",
+                                  "id": "v_values:2"
+                                },
+                                {
+                                  "kind": "ref",
+                                  "id": "v_index:6"
+                                }
+                              ],
+                              "source": {
+                                "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
+                                "start": 1763,
+                                "end": 1787
+                              }
                             },
                             {
-                              "kind": "ref",
-                              "id": "v_index:6"
+                              "kind": "lit",
+                              "value": {
+                                "kind": "number",
+                                "bits": "4020000000000000"
+                              }
                             }
                           ],
                           "source": {
                             "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-                            "start": 1697,
-                            "end": 1720
+                            "start": 1751,
+                            "end": 1791
                           }
                         }
-                      ],
-                      "source": {
-                        "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-                        "start": 1681,
-                        "end": 1721
-                      }
+                      ]
                     }
                   },
                   "right": {
                     "kind": "lit",
                     "value": {
                       "kind": "text",
-                      "value": " take "
+                      "value": " twice "
                     }
                   }
                 },
                 "right": {
-                  "kind": "call",
-                  "fn": "fn_numbers:7",
+                  "kind": "capOp",
+                  "cap": "text",
+                  "op": "fromNumber",
                   "args": [
                     {
                       "kind": "capOp",
                       "cap": "list",
-                      "op": "append",
+                      "op": "length",
                       "args": [
                         {
                           "kind": "capOp",
                           "cap": "list",
-                          "op": "take",
+                          "op": "concat",
                           "args": [
                             {
                               "kind": "ref",
                               "id": "v_values:2"
                             },
                             {
-                              "kind": "ref",
-                              "id": "v_index:6"
+                              "kind": "capOp",
+                              "cap": "list",
+                              "op": "copy",
+                              "args": [
+                                {
+                                  "kind": "ref",
+                                  "id": "v_values:2"
+                                }
+                              ],
+                              "source": {
+                                "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
+                                "start": 1863,
+                                "end": 1880
+                              }
                             }
                           ],
                           "source": {
                             "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-                            "start": 1763,
-                            "end": 1787
-                          }
-                        },
-                        {
-                          "kind": "lit",
-                          "value": {
-                            "kind": "number",
-                            "bits": "4020000000000000"
+                            "start": 1843,
+                            "end": 1881
                           }
                         }
                       ],
                       "source": {
                         "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-                        "start": 1751,
-                        "end": 1791
+                        "start": 1831,
+                        "end": 1882
                       }
                     }
-                  ]
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
+                    "start": 1815,
+                    "end": 1883
+                  }
                 }
               },
               "right": {
                 "kind": "lit",
                 "value": {
                   "kind": "text",
-                  "value": " twice "
+                  "value": " joined "
                 }
               }
             },
             "right": {
               "kind": "capOp",
-              "cap": "text",
-              "op": "fromNumber",
+              "cap": "list",
+              "op": "join",
               "args": [
                 {
-                  "kind": "capOp",
-                  "cap": "list",
-                  "op": "length",
-                  "args": [
-                    {
-                      "kind": "capOp",
-                      "cap": "list",
-                      "op": "concat",
-                      "args": [
-                        {
-                          "kind": "ref",
-                          "id": "v_values:2"
-                        },
-                        {
-                          "kind": "capOp",
-                          "cap": "list",
-                          "op": "copy",
-                          "args": [
-                            {
-                              "kind": "ref",
-                              "id": "v_values:2"
-                            }
-                          ],
-                          "source": {
-                            "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-                            "start": 1863,
-                            "end": 1880
-                          }
-                        }
-                      ],
-                      "source": {
-                        "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-                        "start": 1843,
-                        "end": 1881
-                      }
-                    }
-                  ],
-                  "source": {
-                    "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-                    "start": 1831,
-                    "end": 1882
+                  "kind": "ref",
+                  "id": "v_labels:3"
+                },
+                {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": ", "
                   }
                 }
               ],
               "source": {
                 "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-                "start": 1815,
-                "end": 1883
+                "start": 1907,
+                "end": 1930
               }
             }
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
             "start": 1363,
-            "end": 1892
+            "end": 1939
           }
         }
       ],
@@ -1167,8 +1205,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-          "start": 1983,
-          "end": 1999
+          "start": 2030,
+          "end": 2046
         }
       },
       "phase": "pure",
@@ -1182,8 +1220,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-            "start": 1983,
-            "end": 1999
+            "start": 2030,
+            "end": 2046
           }
         }
       ],
@@ -1210,15 +1248,15 @@
         "value": "text:9",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-          "start": 1983,
-          "end": 1999
+          "start": 2030,
+          "end": 2046
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-list-position/positions.proto.ts.txt",
-      "start": 1962,
-      "end": 2001
+      "start": 2009,
+      "end": 2048
     }
   },
   "types": [

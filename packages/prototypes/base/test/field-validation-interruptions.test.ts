@@ -73,6 +73,26 @@ describe('Field validation interruptions (draft C-FIELD-0001)', () => {
     }
   );
 
+  it.each(['compositionStart', 'valueChange'])(
+    'takes no answer that a listener of %s gives to an older question',
+    async (name) => {
+      const f = await mount();
+      const old = f.api.validate();
+      const answers: boolean[] = [];
+      f.control.addEventListener(name, () =>
+        answers.push(f.api.resolveValidation(old, { invalid: true }))
+      );
+      if (name === 'compositionStart') compose(f.editor, 'compositionstart');
+      else {
+        f.editor.value = 'other';
+        f.editor.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      }
+      await flush();
+      expect(answers).toEqual([false]);
+      expect(f.api.getValidity().invalid).toBe(false);
+    }
+  );
+
   it.each(['defaultInvalid', 'defaultErrors'] as const)(
     'preserves a pending lease across a %s-only update',
     async (key) => {
@@ -164,93 +184,6 @@ describe('Field policy termination boundaries', () => {
       expect(next.requestId).not.toBe(old);
       expect(f.api.resolveValidation(old, { invalid: true })).toBe(false);
       expect(f.api.resolveValidation(next.requestId, { invalid: false })).toBe(true);
-    }
-  );
-
-  let sequence = 0;
-  it.each(['readOnly', 'disabled'] as const)(
-    'generic %s reports retire only a valid composition-end fact',
-    async (policy) => {
-      const root = document.createElement(fieldRoot.name) as any;
-      const props = { externalValidation: true, validationMode: 'onChange' };
-      setElementProps(root, props);
-      const proto = definePrototype({
-        name: `field-interruption-generic-${++sequence}`,
-        setup() {
-          asFieldControl();
-        },
-      });
-      AdaptToWebComponent(proto);
-      const control = document.createElement(proto.name) as any;
-      root.append(control);
-      const requests: any[] = [];
-      root.addEventListener('validationRequest', (event: CustomEvent) =>
-        requests.push(event.detail)
-      );
-      document.body.append(root);
-      await flush();
-      const api = root.getExposes();
-      const bridge = control.getExposes();
-      expect(
-        bridge.reportField({
-          value: 'canonical',
-          initialValue: 'baseline',
-          focused: true,
-          composing: true,
-        })
-      ).toBe(true);
-      setElementProps(root, { ...props, [policy]: true });
-      await flush();
-      const before = bridge.__fieldSnapshot();
-      // Whole-payload normalization precedes even lifecycle retirement.
-      expect(
-        bridge.reportField({ value: Infinity, composing: false, reason: 'compositionend' })
-      ).toBe(false);
-      expect(
-        bridge.reportField({
-          value: 'candidate',
-          initialValue: Array(1),
-          composing: false,
-          reason: 'compositionend',
-        })
-      ).toBe(false);
-      expect(bridge.__fieldSnapshot()).toEqual(before);
-      for (const reason of ['input', 'change']) {
-        expect(bridge.reportField({ value: 'candidate', composing: false, reason })).toBe(false);
-        expect(bridge.__fieldSnapshot()).toEqual(before);
-      }
-      expect(
-        bridge.reportField({ value: 'candidate', composing: true, reason: 'compositionend' })
-      ).toBe(false);
-      expect(bridge.__fieldSnapshot()).toEqual(before);
-      expect(
-        bridge.reportField({
-          value: 'candidate',
-          initialValue: 'new baseline',
-          focused: false,
-          composing: false,
-          reason: 'compositionend',
-        })
-      ).toBe(false);
-      expect(bridge.__fieldSnapshot()).toEqual({ ...before, composing: false });
-      expect(requests).toHaveLength(0);
-      const id = api.validate();
-      if (policy === 'readOnly') {
-        expect(id).not.toBeNull();
-        expect(requests.at(-1).value).toBe('canonical');
-        expect(
-          bridge.reportField({
-            value: 'second candidate',
-            composing: false,
-            reason: 'compositionend',
-          })
-        ).toBe(false);
-        expect(api.pending.get()).toBe(true);
-        expect(api.resolveValidation(id, { invalid: false })).toBe(true);
-      } else expect(id).toBeNull();
-      setElementProps(root, props);
-      await flush();
-      expect(api.validate()).not.toBeNull();
     }
   );
 });

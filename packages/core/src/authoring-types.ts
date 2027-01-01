@@ -81,7 +81,15 @@ export type DataShape =
   | { readonly plain: DataFields }
   | { readonly oneOf: readonly DataShape[] }
   | { readonly enum: readonly string[] };
+/** Any value of a form. */
+export type PlainValue = string | number | boolean | readonly string[] | readonly number[] | null;
 export interface DataOperations {
+  /** Lets a value of one kind stand where any value of a form may stand. */
+  of(value: PlainValue): PlainValue;
+  /** Whether nothing was given: null, false, an empty text or an empty list. */
+  isEmpty(value: PlainValue): boolean;
+  /** The UTF-16 length of a text, and -1 of any other value. */
+  textLength(value: PlainValue): number;
   admit<T = unknown>(value: unknown, shape: DataShape): T | undefined;
 }
 export type DateFormatOptions = Readonly<{
@@ -164,6 +172,7 @@ export interface ListOperations {
   concat(left: readonly number[], right: readonly number[]): number[];
   retain(values: readonly string[], allowed: readonly string[]): string[];
   withoutAll(values: readonly string[], blocked: readonly string[]): string[];
+  join(values: readonly string[], separator: string): string;
   /** -1 when the list does not hold the item. */
   indexOf(values: readonly string[], item: string): number;
   /** The hierarchy operations take `parents[i]` as the parent of `keys[i]`, '' at the top level. */
@@ -222,13 +231,16 @@ export type EventHandle<T> = TypedHandle<'event', Invariant<T>>;
 
 type Scalar = { string: string; number: number; boolean: boolean };
 export type PartScalar = keyof Scalar;
+/** What a part shows another part: a scalar, or as `data` any value of a form. */
+export type PartState = PartScalar | 'data';
+type StateValue = Scalar & { data: PlainValue };
 export type PartRequestResult<T extends Scalar[PartScalar]> = Readonly<
   { kind: 'ok'; value: T } | { kind: 'invalid' } | { kind: 'cancelled' }
 >;
 export type PartRequest = { params: readonly PartScalar[]; result: PartScalar };
 export type PartRole = {
   requests?: Record<string, PartRequest>;
-  states?: Record<string, PartScalar>;
+  states?: Record<string, PartState>;
   actions?: Record<string, readonly PartScalar[]>;
   focusSelf?: true;
 };
@@ -251,7 +263,7 @@ export type AnatomyFamilySpec<R extends PartRoles> = Readonly<{
 type RoleStates<R extends PartRole> = R['states'] & {};
 type RoleRequests<R extends PartRole> = R['requests'] & {};
 type RoleActions<R extends PartRole> = R['actions'] & {};
-type RoleStateKeysOf<R extends PartRole, S extends PartScalar> = {
+type RoleStateKeysOf<R extends PartRole, S extends PartState> = {
   [K in keyof RoleStates<R> & string]: RoleStates<R>[K] extends S ? K : never;
 }[keyof RoleStates<R> & string];
 type PartArgs<A extends readonly PartScalar[]> = { -readonly [I in keyof A]: Scalar[A[I]] };
@@ -271,7 +283,7 @@ export type TableCoordinates = Readonly<{
 
 export interface PartView<R extends PartRole> {
   id(): string;
-  get<K extends keyof RoleStates<R> & string>(name: K): Scalar[RoleStates<R>[K]];
+  get<K extends keyof RoleStates<R> & string>(name: K): StateValue[RoleStates<R>[K]];
   /** Bridge to a legacy exposed handle. Prefer typed role states, actions and requests. */
   getExpose<T = unknown>(name: string): T | undefined;
   request<K extends keyof RoleRequests<R> & string>(
@@ -294,16 +306,16 @@ export interface OrderedParts<R extends PartRole> {
   at(index: number): PartView<R>;
   where<K extends keyof RoleStates<R> & string>(
     state: K,
-    value: Scalar[RoleStates<R>[K]]
+    value: StateValue[RoleStates<R>[K]]
   ): OrderedParts<R>;
   whereIn<K extends RoleStateKeysOf<R, 'string'>>(
     state: K,
-    values: readonly Scalar[RoleStates<R>[K]][]
+    values: readonly StateValue[RoleStates<R>[K]][]
   ): OrderedParts<R>;
   values<K extends RoleStateKeysOf<R, 'string'>>(state: K): readonly string[];
   indexOfState<K extends keyof RoleStates<R> & string>(
     state: K,
-    value: Scalar[RoleStates<R>[K]]
+    value: StateValue[RoleStates<R>[K]]
   ): number;
   indexOfId(id: string): number;
   step(fromIndex: number, delta: number, wrap?: boolean): number;

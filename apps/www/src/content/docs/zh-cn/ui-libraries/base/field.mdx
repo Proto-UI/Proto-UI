@@ -38,7 +38,7 @@ Base Field 将单个表单控件与标签（`Label`）、帮助说明（`Descrip
 
 每个 `Root` 内包含一个 `Control`，以及可选的 `Label`、`Description`、`Error` 和任意个 `Validity`（嵌套的 `Root` 各自独立）：
 
-- **`Root`**：统一管理字段校验状态（`invalid`、`pending`、`dirty`、`touched`、`filled`、`focused`、`disabled`、`readOnly`、`required`），并暴露 `validate(reason?)`、`resolveValidation(requestId, result)`、`cancelValidation()`、`resetValidation()`、`focusControl(options?)` 和 `getValidity()`。
+- **`Root`**：统一管理字段校验状态（`invalid`、`pending`、`dirty`、`touched`、`filled`、`focused`、`disabled`、`readOnly`、`required`），并暴露 `validate(reason?)`、`resolveValidation(requestId, result)`、`cancelValidation()`、`resetValidation()`、`focusControl()` 和 `getValidity()`。
 - **`Control`**：默认提供单行文本输入，也可通过 `asFieldControl` 将自定义控件（如复选框、单选组等）接入字段校验与标签聚焦。
 - **`Label`**：自动为控件提供 `aria-labelledby`，并在 `activation={true}`（默认）时点击聚焦对应控件。
 - **`Description`**：被动帮助说明文本，自动关联 `aria-describedby`。

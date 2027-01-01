@@ -1,5 +1,5 @@
 import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { asFieldRoot } from '../field/root.proto';
+import { asFieldRoot } from '../field/index';
 import { FIELD_CONTEXT, FIELD_FAMILY, copyFieldValue, readFieldControl } from '../field/shared';
 import { FORM_FAMILY, FORM_CONTEXT } from './shared';
 import { formMethod } from './method';

@@ -122,7 +122,15 @@ export const asSliderValuesRoot: AsHook<SliderValuesRootHookResult> =
       const uncommitted = def.state.define<boolean>('uncommitted', { initialize: () => false });
 
       const focused = def.state.define<boolean>('groupFocused', { initialize: () => false });
+      // Every Thumb of a disabled group is disabled.
+      const focusSelf = def.action('focusSelf', (run) => {
+        const thumbs = run.anatomy.order
+          .partsOf(SLIDER_VALUES_FAMILY, 'thumb')
+          .where('disabled', false);
+        if (thumbs.length > 0) thumbs.at(0).focusSelf();
+      });
       const field = setupFieldControl<number[]>(def, {
+        focus: focusSelf,
         value: values,
         initialValue: initial,
         focused,
@@ -509,13 +517,6 @@ export const asSliderValuesRoot: AsHook<SliderValuesRootHookResult> =
           if (run.get(mounted)) run.start(readFocusLater);
         })
       );
-      const focusSelf = def.action<[], void>('focusSelf', (run) => {
-        if (run.get(field.disabled)) return;
-        const thumbs = run.anatomy.order
-          .partsOf(SLIDER_VALUES_FAMILY, 'thumb')
-          .where('disabled', false);
-        if (thumbs.length > 0) thumbs.at(0).focusSelf();
-      });
       def.expose.action('focusSelf', focusSelf);
       asControlLabel().target(focusSelf, FIELD_LABEL_PAIR);
       def.anatomy.subscribeParts(

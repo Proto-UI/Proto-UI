@@ -30,7 +30,6 @@ sources:
   - path: packages/prototypes/base/src/slider/authoring.ts
   - path: packages/prototypes/base/src/slider/part.ts
   - path: packages/prototypes/base/src/slider/types.ts
-  - path: packages/prototypes/base/src/slider/shared.ts
 revisions:
   - version: 0.3.0-alpha.1
     change: revised

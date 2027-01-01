@@ -583,6 +583,19 @@
       "deletable": false,
       "requiresBrowser": false,
       "generatorInput": false,
+      "id": "compiler-authoring-plain-value-fixture",
+      "pathPrefixes": [
+        "packages/compiler/test/fixtures/authoring-plain-value/",
+        "packages/compiler/test/fixtures/plain-value.mjs"
+      ],
+      "behavior": "Authored source program fixture (values.proto.ts.txt) with TypeScript project config that makes, compares and reads a value of every kind a form can hold, and its shared cases, which the Web, GPUI and Flutter tests of the Compiler run."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
       "id": "compiler-authoring-literal-fixture",
       "pathPrefixes": ["packages/compiler/test/fixtures/authoring-literal/"],
       "behavior": "Authored source program fixture (tone.proto.ts.txt) with TypeScript project config exercising literal attribute and tone value preservation, consumed by compiler node tests and enrolled in golden baseline coverage."

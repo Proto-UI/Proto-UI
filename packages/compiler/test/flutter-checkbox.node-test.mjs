@@ -489,6 +489,91 @@ void main() {
   );
 });
 
+test('a Field judges its control when it is left and waits for the application on Flutter', (t) => {
+  const files = compile(
+    [
+      ['FieldRoot', official('base/field/root')],
+      ['FieldControl', official('base/field/control')],
+      ['FieldError', official('base/field/error')],
+    ],
+    { onWarning: () => {} }
+  );
+  const result = files['fieldroot.dart'].match(/bool> resolveValidation\([^,]+,\s+(\w+) /)[1];
+  const run = project(
+    t,
+    'field_root',
+    files,
+    `
+void main() {
+  testWidgets('a field is judged when it is left', (tester) async {
+    final key = GlobalKey<FieldRootState>();
+    final said = <String>[];
+    var request = '';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FieldRoot(
+          key: key,
+          required: true,
+          minLength: 2,
+          externalValidation: true,
+          onValidationRequest: (event) {
+            request = event.requestId;
+            said.add('ask \${event.value} \${event.reason}');
+          },
+          onValidityChange: (event) => said.add('\${event.status} \${event.flags.join()}'),
+          child: const Material(
+            child: Column(
+              children: [FieldControl(defaultValue: ''), FieldError()],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(said, isEmpty);
+    final field = key.currentState!.handle;
+    final editor = find.byType(EditableText);
+    Future<List<String>> leave(String text) async {
+      expect(field.focusControl().outcome?.value, isTrue);
+      await tester.pumpAndSettle();
+      await tester.enterText(editor, text);
+      await tester.pumpAndSettle();
+      tester.widget<EditableText>(editor).focusNode.unfocus();
+      await tester.pumpAndSettle();
+      final heard = [...said];
+      said.clear();
+      return heard;
+    }
+
+    expect(await leave(''), ['invalid valueMissing']);
+    expect(find.text('This field is required.'), findsOneWidget);
+    expect(await leave('a'), ['invalid tooShort']);
+    expect(await leave('ab'), ['ask ab blur']);
+    expect(find.text('This field is required.'), findsNothing);
+    final answer = ${result}(invalid: true, errors: const ['Taken']);
+    expect(field.resolveValidation('another', answer).outcome?.value, isFalse);
+    expect(field.resolveValidation(request, answer).outcome?.value, isTrue);
+    await tester.pumpAndSettle();
+    expect(said, ['invalid customError']);
+    expect(find.text('Taken'), findsOneWidget);
+    field.resetValidation();
+    await tester.pumpAndSettle();
+    expect(find.text('Taken'), findsNothing);
+  });
+}
+`,
+    {},
+    ["import 'package:flutter/material.dart' show Material, MaterialApp;"]
+  );
+  if (!run) return;
+  assert.deepEqual(
+    run.failing({
+      'fieldroot.dart': files['fieldroot.dart'].replaceAll("== 'blur'", "== 'left'"),
+    }),
+    ['a field is judged when it is left']
+  );
+});
+
 test('a one-time code is typed into one field and drawn by its slots on Flutter', (t) => {
   const [probe, slot] = [FIELD_PROBE, OTP_PROBE].map((file) =>
     path.resolve(import.meta.dirname, '../../..', file)

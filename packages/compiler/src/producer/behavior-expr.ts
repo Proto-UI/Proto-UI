@@ -3,11 +3,17 @@
  */
 import ts from 'typescript';
 import { staticDataShape } from './data-shape.ts';
-import { internAdmission } from './types-and-decls.ts';
+import { internAdmission, internPlain } from './types-and-decls.ts';
 import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
 import { contextLocation, isActionContext } from './action-context.ts';
 import { isCanonicalTsPath, PRELUDE_PATH, staticPropertyName, unwrap } from '../frontend.ts';
-import { LIST_OPERATIONS, NUMBER_OPERATIONS, listItemType, lookupDataType } from '../ir.ts';
+import {
+  LIST_OPERATIONS,
+  NUMBER_OPERATIONS,
+  PLAIN_OPERATIONS,
+  listItemType,
+  lookupDataType,
+} from '../ir.ts';
 import type * as IR from '../ir.ts';
 import {
   BIN_OPS,
@@ -630,6 +636,30 @@ function lowerCallExpr(
         [input.expr, host.litOf(shape)!.expr],
         internAdmission(host, shape, host.spanOf(expr))
       );
+    }
+    if (host.authName(recv) === 'data' && method === 'of') {
+      checkArguments(expr, 1);
+      const plain = internPlain(host, host.spanOf(expr));
+      const given = unwrap(expr.arguments[0]!);
+      const value = given.kind === ts.SyntaxKind.NullKeyword ? undefined : lowerExpr(env, given);
+      if (value?.type === plain) return value;
+      return env.typed(
+        {
+          kind: 'capOp',
+          cap: 'data',
+          op: value ? 'of' : 'none',
+          type: plain,
+          args: value ? [value.expr] : [],
+          source: host.spanOf(expr),
+        },
+        plain
+      );
+    }
+    if (host.authName(recv) === 'data' && Object.hasOwn(PLAIN_OPERATIONS, method)) {
+      checkArguments(expr, 1);
+      const value = lowerExpr(env, expr.arguments[0]!);
+      const gives = PLAIN_OPERATIONS[method as keyof typeof PLAIN_OPERATIONS];
+      return capExpr(env, expr, 'data', method, [value.expr], gives);
     }
     if (host.authName(recv) === 'date' && method === 'format') {
       checkArguments(expr, 3);

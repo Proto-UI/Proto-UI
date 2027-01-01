@@ -25,7 +25,7 @@ function report(values_2: Data0, labels_2: Data1, index_2: number, zero_2: numbe
     const zero_3 = zero_2;
     const kind_3 = kind_2;
     const index_3 = kind_3 === "nan" ? zero_3 / zero_3 : kind_3 === "negative" ? -index_2 : index_2;
-    return String(listAt(values_3, index_3, 9)) + " " + listAt(labels_3, index_3, "none") + " with " + numbers(listWith(values_3, index_3, 7)) + names(listWith(labels_3, index_3, "z")) + " without " + numbers(listWithoutAt(values_3, index_3)) + names(listWithoutAt(labels_3, index_3)) + " sum " + String(listSum(values_3, index_3)) + " take " + numbers([...values_3.slice(0, Math.max(0, Math.trunc(index_3))), 8]) + " twice " + String([...values_3, ...[...values_3]].length);
+    return String(listAt(values_3, index_3, 9)) + " " + listAt(labels_3, index_3, "none") + " with " + numbers(listWith(values_3, index_3, 7)) + names(listWith(labels_3, index_3, "z")) + " without " + numbers(listWithoutAt(values_3, index_3)) + names(listWithoutAt(labels_3, index_3)) + " sum " + String(listSum(values_3, index_3)) + " take " + numbers([...values_3.slice(0, Math.max(0, Math.trunc(index_3))), 8]) + " twice " + String([...values_3, ...[...values_3]].length) + " joined " + labels_3.join(", ");
 }
 export interface ListPositionProjection {
     readonly report: string;
