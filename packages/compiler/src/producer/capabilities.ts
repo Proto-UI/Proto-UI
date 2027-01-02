@@ -575,11 +575,23 @@ function traitAccessible(ctx: TraitHelpers, cap: IR.CapabilityUse<'accessible'>)
       }
       const optAt = s.arguments[2] ?? s;
       host.setupOptions(options, ['when'], optAt, 'accessible.state', false);
-      if (spec.kind !== 'finite-number' && spec.kind !== 'text' && stateKey !== 'orientation')
+      if (
+        spec.kind !== 'finite-number' &&
+        spec.kind !== 'text' &&
+        stateKey !== 'orientation' &&
+        stateKey !== 'multiSelectable'
+      )
         badTrait(optAt, `accessible.state(${stateKey}) cannot be conditional.`);
       const when = host.asHandle(pick(options, 'when'));
       if (!reads(when) || when.type !== 'bool')
         badTrait(optAt, 'accessible.state when requires a boolean read handle.');
+      if (stateKey === 'multiSelectable') {
+        // Unlike number/text sentinels, false is an explicit accessible state.
+        // Keep both read handles typed, and let the host omit only a disabled guard.
+        add(stateKey, `acc_${stateKey}`, h, type, at, s);
+        add('multiSelectableWhen', 'acc_multiSelectableWhen', when, 'bool', optAt, s);
+        return;
+      }
       // Reuse the same absent values that an explicit derived range input uses.
       const name = `acc_${stateKey}`;
       const id = comp.nextId(name);

@@ -19,6 +19,7 @@ export type RootA11yFact = {
   name: string;
   text?: string;
   fn?: string;
+  whenFn?: string;
   mode?:
     | 'text'
     | 'nonempty-text'
@@ -58,7 +59,8 @@ export function rootA11yFacts(
     if (!fn) continue;
     const aria = AUTHORING_ACCESSIBLE_ARIA[key];
     if (spec.kind === 'boolean') {
-      out.push({ name: aria, fn, mode: 'bool' });
+      const whenFn = key === 'multiSelectable' ? capInputFn(acc, 'multiSelectableWhen') : undefined;
+      out.push({ name: aria, fn, mode: 'bool', ...(whenFn ? { whenFn } : {}) });
       // Hiding is meaning, so it cannot depend on a stylesheet.
       if (key === 'hidden') out.push({ name: 'hidden', fn, mode: 'flag' });
     } else if (spec.kind === 'bool-or-enum') {
@@ -456,7 +458,7 @@ function mergeLiteralTokens(
 
 export function lowerRootA11yAttributes(ctx: LowerBodyContext): [string, ts.Expression][] {
   const out: [string, ts.Expression][] = [];
-  for (const { name, text, fn, mode } of rootA11yFacts(ctx.accessible, ctx.ir.behaviors)) {
+  for (const { name, text, fn, mode, whenFn } of rootA11yFacts(ctx.accessible, ctx.ir.behaviors)) {
     let expr: ts.Expression;
     if (!fn) {
       expr = f.createStringLiteral(text!);
@@ -542,6 +544,15 @@ export function lowerRootA11yAttributes(ctx: LowerBodyContext): [string, ts.Expr
       );
     } else {
       expr = readBehavior(ctx, fn);
+    }
+    if (whenFn) {
+      expr = f.createConditionalExpression(
+        readBehavior(ctx, whenFn),
+        undefined,
+        expr,
+        undefined,
+        id('undefined')
+      );
     }
     out.push([name, expr]);
   }

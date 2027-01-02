@@ -14,6 +14,7 @@ import { emitGpui } from '../src/targets/gpui.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { loadGenerated } from './fixtures/load-generated.mjs';
+import { guardedMultiSelectableSource } from './fixtures/a11y-programs.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -722,5 +723,49 @@ test('FR-1 negative: producer and IR validation reject unknown keys, invalid dom
       error.code === 'type-mismatch' &&
       error.category === 'invalid-ir' &&
       /invalid enum value "loud"/.test(error.message)
+  );
+});
+
+test('checked conditional multiSelectable retains two booleans, with explicit native refusal and malformed-IR guards', () => {
+  const ir = produce(guardedMultiSelectableSource, 'GuardedListbox');
+  const capability = ir.capabilities.find((c) => c.kind === 'accessible');
+  const value = capability.inputs.find((i) => i.name === 'multiSelectable');
+  const guard = capability.inputs.find((i) => i.name === 'multiSelectableWhen');
+  const name = capability.inputs.find((i) => i.name === 'name');
+  assert.ok(value && guard && name);
+  assert.notEqual(value.fn, guard.fn);
+  for (const input of [value, guard])
+    assert.equal(ir.behaviors.find((f) => f.binding.id === input.fn).binding.type, 'bool');
+  for (const [target, emit] of [
+    ['react', emitReact],
+    ['vue3', emitVue3],
+    ['vue2', emitVue2],
+    ['web-components', emitWebComponents],
+  ])
+    typecheckNativeModule(emit(ir), target);
+  for (const emit of [emitFlutter, emitGpui])
+    assert.throws(
+      () => emit(ir, { onWarning() {} }),
+      (e) =>
+        e.category === 'backend-missing' &&
+        /accessible input multiSelectableWhen/.test(e.message) &&
+        !!e.source
+    );
+  const missingValue = structuredClone(ir);
+  const missing = missingValue.capabilities.find((c) => c.kind === 'accessible');
+  missing.inputs = missing.inputs.filter((i) => i.name !== 'multiSelectable');
+  assert.throws(
+    () => validateComponent(missingValue),
+    (e) =>
+      e.category === 'invalid-ir' &&
+      /multiSelectableWhen requires input multiSelectable/.test(e.message)
+  );
+  const wrongType = structuredClone(ir);
+  wrongType.capabilities
+    .find((c) => c.kind === 'accessible')
+    .inputs.find((i) => i.name === 'multiSelectableWhen').fn = name.fn;
+  assert.throws(
+    () => validateComponent(wrongType),
+    (e) => e.category === 'invalid-ir' && /multiSelectableWhen/.test(e.message)
   );
 });

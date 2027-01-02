@@ -239,7 +239,7 @@ export function lowerDomView(
       patch.push(stmt(call(member(node, 'toggleAttribute'), [attribute, value])));
     else if (
       WITHDRAWABLE.has(key) ||
-      (key === 'aria-expanded' && mayBeAbsent(value)) ||
+      ((key === 'aria-expanded' || key === 'aria-multiselectable') && mayBeAbsent(value)) ||
       (NAMED.has(key) && !ts.isStringLiteral(value))
     ) {
       const next = names.take('$aria');

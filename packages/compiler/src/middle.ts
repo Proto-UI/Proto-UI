@@ -1431,6 +1431,16 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
             });
         });
       const accessible = capabilityOf(body.capabilities, 'accessible');
+      const conditionalMultiSelectable = accessible?.inputs.find(
+        (input) => input.name === 'multiSelectableWhen'
+      );
+      if (conditionalMultiSelectable)
+        reject(
+          'host-lowering',
+          conditionalMultiSelectable.source,
+          `${target} does not implement accessible input multiSelectableWhen.`,
+          [body.id]
+        );
       if (accessible?.meta?.relationGroups?.length)
         reject(
           'host-lowering',
