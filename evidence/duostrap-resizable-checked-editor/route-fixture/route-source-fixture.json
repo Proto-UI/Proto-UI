@@ -1,0 +1,573 @@
+{
+  "status": "source fixture and expected mounted oracle only — not a production registration",
+  "sourceMain": "0c2eb60047d24f1e72106bfc0e1e98f402f80b63",
+  "sourceBlobs": {
+    "apps/www/src/content/docs/en/ui-libraries/duostrap/resizable.mdx": "e5a83563c1183b887f2a283732acc39d6fc56047",
+    "apps/www/src/content/docs/zh-cn/ui-libraries/duostrap/resizable.mdx": "b24e4524095c763010a50c38c0c452c3a7393e1a",
+    "apps/www/src/content/docs/zh-cn/demo-duostrap-resizable.demo.ts": "58e3f6d893e4ddff6269e7289a166624dd560725",
+    "apps/www/src/content/docs/zh-cn/resizable-demo.shared.ts": "cab56d4f162bf333f6b30decaf7a11ddacd7a2ad",
+    "packages/prototypes/duostrap/src/resizable/root.proto.ts": "ce9b465c0b2e7812ca0789930f48a36cb9f541f7",
+    "packages/prototypes/duostrap/src/resizable/panel.proto.ts": "93571f3078f97d29d47cab80f7791ddeea74d3d5",
+    "packages/prototypes/duostrap/src/resizable/handle.proto.ts": "541fd1734cab0d889b93c827abb93b605e0d6258",
+    "packages/compiler/src/frontend.ts": "b689859e22ddf930470043e5d3b3a7df26b46e63",
+    "packages/compiler/src/producer.ts": "3ca32499db24bb94cd15f43d5ea93d87d62b1fa8",
+    "packages/prototypes/base/src/resizable/root.proto.ts": "1b1b331d31f3ad33ac12d41d7ade2a742b43e3c0",
+    "packages/prototypes/base/src/resizable/panel.proto.ts": "dfd95a48514d40f5f6d60e1bdaf46ec2278763d5",
+    "packages/prototypes/base/src/resizable/handle.proto.ts": "75d70221275bad444627319c5899f394af1d169a",
+    "apps/www/src/components/PrototypePreviewer/demo-registry.ts": "5e0f2947148bed8ec3cc779496edaa4dcdefa5da",
+    "apps/www/src/content/docs/demo_components/resizable/demo-duostrap-resizable-vertical.demo.ts": "4835b5307efb677b680d62070885411becb4e2bb",
+    "packages/prototypes/base/src/resizable/authoring.ts": "54c108ce71b05de0066234275708cad51766924a",
+    "packages/prototypes/base/src/resizable/layout.ts": "a7473d226779f533406089a32317cc914f1ba563",
+    "packages/prototypes/base/src/resizable/part.ts": "8d4a3b70229bc7d04aa272ca59bb5c8e4991bf67",
+    "packages/prototypes/base/src/resizable/types.ts": "86a0d2bd42b009fbaa207c5eea4cd67c5acccfac",
+    "packages/prototypes/base/src/resizable/index.ts": "c41f9db6b5555124817e90280b6cbf0fa86d7b44",
+    "packages/prototypes/base/src/progress/range.ts": "678707871eff6cc50b1a4572f7e7ee3b607896c5",
+    "packages/prototypes/duostrap/src/resizable/index.ts": "7967c393cdeb785631223fb1b0bb4327cb9f8cd7"
+  },
+  "publishedRegistry": {
+    "manifestBlob": "7a070161df0ee72d13fa3dc9ce8ade4595dca12e",
+    "wcRegistryBlob": "ecd68a3555b7411381fea00165498fa3adc8bcfa",
+    "verifiedFromMainConnector": true
+  },
+  "routes": [
+    {
+      "route": "/en/ui-libraries/duostrap/resizable/",
+      "source": "apps/www/src/content/docs/en/ui-libraries/duostrap/resizable.mdx"
+    },
+    {
+      "route": "/zh-cn/ui-libraries/duostrap/resizable/",
+      "source": "apps/www/src/content/docs/zh-cn/ui-libraries/duostrap/resizable.mdx"
+    }
+  ],
+  "demos": {
+    "demo-duostrap-resizable": {
+      "source": "apps/www/src/content/docs/zh-cn/demo-duostrap-resizable.demo.ts",
+      "roots": [
+        {
+          "path": [],
+          "prototypeId": "duostrap-resizable-root",
+          "props": {
+            "defaultSizes": [
+              50,
+              50
+            ]
+          },
+          "className": "h-56 w-full max-w-md rounded-[4px] border border-[#ccc] bg-background shadow-[0_1px_3px_rgb(0_0_0/5.5%)] overflow-hidden",
+          "ref": null
+        },
+        {
+          "path": [
+            2,
+            0
+          ],
+          "prototypeId": "duostrap-resizable-root",
+          "props": {
+            "defaultSizes": [
+              25,
+              75
+            ],
+            "orientation": "vertical"
+          },
+          "className": "h-full w-full min-h-0",
+          "ref": null
+        }
+      ],
+      "routeTree": {
+        "kind": "proto",
+        "prototypeId": "duostrap-resizable-root",
+        "props": {
+          "defaultSizes": [
+            50,
+            50
+          ]
+        },
+        "className": "h-56 w-full max-w-md rounded-[4px] border border-[#ccc] bg-background shadow-[0_1px_3px_rgb(0_0_0/5.5%)] overflow-hidden",
+        "children": [
+          {
+            "kind": "proto",
+            "prototypeId": "duostrap-resizable-panel",
+            "props": {
+              "index": 0
+            },
+            "className": "min-w-0 min-h-0",
+            "children": [
+              {
+                "kind": "box",
+                "className": "flex h-full items-center justify-center p-6",
+                "children": [
+                  {
+                    "kind": "box",
+                    "tag": "span",
+                    "className": "font-semibold text-sm",
+                    "children": [
+                      "One"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "proto",
+            "prototypeId": "duostrap-resizable-handle",
+            "props": {
+              "index": 0,
+              "withHandle": true
+            }
+          },
+          {
+            "kind": "proto",
+            "prototypeId": "duostrap-resizable-panel",
+            "props": {
+              "index": 1
+            },
+            "className": "min-w-0 min-h-0",
+            "children": [
+              {
+                "kind": "proto",
+                "prototypeId": "duostrap-resizable-root",
+                "props": {
+                  "defaultSizes": [
+                    25,
+                    75
+                  ],
+                  "orientation": "vertical"
+                },
+                "className": "h-full w-full min-h-0",
+                "children": [
+                  {
+                    "kind": "proto",
+                    "prototypeId": "duostrap-resizable-panel",
+                    "props": {
+                      "index": 0
+                    },
+                    "className": "min-w-0 min-h-0",
+                    "children": [
+                      {
+                        "kind": "box",
+                        "className": "flex h-full items-center justify-center p-6",
+                        "children": [
+                          {
+                            "kind": "box",
+                            "tag": "span",
+                            "className": "font-semibold text-sm",
+                            "children": [
+                              "Two"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "proto",
+                    "prototypeId": "duostrap-resizable-handle",
+                    "props": {
+                      "index": 0,
+                      "withHandle": true
+                    }
+                  },
+                  {
+                    "kind": "proto",
+                    "prototypeId": "duostrap-resizable-panel",
+                    "props": {
+                      "index": 1
+                    },
+                    "className": "min-w-0 min-h-0",
+                    "children": [
+                      {
+                        "kind": "box",
+                        "className": "flex h-full items-center justify-center p-6",
+                        "children": [
+                          {
+                            "kind": "box",
+                            "tag": "span",
+                            "className": "font-semibold text-sm",
+                            "children": [
+                              "Three"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "parts": [
+        {
+          "path": [],
+          "prototypeId": "duostrap-resizable-root",
+          "props": {
+            "defaultSizes": [
+              50,
+              50
+            ]
+          },
+          "className": "h-56 w-full max-w-md rounded-[4px] border border-[#ccc] bg-background shadow-[0_1px_3px_rgb(0_0_0/5.5%)] overflow-hidden",
+          "ref": null
+        },
+        {
+          "path": [
+            0
+          ],
+          "prototypeId": "duostrap-resizable-panel",
+          "props": {
+            "index": 0
+          },
+          "className": "min-w-0 min-h-0",
+          "ref": null
+        },
+        {
+          "path": [
+            1
+          ],
+          "prototypeId": "duostrap-resizable-handle",
+          "props": {
+            "index": 0,
+            "withHandle": true
+          },
+          "className": "",
+          "ref": null
+        },
+        {
+          "path": [
+            2
+          ],
+          "prototypeId": "duostrap-resizable-panel",
+          "props": {
+            "index": 1
+          },
+          "className": "min-w-0 min-h-0",
+          "ref": null
+        },
+        {
+          "path": [
+            2,
+            0
+          ],
+          "prototypeId": "duostrap-resizable-root",
+          "props": {
+            "defaultSizes": [
+              25,
+              75
+            ],
+            "orientation": "vertical"
+          },
+          "className": "h-full w-full min-h-0",
+          "ref": null
+        },
+        {
+          "path": [
+            2,
+            0,
+            0
+          ],
+          "prototypeId": "duostrap-resizable-panel",
+          "props": {
+            "index": 0
+          },
+          "className": "min-w-0 min-h-0",
+          "ref": null
+        },
+        {
+          "path": [
+            2,
+            0,
+            1
+          ],
+          "prototypeId": "duostrap-resizable-handle",
+          "props": {
+            "index": 0,
+            "withHandle": true
+          },
+          "className": "",
+          "ref": null
+        },
+        {
+          "path": [
+            2,
+            0,
+            2
+          ],
+          "prototypeId": "duostrap-resizable-panel",
+          "props": {
+            "index": 1
+          },
+          "className": "min-w-0 min-h-0",
+          "ref": null
+        }
+      ],
+      "labels": [
+        "One",
+        "Two",
+        "Three"
+      ]
+    },
+    "demo-duostrap-resizable-vertical": {
+      "source": "apps/www/src/content/docs/demo_components/resizable/demo-duostrap-resizable-vertical.demo.ts",
+      "roots": [
+        {
+          "path": [],
+          "prototypeId": "duostrap-resizable-root",
+          "props": {
+            "orientation": "vertical",
+            "defaultSizes": [
+              25,
+              75
+            ]
+          },
+          "className": "h-56 w-full max-w-md rounded-[4px] border border-[#ccc] bg-background shadow-[0_1px_3px_rgb(0_0_0/5.5%)] overflow-hidden",
+          "ref": null
+        }
+      ],
+      "routeTree": {
+        "kind": "proto",
+        "prototypeId": "duostrap-resizable-root",
+        "props": {
+          "orientation": "vertical",
+          "defaultSizes": [
+            25,
+            75
+          ]
+        },
+        "className": "h-56 w-full max-w-md rounded-[4px] border border-[#ccc] bg-background shadow-[0_1px_3px_rgb(0_0_0/5.5%)] overflow-hidden",
+        "children": [
+          {
+            "kind": "proto",
+            "prototypeId": "duostrap-resizable-panel",
+            "props": {
+              "index": 0
+            },
+            "className": "min-w-0 min-h-0",
+            "children": [
+              {
+                "kind": "box",
+                "className": "flex h-full items-center justify-center p-6",
+                "children": [
+                  {
+                    "kind": "box",
+                    "tag": "span",
+                    "className": "font-semibold text-sm",
+                    "children": [
+                      "Header"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "proto",
+            "prototypeId": "duostrap-resizable-handle",
+            "props": {
+              "index": 0
+            }
+          },
+          {
+            "kind": "proto",
+            "prototypeId": "duostrap-resizable-panel",
+            "props": {
+              "index": 1
+            },
+            "className": "min-w-0 min-h-0",
+            "children": [
+              {
+                "kind": "box",
+                "className": "flex h-full items-center justify-center p-6",
+                "children": [
+                  {
+                    "kind": "box",
+                    "tag": "span",
+                    "className": "font-semibold text-sm",
+                    "children": [
+                      "Content"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "parts": [
+        {
+          "path": [],
+          "prototypeId": "duostrap-resizable-root",
+          "props": {
+            "orientation": "vertical",
+            "defaultSizes": [
+              25,
+              75
+            ]
+          },
+          "className": "h-56 w-full max-w-md rounded-[4px] border border-[#ccc] bg-background shadow-[0_1px_3px_rgb(0_0_0/5.5%)] overflow-hidden",
+          "ref": null
+        },
+        {
+          "path": [
+            0
+          ],
+          "prototypeId": "duostrap-resizable-panel",
+          "props": {
+            "index": 0
+          },
+          "className": "min-w-0 min-h-0",
+          "ref": null
+        },
+        {
+          "path": [
+            1
+          ],
+          "prototypeId": "duostrap-resizable-handle",
+          "props": {
+            "index": 0
+          },
+          "className": "",
+          "ref": null
+        },
+        {
+          "path": [
+            2
+          ],
+          "prototypeId": "duostrap-resizable-panel",
+          "props": {
+            "index": 1
+          },
+          "className": "min-w-0 min-h-0",
+          "ref": null
+        }
+      ],
+      "labels": [
+        "Header",
+        "Content"
+      ]
+    }
+  },
+  "parts": [
+    {
+      "prototypeId": "duostrap-resizable-root",
+      "componentId": "DuostrapResizableRoot",
+      "source": "packages/prototypes/duostrap/src/resizable/root.proto.ts",
+      "exportName": "default",
+      "tag": "wc-duostrap-resizable-root",
+      "declarationCount": 2
+    },
+    {
+      "prototypeId": "duostrap-resizable-panel",
+      "componentId": "DuostrapResizablePanel",
+      "source": "packages/prototypes/duostrap/src/resizable/panel.proto.ts",
+      "exportName": "default",
+      "tag": "wc-duostrap-resizable-panel",
+      "declarationCount": 2
+    },
+    {
+      "prototypeId": "duostrap-resizable-handle",
+      "componentId": "DuostrapResizableHandle",
+      "source": "packages/prototypes/duostrap/src/resizable/handle.proto.ts",
+      "exportName": "default",
+      "tag": "wc-duostrap-resizable-handle",
+      "declarationCount": 2
+    }
+  ],
+  "checkedStyle": {
+    "target": "web-components",
+    "field": {
+      "componentId": "DuostrapResizableRoot",
+      "behaviorId": "rule_style:180",
+      "original": "font-sans",
+      "choices": [
+        "font-sans",
+        "font-mono"
+      ]
+    },
+    "capabilityKind": "style-rule",
+    "capabilityInputs": [
+      {
+        "name": "when",
+        "fn": "rule_when:179",
+        "source": {
+          "file": "packages/prototypes/duostrap/src/resizable/root.proto.ts",
+          "start": 266,
+          "end": 427
+        }
+      },
+      {
+        "name": "style",
+        "fn": "rule_style:180",
+        "source": {
+          "file": "packages/prototypes/duostrap/src/resizable/root.proto.ts",
+          "start": 305,
+          "end": 420
+        }
+      }
+    ],
+    "sourceSpan": {
+      "file": "packages/prototypes/duostrap/src/resizable/root.proto.ts",
+      "start": 257,
+      "end": 428
+    },
+    "staticTokens": [
+      "h-full",
+      "w-full",
+      "min-w-0",
+      "min-h-0",
+      "max-w-full",
+      "font-sans",
+      "text-foreground",
+      "text-[14px]",
+      "leading-[20px]"
+    ],
+    "changingOnly": "font token"
+  },
+  "primaryProposal": {
+    "demoId": "demo-duostrap-resizable-vertical",
+    "registrySelector": "[data-demo-id=\"demo-duostrap-resizable-vertical\"]",
+    "mountedRoot": "wc-duostrap-resizable-root",
+    "mountedPanels": "wc-duostrap-resizable-panel",
+    "mountedHandle": "wc-duostrap-resizable-handle",
+    "expectedOrient": "horizontal",
+    "keyboard": "ArrowDown",
+    "initial": [
+      25,
+      75
+    ],
+    "beforeEdit": [
+      26,
+      74
+    ],
+    "afterEdit": [
+      26,
+      74
+    ],
+    "afterSecondKeyboard": [
+      27,
+      73
+    ],
+    "afterRejected": [
+      27,
+      73
+    ],
+    "afterReset": [
+      27,
+      73
+    ],
+    "expectedTokenChoices": [
+      "font-sans",
+      "font-mono",
+      "font-mono",
+      "font-sans"
+    ],
+    "expectedComputedFontFamily": [
+      "ui-sans-serif",
+      "ui-monospace",
+      "ui-monospace",
+      "ui-sans-serif"
+    ],
+    "identityRequirement": "retain exact mounted root, both panels, separator, focus after rejected edit; no valid choice remount; existing renderer must update through its public checked-style sink only",
+    "noIndependentFallback": "do not inject host CSS or execute generated text; public slot/receipt/renderer binding pending"
+  }
+}
