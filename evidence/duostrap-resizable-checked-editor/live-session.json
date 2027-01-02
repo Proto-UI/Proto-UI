@@ -1,0 +1,57 @@
+{
+  "scope": "static accepted output allowlist, not a production renderer",
+  "observations": [
+    {
+      "label": "original",
+      "font": "ui-sans-serif",
+      "child": "ui-sans-serif",
+      "value": "25",
+      "visible": true
+    },
+    {
+      "label": "edited",
+      "font": "ui-monospace",
+      "child": "ui-monospace",
+      "value": "26",
+      "visible": true
+    },
+    {
+      "label": "denied",
+      "font": "ui-monospace",
+      "child": "ui-monospace",
+      "value": "26",
+      "visible": true
+    },
+    {
+      "label": "reset",
+      "font": "ui-sans-serif",
+      "child": "ui-sans-serif",
+      "value": "26",
+      "visible": true
+    }
+  ],
+  "rejected": {
+    "status": "rejected",
+    "sameFrame": true,
+    "sameSeparator": true,
+    "focusedNode": true,
+    "lastGood": true,
+    "staleLease": true
+  },
+  "reset": {
+    "sameOriginalFrame": true,
+    "sameOriginalSeparator": true
+  },
+  "parts": 3,
+  "shared": 2,
+  "early": [
+    "/",
+    "/editor.js",
+    "/chunk-QGM4M3NI.js"
+  ],
+  "backends": [
+    "/web-components-P352SSA2.js"
+  ],
+  "unknownOrExternal": [],
+  "pageErrors": []
+}
