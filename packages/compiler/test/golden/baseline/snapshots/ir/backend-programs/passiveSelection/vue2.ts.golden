@@ -1,5 +1,5 @@
 import { LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
-import { omittedInput, presentInput, readText } from "@proto.ui/compiler/support/values";
+import { omittedInput, presentInput, readText, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data0 = {
     readonly kind: "omitted";
@@ -59,7 +59,7 @@ const PassiveSelection = Vue.extend({
                 },
                 created() {
                     $vm.$watch($readInputs, $after => observeCallback(dispatchAction($owner, () => {
-                        stateCell.value = Object.freeze({ $inputs: $after, accepted: $after.selection.kind === "present" && (stateCell.value.$inputs.selection.kind === "omitted" || !(stateCell.value.$inputs.selection.value === $after.selection.value)) ? $after.selection.value : stateCell.value.accepted });
+                        stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ $inputs: $after, accepted: $after.selection.kind === "present" && (stateCell.value.$inputs.selection.kind === "omitted" || !(stateCell.value.$inputs.selection.value === $after.selection.value)) ? $after.selection.value : stateCell.value.accepted }));
                     })));
                 },
                 beforeDestroy() {

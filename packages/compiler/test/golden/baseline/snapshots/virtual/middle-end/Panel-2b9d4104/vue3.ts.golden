@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
-import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { readCallback, readNumber, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 export interface PanelProjection {
     readonly first: number;
@@ -38,7 +38,7 @@ const Panel = defineComponent({
                 const n = $inputs.base + 5;
                 first_2 = n;
                 second_2 = n + 1;
-                stateCell.value = Object.freeze({ "st_first:1": first_2, "st_second:3": second_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_first:1": first_2, "st_second:3": second_2 }));
                 return;
             });
         }

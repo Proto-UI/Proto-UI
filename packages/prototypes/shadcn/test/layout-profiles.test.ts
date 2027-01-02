@@ -506,6 +506,10 @@ describe('source-bound layout profiles preserve inherited owners', () => {
       requests.push((event as CustomEvent<{ index: number }>).detail.index)
     );
     await settle();
+    // Shadcn hides system chrome without introducing a second scroll owner or replacing slides.
+    expect(viewport.getAttribute('data-pui-scroll-projection')).toBe('composed');
+    expect(viewport.style.scrollbarWidth).toBe('none');
+    expect(Array.from(viewport.children)).toEqual(slides);
     const index = root.getExposes().index;
     const recipes = [
       ['vega', 'size-8'],

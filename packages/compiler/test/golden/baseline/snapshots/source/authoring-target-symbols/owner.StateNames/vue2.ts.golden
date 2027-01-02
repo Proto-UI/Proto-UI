@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
-import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { readCallback, readNumber, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface StateNamesProjection {
     readonly left: number;
@@ -43,7 +43,7 @@ const StateNames = Vue.extend({
                 let value_4: number = stateCell.value["st_value:3"];
                 value_3 = 2;
                 value_4 = 20;
-                stateCell.value = Object.freeze({ "st_value:1": value_3, "st_value:3": value_4 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_value:1": value_3, "st_value:3": value_4 }));
                 return;
             });
         }
@@ -52,7 +52,7 @@ const StateNames = Vue.extend({
                 return disposed;
             readNumber(value_3, "StateNames.set-left.value");
             return dispatchAction($owner, () => {
-                stateCell.value = Object.freeze({ "st_value:1": value_3, "st_value:3": stateCell.value["st_value:3"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_value:1": value_3, "st_value:3": stateCell.value["st_value:3"] }));
                 return;
             });
         }
@@ -61,7 +61,7 @@ const StateNames = Vue.extend({
                 return disposed;
             readNumber(value_3, "StateNames.set-right.value");
             return dispatchAction($owner, () => {
-                stateCell.value = Object.freeze({ "st_value:1": stateCell.value["st_value:1"], "st_value:3": value_3 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_value:1": stateCell.value["st_value:1"], "st_value:3": value_3 }));
                 return;
             });
         }

@@ -83,3 +83,4 @@ export {
   stepOrderedIndex,
 } from './authoring-capabilities.ts';
 export { windowRange as selectWindowRange } from './window-range.ts';
+export { firstAvailableColumn, occupyGrid, type GridInterval } from './table-grid.ts';
