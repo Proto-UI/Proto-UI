@@ -5,7 +5,7 @@ import type {
   SemanticEventType,
 } from '@proto.ui/types';
 import type { ScrollAxis } from './scroll.ts';
-import { markAdapterWindowLeaf } from './adapter-window-leaf';
+import { markAdapterWindowLeaf } from './adapter-window-leaf.ts';
 import type { A11yPartRelationTarget, AccessibleHandle } from './a11y';
 import type { AnatomyPartView } from './anatomy';
 import type { AxisInputHandle, AxisInputSample } from './axis-input';
