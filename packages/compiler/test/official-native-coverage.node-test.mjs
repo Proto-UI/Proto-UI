@@ -217,7 +217,12 @@ const resizableParts = [
   'liquid-glass/resizable/root',
   'liquid-glass/resizable/panel',
 ];
-const carouselParts = ['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`);
+const carouselParts = [
+  ...['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`),
+  'brutalist/carousel/carousel',
+  'brutalist/carousel/carousel#carouselViewport',
+  'brutalist/carousel/carousel#carouselSlide',
+];
 const shadcnLayoutParts = [
   ...['root', 'viewport', 'slide'].map((part) => `shadcn/carousel/${part}`),
   ...['root', 'panel', 'handle'].map((part) => `shadcn/resizable/${part}`),

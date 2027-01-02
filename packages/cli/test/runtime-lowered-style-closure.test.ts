@@ -82,10 +82,10 @@ describe('runtime lowered rule & style token closure across all shipped prototyp
         );
       }
       if (family.name === 'brutalist') {
-        // Keep a live check of two-step 0.3 lowering via
-        // asCarouselViewport().stateHandles.focusVisible.
+        // The current Carousel skin owns a real Authoring rule for focus,
+        // not a pre-lowered 0.3 selector.
         expect(result.tokensByPrototype.get('brutalist-carousel-viewport')).toContain(
-          'data-[focus-visible]:forced-colors-focus-outline'
+          'forced-colors-focus-outline'
         );
       }
 

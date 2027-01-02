@@ -1,89 +1,68 @@
-import {
-  BRUTALIST_DISABLED_TOKENS,
-  BRUTALIST_FOCUS_TOKENS,
-  BRUTALIST_PRESS_TOKENS,
-} from '../style';
-import type {
-  CarouselRootProps,
-  CarouselRootExposes,
-  CarouselViewportProps,
-  CarouselViewportExposes,
-  CarouselSlideProps,
-  CarouselSlideExposes,
-} from '@proto.ui/prototypes-base/carousel';
-import { definePrototype, tw, type DefHandle, type RunHandle } from '@proto.ui/core';
-import {
-  CAROUSEL_CONTEXT,
-  asCarouselRoot,
-  asCarouselViewport,
-  asCarouselSlide,
-} from '@proto.ui/prototypes-base/carousel';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asCarouselRoot } from '@proto.ui/prototypes-base/carousel/root/proto';
+import { asComposedCarouselViewport } from '@proto.ui/prototypes-base/carousel/viewport/proto';
+import { asCarouselSlide } from '@proto.ui/prototypes-base/carousel/slide/proto';
+import { CAROUSEL_CONTEXT } from '@proto.ui/prototypes-base/carousel/previous/proto';
+import { BRUTALIST_FOCUS_TOKENS } from '../style';
+
 export type * from '@proto.ui/prototypes-base/carousel';
 
-function setupCarouselLayoutState<Props extends Record<string, any>, Exposes>(
-  def: DefHandle<Props, Exposes>
-) {
-  const axis = def.state.string('brutalistCarouselAxis', 'horizontal');
-  const direction = def.state.string('brutalistCarouselDirection', 'ltr');
-  const sync = (run: RunHandle<Props>) => {
-    const context = run.context.read(CAROUSEL_CONTEXT);
-    axis.set(context.orientation, 'brutalist carousel axis');
-    direction.set(context.direction, 'brutalist carousel direction');
-  };
-  def.context.subscribe(CAROUSEL_CONTEXT, sync);
-  def.lifecycle.onCreated(sync);
-  return { axis, direction };
-}
-
-export const carouselRoot = definePrototype<CarouselRootProps, CarouselRootExposes>({
+export const carouselRoot = definePrototype({
   name: 'brutalist-carousel-root',
-  modules: asCarouselRoot.modules,
   setup(def) {
-    const behavior = asCarouselRoot();
-    def.feedback.style.use(tw('relative min-w-0 max-w-full font-sans font-medium text-foreground'));
-    return behavior.render;
+    asCarouselRoot();
+    def.rule({
+      when: () => true,
+      style: tw('relative min-w-0 max-w-full font-sans font-medium text-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 export { carouselRoot as brutalistCarouselRoot };
+export default carouselRoot;
 
-export const carouselViewport = definePrototype<CarouselViewportProps, CarouselViewportExposes>({
+export const carouselViewport = definePrototype({
   name: 'brutalist-carousel-viewport',
-  modules: asCarouselViewport.modules,
   setup(def) {
-    const behavior = asCarouselViewport();
-    def.feedback.style.use(
-      tw(
-        'relative min-w-0 min-h-0 max-w-full overflow-hidden rounded-base font-sans font-medium text-foreground'
-      )
-    );
+    // Keep a single Base scroll owner and hide the platform chrome.
+    const { focusVisible } = asComposedCarouselViewport();
     def.rule({
-      when: (w) => w.state(behavior.stateHandles!.focusVisible).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_FOCUS_TOKENS} forced-colors-focus-outline`)),
+      when: () => true,
+      style: tw(
+        'relative min-w-0 min-h-0 max-w-full overflow-hidden rounded-base font-sans font-medium text-foreground'
+      ),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(focusVisible),
+      style: tw(`${BRUTALIST_FOCUS_TOKENS} forced-colors-focus-outline`),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 export { carouselViewport as brutalistCarouselViewport };
 
-export const carouselSlide = definePrototype<CarouselSlideProps, CarouselSlideExposes>({
+export const carouselSlide = definePrototype({
   name: 'brutalist-carousel-slide',
-  modules: asCarouselSlide.modules,
   setup(def) {
-    const behavior = asCarouselSlide();
-    const { axis } = setupCarouselLayoutState(def);
-    def.feedback.style.use(
-      tw('min-w-0 max-w-full shrink-0 grow-0 font-sans font-medium text-foreground')
-    );
-    def.rule({
-      when: (w) => w.state(axis).eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('px-2')),
+    asCarouselSlide();
+    const context = def.context.consumeOptional(CAROUSEL_CONTEXT);
+    const axis = def.derive<string>('brutalistCarouselSlideAxis', (read) => {
+      const c = read.get(context);
+      return c.kind === 'some' ? c.value.orientation : 'horizontal';
     });
     def.rule({
-      when: (w) => w.state(axis).eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('py-2')),
+      when: () => true,
+      style: tw('min-w-0 max-w-full shrink-0 grow-0 font-sans font-medium text-foreground'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(axis) === 'horizontal',
+      style: tw('px-2'),
+    });
+    def.rule({
+      when: (read) => read.get(axis) === 'vertical',
+      style: tw('py-2'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 export { carouselSlide as brutalistCarouselSlide };
