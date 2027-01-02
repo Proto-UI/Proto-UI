@@ -93,6 +93,166 @@ describe('PreferenceObserver lifecycle', () => {
     off();
   });
 
+  it('retires all channels even if a host cleanup throws, preserving the actual errors', () => {
+    for (const multiple of [false, true]) {
+      const mediaEvents = new Map<string, Set<() => void>>();
+      const resizeEvents = new Set<() => void>();
+      const mediaError = new Error('media cleanup failed');
+      const resizeError = new Error('resize cleanup failed');
+      let failMedia = true;
+      let failResize = multiple;
+      const view = {
+        innerWidth: 800,
+        matchMedia(query: string) {
+          const listeners = new Set<() => void>();
+          mediaEvents.set(query, listeners);
+          return {
+            matches: query.endsWith('no-preference)'),
+            addEventListener: (_event: string, fn: () => void) => listeners.add(fn),
+            removeEventListener(_event: string, fn: () => void) {
+              listeners.delete(fn);
+              if (failMedia && query.endsWith('no-preference)')) {
+                failMedia = false;
+                throw mediaError;
+              }
+            },
+          };
+        },
+        addEventListener(_event: string, fn: () => void) {
+          resizeEvents.add(fn);
+        },
+        removeEventListener(_event: string, fn: () => void) {
+          resizeEvents.delete(fn);
+          if (failResize) {
+            failResize = false;
+            throw resizeError;
+          }
+        },
+      };
+      const doc = { defaultView: view } as unknown as Document;
+      const source = createDefaultWebPreferenceSource(undefined, doc)!;
+      const keys = ['preference.reducedMotion', 'preference.viewport'] as const;
+      const off = source.subscribe(keys, vi.fn());
+      let observed: unknown;
+      try {
+        off();
+      } catch (error) {
+        observed = error;
+      }
+      if (multiple) {
+        expect(observed).toBeInstanceOf(AggregateError);
+        const failures = (observed as AggregateError).errors;
+        expect(failures).toHaveLength(2);
+        expect(failures[0]).toBe(mediaError);
+        expect(failures[1]).toBe(resizeError);
+      } else {
+        expect(observed).toBe(mediaError);
+      }
+      expect([...mediaEvents.values()].map((listeners) => listeners.size)).toEqual([0, 0]);
+      expect(resizeEvents.size).toBe(0);
+      expect(source.get('preference.viewport')).toBe('unknown');
+
+      const next = source.subscribe(keys, vi.fn());
+      expect([...mediaEvents.values()].map((listeners) => listeners.size)).toEqual([1, 1]);
+      expect(resizeEvents.size).toBe(1);
+      expect(source.get('preference.viewport')).toBe('wide');
+      next();
+      expect(resizeEvents.size).toBe(0);
+      expect([...mediaEvents.values()].map((listeners) => listeners.size)).toEqual([0, 0]);
+    }
+  });
+
+  it('does not let an observer disconnect failure prevent media cleanup', () => {
+    const failure = new Error('observer disconnect failed');
+    const mediaEvents = new Map<string, Set<() => void>>();
+    const view = {
+      MutationObserver: class {
+        observe() {}
+        disconnect() {
+          throw failure;
+        }
+      },
+      matchMedia(query: string) {
+        const listeners = new Set<() => void>();
+        mediaEvents.set(query, listeners);
+        return {
+          matches: query.endsWith('light)'),
+          addEventListener: (_event: string, fn: () => void) => listeners.add(fn),
+          removeEventListener: (_event: string, fn: () => void) => listeners.delete(fn),
+        };
+      },
+    };
+    const doc = { defaultView: view, documentElement: {} } as unknown as Document;
+    const source = createDefaultWebPreferenceSource(undefined, doc)!;
+    const off = source.subscribe(['preference.colorScheme'], vi.fn());
+    let observed: unknown;
+    try {
+      off();
+    } catch (error) {
+      observed = error;
+    }
+    expect(observed).toBe(failure);
+    expect([...mediaEvents.values()].map((listeners) => listeners.size)).toEqual([0, 0]);
+  });
+
+  it('rolls back a partially attached viewport and any earlier acquired channels', () => {
+    const mediaEvents = new Set<() => void>();
+    const resizeEvents = new Set<() => void>();
+    const registrationError = new Error('resize registration failed after attaching');
+    const rollbackError = new Error('resize rollback failed after detaching');
+    let failRegistration = true;
+    let failRollback = false;
+    const view = {
+      innerWidth: 800,
+      matchMedia(query: string) {
+        return {
+          matches: query.endsWith('no-preference)'),
+          addEventListener: (_event: string, fn: () => void) => mediaEvents.add(fn),
+          removeEventListener: (_event: string, fn: () => void) => mediaEvents.delete(fn),
+        };
+      },
+      addEventListener(_event: string, fn: () => void) {
+        resizeEvents.add(fn);
+        if (failRegistration) throw registrationError;
+      },
+      removeEventListener(_event: string, fn: () => void) {
+        resizeEvents.delete(fn);
+        if (failRollback) throw rollbackError;
+      },
+    };
+    const doc = { defaultView: view } as unknown as Document;
+    const source = createDefaultWebPreferenceSource(undefined, doc)!;
+    const off = source.subscribe(['preference.viewport'], vi.fn());
+    expect(source.get('preference.viewport')).toBe('unknown');
+    expect(resizeEvents.size).toBe(0);
+    off();
+
+    failRollback = true;
+    let observed: unknown;
+    try {
+      source.subscribe(['preference.reducedMotion', 'preference.viewport'], vi.fn());
+    } catch (error) {
+      observed = error;
+    }
+    expect(observed).toBeInstanceOf(AggregateError);
+    const failures = (observed as AggregateError).errors;
+    expect(failures).toHaveLength(2);
+    expect(failures[0]).toBe(registrationError);
+    expect(failures[1]).toBe(rollbackError);
+    expect(resizeEvents.size).toBe(0);
+    expect(mediaEvents.size).toBe(0);
+    expect(source.get('preference.viewport')).toBe('unknown');
+
+    failRegistration = failRollback = false;
+    const next = source.subscribe(['preference.reducedMotion', 'preference.viewport'], vi.fn());
+    expect(source.get('preference.viewport')).toBe('wide');
+    expect(resizeEvents.size).toBe(1);
+    expect(mediaEvents.size).toBe(1);
+    next();
+    expect(resizeEvents.size).toBe(0);
+    expect(mediaEvents.size).toBe(0);
+  });
+
   it('reads only a mounted lease and replaces retained permission on an unknown remount', () => {
     const key = 'preference.reducedTransparency';
     const observer = new PreferenceObserver([key]);

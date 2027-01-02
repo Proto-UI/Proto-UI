@@ -73,6 +73,29 @@ type Channel = {
 };
 type Listener = { channels: Channel[]; notify: () => void };
 
+// Retire every owned host subscription before reporting a real cleanup failure.
+// A single error remains the same object rather than becoming an aggregate.
+function closeAll(releases: readonly (() => void)[]): void {
+  const failures: unknown[] = [];
+  for (const release of releases)
+    try {
+      release();
+    } catch (error) {
+      failures.push(error);
+    }
+  if (failures.length === 1) throw failures[0];
+  if (failures.length > 1) throw new AggregateError(failures, 'Preference observation cleanup');
+}
+
+// Failed capability probes may fall back to unknown only when rollback succeeded.
+function rollback(error: unknown, release: () => void): void {
+  try {
+    release();
+  } catch (cleanup) {
+    throw new AggregateError([error, cleanup], 'Preference observation rollback');
+  }
+}
+
 function readScheme(doc: Document): PreferenceValue | undefined {
   const root = doc.documentElement;
   const theme = root?.dataset?.theme;
@@ -96,7 +119,7 @@ function mediaChannel(
   let observer: MutationObserver | undefined;
   let media: MediaQueryList[] = [];
   const remove = () => {
-    if (changed) for (const entry of media) entry.removeEventListener?.('change', changed);
+    if (changed) closeAll(media.map((entry) => () => entry.removeEventListener('change', changed)));
   };
   if (feature && typeof view?.matchMedia === 'function') {
     try {
@@ -116,16 +139,21 @@ function mediaChannel(
     try {
       observer = new (view?.MutationObserver ?? globalThis.MutationObserver)(changed);
       observer.observe(doc.documentElement, { attributes: true, attributeFilter: markers });
-    } catch {
-      observer?.disconnect();
+    } catch (error) {
+      rollback(error, () => observer?.disconnect());
       observer = undefined;
     }
   }
   if (changed)
     try {
       for (const m of media) m.addEventListener('change', changed);
-    } catch {
-      remove();
+    } catch (error) {
+      try {
+        rollback(error, remove);
+      } catch (failure) {
+        rollback(failure, () => observer?.disconnect());
+        throw failure;
+      }
       media = [];
     }
   return {
@@ -146,12 +174,7 @@ function mediaChannel(
       }
       return value;
     },
-    close: () => {
-      try {
-        observer?.disconnect();
-      } catch {}
-      remove();
-    },
+    close: () => closeAll([() => observer?.disconnect(), remove]),
   };
 }
 
@@ -159,7 +182,11 @@ const openScheme = (doc: Document, changed?: () => void) =>
   mediaChannel(doc, schemeQuery, changed, ['class', 'data-theme'], readScheme);
 function viewportChannel(doc: Document, changed?: () => void) {
   const view = doc.defaultView;
-  if (changed && typeof view?.removeEventListener === 'function') {
+  if (
+    changed &&
+    typeof view?.addEventListener === 'function' &&
+    typeof view.removeEventListener === 'function'
+  ) {
     try {
       view.addEventListener('resize', changed);
       return {
@@ -168,16 +195,18 @@ function viewportChannel(doc: Document, changed?: () => void) {
           try {
             const width = view.innerWidth;
             if (Number.isFinite(width) && width >= 0) return width >= 768 ? 'wide' : 'compact';
-          } catch {}
+          } catch {
+            return 'unknown';
+          }
           return 'unknown';
         },
         close() {
-          try {
-            view.removeEventListener('resize', changed);
-          } catch {}
+          view.removeEventListener('resize', changed);
         },
       };
-    } catch {}
+    } catch (error) {
+      rollback(error, () => view.removeEventListener('resize', changed));
+    }
   }
   return { live: false, read: () => 'unknown' as const, close: () => {} };
 }
@@ -240,21 +269,26 @@ function createChannels() {
     entry.refs++;
     return entry;
   }
+  function release(keys: readonly PreferenceKey[], channels: Channel[]) {
+    closeAll(
+      channels.map((item, i) => () => {
+        if (!--item.refs) {
+          active.delete(keys[i]!);
+          item.close();
+        }
+      })
+    );
+  }
   function listen(keys: readonly PreferenceKey[], channels: Channel[], notify: () => void) {
     const listener = { channels, notify };
     listeners.add(listener);
     return () => {
       if (!listeners.delete(listener)) return;
       if (!listeners.size) pending = undefined;
-      channels.forEach((item, i) => {
-        if (!--item.refs) {
-          active.delete(keys[i]!);
-          item.close();
-        }
-      });
+      release(keys, channels);
     };
   }
-  return { active, acquire, listen };
+  return { active, acquire, listen, release };
 }
 function channelsFor(doc: Document) {
   let source = sources.get(doc);
@@ -286,11 +320,16 @@ export function createDefaultWebPreferenceSource(
     subscribe(keys, notify, signal) {
       if (signal?.aborted) return () => {};
       const unique = [...new Set(keys)].filter(isPreferenceKey);
-      const off = source.listen(
-        unique,
-        unique.map((key) => source.acquire(key, (changed) => openPreference(key, doc, changed))),
-        notify
-      );
+      const channels: Channel[] = [];
+      try {
+        for (const key of unique) {
+          channels.push(source.acquire(key, (changed) => openPreference(key, doc, changed)));
+        }
+      } catch (error) {
+        rollback(error, () => source.release(unique, channels));
+        throw error;
+      }
+      const off = source.listen(unique, channels, notify);
       const unsubscribe = () => {
         signal?.removeEventListener('abort', unsubscribe);
         off();
