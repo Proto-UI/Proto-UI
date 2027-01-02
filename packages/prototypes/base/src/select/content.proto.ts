@@ -532,57 +532,66 @@ export function setupSelectContent(
   };
 }
 
-function createSelectContentHook(content?: 'retain') {
-  return defineAsHook({
-    name: content === 'retain' ? 'as-web-retained-select-content' : 'as-select-content',
-    setup: (def) =>
-      setupSelectContent(def, {
-        position: 'popper',
-        overAnchor: false,
-        enterDuration: 0,
-        leaveDuration: 0,
-        content,
-      }),
-    projectHandle(captured, result, setPropDefaults) {
-      return {
-        ...result,
-        asTransition: {
-          ...result.asTransition,
-          configure(config: PresenceConfigurePatch & { appear?: boolean }) {
-            const { appear, enterDuration, leaveDuration, interrupt, ...presentation } = config;
-            setPropDefaults({
-              ...(typeof appear === 'boolean' ? { appear } : {}),
-              ...(typeof enterDuration === 'number' ? { enterDuration } : {}),
-              ...(typeof leaveDuration === 'number' ? { leaveDuration } : {}),
-              ...(typeof interrupt === 'string' ? { interrupt } : {}),
-            });
-            result.asTransition.configure(presentation);
-          },
-          presentationOwner: result.asTransition.owner().ref,
-          transitionState: captured.getState?.('transitionState'),
-          isPresent: captured.getState?.('isPresent'),
-        },
-      };
-    },
+function setupContentHook(def: Definition, content?: 'retain') {
+  return setupSelectContent(def, {
+    position: 'popper',
+    overAnchor: false,
+    enterDuration: 0,
+    leaveDuration: 0,
+    content,
   });
 }
 
-export const asSelectContent = createSelectContentHook();
-
-function createSelectContent(content?: 'retain') {
-  const asContent = content === 'retain' ? createSelectContentHook('retain') : asSelectContent;
-  return definePrototype({
-    name: content === 'retain' ? 'base-select-content-web-retained' : 'base-select-content',
-    setup(def) {
-      asContent();
-      def.rule({ when: () => true, style: tw('absolute z-40') });
-      // A root without a style is the element of the host. The items stay in place on first opening.
-      return (r) => r.el('div', {}, [r.slot()]);
+const projectContentHandle: NonNullable<
+  Parameters<typeof defineAsHook<ReturnType<typeof setupSelectContent>>>[0]['projectHandle']
+> = (captured, result, setPropDefaults) => {
+  return {
+    ...result,
+    asTransition: {
+      ...result.asTransition,
+      configure(config: PresenceConfigurePatch & { appear?: boolean }) {
+        const { appear, enterDuration, leaveDuration, interrupt, ...presentation } = config;
+        setPropDefaults({
+          ...(typeof appear === 'boolean' ? { appear } : {}),
+          ...(typeof enterDuration === 'number' ? { enterDuration } : {}),
+          ...(typeof leaveDuration === 'number' ? { leaveDuration } : {}),
+          ...(typeof interrupt === 'string' ? { interrupt } : {}),
+        });
+        result.asTransition.configure(presentation);
+      },
+      presentationOwner: result.asTransition.owner().ref,
+      transitionState: captured.getState?.('transitionState'),
+      isPresent: captured.getState?.('isPresent'),
     },
-  });
+  };
+};
+
+export const asSelectContent = defineAsHook({
+  name: 'as-select-content',
+  setup: (def) => setupContentHook(def),
+  projectHandle: projectContentHandle,
+});
+
+const asWebRetainedSelectContent = defineAsHook({
+  name: 'as-web-retained-select-content',
+  setup: (def) => setupContentHook(def, 'retain'),
+  projectHandle: projectContentHandle,
+});
+
+function setupContentTemplate(def: Definition, asContent: typeof asSelectContent) {
+  asContent();
+  def.rule({ when: () => true, style: tw('absolute z-40') });
+  // A root without a style is the element of the host. The items stay in place on first opening.
+  return (r: import('@proto.ui/core/authoring').Renderer) => r.el('div', {}, [r.slot()]);
 }
 
-export default createSelectContent();
+export default definePrototype({
+  name: 'base-select-content',
+  setup: (def) => setupContentTemplate(def, asSelectContent),
+});
 
 // Explicit four-Web entry: native backends still use the original default.
-export const webRetainedSelectContent = createSelectContent('retain');
+export const webRetainedSelectContent = definePrototype({
+  name: 'base-select-content-web-retained',
+  setup: (def) => setupContentTemplate(def, asWebRetainedSelectContent),
+});

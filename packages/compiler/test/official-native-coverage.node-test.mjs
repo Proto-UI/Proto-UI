@@ -1066,7 +1066,7 @@ function shadowedPlatformMembers(code) {
 // Every IR-producing part needs explicit admission even when it cannot compile for shared GPUI.
 // Today shared GPUI covers every produced part; add a new ID here only if it intentionally
 // produces IR without supporting that target (for example, a Web-only part).
-const sourceOnlyParts = [];
+const sourceOnlyParts = ['base/select/content#webRetainedSelectContent'];
 
 const isAuthoringSource = (source) => source.includes('@proto.ui/core/authoring');
 
