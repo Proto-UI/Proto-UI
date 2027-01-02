@@ -1,20 +1,16 @@
-import { definePrototype } from '@proto.ui/core';
-import { asDropdownItem } from '@proto.ui/prototypes-base/dropdown';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import { asDropdownItem } from '@proto.ui/prototypes-base/dropdown/item/proto';
+import { paintMenuItem04 } from './menu-item-authoring';
 import type { ShadcnDropdownItemExposes, ShadcnDropdownItemProps } from './types';
-import { setupMenuItemPaint } from './visual';
 
-const dropdownItem = definePrototype<ShadcnDropdownItemProps, ShadcnDropdownItemExposes>({
+const item = definePrototype({
   name: 'shadcn-dropdown-item',
-  modules: asDropdownItem.modules,
   setup(def) {
-    const itemState = asDropdownItem().stateHandles;
-    if (!itemState) {
-      throw new Error('[shadcn-dropdown-item] Dropdown Item must project command states.');
-    }
-    setupMenuItemPaint(def, itemState, 'dropdown');
+    const { active, disabled, focused, focusVisible, pressed } = asDropdownItem();
+    paintMenuItem04(def, 'dropdown', active, disabled, focused, focusVisible, pressed);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<ShadcnDropdownItemProps, ShadcnDropdownItemExposes>;
 
-/** P-SHADCN-DROPDOWN-MENU-ITEM-DIRECT-ENTRY; parity is bounded by P-SHADCN-DROPDOWN-MENU-ITEM-COMPATIBILITY-SUBSET. */
-
-export default dropdownItem;
+/** P-SHADCN-DROPDOWN-MENU-ITEM-DIRECT-ENTRY; Base owns selection, keyboard navigation and exposed state. */
+export default item;

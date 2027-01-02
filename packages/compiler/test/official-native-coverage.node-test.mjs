@@ -401,7 +401,9 @@ const menuRows = ['item', 'checkbox-item', 'radio-item', 'sub-trigger'];
 const menuPanels = ['content', 'sub-content'];
 const shadcnMenuFamilies = ['shadcn/context-menu', 'shadcn/dropdown'];
 const shadcnMenuParts = [
-  ...shadcnMenuFamilies.flatMap((family) => [`${family}/root`, `${family}/content`]),
+  ...shadcnMenuFamilies.flatMap((family) =>
+    ['root', 'content', 'item'].map((part) => `${family}/${part}`)
+  ),
   'shadcn/context-menu/trigger',
 ];
 const menuParts = menus
@@ -868,6 +870,7 @@ const targets = {
       ]),
       'base/context-menu/trigger hasPopup',
       'shadcn/context-menu/trigger hasPopup',
+      ...shadcnMenuFamilies.map((family) => `${family}/item focusSelf`),
       ...shadcnMenuFamilies.flatMap((family) =>
         ['id', 'orientation', 'portal', 'excludeAnchorTranslation'].map(
           (fact) => `${family}/content ${fact}`

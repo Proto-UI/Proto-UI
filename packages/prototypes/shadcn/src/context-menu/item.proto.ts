@@ -1,62 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asContextMenuItem } from '@proto.ui/prototypes-base/context-menu';
-import type { ContextMenuItemProps, ContextMenuItemExposes } from './types';
-import { setupMenuItemPaint } from '../dropdown/visual';
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import { asContextMenuItem } from '@proto.ui/prototypes-base/context-menu/item/proto';
+import { paintMenuItem04 } from '../dropdown/menu-item-authoring';
+import type { ContextMenuItemExposes, ContextMenuItemProps } from './types';
 
-export default definePrototype<ContextMenuItemProps, ContextMenuItemExposes>({
+const item = definePrototype({
   name: 'shadcn-context-menu-item',
-  modules: asContextMenuItem.modules,
   setup(def) {
-    const behavior = asContextMenuItem();
-    const disabled = behavior.getState!('disabled')!;
-    const focused = behavior.getState!('focused')!;
-    const focusVisible = behavior.getState!('focusVisible')!;
-    const active = behavior.getState!('active')!;
-    const pressed = behavior.getState!('pressed')!;
-
-    setupMenuItemPaint(
-      def,
-      {
-        disabled,
-        focused,
-        focusVisible,
-        active,
-        pressed,
-      },
-      'context-menu'
-    );
-
-    // Pointer navigation reaches active through Base Focus handoff; hovered alone
-    // must not leave a second painted row behind when focus moves elsewhere.
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('variant').eq('default'),
-          w.state(disabled).eq(false),
-          w.state(active).eq(true)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-accent text-accent-foreground')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('variant').eq('destructive'),
-          w.state(disabled).eq(false),
-          w.state(active).eq(true)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-destructive/10 text-destructive')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('variant').eq('destructive'),
-          w.state(disabled).eq(false),
-          w.meta('colorScheme').eq('dark'),
-          w.state(active).eq(true)
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-destructive/20')),
-    });
-
-    return behavior.render;
+    const { active, disabled, focused, focusVisible, pressed } = asContextMenuItem();
+    paintMenuItem04(def, 'context-menu', active, disabled, focused, focusVisible, pressed);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
-});
+}) as Prototype<ContextMenuItemProps, ContextMenuItemExposes>;
+
+/** P-SHADCN-CONTEXT-MENU-ITEM-DIRECT-ENTRY; Base owns selection, keyboard navigation and exposed state. */
+export default item;
