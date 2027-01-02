@@ -13,7 +13,7 @@ import {
   type CheckedStyleField,
   type CheckedStylePreviewLease,
   type CheckedStylePublication,
-} from './checked-style-editor';
+} from './checked-style-editor.ts';
 
 // A generated preview-only input, not a new authoring API or a renderer CSS override.
 const inputName = 'puiCheckedStyleToken';

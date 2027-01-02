@@ -34,12 +34,15 @@ import { LiquidGlassTabsTrigger } from '../../generated/compiled/wc/liquid-glass
 import { LiquidGlassTabsContent } from 'virtual:proto-ui/wc/liquid-glass-tabs-content';
 import { LiquidGlassTabsIndicator } from '../../generated/compiled/wc/liquid-glass-tabs-indicator';
 
+import type { CheckedStyleSlotRegistration } from './checked-style-manifest';
+
 type CompiledWcRegistration = {
   readonly tagName?: string;
   readonly ctor?: CustomElementConstructor;
   readonly load?: () => Promise<CustomElementConstructor>;
   readonly trigger?: boolean;
   readonly propKeys: readonly string[];
+  readonly checkedStyleSlot?: CheckedStyleSlotRegistration;
   /** This host can only serve a fixed material choice for its entire lifetime. */
   readonly staticMaterial?: 'opaque';
   /** Only for an element that draws its root as a child, and so has no display of its own. */
@@ -183,6 +186,20 @@ export function getCompiledPreviewWcCtor(
   prototypeId: string
 ): CustomElementConstructor | undefined {
   return COMPILED_PREVIEW_WC[prototypeId]?.ctor ?? loadedCtors.get(prototypeId);
+}
+
+/** A renderer must already have mounted the genuine registered constructor. */
+export function getCompiledPreviewWcStyleSlot(prototypeId: string, element: HTMLElement) {
+  const entry = COMPILED_PREVIEW_WC[prototypeId];
+  const ctor = getCompiledPreviewWcCtor(prototypeId);
+  if (
+    !entry?.checkedStyleSlot ||
+    !entry.propKeys.includes('puiCheckedStyleToken') ||
+    !ctor ||
+    !(element instanceof ctor)
+  )
+    return undefined;
+  return entry.checkedStyleSlot;
 }
 
 export function isShadcnPreviewProvider(id: string): boolean {

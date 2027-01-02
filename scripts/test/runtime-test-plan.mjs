@@ -19,6 +19,7 @@ export const READY_ROUTES = Object.freeze([
 ]);
 
 export const BROWSER_SUITES = Object.freeze([
+  'apps/www/test/checked-style-controls.browser.test.ts',
   'apps/www/test/checked-style-editor.browser.test.ts',
   'apps/www/test/checked-style-slot.browser.test.ts',
   'apps/www/test/component-consumer-repairs.browser.test.ts',
@@ -315,6 +316,7 @@ for (const file of [
 }
 // Estimates, not completion samples.
 const estimatedSuiteReserves = {
+  'apps/www/test/checked-style-controls.browser.test.ts': 30,
   'apps/www/test/checked-style-editor.browser.test.ts': 30,
   'apps/www/test/checked-style-slot.browser.test.ts': 30,
   'apps/www/test/docs/demo-families.browser.test.ts': 400,
