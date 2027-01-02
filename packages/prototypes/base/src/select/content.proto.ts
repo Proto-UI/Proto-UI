@@ -532,44 +532,57 @@ export function setupSelectContent(
   };
 }
 
-export const asSelectContent = defineAsHook({
-  name: 'as-select-content',
-  setup: (def) =>
-    setupSelectContent(def, {
-      position: 'popper',
-      overAnchor: false,
-      enterDuration: 0,
-      leaveDuration: 0,
-    }),
-  projectHandle(captured, result, setPropDefaults) {
-    return {
-      ...result,
-      asTransition: {
-        ...result.asTransition,
-        configure(config: PresenceConfigurePatch & { appear?: boolean }) {
-          const { appear, enterDuration, leaveDuration, interrupt, ...presentation } = config;
-          setPropDefaults({
-            ...(typeof appear === 'boolean' ? { appear } : {}),
-            ...(typeof enterDuration === 'number' ? { enterDuration } : {}),
-            ...(typeof leaveDuration === 'number' ? { leaveDuration } : {}),
-            ...(typeof interrupt === 'string' ? { interrupt } : {}),
-          });
-          result.asTransition.configure(presentation);
+function createSelectContentHook(content?: 'retain') {
+  return defineAsHook({
+    name: content === 'retain' ? 'as-web-retained-select-content' : 'as-select-content',
+    setup: (def) =>
+      setupSelectContent(def, {
+        position: 'popper',
+        overAnchor: false,
+        enterDuration: 0,
+        leaveDuration: 0,
+        content,
+      }),
+    projectHandle(captured, result, setPropDefaults) {
+      return {
+        ...result,
+        asTransition: {
+          ...result.asTransition,
+          configure(config: PresenceConfigurePatch & { appear?: boolean }) {
+            const { appear, enterDuration, leaveDuration, interrupt, ...presentation } = config;
+            setPropDefaults({
+              ...(typeof appear === 'boolean' ? { appear } : {}),
+              ...(typeof enterDuration === 'number' ? { enterDuration } : {}),
+              ...(typeof leaveDuration === 'number' ? { leaveDuration } : {}),
+              ...(typeof interrupt === 'string' ? { interrupt } : {}),
+            });
+            result.asTransition.configure(presentation);
+          },
+          presentationOwner: result.asTransition.owner().ref,
+          transitionState: captured.getState?.('transitionState'),
+          isPresent: captured.getState?.('isPresent'),
         },
-        presentationOwner: result.asTransition.owner().ref,
-        transitionState: captured.getState?.('transitionState'),
-        isPresent: captured.getState?.('isPresent'),
-      },
-    };
-  },
-});
+      };
+    },
+  });
+}
 
-export default definePrototype({
-  name: 'base-select-content',
-  setup(def) {
-    asSelectContent();
-    def.rule({ when: () => true, style: tw('absolute z-40') });
-    // A root without a style is the element of the host. The items stay in place on first opening.
-    return (r) => r.el('div', {}, [r.slot()]);
-  },
-});
+export const asSelectContent = createSelectContentHook();
+
+function createSelectContent(content?: 'retain') {
+  const asContent = content === 'retain' ? createSelectContentHook('retain') : asSelectContent;
+  return definePrototype({
+    name: content === 'retain' ? 'base-select-content-web-retained' : 'base-select-content',
+    setup(def) {
+      asContent();
+      def.rule({ when: () => true, style: tw('absolute z-40') });
+      // A root without a style is the element of the host. The items stay in place on first opening.
+      return (r) => r.el('div', {}, [r.slot()]);
+    },
+  });
+}
+
+export default createSelectContent();
+
+// Explicit four-Web entry: native backends still use the original default.
+export const webRetainedSelectContent = createSelectContent('retain');
