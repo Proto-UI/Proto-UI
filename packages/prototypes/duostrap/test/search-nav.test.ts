@@ -450,21 +450,56 @@ it('keeps context intent distinct from click and retains controlled open through
   item.getExposes().focusSelf({ reason: 'keyboard' });
   await flush();
   expect(document.activeElement).toBe(item);
-  setElementProps(item, { value: 'copy', disabled: true });
+  setElementProps(item, { value: 'copy', disabled: true, variant: 'destructive', inset: true });
   await flush();
   expect(item.getExposes().disabled.get()).toBe(true);
+  expect(tokens(item)).toEqual(expect.arrayContaining(['cursor-default', 'text-[#999]', 'pl-7']));
+  expect(tokens(item)).not.toContain('text-destructive');
   const selected = requests(item, 'select');
   item.click();
   await flush();
   expect(selected).toHaveLength(0);
   expect(root.getExposes().open.get()).toBe(true);
-  setElementProps(item, { value: 'copy' });
+  setElementProps(item, { value: 'copy', variant: 'destructive' });
   await flush();
+  expect(tokens(item)).toEqual(
+    expect.arrayContaining(['text-primary-foreground', 'bg-destructive'])
+  );
+  expect(tokens(item)).not.toContain('text-[#999]');
   item.click();
   await flush();
   expect(selected).toHaveLength(1);
   expect(root.getExposes().open.get()).toBe(true);
   expect(opens.at(-1)).toEqual(expect.objectContaining({ open: false }));
+});
+
+it('aligns its dropdown at start with a two-pixel gap and honors an explicit zero gap', async () => {
+  const root = element(dropdown.dropdownRoot);
+  const trigger = element(dropdown.dropdownTrigger);
+  const content = element(dropdown.dropdownContent, { avoidCollisions: false });
+  const item = element(dropdown.dropdownItem, { value: 'save' });
+  item.textContent = 'Save';
+  function place(node: HTMLElement, x: number, y: number, width: number, height: number) {
+    node.getBoundingClientRect = () => new DOMRect(x, y, width, height);
+    Object.defineProperties(node, {
+      offsetWidth: { configurable: true, get: () => width },
+      offsetHeight: { configurable: true, get: () => height },
+    });
+  }
+  place(trigger, 101, 101, 50, 20);
+  place(content, 0, 0, 40, 10);
+  content.append(item);
+  root.append(trigger, content);
+  document.body.append(root);
+  await flush();
+  trigger.click();
+  await expect.poll(() => [content.style.left, content.style.top]).toEqual(['101px', '123px']);
+  root.getExposes().close('test-layout');
+  await expect.poll(() => root.getExposes().open.get()).toBe(false);
+  setElementProps(content, { align: 'end', sideOffset: 0, avoidCollisions: false });
+  trigger.click();
+  await expect.poll(() => [content.style.left, content.style.top]).toEqual(['111px', '121px']);
+  expect(content.contains(item)).toBe(true);
 });
 
 it('keeps dropdown group naming, caller shortcut content and disabled actions scoped to the owner', async () => {
@@ -496,15 +531,24 @@ it('keeps dropdown group naming, caller shortcut content and disabled actions sc
   expect(item.contains(shortcut)).toBe(true);
   const selected = requests(item, 'select');
   const opens = requests(root, 'openChange');
-  setElementProps(item, { value: 'copy', disabled: true });
+  setElementProps(item, { value: 'copy', disabled: true, variant: 'destructive', inset: true });
   await flush();
   expect(item.getAttribute('aria-disabled')).toBe('true');
+  expect(tokens(item)).toEqual(expect.arrayContaining(['cursor-default', 'text-[#999]', 'pl-9']));
+  expect(tokens(item)).not.toContain('text-destructive');
   item.click();
   await flush();
   expect(selected).toHaveLength(0);
   expect(opens).toHaveLength(0);
-  setElementProps(item, { value: 'copy' });
+  setElementProps(item, { value: 'copy', variant: 'destructive' });
   await flush();
+  expect(tokens(item)).toEqual(
+    expect.arrayContaining([
+      'text-primary-foreground',
+      'bg-[#da4f49_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x]',
+    ])
+  );
+  expect(tokens(item)).not.toContain('text-[#999]');
   item.click();
   await flush();
   expect(selected).toHaveLength(1);

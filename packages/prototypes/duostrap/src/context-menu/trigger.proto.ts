@@ -1,28 +1,18 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asContextMenuTrigger,
-  type ContextMenuTriggerProps,
-  type ContextMenuTriggerExposes,
-} from '@proto.ui/prototypes-base/context-menu';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asContextMenuTrigger } from '@proto.ui/prototypes-base/context-menu/trigger/proto';
 
-export default definePrototype<ContextMenuTriggerProps, ContextMenuTriggerExposes>({
+export default definePrototype({
   name: 'duostrap-context-menu-trigger',
-  modules: asContextMenuTrigger.modules,
   setup(def) {
-    const behavior = asContextMenuTrigger();
-    def.feedback.style.use(
-      tw(
+    const { disabled, focusVisible } = asContextMenuTrigger();
+    def.rule({
+      when: () => true,
+      style: tw(
         'block min-w-0 text-[14px] font-normal leading-[20px] text-foreground outline-none select-none'
-      )
-    );
-    def.rule({
-      when: (w) => w.state(behavior.getState!('disabled')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw('text-[#999] cursor-default')),
+      ),
     });
-    def.rule({
-      when: (w) => w.state(behavior.getState!('focusVisible')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw('ring-2 ring-inset ring-ring')),
-    });
-    return behavior.render;
+    def.rule({ when: (read) => read.get(disabled), style: tw('text-[#999] cursor-default') });
+    def.rule({ when: (read) => read.get(focusVisible), style: tw('ring-2 ring-inset ring-ring') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

@@ -411,6 +411,10 @@ const gpuiOwners = [
   'popover',
 ].map((family) => `${family}/trigger`);
 const menus = ['base/context-menu', 'base/dropdown'];
+const duostrapMenuParts = [
+  ...['root', 'content', 'trigger', 'item'].map((part) => 'duostrap/context-menu/' + part),
+  ...['root', 'content', 'item'].map((part) => 'duostrap/dropdown/' + part),
+];
 const menuRows = ['item', 'checkbox-item', 'radio-item', 'sub-trigger'];
 const menuPanels = ['content', 'sub-content'];
 const menuParts = menus
@@ -441,6 +445,11 @@ const gpuiRelationWarnings = libraries
     'brutalist/select/content id',
     'brutalist/select/content target',
     'base/context-menu/trigger controls',
+    'duostrap/context-menu/trigger controls',
+    ...['context-menu', 'dropdown'].flatMap((menu) => [
+      `duostrap/${menu}/content id`,
+      `duostrap/${menu}/content excludeAnchorTranslation`,
+    ]),
     ...menus.flatMap((menu) => [
       `${menu}/sub-trigger controls`,
       ...menuPanels.flatMap((part) => [
@@ -522,6 +531,7 @@ const targets = {
       'base/slider/field-thumb',
       'brutalist/slider/field-thumb',
       ...menuParts,
+      ...duostrapMenuParts,
       ...calendarOwners,
       ...radioParts,
       'base/select/content',
@@ -675,6 +685,7 @@ const targets = {
       ]),
       ...flutterOverlays,
       ...menuParts,
+      ...duostrapMenuParts,
       'base/toast/viewport',
       'shadcn/toast/viewport',
       ...searchGroups,
@@ -887,6 +898,14 @@ const targets = {
         ...menuRows.map((part) => `${menu}/${part} focusSelf`),
         `${menu}/sub-trigger hasPopup`,
       ]),
+      ...['context-menu', 'dropdown'].flatMap((menu) =>
+        ['excludeAnchorTranslation', 'id', 'orientation', 'portal'].map(
+          (fact) => `duostrap/${menu}/content ${fact}`
+        )
+      ),
+      'duostrap/context-menu/trigger hasPopup',
+      'duostrap/context-menu/item focusSelf',
+      'duostrap/dropdown/item focusSelf',
       'base/context-menu/trigger hasPopup',
       'base/context-menu/group labelledBy',
       'base/context-menu/separator orientation',

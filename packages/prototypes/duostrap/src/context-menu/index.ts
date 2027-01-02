@@ -1,4 +1,12 @@
+import type { Prototype } from '@proto.ui/core';
 import {
+  type ContextMenuRootProps,
+  type ContextMenuRootExposes,
+  type ContextMenuTriggerProps,
+  type ContextMenuTriggerExposes,
+  type ContextMenuContentProps,
+  type ContextMenuContentExposes,
+  type ContextMenuItemExposes,
   asContextMenuCheckboxItem,
   asContextMenuGroup,
   asContextMenuLabel,
@@ -10,11 +18,28 @@ import {
   asContextMenuSubTrigger,
 } from '@proto.ui/prototypes-base/context-menu';
 import { createDuostrapMenuExtensions } from '../menu-extensions';
+import contextMenuRootProto from './root.proto';
+import contextMenuTriggerProto from './trigger.proto';
+import contextMenuContentProto from './content.proto';
+import contextMenuItemProto, { type ContextMenuItemProps } from './item.proto';
 
-export { default as contextMenuRoot } from './root.proto';
-export { default as contextMenuTrigger } from './trigger.proto';
-export { default as contextMenuContent } from './content.proto';
-export { default as contextMenuItem, type ContextMenuItemProps } from './item.proto';
+export const contextMenuRoot = contextMenuRootProto as Prototype<
+  ContextMenuRootProps,
+  ContextMenuRootExposes
+>;
+export const contextMenuTrigger = contextMenuTriggerProto as Prototype<
+  ContextMenuTriggerProps,
+  ContextMenuTriggerExposes
+>;
+export const contextMenuContent = contextMenuContentProto as Prototype<
+  ContextMenuContentProps,
+  ContextMenuContentExposes
+>;
+export const contextMenuItem = contextMenuItemProto as Prototype<
+  ContextMenuItemProps,
+  ContextMenuItemExposes
+>;
+export type { ContextMenuItemProps } from './item.proto';
 
 const extensions = createDuostrapMenuExtensions({
   slug: 'context-menu',
@@ -41,7 +66,7 @@ export const contextMenuSub = extensions.sub;
 export const contextMenuSubTrigger = extensions.subTrigger;
 export const contextMenuSubContent = extensions.subContent;
 
-export { default } from './root.proto';
+export default contextMenuRoot;
 export type {
   ContextMenuRootProps,
   ContextMenuRootExposes,
