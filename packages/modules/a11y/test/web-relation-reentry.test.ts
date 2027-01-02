@@ -287,3 +287,82 @@ it('does not overwrite a newer snapshot applied reentrantly during scalar writes
   f.peerOwner.dispose?.();
   for (const target of [f.peer, f.first, f.last]) target.project.dispose?.();
 });
+
+it.each(['retire', 'replace'] as const)(
+  'keeps the ordered reference group atomic when a later ID write triggers %s of an earlier target',
+  (mode) => {
+    const registry = createWebA11yProjectionRegistry({ idPrefix: 'ordered-reentry' });
+    const source = document.body.appendChild(document.createElement('div'));
+    const first = document.body.appendChild(document.createElement('span'));
+    first.id = 'ordered-first-' + mode;
+    const firstRef = createA11ySemanticObjectRef();
+    const secondRef = createA11ySemanticObjectRef();
+    const otherRef = createA11ySemanticObjectRef();
+    const sourceRef = createA11ySemanticObjectRef();
+    const firstProjector = registry.createProjector(() => first);
+    firstProjector(semantic(firstRef));
+
+    let changed = false;
+    const tag = 'test-ordered-reference-target-' + mode;
+    class LaterTarget extends HTMLElement {
+      static observedAttributes = ['id'];
+      attributeChangedCallback(_name: string, _old: string | null, id: string | null) {
+        if (!id || changed) return;
+        changed = true;
+        if (mode === 'retire') firstProjector.detach?.();
+        else firstProjector(semantic(otherRef));
+      }
+    }
+    customElements.define(tag, LaterTarget);
+    const second = document.body.appendChild(document.createElement(tag));
+    const secondProjector = registry.createProjector(() => second);
+    secondProjector(semantic(secondRef));
+    const sourceProjector = registry.createProjector(() => source);
+    const group = { ...semantic(sourceRef), relations: { labelledBy: [firstRef, secondRef] } };
+    sourceProjector(group);
+    const immediate = source.getAttribute(attr);
+    if (mode === 'retire') firstProjector.reactivate?.();
+    firstProjector(semantic(firstRef));
+    const restored = source.getAttribute(attr);
+    const expected = first.id + ' ' + second.id;
+    // An authored order change still publishes both current references, not their prior order.
+    sourceProjector({ ...group, relations: { labelledBy: [secondRef, firstRef] } });
+    const reversed = source.getAttribute(attr);
+    const reverseExpected = second.id + ' ' + first.id;
+    sourceProjector.dispose?.();
+    firstProjector.dispose?.();
+    secondProjector.dispose?.();
+    expect({ changed, immediate, restored, reversed, retired: source.getAttribute(attr) }).toEqual({
+      changed: true,
+      immediate: null,
+      restored: expected,
+      reversed: reverseExpected,
+      retired: null,
+    });
+  }
+);
+
+it('does not republish an obsolete ordered group after a synchronous target retirement during replacement', () => {
+  const f = setup();
+  const first = {
+    ...semantic(f.ownerRef, f.first.ref),
+    relations: { labelledBy: [f.first.ref, f.last.ref] },
+  };
+  f.sourceOwner(first);
+  expect(f.source.getAttribute(attr)).toBe('host-label peer-label first-label last-label');
+  f.source.next = () => f.first.project.detach?.();
+  f.sourceOwner({ ...first, relations: { labelledBy: [f.last.ref, f.first.ref] } });
+  const immediate = f.source.getAttribute(attr);
+
+  f.first.project.reactivate?.();
+  f.first.project(semantic(f.first.ref));
+  const restored = f.source.getAttribute(attr);
+  f.sourceOwner.dispose?.();
+  f.peerOwner.dispose?.();
+  for (const target of [f.peer, f.first, f.last]) target.project.dispose?.();
+  expect({ immediate, restored, retired: f.source.getAttribute(attr) }).toEqual({
+    immediate: 'host-label peer-label',
+    restored: 'host-label peer-label last-label first-label',
+    retired: 'host-label',
+  });
+});
