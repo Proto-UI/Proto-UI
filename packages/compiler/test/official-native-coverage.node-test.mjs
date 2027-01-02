@@ -431,8 +431,15 @@ const gpuiRelationWarnings = libraries
   .concat(
     'base/date-picker/date-picker#datePickerTrigger controls',
     ...calendarCurrent,
-    ...['base/field/select-trigger controls', 'base/select/trigger controls'],
-    ...['base/select/content id', 'base/select/content target'],
+    ...[
+      'base/field/select-trigger controls',
+      'base/select/trigger controls',
+      'duostrap/select/trigger controls',
+    ],
+    ...['base', 'duostrap'].flatMap((family) => [
+      `${family}/select/content id`,
+      `${family}/select/content target`,
+    ]),
     'brutalist/select/trigger controls',
     'brutalist/select/content id',
     'brutalist/select/content target',
@@ -521,9 +528,13 @@ const targets = {
       ...calendarOwners,
       ...radioParts,
       'base/select/content',
+      'duostrap/select/content',
       'base/select/item',
+      'duostrap/select/item',
       'base/select/root',
+      'duostrap/select/root',
       'base/select/trigger',
+      'duostrap/select/trigger',
       ...fieldControls,
       ...fieldRoots,
       ...codeParts,
@@ -652,13 +663,16 @@ const targets = {
         (library) => `${library}/drawer/content`
       ),
       'base/select/root',
+      'duostrap/select/root',
       'base/selectable-row/root',
       ...['slider/thumb', 'switch/thumb', 'tabs/indicator', 'toggle-group/indicator'].map(
         (part) => `liquid-glass/${part}`
       ),
       ...radioParts,
       'base/select/item',
+      'duostrap/select/item',
       'base/select/trigger',
+      'duostrap/select/trigger',
       'base/input-otp/slot',
       'shadcn/input-otp/slot',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -839,6 +853,7 @@ const targets = {
         `${library}/message-scroller/jump`,
       ]),
       'base/select/content',
+      'duostrap/select/content',
       ...fieldControls,
       ...fieldRoots,
       ...codeParts,
@@ -848,10 +863,13 @@ const targets = {
       'shadcn/form/root busy',
       ...calendarCurrent,
       'base/calendar/calendar#calendarGrid multiSelectable',
-      ...['id', 'listbox', 'orientation', 'portal', 'target'].map(
-        (fact) => `base/select/content ${fact}`
+      ...['base', 'duostrap'].flatMap((family) =>
+        ['id', 'listbox', 'orientation', 'portal', 'target'].map(
+          (fact) => `${family}/select/content ${fact}`
+        )
       ),
       'base/select/trigger combobox',
+      'duostrap/select/trigger combobox',
       'brutalist/select/trigger combobox',
       'brutalist/select/trigger hasPopup',
       'brutalist/select/content id',
@@ -955,6 +973,7 @@ const targets = {
       'liquid-glass/tabs/indicator glass',
       'liquid-glass/toggle-group/indicator glass',
       'base/select/item option',
+      'duostrap/select/item option',
       ...searchGroups.map((id) => `${id} labelledBy`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/input/root labelledBy`,
@@ -967,6 +986,7 @@ const targets = {
       ]),
       ...alertDialogTriggers.map((id) => `${id} hasPopup`),
       'base/select/trigger hasPopup',
+      'duostrap/select/trigger hasPopup',
       'liquid-glass/alert-dialog/action hoverLight',
       'liquid-glass/alert-dialog/cancel hoverLight',
       ...tooltipTriggers.map((id) => `${id} describedBy`),
@@ -1080,10 +1100,11 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 // Every IR-producing part needs explicit admission even when it cannot compile for shared GPUI.
-// 两个显式保留内容的 Select 入口仅供 Web 使用，默认入口仍参与共享 GPUI 编译。
+// 显式保留内容的 Select 入口仅供 Web 使用，默认入口仍参与共享 GPUI 编译。
 const sourceOnlyParts = [
   'base/select/content#webRetainedSelectContent',
   'brutalist/select/content#webRetainedSelectContent',
+  'duostrap/select/content#webRetainedSelectContent',
 ];
 
 const isAuthoringSource = (source) => source.includes('@proto.ui/core/authoring');

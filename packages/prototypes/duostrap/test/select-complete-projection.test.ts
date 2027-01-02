@@ -13,6 +13,7 @@ import {
   selectValue,
   selectViewport,
 } from '../src/select';
+import { webRetainedSelectContent } from '../src/select/content.proto';
 import { fieldError, fieldLabel, fieldRoot } from '../src/field';
 import fieldSelectTrigger from '../src/field/select-trigger.proto';
 
@@ -23,6 +24,7 @@ for (const proto of [
   selectTrigger,
   selectValue,
   selectContent,
+  webRetainedSelectContent,
   selectSurface,
   selectViewport,
   selectItemText,
@@ -54,13 +56,17 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-function createSelect(parent: HTMLElement = document.body, fieldBound = false) {
+function createSelect(
+  parent: HTMLElement = document.body,
+  fieldBound = false,
+  contentPrototype = selectContent
+) {
   const root = document.createElement(selectRoot.name) as Host;
   const trigger = document.createElement(
     fieldBound ? fieldSelectTrigger.name : selectTrigger.name
   ) as Host;
   const value = document.createElement(selectValue.name) as Host;
-  const content = document.createElement(selectContent.name) as Host;
+  const content = document.createElement(contentPrototype.name) as Host;
   const surface = document.createElement(selectSurface.name) as Host;
   const viewport = document.createElement(selectViewport.name) as Host;
   const alphaText = document.createElement(selectItemText.name) as Host;
@@ -111,12 +117,57 @@ function createSelect(parent: HTMLElement = document.body, fieldBound = false) {
 }
 
 describe('prototypes/duostrap: select complete projection', () => {
+  it('mounts the canonical and retained Content on the same page with distinct ownership', async () => {
+    vi.useFakeTimers();
+    expect(selectContent.name).toBe('duostrap-select-content');
+    expect(webRetainedSelectContent.name).toBe('duostrap-select-content-web-retained');
+    expect(customElements.get(selectContent.name)).toBeDefined();
+    expect(customElements.get(webRetainedSelectContent.name)).toBeDefined();
+    expect(customElements.get(selectContent.name)).not.toBe(
+      customElements.get(webRetainedSelectContent.name)
+    );
+    const canonical = createSelect();
+    const retained = createSelect(document.body, false, webRetainedSelectContent);
+    await settle();
+    expect(canonical.content.localName).toBe(selectContent.name);
+    expect(retained.content.localName).toBe(webRetainedSelectContent.name);
+    expect(canonical.trigger.textContent).toBe('Alpha');
+    expect(retained.trigger.textContent).toBe('Alpha');
+    expect(canonical.content.getAttribute('role')).toBe('listbox');
+    expect(retained.content.getAttribute('role')).toBe('listbox');
+    expect(canonical.content.id).not.toBe(retained.content.id);
+    retained.beta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await settle();
+    expect(retained.root.getExposes().value.get()).toBe('beta');
+    expect(retained.trigger.textContent).toBe('Beta');
+    expect(canonical.root.getExposes().value.get()).toBe('alpha');
+    expect(canonical.trigger.textContent).toBe('Alpha');
+  });
+
   it('retains selection and caller text through scoped groups and a contentless separator', async () => {
     vi.useFakeTimers();
-    const { root, trigger, alphaText, alpha, group, groupLabel, beta, betaText, separator, plain } =
-      createSelect();
+    const {
+      root,
+      trigger,
+      content,
+      surface,
+      viewport,
+      alphaText,
+      alpha,
+      group,
+      groupLabel,
+      beta,
+      betaText,
+      separator,
+      plain,
+    } = createSelect();
     await settle();
 
+    expect(content.getAttribute('role')).toBe('listbox');
+    expect(content.id).not.toBe('');
+    expect(trigger.getAttribute('aria-controls')).toBe(content.id);
+    expect(content.contains(surface)).toBe(true);
+    expect(surface.contains(viewport)).toBe(true);
     expect(alpha.getAttribute('role')).toBe('option');
     expect(group.getAttribute('role')).toBe('group');
     expect(group.getAttribute('aria-labelledby')).toBe(groupLabel.id);
@@ -149,6 +200,30 @@ describe('prototypes/duostrap: select complete projection', () => {
     expect(beta.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
     expect(beta.textContent).toBe('Beta');
     expect(plain.getAttribute('role')).toBe('option');
+  });
+
+  it('does not move the selected indicator or lose the slotted label when an item is disabled', async () => {
+    vi.useFakeTimers();
+    const { root, trigger, alpha, beta, betaText } = createSelect();
+    await settle();
+    setElementProps(beta, { value: 'beta', textValue: 'Beta', disabled: true });
+    await settle();
+    expect(beta.getAttribute('aria-disabled')).toBe('true');
+    beta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await settle();
+    expect(root.getExposes().value.get()).toBe('alpha');
+    expect(alpha.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
+    expect(beta.querySelector('svg')).toBeNull();
+    expect(beta.querySelector(selectItemText.name)).toBe(betaText);
+    expect(trigger.textContent).toBe('Alpha');
+    setElementProps(beta, { value: 'beta', textValue: 'Beta', disabled: false });
+    await settle();
+    beta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await settle();
+    expect(root.getExposes().value.get()).toBe('beta');
+    expect(trigger.textContent).toBe('Beta');
+    expect(beta.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
+    expect(beta.querySelector(selectItemText.name)).toBe(betaText);
   });
 
   it('withdraws ambiguous group names and rebinds the current label without changing selection', async () => {

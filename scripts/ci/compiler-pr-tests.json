@@ -397,6 +397,11 @@
       "file": "packages/compiler/test/table-validity-admission.node-test.mjs",
       "required": true,
       "reason": "Root-only Table validity: strict four Web SDK typechecks, static role/state admission and explicit unsupported native diagnostics."
+    },
+    {
+      "file": "packages/compiler/test/duostrap-select-retained-content.node-test.mjs",
+      "required": true,
+      "reason": "Focused family regression: the explicit Web retained Select Content emits on the four Web hosts while the native default remains portable."
     }
   ],
   "prGates": [
