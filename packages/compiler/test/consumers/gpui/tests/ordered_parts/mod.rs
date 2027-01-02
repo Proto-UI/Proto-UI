@@ -732,3 +732,184 @@ mod places {
         assert_eq!(presses(ui), 1.);
     }
 }
+
+
+// Exercise the native runtime's logical lease directly, independently of the compiler's
+// retained presence producer. The same view has either a drawn part or a logical leaf.
+mod retained_members {
+    use super::*;
+    use gpui::FocusHandle;
+    use proto_ui_gpui_support::anatomy::{self, Parts, Tree};
+
+    struct Row {
+        parts: Entity<Parts<String>>,
+        label: String,
+        visible: bool,
+        focus: FocusHandle,
+    }
+
+    impl Render for Row {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let parts = Some(self.parts.clone());
+            let owner = cx.entity_id();
+            let state = self.label.clone();
+            if self.visible {
+                let row = div().size(px(20.)).track_focus(&self.focus);
+                anatomy::part(row, parts, owner, state).into_any_element()
+            } else {
+                anatomy::retained_part(parts, owner, state, Some(self.focus.clone()))
+                    .into_any_element()
+            }
+        }
+    }
+
+    struct List {
+        tree: Tree,
+        rows: Vec<Entity<Row>>,
+    }
+
+    impl Render for List {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let rows = div().flex().flex_col().children(self.rows.clone());
+            anatomy::root(rows, &self.tree)
+        }
+    }
+
+    #[gpui::test]
+    fn a_retained_member_keeps_its_id_and_state_without_a_surface_or_focus(
+        cx: &mut TestAppContext,
+    ) {
+        let tree = Tree::default();
+        let parts = cx.new(|_| Parts::new(&tree));
+        let rows = ["a", "b"].map(|name| {
+            cx.new(|cx| Row {
+                parts: parts.clone(),
+                label: name.into(),
+                visible: false,
+                focus: cx.focus_handle(),
+            })
+        });
+        let members = rows.to_vec();
+        let window = cx.add_window(|_, _| List { tree, rows: members });
+        let window_id = window
+            .update(cx, |_, window, _| {
+                window.activate_window();
+                window.window_handle().window_id()
+            })
+            .unwrap();
+        let label_order = |cx: &mut TestAppContext| {
+            parts.read_with(cx, |parts, _| {
+                parts
+                    .all()
+                    .iter()
+                    .map(|part| part.state.clone())
+                    .collect::<Vec<_>>()
+            })
+        };
+        let ids = |cx: &mut TestAppContext| {
+            parts.read_with(cx, |parts, _| {
+                parts.all().iter().map(|part| part.id()).collect::<Vec<_>>()
+            })
+        };
+        let surface = |cx: &mut TestAppContext| {
+            parts.read_with(cx, |parts, _| parts.first_surface(window_id))
+        };
+        let owner = rows[0].entity_id();
+        let handle = rows[0].read_with(cx, |row, _| row.focus.clone());
+        let focus = |cx: &mut TestAppContext| {
+            cx.update(|app| anatomy::focus(&parts, owner, &handle, app));
+            cx.run_until_parked();
+        };
+        let focused = |cx: &mut TestAppContext| {
+            window
+                .update(cx, |_, window, _| handle.is_focused(window))
+                .unwrap()
+        };
+        let set_visible = |cx: &mut TestAppContext, visible| {
+            rows[0].update(cx, |row, cx| {
+                row.visible = visible;
+                cx.notify();
+            });
+            cx.run_until_parked();
+        };
+
+        cx.run_until_parked();
+        assert_eq!(label_order(cx), ["a", "b"]);
+        let original = ids(cx);
+        assert_eq!(original.len(), 2);
+        assert_ne!(original[0], original[1]);
+        assert_eq!(surface(cx), None);
+        assert_eq!(
+            parts.read_with(cx, |parts, _| parts.end_surfaces(window_id)),
+            None
+        );
+        focus(cx);
+        assert!(!focused(cx));
+
+        rows[1].update(cx, |row, cx| {
+            row.visible = true;
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let surfaces = parts
+            .read_with(cx, |parts, _| parts.end_surfaces(window_id))
+            .expect("only the second row is drawn");
+        assert_eq!(
+            surfaces.map(|(owner, _)| owner),
+            [rows[1].entity_id(); 2]
+        );
+        assert!(surface(cx).is_some(), "the retained first member is not a surface");
+        focus(cx);
+        assert!(!focused(cx));
+        rows[1].update(cx, |row, cx| {
+            row.visible = false;
+            cx.notify();
+        });
+        cx.run_until_parked();
+
+        set_visible(cx, true);
+        assert_eq!(ids(cx), original);
+        assert_eq!(surface(cx).expect("drawn part").size.width, px(20.));
+        focus(cx);
+        assert!(focused(cx));
+
+        set_visible(cx, false);
+        assert_eq!(ids(cx), original);
+        assert_eq!(surface(cx), None);
+        assert!(!focused(cx));
+        focus(cx);
+        assert!(!focused(cx));
+
+        rows[0].update(cx, |row, cx| {
+            row.label = "a revised".into();
+            let owner = cx.entity_id();
+            row.parts.update(cx, |parts, _| parts.publish(owner, row.label.clone()));
+            cx.notify();
+        });
+        cx.run_until_parked();
+        assert_eq!(label_order(cx), ["a revised", "b"]);
+        assert_eq!(ids(cx), original);
+        set_visible(cx, true);
+        assert_eq!(ids(cx), original);
+        assert!(surface(cx).is_some());
+        set_visible(cx, false);
+        window
+            .update(cx, |list, _, cx| {
+                list.rows.reverse();
+                cx.notify();
+            })
+            .unwrap();
+        cx.run_until_parked();
+        assert_eq!(ids(cx), [original[1].clone(), original[0].clone()]);
+        window
+            .update(cx, |list, _, cx| {
+                list.rows.pop();
+                cx.notify();
+            })
+            .unwrap();
+        cx.run_until_parked();
+        assert_eq!(ids(cx), [original[1].clone()]);
+        assert!(!parts.read_with(cx, |parts, _| parts.holds(owner)));
+        assert_eq!(surface(cx), None);
+    }
+}
